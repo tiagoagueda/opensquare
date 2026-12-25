@@ -104,6 +104,28 @@ namespace OpenSquare.Core.Terrain.Layers
         }
 
         /// <summary>
+        /// Paints a code on every cell of an override layer that an area touches (x and z of its low corner, then of its
+        /// high one). Returns the number of cells changed.
+        /// </summary>
+        public static int PaintArea(CategoryLayer layer, float4 area, byte code)
+        {
+            if (layer == null || code > GeologyOverrides.MaxCode || !math.all(math.isfinite(area))) return 0;
+            var top = new int2(layer.CellsX(0) - 1, layer.CellsZ(0) - 1);
+            int2 lo = math.max((int2)math.floor((area.xy - layer.Map.Min) / layer.CellSize), 0);
+            int2 hi = math.min((int2)math.floor((area.zw - layer.Map.Min) / layer.CellSize), top);
+            var cells = new List<int2>();
+            for (int j = lo.y; j <= hi.y; j++)
+            {
+                for (int i = lo.x; i <= hi.x; i++)
+                {
+                    if (layer.Get(0, i, j) != code) cells.Add(new int2(i, j));
+                }
+            }
+
+            return cells.Count == 0 ? 0 : layer.SetCells(cells, code);
+        }
+
+        /// <summary>
         /// Paints an override code (<see cref="GeologyOverrides"/>: a strata
         /// depth or water table, or <see cref="GeologyOverrides.Natural"/> to
         /// clear) on the cells of an override layer whose centres lie within the

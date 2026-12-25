@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Rizal Monument",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Rizal Monument", "unique": true, "location": {"latitude": 14.5817945, "longitude": 120.9770257, "osm": "relation/18787903"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[12.4, -3.7], [3.56, 12.44], [-12.4, 3.7], [-3.56, -12.44]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/rizal-monument", "at": {"latitude": 14.5817945, "longitude": 120.9770257, "heading_deg": 241.3}}
+  ]
+}

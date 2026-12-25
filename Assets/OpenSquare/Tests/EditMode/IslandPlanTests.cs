@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -320,6 +321,37 @@ namespace OpenSquare.Tests
             Assert.That(TrackSplit.Reversed(TrackDirection.Both), Is.EqualTo(TrackDirection.Both));
             Assert.That(TrackSplit.TrackDirections(TrackSplit.SectionWith(twin, 1, new[] { TrackDirection.Forward, TrackDirection.Forward })),
                 Is.EqualTo(new[] { TrackDirection.Both }), "a list of another length leaves the preset's");
+        }
+
+        [Test]
+        public void TracksSplitForAnIslandKeepWhatThePlayerSetOnThem()
+        {
+            // #1545: a 60 km/h restriction, walls on both sides and a water main under the double track.
+            CrossSection twin = TrackRestrictions.Signed(Double().Section, 60f);
+            twin.NoiseWalls = NoiseWallSides.Left | NoiseWallSides.Right;
+            twin.NoiseWallHeight = 4f;
+            twin.Modules.Add(new UndergroundModule { Kind = UtilityKind.Water, Rating = 200, Offset = 1f, Depth = 2f });
+
+            CrossSection right = TrackSplit.Half(twin, right: true), left = TrackSplit.Half(twin, right: false);
+            Assert.That(TrackRestrictions.Of(right), Is.EqualTo(60));
+            Assert.That(TrackRestrictions.Of(left), Is.EqualTo(60));
+            Assert.That(right.SpeedLimit, Is.EqualTo(twin.SpeedLimit).Within(1e-4f), "the line speed under it as built");
+            Assert.That(TrackSplit.TrackDirections(right), Is.EqualTo(new[] { TrackDirection.Forward }));
+            Assert.That(right.NoiseWalls, Is.EqualTo(NoiseWallSides.Right), "each its own outer wall");
+            Assert.That(left.NoiseWalls, Is.EqualTo(NoiseWallSides.Left));
+            Assert.That(left.NoiseWallHeight, Is.EqualTo(4f));
+            Assert.That(right.Modules.Count, Is.EqualTo(1), "the main runs on, once");
+            Assert.That(left.Modules, Is.Empty);
+            Assert.That(right.Validate(), Is.Empty);
+
+            CrossSection back = TrackSplit.Twin(TrackRestrictions.Signed(left, 50f), right);
+            Assert.That(TrackSpread.TracksOf(back), Is.EqualTo(2));
+            Assert.That(TrackSplit.TrackDirections(back), Is.EqualTo(TrackSplit.TrackDirections(twin)));
+            Assert.That(TrackRestrictions.Of(back), Is.EqualTo(50), "the lower of the two");
+            Assert.That(back.NoiseWalls, Is.EqualTo(twin.NoiseWalls));
+            Assert.That(back.Modules.Count, Is.EqualTo(1));
+            Assert.That(back.Validate(), Is.Empty);
+            Assert.That(TrackSplit.Half(Single(), right: true), Is.Null, "one track: no half of it");
         }
 
         [Test]

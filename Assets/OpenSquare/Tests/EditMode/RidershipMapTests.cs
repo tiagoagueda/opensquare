@@ -84,7 +84,7 @@ namespace OpenSquare.Tests
             var stream = new MemoryStream();
             using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) book.Write(w);
             byte[] bytes = stream.ToArray();
-            Assert.That(bytes[0], Is.EqualTo(2), "format 2");
+            Assert.That(bytes[0], Is.EqualTo(TransitStatsBook.SaveFormat));
 
             var back = new TransitStatsBook();
             using (var r = new BinaryReader(new MemoryStream(bytes))) back.Read(r);
@@ -140,8 +140,9 @@ namespace OpenSquare.Tests
             using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) book.Write(w);
             byte[] bytes = stream.ToArray();
 
-            // The leg count sits just before the two legs' figures (6 ints each) and the empty yesterday (one int).
-            int legsAt = bytes.Length - 4 - 2 * 6 * 4 - 4;
+            // The leg count sits just before the two legs' figures (6 ints each), the riders turned away (a long), the empty yesterday,
+            // and the empty stops of today, yesterday and their averages (one int each, #1533).
+            int legsAt = bytes.Length - 4 * 4 - 8 - 2 * 6 * 4 - 4;
             Assert.That(System.BitConverter.ToInt32(bytes, legsAt), Is.EqualTo(2));
             System.BitConverter.GetBytes(int.MaxValue).CopyTo(bytes, legsAt);
             Assert.Throws<InvalidDataException>(() => new TransitStatsBook().Read(new BinaryReader(new MemoryStream(bytes))));

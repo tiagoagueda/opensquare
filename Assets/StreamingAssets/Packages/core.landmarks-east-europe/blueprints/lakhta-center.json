@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Lakhta Center",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Лахта центр", "unique": true, "location": {"latitude": 59.9870308, "longitude": 30.1781007, "osm": "relation/18102137"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-42.47, -42.49], [42.47, -42.49], [42.47, 42.49], [-42.47, 42.49]], "blend_m": 7.1}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-europe/lakhta-center", "at": {"latitude": 59.9870308, "longitude": 30.1781007, "heading_deg": 0.0}}
+  ]
+}

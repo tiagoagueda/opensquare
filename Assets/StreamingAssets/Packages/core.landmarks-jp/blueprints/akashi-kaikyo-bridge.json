@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Akashi Kaikyō Bridge",
+  "author": "OpenSquare",
+  "description": "The suspension bridge over the Akashi Strait as one landmark: the main span and its two side spans.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Akashi Kaikyō Bridge", "unique": true, "location": {"latitude": 34.6167187, "longitude": 135.0209485, "osm": "way/400448368"}},
+  "units": [
+    {"id": "awaji", "asset": "core.landmarks-jp/akashi-kaikyo-bridge-awaji", "at": {"latitude": 34.6058358, "longitude": 135.0115958, "heading_deg": 35.27}},
+    {"id": "main", "asset": "core.landmarks-jp/akashi-kaikyo-bridge", "at": {"latitude": 34.6167187, "longitude": 135.0209485, "heading_deg": 35.27}},
+    {"id": "kobe", "asset": "core.landmarks-jp/akashi-kaikyo-bridge-kobe", "at": {"latitude": 34.6277418, "longitude": 135.0304217, "heading_deg": 35.27}}
+  ]
+}

@@ -84,6 +84,41 @@ namespace OpenSquare.Core.Transit
             Quad(Bucket(bucketOf, n - 2), edge[n - 1], back[n - 1], back[n - 1] + down, edge[n - 1] + down, math.normalizesafe(last));
         }
 
+        /// <summary>A footing goes this far into the ground, m, so no gap shows on a slope between two samples.</summary>
+        public const float FootingInGround = 0.3f;
+
+        /// <summary>
+        /// The fill under a platform whose sides end above the ground (#1538: its back over an embankment's slope): walls
+        /// all round it from the sides' lowest line, <paramref name="depth"/> m under the deck, down into the ground
+        /// (<paramref name="ground"/> gives its height at a point) wherever that lies lower. In <see cref="Concrete"/>.
+        /// </summary>
+        public void AddFooting(IReadOnlyList<float3> edge, IReadOnlyList<float3> back, float depth, Func<float3, float> ground)
+        {
+            if (edge == null || back == null || ground == null) return;
+            int n = Math.Min(edge.Count, back.Count);
+            if (n < 2) return;
+            depth = math.max(0.05f, depth);
+            for (int i = 0; i < n - 1; i++)
+            {
+                float3 towardsTrack = -math.normalizesafe(Across(edge[i], back[i]) + Across(edge[i + 1], back[i + 1]));
+                Footing(edge[i], edge[i + 1], depth, ground, towardsTrack);
+                Footing(back[i], back[i + 1], depth, ground, -towardsTrack);
+            }
+
+            Footing(edge[0], back[0], depth, ground, math.normalizesafe(Flat(edge[0] - edge[1])));
+            Footing(edge[n - 1], back[n - 1], depth, ground, math.normalizesafe(Flat(edge[n - 1] - edge[n - 2])));
+        }
+
+        void Footing(float3 a, float3 b, float depth, Func<float3, float> ground, float3 facing)
+        {
+            float3 topA = a - new float3(0f, depth, 0f), topB = b - new float3(0f, depth, 0f);
+            float groundA = ground(a), groundB = ground(b);
+            if (groundA >= topA.y && groundB >= topB.y) return;
+            Quad(Concrete, topA, topB, new float3(b.x, math.min(topB.y, groundB - FootingInGround), b.z), new float3(a.x, math.min(topA.y, groundA - FootingInGround), a.z), facing);
+        }
+
+        static float3 Flat(float3 v) => new float3(v.x, 0f, v.z);
+
         static readonly float3 Up = new float3(0f, 1f, 0f);
 
         int Bucket(Func<int, int> bucketOf, int i) => bucketOf == null ? Concrete : math.clamp(bucketOf(i), 0, Buckets - 1);

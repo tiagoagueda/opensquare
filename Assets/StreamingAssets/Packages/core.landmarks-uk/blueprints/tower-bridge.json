@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Tower Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Tower Bridge", "unique": true, "location": {"latitude": 51.5055166, "longitude": -0.0753637, "elevation_m": 0.0, "osm": "way/378541210"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/tower-bridge", "at": {"latitude": 51.5055166, "longitude": -0.0753637, "heading_deg": 202.8}}
+  ]
+}

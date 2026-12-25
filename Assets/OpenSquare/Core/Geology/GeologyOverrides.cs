@@ -31,7 +31,17 @@ namespace OpenSquare.Core.Geology
         /// <summary>Layer of water table codes (<see cref="WaterTableDepth"/>).</summary>
         public const string WaterTableLayerName = "geology-water";
 
-        /// <summary>The code for "as the unit has it", in both layers.</summary>
+        /// <summary>
+        /// Layer of the hills landmarks stand on (#1656): <see cref="Rock"/> where the ground is solid rock from the
+        /// surface down. Not the editor's: a landmark's shaped ground writes it (<c>BlueprintEarth</c>), and it saves
+        /// like the others.
+        /// </summary>
+        public const string RockLayerName = "geology-rock";
+
+        /// <summary>The code of <see cref="RockLayerName"/> for solid rock.</summary>
+        public const byte Rock = 1;
+
+        /// <summary>The code for "as the unit has it", in every layer.</summary>
         public const byte Natural = 0;
 
         /// <summary>Largest code (255 is the layers' "not overridden" marker).</summary>

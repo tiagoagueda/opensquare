@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Long Biên Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Long Biên Bridge", "unique": true, "location": {"latitude": 21.0430916, "longitude": 105.8580212, "osm": "way/874082896"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/long-bien-bridge", "at": {"latitude": 21.0430916, "longitude": 105.8580212, "heading_deg": 67.23}}
+  ]
+}

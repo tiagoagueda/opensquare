@@ -443,7 +443,7 @@ namespace OpenSquare.Scripting
             string[] known =
             {
                 "fte_hours", "skills", "open_before_first", "cleaning", "cleaning_m2_open", "cleaning_m2_enclosed", "manager_from_posts",
-                "passengers_per_counter", "passengers_per_guard", "legacy_underground_jobs", "kwh_m2_open", "kwh_m2_enclosed", "kwh_m2_underground", "cooling",
+                "passengers_per_counter", "passengers_per_guard", "legacy_underground_jobs", "kwh_m2_open", "kwh_m2_enclosed", "kwh_m2_underground", "cooling", "regions",
             };
             foreach ((string key, LuaValue _) in t.Entries())
             {
@@ -485,6 +485,33 @@ namespace OpenSquare.Scripting
                 }
 
                 if (total != 1000) throw skills.Error("the skill mix must add up to 1000");
+            }
+
+            // Full-time hours by country (#1519).
+            LuaTableReader regionTable = t.Table("regions");
+            if (regionTable != null)
+            {
+                var regions = new List<StationStaffRegion>();
+                foreach ((string key, LuaValue value) in regionTable.Entries())
+                {
+                    LuaTableReader rt = regionTable.Child(value, key);
+                    if (!rt.Has("countries")) throw rt.Error("a station staff region needs its 'countries'");
+                    foreach ((string field, LuaValue _) in rt.Entries())
+                    {
+                        if (field != "countries" && field != "fte_hours") throw rt.Error($"unknown entry '{LuaData.Clip(field)}' (expected countries, fte_hours)");
+                    }
+
+                    regions.Add(new StationStaffRegion { Key = key, Countries = ReadCountries(rt), FteHours = (int)rt.Integer("fte_hours", rules.FteHours, 100, 8760) });
+                }
+
+                try
+                {
+                    rules.SetRegions(regions);
+                }
+                catch (ArgumentException e)
+                {
+                    throw regionTable.Error(e.Message);
+                }
             }
 
             return rules;

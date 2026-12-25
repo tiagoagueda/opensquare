@@ -82,7 +82,7 @@ namespace OpenSquare.Simulation.Transport
                 s.Layout = StreetStopLayouts.IsKnown(layout) ? (StreetStopLayout)layout : StreetStopLayout.Kerbside;
                 s.Serves = (StreetStopServes)(serves & (byte)(StreetStopServes.Buses | StreetStopServes.Trams));
                 if (s.Serves == StreetStopServes.None) s.Serves = StreetStopServes.Buses;
-                s.Flags = (StreetStopFlags)(flags & (byte)(StreetStopFlags.StepFreeBoarding | StreetStopFlags.Shelter));
+                s.Flags = (StreetStopFlags)(flags & (byte)(StreetStopFlags.StepFreeBoarding | StreetStopFlags.Shelter | StreetStopFlags.Validators));
                 s.Berths = r.In.ReadByte();
                 if (s.Berths == 0) s.Berths = 1;
                 s.Across = r.In.ReadSingle();

@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Maputo-Katembe Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Maputo-Katembe Bridge", "unique": true, "location": {"latitude": -25.9728483, "longitude": 32.5575426, "osm": "way/378386159"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-sub-saharan-africa/maputo-katembe-bridge", "at": {"latitude": -25.9728483, "longitude": 32.5575426, "heading_deg": 196.17}}
+  ]
+}

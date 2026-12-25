@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Chrysler Building",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Chrysler Building", "unique": true, "location": {"latitude": 40.7515966, "longitude": -73.975342, "osm": "way/42500770"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[15.32, -51.8], [52.05, 14.46], [-15.32, 51.8], [-52.05, -14.46]], "blend_m": 6.3}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-us/chrysler-building", "at": {"latitude": 40.7515966, "longitude": -73.975342, "heading_deg": 299.0}}
+  ]
+}

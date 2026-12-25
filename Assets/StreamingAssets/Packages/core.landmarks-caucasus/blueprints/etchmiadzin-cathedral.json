@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Etchmiadzin Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Etchmiadzin Cathedral", "unique": true, "location": {"latitude": 40.1618374, "longitude": 44.2911002, "osm": "way/133909119"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[30.27, -28.18], [37.12, 18.23], [-30.27, 28.18], [-37.12, -18.23]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caucasus/etchmiadzin-cathedral", "at": {"latitude": 40.1618374, "longitude": 44.2911002, "heading_deg": 278.4}}
+  ]
+}

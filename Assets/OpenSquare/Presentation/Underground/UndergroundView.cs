@@ -245,7 +245,8 @@ namespace OpenSquare.Presentation.Underground
                 if (v.Kind == UndergroundKind.Station && v.Owner.Detail == UndergroundStations.BoxDetail)
                 {
                     // A station box is drawn open, so its platforms and trains show inside it.
-                    AddShell(Bucket(v), v);
+                    if (v.CrownRise > 0f) AddCavern(Bucket(v), v);
+                    else AddShell(Bucket(v), v);
                 }
                 else
                 {
@@ -346,6 +347,44 @@ namespace OpenSquare.Presentation.Underground
                 Face(bucket, c + r * sign, l, u, -r.normalized);
                 Face(bucket, c + l * sign, u, r, n);
                 Face(bucket, c + l * sign, u, r, -n);
+            }
+        }
+
+        /// <summary>
+        /// A mined cavern (#1538): its floor and walls as a box's, the end walls up to the arch, and the arched roof as
+        /// ribs with room between them, so what is inside shows. Every face is seen from both sides.
+        /// </summary>
+        void AddCavern(int bucket, in UndergroundVolume v)
+        {
+            Axes(v, out Vector3 c, out Vector3 l, out Vector3 r, out Vector3 u);
+            m_CavernFaces.Clear();
+            CavernShell.Faces(v, m_CavernFaces);
+            Vector3 along = l.normalized, across = r.normalized;
+            Vector3 At(System.Numerics.Vector3 p) => c + along * p.X + across * p.Y + Vector3.up * p.Z;
+            foreach (CavernShell.Quad q in m_CavernFaces)
+            {
+                Vector3 a = At(q.A), b = At(q.B), d = At(q.C), e = At(q.D);
+                Vector3 normal = Vector3.Cross(b - a, d - a).normalized;
+                TwoSided(bucket, a, b, d, e, normal);
+            }
+        }
+
+        readonly List<CavernShell.Quad> m_CavernFaces = new List<CavernShell.Quad>();
+
+        /// <summary>A quad seen from both sides; <paramref name="normal"/> is cross(b − a, c − a), its front.</summary>
+        void TwoSided(int bucket, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
+        {
+            List<int> t = m_Triangles[bucket];
+            for (int side = 0; side < 2; side++)
+            {
+                int i = m_Vertices.Count;
+                m_Vertices.Add(a);
+                m_Vertices.Add(side == 0 ? b : d);
+                m_Vertices.Add(c);
+                m_Vertices.Add(side == 0 ? d : b);
+                for (int k = 0; k < 4; k++) m_Normals.Add(side == 0 ? normal : -normal);
+                t.Add(i); t.Add(i + 1); t.Add(i + 2);
+                t.Add(i); t.Add(i + 2); t.Add(i + 3);
             }
         }
 

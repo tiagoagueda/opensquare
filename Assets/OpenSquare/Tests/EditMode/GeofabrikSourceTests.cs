@@ -129,18 +129,7 @@ namespace OpenSquare.Tests.EditMode
             $"nwr[\"power\"=\"plant\"][\"plant:source\"=\"hydro\"]{Box};node[\"power\"=\"generator\"][\"generator:source\"=\"hydro\"]{Box};" +
             ");out geom;";
 
-        static readonly string LandUseQuery =
-            "[timeout:180][maxsize:536870912];(" +
-            $"way[\"landuse\"]{Box};relation[\"landuse\"]{Box};" +
-            $"way[\"natural\"~\"^(wood|scrub|heath|grassland|wetland|bare_rock|beach|sand|dune|scree)$\"]{Box};" +
-            $"relation[\"natural\"~\"^(wood|scrub|heath|grassland|wetland)$\"]{Box};" +
-            $"way[\"leisure\"~\"^(park|garden|pitch|golf_course|sports_centre|nature_reserve)$\"]{Box};" +
-            $"relation[\"leisure\"~\"^(park|nature_reserve)$\"]{Box};" +
-            $"relation[\"boundary\"~\"^(protected_area|national_park)$\"]{Box};way[\"boundary\"=\"protected_area\"]{Box};" +
-            $"way[\"heritage\"]{Box};relation[\"heritage\"]{Box};" +
-            $"way[\"flood_prone\"=\"yes\"]{Box};relation[\"flood_prone\"=\"yes\"]{Box};way[\"hazard\"~\"flood\"]{Box};relation[\"hazard\"~\"flood\"]{Box};" +
-            $"way[\"aeroway\"=\"aerodrome\"]{Box};" +
-            ");out geom;";
+        static readonly string LandUseQuery = LandUseFeatures.OverpassQuery(-9.17, 38.69, -9.13, 38.73);
 
         static readonly string BoundariesQuery =
             "[timeout:120][maxsize:268435456];is_in(38.71,-9.15)->.here;" +
@@ -199,6 +188,23 @@ namespace OpenSquare.Tests.EditMode
         {
             XDocument doc = Answer(Cut(), LandUseQuery);
             Assert.That(Ids(doc, "way"), Is.EqualTo(new long[] { 15 }), "hazard=coastal_flood matches \"flood\"");
+        }
+
+        [Test]
+        public void DunesMappedAsRelationsComeWithTheirHoles()
+        {
+            // Issue #1628: a dune field whose outline is two ways, with a hole.
+            string pbf = new OsmPbfFixture()
+                .Node(1, 38.700, -9.160).Node(2, 38.700, -9.140).Node(3, 38.720, -9.140).Node(4, 38.720, -9.160)
+                .Node(5, 38.708, -9.152).Node(6, 38.708, -9.148).Node(7, 38.712, -9.148)
+                .Way(20, new long[] { 1, 2, 3 })
+                .Way(21, new long[] { 3, 4, 1 })
+                .Way(22, new long[] { 5, 6, 7, 5 })
+                .Relation(100, new[] { "w20:outer", "w21:outer", "w22:inner" }, "type=multipolygon", "natural=dune")
+                .Write(Path.Combine(m_Folder, "dunes.osm.pbf"));
+            XDocument doc = Answer(OsmExtract.Clip(new[] { pbf }, West - 0.1, South - 0.1, East + 0.1, North + 0.1), LandUseQuery);
+            Assert.That(Ids(doc, "relation"), Is.EqualTo(new long[] { 100 }));
+            Assert.That(doc.Root.Element("relation").Elements("member").Select(m => m.Elements("nd").Count()), Is.EqualTo(new[] { 3, 3, 4 }), "every ring with its shape");
         }
 
         [Test]

@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Baroque palace",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-54.97, -56.2], [54.97, -56.2], [54.97, 56.2], [-54.97, 56.2]], "blend_m": 9.2}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-landmarks/baroque-palace", "x": 0, "z": 0}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Colón Theatre",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Colon Theatre", "unique": true, "location": {"latitude": -34.6010873, "longitude": -58.3831826, "osm": "way/23633911"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[65.35, -32.15], [61.9, 38.37], [-65.35, 32.15], [-61.9, -38.37]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-america/teatro-colon", "at": {"latitude": -34.6010873, "longitude": -58.3831826, "heading_deg": 267.2}}
+  ]
+}

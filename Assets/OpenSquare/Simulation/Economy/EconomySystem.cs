@@ -40,6 +40,7 @@ namespace OpenSquare.Simulation.Economy
         long m_SyncedHour = long.MinValue;
         EconomyWorld m_World;
         EntityQuery m_Nodes;
+        Core.Freight.FirmSidingBook m_Sidings;
 
         protected override void OnCreate()
         {
@@ -123,6 +124,10 @@ namespace OpenSquare.Simulation.Economy
 
             // The oil pipelines of the map open now (issue #255; a load or a new map replaces them).
             world.Services.Pipelines = OilPipelineSession.Current;
+
+            // Who pays for the firms' own sidings as a month closes (#1363). Set here, before the step, so that a game loaded
+            // in the last hour of a month charges them as the one it was saved from.
+            world.Services.Sidings = m_Sidings ??= new Core.Freight.FirmSidingBook(economy => Freight.FirmSidingCosts.Bills(EntityManager, economy));
 
             world.Step(clock.CalendarMs);
 

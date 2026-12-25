@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Infante Dom Henrique Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ponte Infante Dom Henrique", "unique": true, "location": {"latitude": 41.1410443, "longitude": -8.6016719, "elevation_m": 0.0, "osm": "way/835566537"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/ponte-infante-d-henrique", "at": {"latitude": 41.1410443, "longitude": -8.6016719, "heading_deg": 171.1}}
+  ]
+}

@@ -44,6 +44,21 @@ namespace OpenSquare.Simulation.Transport
 
             CallSides.Place PlaceOf(long key, float2 at)
             {
+                if (input.Platforms.TryGetValue(key, out (PlatformStop there, PlatformStop? back) platforms))
+                {
+                    // A drawn station (#1516): the tracks beside its platforms, each way's; which of them is StopAtPlatforms' to say.
+                    List<(int lane, float along)> tracks = PlacesAt(line, platforms.there, locator);
+                    if (platforms.back.HasValue)
+                    {
+                        foreach ((int lane, float along) place in PlacesAt(line, platforms.back.Value, locator))
+                        {
+                            if (!tracks.Exists(t => t.lane == place.lane)) tracks.Add(place);
+                        }
+                    }
+
+                    if (tracks.Count > 0) return new CallSides.Place { Key = key, All = tracks, Own = tracks };
+                }
+
                 float? level = input.Levels.TryGetValue(key, out (float y, bool offGround) l) ? l.y : (float?)null;
                 Point p = Locate(locator, line, key, at, StopReach, level);
                 return p.Reachable ? new CallSides.Place { Key = key, All = p.Candidates, Own = OwnLanes(locator, input, p) } : null;
@@ -135,6 +150,13 @@ namespace OpenSquare.Simulation.Transport
             foreach ((int lane, float along) in stop.Candidates)
             {
                 near.Add((lane, along, math.distance(locator.Network.Lanes[lane].Path.PointAt(along).xz, stop.Position)));
+            }
+
+            if (input.Ways != null && input.Ways.TryGetValue(stop.Key, out float2 way))
+            {
+                // On a median both roadways are about as near: only the one its buses run on is beside it (#1579).
+                List<(int lane, float along, float away)> its = near.FindAll(l => math.dot(locator.Network.Lanes[l.lane].Path.DirectionAt(l.along).xz, way) > 0f);
+                if (its.Count > 0) near = its;
             }
 
             return CallSides.Beside(locator.Network, near);

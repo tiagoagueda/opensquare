@@ -107,6 +107,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AParcelTerminalNamesItsStretchAndTheLinesThere()
+        {
+            Assert.That(FreightTerminalFacts.Stretch(120f), Does.Contain("120"));
+            Assert.That(FreightTerminalFacts.SharedTrack(new[] { 3 }), Does.StartWith("Line 3 "));
+            string both = FreightTerminalFacts.SharedTrack(new[] { 3, 7 });
+            Assert.That(both, Does.StartWith("Lines "));
+            Assert.That(both, Does.Contain("3").And.Contain("7"));
+        }
+
+        [Test]
         public void OnlyGoodsThatStopAreNamed()
         {
             Assert.That(FreightTerminalFacts.Stops(new string[0]), Is.Null);

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Arch of Septimius Severus, Leptis Magna",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Arch of Septimius Severus, Leptis Magna", "unique": true, "location": {"latitude": 32.6356344, "longitude": 14.289154, "osm": "way/893077486"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[16.52, -1.49], [1.98, 16.46], [-16.52, 1.49], [-1.98, -16.46]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-africa/arch-of-septimius-severus-leptis-magna", "at": {"latitude": 32.6356344, "longitude": 14.289154, "heading_deg": 231.0}}
+  ]
+}

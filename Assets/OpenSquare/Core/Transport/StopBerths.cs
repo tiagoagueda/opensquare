@@ -33,6 +33,7 @@ namespace OpenSquare.Core.Transport
             OffStreet = offStreet;
             Boarding = boarding;
             ForTrams = false;
+            RowLength = 0f;
         }
 
         /// <summary>
@@ -41,7 +42,24 @@ namespace OpenSquare.Core.Transport
         /// </summary>
         public readonly bool ForTrams;
 
-        StopBerths(int bays, bool offStreet, Transit.StopBoarding boarding, bool forTrams) : this(bays, offStreet, boarding) => ForTrams = forTrams;
+        StopBerths(int bays, bool offStreet, Transit.StopBoarding boarding, bool forTrams, float rowLength = 0f) : this(bays, offStreet, boarding)
+        {
+            ForTrams = forTrams;
+            RowLength = Math.Max(0f, rowLength);
+        }
+
+        /// <summary>
+        /// The length, metres, of the one row a tram island's or cape's berths make where trams and buses both call (#1568),
+        /// 0 for any other stop. Whatever lane each came by they stand on one path there, one behind the other: a vehicle
+        /// takes the berth behind the last one standing, and leaves after those ahead of it.
+        /// </summary>
+        public readonly float RowLength;
+
+        /// <summary>Whether trams and buses share one row of berths (#1568).</summary>
+        public bool OneRow => RowLength > 0f;
+
+        /// <summary>The berths of a drawn tram island or cape buses call at too (#1568): <paramref name="berths"/> in one row along its <paramref name="length"/> metres.</summary>
+        public static StopBerths Shared(int berths, float length, Transit.StopBoarding boarding = default) => new StopBerths(Math.Max(1, berths), false, boarding, true, Math.Max(1f, length));
 
         /// <summary>The berths of a drawn street stop (#1401, C8): <paramref name="berths"/> at the kerb or platform (at least one), for buses and trams.</summary>
         public static StopBerths Drawn(int berths, Transit.StopBoarding boarding = default) => new StopBerths(Math.Max(1, berths), false, boarding, true);
@@ -87,6 +105,18 @@ namespace OpenSquare.Core.Transport
         }
 
         /// <summary>
+        /// The bay a vehicle coming to this stop takes, or -1 when it waits: the lowest free one, or in one row (#1568) the
+        /// one behind the last standing there, as it cannot pass them.
+        /// </summary>
+        public int NextBay(ICollection<int> taken)
+        {
+            if (!OneRow) return FreeBay(Bays, taken);
+            int last = -1;
+            foreach (int bay in taken) last = Math.Max(last, bay);
+            return last + 1 < Bays ? last + 1 : -1;
+        }
+
+        /// <summary>
         /// The order buses waiting for a bay are let in: who came first, then by
         /// line number and the bus's place in its line, so it replays the same.
         /// </summary>
@@ -107,6 +137,17 @@ namespace OpenSquare.Core.Transport
         {
             float pitch = busLength + GapMetres;
             return bay >= 0 ? bay * pitch : (Math.Max(1, bays) + Math.Max(0, queued)) * pitch;
+        }
+
+        /// <summary>
+        /// As <see cref="StandBack(int, int, int, float)"/> at this stop: in one row (#1568), where long and short vehicles
+        /// stand one behind the other, each berth is its share of the stop, whatever stands in it.
+        /// </summary>
+        public float BackOf(int bay, int queued, float length)
+        {
+            if (!OneRow) return StandBack(bay, Bays, queued, length);
+            float berth = RowLength / Math.Max(1, Bays);
+            return bay >= 0 ? bay * berth : RowLength + Math.Max(0, queued) * Math.Max(berth, length + GapMetres);
         }
     }
 }

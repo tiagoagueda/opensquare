@@ -189,7 +189,7 @@ namespace OpenSquare.Simulation.Roads
             DeckUse hostUse = DeckUseOf(hostSection), guestUse = DeckUseOf(section);
             float side = left ? -1f : 1f;
             float offset = level == StructureLevel.Beside ? side * SharedStructures.SideOffset(hostSection.TotalWidth, section.TotalWidth) : 0f;
-            if (Taken(em, host, level, offset))
+            if (Taken(em, host, level, offset) || (level == StructureLevel.Beside && Stations.PlatformSites.PlatformOnSide(em, host, left)))
             {
                 outcome.Problem = ShareProblem.Taken;
                 return outcome;

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Angkor Wat",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Angkor Wat", "unique": true, "location": {"latitude": 13.41249, "longitude": 103.8666291, "osm": "relation/1535019"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[160.69, -128.11], [162.9, 125.28], [-160.69, 128.11], [-162.9, -125.28]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/angkor-wat", "at": {"latitude": 13.41249, "longitude": 103.8666291, "heading_deg": 270.5}}
+  ]
+}

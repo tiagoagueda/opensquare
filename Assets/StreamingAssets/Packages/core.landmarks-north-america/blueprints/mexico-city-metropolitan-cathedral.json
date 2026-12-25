@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Mexico City Metropolitan Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Mexico City Metropolitan Cathedral", "unique": true, "location": {"latitude": 19.4343825, "longitude": -99.1331349, "osm": "way/862852010"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[58.11, 69.44], [-37.41, 82.46], [-58.11, -69.44], [37.41, -82.46]], "blend_m": 8.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-america/mexico-city-metropolitan-cathedral", "at": {"latitude": 19.4343825, "longitude": -99.1331349, "heading_deg": 187.76}}
+  ]
+}

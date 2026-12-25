@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "India Gate",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "India Gate", "unique": true, "location": {"latitude": 28.6129327, "longitude": 77.229492, "osm": "way/361709652"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[14.83, -21.54], [16.44, 20.33], [-14.83, 21.54], [-16.44, -20.33]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-in/india-gate", "at": {"latitude": 28.6129327, "longitude": 77.229492, "heading_deg": 272.2}}
+  ]
+}

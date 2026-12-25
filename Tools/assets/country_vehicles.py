@@ -177,6 +177,17 @@ def doors_both_sides(m, W, zs, width, y0, y1, leaf="glass", frame="paint_grey", 
             door(m, sx * (W / 2 - 0.006), z, width, y0, y1, leaf=leaf, frame=frame)
 
 
+def single_door(m, face_x, zc, width, y0, y1, slide, leaf="glass", frame="paint_grey"):
+    """As door(), with one leaf the doorway's whole width, for a door one person wide (#1518): it slides along the body
+    by its own width towards +Z (slide > 0) or -Z."""
+    s = 1 if face_x > 0 else -1
+    x, half, h = abs(face_x), width / 2, (y1 - y0) / 2
+    m.box("paint_black", s * (x - 0.03), s * (x + 0.002), y0, y1, zc - half, zc + half)
+    c = m.child("door+z" if slide > 0 else "door-z", (s * x, (y0 + y1) / 2, zc))
+    c.box(frame, s * -0.012, s * 0.0035, -h, h, -half, half)
+    c.box(leaf, s * -0.01, s * 0.005, -h + 0.12, h - 0.15, -half + 0.07, half - 0.07)
+
+
 def bogie_at(m, z, gauge_mm, r=0.43, base=2.5, frame="paint_black", tyres=False):
     """A two-axle bogie: frame and four wheels on the gauge (rubber-tyred: tyres outside, guide wheels)."""
     g = gauge_mm / 1000.0
@@ -567,9 +578,10 @@ def emu(country, vid, name, description, *, cars, speed, gauge, power, liv, L=25
 
 
 def metro(country, vid, name, description, *, cars, speed, gauge, power, liv, L=18.0, W=2.8, H=3.55, doors=3,
-          third_rail=True, tyres=False, kind="metro", available, sections=None, floor=None, **f):
+          third_rail=True, tyres=False, kind="metro", available, sections=None, floor=None, door_w=1.3, singles=(), **f):
     """A metro or light rail car; `sections` (joints, carried) makes it an articulated one of several bodies (light_rail_car).
-    floor: its floor at the doors, when not the usual 1.0 m (1.05 on tyres; #1371)."""
+    floor: its floor at the doors, when not the usual 1.0 m (1.05 on tyres; #1371). singles: (z, width, slide) of each
+    single-leaf door (single_door) beside the `doors` double ones, door_w wide."""
     floor = floor if floor is not None else 1.0 if not tyres else 1.05
     hl = L / 2
     zs = [hl * 0.62, 0.0, -hl * 0.62] if doors == 3 else [hl * 0.72, hl * 0.24, -hl * 0.24, -hl * 0.72] if doors == 4 else [hl * 0.5, -hl * 0.5]
@@ -585,10 +597,16 @@ def metro(country, vid, name, description, *, cars, speed, gauge, power, liv, L=
         add(country, vid, name, description, "metro", speed,
             lambda m: light_rail_car(m, L, W, H, liv, gauge, *sections, floor=floor, door_zs=zs, pan=fig_pan), **fig)
         return
-    add(country, vid, name, description, "metro", speed,
-        lambda m: rail_car(m, L, W, H, liv, gauge, floor=floor, ends=("flat", "flat"), door_zs=zs, door_w=1.3,
-                           pan=None if third_rail else 0.0, third_rail=third_rail, tyres=tyres, wheel_r=0.42, bogie_base=2.1,
-                           leaf=liv.get("door", "glass")), **fig)
+
+    def build(m):
+        leaf = liv.get("door", "glass")
+        rail_car(m, L, W, H, liv, gauge, floor=floor, ends=("flat", "flat"), door_zs=zs, door_w=door_w,
+                 pan=None if third_rail else 0.0, third_rail=third_rail, tyres=tyres, wheel_r=0.42, bogie_base=2.1, leaf=leaf)
+        for z, width, slide in singles:
+            for sx in (-1, 1):
+                single_door(m, sx * (W / 2 - 0.006), z, width, floor, min(H - 0.5, floor + 2.0), slide, leaf=leaf)
+
+    add(country, vid, name, description, "metro", speed, build, **fig)
 
 
 def tram(country, vid, name, description, *, sections, speed, gauge, liv, W=2.65, H=3.45, power=("750V DC",),
@@ -2878,6 +2896,7 @@ emu(UK, "uk-high-speed-emu", "Domestic high-speed unit", "A six-car domestic hig
     seats=60, standing=40, kwh_car=3.4, available="2009")
 metro(UK, "uk-tube-car", "Deep-level tube car", "One 16 m car of a seven-car deep-level tube train, low and round to fit the small tunnels, 630 V from conductor rails.",
       cars=7, speed=100, gauge=STANDARD, power=["630V DC"], L=16.0, W=2.62, H=2.87, doors=2, floor=0.735,  # 2009 stock ~735 (#1371)
+      door_w=1.6, singles=((-6.4, 0.8, -1),),  # two double doors and a single-leaf one a side, as vehicle_boarding.py counts them (#1518)
       liv=dict(body="paint_white", band="paint_navy", front="livery_red", door="livery_red"), seats=32, standing=110, available="1992")
 tram(UK, "uk-tram", "Articulated tram, United Kingdom", "A 32 m low-floor tram for Britain's street-running light rail, 750 V.",
      sections=[8.0, 5.0, 6.0, 5.0, 8.0], speed=80, gauge=STANDARD, liv=dict(body="paint_silver", lower="livery_purple", front="livery_purple"), available="1999")
@@ -4939,7 +4958,8 @@ def vac_car(L, liv, *, nose0, nose1, door_zs, windows=True):
             vac_gangway(m, hl - 0.35, 1)
         for zc in door_zs:
             for sx in (-1, 1):
-                door(m, sx * VAC_W / 2, zc, 1.2, VAC_GAP + 0.17 * VAC_H + 0.02, VAC_GAP + 0.82 * VAC_H - 0.04, leaf=liv["body"])
+                # One leaf (#1518: 1.2 m passes one person at a time), sliding towards the car's middle, clear of its ends.
+                single_door(m, sx * VAC_W / 2, zc, 1.2, VAC_GAP + 0.17 * VAC_H + 0.02, VAC_GAP + 0.82 * VAC_H - 0.04, -1 if zc > 0 else 1, leaf=liv["body"])
         vac_skids(m, [-hl + max(nose0, 2.0) + 1.0, hl - max(nose1, 2.0) - 1.0])
     return build
 

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Haʻamonga ʻa Maui",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Haʻamonga ʻa Maui", "unique": true, "location": {"latitude": -21.1365896, "longitude": -175.0480804, "osm": "way/687265667"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-14.07, 0.16], [3.28, -13.69], [14.07, -0.16], [-3.28, 13.69]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-oceania/haamonga-a-maui", "at": {"latitude": -21.1365896, "longitude": -175.0480804, "heading_deg": 38.6}}
+  ]
+}

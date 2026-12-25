@@ -33,7 +33,6 @@ namespace OpenSquare.Presentation.Roads
         readonly List<MarkingStroke> m_Strokes = new List<MarkingStroke>();
         readonly List<(float from, float to)> m_Spans = new List<(float from, float to)>();
         readonly List<ShapePoint[]> m_Shapes = new List<ShapePoint[]>();
-        readonly List<float2> m_Crossed = new List<float2>();
 
         static RoadMarkingStyle CurrentStyle() => RoadMarkingStyles.Active; // the city's region decides, not the player's units (#1406)
 
@@ -155,54 +154,20 @@ namespace OpenSquare.Presentation.Roads
 
             RoadMarkingStyle style = MarkingStyle ?? CurrentStyle();
             NetJunction junction = net.Junctions[junctionIndex];
-            MarkingControl control = junction.Control switch
-            {
-                IntersectionControl.Signal => MarkingControl.Signal,
-                IntersectionControl.Priority => MarkingControl.Priority,
-                IntersectionControl.AllWayStop => MarkingControl.AllWayStop,
-                IntersectionControl.Roundabout => MarkingControl.Roundabout,
-                _ => MarkingControl.None,
-            };
+            m_Lines.Read(net, junctionIndex, style); // where the lines lie, for the paint and the traffic alike (#1625)
 
             bool wasOnDeck = m_OnDeck;
             m_OnDeck = deck;
             try
             {
-                // A road across railway or tram track of its own: its approaches stop short of the barrier or signal (#1141).
-                m_ArmIsTrack.Clear();
-                for (int a = junction.ArmStart; a < junction.ArmStart + junction.ArmCount && a < net.Arms.Length; a++)
+                foreach (ApproachLaneLine at in m_Lines.Lanes)
                 {
-                    m_ArmIsTrack.Add(IsTrackOnly(net, net.Arms[a].Segment));
+                    AddApproachMarkings(style, net.Lanes[at.Lane], LaneArrows.Of(net, at.Lane), at);
                 }
 
-                bool levelCrossing = JunctionMarkingRules.IsLevelCrossing(m_ArmIsTrack);
+                AddThroughLines(net, junction, junctionIndex, ApproachLines.ControlOf(junction.Control), style);
 
-                // The crossings' straight lines first (#1175), so the stop and give-way lines can stay behind them.
-                FindCrossings(net, junction);
-
-                for (int a = junction.ArmStart; a < junction.ArmStart + junction.ArmCount && a < net.Arms.Length; a++)
-                {
-                    NetArm arm = net.Arms[a];
-                    if (arm.Segment < 0 || arm.Segment + 1 >= net.SegmentLaneStart.Length) continue;
-                    MarkingApproach rule = arm.Rule == ApproachRule.Stop ? MarkingApproach.Stop
-                        : arm.Rule == ApproachRule.Yield ? MarkingApproach.Yield : MarkingApproach.Major;
-                    ApproachLine line = JunctionMarkingRules.LineFor(control, rule);
-                    if (levelCrossing && !m_ArmIsTrack[a - junction.ArmStart]) line = JunctionMarkingRules.LevelCrossingLine(style, line);
-                    if (!CrossingRules.StopBarAllowed(arm.Class, junction.InLine, control)) line = ApproachLine.None; // #1199: none on motorways and trunk roads, nor in line
-                    bool crossing = HasCrossing(net, junction, arm.Segment);
-                    float back = JunctionMarkingRules.LineBack(crossing, levelCrossing);
-                    for (int i = net.SegmentLaneStart[arm.Segment]; i < net.SegmentLaneStart[arm.Segment + 1]; i++)
-                    {
-                        NetLane lane = net.Lanes[i];
-                        if (lane.ToJunction != junctionIndex || lane.Direction == LaneDirection.Both) continue;
-                        if (!JunctionMarkingRules.IsPaintedLane(lane.Type, lane.Surface)) continue;
-                        AddApproachMarkings(style, lane, LaneArrows.Of(net, i), line, BehindCrossings(style, arm.Segment, lane, back) + arm.StopBack); // the player's own metres back (#1406)
-                    }
-                }
-
-                AddThroughLines(net, junction, junctionIndex, control, style);
-
-                foreach (FoundCrossing found in m_Found) AddCrossing(style, net, found);
+                foreach (FoundCrossing found in m_Lines.Crossings) AddCrossing(style, net, found);
             }
             finally
             {
@@ -211,25 +176,7 @@ namespace OpenSquare.Presentation.Roads
         }
 
         readonly List<ThroughLine> m_Through = new List<ThroughLine>();
-        readonly List<bool> m_ArmIsTrack = new List<bool>();
-
-        /// <summary>
-        /// Whether a road of the lane network is track of its own (#1141): railway or tram track with no lane
-        /// anything else drives, rides or walks along. Tram track in a street is part of the road.
-        /// </summary>
-        static bool IsTrackOnly(LaneNetwork net, int segment)
-        {
-            if (segment < 0 || segment + 1 >= net.SegmentLaneStart.Length) return false;
-            bool track = false;
-            for (int i = net.SegmentLaneStart[segment]; i < net.SegmentLaneStart[segment + 1] && i < net.Lanes.Length; i++)
-            {
-                LaneType type = net.Lanes[i].Type;
-                if (type.IsTrack()) track = true;
-                else if (type.IsForMovingVehicles() || type.IsWalkable()) return false;
-            }
-
-            return track;
-        }
+        readonly ApproachLines m_Lines = new ApproachLines();
 
         /// <summary>
         /// The through road's lines across a junction (#1133, #1139): where two roads meet as one straight road and
@@ -329,24 +276,15 @@ namespace OpenSquare.Presentation.Roads
             AddQuadUp(subMesh, p0 - side, p0 + side, p1 + side, p1 - side);
         }
 
-        static bool HasCrossing(LaneNetwork net, in NetJunction junction, int segment)
+        void AddApproachMarkings(RoadMarkingStyle style, in NetLane lane, TurnMask turns, in ApproachLaneLine placed)
         {
-            for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount && t < net.Turns.Length; t++)
-            {
-                NetTurn turn = net.Turns[t];
-                if (turn.Type.IsCrossing() && net.Lanes[turn.From].Segment == segment) return true;
-            }
-
-            return false;
-        }
-
-        void AddApproachMarkings(RoadMarkingStyle style, in NetLane lane, TurnMask turns, ApproachLine line, float back)
-        {
+            ApproachLine line = placed.Line;
+            float back = placed.Back;
             float length = lane.Length > 0f ? lane.Length : lane.Curve.Length();
             // Back from the junction's edge (JunctionMarkingRules.LineBack): clear of a crossing at the mouth or a level
             // crossing's barrier, else just short of the edge.
             float width = math.max(1.2f, lane.Width - 0.1f);
-            if (line != ApproachLine.None && length > back + 1f)
+            if (line != ApproachLine.None)
             {
                 float t = 1f - back / length;
                 float3 at = OnRoad(lane.Curve.Position(t));
@@ -363,7 +301,7 @@ namespace OpenSquare.Presentation.Roads
                     {
                         float x = -width * 0.5f + (n + 0.5f) * step;
                         // Points back at the driver, base on the line.
-                        AddPaintTriangle(style, at + across * (x - step * 0.4f), at + across * (x + step * 0.4f), at - along * 0.7f + across * x);
+                        AddPaintTriangle(style, at + across * (x - step * 0.4f), at + across * (x + step * 0.4f), at - along * JunctionMarkingRules.TeethDepth + across * x);
                     }
                 }
                 else
@@ -379,7 +317,7 @@ namespace OpenSquare.Presentation.Roads
                 }
             }
 
-            if (style.LaneArrows && turns != TurnMask.None && length >= JunctionMarkingRules.ArrowMinLane + back)
+            if (style.LaneArrows && JunctionMarkingRules.IsPaintedLane(lane.Type, lane.Surface) && turns != TurnMask.None && length >= JunctionMarkingRules.ArrowMinLane + back)
             {
                 float t = 1f - (back + JunctionMarkingRules.ArrowFromEnd) / length;
                 float3 at = OnRoad(lane.Curve.Position(t));
@@ -411,83 +349,6 @@ namespace OpenSquare.Presentation.Roads
         }
 
         void AddPaintTriangle(RoadMarkingStyle style, float3 a, float3 b, float3 c) => AddTriangleUp(PaintSubMesh(style.LaneColour), a, b, c);
-
-        /// <summary>One crossing to paint at a junction: its turn, the straight line its paint lies on, and the road it crosses (-1 when it goes from one road to another).</summary>
-        readonly struct FoundCrossing
-        {
-            public readonly NetTurn Turn;
-            public readonly CrossingLine Line;
-            public readonly int Segment;
-
-            public FoundCrossing(in NetTurn turn, in CrossingLine line, int segment)
-            {
-                Turn = turn;
-                Line = line;
-                Segment = segment;
-            }
-        }
-
-        readonly List<FoundCrossing> m_Found = new List<FoundCrossing>();
-
-        /// <summary>
-        /// The junction's crossings, each once however many turns carry it, with the straight line its paint lies on
-        /// (#1175): kerb to kerb, square to the road it goes over (<see cref="CrossingPaint.Line"/>), not the walking
-        /// path's curve, which the people walking keep.
-        /// </summary>
-        void FindCrossings(LaneNetwork net, in NetJunction junction)
-        {
-            m_Found.Clear();
-            m_Crossed.Clear();
-            for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount && t < net.Turns.Length; t++)
-            {
-                NetTurn turn = net.Turns[t];
-                if (!turn.Type.IsCrossing() || turn.From < 0 || turn.To < 0 || turn.From >= net.Lanes.Length || turn.To >= net.Lanes.Length) continue;
-                Bezier3 curve = turn.Curve;
-                float length = turn.Length > 0f ? turn.Length : curve.Length();
-                if (length < 2f) continue;
-                float2 middle = curve.Position(0.5f).xz;
-                bool seen = false;
-                foreach (float2 other in m_Crossed)
-                {
-                    if (math.distancesq(other, middle) < 0.25f) seen = true;
-                }
-
-                if (seen) continue;
-                m_Crossed.Add(middle);
-
-                // The road it goes over: the arm both its pavements belong to.
-                int segment = net.Lanes[turn.From].Segment;
-                float2 direction = float2.zero;
-                if (net.Lanes[turn.To].Segment == segment)
-                {
-                    for (int a = junction.ArmStart; a < junction.ArmStart + junction.ArmCount && a < net.Arms.Length; a++)
-                    {
-                        if (net.Arms[a].Segment != segment) continue;
-                        direction = net.Arms[a].Direction;
-                        break;
-                    }
-                }
-
-                float3 p0 = curve.Position(0f), p1 = curve.Position(1f);
-                if (!CrossingPaint.Line(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, direction.x, direction.y, out CrossingLine line)) continue;
-                bool square = math.lengthsq(direction) > 1e-6f && math.abs(line.AlongX * direction.x + line.AlongZ * direction.y) > 0.99f;
-                m_Found.Add(new FoundCrossing(turn, line, square ? segment : -1));
-            }
-        }
-
-        /// <summary>An approach lane's line back from the junction: the rules' distance, or further where a crossing on its road needs it (#1175).</summary>
-        float BehindCrossings(RoadMarkingStyle style, int segment, in NetLane lane, float back)
-        {
-            float3 end = lane.Curve.Position(1f);
-            foreach (FoundCrossing found in m_Found)
-            {
-                if (found.Segment != segment) continue;
-                float laneEnd = end.x * found.Line.AlongX + end.z * found.Line.AlongZ;
-                back = CrossingPaint.LineBack(style, back, found.Line, laneEnd);
-            }
-
-            return back;
-        }
 
         static float3 On(in CrossingLine line, float x, float along)
         {

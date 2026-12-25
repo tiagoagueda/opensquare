@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "St Mary's Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "St Mary's Cathedral", "unique": true, "location": {"latitude": -33.8712647, "longitude": 151.2134016, "osm": "way/16749128"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[39.61, 59.8], [-24.91, 67.27], [-39.61, -59.8], [24.91, -67.27]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-au/st-marys-cathedral-sydney", "at": {"latitude": -33.8712647, "longitude": 151.2134016, "heading_deg": 186.6}}
+  ]
+}

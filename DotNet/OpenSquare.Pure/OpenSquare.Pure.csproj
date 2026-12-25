@@ -120,6 +120,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneConnections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TurnBans.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\ModalFilters.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TrackRestrictions.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetTags.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Rail.cs" />
@@ -278,11 +279,14 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\GeofabrikSource.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\MapSourceChoice.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ImportResume.cs" />
+    <!-- What the land-use import asks for and what the tags mean (#1628); reading the areas is not Unity-free. -->
+    <Compile Include="$(OsDir)Core\Terrain\Import\LandUseFeatures.Tags.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealPlots.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmDams.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\LithologyMap.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDetail.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\GroundRecord.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ShoreDetail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDetailLevels.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainStandIns.cs" />
@@ -372,6 +376,8 @@
     <Compile Include="$(OsDir)UI\Inspect\HealthFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\FirmFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\FreightTerminalFacts.cs" />
+    <Compile Include="$(OsDir)UI\Inspect\FirmSidingFacts.cs" />
+    <Compile Include="$(OsDir)UI\Inspect\RollingRoadFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\ProblemFacts.cs" />
     <Compile Include="$(OsDir)UI\Markers\MarkerMaths.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\ServicePlacement.cs" />
@@ -439,8 +445,11 @@
     <Compile Include="$(OsDir)Core\Roads\ArcLength.cs" />
     <Compile Include="$(OsDir)Core\Roads\SurfaceFit.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadComponents.cs" />
+    <Compile Include="$(OsDir)Core\Roads\JunctionComponents.cs" />
+    <Compile Include="$(OsDir)Core\Roads\JunctionCarryOver.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGeometry.cs" />
     <Compile Include="$(OsDir)Core\Networks\UndergroundModule.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\ApproachLines.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSection.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSectionEdits.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TurningLaneEdits.cs" />

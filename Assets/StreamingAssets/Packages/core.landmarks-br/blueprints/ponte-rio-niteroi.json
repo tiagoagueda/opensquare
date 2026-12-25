@@ -1,0 +1,23 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Rio-Niterói Bridge",
+  "author": "OpenSquare",
+  "description": "The bridge over Guanabara Bay as one landmark: the approaches from Rio de Janeiro, the navigation spans and the way over the Niterói channel.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Rio-Niterói Bridge", "unique": true, "location": {"latitude": -22.8711848, "longitude": -43.1547799, "osm": "way/37312440"}},
+  "units": [
+    {"id": "rio-1", "asset": "core.landmarks-br/ponte-rio-niteroi-rio-1", "at": {"latitude": -22.8784798, "longitude": -43.2108504, "heading_deg": 40.73}},
+    {"id": "rio-2", "asset": "core.landmarks-br/ponte-rio-niteroi-rio-2", "at": {"latitude": -22.8717013, "longitude": -43.2044862, "heading_deg": 42.21}},
+    {"id": "rio-3", "asset": "core.landmarks-br/ponte-rio-niteroi-rio-3", "at": {"latitude": -22.869364, "longitude": -43.2015749, "heading_deg": 57.22}},
+    {"id": "rio-4", "asset": "core.landmarks-br/ponte-rio-niteroi-rio-4", "at": {"latitude": -22.8679197, "longitude": -43.197658, "heading_deg": 78.3}},
+    {"id": "rio-5", "asset": "core.landmarks-br/ponte-rio-niteroi-rio-5", "at": {"latitude": -22.8683686, "longitude": -43.1860637, "heading_deg": 95.37}},
+    {"id": "rio-6", "asset": "core.landmarks-br/ponte-rio-niteroi-rio-6", "at": {"latitude": -22.8700458, "longitude": -43.1674636, "heading_deg": 95.55}},
+    {"id": "main", "asset": "core.landmarks-br/ponte-rio-niteroi", "at": {"latitude": -22.8711848, "longitude": -43.1547799, "heading_deg": 95.66}},
+    {"id": "niteroi-1", "asset": "core.landmarks-br/ponte-rio-niteroi-niteroi-1", "at": {"latitude": -22.8722399, "longitude": -43.1430885, "heading_deg": 95.59}},
+    {"id": "niteroi-2", "asset": "core.landmarks-br/ponte-rio-niteroi-niteroi-2", "at": {"latitude": -22.8735971, "longitude": -43.1281358, "heading_deg": 95.97}},
+    {"id": "niteroi-3", "asset": "core.landmarks-br/ponte-rio-niteroi-niteroi-3", "at": {"latitude": -22.8745983, "longitude": -43.1214166, "heading_deg": 109.45}}
+  ]
+}

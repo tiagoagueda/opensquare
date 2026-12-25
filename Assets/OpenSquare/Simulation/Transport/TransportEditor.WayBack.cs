@@ -97,11 +97,21 @@ namespace OpenSquare.Simulation.Transport
                     standing: new StandingStop { Position = f.Position, Forward = forward, Reach = StopSetback });
             }
 
-            static FacingStop Facing(long key, TransportFacility f, float halfWidth) => new FacingStop
+            static FacingStop Facing(EntityManager em, Entity stop, long key, TransportFacility f, float halfWidth)
             {
-                Key = key, X = f.Position.x, Y = f.Position.y, Z = f.Position.z,
-                FacingX = math.sin(f.Yaw), FacingZ = math.cos(f.Yaw), StreetHalfWidth = halfWidth,
-            };
+                var facing = new FacingStop
+                {
+                    Key = key, X = f.Position.x, Y = f.Position.y, Z = f.Position.z,
+                    FacingX = math.sin(f.Yaw), FacingZ = math.cos(f.Yaw), StreetHalfWidth = halfWidth,
+                };
+                if (!OnBusMedian(em, stop)) return facing;
+                float2 runs = MedianWay(em, stop);
+                facing.Median = true; // the other way's stands behind it (#1579)
+                facing.MedianHalfWidth = em.GetComponentData<StreetStop>(stop).PlatformWidth * 0.5f;
+                facing.RunsX = runs.x;
+                facing.RunsZ = runs.y;
+                return facing;
+            }
 
             /// <summary>
             /// The stop across the street from each of a line's, or Null: one its vehicles call at, beside
@@ -125,17 +135,17 @@ namespace OpenSquare.Simulation.Transport
                     (Entity stop, TransportFacility f, TransportFacilityType type, long key) = m_Stops[at];
                     Street street = StreetOf(stop, f, type);
                     if (street.HalfWidth <= 0f || street.Central) continue;
-                    FacingStop here = Facing(key, f, street.HalfWidth);
+                    FacingStop here = Facing(m_Em, stop, key, f, street.HalfWidth);
                     own.Add(here);
                     places.Add(i);
                     foreach ((Entity other, TransportFacility g, TransportFacilityType otherType, long otherKey) in m_Stops)
                     {
                         // Near enough and facing back, whatever its street's width; only then its street is looked up.
-                        if (listed.Contains(other) || !OppositeStops.AreOpposite(here, Facing(otherKey, g, MaxHalfWidth), reach, out _)) continue;
+                        if (listed.Contains(other) || !OppositeStops.AreOpposite(here, Facing(m_Em, other, otherKey, g, MaxHalfWidth), reach, out _)) continue;
                         Street there = StreetOf(other, g, otherType);
                         if (there.HalfWidth <= 0f || there.Central || (tram ? !there.Track : !there.Buses)) continue;
                         if (entities.Contains(other)) continue;
-                        others.Add(Facing(otherKey, g, there.HalfWidth));
+                        others.Add(Facing(m_Em, other, otherKey, g, there.HalfWidth));
                         entities.Add(other);
                     }
                 }
@@ -153,8 +163,8 @@ namespace OpenSquare.Simulation.Transport
             public static bool MayFace(EntityManager em, Entity stop, Entity other)
             {
                 float reach = TransitRules.Current.WayBackStopMetres;
-                return reach > 0f && stop != other && OppositeStops.AreOpposite(Facing(0, em.GetComponentData<TransportFacility>(stop), MaxHalfWidth),
-                    Facing(1, em.GetComponentData<TransportFacility>(other), MaxHalfWidth), reach, out _);
+                return reach > 0f && stop != other && OppositeStops.AreOpposite(Facing(em, stop, 0, em.GetComponentData<TransportFacility>(stop), MaxHalfWidth),
+                    Facing(em, other, 1, em.GetComponentData<TransportFacility>(other), MaxHalfWidth), reach, out _);
             }
 
             /// <summary>Wider than half any street, for the first look at which stops are near.</summary>
@@ -256,6 +266,13 @@ namespace OpenSquare.Simulation.Transport
             if (!input.ChoosesSides) return;
             foreach (Entity stop in stops)
             {
+                if (!em.HasComponent<TransportFacility>(stop))
+                {
+                    // A drawn station (#1516): vehicles stand at the platform of each way there (LineCall), and no stop across the street is looked for.
+                    input.EitherSide.Add(keys[stop]);
+                    continue;
+                }
+
                 TransportFacilityType type = TransportCatalog.Type(em.GetComponentData<TransportFacility>(stop).Type.ToString());
                 if (type != null && (type.OffStreet || type.Kind != TransportFacilityKind.BusStop)) input.EitherSide.Add(keys[stop]);
             }

@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Opera house",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-41.2, -54.4], [41.2, -54.4], [41.2, 54.4], [-41.2, 54.4]], "blend_m": 6.9}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-landmarks/opera-house", "x": 0, "z": 0}
+  ]
+}

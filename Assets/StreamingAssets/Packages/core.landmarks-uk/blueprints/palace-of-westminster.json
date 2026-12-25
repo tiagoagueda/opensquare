@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Palace of Westminster",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Palace of Westminster", "unique": true, "location": {"latitude": 51.4994725, "longitude": -0.1247604, "osm": "relation/1567699"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-54.67, 165.27], [-93.02, -147.13], [54.67, -165.27], [93.02, 147.13]], "blend_m": 12.4}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/palace-of-westminster", "at": {"latitude": 51.4994725, "longitude": -0.1247604, "heading_deg": 97.0}}
+  ]
+}

@@ -183,6 +183,21 @@ namespace OpenSquare.Tests
             Assert.That(shelter.CostCents, Is.GreaterThan(plan.CostCents));
         }
 
+        /// <summary>#1557: ticket validators, one a berth, are in the stop's price.</summary>
+        [Test]
+        public void ValidatorsCostOneABerth()
+        {
+            var request = new StreetStopRequest { Serves = StreetStopServes.Buses, From = 50f, To = 90f, Across = 7f };
+            StreetStopPlan bare = StreetStopPlan.Check(Site(Street()), request, PlatformRules.Default(), StreetStopCosts.Default(), new PriceFactors());
+            request.Validators = true;
+            StreetStopPlan fitted = StreetStopPlan.Check(Site(Street()), request, PlatformRules.Default(), StreetStopCosts.Default(), new PriceFactors());
+            Assert.That(bare.Validators, Is.False);
+            Assert.That(fitted.Validators, Is.True);
+            Assert.That(fitted.Berths, Is.GreaterThan(1), "40 m takes more than one bus");
+            long one = StationPartCosts.Default().Part(StationPartKeys.Validator).PriceCents(PartMeasure.One, new PriceFactors());
+            Assert.That(fitted.CostCents - bare.CostCents, Is.EqualTo(one * fitted.Berths), "a station validator's price each");
+        }
+
         [Test]
         public void TramStopsTakeTheFormUnderThePointer()
         {

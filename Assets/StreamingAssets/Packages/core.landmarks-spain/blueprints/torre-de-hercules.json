@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Tower of Hercules",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Torre de Hércules", "unique": true, "location": {"latitude": 43.3859355, "longitude": -8.406519, "osm": "way/255916025"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-17.49, 4.39], [-4.4, -17.49], [17.49, -4.39], [4.4, 17.49]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/torre-de-hercules", "at": {"latitude": 43.3859355, "longitude": -8.406519, "heading_deg": 59.1}}
+  ]
+}

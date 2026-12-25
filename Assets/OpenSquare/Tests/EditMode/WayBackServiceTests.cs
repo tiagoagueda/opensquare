@@ -113,6 +113,69 @@ namespace OpenSquare.Tests
             Assert.That(finished[0].arrived, Is.True);
         }
 
+        /// <summary>Runs a line for 40 minutes: its vehicles stand at every stop of <paramref name="round"/>, each time on a lane of the way they go there.</summary>
+        static void StandsEachWay(TrafficSim sim, BusService service, long[] round, int firstBack)
+        {
+            BusService.Line line = service.Lines[0];
+            Assert.That(line.Suspended, Is.False);
+            Assert.That(line.Round.Select(p => p.Key), Is.EqualTo(round));
+            var stood = new HashSet<int>();
+            Run(sim, service, 40, () =>
+            {
+                foreach (BusService.Run run in line.Runs)
+                {
+                    if (run.Agent >= 0 || run.At < 0 || run.Lane < 0 || sim.Tick > run.ArrivedTick + 1) continue;
+                    stood.Add(run.At);
+                    Lane lane = sim.Network.Lanes[run.Lane];
+                    Assert.That(lane.Path.End.x > lane.Path.Start.x, Is.EqualTo(run.At < firstBack), $"at place {run.At} on the side of its way");
+                }
+            });
+            Assert.That(stood.Count, Is.EqualTo(round.Length), "it calls at every place");
+            Assert.That(service.Stats.NoRoute, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ATramCallsAtADrawnStationBothWaysAndAtTheStreetStopsAcross()
+        {
+            // The middle stop a drawn station (#1516): a platform beside each track, the way back's named for it.
+            var sim = new TrafficSim(Street());
+            BusLineInput input = Line("tram.lowfloor", true);
+            input.Stops[1] = (3, new float2(-100f, 0f));
+            input.Across[1] = null;
+            input.EitherSide.Add(3);
+            PlatformStop there = default, back = default;
+            foreach ((int lane, float along, float _) in new LaneLocator(sim.Network).Nearby(new float2(-100f, 0f), TravelMode.Tram, 10f))
+            {
+                Polyline path = sim.Network.Lanes[lane].Path;
+                var stop = new PlatformStop { Track = path.PointAt(along), Length = 45f };
+                if (path.End.x > path.Start.x) there = stop;
+                else back = stop;
+            }
+
+            Assert.That(there.Length > 0f && back.Length > 0f, Is.True, "a track each way");
+            input.Platforms[3] = (there, back);
+            var service = new BusService();
+            service.Rebuild(sim, new[] { input }, 0);
+            BusService.Line line = service.Lines[0];
+            StandsEachWay(sim, service, new long[] { 2, 3, 4, 14, 3, 12 }, 3);
+            Assert.That(line.PlatformAt(1)?.Track.z, Is.EqualTo(there.Track.z), "the platform of the way out");
+            Assert.That(line.PlatformAt(4)?.Track.z, Is.EqualTo(back.Track.z), "and of the way back");
+        }
+
+        [Test]
+        public void BusesCallAtAMediansTwoStopsFromTheirOwnRoadway()
+        {
+            // Both roadways are as near to a stop on the median: each is its own way's (#1579).
+            var sim = new TrafficSim(Street());
+            BusLineInput input = Line("bus.city", true);
+            input.Stops[1] = (3, new float2(-80f, 0f));
+            input.Across[1] = (13, new float2(-120f, 0f));
+            input.Ways = new Dictionary<long, float2> { [3] = new float2(1f, 0f), [13] = new float2(-1f, 0f) };
+            var service = new BusService();
+            service.Rebuild(sim, new[] { input }, 0);
+            StandsEachWay(sim, service, new long[] { 2, 3, 4, 14, 13, 12 }, 3);
+        }
+
         [Test]
         public void VehiclesAndRidersStayWhenAStopIsBuiltOrPulledDownAcrossTheStreet()
         {
@@ -190,6 +253,73 @@ namespace OpenSquare.Tests
             Assert.That(TransportEditor.SetLineService(w.Em, line.Number, LineShape.TwoWay, null, null, null, null, null), Is.Null);
             w.Step();
             return (w, west, east, line.Number);
+        }
+
+        /// <summary>The way back a line calling at <paramref name="stops"/> finds: the stop across the street from each.</summary>
+        static BusLineInput WayBack(TrafficTestWorld w, string vehicle, Dictionary<Entity, long> keys, params Entity[] stops)
+        {
+            var line = new BusLine { Number = 1, Shape = (byte)LineShape.TwoWay, VehicleType = vehicle };
+            Entity e = w.Em.CreateEntity(typeof(BusLine));
+            w.Em.SetComponentData(e, line);
+            var input = new BusLineInput { Number = 1, Shape = LineShape.TwoWay, VehicleType = vehicle };
+            TransportEditor.AddWayBack(w.Em, e, line, input, stops, keys, new TransportEditor.StreetStops(w.Em, keys), null);
+            w.Em.DestroyEntity(e);
+            return input;
+        }
+
+        static Dictionary<Entity, long> Keys(TrafficTestWorld w)
+        {
+            var keys = new Dictionary<Entity, long>();
+            foreach ((Entity e, TransportFacility _) in TransportEditor.Facilities(w.Em)) keys[e] = Key(w, e);
+            return keys;
+        }
+
+        [Test]
+        public void ADrawnStationOnTheLineDoesNotKeepItsStreetStopsFromTheirPairs()
+        {
+            using var w = new TrafficTestWorld("Way back past a station");
+            w.Apply(new BuildRoadCommand(Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0)), Lanes.RoadPresets.Get(Lanes.RoadPresets.TramAvenue)));
+            Entity stop = Place(w, "bus.stop", new float3(-100, 0, -20)), across = Place(w, "bus.stop", new float3(-90, 0, 20));
+            Entity station = w.Em.CreateEntity(typeof(Simulation.Stations.Station));
+            Dictionary<Entity, long> keys = Keys(w);
+            keys[station] = 987654;
+            BusLineInput input = WayBack(w, "tram.lowfloor", keys, stop, station);
+            Assert.That(input.Across.Count, Is.EqualTo(2));
+            Assert.That(input.Across[0]?.key, Is.EqualTo(keys[across]), "the street stop has its pair");
+            Assert.That(input.Across[1].HasValue, Is.False, "the station serves both ways itself");
+            Assert.That(input.EitherSide.Contains(keys[station]), Is.True);
+        }
+
+        [Test]
+        public void TwoStopsDrawnOnOneMedianAreFoundAsAPair()
+        {
+            using var w = new TrafficTestWorld("Way back on a median");
+            w.Apply(new BuildRoadCommand(Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0)), Lanes.RoadPresets.Get(Lanes.RoadPresets.TrolleybusAvenue)));
+            Entity segment = TransportEditor.StreetStopRoadAt(w.Em, new float3(0f, 0f, -1.5f), false, out float _, out float _);
+            Assert.That(segment, Is.Not.EqualTo(Entity.Null));
+
+            // Drawn on the median, 40 m of it, a side each: buses run east on the right (-z), west on the left.
+            Entity OnMedian(float x, sbyte runs)
+            {
+                Entity e = Place(w, "bus.stop", new float3(x, 0, -20f * runs));
+                TransportFacility f = w.Em.GetComponentData<TransportFacility>(e);
+                f.Position = new float3(x, f.Position.y, 0f);
+                f.Yaw = runs > 0 ? math.PI : 0f;
+                w.Em.SetComponentData(e, f);
+                w.Em.AddComponentData(e, new StreetStop
+                {
+                    Segment = segment, From = 380f, To = 420f, Side = (sbyte)-runs, Runs = runs, Layout = StreetStopLayout.Median, Serves = StreetStopServes.Buses, Berths = 1, PlatformWidth = 2f,
+                });
+                return e;
+            }
+
+            Entity east = OnMedian(20f, 1), west = OnMedian(-20f, -1);
+            Assert.That(math.dot(TransportEditor.MedianWay(w.Em, east), new float2(1f, 0f)), Is.GreaterThan(0.99f));
+            Assert.That(math.dot(TransportEditor.MedianWay(w.Em, west), new float2(-1f, 0f)), Is.GreaterThan(0.99f));
+            Assert.That(TransportEditor.StreetStops.MayFace(w.Em, east, west), Is.True);
+            Dictionary<Entity, long> keys = Keys(w);
+            Assert.That(WayBack(w, "bus.city", keys, east).Across[0]?.key, Is.EqualTo(keys[west]));
+            Assert.That(WayBack(w, "bus.city", keys, west).Across[0]?.key, Is.EqualTo(keys[east]));
         }
 
         [Test]

@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Rion–Antirion Bridge",
+  "author": "OpenSquare",
+  "description": "The cable-stayed bridge over the Gulf of Corinth as one landmark, with its two approaches.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Γέφυρα Ρίου–Αντιρρίου", "unique": true, "location": {"latitude": 38.3204476, "longitude": 21.7733254, "osm": "way/1313119980"}},
+  "units": [
+    {"id": "rio", "asset": "core.landmarks-mediterranean/rion-antirion-bridge-rio", "at": {"latitude": 38.311876, "longitude": 21.7780329, "heading_deg": 336.69}},
+    {"id": "centre", "asset": "core.landmarks-mediterranean/rion-antirion-bridge-centre", "at": {"latitude": 38.3204476, "longitude": 21.7733254, "heading_deg": 336.69}},
+    {"id": "antirrio", "asset": "core.landmarks-mediterranean/rion-antirion-bridge-antirrio", "at": {"latitude": 38.3283881, "longitude": 21.7689645, "heading_deg": 336.69}}
+  ]
+}

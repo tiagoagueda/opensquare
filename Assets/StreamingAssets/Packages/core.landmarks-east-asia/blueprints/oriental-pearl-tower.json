@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Oriental Pearl Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Oriental Pearl Tower", "unique": true, "location": {"latitude": 31.2420026, "longitude": 121.4953229, "osm": "way/40778038"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-76.91, -27.14], [36.47, -72.95], [76.91, 27.14], [-36.47, 72.95]], "blend_m": 9.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-asia/oriental-pearl-tower", "at": {"latitude": 31.2420026, "longitude": 121.4953229, "heading_deg": 22.0}}
+  ]
+}

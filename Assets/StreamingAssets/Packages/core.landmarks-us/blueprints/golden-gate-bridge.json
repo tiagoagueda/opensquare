@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Golden Gate Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Golden Gate Bridge", "unique": true, "location": {"latitude": 37.8197116, "longitude": -122.4785587, "osm": "relation/21407754"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-us/golden-gate-bridge", "at": {"latitude": 37.8197116, "longitude": -122.4785587, "heading_deg": 354.71}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Clérigos Tower and Church",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Igreja e Torre dos Clérigos", "unique": true, "location": {"latitude": 41.1457556, "longitude": -8.6142579, "osm": "way/211337881"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-46.38, 0.25], [-35.37, -30.01], [46.38, -0.25], [35.37, 30.01]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/torre-dos-clerigos", "at": {"latitude": 41.1457556, "longitude": -8.6142579, "heading_deg": 70.0}}
+  ]
+}

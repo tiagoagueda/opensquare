@@ -112,7 +112,9 @@ cv.hauled(CTY, "me-intercity-loco", "Diesel-electric intercity locomotive, Middl
           cars=10, speed=160, gauge=STANDARD, power=[], electric=False, kind="intercity", L_loco=20.5, W=3.0, H=4.2, loco_axles=6,
           kw=3200, loco_mass=114.0, per_km=4.5, L_coach=24.0, coach_H=4.0, coach_seats=72,
           loco_liv=dict(body="me_sand", band="me_rust", front="me_rust"), coach_liv=dict(body="me_stucco", band="me_rust"),
-          loco_dates=("1985", None), coach_dates=("1980", None))
+          loco_dates=("1985", None), coach_dates=("1980", None),
+          # The sleepers run at the back of the same train (#1574): a coach no train names would be offered as a train of its own.
+          formation=("me-intercity-coach",) * 6 + ("me-sleeper-coach",) * 3)
 cv.intercity_coach(CTY, "me-sleeper-coach", "Sleeper coach, Middle East",
                    "A 24 m sleeping car with twenty berths in two-bed compartments for the long overnight runs along the Nile and across Iran.",
                    speed=160, gauge=STANDARD, liv=dict(body="me_stucco", band="me_cairo_blue"), L=24.0, W=3.0, H=4.0, seats=20, dates=("1975", None))

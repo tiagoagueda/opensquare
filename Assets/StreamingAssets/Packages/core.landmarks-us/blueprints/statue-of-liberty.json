@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Statue of Liberty",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Statue of Liberty", "unique": true, "location": {"latitude": 40.6892326, "longitude": -74.0445353, "osm": "way/32965412"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[20.27, 81.04], [-80.31, 22.97], [-20.27, -81.04], [80.31, -22.97]], "blend_m": 9.7}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-us/statue-of-liberty", "at": {"latitude": 40.6892326, "longitude": -74.0445353, "heading_deg": 150.0}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Kyiv TV Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Київська телевежа", "unique": true, "location": {"latitude": 50.4711837, "longitude": 30.4534684, "osm": "way/983918616"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-47.32, -43.52], [43.52, -47.32], [47.32, 43.52], [-43.52, 47.32]], "blend_m": 7.6}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-europe/kyiv-tv-tower", "at": {"latitude": 50.4711837, "longitude": 30.4534684, "heading_deg": 2.4}}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Aqueduct of Segovia",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Acueducto de Segovia", "unique": true, "location": {"latitude": 40.9477132, "longitude": -4.1173779, "osm": "relation/18134148"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/aqueduct-of-segovia", "at": {"latitude": 40.9477132, "longitude": -4.1173779, "heading_deg": 148.3}}
+  ]
+}

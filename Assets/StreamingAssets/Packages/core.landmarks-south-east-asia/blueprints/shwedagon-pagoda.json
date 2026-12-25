@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Shwedagon Pagoda",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Shwedagon Pagoda", "unique": true, "location": {"latitude": 16.7983376, "longitude": 96.1496009, "osm": "way/117379705"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-79.75, -78.75], [79.75, -78.75], [79.75, 78.75], [-79.75, 78.75]], "blend_m": 13.1}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/shwedagon-pagoda", "at": {"latitude": 16.7983376, "longitude": 96.1496009, "heading_deg": 0.0}}
+  ]
+}

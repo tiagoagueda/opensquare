@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Hollow Cube Arch",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-64.55, -67.35], [64.55, -67.35], [64.55, 67.35], [-64.55, 67.35]], "blend_m": 10.8}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-france/hollow-cube-arch", "x": 0, "z": 0}
+  ]
+}

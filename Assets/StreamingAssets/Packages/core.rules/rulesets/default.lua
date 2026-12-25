@@ -574,7 +574,8 @@ return {
     -- Level boarding: the step up or down and the gap across that still count (EU values for every region
     -- that sets none); the train's crew put out a ramp at stations without staff, in every region (X9),
     -- and each assisted boarding adds a minute at its door (X14).
-    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60, share = 0.05 },
+    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60, share = 0.05,
+                  luggage_share = 0.08, luggage_stairs = 2 }, -- riders with luggage or prams: stairs take twice as long, escalators are stood on (#1520, estimates)
     -- People's level crossings: refused above 160 km/h; at least 20 s of warning (25 s with gates), never
     -- less than the walk across at 1.0 m/s (0.8 m/s at a step-free station) plus 2 s.
     foot_crossing = { max_speed = 160, warning_min = 20, preferred_warning = 20, warning_min_gates = 25, walk_speed = 1.0, walk_speed_step_free = 0.8, margin = 2 },
@@ -592,7 +593,10 @@ return {
     street_stops = { junction_crossing_distance = 30, pedestrian_max_wait = 60, clearance_walk_speed = 1.2, pedestrian_min_green = 7, zebras = false,
                      zebra_max_speed = 30, clear_footway = 1.5, median_min_width = 2.0, berth_gap = 3,
                      -- #1403: a stop keeps 15 m from a junction's stop line (C7); a kerbside ramp 1.5 m wide, the clear footway beside it (C9).
-                     stop_line_distance = 15, ramp_width = 1.5 },
+                     -- Regions set their own where a source gives one (#1563; docs/RULESETS.md lists them); these two are estimates.
+                     stop_line_distance = 15, ramp_width = 1.5,
+                     -- #1562: km/h over the road raised to a kerbside tram stop's platform, as over a speed table (estimate).
+                     raised_road_speed = 30 },
     -- Where each mode's fares are checked on a new line (#1549): "gates" (closed: ticket gates at the station,
     -- staffed), "validators" (open: validators at every stop, inspections), "on_board_front" (on board, past the
     -- driver) or "on_board_all" (on board, a validator at every door). The player changes it per line. Evasion: the
@@ -601,8 +605,9 @@ return {
     fares = { bus = "on_board_front", trolleybus = "on_board_front", coach = "on_board_front", tram = "on_board_all",
               light_rail = "validators", metro = "gates", commuter = "gates", main_line = "gates", high_speed = "gates",
               rack = "validators", maglev = "gates", vacuum_tube = "gates",
+              monorail = "gates", ferry = "gates", cable_car = "gates", funicular = "gates", -- at their stations and piers (#1554)
               evasion_gates = 0.02, evasion_validators = 0.06, evasion_on_board_front = 0.03, evasion_on_board_all = 0.10,
-              evasion_unchecked = 0.30 },
+              evasion_unchecked = 0.30, gate_seconds = 4 }, -- seconds at shut gates on the way in (#1520, estimate)
 
     regions = {
       -- The EU (and the EEA): TSI INF and TSI PRM. The danger zone by passing speed, for passenger-only
@@ -621,12 +626,15 @@ return {
       },
       spain = { countries = { "ES" }, inherits = "eu",
         commuter = { heights = { 680, 760, 550 } }, heavy = { heights = { 760, 550 } }, high_speed = { heights = { 760 } },
+        street_stops = { ramp_width = 1.8 },               -- Orden TMA/851/2021 (#1563)
         fares = { commuter = "gates" } },                  -- Cercanias stations have gates
       portugal = { countries = { "PT" }, inherits = "eu",
         commuter = { heights = { 900, 685, 1100 } }, heavy = { heights = { 685, 900, 760 } }, high_speed = { heights = { 760 } },
+        street_stops = { ramp_width = 1.2 },               -- Decreto-Lei 163/2006 (#1563)
         fares = { commuter = "gates" } },                  -- Lisbon's suburban lines have gates; Metro do Porto is light rail
       france = { countries = { "FR" }, inherits = "eu",
         commuter = { heights = { 920, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } },
+        street_stops = { ramp_width = 1.4 },               -- the clear path of the arrete of 15 January 2007 (#1563)
         fares = { commuter = "gates" } },                  -- RER and Transilien; Paris buses and trams validate on board
       -- EBO and DB Ril 813: 2.75 m side platforms, 2.5 per mille where trains stand; Karlsruhe's 6 % for bus stops.
       germany = { countries = { "DE" }, inherits = "eu",
@@ -634,6 +642,7 @@ return {
         heavy = { preferred_max_grade = 0.0025, preferred_width_side = 2.75, heights = { 760, 550 } },
         high_speed = { heights = { 760 } }, metro = { heights = { 960 } }, light_rail = { heights = { 300, 900 } },
         bus = { max_grade = 0.06, heights = { 180, 160, 220 } }, articulated_bus = { max_grade = 0.06 },
+        street_stops = { ramp_width = 1.2 },               -- DIN 18040 (#1563)
         fares = { metro = "validators" } },                -- U-Bahn and S-Bahn are open systems
       netherlands = { countries = { "NL" }, inherits = "eu",
         commuter = { heights = { 760 }, legacy_heights = { 840 } }, heavy = { heights = { 760 }, legacy_heights = { 840 } }, high_speed = { heights = { 760 } },
@@ -672,6 +681,7 @@ return {
         metro = { preferred_min_radius = 1000, min_width_side = 3.0, min_width_island = 6.0, clear_small = 2.0 },
         bus = { heights = { 140, 125 } },
         foot_crossing = { max_speed = 165 },
+        street_stops = { stop_line_distance = 20, ramp_width = 2.0 },   -- 20 m clear before traffic signals (TfL); Inclusive Mobility (#1563)
         fares = { commuter = "gates", main_line = "gates", high_speed = "gates", tram = "validators" },   -- gate lines; tram stops have readers
       },
       -- The Railway Bureau's interpretation standards: 400 m (300 m with cars under 18 m), 5 per mille
@@ -690,7 +700,7 @@ return {
         bus = { heights = { 150 } },
         step_free = { vertical = 30, horizontal = 70 },
         foot_crossing = { preferred_warning = 30 },
-        street_stops = { clearance_walk_speed = 1.0 },
+        street_stops = { clearance_walk_speed = 1.0, stop_line_distance = 5 },   -- MLIT's bus stop safety review: 5 m off a junction or crossing (#1563)
         fares = { tram = "on_board_front" },              -- trams and buses: pay by the driver
       },
       -- GB 50157 (metro) and TB 10621 (high speed).
@@ -698,14 +708,17 @@ return {
         metro = { preferred_min_radius = 800, min_radius = 600, max_cant = 15, min_width_side = 2.5, min_width_island = 8.0, clear_large = 2.5,
                   heights = { 1080, 1050 } },
         high_speed = { straight = "preferred", min_radius = 600, max_grade = 0.001, heights = { 1250 } },
-        commuter = { heights = { 1250, 760 } }, heavy = { heights = { 760, 1250, 550, 380 } } },
+        commuter = { heights = { 1250, 760 } }, heavy = { heights = { 760, 1250, 550, 380 } },
+        street_stops = { stop_line_distance = 30 } },      -- estimate: DB11/T 715-2010 (Beijing) prefers 50 m, too far for short blocks (#1563)
       india = { countries = { "IN" },
         metro = { min_radius = 1000, preferred_max_grade = 0.0025, heights = { 1100 } },
         commuter = { preferred_max_grade = 0.0008, max_grade = 0.0025, heights = { 900 } },
         heavy = { preferred_max_grade = 0.0008, max_grade = 0.0025, heights = { 800, 455 } },
-        high_speed = { heights = { 760 } } },
+        high_speed = { heights = { 760 } },
+        street_stops = { ramp_width = 1.2 } },             -- Harmonised Guidelines 2021 (#1563)
       korea = { countries = { "KR" },
-        commuter = { heights = { 1135, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } }, metro = { heights = { 1135 } } },
+        commuter = { heights = { 1135, 550 } }, heavy = { heights = { 550 } }, high_speed = { heights = { 550 } }, metro = { heights = { 1135 } },
+        street_stops = { ramp_width = 1.2 } },             -- the accessibility act's rules, annex 1 (#1563)
       taiwan = { countries = { "TW" },
         commuter = { heights = { 1150 } }, heavy = { heights = { 1150 } }, high_speed = { heights = { 1250 } } },
       cis = { countries = { "RU", "BY", "KZ", "UZ", "KG", "TJ", "TM", "AM", "AZ" },
@@ -722,7 +735,7 @@ return {
         tram = { max_grade = 0.0208, follow_street = true, heights = { 356 } },
         bus = { follow_street = true, heights = { 152 } },
         step_free = { vertical = 16, horizontal = 76, legacy_extra = 38 },
-        street_stops = { clearance_walk_speed = 1.07 },
+        street_stops = { clearance_walk_speed = 1.07, stop_line_distance = 3, ramp_width = 0.915 },   -- NACTO: 10 ft clear; ADA 405.5: 36 in (#1563)
         fares = { commuter = "validators", main_line = "validators" },   -- conductors and proof of payment
       },
       -- Metrolinx and Winnipeg; heights and level boarding as the US.
@@ -731,14 +744,17 @@ return {
                        min_width_island = 5.0, preferred_width_island = 5.5, heights = { 329, 890 } },
         tram = { max_grade = 0.08, follow_street = false },
         brt = { max_grade = 0.02, min_width_island = 3.0, preferred_width_island = 5.0 },
-        commuter = { heights = { 1219, 610 } }, metro = { heights = { 1105 } } },
+        commuter = { heights = { 1219, 610 } }, metro = { heights = { 1105 } },
+        street_stops = { ramp_width = 1.5 } },             -- CAN-ASC-2.3 (#1563)
       -- Yarra Trams and Queensland: tram stops level, 2.5 % at most unless the street is steeper.
       australia = { countries = { "AU" },
         tram = { preferred_max_grade = 0, max_grade = 0.025, follow_street = true, min_width_side = 3.1, min_width_island = 4.8 },
         bus = { preferred_max_grade = 0.025 }, articulated_bus = { preferred_max_grade = 0.025 },
-        commuter = { heights = { 1080 } }, heavy = { heights = { 1080 } } },
+        commuter = { heights = { 1080 } }, heavy = { heights = { 1080 } },
+        street_stops = { stop_line_distance = 20, ramp_width = 1.2 } },   -- Queensland's PTIM, at signals; councils' drawings (#1563)
       latin_america = { countries = { "MX", "GT", "HN", "SV", "NI", "CR", "PA", "CO", "VE", "EC", "PE", "BO", "CL", "AR", "UY", "PY", "BR" },
-        commuter = { heights = { 1100 } }, heavy = { heights = { 200, 1100 } }, brt = { heights = { 900, 350 } } },
+        commuter = { heights = { 1100 } }, heavy = { heights = { 200, 1100 } }, brt = { heights = { 900, 350 } },
+        street_stops = { stop_line_distance = 5, ramp_width = 1.2 } },   -- Sao Paulo's CET manual; NBR 9050 (#1563)
     },
   },
 
@@ -808,6 +824,7 @@ return {
     tram_stop_signal = { cost = 40000, equipment = 0.6, upkeep = 0.03 },                        -- holds the traffic lanes while doors are open (T1)
     bus_bay = { cost = 150000, upkeep = 0.02 }, bay_paving = { per_m2 = 150, upkeep = 0.02 }, canopy = { per_m2 = 800, upkeep = 0.015, obstacle = "small" },
     markings = { per_m = 20, upkeep = 0.1 },
+    validator = { cost = 4000, equipment = 1, upkeep = 0.08, length = 0.3, width = 0.3, obstacle = "small" }, -- one a berth, as a station's (#1557)
   },
 
   -- Signalling and line connections (#1378), on station and yard track only; estimates (about 50 % either
@@ -837,6 +854,24 @@ return {
     cleaning_m2_open = 6000, cleaning_m2_enclosed = 2000, manager_from_posts = 4,
     passengers_per_counter = 20000, passengers_per_guard = 30000, legacy_underground_jobs = 10,
     kwh_m2_open = 20, kwh_m2_enclosed = 100, kwh_m2_underground = 200, cooling = 1.0,
+    -- A full-time job's hours a year by country (#1519): the usual contract hours less holidays, leave and sickness,
+    -- rounded to 50 (estimates). A country not listed keeps fte_hours.
+    regions = {
+      uk = { countries = { "GB" }, fte_hours = 1700 },
+      germany = { countries = { "DE" }, fte_hours = 1600 },
+      france = { countries = { "FR" }, fte_hours = 1550 },          -- 35 hours a week: 1,607 h a year by law, before sickness
+      iberia = { countries = { "ES", "PT" }, fte_hours = 1700 },
+      switzerland = { countries = { "CH" }, fte_hours = 1850 },     -- 41 to 42 hours a week
+      japan = { countries = { "JP" }, fte_hours = 1900 },
+      korea = { countries = { "KR" }, fte_hours = 1900 },
+      china = { countries = { "CN" }, fte_hours = 2100 },
+      india = { countries = { "IN" }, fte_hours = 2300 },           -- 48 hours a week
+      us = { countries = { "US" }, fte_hours = 1850 },
+      canada = { countries = { "CA" }, fte_hours = 1800 },
+      australia = { countries = { "AU" }, fte_hours = 1700 },       -- 38 hours a week, four weeks' leave
+      latin_america = { countries = { "MX", "GT", "HN", "SV", "NI", "CR", "PA", "CO", "VE", "EC", "PE", "BO", "CL", "AR", "UY", "PY", "BR" },
+                        fte_hours = 2050 },                          -- 44 to 48 hours a week
+    },
   },
 
   -- Freight terminals (#1363) ------------------------------------------------

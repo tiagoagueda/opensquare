@@ -181,6 +181,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheFleetIsSizedByTheBaysItsTrainsTakeNotOneEach()
+        {
+            // #1426: six bays of 200 m hold three 400 m sets; the plan shrinks to them, and what it asks for fits.
+            Core.Transport.TransportFacilityType depot = Core.Transport.TransportCatalog.Type("rail.depot");
+            int bays = DepotYards.BaysFor(depot, TransitMode.HighSpeedRail);
+            Assert.That(depot.BayLength, Is.EqualTo(200f));
+            Assert.That(StateLinePlan.TrainsThatFit(depot, 200f, bays), Is.EqualTo(bays), "a train a bay");
+            Assert.That(StateLinePlan.TrainsThatFit(depot, 400f, bays), Is.EqualTo(bays / 2));
+            Assert.That(StateLinePlan.TrainsThatFit(depot, 400f, 5), Is.EqualTo(2), "the odd bay holds none");
+            Assert.That(StateLinePlan.TrainsThatFit(depot, 400f, 1), Is.EqualTo(0), "not even one: refused");
+            Assert.That(StateLinePlan.TrainsThatFit(depot, 400f, -1), Is.EqualTo(0));
+            Assert.That(StateLinePlan.TrainsThatFit(Core.Transport.TransportCatalog.Type("bus.depot"), 400f, 5), Is.EqualTo(5), "no bay length: one each");
+
+            var far = new List<(float x, float z)> { (0f, 0f), (0f, 150_000f) };
+            FleetEstimate wanted = StateLinePlan.Estimate(TransitVehicleCatalog.Type("highspeed.8car.x2"), far, 10);
+            Assert.That(wanted.Vehicles, Is.GreaterThan(bays), "the timetable asks for more than the depot holds");
+            int trains = StateLinePlan.Trains(wanted, StateLinePlan.TrainsThatFit(depot, 400f, bays));
+            Assert.That(DepotYards.Fits(depot, TransitMode.HighSpeedRail, 400f, trains), Is.True, "the line is opened with fewer, not refused");
+            Assert.That(DepotYards.Fits(depot, TransitMode.HighSpeedRail, 400f, trains + 1), Is.False, "and with no fewer than fit");
+        }
+
+        [Test]
         public void TheNationalOperatorKeepsTheFaresAndPaysTheCostsNotTheTown()
         {
             TransitRules rules = TransitRules.Default();

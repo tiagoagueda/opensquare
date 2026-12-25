@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Maeslant Barrier",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Maeslantkering", "unique": true, "location": {"latitude": 51.9547084, "longitude": 4.1634302, "osm": "relation/279919"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-148.04, -415.79], [379.91, 224.65], [148.04, 415.79], [-379.91, -224.65]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-europe/maeslantkering", "at": {"latitude": 51.9547084, "longitude": 4.1634302, "heading_deg": 309.5}}
+  ]
+}

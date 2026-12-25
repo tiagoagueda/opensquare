@@ -135,5 +135,32 @@ namespace OpenSquare.Tests
             Assert.That(call.Boarded, Is.EqualTo(3));
             Assert.That(queues.Load(5).Value.OnPlatform, Is.EqualTo(0));
         }
+
+        /// <summary>#1534: the busy stretch is where the platform's ways in are, not a fixed share whatever they are.</summary>
+        [Test]
+        public void TheBusyStretchLiesRoundTheWaysIn()
+        {
+            Assert.That(PlatformCrowding.NearAccess(null, 0.25f), Is.EqualTo(0.25f), "none known: the rule's share");
+            Assert.That(PlatformCrowding.NearAccess(new[] { 0.5f }, 0.25f), Is.EqualTo(0.25f).Within(1e-5));
+            Assert.That(PlatformCrowding.NearAccess(new[] { 0f }, 0.25f), Is.EqualTo(0.25f).Within(1e-5), "at the end: moved to stay on the platform");
+            Assert.That(PlatformCrowding.NearAccess(new[] { 0.5f, 0.5f }, 0.25f), Is.EqualTo(0.25f).Within(1e-5), "side by side: one stretch");
+            Assert.That(PlatformCrowding.NearAccess(new[] { 0.9f, 0.1f }, 0.25f), Is.EqualTo(0.5f).Within(1e-5));
+            Assert.That(PlatformCrowding.NearAccess(new[] { 0.4f, 0.5f }, 0.25f), Is.EqualTo(0.35f).Within(1e-5), "the overlap counts once");
+            Assert.That(PlatformCrowding.NearAccess(new[] { 0.1f, 0.35f, 0.6f, 0.9f }, 0.25f), Is.GreaterThan(0.9f));
+        }
+
+        [Test]
+        public void StairsApartHoldMorePeopleThanStairsTogether()
+        {
+            CrowdingRules one = PlatformCrowding.AtAccesses(Rules, new[] { 0.5f });
+            CrowdingRules together = PlatformCrowding.AtAccesses(Rules, new[] { 0.5f, 0.52f });
+            CrowdingRules apart = PlatformCrowding.AtAccesses(Rules, new[] { 0.1f, 0.9f });
+            CrowdingRules all = PlatformCrowding.AtAccesses(Rules, new[] { 0.125f, 0.375f, 0.625f, 0.875f });
+            Assert.That(PlatformCrowding.Capacity(100f, one), Is.EqualTo(PlatformCrowding.Capacity(100f, Rules)), "one way in: as the ruleset says");
+            Assert.That(PlatformCrowding.Capacity(100f, apart), Is.GreaterThan(PlatformCrowding.Capacity(100f, together)));
+            Assert.That(PlatformCrowding.Capacity(100f, all), Is.EqualTo(357).Within(1), "evenly spread: 100 m² at 0.28 m² each");
+            Assert.That(PlatformCrowding.Capacity(100f, apart), Is.LessThan(PlatformCrowding.Capacity(100f, all)));
+            Assert.That(Rules.BusyLength, Is.EqualTo(0.25f), "the ruleset's own figures are not touched");
+        }
     }
 }

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "St. Stephen's Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Stephansdom", "unique": true, "location": {"latitude": 48.2084653, "longitude": 16.3731843, "osm": "way/212496461"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[25.8, -70.81], [75.36, -0.03], [-25.8, 70.81], [-75.36, 0.03]], "blend_m": 7.2}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/stephansdom", "at": {"latitude": 48.2084653, "longitude": 16.3731843, "heading_deg": 305.0}}
+  ]
+}

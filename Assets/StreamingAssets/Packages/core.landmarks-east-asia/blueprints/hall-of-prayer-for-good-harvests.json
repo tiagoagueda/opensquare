@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Hall of Prayer for Good Harvests",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Hall of Prayer for Good Harvests", "unique": true, "location": {"latitude": 39.8822511, "longitude": 116.4066238, "osm": "way/43921139"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[56.4, 60.91], [-60.91, 56.4], [-56.4, -60.91], [60.91, -56.4]], "blend_m": 9.8}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-asia/hall-of-prayer-for-good-harvests", "at": {"latitude": 39.8822511, "longitude": 116.4066238, "heading_deg": 177.8}}
+  ]
+}

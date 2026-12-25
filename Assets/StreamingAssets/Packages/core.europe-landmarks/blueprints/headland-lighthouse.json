@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Lighthouse on a headland",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-30.48, -27.85], [30.48, -27.85], [30.48, 27.85], [-30.48, 27.85]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-landmarks/headland-lighthouse", "x": 0, "z": 0}
+  ]
+}

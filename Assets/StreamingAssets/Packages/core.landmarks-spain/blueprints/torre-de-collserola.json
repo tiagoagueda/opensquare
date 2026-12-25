@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Collserola Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Torre de Collserola", "unique": true, "location": {"latitude": 41.4172598, "longitude": 2.1142642, "osm": "relation/20725097"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-21.49, -21.49], [21.49, -21.49], [21.49, 21.49], [-21.49, 21.49]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/torre-de-collserola", "at": {"latitude": 41.4172598, "longitude": 2.1142642, "heading_deg": 0.0}}
+  ]
+}

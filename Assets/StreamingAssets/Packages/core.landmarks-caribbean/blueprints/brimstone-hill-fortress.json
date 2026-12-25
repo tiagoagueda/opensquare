@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Brimstone Hill Fortress",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Brimstone Hill Fortress", "unique": true, "location": {"latitude": 17.3477498, "longitude": -62.8360048, "osm": "relation/9330515"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 226.6, "outline": [[75.8, 69.97], [-91.16, 48.28], [-75.8, -69.97], [91.16, -48.28]], "blend_m": 25.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caribbean/brimstone-hill-fortress", "at": {"latitude": 17.3477498, "longitude": -62.8360048, "heading_deg": 172.6}}
+  ]
+}

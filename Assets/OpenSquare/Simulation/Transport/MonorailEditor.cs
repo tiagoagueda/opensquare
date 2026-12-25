@@ -651,6 +651,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Stations.MonorailStations.Make(em, e, legacy: false);   // #1400: its stations, with their platforms, and its calls
+            MoverFares.SetDefault(em, e, TransitMode.Monorail); // #1554
             Bump(em);
             return e;
         }
@@ -807,7 +808,8 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                total += (Built(em, e).UpkeepYearCents(type) + Monorails.TrainsYearCents(type, line.Trains)) / 12;
+                total += (Built(em, e).UpkeepYearCents(type) + Monorails.TrainsYearCents(type, line.Trains)
+                    + MoverFares.YearlyCents(em, e, TransitMode.Monorail, line.Trains, type.CarsPerTrain)) / 12; // validators on board (#1554)
             }
 
             return total + MonorailDepotEditor.UpkeepYearCents(em) / 12;

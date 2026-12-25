@@ -21,6 +21,7 @@ namespace OpenSquare.Core.Geology
     {
         public delegate float HeightFunc(float x, float z);
         public delegate GeologyUnit UnitFunc(float x, float z);
+        public delegate bool PointFunc(float x, float z);
 
         public readonly uint Seed;
         public readonly float SeaLevel;
@@ -55,6 +56,13 @@ namespace OpenSquare.Core.Geology
         /// below the original ground; NaN where not overridden. Null: never.
         /// </summary>
         public HeightFunc WaterTableDepthAt { get; set; }
+
+        /// <summary>
+        /// Whether the ground at a point is solid rock from the surface now down (<see cref="GeologyOverrides.RockLayerName"/>):
+        /// the hill a landmark stands on, which its shaped ground gives back its real height. Not loose fill: it stands
+        /// as steep as the real one does. Null: nowhere.
+        /// </summary>
+        public PointFunc RockAt { get; set; }
 
         public GeologyUnit UnitAt(float x, float z) => m_Unit(x, z);
 
@@ -92,7 +100,12 @@ namespace OpenSquare.Core.Geology
                 y = bottom;
             }
 
-            if (current > original)
+            if (RockAt?.Invoke(x, z) ?? false)
+            {
+                strata.Clear();
+                strata.Add(new Stratum(HillRock(def), current, GroundColumn.DeepY));
+            }
+            else if (current > original)
             {
                 strata.Insert(0, new Stratum(GroundMaterial.MadeGround, current, original));
             }
@@ -106,6 +119,17 @@ namespace OpenSquare.Core.Geology
             float set = WaterTableDepthAt?.Invoke(x, z) ?? float.NaN;
             float water = float.IsNaN(set) ? WaterTable(def, unitSeed, vx, vz, original) : original - Math.Max(0f, set);
             return new GroundColumn(x, z, def.Id, original, current, water, strata.ToArray(), Deposits(def, x, z, original, tops, bottoms));
+        }
+
+        /// <summary>The rock of a hill in a unit: the first sound rock among its layers, granite where it has none (schist parts along its foliation).</summary>
+        static GroundMaterial HillRock(GeologyUnitDef def)
+        {
+            foreach (StratumTemplate t in def.Strata)
+            {
+                if (GroundMaterials.Props(t.Material).Hardness == DigClass.HardRock && t.Material != GroundMaterial.Schist) return t.Material;
+            }
+
+            return GroundMaterial.Granite;
         }
 
         static void AddClipped(List<Stratum> strata, GroundMaterial material, float top, float bottom, float surface)

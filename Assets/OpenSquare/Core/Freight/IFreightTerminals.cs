@@ -26,7 +26,7 @@ namespace OpenSquare.Core.Freight
     /// </summary>
     public interface IFreightTerminals
     {
-        /// <param name="building">The firm's building, whose own siding comes first; 0 for none.</param>
+        /// <param name="building">The firm's premises (<see cref="Firm.SiteId"/>, not the building's persistent id), whose own siding comes first; -1 for none.</param>
         bool Carries(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction);
 
         /// <summary>Kilograms the chosen terminal still takes. <paramref name="wantedKg"/>: what the firm would move, of which a parcel share is a part.</summary>
@@ -36,7 +36,8 @@ namespace OpenSquare.Core.Freight
         /// Books <paramref name="kg"/> and adds one booking to <paramref name="into"/>, or two with a parcel share first; their
         /// kilograms add up to it. The economy sends a shipment for each; a part that rounds to no quantity joins the other.
         /// </summary>
-        void Book(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long kg, List<TerminalBooking> into);
+        /// <param name="shareTaken">The trade has given its parcel share at this link already: all of this goes whole.</param>
+        void Book(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long kg, List<TerminalBooking> into, bool shareTaken = false);
 
         /// <summary>Handling saved, cents a tonne: above 0 only while the firm's own siding is what would take the good.</summary>
         int HandlingRebateCents(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction);

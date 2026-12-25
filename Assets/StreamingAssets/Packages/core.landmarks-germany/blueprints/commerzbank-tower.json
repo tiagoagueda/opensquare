@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Commerzbank Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Commerzbank Tower", "unique": true, "location": {"latitude": 50.1112314, "longitude": 8.6743547, "osm": "way/183060777"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-35.65, -35.02], [38.01, -32.44], [35.65, 35.02], [-38.01, 32.44]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/commerzbank-tower", "at": {"latitude": 50.1112314, "longitude": 8.6743547, "heading_deg": 358.0}}
+  ]
+}

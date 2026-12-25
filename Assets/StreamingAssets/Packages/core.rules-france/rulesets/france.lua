@@ -333,10 +333,14 @@ return {
     high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
     metro = { heights = { 1100 }, box_depth = 10 },   -- Paris metro stations lie just under the street, ticket halls often beside (estimate)
     step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
+    street_stops = { ramp_width = 1.4 },   -- the clear path of the arrete of 15 January 2007 (#1563)
     -- Fares (#1549): metro, RER and Transilien behind gates; TER and TGV open (validators, inspectors); Paris buses
     -- past the driver, trams validating at every door.
     fares = { main_line = "validators", high_speed = "validators" },
   },
+
+  -- Station staff (#1519): 35 hours a week, 1,607 hours a year by law, less sickness and training (estimate).
+  station_staff = { fte_hours = 1550 },
 
   -- Earthquakes (issue #346): metropolitan France's moderate zone (zone 3,
   -- 1.1 m/s² on rock under the 2010 zoning), quakes up to about 6.5 (as at

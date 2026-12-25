@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Fort São Sebastião",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Fort Sao Sebastiao", "unique": true, "location": {"latitude": -15.0290624, "longitude": 40.7434659, "osm": "way/206235094"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[45.14, -186.8], [180.11, 67.03], [-45.14, 186.8], [-180.11, -67.03]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-sub-saharan-africa/fortaleza-de-sao-sebastiao", "at": {"latitude": -15.0290624, "longitude": 40.7434659, "heading_deg": 298.0}}
+  ]
+}

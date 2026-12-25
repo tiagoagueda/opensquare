@@ -13,7 +13,8 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Undo of the station tool's platforms (#1389, <see cref="UndoKind.Platform"/>): one per drag. A drawn platform
     /// (<see cref="DrawPlatformCommand"/>; one point, its deck's middle) built then goes, with what was paid back,
-    /// unless parts stand on it or link to it now (placed since: remove them first). A reshape
+    /// unless parts stand on it or link to it now (placed since: remove them first), and the ground its cutting dug is
+    /// put back (#1536, <see cref="PlatformCuttings.PutBack"/>). A reshape
     /// (<see cref="ResizePlatformCommand"/>; two points) puts the platform back as it was, with what the change cost.
     /// Named by where it stands and when (<see cref="NetworkBuilt"/>, <see cref="PlatformResize"/>), never by entity ids.
     /// </summary>
@@ -63,6 +64,7 @@ namespace OpenSquare.Commands
             if (PartsUse(em, platform) || PartsUse(em, IslandFaces.Other(em, platform))) return UndoOutcome.Refused(Translations.Mark("Parts stand on it now: remove them first."));
             if (LinePlatforms.RemovalRefusal(em, platform) is string lines) return UndoOutcome.Refused(lines);
             NetworkUndo.BuiltThen(em, platform, undo, out NetworkBuilt built);
+            PlatformCuttings.PutBack(em, platform, 0);   // #1536: before the platform goes, which keeps what it dug
             StationEditor.RemovePlatform(em, platform);
             return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport"));
         }
@@ -75,6 +77,9 @@ namespace OpenSquare.Commands
             DynamicBuffer<PlatformResize> list = em.GetBuffer<PlatformResize>(platform);
             PlatformResize before = list[index];
             list.RemoveAt(index);
+            PlatformCuttings.PutBack(em, platform, before.Step, only: true);   // #1536: and what carried it then
+            if (before.Carried) em.SetComponentData(platform, before.Structure);
+            else em.RemoveComponent<PlatformStructure>(platform);
             StationEditor.Reshape(em, platform, before.From, before.To, before.Width, before.EndWidth);
             long refund = NetworkUndo.Refund(new NetworkBuilt { CalendarMs = before.CalendarMs, PaidCents = before.PaidCents }, undo.Editor, "refund:transport");
             if (before.PaidCents > 0)

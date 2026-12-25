@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Alamillo Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Puente del Alamillo", "unique": true, "location": {"latitude": 37.4133592, "longitude": -5.9906341, "osm": "way/453809114"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/puente-del-alamillo", "at": {"latitude": 37.4133592, "longitude": -5.9906341, "heading_deg": 90.8}}
+  ]
+}

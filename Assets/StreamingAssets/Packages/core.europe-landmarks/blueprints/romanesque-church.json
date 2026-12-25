@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Romanesque church",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-19.35, -24.3], [19.35, -24.3], [19.35, 24.3], [-19.35, 24.3]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-landmarks/romanesque-church", "x": 0, "z": 0}
+  ]
+}

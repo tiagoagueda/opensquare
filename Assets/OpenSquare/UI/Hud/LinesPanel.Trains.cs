@@ -25,7 +25,7 @@ namespace OpenSquare.UI
             int most = TransitVehicleCatalog.MaxUnits(info.Type);
             // The units front to back (#933): of one model, or of different models whose couplers match.
             List<TransitVehicleType> inTrain = TransitVehicleCatalog.UnitsIn(info.Type);
-            List<TransitVehicleType> others = TransitVehicleCatalog.CouplesWith(info.Type);
+            List<TransitVehicleType> others = TransitVehicleCatalog.CouplesWith(info.Type, otherPowerToo: true);
             if (most > 1 || others.Count > 0)
             {
                 int units = inTrain.Count;
@@ -55,8 +55,19 @@ namespace OpenSquare.UI
                 // A unit of another model whose coupler matches, coupled behind (#933): one button each, its name on mouse-over.
                 foreach (TransitVehicleType other in others)
                 {
-                    TransitVehicleType mixed = TransitVehicleCatalog.Formation(With(inTrain, other), info.Type);
-                    if (mixed == null) continue;
+                    List<TransitVehicleType> longer = With(inTrain, other);
+                    TransitVehicleType mixed = TransitVehicleCatalog.Formation(longer, info.Type);
+                    if (mixed == null)
+                    {
+                        // Only their power systems keep them apart (#1573): greyed, saying so.
+                        if (TransitVehicleCatalog.MixRefusal(longer) != TransitVehicleCatalog.NoSharedPower) continue;
+                        Button apart = Ui.IconButton(IconKind.Join, "Couple a unit of another model behind", () => { });
+                        apart.tooltip = Translations.T(other.Name) + "\n" + Translations.T(TransitVehicleCatalog.NoSharedPower);
+                        apart.SetEnabled(false);
+                        row.Add(apart);
+                        continue;
+                    }
+
                     TransitVehicleType chosen = mixed;
                     Button couple = Ui.IconButton(IconKind.Join, "Couple a unit of another model behind", () => SetUnits(number, chosen));
                     string why = UnitsRefused(mixed, info, today);

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Brandenburg Gate",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Brandenburger Tor", "unique": true, "location": {"latitude": 52.5162749, "longitude": 13.3777024, "osm": "way/518071791"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-16.95, 35.45], [-7.87, -38.5], [16.95, -35.45], [7.87, 38.5]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/brandenburger-tor", "at": {"latitude": 52.5162749, "longitude": 13.3777024, "heading_deg": 83.0}}
+  ]
+}

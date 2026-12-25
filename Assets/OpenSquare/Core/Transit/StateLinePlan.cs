@@ -167,6 +167,14 @@ namespace OpenSquare.Core.Transit
         public static int Trains(FleetEstimate e, int freeBays) => Math.Max(1, Math.Min(e?.Vehicles ?? 1, freeBays));
 
         /// <summary>
+        /// How many trains of <paramref name="lengthMetres"/> stand in <paramref name="freeBays"/> of a depot (#1426), counted
+        /// as a line's trains are when it is opened: a long train takes several bays of a depot with yards
+        /// (<see cref="DepotYards.BaysPerVehicle"/>, #1372), and one bay in any other. 0 when not even one does.
+        /// </summary>
+        public static int TrainsThatFit(Transport.TransportFacilityType depot, float lengthMetres, int freeBays) =>
+            Math.Max(0, freeBays) / (depot?.Yards == null ? 1 : DepotYards.BaysPerVehicle(depot, lengthMetres));
+
+        /// <summary>
         /// Why a request for a state line is refused, in English (translate when shown), or null. What the world says
         /// of it: whether its depot is the state's, whether the state runs its kind of line, how many stations it
         /// names, how many of them do not stand and how many are not the state's; and the headways asked for.

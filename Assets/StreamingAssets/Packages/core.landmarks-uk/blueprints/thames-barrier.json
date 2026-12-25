@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Thames Barrier",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Thames Barrier", "unique": true, "location": {"latitude": 51.4973377, "longitude": 0.0369668, "osm": "way/4970577"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/thames-barrier", "at": {"latitude": 51.4973377, "longitude": 0.0369668, "heading_deg": 174.6}}
+  ]
+}

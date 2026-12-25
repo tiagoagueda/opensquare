@@ -37,6 +37,19 @@ namespace OpenSquare.Core.Transit
         /// <summary>A heading of the file, degrees clockwise from north, on the map.</summary>
         public float Yaw(float localDegrees) => Wrap((Mirrored ? -localDegrees : localDegrees) + Heading);
 
+        /// <summary>A point of the map in the file's frame: <see cref="Apply"/> the other way round (#1523).</summary>
+        public float2 Local(float2 map)
+        {
+            double t = Heading * Math.PI / 180.0;
+            float cos = (float)Math.Cos(t), sin = (float)Math.Sin(t);
+            float dx = map.x - X, dz = map.y - Z;
+            float lx = dx * cos - dz * sin;
+            return new float2(Mirrored ? -lx : lx, dx * sin + dz * cos);
+        }
+
+        /// <summary>A heading of the map in the file's frame: <see cref="Yaw"/> the other way round.</summary>
+        public float LocalYaw(float mapDegrees) => Wrap((Mirrored ? -1f : 1f) * (mapDegrees - Heading));
+
         /// <summary>A side of the file's (+1 right, −1 left of a line's direction) on the map: mirroring swaps them.</summary>
         public int Side(int side) => (Mirrored ? -1 : 1) * (side < 0 ? -1 : 1);
 
@@ -128,6 +141,36 @@ namespace OpenSquare.Core.Transit
             return true;
         }
 
+        /// <summary>
+        /// Where a point stands beside a polyline (#1523), <see cref="OnLine"/> and <see cref="Beside"/> the other way round: the
+        /// metres along it of its nearest point, and how far beyond it to <paramref name="side"/> (+1 right, −1 left). False for no line.
+        /// </summary>
+        public static bool Project(IReadOnlyList<float3> line, int side, float3 point, out float along, out float outward)
+        {
+            along = outward = 0f;
+            float best = float.MaxValue, before = 0f;
+            for (int i = 0; line != null && i + 1 < line.Count; i++)
+            {
+                float2 a = line[i].xz, ab = line[i + 1].xz - a;
+                float step = math.length(ab);
+                if (step < 1e-5f) continue;
+                float2 direction = ab / step;
+                float s = math.clamp(math.dot(point.xz - a, direction), 0f, step);
+                float2 off = point.xz - (a + direction * s);
+                float gap = math.length(off);
+                if (gap < best - 1e-4f)
+                {
+                    best = gap;
+                    along = before + s;
+                    outward = math.dot(off, Right(direction)) * (side < 0 ? -1 : 1);
+                }
+
+                before += step;
+            }
+
+            return best < float.MaxValue;
+        }
+
         /// <summary>Right of a direction across the ground (x east, z north).</summary>
         public static float2 Right(float2 direction) => new float2(direction.y, -direction.x);
 
@@ -143,9 +186,10 @@ namespace OpenSquare.Core.Transit
         public static (float3 position, float yaw) Beside(float3 back, float2 away, float outward, float yawDegrees) =>
             (new float3(back.x + away.x * outward, back.y, back.z + away.y * outward), Yaw(away) + math.radians(yawDegrees));
 
-        /// <summary>Whether a part of this kind stands on the ground, not at the platform's level: buildings, street entrances, units.</summary>
+        /// <summary>Whether a part of this kind stands on the ground, not at the platform's level: buildings, street entrances, units, a vacuum plant.</summary>
         public static bool StandsOnGround(StationPartKind kind) =>
-            StationPartKinds.IsUnit(kind) || kind == StationPartKind.Building || kind == StationPartKind.StreetEntrance || kind == StationPartKind.StreetEntranceStairs;
+            StationPartKinds.IsUnit(kind) || kind == StationPartKind.Building || kind == StationPartKind.StreetEntrance || kind == StationPartKind.StreetEntranceStairs
+            || kind == StationPartKind.VacuumPlant;
 
         /// <summary>The width a platform of a preset is built at: its own, or for 0 the region's preferred width for the track's kind and speed (X1).</summary>
         public static float Width(float requested, PlatformKind kind, float speedKmh, PlatformRules rules = null)
@@ -154,6 +198,85 @@ namespace OpenSquare.Core.Transit
             Limit limit = (rules ?? PlatformRules.Current).WidthLimit(kind, island: false, speedKmh);
             float w = math.max(limit.Preferred, limit.Hard);
             return float.IsInfinity(w) || float.IsNaN(w) || w <= 0f ? 3.5f : (float)Math.Ceiling(w * 4f) / 4f;
+        }
+    }
+
+    /// <summary>
+    /// The ways down a preset gets when its hall stands at the street and the track under it runs in a tunnel (#1513): the
+    /// vacuum-tube station's hall opens straight onto its platform on the surface, so underground the same preset gets two
+    /// escalators, which are its two separate ways out (B3), and a lift (B2) between hall and platform, priced as parts
+    /// (X3). One preset for the player either way. Unity-free.
+    /// </summary>
+    public static class PresetHallWays
+    {
+        /// <summary>What of a preset's part this needs: its kind, level, platform (−1: none) and links, which it changes.</summary>
+        public sealed class Part
+        {
+            public StationPartKind Kind;
+            public int Level;
+            public int Platform = -1;
+            public List<int> LinkPlatforms = new List<int>();
+            public List<int> LinkParts = new List<int>();
+        }
+
+        /// <summary>One way added: from <see cref="Platform"/> up to the hall, part <see cref="Hall"/>, standing <see cref="Share"/> of the platform's length from its A end and <see cref="Out"/> metres behind its back edge, under the hall.</summary>
+        public readonly struct Way
+        {
+            public readonly StationPartKind Kind;
+            public readonly int Platform, Hall;
+            public readonly float Share, Out;
+
+            public Way(StationPartKind kind, int platform, int hall, float share, float behind)
+            {
+                Kind = kind;
+                Platform = platform;
+                Hall = hall;
+                Share = share;
+                Out = behind;
+            }
+        }
+
+        /// <summary>
+        /// The ways to add for the platforms <paramref name="underground"/> says are: for each that people reached by
+        /// walking straight in from a hall at the street (linked to it, or through an airlock or another part that is no
+        /// way up), those links are taken off and the ways returned instead. A platform that has a way of its own to the
+        /// hall keeps it and gets none.
+        /// </summary>
+        public static List<Way> For(IReadOnlyList<Part> parts, Func<int, bool> underground, int platforms)
+        {
+            var ways = new List<Way>();
+            for (int h = 0; h < parts.Count; h++)
+            {
+                Part hall = parts[h];
+                if (hall.Kind != StationPartKind.UnitConcourseHall || hall.Level != 0) continue;
+                for (int p = 0; p < platforms; p++)
+                {
+                    if (!underground(p)) continue;
+                    bool straight = hall.LinkPlatforms.Remove(p), way = false;
+                    for (int i = 0; i < parts.Count; i++)
+                    {
+                        Part part = parts[i];
+                        if (i == h || !(part.LinkParts.Contains(h) || hall.LinkParts.Contains(i))) continue;
+                        if (part.Platform != p && !part.LinkPlatforms.Contains(p)) continue;
+                        if (StationPartChecks.IsVertical(part.Kind))
+                        {
+                            way = true;
+                            continue;
+                        }
+
+                        straight = true;
+                        part.LinkParts.Remove(h);
+                        hall.LinkParts.Remove(i);
+                    }
+
+                    if (!straight || way) continue;
+                    ways.Add(new Way(StationPartKind.Escalator, p, h, 0.25f, 2f));
+                    ways.Add(new Way(StationPartKind.Escalator, p, h, 0.75f, 5f)); // beside the first: deep down they are longer than half the platform
+                    ways.Add(new Way(StationPartKind.Lift, p, h, 0.5f, 8f));
+                }
+            }
+
+            return ways;
         }
     }
 
@@ -188,35 +311,60 @@ namespace OpenSquare.Core.Transit
             return StationPricing.PartCents(key, new PartMeasure(length: l, area: l * w, rise: rise), 0, factors, costs);
         }
 
-        /// <summary>A platform of <paramref name="kind"/>'s edge and deck, cents, by its height (<see cref="StationPricing.PlatformCents(PlatformKind, float, float, int, StationLevel, PriceFactors, StationPartCosts, PlatformRules)"/> on the ground); what carries it is <see cref="StructureCents"/>.</summary>
+        /// <summary>A platform of <paramref name="kind"/>'s edge and deck, cents, by its height (<see cref="StationPricing.PlatformCents(PlatformKind, float, float, int, StationLevel, PriceFactors, StationPartCosts, PlatformRules)"/> on the ground); what carries it is its offer's (<see cref="ShareStructures"/>).</summary>
         public static long PlatformCents(PlatformKind kind, float length, float width, int heightMm, PriceFactors factors = null, StationPartCosts costs = null, PlatformRules rules = null) =>
             StationPricing.PlatformCents(kind, length, width, heightMm, StationLevel.Surface, factors, costs, rules);
 
         /// <summary>
-        /// What carries a preset's platforms, cents: for the platforms beside one stretch of track (<c>group</c>: their
-        /// segment) at one level, one viaduct widening or one station box with its systems, as long as the longest and as
-        /// wide as their widths together, so two side platforms of an underground station share one box and one set of
-        /// systems (X6) instead of paying twice. The box is the first platform's kind's (<c>box_depth</c>,
-        /// <c>box_extra_width</c>, #1390: <see cref="StationBox.For"/>). Nothing on the ground.
+        /// Shares what a preset's offers (#1537, <see cref="PlatformOffers.For"/>) have in common: platforms of one stretch
+        /// of track (<c>group</c>) that each bring a box, or each a cavern, get one between them, as long as the longest and
+        /// as wide as they are together, with one set of systems (X6). Its price, upkeep and ground dug are split over them
+        /// by what each would have cost alone, so the platforms' prices still add up to the preset's (X3). A widened deck
+        /// and a cutting are each platform's own.
         /// </summary>
-        public static long StructureCents(IEnumerable<(long group, PlatformKind kind, StationLevel level, float length, float width)> platforms,
+        public static void ShareStructures(IReadOnlyList<(long group, PlatformPlan plan, PlatformOffer offer)> platforms,
             PriceFactors factors = null, StationPartCosts costs = null, PlatformRules rules = null)
         {
-            var sizes = new SortedDictionary<(long, StationLevel), (PlatformKind kind, float length, float width)>();
-            foreach ((long group, PlatformKind kind, StationLevel level, float length, float width) in platforms)
+            costs ??= StationPartCosts.Current;
+            var done = new HashSet<int>();
+            for (int i = 0; i < platforms.Count; i++)
             {
-                if (level == StationLevel.Surface) continue;
-                bool known = sizes.TryGetValue((group, level), out (PlatformKind kind, float length, float width) s);
-                sizes[(group, level)] = (known ? s.kind : kind, math.max(s.length, length), s.width + width);
-            }
+                PlatformCarrier carrier = platforms[i].offer.Carrier;
+                if (PlatformOffers.LevelOf(carrier) != StationLevel.Underground || !done.Add(i)) continue;
+                var sharing = new List<int> { i };
+                for (int j = i + 1; j < platforms.Count; j++)
+                {
+                    if (platforms[j].group == platforms[i].group && platforms[j].offer.Carrier == carrier && done.Add(j)) sharing.Add(j);
+                }
 
-            long cents = 0;
-            foreach (KeyValuePair<(long group, StationLevel level), (PlatformKind kind, float length, float width)> s in sizes)
-            {
-                cents += StationPricing.StructureCents(s.Value.kind, s.Key.level, s.Value.length, s.Value.width, factors, costs, rules);
-            }
+                if (sharing.Count < 2) continue;
+                float length = 0f, width = 0f;
+                long alone = 0;
+                foreach (int k in sharing)
+                {
+                    PlatformPlan p = platforms[k].plan;
+                    length = math.max(length, p.Length);
+                    width += PlatformDrawing.MeanWidth(p.Length, p.Width, p.EndWidth);
+                    alone += platforms[k].offer.StructureCents;
+                }
 
-            return cents;
+                float volume = StationBox.For(platforms[i].plan.Kind, length, width, rules).VolumeM3;
+                PartCost dug = costs.Part(carrier == PlatformCarrier.Cavern ? StationPartKeys.Cavern : StationPartKeys.StationBox), systems = costs.Part(StationPartKeys.StationSystems);
+                long digging = dug.PriceCents(new PartMeasure(volume: volume), factors), fitting = systems.PriceCents(new PartMeasure(length: length), factors);
+                long cents = digging + fitting, upkeep = dug.UpkeepCentsPerYear(digging, factors) + systems.UpkeepCentsPerYear(fitting, factors);
+                long centsLeft = cents, upkeepLeft = upkeep;
+                for (int n = 0; n < sharing.Count; n++)
+                {
+                    PlatformOffer offer = platforms[sharing[n]].offer;
+                    bool last = n == sharing.Count - 1;
+                    double share = alone > 0 ? offer.StructureCents / (double)alone : 1.0 / sharing.Count;
+                    offer.StructureCents = last ? centsLeft : (long)Math.Round(cents * share);
+                    offer.StructureUpkeepCentsPerYear = last ? upkeepLeft : (long)Math.Round(upkeep * share);
+                    offer.VolumeM3 = (float)(volume * share);
+                    centsLeft -= offer.StructureCents;
+                    upkeepLeft -= offer.StructureUpkeepCentsPerYear;
+                }
+            }
         }
     }
 

@@ -68,6 +68,9 @@ namespace OpenSquare.Simulation.Transport
         public readonly float Front => Runs > 0 ? To : Runs < 0 ? From : Middle;
 
         public readonly bool StepFree => (Flags & StreetStopFlags.StepFreeBoarding) != 0;
+
+        /// <summary>Ticket validators stand on it (#1557).</summary>
+        public readonly bool HasValidators => (Flags & StreetStopFlags.Validators) != 0;
         public readonly PlatformKind Kind => StreetStopLayouts.KindOf(Serves);
 
         /// <summary>How it boards a rider who needs step-free access (#1404); at a tram island or cape buses call at, a bus by a bus's rules (#1558).</summary>
@@ -260,7 +263,7 @@ namespace OpenSquare.Simulation.Transport
                 Runs = (sbyte)math.clamp(plan.Runs, -1, 1),
                 Layout = plan.Layout,
                 Serves = plan.Serves,
-                Flags = shelter ? StreetStopFlags.Shelter : StreetStopFlags.None,
+                Flags = (shelter ? StreetStopFlags.Shelter : StreetStopFlags.None) | (plan.Validators ? StreetStopFlags.Validators : StreetStopFlags.None),
                 Berths = (byte)math.clamp(plan.Berths, 1, byte.MaxValue),
                 Across = plan.Across,
                 PlatformWidth = plan.PlatformWidth,
@@ -282,6 +285,7 @@ namespace OpenSquare.Simulation.Transport
             UndoIslandAccess(em, stop, leaving); // #1402
             em.RemoveComponent<StreetStop>(stop);
             if (em.HasComponent<KerbsideStop>(stop)) em.RemoveComponent<KerbsideStop>(stop); // #1403
+            if (em.HasComponent<StreetStopValidators>(stop)) em.RemoveComponent<StreetStopValidators>(stop); // #1557
             Bump(em);
         }
 

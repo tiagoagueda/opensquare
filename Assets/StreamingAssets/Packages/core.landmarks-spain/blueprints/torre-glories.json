@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Glòries Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Torre Glòries", "unique": true, "location": {"latitude": 41.4035197, "longitude": 2.1895204, "osm": "way/44213122"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-26.38, -26.89], [24.83, -28.32], [26.38, 26.89], [-24.83, 28.32]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/torre-glories", "at": {"latitude": 41.4035197, "longitude": 2.1895204, "heading_deg": 1.6}}
+  ]
+}

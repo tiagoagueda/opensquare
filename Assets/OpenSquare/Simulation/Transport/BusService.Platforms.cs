@@ -44,6 +44,9 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public long Key;
         public float WaitingM2, ConcourseM2;
+
+        /// <summary>Where people come onto it (#1534): shares of its length from its start, one for each way in; null or empty when none is known.</summary>
+        public List<float> Accesses;
     }
 
     public sealed partial class BusService
@@ -77,17 +80,7 @@ namespace OpenSquare.Simulation.Transport
                 Point stop = line.Round[i];
                 if (!input.Platforms.TryGetValue(stop.Key, out (PlatformStop there, PlatformStop? back) pair)) continue;
                 PlatformStop at = twoWay && i > far && pair.back.HasValue ? pair.back.Value : pair.there;
-                var places = new List<(int lane, float along)>();
-                List<(int lane, float along, float away)> near = locator.Nearby(at.Track.xz, line.Travel, PlatformTrackReach);
-                near.Sort((a, b) => a.away != b.away ? a.away.CompareTo(b.away) : a.lane.CompareTo(b.lane));
-                foreach ((int lane, float along, float away) n in near)
-                {
-                    Lane l = locator.Network.Lanes[n.lane];
-                    if (!CanStopOn(line, l) || math.abs(l.Path.PointAt(n.along).y - at.Track.y) > StopLaneLevel) continue;
-                    places.Add((n.lane, LineCalls.FrontAt(n.along, line.Profile.Length, l.Length)));
-                    if (places.Count == 4) break;
-                }
-
+                List<(int lane, float along)> places = PlacesAt(line, at, locator);
                 line.Platforms ??= new PlatformStop?[line.Round.Count];
                 line.Platforms[i] = at;
                 if (places.Count == 0) continue;
@@ -97,6 +90,23 @@ namespace OpenSquare.Simulation.Transport
                 stop.Distance = places[0].along;
                 line.Round[i] = stop;
             }
+        }
+
+        /// <summary>Where a line's trains stand at a drawn platform: on the track beside it, by lane, none when it has no lane they may stop on.</summary>
+        static List<(int lane, float along)> PlacesAt(Line line, in PlatformStop at, LaneLocator locator)
+        {
+            var places = new List<(int lane, float along)>();
+            List<(int lane, float along, float away)> near = locator.Nearby(at.Track.xz, line.Travel, PlatformTrackReach);
+            near.Sort((a, b) => a.away != b.away ? a.away.CompareTo(b.away) : a.lane.CompareTo(b.lane));
+            foreach ((int lane, float along, float away) n in near)
+            {
+                Lane l = locator.Network.Lanes[n.lane];
+                if (!CanStopOn(line, l) || math.abs(l.Path.PointAt(n.along).y - at.Track.y) > StopLaneLevel) continue;
+                places.Add((n.lane, LineCalls.FrontAt(n.along, line.Profile.Length, l.Length)));
+                if (places.Count == 4) break;
+            }
+
+            return places;
         }
 
         /// <summary>
@@ -110,7 +120,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 if (line.PlatformAt(i) is PlatformStop p && p.WaitingM2 > 0f)
                 {
-                    Queues.SetPlatform(line.Number, i, p.Key, p.WaitingM2, p.ConcourseM2, PlatformRules.Current.Crowding);
+                    Queues.SetPlatform(line.Number, i, p.Key, p.WaitingM2, p.ConcourseM2, PlatformCrowding.AtAccesses(PlatformRules.Current.Crowding, p.Accesses));
                 }
                 else
                 {

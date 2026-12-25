@@ -44,11 +44,11 @@ namespace OpenSquare.Tests
         {
             LoadingPlaceKind[] off =
             {
-                LoadingPlaceKind.RollingRoadRamp, LoadingPlaceKind.TankRack, LoadingPlaceKind.GasRack, LoadingPlaceKind.LivestockRamp, LoadingPlaceKind.ParcelPlatform,
+                LoadingPlaceKind.TankRack, LoadingPlaceKind.GasRack, LoadingPlaceKind.LivestockRamp,
             };
             Assert.That(LoadingPlaceKinds.Drawn.Where(k => !Rules.Of(k).Enabled), Is.EquivalentTo(off));
             Assert.That(FreightPlaceRules.Stores.Where(k => !Rules.Of(k).Enabled),
-                Is.EquivalentTo(new[] { FreightStorageKind.Tank, FreightStorageKind.GasTank, FreightStorageKind.Pen, FreightStorageKind.LorryPark }));
+                Is.EquivalentTo(new[] { FreightStorageKind.Tank, FreightStorageKind.GasTank, FreightStorageKind.Pen }));
         }
 
         [Test]

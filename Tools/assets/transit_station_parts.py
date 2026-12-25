@@ -26,10 +26,14 @@ the part's size (StationPartModels, the DESIGN sizes below are its table):
   underpasses, canopies, screen doors) repeated along its length, each
   stretched a little so a whole number fit.
 
-Two more pieces the view adds: station-part-support, the steel trestle under
-each end of a footbridge or a concourse over the tracks, stretched down to
-the ground; and station-part-crossing-light, the warning lights and sounder
-at each end of a foot crossing (B8).
+Four more pieces the view adds: station-part-support, the steel trestle under
+each end of a footbridge or a concourse over the tracks, and under the middle
+of a long one, stretched down to the ground; station-part-crossing-light, the
+warning lights and sounder at each end of a foot crossing (B8);
+station-part-canopy-column, a canopy section's column, which stands 1 m from
+the platform's back however wide the section is stretched (#1525); and
+station-part-street-stair-well, a flight of the stairs from the street with
+its walls, as many one under the other as the way down needs (#1525).
 
 On a platform the edge (the track side) is the model's +X in the game: the
 view turns a part half round on a platform whose track is on its other side.
@@ -70,12 +74,12 @@ END_RAMP_LENGTH = END_RAMP_HEIGHT / 0.125                                       
 DECK = 0.9                                         # PlatformRules.Stairs.DeckDepth: a footbridge's deck under its floor
 SECTION = {"footbridge": 4.0, "underpass": 5.0, "canopy": 10.0, "screen-doors-half": 5.0, "screen-doors-full": 5.0}
 CANOPY_HEIGHT = 3.5                                # the roof's underside over the platform
-CANOPY_COLUMNS = 1.0                               # StationPartChecks.CanopyColumnsFromBack
 SUPPORT_HEIGHT = 6.0
+STREET_FLIGHT = 6.0                                # a flight of the stairs from the street: UndergroundStations.EntranceDepth
 
 # Furniture and the low parts no one stands inside: props (the asset checks' sizes and storeys are a building's).
 PROPS = {"ramp", "foot-crossing", "crossing-light", "bench", "end-barrier", "end-ramp", "mini-high", "screen-doors-half",
-         "ticket-gate", "validator", "ticket-machine"}
+         "ticket-gate", "validator", "ticket-machine", "canopy-column"}
 PROP_FOOTING = 0.6                                 # under the end ramp's foot
 
 DESIGN = {
@@ -91,7 +95,9 @@ DESIGN = {
     "building": (20.0, 12.0, 5.2),
     "street-entrance": (9.0, 4.17, 3.6),
     "street-entrance-stairs": (9.0, 4.17, 2.9),
+    "street-stair-well": (9.0, 3.57, STREET_FLIGHT),
     "canopy": (SECTION["canopy"], 6.0, CANOPY_HEIGHT + 0.45),
+    "canopy-column": (0.5, 1.65, CANOPY_HEIGHT + 0.1),
     "bench": (2.0, 0.6, 0.85),
     "end-barrier": (0.3, 6.0, 1.2),
     "end-ramp": (END_RAMP_LENGTH, 6.0, END_RAMP_HEIGHT),
@@ -444,24 +450,16 @@ def register(g):
             train_pictogram(f, "sign_white", 3, 0.0, 0.0, 1.0)
         panel(m, (0.0, 0.0, z1 + 0.06), 0.0, 2.75, sign)                                     # over the doors
 
-    @part("street-entrance-stairs", "Stairs from the street", "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps go 6 m down; the way on to the hall is drawn by its parts.", "footprints", depth=6.5)
+    @part("street-entrance-stairs", "Stairs from the street", "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps are flights of their own, as many as the way down is deep.", "footprints")
     def street_entrance_stairs(m):
         L, W, H = DESIGN["street-entrance-stairs"]
-        depth = 6.0
         x0, x1, z0, z1 = -W / 2 + 0.3, W / 2 - 0.3, -L / 2, L / 2
         for x in (x0, x1 - 0.25):
-            m.box("concrete_light", x, x + 0.25, -depth, 0.3, z0, z1)
-        m.box("concrete_light", x0, x1, -depth, 0.3, z0, z0 + 0.25)
+            m.box("concrete_light", x, x + 0.25, 0.0, 0.3, z0, z1)
+        m.box("concrete_light", x0, x1, 0.0, 0.3, z0, z0 + 0.25)
         for x in (x0 + 0.1, x1 - 0.15):
             m.box("glass", x, x + 0.04, 0.3, 1.1, z0, z1)
             m.box("steel", x - 0.02, x + 0.06, 1.1, 1.15, z0, z1)
-        steps = 30
-        run = (L - 1.2) / steps
-        rise = depth / steps
-        for i in range(steps):
-            za = z1 - i * run
-            top = -i * rise
-            m.box("stair_stone", x0 + 0.25, x1 - 0.25, top - rise - 0.2, top, za - run, za)
         m.box("tactile_yellow", x0 + 0.25, x1 - 0.25, 0.0, 0.01, z1 - 0.01, z1 + 0.0)
 
         def totem(f):
@@ -473,23 +471,45 @@ def register(g):
         panel(m, (tx, 0.0, tz + 0.06), 0.0, H - 0.35, totem)
         panel(m, (tx, 0.0, tz - 0.06), 180.0, H - 0.35, totem)
 
+    @part("street-stair-well", "Flight of the stairs from the street", "A flight of stone steps 6 m down between concrete walls, with handrails and a landing at its foot, under the stairs from the street. The game stretches it to the way down and puts deeper ones flight under flight, each turned half round.", "footprints")
+    def street_stair_well(m):
+        L, W, D = DESIGN["street-stair-well"]                                              # as wide as the well in the street's stair head
+        x0, x1, z0, z1 = -W / 2, W / 2, -L / 2, L / 2
+        for x in (x0, x1 - 0.25):
+            m.box("concrete_light", x, x + 0.25, 0.0, D, z0, z1)
+        m.box("concrete_light", x0, x1, 0.0, D, z0, z0 + 0.25)
+        steps, landing = 30, 1.2
+        run, rise = (L - landing) / steps, D / steps
+        for i in range(steps):                                                             # from the top, at the street (+Z)
+            za, top = z1 - i * run, D - i * rise
+            m.box("stair_stone", x0 + 0.25, x1 - 0.25, max(0.0, top - rise - 0.2), top, za - run, za)
+        m.box("paving", x0 + 0.25, x1 - 0.25, 0.0, 0.05, z0 + 0.25, z0 + landing)
+        for x in (x0 + 0.33, x1 - 0.33):
+            m.beam("steel", (x, D + 0.0, z1 - 1.3), (x, 0.95, z0 + landing), 0.05)
+
     # ---------------------------------------------------------------- on the platform
 
-    @part("canopy", "Platform canopy", "A section of a canopy over a platform: a column 1 m in from the back, beams reaching to the edge (+X), a roof falling gently to the back with its gutter, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform.", "cloud-rain")
+    @part("canopy", "Platform canopy", "A section of a canopy over a platform: beams reaching from the back to the edge (+X), a roof falling gently to the back with its gutter and downpipe, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform.", "cloud-rain")
     def canopy(m):
         S, W, H = DESIGN["canopy"]
         x0, x1, z0, z1 = -W / 2, W / 2, -S / 2, S / 2
-        cx = x0 + CANOPY_COLUMNS
-        m.box("steel", cx - 0.12, cx + 0.12, 0.0, CANOPY_HEIGHT + 0.1, -0.12, 0.12)
-        m.box("concrete", cx - 0.25, cx + 0.25, 0.0, 0.03, -0.25, 0.25)
         m.beam("steel", (x0 + 0.1, CANOPY_HEIGHT, 0.0), (x1 - 0.1, CANOPY_HEIGHT + 0.2, 0.0), 0.16)
-        m.beam("steel", (cx, CANOPY_HEIGHT - 0.7, 0.0), (x1 - 0.8, CANOPY_HEIGHT + 0.12, 0.0), 0.1)
         m.box("steel", x0 + 0.05, x0 + 0.25, CANOPY_HEIGHT, CANOPY_HEIGHT + 0.3, z0, z1)   # the back purlin and gutter
+        m.box("steel", x0 + 0.05, x0 + 0.13, 0.0, CANOPY_HEIGHT, -0.04, 0.04)              # the gutter's downpipe, at the very back
         m.box("steel", x1 - 0.25, x1 - 0.05, CANOPY_HEIGHT + 0.15, CANOPY_HEIGHT + 0.35, z0, z1)
         m.solid("aluminium", [(x0, CANOPY_HEIGHT + 0.25, z0), (x0, CANOPY_HEIGHT + 0.25, z1), (x1, CANOPY_HEIGHT + 0.37, z1), (x1, CANOPY_HEIGHT + 0.37, z0),
                               (x0, CANOPY_HEIGHT + 0.33, z0), (x0, CANOPY_HEIGHT + 0.33, z1), (x1, CANOPY_HEIGHT + 0.45, z1), (x1, CANOPY_HEIGHT + 0.45, z0)],
                 [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
         m.box("glass", x1 - 2.0, x1 - 1.8, CANOPY_HEIGHT + 0.1, CANOPY_HEIGHT + 0.14, z0 + 0.5, z1 - 0.5)   # light strip
+
+    @part("canopy-column", "Canopy column", "The steel column of a canopy section on its concrete foot, with a strut towards the edge (+X) under the roof's beam. The game stands it 1 m in from the platform's back, under each section.", "cloud-rain")
+    def canopy_column(m):
+        L, W, H = DESIGN["canopy-column"]
+        back = -W / 2                                                                      # its foot's back; the column's middle is 0.25 m in
+        cx = back + 0.25
+        m.box("steel", cx - 0.12, cx + 0.12, 0.0, H, -0.12, 0.12)
+        m.box("concrete", back, back + 0.5, 0.0, 0.03, -L / 2, L / 2)
+        m.beam("steel", (cx, CANOPY_HEIGHT - 0.7, 0.0), (W / 2 - 0.03, H - 0.06, 0.0), 0.1)
 
     @part("bench", "Platform bench", "A slatted timber bench on steel legs, 2 m long, facing the track (+X).", "armchair")
     def bench_part(m):

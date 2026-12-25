@@ -235,7 +235,26 @@ namespace OpenSquare.Core.Traffic
         public float BusBoardingFrom { get; internal set; }
         public float BusBoardingTo { get; internal set; }
 
+        /// <summary>A track that <see cref="TakesBuses"/> only past the crossing at the end of an island's street (#1567): buses run on along it from there to change off it, never onto it, and do not stop on it.</summary>
+        public bool BusesLeaveOnly { get; internal set; }
+
+        /// <summary>A track buses call on that runs on into one they may leave by (<see cref="BusesLeaveOnly"/>, #1567): they come off there rather than over the island's end.</summary>
+        public bool BusesLeaveBeyond { get; internal set; }
+
         public float Length => Path.Length;
+
+        /// <summary>
+        /// How far before its end the lane's vehicles stop for the junction, metres: at the near edge of the stop or
+        /// give-way line painted across it (#1625, <see cref="Roads.Lanes.ApproachLines"/>). 0 where nothing is painted:
+        /// they stop where the lane ends.
+        /// </summary>
+        public float StopBack { get; internal set; }
+
+        /// <summary>
+        /// Whether a roundabout's entry leaves room for a car on the ring though no line is painted across it, as those with a
+        /// line do: a short link between two roundabouts (#1625, <see cref="Roads.Lanes.ApproachLaneLine.ShortLink"/>).
+        /// </summary>
+        public bool LeavesRingRoom { get; internal set; }
 
         /// <summary>Turns attached at this lane's start.</summary>
         public IReadOnlyList<int> TurnsAtStart => StartTurns;
@@ -1169,7 +1188,7 @@ namespace OpenSquare.Core.Traffic
             // a turn pocket the game adds is still entered from the lane it widens out of.
             bool open = a.LeftLane == to ? (a.ChangeBan & Roads.Lanes.LaneChangeBan.Left) == 0 || b.PocketOf == from
                 : a.RightLane == to && ((a.ChangeBan & Roads.Lanes.LaneChangeBan.Right) == 0 || b.PocketOf == from);
-            return open && !a.NoLaneChange && !b.NoLaneChange && Allows(b, mode, vehicle);
+            return open && !a.NoLaneChange && !b.NoLaneChange && !b.BusesLeaveOnly && Allows(b, mode, vehicle);
         }
 
         /// <summary>
@@ -1381,6 +1400,13 @@ namespace OpenSquare.Core.Traffic
             l.BusBoardingTo = math.clamp(math.max(from, to), l.BusBoardingFrom, last);
         }
 
+        /// <summary>Marks a tram track past an island's crossing as one buses run on along only to leave it (<see cref="Lane.BusesLeaveOnly"/>, #1567).</summary>
+        public void SetBusesLeaveOnly(int lane)
+        {
+            SetBusTrack(lane, 0f, 0f);
+            m_Network.LaneList[lane].BusesLeaveOnly = true;
+        }
+
         /// <summary>Marks a lane as a tram's turning loop beyond the map's edge (<see cref="Lane.EdgeLoop"/>, #1323).</summary>
         public void SetEdgeLoop(int lane) => m_Network.LaneList[lane].EdgeLoop = true;
 
@@ -1451,6 +1477,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Keeps bicycles off a lane (<see cref="Lane.NoBikes"/>).</summary>
         public void SetNoBikes(int lane, bool noBikes = true) => m_Network.LaneList[lane].NoBikes = noBikes;
+
+        /// <summary>Sets how far before its end a lane's vehicles wait (<see cref="Lane.StopBack"/>), for a network not built from painted roads.</summary>
+        public void SetStopBack(int lane, float metres) => m_Network.LaneList[lane].StopBack = math.max(0f, metres);
 
         /// <summary>Sets the time-gap factor road vehicles keep on a lane (<see cref="Lane.HeadwayFactor"/>), clamped to 1-3.</summary>
         public void SetHeadwayFactor(int lane, float factor) => m_Network.LaneList[lane].HeadwayFactor = math.clamp(factor, 1f, 3f);
@@ -1728,6 +1757,8 @@ namespace OpenSquare.Core.Traffic
                 }
 
                 if (best == null) continue;
+                // Off a track past the island's crossing not over a solid line (#1567).
+                if (track.BusesLeaveOnly && (best.NoLaneChange || (best.ChangeBan & (bestAcross > 0f ? Roads.Lanes.LaneChangeBan.Right : Roads.Lanes.LaneChangeBan.Left)) != 0)) continue;
                 if (bestAcross > 0f && track.LeftLane < 0 && best.RightLane < 0)
                 {
                     track.LeftLane = best.Id;
@@ -1744,6 +1775,23 @@ namespace OpenSquare.Core.Traffic
                 }
 
                 network.HasLaneChanges = true;
+            }
+
+            // Buses run on past an island's crossing only where they get off the track there (#1567).
+            foreach (Lane beyond in network.LaneList)
+            {
+                if (!beyond.BusesLeaveOnly) continue;
+                if (beyond.LeftLane < 0 && beyond.RightLane < 0)
+                {
+                    beyond.BusesLeaveOnly = beyond.TakesBuses = false;
+                    continue;
+                }
+
+                foreach (int id in beyond.StartTurns)
+                {
+                    Lane from = network.LaneList[network.TurnList[id].FromLane];
+                    if (network.TurnList[id].ToLane == beyond.Id && from.TakesBuses && !from.BusesLeaveOnly) from.BusesLeaveBeyond = true;
+                }
             }
         }
 

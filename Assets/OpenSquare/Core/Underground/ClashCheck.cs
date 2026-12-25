@@ -86,7 +86,8 @@ namespace OpenSquare.Core.Underground
     /// is cut into straight pieces at most <see cref="PieceLength"/> long; two
     /// pieces clash when their footprints overlap on the ground plane and their
     /// height ranges overlap. Conservative for sloping pieces (the whole height
-    /// range of a piece counts), exact for level ones. Plain arithmetic in a
+    /// range of a piece counts), exact for level ones; an arched roof (#1538) counts as
+    /// steps just outside the arch. Plain arithmetic in a
     /// fixed order, so every machine gets the same answer.
     /// </summary>
     public static class ClashCheck
@@ -100,8 +101,14 @@ namespace OpenSquare.Core.Underground
         /// <summary>Line added at each end of a diversion to swing round the works, metres.</summary>
         public const float RelocateTransition = 10f;
 
+        /// <summary>An arched roof is checked as this many level steps, each as wide as the arch at its foot.</summary>
+        const int ArchSteps = 6;
+
         struct Piece
         {
+            /// <summary>The first piece of the same stretch of its volume, and how many there are: more than one under an arched roof, one over the other.</summary>
+            public int First, Stacked;
+
             public Vector2 Centre;
             public Vector2 Along;
             public float HalfLength;
@@ -154,6 +161,7 @@ namespace OpenSquare.Core.Underground
                 Cut(e, 0f, theirs);
                 bool any = false;
                 var clash = new Clash { Index = i, Owner = e.Owner };
+                int counted = -1;
                 foreach (Piece t in theirs)
                 {
                     bool hit = false;
@@ -165,14 +173,24 @@ namespace OpenSquare.Core.Underground
                         }
 
                         hit = true;
-                        clash.LowerBy = Math.Max(clash.LowerBy, m.Top - t.Bottom);
-                        clash.RaiseBy = Math.Max(clash.RaiseBy, t.Top - m.Bottom);
+                        // Every step of the two stretches that lies over or under the other has to pass it, not only the two that met.
+                        for (int j = m.First; j < m.First + m.Stacked; j++)
+                        {
+                            for (int k = t.First; k < t.First + t.Stacked; k++)
+                            {
+                                Piece mj = mine[j], tk = theirs[k];
+                                if (!Overlap(mj, tk)) continue;
+                                clash.LowerBy = Math.Max(clash.LowerBy, mj.Top - tk.Bottom);
+                                clash.RaiseBy = Math.Max(clash.RaiseBy, tk.Top - mj.Bottom);
+                            }
+                        }
                     }
 
                     if (hit)
                     {
                         any = true;
-                        clash.Length += t.Length;
+                        if (counted != t.First) clash.Length += t.Length;
+                        counted = t.First;
                     }
                 }
 
@@ -402,8 +420,10 @@ namespace OpenSquare.Core.Underground
                 float y0 = v.A.Y + (v.B.Y - v.A.Y) * t0;
                 float y1 = v.A.Y + (v.B.Y - v.A.Y) * t1;
                 float pieceLength = length / n;
-                into.Add(new Piece
+                var piece = new Piece
                 {
+                    First = into.Count,
+                    Stacked = 1,
                     Centre = a + along * (length * (t0 + t1) * 0.5f),
                     Along = along,
                     HalfLength = pieceLength * 0.5f + (s == 0 || s == n - 1 ? margin : 0f),
@@ -411,7 +431,26 @@ namespace OpenSquare.Core.Underground
                     Top = Math.Max(y0, y1) + v.HalfHeight + margin,
                     Bottom = Math.Min(y0, y1) - v.HalfHeight - margin,
                     Length = pieceLength,
-                });
+                };
+                if (v.CrownRise <= 0f)
+                {
+                    into.Add(piece);
+                    continue;
+                }
+
+                // Under an arched roof: up to the springing as wide as it is, then in steps as wide as the arch at each step's foot.
+                piece.Stacked = ArchSteps + 1;
+                float top = piece.Top, springing = top - v.CrownRise;
+                piece.Top = springing;
+                into.Add(piece);
+                for (int k = 0; k < ArchSteps; k++)
+                {
+                    float share = k / (float)ArchSteps;
+                    piece.Bottom = springing + v.CrownRise * share;
+                    piece.Top = k == ArchSteps - 1 ? top : springing + v.CrownRise * (k + 1) / ArchSteps;
+                    piece.HalfWidth = v.HalfWidth * (float)Math.Sqrt(1.0 - share * share) + margin;
+                    into.Add(piece);
+                }
             }
         }
 

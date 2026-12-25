@@ -776,6 +776,7 @@ def blueprint(pack_id, coord, num):
         '  "author": "OpenSquare",',
         '  "description": "The 12.3 km crossing of the Tagus between Sacavem and Montijo as one landmark: the North and Expo '
         'viaducts, the cable-stayed main bridge, the Central viaduct in three pieces and the South viaduct in two.",',
+        '  "offered": false,',
         '  "datum": "sea",',
         '  "real_map": {"off_map": "clip"},',
         '  "landmark": {"real_name": "Ponte Vasco da Gama", "unique": true, "location": {"latitude": ' + coord(main.lat)

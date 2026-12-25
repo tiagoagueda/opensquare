@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Seville Cathedral and the Giralda",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Catedral de Sevilla y la Giralda", "unique": true, "location": {"latitude": 37.3859254, "longitude": -5.9931194, "osm": "relation/5641600"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[96.45, -87.34], [78.74, 103.59], [-96.45, 87.34], [-78.74, -103.59]], "blend_m": 14.7}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/seville-cathedral-giralda", "at": {"latitude": 37.3859254, "longitude": -5.9931194, "heading_deg": 264.7}}
+  ]
+}

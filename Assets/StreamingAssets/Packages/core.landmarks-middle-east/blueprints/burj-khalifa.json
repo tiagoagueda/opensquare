@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Burj Khalifa",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Burj Khalifa", "unique": true, "location": {"latitude": 25.1970388, "longitude": 55.2741995, "osm": "way/446646206"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-94.8, -89.63], [94.8, -89.63], [94.8, 89.63], [-94.8, 89.63]], "blend_m": 14.9}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-middle-east/burj-khalifa", "at": {"latitude": 25.1970388, "longitude": 55.2741995, "heading_deg": 0.0}}
+  ]
+}

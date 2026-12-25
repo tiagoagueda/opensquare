@@ -37,6 +37,9 @@ namespace OpenSquare.Commands
         /// <summary>The player took the offer of the parking lane for the ramps and a clear footway (#1403, C9).</summary>
         public readonly bool TakeParking;
 
+        /// <summary>Ticket validators on the stop, one a berth (#1557).</summary>
+        public readonly bool Validators;
+
         /// <summary>The scenario editor: built for nothing.</summary>
         [Net.RulesOnly] public readonly bool Editor;
 
@@ -69,7 +72,14 @@ namespace OpenSquare.Commands
 
         /// <summary>A stop with or without step-free boarding, taking the parking lane where the player accepted it (#1403).</summary>
         public DrawStreetStopCommand(float3 roadPoint, float from, float to, float across, StreetStopServes serves, bool shelter, bool editor, bool stepFree, bool takeParking)
+            : this(roadPoint, from, to, across, serves, shelter, editor, stepFree, takeParking, false)
         {
+        }
+
+        /// <summary>A stop with or without ticket validators (#1557).</summary>
+        public DrawStreetStopCommand(float3 roadPoint, float from, float to, float across, StreetStopServes serves, bool shelter, bool editor, bool stepFree, bool takeParking, bool validators)
+        {
+            Validators = validators;
             StepFree = stepFree;
             TakeParking = takeParking;
             RoadPoint = roadPoint;
@@ -100,7 +110,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            var request = new StreetStopRequest { Serves = serves, From = From, To = To, Across = Across, Shelter = Shelter, StepFree = StepFree, TakeParking = TakeParking };
+            var request = new StreetStopRequest { Serves = serves, From = From, To = To, Across = Across, Shelter = Shelter, StepFree = StepFree, TakeParking = TakeParking, Validators = Validators };
             StreetStopPlan plan = TransportEditor.PlanStreetStop(entityManager, segment, request, out Entity redraws);
             if (!plan.Allowed)
             {

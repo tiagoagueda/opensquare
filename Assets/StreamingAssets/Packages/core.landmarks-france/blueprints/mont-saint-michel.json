@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Mont-Saint-Michel",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Mont-Saint-Michel", "unique": true, "location": {"latitude": 48.6359645, "longitude": -1.5113856, "osm": "way/211285890"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[151.76, 149.09], [-168.79, 129.48], [-151.76, -149.09], [168.79, -129.48]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-france/mont-saint-michel", "at": {"latitude": 48.6359645, "longitude": -1.5113856, "heading_deg": 176.5}}
+  ]
+}

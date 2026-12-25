@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Chinguetti Mosque",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Chinguetti Mosque", "unique": true, "location": {"latitude": 20.4548455, "longitude": -12.3636692, "osm": "way/312611332"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[21.99, -25.92], [29.53, 16.83], [-21.99, 25.92], [-29.53, -16.83]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-africa/chinguetti-mosque", "at": {"latitude": 20.4548455, "longitude": -12.3636692, "heading_deg": 280.0}}
+  ]
+}

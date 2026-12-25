@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Havana Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Havana Cathedral", "unique": true, "location": {"latitude": 23.141354, "longitude": -82.3518496, "osm": "way/23870813"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[7.74, 38.93], [-33.82, 20.77], [-7.74, -38.93], [33.82, -20.77]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caribbean/havana-cathedral", "at": {"latitude": 23.141354, "longitude": -82.3518496, "heading_deg": 156.4}}
+  ]
+}

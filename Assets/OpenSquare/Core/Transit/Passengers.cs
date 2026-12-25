@@ -445,7 +445,7 @@ namespace OpenSquare.Core.Transit
             // The line's fare check (#1549, FareChecks.Boarding): a line of an old save keeps the stop's own rule.
             float fare = stop.OffBoardFares ? OffBoardFareFactor : 1f;
             bool everyDoor = stop.OffBoardFares || type.AllDoorBoarding;
-            (float factor, bool everyDoor)? checkedFare = FareChecks.Boarding(stop.FareCheck, type.AllDoorBoarding);
+            (float factor, bool everyDoor)? checkedFare = FareChecks.Boarding(FareChecks.ForVehicle(stop.FareCheck, type), type.AllDoorBoarding); // a driverless vehicle of a mix at every door (#1577)
             if (checkedFare.HasValue)
             {
                 fare = checkedFare.Value.factor;
@@ -459,11 +459,19 @@ namespace OpenSquare.Core.Transit
             }
 
             float getOff = type.AlightSeconds * level + steps * StepAlightSeconds;
-            // Assisted boarding (#1391, X14): each expected rider who waits for the ramp adds about a minute.
-            float assisted = boarding * stop.AssistSecondsPerBoarding;
+            // Assisted boarding (#1391, X14): each expected rider who waits for the ramp adds about a minute at their door, so
+            // the stop grows by the busiest door's (#1520), not by everybody's one after another.
+            float assisted = BusiestDoorBoardings(type, boarding, everyDoor) * stop.AssistSecondsPerBoarding;
             // A crowded platform (#1399, A14): each boarding takes a little longer through the crowd.
             float crowded = boarding * stop.CrowdingSecondsPerBoarding;
             return door + BusiestDoorSeconds(type, alighting, boarding, getOff, getOn, everyDoor) + assisted + crowded;
+        }
+
+        /// <summary>The people who get on at the busiest door (#1520): everyone at the only door or past the driver, else its share.</summary>
+        static float BusiestDoorBoardings(TransitVehicleType type, int boarding, bool everyDoor)
+        {
+            int doors = Math.Max(1, type.Doors);
+            return doors == 1 || !everyDoor ? boarding : Math.Min(boarding, boarding * type.PeakDoorShare / doors);
         }
 
         /// <summary>The slowest door's time: its share of everyone, each at their seconds, over its channels.</summary>

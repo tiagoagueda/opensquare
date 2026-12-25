@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Guggenheim Museum Bilbao",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Museo Guggenheim Bilbao", "unique": true, "location": {"latitude": 43.2686492, "longitude": -2.9335853, "osm": "way/118499485"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[62.65, 125.65], [-138.71, 21.72], [-62.65, -125.65], [138.71, -21.72]], "blend_m": 13.8}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/guggenheim-museum-bilbao", "at": {"latitude": 43.2686492, "longitude": -2.9335853, "heading_deg": 152.7}}
+  ]
+}

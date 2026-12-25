@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Japanese Covered Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Japanese Covered Bridge", "unique": true, "location": {"latitude": 15.8771572, "longitude": 108.3260262, "osm": "way/39268284"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/japanese-covered-bridge", "at": {"latitude": 15.8771572, "longitude": 108.3260262, "heading_deg": 94.45}}
+  ]
+}

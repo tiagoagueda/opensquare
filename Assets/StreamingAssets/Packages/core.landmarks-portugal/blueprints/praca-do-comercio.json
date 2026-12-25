@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Praça do Comércio and Rua Augusta Arch",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Praça do Comércio e Arco da Rua Augusta", "unique": true, "location": {"latitude": 38.7076523, "longitude": -9.1365039, "osm": "way/677181958"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[87.81, 152.59], [-158.66, 76.3], [-87.81, -152.59], [158.66, -76.3]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/praca-do-comercio", "at": {"latitude": 38.7076523, "longitude": -9.1365039, "heading_deg": 162.8}}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Lighthouse",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-13.57, -9.2], [13.57, -9.2], [13.57, 9.2], [-13.57, 9.2]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-ports/lighthouse", "x": 0, "z": 0}
+  ]
+}

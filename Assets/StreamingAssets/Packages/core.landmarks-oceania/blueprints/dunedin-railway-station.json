@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Dunedin Railway Station",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Dunedin Railway Station", "unique": true, "location": {"latitude": -45.8752213, "longitude": 170.5089847, "osm": "way/88748723"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-33.59, -61.79], [59.82, 36.99], [33.59, 61.79], [-59.82, -36.99]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-oceania/dunedin-railway-station", "at": {"latitude": -45.8752213, "longitude": 170.5089847, "heading_deg": 313.4}}
+  ]
+}

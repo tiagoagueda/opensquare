@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Todai-ji, the Great Buddha Hall",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Todai-ji Great Buddha Hall", "unique": true, "location": {"latitude": 34.6889764, "longitude": 135.8398732, "osm": "way/43558119"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[43.6, 41.71], [-43.89, 41.41], [-43.6, -41.71], [43.89, -41.41]], "blend_m": 6.9}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-jp/todai-ji-great-buddha-hall", "at": {"latitude": 34.6889764, "longitude": 135.8398732, "heading_deg": 179.8}}
+  ]
+}

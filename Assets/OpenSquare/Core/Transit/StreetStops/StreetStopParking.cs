@@ -23,6 +23,29 @@ namespace OpenSquare.Core.Transit
         }
     }
 
+    /// <summary>
+    /// The road raised from the kerb to the track at a drawn kerbside tram stop (C1, #1562): every lane beyond
+    /// <see cref="Track"/> on <see cref="Side"/>, along the stretch raised (ramps included), as shares (0 to 1) of the
+    /// street between its junctions, and the speed cars and buses drive over it, m/s.
+    /// </summary>
+    public readonly struct RaisedRoad
+    {
+        public readonly int Track, Side;
+        public readonly float From, To, Speed;
+
+        public RaisedRoad(int track, int side, float from, float to, float speed)
+        {
+            Track = track;
+            Side = side;
+            From = from;
+            To = to;
+            Speed = speed;
+        }
+
+        /// <summary>Whether it lies across <paramref name="strip"/> of the street.</summary>
+        public bool Covers(int strip) => Side > 0 ? strip > Track : strip < Track;
+    }
+
     /// <summary>The parking lanes drawn stops take, closed to parked cars in the lane network (#1403). Unity-free.</summary>
     public static class StreetStopParking
     {

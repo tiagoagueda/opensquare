@@ -1466,6 +1466,7 @@ rectangle, then the tool.
 | Filter | What it takes | Command |
 | --- | --- | --- |
 | Roads | Roads and tracks on the ground or on structures, wholly inside | `BulldozeRoadCommand` |
+| Roads (drawn platforms) | Drawn platforms with their whole deck inside, an island both faces (#1580), each station's in one go with the track beside them that is wholly inside; those underground go with the Underground filter. They have no filter of their own | `ClearPlatformsCommand` |
 | Buildings | Zoned buildings and public service buildings with their centre inside | `DemolishBuildingCommand`, `RemoveServiceBuildingCommand` |
 | Props, Trees | Placed assets with their position inside; trees are the placed assets that count as tree cover (`GreenCover.IsTree`) | `RemovePlacedAssetsCommand` |
 | Utilities | Overhead power and other overhead lines wholly inside, utility facilities with their point inside, and oil pipeline segments wholly inside (#828) | `RemoveUtilityCommand`, `RemoveOilPipelineCommand` |
@@ -1483,6 +1484,15 @@ confirmation removes at most 500 things (`AreaSelection.MaxItems`); drag again
 for the rest. Where one thing lies exactly on another (a tunnel under a road
 along the same line, a tree and a prop at one point), only the one a command
 can name goes, and the panel counts the other.
+
+**Drawn platforms** (#1580, `AreaBulldozePlatforms`). A platform lines stop at
+stays, as when it is removed by hand, and so does a landmark's and one the
+rectangle cuts; the track beside a platform that stays stays too, and the panel
+counts them. Where the platform goes and its track is not wholly inside, or is
+not the player's to take, only the platform goes. The parts on a platform go with
+it, and its station when it has none left. Platforms give nothing back; their
+track is refunded as any. Monorail stations' platforms and those of old stations
+go with their station (Stops and stations).
 
 The card by the cursor gives the whole price (`AreaBulldozeBill`): what the
 roads give back, what buying back each facility under a project concession costs
@@ -1526,10 +1536,23 @@ stops, stations, depots and car parks (kind 14), the walls (15) and the canals
 nothing: undo is free within the minute, like every undo. Taking them down gave
 no money back, so building them again for nothing leaves the city's money as it
 was before the bulldoze (the commands' `Free` flag; never sent); what hung on them does not come back (a stop's lines, a wall's
-gates, a canal's locks and gates). The parts of freight terminals (kind 36,
+gates, a canal's locks and gates). A street stop drawn along its street comes
+back as drawn (#1552), with its stretch, layout, berths, boarding, price and own
+crossing: every machine keeps the drawing with the undo's proof as the stop goes
+(`StreetStopDrawings`, `UndoLedger`). Where its street has changed or another stop
+was drawn there since, it is an ordinary stop. Drawn platforms (kind 52, #1580,
+`RestorePlatformsCommand`), each station's as one entry, come back whole with the
+track that went with them: the track laid again as it was
+(`RoadNetworkEditor.LayAgain`), the station, its platforms, its parts and their
+links (`ClearedPlatforms`); what the track gave back is paid again, and it is
+refused where something was built in the track's way since (a road, a track, or a
+part of a goods terminal, as the guard of any new track has it, #1646; what stood
+beside the track before the clearing does not count, `FreightStood`), or where
+track that stayed beside a cleared platform has been cut or removed. The parts of freight terminals (kind 36,
 `RestoreAreaFreightCommand`, #1363) go back as they stood, in the same terminal
 with its number, name, hours and train; not a loading place whose track was taken
-too, nor one where something else stands now. Each of the five is its own undo entry, so
+too, nor one where something else stands now. Each kind is its own
+undo entry, so
 Ctrl+Z goes back through them one at a time, the last first. What else it took
 cannot come back: a demolished building's people have gone, and a removed
 road or line is paid and refunded as a demolition. After the minute nothing
@@ -1538,7 +1561,7 @@ hand can be undone for a minute after building them, with their price back (see
 [UI.md](UI.md), "Undo"); after that, removing them is a demolition, at its
 cost. Roundabouts and the other road tools have no undo.
 
-Not yet: putting back roads, buildings and the rest.
+Not yet: putting back other roads and tracks, buildings and the rest.
 
 ## Replacing in an area
 
@@ -1803,6 +1826,22 @@ nothing. The player sets them on the junction's card, on its Rules page
 (issue #483, `UI/Hud/JunctionHud.cs`): the junction tool (J) opens the card on
 the junction it picks, on that page, and so does the card's Edit. A point the
 tool picks along a road opens the road's card on a "Toll or crossing" page.
+
+Splitting a road keeps these settings (#1626). When a new road joins or
+crosses it, or a roundabout cuts it, the junctions at its two far ends keep
+what was set there for it: right of way, crossing, turn on red and stop line,
+lane connections and turn bans, and the player's signal stages. They name the
+road by its entity, so `JunctionEditor.CarryOverSplit` hands them to the piece
+that still meets each junction (`JunctionCarryOver`, Core); the pieces keep the
+road's direction and lane order, so lane rules keep their lanes. A road with
+both ends at one junction becomes two roads there: a lane connection goes to the
+piece its lane is on, and what is set for the whole road to both. The new
+junction starts with the game's choices. Undoing the new road takes it away and
+leaves the old one split, settings and all. A settings buffer is read only at
+the two end nodes, so big imports are not slowed. Lost still: settings of a
+junction the roundabout replaces, at the nodes of a ring that is redesigned, and
+those for a track whose pieces are laid again as one when a platform island on
+it is resized (`IslandBuilds.Restore`).
 
 - **Control**: no control (give way to the right, or the ruleset's rule),
   priority road, all-way stop, traffic lights, toll barrier, toll gantry
@@ -3617,7 +3656,8 @@ them on the road.
 - **At a junction:** a stop line across each approach lane at signals, all-way
   stops and the stop approaches of a priority junction; a give-way line (dashed,
   or sharks' teeth where the style has them) across each yielding approach, and
-  across a roundabout's entries. Set back from the junction's edge, further
+  across a roundabout's entries (not on a short link between two of them, see
+  "Where vehicles wait"). Set back from the junction's edge, further
   where a crossing lies there: always behind the crossing's paint, with half a
   metre clear (`CrossingPaint.LineBack`, #1175). A road coming up to a level crossing (railway or
   tram track of its own) has a stop line 3.2 m back, behind the barrier or the
@@ -3662,8 +3702,8 @@ a stop line, an arrow or a crossing opens the junction's card.
   broken, continuous, or continuous on one side only. It is the lane change ban
   of `change:lanes`, so traffic keeps to it.
 - **Stop lines** lie up to 8 m further back, in half metres, on the junction's
-  card (`ArmSettings.StopBack`). Only the paint moves: vehicles still wait where
-  their lane ends.
+  card (`ArmSettings.StopBack`), and vehicles wait there ("Where vehicles wait"
+  below).
 - **Lane arrows** show the turns a lane really has: after a turn ban, a filter or
   hatching the arrow drops the closed ones (`LaneArrows`).
 - **Coloured lanes:** bus, tram and cycle lanes have the region's colour, with
@@ -3683,13 +3723,62 @@ a stop line, an arrow or a crossing opens the junction's card.
   roundabouts, tolls and tracks. The box is painted with the tool or on the
   junction's card.
 - **Stretches kept clear** (3 to 60 m of a lane): nobody comes to a stand on one,
-  and the lane holds that much less traffic.
+  and the lane holds that much less traffic. One that reaches the stop line is
+  kept clear too: the first vehicle waits before it until it may go.
 
 Painted things are items of the surface layer ([SURFACES.md](SURFACES.md)), so
 they are undone, saved and moved with their road as plazas are. Edge lines and
 stop lines are saved in `core.road-paint` ([SAVES.md](SAVES.md)). A change that
 is only paint draws the road again and leaves its lanes and traffic as they are
 (`RoadNetwork.PaintVersion`).
+
+### Where vehicles wait (#1625)
+
+Every road vehicle (cars, lorries, buses, coaches, motorcycles, and bicycles in
+their own lane, which has a line too) waits for a junction with its front at the
+near edge of the line painted across its lane. `ApproachLines` says where that
+is, for the paint and for the traffic: the network adapter puts it on the lane
+as `Lane.StopBack`, and `TrafficSim.StopLines.cs` answers every question about
+where a vehicle waits. Where nothing is painted (motorways, gravel, the main
+road, a lane too short for its line) it waits at the lane's end. Trams and
+trains keep their own places.
+
+- **A short lane:** a vehicle longer than the lane has before its line goes on
+  past the line until its tail is off the junction behind.
+- **A full lane** holds what stands before its line, not before its end. Where
+  that costs its last place, the next vehicle waits before the junction behind: it
+  would stand there with its tail in it. Queues still stand in junctions as
+  before (#1406) once a lane would be full without the line too.
+- **A short link between two roundabouts** (three arms or more at each end)
+  has no line, neither paint nor stopping place, when a lane has no room for two
+  cars (13 m) before the line: with the usual crossing, lanes of up to about
+  16.8 m. Its front car waits at the lane's end, on the crossing if there is
+  one. With the line, small roundabouts close together lock each other sooner. All
+  lanes of that road go without, and a line the player moved back stays. A link
+  between a roundabout and a signal or another junction keeps its lines.
+- **A stretch kept clear up to the line:** the vehicle stops, asks for its turn
+  and serves its stop sign before the stretch, then crosses stretch and line at
+  once. One vehicle at a time crosses, so a long stretch there lets fewer
+  through at each green. A stretch with less than the vehicle's length before
+  it in its lane, or before the place where it can change into its turn's lane,
+  does not hold it.
+- **At signals** nobody sets off from before such a stretch who would come to the
+  line only after amber: it waits for the next green. In the first half of a
+  green it goes whatever the way, and after three cycles at any time. A green
+  with detectors stays on for one on its way over, up to its longest time.
+- **The vehicle behind** one that drives on over the line brakes for the line
+  itself when it must wait there, so a line far back needs no emergency stop.
+- **A bus still to change onto a tram track** goes past the line where the track
+  lets it on only beyond that (the track's last metres).
+- **A vehicle that has its turn** lets nobody in from the lane beside, on any lane,
+  with a line or without (motorways, uncontrolled junctions): nobody may join
+  ahead of it, so it would stand there holding the junction. Those that must
+  change lanes join behind it; the vehicles after it still slow for them.
+- **A roundabout's entry** leaves room for one car on the ring: from behind a line
+  vehicles come on more slowly, and a small ring would fill and lock. A short link
+  between two roundabouts does so too, though it has no line.
+- **Older saves:** a vehicle already past the line stays where it is, and goes on
+  when it may.
 
 Queues in junctions are `TrafficSim.Boxes.cs`. A block whose four junctions lock
 is found as a ring of full lanes is, through the vehicles standing in the
@@ -3699,7 +3788,8 @@ junctions, and broken the same way.
 
 - Painted by hand (#1406): only Latin capitals and digits; the lines between
   parking bays run on where a tram's sweep takes the kerb; away from the
-  players' views a stretch kept clear only makes the lane hold less.
+  players' views only the first vehicle waits before a stretch kept clear; the
+  queue behind it may stand on one further back.
 - Road markings: lines against parking, shoulders and bike lanes
   and the lines of a road that bends at a junction are not carried across it; the
   give-way and stop signs are the European models in every region. People waiting

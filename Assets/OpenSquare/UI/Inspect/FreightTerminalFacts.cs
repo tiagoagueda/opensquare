@@ -5,6 +5,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Transit;
 
 namespace OpenSquare.UI
 {
@@ -52,6 +53,16 @@ namespace OpenSquare.UI
             if (Over(use)) text += "\n" + Translations.T("More than there is room for: it takes no more until some has gone");
             return text;
         }
+
+        /// <summary>How much of a platform a parcel place has.</summary>
+        public static string Stretch(float metres) =>
+            // TRANSLATORS: On the card of a railway terminal where parcels are loaded at a station platform. {0} is a length, such as "120 m".
+            Translations.T("Parcels on {0} of the platform", DisplayUnits.Length(metres));
+
+        /// <summary>The passenger lines that stop at the same platform, by number.</summary>
+        public static string SharedTrack(IReadOnlyList<int> lines) =>
+            // TRANSLATORS: On the card of a railway terminal where parcels are loaded at a station platform. {0} is the number of lines (not shown), {1} their numbers, such as "3 and 7"
+            Translations.N(lines.Count, "Line {1} stops at the same platform: its trains wait while parcels are loaded", "Lines {1} stop at the same platform: their trains wait while parcels are loaded", LineCalls.NumberList(lines));
 
         /// <summary>Why a class its places work does not move: nothing hauls it.</summary>
         public static string NoWagon(StockClass stock) =>

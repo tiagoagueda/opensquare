@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sacred Heart Cathedral, Suva",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Sacred Heart Cathedral", "unique": true, "location": {"latitude": -18.139837, "longitude": 178.4253641, "osm": "way/720329965"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[31.48, -12.48], [22.03, 25.72], [-31.48, 12.48], [-22.03, -25.72]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-oceania/sacred-heart-cathedral-suva", "at": {"latitude": -18.139837, "longitude": 178.4253641, "heading_deg": 256.1}}
+  ]
+}

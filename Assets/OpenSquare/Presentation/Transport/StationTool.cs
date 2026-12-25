@@ -848,7 +848,7 @@ namespace OpenSquare.Presentation.Transport
             }
             else if (m_Plan != null && m_Plan.EdgePoints.Count >= 2)
             {
-                AddPlan(m_Plan);
+                AddPlan(m_Plan, carrier: m_Offer?.Carrier);
             }
 
             if (m_Sweep.Vertices.Count == 0) return;
@@ -869,7 +869,7 @@ namespace OpenSquare.Presentation.Transport
         }
 
         /// <summary>The plan drawn a little above its deck, each stretch in its verdict's colour (E3).</summary>
-        void AddPlan(PlatformPlan plan, bool refused = false)
+        void AddPlan(PlatformPlan plan, bool refused = false, PlatformCarrier? carrier = null)
         {
             int n = plan.EdgePoints.Count;
             bool overlap = m_Overlaps || refused;
@@ -883,7 +883,9 @@ namespace OpenSquare.Presentation.Transport
                 m_BackLine.Add(plan.BackPoints[i] + new float3(0f, lift, 0f));
             }
 
-            m_Sweep.Add(m_EdgeLine, m_BackLine, 0.1f, i =>
+            // #1538: beside a viaduct the deck widened for it is shown whole, as deep as it will be built.
+            float depth = carrier == PlatformCarrier.Viaduct ? math.max(0, plan.HeightMm) / 1000f + lift + PlatformView.Below(carrier) : 0.1f;
+            m_Sweep.Add(m_EdgeLine, m_BackLine, depth, i =>
             {
                 if (overlap) return Refused;
                 float along = math.lerp(plan.From, plan.To, (i + 0.5f) / (n - 1));

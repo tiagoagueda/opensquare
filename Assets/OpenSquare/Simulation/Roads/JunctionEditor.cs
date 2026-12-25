@@ -226,6 +226,79 @@ namespace OpenSquare.Simulation.Roads
             }
         }
 
+        /// <summary>
+        /// A road split or cut (<see cref="RoadNetworkEditor"/>, #1626): what the player set for it at the
+        /// junctions at its two ends goes to the piece that still meets each (<see cref="JunctionCarryOver"/>):
+        /// right of way, crossing, turn on red, stop line, lane connections, turn bans and signal stages.
+        /// Reads the two nodes' own settings only, so a split costs nothing where there are none. The caller
+        /// commits the nodes. <paramref name="road"/> may be gone already; <paramref name="data"/>,
+        /// <paramref name="section"/> and <paramref name="controls"/> are what it had. A piece is
+        /// <see cref="Entity.Null"/>, or meets another node than the road did, when that end was taken away.
+        /// </summary>
+        public static void CarryOverSplit(EntityManager em, Entity road, in RoadSegment data, CrossSection section, List<LaneControlEntry> controls,
+            Entity startPiece, Entity endPiece)
+        {
+            Entity atStart = startPiece != Entity.Null && em.GetComponentData<RoadSegment>(startPiece).Start == data.Start ? startPiece : Entity.Null;
+            Entity atEnd = endPiece != Entity.Null && em.GetComponentData<RoadSegment>(endPiece).End == data.End ? endPiece : Entity.Null;
+            if (data.Start != data.End)
+            {
+                CarryOver(em, data.Start, new SplitRoad { Road = road, AtStart = atStart });
+                CarryOver(em, data.End, new SplitRoad { Road = road, AtEnd = atEnd });
+                return;
+            }
+
+            // A loop: both ends at one junction, so its lanes tell which piece each rule is about.
+            var lanes = new List<LaneDirection>();
+            foreach (LaneSpec lane in section.Lanes) lanes.Add(lane.Direction);
+            if (controls != null)
+            {
+                foreach (LaneControlEntry control in controls)
+                {
+                    if (control.Kind == LaneControlKind.Reversible && control.Strip < lanes.Count) lanes[control.Strip] = LaneDirection.Both;
+                }
+            }
+
+            CarryOver(em, data.Start, new SplitRoad { Road = road, AtStart = atStart, AtEnd = atEnd, Lanes = lanes });
+        }
+
+        static void CarryOver(EntityManager em, Entity node, in SplitRoad split)
+        {
+            if (split.AtStart == Entity.Null && split.AtEnd == Entity.Null || !em.Exists(node)) return;
+            if (em.HasBuffer<JunctionArmSetting>(node))
+            {
+                DynamicBuffer<JunctionArmSetting> buffer = em.GetBuffer<JunctionArmSetting>(node);
+                List<JunctionArmSetting> arms = Listed(buffer);
+                if (JunctionCarryOver.Arms(arms, split)) Refill(buffer, arms);
+            }
+
+            if (em.HasBuffer<JunctionLaneRule>(node))
+            {
+                DynamicBuffer<JunctionLaneRule> buffer = em.GetBuffer<JunctionLaneRule>(node);
+                List<JunctionLaneRule> rules = Listed(buffer);
+                if (JunctionCarryOver.LaneRules(rules, split)) Refill(buffer, rules);
+            }
+
+            if (em.HasBuffer<JunctionStageMovement>(node))
+            {
+                DynamicBuffer<JunctionStageMovement> buffer = em.GetBuffer<JunctionStageMovement>(node);
+                List<JunctionStageMovement> movements = Listed(buffer);
+                if (JunctionCarryOver.StageMovements(movements, split)) Refill(buffer, movements);
+            }
+        }
+
+        static List<T> Listed<T>(DynamicBuffer<T> buffer) where T : unmanaged, IBufferElementData
+        {
+            var list = new List<T>(buffer.Length);
+            for (int i = 0; i < buffer.Length; i++) list.Add(buffer[i]);
+            return list;
+        }
+
+        static void Refill<T>(DynamicBuffer<T> buffer, List<T> list) where T : unmanaged, IBufferElementData
+        {
+            buffer.Clear();
+            foreach (T element in list) buffer.Add(element);
+        }
+
         /// <summary>The segment at the node whose direction from the node is closest to <paramref name="towards"/> (on XZ).</summary>
         public static Entity ArmTowards(EntityManager em, Entity node, float3 towards)
         {

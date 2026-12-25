@@ -135,8 +135,11 @@ namespace OpenSquare.Tests
             {
                 TerminalModel grain = Bulk(11, 200, 100_000), coal = Bulk(12, 300, 100_000);
                 var c = new FreightCity(new[] { Rail(1, NearEnd) }, new[] { Route(1, NearEnd, Bulk(13, 100, 100_000)), Route(2, NearEnd, grain), Route(3, NearEnd, coal) });
-                grain.Firm = own ? c.Farm.SiteId : 9_999;
-                coal.Firm = own ? c.Mill.SiteId : 9_999;
+                // The buildings' ids are not the premises': here each is the other firm's, which must not matter.
+                grain.Firm = c.Mill.SiteId;
+                coal.Firm = c.Farm.SiteId;
+                grain.FirmSite = own ? c.Farm.SiteId : 9_999;
+                coal.FirmSite = own ? c.Mill.SiteId : 9_999;
                 c.Farm.Stock[Grain] = 100_000;
                 c.Hours(24);
                 Assert.That(Sent(c, own ? 11 : 13), Is.GreaterThan(0), "its own siding first, another firm's never");

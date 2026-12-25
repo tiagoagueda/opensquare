@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Avala Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Avalski toranj", "unique": true, "location": {"latitude": 44.6961778, "longitude": 20.5144512, "osm": "way/656543148"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-16.82, -15.38], [16.82, -15.38], [16.82, 15.38], [-16.82, 15.38]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/avala-tower", "at": {"latitude": 44.6961778, "longitude": 20.5144512, "heading_deg": 0.0}}
+  ]
+}

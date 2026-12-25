@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Hilltop castle",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-53.76, -51.65], [53.76, -51.65], [53.76, 51.65], [-53.76, 51.65]], "blend_m": 8.6}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-landmarks/hilltop-castle", "x": 0, "z": 0}
+  ]
+}

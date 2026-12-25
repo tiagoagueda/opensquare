@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Pont du Gard",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Pont du Gard", "unique": true, "location": {"latitude": 43.947266, "longitude": 4.5352948, "osm": "way/143771287"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-france/pont-du-gard", "at": {"latitude": 43.947266, "longitude": 4.5352948, "heading_deg": 131.9}}
+  ]
+}

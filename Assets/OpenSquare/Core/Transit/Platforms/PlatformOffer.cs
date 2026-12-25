@@ -1,5 +1,6 @@
 using System;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Roads;
 using Unity.Mathematics;
 
 namespace OpenSquare.Core.Transit
@@ -36,6 +37,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>The track's deck is another road's or railway's structure (a shared deck, #34).</summary>
         public bool SharedDeck;
+
+        /// <summary>The deck widened for it would run into another deck carried on the same structure (#1539, <see cref="PlatformOffers.MeetsDeck"/>).</summary>
+        public bool MeetsDeck;
 
         /// <summary>The most ground above the rails at the platform's back, m (0: none; on the ground only).</summary>
         public float CutDepth;
@@ -124,6 +128,7 @@ namespace OpenSquare.Core.Transit
                     offer.StructureCents = Priced(offer, StationPartKeys.ViaductWidening, new PartMeasure(area: offer.AreaM2), factors, costs);
                     if (site.FixedDeck) offer.Refusal = FixedDeck;
                     else if (site.SharedDeck) offer.Refusal = SharedDeck;
+                    else if (site.MeetsDeck) offer.Refusal = MeetsSharedDeck;
                     break;
                 case PlatformCarrier.Box:
                 case PlatformCarrier.Cavern:
@@ -200,6 +205,35 @@ namespace OpenSquare.Core.Transit
             plan.Judgements.Add(new PlatformJudgement(PlatformCheck.Structure, new Judgement(LimitVerdict.Refuse, offer.Refusal, 0f, 0f), plan.From, plan.To));
         }
 
+        /// <summary>Two decks this far apart in height or more are one over the other, m: neither is in the other's way.</summary>
+        public const float StackedFrom = 3.5f;
+
+        /// <summary>
+        /// Whether a viaduct's deck widened for <paramref name="plan"/> would run into another deck of the structure (#1539):
+        /// one <paramref name="halfWidth"/> to each side of <paramref name="deck"/>, its running surface at the line's height.
+        /// Looked at across the platform, from its edge to its back, all along it; a deck over or under it
+        /// (<see cref="StackedFrom"/>) is not in the way, nor is one that only touches it.
+        /// </summary>
+        public static bool MeetsDeck(PlatformPlan plan, in Bezier3 deck, float halfWidth)
+        {
+            if (plan == null) return false;
+            float rise = math.max(0, plan.HeightMm) / 1000f;
+            int n = math.min(plan.EdgePoints.Count, plan.BackPoints.Count);
+            for (int i = 0; i < n; i++)
+            {
+                float3 edge = plan.EdgePoints[i], back = plan.BackPoints[i];
+                int steps = math.max(1, (int)math.ceil(math.distance(edge.xz, back.xz) / 0.5f));
+                for (int k = 0; k <= steps; k++)
+                {
+                    float3 p = math.lerp(edge, back, k / (float)steps);
+                    float3 on = deck.Position(deck.ClosestT(p));
+                    if (math.distance(on.xz, p.xz) < halfWidth - 0.05f && math.abs(on.y - (p.y - rise)) < StackedFrom) return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>The level a carrier is priced and reached at.</summary>
         public static StationLevel LevelOf(PlatformCarrier carrier) => carrier switch
         {
@@ -229,6 +263,8 @@ namespace OpenSquare.Core.Transit
         public static readonly string BringsCavern = Translations.Mark("The track is too deep for a box: a station cavern is mined round it.");
         public static readonly string FixedDeck = Translations.Mark("This bridge's deck cannot be widened for a platform: only viaducts and girder bridges can.");
         public static readonly string SharedDeck = Translations.Mark("This deck is shared with another road or railway: it cannot be widened for a platform.");
+        // TRANSLATORS: shown by the cursor when a platform is drawn on a viaduct that also carries another road or railway on that side.
+        public static readonly string MeetsSharedDeck = Translations.Mark("Another road or railway is carried beside this track: the deck cannot be widened into it.");
         public static readonly string CuttingTooDeep = Translations.Mark("The cutting is too deep to make room for a platform here.");
     }
 }

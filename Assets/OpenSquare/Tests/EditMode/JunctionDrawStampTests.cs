@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Roads.Markings;
 using OpenSquare.Presentation.Roads;
 using Unity.Mathematics;
 
@@ -57,6 +58,35 @@ namespace OpenSquare.Tests
             ulong plain = JunctionDrawStamp.Of(Network(2), 0);
             Assert.AreNotEqual(plain, JunctionDrawStamp.Of(Network(2, turnBend: 0.5f), 0), "the track or paint through it moved");
             Assert.AreNotEqual(plain, JunctionDrawStamp.Of(Network(2, rule: ApproachRule.Stop), 0), "a stop line now");
+        }
+
+        [Test]
+        public void ARoundaboutsEntryIsDrawnAgainWhenTheJunctionBehindItsShortLinkChanges()
+        {
+            // Two rings with 13 m between them: no give-way lines (#1625). With lights where the link leaves the second, the
+            // entry of the first has its line, though its own junction, roads and lanes are as they were.
+            NetworkInput input = RingGrid.Build(2, 1, 25f);
+            NetworkInput.Segment link = input.Segments.Find(s => !RoundaboutDesign.IsRing(s.Section) && input.Nodes[s.Start].Position.x > 0f && input.Nodes[s.End].Position.x < 50f &&
+                math.abs(input.Nodes[s.Start].Position.z) < 0.1f && math.abs(input.Nodes[s.End].Position.z) < 0.1f);
+            Assert.That(link, Is.Not.Null);
+            LaneNetwork before = LaneNetworkBuilder.Build(input);
+            input.Nodes[link.End].Junction.Settings = JunctionSettings.Of(IntersectionControl.Signal);
+            LaneNetwork after = LaneNetworkBuilder.Build(input);
+            Assert.That(before.Junctions[link.Start].Control, Is.EqualTo(IntersectionControl.Roundabout));
+            Assert.That(after.Junctions[link.Start].Control, Is.EqualTo(IntersectionControl.Roundabout));
+            Assert.That(after.Junctions[link.End].Control, Is.EqualTo(IntersectionControl.Signal));
+            Assert.That(LinesInto(before, link.Start), Is.Zero);
+            Assert.That(LinesInto(after, link.Start), Is.EqualTo(1));
+            Assert.AreNotEqual(JunctionDrawStamp.Of(before, link.Start), JunctionDrawStamp.Of(after, link.Start), "drawn again: else the cars stop at a line nobody sees");
+        }
+
+        static int LinesInto(LaneNetwork net, int junction)
+        {
+            var lines = new ApproachLines();
+            lines.Read(net, junction, RoadMarkingStyles.Vienna);
+            int count = 0;
+            foreach (ApproachLaneLine line in lines.Lanes) count += line.Line != ApproachLine.None ? 1 : 0;
+            return count;
         }
 
         [Test]

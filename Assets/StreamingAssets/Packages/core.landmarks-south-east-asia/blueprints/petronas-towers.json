@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Petronas Towers",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Petronas Towers", "unique": true, "location": {"latitude": 3.1580035, "longitude": 101.7117192, "osm": "way/279944536"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[36.6, 97.42], [-101.82, -21.52], [-36.6, -97.42], [101.82, 21.52]], "blend_m": 8.3}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/petronas-towers", "at": {"latitude": 3.1580035, "longitude": 101.7117192, "heading_deg": 139.33}}
+  ]
+}

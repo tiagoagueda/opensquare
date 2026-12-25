@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Dome of the Rock",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Dome of the Rock", "unique": true, "location": {"latitude": 31.778016, "longitude": 35.2352963, "osm": "way/4709536"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[28.99, 38.89], [-38.89, 28.99], [-28.99, -38.89], [38.89, -28.99]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-middle-east/dome-of-the-rock", "at": {"latitude": 31.778016, "longitude": 35.2352963, "heading_deg": 171.7}}
+  ]
+}

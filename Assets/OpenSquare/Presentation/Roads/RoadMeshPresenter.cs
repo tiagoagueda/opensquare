@@ -276,6 +276,12 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltVersion = 0;
             }
 
+            // A street stop drawn, changed or gone (#1550): its road is drawn again with its box, kerbs and ramps.
+            if (StopLooksChanged(em))
+            {
+                m_BuiltVersion = 0;
+            }
+
             // Paint alone (#1406, RoadMeshPresenter.Paint.cs): another region's style, a line chosen, a coloured stretch.
             if (PaintChanged(em))
             {
@@ -431,6 +437,7 @@ namespace OpenSquare.Presentation.Roads
 
             CollectPockets(em);
             CollectTubeDocks(em); // RoadMeshPresenter.TubeDocks.cs (#1179)
+            CollectStopLooks(em); // RoadMeshPresenter.StreetStops.cs (#1550)
             for (int i = 0; i < entities.Length; i++)
             {
                 View view = GetOrCreate(m_Segments, entities[i]);
@@ -440,6 +447,7 @@ namespace OpenSquare.Presentation.Roads
                 // The tram stops its lanes run round (#1286): drawn again when one comes, goes or moves.
                 m_StopShapes.TryGetValue(entities[i], out OpenSquare.Core.Transit.TramStopShape stops);
                 if (stops != null) pockets = unchecked(pockets * 31 + stops.Stamp);
+                pockets = unchecked(pockets * 31 + StopLooksStamp(entities[i])); // the drawn stops on it (#1550)
                 pockets = unchecked(pockets * 31 + PaintOf(em, entities[i])); // coloured stretches (#1406)
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
                 {
@@ -504,6 +512,7 @@ namespace OpenSquare.Presentation.Roads
                 else
                 {
                     m_Builder.AddSegment(s.TrimmedCurve, trimmedLength, section, deck: elevated, piers: bridges == null || bridges.Count == 0);
+                    if (m_StopLooks.TryGetValue(entities[i], out List<OpenSquare.Core.Transit.StreetStopLook> looks)) m_Builder.AddStreetStops(s.Curve, section, looks, elevated); // #1550
                 }
 
                 m_Builder.SurfaceBias = 0f;

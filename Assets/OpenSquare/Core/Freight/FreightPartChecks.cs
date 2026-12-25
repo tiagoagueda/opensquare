@@ -222,7 +222,7 @@ namespace OpenSquare.Core.Freight
         }
 
         // TRANSLATORS: why a store of a railway goods terminal cannot be built: this kind does not go there.
-        static readonly string NotHere = Translations.Mark("This cannot be built here");
+        public static readonly string NotHere = Translations.Mark("This cannot be built here");
         // TRANSLATORS: why a storage tank cannot be built: the player has not said what it is for (oil, chemicals, food, gas).
         static readonly string NoProduct = Translations.Mark("Choose what the tank is for");
         // TRANSLATORS: why a silo or a tank cannot be built: it only comes in a few sizes.

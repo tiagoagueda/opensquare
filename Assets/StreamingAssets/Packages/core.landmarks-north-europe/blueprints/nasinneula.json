@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Näsinneula",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Näsinneula", "unique": true, "location": {"latitude": 61.5048929, "longitude": 23.7429113, "osm": "way/680725378"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-39.35, -26.61], [39.35, -26.61], [39.35, 26.61], [-39.35, 26.61]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-europe/nasinneula", "at": {"latitude": 61.5048929, "longitude": 23.7429113, "heading_deg": 0.0}}
+  ]
+}

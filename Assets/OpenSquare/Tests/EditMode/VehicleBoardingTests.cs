@@ -309,5 +309,23 @@ namespace OpenSquare.Tests
             // The tube car's two double doors pass two people each, its single-leaf door one.
             Assert.That(v["uk-tube-car"].Spec.BoardingChannels, Is.EqualTo(2 * 2 + 1));
         }
+
+        [Test]
+        public void TheTubeCarsModelsHaveTheLeavesOfTheirDoors()
+        {
+            // #1518: a doorway one person wide has one leaf, a wider one two, on both sides of the car.
+            foreach ((string pack, string id, int singles, int doubles) in new[]
+            {
+                ("vehicles-united-kingdom", "uk-tube-car", 1, 2), ("vehicles-future", "fu-vacuum-tube-pod", 1, 0),
+                ("vehicles-future", "fu-vacuum-train-end", 1, 0), ("vehicles-future", "fu-vacuum-train-car", 2, 0),
+            })
+            {
+                string path = System.IO.Path.Combine(PackagesFolder(), "core." + pack, "assets", id, "model.glb");
+                int leaves = GltfInfo.Read(System.IO.File.ReadAllBytes(path)).NodeNames.Count(n => n.StartsWith("door+z", System.StringComparison.Ordinal) || n.StartsWith("door-z", System.StringComparison.Ordinal));
+                Assert.That(leaves, Is.EqualTo(2 * (singles + 2 * doubles)), id);
+                Assert.That(Shipped()[id].Spec.Doors, Is.EqualTo(singles + doubles), id + ": as its data counts them");
+                Assert.That(Shipped()[id].Spec.BoardingChannels, Is.EqualTo(singles + 2 * doubles), id + ": and as people board");
+            }
+        }
     }
 }

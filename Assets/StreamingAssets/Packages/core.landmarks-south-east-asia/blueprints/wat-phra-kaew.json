@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Wat Phra Kaew",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Wat Phra Kaew", "unique": true, "location": {"latitude": 13.7515265, "longitude": 100.4926171, "osm": "way/230010054"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-91.87, 80.2], [-74.21, -96.78], [91.87, -80.2], [74.21, 96.78]], "blend_m": 13.9}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/wat-phra-kaew", "at": {"latitude": 13.7515265, "longitude": 100.4926171, "heading_deg": 84.3}}
+  ]
+}

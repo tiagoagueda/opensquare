@@ -5,7 +5,9 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Stations;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -121,6 +123,35 @@ namespace OpenSquare.Tests
             Assume.That(grade, Is.GreaterThan(RoadNetworkEditor.DeckUseOf(rail).MaxGrade));
             Assert.That(RoadNetworkEditor.AddToStructure(Em, road, rail, StructureLevel.Beside, false, TerraformContext.ScenarioEditor).Problem,
                 Is.EqualTo(ShareProblem.TooSteep));
+        }
+
+        [Test]
+        public void APlatformDoesNotWidenTheViaductIntoTheDeckBesideNorADeckGoWhereAPlatformStands()
+        {
+            // #1539: metro track on a viaduct, a railway carried on its right.
+            CrossSection metro = RailSections.FromRail(RailPresets.Compose(RailKind.Metro, 2, Electrification.None, RailRules.Current));
+            metro.SpeedLimit = 60f / 3.6f;
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0)), metro,
+                RoadVerticalMode.ConstantSlopeElevated, TerraformContext.ScenarioEditor, out _, out _, shape: new RoadShape(BridgeStyle.Viaduct)), Is.EqualTo(1), RoadNetworkEditor.LastRefusal.ToString());
+            Entity host;
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment)))
+            using (NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp)) host = all[0];
+            Assert.That(RoadNetworkEditor.AddToStructure(Em, host, Railway(), StructureLevel.Beside, false, TerraformContext.ScenarioEditor).Problem, Is.EqualTo(ShareProblem.None));
+
+            float middle = Em.GetComponentData<RoadSegment>(host).Length * 0.5f;
+            PlatformOffer Offer(int side)
+            {
+                PlatformPlan plan = StationQueries.Check(Em, host, middle - 40f, middle + 40f, side, 4f);
+                return PlatformSites.Offer(Em, host, plan);
+            }
+
+            Assert.That(Offer(1).Carrier, Is.EqualTo(PlatformCarrier.Viaduct));
+            Assert.That(Offer(1).Refusal, Is.EqualTo(PlatformOffers.MeetsSharedDeck), "towards the railway beside it");
+            Assert.That(Offer(-1).Refusal, Is.Null, "away from it the deck widens");
+
+            StationEditor.CreatePlatform(Em, host, middle - 40f, middle + 40f, -1, 4f, PlatformKind.Metro);
+            Assert.That(RoadNetworkEditor.AddToStructure(Em, host, Railway(), StructureLevel.Beside, true, TerraformContext.ScenarioEditor).Problem,
+                Is.EqualTo(ShareProblem.Taken), "a platform stands where the second deck would go");
         }
 
         [Test]

@@ -133,6 +133,7 @@ namespace OpenSquare.Presentation.Traffic
             s_DoorsValid = false;
             if (buses?.FreightBook == null || line == null || !line.Freight || index < 0 || index >= line.Runs.Count || cars < 2) return null;
             BusService.Run run = line.Runs[index];
+            if (BusService.IsRollingRoad(line)) return LorryLoadsOf(line, run, index, cars, standing);
             long wagonKg = FreightTrains.WagonKg(line.TypeOf(run));
             long aboard = buses.FreightAboardKg(line, run);
             // Going out from the yard, the first wagon is behind the locomotive; coming back (and standing at the yard as it came in), the last.
@@ -150,6 +151,24 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             s_DoorsValid = true;
+            return s_CarLoads;
+        }
+
+        /// <summary>A rolling road's wagons (#1363): each with the lorry really on it, which drives off and on by the simulation; null when nothing is known of its train.</summary>
+        static float[] LorryLoadsOf(BusService.Line line, BusService.Run run, int index, int cars, bool standing)
+        {
+            CarShuttleSystem shuttles = CarShuttleSystem.Of(Unity.Entities.World.DefaultGameObjectInjectionWorld);
+            int carriers = 0;
+            float[] fill = shuttles?.CarrierFill(line.Number, index, line.TypeOf(run), out carriers);
+            if (fill == null) return null;
+            bool homeward = line.OutsideIndex > 0 && (run.At >= line.OutsideIndex || (standing && run.At == 0));
+            if (s_CarLoads.Length < cars) s_CarLoads = new float[cars];
+            for (int k = 0; k < cars; k++)
+            {
+                int wagon = WagonLoads.WagonOf(k, cars, homeward);
+                s_CarLoads[k] = wagon < 0 ? float.NaN : wagon < carriers ? fill[wagon] : 0f;
+            }
+
             return s_CarLoads;
         }
 

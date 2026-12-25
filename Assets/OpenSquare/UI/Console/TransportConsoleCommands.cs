@@ -521,7 +521,8 @@ namespace OpenSquare.UI
                 return Translations.T("There is no such line running.");
             }
 
-            LineGeometry g = LineGeometry.FromLegs(line.Type.Mode, line.LegMetres, line.LegSeconds, DwellModel.PlannedSeconds(line.Type), line.Termini.Count);
+            LineGeometry g = LineGeometry.FromLegs(line.Type.Mode, line.LegMetres, line.LegSeconds, line.PlannedDwell, line.Termini.Count);
+            g.Fare = line.Fare; // #1556
             var sb = new StringBuilder();
             // TRANSLATORS: Console output in the transport console commands. {0} is the number; {1} is the round km
             sb.Append(Translations.T("Line {0}: round {1:0.0} km", number, g.RoundKm)).Append('\n');
@@ -708,7 +709,7 @@ namespace OpenSquare.UI
                     (plan.CycleSeconds / 60.0).ToString("0", CultureInfo.CurrentCulture))).Append('\n');
                 // TRANSLATORS: Console output in the transport console commands. {0} is the scale; {1} is the total boardings; {2} is a percentage; {3} is the max of; {4} is the capacity; {5} is the total denied; {6} is a value; {7} is the peak hour; {8} is the waiting for; {9} is an amount of money
                 sb.Append("   ").Append(Translations.T("{0} riders ({1} simulated) · load {2}, peak {3} of {4} · {5} left behind · wait {6} min · busiest hour {7}:00 · {8} waiting now · fares {9}",
-                    st.TotalBoardings * scale, st.TotalBoardings, Percent(st.LoadFactorBp), MaxOf(st.MaxLoad), line.Type.Capacity, st.TotalDenied,
+                    st.TotalBoardings * scale, st.TotalBoardings, Percent(st.LoadFactorBp), MaxOf(st.MaxLoad), line.Type.Capacity, st.TotalDenied * scale,
                     (st.AverageWaitSeconds / 60.0).ToString("0.#", CultureInfo.CurrentCulture), st.PeakHour < 0 ? 0 : st.PeakHour,
                     buses.Queues.WaitingFor(line.Number), MunicipalBudget.Money(st.FaresCents))).Append('\n');
                 LineAccounts a = TransitAccounting.Settle(line.Operator, line.Type, new LineMonth { VehicleKm = st.VehicleKm, VehicleHours = st.VehicleHours, FaresCents = st.FaresCents });
@@ -750,6 +751,8 @@ namespace OpenSquare.UI
                     // TRANSLATORS: Console output in the transport console commands. {0} is the no transit journey; {1} is the gave up; {2} is the transit demand system
                     sb.Append(Translations.T("{0} trips found no public transport journey · {1} riders gave up or were stranded · {2} riding now",
                         m.NoTransitJourney, m.GaveUp, World.GetExistingSystemManaged<TransitDemandSystem>()?.Riding ?? 0)).Append('\n');
+                    // TRANSLATORS: Console output in the transport console commands. {0} is a number of trips
+                    if (m.TurnedAway > 0) sb.Append(Translations.T("{0} trips turned away by a full platform", m.TurnedAway)).Append('\n');
                     TaxiFleet taxis = TaxiSystem.Of(World)?.Fleet;
                     if (taxis != null)
                     {

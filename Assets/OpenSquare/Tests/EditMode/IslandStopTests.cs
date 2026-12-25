@@ -112,6 +112,40 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheStopLosesStepFreeWhenItsJunctionIsTooFar()
+        {
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, 0f), new float3(300f, 0f, 0f))), Is.GreaterThan(0));
+            Entity segment = TransportEditor.StreetStopRoadAt(Em, new float3(260f, 0f, 0f), false, out float _, out float _);
+            var request = new StreetStopRequest { Serves = StreetStopServes.Buses, From = 250f, To = 274f, Across = RightPavement, Shelter = true };
+            StreetStopPlan plan = TransportEditor.PlanStreetStop(Em, segment, request, out Entity redraws);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            Entity stop = TransportEditor.BuildStreetStop(Em, segment, plan, true, redraws, 0);
+            JunctionEditor.Set(Em, Em.GetComponentData<RoadSegment>(segment).End, JunctionSettings.Of(IntersectionControl.Signal));
+            plan.Island = new IslandAccess { Crossing = IslandCrossingKind.Junction, End = 1, Ramps = true, RampMetres = 2.16f, HeightMm = 180 };
+            TransportEditor.BuildIslandAccess(Em, stop, plan, segment, 0);
+            Assert.That(Em.GetComponentData<StreetStop>(stop).StepFree, Is.True);
+            Assert.That(TransportEditor.RecheckIslandAccess(Em), Is.EqualTo(0), "24 m from the junction");
+
+            // The junction moves 50 m further from the stop.
+            StreetStop s = Em.GetComponentData<StreetStop>(stop);
+            s.From -= 50f;
+            s.To -= 50f;
+            Em.SetComponentData(stop, s);
+            Assert.That(TransportEditor.RecheckIslandAccess(Em), Is.EqualTo(1));
+            Assert.That(Em.GetComponentData<StreetStop>(stop).StepFree, Is.False);
+            Assert.That(TransportEditor.IslandStepFreeNote(Em, stop), Is.EqualTo(IslandCrossings.CrossingTooFar), "with the reason on its card");
+
+            // And back.
+            s = Em.GetComponentData<StreetStop>(stop);
+            s.From += 50f;
+            s.To += 50f;
+            Em.SetComponentData(stop, s);
+            Assert.That(TransportEditor.RecheckIslandAccess(Em), Is.EqualTo(1));
+            Assert.That(Em.GetComponentData<StreetStop>(stop).StepFree, Is.True);
+            Assert.That(TransportEditor.IslandStepFreeNote(Em, stop), Is.Null);
+        }
+
+        [Test]
         public void TheStopLosesStepFreeWithItsCrossingAndGetsItBack()
         {
             Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, 0f), new float3(300f, 0f, 0f))), Is.GreaterThan(0));

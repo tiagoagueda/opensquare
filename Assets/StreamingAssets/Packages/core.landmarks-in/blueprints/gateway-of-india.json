@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Gateway of India",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Gateway of India", "unique": true, "location": {"latitude": 18.9219628, "longitude": 72.8345609, "osm": "way/28845634"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[12.06, 29.72], [-31.76, -4.51], [-12.06, -29.72], [31.76, 4.51]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-in/gateway-of-india", "at": {"latitude": 18.9219628, "longitude": 72.8345609, "heading_deg": 142.0}}
+  ]
+}

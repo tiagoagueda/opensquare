@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Portugal Pavilion",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Pavilhão de Portugal", "unique": true, "location": {"latitude": 38.7662636, "longitude": -9.0950774, "osm": "relation/3266709"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[57.26, 93.4], [-45.45, 99.69], [-57.26, -93.4], [45.45, -99.69]], "blend_m": 8.6}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/pavilhao-de-portugal", "at": {"latitude": 38.7662636, "longitude": -9.0950774, "heading_deg": 183.5}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Al-Zaytuna Mosque",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Al-Zaytuna Mosque", "unique": true, "location": {"latitude": 36.7973322, "longitude": 10.1712554, "osm": "relation/1552764"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-65.06, 17.29], [-16.19, -65.34], [65.06, -17.29], [16.19, 65.34]], "blend_m": 7.9}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-tn/al-zaytuna-mosque", "at": {"latitude": 36.7973322, "longitude": 10.1712554, "heading_deg": 59.4}}
+  ]
+}

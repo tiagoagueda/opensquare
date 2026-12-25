@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Himeji Castle",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Himeji Castle", "unique": true, "location": {"latitude": 34.8393314, "longitude": 134.69402, "osm": "way/23707900"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[22.99, 16.91], [-19.42, 20.92], [-22.99, -16.91], [19.42, -20.92]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-jp/himeji-castle", "at": {"latitude": 34.8393314, "longitude": 134.69402, "heading_deg": 185.4}}
+  ]
+}

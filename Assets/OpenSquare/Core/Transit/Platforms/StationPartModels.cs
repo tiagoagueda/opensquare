@@ -57,12 +57,16 @@ namespace OpenSquare.Core.Transit
         public bool Descends;
         /// <summary>On a platform whose track is on the part's -X (<see cref="StationPartModels.EdgeTurn"/>): the model, built with the edge at +X, turns half round.</summary>
         public bool EdgeTurn;
+        /// <summary>On an island platform (#1397): it has a track on both sides and no back.</summary>
+        public bool Island;
         /// <summary>An end ramp at the platform's start: it runs out towards -Z.</summary>
         public bool AtStart;
         /// <summary>An end ramp's drop: the platform's height above the ground at its end, m.</summary>
         public float PlatformHeight;
         /// <summary>A footbridge's or an over-track concourse's drop from under its deck to the ground at its start (-Z) and end (+Z), m; 0 for none.</summary>
         public float DropAtStart, DropAtEnd;
+        /// <summary>The trestles between them under a long deck: where along it and its drop there, m (<see cref="StationPartModels.MiddleSupports"/>); null for none.</summary>
+        public IReadOnlyList<(float along, float drop)> Middle;
     }
 
     /// <summary>
@@ -77,6 +81,8 @@ namespace OpenSquare.Core.Transit
     {
         public const string SupportId = "core.stations/station-part-support";
         public const string CrossingLightId = "core.stations/station-part-crossing-light";
+        public const string CanopyColumnId = "core.stations/station-part-canopy-column";
+        public const string StairWellId = "core.stations/station-part-street-stair-well";
 
         /// <summary>A footbridge's or an over-track concourse's deck under its floor, m (the rules' <c>deck_depth</c> by default).</summary>
         public const float DeckDepth = 0.9f;
@@ -86,6 +92,12 @@ namespace OpenSquare.Core.Transit
         public const float SupportHeight = 6f, SupportWidth = 3f;
         /// <summary>The trestles stand this far in from the ends of the span, m.</summary>
         public const float SupportInset = 0.5f;
+        /// <summary>A deck longer than this gets trestles between its ends, no further apart where there is room for them, m (#1525).</summary>
+        public const float SupportSpan = 20f;
+        /// <summary>A trestle between the ends is moved up to this share of its span off its place to find ground clear of the tracks, in steps this long, m.</summary>
+        public const float SupportShift = 0.35f, SupportShiftStep = 0.5f;
+        /// <summary>From the back of the canopy column's foot to the column's middle, m.</summary>
+        public const float ColumnInFoot = 0.25f;
         /// <summary>A foot crossing's warning lights stand this far out from its side, m.</summary>
         public const float CrossingLightOut = 0.4f;
         /// <summary>No trestle under a deck less than this above the ground, m.</summary>
@@ -123,6 +135,8 @@ namespace OpenSquare.Core.Transit
         };
 
         static readonly PartModel s_Support = new PartModel(SupportId, 1f, SupportWidth, SupportHeight, PartModelFit.Footprint);
+        static readonly PartModel s_CanopyColumn = new PartModel(CanopyColumnId, 0.5f, 1.65f, 3.6f, PartModelFit.Footprint);
+        static readonly PartModel s_StairWell = new PartModel(StairWellId, 9f, 3.57f, 6f, PartModelFit.Rise);
         static readonly PartModel s_CrossingLight = new PartModel(CrossingLightId, 0.3f, 0.6f, 2.5f, PartModelFit.Footprint);
 
         /// <summary>The kinds that have a model (all the placed ones; not the station box or the cavern, drawn as volumes).</summary>
@@ -131,9 +145,44 @@ namespace OpenSquare.Core.Transit
         /// <summary>A kind's model; unset for one without (the box, the cavern, pre-modelled units).</summary>
         public static PartModel Of(StationPartKind kind) => s_Models.TryGetValue(kind, out PartModel m) ? m : default;
 
-        /// <summary>The helper models the view adds: the trestle and the crossing's warning lights.</summary>
+        /// <summary>The helper models the view adds: the trestle, the crossing's warning lights, a canopy section's column and a flight of the stairs from the street.</summary>
         public static PartModel Support => s_Support;
         public static PartModel CrossingLight => s_CrossingLight;
+        public static PartModel CanopyColumn => s_CanopyColumn;
+        public static PartModel StairWell => s_StairWell;
+
+        /// <summary>Whether a part is a deck long enough for trestles between its ends (<see cref="MiddleSupports"/>).</summary>
+        public static bool IsLongDeck(StationPartKind kind, float length) =>
+            (kind == StationPartKind.Footbridge || kind == StationPartKind.ConcourseOverTracks) && length - 2f * SupportInset > SupportSpan;
+
+        /// <summary>
+        /// Where a deck <paramref name="length"/> m long stands on trestles between its ends (#1525), as metres along it from
+        /// its middle, with the drop to the ground there, added to <paramref name="into"/>: evenly, at most
+        /// <see cref="SupportSpan"/> apart; one that would stand on a track or road (<paramref name="blocked"/>) moves to the
+        /// nearest clear place within <see cref="SupportShift"/> of a span, or is left out where there is none, or where the
+        /// deck lies less than <see cref="MinDrop"/> over the ground.
+        /// </summary>
+        public static void MiddleSupports(float length, Func<float, float> dropAt, Func<float, bool> blocked, List<(float along, float drop)> into)
+        {
+            float first = -length * 0.5f + SupportInset, between = length - 2f * SupportInset;
+            int spans = (int)Math.Ceiling(between / SupportSpan - 1e-4f);
+            if (spans < 2) return;
+            float span = between / spans;
+            int steps = (int)Math.Floor(span * SupportShift / SupportShiftStep);
+            for (int i = 1; i < spans; i++)
+            {
+                float at = first + i * span;
+                for (int k = 0; k <= 2 * steps; k++)
+                {
+                    // The place itself, then a step either way, further each time.
+                    float along = at + ((k & 1) == 1 ? 1f : -1f) * ((k + 1) / 2) * SupportShiftStep;
+                    float drop = dropAt(along);
+                    if (drop < MinDrop || blocked(along)) continue;
+                    into.Add((along, drop));
+                    break;
+                }
+            }
+        }
 
         /// <summary>Whether a way up or down is drawn going down from its platform: towards a linked floor below it, else from a raised platform (level above 0).</summary>
         /// <param name="level">The part's level (<c>StationPart.Level</c>: -1 underground, 0 on the ground, 1 raised).</param>
@@ -192,9 +241,42 @@ namespace OpenSquare.Core.Transit
                     float length = pose.Length > 0f ? pose.Length : model.Length;
                     int n = SectionCount(length, model.Length);
                     float each = length / n;
+                    if (pose.Kind == StationPartKind.Canopy && pose.Island)
+                    {
+                        // #1525: an island has no back: two roofs back to back, on columns down the middle (the checks' line there, #1397).
+                        float roof = (pose.Width > 0f ? pose.Width : model.Width) * 0.5f;
+                        float arm = Math.Min(1f, (roof - 0.1f) / (s_CanopyColumn.Width - ColumnInFoot));
+                        float columnAt = (s_CanopyColumn.Width * 0.5f - ColumnInFoot) * arm;
+                        foreach (bool turned in new[] { false, true })
+                        {
+                            float side = turned ? -1f : 1f;
+                            for (int i = 0; i < n; i++)
+                            {
+                                float along = -length * 0.5f + (i + 0.5f) * each;
+                                into.Add(Piece(model.Id, side * roof * 0.5f, 0f, along, turned, roof / model.Width, 1f, each / model.Length));
+                                into.Add(Piece(CanopyColumnId, side * columnAt, 0f, along, turned, arm, 1f, 1f));
+                            }
+                        }
+
+                        break;
+                    }
+
                     for (int i = 0; i < n; i++)
                     {
                         into.Add(Piece(model.Id, 0f, 0f, -length * 0.5f + (i + 0.5f) * each, pose.EdgeTurn, sx, 1f, each / model.Length));
+                    }
+
+                    if (pose.Kind == StationPartKind.Canopy)
+                    {
+                        // #1525: a column under each section, on the checks' line from the back however wide the roof is.
+                        float width = pose.Width > 0f ? pose.Width : model.Width;
+                        float fromBack = Math.Min(StationPartChecks.CanopyColumnsFromBack, width * 0.5f);
+                        float strut = s_CanopyColumn.Width - ColumnInFoot, reach = Math.Min(1f, (width - fromBack - 0.1f) / strut);
+                        float middle = -width * 0.5f + fromBack + (s_CanopyColumn.Width * 0.5f - ColumnInFoot) * reach;
+                        for (int i = 0; i < n; i++)
+                        {
+                            into.Add(Piece(CanopyColumnId, pose.EdgeTurn ? -middle : middle, 0f, -length * 0.5f + (i + 0.5f) * each, pose.EdgeTurn, reach, 1f, 1f));
+                        }
                     }
 
                     break;
@@ -212,6 +294,21 @@ namespace OpenSquare.Core.Transit
                 float wide = Ratio(pose.Width > 0f ? pose.Width : model.Width, SupportWidth);
                 if (pose.DropAtStart >= MinDrop) into.Add(Piece(SupportId, 0f, -DeckDepth - pose.DropAtStart, -along, false, wide, pose.DropAtStart / SupportHeight, 1f));
                 if (pose.DropAtEnd >= MinDrop) into.Add(Piece(SupportId, 0f, -DeckDepth - pose.DropAtEnd, along, false, wide, pose.DropAtEnd / SupportHeight, 1f));
+                if (pose.Middle != null)
+                {
+                    foreach ((float at, float drop) in pose.Middle) into.Add(Piece(SupportId, 0f, -DeckDepth - drop, at, false, wide, drop / SupportHeight, 1f));
+                }
+            }
+            else if (pose.Kind == StationPartKind.StreetEntranceStairs)
+            {
+                // #1525: flights as deep as the way down, no steeper than built: a deeper one has another flight under it, turned back.
+                float depth = pose.Rise > 0f ? pose.Rise : s_StairWell.Rise;
+                int flights = Math.Max(1, (int)Math.Ceiling(depth / s_StairWell.Rise - 1e-3f));
+                float each = depth / flights;
+                for (int i = 0; i < flights; i++)
+                {
+                    into.Add(Piece(StairWellId, 0f, -(i + 1) * each, 0f, pose.EdgeTurn ^ ((i & 1) == 1), sx, each / s_StairWell.Rise, sz));
+                }
             }
             else if (pose.Kind == StationPartKind.FootCrossing)
             {

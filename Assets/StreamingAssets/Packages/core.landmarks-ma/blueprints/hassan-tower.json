@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Hassan Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Hassan Tower", "unique": true, "location": {"latitude": 34.0241355, "longitude": -6.8227884, "osm": "way/253426261"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[7.3, 19.01], [-19.01, 7.3], [-7.3, -19.01], [19.01, -7.3]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-ma/hassan-tower", "at": {"latitude": 34.0241355, "longitude": -6.8227884, "heading_deg": 156.0}}
+  ]
+}

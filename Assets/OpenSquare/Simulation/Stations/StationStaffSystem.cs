@@ -39,6 +39,17 @@ namespace OpenSquare.Simulation.Stations
 
         /// <summary>Energy a year, kWh.</summary>
         public double EnergyKwh;
+
+        /// <summary>What contract cleaners cost a year, where the ruleset has them (<c>cleaning = "contract"</c>, D4, #1519).</summary>
+        public long ContractCentsPerYear;
+
+        /// <summary>People getting on and off a day, smoothed over a week (<see cref="TransitStatsBook.StopRidersPerDay"/>, #1519).</summary>
+        public long RidersPerDay;
+
+        /// <summary>What the station costs a month, cents, as the budget books it: upkeep, contract cleaning, energy and the wages of the staff hired.</summary>
+        public long MonthlyCents(EconomyWorld economy) =>
+            StationBudget.MonthlyCents(UpkeepCentsPerYear + ContractCentsPerYear, StationBudget.EnergyCents(EnergyKwh), new[] { PostId },
+                economy == null ? (Func<int, long>)null : economy.PublicStaff.MonthlyWagesCents);
     }
 
     /// <summary>The stations' staffing as last worked out, for the economy's posts and the budget (#1377).</summary>
@@ -147,7 +158,6 @@ namespace OpenSquare.Simulation.Stations
             foreach (StationStaffEntry e in entries) changed |= StationStaffBook.StateOf(e.Entity) != e.State;
             foreach (StationStaffEntry e in StationStaffBook.Entries) changed |= e.State != StationStaffState.None && !Contains(entries, e.Entity);
             StationStaffBook.Set(entries);
-            if (changed) TransportEditor.Touch(em);
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadWrite<Station>());
             using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
             foreach (Entity e in all)
@@ -158,7 +168,10 @@ namespace OpenSquare.Simulation.Stations
                 if (s.Staffing == state) continue;
                 s.Staffing = state;
                 em.SetComponentData(e, s);
+                changed = true; // the lines read the state on the station (LineFares.Equipment), whatever the book had (#1555)
             }
+
+            if (changed) TransportEditor.Touch(em);
         }
 
         static bool Contains(List<StationStaffEntry> entries, Entity entity)
@@ -177,6 +190,8 @@ namespace OpenSquare.Simulation.Stations
             StationStaffRules rules = StationStaffRules.Current;
             StationPartCosts costs = StationPartCosts.Current;
             var result = new List<StationStaffEntry>();
+            TransitStatsBook riders = TransportSystem.Of(em.World)?.Buses?.Book;   // riders a day at each stop (#1519)
+            long cleanerWage = economy?.Labour[(int)SkillLevel.Basic].WageCents ?? 0;
 
             // The lines, each with the stops it calls at and its crew.
             var lines = new List<(Entity entity, Timetable timetable, bool driverless, bool crewed, List<Entity> stops, HashSet<Entity> stations)>();
@@ -241,6 +256,7 @@ namespace OpenSquare.Simulation.Stations
                     Underground = type.IsUndergroundStation,
                     DriverlessService = driverless,
                     CrewedService = crewed,
+                    RidersPerDay = riders?.StopRidersPerDay((long)id) ?? 0,
                     State = StationStaffing.LegacyState(jobs, workers, type.IsUndergroundStation, driverless, service),
                 });
             }
@@ -322,6 +338,8 @@ namespace OpenSquare.Simulation.Stations
                 }
 
                 StationOpening opening = StationStaffing.Opening(timetables, rules);
+                long perDay = StationWalks.StopKeyOf(em, station) is long stopKey ? riders?.StopRidersPerDay(stopKey) ?? 0 : 0;
+                input.PassengersPerDay = (int)Math.Min(int.MaxValue, perDay);
                 StationStaffPlan plan = StationStaffing.Plan(input, opening, rules, costs);
                 int postId = StationBudget.PostId(PersistentIds.Of(em, station));
                 int workers = economy == null || plan.Jobs <= 0 ? -1 : economy.PublicStaff.Workers(postId);
@@ -337,6 +355,8 @@ namespace OpenSquare.Simulation.Stations
                     DriverlessService = driverless,
                     CrewedService = crewed,
                     UpkeepCentsPerYear = upkeep,
+                    ContractCentsPerYear = StationStaffing.ContractCleaningCents(plan, StationStaffing.CleaningPostCentsPerYear(opening, cleanerWage, rules)),
+                    RidersPerDay = perDay,
                     EnergyKwh = StationStaffing.EnergyKwhPerYear(input, opening, rules, costs),
                     State = StationStaffing.State(plan, workers, input.Underground, driverless, timetables.Count > 0),
                 });
@@ -385,7 +405,7 @@ namespace OpenSquare.Simulation.Stations
             var ids = new List<int>();
             foreach (StationStaffEntry e in StationStaffBook.Entries)
             {
-                upkeep += e.UpkeepCentsPerYear;
+                upkeep += e.UpkeepCentsPerYear + e.ContractCentsPerYear;
                 kwh += e.EnergyKwh;
                 if (e.Jobs > 0) ids.Add(e.PostId);
             }
@@ -400,7 +420,7 @@ namespace OpenSquare.Simulation.Stations
         bool Dirty()
         {
             long total = 0;
-            foreach (StationStaffEntry e in StationStaffBook.Entries) total += e.UpkeepCentsPerYear + (long)e.EnergyKwh;
+            foreach (StationStaffEntry e in StationStaffBook.Entries) total += e.UpkeepCentsPerYear + e.ContractCentsPerYear + (long)e.EnergyKwh;
             if (total == m_BookedUpkeep) return false;
             m_BookedUpkeep = total;
             return true;

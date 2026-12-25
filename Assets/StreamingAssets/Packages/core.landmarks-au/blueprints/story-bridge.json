@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Story Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Story Bridge", "unique": true, "location": {"latitude": -27.4637061, "longitude": 153.0357455, "osm": "way/507264554"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-au/story-bridge", "at": {"latitude": -27.4637061, "longitude": 153.0357455, "heading_deg": 358.7}}
+  ]
+}

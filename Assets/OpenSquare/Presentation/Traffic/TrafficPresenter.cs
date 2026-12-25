@@ -784,7 +784,11 @@ namespace OpenSquare.Presentation.Traffic
         {
             float ground = MapSession.GroundHeight(p.x, p.z);
             bool off = p.y - ground > RoadEngineering.ViaductFrom * 0.5f || ground - p.y > BelowGroundFrom;
-            if (!off || (onSurface && MapSession.HasMap && !MapSession.Current.IsWater(p.xz))) p.y = ground;
+            bool lies = !off || (onSurface && MapSession.HasMap && !MapSession.Current.IsWater(p.xz));
+            if (lies) p.y = ground;
+            // Over the road raised at a kerbside tram stop (#1561): on top of it, not in it.
+            Core.Transit.RaisedRoads raised = Presentation.Roads.RoadMeshPresenter.Raised;
+            if (raised.Count > 0) p.y += raised.RiseAt(p, onDeck: !lies);
             return p;
         }
 

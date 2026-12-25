@@ -229,6 +229,7 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
+            cents = MoverFares.Collected(EntityManager, l.entity, cents); // some ride without paying (#1554)
             CableCarLine line = EntityManager.GetComponentData<CableCarLine>(l.entity);
             line.FaresThisMonthCents += cents;
             EntityManager.SetComponentData(l.entity, line);

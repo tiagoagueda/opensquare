@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Notre-Dame de Paris",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Cathédrale Notre-Dame de Paris", "unique": true, "location": {"latitude": 48.8528979, "longitude": 2.3498345, "osm": "way/201611261"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[50.01, -58.82], [77.05, -4.81], [-50.01, 58.82], [-77.05, 4.81]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-france/notre-dame-de-paris", "at": {"latitude": 48.8528979, "longitude": 2.3498345, "heading_deg": 296.6}}
+  ]
+}

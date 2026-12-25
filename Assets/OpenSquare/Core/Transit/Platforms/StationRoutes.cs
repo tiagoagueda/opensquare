@@ -24,6 +24,7 @@ namespace OpenSquare.Core.Transit
         readonly List<bool> m_IsPlatform = new List<bool>();
         readonly List<List<int>> m_Links = new List<List<int>>();
         readonly List<bool> m_Removed = new List<bool>();
+        readonly List<bool> m_AtStreet = new List<bool>();
 
         public int Count => m_Kinds.Count;
 
@@ -35,17 +36,19 @@ namespace OpenSquare.Core.Transit
             m_IsPlatform.Add(true);
             m_Links.Add(new List<int>());
             m_Removed.Add(false);
+            m_AtStreet.Add(false);
             return m_Kinds.Count - 1;
         }
 
-        /// <summary>A part; returns its node.</summary>
-        public int AddPart(StationPartKind kind)
+        /// <summary>A part, at its <paramref name="level"/> (0: the street's); returns its node.</summary>
+        public int AddPart(StationPartKind kind, int level = 0)
         {
             m_Kinds.Add(kind);
             m_Levels.Add(StationLevel.Surface);
             m_IsPlatform.Add(false);
             m_Links.Add(new List<int>());
             m_Removed.Add(false);
+            m_AtStreet.Add(StationPartChecks.ReachesStreet(kind, level));
             return m_Kinds.Count - 1;
         }
 
@@ -112,7 +115,7 @@ namespace OpenSquare.Core.Transit
                     if (!m_Removed[j]) Edge(2 * i + 1, 2 * j, Many);
                 }
 
-                if (!m_IsPlatform[i] && StationPartChecks.ReachesStreet(k)) Edge(2 * i + 1, sink, Many);
+                if (!m_IsPlatform[i] && m_AtStreet[i]) Edge(2 * i + 1, sink, Many);
             }
 
             int source = 2 * platform + 1, flow = 0;

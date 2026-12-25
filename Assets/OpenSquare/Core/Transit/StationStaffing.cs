@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Core.Transit
 {
@@ -20,6 +21,14 @@ namespace OpenSquare.Core.Transit
         Closed = 3,
     }
 
+    /// <summary>One region of the <c>station_staff</c> table (#1519): its countries and their full-time hours a year.</summary>
+    public sealed class StationStaffRegion
+    {
+        public string Key = string.Empty;
+        public string[] Countries = Array.Empty<string>();
+        public int FteHours = 1650;
+    }
+
     /// <summary>
     /// The ruleset's station staffing and running rules (#1377; docs/RULESETS.md "Station staff"), the <c>station_staff</c>
     /// table: full-time hours a year, the skill mix of the staff, how long before the first call a station opens, the
@@ -29,11 +38,59 @@ namespace OpenSquare.Core.Transit
     public sealed class StationStaffRules
     {
         static StationStaffRules s_Current;
+        static StationStaffRules s_RegionalFrom;
+        static StationStaffRules s_Regional;
+        static string s_RegionalCountry;
 
+        /// <summary>The rules of the game in progress, with the full-time hours of its country (<see cref="GameSetup.RailCountry"/>, #1519); never null.</summary>
         public static StationStaffRules Current
         {
-            get => s_Current ??= new StationStaffRules();
+            get
+            {
+                StationStaffRules rules = s_Current ??= new StationStaffRules();
+                string country = GameSetup.Current?.RailCountry ?? string.Empty;
+                if (country.Length == 0 || rules.m_Regions.Count == 0) return rules;
+                if (!ReferenceEquals(s_RegionalFrom, rules) || !string.Equals(s_RegionalCountry, country, StringComparison.Ordinal))
+                {
+                    s_Regional = rules.ForCountry(country);
+                    s_RegionalFrom = rules;
+                    s_RegionalCountry = country;
+                }
+
+                return s_Regional;
+            }
             set => s_Current = value;
+        }
+
+        List<StationStaffRegion> m_Regions = new List<StationStaffRegion>();
+
+        public IReadOnlyList<StationStaffRegion> Regions => m_Regions;
+
+        /// <summary>Sets the regions; throws <see cref="ArgumentException"/> for a country in two of them.</summary>
+        public void SetRegions(IEnumerable<StationStaffRegion> regions)
+        {
+            var list = new List<StationStaffRegion>(regions);
+            var countries = new HashSet<string>(StringComparer.Ordinal);
+            foreach (StationStaffRegion r in list)
+            {
+                foreach (string c in r.Countries)
+                {
+                    if (!countries.Add(c)) throw new ArgumentException($"country '{c}' is in two station staff regions");
+                }
+            }
+
+            m_Regions = list;
+        }
+
+        /// <summary>The rules with a country's full-time hours; these rules when it is in no region.</summary>
+        public StationStaffRules ForCountry(string country)
+        {
+            string c = Rail.RailRules.CleanCountry(country);
+            StationStaffRegion region = c.Length == 0 ? null : m_Regions.Find(r => Array.IndexOf(r.Countries, c) >= 0);
+            if (region == null) return this;
+            StationStaffRules own = Clone();
+            own.FteHours = region.FteHours;
+            return own;
         }
 
         /// <summary>One full-time job's hours a year in the region (D1): EU 1650; a ruleset sets its country's.</summary>
@@ -282,6 +339,10 @@ namespace OpenSquare.Core.Transit
         /// <summary>What a ruleset with contract cleaning pays a year for the cleaning posts, cents, at <paramref name="centsPerPostYear"/> (the wage bill of a post: jobs a post needs × a wage; the caller knows the labour market).</summary>
         public static long ContractCleaningCents(in StationStaffPlan plan, long centsPerPostYear) =>
             (long)Math.Round(plan.ContractPosts * (double)centsPerPostYear);
+
+        /// <summary>A year's wages of one contract cleaning post (#1519): the jobs it takes over the station's open hours, each at <paramref name="monthlyWageCents"/> (the labour market's basic wage).</summary>
+        public static long CleaningPostCentsPerYear(in StationOpening opening, long monthlyWageCents, StationStaffRules rules = null) =>
+            (long)Math.Round(opening.HoursPerYear / Math.Max(1, (rules ?? StationStaffRules.Current).FteHours) * 12.0 * Math.Max(0, monthlyWageCents));
 
         /// <summary>The jobs an old station hires (X10): its type's own, else the underground ones' flat figure; 0 for none.</summary>
         public static int LegacyJobs(int typeJobs, bool belowGround, StationStaffRules rules = null)

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Stuttgart Television Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Fernsehturm Stuttgart", "unique": true, "location": {"latitude": 48.7557595, "longitude": 9.1901682, "osm": "way/203951586"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-13.43, -13.43], [13.43, -13.43], [13.43, 13.43], [-13.43, 13.43]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/fernsehturm-stuttgart", "at": {"latitude": 48.7557595, "longitude": 9.1901682, "heading_deg": 0.0}}
+  ]
+}

@@ -10,7 +10,7 @@ namespace OpenSquare.Simulation.Stations
     /// <summary>
     /// A resize of a platform the station tool made (#1389), kept for its undo: when (the calendar millisecond, as
     /// <see cref="Core.Networks.NetworkBuilt"/>), what it charged, and the shape before. Newest last; a few at most.
-    /// Not saved: undo lasts a minute and is forgotten on load.
+    /// Saved only while it can be undone (<see cref="PlatformUndoBlock"/>).
     /// </summary>
     [InternalBufferCapacity(1)]
     public struct PlatformResize : IBufferElementData
@@ -18,6 +18,13 @@ namespace OpenSquare.Simulation.Stations
         public long CalendarMs;
         public long PaidCents;
         public float From, To, Width, EndWidth;
+
+        /// <summary>The resize's number among all platforms' builds (<see cref="PlatformCuttings.NextStep"/>): the ground it dug is kept under it (<see cref="PlatformCutSample.Step"/>, #1536).</summary>
+        public int Step;
+
+        /// <summary>Whether the platform had <see cref="Structure"/> before, and what it was (#1536).</summary>
+        public bool Carried;
+        public PlatformStructure Structure;
 
         /// <summary>The most resizes kept per platform.</summary>
         public const int Kept = 8;

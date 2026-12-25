@@ -166,11 +166,16 @@ namespace OpenSquare.Core.Transit
         /// person every time, from a hash of their household and person ids, true for about <paramref name="share"/> of
         /// people.
         /// </summary>
-        public static bool Needs(uint householdId, ulong personId, float share)
+        public static bool Needs(uint householdId, ulong personId, float share) => Drawn(0x9E3779B97F4A7C15UL, householdId, personId, share);
+
+        /// <summary>Whether a traveller carries luggage or pushes a pram (#1520): as <see cref="Needs"/>, drawn apart from it.</summary>
+        public static bool HasLuggage(uint householdId, ulong personId, float share) => Drawn(0xC2B2AE3D27D4EB4FUL, householdId, personId, share);
+
+        static bool Drawn(ulong salt, uint householdId, ulong personId, float share)
         {
             if (!(share > 0f)) return false;
             if (share >= 1f) return true;
-            ulong h = 0x9E3779B97F4A7C15UL ^ householdId;
+            ulong h = salt ^ householdId;
             h ^= personId + 0x632BE59BD9B4E019UL + (h << 6) + (h >> 2);
             h ^= h >> 33;
             h *= 0xFF51AFD7ED558CCDUL;

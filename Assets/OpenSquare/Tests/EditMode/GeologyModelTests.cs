@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Geology;
+using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Underground;
 
 namespace OpenSquare.Tests
@@ -33,6 +35,37 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(GeologyUnits.Get(GeologyUnit.Unknown).Id, Is.EqualTo(GeologyUnit.MarlBasin));
+        }
+
+        [Test]
+        public void ALandmarksHillIsSoundRockFromTheSurfaceNowDown()
+        {
+            foreach (GeologyUnit unit in GeologyUnits.All)
+            {
+                var model = new GeologyModel(1, 0f, (x, z) => unit, (x, z) => 50f, (x, z) => 90f) { RockAt = (x, z) => x > 0f };
+                GroundColumn hill = model.ColumnAt(10f, 0f);
+                Assert.That(hill.Strata.Count, Is.EqualTo(1), unit.ToString());
+                Assert.That(hill.Strata[0].TopY, Is.EqualTo(90f), unit.ToString());
+                Assert.That(hill.Strata[0].BottomY, Is.EqualTo(GroundColumn.DeepY), unit.ToString());
+                Assert.That(hill.HardnessAtDepth(1f), Is.EqualTo(DigClass.HardRock), unit.ToString());
+                Assert.That(hill.Strata[0].Material, Is.Not.EqualTo(GroundMaterial.Schist), unit.ToString());
+                Assert.That(model.ColumnAt(-10f, 0f).Strata[0].Material, Is.EqualTo(GroundMaterial.MadeGround), $"{unit}: fill anywhere else");
+            }
+        }
+
+        [Test]
+        public void ALandmarksHillStandsSoakedAtAnySlope()
+        {
+            foreach (GeologyUnit unit in GeologyUnits.All)
+            {
+                var model = new GeologyModel(1, 0f, (x, z) => unit, (x, z) => 50f, (x, z) => 90f) { RockAt = (x, z) => true };
+                GroundColumn hill = model.ColumnAt(0f, 0f);
+                for (float grade = 0.1f; grade < 8f; grade += 0.1f)
+                {
+                    SlipSurface plane = LandslideRisk.SurfaceOf(hill, grade, 0f);
+                    Assert.That(LandslideRisk.FactorOfSafety(plane, LandslideRisk.Soaked, 0f), Is.GreaterThan(LandslideTriggers.WatchFs), $"{unit} at {grade:0.0}");
+                }
+            }
         }
 
         [Test]

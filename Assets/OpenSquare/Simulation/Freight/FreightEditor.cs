@@ -19,7 +19,7 @@ namespace OpenSquare.Simulation.Freight
     /// Changes to freight terminals (#1363): yards, roles, places, stores and parts, and what the road editor does to track
     /// that has them. The commands check first (<see cref="FreightQueries"/>); nothing here asks for money.
     /// </summary>
-    public static class FreightEditor
+    public static partial class FreightEditor
     {
         /// <summary>The reason a freight command gives while it does nothing yet. No tool sends one before, so no player reads it.</summary>
         public const string NotBuilt = "not built yet";
@@ -125,6 +125,7 @@ namespace OpenSquare.Simulation.Freight
                 place.Side = r.Side;
                 place.Width = FreightSpans.Round(r.Width);
                 FreightQueries.Strip(Stations.StationQueries.Track(em, segment), r.From, r.To, r.Side, r.Width, ground);
+                if (r.Host == LoadingHost.Platform) FreightQueries.PutOnPlatform(em, ref place, segment, r.Side);
             }
             else
             {
@@ -133,8 +134,8 @@ namespace OpenSquare.Simulation.Freight
             }
 
             bool parcels = r.Kind == LoadingPlaceKind.ParcelPlatform;
-            Entity terminal = firmBuilding != 0 ? FirmsTerminal(em, firmBuilding) : FreightQueries.Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: !track);
-            YardConnection connection = track && firmBuilding == 0 && !parcels ? FreightQueries.ConnectionToBuy(em, terminal, segment) : YardConnection.None;
+            Entity terminal = firmBuilding != 0 ? FirmsTerminal(em, firmBuilding) : parcels ? FreightQueries.JoinsParcels(em, ground) : FreightQueries.Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: !track);
+            YardConnection connection = firmBuilding != 0 ? FreightQueries.SidingConnection(terminal) : track && !parcels ? FreightQueries.ConnectionToBuy(em, terminal, segment) : YardConnection.None;
             if (terminal == Entity.Null) terminal = NewTerminal(em, firmBuilding);
             if (terminal == Entity.Null) return Entity.Null;
             place.Terminal = terminal;
@@ -235,6 +236,7 @@ namespace OpenSquare.Simulation.Freight
                 p.From = FreightSpans.Round(r.From);
                 p.To = FreightSpans.Round(r.To);
                 p.Width = FreightSpans.Round(r.Width);
+                if (p.Host == LoadingHost.Platform) FreightQueries.PutOnPlatform(em, ref p, FreightQueries.TrackUnder(em, em.GetComponentData<LoadingPlace>(e)), r.Side);
             }
 
             Restore(em, e, p);
@@ -245,7 +247,8 @@ namespace OpenSquare.Simulation.Freight
         {
             LoadingPlace now = em.GetComponentData<LoadingPlace>(e);
             place.Terminal = now.Terminal;
-            place.Segment = now.Segment;
+            if (place.Host == LoadingHost.Platform) Followed(em, ref place);
+            else place.Segment = now.Segment;
             em.SetComponentData(e, place);
             Refresh(em, place.Terminal);
         }
@@ -403,7 +406,7 @@ namespace OpenSquare.Simulation.Freight
             FreightQueries.Changed();
         }
 
-        static Entity FirmsTerminal(EntityManager em, long firmBuilding)
+        internal static Entity FirmsTerminal(EntityManager em, long firmBuilding)
         {
             foreach (Entity e in FreightQueries.All<FreightTerminal>(em))
             {
@@ -635,6 +638,48 @@ namespace OpenSquare.Simulation.Freight
             FreightQueries.PlacesOn(em, joined, places);
             // A place keeps the track it needs, whatever the other piece was for.
             if (places.Count > 0 && FreightQueries.RoleOf(em, joined) == FreightTrackRole.None) PutRole(em, joined, FreightTrackRole.Loading);
+            FreightQueries.Changed();
+        }
+
+        /// <summary>
+        /// Puts the loading places <see cref="TakeFrom"/> took off the track <paramref name="old"/> beside the segments
+        /// <paramref name="laid"/> in its place, each square across on the nearest; with none left they go. The changes of role
+        /// its undo may take back go onto every one of them, what they cost onto the first. The role itself is the caller's to give.
+        /// </summary>
+        public static void CarryOverTo(EntityManager em, FreightTaken taken, in Bezier3 old, IReadOnlyList<Entity> laid)
+        {
+            if (taken == null) return;
+            var arc = new ArcLength(old);
+            for (int i = 0; i < taken.Places.Count; i++)
+            {
+                LoadingPlace p = taken.Places[i];
+                Entity e = taken.Entities[i];
+                if (!em.Exists(e)) continue;
+                Entity on = Stations.StationEditor.NearestOf(em, laid, old.Position(arc.TAt((p.From + p.To) * 0.5f)));
+                if (on == Entity.Null)
+                {
+                    Remove(em, e);
+                    continue;
+                }
+
+                float2 span = PlatformSpans.Onto(old, p.From, p.To, em.GetComponentData<RoadSegment>(on).Curve, out bool reversed);
+                p.Segment = on;
+                p.From = FreightSpans.Round(span.x);
+                p.To = FreightSpans.Round(span.y);
+                if (reversed) p.Side = (sbyte)-p.Side;
+                em.SetComponentData(e, p);
+                if (em.HasComponent<FreightPlaceResize>(e)) em.RemoveComponent<FreightPlaceResize>(e);   // its ends then were on the old track
+                if (FreightQueries.RoleOf(em, on) == FreightTrackRole.None) PutRole(em, on, FreightTrackRole.Loading);
+            }
+
+            bool first = true;
+            foreach (Entity e in laid)
+            {
+                if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
+                PutBack(em, taken, e, first);
+                first = false;
+            }
+
             FreightQueries.Changed();
         }
 

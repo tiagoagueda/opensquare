@@ -189,17 +189,16 @@ namespace OpenSquare.Simulation.Transport
             }
             else
             {
-                // A new line; a change to another kind of line takes the old one's place, its trains' bays freed first.
-                if (old != Entity.Null) RemoveLine(em, replaces);
-                int free = FreeBays(em, depot);
-                TransportFacilityType depotType = TransportCatalog.Type(em.GetComponentData<TransportFacility>(depot).Type.ToString());
-                if (depotType?.Yards != null) free = math.min(free, FreeYardBays(em, depot, depotType, kind));
+                // A new line; a change to another kind of line takes the old one's place and its trains' bays. The old one
+                // goes only once there is room for a train of the new (#1426: a long train may not fit the bays it leaves).
+                int free = RoomForTrains(em, depot, kind, train.LengthMetres, old);
                 if (free < 1)
                 {
                     reason = NoRoom(em, depot);
                     return 0;
                 }
 
+                if (old != Entity.Null) RemoveLine(em, replaces);
                 Entity line = AddLine(em, depotPoint, stationPoints, StateLinePlan.Trains(estimate, free), StateLineRadius, true, out reason, kind);
                 if (line == Entity.Null) return 0;
                 BusLine created = em.GetComponentData<BusLine>(line);
@@ -210,11 +209,27 @@ namespace OpenSquare.Simulation.Transport
 
             SetLineTimetable(em, number, StateLinePlan.TimetableFor(headwayMinutes, peakMinutes));
             Entity e = FindLine(em, number);
-            int room = FreeBays(em, em.GetComponentData<BusLine>(e).Depot, e);
+            // By the trains the line runs, which a change keeps (#1426).
+            BusLine now = em.GetComponentData<BusLine>(e);
+            float length = TransitVehicleCatalog.Type(now.VehicleTypeId)?.LengthMetres ?? train.LengthMetres;
+            int room = RoomForTrains(em, now.Depot, now.Mode, length, e);
             SetLineBuses(em, number, StateLinePlan.Trains(estimate, room));
             costCents = StateLinePlan.CostCents(estimate);
             reason = null;
             return number;
+        }
+
+        /// <summary>
+        /// How many trains of a length a line of <paramref name="kind"/> may have at a depot (#1426): as <see cref="AddLine"/>
+        /// and <see cref="SetLineBuses"/> count them, by its free bays and, with yards, the kind's own yard and the bays a long train takes.
+        /// </summary>
+        static int RoomForTrains(EntityManager em, Entity depot, TransitMode kind, float lengthMetres, Entity exceptLine = default)
+        {
+            int free = FreeBays(em, depot, exceptLine);
+            TransportFacilityType type = em.Exists(depot) && em.HasComponent<TransportFacility>(depot)
+                ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(depot).Type.ToString()) : null;
+            if (type?.Yards != null && DepotYards.IndexOf(type, kind) >= 0) free = math.min(free, FreeYardBays(em, depot, type, kind, exceptLine));
+            return StateLinePlan.TrainsThatFit(type, lengthMetres, free);
         }
     }
 }

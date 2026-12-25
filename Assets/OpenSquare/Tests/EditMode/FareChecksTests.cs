@@ -61,7 +61,13 @@ namespace OpenSquare.Tests
             Assert.That(rules.Default(TransitMode.LightRail), Is.EqualTo(LineFareCheck.Validators));
             Assert.That(rules.Default(TransitMode.Metro), Is.EqualTo(LineFareCheck.Gates));
             Assert.That(rules.Default(TransitMode.HeavyRail), Is.EqualTo(LineFareCheck.Gates));
-            Assert.That(rules.Default(TransitMode.Ferry), Is.EqualTo(LineFareCheck.AllDoors), "a mode with no key: on board");
+            foreach (TransitMode own in new[] { TransitMode.Monorail, TransitMode.Ferry, TransitMode.CableCar, TransitMode.Funicular })
+            {
+                Assert.That(rules.Default(own), Is.EqualTo(LineFareCheck.Gates), "at its stations or piers (#1554)");
+            }
+
+            rules.Set(TransitMode.Ferry, LineFareCheck.Legacy);
+            Assert.That(rules.Default(TransitMode.Ferry), Is.EqualTo(LineFareCheck.AllDoors), "a mode without a default: on board");
             foreach (string word in FareCheckRules.Words) Assert.That(FareCheckRules.WordOf(FareCheckRules.CheckOfWord(word)), Is.EqualTo(word));
         }
 
@@ -127,6 +133,21 @@ namespace OpenSquare.Tests
             // An old station or a street stop: no parts known, taken as fitted (as before).
             Assert.That(FareChecks.At(LineFareCheck.Gates, StopFareEquipment.Unknown), Is.EqualTo(FareCheckAt.Gates));
             Assert.That(FareChecks.At(LineFareCheck.Validators, StopFareEquipment.Unknown), Is.EqualTo(FareCheckAt.Validators));
+        }
+
+        /// <summary>#1557: a drawn street stop checks at its validators, and only there.</summary>
+        [Test]
+        public void ADrawnStreetStopChecksAtItsValidators()
+        {
+            foreach (LineFareCheck line in new[] { LineFareCheck.Validators, LineFareCheck.Gates })
+            {
+                Assert.That(FareChecks.At(line, StopFareEquipment.AtStreetStop(line, true)), Is.EqualTo(FareCheckAt.Validators));
+                Assert.That(FareChecks.At(line, StopFareEquipment.AtStreetStop(line, false)), Is.EqualTo(FareCheckAt.Unchecked));
+                Assert.That(FareChecks.ModeAt(line, StopFareEquipment.AtStreetStop(line, false)), Is.EqualTo(StationFare.Validators), "a street stop never needs gates");
+            }
+
+            Assert.That(FareChecks.At(LineFareCheck.FrontDoor, StopFareEquipment.AtStreetStop(LineFareCheck.FrontDoor, false)), Is.EqualTo(FareCheckAt.OnBoardFront), "checked on board: nothing missing");
+            Assert.That(FareChecks.At(LineFareCheck.Legacy, StopFareEquipment.AtStreetStop(LineFareCheck.Legacy, false)), Is.EqualTo(FareCheckAt.Legacy));
         }
 
         [Test]
@@ -221,6 +242,50 @@ namespace OpenSquare.Tests
             Assert.That(FareChecks.Refusal(LineFareCheck.AllDoors, robot), Is.Null);
             Assert.That(FareChecks.Refusal(LineFareCheck.Legacy, robot), Is.EqualTo(FareChecks.NotAMode));
             Assert.That(FareChecks.Refusal(LineFareCheck.Gates, Make(TransitMode.Freight, 1, true)), Is.EqualTo(FareChecks.NoRiders));
+        }
+
+        // ---- mixed fleets (#1577) ---------------------------------------------------------------------------
+
+        [Test]
+        public void ADriverlessVehicleOfAMixChecksAtEveryDoorAndADrivenOnePastTheDriver()
+        {
+            TransitVehicleType robot = Make(TransitMode.Bus, 2, false, crew: 0), bus = Make(TransitMode.Bus, 2, false);
+            Assert.That(FareChecks.ForVehicle(LineFareCheck.FrontDoor, robot), Is.EqualTo(LineFareCheck.AllDoors));
+            Assert.That(FareChecks.ForVehicle(LineFareCheck.FrontDoor, bus), Is.EqualTo(LineFareCheck.FrontDoor));
+            Assert.That(FareChecks.ForVehicle(LineFareCheck.Gates, robot), Is.EqualTo(LineFareCheck.Gates), "only past the driver needs one");
+
+            var front = new StopBoarding(false, false, fareCheck: FareCheckAt.OnBoardFront);
+            var all = new StopBoarding(false, false, fareCheck: FareCheckAt.OnBoardAll);
+            Assert.That(DwellModel.Seconds(robot, 4, 20, 0, front), Is.EqualTo(DwellModel.Seconds(robot, 4, 20, 0, all)).Within(Tolerance));
+            Assert.That(DwellModel.Seconds(bus, 4, 20, 0, front), Is.GreaterThan(DwellModel.Seconds(bus, 4, 20, 0, all)));
+
+            var rules = new FareCheckRules();
+            var calls = new[] { FareCheckAt.OnBoardFront, FareCheckAt.OnBoardFront };
+            Assert.That(FareChecks.LineEvasionBp(calls, new[] { bus, bus }, rules), Is.EqualTo(rules.EvasionFrontDoorBp));
+            Assert.That(FareChecks.LineEvasionBp(calls, new[] { robot }, rules), Is.EqualTo(rules.EvasionAllDoorsBp));
+            Assert.That(FareChecks.LineEvasionBp(calls, new[] { bus, robot }, rules), Is.EqualTo((rules.EvasionFrontDoorBp + rules.EvasionAllDoorsBp + 1) / 2));
+            Assert.That(FareChecks.LineEvasionBp(new[] { FareCheckAt.Gates }, new[] { bus, robot }, rules), Is.EqualTo(rules.EvasionGatesBp));
+
+            long one = FareChecks.ValidatorYearlyCents(LineFareCheck.FrontDoor, 2), two = FareChecks.ValidatorYearlyCents(LineFareCheck.AllDoors, 2);
+            Assert.That(FareChecks.FleetValidatorYearlyCents(LineFareCheck.FrontDoor, new[] { bus, robot }), Is.EqualTo(one + two), "one by the driver, one at each door");
+            Assert.That(FareChecks.FleetValidatorYearlyCents(LineFareCheck.Gates, new[] { bus, robot }), Is.Zero);
+        }
+
+        // ---- the planned stop (#1556) -----------------------------------------------------------------------
+
+        [Test]
+        public void TheTimetablesPlannedStopFollowsTheLinesCheck()
+        {
+            TransitVehicleType bus = Make(TransitMode.Bus, 2, false);
+            var line = new LineGeometry { Mode = TransitMode.Bus, RoundKm = 10, DrivingSeconds = 1_800, Calls = 20, Termini = 2 };
+            Timetable t = Timetable.UrbanDefault();
+            double before = FleetEstimate.For(bus, line, t).CycleSeconds;
+            line.Fare = LineFareCheck.FrontDoor;
+            double front = FleetEstimate.For(bus, line, t).CycleSeconds;
+            line.Fare = LineFareCheck.Validators;
+            double off = FleetEstimate.For(bus, line, t).CycleSeconds;
+            Assert.That(front, Is.EqualTo(before).Within(1e-3), "a bus's own figure is past the driver");
+            Assert.That(off, Is.LessThan(front), "fares off board: shorter planned stops");
         }
     }
 }

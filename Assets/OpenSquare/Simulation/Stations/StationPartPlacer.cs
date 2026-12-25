@@ -355,7 +355,7 @@ namespace OpenSquare.Simulation.Stations
             {
                 StationPart sp = em.GetComponentData<StationPart>(part);
                 if (StationPartKinds.IsEnvelope(sp.Kind)) continue;
-                nodes[part] = routes.AddPart(sp.Kind);
+                nodes[part] = routes.AddPart(sp.Kind, sp.Level);
             }
 
             foreach (Entity part in parts)

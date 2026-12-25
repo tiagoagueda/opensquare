@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Rail;
 
 namespace OpenSquare.Core.Transit
 {
@@ -70,7 +71,7 @@ namespace OpenSquare.Core.Transit
             {
                 if (MixRefusal(bare) != null) return null;
                 string id = MixId(bare);
-                if (!s_Coupled.TryGetValue(id, out made) || made.AssetId != bare[0].AssetId) s_Coupled[id] = made = Mixed(bare, id);
+                made = MixedOnce(bare, id);
             }
 
             return made == null || !OpenSquare.Core.Rail.TrackGauges.IsSet(gauge) ? made : AtGauge(made, gauge);
@@ -81,7 +82,9 @@ namespace OpenSquare.Core.Transit
         /// cannot run coupled as one train of different models, English, marked for
         /// translation; null when they can: trains of one mode, gauge and power,
         /// every coupler matching the next, and no more units than any of their
-        /// models runs in (<see cref="MaxUnits"/>, at most <see cref="MaxCoupledUnits"/>).
+        /// models runs in (<see cref="MaxUnits"/>, at most <see cref="MaxCoupledUnits"/>). Units that name
+        /// their power systems must also have one in common (<see cref="SharedPowerSystems"/>, #1573): the
+        /// last thing checked, so <see cref="NoSharedPower"/> means nothing else is wrong.
         /// </summary>
         public static string MixRefusal(IReadOnlyList<TransitVehicleType> units)
         {
@@ -104,16 +107,43 @@ namespace OpenSquare.Core.Transit
                 if (!Couplers.CanCouple(units[i - 1].AssetId, units[i - 1].Spec, u.AssetId, u.Spec)) return Localization.Translations.Mark("Their couplers do not match.");
             }
 
-            return null;
+            return SharedPowerSystems(units) == null ? NoSharedPower : null;
+        }
+
+        /// <summary>Why units that would otherwise couple do not (#1573): no power system all of them run on.</summary>
+        // TRANSLATORS: Why units of different train models cannot be coupled: no electrification (as 25 kV AC or 3 kV DC) that all of them run on.
+        public static readonly string NoSharedPower = Localization.Translations.Mark("The units have no power system in common.");
+
+        /// <summary>
+        /// The power systems every one of <paramref name="units"/> runs on (#1573), in the first unit's order that names
+        /// any: what a train of them may run on, since each unit draws its own current. A unit that names none runs on any
+        /// (<see cref="TrainRoutes.SystemFits"/>), so it takes nothing away. Empty when none names any; null when they
+        /// name some and share none.
+        /// </summary>
+        public static PowerSystem[] SharedPowerSystems(IReadOnlyList<TransitVehicleType> units)
+        {
+            List<PowerSystem> shared = null;
+            foreach (TransitVehicleType u in units)
+            {
+                PowerSystem[] own = u.PowerSystems;
+                if (own.Length == 0) continue;
+                if (shared == null) shared = new List<PowerSystem>(own);
+                else shared.RemoveAll(s => Array.IndexOf(own, s) < 0);
+            }
+
+            if (shared == null) return Array.Empty<PowerSystem>();
+            return shared.Count == 0 ? null : shared.ToArray();
         }
 
         /// <summary>
         /// The models a unit of <paramref name="type"/>'s train couples with besides
         /// its own (#933): trains in the catalog, at no gauge of their own, whose
         /// coupler matches its last unit's and that make a train with it
-        /// (<see cref="MixRefusal"/>), in the catalog's order.
+        /// (<see cref="MixRefusal"/>) and share a power system with the whole train, in
+        /// the catalog's order. With <paramref name="otherPowerToo"/> also those only their
+        /// power systems keep apart (<see cref="NoSharedPower"/>), for the line panel to say so.
         /// </summary>
-        public static List<TransitVehicleType> CouplesWith(TransitVehicleType type)
+        public static List<TransitVehicleType> CouplesWith(TransitVehicleType type, bool otherPowerToo = false)
         {
             var found = new List<TransitVehicleType>();
             List<TransitVehicleType> units = UnitsIn(type);
@@ -124,7 +154,9 @@ namespace OpenSquare.Core.Transit
                 if (t.UnitId != null || t.UnitIds != null || t.Id == last.Id || t.Id.IndexOf('@') >= 0) continue;
                 if (string.IsNullOrWhiteSpace(t.Spec?.Coupler) || !Couplers.CanCouple(last.AssetId, last.Spec, t.AssetId, t.Spec)) continue;
                 var pair = new List<TransitVehicleType> { last, t };
-                if (MixRefusal(pair) == null) found.Add(t);
+                string refusal = MixRefusal(pair);
+                if (refusal == null && SharedPowerSystems(new List<TransitVehicleType>(units) { t }) == null) refusal = NoSharedPower;
+                if (refusal == null || (otherPowerToo && refusal == NoSharedPower)) found.Add(t);
             }
 
             return found;
@@ -153,7 +185,8 @@ namespace OpenSquare.Core.Transit
         /// A saved formation's train again, by its id: every formation of two to
         /// <see cref="MaxCoupledUnits"/> units the catalog's coupling trains make
         /// (models sharing a coupler, at no gauge of their own) is tried until one
-        /// has that id. Null when none has.
+        /// has that id. Null when none has. Units that share no power system are found too: a
+        /// line saved before they were refused (#1573) keeps its train.
         /// </summary>
         static TransitVehicleType FindMixed(string id)
         {
@@ -170,9 +203,9 @@ namespace OpenSquare.Core.Transit
 
         static TransitVehicleType Search(List<TransitVehicleType> coupling, List<TransitVehicleType> units, string id)
         {
-            if (units.Count >= 2 && !units.TrueForAll(u => u.Id == units[0].Id) && MixRefusal(units) == null && MixId(units) == id)
+            if (units.Count >= 2 && !units.TrueForAll(u => u.Id == units[0].Id) && MixId(units) == id && (MixRefusal(units) is not string why || why == NoSharedPower))
             {
-                return Formation(units);
+                return MixedOnce(units, id);
             }
 
             if (units.Count >= MaxCoupledUnits) return null;
@@ -188,10 +221,18 @@ namespace OpenSquare.Core.Transit
             return null;
         }
 
+        /// <summary>The train of <see cref="Mixed"/>, made once for its id.</summary>
+        static TransitVehicleType MixedOnce(IReadOnlyList<TransitVehicleType> units, string id)
+        {
+            if (!s_Coupled.TryGetValue(id, out TransitVehicleType made) || made.AssetId != units[0].AssetId) s_Coupled[id] = made = Mixed(units, id);
+            return made;
+        }
+
         /// <summary>
         /// Units of different models coupled as one train (#933): every car, place,
         /// door, price, maintenance and energy figure the sum of its units'; the
-        /// slowest unit's top speed; one crew, so the front unit's hourly cost; the
+        /// slowest unit's top speed; the power systems all of them run on (#1573; the front
+        /// unit's for an old save's train whose units share none); one crew, so the front unit's hourly cost; the
         /// front unit's name and look, each unit drawn as its own (<see cref="TransitVehicleType.UnitIds"/>).
         /// </summary>
         static TransitVehicleType Mixed(IReadOnlyList<TransitVehicleType> units, string id)
@@ -229,6 +270,7 @@ namespace OpenSquare.Core.Transit
                 s.ParticulatesMgPerKm += o.ParticulatesMgPerKm;
             }
 
+            s.PowerSystems = SharedPowerSystems(units) ?? s.PowerSystems;
             TransitVehicleType t = FromSpec(id, lead.Name, lead.Mode, lead.AssetId, s);
             t.GaugeMm = lead.GaugeMm;
             t.SecondGaugeMm = lead.SecondGaugeMm;

@@ -25,6 +25,9 @@ namespace OpenSquare.Core.Saving
         /// <summary>The id of the section writing, named in a warning about a dropped reference.</summary>
         internal string Section;
 
+        /// <summary>When set, the only entities <see cref="Owned"/> gives: a few written on their own (<see cref="PieceSave"/>, #1580).</summary>
+        internal HashSet<Entity> Only;
+
         internal SaveWriter(EntityManager em, Stream stream, List<string> warnings)
         {
             EntityManager = em;
@@ -96,6 +99,7 @@ namespace OpenSquare.Core.Saving
             var order = new List<(ulong Id, Entity Entity)>(entities.Length);
             for (int i = 0; i < entities.Length; i++)
             {
+                if (Only != null && !Only.Contains(entities[i])) continue;
                 order.Add((ids[i].Value, entities[i]));
             }
 
@@ -165,6 +169,12 @@ namespace OpenSquare.Core.Saving
 
         /// <summary>Problems found while loading; the load still goes ahead.</summary>
         public readonly List<string> Warnings;
+
+        /// <summary>
+        /// True when a few entities are read into a city that runs (<see cref="PieceSave"/>), not a whole save into an empty one:
+        /// a section then leaves what the city keeps besides its entities as it is.
+        /// </summary>
+        public bool Piece { get; internal set; }
 
         readonly IReadOnlyDictionary<ulong, Entity> m_Entities;
 

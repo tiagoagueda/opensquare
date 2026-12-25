@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Wave-Roofed Concert Hall",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-50.16, -63.24], [50.16, -63.24], [50.16, 63.24], [-50.16, 63.24]], "blend_m": 8.4}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/wave-roof-concert-hall", "x": 0, "z": 0}
+  ]
+}

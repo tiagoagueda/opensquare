@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "El Castillo, Chichen Itza",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "El Castillo", "unique": true, "location": {"latitude": 20.6829897, "longitude": -88.5686416, "osm": "relation/3370923"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-56.68, -22.03], [21.42, -56.91], [56.68, 22.03], [-21.42, 56.91]], "blend_m": 7.1}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-america/el-castillo-chichen-itza", "at": {"latitude": 20.6829897, "longitude": -88.5686416, "heading_deg": 24.07}}
+  ]
+}

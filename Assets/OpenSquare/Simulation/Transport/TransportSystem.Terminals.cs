@@ -83,7 +83,8 @@ namespace OpenSquare.Simulation.Transport
                 made[t.Key] = sent;
                 yards.Add((t.Key, at));
                 trains[t.Key] = sent.Default.Id;
-                info[t.Key] = new FreightYard { TrainsHeld = t.Holds(rules, train), Cuts = t.CutsOf(rules, train), SecondsPerWagon = RailFreight.SecondsPerWagon, LorryGates = t.LorryDocks, Gate = t.Gate, Work = t };
+                // A parcel train stands at its platform, on the running line, and never in sidings.
+                info[t.Key] = new FreightYard { TrainsHeld = t.Parcels ? 0 : t.Holds(rules, train), Cuts = t.CutsOf(rules, train), SecondsPerWagon = RailFreight.SecondsPerWagon, LorryGates = t.LorryDocks, Gate = t.Gate, Work = t };
             }
 
             return terminals;

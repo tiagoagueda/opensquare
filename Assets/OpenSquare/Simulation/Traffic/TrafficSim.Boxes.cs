@@ -10,8 +10,8 @@ namespace OpenSquare.Simulation.Traffic
     /// there until there is room, in the way of whoever crosses: as drivers do. Over a junction with a painted box it
     /// waits before the junction instead, as it does at roundabouts, over tracks, and for a turn nothing else crosses.
     /// One vehicle at a time stands before a full lane.</para>
-    /// <para>A stretch of lane kept clear holds nobody: a vehicle that would come to stand on it waits before it, and
-    /// the lane takes that much less.</para>
+    /// <para>A stretch of lane kept clear holds nobody: a vehicle that would come to stand on it waits before it, behind
+    /// others or for its turn (TrafficSim.StopLines.cs), and the lane takes that much less.</para>
     /// <para>The boxes and stretches come from the painted roads (<c>TrafficSystem.Paint.cs</c>) after each change and
     /// are not saved with the traffic. Who stands on a turn follows from the vehicles as saved.</para>
     /// </summary>
@@ -75,12 +75,12 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Whether a traversable is a lane with a stretch kept clear (-1 is none).</summary>
         bool HasClearStretch(int traversable) => m_ClearStretches != null && traversable >= 0 && m_ClearStretches.ContainsKey(traversable);
 
-        /// <summary>The metres of a lane vehicles may stand on.</summary>
+        /// <summary>The metres of a lane vehicles may stand on: up to its line (#1625), less the stretches kept clear before it.</summary>
         float RoomOf(int lane)
         {
-            float room = LengthOf(lane);
+            float line = m_Lines[lane], room = line;
             if (m_ClearStretches == null || !m_ClearStretches.TryGetValue(lane, out List<float2> clear)) return room;
-            foreach (float2 s in clear) room -= s.y - s.x;
+            foreach (float2 s in clear) room -= math.max(0f, math.min(s.y, line) - s.x);
             return math.max(0f, room);
         }
 
@@ -90,7 +90,7 @@ namespace OpenSquare.Simulation.Traffic
         bool MayStandOnTurn(TrafficAgent agent, Intersection node, Turn turn)
         {
             if (!QueuesBlockJunctions || !IsRoadVehicle(agent.Mode) || HasBox(node.Id) || node.Control == IntersectionControl.Roundabout || node.RingGivesWay ||
-                node.TollCents > 0 || m_Reserved[turn.ToLane] > RoomOf(turn.ToLane) || m_TurnUsers[turn.Id] > 0 || m_Queues[m_Network.TurnTraversable(turn.Id)].Count > 0)
+                node.TollCents > 0 || m_Reserved[turn.ToLane] > RoomOf(turn.ToLane) || LineTakesItsPlace(agent, turn.ToLane) || m_TurnUsers[turn.Id] > 0 || m_Queues[m_Network.TurnTraversable(turn.Id)].Count > 0)
             {
                 return false;
             }
@@ -106,6 +106,19 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             return crossed;
+        }
+
+        /// <summary>
+        /// Whether the last place of a lane, clear of the junction behind it, went to the line at its other end (#1625): the
+        /// vehicle would now stand there with its tail in the junction, so it waits before the junction. Else short streets
+        /// between lights and roundabouts, which held it clear when the queue stood at the lane's end, block both.
+        /// </summary>
+        bool LineTakesItsPlace(TrafficAgent agent, int lane)
+        {
+            float back = m_Lengths[lane] - m_Lines[lane];
+            if (back <= 0f) return false;
+            float beyond = m_Reserved[lane] + agent.Profile.Length - RoomOf(lane);
+            return beyond > 0f && beyond <= back;
         }
 
         bool IsTrackLane(int lane)
@@ -264,21 +277,33 @@ namespace OpenSquare.Simulation.Traffic
                 int at = step == agent.Step ? trav : agent.Route.Steps[step].Traversable;
                 if (!IsTurn(at) && m_ClearStretches.TryGetValue(at, out List<float2> clear))
                 {
-                    // The vehicle it would stand behind there: the one ahead of it, or the last of a lane it is coming to.
-                    List<int> queue = m_Queues[at];
-                    int index = step == agent.Step ? QueueIndexOf(agent, at) - 1 : queue.Count - 1;
-                    if (index < 0 || index >= queue.Count) return float.PositiveInfinity;
-                    TrafficAgent leader = m_Agents[queue[index]];
-                    float speed = LeaderSpeed(leader), stops = speed * speed / (2f * QueueBraking);
-                    float back = CurrentDistance(leader) + stops - leader.Profile.Length - agent.Profile.MinGap; // where its front would stand
-                    foreach (float2 s in clear)
+                    bool here = step == agent.Step, goes = here && agent.Granted;
+                    float along = here ? agent.Distance : 0f, place = float.PositiveInfinity;
+                    if (!goes && step + 1 < agent.Route.Steps.Count)
                     {
-                        if (step == agent.Step && agent.Distance > s.x + 0.5f) continue; // on it, or past it
-                        if (back <= s.x || back - agent.Profile.Length >= s.y) continue; // stands short of it, or clear beyond it
-                        return IdmMath.Plus(ahead + s.x, agent.Profile.MinGap);
+                        // The line it waits at once the ones ahead are gone (#1625).
+                        float line = LineOf(agent, at), waits = ClearOf(agent, at, clear, along, line, forTurn: true);
+                        if (waits < line) place = waits;
                     }
 
-                    return float.PositiveInfinity;
+                    // The vehicle it would stand behind there: the one ahead of it, or the last of a lane it is coming to.
+                    List<int> queue = m_Queues[at];
+                    int index = here ? QueueIndexOf(agent, at) - 1 : queue.Count - 1;
+                    if (index >= 0 && index < queue.Count)
+                    {
+                        TrafficAgent leader = m_Agents[queue[index]];
+                        float speed = LeaderSpeed(leader), stops = speed * speed / (2f * QueueBraking);
+                        float back = CurrentDistance(leader) + stops - leader.Profile.Length - agent.Profile.MinGap; // where its front would stand
+                        float before = ClearOf(agent, at, clear, along, back, forTurn: false);
+                        if (before < back) place = math.min(place, before);
+                    }
+                    else if (goes)
+                    {
+                        ahead += LengthOf(at); // first of its lane, with its turn: nothing here stops it; on to the next
+                        continue;
+                    }
+
+                    return float.IsPositiveInfinity(place) ? place : IdmMath.Plus(ahead + place, agent.Profile.MinGap);
                 }
 
                 if (step > agent.Step && m_Queues[at].Count > 0) return float.PositiveInfinity; // stops behind that one first

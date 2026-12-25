@@ -181,7 +181,7 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
-            if (LengthOf(trav) - CurrentDistance(agent) > TransitPriority.QueueJumpMetres)
+            if (ToWaitPlace(agent, trav, CurrentDistance(agent)) > TransitPriority.QueueJumpMetres)
             {
                 return;
             }
@@ -259,7 +259,7 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
-            // Trams coming up to the junction on track that leads into it.
+            // Trams coming up to the junction on track that leads into it; a bus on an island's track is no tram (#1568).
             foreach (int id in node.Turns)
             {
                 Turn tramTurn = m_Network.Turns[id];
@@ -269,7 +269,7 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
-                if (ApproachingWithin(m_Network.LaneTraversable(lane), m_Network.Lanes[lane].Length, 0f, id))
+                if (ApproachingWithin(m_Network.LaneTraversable(lane), m_Network.Lanes[lane].Length, 0f, id, tramsOnly: true))
                 {
                     return true;
                 }
@@ -397,7 +397,7 @@ namespace OpenSquare.Simulation.Traffic
 
             if (!IsTurn(trav))
             {
-                float remaining = math.max(0f, LengthOf(trav) - CurrentDistance(agent));
+                float remaining = math.max(0f, ToWaitPlace(agent, trav, CurrentDistance(agent)));
                 float speed = math.max(MinGapSpeed, agent.Ticked && agent.Speed > MinGapSpeed ? agent.Speed : FreeSpeed(agent, trav));
                 float reach = math.max(PreemptMinMetres, speed * TransitPriority.LeadSeconds);
                 if (remaining > reach)

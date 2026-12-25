@@ -271,6 +271,8 @@ namespace OpenSquare.Simulation.Transport
             // Drawn tram stops (#1401): a tram's front stands at the stop's far end, half the stop past its middle, not half the tram.
             var fronts = new Dictionary<long, float>();
             var onTrack = new HashSet<long>(); // #1558
+            var ways = new Dictionary<long, float2>(); // the way buses run past stops on a median (#1579)
+            var streetValidators = new Dictionary<long, bool>(); // drawn street stops with validators or without (#1557)
             foreach ((Entity e, TransportFacility _) in TransportEditor.Facilities(em))
             {
                 if (!keys.TryGetValue(e, out long key) || !TransportEditor.IsDrawnStreetStop(em, e)) continue;
@@ -278,6 +280,9 @@ namespace OpenSquare.Simulation.Transport
                 if ((drawn.Serves & StreetStopServes.Trams) != 0) fronts[key] = drawn.Length * 0.5f;
                 // A tram island buses call at (#1558): they stop in the track lane there.
                 if (StreetStopBuses.OnTheTrack(drawn.Layout, drawn.Serves)) onTrack.Add(key);
+                float2 way = TransportEditor.MedianWay(em, e);
+                if (math.lengthsq(way) > 0f) ways[key] = way;
+                streetValidators[key] = drawn.HasValidators;
             }
 
             var lines = new List<BusLineInput>();
@@ -323,6 +328,8 @@ namespace OpenSquare.Simulation.Transport
                     HoldingOff = !line.HoldsHeadways, // #718
                     StopFronts = fronts, // #1401
                     TrackStops = onTrack, // #1558
+                    Ways = ways, // #1579
+                    StreetValidators = streetValidators, // #1557
                     Fare = LineFares.Get(em, e), // #1549
                 };
                 // The platform of each call at a drawn station (#1392): kept, or chosen again where it went or no longer takes the line.
@@ -370,11 +377,8 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 input.OneStopEnds = LineHasBatteries(line.Number, TransitVehicleCatalog.Type(line.VehicleTypeId)); // chargers stand at the stops named
-                // Stops across the street are a street stop's (#1321): a line calling at a drawn station keeps to its platforms.
-                if (called.TrueForAll(c => em.HasComponent<TransportFacility>(c)))
-                {
-                    TransportEditor.AddWayBack(em, e, line, input, called, keys, street ??= new TransportEditor.StreetStops(em, keys), TransitSystems.Of(line.Mode).StreetTrack ? tramStops : null);
-                }
+                // Stops across the street are a street stop's (#1321); at a drawn station the line calls at its platform of each way (#1516).
+                TransportEditor.AddWayBack(em, e, line, input, called, keys, street ??= new TransportEditor.StreetStops(em, keys), TransitSystems.Of(line.Mode).StreetTrack ? tramStops : null);
 
                 if (em.HasBuffer<LineCall>(e))
                 {
@@ -431,7 +435,13 @@ namespace OpenSquare.Simulation.Transport
                 {
                     berths[key] = StopBerths.Of(type);
                     // A drawn street stop (#1401, C8): the berths its length holds, for trams too; how it boards riders who need step-free access (#1404).
-                    if (TransportEditor.IsDrawnStreetStop(em, e)) berths[key] = StopBerths.Drawn(em.GetComponentData<StreetStop>(e).Berths, berths[key].Boarding);
+                    // Where trams and buses both call they share one row of them (#1568).
+                    if (TransportEditor.IsDrawnStreetStop(em, e))
+                    {
+                        StreetStop drawn = em.GetComponentData<StreetStop>(e);
+                        berths[key] = StreetStopBuses.Both(drawn.Serves) ? StopBerths.Shared(drawn.Berths, drawn.Length, berths[key].Boarding) : StopBerths.Drawn(drawn.Berths, berths[key].Boarding);
+                    }
+
                     if (TransportEditor.StreetBoardingOf(em, e, type) is StreetBoarding boarding) Buses.StreetBoardings[key] = boarding;
                 }
             }
@@ -518,9 +528,11 @@ namespace OpenSquare.Simulation.Transport
             var timber = new Dictionary<long, TransitVehicleType>();
             Dictionary<long, Core.Freight.TerminalModel> terminals = Terminals(em, sim, keys, yards, info, trains, out Dictionary<long, Core.Freight.TerminalTrains> made);
             List<(long key, float2 at)> stations = FreightYards(em, sim, keys, yards, info, trains, timber, terminals);
-            Buses.SetFreightYards(info);
             Buses.SetTimberTrains(timber);
             Buses.SetTerminalTrains(made);
+            Dictionary<long, RollingRoadTerminal> rolling = RollingRoadTerminals(em, sim, terminals, info);
+            Buses.SetFreightYards(info);
+            if (rolling.Count == 0) CarShuttleSystem.Of(World)?.SetRollingRoads(null);
             if (sim == null || (yards.Count == 0 && stations.Count == 0))
             {
                 return;
@@ -542,6 +554,7 @@ namespace OpenSquare.Simulation.Transport
                 edges[end.id] = new float2(end.x, end.z);
             }
 
+            var parcelStops = new Dictionary<long, PlatformStop?>();
             BusLineInput Input(int number, long yard, long end, int count, int headway)
             {
                 var input = new BusLineInput
@@ -557,6 +570,9 @@ namespace OpenSquare.Simulation.Transport
                     OutsideKm = RailFreight.OutsideKm,
                 };
                 input.Stops.Add((yard, at[yard]));
+                // A parcel train calls at its platform (#1363).
+                if (!parcelStops.TryGetValue(yard, out PlatformStop? calls)) parcelStops[yard] = calls = terminals.TryGetValue(yard, out Core.Freight.TerminalModel work) ? Freight.FreightQueries.ParcelStop(em, work) : null;
+                if (calls.HasValue) input.Platforms[yard] = (calls.Value, null);
                 return input;
             }
 
@@ -564,8 +580,19 @@ namespace OpenSquare.Simulation.Transport
             foreach (BusLineInput input in lines) used.Add(input.Number);
             // Whether trains run between the two does not depend on the line's number: any stands in for it.
             List<Core.Freight.FreightLinePlan> plan = Core.Freight.FreightServicePlan.Lines(yards.ConvertAll(Place), stations.ConvertAll(Place), ends, used,
-                (yard, end) => BusService.Reachable(sim, Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), out _, out _));
-            foreach (Core.Freight.FreightLinePlan p in plan) lines.Add(Input(p.Number, p.Yard, p.End, p.Trains, p.HeadwaySeconds));
+                (yard, end) => BusService.Reachable(sim, Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), out _, out _),
+                // A rolling road (#1363, TransportSystem.RollingRoad.cs): its own train, from its ramp.
+                (yard, end) => rolling.TryGetValue(yard, out RollingRoadTerminal t)
+                    && BusService.Reachable(sim, AsRollingRoad(Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), t, RailFreight.HeadwaySeconds), out _, out _));
+            foreach (Core.Freight.FreightLinePlan p in plan)
+            {
+                BusLineInput input = Input(p.Number, p.Yard, p.End, p.Trains, p.HeadwaySeconds);
+                input.Service = p.Service;
+                if (p.Service == Core.Freight.TerminalServiceKind.RollingRoad) AsRollingRoad(input, rolling[p.Yard], RollingRoadHeadway(p, rolling[p.Yard], edges[p.End]));
+                lines.Add(input);
+            }
+
+            PublishRollingRoads(plan, rolling, edges);
         }
 
         /// <summary>

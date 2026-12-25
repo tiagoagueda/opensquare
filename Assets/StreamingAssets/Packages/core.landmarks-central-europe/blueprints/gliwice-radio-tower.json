@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Gliwice Radio Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Radiostacja Gliwice, drewniana wieza", "unique": true, "location": {"latitude": 50.3133397, "longitude": 18.6887633, "osm": "way/89954086"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-10.17, -10.17], [10.17, -10.17], [10.17, 10.17], [-10.17, 10.17]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/gliwice-radio-tower", "at": {"latitude": 50.3133397, "longitude": 18.6887633, "heading_deg": 0.0}}
+  ]
+}

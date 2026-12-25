@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Obelisk of Buenos Aires",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Obelisk of Buenos Aires", "unique": true, "location": {"latitude": -34.6037093, "longitude": -58.3816296, "osm": "way/1332861812"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-9.8, -9.8], [9.8, -9.8], [9.8, 9.8], [-9.8, 9.8]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-america/obelisco-de-buenos-aires", "at": {"latitude": -34.6037093, "longitude": -58.3816296, "heading_deg": 0.0}}
+  ]
+}

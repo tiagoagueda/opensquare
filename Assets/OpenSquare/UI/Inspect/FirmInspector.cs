@@ -72,6 +72,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A row in a panel in the firm inspector, beside the building icon. {0} is the building name
                 Link(view.Row(IconKind.Building, Translations.T("Premises: {0}", BuildingName(em, building)), Translations.T("Click to look at the building")),
                     () => OpenBuilding(building));
+                FirmSidingCard.Link(em, building, view); // its own railway siding (#1363)
             }
 
             Status(economy, f, now, view);

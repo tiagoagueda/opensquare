@@ -41,6 +41,8 @@ namespace OpenSquare.Core.Transit
         StepFreeBoarding = 1,
         /// <summary>Its pole stands under a shelter (the shelter part, not a pole).</summary>
         Shelter = 2,
+        /// <summary>Ticket validators stand on it, one a berth (#1557): lines that check fares at the stop check their riders here.</summary>
+        Validators = 4,
     }
 
     /// <summary>The words and mappings of street stops (#1401).</summary>

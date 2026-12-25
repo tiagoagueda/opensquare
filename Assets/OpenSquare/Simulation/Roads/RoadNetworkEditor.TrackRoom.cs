@@ -29,6 +29,7 @@ namespace OpenSquare.Simulation.Roads
         static bool TrackBendHasNoRoomAt(EntityManager em, Entity node, float3 at, in Bezier3 curve, bool atStart, CrossSection section, float radius, RoadPlan plan)
         {
             var arms = new List<IntersectionGeometry.Arm>();
+            var joined = new List<Entity>();   // the track it is built on and joins, for the live-line price (#1532)
             if (node != Entity.Null)
             {
                 if (!em.Exists(node) || !em.HasBuffer<NodeSegment>(node)) return false;
@@ -37,6 +38,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     RoadSegment data = em.GetComponentData<RoadSegment>(s.Segment);
                     float half = SegmentCrossSection.HalfWidth(em, s.Segment);
+                    joined.Add(s.Segment);
                     arms.Add(new IntersectionGeometry.Arm
                     {
                         Centre = IntersectionGeometry.Sample(data.Curve, fromEnd: data.Start != node),
@@ -53,6 +55,9 @@ namespace OpenSquare.Simulation.Roads
                 RoadSegment data = em.GetComponentData<RoadSegment>(under);
                 float half = SegmentCrossSection.HalfWidth(em, under), trackRadius = TrackJunctionRoom.RadiusOf(em, under);
                 if (trackRadius <= 0f) return false;
+                joined.Add(under);
+                AddSegmentsAt(em, data.Start, joined);
+                AddSegmentsAt(em, data.End, joined);
                 foreach (var (piece, fromEnd) in new[] { (data.Curve.Sub(0f, t), true), (data.Curve.Sub(t, 1f), false) })
                 {
                     arms.Add(new IntersectionGeometry.Arm
@@ -82,7 +87,7 @@ namespace OpenSquare.Simulation.Roads
                 return true;
             }
 
-            return SwitchHasNoRoom(arms, section, plan);
+            return SwitchHasNoRoom(em, arms, joined, section, plan);
         }
 
         /// <summary>
@@ -91,7 +96,7 @@ namespace OpenSquare.Simulation.Roads
         /// the next junction, counted and priced in <paramref name="plan"/>. True (the track tool
         /// refuses) when not even the shortest switch fits.
         /// </summary>
-        static bool SwitchHasNoRoom(List<IntersectionGeometry.Arm> arms, CrossSection section, RoadPlan plan)
+        static bool SwitchHasNoRoom(EntityManager em, List<IntersectionGeometry.Arm> arms, List<Entity> joined, CrossSection section, RoadPlan plan)
         {
             if (RailSections.RailOf(section) is not Core.Rail.RailCrossSection rail ||
                 !TrackJunctionRoom.Branches(arms, arms.Count - 1, out _, out float room))
@@ -117,11 +122,62 @@ namespace OpenSquare.Simulation.Roads
             tracks = math.max(1, tracks);
             plan.Switches += tracks;
             plan.SwitchSize = size > plan.SwitchSize ? size : plan.SwitchSize;
-            // A turnout is its track hardware at 2.5 times the track plus its point end, with the design markup (#1395, X5, S6);
-            // the line's service (live-line markup) is not known here.
+            // A turnout is its track hardware at 2.5 times the track plus its point end, with the design markup (#1395, X5, S6)
+            // and, on track a line uses or joined to it, the live-line one (#1532).
             bool wired = rail.Electrification == Core.Rail.Electrification.Overhead;
-            plan.SwitchCents += tracks * Core.Transit.StationPricing.TurnoutCents(size, rail.Kind, wired);
+            plan.SwitchCents += tracks * Core.Transit.StationPricing.TurnoutCents(size, rail.Kind, wired, TrackInService(em, joined));
             plan.SwitchUpkeepCents += tracks * Core.Transit.StationPricing.TurnoutUpkeepCentsPerYear(size, rail.Kind, wired);
+            return false;
+        }
+
+        /// <summary>Adds the segments at a node that are not in <paramref name="list"/> yet.</summary>
+        static void AddSegmentsAt(EntityManager em, Entity node, List<Entity> list)
+        {
+            if (node == Entity.Null || !em.Exists(node) || !em.HasBuffer<NodeSegment>(node)) return;
+            foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
+            {
+                if (!list.Contains(s.Segment)) list.Add(s.Segment);
+            }
+        }
+
+        /// <summary>
+        /// Whether work on any of these segments' track is work on a live line (S6, #1532; Tiago, 22 Dec 2026): a line
+        /// calls at a drawn platform beside it, or runs over it (its way round, <see cref="Transport.BusService.WayOf"/>;
+        /// known only while the traffic runs). Roads among them do not count.
+        /// </summary>
+        public static bool TrackInService(EntityManager em, IReadOnlyList<Entity> segments)
+        {
+            var keys = new HashSet<ulong>();
+            foreach (Entity segment in segments)
+            {
+                if (!em.Exists(segment) || TrackJunctionRoom.RadiusOf(em, segment) <= 0f) continue;
+                foreach (Entity platform in Stations.StationQueries.PlatformsOn(em, segment))
+                {
+                    if (Stations.LinePlatforms.LinesAt(em, platform).Count > 0) return true;
+                }
+
+                ulong key = LaneNetworkSystem.SegmentKey(em, segment);
+                int count = SegmentCrossSection.Read(em, segment)?.Lanes.Count ?? 0;
+                for (int i = 0; i < count; i++)
+                {
+                    ulong lane = LaneNetworkBuilder.LaneKey(key, i);
+                    keys.Add(lane);
+                    keys.Add(lane ^ TrafficNetworkAdapter.ReverseKeyBit);
+                }
+            }
+
+            if (keys.Count == 0) return false;
+            Traffic.TrafficSim sim = Traffic.TrafficSystem.Of(em.World);
+            Transport.BusService lines = em.World?.GetExistingSystemManaged<Transport.TransportSystem>()?.Buses;
+            if (sim == null || lines == null) return false;
+            foreach (Transport.BusService.Line line in lines.Lines)
+            {
+                foreach (int t in lines.WayOf(line))
+                {
+                    if (!sim.Network.IsTurnTraversable(t) && keys.Contains((ulong)sim.Network.Lanes[t].RoadId)) return true;
+                }
+            }
+
             return false;
         }
 

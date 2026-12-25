@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Berlin Television Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Berliner Fernsehturm", "unique": true, "location": {"latitude": 52.5208202, "longitude": 13.4094214, "osm": "way/556435241"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-21.84, -21.84], [21.84, -21.84], [21.84, 21.84], [-21.84, 21.84]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/berliner-fernsehturm", "at": {"latitude": 52.5208202, "longitude": 13.4094214, "heading_deg": 0.0}}
+  ]
+}

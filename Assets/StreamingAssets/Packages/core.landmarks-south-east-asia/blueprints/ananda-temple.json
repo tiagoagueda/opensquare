@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Ananda Temple",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ananda Temple", "unique": true, "location": {"latitude": 21.1708382, "longitude": 94.8676956, "osm": "way/243007907"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-62.94, 38.72], [-38.72, -62.94], [62.94, -38.72], [38.72, 62.94]], "blend_m": 8.7}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/ananda-temple", "at": {"latitude": 21.1708382, "longitude": 94.8676956, "heading_deg": 76.6}}
+  ]
+}

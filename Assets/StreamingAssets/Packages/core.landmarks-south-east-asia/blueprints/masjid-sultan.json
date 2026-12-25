@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Masjid Sultan",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Sultan Mosque", "unique": true, "location": {"latitude": 1.3022327, "longitude": 103.8589868, "osm": "way/155990076"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-20.5, 45.24], [-47.13, -15.7], [20.5, -45.24], [47.13, 15.7]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/masjid-sultan", "at": {"latitude": 1.3022327, "longitude": 103.8589868, "heading_deg": 113.6}}
+  ]
+}

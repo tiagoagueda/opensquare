@@ -125,6 +125,17 @@ namespace OpenSquare.Core.Roads.Markings
         public static bool IsPaintedLane(LaneType type, Surface surface) =>
             (type == LaneType.Driving || type == LaneType.Bus) && RoadLineRules.IsPaintable(surface);
 
+        /// <summary>Whether a stop or give-way line is painted across a lane: a traffic lane or a cycle lane on paving (#1625).</summary>
+        public static bool HasApproachLine(LaneType type, Surface surface) =>
+            IsPaintedLane(type, surface) || type == LaneType.Biking && RoadLineRules.IsPaintable(surface);
+
+        /// <summary>How far a give-way line's teeth reach back from it towards the driver, metres.</summary>
+        public const float TeethDepth = 0.7f;
+
+        /// <summary>From the middle of an approach's line back to the edge of the paint that faces the driver, metres: where a vehicle's front stops (#1625).</summary>
+        public static float NearEdge(RoadMarkingStyle style, ApproachLine line) => line == ApproachLine.None ? 0f
+            : line == ApproachLine.GiveWay && style.GiveWayTeeth ? TeethDepth : style.StopLineWidth * 0.5f;
+
         /// <summary>The shortest lane that gets an arrow, metres: the arrow's tail is <see cref="ArrowFromEnd"/> back from the line and it is 4.6 m long.</summary>
         public const float ArrowMinLane = 14f;
 

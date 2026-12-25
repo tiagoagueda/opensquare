@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Christ the King Sanctuary",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Santuário Nacional de Cristo Rei", "unique": true, "location": {"latitude": 38.6786025, "longitude": -9.1713376, "osm": "way/87891338"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-18.88, -18.63], [19.33, -18.17], [18.88, 18.63], [-19.33, 18.17]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/cristo-rei", "at": {"latitude": 38.6786025, "longitude": -9.1713376, "heading_deg": 359.3}}
+  ]
+}

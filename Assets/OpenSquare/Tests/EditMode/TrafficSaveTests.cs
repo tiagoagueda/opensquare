@@ -9,6 +9,7 @@ using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Stations;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
@@ -264,6 +265,84 @@ namespace OpenSquare.Tests
                 back.Legs.Add(new TransitLeg(1, 1, 0));
                 buses.AddRider(back, tick);
             }
+        }
+
+        /// <summary>A street with a bus line of two stops and its depot, for the fare checks.</summary>
+        static Entity FareLine(TrafficTestWorld a)
+        {
+            a.Apply(new BuildRoadCommand(Bezier3.Line(new float3(-300, 0, 0), new float3(300, 0, 0)),
+                Lanes.RoadPresets.Get(Lanes.RoadPresets.LocalStreetParking)));
+            Entity depot = Place(a, "bus.depot", new float3(150, 0, 60), math.PI);
+            Entity first = Place(a, "bus.stop", new float3(-150, 0, 15));
+            a.Apply(new AddBusLineCommand(At(a, depot), new[] { At(a, first), At(a, Place(a, "bus.stop", new float3(150, 0, -15))) }, 2));
+            return first;
+        }
+
+        /// <summary>#1556: the timetable's legs plan the stops the line's fare check makes, at once when it changes.</summary>
+        [Test]
+        public void ARunningLinesPlannedStopsFollowItsFareCheck()
+        {
+            using var a = new TrafficTestWorld("PlannedDwell");
+            FareLine(a);
+            a.Apply(new SetLineFareCheckCommand(1, LineFareCheck.FrontDoor));
+            a.Step();
+            BusService.Line line = a.Transport.Buses.LineByNumber(1);
+            float front = DwellModel.PlannedSeconds(line.Type, default(StopBoarding).WithFareCheck(FareCheckAt.OnBoardFront));
+            float off = DwellModel.PlannedSeconds(line.Type, default(StopBoarding).WithFareCheck(FareCheckAt.Validators));
+            Assert.That(off, Is.LessThan(front));
+            Assert.That(line.PlannedDwell, Is.EqualTo(front).Within(1e-3f));
+            float leg = line.LegSeconds[0];
+
+            a.Apply(new SetLineFareCheckCommand(1, LineFareCheck.Validators));
+            a.Step();
+            line = a.Transport.Buses.LineByNumber(1);
+            Assert.That(line.PlannedDwell, Is.EqualTo(off).Within(1e-3f));
+            Assert.That(line.LegSeconds[0], Is.EqualTo(leg + off - front).Within(1e-2f), "the leg it carried over, with the shorter stop");
+        }
+
+        /// <summary>#1555: a station losing its staff raises the evasion of a running line, without any edit of the line or the station.</summary>
+        [Test]
+        public void ALinesEvasionFollowsAStationsStaff()
+        {
+            using var a = new TrafficTestWorld("StaffEvasion");
+            Entity stop = FareLine(a);
+            Entity line = TransportEditor.FindLine(a.Em, 1);
+            a.Apply(new SetLineFareCheckCommand(1, LineFareCheck.Gates));
+
+            // The first stop is an old station rebuilt from parts: a drawn platform (on track of its own), gates and a staff point.
+            string rail = Core.Rail.RailPresets.Compose(Core.Rail.RailKind.Heavy, 2, Core.Rail.Electrification.Overhead, Core.Rail.RailRules.Current).Id;
+            a.Apply(new BuildRoadCommand(Bezier3.Line(new float3(-300, 0, 300), new float3(300, 0, 300)), Lanes.RoadPresets.Get(rail)));
+            var draw = new DrawPlatformCommand(new float3(0, 0, 300), 200f, 400f, -1, 8f);
+            a.Apply(draw);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            Entity station = a.Em.GetComponentData<Platform>(draw.Platform).Station;
+            Station data = a.Em.GetComponentData<Station>(station);
+            data.Facility = stop;
+            a.Em.SetComponentData(station, data);
+            a.Em.GetBuffer<StationLineFare>(station).Add(new StationLineFare { Line = line, Mode = StationFare.Gates });
+            StationEditor.AddPart(a.Em, new StationPart { Kind = StationPartKind.TicketGate, Station = station, Length = 2f, Width = 2f });
+            Entity staff = StationEditor.AddPart(a.Em, new StationPart { Kind = StationPartKind.StaffPoint, Station = station, Length = 3f, Width = 2f });
+            StationStaffSystem.Refresh(a.Em, null);
+            a.Step();
+            FareCheckRules rules = PlatformRules.Current.Fares;
+            Assert.That(a.Transport.Buses.EvasionBpOf(1), Is.EqualTo(rules.EvasionGatesBp), "staffed gates");
+
+            a.Em.DestroyEntity(staff);
+            StationStaffSystem.Refresh(a.Em, null);
+            a.Step();
+            Assert.That(a.Transport.Buses.EvasionBpOf(1), Is.EqualTo(rules.EvasionGatesBp + StationStaffing.EvasionBonusBp / 2), "open gates at one of its two stops");
+
+            // The state on the station is what the lines read, whatever the staff book already knew (a loaded city).
+            data = a.Em.GetComponentData<Station>(station);
+            data.Staffing = (byte)StationStaffState.Staffed;
+            a.Em.SetComponentData(station, data);
+            TransportEditor.Touch(a.Em);
+            a.Step();
+            Assert.That(a.Transport.Buses.EvasionBpOf(1), Is.EqualTo(rules.EvasionGatesBp));
+            StationStaffSystem.Refresh(a.Em, null);
+            a.Step();
+            Assert.That(a.Transport.Buses.EvasionBpOf(1), Is.EqualTo(rules.EvasionGatesBp + StationStaffing.EvasionBonusBp / 2));
+            StationStaffBook.Clear();
         }
 
         /// <summary>#1549: the traffic's section builds the running lines, so their fare checks are read before it.</summary>

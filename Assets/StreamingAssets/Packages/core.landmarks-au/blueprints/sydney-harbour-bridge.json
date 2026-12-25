@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Sydney Harbour Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Sydney Harbour Bridge", "unique": true, "location": {"latitude": -33.8544664, "longitude": 151.2093149, "osm": "relation/3178788"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-au/sydney-harbour-bridge", "at": {"latitude": -33.8544664, "longitude": 151.2093149, "heading_deg": 27.4}}
+  ]
+}

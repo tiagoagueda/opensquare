@@ -133,50 +133,87 @@ namespace OpenSquare.Commands
             }
         }
 
+        // What the parts applied so far did, while the paste applies.
+        [Net.NotSent] List<ISimCommand> m_Done = new List<ISimCommand>();
+        [Net.NotSent] string m_First;
+
+        /// <summary>Whether a part was refused because the city cannot pay for it (a preset is then not put down at all, #1595; never sent).</summary>
+        [Net.NotSent] public bool ShortOfMoney { get; private set; }
+
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            var done = new List<ISimCommand>();
-            int built = 0, skipped = 0;
-            string first = null;
+            ApplyRoads(entityManager, tick);
+            ApplyRest(entityManager, tick);
+        }
+
+        /// <summary>The first half of <see cref="Apply"/>: the roads and tracks. A preset checks its platforms against them before the rest (#1595).</summary>
+        internal void ApplyRoads(EntityManager entityManager, ulong tick)
+        {
+            m_Done = new List<ISimCommand>();
+            m_First = null;
+            Built = Skipped = 0;
+            ShortOfMoney = false;
+            Reason = null;
+            Done = m_Done;
             foreach (ISimCommand part in Parts())
             {
-                if (part == null) continue;
-                if (part is IIssuedCommand issued) issued.Issuer = Issuer;
-                if (CommandLimits.Problem(part) is string problem)
-                {
-                    skipped += Pieces(part);
-                    first ??= problem;
-                    continue;
-                }
+                if (part is BuildRoadCommand) ApplyPart(entityManager, tick, part);
+            }
+        }
 
-                try
-                {
-                    part.Apply(entityManager, tick);
-                }
-                catch (System.Exception e)
-                {
-                    // As a command alone would be (issue #500): logged and passed over, the same on every machine.
-                    UnityEngine.Debug.LogException(e);
-                    skipped += Pieces(part);
-                    continue;
-                }
-
-                (int made, int refused) = Outcome(part);
-                built += made;
-                skipped += refused;
-                if (made > 0) done.Add(part);
-                if (refused > 0) first ??= CommandRefusalText.Of(part);
+        /// <summary>The second half of <see cref="Apply"/>: lines, buildings and props, and what the paste says.</summary>
+        internal void ApplyRest(EntityManager entityManager, ulong tick)
+        {
+            foreach (ISimCommand part in Parts())
+            {
+                if (part != null && !(part is BuildRoadCommand)) ApplyPart(entityManager, tick, part);
             }
 
-            Built = built;
-            Skipped = skipped;
-            Done = done;
-            if (skipped > 0)
+            if (Skipped > 0)
             {
                 // TRANSLATORS: A message after a blueprint is put down (#688). {0} is the count of pieces left out
-                string pieces = Translations.N(skipped, "{0} piece of the blueprint was not built", "{0} pieces of the blueprint were not built", skipped);
-                Reason = string.IsNullOrEmpty(first) ? pieces : pieces + ": " + Translations.T(first);
+                string pieces = Translations.N(Skipped, "{0} piece of the blueprint was not built", "{0} pieces of the blueprint were not built", Skipped);
+                Reason = string.IsNullOrEmpty(m_First) ? pieces : pieces + ": " + Translations.T(m_First);
             }
+        }
+
+        /// <summary>Forgets what was built, once the caller has taken it back (#1595), so no undo is offered for it.</summary>
+        internal void TakenBack()
+        {
+            Built = 0;
+            Done = System.Array.Empty<ISimCommand>();
+        }
+
+        void ApplyPart(EntityManager entityManager, ulong tick, ISimCommand part)
+        {
+            if (part is IIssuedCommand issued) issued.Issuer = Issuer;
+            if (CommandLimits.Problem(part) is string problem)
+            {
+                Skipped += Pieces(part);
+                m_First ??= problem;
+                return;
+            }
+
+            try
+            {
+                part.Apply(entityManager, tick);
+            }
+            catch (System.Exception e)
+            {
+                // As a command alone would be (issue #500): logged and passed over, the same on every machine.
+                UnityEngine.Debug.LogException(e);
+                Skipped += Pieces(part);
+                return;
+            }
+
+            (int made, int refused) = Outcome(part);
+            Built += made;
+            Skipped += refused;
+            if (made > 0) m_Done.Add(part);
+            if (refused == 0) return;
+            string why = CommandRefusalText.Of(part);
+            m_First ??= why;
+            ShortOfMoney |= Core.Economy.WaysOut.IsMoneyRefusal(why);
         }
 
         /// <summary>How many pieces a part stands for: a prop each, the rest one.</summary>

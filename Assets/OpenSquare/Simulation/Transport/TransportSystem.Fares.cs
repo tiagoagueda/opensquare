@@ -11,7 +11,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// What the validators on board cost a month (#1549, <see cref="FareChecks.ValidatorYearlyCents"/>): for each line the
         /// municipality's own company runs with fares checked on board, its vehicles in service times their validators' price
-        /// over their life and upkeep, by the line's own type's doors. The budget's fleet line is set again when it changes.
+        /// over their life and upkeep, each by its own type's doors (#1577). The budget's fleet line is set again when it changes.
         /// </summary>
         void KeepValidatorUpkeep(List<BusLineInput> lines)
         {
@@ -19,9 +19,14 @@ namespace OpenSquare.Simulation.Transport
             foreach (BusLineInput input in lines)
             {
                 if (!input.Fare.OnBoard || input.Buses <= 0 || !PaidByCity(input.Operator)) continue;
-                TransitVehicleType type = TransitVehicleCatalog.Type(input.VehicleType);
-                if (type == null) continue;
-                yearly += input.Buses * FareChecks.ValidatorYearlyCents(input.Fare, type.Doors);
+                TransitVehicleType own = TransitVehicleCatalog.Type(input.VehicleType);
+                var vehicles = new List<TransitVehicleType>(input.Buses);
+                for (int i = 0; i < input.Buses; i++)
+                {
+                    vehicles.Add((i < input.VehicleTypes.Count ? TransitVehicleCatalog.Type(input.VehicleTypes[i]) : null) ?? own);
+                }
+
+                yearly += FareChecks.FleetValidatorYearlyCents(input.Fare, vehicles);
             }
 
             long monthly = yearly / 12;

@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Hercílio Luz Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Hercílio Luz Bridge", "unique": true, "location": {"latitude": -27.5939067, "longitude": -48.5658546, "osm": "way/376367899"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-br/ponte-hercilio-luz", "at": {"latitude": -27.5939067, "longitude": -48.5658546, "heading_deg": 77.95}}
+  ]
+}

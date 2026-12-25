@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Szechenyi Chain Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Szechenyi lanchid", "unique": true, "location": {"latitude": 47.4987173, "longitude": 19.0423323, "osm": "way/172699280"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/szechenyi-chain-bridge", "at": {"latitude": 47.4987173, "longitude": 19.0423323, "heading_deg": 73.9}}
+  ]
+}

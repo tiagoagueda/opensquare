@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "ʻIolani Palace",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "ʻIolani Palace", "unique": true, "location": {"latitude": 21.3068155, "longitude": -157.8587646, "osm": "way/67136074"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[35.06, -6.19], [-1.05, 35.58], [-35.06, 6.19], [1.05, -35.58]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-us/iolani-palace", "at": {"latitude": 21.3068155, "longitude": -157.8587646, "heading_deg": 229.16}}
+  ]
+}

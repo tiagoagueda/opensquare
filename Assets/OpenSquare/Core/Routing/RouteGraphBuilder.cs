@@ -257,7 +257,7 @@ namespace OpenSquare.Core.Routing
 
             foreach (WalkEdge e in w.Edges)
             {
-                g.AddEdge(new RouteEdge(node[e.From], node[e.To], RouteEdgeKind.Walk, e.Seconds, e.Metres, stepFreeSeconds: e.StepFree ? 0f : float.PositiveInfinity));
+                g.AddEdge(new RouteEdge(node[e.From], node[e.To], RouteEdgeKind.Walk, e.Seconds, e.Metres, stepFreeSeconds: e.StepFree ? 0f : float.PositiveInfinity, luggageSeconds: e.LuggageSeconds));
             }
 
             foreach (int e in w.Entrances)
@@ -267,7 +267,7 @@ namespace OpenSquare.Core.Routing
                 foreach (NodeDistance street in near)
                 {
                     float seconds = street.Metres * walkPerMetre;
-                    g.AddEdge(new RouteEdge(street.Node, node[e], RouteEdgeKind.Walk, seconds, street.Metres));
+                    g.AddEdge(new RouteEdge(street.Node, node[e], RouteEdgeKind.Walk, seconds + w.GateSeconds, street.Metres)); // the ticket gates, on the way in (#1520)
                     g.AddEdge(new RouteEdge(node[e], street.Node, RouteEdgeKind.Walk, seconds, street.Metres));
                 }
             }

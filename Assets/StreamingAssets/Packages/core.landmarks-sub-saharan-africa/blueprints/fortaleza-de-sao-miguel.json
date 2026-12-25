@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Fortress of São Miguel",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Fortress of São Miguel", "unique": true, "location": {"latitude": -8.8078785, "longitude": 13.2230967, "osm": "way/1124468591"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 35.6, "outline": [[-111.58, -170.85], [111.58, -170.85], [111.58, 170.85], [-111.58, 170.85]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel", "at": {"latitude": -8.8078785, "longitude": 13.2230967, "heading_deg": 0.0}}
+  ]
+}

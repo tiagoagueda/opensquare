@@ -120,7 +120,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from landmark_kit import Kit, coord, lane_lines, lerp_table, move, poly_prism, rows  # noqa: E402
+from landmark_kit import GAME_SCALE, Kit, coord, game_origin, lane_lines, lerp_table, move, poly_prism, rows, stretch  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 from lowpoly import Mesh  # noqa: E402
 from track_sleepers import sleepers  # noqa: E402
@@ -528,15 +528,18 @@ def ak_register():
         what = (f"the main span of {span} m between its two towers, 282.8 m high"
                 if main else f"a side span of {AK_SIDE:.0f} m from its {'Awaji' if t0 < 1.0 else 'Kobe'} anchorage to a tower")
         build = ak_piece(t0, t1)
-        mid = move(AK_S[0], AK_S[1], *[v * (t0 + t1) / 2 / AK_LEN for v in offset(AK_S, AK_N)])
+        # along the heading as the assets keep it, from the bridge's middle, so that the pieces meet (#1594)
+        d, h = (t0 + t1) / 2 - AK_LEN / 2, math.radians(heading)
+        mid = move((AK_S[0] + AK_N[0]) / 2, (AK_S[1] + AK_N[1]) / 2, d * math.sin(h), d * math.cos(h))
 
         def full(m, build=build, pid=pid):
             build(m, pid)
+            stretch(m, LIGHTS.get(pid, []))
             finish(m, pid)
 
-        lat, lon = origin_at(full, pid, mid[0], mid[1], heading)
+        lat, lon = game_origin(mid, origin_at(full, pid, mid[0], mid[1], heading))
         sx, sz = SHIFTS[pid]
-        EXTRA[pid] = ak_tables(t0, t1, lambda x, z, sx=sx, sz=sz: (-x - sx + 0.0, z - sz))
+        EXTRA[pid] = ak_tables(t0, t1, lambda x, z, sx=sx, sz=sz: (-x - sx + 0.0, z * GAME_SCALE - sz))
         PACK["assets"].append(dict(
             id=pid, name=name,
             description=(f"A stretch of the Akashi Kaikyō Bridge over the Akashi Strait between Kobe and Awaji Island, opened 1998, 3.9 km "
@@ -1295,11 +1298,6 @@ class SweptLine:
                 self.head[i] + (self.head[i + 1] - self.head[i]) * g)
 
 
-# The game's map has 111 320 m to a degree (AssetLocation.MetresPerDegree), not PER_DEGREE's 111 195: a swept piece is laid out in
-# the game's metres, 0.11 per cent longer, or two pieces placed by their [location] would stand up to 1.9 m apart where they join.
-GAME_SCALE = 111320.0 / PER_DEGREE
-
-
 class SweptPiece:
     """The stretch s0 to s1 of a line: the chord's middle and bearing, and the way from (x to the right, chainage) to the piece's
     real axes about that middle."""
@@ -1708,8 +1706,7 @@ def gs_register():
             piece.sweep(m, pid)
             finish(m, pid)
 
-        lat, lon = origin_at(full, pid, piece.mid[0], piece.mid[1], piece.heading)
-        lat, lon = (m + (o - m) / GAME_SCALE for m, o in zip(piece.mid, (lat, lon)))
+        lat, lon = game_origin(piece.mid, origin_at(full, pid, piece.mid[0], piece.mid[1], piece.heading))
         sx, sz = SHIFTS[pid]
 
         def at(x, z, piece=piece, sx=sx, sz=sz):

@@ -56,7 +56,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly  # noqa: E402
-from landmark_kit import Kit, coord, rows  # noqa: E402
+from landmark_kit import GAME_SCALE, Kit, coord, game_origin, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 from track_sleepers import sleepers  # noqa: E402
@@ -157,11 +157,11 @@ class Alignment:
 
 class Curve:
     """The stretch [s0, s1] of an Alignment in its chord's frame (real axes: +Z along the chord from s0 to s1, +X to its
-    right), z from the chord's middle; t is the distance along the line from s0."""
+    right), z from the chord's middle, in the game's metres; t is the distance along the line from s0."""
 
     def __init__(self, align, s0, s1):
         p0, p1 = align.at(s0), align.at(s1)
-        self.heading = bearing(p0, p1)
+        self.heading = round(bearing(p0, p1), 2)   # as the asset keeps it: the line is laid out from the axis it stands on
         h = math.radians(self.heading)
         fw, rt = (math.sin(h), math.cos(h)), (math.cos(h), -math.sin(h))
         self.chord = distance(p0, p1)
@@ -170,10 +170,9 @@ class Curve:
         pts = [(s0, p0)] + [(c, p) for p, c in zip(align.pts, align.cum) if s0 < c < s1] + [(s1, p1)]
         self.ts, self.xz = [], []
         for c, p in pts:
-            e, n = offset(p0, p)
+            e, n = (v * GAME_SCALE for v in offset(self.mid, p))
             self.ts.append(c - s0)
-            self.xz.append((e * rt[0] + n * rt[1], e * fw[0] + n * fw[1] - self.chord / 2))
-        self.xz[0], self.xz[-1] = (0.0, -self.chord / 2), (0.0, self.chord / 2)
+            self.xz.append((e * rt[0] + n * rt[1], e * fw[0] + n * fw[1]))
 
     def point(self, t):
         t = min(max(t, 0.0), self.span)
@@ -212,7 +211,7 @@ def register_piece(pid, name, description, real_name, osm, curve, build_real, ta
         build_real(m, curve)
         finish(m, pid)
 
-    lat, lon = origin_at(full, pid, curve.mid[0], curve.mid[1], curve.heading)
+    lat, lon = game_origin(curve.mid, origin_at(full, pid, curve.mid[0], curve.mid[1], curve.heading))
     sx, sz = SHIFTS[pid]
 
     def at(x, z):

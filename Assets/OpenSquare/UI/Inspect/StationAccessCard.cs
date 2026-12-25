@@ -3,7 +3,6 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Stations;
-using Unity.Collections;
 using Unity.Entities;
 using UnityEngine.UIElements;
 
@@ -12,8 +11,7 @@ namespace OpenSquare.UI
     /// <summary>
     /// The accessibility mark on a station's card (#1391, plan P5): one row with a pictogram and a word, the reason on
     /// mouse-over. Worked out by <see cref="StationWalks.RefreshMarks"/> from the walk graph and the boarding at each
-    /// platform. The stop card shows it for an old station's facility; the station tool's card calls <see cref="Fill"/>
-    /// for a drawn station.
+    /// platform. A stop's card (<see cref="TransitStopInspector"/>) shows it for every station, drawn or old.
     /// </summary>
     public static class StationAccessCard
     {
@@ -63,19 +61,6 @@ namespace OpenSquare.UI
             var row = Ui.Box("os-row", "os-inspect-row");
             row.Add(button);
             view.Add(row);
-        }
-
-        /// <summary>The station an old facility stands for (its legacy platforms' station), or null.</summary>
-        public static Entity StationOfFacility(EntityManager em, Entity facility)
-        {
-            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Station>());
-            using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
-            foreach (Entity e in all)
-            {
-                if (em.GetComponentData<Station>(e).Facility == facility) return e;
-            }
-
-            return Entity.Null;
         }
     }
 }

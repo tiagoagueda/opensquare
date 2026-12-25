@@ -143,7 +143,7 @@ namespace OpenSquare.Simulation.Traffic
                     return false;
                 }
 
-                float remaining = LengthOf(trav) - CurrentDistance(agent);
+                float remaining = ToWaitPlace(agent, trav, CurrentDistance(agent));
                 float reach = math.max(PreemptMinMetres, m_Network.SpeedLimitOf(trav) * PreemptLeadSeconds);
                 if (remaining > reach)
                 {

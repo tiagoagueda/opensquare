@@ -550,24 +550,9 @@ namespace OpenSquare.Simulation.Stations
         public static string Pin(EntityManager em, Entity line, int call, Entity platform, bool back = false)
         {
             if (line == Entity.Null || !em.Exists(line) || !em.HasBuffer<BusLineStop>(line)) return Translations.Mark("There is no such line.");
-            DynamicBuffer<BusLineStop> stopBuffer = em.GetBuffer<BusLineStop>(line, true);
-            if (call < 0 || call >= stopBuffer.Length) return Translations.Mark("The line has no such stop.");
+            if (PinRefusal(em, line, call, platform, back) is string refused) return refused;
             var stops = new List<Entity>();
-            foreach (BusLineStop s in stopBuffer) stops.Add(s.Stop);
-            BusLine data = em.GetComponentData<BusLine>(line);
-            var shape = (LineShape)data.Shape;
-            bool terminus = LineCalls.IsTerminus(call, stops.Count, shape);
-            if (back && (shape != LineShape.TwoWay || terminus)) return Translations.Mark("The line calls there only one way.");
-            if (platform != Entity.Null)
-            {
-                if (!PlatformsAt(em, stops[call]).Contains(platform)) return Translations.Mark("That platform is not at this stop.");
-                var at = new List<float3>(stops.Count);
-                foreach (Entity s in stops) at.Add(PositionOf(em, s));
-                CallNeeds needs = NeedsOf(TypesOf(em, line), terminus);
-                Choice c = Choose(em, stops[call], needs, TravelAt(at, call, back), Entity.Null, platform, new Uses(em, line), data.Number);
-                if (c.Why is CallVerdict why) return why.Judgement.Reason;
-            }
-
+            foreach (BusLineStop s in em.GetBuffer<BusLineStop>(line, true)) stops.Add(s.Stop);
             List<LineCall> calls = Calls(em, line, stops);
             LineCall pinned = calls[call];
             if (back)
@@ -589,6 +574,26 @@ namespace OpenSquare.Simulation.Stations
             Refresh(em, line);
             TransportEditor.Bump(em);
             return null;
+        }
+
+        /// <summary>Why <see cref="Pin"/> would refuse (English, marked for translation), or null: the station's card greys the platform with it before the click (#1511).</summary>
+        public static string PinRefusal(EntityManager em, Entity line, int call, Entity platform, bool back = false)
+        {
+            if (line == Entity.Null || !em.Exists(line) || !em.HasBuffer<BusLineStop>(line)) return Translations.Mark("There is no such line.");
+            var stops = new List<Entity>();
+            foreach (BusLineStop s in em.GetBuffer<BusLineStop>(line, true)) stops.Add(s.Stop);
+            if (call < 0 || call >= stops.Count) return Translations.Mark("The line has no such stop.");
+            BusLine data = em.GetComponentData<BusLine>(line);
+            var shape = (LineShape)data.Shape;
+            bool terminus = LineCalls.IsTerminus(call, stops.Count, shape);
+            if (back && (shape != LineShape.TwoWay || terminus)) return Translations.Mark("The line calls there only one way.");
+            if (platform == Entity.Null) return null;
+            if (!PlatformsAt(em, stops[call]).Contains(platform)) return Translations.Mark("That platform is not at this stop.");
+            var at = new List<float3>(stops.Count);
+            foreach (Entity s in stops) at.Add(PositionOf(em, s));
+            CallNeeds needs = NeedsOf(TypesOf(em, line), terminus);
+            Choice c = Choose(em, stops[call], needs, TravelAt(at, call, back), Entity.Null, platform, new Uses(em, line), data.Number);
+            return c.Why is CallVerdict why ? why.Judgement.Reason : null;
         }
 
         // ---- where trains stand ----------------------------------------------------------------------------
@@ -625,6 +630,7 @@ namespace OpenSquare.Simulation.Stations
             {
                 float speed = track?.SpeedKmh ?? 0f;
                 stop.WaitingM2 = PlatformCrowding.WaitingArea(p.Length, p.Width, p.EndWidth, rules.DangerZoneAt(speed));
+                stop.Accesses = StationWalks.AccessesOf(em, platform);   // #1534: the crowd gathers round its stairs and entrances
                 if (p.Station != Entity.Null && em.Exists(p.Station))
                 {
                     foreach (Entity part in StationQueries.PartsOf(em, p.Station))

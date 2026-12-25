@@ -103,7 +103,8 @@ namespace OpenSquare.Presentation.Traffic
                 using (m_SignalGround.Watching(map)) LayOutSignals(sim, network, driveOnLeft);
             }
 
-            if (m_SignalApproaches.Count == 0 && m_TramHeads.Count == 0 && m_PointsIndicators.Count == 0 && m_BlockHeads.Count == 0) return;
+            DrawStopSignals(sim); // tram stop signals (#1561): TrafficPresenter.StopSignals.cs
+            if (m_SignalApproaches.Count == 0 && m_TramHeads.Count == 0 && m_PointsIndicators.Count == 0 && m_BlockHeads.Count == 0 && m_StopHeads.Count == 0) return;
             Material steel = CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f));
             m_SignalSteel.Draw(new RenderParams(steel) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, receiveShadows = true }, m_Cube, 0, SignalReach);
 

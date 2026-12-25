@@ -193,6 +193,40 @@ namespace OpenSquare.Tests
             Assert.That(rules.ForCountry("ZZ").DangerZoneAt(300f), Is.EqualTo(0.6f).Within(1e-5));
         }
 
+        [TestCase("IT", 15f, 1.5f)]
+        [TestCase("DE", 15f, 1.2f)]
+        [TestCase("ES", 15f, 1.8f)]
+        [TestCase("PT", 15f, 1.2f)]
+        [TestCase("FR", 15f, 1.4f)]
+        [TestCase("GB", 20f, 2f)]
+        [TestCase("JP", 5f, 1.5f)]
+        [TestCase("CN", 30f, 1.5f)]
+        [TestCase("IN", 15f, 1.2f)]
+        [TestCase("KR", 15f, 1.2f)]
+        [TestCase("US", 3f, 0.915f)]
+        [TestCase("CA", 3f, 1.5f)]
+        [TestCase("AU", 20f, 1.2f)]
+        [TestCase("BR", 5f, 1.2f)]
+        [TestCase("ZZ", 15f, 1.5f)]
+        public void CoreRulesSetsEachRegionsStopLineDistanceAndRampWidth(string country, float stopLine, float ramp)
+        {
+            // #1563; the sources are in docs/RULESETS.md.
+            using Ruleset core = LoadShipped("core.rules");
+            StreetStopRules stops = core.Platforms.ForCountry(country).StreetStops;
+            Assert.That(stops.StopLineDistance, Is.EqualTo(stopLine).Within(1e-4f));
+            Assert.That(stops.RampWidth, Is.EqualTo(ramp).Within(1e-4f));
+            Assert.That(stops.BerthGap, Is.EqualTo(3f).Within(1e-4f), "the rest stays the general rules'");
+        }
+
+        [TestCase("core.rules-portugal", 1.2f)]
+        [TestCase("core.rules-france", 1.4f)]
+        public void CountryRulesetsCarryTheirOwnRampWidth(string packageId, float ramp)
+        {
+            using Ruleset ruleset = LoadShipped(packageId);
+            Assert.That(ruleset.Platforms.StreetStops.RampWidth, Is.EqualTo(ramp).Within(1e-4f));
+            Assert.That(ruleset.Platforms.StreetStops.StopLineDistance, Is.EqualTo(15f).Within(1e-4f));
+        }
+
         [Test]
         public void CoreRulesPricesByRegion()
         {
@@ -271,6 +305,28 @@ namespace OpenSquare.Tests
             Assert.That(StationBox.For(PlatformKind.Metro, 100f, 4f, r.Platforms).Depth, Is.EqualTo(18f), "the box takes it");
         }
 
+        /// <summary>#1519: full-time hours a year by country, and the country rulesets' own.</summary>
+        [Test]
+        public void StationStaffHoursFollowTheRegion()
+        {
+            using Ruleset core = LoadShipped("core.rules");
+            Assert.That(core.StationStaff.ForCountry("GB").FteHours, Is.EqualTo(1700));
+            Assert.That(core.StationStaff.ForCountry("FR").FteHours, Is.EqualTo(1550));
+            Assert.That(core.StationStaff.ForCountry("BR").FteHours, Is.EqualTo(2050));
+            Assert.That(core.StationStaff.ForCountry("IT").FteHours, Is.EqualTo(1650), "in no region");
+            using Ruleset portugal = LoadShipped("core.rules-portugal");
+            Assert.That(portugal.StationStaff.ForCountry("PT").FteHours, Is.EqualTo(1700));
+            using Ruleset france = LoadShipped("core.rules-france");
+            Assert.That(france.StationStaff.ForCountry("FR").FteHours, Is.EqualTo(1550));
+            using Ruleset america = LoadShipped("core.rules-north-america");
+            Assert.That(america.StationStaff.ForCountry("US").FteHours, Is.EqualTo(1850));
+            Assert.That(america.StationStaff.ForCountry("CA").FteHours, Is.EqualTo(1800));
+        }
+
+        [TestCase("station_staff = { regions = { a = { fte_hours = 1700 } } }", "a staff region without countries")]
+        [TestCase("station_staff = { regions = { a = { countries = { 'XA' }, wages = 2 } } }", "an unknown staff region field")]
+        [TestCase("station_staff = { regions = { a = { countries = { 'XA' }, fte_hours = 5 } } }", "hours out of range")]
+        [TestCase("station_staff = { regions = { a = { countries = { 'XA' } }, b = { countries = { 'XA' } } } }", "a country in two staff regions")]
         [TestCase("platforms = { metro = { box_depth = 1 } }", "a box too shallow to hold a platform")]
         [TestCase("platforms = { metro = { box_extra_width = -1 } }", "a box narrower than its platform")]
         [TestCase("platforms = { wakway = 2 }", "an unknown field")]

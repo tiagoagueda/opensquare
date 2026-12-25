@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Humber Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Humber Bridge", "unique": true, "location": {"latitude": 53.7068526, "longitude": -0.449921, "osm": "way/3996808"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/humber-bridge", "at": {"latitude": 53.7068526, "longitude": -0.449921, "heading_deg": 357.1}}
+  ]
+}

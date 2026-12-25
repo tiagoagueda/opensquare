@@ -1,0 +1,18 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Oresund Bridge",
+  "author": "OpenSquare",
+  "description": "The bridge between Sweden and Denmark as one landmark: the cable-stayed bridge and the approaches on either side, a motorway above a railway.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Oresundsbron", "unique": true, "location": {"latitude": 55.5751321, "longitude": 12.8269416, "osm": "way/370256014"}},
+  "units": [
+    {"id": "sweden-1", "asset": "core.landmarks-north-europe/oresund-bridge-sweden-1", "at": {"latitude": 55.56666, "longitude": 12.8783718, "heading_deg": 279.71}},
+    {"id": "sweden-2", "asset": "core.landmarks-north-europe/oresund-bridge-sweden-2", "at": {"latitude": 55.5705852, "longitude": 12.8496016, "heading_deg": 287.26}},
+    {"id": "main", "asset": "core.landmarks-north-europe/oresund-bridge", "at": {"latitude": 55.5751321, "longitude": 12.8269416, "heading_deg": 292.0}},
+    {"id": "denmark-1", "asset": "core.landmarks-north-europe/oresund-bridge-denmark-1", "at": {"latitude": 55.5796238, "longitude": 12.8079087, "heading_deg": 293.89}},
+    {"id": "denmark-2", "asset": "core.landmarks-north-europe/oresund-bridge-denmark-2", "at": {"latitude": 55.5857173, "longitude": 12.7866073, "heading_deg": 299.55}}
+  ]
+}

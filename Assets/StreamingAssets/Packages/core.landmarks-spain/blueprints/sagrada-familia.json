@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sagrada Família",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Basílica de la Sagrada Família", "unique": true, "location": {"latitude": 41.4035614, "longitude": 2.1743493, "osm": "relation/9194723"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-9.87, 80.52], [-80.68, 8.46], [9.87, -80.52], [80.68, -8.46]], "blend_m": 8.4}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/sagrada-familia", "at": {"latitude": 41.4035614, "longitude": 2.1743493, "heading_deg": 134.5}}
+  ]
+}

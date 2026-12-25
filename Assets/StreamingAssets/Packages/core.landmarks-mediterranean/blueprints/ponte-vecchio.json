@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Ponte Vecchio",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ponte Vecchio", "unique": true, "location": {"latitude": 43.768023, "longitude": 11.2531475, "osm": "relation/5342094"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-mediterranean/ponte-vecchio", "at": {"latitude": 43.768023, "longitude": 11.2531475, "heading_deg": 25.0}}
+  ]
+}

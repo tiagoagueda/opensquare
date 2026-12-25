@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Prague Castle and St Vitus Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Prazsky hrad", "unique": true, "location": {"latitude": 50.0908732, "longitude": 14.4016969, "osm": "way/1568419131"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 260.3, "outline": [[-349.14, 21.71], [-260.13, -233.88], [349.14, -21.71], [260.13, 233.88]], "blend_m": 40.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/prague-castle", "at": {"latitude": 50.0908732, "longitude": 14.4016969, "heading_deg": 70.8}}
+  ]
+}

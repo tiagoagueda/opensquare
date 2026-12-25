@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Torrespaña (El Pirulí)",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Torrespaña", "unique": true, "location": {"latitude": 40.4205164, "longitude": -3.664196, "osm": "way/309746187"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-18.06, -18.06], [18.06, -18.06], [18.06, 18.06], [-18.06, 18.06]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/torrespana-el-piruli", "at": {"latitude": 40.4205164, "longitude": -3.664196, "heading_deg": 0.0}}
+  ]
+}

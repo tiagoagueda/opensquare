@@ -280,5 +280,46 @@ namespace OpenSquare.Tests
             b.SkillsMilli[0] = 1;
             Assert.That(a.SkillsMilli[0], Is.EqualTo(450));
         }
+
+        /// <summary>#1519: the hours of a full-time job follow the country the railway is in.</summary>
+        [Test]
+        public void FullTimeHoursFollowTheCountry()
+        {
+            var rules = new StationStaffRules();
+            rules.SetRegions(new[]
+            {
+                new StationStaffRegion { Key = "france", Countries = new[] { "FR" }, FteHours = 1550 },
+                new StationStaffRegion { Key = "india", Countries = new[] { "IN" }, FteHours = 2300 },
+            });
+            Assert.That(rules.ForCountry("FR").FteHours, Is.EqualTo(1550));
+            Assert.That(rules.ForCountry("ZZ"), Is.SameAs(rules), "in no region: the general figure");
+            StationStaffRules.Current = rules;
+            Assert.That(StationStaffRules.Current.FteHours, Is.EqualTo(1650));
+            GameSetup.Current.RailCountry = "IN";
+            Assert.That(StationStaffRules.Current.FteHours, Is.EqualTo(2300));
+            GameSetup.Current.RailCountry = "FR";
+            Assert.That(StationStaffRules.Current.FteHours, Is.EqualTo(1550), "follows a change of country");
+
+            StationStaffInput i = Halt();
+            i.Add(StationPartKeys.StaffPoint);
+            i.Add(StationPartKeys.ControlRoom, 2);
+            StationOpening o = StationStaffing.Opening(new[] { Day(6 * 60, 24 * 60) });
+            Assert.That(StationStaffing.Plan(i, o, rules.ForCountry("FR")).Jobs, Is.GreaterThan(StationStaffing.Plan(i, o, rules.ForCountry("IN")).Jobs));
+            Assert.That(() => rules.SetRegions(new[]
+            {
+                new StationStaffRegion { Key = "a", Countries = new[] { "FR" } }, new StationStaffRegion { Key = "b", Countries = new[] { "FR" } },
+            }), Throws.ArgumentException, "a country in two regions");
+        }
+
+        /// <summary>#1519: contract cleaning costs the wages of the jobs its posts need.</summary>
+        [Test]
+        public void AContractCleaningPostCostsItsHoursAtTheBasicWage()
+        {
+            StationOpening o = StationStaffing.Opening(new[] { Day(0, 24 * 60) });
+            var rules = new StationStaffRules { FteHours = 1000 };
+            double jobs = o.HoursPerYear / 1000.0;
+            Assert.That(StationStaffing.CleaningPostCentsPerYear(o, 150_000, rules), Is.EqualTo((long)System.Math.Round(jobs * 12 * 150_000)));
+            Assert.That(StationStaffing.CleaningPostCentsPerYear(StationStaffing.Opening(new Timetable[0]), 150_000, rules), Is.EqualTo(0), "never open");
+        }
     }
 }

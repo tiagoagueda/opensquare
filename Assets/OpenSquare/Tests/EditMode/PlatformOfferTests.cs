@@ -100,6 +100,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ADeckWidenedIntoAnotherDeckOfTheStructureIsRefused()
+        {
+            // A platform right of a track along +x: towards -z, from its edge to 4 m beyond it.
+            PlatformPlan plan = Plan();
+            float back = plan.BackPoints[0].z;
+            Assert.That(back, Is.LessThan(plan.EdgePoints[0].z));
+            static Bezier3 Deck(float z, float y = 0f) => Bezier3.Line(new float3(0f, y, z), new float3(400f, y, z));
+
+            Assert.That(PlatformOffers.MeetsDeck(plan, Deck(back - 3f), 4f), Is.True, "the deck beside reaches a metre under the platform");
+            Assert.That(PlatformOffers.MeetsDeck(plan, Deck(back - 4f), 4f), Is.False, "side by side");
+            Assert.That(PlatformOffers.MeetsDeck(plan, Deck(-back + 3f), 4f), Is.False, "on the track's other side");
+            Assert.That(PlatformOffers.MeetsDeck(plan, Deck(back, -7f), 4f), Is.False, "a deck slung under it");
+            Assert.That(PlatformOffers.MeetsDeck(plan, Bezier3.Line(new float3(0f, 0f, back), new float3(90f, 0f, back)), 4f), Is.False, "a deck that ends before the platform");
+
+            PlatformOffer offer = PlatformOffers.For(plan, new PlatformSite { Level = StationLevel.Elevated, MeetsDeck = true }, Eu);
+            Assert.That(offer.Refusal, Is.EqualTo(PlatformOffers.MeetsSharedDeck));
+        }
+
+        [Test]
         public void ADeepPlatformGetsAMinedCavernAtTheCavernPrice()
         {
             PlatformPlan plan = Plan(120f, 4f);

@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "São João Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ponte de São João", "unique": true, "location": {"latitude": 41.1388597, "longitude": -8.5954222, "elevation_m": 0.0, "osm": "way/690242771"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/ponte-de-sao-joao", "at": {"latitude": 41.1388597, "longitude": -8.5954222, "heading_deg": 48.6}}
+  ]
+}

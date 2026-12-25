@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Ostankino Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Останкинская телебашня", "unique": true, "location": {"latitude": 55.8197298, "longitude": 37.6116555, "osm": "relation/3440930"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-35.69, -35.63], [35.69, -35.63], [35.69, 35.63], [-35.69, 35.63]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-europe/ostankino-tower", "at": {"latitude": 55.8197298, "longitude": 37.6116555, "heading_deg": 0.0}}
+  ]
+}

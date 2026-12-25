@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Castillo San Felipe del Morro",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Castillo San Felipe del Morro", "unique": true, "location": {"latitude": 18.4707731, "longitude": -66.1241645, "osm": "way/561634537"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-90.84, 130.47], [-139.38, -76.48], [90.84, -130.47], [139.38, 76.48]], "blend_m": 17.7}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caribbean/castillo-san-felipe-del-morro", "at": {"latitude": 18.4707731, "longitude": -66.1241645, "heading_deg": 103.2}}
+  ]
+}

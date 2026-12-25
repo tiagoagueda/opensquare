@@ -117,54 +117,74 @@ namespace OpenSquare.Core.Freight
         /// The tracks of each terminal, from the segments its places stand beside (<paramref name="places"/>: a segment and a
         /// terminal's number, from 1). A segment with places of two terminals is both's; every other one joined to them by
         /// track with roles is the nearest's, counted in pieces of track, and the lowest number's when even. In id order.
+        /// Firms' <paramref name="sidings"/> come last: one has the tracks of its places, which stay its own though a yard is
+        /// reached over them, and of those no public terminal reaches only loading tracks and sidings, never sorting tracks.
         /// </summary>
-        public Dictionary<int, List<long>> TracksOf(IEnumerable<(long segment, int terminal)> places)
+        /// <param name="sidings">The numbers of the terminals that are firms' sidings; null for none.</param>
+        public Dictionary<int, List<long>> TracksOf(IEnumerable<(long segment, int terminal)> places, ISet<int> sidings = null)
         {
             var tracks = new Dictionary<int, List<long>>();
             var starts = new List<(long segment, int terminal)>(places ?? Array.Empty<(long, int)>());
             starts.Sort((a, b) => a.terminal != b.terminal ? a.terminal.CompareTo(b.terminal) : a.segment.CompareTo(b.segment));
             var owner = new int[m_Arcs.Count];
-            var next = new List<int>();
+            var firms = new bool[m_Arcs.Count];
             foreach ((long segment, int terminal) in starts)
             {
                 if (terminal <= 0 || !m_IndexOf.TryGetValue(segment, out int i)) continue;
                 List<long> own = Of(terminal);
                 if (!own.Contains(segment)) own.Add(segment);
-                if (owner[i] != 0) continue;
-                owner[i] = terminal;
-                if (m_Arcs[i].Role != FreightTrackRole.None) next.Add(i);
+                firms[i] |= IsSiding(terminal);
             }
 
-            while (next.Count > 0)
-            {
-                // A whole step at a time, each piece to the lowest number that reaches it.
-                var reached = new SortedDictionary<int, int>();
-                foreach (int i in next)
-                {
-                    Reach(m_Arcs[i].Start, owner[i]);
-                    Reach(m_Arcs[i].End, owner[i]);
-                }
-
-                next.Clear();
-                foreach (KeyValuePair<int, int> r in reached)
-                {
-                    owner[r.Key] = r.Value;
-                    Of(r.Value).Add(m_Arcs[r.Key].Segment);
-                    next.Add(r.Key);
-                }
-
-                void Reach(long node, int terminal)
-                {
-                    foreach (int j in m_At[node])
-                    {
-                        if (owner[j] != 0 || m_Arcs[j].Role == FreightTrackRole.None) continue;
-                        reached[j] = reached.TryGetValue(j, out int other) ? Math.Min(other, terminal) : terminal;
-                    }
-                }
-            }
+            Spread(false);
+            if (sidings != null && sidings.Count > 0) Spread(true);
 
             foreach (KeyValuePair<int, List<long>> t in tracks) t.Value.Sort();
             return tracks;
+
+            bool IsSiding(int terminal) => sidings != null && sidings.Contains(terminal);
+
+            // From the places of the public terminals, or of the sidings, over what nobody has yet.
+            void Spread(bool ofSidings)
+            {
+                var next = new List<int>();
+                foreach ((long segment, int terminal) in starts)
+                {
+                    if (terminal <= 0 || IsSiding(terminal) != ofSidings || !m_IndexOf.TryGetValue(segment, out int i) || owner[i] != 0) continue;
+                    owner[i] = terminal;
+                    if (m_Arcs[i].Role != FreightTrackRole.None) next.Add(i);
+                }
+
+                while (next.Count > 0)
+                {
+                    // A whole step at a time, each piece to the lowest number that reaches it.
+                    var reached = new SortedDictionary<int, int>();
+                    foreach (int i in next)
+                    {
+                        Reach(m_Arcs[i].Start, owner[i]);
+                        Reach(m_Arcs[i].End, owner[i]);
+                    }
+
+                    next.Clear();
+                    foreach (KeyValuePair<int, int> r in reached)
+                    {
+                        owner[r.Key] = r.Value;
+                        // A public yard goes on past a firm's track, which stays the firm's.
+                        if (!firms[r.Key]) Of(r.Value).Add(m_Arcs[r.Key].Segment);
+                        next.Add(r.Key);
+                    }
+
+                    void Reach(long node, int terminal)
+                    {
+                        foreach (int j in m_At[node])
+                        {
+                            FreightTrackRole role = m_Arcs[j].Role;
+                            if (owner[j] != 0 || role == FreightTrackRole.None || (ofSidings && role != FreightTrackRole.Loading && role != FreightTrackRole.Siding)) continue;
+                            reached[j] = reached.TryGetValue(j, out int other) ? Math.Min(other, terminal) : terminal;
+                        }
+                    }
+                }
+            }
 
             List<long> Of(int terminal)
             {

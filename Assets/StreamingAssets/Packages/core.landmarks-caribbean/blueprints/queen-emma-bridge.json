@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Queen Emma Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Queen Emma Bridge", "unique": true, "location": {"latitude": 12.106104, "longitude": -68.9353841, "osm": "way/894738774"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caribbean/queen-emma-bridge", "at": {"latitude": 12.106104, "longitude": -68.9353841, "heading_deg": 132.13}}
+  ]
+}

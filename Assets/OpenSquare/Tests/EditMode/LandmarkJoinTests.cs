@@ -12,11 +12,12 @@ namespace OpenSquare.Tests
     /// Every structure the catalogue builds in pieces (the Vasco da Gama, the Oresund, the Great Belt, the Rio-Niteroi
     /// bridges ...): wherever two located assets' decks end within two metres of each other on a map centred between them,
     /// placing both through the map's projection (issue #951, <see cref="PlacementFrame"/>) on a map centred far away must
-    /// keep that join, whatever it is, to a few centimetres. Rigid, the same pieces drift apart by up to 1.5 m.
+    /// keep that join, whatever it is, to a few centimetres. Rigid, the same pieces drift apart by up to 1.5 m. Two pieces
+    /// of one work (one real name in one package) must meet to ten centimetres as well (#1594).
     /// </summary>
     public class LandmarkJoinTests
     {
-        const double Meets = 2.0, Keeps = 0.1;
+        const double Meets = 2.0, Keeps = 0.1, OneWorkMeets = 8.0;
 
         static string PackagesFolder()
         {
@@ -73,6 +74,16 @@ namespace OpenSquare.Tests
                         if (p.MetresTo(q) > 40_000) continue;
                         var near = Decks(located[i], midLat, midLon);
                         var other = Decks(located[j], midLat, midLon);
+                        if (located[i].RealName.Length > 0 && located[i].RealName == located[j].RealName)
+                        {
+                            var ends = other.SelectMany(o => new[] { o.Line[0], o.Line[o.Line.Count - 1] }).ToList();
+                            foreach (var end in near.SelectMany(o => new[] { o.Line[0], o.Line[o.Line.Count - 1] }))
+                            {
+                                double gap = ends.Min(o => Apart(end, o));
+                                if (gap > Keeps && gap < OneWorkMeets) problems.Add($"{located[i].Id} and {located[j].Id}, pieces of one work, are {gap:F3} m apart at their join");
+                            }
+                        }
+
                         for (int a = 0; a < near.Count; a++)
                         {
                             for (int b = 0; b < other.Count; b++)

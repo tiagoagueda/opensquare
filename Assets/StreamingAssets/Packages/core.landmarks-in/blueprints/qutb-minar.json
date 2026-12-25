@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Qutb Minar",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Qutb Minar", "unique": true, "location": {"latitude": 28.5244177, "longitude": 77.1854504, "osm": "way/369140381"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-13.02, -13.08], [13.02, -13.08], [13.02, 13.08], [-13.02, 13.08]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-in/qutb-minar", "at": {"latitude": 28.5244177, "longitude": 77.1854504, "heading_deg": 0.0}}
+  ]
+}

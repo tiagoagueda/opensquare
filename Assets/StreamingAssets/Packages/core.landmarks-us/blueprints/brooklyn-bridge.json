@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Brooklyn Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Brooklyn Bridge", "unique": true, "location": {"latitude": 40.7055977, "longitude": -73.9962386, "osm": "way/375157262"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-us/brooklyn-bridge", "at": {"latitude": 40.7055977, "longitude": -73.9962386, "heading_deg": 316.33}}
+  ]
+}

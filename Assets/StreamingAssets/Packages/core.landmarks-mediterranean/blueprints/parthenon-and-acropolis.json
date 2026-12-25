@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Parthenon and the Acropolis",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ακρόπολη Αθηνών", "unique": true, "location": {"latitude": 37.9716476, "longitude": 23.7263835, "osm": "relation/4423249"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 136.9, "outline": [[-203.47, 63.86], [-154.88, -146.59], [203.47, -63.86], [154.88, 146.59]], "blend_m": 25.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-mediterranean/parthenon-and-acropolis", "at": {"latitude": 37.9716476, "longitude": 23.7263835, "heading_deg": 77.0}}
+  ]
+}

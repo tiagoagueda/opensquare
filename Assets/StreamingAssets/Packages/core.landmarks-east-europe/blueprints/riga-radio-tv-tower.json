@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Riga Radio and TV Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Rīgas radio un televīzijas tornis", "unique": true, "location": {"latitude": 56.9239661, "longitude": 24.1369244, "osm": "way/87780397"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-44.16, -44.28], [44.16, -44.28], [44.16, 44.28], [-44.16, 44.28]], "blend_m": 7.4}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-europe/riga-radio-tv-tower", "at": {"latitude": 56.9239661, "longitude": 24.1369244, "heading_deg": 0.0}}
+  ]
+}

@@ -84,7 +84,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from landmark_kit import Kit, coord, lerp_table, rows  # noqa: E402
+from landmark_kit import GAME_SCALE, Kit, coord, game_origin, lerp_table, rows, stretch  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
@@ -193,17 +193,17 @@ class Alignment:
         """The chord of the stretch: its middle (lat, lon), its bearing, its length, and the line's lateral offset
         from it as a [(z, x)] table, z from the chord's middle, x to the right."""
         p0, p1 = self.at(s0), self.at(s1)
-        heading = bearing(p0, p1)
+        mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
+        heading = round(bearing(p0, p1), 2)      # as the asset keeps it: the line's offsets are from the axis it stands on
         h = math.radians(heading)
         fw, rt = (math.sin(h), math.cos(h)), (math.cos(h), -math.sin(h))
-        length = distance(p0, p1)
+        length = 2 * distance(mid, p1)
         pts = [p0] + [p for p, c in zip(self.pts, self.cum) if s0 < c < s1] + [p1]
         table = []
         for p in pts:
-            e, n = offset(p0, p)
-            table.append((e * fw[0] + n * fw[1] - length / 2, e * rt[0] + n * rt[1]))
-        table[0], table[-1] = (table[0][0], 0.0), (table[-1][0], 0.0)
-        return ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2), heading, length, table
+            e, n = offset(mid, p)
+            table.append((e * fw[0] + n * fw[1], e * rt[0] + n * rt[1]))
+        return mid, heading, length, table
 
 
 def bend(m, f, light_id):
@@ -217,18 +217,21 @@ def bend(m, f, light_id):
 def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_real, tables, structure):
     """One piece of a bridge: drawn about the chord's middle by build_real(m), bent, mirrored and recentred."""
     mid, heading, length, table = align.frame(s0, s1)
-    f = lambda z: lerp_table(table, z)
+    # drawn as long as the line is, from s0 to s1, and stood between the two ends of its chord: on a bend the chord is shorter
+    chord = length / (s1 - s0)
+    f = lambda z: lerp_table(table, z * chord) * GAME_SCALE
 
     def full(m):
         build_real(m)
         bend(m, f, pid)
+        stretch(m, LIGHTS.get(pid, []), chord * GAME_SCALE)
         finish(m, pid)
 
-    lat, lon = origin_at(full, pid, mid[0], mid[1], heading)
+    lat, lon = game_origin(mid, origin_at(full, pid, mid[0], mid[1], heading))
     sx, sz = SHIFTS[pid]
 
     def at(x, z):
-        return (-(x + f(z)) - sx + 0.0, z - sz)
+        return (-(x + f(z)) - sx + 0.0, z * chord * GAME_SCALE - sz)
 
     EXTRA[pid] = tables(at)
     PACK["assets"].append(dict(

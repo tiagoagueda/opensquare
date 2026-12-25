@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sheikh Zayed Grand Mosque",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Sheikh Zayed Grand Mosque", "unique": true, "location": {"latitude": 24.4124181, "longitude": 54.4749196, "osm": "relation/1635169"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-158.83, 77.92], [-111.02, -137.74], [158.83, -77.92], [111.02, 137.74]], "blend_m": 18.4}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-middle-east/sheikh-zayed-grand-mosque", "at": {"latitude": 24.4124181, "longitude": 54.4749196, "heading_deg": 77.5}}
+  ]
+}

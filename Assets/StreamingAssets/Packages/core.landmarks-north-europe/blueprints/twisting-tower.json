@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Twisting Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-29.0, -29.0], [29.0, -29.0], [29.0, 29.0], [-29.0, 29.0]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-europe/twisting-tower", "x": 0, "z": 0}
+  ]
+}

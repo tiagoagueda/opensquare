@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Cordouan Lighthouse",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Phare de Cordouan", "unique": true, "location": {"latitude": 45.5863198, "longitude": -1.1733254, "osm": "way/100219438"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-27.29, -27.39], [27.29, -27.39], [27.29, 27.39], [-27.29, 27.39]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-france/phare-de-cordouan", "at": {"latitude": 45.5863198, "longitude": -1.1733254, "heading_deg": 0.0}}
+  ]
+}

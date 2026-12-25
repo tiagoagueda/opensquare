@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Great Mosque of Djenné",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Great Mosque of Djenné", "unique": true, "location": {"latitude": 13.9050989, "longitude": -4.5554393, "osm": "relation/11916275"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-44.21, 45.78], [-45.78, -44.21], [44.21, -45.78], [45.78, 44.21]], "blend_m": 7.5}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-sub-saharan-africa/great-mosque-of-djenne", "at": {"latitude": 13.9050989, "longitude": -4.5554393, "heading_deg": 91.0}}
+  ]
+}

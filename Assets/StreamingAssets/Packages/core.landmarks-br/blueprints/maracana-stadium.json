@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Maracanã Stadium",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Maracana Stadium", "unique": true, "location": {"latitude": -22.9121558, "longitude": -43.2301777, "osm": "relation/4587734"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[46.77, -237.3], [231.24, 70.91], [-46.77, 237.3], [-231.24, -70.91]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-br/maracana-stadium", "at": {"latitude": -22.9121558, "longitude": -43.2301777, "heading_deg": 300.9}}
+  ]
+}

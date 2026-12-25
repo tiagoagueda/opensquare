@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Monte da Virgem telecommunications tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Torre de Telecomunicações do Monte da Virgem", "unique": true, "location": {"latitude": 41.11326, "longitude": -8.59838, "elevation_m": 208.0, "osm": "way/522174962"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-28.2, -18.2], [28.2, -18.2], [28.2, 18.2], [-28.2, 18.2]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/monte-da-virgem-telecom-tower", "at": {"latitude": 41.11326, "longitude": -8.59838, "heading_deg": 0.0}}
+  ]
+}

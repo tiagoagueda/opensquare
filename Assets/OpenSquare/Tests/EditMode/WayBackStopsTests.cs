@@ -34,6 +34,32 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TwoBusStopsOnOneMedianAreEachOthersWayBack()
+        {
+            // On a 3 m median, each facing the lane beside it: back to back, both in the median's middle (#1579).
+            FacingStop OnMedian(long key, float x, float z, bool facesNorth, float runs)
+            {
+                FacingStop s = At(key, x, z, facesNorth);
+                s.Median = true;
+                s.MedianHalfWidth = 1.5f;
+                s.RunsX = runs;
+                return s;
+            }
+
+            FacingStop east = OnMedian(1, 40f, 0f, false, 1f);
+            Assert.That(OppositeStops.AreOpposite(east, OnMedian(2, 0f, 0f, true, -1f), 100f, out float along), Is.True);
+            Assert.That(along, Is.EqualTo(40f).Within(0.01f), "the poles at the front of each");
+            Assert.That(OppositeStops.AreOpposite(OnMedian(2, 0f, 0f, true, -1f), east, 100f, out _), Is.True, "either way round");
+            Assert.That(OppositeStops.AreOpposite(east, OnMedian(2, 0f, 0f, true, 0f), 100f, out _), Is.True, "which way it runs is not known");
+            Assert.That(OppositeStops.AreOpposite(east, OnMedian(2, 0f, 0f, true, 1f), 100f, out _), Is.False, "for buses the same way");
+            Assert.That(OppositeStops.AreOpposite(east, OnMedian(2, 0f, 0f, false, -1f), 100f, out _), Is.False, "on the same side");
+            Assert.That(OppositeStops.AreOpposite(east, OnMedian(2, 0f, 12f, true, -1f), 100f, out _), Is.False, "another street's median");
+            Assert.That(OppositeStops.AreOpposite(east, OnMedian(2, 200f, 0f, true, -1f), 100f, out _), Is.False, "too far along");
+            Assert.That(OppositeStops.AreOpposite(At(1, 40f, 0f, false), At(2, 0f, 0f, true), 100f, out _), Is.False, "stops not on a median still have to face each other");
+            Assert.That(OppositeStops.Pair(new[] { east }, new[] { OnMedian(2, 0f, 0f, true, -1f) }, 100f), Is.EqualTo(new[] { 0 }));
+        }
+
+        [Test]
         public void EachStopTakesTheNearestAndNoStopServesTwo()
         {
             var line = new[] { At(1, 0f, -11f, true), At(2, 80f, -11f, true) };

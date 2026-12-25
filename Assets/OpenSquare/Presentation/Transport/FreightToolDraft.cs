@@ -61,7 +61,7 @@ namespace OpenSquare.Presentation.Transport
     /// its price, asked of the checks the commands ask (<see cref="FreightQueries"/>). <see cref="Command"/> is what was
     /// judged, so what is sent is what was shown. Without mouse or screen, so tests can draw with it.
     /// </summary>
-    public sealed class FreightToolDraft
+    public sealed partial class FreightToolDraft
     {
         /// <summary>The preview's colours: it can be built, it is warned about, it cannot be, it is held; then one for each role.</summary>
         public const int Ok = 0, Warned = 1, Refused = 2, Held = 3, Roles = 4, Buckets = Roles + (int)FreightTrackRole.Depot + 1;
@@ -115,6 +115,7 @@ namespace OpenSquare.Presentation.Transport
             Offer = null;
             Command = null;
             Shapes.Clear();
+            FirmBuilding = 0;
         }
 
         // ---------------------------------------------------------------- settings
@@ -550,7 +551,7 @@ namespace OpenSquare.Presentation.Transport
             if (m_Phase != Phase.Idle) return false;
             Entity e = FreightQueries.At<LoadingPlace>(em, hit, PlatformDrawing.HandleReach);
             if (e == Entity.Null) return false;
-            LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
+            LoadingPlace p = FreightQueries.Now(em, em.GetComponentData<LoadingPlace>(e));
             if (p.Host == LoadingHost.Ground)
             {
                 m_Hover = FreightDrawing.HandleAt(FreightQueries.GroundOf(p.Centre, p.Size, p.Yaw), hit.xz);
@@ -560,6 +561,8 @@ namespace OpenSquare.Presentation.Transport
                 m_Hover = FreightDrawing.HandleAt(PlatformDrawing.Along(track, hit), PlatformDrawing.Across(track.Curve, hit, p.Side < 0 ? -1 : 1), p.From, p.To, p.Side, EdgeOf(track, p.Side), p.Width);
             }
 
+            // A parcel place is as wide as its platform.
+            if (m_Hover == PlatformHandle.Back && p.Host == LoadingHost.Platform) m_Hover = PlatformHandle.None;
             if (m_Hover == PlatformHandle.None) return false;
             m_Place = e;
             Built(em, e, Held);
@@ -575,7 +578,7 @@ namespace OpenSquare.Presentation.Transport
         void Beside(EntityManager em, float3 hit)
         {
             if (Handle(em, hit)) return;
-            if (m_Phase == Phase.Idle)
+            if (m_Phase == Phase.Idle && !OnPlatform(em, hit))
             {
                 m_Segment = PlatformBuilds.FindTrack(em, hit, TrackReach);
                 m_Track = m_Segment == Entity.Null ? null : StationQueries.Track(em, m_Segment);
@@ -591,9 +594,11 @@ namespace OpenSquare.Presentation.Transport
 
             PlaceRule rule = RuleOf(m_Kind);
             float along = PlatformDrawing.Along(m_Track, hit);
-            float2 room = FreightDrawing.Room(m_Track);
+            float2 room = RoomOn(em);
             float2 span = Dragged(hit.xz) ? FreightDrawing.Stretch(m_Anchor, along, rule, room, m_Marks)
                 : FreightDrawing.Ghost(m_Phase == Phase.Dragging ? m_Anchor : along, rule, room, m_Marks);
+            // A lorry ramp stands only at the end of a track, so it goes there (#1363).
+            if (m_Kind == LoadingPlaceKind.RollingRoadRamp && RollingRoadLines.AtEnd(m_Track, along, rule, out float rampFrom, out float rampTo)) span = new float2(rampFrom, rampTo);
             if (!(span.y > span.x)) return;
             var draw = new DrawLoadingPlaceCommand(m_Track.Curve.Position(m_Track.Arc.TAt((span.x + span.y) / 2f)), span.x, span.y, (sbyte)m_Side, Width, m_Kind,
                 m_Flags & FreightPlaceRules.Current.FlagsOf(m_Kind), ProductOf(m_Kind == LoadingPlaceKind.TankRack, m_Kind == LoadingPlaceKind.GasRack));
@@ -606,6 +611,7 @@ namespace OpenSquare.Presentation.Transport
             }
 
             Strip(m_Track, m_Side, plan);
+            Lot(em, plan);
         }
 
         void Dock(EntityManager em, float3 hit)
@@ -682,11 +688,16 @@ namespace OpenSquare.Presentation.Transport
         void StartResize(EntityManager em)
         {
             m_Handle = m_Hover;
-            m_Before = em.GetComponentData<LoadingPlace>(m_Place);
+            m_Before = FreightQueries.Now(em, em.GetComponentData<LoadingPlace>(m_Place));
+            m_Platform = m_Before.Platform;
             m_Segment = m_Before.Segment;
             m_Track = m_Before.Host == LoadingHost.Ground ? null : StationQueries.Track(em, m_Segment);
             m_Side = m_Before.Side;
-            if (m_Track != null)
+            if (m_Platform != Entity.Null)
+            {
+                FreightQueries.ParcelMarks(em, m_Platform, m_Place, m_Marks);
+            }
+            else if (m_Track != null)
             {
                 FreightQueries.MarksOn(em, m_Segment, m_Side, m_Place, m_Marks);
             }
@@ -721,7 +732,7 @@ namespace OpenSquare.Presentation.Transport
             }
             else
             {
-                float2 span = FreightDrawing.Resize(from, to, m_Handle, local.x, rule, onGround ? new float2(-10_000f, 10_000f) : FreightDrawing.Room(m_Track), m_Marks);
+                float2 span = FreightDrawing.Resize(from, to, m_Handle, local.x, rule, onGround ? new float2(-10_000f, 10_000f) : RoomOn(em), m_Marks);
                 from = span.x;
                 to = span.y;
             }
@@ -734,6 +745,7 @@ namespace OpenSquare.Presentation.Transport
             else Offer.Allowed = true;   // Nothing to build, and nothing to refuse.
             if (onGround) Square(plan.Request.Ground, ColourOf(plan));
             else Strip(m_Track, m_Side, plan);
+            Lot(em, plan);
         }
 
         // ---------------------------------------------------------------- stores, gates, ready-made terminals
@@ -773,6 +785,9 @@ namespace OpenSquare.Presentation.Transport
             long holds = FreightQueries.HoldsKg(em, m_Store, plan.Ground, place.Step, place.Product);
             // TRANSLATORS: By the cursor, how much a store at a railway goods terminal holds (#1363). {0} is a weight, such as "1,200 t"
             if (holds > 0) Offer.Note += "\n" + Translations.T("Holds {0}", DisplayUnits.Mass(holds / 1000.0, "#,0"));
+            int bays = m_Store == FreightStorageKind.LorryPark ? FreightPlaceRules.Current.LorryBays(plan.Ground.Area) : 0;
+            // TRANSLATORS: By the cursor, for a waiting area for lorries at a railway terminal (#1363). {0} is how many lorries can wait there.
+            if (bays > 0) Offer.Note += "\n" + Translations.N(bays, "Room for {0} lorry to wait", "Room for {0} lorries to wait");
             Square(plan.Ground, ColourOf(plan.Verdict));
         }
 
@@ -935,7 +950,7 @@ namespace OpenSquare.Presentation.Transport
     }
 
     /// <summary>Words the freight tool and its buttons share (#1363).</summary>
-    public static class FreightToolText
+    public static partial class FreightToolText
     {
         /// <summary>The name of the points to the line, English, translated when shown.</summary>
         public static string Name(YardConnection connection) => connection switch

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Zizkov Television Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Zizkovska televizni vez", "unique": true, "location": {"latitude": 50.0810184, "longitude": 14.4510579, "osm": "node/2060618801"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-19.91, -19.91], [19.91, -19.91], [19.91, 19.91], [-19.91, 19.91]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/zizkov-television-tower", "at": {"latitude": 50.0810184, "longitude": 14.4510579, "heading_deg": 0.0}}
+  ]
+}

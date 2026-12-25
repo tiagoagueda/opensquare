@@ -193,6 +193,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhatStandsOnAPlatformStandsOnItsDeck()
+        {
+            var placed = new List<PlacedPiece> { new PlacedPiece { Id = "a", Position = new float3(1f, 2f, 3f) }, new PlacedPiece { Id = "b", Position = new float3(4f, 5f, 6f) } };
+            FreightPartPoses.Raise(placed, 1, 0.55f);
+            Assert.That(placed[0].Position.y, Is.EqualTo(2f), "what was placed before stays");
+            Assert.That(placed[1].Position.y, Is.EqualTo(5.55f).Within(1e-4f));
+            Assert.That(placed[1].Position.x, Is.EqualTo(4f));
+        }
+
+        [Test]
         public void OneCountServesEveryTerminal()
         {
             var work = new TerminalModel { Key = 7 };

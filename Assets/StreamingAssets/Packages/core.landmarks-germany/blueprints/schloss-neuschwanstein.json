@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Neuschwanstein Castle",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Schloss Neuschwanstein", "unique": true, "location": {"latitude": 47.5575484, "longitude": 10.7495463, "osm": "way/221601969"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 965.1, "outline": [[135.28, -24.39], [84.21, 108.64], [-135.28, 24.39], [-84.21, -108.64]], "blend_m": 40.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/schloss-neuschwanstein", "at": {"latitude": 47.5575484, "longitude": 10.7495463, "heading_deg": 249.0}}
+  ]
+}

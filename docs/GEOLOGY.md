@@ -191,8 +191,15 @@ geology grid where 0 means "as the unit has it":
   then whole metres to 150 m. Taken as set: neither the coast nor the
   polder rule moves it.
 
-`GeologyLayer.ModelFor` hands both layers to the `GeologyModel`
-(`StrataScaleAt`, `WaterTableDepthAt`), which reads them live, so
+A third layer, `geology-rock`, is not the editor's: it marks the hills
+landmarks stand on (#1656), where the ground is sound rock from the surface
+down (the unit's own, granite where it has none) and not loose fill, so a
+hill as steep as the real one does not slide. A landmark's shaped ground at
+its real height above the sea writes it (`BlueprintEarth.Move`), with the
+cells it touches and 16 m round it. It saves like the others.
+
+`GeologyLayer.ModelFor` hands the layers to the `GeologyModel`
+(`StrataScaleAt`, `WaterTableDepthAt`, `RockAt`), which reads them live, so
 columns, foundations, digging, wells and the groundwater follow at once.
 
 In the legend, below the units, are a **Strata depth** and a **Water

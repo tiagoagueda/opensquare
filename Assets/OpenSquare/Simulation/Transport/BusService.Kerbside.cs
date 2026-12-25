@@ -144,8 +144,9 @@ namespace OpenSquare.Simulation.Transport
 
                         Polyline track = sim.Network.Lanes[run.Lane].Path;
                         float length = line.ProfileFor(run)?.Length ?? 0f;
-                        float2 front = track.PointAt(math.clamp(run.Distance, 0f, track.Length)).xz;
-                        float2 tail = track.PointAt(math.clamp(run.Distance - length, 0f, track.Length)).xz;
+                        float stands = run.Distance - (BerthsOf(line.Round[run.At].Key).OneRow ? StandBack(line, run) : 0f); // behind a bus in the berth ahead (#1568)
+                        float2 front = track.PointAt(math.clamp(stands, 0f, track.Length)).xz;
+                        float2 tail = track.PointAt(math.clamp(stands - length, 0f, track.Length)).xz;
                         foreach (int lane in lanes)
                         {
                             Polyline path = sim.Network.Lanes[lane].Path;

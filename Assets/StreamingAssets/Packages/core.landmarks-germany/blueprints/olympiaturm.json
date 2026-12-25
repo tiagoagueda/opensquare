@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Olympic Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Olympiaturm", "unique": true, "location": {"latitude": 48.1744185, "longitude": 11.5537557, "osm": "way/164084344"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-19.91, -19.91], [19.91, -19.91], [19.91, 19.91], [-19.91, 19.91]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/olympiaturm", "at": {"latitude": 48.1744185, "longitude": 11.5537557, "heading_deg": 0.0}}
+  ]
+}

@@ -469,6 +469,7 @@ return {
     high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760 } },
     metro = { heights = { 1100 }, box_depth = 14 },   -- Lisbon's cut-and-cover stations have a concourse over the platforms (estimate)
     step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
+    street_stops = { ramp_width = 1.2 },   -- Decreto-Lei 163/2006 (#1563)
     -- Fares (#1549): Lisbon's metro and suburban lines behind gates; long-distance trains open; Metro do Porto (light
     -- rail) validators on the platforms; buses past the driver.
     fares = { main_line = "validators", high_speed = "validators" },
@@ -476,6 +477,9 @@ return {
   -- Construction about 15 % under the EU average (Eurostat price levels), as the road prices above;
   -- equipment is bought at European prices.
   price_factors = { civil = 0.85, equipment = 1.0 },
+
+  -- Station staff (#1519): 40 hours a week by law, less holidays, 22 days' leave and sickness (estimate).
+  station_staff = { fte_hours = 1700 },
 
   -- Earthquakes (issue #346): the Lisbon region's 475-year shaking on rock
   -- under the national annex of Eurocode 8 (NP EN 1998-1, about 1.5 m/s²),

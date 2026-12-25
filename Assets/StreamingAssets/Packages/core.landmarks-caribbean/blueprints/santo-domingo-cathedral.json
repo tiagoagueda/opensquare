@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Cathedral of Santo Domingo",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Catedral Primada de America", "unique": true, "location": {"latitude": 18.4729942, "longitude": -69.883975, "osm": "way/41565898"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[47.63, -18.35], [37.28, 34.86], [-47.63, 18.35], [-37.28, -34.86]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caribbean/santo-domingo-cathedral", "at": {"latitude": 18.4729942, "longitude": -69.883975, "heading_deg": 259.0}}
+  ]
+}

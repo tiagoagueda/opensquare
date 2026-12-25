@@ -80,8 +80,8 @@ namespace OpenSquare.Core.Blueprints
 
         public readonly List<Unit> Units = new List<Unit>();
 
-        /// <summary>Whether it holds what only format 3's later sections write: units, a datum or a real-map rule.</summary>
-        public bool HasUnitContent => Units.Count > 0 || Datum != BlueprintDatum.Ground || OffMap != BlueprintOffMap.Refuse;
+        /// <summary>Whether it holds what only format 3's later sections write: units, ground, a datum or a real-map rule.</summary>
+        public bool HasUnitContent => Units.Count > 0 || Ground.Count > 0 || Datum != BlueprintDatum.Ground || OffMap != BlueprintOffMap.Refuse;
 
         /// <summary>The features a file of this blueprint requires, in the order they are written.</summary>
         public List<string> Requires()
@@ -89,11 +89,12 @@ namespace OpenSquare.Core.Blueprints
             var features = new List<string>();
             if (Landmark != null) features.Add(LandmarkFeature);
             if (Units.Count > 0) features.Add(UnitsFeature);
+            if (Ground.Count > 0) features.Add(GroundFeature);
             return features;
         }
 
         /// <summary>Whether this game knows a feature a file names in <c>requires</c>.</summary>
-        static bool KnowsFeature(string name) => name == LandmarkFeature || name == UnitsFeature;
+        static bool KnowsFeature(string name) => name == LandmarkFeature || name == UnitsFeature || name == GroundFeature;
 
         /// <summary>
         /// Where a unit stands in the world: its own latitude and longitude, or its x and z turned into them at the

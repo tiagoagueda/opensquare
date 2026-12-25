@@ -38,6 +38,7 @@ namespace OpenSquare.Commands
             CanalLockUndo.EntryFor, // canal locks placed by hand (#842)
             BlueprintUndo.EntryFor, // a copy or blueprint put down, as one (#688)
             StationPresetUndo.EntryFor, // a station preset put down, as one (#1381)
+            ClearPlatformsUndo.EntryFor, // drawn platforms an area bulldoze took with their track (#1580)
             AreaReplaceUndo.EntryFor, // props, trees and woodland swapped over an area (#692)
         };
         static readonly System.Diagnostics.Stopwatch s_Clock = System.Diagnostics.Stopwatch.StartNew();

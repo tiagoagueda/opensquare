@@ -78,6 +78,14 @@ namespace OpenSquare.Commands
                         roads++;
                         refund += BulldozeRoadCommand.PreviewRefundCents(em, RoadNetworkEditor.FindSegment(em, road.Point, road.Radius, out _));
                         break;
+                    case ClearPlatformsCommand platforms:   // the platforms themselves give nothing back (#1580)
+                        foreach (float3 point in platforms.Tracks)
+                        {
+                            roads++;
+                            refund += BulldozeRoadCommand.PreviewRefundCents(em, RoadNetworkEditor.FindSegment(em, point, AreaBulldoze.PickRadius, out _));
+                        }
+
+                        break;
                     case DemolishBuildingCommand building when !editor:
                         protectedFloor ??= ProtectedFloors(em);
                         if (protectedFloor.TryGetValue(building.Point, out float floor))

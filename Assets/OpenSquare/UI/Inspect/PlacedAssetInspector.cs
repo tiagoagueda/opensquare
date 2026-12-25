@@ -105,7 +105,7 @@ namespace OpenSquare.UI
                 string real = whole.Entry?.Blueprint?.Landmark?.RealName;
                 view.Title(IconKind.Notable, Translations.T(whole.Name), string.IsNullOrEmpty(real) ? null : real);
                 // TRANSLATORS: A row in the card of a landmark that stands in several pieces (#1623). {0} is this piece's name; {1} is how many pieces the landmark has
-                view.Row(IconKind.Notable, Translations.T("{0}, one of its {1} pieces", Translations.T(def.Name), DisplayUnits.Number(whole.Units.Count)),
+                if (!whole.OnePiece) view.Row(IconKind.Notable, Translations.T("{0}, one of its {1} pieces", Translations.T(def.Name), DisplayUnits.Number(whole.Units.Count)),
                     Translations.T("Its pieces stand as one: none is moved or removed alone."));
                 List<PlacedAsset> all = PlacedAssets.All(em);
                 int lead = TourismSystem.LeadUnit(AssetCatalog.Current, whole, all);

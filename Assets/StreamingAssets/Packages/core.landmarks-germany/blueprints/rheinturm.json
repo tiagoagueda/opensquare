@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Rhine Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Rheinturm", "unique": true, "location": {"latitude": 51.2179516, "longitude": 6.76165, "osm": "way/161648930"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-25.05, -25.05], [25.05, -25.05], [25.05, 25.05], [-25.05, 25.05]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/rheinturm", "at": {"latitude": 51.2179516, "longitude": 6.76165, "heading_deg": 0.0}}
+  ]
+}

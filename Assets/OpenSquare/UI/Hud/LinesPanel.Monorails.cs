@@ -26,10 +26,13 @@ namespace OpenSquare.UI
         bool MonorailsChanged(EntityManager em)
         {
             uint version = MonorailEditor.Version(em);
-            if (version == m_ShownMonorails && m_SelectedMonorail == m_ShownSelectedMonorail)
+            int evasion = MonorailSystem.Of(em.World)?.EvasionBpOf(m_SelectedMonorail) ?? 0; // #1554
+            if (version == m_ShownMonorails && m_SelectedMonorail == m_ShownSelectedMonorail && evasion == m_ShownMoverEvasion)
             {
                 return false;
             }
+
+            m_ShownMoverEvasion = evasion;
 
             m_ShownMonorails = version;
             m_ShownSelectedMonorail = m_SelectedMonorail;
@@ -116,6 +119,7 @@ namespace OpenSquare.UI
             m_Detail.Add(head);
             BuildNameAndColour(NamedLineKind.Monorail, number, TransitLineNames.Get(em, e), line.ColourRgb,
                 colour => CommandQueue.Enqueue(new SetMonorailColourCommand(number, colour)));
+            BuildMoverFareCheck(em, NamedLineKind.Monorail, number); // #1554
 
             if (type != null)
             {
