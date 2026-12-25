@@ -1113,7 +1113,8 @@ within its own runway range.
   (`landing_fee_cents_per_seat`, 2.50 € a seat) and the passenger charge for
   those leaving on it (`passenger_charge_cents`, 12 € each, at the 80 % load
   factor): `tariff:airport_landing` and `tariff:airport_passengers` (or the
-  concession's fee), and the fuel above. A plane's seats are those of the
+  concession's fee), and the fuel above. Its cargo pays `tariff:airport_cargo`
+  ("Air cargo" below). A plane's seats are those of the
   planning class nearest its length (`Airports.AircraftOfLength`).
 
 ### Air traffic control (issue #1418)
@@ -1569,6 +1570,13 @@ airport tells the external connections of its sheds through
 places come from `AirportCargo.LoadingPlaces`, in the freight terminals' terms
 (#1363); its panel reads `AirportCargo.StatusOf`.
 
+**The trade** (`AirFreightBook`, set by the traffic as the city runs) is in
+[ECONOMY.md](ECONOMY.md), "Air cargo": which goods fly, what each room takes, the
+lorries to the truck docks and what happens to goods whose plane, room or airport
+goes. A day in `UseOf` counts what went through the sheds, the little that left by
+road after 3 days without a plane with it. The airport earns `AirCargoCharges`:
+rent and handling, `tariff:airport_cargo`, or the concession's fee on them.
+
 ### Noise, curfews and zoning (issue #1422)
 
 The airports' noise is a map of contours, not the road-style layer's 500 m. `Core/Air/AirportNoise.cs`
@@ -1703,6 +1711,10 @@ reused, and planes keep their stand by it. A plan before version 3 has counted v
 airports are open. Versions 1 and 2 have no parts: those airports stay of
 the old layout. A save without the section has no airports.
 
+`freight.air` (`AirFreightSaveSection`, version 1, Order 534; issue #1421): the air
+cargo waiting, aboard planes and on lorries, and what each airport's sheds did
+([SAVES.md](SAVES.md)).
+
 `transport.airport-fuel` (`AirportFuelSaveSection`, version 1, Order 587; issues #1440
 and #1442): whether the system ran and its tankers drove on the traffic, then the
 low-stock level told of each airport, the notices not posted yet, and each road
@@ -1739,8 +1751,9 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
 - Terminals are built from their own airport parts (#1416, "Terminals"),
   shaped for station parts to adopt once #1362 builds them; the fuel's rail
   and barge supply (#1420) waits for #1363's loading places.
-- Air cargo (#1421): the parts, their rules, checks and capacity are there;
-  its tools, its trade and its freighters are not yet.
+- Air cargo (#1421): the parts, their rules, checks, capacity and trade are
+  there; its tools and its freighters are not yet, so goods wait 3 days and go by
+  road. No check says yet that a shed without a bonded zone trades nothing.
 - The de-icing pad and the RNAV procedure have no model, so their tiles show a
   pictogram.
 - A standing runway end's declared approach cannot be changed; the runway
