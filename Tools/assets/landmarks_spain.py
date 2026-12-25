@@ -138,8 +138,8 @@ is from memory and approximate):
   buttresses, the west portals' size, the Capilla Real and the sacristies' domes, the Patio's galleries and orange
   trees (a grid of 24 trees), the heights of the Giralda's belfry stages, lantern and dome (50.5 m to the cornice, then
   to 71, 79, 89, 98 and 100.5 m: set so that the total is 104 m). Two pieces (#1682): the cathedral with the Patio de los Naranjos,
-  which keeps the id and the ticket, and the Giralda (`seville-giralda`, OSM way 310065910); together they are the one model they
-  were. The 8,000 visitors a day are shared 6,000 and 2,000 and the 120 jobs 105 and 15 (estimates): one ticket has both.
+  which keeps the id, and the Giralda (`seville-giralda`, OSM way 310065910); together they are the one model they
+  were. The 8,000 visitors a day are shared 6,000 and 2,000 and the 120 jobs 105 and 15 (estimates): one ticket has both, and each piece gives it.
 - Alhambra, Granada (Nasrid, 13th and 14th centuries; Charles V's palace from 1527; Wikipedia read 6 December 2026):
   about 740 m by 200 m (the OSM outline, way 92528618, measures 745 by 256 m with its bastions), 142,000 square metres,
   on a hill whose long axis runs west-north-west to east-south-east (bearing 115.8 degrees). The model draws, in one
@@ -153,12 +153,17 @@ is from memory and approximate):
   blocks of 7 to 10 m with low roofs (the palaces' heights and layout are stylised, their positions are inside the OSM
   outline); (d) the Palace of Charles V (OSM relation 2640220, a square 63 m a side, 17 m high, turned 15 degrees
   from the hill's axes as the outline is, a round court I took as 30 m across with two storeys of 24 columns each:
-  memory). NOT drawn: the Generalife (outside the walls, OSM way 196490785), the Partal and its gardens, the Medina's
-  houses, the gates, the Torre de las Damas, the church of Santa Maria, and everything inside the courts but their columns and pools.
-  Four pieces (#1682), each at its own place: the Nasrid Palaces, which keep the id and the ticket, the Alcazaba, the palace of
-  Charles V, drawn in its own axes (its front, the west one, bears 281.0 degrees: the OSM square's sides), and the walls and towers.
-  Together they are the one model they were. The 6,600 visitors a day are shared 3,300, 1,800 and 1,500 and the 300 jobs 150, 60, 70 and
-  20 (estimates); the palace of Charles V, with its museum, is free to enter (memory).
+  memory); (e) the Partal and the upper Alhambra, on OSM's footprints read 25 December 2026: the Partal's portico, its tower, the Torre de
+  las Damas, and its pool, the church of Santa Maria (1581 to 1618), the convent of San Francisco (1495, the Parador), the houses of the Calle
+  Real, the Puerta del Vino, the hedged gardens, paths, pools, the trees OSM has and more for its wood and its row of cypresses; storeys
+  from OSM's tags where given, the other heights estimated. NOT drawn: the Generalife (OSM way 196490785): it stands outside the walls beyond
+  a ravine, on ground about 787 to 791 m high with 757 to 759 m between (Copernicus DEM, open-meteo.com, read 25 December 2026), so the hill's
+  one level of 776.2 m would sink it 11 to 15 m and fill the ravine; the gates but the Puerta del Vino; what is inside the courts
+  but their columns and pools.
+  Five pieces (#1682), each at its own place: the Nasrid Palaces, which keep the id and the ticket, the Alcazaba, the palace of
+  Charles V, drawn in its own axes (its front, the west one, bears 281.0 degrees: the OSM square's sides), the Partal with the upper
+  Alhambra, and the walls and towers. The 6,600 visitors a day are shared 2,800, 1,500, 1,200 and 1,100 and the 360 jobs 150, 60, 70, 60 and
+  20 (estimates); the one ticket is on each piece it opens; the palace of Charles V, with its museum, is free to enter (memory).
 - Guggenheim Museum Bilbao (Frank Gehry, 1997; the museum's pages and Wikipedia read 6 December 2026): 24,000 square
   metres of floor, 11,000 of galleries, 19 galleries, the longest 130 by 30 m, the atrium 55 m high (the museum's own
   page; others say 45 m), titanium (about 33,000 plates), limestone and glass. The OSM way 118499485 outlines the
@@ -835,8 +840,9 @@ def piece_at(build, light_id, osm, heading):
     return game_origin(osm, origin_at(build, light_id, osm[0], osm[1], heading, finish_build=True))
 
 
-def attraction(capacity, open_h, close_h, ticket, stay, outdoor, kind="landmark"):
-    lines = ["[attraction]", f'kind = "{kind}"', 'points = "auto"', f"capacity = {capacity}", f"open = {open_h}", f"close = {close_h}", 'days = "daily"']
+def attraction(capacity, open_h, close_h, ticket, stay, outdoor, kind="landmark", points='"auto"'):
+    """points: a number for a piece of a site, the main building's the most; the game reckons them otherwise."""
+    lines = ["[attraction]", f'kind = "{kind}"', f"points = {points}", f"capacity = {capacity}", f"open = {open_h}", f"close = {close_h}", 'days = "daily"']
     if ticket:
         lines.append(f"ticket = {ticket}")
     return "\n".join(lines + [f"stay = {stay}", f"outdoor = {'true' if outdoor else 'false'}", ""])
@@ -1274,8 +1280,8 @@ def giralda_tower(m):
 
 
 # Cathedral and Giralda EUR 13 online (official page, 2026); the hours (11 to 18 on weekdays) differ between listings.
-EXTRA[SEVILLE_ID] = attraction(6000, 11, 18, 13, 75, False)
-EXTRA[GIRALDA_ID] = attraction(2000, 11, 18, None, 40, False)
+EXTRA[SEVILLE_ID] = attraction(6000, 11, 18, 13, 75, False, points=220)
+EXTRA[GIRALDA_ID] = attraction(2000, 11, 18, 13, 40, False, points=150)
 PACK["sites"] = {SEVILLE_ID: {
     "name": "Seville Cathedral and the Giralda", "real_name": "Catedral de Sevilla y la Giralda", "main": SEVILLE_ID,
     "description": "The largest Gothic cathedral in the world with its court of oranges, and beside it the Giralda, the minaret of the mosque "
@@ -1291,6 +1297,7 @@ PACK["sites"] = {SEVILLE_ID: {
 
 ALHAMBRA_ID = "alhambra"
 ALCAZABA_ID, CHARLES_V_ID, ALH_WALLS_ID = "alhambra-alcazaba", "alhambra-palace-of-charles-v", "alhambra-walls"
+ALH_UPPER_ID = "alhambra-partal-and-upper-town"
 ALH_OSM = (37.1760548, -3.5881101)   # way 92528618: the outline of the walls
 ALH_HEADING = 115.8                  # +Z along the hill's long axis, west-north-west to east-south-east
 # Points below are (z along the axis, x across it to its right), metres from the OSM point, read from the OSM
@@ -1416,6 +1423,382 @@ def alhambra_walls(m):
     ring_walls(m, "render_ochre", ALH_WALL, WALL_T, WALL_H, 15.0, 7.0, "render_ochre")
 
 
+# The upper Alhambra (below): what OSM maps inside the walls beside the palaces, as (z, x) points of the hill's frame. The
+# hedged beds, the paths (width, points), the houses along the Calle Real (storeys, corners), the pools, the garden
+# lawns (the Partal's, a parterre by the Puerta del Vino, the Secano's, the convent's two and the wood on the east end) and the trees.
+ALH_BEDS = [
+    [(-240.4, 16.5), (-227.4, 13.1), (-212.7, 23.5), (-209.6, 35.0), (-233.0, 37.5)],
+    [(-126.2, -36.8), (-107.8, -42.4), (-100.7, -24.6), (-121.5, -19.4)], [(-80.1, -113.7), (-40.1, -113.0), (-71.5, -97.5)],
+    [(134.8, 10.5), (143.2, 9.7), (143.9, 14.9), (135.2, 15.6)], [(135.1, 17.4), (139.2, 17.0), (139.8, 20.9), (135.5, 22.3)],
+    [(139.7, 28.4), (141.5, 23.0), (143.3, 22.5), (144.2, 24.7), (140.2, 28.9)], [(135.3, 25.0), (139.2, 23.9), (137.5, 28.0), (135.4, 27.8)],
+    [(126.0, 43.9), (137.8, 43.6), (139.4, 51.3), (136.9, 53.4), (129.2, 54.6), (126.4, 50.7)],
+    [(139.8, 43.2), (148.3, 37.9), (151.9, 49.2), (143.7, 51.6), (141.3, 50.8)], [(138.9, 39.1), (140.4, 37.7), (144.0, 38.2), (139.4, 41.0)],
+    [(131.1, 41.7), (134.4, 39.4), (136.5, 39.5), (137.0, 41.4)], [(126.0, 41.0), (131.2, 37.5), (132.2, 39.0), (127.0, 42.5)],
+    [(125.8, 36.3), (130.3, 36.0), (125.9, 38.9)], [(125.2, 28.9), (131.2, 31.2), (130.9, 33.5), (125.7, 33.8)],
+    [(126.5, 27.8), (133.9, 25.5), (134.0, 28.1), (131.8, 29.8)], [(141.6, 30.3), (144.6, 26.7), (145.8, 30.3), (142.5, 31.2)],
+    [(140.9, 36.6), (141.7, 34.8), (147.4, 35.2), (147.8, 36.4), (146.5, 37.2)], [(154.1, 12.9), (157.0, 12.5), (157.7, 15.5), (154.7, 16.4)],
+    [(153.6, 8.3), (155.9, 8.2), (156.5, 10.8), (153.9, 11.1)], [(145.7, 9.1), (152.1, 8.5), (152.3, 11.3), (145.9, 12.0)],
+    [(145.7, 13.9), (151.9, 13.2), (152.3, 17.1), (146.2, 19.0)], [(140.9, 16.8), (144.2, 16.5), (144.6, 19.5), (141.5, 20.4)],
+    [(103.2, 30.1), (108.1, 30.0), (122.8, 33.7), (122.8, 37.7), (103.3, 38.0)], [(118.8, 40.1), (123.6, 39.9), (123.9, 46.8), (119.2, 47.0)],
+    [(103.0, 40.7), (109.7, 40.4), (110.0, 47.2), (103.3, 47.5)], [(100.7, 49.9), (118.8, 48.8), (124.1, 48.7), (124.3, 56.6), (100.8, 57.0)],
+    [(49.4, 15.5), (51.2, 12.8), (58.8, 10.9), (59.9, 15.4), (50.0, 17.8)],
+    [(41.1, 15.3), (45.6, 14.2), (48.1, 15.7), (48.6, 18.0), (42.0, 19.5)],
+    [(39.4, 7.4), (43.8, 6.4), (46.3, 7.6), (46.8, 9.7), (45.2, 11.9), (40.8, 13.0)],
+    [(48.7, 5.6), (55.8, 3.8), (57.4, 5.0), (58.5, 9.2), (50.8, 11.1), (48.0, 9.4)], [(99.5, -1.8), (104.2, -2.6), (104.8, 0.3), (100.1, 1.3)],
+    [(100.5, 3.5), (105.0, 2.5), (105.8, 6.2), (101.2, 7.2)], [(88.6, 5.9), (98.2, 3.9), (99.0, 7.9), (89.4, 9.9)],
+    [(87.5, 0.5), (97.3, -1.4), (97.9, 1.8), (88.1, 3.8)], [(77.7, 2.3), (85.0, 0.9), (85.6, 4.2), (78.4, 5.7)],
+    [(78.9, 7.9), (86.4, 6.4), (87.2, 10.7), (79.7, 12.2)], [(62.3, 11.4), (76.5, 8.5), (77.3, 12.9), (63.2, 15.8)],
+    [(7.0, 16.3), (11.4, 14.1), (15.4, 21.7), (9.7, 22.2)], [(3.6, 9.2), (7.8, 6.7), (10.5, 11.8), (5.9, 14.2)],
+    [(-11.9, 18.4), (1.5, 10.4), (6.9, 22.3), (-9.6, 23.2)], [(-262.2, -10.7), (-259.4, -11.8), (-242.4, 32.7), (-245.2, 33.8)],
+    [(8.7, -92.1), (11.2, -97.1), (83.5, -82.9), (82.4, -77.4)], [(-81.1, -48.4), (-71.0, -53.3), (-67.9, -46.8), (-78.0, -42.0)],
+    [(-84.8, -56.2), (-74.7, -61.0), (-71.6, -54.6), (-81.7, -49.7)], [(-90.8, -65.8), (-82.2, -70.1), (-78.6, -62.7), (-87.2, -58.4)],
+    [(-107.3, -53.8), (-93.9, -60.2), (-92.0, -56.2), (-105.3, -49.8)], [(-95.9, -75.4), (-79.0, -83.7), (-75.0, -75.6), (-91.9, -67.3)],
+    [(-114.4, -66.0), (-100.4, -72.9), (-96.5, -64.8), (-110.4, -57.9)], [(12.5, -98.2), (14.8, -110.2), (25.1, -108.2), (22.8, -96.1)],
+    [(107.4, -58.7), (108.2, -65.9), (116.4, -65.0), (115.6, -57.8)], [(98.3, -59.8), (99.3, -69.1), (106.4, -68.3), (105.4, -59.0)],
+    [(84.4, -61.6), (86.2, -71.8), (98.0, -69.7), (96.3, -59.5)], [(73.7, -63.4), (75.5, -73.7), (85.0, -72.1), (83.2, -61.7)],
+    [(62.9, -65.5), (64.7, -75.7), (74.2, -74.1), (72.5, -63.8)], [(52.5, -67.2), (54.3, -77.7), (63.8, -76.0), (62.0, -65.5)],
+    [(41.8, -69.0), (43.6, -79.6), (53.1, -78.0), (51.3, -67.4)], [(31.3, -70.9), (33.1, -81.6), (42.6, -79.9), (40.8, -69.2)],
+    [(77.3, -86.6), (79.6, -95.3), (87.6, -91.3), (84.6, -84.5)], [(66.9, -88.6), (69.5, -100.0), (78.4, -96.8), (76.5, -86.4)],
+    [(56.8, -90.0), (59.3, -102.6), (68.1, -100.9), (65.6, -88.3)], [(44.9, -92.4), (47.3, -104.8), (57.8, -102.8), (55.3, -90.3)],
+    [(35.2, -94.0), (37.6, -106.4), (45.9, -104.7), (43.5, -92.4)], [(24.2, -95.9), (26.6, -108.1), (35.9, -106.2), (33.5, -94.0)],
+    [(-100.4, -40.1), (-91.6, -44.3), (-88.5, -37.8), (-97.3, -33.6)], [(-104.7, -48.9), (-95.9, -53.1), (-92.8, -46.7), (-101.6, -42.4)],
+    [(-73.8, -80.3), (-66.4, -84.3), (-65.0, -81.6), (-72.3, -77.6)], [(-68.1, -87.4), (-60.8, -91.3), (-59.1, -88.2), (-66.4, -84.3)],
+    [(-75.4, -83.4), (-68.1, -87.4), (-66.4, -84.3), (-73.8, -80.3)], [(-60.8, -91.3), (-53.9, -95.1), (-52.2, -92.0), (-59.1, -88.2)],
+    [(-66.4, -84.3), (-59.1, -88.2), (-57.7, -85.5), (-65.0, -81.6)], [(-53.9, -95.1), (-46.2, -99.2), (-44.6, -96.1), (-52.2, -92.0)],
+    [(-52.2, -92.0), (-44.6, -96.1), (-43.1, -93.4), (-50.7, -89.3)], [(-41.2, -81.8), (-39.2, -86.4), (-37.7, -83.2)],
+    [(-40.6, -92.9), (-36.9, -94.8), (-39.2, -89.9)], [(-34.2, -96.2), (-30.2, -98.4), (-27.9, -93.6)],
+    [(-38.0, -86.9), (-33.2, -85.1), (-36.5, -83.7)], [(-29.8, -86.6), (-27.5, -92.9), (-25.4, -88.4)],
+    [(-36.4, -93.1), (-34.0, -94.2), (-31.4, -93.3), (-30.3, -90.9), (-31.2, -88.3), (-36.2, -88.1)],
+    [(-46.2, -85.9), (-45.5, -87.9), (-43.6, -88.8), (-41.7, -88.1), (-40.8, -86.2), (-43.3, -83.4)],
+    [(-54.5, -83.9), (-52.6, -84.8), (-49.8, -82.3), (-50.5, -80.3), (-52.3, -79.4), (-54.2, -80.1)],
+    [(-64.1, -80.4), (-61.7, -81.7), (-58.4, -80.5), (-57.5, -78.7), (-60.7, -73.6)],
+    [(-59.1, -88.2), (-52.2, -92.0), (-50.7, -89.3), (-57.7, -85.5)], [(85.2, -76.8), (86.0, -82.5), (110.8, -75.4), (110.4, -72.6)],
+    [(-7.6, -70.5), (4.8, -74.2), (8.4, -61.9), (-3.9, -58.3)],
+    [(34.1, 37.2), (36.1, 35.3), (49.2, 40.3), (55.6, 53.2), (51.6, 51.8), (43.4, 46.5)],
+]
+ALH_PATHS = [
+    (2.4, [(-246.4, 44.0), (-242.3, 63.4), (-237.3, 70.2), (-233.5, 71.4), (-209.1, 69.2)]), (2.4, [(-209.1, 69.2), (-210.6, 59.2)]),
+    (2.4, [(-137.3, 24.4), (-146.2, -10.3)]), (2.4, [(-65.2, -27.5), (-41.3, -38.8), (-56.6, -71.4)]),
+    (2.4, [(-18.8, -72.7), (-20.9, -77.1), (-8.7, -81.3), (-8.1, -77.0), (7.1, -80.3)]), (2.4, [(25.3, 26.3), (29.7, 34.2)]),
+    (2.4, [(-213.1, 7.2), (-228.0, 11.1)]), (2.4, [(-253.1, -11.6), (-236.8, 34.3), (-232.7, 41.4)]),
+    (2.4, [(-231.3, -31.7), (-230.3, -29.6), (-265.9, -12.7), (-246.3, 35.6), (-246.4, 44.0)]),
+    (5, [(-131.2, 30.2), (-26.3, 25.0), (25.3, 26.3)]), (2.4, [(-232.7, 41.4), (-213.2, 37.9), (-204.4, 42.2)]),
+    (5, [(-65.2, -27.5), (-41.9, 26.0)]), (5, [(-192.5, 39.4), (-190.5, 47.1), (-184.1, 53.0), (-171.5, 58.4), (-136.3, 56.7)]),
+    (2.4, [(-99.5, -77.4), (-31.6, -110.5)]), (2.4, [(-184.2, 73.1), (-184.7, 66.5), (-209.1, 69.2)]),
+    (2.4, [(-184.1, 53.0), (-201.5, 55.1), (-204.4, 42.2)]), (2.4, [(-89.0, -56.0), (-56.6, -71.4)]), (2.4, [(-99.5, -77.4), (-94.5, -67.2)]),
+    (5, [(-89.2, 59.4), (-89.2, 58.0), (-103.2, 56.9), (-133.0, 56.5)]), (2.4, [(-289.9, 6.4), (-257.6, 29.6), (-246.4, 44.0)]),
+    (2.4, [(29.7, 34.2), (40.8, 46.7), (51.3, 53.8), (88.3, 59.9)]), (2.4, [(-144.0, -10.9), (-97.0, -23.2)]),
+    (2.4, [(25.3, 26.3), (36.7, 15.2)]), (2.4, [(36.7, 15.2), (46.3, 13.1)]), (2.4, [(77.8, 6.7), (105.7, 1.0)]),
+    (2.4, [(129.9, 60.0), (151.0, 55.5)]), (2.4, [(88.3, 59.9), (129.9, 60.0)]),
+    (2.4, [(151.0, 55.5), (163.1, 49.3), (190.6, 29.1), (255.1, 10.7), (263.2, 3.5), (269.6, -19.3), (282.4, -24.4)]),
+    (2.4, [(97.4, 60.3), (101.9, 28.6)]), (2.4, [(-204.4, 42.2), (-152.8, 29.0)]), (5, [(-131.2, 30.2), (-145.3, 32.2), (-152.8, 29.0)]),
+    (2.4, [(-132.5, 21.6), (-134.3, 14.2), (-125.4, 12.0)]), (2.4, [(-152.8, 29.0), (-137.3, 24.4)]),
+    (2.4, [(-31.6, -110.5), (-16.6, -120.6), (-6.6, -134.0)]), (2.4, [(-6.7, -100.1), (23.6, -95.5)]), (2.4, [(23.6, -95.5), (84.9, -83.6)]),
+    (2.4, [(-78.0, -84.5), (-69.0, -65.5)]), (2.4, [(-94.5, -67.2), (-89.0, -56.0)]), (2.4, [(-24.0, -87.8), (-60.9, -72.2)]),
+    (2.4, [(163.1, 49.3), (173.9, 54.1), (178.6, 64.7), (168.9, 69.0), (171.8, 75.3)]), (2.4, [(-97.0, -23.2), (-68.5, -34.5), (-65.2, -27.5)]),
+    (2.4, [(155.9, 6.4), (144.2, 7.7)]), (2.4, [(152.8, 6.8), (154.0, 17.7)]), (2.4, [(154.0, 17.7), (145.4, 20.5)]),
+    (2.4, [(154.0, 17.7), (159.0, 16.1), (155.9, 6.4)]), (2.4, [(117.7, 38.7), (118.1, 47.9)]), (2.4, [(111.0, 39.0), (100.3, 39.5)]),
+    (2.4, [(111.4, 48.2), (111.0, 39.0)]), (2.4, [(128.2, 56.5), (153.5, 50.3)]), (2.4, [(127.8, 43.1), (137.0, 36.7), (147.1, 37.7)]),
+    (2.4, [(132.6, 36.0), (124.7, 41.3)]), (2.4, [(133.3, 8.9), (134.8, 28.6)]), (2.4, [(124.0, 27.6), (145.4, 20.5)]),
+    (2.4, [(128.5, 56.4), (128.3, 52.1), (125.3, 52.3), (124.0, 27.6)]), (2.4, [(144.8, 12.9), (144.2, 7.7), (133.3, 8.9)]),
+    (2.4, [(125.1, 47.6), (99.0, 48.7)]), (2.4, [(149.0, 36.6), (138.7, 42.8), (124.8, 43.1)]), (2.4, [(153.5, 50.3), (143.8, 21.0)]),
+    (2.4, [(141.8, 57.9), (137.0, 36.7)]), (2.4, [(50.1, 12.3), (60.1, 10.3)]), (2.4, [(60.1, 10.3), (77.8, 6.7)]),
+    (2.4, [(58.7, 3.9), (61.8, 17.7)]), (2.4, [(39.3, 14.5), (37.6, 6.4), (44.1, 5.1)]), (2.4, [(61.8, 17.7), (106.9, 6.5)]),
+    (2.4, [(5.6, 15.6), (28.6, 4.1)]), (2.4, [(23.2, 26.3), (10.4, 1.7), (1.4, 6.5)]), (2.4, [(10.4, 26.3), (1.4, 6.5), (-26.3, 25.0)]),
+    (2.4, [(-60.3, -69.6), (-52.5, -52.9)]), (2.4, [(-70.2, -54.4), (-66.4, -46.3), (-48.7, -54.7)]), (2.4, [(-115.3, -31.2), (-126.0, -31.7)]),
+    (2.4, [(-128.0, -39.0), (-122.0, -16.7)]), (2.4, [(-82.7, -48.5), (-70.2, -54.4), (-74.2, -63.0)]),
+    (2.4, [(-97.0, -23.2), (-104.5, -39.6), (-90.0, -46.7)]), (2.4, [(-40.7, -69.9), (-39.0, -65.4), (-18.8, -72.7)]),
+    (2.4, [(-48.4, -76.9), (-45.1, -68.2)]), (2.4, [(-45.1, -68.2), (-36.7, -71.3), (-40.0, -80.1)]), (2.4, [(-56.6, -71.4), (-47.8, -75.5)]),
+    (2.4, [(-46.3, -83.5), (-42.0, -81.7), (-40.1, -86.2)]), (2.4, [(-48.4, -76.9), (-11.8, -91.3)]),
+    (2.4, [(-41.1, -88.4), (-45.5, -90.1), (-47.3, -85.6)]), (2.4, [(-38.7, -89.5), (-35.8, -96.0), (-28.2, -92.8)]),
+    (2.4, [(-60.9, -72.2), (-65.2, -80.6)]), (2.4, [(-29.8, -100.1), (-24.0, -87.8)]), (2.4, [(-37.7, -87.3), (-31.0, -84.9), (-28.2, -92.8)]),
+    (2.4, [(-80.4, -72.2), (-29.8, -100.1)]), (2.4, [(132.8, -52.5), (132.5, -65.1)]), (2.4, [(21.7, -67.0), (10.3, -64.9)]),
+    (2.4, [(56.6, -50.7), (59.0, -50.4), (59.6, -55.6), (57.1, -55.9)]), (2.4, [(63.5, -47.3), (133.0, -43.0), (132.8, -52.5), (65.3, -62.0)]),
+    (2.4, [(50.0, -63.8), (48.3, -48.2)]), (2.4, [(36.0, -65.4), (34.2, -49.1)]), (2.4, [(28.6, -66.2), (26.7, -49.5)]),
+    (2.4, [(57.1, -55.9), (54.6, -56.1), (54.0, -51.0), (56.6, -50.7)]), (2.4, [(119.9, -48.0), (132.9, -46.7)]),
+    (2.4, [(93.0, -50.7), (103.7, -49.6)]), (2.4, [(78.0, -52.2), (88.1, -51.2)]), (2.4, [(59.4, -54.2), (73.7, -52.6)]),
+    (2.4, [(113.9, -55.2), (113.3, -44.2)]), (2.4, [(98.8, -57.3), (97.8, -45.1)]), (2.4, [(83.2, -46.0), (83.9, -59.4)]),
+    (2.4, [(67.9, -47.0), (69.0, -61.5)]), (5, [(39.4, 30.7), (59.3, 25.7)]), (5, [(25.3, 26.3), (34.5, 27.0), (39.4, 30.7)]),
+    (2.4, [(-228.0, 11.1), (-241.1, 14.5)]), (5, [(-136.3, 56.7), (-133.0, 56.5), (-131.2, 30.2)]),
+    (2.4, [(132.5, -65.1), (178.8, -48.9), (267.1, -33.2), (269.6, -19.3)]), (2.4, [(-253.1, -11.6), (-217.7, -26.3)]),
+    (2.4, [(32.2, 38.3), (34.6, 35.7), (31.2, 30.6), (28.7, 32.2)]), (2.4, [(-231.9, -33.0), (-232.5, -34.2), (-217.3, -41.4), (-216.6, -40.1)]),
+    (2.4, [(-132.5, 49.0), (-85.1, 52.5), (-85.0, 54.3), (-66.9, 53.6), (-67.7, 36.5)]),
+    (2.4, [(-10.9, -109.1), (-10.6, -107.8), (-5.6, -108.7), (-3.5, -103.5), (11.4, -103.6), (12.0, -113.2), (28.5, -108.7), (65.0, -102.9), (88.6, -91.8), (84.9, -83.6)]),
+    (2.4, [(7.4, -73.2), (116.6, -57.0), (122.6, -68.3)]),
+    (2.4, [(-11.2, -115.4), (-8.9, -115.9), (-8.6, -114.4), (-11.9, -113.6), (-10.9, -109.1)]), (2.4, [(-13.7, -90.6), (-10.7, -80.7)]),
+    (2.4, [(8.9, -82.4), (8.5, -88.5), (131.5, -65.5)]), (2.4, [(88.0, -83.0), (126.3, -71.0)]),
+    (2.4, [(-12.4, -119.3), (-10.4, -119.7), (-7.4, -125.2), (24.3, -113.3), (69.1, -104.9), (82.1, -100.2), (100.4, -87.7), (130.2, -78.1), (130.5, -74.2)]),
+    (2.4, [(-8.7, -81.3), (-9.3, -87.7), (1.4, -87.8)]), (2.4, [(130.5, -74.2), (132.9, -73.8), (132.5, -65.1)]),
+    (2.4, [(-88.7, -121.3), (-83.1, -117.8), (-67.7, -113.1), (-41.8, -114.2), (-31.6, -110.5)]),
+    (2.4, [(-101.3, -115.0), (-101.3, -117.7), (-90.2, -123.4), (-88.7, -121.3)]), (2.4, [(-107.0, -93.3), (-104.8, -111.8), (-101.3, -115.0)]),
+    (2.4, [(-209.4, -28.5), (-201.3, -30.8), (-204.5, -37.5)]), (2.4, [(-265.9, -12.7), (-276.6, -39.4), (-299.7, -29.1), (-306.6, -31.1)]),
+]
+ALH_HOUSES = [
+    (1, [(-82.8, -118.4), (-81.9, -121.5), (-66.7, -117.3), (-67.5, -114.2)]),
+    (2, [(-232.4, 47.1), (-215.0, 43.3), (-212.8, 53.4), (-230.2, 57.2)]), (1, [(-1.6, -19.2), (14.8, -32.9), (20.3, -21.2), (5.9, -3.1)]),
+    (3, [(-24.7, -14.7), (-11.9, -21.7), (-5.4, -9.8), (-18.3, -2.8)]), (4, [(-112.8, 41.6), (-100.1, 37.5), (-99.2, 49.6), (-112.5, 50.1)]),
+    (1, [(-83.5, 3.9), (-52.2, 11.1), (-51.3, 21.7), (-76.4, 24.4)]), (2, [(-100.6, 30.5), (-88.5, 30.0), (-88.1, 37.0), (-100.1, 37.5)]),
+    (3, [(-88.5, 30.0), (-69.5, 29.3), (-69.2, 36.0), (-87.3, 48.7)]), (3, [(-82.8, 36.5), (-69.2, 36.0), (-68.4, 51.1), (-82.8, 51.7)]),
+    (2, [(-69.5, 29.3), (-59.7, 28.9), (-59.4, 36.1), (-69.2, 36.5)]), (2, [(-113.2, 31.0), (-102.4, 30.6), (-102.2, 34.6), (-112.9, 38.3)]),
+    (3, [(-33.9, -5.7), (-24.2, -10.0), (-21.4, -3.9), (-31.4, 0.4)]), (3, [(-59.0, -17.3), (-38.6, -26.6), (-30.4, -7.2), (-54.9, -8.7)]),
+    (3, [(-30.2, 8.5), (-20.3, 2.2), (-14.6, 12.5), (-27.2, 20.6)]), (2, [(-59.7, 28.9), (-36.1, 29.2), (-38.7, 41.7), (-59.4, 36.1)]),
+    (1, [(-59.4, 36.1), (-38.7, 41.7), (-39.6, 51.8), (-58.7, 50.5)]), (2, [(-241.8, 47.4), (-232.8, 45.5), (-229.4, 60.7), (-238.5, 62.7)]),
+]
+ALH_POOLS = [
+    [(-100.7, -113.8), (-88.5, -89.9), (-76.7, -95.9), (-88.8, -119.8)], [(-41.4, -63.6), (-31.4, -39.9), (-25.8, -42.3), (-35.7, -66.0)],
+    [(140.4, -21.0), (112.6, -20.5), (112.5, -26.2), (140.3, -26.7)], [(-89.2, -49.2), (-87.1, -44.8), (-83.9, -46.3), (-86.0, -50.8)],
+    [(-63.7, -58.8), (-61.4, -54.4), (-59.0, -55.6), (-61.3, -60.0)], [(-57.7, -44.6), (-55.1, -39.4), (-53.4, -40.2), (-55.9, -45.4)],
+    [(-76.7, -2.8), (-76.3, 0.2), (-60.6, -2.1), (-61.0, -5.1)], [(93.0, 27.1), (90.1, 26.7), (87.3, 46.1), (90.2, 46.5)],
+    [(112.9, 47.3), (115.7, 47.2), (115.3, 40.5), (112.6, 40.6)],
+]
+ALH_LAWNS = [
+    [(-70.4, -42.1), (-97.9, -29.2), (-115.3, -66.2), (-31.7, -109.1), (-23.1, -87.7), (-55.7, -74.2), (-51.0, -62.7), (-29.8, -71.0), (-23.7, -54.7), (-10.6, -59.5), (-7.0, -58.8), (-3.2, -49.0), (-24.3, -40.5), (-23.1, -37.6), (-39.3, -30.5), (-40.6, -33.4), (-61.9, -24.2)],
+    [(-220.7, -5.9), (-225.0, -21.5), (-249.5, -9.6), (-241.7, 12.8), (-228.5, 9.3), (-231.8, -3.1)],
+    [(96.3, 57.7), (123.2, 58.2), (134.0, 57.0), (155.2, 51.4), (145.0, 20.5), (160.0, 16.7), (156.8, -2.2), (130.1, 2.6), (132.1, 18.6), (100.1, 23.2)],
+    [(11.0, -71.5), (1.2, -106.5), (2.1, -118.9), (35.4, -109.3), (71.0, -104.6), (82.0, -102.8), (104.5, -87.8), (130.1, -81.4), (134.3, -71.4), (133.9, -53.2), (143.8, -51.8), (144.2, -35.7), (108.5, -35.3), (84.6, -35.6), (70.0, -32.7), (72.2, -25.8), (55.3, -22.7), (52.6, -36.5), (23.6, -31.1), (18.8, -53.2), (17.2, -54.1)],
+    [(117.5, -6.7), (117.7, 4.8), (153.8, -5.4), (151.5, -50.7), (143.8, -51.8), (144.2, -35.7), (144.1, -7.2)],
+    [(134.3, -71.4), (140.0, -71.0), (163.1, -47.6), (177.3, -43.6), (262.6, -29.9), (264.6, -21.0), (251.2, -14.8), (237.5, -3.7), (204.5, -2.6), (190.7, 6.0), (161.2, 7.5), (159.9, -3.3), (153.8, -5.4), (151.5, -50.7), (133.9, -53.2)],
+]
+ALH_TREES = [
+    (-90.3, -85.5), (-93.5, -91.9), (-87.4, -73.4), (-75.8, -49.4), (-100.5, -106.4), (-80.1, -56.6), (-97.4, -100.0), (-83.7, -65.7),
+    (-14.1, -76.4), (-49.9, -64.7), (-78.7, -112.7), (-107.9, -49.5), (-110.1, -55.7), (22.8, -73.8), (11.4, 18.9), (7.0, 8.6), (0.1, 12.6),
+    (-2.3, 19.4), (19.7, 9.7), (-8.6, 17.7), (-4.3, 15.2), (-106.2, 53.5), (-115.1, 52.3), (-123.9, 51.1), (-142.5, 49.3), (-148.2, 49.5),
+    (-153.8, 49.6), (-162.0, 49.9), (-169.7, 50.1), (-176.2, 49.7), (-182.0, 46.1), (-187.8, 42.6), (-268.1, -2.6), (-264.4, 7.0), (-260.7, 16.2),
+    (-256.5, 26.8), (-33.7, -90.6), (-60.5, -78.4), (36.8, 26.5), (34.8, 12.2), (31.0, 1.9), (30.2, -1.3), (23.0, -10.5), (19.9, -9.1),
+    (10.2, -4.1), (-41.7, 19.4), (-50.2, 15.3), (-49.6, 18.4), (-50.7, 12.6), (-257.4, 41.9), (4.0, -88.1),
+]
+# The Parador de San Francisco, the convent of 1495: its ranges round two courts (relation 2640382 and its parts).
+ALH_CONVENT = [
+    (2, [(39.1, -31.7), (50.2, -33.9), (53.4, -19.0), (41.9, -17.0)]), (2, [(30.9, -16.4), (37.9, -17.6), (39.9, -2.1), (36.2, -1.4)]),
+    (2, [(37.7, -11.8), (71.3, -17.4), (72.7, -8.1), (39.9, -2.1)]), (2, [(63.1, -6.4), (87.9, -10.8), (88.4, -0.3), (65.4, 4.0)]),
+    (3, [(74.7, -31.2), (108.7, -34.5), (110.3, -24.6), (76.8, -21.6)]), (3, [(101.6, -26.0), (110.3, -26.0), (113.3, -9.9), (103.2, -9.0)]),
+    (3, [(90.6, -10.4), (113.3, -11.4), (114.4, -5.0), (92.4, -1.2)]), (1, [(114.3, -17.8), (144.2, -18.4), (144.1, -7.2), (114.1, -6.6)]),
+]
+# The dug-out palaces and houses, as footings: simplified, the ones without an outline in OSM are estimated.
+ALH_RUINS = [[(-175.4, 38.5), (-173.5, 50.1), (-150.4, 46.5), (-151.6, 32.9)], [(229.9, 8.4), (202.1, 10.6), (200.8, 1.2), (229.2, 0.8)],
+             [(-20.0, 32.0), (14.0, 33.0), (12.0, 56.0), (-14.0, 54.0)], [(-10.0, 38.0), (6.0, 38.5), (5.0, 50.0), (-8.0, 49.0)],
+             [(168.0, 44.0), (186.0, 30.0), (198.0, 46.0), (180.0, 58.0)], [(-10.0, -103.0), (18.0, -98.0), (16.0, -90.5), (-9.0, -92.5)]]
+
+
+def alh_flat(m, mat, pts, y):
+    """A flat piece of ground of any outline (z, x points), by clipping its ears."""
+    if math.fsum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) < 0:
+        pts = pts[::-1]
+    left = list(pts)
+
+    def turn(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    while len(left) > 2:
+        for i in range(len(left)):
+            a, b, c = left[i - 1], left[i], left[(i + 1) % len(left)]
+            if len(left) == 3 or (turn(a, b, c) > 1e-9 and not any(
+                    turn(a, b, p) >= 0 and turn(b, c, p) >= 0 and turn(c, a, p) >= 0 for p in left if p not in (a, b, c))):
+                m.face(mat, [(x, y, z) for z, x in (a, b, c)], (a[1], -100.0, a[0]))
+                left.pop(i)
+                break
+        else:
+            raise ValueError("an outline that crosses itself")
+
+
+def alh_windows(m, p, q, centre, count, width, levels, mat="window"):
+    """Flat openings, evenly spaced, on the wall from p to q (z, x) on the side away from centre."""
+    ln = math.dist(p, q)
+    uz, ux = (q[0] - p[0]) / ln, (q[1] - p[1]) / ln
+    oz, ox = -ux, uz
+    if (p[0] - centre[0]) * oz + (p[1] - centre[1]) * ox < 0:
+        oz, ox = -oz, -ox
+    for i in range(count):
+        s = ln * (i + 0.5) / count
+        z, x = p[0] + s * uz + 0.06 * oz, p[1] + s * ux + 0.06 * ox
+        for y0, y1 in levels:
+            m.face(mat, [(x - ux * width / 2, y0, z - uz * width / 2), (x + ux * width / 2, y0, z + uz * width / 2),
+                         (x + ux * width / 2, y1, z + uz * width / 2), (x - ux * width / 2, y1, z - uz * width / 2)], (centre[1], (y0 + y1) / 2, centre[0]))
+
+
+def alh_hip(m, corners, y, rise, share=0.45):
+    """A hipped tiled roof over four corners (z, x) in order, its ridge along the longer way; the hips run in by share of its width."""
+    a, b, c, d = corners
+    if math.dist(a, b) + math.dist(c, d) < math.dist(b, c) + math.dist(d, a):
+        a, b, c, d = b, c, d, a
+    e0, e1 = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in ((d, a), (b, c))]
+    t = min(0.42, share * math.dist(b, c) / math.dist(e0, e1))
+    r0, r1 = [(p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])) for p, q in ((e0, e1), (e1, e0))]
+    pts = [(x, y, z) for z, x in (a, b, c, d)] + [(x, y + rise, z) for z, x in (r0, r1)]
+    m.solid("roof_red", pts, [(0, 1, 2, 3), (0, 1, 5), (0, 5, 4), (2, 3, 4), (2, 4, 5), (3, 0, 4), (1, 2, 5)])
+
+
+def alh_cap(m, corners, y, rise):
+    """A tiled pyramid over four corners (z, x)."""
+    top = (math.fsum(p[1] for p in corners) / 4, y + rise, math.fsum(p[0] for p in corners) / 4)
+    m.solid("roof_red", [(x, y, z) for z, x in corners] + [top], [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+
+
+def alh_house(m, plan, storeys, wall="render_cream", rise=None):
+    """A house on four corners (z, x) with a hipped tiled roof and windows on all sides."""
+    h = 3.1 * storeys + 0.6
+    poly_prism(m, wall, [zx(p) for p in plan], 0.0, h)
+    cz, cx = math.fsum(p[0] for p in plan) / 4, math.fsum(p[1] for p in plan) / 4
+    eaves = []
+    for p in plan:
+        r = math.hypot(p[0] - cz, p[1] - cx)
+        eaves.append((p[0] + 0.5 * (p[0] - cz) / r, p[1] + 0.5 * (p[1] - cx) / r))
+    span = min(math.dist(plan[0], plan[1]), math.dist(plan[1], plan[2]))
+    alh_hip(m, eaves, h, min(3.2, 0.22 * span) if rise is None else rise)
+    for p, q in zip(plan, plan[1:] + plan[:1]):
+        alh_windows(m, p, q, (cz, cx), max(1, int(math.dist(p, q) / 4.5)), 1.0, [(1.4 + 3.1 * s, 2.9 + 3.1 * s) for s in range(storeys)])
+
+
+def alh_frame(origin, along):
+    """Points of a building's own axes, u along it from origin and v to its left, as (z, x)."""
+    r = math.hypot(*along)
+    uz, ux = along[0] / r, along[1] / r
+    return lambda u, v: (origin[0] + u * uz - v * ux, origin[1] + u * ux + v * uz)
+
+
+def alh_rect(at, u0, u1, v0, v1):
+    return [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]
+
+
+def alh_block(m, mat, corners, y0, y1):
+    poly_prism(m, mat, [zx(p) for p in corners], y0, y1)
+
+
+def alh_tree(m, z, x, k):
+    r = 2.6 + (k % 3) * 0.5
+    m.frustum("bark", x, z, 0.3, 0.25, 0.0, 2.4, seg=5)
+    m.ellipsoid(("leaf_green", "leaf_dark", "leaf_olive")[k % 3], x, 2.0 + r, z, r, r * 1.05, r, seg=6, rings=4)
+
+
+def alh_cypress(m, z, x, k):
+    m.frustum("leaf_dark", x, z, 0.8, 1.15, 0.0, 2.6, seg=6)
+    m.frustum("leaf_dark", x, z, 1.15, 0.0, 2.6, 10.0 + (k % 3) * 1.2, seg=6)
+
+
+def alh_within(pts, z, x, margin):
+    """Whether a point lies in an outline, no nearer than margin to its sides."""
+    within = False
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        dz, dx = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((z - a[0]) * dz + (x - a[1]) * dx) / (dz * dz + dx * dx)))
+        if math.hypot(z - a[0] - t * dz, x - a[1] - t * dx) < margin:
+            return False
+        if (a[1] > x) != (b[1] > x) and z < dz * (x - a[1]) / dx + a[0]:
+            within = not within
+    return within
+
+
+def alh_gardens(m):
+    """Lawns, paths, beds between clipped hedges, pools, the footings of the dug-out palaces, and trees."""
+    for i, lawn in enumerate(ALH_LAWNS):
+        alh_flat(m, "leaf_olive" if i == len(ALH_LAWNS) - 1 else "grass", lawn, 0.12)
+    for width, line in ALH_PATHS:
+        for a, b in zip(line, line[1:]):
+            wall_between(m, "paving" if width > 3 else "gravel", zx(a), zx(b), width, 0.0, 0.3 if width > 3 else 0.24)
+    for bed in ALH_BEDS:
+        cz, cx = math.fsum(p[0] for p in bed) / len(bed), math.fsum(p[1] for p in bed) / len(bed)
+        reach = min(math.dist(p, (cz, cx)) for p in bed)
+        alh_block(m, "leaf_dark", bed, 0.0, 0.9)
+        if reach > 1.6:                                  # planting inside the hedge
+            t = 1.0 - 0.8 / reach
+            alh_block(m, "leaf_green", [(cz + t * (z - cz), cx + t * (x - cx)) for z, x in bed], 0.5, 0.98)
+    for pool in ALH_POOLS:
+        cz, cx = math.fsum(p[0] for p in pool) / len(pool), math.fsum(p[1] for p in pool) / len(pool)
+        rim = [(z + 0.7 * (z - cz) / math.hypot(z - cz, x - cx), x + 0.7 * (x - cx) / math.hypot(z - cz, x - cx)) for z, x in pool]
+        alh_block(m, "concrete_light", rim, 0.0, 0.42)
+        alh_block(m, "water", pool, 0.2, 0.5)
+    for ruin in ALH_RUINS:
+        for a, b in zip(ruin, ruin[1:] + ruin[:1]):
+            wall_between(m, "render_grey", zx(a), zx(b), 0.8, 0.0, 0.8)
+    for k, (z, x) in enumerate(ALH_TREES):
+        alh_tree(m, z, x, k)
+    # The walk of cypresses to the Generalife's gate, a few more in the gardens, and the wood at the east end.
+    line, k = [(163.0, 52.5), (194.0, 28.5), (256.0, 9.0)], 0
+    for a, b in zip(line, line[1:]):
+        ln = math.dist(a, b)
+        steps = int(ln / 8.0)
+        oz, ox = -(b[1] - a[1]) / ln * 3.0, (b[0] - a[0]) / ln * 3.0
+        for i in range(steps):
+            t = (i + 0.5) / steps
+            for s in (-1, 1):
+                alh_cypress(m, a[0] + t * (b[0] - a[0]) + s * oz, a[1] + t * (b[1] - a[1]) + s * ox, k)
+                k += 1
+    for z, x in ((-70.9, -62.6), (-62.3, -47.0), (-26.0, -98.0), (-44.0, -101.0), (118.0, -31.5), (126.0, -31.5), (134.0, -31.5), (20.0, -38.0), (24.0, -48.0)):
+        alh_cypress(m, z, x, k)
+        k += 1
+    for i in range(12):
+        for j in range(5):
+            z, x = 140.0 + 11.0 * i + 3.0 * (j % 2), -62.0 + 13.0 * j + 2.0 * (i % 3)
+            if alh_within(ALH_LAWNS[-1], z, x, 4.0):
+                alh_tree(m, z, x, i + 2 * j)
+
+
+def alh_partal(m):
+    """The Partal: the portico of five arches before its pool, the Torre de las Damas behind it, a wing at its west end, its oratory."""
+    at = alh_frame((-120.8, -110.6), (30.5, -15.4))
+    for u0, u1, v0, v1 in ((0.0, 34.2, -0.4, 1.4), (0.0, 5.0, 1.4, 16.9), (5.0, 8.0, 1.4, 5.0), (31.2, 34.2, 1.4, 5.0)):
+        alh_block(m, "render_ochre", alh_rect(at, u0, u1, v0, v1), 0.0, 6.6)
+    alh_block(m, "paving", alh_rect(at, 8.0, 31.2, 1.4, 6.4), 0.0, 0.34)
+    alh_block(m, "render_cream", alh_rect(at, 8.0, 31.2, 4.4, 5.0), 4.9, 6.6)
+    for u in (8.3, 12.4, 16.7, 22.5, 26.8, 30.9):        # slender columns, the middle arch the widest
+        z, x = at(u, 4.7)
+        m.frustum("concrete_light", x, z, 0.24, 0.2, 0.3, 4.0, seg=6)
+        alh_block(m, "render_cream", alh_rect(at, u - 0.75, u + 0.75, 4.42, 4.98), 3.9, 4.95)
+    alh_hip(m, alh_rect(at, -0.4, 34.6, -0.8, 5.5), 6.6, 1.8)
+    alh_hip(m, alh_rect(at, -0.35, 5.4, 2.6, 17.3), 6.6, 1.6)
+    alh_block(m, "render_ochre", alh_rect(at, 21.2, 27.9, -5.9, 1.2), 0.0, 14.0)
+    square = alh_rect(at, 21.2, 27.9, -5.9, 1.2)
+    for a, b in zip(square, square[1:] + square[:1]):
+        alh_windows(m, a, b, at(24.5, -2.4), 3, 0.9, [(9.6, 11.8)])
+    alh_cap(m, alh_rect(at, 20.7, 28.4, -6.4, 1.7), 14.0, 2.4)
+    alh_house(m, [(-82.8, -118.4), (-81.9, -121.5), (-66.7, -117.3), (-67.5, -114.2)], 1, "render_ochre", 1.6)
+
+
+def alh_church(m):
+    """Santa Maria de la Alhambra (1581 to 1618): a Latin cross of brick under tiled roofs, with one tower (heights estimated)."""
+    at = alh_frame((-125.35, 12.2), (35.5, -7.6))
+    for u0, u1, v0, v1, h, rise in ((0.0, 29.0, -6.4, 6.4, 13.0, 3.6), (17.7, 29.7, -12.9, 11.9, 13.0, 3.5), (28.0, 36.3, -5.9, 5.7, 12.0, 3.0)):
+        alh_block(m, "brick_yellow", alh_rect(at, u0, u1, v0, v1), 0.0, h)
+        alh_block(m, "concrete_light", alh_rect(at, u0 - 0.3, u1 + 0.3, v0 - 0.3, v1 + 0.3), h, h + 0.5)
+        alh_hip(m, alh_rect(at, u0 - 0.3, u1 + 0.3, v0 - 0.3, v1 + 0.3), h + 0.5, rise, share=0.3)
+    for v in (-6.4, 6.4):
+        alh_windows(m, at(0.0, v), at(17.7, v), at(9.0, 0.0), 3, 1.5, [(7.0, 10.5)])
+    for v in (-12.9, 11.9):
+        alh_windows(m, at(17.7, v), at(29.7, v), at(23.7, 0.0), 1, 2.0, [(6.5, 10.5)])
+    alh_windows(m, at(0.0, -1.6), at(0.0, 1.6), at(9.0, 0.0), 1, 2.6, [(0.3, 5.0)], mat="door")
+    alh_windows(m, at(0.0, -1.6), at(0.0, 1.6), at(9.0, 0.0), 1, 1.8, [(7.5, 10.0)])
+    alh_block(m, "brick_yellow", alh_rect(at, 29.0, 34.4, -11.0, -5.6), 0.0, 22.0)
+    alh_block(m, "concrete_light", alh_rect(at, 28.7, 34.7, -11.3, -5.3), 22.0, 22.6)
+    square = alh_rect(at, 29.4, 34.0, -10.6, -6.0)
+    alh_block(m, "brick_yellow", square, 22.6, 26.6)
+    for a, b in zip(square, square[1:] + square[:1]):
+        alh_windows(m, a, b, at(31.7, -8.3), 2, 1.1, [(23.2, 25.8)])
+    alh_cap(m, alh_rect(at, 29.0, 34.4, -11.0, -5.6), 26.6, 3.4)
+
+
+def upper_alhambra(m):
+    """The Partal and the upper Alhambra: gardens, church, convent, the houses of the Calle Real and the Puerta del Vino."""
+    alh_gardens(m)
+    alh_partal(m)
+    alh_church(m)
+    for storeys, plan in ALH_CONVENT:                    # and the convent's little bell tower
+        alh_house(m, plan, storeys, "render_ochre" if storeys > 2 else "render_cream")
+    at = alh_frame((61.0, -5.0), (24.8, -4.4))
+    square = alh_rect(at, 0.0, 4.4, 0.0, 4.4)
+    alh_block(m, "brick_yellow", square, 0.0, 15.0)
+    for a, b in zip(square, square[1:] + square[:1]):
+        alh_windows(m, a, b, at(2.2, 2.2), 1, 1.4, [(11.4, 14.0)])
+    alh_cap(m, alh_rect(at, -0.4, 4.8, -0.4, 4.8), 15.0, 2.4)
+    for i, (storeys, plan) in enumerate(ALH_HOUSES):
+        alh_house(m, plan, storeys, ("render_cream", "render_grey", "render_ochre")[i % 3])
+    gate = [(-243.2, 39.2), (-235.9, 37.6), (-234.2, 45.8), (-241.5, 47.4)]
+    alh_block(m, "render_ochre", gate, 0.0, 10.0)
+    alh_hip(m, gate, 10.0, 1.8)
+    for a, b in ((gate[3], gate[0]), (gate[1], gate[2])):
+        alh_windows(m, a, b, (-238.7, 42.5), 1, 3.2, [(0.0, 5.6)], mat="door")
+        alh_windows(m, a, b, (-238.7, 42.5), 2, 1.0, [(7.0, 9.0)])
+
+
 def charles_v_place():
     """The palace's middle and the bearing of its west front, from the OSM square (its corners are in the hill's frame)."""
     z, x = (math.fsum(p[i] for p in CHARLES_V) / 4 for i in (0, 1))
@@ -1428,6 +1811,7 @@ def charles_v_place():
 ALH_LAT, ALH_LON = piece_at(nasrid_palaces, ALHAMBRA_ID, ALH_OSM, ALH_HEADING)
 ALC_LAT, ALC_LON = piece_at(alcazaba, ALCAZABA_ID, ALH_OSM, ALH_HEADING)
 ALW_LAT, ALW_LON = piece_at(alhambra_walls, ALH_WALLS_ID, ALH_OSM, ALH_HEADING)
+ALU_LAT, ALU_LON = piece_at(upper_alhambra, ALH_UPPER_ID, ALH_OSM, ALH_HEADING)
 CV_MID, CV_HEADING = charles_v_place()
 CV_LAT, CV_LON = piece_at(charles_v, CHARLES_V_ID, CV_MID, CV_HEADING)
 
@@ -1469,6 +1853,18 @@ def alhambra_charles_v(m):
 
 
 @landmark(
+    ALH_UPPER_ID, "Partal and upper Alhambra",
+    "The gardens and the old town between the palaces and the east walls of the Alhambra: the Partal, a portico of the early 14th century before its "
+    "long pool, the church of Santa Maria, the convent of San Francisco, now a Parador, the Calle Real and gardens between clipped hedges.",
+    "Partal y Alhambra Alta",
+    dict(latitude=ALU_LAT, longitude=ALU_LON, heading_deg=ALH_HEADING, osm="way/117357971"),
+    storeys=3, jobs=60, basement_levels=0, depth_m=4.0, recentre=False)
+def alhambra_upper(m):
+    upper_alhambra(m)
+    finish(m, ALH_UPPER_ID)
+
+
+@landmark(
     ALH_WALLS_ID, "Walls and towers of the Alhambra",
     "The walls round the Sabika hill in Granada with their towers, 740 m from end to end, that close the Nasrid sultans' palace city.",
     "Murallas de la Alhambra",
@@ -1481,14 +1877,15 @@ def alhambra_wall_ring(m):
 
 # 6,600 tickets a day; EUR 21 (a 2026 guide, EUR 22.27 online); 8:30 to 20:00 in summer, 18:00 in winter
 # (the larger of the two kept, since the file has a single closing hour); a visit takes about 3 hours in all (estimate).
-EXTRA[ALHAMBRA_ID] = attraction(3300, 8.5, 20, 21, 90, True)
-EXTRA[ALCAZABA_ID] = attraction(1800, 8.5, 20, None, 50, True)
-EXTRA[CHARLES_V_ID] = attraction(1500, 8.5, 20, None, 40, False, kind="museum")
+EXTRA[ALHAMBRA_ID] = attraction(2800, 8.5, 20, 21, 90, True, points=250)
+EXTRA[ALCAZABA_ID] = attraction(1500, 8.5, 20, 21, 50, True, points=140)
+EXTRA[CHARLES_V_ID] = attraction(1200, 8.5, 20, None, 40, False, kind="museum", points=100)
+EXTRA[ALH_UPPER_ID] = attraction(1100, 8.5, 20, 21, 50, True, points=80)
 PACK["sites"][ALHAMBRA_ID] = {
     "name": "Alhambra", "real_name": "Alhambra", "main": ALHAMBRA_ID,
-    "description": "The Nasrid sultans' palace city on the Sabika hill over Granada: the Alcazaba, the Nasrid Palaces and the palace of Charles V "
-                   "inside 740 m of walls and towers. A World Heritage site.",
-    "pieces": [ALHAMBRA_ID, ALCAZABA_ID, CHARLES_V_ID, ALH_WALLS_ID],
+    "description": "The Nasrid sultans' palace city on the Sabika hill over Granada: the Alcazaba, the Nasrid Palaces, the palace of Charles V and the "
+                   "Partal with its gardens, inside 740 m of walls and towers. A World Heritage site.",
+    "pieces": [ALHAMBRA_ID, ALCAZABA_ID, CHARLES_V_ID, ALH_UPPER_ID, ALH_WALLS_ID],
     "ground": "hill",
 }
 

@@ -36,8 +36,8 @@ osm = "relation/2640220"
 
 [attraction]
 kind = "museum"
-points = "auto"
-capacity = 1500
+points = 100
+capacity = 1200
 open = 8.5
 close = 20
 days = "daily"
