@@ -354,12 +354,62 @@ namespace OpenSquare.Tests
             Assert.AreEqual(AirportPartKind.AnimalCentre, Of(AirTreatment.LiveAnimals).Needs);
             Assert.AreEqual(AirportPartKind.DangerousGoodsRoom, Of(AirTreatment.Dangerous).Needs);
 
-            // The docks gone, nothing works: refusals for want of a room only where the room is missing.
+            Assert.IsFalse(Of(AirTreatment.Valuables).Ordered);
+            Assert.IsNull(Of(AirTreatment.Pharma).Needs);
+
+            // A vault being built: still refused, but not for want of ordering one.
+            AirportCargoTests.Room(a, shed, AirportPartKind.Vault, 100).OpensDay = a.Today + 30;
+            p = AirportCargoPanel.Of(a);
+            Assert.IsFalse(Of(AirTreatment.Valuables).Taken);
+            Assert.IsTrue(Of(AirTreatment.Valuables).Ordered);
+
+            // The docks gone, nothing works.
             a.Plan.Remove(a.Plan.First(AirportPartKind.TruckDocks).Id);
             a.Invalidate();
             p = AirportCargoPanel.Of(a);
             CollectionAssert.IsEmpty(p.Bars);
             Assert.IsTrue(p.Goods.All(g => !g.Taken));
+            Assert.IsTrue(Of(AirTreatment.Pharma).Ordered, "its cold room is there");
+        }
+
+        /// <summary>Every air route crosses the border: a shed without a bonded zone ends the airport's cargo, which is said before and after.</summary>
+        [Test]
+        public void AShedWithoutABondedZoneIsWarnedOfAndThePanelSaysTheBorderIsShut()
+        {
+            Airport a = AirportCargoTests.Field();
+            a.Today = 1_000;
+            bool Warned(PlacingCheck c) => c.Warnings.Any(w => w.finding.English.Contains("bonded zone"));
+            var drawn = new AirportPart { Kind = AirportPartKind.CargoShed, Value = 1, SizeX = 90f, SizeZ = 36f, Points = { (100f, Edge - 18f) } };
+            Assert.IsFalse(AirportCargoPanel.Of(a).BondedRefuses, "no shed decides yet");
+            Assert.IsTrue(Warned(AirportPlacing.Check(a, drawn)), "on the card by the cursor, before it is ordered");
+
+            AirportPart shed = AirportCargoTests.Building(a, 100f);
+            AirportCargoTests.Docks(a, shed, 8);
+            AirportCargo.Step(a);
+            Assert.IsTrue(a.Plan.Cargo.ShedOpened);
+            Assert.IsTrue(AirportCargoPanel.Of(a).BondedRefuses);
+            Assert.IsFalse(AirportCargoPanel.Of(a).BondedOrdered);
+
+            var open = new AerodromeRules();
+            open.Cargo.NeedsBonded = false;
+            Assert.IsFalse(AirportCargoPanel.Of(a, open).BondedRefuses, "rules without customs");
+            Assert.IsFalse(AirportCargo.LacksBonded(a.Plan, open));
+
+            AirportPart zone = AirportCargoTests.Room(a, shed, AirportPartKind.BondedZone, 200);
+            zone.OpensDay = a.Today + 14;
+            AirportCargoPanel p = AirportCargoPanel.Of(a);
+            Assert.IsTrue(p.BondedRefuses && p.BondedOrdered, "still being built");
+            Assert.IsFalse(AirportCargo.LacksBonded(a.Plan));
+            zone.OpensDay = a.Today;
+            Assert.IsFalse(AirportCargoPanel.Of(a).BondedRefuses);
+        }
+
+        /// <summary>The part the command tests place to see that only cargo parts have an undo.</summary>
+        [Test]
+        public void AWindsockBesideTheRunwayIsNotRefused()
+        {
+            Airport a = AirportCargoTests.Field();
+            Assert.IsNull(AirportPlacing.Check(a, new AirportPart { Kind = AirportPartKind.Windsock, Points = { (0f, -300f) } }).Refusal);
         }
 
         [TestCase(0.5, AirCargoBand.Free, 500)]

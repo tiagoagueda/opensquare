@@ -19,7 +19,8 @@ namespace OpenSquare.UI
     /// its cargo (<see cref="AirportCargoPanel"/>, issue #1421), and its runways with
     /// how each pair works together. Its truck docks and lorry yards, outside its
     /// ground, open the same card. Numbers are on
-    /// mouse-over. <see cref="InspectTarget.Id"/> is the airport's number. Read only.
+    /// mouse-over. <see cref="InspectTarget.Id"/> is the airport's number. Read only
+    /// but for the cargo sheds' grades.
     /// </summary>
     public sealed partial class AirportInspector : IInspector
     {

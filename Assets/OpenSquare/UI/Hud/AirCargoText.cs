@@ -82,12 +82,28 @@ namespace OpenSquare.UI
             if (!shedsDecide) return text;
             // TRANSLATORS: Under a kind of goods an airport takes. {0} is a mass
             if (g.Taken) return text + "\n" + Translations.T("Up to {0} a day", Mass(g.MostKg));
+            if (g.Ordered && g.Needs is AirportPartKind there)
+            {
+                // TRANSLATORS: Under a kind of goods an airport does not take yet. {0} is a room in its cargo sheds (as "cold room")
+                return text + "\n" + Translations.T("Refused until this works: {0}", Room(there));
+            }
+
             return text + "\n" + (g.Needs is AirportPartKind room
                 // TRANSLATORS: Under a kind of goods an airport does not take. {0} is a room in its cargo sheds (as "cold room")
                 ? Translations.T("Refused. It needs: {0}", Room(room))
                 // TRANSLATORS: Under a kind of goods an airport does not take: none of its cargo buildings works, or no flight carries it.
                 : Translations.T("Refused: no cargo gets through here now."));
         }
+
+        /// <summary>Whether goods may cross the border, or why they are refused.</summary>
+        public static string Border(AirportCargoPanel p) => !p.BondedRefuses
+            // TRANSLATORS: In an airport's card, on mouse-over: its cargo sheds have a customs room, or none is needed.
+            ? Translations.T("Goods may go over the border.")
+            : p.BondedOrdered
+                // TRANSLATORS: A warning in an airport's card. A bonded zone is a room where goods wait for customs; it is there but not open yet.
+                ? Translations.T("No goods go over the border until the bonded zone works.")
+                // TRANSLATORS: A warning in an airport's card. A bonded zone is a room in a cargo shed where goods wait for customs.
+                : Translations.T("No goods go over the border: a cargo shed needs a bonded zone.");
 
         /// <summary>The warning from 90 percent of the capacity and from the full.</summary>
         public static string Warning(AirportCargoStatus s) => s.Band == AirCargoBand.Full
@@ -188,7 +204,11 @@ namespace OpenSquare.UI
             // TRANSLATORS: A note of the airport tool and an airport's card, before its first cargo shed: what holds until it opens.
             Translations.T("Until its first cargo shed opens, this airport carries cargo as it does today, medicines too.") + "\n" +
             // TRANSLATORS: A note of the airport tool and an airport's card, before its first cargo shed: what changes when it opens, and stays so.
-            Translations.T("From then on, for good, only its sheds and their rooms decide what it carries: without a cold room no fresh goods or medicines, without sheds nothing.");
+            Translations.T("From then on, for good, only its sheds and their rooms decide what it carries: without a cold room no fresh goods or medicines, without sheds nothing.") +
+            (AerodromeRules.Current.Cargo.NeedsBonded
+                // TRANSLATORS: A note of the airport tool and an airport's card, before its first cargo shed. A bonded zone is a room where goods wait for customs.
+                ? "\n" + Translations.T("Without a bonded zone nothing goes over the border.")
+                : string.Empty);
 
         /// <summary>Where freighters stand until the first freighter stand opens, and from then on (decision T13).</summary>
         public static string FirstFreighterStand() =>

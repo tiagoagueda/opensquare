@@ -264,7 +264,9 @@ namespace OpenSquare.Tests
         [Test]
         public void AFinishedCargoAreaPassesEveryCheck()
         {
-            Airport a = Finished(out _);
+            Airport a = Finished(out AirportPart shed);
+            Assert.That(Found(a).Select(f => f.English), Is.EqualTo(new[] { "No bonded zone in a cargo shed: no goods go over the border." }));
+            Room(a, shed, AirportPartKind.BondedZone, 200);
             List<AirportFinding> found = Found(a);
             Assert.IsEmpty(found, string.Join("; ", found.Select(f => f.English)));
             Assert.IsFalse(AirportReview.Refuses(AirportReview.Check(a.Layout), out string why), why);

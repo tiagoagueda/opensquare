@@ -1556,7 +1556,7 @@ for it stays level.
 On the map (`AirportEditor.CheckCargo`) docks and yards may not be in water,
 off the map, in a protected area, over another facility or airport, or on an
 apron, taxiway, apron road or runway strip of their own airport, nor may those be
-laid over them. Docks need a road within 80 m of their doors, a yard one within
+laid over them; another airport may not be either. Docks need a road within 80 m of their doors, a yard one within
 40 m of its edge [G]. A road taken up later closes nothing. An
 airport's own ground is a rectangle in its runway's frame round all its other
 parts, so a shed belongs at its edge, with the docks outside.
@@ -1568,10 +1568,15 @@ nothing back when it is cheaper; what is open stays open.
 `AirportCargoPanel`), also opened by a click on its docks or yard: a bar each for
 floor, docks, front and flights, the one that holds the rest back marked; the
 day's use, with a warning from 90 % and another from 100 %; what waits; each kind
-of goods lit, or dim with the room it needs; each building with what it lacks,
+of goods lit, or dim with the room it needs (or that is there and does not work
+yet); whether goods may go over the border; each building with what it lacks,
 its rooms and its three grades to click. The card by the cursor, the panel
-and `airport cargo` say what the first shed and the first freighter stand
-change for good, before they are ordered.
+(on mouse-over) and `airport cargo` say what the first shed and the first
+freighter stand change for good, before they are ordered.
+
+**The bonded zone matters most.** Every air route goes abroad, so while
+`needs_bonded` holds, an airport whose shed opens without one trades nothing by
+air. The tool, `airport check`, the panel and `airport cargo` warn of it.
 
 **The rules** are the sub-table `aerodrome_rules.cargo` (and a region's
 `cargo`). Its defaults are in `AirCargoRules` and, the same, in the default ruleset. Values

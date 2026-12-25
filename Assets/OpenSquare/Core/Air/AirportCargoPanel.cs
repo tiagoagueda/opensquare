@@ -36,8 +36,12 @@ namespace OpenSquare.Core.Air
         /// <summary>The room whose lack refuses it (decision AK4); null when it is taken, or refused because nothing gets through.</summary>
         public readonly AirportPartKind? Needs;
 
-        public CargoGoods(AirTreatment treatment, bool taken, long mostKg, AirportPartKind? needs)
+        /// <summary>The room <see cref="Needs"/> names stands in a shed, but it or its shed does not work yet.</summary>
+        public readonly bool Ordered;
+
+        public CargoGoods(AirTreatment treatment, bool taken, long mostKg, AirportPartKind? needs, bool ordered = false)
         {
+            Ordered = ordered;
             Treatment = treatment;
             Taken = taken;
             MostKg = mostKg;
@@ -67,6 +71,12 @@ namespace OpenSquare.Core.Air
 
         public readonly List<CargoGoods> Goods = new List<CargoGoods>();
 
+        /// <summary>Whether goods over a border are refused for want of a working bonded zone: the sheds decide, the rules ask for one, and none is open.</summary>
+        public bool BondedRefuses;
+
+        /// <summary>A bonded zone is there, but it or its shed does not work yet.</summary>
+        public bool BondedOrdered;
+
         /// <summary>The cargo panel of an airport of parts, or null.</summary>
         public static AirportCargoPanel Of(Airport airport, AerodromeRules rules = null)
         {
@@ -85,6 +95,8 @@ namespace OpenSquare.Core.Air
                 Bar(AirCargoLimit.Lift, lift);
             }
 
+            p.BondedRefuses = s.ShedOpened && !c.Bonded && (rules ?? AerodromeRules.Current).Cargo.NeedsBonded;
+            p.BondedOrdered = !c.Bonded && airport.Plan.First(AirportPartKind.BondedZone) != null;
             p.UsePermille = Permille(s.Use.KgPerDay, c.KgPerDay);
             for (int i = 0; i < AirTreatments.Count; i++)
             {
@@ -93,7 +105,7 @@ namespace OpenSquare.Core.Air
                 AirportPartKind? room = AirTreatments.RoomOf(t);
                 // A room that is there but gets nothing (no flights, say) is no missing room.
                 bool lacks = !taken && room != null && c.PoolKg(AirCargoCapacity.PoolOf(t)) == 0;
-                p.Goods.Add(new CargoGoods(t, taken, s.ShedOpened ? c.MostKg(t) : 0, lacks ? room : null));
+                p.Goods.Add(new CargoGoods(t, taken, s.ShedOpened ? c.MostKg(t) : 0, lacks ? room : null, lacks && airport.Plan.First(room.Value) != null));
             }
 
             return p;

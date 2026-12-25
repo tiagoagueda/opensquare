@@ -175,6 +175,7 @@ namespace OpenSquare.Tests
             Assert.That(budget.BalanceCents, Is.EqualTo(Rich), "all of it back");
 
             var control = Add(new AirportPart { Kind = AirportPartKind.Windsock, Points = { (0f, -300f) } });
+            Assert.That(control.Reason, Is.Null);
             Assert.That(BuildUndo.EntryOf(control, Now, 1, 0.0), Is.Null, "an airport's other parts have no undo");
         }
 

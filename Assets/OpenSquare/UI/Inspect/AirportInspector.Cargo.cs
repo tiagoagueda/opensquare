@@ -33,8 +33,11 @@ namespace OpenSquare.UI
             AirportCargoStatus s = p.Status;
             // TRANSLATORS: The heading of the cargo part of an airport's card. Short text: keep the translation short too
             view.Section(IconKind.Package, Translations.T("Cargo"));
-            if (!s.ShedOpened) view.Note(AirCargoText.FirstShed());
-            if (!s.FreighterStandsOnly) view.Note(AirCargoText.FirstFreighterStand());
+            // Until the first of each: a short line, what it changes for good on mouse-over (and in full by the cursor before it is ordered).
+            // TRANSLATORS: A row of an airport's card: no cargo shed has opened there yet. Short text: keep the translation short too
+            if (!s.ShedOpened) view.Row(IconKind.Info, Translations.T("No cargo shed open yet"), AirCargoText.FirstShed());
+            // TRANSLATORS: A row of an airport's card: no stand for cargo planes only has opened there yet. Short text: keep the translation short too
+            if (!s.FreighterStandsOnly) view.Row(IconKind.Info, Translations.T("No freighter stand open yet"), AirCargoText.FirstFreighterStand());
             if (p.HasParts)
             {
                 Capacity(p, view);
@@ -167,7 +170,16 @@ namespace OpenSquare.UI
                 row.Add(icon);
             }
 
+            if (p.Status.ShedOpened)
+            {
+                var border = new Icon(AirCargoText.RoomGlyph(AirportPartKind.BondedZone)) { pickingMode = PickingMode.Position };
+                if (p.BondedRefuses) border.style.opacity = DimOpacity;
+                border.tooltip = AirCargoText.Border(p);
+                row.Add(border);
+            }
+
             view.Add(row);
+            if (p.BondedRefuses) view.Note(AirCargoText.Border(p));
         }
 
         static string Moved(AirTreatment t, AirCargoUse u) => u.In[t] + u.Out[t] <= 0 ? string.Empty
@@ -184,6 +196,12 @@ namespace OpenSquare.UI
             {
                 sb.Append('|').Append(b.Building.Id).Append(':').Append((int)b.Lacks).Append(':').Append(b.Building.Value);
                 foreach (AirportPart h in AirportCargoPlacing.HangingOn(a.Plan, b.Building)) sb.Append(',').Append(h.Id).Append('=').Append(h.Count).Append(h.IsOpenOn(a.Today) ? '+' : '-');
+            }
+
+            // A grade the city cannot pay for is greyed, so the tiles are made again when that changes.
+            foreach (CargoBuildingState b in s.Buildings)
+            {
+                for (int g = 0; g <= (int)CargoGrade.Automated; g++) sb.Append(Affords(AirportCargoPlacing.GradeCents(a.Plan, b.Building, (CargoGrade)g)) ? '+' : '-');
             }
 
             string shape = sb.ToString();
@@ -220,6 +238,9 @@ namespace OpenSquare.UI
             return row;
         }
 
+        static bool Affords(long cents) =>
+            cents <= 0 || Core.GameSession.IsScenarioEditor || !(EconomySession.Current?.Budget is MunicipalBudget budget) || budget.CanAfford(cents);
+
         static Button GradeTile(Airport a, AirportPart shed, CargoGrade grade)
         {
             int airport = a.Number, id = shed.Id;
@@ -233,6 +254,13 @@ namespace OpenSquare.UI
             string text = AirCargoText.Capital(AirCargoText.Grade(grade));
             // TRANSLATORS: On a button in an airport's card that changes how a cargo shed is worked, on mouse-over: nothing is paid back for a cheaper way.
             if (!on) text += "\n" + (cents > 0 ? MunicipalBudget.Money(cents) : Translations.T("Nothing is paid back."));
+            if (!on && !Affords(cents))
+            {
+                // TRANSLATORS: On a greyed button in a card, on mouse-over: the city has not enough money for what it does.
+                text += "\n" + Translations.T("The city cannot afford it.");
+                tile.SetEnabled(false);
+            }
+
             tile.tooltip = text;
             return tile;
         }

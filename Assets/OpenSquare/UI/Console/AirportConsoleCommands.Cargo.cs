@@ -125,6 +125,7 @@ namespace OpenSquare.UI
                 if (!g.Taken) sb.Append(AirCargoText.Goods(g, true).Replace("\n", ": ")).Append('\n');
             }
 
+            if (p.BondedRefuses) sb.Append(AirCargoText.Border(p)).Append('\n');
             if (s.FreighterStandsOnly)
             {
                 // TRANSLATORS: Console output of airport cargo: how many open stands only cargo planes use. {0} is a number
