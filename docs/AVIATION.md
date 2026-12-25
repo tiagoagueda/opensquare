@@ -175,6 +175,9 @@ Ground handling's keys (#1417 follow-up) are in a sub-table,
 Air traffic control has its own sub-table, `aerodrome_rules.atc` (and
 `regions.<name>.atc`), in "Air traffic control" below.
 
+Air cargo's sub-table, `aerodrome_rules.cargo` (and `regions.<name>.cargo`), is in
+"Air cargo" below.
+
 The fuel rules are a sub-table, `aerodrome_rules = { fuel = { days_preferred = 7 } }`
 (and a `fuel` table inside a region), see "Fuel" below.
 
@@ -355,6 +358,9 @@ The terminal's own parts (processor hall, processors, piers, satellites,
 connectors, gates, kerb, car parks, rail hub, support buildings) are listed
 under "Terminals" below. An airport built before them keeps its single
 Terminal part, which still counts as before.
+
+The cargo parts (sheds, rooms, truck docks, freighter stands, issue #1421) are listed
+under "Air cargo" below.
 
 Each part opens its build days (at the game's construction speed) after it
 is ordered; until then it is drawn as a site and does nothing. A stand
@@ -538,6 +544,7 @@ Refusals stop a part (or a preset) being built; warnings are shown:
 - **Tower and navigation aids** (issue #1418, `AtcSiting.Check`; "Air
   traffic control" below): never refused, only warned; the tower's view is
   checked to the far end of every runway.
+- **Cargo** (issue #1421, `AirportCargo.Check`): in "Air cargo" below.
 - **Height (soft layer)**: a building rising through the transitional surface
   (1 in 7 from each runway's strip edge) warned. The map's own height limits still
   refuse as before.
@@ -595,7 +602,8 @@ Then, as before, the least of three passengers an hour, and `Limit` names it:
   whole: 10 with a windsock only and 15 with an AFIS unit, and a tower short
   of staff lower (`Tower`; "Air traffic control" below) [E, after FAA AC 150/5060-5];
 - **stands**: each open stand that takes the aircraft turns it round in its
-  own turnaround time (below), 120 / minutes movements an hour each;
+  own turnaround time (below), 120 / minutes movements an hour each (freighter
+  stands are left out, here and for the largest aircraft);
 - **terminal**: the open terminals' busy-hour passengers: an old Terminal
   part's figure, plus the capacity chain of a terminal of parts (below,
   "Terminals"), whose slowest link it is.
@@ -1407,8 +1415,7 @@ same fields in a `terminals` table of their own):
 are boarding places as parts, the shape station parts (#1362) and modular
 hubs (#1367) are planned in: when they exist, a hall can become a station
 building whose processors are its modules without changing the chain. Air
-cargo's loading places are the documented extension point
-`ICargoLoadingPlaces` (#1363, for #1421); nothing implements it yet.
+cargo's loading places are its own parts' ("Air cargo" below).
 
 **Inside the terminal** (#1450). Processors are counts (AT1), so where each
 stands is worked out (`TerminalInterior`), not placed: in rows from the
@@ -1452,6 +1459,116 @@ officers among them.
 
 **Not yet.** An airport with the old single terminal part has no walkers and
 no inside; no passengers are drawn on the buses to remote stands.
+
+### Air cargo (issue #1421)
+
+A cargo area is built from its own parts (`AirportCargo`, in Core/Air). A
+**cargo building** (a shed, a sort hub, a mail centre) stands with its front on
+an apron and its back to the city's roads. **Truck docks** stand against that
+back and a **lorry yard** near them; both are landside, outside the fence, and
+the ground under them is checked as a car park's. The **rooms** for special
+cargo are floor inside a shed, one point and their m², as a terminal's
+processors are. A **high-bay store** is a footprint inside a shed. A
+**freighter stand** is a contact or remote stand with the flag `Freighter`, for
+cargo planes only.
+
+| Kind (value) | Value / count | Price | Build days | Posts [G], all the cargo firms' |
+| --- | --- | --- | --- | --- |
+| Cargo shed (160) | grade: 0 manual, 1 standard, 2 automated | €1 500, 1 500 or 3 200 a m² | 180 + 1 a 100 m², at most 600 | 7, 10 or 9 a 1 000 m² |
+| Cold room (161), dangerous goods room (162), animal centre (163) | count: m² | €2 500, 2 500, 2 000 a m² | 60 | 3 |
+| Vault (164) | count: m² | €4 000 a m² | 90 | 6 |
+| Bonded zone (165) | count: m² | €500 a m² | 14 | 3 |
+| Sort hub (166) | size, 0 to 2 | €3 000 a m² | 365 | 200, 600 or 1 500, only while an express firm is there |
+| Mail centre (167) | — | €2 500 a m² | 180 | 20 |
+| Truck docks (168) | count: doors (0: 8) | €25 000 a door | 30 | 1 a door |
+| Lorry yard (169) | count: bays (0: 10) | €150 a m² | 45 | 2 |
+| High-bay store (170) | its shed's grade | 30 % of its shed's price a m² | 120 | — |
+| Freighter stand (a stand's flag, 8) | no bridges | €1.5 M, and €1 M with a hydrant pit | 45 | 20 handler |
+
+Buildings come in bays of 18 by 18 m, at least 36 m deep (`AirportTerminals.Snap`);
+a shed is 90 by 36 m unless drawn otherwise, a sort hub 126 by 72, 216 by 108
+or 342 by 180 m. A dock door takes 3.75 m of wall and 4 m before it. A lorry
+bay with its lanes takes 100 m².
+
+**The checks** (`AirportCargo.Check`). Refused: a building off its bays, or over
+a stand or another building; a room outside a shed, or more rooms and racks
+than its floor; a high-bay store through a wall, over another or of another
+grade; truck docks away from a building's back. Warned, so that the parts may
+come in any order: no apron at the front or no truck docks (it will not open);
+fewer docks than one for 140 m² of floor, or than the wall has room for; no
+lorry yard, or fewer than one bay a dock (1.2 are advised); a contact freighter
+stand more than 60 m from a cargo building.
+
+**Capacity** (`AirportCargo.CapacityOf`), kilograms a calendar day both ways:
+the least of four, and `Limit` names it.
+
+- **Floor**: m² by the grade's rate; a high-bay store's m² at its own rate; a
+  mail centre at the standard rate; a sort hub by its parcels an hour, its
+  hours of sorting and a parcel's weight.
+- **Truck docks**: 1 400 t a year each at a standard shed or a mail centre, in
+  proportion to the rate at another grade, 5 000 at a sort hub.
+- **Airside face**: a container an hour for each 5 m of front on an open apron.
+- **Lift** (`AirportCargo.LiftOf`): the holds of the passenger movements the
+  airport's parts allow, and the turns of its open freighter stands. It is an
+  estimate, not a count of the planes flown.
+
+A building counts from the day it, a dock against it and an apron before it are
+all open. A room handles its own m² at its shed's rate and takes them from the
+general floor; a bonded zone does not, since it holds general cargo. Without its
+room a treatment is not taken at all: perishables and medicines need the cold
+room, live animals the animal centre, valuables the vault, dangerous goods
+their own room. Express goes to the sort hub and mail to the mail centre, and
+both to the general floor where there is none or it is full. Outsize goods need
+a freighter.
+
+**From then on.** Two marks are set once and stay (`AirportCargo.Step`, saved):
+
+- when a cargo shed first works, the sheds decide what the airport trades. Until
+  then it trades by its runways as every airport did; with its last shed removed
+  it carries nothing;
+- when a freighter stand is first open, freighters use freighter stands only.
+  Until then they may use passenger stands. Passenger planes never use a
+  freighter stand, and it counts neither for the airport's passengers nor for
+  its largest aircraft.
+
+**The rules** are the sub-table `aerodrome_rules.cargo` (and a region's
+`cargo`). Its defaults are in `AirCargoRules` and, the same, in the default ruleset. Values
+from the research unless marked [E] an estimate or [G] the game's own.
+
+| Key | Default | What |
+| --- | --- | --- |
+| `shed_manual_t_m2_year`, `shed_standard_t_m2_year`, `shed_automated_t_m2_year`, `high_bay_t_m2_year` | 5, 10, 17, 20 | tonnes a year a m² handles |
+| `t_per_truck_dock_year`, `t_per_hub_dock_year` | 1 400, 5 000 [G] | tonnes a year a truck dock handles |
+| `m2_per_truck_dock`, `lorry_bays_per_dock`, `lorry_bays_per_dock_min` | 140, 1.2, 1 | advice: docks for the floor, bays for the docks, and the number under which it warns |
+| `use_warn`, `use_full` | 0.9, 1 | shares of the capacity from which cargo is busy, and full |
+| `uld_per_hour_per_5m`, `uld_t`, `airside_hours` | 1 [E], 2.5 [G], 16 [G] | containers over the front, the tonnes in one, the hours a day |
+| `freighter_turn_min_narrow`, `freighter_turn_min_wide` | 75, 150 | a freighter's minutes on its stand, to letter C and from D |
+| `freighter_t_narrow`, `freighter_t_wide` | 22, 100 [E] | a freighter's tonnes where its type does not say |
+| `belly_t_narrow`, `belly_t_wide` | 2.5, 20 | tonnes in a passenger plane's hold besides the bags |
+| `stand_to_shed_max_m` | 60 | a contact freighter stand's head to a cargo building |
+| `sort_hub_parcels_hour_small`, `_medium`, `_large` | 20 000, 60 000, 150 000 | parcels an hour a sort hub sorts |
+| `sort_hours_day`, `kg_per_parcel` | 5 [G], 4 | hours of sorting a day; a parcel |
+| `movements_share_night`, `integrator_leave_days` | 0.5, 90 [G] | an express firm's share of movements at night; the days it stays without what it needs |
+| `needs_bonded` | true | goods over a border need a bonded zone |
+| `rail_fuel_rack_m` | 500 [G] | a tank rack for trains to the fuel farm it fills |
+| `shed_manual_eur_m2`, `shed_standard_eur_m2`, `shed_automated_eur_m2`, `high_bay_premium_pct` | 1 500, 1 500, 3 200, 30 [G] | prices |
+| `cold_room_eur_m2`, `dangerous_room_eur_m2`, `animal_centre_eur_m2`, `vault_eur_m2`, `bonded_zone_eur_m2` | 2 500, 2 500, 2 000, 4 000, 500 [G] | prices |
+| `sort_hub_eur_m2`, `mail_centre_eur_m2`, `lorry_yard_eur_m2`, `truck_dock_eur`, `freighter_stand_eur` | 3 000, 2 500, 150, 25 000, 1 500 000 [G] | prices |
+| `rent_eur_m2_year`, `fee_eur_t` | 60, 25 [G] | what the airport earns: rent a m² of cargo building, its share of the handling a tonne |
+| `freighter_landing_eur_t`, `freighter_handling_eur_t` | 25, 20 [G] | a freighter's landing and handling, a tonne of what it can carry |
+| `jobs_manual_per_1000_m2`, `jobs_standard_per_1000_m2`, `jobs_automated_per_1000_m2`, `jobs_room`, `jobs_vault`, `jobs_mail_centre`, `jobs_truck_dock`, `jobs_lorry_yard`, `jobs_sort_hub_small`, `_medium`, `_large` | 7, 10, 9, 3, 6, 20, 1, 2, 200, 600, 1 500 [G] | posts |
+| `days_shed`, `days_shed_per_100_m2`, `days_shed_max`, `days_high_bay`, `days_room`, `days_vault`, `days_bonded_zone`, `days_sort_hub`, `days_mail_centre`, `days_truck_docks`, `days_lorry_yard` | 180, 1, 600, 120, 60, 90, 14, 365, 180, 30, 45 [G] | build days |
+
+**Seams.** `AirFreight.Current` (`IAirFreight`) is what the flights ask for
+goods and hand them back to: what waits (`Waiting`), what goes aboard
+(`Board`), what comes off (`Unload`), what has left the map (`Depart`).
+Without a trade it is empty and planes fly without cargo. Goods are counted in
+whole kilograms by `AirTreatment`, whose order is the goods' `air` shares'. An
+airport tells the external connections of its sheds through
+`AirportSite.HasCargoShed`, `CargoKgPerDay` and `CargoPosition`; its loading
+places come from `AirportCargo.LoadingPlaces`, in the freight terminals' terms
+(#1363); its panel reads `AirportCargo.StatusOf`.
+
 ### Noise, curfews and zoning (issue #1422)
 
 The airports' noise is a map of contours, not the road-style layer's 500 m. `Core/Air/AirportNoise.cs`
@@ -1573,14 +1690,16 @@ quota) are estimates.
 number, then each airport's number, type, runway (middle, heading, length,
 width, the heights of both ends), side, price, the tick it was ordered,
 (version 2) the day it opens and (version 3) whether it has parts and then
-its plan (`AirportPlan.Write`, its own format version 3: the next part id,
+its plan (`AirportPlan.Write`, its own format version 4: the next part id,
 the owner, the contract-tower flag, then each part's id, kind, flags,
 letter, stand kind, bridges, width, heading, size, value, count, price,
 opening day, model and points, and (version 2, issue #1420) the fuel state:
 stock, demand, days empty, supply down until, litres delivered; then (version 3, #1417) the
 ground mode, the next handler id, each handler's id, kind, name and colour,
-and each vehicle yard's part id, handler, electric share and fleet share; a part's id is its own for life and never
-reused, and planes keep their stand by it. A plan before version 3 has counted vehicles and only the airport company). Version 1 has no opening day: those
+and each vehicle yard's part id, handler, electric share and fleet share; then (version 4, #1421) the
+cargo's two marks ("From then on" in "Air cargo") and its express firm: number, day it moved in, first day without
+what it needs; a part's id is its own for life and never
+reused, and planes keep their stand by it. A plan before version 3 has counted vehicles and only the airport company, one before version 4 no cargo). Version 1 has no opening day: those
 airports are open. Versions 1 and 2 have no parts: those airports stay of
 the old layout. A save without the section has no airports.
 
@@ -1599,8 +1718,8 @@ from the saved city. The diversions are saved with the flights (`air.flights`).
 
 `transport.heliports` (`HeliportSaveSection`, version 2, Order 543; issues #1423, #1444): whether
 the system ran, then the next number and each heliport's number, preset id, price,
-opening day and plan (`AirportPlan.Write`, format 1: the heliport parts are new kinds, by
-value, so no format changed), then (version 2) the day the pads were last looked at and the
+opening day and plan (`AirportPlan.Write`, in the airports' format: the heliport parts are new kinds, by
+value, so they changed none), then (version 2) the day the pads were last looked at and the
 congested ones' ids; after a version 1 save they are looked at on the first day. A save without
 the section has none. `transport.helicopters` is
 unchanged (version 5): the pads' rules read the pads and the line types, not the lines.
@@ -1618,9 +1737,10 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   `GroundVehicles.All`.
 - Handlers do not yet bid for a licence.
 - Terminals are built from their own airport parts (#1416, "Terminals"),
-  shaped for station parts to adopt once #1362 builds them; air cargo
-  (#1421) and the fuel's rail and barge supply (#1420) wait for #1363's
-  loading places.
+  shaped for station parts to adopt once #1362 builds them; the fuel's rail
+  and barge supply (#1420) waits for #1363's loading places.
+- Air cargo (#1421): the parts, their rules, checks and capacity are there;
+  its tools, its trade and its freighters are not yet.
 - The de-icing pad and the RNAV procedure have no model, so their tiles show a
   pictogram.
 - A standing runway end's declared approach cannot be changed; the runway
