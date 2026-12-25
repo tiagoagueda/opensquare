@@ -1288,7 +1288,7 @@ msgstr ""
 msgid "{0} is a real landmark: it is not moved."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AssetCommands.cs Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#: Assets/OpenSquare/Commands/AssetCommands.cs Assets/OpenSquare/Commands/LandmarkStateAsks.cs Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "It stands only at its real place, on a map made from it."
 msgstr ""
 
@@ -2003,6 +2003,33 @@ msgstr ""
 msgid "Proposed: the building is sold once it is approved."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint is not in the loaded packages."
+msgstr ""
+
+#. Why a request to the state for a landmark was not made (#1665): the landmark is the city's own to build
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+msgid "Only the state's landmarks are asked of the state."
+msgstr ""
+
+#. Why a request to the state for a landmark was not made (#1665): its file has no build price
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+msgid "Its file gives no build price."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "The state already has a request for this."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs Assets/OpenSquare/Commands/LobbyCommands.cs Assets/OpenSquare/Commands/RoadStateAsks.cs
+msgid "The works could not be built there."
+msgstr ""
+
+#. What the state could not build, in "The state could not build {0}" (#1665): a real landmark. Short text: keep the translation short too
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+msgid "a landmark"
+msgstr ""
+
 #: Assets/OpenSquare/Commands/LaneConnectorCommands.cs
 msgid "That lane is not at this junction."
 msgstr ""
@@ -2128,10 +2155,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/LobbyCommands.cs Assets/OpenSquare/Commands/RoadStateAsks.cs
 msgid "The road type asked for is gone."
-msgstr ""
-
-#: Assets/OpenSquare/Commands/LobbyCommands.cs Assets/OpenSquare/Commands/RoadStateAsks.cs
-msgid "The works could not be built there."
 msgstr ""
 
 #. A text in the state works command. {0} is the t
@@ -2462,8 +2485,10 @@ msgstr ""
 msgid "Every road has its lamps as its kind's default already."
 msgstr ""
 
+#. Why a piece of a landmark was not placed (#1665): the landmark is the state's. {0} is the landmark's name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
-msgid "That blueprint is not in the loaded packages."
+#, csharp-format
+msgid "{0} is the state's to build: ask the state for it."
 msgstr ""
 
 #. Why a landmark blueprint was not put down (#1623). {0} is its name
@@ -13415,10 +13440,6 @@ msgid "The state co-funds projects the city pays at least 15 % of."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
-msgid "The state already has a request for this."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "The state already has five requests from us; wait for its answers."
 msgstr ""
 
@@ -21601,10 +21622,16 @@ msgstr ""
 msgid "{0} stands in this city, at its real place."
 msgstr ""
 
-#. Hint of the prop tool when a real landmark was picked in the dock, before the click that proposes it (#1665). {0} is the landmark's name
+#. Hint of the prop tool when a real landmark that is the state's to build was picked in the dock (#1665). {0} is the landmark's name
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, csharp-format
-msgid "{0} is built only at its real place, shown on the map. Click to propose building it there."
+msgid "{0} is the state's to build, at its real place, shown on the map. Click, then ask the state for it. Nothing is built until the state grants it."
+msgstr ""
+
+#. Hint of the prop tool when a real landmark was picked in the dock, before the click that opens its card (#1665). {0} is the landmark's name
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "{0} is built only at its real place, shown on the map. Click, then press the build button to build it there."
 msgstr ""
 
 #. A text in the prop tool. {0} is a name
@@ -27634,7 +27661,7 @@ msgstr ""
 #. "Open": A text in the waterworks inspector. Short text: keep the translation short too | "Close": A text in the waterworks inspector. Short text: keep the translation short too
 #. A button label in the mod set refusal view (element os-primary). Short text: keep the translation short too
 #. A button label in the preflight dialog (element os-primary). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Common/PanelFrame.cs Assets/OpenSquare/UI/Hud/CelebrationHud.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs Assets/OpenSquare/UI/Menu/ModSetRefusalView.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs
+#: Assets/OpenSquare/UI/Common/PanelFrame.cs Assets/OpenSquare/UI/Hud/CelebrationHud.cs Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs Assets/OpenSquare/UI/Inspect/WaterworksInspector.cs Assets/OpenSquare/UI/Menu/ModSetRefusalView.cs Assets/OpenSquare/UI/Menu/PreflightDialog.cs
 msgid "Close"
 msgstr ""
 
@@ -40241,6 +40268,21 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LandValueOverlay.cs
 msgid "Nothing near raises or lowers it much."
+msgstr ""
+
+#. The button of a real landmark's card that builds it at its real place for the price shown (#1665). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Build it"
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when the state builds it (#1665)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Its build price. The state pays it, less the share the city offers."
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when the city builds it (#1665)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Its build price. The city pays it when it is built."
 msgstr ""
 
 #. A text in the landslide risk overlay, beside the mountain icon. Short text: keep the translation short too
