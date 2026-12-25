@@ -43,5 +43,5 @@ open = 8
 close = 20
 days = "daily"
 ticket = 0
-stay = 10
+stay = 15
 outdoor = true

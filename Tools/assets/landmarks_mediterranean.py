@@ -2480,7 +2480,7 @@ attraction(CAMPANILE_ID, "landmark", 1000, 8.5, 19, "daily", 0, 45, False, EST +
 attraction(FLO_BAPTISTERY_ID, "landmark", 1000, 8.5, 19, "daily", 0, 30, False, EST + " Its ticket is the cathedral's.")
 attraction(ACRO_ID, "landmark", 8000, 8, 20, "daily", 30, 150, True, EST + " One ticket covers the whole rock.", points=201)
 attraction(PROPYLAEA_ID, "landmark", 800, 8, 20, "daily", 0, 15, True, EST + " Its ticket is the Parthenon's.")
-attraction(NIKE_ID, "landmark", 400, 8, 20, "daily", 0, 10, True, EST + " Its ticket is the Parthenon's.")
+attraction(NIKE_ID, "landmark", 400, 8, 20, "daily", 0, 15, True, EST + " Its ticket is the Parthenon's.")
 attraction(ERECHTHEION_ID, "landmark", 800, 8, 20, "daily", 0, 20, True, EST + " Its ticket is the Parthenon's.")
 not_visited(ACRO_WALLS_ID, "The visitors are the temples'.")
 attraction(HAGIA_ID, "landmark", 15000, 9, 19.5, "daily", 0, 60, False, "Hours are OSM's opening_hours (Mo-Su 09:00-19:30); the ticket, capacity and stay are estimates.")
