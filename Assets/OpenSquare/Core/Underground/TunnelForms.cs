@@ -1,0 +1,155 @@
+using System;
+using OpenSquare.Core.Localization;
+
+namespace OpenSquare.Core.Underground
+{
+    /// <summary>
+    /// What a player asks of a new tunnel besides its dig method and bores (#1679): its form, what holds a
+    /// floating tunnel, extra equipment and the entrance at each end. Everything left at its default is
+    /// picked by the game. Sent inside <see cref="Roads.RoadShape"/>, so its floats are always finite.
+    /// </summary>
+    public struct TunnelWish
+    {
+        public TunnelForm Form;
+        public TunnelMooring Mooring;
+        public TunnelFittings Fittings;
+
+        /// <summary>The entrances where the route starts and ends.</summary>
+        public TunnelPortalKind PortalStart, PortalEnd;
+
+        /// <summary>Metres of hood at each end; 0 for what the trains need.</summary>
+        public float HoodStart, HoodEnd;
+
+        /// <summary>The track runs in a street at that end, so a tram goes down a ramp in it.</summary>
+        public bool InStreetStart, InStreetEnd;
+
+        public readonly bool Same(in TunnelWish o) => Form == o.Form && Mooring == o.Mooring && Fittings == o.Fittings
+            && PortalStart == o.PortalStart && PortalEnd == o.PortalEnd && HoodStart == o.HoodStart && HoodEnd == o.HoodEnd
+            && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd;
+    }
+
+    /// <summary>What decides whether a tunnel can have a form.</summary>
+    public struct FormSite
+    {
+        public TunnelUse Use;
+        public DigMethod Method;
+
+        /// <summary>The bores before the form is applied.</summary>
+        public TunnelSection Section;
+
+        /// <summary>A road whose directions are kept apart: a median, or two lanes and more each way.</summary>
+        public bool Divided;
+    }
+
+    /// <summary>
+    /// The forms of tunnels (#1679): which use, method and ground each is possible in, and what it does to the bores.
+    /// </summary>
+    public static class TunnelForms
+    {
+        /// <summary>The form used when the player leaves it to the game: a service bore for very long main and high-speed lines.</summary>
+        public static TunnelForm Resolve(TunnelForm asked, TunnelUse use, DigMethod method, float length, TunnelRules rules = null)
+        {
+            if (asked != TunnelForm.Auto) return asked;
+            rules ??= TunnelRules.Current;
+            bool bored = method == DigMethod.TunnelBoring || method == DigMethod.DrillAndBlast;
+            bool line = use == TunnelUse.MainLine || use == TunnelUse.HighSpeed || use == TunnelUse.Maglev;
+            return bored && line && length >= rules.RailServiceBoreFrom ? TunnelForm.ServiceBore : TunnelForm.Plain;
+        }
+
+        /// <summary>The form of a tunnel already built: saves from before forms were kept have plain bores.</summary>
+        public static TunnelForm Built(TunnelForm saved) => saved == TunnelForm.Auto ? TunnelForm.Plain : saved;
+
+        /// <summary>The outline a method digs for a form.</summary>
+        public static TunnelShape ShapeOf(DigMethod method, TunnelForm form) =>
+            form == TunnelForm.FlatArch && method == DigMethod.DrillAndBlast ? TunnelShape.FlatArch : TunnelProfiles.ShapeOf(method);
+
+        /// <summary>Why a tunnel cannot have the form, in English (translated when shown), or null.</summary>
+        public static string Problem(TunnelForm form, in FormSite s, TunnelRules rules = null)
+        {
+            rules ??= TunnelRules.Current;
+            bool box = s.Section.Shape == TunnelShape.Box;
+            switch (form)
+            {
+                case TunnelForm.ServiceBore:
+                    if (s.Use == TunnelUse.Canal || s.Use == TunnelUse.FootCycle || s.Use == TunnelUse.Funicular)
+                    {
+                        // TRANSLATORS: Why a tunnel cannot be built. A service bore is a small extra tunnel beside the main ones, for rescue and maintenance
+                        return Translations.Mark("Only roads and railways have a service bore.");
+                    }
+
+                    if (s.Method == DigMethod.Floating)
+                    {
+                        // TRANSLATORS: Why a tunnel cannot be built. A service bore is a small extra tunnel beside the main ones
+                        return Translations.Mark("A floating tunnel has no service bore.");
+                    }
+
+                    // TRANSLATORS: Why a tunnel cannot be built. The passage is for rescue and maintenance, between the two halves of a concrete box
+                    return box && s.Section.Bores < 2 ? Translations.Mark("A box has its service passage between two cells; build twin bores.") : null;
+
+                case TunnelForm.SharedBox:
+                    // TRANSLATORS: Why a tunnel cannot be built. A shared box is one wide concrete box carrying a road and a railway side by side
+                    return Translations.Mark("A shared box is made by adding a line beside a tunnel built as a box.");
+
+                case TunnelForm.DoubleDeck:
+                    if (s.Use != TunnelUse.Road || !s.Divided)
+                    {
+                        // TRANSLATORS: Why a tunnel cannot be built. A divided road keeps its two directions apart
+                        return Translations.Mark("Only a divided road can have one carriageway over the other.");
+                    }
+
+                    return s.Method == DigMethod.DrillAndBlast || s.Method == DigMethod.Floating
+                        // TRANSLATORS: Why a tunnel cannot be built. Two decks: one carriageway over the other
+                        ? Translations.Mark("Two decks need a bored tunnel or a box.") : null;
+
+                case TunnelForm.FlatArch:
+                    if (s.Method != DigMethod.DrillAndBlast)
+                    {
+                        // TRANSLATORS: Why a tunnel cannot be built. A flat arch is a wide tunnel with a low curved roof
+                        return Translations.Mark("A flat arch is blasted in rock.");
+                    }
+
+                    // TRANSLATORS: Why a tunnel cannot be built. A flat arch is a wide tunnel with a low curved roof
+                    return s.Section.InnerWidth > rules.FlatArchMaxSpan ? Translations.Mark("Too wide for a flat arch; build twin bores.") : null;
+
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>The bores of a method with a form that only adds to them (a service bore); the others are sized by <see cref="TunnelProfiles"/>.</summary>
+        public static TunnelSection Dress(in TunnelSection plain, TunnelForm form, DigClass ground, TunnelRules rules = null) =>
+            form == TunnelForm.ServiceBore ? TunnelProfiles.WithService(plain, ground, rules) : plain;
+
+        /// <summary>The name of a form, in English (translated when shown).</summary>
+        public static string Name(TunnelForm form) => form switch
+        {
+            // TRANSLATORS: A form of tunnel: bores for the road or track alone. Short text: keep the translation short too
+            TunnelForm.Plain => Translations.Mark("Plain bores"),
+            // TRANSLATORS: A form of tunnel with a small extra bore for rescue and maintenance. Short text: keep the translation short too
+            TunnelForm.ServiceBore => Translations.Mark("With a service bore"),
+            // TRANSLATORS: A form of tunnel: one wide box with a road and a railway side by side. Short text: keep the translation short too
+            TunnelForm.SharedBox => Translations.Mark("Shared box"),
+            // TRANSLATORS: A form of tunnel: one carriageway over the other. Short text: keep the translation short too
+            TunnelForm.DoubleDeck => Translations.Mark("Two decks"),
+            // TRANSLATORS: A form of tunnel: wide, with a low curved roof. Short text: keep the translation short too
+            TunnelForm.FlatArch => Translations.Mark("Flat arch"),
+            // TRANSLATORS: The form of a tunnel is left to the game. Short text: keep the translation short too
+            _ => Translations.Mark("Form as the rules suggest"),
+        };
+
+        /// <summary>The name of what holds a floating tunnel, in English (translated when shown).</summary>
+        public static string Name(TunnelMooring mooring) => mooring switch
+        {
+            // TRANSLATORS: What holds a floating tunnel in place. Short text: keep the translation short too
+            TunnelMooring.Tethers => Translations.Mark("Cables to the sea floor"),
+            // TRANSLATORS: What holds a floating tunnel in place. Short text: keep the translation short too
+            TunnelMooring.Pontoons => Translations.Mark("Floats at the surface"),
+            // TRANSLATORS: What holds a floating tunnel in place is left to the game. Short text: keep the translation short too
+            _ => Translations.Mark("Mooring by the depth of the water"),
+        };
+
+        /// <summary>Said wherever a floating tunnel is offered.</summary>
+        // TRANSLATORS: Shown with the choice of a floating tunnel, a tube hanging in deep water
+        public static readonly string NeverBuilt = Translations.Mark("No floating tunnel has ever been built.");
+    }
+}

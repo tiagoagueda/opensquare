@@ -289,7 +289,7 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>Whether the tunnel crosses under water, for its category: an immersed tube does (other methods are not told apart yet).</summary>
-        static bool UnderWater(Tunnel t) => t.Built.Method == DigMethod.ImmersedTube;
+        static bool UnderWater(Tunnel t) => t.Built.Method == DigMethod.ImmersedTube || t.Built.Method == DigMethod.Floating;
 
         /// <summary>A tunnel's dangerous-goods category in force: its own, or the rules' by length and water.</summary>
         public static TunnelAdr CategoryOf(Tunnel t, TunnelRules rules = null) =>

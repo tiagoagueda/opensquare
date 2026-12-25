@@ -189,6 +189,17 @@ namespace OpenSquare.Simulation.Roads
             DeckUse hostUse = DeckUseOf(hostSection), guestUse = DeckUseOf(section);
             float side = left ? -1f : 1f;
             float offset = level == StructureLevel.Beside ? side * SharedStructures.SideOffset(hostSection.TotalWidth, section.TotalWidth) : 0f;
+            bool oneBox = false;
+            if (tunnel)
+            {
+                offset = side * CellOffset(em, host, hostSection, section, math.abs(offset), out oneBox, out bool room);
+                if (!room)
+                {
+                    outcome.Problem = ShareProblem.CannotCarryDeck;
+                    return outcome;
+                }
+            }
+
             if (Taken(em, host, level, offset) || (level == StructureLevel.Beside && Stations.PlatformSites.PlatformOnSide(em, host, left)))
             {
                 outcome.Problem = ShareProblem.Taken;
@@ -280,11 +291,19 @@ namespace OpenSquare.Simulation.Roads
             if (tunnel)
             {
                 RoadTunnel how = em.HasComponent<RoadTunnel>(host) ? em.GetComponentData<RoadTunnel>(host) : new RoadTunnel { Method = DigMethod.TunnelBoring };
+                if (oneBox)
+                {
+                    // One wide box with a wall in common (Øresund, #1679).
+                    how.Form = TunnelForm.SharedBox;
+                    if (em.HasComponent<RoadTunnel>(host)) em.SetComponentData(host, how);
+                }
+
                 // One tunnel: its lights, fans and safety works, upkeep and power, are the host's.
                 em.AddComponentData(segment, new RoadTunnel
                 {
                     Method = how.Method,
                     Layout = how.Layout,
+                    Form = oneBox ? TunnelForm.SharedBox : TunnelForm.Plain,
                     Stretch = true,
                     WorksStartMs = how.WorksStartMs,
                     WorksDays = how.WorksDays,
@@ -294,7 +313,8 @@ namespace OpenSquare.Simulation.Roads
                     var all = new bool[profile.Length];
                     for (int k = 0; k < all.Length; k++) all[k] = true;
                     UndergroundTunnels.Result own = UndergroundTunnels.Assess(profile, all, section, how.Method, how.Layout, null, null, priced: true);
-                    cost = SharedStructures.TunnelCost(own.Cost, own.EquipmentCost);
+                    double basin = how.Method == DigMethod.ImmersedTube ? DigRates.Current.ImmersedSetupCents / 100.0 : 0.0;
+                    cost = oneBox ? SharedStructures.SharedBoxCost(own.Cost, own.EquipmentCost, basin) : SharedStructures.TunnelCost(own.Cost, own.EquipmentCost);
                 }
             }
             else
@@ -348,6 +368,29 @@ namespace OpenSquare.Simulation.Roads
             outcome.Rise = rise;
             return outcome;
         }
+
+        /// <summary>
+        /// Distance between the centre lines of a tunnel's line and one added beside it (#1679), at least
+        /// <paramref name="decks"/>, what their decks need: in one box where the method builds a box
+        /// (<paramref name="oneBox"/>), their insides with a wall between; else two bores with ground between them.
+        /// No <paramref name="room"/> beside a box that already has a form of its own.
+        /// </summary>
+        static float CellOffset(EntityManager em, Entity host, CrossSection hostSection, CrossSection section, float decks, out bool oneBox, out bool room)
+        {
+            RoadTunnel how = em.HasComponent<RoadTunnel>(host) ? em.GetComponentData<RoadTunnel>(host) : new RoadTunnel { Method = DigMethod.TunnelBoring };
+            float length = em.GetComponentData<RoadSegment>(host).Curve.Length();
+            TunnelSection a = UndergroundTunnels.SectionOf(hostSection, how.Method, how.Layout, length, DigClass.Soil, how.Form);
+            TunnelSection b = UndergroundTunnels.SectionOf(section, how.Method, how.Layout, length, DigClass.Soil);
+            oneBox = a.Shape == TunnelShape.Box;
+            room = how.Method != DigMethod.Floating
+                && (!oneBox || how.Form == TunnelForm.Auto || how.Form == TunnelForm.Plain || how.Form == TunnelForm.SharedBox);
+            float apart = oneBox ? TunnelProfiles.SharedOffset(a, b)
+                : (a.TotalWidth + b.TotalWidth) * 0.5f + (a.HasService && a.ServiceOffset > 0f ? a.ServiceOffset + a.ServiceOuter * 0.5f - a.TotalWidth * 0.5f : 0f) + BoreGap;
+            return math.max(decks, apart);
+        }
+
+        /// <summary>Ground left between a tunnel's bore and one added beside it, metres.</summary>
+        const float BoreGap = 3f;
 
         /// <summary>A curve moved up (or down) by <paramref name="rise"/> metres.</summary>
         static Bezier3 Raised(in Bezier3 curve, float rise)

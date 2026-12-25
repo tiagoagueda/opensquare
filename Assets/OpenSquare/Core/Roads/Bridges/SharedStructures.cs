@@ -188,6 +188,19 @@ namespace OpenSquare.Core.Roads.Bridges
         public static double TunnelCost(double ownCost, double ownEquipmentCost) => Math.Max(0.0, ownCost - ownEquipmentCost) * SharedBoreShare;
 
         /// <summary>
+        /// A line added to a tunnel built as a box shares one wall and the trench with it (#1679): it pays this share
+        /// of digging its own box. An estimate: one of a two-lane cell's two outer walls is about a tenth of its price.
+        /// </summary>
+        public const double SharedBoxShare = 0.9;
+
+        /// <summary>
+        /// Price of a line in a shared box (#1679), euros: what its own box would cost dug alone, without the fit-out and
+        /// safety works within that and without a casting basin of its own (<paramref name="setupCost"/>).
+        /// </summary>
+        public static double SharedBoxCost(double ownCost, double ownEquipmentCost, double setupCost) =>
+            Math.Max(0.0, ownCost - ownEquipmentCost - setupCost) * SharedBoxShare;
+
+        /// <summary>
         /// Where a lower deck fits under a bridge (metres along it, between
         /// <paramref name="from"/> and <paramref name="to"/>): the longest
         /// stretch where the lowered deck, <paramref name="gap"/> under the

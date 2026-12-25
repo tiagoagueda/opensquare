@@ -287,7 +287,13 @@ namespace OpenSquare.Presentation.Tools
         static float s_Elevation;
 
         /// <summary>What new roads are built with besides their curve, slope and cross-section.</summary>
-        public static RoadShape Shape => new RoadShape(Bridge, Elevation, Elevation) { Walls = Walls };
+        public static RoadShape Shape => new RoadShape(Bridge, Elevation, Elevation) { Walls = Walls, Tunnel = Vertical.Tunnels() ? Tunnel : default };
+
+        /// <summary>
+        /// What new roads' tunnels are asked for besides their method and bores (#1679): form, mooring, equipment and
+        /// entrances. Set by <c>road form</c>, <c>road mooring</c>, <c>road fittings</c> and <c>road portals</c>.
+        /// </summary>
+        public static TunnelWish Tunnel { get; set; }
 
         /// <summary>
         /// New roads hold their cuttings and embankments with retaining walls
@@ -302,13 +308,14 @@ namespace OpenSquare.Presentation.Tools
         /// </summary>
         public static DigMethod? Dig { get; set; }
 
-        /// <summary>The next dig choice: suggested, cut and cover, boring machine, drill and blast, immersed tube.</summary>
+        /// <summary>The next dig choice: suggested, cut and cover, boring machine, drill and blast, immersed tube, floating.</summary>
         public static DigMethod? NextDig(DigMethod? dig) => dig switch
         {
             null => DigMethod.CutAndCover,
             DigMethod.CutAndCover => DigMethod.TunnelBoring,
             DigMethod.TunnelBoring => DigMethod.DrillAndBlast,
             DigMethod.DrillAndBlast => DigMethod.ImmersedTube,
+            DigMethod.ImmersedTube => DigMethod.Floating,
             _ => null,
         };
 
@@ -899,7 +906,7 @@ namespace OpenSquare.Presentation.Tools
             uint version = RoadNetworkEditor.GetVersion(em);
             RoadShape shape = Shape;
             bool same = m_Plan != null && m_PlannedMode == Vertical && m_PlannedVersion == version && m_PlannedDig == Dig && m_PlannedLayout == Layout && m_PlannedServices == Services &&
-                        m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.Walls == shape.Walls &&
+                        m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.Walls == shape.Walls && m_PlannedShape.Tunnel.Same(shape.Tunnel) &&
                         math.abs(m_PlannedHalfWidth - Section.HalfWidth) < 0.01f &&
                         math.distancesq(m_PlannedCurve.A, m_PreviewCurve.A) < 0.01f && math.distancesq(m_PlannedCurve.B, m_PreviewCurve.B) < 0.25f &&
                         math.distancesq(m_PlannedCurve.C, m_PreviewCurve.C) < 0.25f && math.distancesq(m_PlannedCurve.D, m_PreviewCurve.D) < 0.25f;

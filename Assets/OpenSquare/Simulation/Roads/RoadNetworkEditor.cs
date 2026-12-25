@@ -725,7 +725,7 @@ namespace OpenSquare.Simulation.Roads
                 var bends = new List<(float t, float height)>();
                 for (int i = 1; i < stops.Count; i++)
                 {
-                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.MaxGrade, bends);
+                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.MaxGrade, bends, dig, shape.Tunnel.Form);
                 }
 
                 foreach ((float t, float height) bend in bends)
@@ -749,7 +749,7 @@ namespace OpenSquare.Simulation.Roads
 
                 Bezier3 piece = curve.Sub(stops[i - 1].t, stops[i].t);
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
-                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section) : new bool[profile.Length];
+                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section, dig, shape.Tunnel.Form) : new bool[profile.Length];
                 bool[] structure = map != null && Bridged(mode)
                     ? PlanBridges(em, map, piece, profile, section, plan, tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
                     : new bool[profile.Length];
@@ -758,7 +758,7 @@ namespace OpenSquare.Simulation.Roads
                     group.Add(profile, tunnel, stops[i - 1].t, stops[i].t);
                     if (i == stops.Count - 1 || !dives.Contains(stops[i].t))
                     {
-                        group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game);
+                        group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel);
                     }
                 }
 
@@ -808,7 +808,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // A last piece too short to plan leaves its group unassessed.
-            group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game);
+            group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel);
             ImportPhases.Stop("plan: profiles, bridges, tunnels, water", phase);
             phase = ImportPhases.Start();
 
@@ -1466,10 +1466,13 @@ namespace OpenSquare.Simulation.Roads
                         Stretch = true,
                         WorksStartMs = worksStart,
                         WorksDays = worksDays,
-                        PortalStart = opensAtStart ? s.Run.Portal : TunnelPortalKind.Auto,
-                        PortalEnd = opensAtEnd ? s.Run.Portal : TunnelPortalKind.Auto,
-                        HoodStart = opensAtStart ? s.Run.HoodLength : 0f,
-                        HoodEnd = opensAtEnd ? s.Run.HoodLength : 0f,
+                        PortalStart = opensAtStart ? s.Run.PortalStart : TunnelPortalKind.Auto,
+                        PortalEnd = opensAtEnd ? s.Run.PortalEnd : TunnelPortalKind.Auto,
+                        HoodStart = opensAtStart ? s.Run.HoodStart : 0f,
+                        HoodEnd = opensAtEnd ? s.Run.HoodEnd : 0f,
+                        Form = s.Run.Form,
+                        Mooring = s.Run.Mooring,
+                        Fittings = s.Run.Fittings,
                         EquipmentCents = (long)math.round((s.Run.EquipmentCost - s.Run.PortalsCost) * 100.0),
                         PortalsCents = (long)math.round(s.Run.PortalsCost * 100.0),
                     };
