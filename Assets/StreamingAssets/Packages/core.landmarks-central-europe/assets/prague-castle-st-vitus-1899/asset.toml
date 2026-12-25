@@ -37,11 +37,12 @@ osm = "way/1568419039"
 # The choir served as the church. The hours and the capacity are estimates.
 [attraction]
 kind = "landmark"
-points = "auto"
+points = 150
 capacity = 2000
 open = 9.0
 close = 17.0
 days = "daily"
+ticket = 14.0
 stay = 40
 outdoor = false
 

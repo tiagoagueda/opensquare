@@ -34,14 +34,15 @@ longitude = 14.4006542
 heading_deg = 69.4
 osm = "way/1568419039"
 
-# One ticket covers the castle, charged at the palace. The hours are OSM's (November to March), the capacity is an estimate.
+# One ticket covers the whole castle: 14 euros on each piece. The hours are OSM's (November to March), the capacity is an estimate.
 [attraction]
 kind = "landmark"
-points = "auto"
+points = 200
 capacity = 3500
 open = 9.0
 close = 17.0
 days = "daily"
+ticket = 14.0
 stay = 60
 outdoor = false
 

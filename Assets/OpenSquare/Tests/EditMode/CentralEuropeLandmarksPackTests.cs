@@ -344,13 +344,15 @@ namespace OpenSquare.Tests
                 Assert.That(a[id].Attraction.None, Is.False, id);
             }
 
-            // Prague Castle: one ticket for the whole, 14 euros at the palace, and the 10,000 visitors a day and 400 jobs of the one
-            // model it was, shared among its pieces.
+            // Prague Castle: its pieces are one attraction on the palace's terms, with the average of their tickets, so 14 euros on each,
+            // and the 10,000 visitors a day and 400 jobs of the one model it was, shared among them.
             Assert.That(CastlePieces.Sum(id => a[id].Attraction.Spec.CapacityPerDay), Is.EqualTo(10000));
             Assert.That(CastlePieces.Sum(id => a[id].Jobs), Is.EqualTo(400));
             foreach (string id in CastlePieces)
             {
-                Assert.That(a[id].Attraction.Spec.TicketCents, Is.EqualTo(id == Castle ? 1400 : 0), id);
+                Assert.That(a[id].Attraction.Spec.TicketCents, Is.EqualTo(1400), id);
+                Assert.That(a[id].Attraction.AutoPoints, Is.False, id);
+                Assert.That(a[id].Attraction.Spec.Points == 250, Is.EqualTo(id == Castle), $"{id}: the palace has the most points");
             }
 
             // Zizkov: 350 CZK (about 14 euros), open until midnight; the UFO's lift is 11.90 euros; St Stephen's nave is free.

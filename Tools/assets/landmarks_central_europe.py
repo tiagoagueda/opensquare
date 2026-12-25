@@ -237,13 +237,13 @@ def landmark(id, name, description, real_name, location, broadcast=None, structu
     return wrap
 
 
-def attraction(asset_id, kind, capacity, open_h, close_h, days, ticket, stay, outdoor=False, none=False, note=None):
+def attraction(asset_id, kind, capacity, open_h, close_h, days, ticket, stay, outdoor=False, none=False, note=None, points=None):
     """The [attraction] table (docs/ASSETS.md, Roles); `none` for a landmark closed to visitors."""
     lines = ([f"# {note}"] if note else []) + ["[attraction]"]
     if none:
         lines.append("none = true")
     else:
-        lines += [f'kind = "{kind}"', 'points = "auto"', f"capacity = {capacity}", f"open = {num(open_h)}", f"close = {num(close_h)}",
+        lines += [f'kind = "{kind}"', f'points = {points or chr(34) + "auto" + chr(34)}', f"capacity = {capacity}", f"open = {num(open_h)}", f"close = {num(close_h)}",
                   f'days = "{days}"']
         if ticket:
             lines.append(f"ticket = {num(ticket)}")
@@ -2090,7 +2090,7 @@ def castle_piece(asset_id, build, at=CASTLE_OSM, heading=CASTLE_HEADING):
     return dict(latitude=lat, longitude=lon, heading_deg=heading)
 
 
-def castle_asset(asset_id, name, description, real_name, build, osm, storeys, jobs, capacity, stay, note=None, at=CASTLE_OSM, heading=CASTLE_HEADING, ticket=0):
+def castle_asset(asset_id, name, description, real_name, build, osm, storeys, jobs, capacity, stay, points, note=None, at=CASTLE_OSM, heading=CASTLE_HEADING):
     loc = castle_piece(asset_id, build, at, heading)
     if osm:
         loc["osm"] = osm
@@ -2099,7 +2099,10 @@ def castle_asset(asset_id, name, description, real_name, build, osm, storeys, jo
     def built(m):
         build(m)
         finish(m, asset_id)
-    attraction(asset_id, "landmark", capacity, 9, 17, "daily", ticket, stay, note=note or "One ticket covers the castle: it is charged at the palace. The hours and the capacity are estimates.")
+    # the pieces are one attraction: the terms of the one with the most points (the palace), the capacities added up, the tickets
+    # averaged by capacity, so the castle's one ticket stands on every piece
+    attraction(asset_id, "landmark", capacity, 9, 17, "daily", 14, stay, points=points,
+               note=note or "One ticket covers the whole castle: 14 euros on each piece. The hours and the capacity are estimates.")
 
 
 castle_asset(
@@ -2107,52 +2110,52 @@ castle_asset(
     "The ranges that Maria Theresa's builders joined into one palace round the honour court and the second court of Prague Castle and along "
     "200 m of its south front, today the seat of the Czech president. The Matthias Gate of 1614 stands in the west front, the Spanish "
     "Hall over the Deer Moat, and the chapel of the Holy Cross in the second court.",
-    "Novy kralovsky palac", palace_real, "way/1568419131", 4, 200, 1500, 45, ticket=14,
-    note="One ticket covers the whole castle and is charged here: about 350 CZK (14 euros), an estimate, as are the hours and the capacity.")
-VITUS_NOTE = "One ticket covers the castle, charged at the palace. The hours are OSM's (November to March), the capacity is an estimate."
+    "Novy kralovsky palac", palace_real, "way/1568419131", 4, 200, 1500, 180, 250,
+    note="One ticket covers the whole castle: about 350 CZK (14 euros), an estimate, as are the hours and the capacity. The stay is the whole castle's.")
+VITUS_NOTE = "One ticket covers the whole castle: 14 euros on each piece. The hours are OSM's (November to March), the capacity is an estimate."
 castle_asset(
     VITUS_ID, "St Vitus Cathedral",
     "The cathedral of Prague, begun in 1344 by Matthias of Arras and Peter Parler and finished in 1929: the dark Gothic choir with its double "
     "flying buttresses and ring of chapels, the great south tower under its green Baroque helm, the Golden Gate with its mosaic, and the lighter "
     "nave and west front with two spires of 82 m that Josef Mocker and Kamil Hilbert added.",
-    "Katedrala svateho Vita", vitus_real, "way/1568419039", 1, 40, 3500, 60, note=VITUS_NOTE, at=VITUS_OSM, heading=VITUS_HEADING)
+    "Katedrala svateho Vita", vitus_real, "way/1568419039", 1, 40, 3500, 60, 200, note=VITUS_NOTE, at=VITUS_OSM, heading=VITUS_HEADING)
 castle_asset(
     VITUS_1899_ID, "St Vitus Cathedral, unfinished (1899)",
     "St Vitus as it stood when its architect Josef Mocker died in January 1899: the Gothic choir and the great south tower of the 14th "
     "century, the west front with its two spires finished in 1892, and between them the walls of the new nave and transept, without vaults, "
     "tracery or buttresses, under the first trusses of an iron roof.",
-    "Katedrala svateho Vita", lambda m: vitus_real(m, first=True), "way/1568419039", 1, 40, 2000, 40,
+    "Katedrala svateho Vita", lambda m: vitus_real(m, first=True), "way/1568419039", 1, 40, 2000, 40, 150,
     note="The choir served as the church. The hours and the capacity are estimates.", at=VITUS_OSM, heading=VITUS_HEADING)
 castle_asset(
     "prague-castle-old-royal-palace", "Old Royal Palace",
     "The palace of the kings of Bohemia, south-east of the cathedral: Benedikt Rejt's Vladislav Hall of about 1500 with its tall windows under a steep "
     "roof, the Ludwig Wing from whose window two governors were thrown in 1618, the Diet, the Riders' Staircase, and the church of All Saints.",
-    "Stary kralovsky palac", old_palace_real, "way/1568419129", 3, 40, 1400, 45)
+    "Stary kralovsky palac", old_palace_real, "way/1568419129", 3, 40, 1400, 45, 120)
 castle_asset(
     "prague-castle-st-george", "St George's Basilica and Convent",
     "The oldest church standing in Prague Castle, founded about 920 and rebuilt after a fire in 1142: a Romanesque basilica with two white "
     "towers behind a red Baroque front, and the first convent in Bohemia round its garth.",
-    "Bazilika svateho Jiri", st_george_real, "way/1568419057", 3, 30, 800, 30)
+    "Bazilika svateho Jiri", st_george_real, "way/1568419057", 3, 30, 800, 30, 90)
 castle_asset(
     "prague-castle-rosenberg-palace", "Rosenberg Palace",
     "The palace of the Rosenberg family on the castle's south side, made over from 1753 into the Institute of Noblewomen: three courts in a row "
     "between Jirska Street and the gardens.",
-    "Rozmbersky palac", rosenberg_real, "relation/28649", 5, 25, 600, 30)
+    "Rozmbersky palac", rosenberg_real, "relation/28649", 5, 25, 600, 30, 60)
 castle_asset(
     "prague-castle-lobkowicz-palace", "Lobkowicz Palace",
     "The easternmost palace of Prague Castle, rebuilt in the Baroque style in the 17th century round an arcaded court, and a museum of the "
     "Lobkowicz family's collections, beside the steps down from the east gate.",
-    "Lobkovicky palac", lobkowicz_real, "relation/3367881", 4, 30, 600, 45)
+    "Lobkovicky palac", lobkowicz_real, "relation/3367881", 4, 30, 600, 45, 60)
 castle_asset(
     "prague-castle-golden-lane", "Golden Lane and its towers",
     "A row of tiny coloured houses built into the arches of the castle's north wall from the 16th century, between the White Tower and Daliborka, "
     "two round prison towers, with the Burgrave's House, the square Black Tower over the east gate and the houses along Jirska Street.",
-    "Zlata ulicka", golden_lane_real, "way/1568419097", 2, 25, 1200, 40)
+    "Zlata ulicka", golden_lane_real, "way/1568419097", 2, 25, 1200, 40, 100)
 castle_asset(
     "prague-castle-powder-tower", "Powder Tower and Vikarska Street",
     "The largest of the round towers on the castle's north side, built about 1490 for its cannon and later a bell founder's and alchemist's workshop, "
     "also called Mihulka, with the houses of Vikarska Street, the Chapter Deanery and the New Provost's House behind the cathedral.",
-    "Prasna vez", powder_tower_real, "way/1568419103", 2, 10, 400, 20)
+    "Prasna vez", powder_tower_real, "way/1568419103", 2, 10, 400, 20, 50)
 
 CASTLE_REST = ["prague-castle-old-royal-palace", "prague-castle-st-george", "prague-castle-rosenberg-palace", "prague-castle-lobkowicz-palace",
                "prague-castle-golden-lane", "prague-castle-powder-tower"]

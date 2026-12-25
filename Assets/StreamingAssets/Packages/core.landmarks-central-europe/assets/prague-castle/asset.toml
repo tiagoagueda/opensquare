@@ -34,15 +34,15 @@ longitude = 14.3997719
 heading_deg = 70.8
 osm = "way/1568419131"
 
-# One ticket covers the whole castle and is charged here: about 350 CZK (14 euros), an estimate, as are the hours and the capacity.
+# One ticket covers the whole castle: about 350 CZK (14 euros), an estimate, as are the hours and the capacity. The stay is the whole castle's.
 [attraction]
 kind = "landmark"
-points = "auto"
+points = 250
 capacity = 1500
 open = 9.0
 close = 17.0
 days = "daily"
 ticket = 14.0
-stay = 45
+stay = 180
 outdoor = false
 
