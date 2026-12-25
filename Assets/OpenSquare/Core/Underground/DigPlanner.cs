@@ -23,26 +23,50 @@ namespace OpenSquare.Core.Underground
         /// water; its approaches on land are dug from the surface.
         /// </summary>
         ImmersedTube,
+
+        /// <summary>
+        /// A tube hanging in open water, held by cables or floats (#1679), for water too deep for every other
+        /// method; its ends are bored or dug from the surface. None has ever been built.
+        /// </summary>
+        Floating,
     }
 
     /// <summary>
     /// Prices and speeds of the dig methods, in euro cents and metres a day. The
-    /// defaults follow European figures of the 2020s (a 10 m bored tunnel in
-    /// soft ground near 70 000 € a metre before stations and fit-out); a
-    /// ruleset may replace them.
+    /// defaults are set so that a whole tunnel, with its safety works, comes near what
+    /// real ones cost, in euros of 2025 (#1679). Contract prices were brought to today by
+    /// construction costs, an estimate: about 2.0 times from 1995-99, 1.85 from 2003, 1.65 from 2007,
+    /// 1.5 from 2012, 1.4 from 2015. Millions of euros a kilometre, today:
+    /// <code>
+    /// soft ground, bored   Westerschelde (2003), twin 11.3 m, 6.6 km       170
+    ///                      Groene Hart (1999), one 14.9 m bore, 7.2 km     120
+    ///                      Katzenberg (2012), twin railway, 9.4 km          95
+    ///                      HS2's guide (2011), twin 8.8 m inside, 7 km     120
+    /// hard rock, bored     Guadarrama (2007), twin railway, 28.4 km         70
+    ///                      Gotthard (2016), twin railway, 57 km            170
+    /// blasted              Rennsteig (2003), twin 2-lane road, 7.9 km       50
+    ///                      Eysturoy (2020), undersea road, 11.2 km          20
+    /// immersed             Drogden (Øresund, 1995), 4 lanes + 2 tracks     280
+    ///                      Fehmarnbelt (2020s), 4 lanes + 2 tracks         250 to 350
+    ///                      Warnow (2003), 4 lanes, 790 m                   500
+    /// cut and cover        Hamburg-Altona, 8 lanes, 2.2 km                 350
+    ///                      Gaasperdammertunnel (2014), 5 cells, 3 km       330
+    /// </code>
     /// </summary>
     public sealed class DigRates
     {
         public static DigRates Default { get; } = new DigRates();
 
         /// <summary>How many dig methods there are.</summary>
-        public const int Methods = 4;
+        public const int Methods = 5;
 
         /// <summary>The rates in force. Never null.</summary>
         public static DigRates Current { get; set; } = Default;
 
         // Cut and cover.
         public float CutAndCoverMaxDepth = 25f;
+        // Hamburg-Altona's cover (42 m wide) came to 8 000 to 10 000 € a m² of plan with the motorway's widening under it:
+        // a four-lane box at these prices is 150 to 200 M€ a kilometre.
         public long[] CutAndCoverExcavationPerCubicMetreCents = { 6_000, 12_000, 25_000 };     // soil, soft rock, hard rock
         public long CutAndCoverSlabPerSquareMetreCents = 300_000;                             // floor and roof slab, per m² of plan
         public long CutAndCoverWallPerSquareMetreCents = 150_000;                             // diaphragm walls, per m² of wall
@@ -52,8 +76,9 @@ namespace OpenSquare.Core.Underground
         // Tunnel boring machine.
         public long TunnelBoringSetupCents = 1_200_000_000;                                  // machine, launch and reception shafts
         public int TunnelBoringSetupDays = 120;
+        // Soft ground and soft rock (#1679): between Katzenberg's and Westerschelde's twin bores, fit-out and shafts apart.
         // Hard rock (#1679): the Gotthard's two 9.5 m bores came to about CHF 85 000 a metre of bore, track and systems included.
-        public long[] TunnelBoringPerCubicMetreCents = { 90_000, 80_000, 90_000 };
+        public long[] TunnelBoringPerCubicMetreCents = { 60_000, 55_000, 90_000 };
         public float[] TunnelBoringMetresPerDay = { 12f, 15f, 6f };
         public float TunnelBoringMinCoverDiameters = 1f;
 
@@ -61,14 +86,16 @@ namespace OpenSquare.Core.Underground
         public long DrillAndBlastSetupCents = 100_000_000;
         public int DrillAndBlastSetupDays = 20;
         // #1679: between Norway's finished road tunnels (NOK 150 000 to 300 000 a metre) and the Lötschberg's (some CHF 50 000 a metre of bore).
-        public long[] DrillAndBlastPerCubicMetreCents = { 0, 45_000, 28_000 };               // no blasting in soil
+        // Soft rock is held up close behind the face, by steel and sprayed concrete, so it costs the most.
+        public long[] DrillAndBlastPerCubicMetreCents = { 0, 50_000, 28_000 };               // no blasting in soil
         public float[] DrillAndBlastMetresPerDay = { 0f, 4f, 5f };
         public float DrillAndBlastMinCoverDiameters = 0.5f;
 
-        // Immersed tube (Øresund, Fehmarnbelt and the Dutch river crossings: about 1 000 € per m³ of element envelope).
+        // Immersed tube (#1679): Drogden's elements, 38.8 m by 8.6 m, came to some 277 000 € a metre in today's money and Fehmarnbelt's,
+        // 42 m by 8.9 m, to 250 000 to 350 000 €, dredging and systems included: 750 € per m³ of envelope for the elements themselves.
         public long ImmersedSetupCents = 6_000_000_000;                                     // casting basin, its dredged channel and the first elements
         public int ImmersedSetupDays = 300;
-        public long ImmersedElementPerCubicMetreCents = 90_000;                             // per m³ of the element's outside envelope
+        public long ImmersedElementPerCubicMetreCents = 75_000;                             // per m³ of the element's outside envelope
         public long ImmersedDredgePerCubicMetreCents = 3_000;
         public long ImmersedArmourPerSquareMetreCents = 40_000;                             // backfill and rock armour over the trench
         public float ImmersedMetresPerDay = 6f;                                             // a 120 m element every three weeks
@@ -76,14 +103,25 @@ namespace OpenSquare.Core.Underground
         public float ImmersedBedding = 1f;                                                  // gravel bed under the elements
         public float ImmersedMaxTrenchDepth = 30f;                                          // floor of the elements below the bed
 
+        // Floating tube (#1679): estimates all, none having been built. After Norway's studies for its fjords: a concrete or
+        // steel tube at about twice an immersed element's price for its size, cables or floats, and joints at the shores.
+        public long FloatingSetupCents = 9_000_000_000;                                      // dry dock, anchoring vessels, trials
+        public int FloatingSetupDays = 400;
+        public long FloatingPerCubicMetreCents = 140_000;                                    // per m³ of the tube's outside envelope
+        public long FloatingLandfallPerCubicMetreCents = 200_000;                            // where it goes from the ground into the water
+        public long TethersPerMetreCents = 3_000_000;                                        // cables and anchors, a metre of tunnel
+        public long TethersPerMetrePerDepthCents = 10_000;                                   // and for each metre of water
+        public long PontoonsPerMetreCents = 5_000_000;                                       // floats some 250 m apart
+        public float FloatingMetresPerDay = 4f;
+
         /// <summary>Boring under open water: face pressure, slurry handling and the risk of the bed; basis points of the price.</summary>
         public int UnderWaterBoringPremiumBp = 2_500;
 
         /// <summary>Extra price below the water table (dewatering, sealing, grouting), basis points of the dry price, per method.</summary>
-        public int[] BelowWaterTablePremiumBp = { 3_000, 1_000, 4_000, 0 };
+        public int[] BelowWaterTablePremiumBp = { 3_000, 1_000, 4_000, 0, 0 };
 
         /// <summary>Speed below the water table, basis points of the dry speed, per method.</summary>
-        public int[] BelowWaterTableSpeedBp = { 8_000, 9_500, 7_000, 10_000 };
+        public int[] BelowWaterTableSpeedBp = { 8_000, 9_500, 7_000, 10_000, 10_000 };
     }
 
     /// <summary>
@@ -98,12 +136,16 @@ namespace OpenSquare.Core.Underground
         public int Bores;
         public float Rise;
 
+        /// <summary>Extra price of the digging for its form (a flat arch's support), basis points.</summary>
+        public int PremiumBp;
+
         public DigShape(float width, float height, int bores = 1, float rise = 0f)
         {
             Width = width;
             Height = height;
             Bores = Math.Max(1, bores);
             Rise = rise;
+            PremiumBp = 0;
         }
 
         /// <summary>Height of the works' top (outside) above the route.</summary>
@@ -160,12 +202,50 @@ namespace OpenSquare.Core.Underground
         /// <summary>Deepest floor below the surface along the route, metres.</summary>
         public float MaxDepth;
 
+        /// <summary>
+        /// By method, the metres dug from the surface as a box before the bore starts, from the route's start and
+        /// from its end (#1679); the whole route for the methods that build nothing else.
+        /// </summary>
+        public float[] BoxFromStart = new float[DigRates.Methods];
+        public float[] BoxFromEnd = new float[DigRates.Methods];
+
+        /// <summary>Metres a floating tunnel hangs in the water, and what holds it.</summary>
+        public float LengthAfloat;
+        public TunnelMooring Mooring;
+
         public DigEstimate[] Estimates = new DigEstimate[DigRates.Methods];
 
         /// <summary>The cheapest feasible method (the quicker one on a tie), or null when none can dig it.</summary>
         public DigMethod? Recommended;
 
         public DigEstimate Estimate(DigMethod m) => Estimates[(int)m];
+
+        /// <summary>Rules a method out for a reason of the tunnel's own (its form), and recommends again.</summary>
+        public void Refuse(DigMethod m, string reason)
+        {
+            ref DigEstimate e = ref Estimates[(int)m];
+            if (!e.Feasible) return;
+            e.Feasible = false;
+            e.Reason = reason;
+            Recommend();
+        }
+
+        /// <summary>Picks the cheapest feasible method, the quicker one on a tie.</summary>
+        internal void Recommend()
+        {
+            Recommended = null;
+            foreach (DigEstimate e in Estimates)
+            {
+                if (!e.Feasible) continue;
+                if (Recommended != null)
+                {
+                    DigEstimate best = Estimates[(int)Recommended.Value];
+                    if (e.CostCents > best.CostCents || (e.CostCents == best.CostCents && e.Days >= best.Days)) continue;
+                }
+
+                Recommended = e.Method;
+            }
+        }
 
         /// <summary>The method the player chose, or the recommended one when that is null.</summary>
         public DigEstimate Chosen(DigMethod? choice) =>
@@ -214,10 +294,12 @@ namespace OpenSquare.Core.Underground
         /// river or sea bed: nothing is dug from the surface there, a boring
         /// machine pays for the water's pressure, blasting needs
         /// <see cref="TunnelRules.SubseaRockCover"/> of rock, and an immersed
-        /// tube becomes possible.
+        /// tube becomes possible, or in deep water a floating one, held as
+        /// <paramref name="mooring"/> asks (None: by the depth).
         /// </summary>
         public static DigPlan Plan(IReadOnlyList<Vector3> route, DigShape[] shapes, IGroundModel ground,
-            Func<float, float, float> surface, Func<float, float, float> water, DigRates rates = null, TunnelRules tunnelRules = null)
+            Func<float, float, float> surface, Func<float, float, float> water, DigRates rates = null, TunnelRules tunnelRules = null,
+            TunnelMooring mooring = TunnelMooring.None)
         {
             rates ??= DigRates.Current;
             ground ??= GroundModel.Current;
@@ -237,11 +319,11 @@ namespace OpenSquare.Core.Underground
                 return plan;
             }
 
-            DigShape box = shapes[0], bore = shapes[1], horseshoe = shapes[2], tube = shapes[3];
+            DigShape box = shapes[0], bore = shapes[1], horseshoe = shapes[2], tube = shapes[3], floating = shapes[4];
             float diameter = Math.Max(bore.Width, bore.Height);
             float boreArea = (float)(Math.PI * diameter * diameter * 0.25);
             float boxWidth = box.Width + 2f * rates.CutAndCoverWallThickness;
-            float tubeWidth = tube.Width + 2f * rates.CutAndCoverWallThickness;
+            float tubeWidth = tube.Width + 2f * rates.CutAndCoverWallThickness;   // of its approaches on land, dug from the surface
             float tallest = 0f;
             for (int m = 0; m < M; m++) tallest = Math.Max(tallest, shapes[m].Height);
 
@@ -257,6 +339,12 @@ namespace OpenSquare.Core.Underground
             var shallow = new float[M];
             var shallowUnderWater = new bool[M];
             bool soilToBlast = false;
+            bool landAbove = false;               // out of the ground on land, whatever the method
+            float afloat = 0f, landfall = 0f, longestLandfall = 0f, deepestAfloat = 0f;
+            bool nearSurface = false;
+            double envelope = Math.PI * floating.Width * floating.Width * 0.25 * floating.Bores;
+            var trailing = new float[M];          // metres of box up to the sample
+            var bored = new bool[M];
 
             for (int i = 0; i + 1 < route.Count; i++)
             {
@@ -306,6 +394,7 @@ namespace OpenSquare.Core.Underground
                     else
                     {
                         maxDryFloorTube = Math.Max(maxDryFloorTube, Floor(tube));
+                        landAbove |= Math.Min(Crown(box), Crown(tube)) < 0f;
                     }
 
                     // Cut and cover: dig from the surface to the floor. An immersed tube's approaches on land are dug the same way.
@@ -325,10 +414,33 @@ namespace OpenSquare.Core.Underground
                         CutAndCover(3, tubeWidth, Floor(tube));
                     }
 
+                    // How far each method digs a box from the surface before (and after) its bore.
+                    void Boxed(int m, bool boxed)
+                    {
+                        if (boxed)
+                        {
+                            trailing[m] += piece;
+                            if (!bored[m]) plan.BoxFromStart[m] += piece;
+                        }
+                        else
+                        {
+                            bored[m] = true;
+                            trailing[m] = 0f;
+                        }
+
+                        plan.BoxFromEnd[m] = trailing[m];
+                    }
+
+                    Boxed(0, true);
+                    Boxed(3, true);
+
                     // Where there is too little ground over a machine or a blasted bore (the
                     // approaches to the portals), that stretch is dug from the surface as a box.
                     bool shallowBore = Crown(bore) < rates.TunnelBoringMinCoverDiameters * diameter;
                     bool shallowBlast = Crown(horseshoe) < rates.DrillAndBlastMinCoverDiameters * Math.Max(horseshoe.Width, horseshoe.Height);
+
+                    Boxed(1, shallowBore);
+                    Boxed(2, shallowBlast);
 
                     // Tunnel boring machine, one per bore.
                     if (shallowBore)
@@ -357,19 +469,57 @@ namespace OpenSquare.Core.Underground
                         if (cls == DigClass.Soil) soilToBlast = true;
                         double v = horseshoe.Width * horseshoe.Height * piece * horseshoe.Bores;
                         float speed = rates.DrillAndBlastMetresPerDay[c];
-                        Add(2, v * rates.DrillAndBlastPerCubicMetreCents[c], speed > 0f ? piece * horseshoe.Bores / speed : 0.0, v, wet);
+                        Add(2, v * rates.DrillAndBlastPerCubicMetreCents[c] * ((10_000 + horseshoe.PremiumBp) / 10_000.0), speed > 0f ? piece * horseshoe.Bores / speed : 0.0, v, wet);
                     }
 
                     // Immersed tube under the water: dredge a trench to below the elements, sink them, cover them.
                     if (underWater)
                     {
                         float trenchDepth = Math.Max(0f, Floor(tube) + rates.ImmersedBedding);
-                        double trench = (tubeWidth + rates.ImmersedTrenchSlope * trenchDepth) * trenchDepth * piece;
-                        double element = tubeWidth * (tube.Height + 2f * rates.CutAndCoverWallThickness) * piece;
+                        double trench = (tube.Width + rates.ImmersedTrenchSlope * trenchDepth) * trenchDepth * piece;
+                        double element = tube.Width * tube.Height * piece;
                         double price = trench * rates.ImmersedDredgePerCubicMetreCents
                             + element * rates.ImmersedElementPerCubicMetreCents
-                            + (tubeWidth + 2f * rates.ImmersedTrenchSlope * Math.Max(0f, Crown(tube))) * piece * rates.ImmersedArmourPerSquareMetreCents;
+                            + (tube.Width + 2f * rates.ImmersedTrenchSlope * Math.Max(0f, Crown(tube))) * piece * rates.ImmersedArmourPerSquareMetreCents;
                         Add(3, price, piece / rates.ImmersedMetresPerDay, trench, false);
+                    }
+
+                    // Floating: bored (or dug from the surface) in the ground, then through the shore's slope into the water.
+                    bool buried = Crown(floating) >= rates.TunnelBoringMinCoverDiameters * floating.Height;
+                    Boxed(4, !underWater && !buried);
+                    if (!underWater && !buried)
+                    {
+                        CutAndCover(4, boxWidth, Floor(box));
+                        landfall = 0f;
+                    }
+                    else if (buried)
+                    {
+                        double price = envelope * piece * rates.TunnelBoringPerCubicMetreCents[c];
+                        if (underWater) price *= (10_000 + rates.UnderWaterBoringPremiumBp) / 10_000.0;
+                        Add(4, price, piece / rates.TunnelBoringMetresPerDay[c], envelope * piece, false);
+                        landfall = 0f;
+                    }
+                    else
+                    {
+                        // Its top sticks out of the bed or hangs over it: ships must pass over it.
+                        nearSurface |= Crown(floating) < 0f && waterDepth + Crown(floating) < tunnelRules.FloatingShipDepth - 0.05f;
+                        if (-Floor(floating) >= tunnelRules.FloatingBedClearance)
+                        {
+                            afloat += piece;
+                            deepestAfloat = Math.Max(deepestAfloat, waterDepth);
+                            double price = envelope * rates.FloatingPerCubicMetreCents
+                                + (mooring == TunnelMooring.Pontoons || (mooring == TunnelMooring.None && waterDepth > tunnelRules.FloatingTetherMaxWater)
+                                    ? rates.PontoonsPerMetreCents
+                                    : rates.TethersPerMetreCents + waterDepth * (double)rates.TethersPerMetrePerDepthCents);
+                            Add(4, price * piece, piece / rates.FloatingMetresPerDay, 0.0, false);
+                            landfall = 0f;
+                        }
+                        else
+                        {
+                            landfall += piece;
+                            longestLandfall = Math.Max(longestLandfall, landfall);
+                            Add(4, envelope * piece * rates.FloatingLandfallPerCubicMetreCents, piece / rates.FloatingMetresPerDay, envelope * piece, false);
+                        }
                     }
                 }
             }
@@ -437,6 +587,45 @@ namespace OpenSquare.Core.Underground
             {
                 Fail(ref plan.Estimates[3], Translations.Mark("Too deep under the bed to dredge a trench for an immersed tube."));
             }
+            else if (plan.MaxWaterDepth > tunnelRules.ImmersedMaxWaterDepth)
+            {
+                // TRANSLATORS: Why a tunnel cannot be built from boxes sunk to the sea floor
+                Fail(ref plan.Estimates[3], Translations.Mark("The water is too deep for an immersed tube."));
+            }
+
+            // A floating tube is for water the others cannot cross.
+            plan.LengthAfloat = afloat;
+            plan.Mooring = afloat <= 0f ? TunnelMooring.None : mooring != TunnelMooring.None ? mooring
+                : deepestAfloat > tunnelRules.FloatingTetherMaxWater ? TunnelMooring.Pontoons : TunnelMooring.Tethers;
+            if (plan.MaxWaterDepth < tunnelRules.FloatingFromWaterDepth)
+            {
+                // TRANSLATORS: Why a floating tunnel (a tube hanging in the water) cannot be built
+                Fail(ref plan.Estimates[4], Translations.Mark("A floating tunnel is for water too deep for the other methods."));
+            }
+            else if (landAbove)
+            {
+                Fail(ref plan.Estimates[4], Translations.Mark("Part of the route is above the ground."));
+            }
+            else if (nearSurface)
+            {
+                // TRANSLATORS: Why a floating tunnel (a tube hanging in the water) cannot be built
+                Fail(ref plan.Estimates[4], Translations.Mark("Too near the surface: ships must pass over a floating tunnel."));
+            }
+            else if (afloat <= 0f)
+            {
+                // TRANSLATORS: Why a floating tunnel (a tube hanging in the water) cannot be built
+                Fail(ref plan.Estimates[4], Translations.Mark("Nothing of this route floats: it runs in the bed."));
+            }
+            else if (longestLandfall > tunnelRules.FloatingMaxLandfall)
+            {
+                // TRANSLATORS: Why a floating tunnel (a tube hanging in the water) cannot be built. The bed is the sea floor
+                Fail(ref plan.Estimates[4], Translations.Mark("Too long just over or in the bed; a floating tunnel needs a steeper shore."));
+            }
+            else if (plan.Mooring == TunnelMooring.Tethers && deepestAfloat > tunnelRules.FloatingTetherMaxWater)
+            {
+                // TRANSLATORS: Why a floating tunnel cannot be held by cables to the sea floor. Floats: pontoons at the surface
+                Fail(ref plan.Estimates[4], Translations.Mark("The water is too deep for cables; hang it from floats."));
+            }
 
             // Where the ground over it is thin every method digs a box from the surface (the cut and cover
             // box, an immersed tube's land approaches, a bored or blasted tunnel's shallow approaches), so
@@ -446,6 +635,7 @@ namespace OpenSquare.Core.Underground
             {
                 for (int m = 0; m < M; m++)
                 {
+                    if (m == (int)DigMethod.Floating) continue;   // in the water it hangs over the bed; on land checked above
                     Fail(ref plan.Estimates[m], Translations.Mark("Part of the route is above the ground."));
                 }
             }
@@ -457,6 +647,8 @@ namespace OpenSquare.Core.Underground
             days[2] += rates.DrillAndBlastSetupDays;
             cost[3] += rates.ImmersedSetupCents;
             days[3] += rates.ImmersedSetupDays;
+            cost[4] += rates.FloatingSetupCents;
+            days[4] += rates.FloatingSetupDays;
 
             for (int m = 0; m < M; m++)
             {
@@ -470,27 +662,7 @@ namespace OpenSquare.Core.Underground
                 }
             }
 
-            for (int m = 0; m < M; m++)
-            {
-                DigEstimate e = plan.Estimates[m];
-                if (!e.Feasible)
-                {
-                    continue;
-                }
-
-                if (plan.Recommended == null)
-                {
-                    plan.Recommended = (DigMethod)m;
-                    continue;
-                }
-
-                DigEstimate best = plan.Estimates[(int)plan.Recommended.Value];
-                if (e.CostCents < best.CostCents || (e.CostCents == best.CostCents && e.Days < best.Days))
-                {
-                    plan.Recommended = (DigMethod)m;
-                }
-            }
-
+            plan.Recommend();
             if (float.IsPositiveInfinity(plan.MinCover))
             {
                 plan.MinCover = plan.MaxCover = 0f;
@@ -515,6 +687,8 @@ namespace OpenSquare.Core.Underground
             DigMethod.TunnelBoring => Translations.Mark("Tunnel boring machine"),
             // TRANSLATORS: A name or label in the dig planner. Short text: keep the translation short too
             DigMethod.ImmersedTube => Translations.Mark("Immersed tube"),
+            // TRANSLATORS: A name or label in the dig planner: a tube hanging in deep water. Short text: keep the translation short too
+            DigMethod.Floating => Translations.Mark("Floating tunnel"),
             _ => Translations.Mark("Drill and blast"),
         };
     }

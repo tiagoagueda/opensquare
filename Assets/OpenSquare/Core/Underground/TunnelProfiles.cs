@@ -40,8 +40,59 @@ namespace OpenSquare.Core.Underground
         /// <summary>Lanes or tracks in each bore.</summary>
         public int PerBore;
 
-        /// <summary>Width of everything dug, side to side.</summary>
-        public float TotalWidth => Bores <= 1 ? OuterWidth : BoreSpacing * (Bores - 1) + OuterWidth;
+        /// <summary>Rise of the roof's half ellipse over the straight walls (a horseshoe's half circle: half its width); 0 for a box or a round bore.</summary>
+        public float ArchRise;
+
+        // ---- service bore (#1679) ------------------------------------------
+
+        /// <summary>A small round bore for rescue and maintenance lies between twin bores or beside a single one.</summary>
+        public bool HasService;
+
+        /// <summary>Its diameter inside and outside, its centre sideways from the centre line, and above the road or rails.</summary>
+        public float ServiceInner, ServiceOuter;
+        public float ServiceOffset, ServiceCentreAbove;
+
+        /// <summary>In a box: inside width of the service passage between the two cells; 0 for the usual gallery.</summary>
+        public float ServiceCell;
+
+        // ---- two decks -----------------------------------------------------
+
+        /// <summary>Carriageways one over the other in the bore: 2 for a double deck, else 0 or 1. The lower deck is the road's own line.</summary>
+        public int Decks;
+
+        /// <summary>The upper road surface above the lower one, the upper deck's thickness, and the tallest vehicle let in (0: no limit).</summary>
+        public float DeckRise, DeckSlab;
+        public float HeightLimit;
+
+        /// <summary>
+        /// Where a direction of a double deck runs against where the segment has it (both side by side, at one
+        /// height): forward on the lower deck and backward on the upper, both on the bore's axis. The move is
+        /// sideways (right positive) and up; nothing without two decks.
+        /// </summary>
+        public readonly void DeckShift(bool backward, float carriagewayOffset, out float sideways, out float up)
+        {
+            sideways = Decks > 1 ? -carriagewayOffset : 0f;
+            up = Decks > 1 && backward ? DeckRise : 0f;
+        }
+
+        // ---- a box shared with the line beside it --------------------------
+
+        /// <summary>The wall on that side is common with a neighbour's cell.</summary>
+        public bool SharedLeft, SharedRight;
+
+        /// <summary>For a shared side: the middle of the common wall, sideways from the centre line.</summary>
+        public float SharedLeftFace, SharedRightFace;
+
+        /// <summary>The outer faces, sideways from the centre line; on a shared side the middle of the common wall.</summary>
+        public readonly float LeftFace => SharedLeft ? SharedLeftFace : -OwnWidth * 0.5f;
+        public readonly float RightFace => SharedRight ? SharedRightFace : OwnWidth * 0.5f;
+
+        internal readonly float OwnHalf => OwnWidth * 0.5f;
+
+        readonly float OwnWidth => Bores <= 1 ? OuterWidth : BoreSpacing * (Bores - 1) + OuterWidth;
+
+        /// <summary>Width of everything dug, side to side (without a service bore beside a single bore).</summary>
+        public readonly float TotalWidth => SharedLeft || SharedRight ? RightFace - LeftFace : OwnWidth;
 
         /// <summary>Lateral offset of each bore's centre from the road's centre line.</summary>
         public float BoreOffset(int bore) => Bores <= 1 ? 0f : (bore - (Bores - 1) * 0.5f) * BoreSpacing;
@@ -63,6 +114,9 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Jet fans hang in the crown.</summary>
         public bool JetFans;
+
+        /// <summary>The directions are kept apart: a median, or two lanes and more each way.</summary>
+        public bool Divided;
 
         public int LanesEachWay => OneWay ? Lanes : Math.Max(1, (Lanes + 1) / 2);
     }
@@ -249,7 +303,8 @@ namespace OpenSquare.Core.Underground
         public static TunnelSection Road(RoadTunnelNeeds road, TunnelShape shape, TunnelLayout layout, float length, DigClass ground, TunnelRules rules = null)
         {
             rules ??= TunnelRules.Current;
-            bool twin = layout == TunnelLayout.TwinBore || (layout == TunnelLayout.Auto && RoadTwinBores(road, length, rules));
+            // A flat arch spans every lane unless twin bores are asked for (#1679).
+            bool twin = layout == TunnelLayout.TwinBore || (layout == TunnelLayout.Auto && shape != TunnelShape.FlatArch && RoadTwinBores(road, length, rules));
             if (road.OneWay || road.Lanes < 2)
             {
                 twin = false;
@@ -275,6 +330,96 @@ namespace OpenSquare.Core.Underground
         }
 
         /// <summary>
+        /// One bore or box with a carriageway over the other (#1679), for low vehicles only: the lower one the
+        /// road's own line, a walkway on each, the upper deck a slab. The Eurasia Tunnel, two lanes on each deck,
+        /// is 12 m inside. Fans stand in niches, so none hang over the road.
+        /// </summary>
+        public static TunnelSection DoubleDeck(RoadTunnelNeeds road, TunnelShape shape, TunnelRules rules = null)
+        {
+            rules ??= TunnelRules.Current;
+            int perDeck = road.LanesEachWay;
+            float lane = road.LaneWidth > 0f ? road.LaneWidth : 3.5f;
+            float half = perDeck * lane * 0.5f + rules.RoadEdgeStrip;
+            float walk = half + rules.WalkwayWidth;
+            float clear = rules.DoubleDeckClearance + DeckEquipment;
+            float rise = clear + DeckSlabThickness;
+            var points = new List<(float x, float y)>
+            {
+                (half, rise + clear), (walk, rise + rules.WalkwayHeadroom), (walk, -rules.RoadDeck), (half, -rules.RoadDeck),
+            };
+            TunnelSection s = Build(shape, points, 0f, rules);
+            s.PerBore = perDeck;
+            s.Decks = 2;
+            s.DeckRise = rise;
+            s.DeckSlab = DeckSlabThickness;
+            s.HeightLimit = rules.DoubleDeckClearance - rules.DoubleDeckMargin;
+            return s;
+        }
+
+        /// <summary>Lights and signs over each deck, and the upper deck's thickness.</summary>
+        const float DeckEquipment = 0.3f, DeckSlabThickness = 0.4f;
+
+        /// <summary>
+        /// Adds a service bore (#1679): between twin bores, moved apart to leave their pillar of ground on each side
+        /// of it, or beside a single one on the right. A box with two cells gets a wider passage between them instead.
+        /// </summary>
+        public static TunnelSection WithService(TunnelSection s, DigClass ground, TunnelRules rules = null)
+        {
+            rules ??= TunnelRules.Current;
+            if (s.Shape == TunnelShape.Box)
+            {
+                if (s.Bores > 1)
+                {
+                    s.ServiceCell = Math.Max(BoxGallery, rules.ServiceCellWidth);
+                    s.BoreSpacing += s.ServiceCell - BoxGallery;
+                }
+
+                return s;
+            }
+
+            s.HasService = true;
+            s.ServiceInner = rules.ServiceBoreInner;
+            s.ServiceOuter = s.ServiceInner + 2f * (Math.Max(MinLining, Round(LiningShare * s.ServiceInner)) + AnnulusGap);
+            s.ServiceCentreAbove = s.ServiceInner * 0.5f - rules.RailTrackBed;   // its floor level with the main bores' own
+            float pillar = rules.PillarFor(ground) * s.OuterWidth;
+            if (s.Bores > 1)
+            {
+                s.BoreSpacing = Math.Max(s.BoreSpacing, s.OuterWidth + s.ServiceOuter + 2f * pillar);
+            }
+            else
+            {
+                s.ServiceOffset = (s.OuterWidth + s.ServiceOuter) * 0.5f + pillar;
+            }
+
+            return s;
+        }
+
+        /// <summary>Distance between the centre lines of two lines in one box (#1679): each one's cells to their inside, and an inner wall between.</summary>
+        public static float SharedOffset(in TunnelSection a, in TunnelSection b) =>
+            a.TotalWidth * 0.5f - a.Lining + BoxInnerWall + b.TotalWidth * 0.5f - b.Lining;
+
+        /// <summary>The part of a shared box one line has, with its neighbour's centre line <paramref name="offset"/> to its right (negative: left).</summary>
+        public static TunnelSection Shared(TunnelSection s, in TunnelSection neighbour, float offset)
+        {
+            if (s.Shape != TunnelShape.Box || neighbour.Shape != TunnelShape.Box) return s;
+            // The wall fills what is left between the two insides; its middle is the face.
+            float mine = s.OwnHalf - s.Lining, theirs = neighbour.OwnHalf - neighbour.Lining;
+            float face = mine + Math.Max(0f, Math.Abs(offset) - mine - theirs) * 0.5f;
+            if (offset > 0f)
+            {
+                s.SharedRight = true;
+                s.SharedRightFace = face;
+            }
+            else
+            {
+                s.SharedLeft = true;
+                s.SharedLeftFace = -face;
+            }
+
+            return s;
+        }
+
+        /// <summary>
         /// The bores of a rail tunnel for a kind of line, its tracks (1 or 2),
         /// electrification and gauge, dug with a method's shape. Twin bores
         /// carry one track each.
@@ -286,7 +431,7 @@ namespace OpenSquare.Core.Underground
             railRules ??= RailRules.Current;
             RailKindRules k = railRules.Kind(kind);
             tracks = Math.Max(1, Math.Min(2, tracks));
-            bool twin = tracks == 2 && (layout == TunnelLayout.TwinBore || (layout == TunnelLayout.Auto && length > rules.RailTwinBoreFrom));
+            bool twin = tracks == 2 && (layout == TunnelLayout.TwinBore || (layout == TunnelLayout.Auto && shape != TunnelShape.FlatArch && length > rules.RailTwinBoreFrom));
             int perBore = twin ? 1 : tracks;
 
             float width = TrainWidth(gaugeMm > 0 ? gaugeMm : k.GaugeMm);
@@ -323,7 +468,7 @@ namespace OpenSquare.Core.Underground
             RailRules railRules = null, TunnelRules rules = null) =>
             Rail(rail.Kind, rail.TrackCount, rail.Electrification, Math.Max(rail.GaugeMm, rail.SecondGaugeMm), shape, layout, length, ground, railRules, rules);
 
-        static TunnelSection Twin(TunnelSection s, int bores, DigClass ground, TunnelRules rules)
+        internal static TunnelSection Twin(TunnelSection s, int bores, DigClass ground, TunnelRules rules)
         {
             s.Bores = bores;
             if (bores > 1)
@@ -337,7 +482,7 @@ namespace OpenSquare.Core.Underground
         }
 
         /// <summary>Sizes one bore of a shape around symmetric points (x ≥ 0 half-widths, y above the running surface), with a least free area for a round bore.</summary>
-        static TunnelSection Build(TunnelShape shape, List<(float x, float y)> points, float freeArea, TunnelRules rules)
+        internal static TunnelSection Build(TunnelShape shape, List<(float x, float y)> points, float freeArea, TunnelRules rules)
         {
             var s = new TunnelSection { Shape = shape, Bores = 1 };
             float maxX = 0f, maxY = float.NegativeInfinity, minY = float.PositiveInfinity;
@@ -365,19 +510,21 @@ namespace OpenSquare.Core.Underground
                 }
 
                 case TunnelShape.Horseshoe:
+                case TunnelShape.FlatArch:
                 {
-                    // Vertical walls to the springing, a half-circle roof; the floor at the deck's bottom.
+                    // Vertical walls to the springing, a half-circle roof (a flat arch's half ellipse is lower); the floor at the deck's bottom.
+                    float flat = shape == TunnelShape.FlatArch ? FlatArchRise : 1f;
                     float halfWidth = maxX;
                     float wallTop = 0f;
                     foreach ((float x, float y) in points)
                     {
                         // The arch (radius halfWidth from the springing) must clear every point.
-                        float rise = (float)Math.Sqrt(Math.Max(0f, halfWidth * halfWidth - x * x));
+                        float rise = flat * (float)Math.Sqrt(Math.Max(0f, halfWidth * halfWidth - x * x));
                         wallTop = Math.Max(wallTop, y - rise);
                     }
 
-                    float innerHeight = wallTop + halfWidth - minY;
-                    float areaAbove = 2f * halfWidth * Math.Max(0f, wallTop) + (float)(Math.PI * halfWidth * halfWidth * 0.5);
+                    float innerHeight = wallTop + flat * halfWidth - minY;
+                    float areaAbove = 2f * halfWidth * Math.Max(0f, wallTop) + (float)(Math.PI * halfWidth * halfWidth * flat * 0.5);
                     if (freeArea > areaAbove && halfWidth > 0f)
                     {
                         float extra = (freeArea - areaAbove) / (2f * halfWidth);
@@ -388,6 +535,7 @@ namespace OpenSquare.Core.Underground
                     s.InnerWidth = Round(2f * halfWidth);
                     s.InnerHeight = Round(innerHeight);
                     s.Lining = HorseshoeLining;
+                    s.ArchRise = s.InnerWidth * 0.5f * flat;
                     s.OuterWidth = s.InnerWidth + 2f * s.Lining;
                     s.OuterHeight = s.InnerHeight + 2f * s.Lining;
                     s.CentreAbove = minY + s.InnerHeight * 0.5f;
@@ -416,6 +564,9 @@ namespace OpenSquare.Core.Underground
 
             return s;
         }
+
+        /// <summary>Rise of a flat arch over its springing, a share of half its width (#1679).</summary>
+        public const float FlatArchRise = 0.45f;
 
         /// <summary>Rounds a size up to the next 5 cm, as a designer would.</summary>
         static float Round(float metres) => (float)Math.Ceiling(metres * 20f - 1e-3f) / 20f;
@@ -486,6 +637,7 @@ namespace OpenSquare.Core.Underground
         public static TunnelShape ShapeOf(DigMethod method) => method switch
         {
             DigMethod.TunnelBoring => TunnelShape.Circular,
+            DigMethod.Floating => TunnelShape.Circular,
             DigMethod.DrillAndBlast => TunnelShape.Horseshoe,
             _ => TunnelShape.Box,
         };

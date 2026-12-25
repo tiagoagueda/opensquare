@@ -43,6 +43,13 @@ namespace OpenSquare.Core.Underground
             sample.Wet && sample.Ground - road < from - 1e-3f && road < sample.Surface + overWater;
 
         /// <summary>
+        /// Whether a floating tunnel (#1679) whose top is <paramref name="top"/> above its road hangs, or lies on the
+        /// bed, with <paramref name="shipDepth"/> of water over it at this sample; its shore ends are in the bed.
+        /// </summary>
+        public static bool Afloat(in Sample sample, float road, float top, float shipDepth) =>
+            sample.Wet && road + top <= sample.Surface - shipDepth + 1e-3f;
+
+        /// <summary>
         /// The bends (distance along, height) that take the road under the water,
         /// added to <paramref name="into"/>. Returns false, adding nothing, when
         /// the road keeps out of the water as drawn or when no dive at
@@ -52,15 +59,20 @@ namespace OpenSquare.Core.Underground
         /// <param name="overWater">Height over the surface that a bridge needs.</param>
         /// <param name="grade">Grade of the ramps (a fraction).</param>
         /// <param name="margin">Extra depth under the deepest of the bed.</param>
+        /// <param name="floatTop">For a floating tunnel, how far its top is above the road, else NaN: it dives to
+        /// <paramref name="shipDepth"/> under the surface rather than under the bed.</param>
         /// <param name="minPiece">Shortest piece of road between bends; a ramp shorter than this merges with the level part.</param>
         public static bool Bends(IReadOnlyList<Sample> samples, float startHeight, float endHeight, float from, float overWater,
-            float grade, float margin, float minPiece, List<(float s, float height)> into)
+            float grade, float margin, float minPiece, List<(float s, float height)> into,
+            float floatTop = float.NaN, float shipDepth = 0f)
         {
             if (samples == null || samples.Count < 2 || grade <= 0f)
             {
                 return false;
             }
 
+            bool floats = !float.IsNaN(floatTop);
+            bool Blocked(in Sample p, float road) => InWater(p, road, from, overWater) && !(floats && Afloat(p, road, floatTop, shipDepth));
             bool stuck = false;
             float deepest = float.PositiveInfinity;
             foreach (Sample p in samples)
@@ -70,8 +82,8 @@ namespace OpenSquare.Core.Underground
                     continue;
                 }
 
-                stuck |= InWater(p, p.Road, from, overWater);
-                deepest = Math.Min(deepest, p.Ground - from - margin);
+                stuck |= Blocked(p, p.Road);
+                deepest = Math.Min(deepest, floats ? p.Surface - shipDepth - floatTop - margin : p.Ground - from - margin);
             }
 
             if (!stuck)
@@ -106,7 +118,7 @@ namespace OpenSquare.Core.Underground
 
             foreach (Sample p in samples)
             {
-                if (InWater(p, HeightAt(bends, p.S, startHeight, endHeight, length), from, overWater))
+                if (Blocked(p, HeightAt(bends, p.S, startHeight, endHeight, length)))
                 {
                     return false;
                 }
