@@ -2491,6 +2491,18 @@ msgstr ""
 msgid "{0} is the state's to build: ask the state for it."
 msgstr ""
 
+#. Why a landmark was not built (#1665): another package's landmark or asset takes its place. {0} is the landmark's name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is not built: another package stands in for it."
+msgstr ""
+
+#. Why a landmark was not built (#1665): another landmark takes its place. {0} is the landmark's name; {1} is the name of the one in its place
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is not built: {1} stands in for it."
+msgstr ""
+
 #. Why a landmark blueprint was not put down (#1623). {0} is its name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
@@ -21622,6 +21634,11 @@ msgstr ""
 msgid "{0} stands in this city, at its real place."
 msgstr ""
 
+#. A line of the prop tool's hint when the real landmark picked takes the place of one that stands (#1677): a package's own version of a bridge, built over the standing one
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+msgid "It is built over the one that stands, as an upgrade."
+msgstr ""
+
 #. Hint of the prop tool when a real landmark that is the state's to build was picked in the dock (#1665). {0} is the landmark's name
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, csharp-format
@@ -40273,6 +40290,16 @@ msgstr ""
 #. The button of a real landmark's card that builds it at its real place for the price shown (#1665). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
 msgid "Build it"
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when it is built over the one that stands and the state builds it (#1677)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "The price of turning the one that stands into it. The state pays it, less the share the city offers."
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when it is built over the one that stands and the city builds it (#1677)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "The price of turning the one that stands into it. The city pays it when it is built."
 msgstr ""
 
 #. Mouse-over of the price on a real landmark's card when the state builds it (#1665)
