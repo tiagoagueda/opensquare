@@ -115,6 +115,17 @@ is from memory and approximate):
   tower shafts' profiles (their radii, the louvre bands and ceramic crowns), the Jesus tower's profile (radius 8.6 m
   at the foot is a guess), the portals' gables, the Passion canopy's leaning piers, the heptagonal apse and its
   eight buttress spires (50 m, per the Spanish article), where the five towers over the crossing and the apse stand.
+  Four stages (#1667), all from the one builder (sagrada_real's `state`):
+  `sagrada-familia-1930`, the Nativity facade with its four towers (Saint Barnabas 1925, the other three 1930: ca.wikipedia.org, "Temple
+  Expiatori de la Sagrada Familia") and the walls of the apse over the crypt, open to the sky, on an empty plot; `sagrada-familia-1976`,
+  with the Passion facade and its four towers (finished in 1976: the English, Catalan and Spanish articles) and still nothing between
+  the two; `sagrada-familia-2010`, with the nave, the transept and the apse roofed (covered in 2010 and consecrated by Benedict XVI on
+  7 November 2010: en.wikipedia.org/wiki/Sagrada_Familia); and today's, since the last arm of the cross went up on 20 February 2026
+  (vaticannews.va, archdaily.com). Left out: the towers of the Virgin (November 2021) and the Evangelists (2022 and 2023), which came one by
+  one between the last two. Stylised in the earlier stages: the apse's open wall (22 m, a window and a gable a side), the yard, its
+  hoarding, sheds and piles of stone, the drum of the Virgin's tower at 70 m and the two cranes of 2010; the school (Gaudi's of 1909,
+  20 by 10 m and 5 m high with a waved roof, on the ground of the Glory facade until 2002: es.wikipedia) stands where I judged.
+  Nothing of 1900 to 1930 is a stage: a crypt and a facade growing. Their visitors and tickets are estimates.
 - Seville Cathedral and the Giralda (the cathedral built 1401 to 1528 on the mosque; Wikipedia read 6 December 2026,
   the cathedral's own website for the visit): the Gothic body 126 m by 76 m, five aisles and rows of chapels, 80
   chapels in all, the central nave about 36 m (40 m at the crossing); the Giralda 104 m to the Giraldillo (Wikipedia
@@ -126,7 +137,9 @@ is from memory and approximate):
   the widths of the aisles, the roof levels (aisles 28 and 22 m, chapels 14 m), the cimborrio (about 56 m, memory), the
   buttresses, the west portals' size, the Capilla Real and the sacristies' domes, the Patio's galleries and orange
   trees (a grid of 24 trees), the heights of the Giralda's belfry stages, lantern and dome (50.5 m to the cornice, then
-  to 71, 79, 89, 98 and 100.5 m: set so that the total is 104 m).
+  to 71, 79, 89, 98 and 100.5 m: set so that the total is 104 m). Two pieces (#1682): the cathedral with the Patio de los Naranjos,
+  which keeps the id and the ticket, and the Giralda (`seville-giralda`, OSM way 310065910); together they are the one model they
+  were. The 8,000 visitors a day are shared 6,000 and 2,000 and the 120 jobs 105 and 15 (estimates): one ticket has both.
 - Alhambra, Granada (Nasrid, 13th and 14th centuries; Charles V's palace from 1527; Wikipedia read 6 December 2026):
   about 740 m by 200 m (the OSM outline, way 92528618, measures 745 by 256 m with its bastions), 142,000 square metres,
   on a hill whose long axis runs west-north-west to east-south-east (bearing 115.8 degrees). The model draws, in one
@@ -141,7 +154,11 @@ is from memory and approximate):
   outline); (d) the Palace of Charles V (OSM relation 2640220, a square 63 m a side, 17 m high, turned 15 degrees
   from the hill's axes as the outline is, a round court I took as 30 m across with two storeys of 24 columns each:
   memory). NOT drawn: the Generalife (outside the walls, OSM way 196490785), the Partal and its gardens, the Medina's
-  houses, the gates, the Torre de las Damas, and everything inside the courts but their columns and pools.
+  houses, the gates, the Torre de las Damas, the church of Santa Maria, and everything inside the courts but their columns and pools.
+  Four pieces (#1682), each at its own place: the Nasrid Palaces, which keep the id and the ticket, the Alcazaba, the palace of
+  Charles V, drawn in its own axes (its front, the west one, bears 281.0 degrees: the OSM square's sides), and the walls and towers.
+  Together they are the one model they were. The 6,600 visitors a day are shared 3,300, 1,800 and 1,500 and the 300 jobs 150, 60, 70 and
+  20 (estimates); the palace of Charles V, with its museum, is free to enter (memory).
 - Guggenheim Museum Bilbao (Frank Gehry, 1997; the museum's pages and Wikipedia read 6 December 2026): 24,000 square
   metres of floor, 11,000 of galleries, 19 galleries, the longest 130 by 30 m, the atrium 55 m high (the museum's own
   page; others say 45 m), titanium (about 33,000 plates), limestone and glass. The OSM way 118499485 outlines the
@@ -203,7 +220,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, _cross, _norm, _sub  # noqa: E402
-from landmark_kit import Kit, coord, mirror_x, poly_prism, rows  # noqa: E402
+from landmark_kit import Kit, coord, game_origin, mirror_x, move, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
@@ -812,6 +829,19 @@ def wall_between(m, mat, a, b, t, y0, y1):
     poly_prism(m, mat, [(a[0] + nx, a[1] + nz), (b[0] + nx, b[1] + nz), (b[0] - nx, b[1] - nz), (a[0] - nx, a[1] - nz)], y0, y1)
 
 
+def piece_at(build, light_id, osm, heading):
+    """Where the origin of a piece of a site stands, its shift taken as the game's metres, so that the pieces fit. build
+    draws it in real axes about the site's point."""
+    return game_origin(osm, origin_at(build, light_id, osm[0], osm[1], heading, finish_build=True))
+
+
+def attraction(capacity, open_h, close_h, ticket, stay, outdoor, kind="landmark"):
+    lines = ["[attraction]", f'kind = "{kind}"', 'points = "auto"', f"capacity = {capacity}", f"open = {open_h}", f"close = {close_h}", 'days = "daily"']
+    if ticket:
+        lines.append(f"ticket = {ticket}")
+    return "\n".join(lines + [f"stay = {stay}", f"outdoor = {'true' if outdoor else 'false'}", ""])
+
+
 # =============================================================================
 # Sagrada Família
 # =============================================================================
@@ -838,70 +868,160 @@ def gaudi_tower(m, cx, cz, r, y0, h, seg=8, ceramic=CERAMIC):
     m.ellipsoid(ceramic, cx, y0 + span * 0.97, cz, r * 0.22, span * 0.03, r * 0.22, seg=6, rings=3)
 
 
-def sagrada_real(m):
+def tower_crane(m, cx, cz, h, side, jib, back):
+    """A tower crane on the ground at (cx, cz): a lattice mast to h, its jib along X towards `side` and its ballast the other way."""
+    mat = "yellow_paint"
+    m.cbox("concrete", cx, cz, 5.0, 5.0, 0.0, 0.9)
+    for dx in (-0.9, 0.9):
+        for dz in (-0.9, 0.9):
+            m.beam(mat, (cx + dx, 0.0, cz + dz), (cx + dx, h, cz + dz), 0.26)
+    n = round(h / 4.0)
+    for k in range(n):
+        y0, y1 = h * k / n, h * (k + 1) / n
+        e = 0.9 if k % 2 else -0.9
+        for a, b in (((-e, -0.9), (e, -0.9)), ((e, 0.9), (-e, 0.9)), ((-0.9, e), (-0.9, -e)), ((0.9, -e), (0.9, e))):
+            m.beam(mat, (cx + a[0], y0, cz + a[1]), (cx + b[0], y1, cz + b[1]), 0.16)
+    m.cbox(mat, cx, cz, 2.2, 2.2, h, h + 1.6)
+    m.beam(mat, (cx, h + 1.6, cz), (cx, h + 7.0, cz), 0.7)
+    m.beam(mat, (cx - side * back, h + 1.0, cz), (cx + side * jib, h + 1.0, cz), 1.0)
+    m.cbox("concrete", cx - side * (back - 1.4), cz, 2.8, 1.9, h - 1.2, h + 1.3)
+    for x in (cx - side * (back - 1.0), cx + side * jib * 0.7):
+        m.beam("iron", (cx, h + 6.8, cz), (x, h + 1.4, cz), 0.18)
+    m.beam("iron", (cx + side * jib * 0.6, h + 0.6, cz), (cx + side * jib * 0.6, h * 0.7, cz), 0.12)
+
+
+def sagrada_yard(m, state, apse):
+    """What stood on the plot before the nave: the apse's outer wall, open to the sky over the crypt, and the building yard."""
     x0, cz = SAG_X0, SAG_CZ
-    # --- the nave: five aisles of 7.5, 7.5, 15, 7.5 and 7.5 m (45 m), from the crossing to the unbuilt Glory facade
-    z_end, z_cross = 43.0, cz + 7.5
-    m.box(STONE, x0 - 7.5, x0 + 7.5, 0.0, 41.0, z_cross, z_end)
-    m.gable_roof(STONE_LIGHT, x0 - 7.9, x0 + 7.9, z_cross, z_end + 0.4, 41.0, 6.0, along="z")
-    for s in (-1, 1):
-        a, b = sorted((x0 + s * 7.5, x0 + s * 15.0))
-        m.box(STONE, a, b, 0.0, 28.0, z_cross, z_end)
-        m.gable_roof(STONE_LIGHT, a - 0.2, b + 0.2, z_cross, z_end + 0.4, 28.0, 3.5, along="z")
-        a, b = sorted((x0 + s * 15.0, x0 + s * 22.5))
-        m.box(STONE, a, b, 0.0, 22.0, z_cross, z_end)
-        m.gable_roof(STONE_LIGHT, a - 0.2, b + 0.2, z_cross, z_end + 0.4, 22.0, 3.0, along="z")
-        # buttress piers and tall windows along the outer wall, a bay of 7.5 m
-        for k in range(7):
-            z = z_cross + 3.75 + 7.5 * k
-            pier_x = x0 + s * 23.4
-            m.box(STONE_LIGHT, pier_x - 0.9, pier_x + 0.9, 0.0, 30.0, z - 3.75 - 0.5, z - 3.75 + 0.5)
-            m.pyramid_roof(STONE_LIGHT, pier_x - 0.9, pier_x + 0.9, z - 3.75 - 0.5, z - 3.75 + 0.5, 30.0, 4.0)
-            m.beam(STONE_LIGHT, (pier_x, 28.0, z - 3.75), (x0 + s * 8.0, 40.0, z - 3.75), 0.8)
-            m.box("window", x0 + s * 22.5 + (0.0 if s > 0 else -0.1), x0 + s * 22.5 + (0.1 if s > 0 else 0.0), 6.0, 18.0, z - 1.2, z + 1.2)
-    # the unbuilt end: a plain wall (the Glory facade is not built)
-    m.box(STONE_LIGHT, x0 - 22.5, x0 + 22.5, 0.0, 30.0, z_end, z_end + 1.2)
-    m.box(STONE_LIGHT, x0 - 7.5, x0 + 7.5, 30.0, 44.0, z_end, z_end + 1.2)
-    # --- the transept, 60 m by 30 m: three aisles (7.5, 15, 7.5)
-    m.box(STONE, x0 - 30.0, x0 + 30.0, 0.0, 41.0, cz - 7.5, cz + 7.5)
-    m.gable_roof(STONE_LIGHT, x0 - 30.0, x0 + 30.0, cz - 7.9, cz + 7.9, 41.0, 6.0, along="x")
-    for s in (-1, 1):
-        a, b = sorted((cz + s * 7.5, cz + s * 15.0))
-        m.box(STONE, x0 - 30.0, x0 + 30.0, 0.0, 28.0, a, b)
-        m.gable_roof(STONE_LIGHT, x0 - 30.0, x0 + 30.0, a - 0.2, b + 0.2, 28.0, 3.5, along="x")
-    # --- the crossing, up to the 60 m vault, and the central towers on it
-    m.box(STONE, x0 - 7.5, x0 + 7.5, 0.0, 56.0, cz - 7.5, cz + 7.5)
-    m.frustum(STONE_LIGHT, x0, cz, 9.2, 8.8, 56.0, 60.0, seg=12)
-    # --- the apse: a lobed ambulatory with seven chapels, the apse proper above it
+    m.box("gravel", -40.8, 40.8, 0.0, 0.12, -60.8, 44.8)
+    poly_prism(m, STONE_LIGHT, apse, 0.0, 1.4)                              # the crypt's roof is the apse's floor
+    for a, b in zip(apse, apse[1:]):
+        part = lambda f: (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
+        wall_between(m, STONE, a, b, 2.2, 0.0, 22.0)
+        wall_between(m, "window", part(0.36), part(0.64), 2.5, 6.0, 17.0)
+        # the gable over the window
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dz)
+        nx, nz = -dz / ln * 0.9, dx / ln * 0.9
+        q = [part(0.2), part(0.8), part(0.5)]
+        pts = [(x + s * nx, y, z + s * nz) for s in (-1, 1) for (x, z), y in zip(q, (22.0, 22.0, 30.0))]
+        m.solid(STONE_LIGHT, pts, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    # the backs of the facades, made for a church that is not there yet: three tall windows and the ends of the transept's walls
+    for side, x in ((-1, -30.5), (1, 28.0)):
+        if side > 0 and state < 1976:
+            continue
+        inner = x - side * 0.12
+        for dz, y1 in ((-9.5, 20.0), (0.0, 23.0), (9.5, 20.0)):
+            m.box("window", min(inner, x + side * 0.1), max(inner, x + side * 0.1), 6.0, y1, cz + dz - 1.9, cz + dz + 1.9)
+        for dz in (-14.2, -4.8, 4.8, 14.2):
+            lo, hi = sorted((x + side * 0.5, x - side * 3.0))
+            m.box(STONE_LIGHT, lo, hi, 0.0, 19.0 - abs(dz) * 0.4, cz + dz - 0.8, cz + dz + 0.8)
+    # the hoarding round the plot, a gate at the corner; the facades close it where they stand
+    fence = [(-41.0, 4.2), (-41.0, 44.9), (41.0, 44.9), (41.0, 4.2)]
+    back = [(-41.0, -27.2), (-41.0, -60.9), (41.0, -60.9), (41.0, -27.2)]
+    runs = [fence, back] if state >= 1976 else [fence + back[::-1]]
+    for run in runs:
+        for a, b in zip(run, run[1:]):
+            wall_between(m, "timber", a, b, 0.25, 0.0, 2.6)
+    # Gaudi's school of 1909, brick under a waved roof, and the workshops
+    for k in range(5):
+        xa = 14.0 + 4.0 * k
+        m.box("brick_red", xa, xa + 4.0, 0.0, 4.2, 30.0, 40.0)
+        m.gable_roof("terracotta", xa, xa + 4.0, 29.6, 40.4, 4.2, 0.9, along="z")
+    m.box("window", 15.0, 33.0, 1.2, 3.0, 29.9, 30.0)
+    m.box("door", 23.0, 25.0, 0.0, 2.6, 29.85, 30.0)
+    for xa, xb, za, zb, h in ((-36.0, -22.0, 32.0, 41.0, 4.5), (-36.0, -28.0, 16.0, 27.0, 3.6), (24.0, 37.0, -56.0, -47.0, 4.0)):
+        m.box("render_ochre", xa, xb, 0.0, h, za, zb)
+        m.gable_roof("terracotta", xa - 0.4, xb + 0.4, za - 0.4, zb + 0.4, h, 2.0, along="x" if xb - xa > zb - za else "z")
+    # dressed stone waiting in rows
+    for i in range(4):
+        for k in range(5):
+            if state >= 1976 and i == 3:
+                continue
+            x, z = -14.0 + 7.0 * i, 8.0 + 4.2 * k
+            m.cbox(STONE_LIGHT, x, z, 3.6, 1.6, 0.0, 1.1 + 0.5 * ((i + k) % 3))
+
+
+def sagrada_real(m, state=2026):
+    """The church as it stood in `state`: 1930, 1976, 2010 or 2026."""
+    x0, cz = SAG_X0, SAG_CZ
+    if state >= 2010:
+        # --- the nave: five aisles of 7.5, 7.5, 15, 7.5 and 7.5 m (45 m), from the crossing to the unbuilt Glory facade
+        z_end, z_cross = 43.0, cz + 7.5
+        m.box(STONE, x0 - 7.5, x0 + 7.5, 0.0, 41.0, z_cross, z_end)
+        m.gable_roof(STONE_LIGHT, x0 - 7.9, x0 + 7.9, z_cross, z_end + 0.4, 41.0, 6.0, along="z")
+        for s in (-1, 1):
+            a, b = sorted((x0 + s * 7.5, x0 + s * 15.0))
+            m.box(STONE, a, b, 0.0, 28.0, z_cross, z_end)
+            m.gable_roof(STONE_LIGHT, a - 0.2, b + 0.2, z_cross, z_end + 0.4, 28.0, 3.5, along="z")
+            a, b = sorted((x0 + s * 15.0, x0 + s * 22.5))
+            m.box(STONE, a, b, 0.0, 22.0, z_cross, z_end)
+            m.gable_roof(STONE_LIGHT, a - 0.2, b + 0.2, z_cross, z_end + 0.4, 22.0, 3.0, along="z")
+            # buttress piers and tall windows along the outer wall, a bay of 7.5 m
+            for k in range(7):
+                z = z_cross + 3.75 + 7.5 * k
+                pier_x = x0 + s * 23.4
+                m.box(STONE_LIGHT, pier_x - 0.9, pier_x + 0.9, 0.0, 30.0, z - 3.75 - 0.5, z - 3.75 + 0.5)
+                m.pyramid_roof(STONE_LIGHT, pier_x - 0.9, pier_x + 0.9, z - 3.75 - 0.5, z - 3.75 + 0.5, 30.0, 4.0)
+                m.beam(STONE_LIGHT, (pier_x, 28.0, z - 3.75), (x0 + s * 8.0, 40.0, z - 3.75), 0.8)
+                m.box("window", x0 + s * 22.5 + (0.0 if s > 0 else -0.1), x0 + s * 22.5 + (0.1 if s > 0 else 0.0), 6.0, 18.0, z - 1.2, z + 1.2)
+        # the unbuilt end: a plain wall (the Glory facade is not built)
+        m.box(STONE_LIGHT, x0 - 22.5, x0 + 22.5, 0.0, 30.0, z_end, z_end + 1.2)
+        m.box(STONE_LIGHT, x0 - 7.5, x0 + 7.5, 30.0, 44.0, z_end, z_end + 1.2)
+        # --- the transept, 60 m by 30 m: three aisles (7.5, 15, 7.5)
+        m.box(STONE, x0 - 30.0, x0 + 30.0, 0.0, 41.0, cz - 7.5, cz + 7.5)
+        m.gable_roof(STONE_LIGHT, x0 - 30.0, x0 + 30.0, cz - 7.9, cz + 7.9, 41.0, 6.0, along="x")
+        for s in (-1, 1):
+            a, b = sorted((cz + s * 7.5, cz + s * 15.0))
+            m.box(STONE, x0 - 30.0, x0 + 30.0, 0.0, 28.0, a, b)
+            m.gable_roof(STONE_LIGHT, x0 - 30.0, x0 + 30.0, a - 0.2, b + 0.2, 28.0, 3.5, along="x")
+        # --- the crossing, up to the 60 m vault, and the central towers on it
+        m.box(STONE, x0 - 7.5, x0 + 7.5, 0.0, 56.0, cz - 7.5, cz + 7.5)
+        m.frustum(STONE_LIGHT, x0, cz, 9.2, 8.8, 56.0, 60.0, seg=12)
+        # --- the apse: a lobed ambulatory with seven chapels, the apse proper above it
     ts = [-math.pi / 2 + math.pi * k / 7 for k in range(8)]
-    poly_prism(m, STONE, [(x0 + 24.0 * math.sin(t), cz - 15.0 - 29.0 * math.cos(t)) for t in ts], 0.0, 22.0)
-    poly_prism(m, STONE, [(x0 + 17.0 * math.sin(t), cz - 15.0 - 21.0 * math.cos(t)) for t in ts], 22.0, 40.0)
-    m.box(STONE, x0 - 17.0, x0 + 17.0, 0.0, 40.0, cz - 15.0, cz - 7.5)
+    if state < 2010:
+        sagrada_yard(m, state, [(x0 + 24.0 * math.sin(t), cz - 15.0 - 29.0 * math.cos(t)) for t in ts])
+    if state >= 2010:
+        poly_prism(m, STONE, [(x0 + 24.0 * math.sin(t), cz - 15.0 - 29.0 * math.cos(t)) for t in ts], 0.0, 22.0)
+        poly_prism(m, STONE, [(x0 + 17.0 * math.sin(t), cz - 15.0 - 21.0 * math.cos(t)) for t in ts], 22.0, 40.0)
+        m.box(STONE, x0 - 17.0, x0 + 17.0, 0.0, 40.0, cz - 15.0, cz - 7.5)
     for t in [-math.pi / 2 + math.pi * (k + 0.5) / 8 for k in range(8)]:
         px, pz = x0 + 24.5 * math.sin(t), cz - 15.0 - 29.5 * math.cos(t)
         m.frustum(STONE_LIGHT, px, pz, 1.4, 0.9, 0.0, 50.0, seg=6)       # the eight buttress spires, about 50 m
         m.frustum(CERAMIC, px, pz, 0.9, 0.0, 50.0, 53.0, seg=6)
-    # --- the western sacristy, 2011 to 2016, about 20 m square
-    m.box(STONE, 18.0, 38.0, 0.0, 30.0, -64.0, -43.0)
-    m.gable_roof(STONE_LIGHT, 17.8, 38.2, -64.2, -42.8, 30.0, 5.0, along="x")
+    if state >= 2026:
+        # --- the western sacristy, 2011 to 2016, about 20 m square
+        m.box(STONE, 18.0, 38.0, 0.0, 30.0, -64.0, -43.0)
+        m.gable_roof(STONE_LIGHT, 17.8, 38.2, -64.2, -42.8, 30.0, 5.0, along="x")
     # --- the Nativity facade (north-east, -X here): three portals under gables, 30 m wide
     for k, (dz, hh, rise) in enumerate(((-9.5, 30.0, 12.0), (0.0, 40.0, 30.0), (9.5, 30.0, 12.0))):
         m.box(STONE, -41.8, -31.0, 0.0, hh, cz + dz - 4.3, cz + dz + 4.3)
         m.pyramid_roof(STONE_LIGHT, -41.8, -31.0, cz + dz - 4.3, cz + dz + 4.3, hh, rise)
         m.box("door", -42.0, -41.7, 0.0, 9.0 if k == 1 else 7.0, cz + dz - 2.0, cz + dz + 2.0)
     m.box(STONE, -40.5, -30.5, 0.0, 26.0, cz - 15.0, cz + 15.0)
-    # --- the Passion facade (south-west, +X): a canopy on six leaning piers
-    m.box(STONE, 28.0, 36.0, 0.0, 32.0, cz - 15.0, cz + 15.0)
-    for k in range(6):
-        z = cz - 12.5 + 5.0 * k
-        m.beam(STONE_LIGHT, (41.4, 0.0, z), (34.5, 27.0, z), 1.7)
-    m.taper("concrete_dark", 12.0, 8.0, 27.0, 33.0, cz - 15.0, cz + 15.0, cz - 15.0, cz + 15.0, cx=36.0, cx1=33.5)
+    if state >= 1976:
+        # --- the Passion facade (south-west, +X): a canopy on six leaning piers
+        m.box(STONE, 28.0, 36.0, 0.0, 32.0, cz - 15.0, cz + 15.0)
+        for k in range(6):
+            z = cz - 12.5 + 5.0 * k
+            m.beam(STONE_LIGHT, (41.4, 0.0, z), (34.5, 27.0, z), 1.7)
+        m.taper("concrete_dark", 12.0, 8.0, 27.0, 33.0, cz - 15.0, cz + 15.0, cz - 15.0, cz + 15.0, cx=36.0, cx1=33.5)
     # --- the twelve apostles' towers: four on each facade built (the Glory facade's four are not)
     for dz, h_nat, h_pas in ((-10.5, 98.4, 107.4), (-3.5, 107.0, 112.2), (3.5, 107.0, 112.2), (10.5, 98.4, 107.4)):
         m.frustum(STONE, -36.5, cz + dz, 3.4, 3.2, 26.0, 40.0, seg=8)
         gaudi_tower(m, -36.5, cz + dz, 3.2, 40.0, h_nat, ceramic="paint_orange")
-        m.frustum(STONE, 36.5, cz + dz, 3.4, 3.2, 28.0, 42.0, seg=8)
-        gaudi_tower(m, 36.5, cz + dz, 3.2, 42.0, h_pas, ceramic="paint_teal")
+        if state >= 1976:
+            m.frustum(STONE, 36.5, cz + dz, 3.4, 3.2, 28.0, 42.0, seg=8)
+            gaudi_tower(m, 36.5, cz + dz, 3.2, 42.0, h_pas, ceramic="paint_teal")
+    if state == 2010:
+        # the drum of the Virgin Mary's tower over the apse, as far as it was, and two cranes
+        m.frustum(STONE, x0, cz - 31.0, 6.0, 5.4, 40.0, 70.0, seg=10)
+        m.frustum("concrete_dark", x0, cz - 31.0, 4.9, 4.9, 70.0, 70.6, seg=10)
+        tower_crane(m, 30.0, 22.0, 96.0, -1.0, 44.0, 9.0)
+        tower_crane(m, -30.0, -44.0, 84.0, 1.0, 44.0, 9.0)
+    if state < 2026:
+        return
     # --- the four Evangelists' towers (135 m) round the crossing, tied to the central one by bridges
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -953,6 +1073,37 @@ def sagrada(m):
     finish(m, SAGRADA_ID)
 
 
+def sagrada_stage(state, name, description, storeys, jobs, visitors):
+    """An earlier stage, `sagrada-familia-<state>`, drawn about the same point."""
+    light_id = f"{SAGRADA_ID}-{state}"
+    lat, lon = origin_at(lambda m: sagrada_real(m, state), light_id, SAG_OSM[0], SAG_OSM[1], SAG_HEADING, finish_build=True)
+
+    @landmark(light_id, name, description, "Temple Expiatori de la Sagrada Família",
+              dict(latitude=lat, longitude=lon, heading_deg=SAG_HEADING, osm="relation/9194723"),
+              storeys=storeys, jobs=jobs, basement_levels=0, depth_m=12.0, recentre=False)
+    def build(m):
+        sagrada_real(m, state)
+        finish(m, light_id)
+    EXTRA[light_id] = visitors
+    return light_id
+
+
+sagrada_stage(
+    1930, "Sagrada Família (1930)",
+    "Gaudí's church in Barcelona as his followers had it four years after his death: the Nativity facade with its four bell towers, up to "
+    "107 m, and the walls of the apse over the crypt, open to the sky. The rest is a building yard, with the little school he built for the "
+    "workers' children.", 26, 120, attraction(500, 9, 18, 2, 45, True))
+sagrada_stage(
+    1976, "Sagrada Família (1976)",
+    "Gaudí's church in Barcelona between two facades: the Nativity, and since 1976 the four towers of the Passion facing it across the "
+    "plot, up to 112 m. Of the nave between them nothing stands yet.", 28, 150, attraction(3000, 9, 18, 5, 60, True))
+sagrada_stage(
+    2010, "Sagrada Família (2010)",
+    "Barcelona's basilica when the pope consecrated it in November 2010: nave, transept and apse are roofed at last, and eight bell towers "
+    "stand on the two facades. The six towers over the crossing and the apse are still to come, and the cranes with them.",
+    28, 300, attraction(7000, 9, 18, 18, 90, False))
+
+
 EXTRA[SAGRADA_ID] = "\n".join([
     # Official ticket EUR 26 (2026); hours 9 to 18 daily as the secondary listings agree (they differ by a half hour);
     # the daily capacity is an estimate (none was found).
@@ -968,6 +1119,17 @@ EXTRA[SAGRADA_ID] = "\n".join([
     "outdoor = false",
     "",
 ])
+PACK["stages"] = {SAGRADA_ID: {
+    "upgrade": 330,                                  # the prices are estimates, shared by what each stage added
+    "earlier": [
+        {"id": "sagrada-familia-1930", "pieces": ["sagrada-familia-1930"], "since": "1930", "price": 170,
+         "description": "The Nativity facade with its four towers and the apse's open walls, alone on the plot."},
+        {"id": "sagrada-familia-1976", "pieces": ["sagrada-familia-1976"], "since": "1976", "price": 290, "upgrade": 120,
+         "description": "The Nativity and the Passion facades with eight towers, and nothing between them yet."},
+        {"id": "sagrada-familia-2010", "pieces": ["sagrada-familia-2010"], "since": "2010-11", "price": 770, "upgrade": 480,
+         "description": "The church roofed and consecrated, before the six towers in its middle."},
+    ],
+}}
 
 
 # =============================================================================
@@ -975,6 +1137,7 @@ EXTRA[SAGRADA_ID] = "\n".join([
 # =============================================================================
 
 SEVILLE_ID = "seville-cathedral-giralda"
+GIRALDA_ID = "seville-giralda"
 GIRALDA_H = 104.0
 SEV_OSM = (37.385915, -5.9931406)    # relation 5641600: the cathedral and its Patio de los Naranjos
 SEV_HEADING = 264.7                  # the main (west) front; the altar and the Capilla Real are east
@@ -1081,42 +1244,45 @@ def giralda(m):
     m.frustum("copper_green", GX, GZ, 1.4, 0.0, 102.5, GIRALDA_H, seg=6)
 
 
-def seville_real(m):
-    sev_cathedral(m)
-    giralda(m)
-
-
-SEV_LAT, SEV_LON = origin_at(lambda m: (seville_real(m), finish(m, SEVILLE_ID)), SEVILLE_ID, SEV_OSM[0], SEV_OSM[1], SEV_HEADING)
+SEV_LAT, SEV_LON = piece_at(sev_cathedral, SEVILLE_ID, SEV_OSM, SEV_HEADING)
+GIR_LAT, GIR_LON = piece_at(giralda, GIRALDA_ID, SEV_OSM, SEV_HEADING)
 
 
 @landmark(
-    SEVILLE_ID, "Seville Cathedral and the Giralda",
+    SEVILLE_ID, "Seville Cathedral",
     "The cathedral of Seville, the largest Gothic cathedral in the world, built from 1401 on the site of the great mosque: five aisles "
     "and 80 chapels, a nave 36 m high, the Capilla Real at its east end and the Patio de los Naranjos, the mosque's court of oranges. "
-    "Beside it stands the Giralda, the mosque's 12th-century minaret, raised in the 16th century with a Renaissance belfry to 104 m "
-    "and crowned by the Giraldillo weathervane. A World Heritage site, open to visitors.",
-    "Catedral de Sevilla y la Giralda",
+    "The Giralda stands at its north-east corner. A World Heritage site, open to visitors.",
+    "Catedral de Sevilla",
     dict(latitude=SEV_LAT, longitude=SEV_LON, heading_deg=SEV_HEADING, osm="relation/5641600"),
-    storeys=8, jobs=120, basement_levels=0, depth_m=6.0, recentre=False)
+    storeys=8, jobs=105, basement_levels=0, depth_m=6.0, recentre=False)
 def seville(m):
-    seville_real(m)
+    sev_cathedral(m)
     finish(m, SEVILLE_ID)
 
 
-EXTRA[SEVILLE_ID] = "\n".join([
-    # Cathedral and Giralda EUR 13 online (official page, 2026); the hours (11 to 18 on weekdays) differ between listings.
-    "[attraction]",
-    'kind = "landmark"',
-    'points = "auto"',
-    "capacity = 8000",
-    "open = 11",
-    "close = 18",
-    'days = "daily"',
-    "ticket = 13",
-    "stay = 75",
-    "outdoor = false",
-    "",
-])
+@landmark(
+    GIRALDA_ID, "Giralda",
+    "The bell tower of Seville's cathedral: the minaret of the great mosque, of the 12th century, raised in the 16th with a Renaissance "
+    "belfry to 104 m and crowned by the Giraldillo weathervane. Ramps lead up inside it. The cathedral's ticket has it.",
+    "Giralda",
+    dict(latitude=GIR_LAT, longitude=GIR_LON, heading_deg=SEV_HEADING, osm="way/310065910"),
+    storeys=8, jobs=15, basement_levels=0, depth_m=6.0, recentre=False)
+def giralda_tower(m):
+    giralda(m)
+    finish(m, GIRALDA_ID)
+
+
+# Cathedral and Giralda EUR 13 online (official page, 2026); the hours (11 to 18 on weekdays) differ between listings.
+EXTRA[SEVILLE_ID] = attraction(6000, 11, 18, 13, 75, False)
+EXTRA[GIRALDA_ID] = attraction(2000, 11, 18, None, 40, False)
+PACK["sites"] = {SEVILLE_ID: {
+    "name": "Seville Cathedral and the Giralda", "real_name": "Catedral de Sevilla y la Giralda", "main": SEVILLE_ID,
+    "description": "The largest Gothic cathedral in the world with its court of oranges, and beside it the Giralda, the minaret of the mosque "
+                   "that stood there, with its belfry 104 m high.",
+    "pieces": [SEVILLE_ID, GIRALDA_ID],
+    "ground": "pad",
+}}
 
 
 # =============================================================================
@@ -1124,6 +1290,7 @@ EXTRA[SEVILLE_ID] = "\n".join([
 # =============================================================================
 
 ALHAMBRA_ID = "alhambra"
+ALCAZABA_ID, CHARLES_V_ID, ALH_WALLS_ID = "alhambra-alcazaba", "alhambra-palace-of-charles-v", "alhambra-walls"
 ALH_OSM = (37.1760548, -3.5881101)   # way 92528618: the outline of the walls
 ALH_HEADING = 115.8                  # +Z along the hill's long axis, west-north-west to east-south-east
 # Points below are (z along the axis, x across it to its right), metres from the OSM point, read from the OSM
@@ -1167,16 +1334,10 @@ def ring_walls(m, mat, pts, t, h, tower_h, tower_w, tower_mat, merlon=True):
 
 
 def charles_v(m):
-    """The palace of Charles V: a square of 63 m, 17 m high, round court of about 30 m with two storeys of columns."""
-    c = (sum(p[0] for p in CHARLES_V) / 4, sum(p[1] for p in CHARLES_V) / 4)      # (z, x)
-    e1 = (CHARLES_V[1][0] - CHARLES_V[0][0], CHARLES_V[1][1] - CHARLES_V[0][1])    # along the first side
-    e2 = (CHARLES_V[3][0] - CHARLES_V[0][0], CHARLES_V[3][1] - CHARLES_V[0][1])
-    l1, l2 = math.hypot(*e1), math.hypot(*e2)
-    e1 = (e1[0] / l1, e1[1] / l1)
-    e2 = (e2[0] / l2, e2[1] / l2)
-
+    """The palace of Charles V: a square of 63 m, 17 m high, round court of about 30 m with two storeys of columns. In its own
+    axes about its middle: +Z its west front, s and t along the OSM square's sides (south and east)."""
     def at(s, t):
-        return zx((c[0] + s * e1[0] + t * e2[0], c[1] + s * e1[1] + t * e2[1]))
+        return -s, -t
 
     hh = 31.4
     wing = 16.4
@@ -1196,7 +1357,7 @@ def charles_v(m):
     # the main portals on two facades
     for sgn in (-1, 1):
         px, pz = at(0.0, sgn * (hh + 0.3))
-        obox(m, "concrete_light", px, pz, 7.0, 0.5, -math.degrees(math.atan2(e1[0], e1[1])), 0.0, 14.0)
+        obox(m, "concrete_light", px, pz, 7.0, 0.5, 0.0, 0.0, 14.0)
 
 
 def nasrid_palaces(m):
@@ -1251,45 +1412,85 @@ def alcazaba(m):
         m.box("render_grey", 8.0 + 6.0 * k - 3.0, 8.0 + 6.0 * k + 3.0, 0.0, 3.0, -330.0, -322.0)
 
 
-def alhambra_real(m):
+def alhambra_walls(m):
     ring_walls(m, "render_ochre", ALH_WALL, WALL_T, WALL_H, 15.0, 7.0, "render_ochre")
-    alcazaba(m)
-    nasrid_palaces(m)
-    charles_v(m)
 
 
-ALH_LAT, ALH_LON = origin_at(lambda m: (alhambra_real(m), finish(m, ALHAMBRA_ID)), ALHAMBRA_ID, ALH_OSM[0], ALH_OSM[1], ALH_HEADING)
+def charles_v_place():
+    """The palace's middle and the bearing of its west front, from the OSM square (its corners are in the hill's frame)."""
+    z, x = (math.fsum(p[i] for p in CHARLES_V) / 4 for i in (0, 1))
+    h = math.radians(ALH_HEADING)
+    at = move(ALH_OSM[0], ALH_OSM[1], z * math.sin(h) + x * math.cos(h), z * math.cos(h) - x * math.sin(h))
+    east = math.degrees(math.atan2(CHARLES_V[3][1] - CHARLES_V[0][1], CHARLES_V[3][0] - CHARLES_V[0][0]))
+    return game_origin(ALH_OSM, at), round(ALH_HEADING + east + 180.0, 1)
+
+
+ALH_LAT, ALH_LON = piece_at(nasrid_palaces, ALHAMBRA_ID, ALH_OSM, ALH_HEADING)
+ALC_LAT, ALC_LON = piece_at(alcazaba, ALCAZABA_ID, ALH_OSM, ALH_HEADING)
+ALW_LAT, ALW_LON = piece_at(alhambra_walls, ALH_WALLS_ID, ALH_OSM, ALH_HEADING)
+CV_MID, CV_HEADING = charles_v_place()
+CV_LAT, CV_LON = piece_at(charles_v, CHARLES_V_ID, CV_MID, CV_HEADING)
 
 
 @landmark(
-    ALHAMBRA_ID, "Alhambra",
-    "The Alhambra of Granada, the Nasrid sultans' palace city on the Sabika hill: 740 m of walls and towers, the Alcazaba fortress at "
-    "its west end with the Torre de la Vela, the Nasrid Palaces with the Court of the Myrtles, the Comares tower and the Palace of "
-    "the Lions, and the Renaissance palace of Charles V with its round courtyard. The Generalife gardens beyond the ravine are not "
-    "modelled. A World Heritage site, open to visitors.",
-    "Alhambra",
-    dict(latitude=ALH_LAT, longitude=ALH_LON, heading_deg=ALH_HEADING, osm="way/92528618"),
-    storeys=3, jobs=300, basement_levels=0, depth_m=4.0, recentre=False)
+    ALHAMBRA_ID, "Nasrid Palaces",
+    "The palaces of the Nasrid sultans in the Alhambra of Granada, of the 14th century: the Mexuar, the Court of the Myrtles with its pool, the "
+    "Comares tower, 45 m high over the ravine, and the Palace of the Lions round its fountain. Open to visitors by the hour.",
+    "Palacios Nazaríes",
+    dict(latitude=ALH_LAT, longitude=ALH_LON, heading_deg=ALH_HEADING, osm="way/279110939"),
+    storeys=3, jobs=150, basement_levels=0, depth_m=4.0, recentre=False)
 def alhambra(m):
-    alhambra_real(m)
+    nasrid_palaces(m)
     finish(m, ALHAMBRA_ID)
 
 
-EXTRA[ALHAMBRA_ID] = "\n".join([
-    # 6,600 tickets a day; EUR 21 (a 2026 guide, EUR 22.27 online); 8:30 to 20:00 in summer, 18:00 in winter
-    # (the larger of the two kept, since the file has a single closing hour); a visit takes about 3 hours (estimate).
-    "[attraction]",
-    'kind = "landmark"',
-    'points = "auto"',
-    "capacity = 6600",
-    "open = 8.5",
-    "close = 20",
-    'days = "daily"',
-    "ticket = 21",
-    "stay = 180",
-    "outdoor = true",
-    "",
-])
+@landmark(
+    ALCAZABA_ID, "Alcazaba of the Alhambra",
+    "The fortress at the west end of the Alhambra, its oldest part, of the 13th century: thick walls, the Torre del Homenaje, the Torre de la "
+    "Vela with its view over Granada, and the foundations of the garrison's houses.",
+    "Alcazaba de la Alhambra",
+    dict(latitude=ALC_LAT, longitude=ALC_LON, heading_deg=ALH_HEADING, osm="way/26935518"),
+    storeys=3, jobs=60, basement_levels=0, depth_m=4.0, recentre=False)
+def alhambra_alcazaba(m):
+    alcazaba(m)
+    finish(m, ALCAZABA_ID)
+
+
+@landmark(
+    CHARLES_V_ID, "Palace of Charles V",
+    "The emperor's Renaissance palace in the middle of the Alhambra, begun in 1527: a square block 63 m a side round a circular courtyard "
+    "with two storeys of columns. It has the Museum of the Alhambra. Free to enter.",
+    "Palacio de Carlos V",
+    dict(latitude=CV_LAT, longitude=CV_LON, heading_deg=CV_HEADING, osm="relation/2640220"),
+    storeys=2, jobs=70, basement_levels=0, depth_m=4.0, recentre=False)
+def alhambra_charles_v(m):
+    charles_v(m)
+    finish(m, CHARLES_V_ID)
+
+
+@landmark(
+    ALH_WALLS_ID, "Walls and towers of the Alhambra",
+    "The walls round the Sabika hill in Granada with their towers, 740 m from end to end, that close the Nasrid sultans' palace city.",
+    "Murallas de la Alhambra",
+    dict(latitude=ALW_LAT, longitude=ALW_LON, heading_deg=ALH_HEADING, osm="way/92528618"),
+    storeys=2, jobs=20, basement_levels=0, depth_m=4.0, recentre=False)
+def alhambra_wall_ring(m):
+    alhambra_walls(m)
+    finish(m, ALH_WALLS_ID)
+
+
+# 6,600 tickets a day; EUR 21 (a 2026 guide, EUR 22.27 online); 8:30 to 20:00 in summer, 18:00 in winter
+# (the larger of the two kept, since the file has a single closing hour); a visit takes about 3 hours in all (estimate).
+EXTRA[ALHAMBRA_ID] = attraction(3300, 8.5, 20, 21, 90, True)
+EXTRA[ALCAZABA_ID] = attraction(1800, 8.5, 20, None, 50, True)
+EXTRA[CHARLES_V_ID] = attraction(1500, 8.5, 20, None, 40, False, kind="museum")
+PACK["sites"][ALHAMBRA_ID] = {
+    "name": "Alhambra", "real_name": "Alhambra", "main": ALHAMBRA_ID,
+    "description": "The Nasrid sultans' palace city on the Sabika hill over Granada: the Alcazaba, the Nasrid Palaces and the palace of Charles V "
+                   "inside 740 m of walls and towers. A World Heritage site.",
+    "pieces": [ALHAMBRA_ID, ALCAZABA_ID, CHARLES_V_ID, ALH_WALLS_ID],
+    "ground": "hill",
+}
 
 
 # =============================================================================

@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sagrada Família (2010)",
+  "author": "OpenSquare",
+  "description": "The church roofed and consecrated, before the six towers in its middle.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Temple Expiatori de la Sagrada Família", "unique": true, "location": {"latitude": 41.4035382, "longitude": 2.1743808, "osm": "relation/9194723"}, "stands_in_for": ["core.landmarks-spain/blueprints/sagrada-familia-1930", "core.landmarks-spain/blueprints/sagrada-familia-1976"], "since": "2010-11", "build_price_eur": 770000000, "rebuild_price_eur": 770000000, "upgrade_price_eur": 480000000},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-7.24, 77.93], [-78.05, 5.88], [7.24, -77.93], [78.05, -5.88]], "blend_m": 8.4}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/sagrada-familia-2010", "at": {"latitude": 41.4035382, "longitude": 2.1743808, "heading_deg": 134.5}}
+  ]
+}

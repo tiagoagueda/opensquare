@@ -14,7 +14,9 @@ namespace OpenSquare.Tests
     /// the Glòries tower, the Tower of Hercules, the Aqueduct of Segovia and the
     /// Alamillo bridge (docs/LANDMARKS.md entries 3, 4, 82, 96, 36 and 35), and the
     /// Sagrada Familia, Seville Cathedral with the Giralda, the Alhambra and the
-    /// Guggenheim Museum Bilbao (entries 53, 54, 69 and 83).
+    /// Guggenheim Museum Bilbao (entries 53, 54, 69 and 83). The Sagrada Familia
+    /// has three earlier stages (#1667); the cathedral and the Alhambra are sites of
+    /// two and four pieces (#1682).
     /// </summary>
     public class SpainLandmarksPackTests
     {
@@ -26,8 +28,15 @@ namespace OpenSquare.Tests
         const string Aqueduct = "aqueduct-of-segovia";
         const string Alamillo = "puente-del-alamillo";
         const string Sagrada = "sagrada-familia";
-        const string Seville = "seville-cathedral-giralda";
-        const string Alhambra = "alhambra";
+        const string Sagrada1930 = "sagrada-familia-1930";
+        const string Sagrada1976 = "sagrada-familia-1976";
+        const string Sagrada2010 = "sagrada-familia-2010";
+        const string Seville = "seville-cathedral-giralda";   // the cathedral; the Giralda is a piece of its own
+        const string Giralda = "seville-giralda";
+        const string Alhambra = "alhambra";                   // the Nasrid Palaces, the Alhambra's main piece
+        const string Alcazaba = "alhambra-alcazaba";
+        const string CharlesV = "alhambra-palace-of-charles-v";
+        const string AlhambraWalls = "alhambra-walls";
         const string Guggenheim = "guggenheim-museum-bilbao";
 
         static string PackageFolder(string id)
@@ -78,7 +87,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
-                Assert.That(count, Is.EqualTo(10));
+                Assert.That(count, Is.EqualTo(17));
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -95,16 +104,25 @@ namespace OpenSquare.Tests
             Assert.That(a[Hercules].HeightMetres, Is.EqualTo(55).Within(0.1));
             // The Tower of Jesus Christ (172.5 m, crowned on 20 February 2026), the Giralda (104 m), the Guggenheim's atrium (55 m).
             Assert.That(a[Sagrada].HeightMetres, Is.EqualTo(172.5).Within(0.1));
-            Assert.That(a[Seville].HeightMetres, Is.EqualTo(104).Within(0.5));
+            Assert.That(a[Giralda].HeightMetres, Is.EqualTo(104).Within(0.1));
+            Assert.That(a[Seville].HeightMetres, Is.EqualTo(60).Within(0.5), "the pinnacles of the crossing's lantern");
             Assert.That(a[Guggenheim].HeightMetres, Is.EqualTo(55).Within(0.5));
             // The Alhambra's walls run about 740 m (OSM outline 745 m) and 256 m across; the Sagrada Familia is 84 by 110 m (OSM outline 84 by 108 m with the facades).
-            Assert.That(a[Alhambra].DepthMetres, Is.EqualTo(745).Within(15));
-            Assert.That(a[Alhambra].WidthMetres, Is.EqualTo(256).Within(15));
+            Assert.That(a[AlhambraWalls].DepthMetres, Is.EqualTo(745).Within(15));
+            Assert.That(a[AlhambraWalls].WidthMetres, Is.EqualTo(256).Within(15));
+            // The Comares tower's 45 m and its merlons, the Torre de la Vela's 26.8 m and its own, the palace of Charles V 63 m a side and 17 m high.
+            Assert.That(a[Alhambra].HeightMetres, Is.EqualTo(48.5).Within(0.1));
+            Assert.That(a[Alcazaba].HeightMetres, Is.EqualTo(29.2).Within(0.1));
+            Assert.That(a[CharlesV].HeightMetres, Is.EqualTo(17.8).Within(0.1));
+            Assert.That(a[CharlesV].WidthMetres, Is.EqualTo(63).Within(1));
+            Assert.That(a[CharlesV].DepthMetres, Is.EqualTo(63).Within(2));
             Assert.That(a[Sagrada].WidthMetres, Is.EqualTo(84).Within(4));
             Assert.That(a[Sagrada].DepthMetres, Is.EqualTo(108).Within(5));
             // The cathedral and its Patio de los Naranjos are 162 by 147 m in the OSM relation; the Guggenheim's footprint is 199 by 153 m (stylised to 199 by 138).
             Assert.That(a[Seville].WidthMetres, Is.EqualTo(162).Within(8));
             Assert.That(a[Seville].DepthMetres, Is.EqualTo(147).Within(8));
+            Assert.That(a[Giralda].WidthMetres, Is.EqualTo(14).Within(0.5), "the OSM square, 14 m a side");
+            Assert.That(a[Giralda].DepthMetres, Is.EqualTo(14).Within(0.5));
             Assert.That(a[Guggenheim].WidthMetres, Is.EqualTo(199).Within(5));
             // The Roman square is 12.7 m a side (OSM), and the oval of the Glòries about 40 by 37 m.
             Assert.That(a[Hercules].WidthMetres, Is.EqualTo(13.5).Within(1.0));
@@ -114,7 +132,9 @@ namespace OpenSquare.Tests
             {
                 (Collserola, 41.4173, 2.1143), (Piruli, 40.4205, -3.6642), (Glories, 41.4035, 2.1895),
                 (Hercules, 43.3859, -8.4065), (Aqueduct, 40.9477, -4.1174), (Alamillo, 37.4134, -5.9906),
-                (Sagrada, 41.4036, 2.1743), (Seville, 37.3859, -5.9931), (Alhambra, 37.1765, -3.5887), (Guggenheim, 43.2686, -2.9336),
+                (Sagrada, 41.4036, 2.1743), (Seville, 37.3859, -5.9931), (Alhambra, 37.1774, -3.5896), (Guggenheim, 43.2686, -2.9336),
+                (Sagrada1930, 41.4036, 2.1743), (Sagrada1976, 41.4036, 2.1743), (Sagrada2010, 41.4036, 2.1743),
+                (Giralda, 37.3862, -5.9926), (Alcazaba, 37.1771, -3.5918), (CharlesV, 37.1768, -3.5899), (AlhambraWalls, 37.1765, -3.5887),
             };
             foreach ((string id, double lat, double lon) in places)
             {
@@ -126,11 +146,21 @@ namespace OpenSquare.Tests
             Assert.That(a[Glories].Location.HeadingDegrees, Is.EqualTo(1.6).Within(0.5), "long axis of the oval along X");
             Assert.That(a[Sagrada].Location.HeadingDegrees, Is.EqualTo(134.5).Within(0.5), "along the nave to the Glory facade");
             Assert.That(a[Seville].Location.HeadingDegrees, Is.EqualTo(264.7).Within(0.5), "the west front");
-            Assert.That(a[Alhambra].Location.HeadingDegrees, Is.EqualTo(115.8).Within(0.5), "the hill's long axis");
+            Assert.That(a[Giralda].Location.HeadingDegrees, Is.EqualTo(264.7).Within(0.5), "as the cathedral");
+            foreach (string id in new[] { Alhambra, Alcazaba, AlhambraWalls })
+            {
+                Assert.That(a[id].Location.HeadingDegrees, Is.EqualTo(115.8).Within(0.5), $"{id}: the hill's long axis");
+            }
+
+            Assert.That(a[CharlesV].Location.HeadingDegrees, Is.EqualTo(281.0).Within(0.5), "its west front, by the OSM square");
             Assert.That(a[Guggenheim].Location.HeadingDegrees, Is.EqualTo(152.7).Within(0.5), "the city side");
             Assert.That(a[Sagrada].Location.Osm, Is.EqualTo("relation/9194723"));
             Assert.That(a[Seville].Location.Osm, Is.EqualTo("relation/5641600"));
-            Assert.That(a[Alhambra].Location.Osm, Is.EqualTo("way/92528618"));
+            Assert.That(a[Giralda].Location.Osm, Is.EqualTo("way/310065910"));
+            Assert.That(a[Alhambra].Location.Osm, Is.EqualTo("way/279110939"));
+            Assert.That(a[Alcazaba].Location.Osm, Is.EqualTo("way/26935518"));
+            Assert.That(a[CharlesV].Location.Osm, Is.EqualTo("relation/2640220"));
+            Assert.That(a[AlhambraWalls].Location.Osm, Is.EqualTo("way/92528618"));
             Assert.That(a[Guggenheim].Location.Osm, Is.EqualTo("way/118499485"));
         }
 
@@ -211,17 +241,46 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheSagradaFamiliaGrowsFromStageToStage()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            // The Nativity's inner towers (107 m), then the Passion's (112.2 m), which the roofed church of 2010 does not pass; today's 172.5 m.
+            Assert.That(a[Sagrada1930].HeightMetres, Is.EqualTo(107).Within(0.1));
+            Assert.That(a[Sagrada1976].HeightMetres, Is.EqualTo(112.2).Within(0.1));
+            Assert.That(a[Sagrada2010].HeightMetres, Is.EqualTo(112.2).Within(0.1));
+            foreach (string id in new[] { Sagrada1930, Sagrada1976, Sagrada2010 })
+            {
+                // Each on the same plot, turned the same way, open to visitors, and never more of them than today.
+                Assert.That(a[id].WidthMetres, Is.EqualTo(84).Within(2), id);
+                Assert.That(a[id].DepthMetres, Is.EqualTo(106).Within(5), id);
+                Assert.That(a[id].Location.HeadingDegrees, Is.EqualTo(a[Sagrada].Location.HeadingDegrees), id);
+                Assert.That(a[id].Location.Osm, Is.EqualTo("relation/9194723"), id);
+                Assert.That(a[id].Attraction.Spec.CapacityPerDay, Is.GreaterThan(0).And.LessThan(a[Sagrada].Attraction.Spec.CapacityPerDay), id);
+                Assert.That(a[id].Lights, Is.Empty, $"{id}: the beacon is on the tower of Jesus Christ");
+            }
+        }
+
+        [Test]
         public void TheOpenOnesAreAttractionsAndTheTransmitterIsNot()
         {
             Dictionary<string, AssetDefinition> a = Assets();
-            foreach (string id in new[] { Collserola, Glories, Hercules, Aqueduct, Sagrada, Seville, Alhambra, Guggenheim })
+            foreach (string id in new[] { Collserola, Glories, Hercules, Aqueduct, Sagrada, Seville, Giralda, Alhambra, Alcazaba, CharlesV, Guggenheim })
             {
                 Assert.That(a[id].Attraction, Is.Not.Null, id);
                 Assert.That(a[id].Attraction.None, Is.False, id);
             }
 
             // The Alhambra sells 6,600 tickets a day; the Guggenheim is a museum, closed on Mondays.
-            Assert.That(a[Alhambra].Attraction.Spec.CapacityPerDay, Is.EqualTo(6600));
+            // The palaces have the ticket; the Alcazaba goes with it, and the palace of Charles V is free.
+            Assert.That(new[] { Alhambra, Alcazaba, CharlesV }.Sum(id => a[id].Attraction.Spec.CapacityPerDay), Is.EqualTo(6600));
+            Assert.That(a[Alhambra].Attraction.Spec.TicketCents, Is.EqualTo(2100));
+            Assert.That(a[Alcazaba].Attraction.Spec.TicketCents, Is.EqualTo(0));
+            Assert.That(a[CharlesV].Attraction.Spec.TicketCents, Is.EqualTo(0));
+            Assert.That(a[AlhambraWalls].Attraction == null || a[AlhambraWalls].Attraction.None, Is.True, "nobody visits the walls by themselves");
+            // One ticket has the cathedral and the Giralda.
+            Assert.That(a[Seville].Attraction.Spec.CapacityPerDay + a[Giralda].Attraction.Spec.CapacityPerDay, Is.EqualTo(8000));
+            Assert.That(a[Seville].Attraction.Spec.TicketCents, Is.EqualTo(1300));
+            Assert.That(a[Giralda].Attraction.Spec.TicketCents, Is.EqualTo(0));
             Assert.That(a[Guggenheim].Attraction.Spec.Kind, Is.EqualTo(AttractionKind.Museum));
             Assert.That(a[Sagrada].Attraction.Spec.TicketCents, Is.EqualTo(2600));
             Assert.That(a[Piruli].Attraction, Is.Not.Null);

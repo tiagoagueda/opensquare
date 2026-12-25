@@ -3,13 +3,17 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Alhambra",
   "author": "OpenSquare",
+  "description": "The Nasrid sultans' palace city on the Sabika hill over Granada: the Alcazaba, the Nasrid Palaces and the palace of Charles V inside 740 m of walls and towers. A World Heritage site.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Alhambra", "unique": true, "location": {"latitude": 37.1765203, "longitude": -3.5887375, "osm": "way/92528618"}, "since": "1391", "build_price_eur": 650000000, "rebuild_price_eur": 650000000},
+  "landmark": {"real_name": "Alhambra", "unique": true, "location": {"latitude": 37.1774095, "longitude": -3.5895548, "osm": "way/279110939"}, "since": "1391", "build_price_eur": 650000000, "rebuild_price_eur": 650000000},
   "ground": [
-    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 776.2, "outline": [[-301.24, 348.08], [-459.9, 19.87], [301.24, -348.08], [459.9, -19.87]], "blend_m": 50.0}
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 776.2, "outline": [[-228.69, 249.02], [-387.35, -79.18], [373.79, -447.13], [532.45, -118.93]], "blend_m": 50.0}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-spain/alhambra", "at": {"latitude": 37.1765203, "longitude": -3.5887375, "heading_deg": 115.8}}
+    {"id": "main", "asset": "core.landmarks-spain/alhambra", "at": {"latitude": 37.1774095, "longitude": -3.5895548, "heading_deg": 115.8}},
+    {"id": "alcazaba", "asset": "core.landmarks-spain/alhambra-alcazaba", "at": {"latitude": 37.1771184, "longitude": -3.5917713, "heading_deg": 115.8}},
+    {"id": "palace-of-charles-v", "asset": "core.landmarks-spain/alhambra-palace-of-charles-v", "at": {"latitude": 37.1767601, "longitude": -3.5899387, "heading_deg": 281.0}},
+    {"id": "walls", "asset": "core.landmarks-spain/alhambra-walls", "at": {"latitude": 37.1765197, "longitude": -3.5887368, "heading_deg": 115.8}}
   ]
 }

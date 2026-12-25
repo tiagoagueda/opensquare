@@ -241,7 +241,7 @@ FIGURES = {
     "aqueduct-of-segovia": ("0112", 50, None),
     "guggenheim-museum-bilbao": ("1997-10", 160, "89 million US dollars, 1997"),
     "puente-del-alamillo": ("1992", 60, None),
-    "sagrada-familia": ("2010-11", 1100, None),
+    "sagrada-familia": ("2026-02", 1100, None),
     "seville-cathedral-giralda": ("1519", 800, None),
     "torre-de-collserola": ("1992-06", 70, None),
     "torre-de-hercules": ("0110", 11, None),

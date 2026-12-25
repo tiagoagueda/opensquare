@@ -3847,8 +3847,15 @@ holds Spain's:
 | `aqueduct-of-segovia` | Aqueduct of Segovia (Roman) | 44 double arches, 22.5 m high plus 6 m foundations, the 53.4° bend; mirrored for the game's X; `[clearance]` | 40.9477132, −4.1173779 (relation/18134148; the mid-run point moved 21 m because the model is recentred); 148.3° |
 | `puente-del-alamillo` | Puente del Alamillo, Seville (1992) | 254 m deck (OSM), 200 m main span from the pylon on the west bank, pylon 142 m leaning 32°, 13 cable pairs; `datum = "sea"`; `[deck-road]` core.avenue, 3 + 3 lanes, 60 km/h, at 12 m (the EU-DEM's ground on the approaches); `[deck-path-spine]` core.shared-path, the public walk on the spine (OSM way 332163730) | 37.4133592, −5.9906341 (way/453809114); 90.8° |
 | `sagrada-familia` | Sagrada Família, Barcelona (Gaudí), as built in 2026 | Tower of Jesus Christ 172.5 m, Virgin Mary 138 m, Evangelists 135 m, eight apostle towers; the Glory facade is not built; beacon; `[attraction]` | 41.4035614, 2.1743493 (relation/9194723; origin recentred); 134.5° |
-| `seville-cathedral-giralda` | Seville Cathedral and the Giralda | Gothic body 126 x 76 m, Capilla Real, Patio de los Naranjos, Giralda 104 m; `[attraction]` | 37.3859254, −5.9931194 (relation/5641600; recentred); 264.7° |
-| `alhambra` | Alhambra, Granada | walls 745 x 256 m, Alcazaba, Nasrid Palaces (Comares 45 m), the Palace of Charles V; no Generalife; `[attraction]`, 6 600 a day | 37.1765203, −3.5887375 (way/92528618; recentred); 115.8° |
+| `sagrada-familia-1930` | The same in 1930: the Nativity facade with its four towers and the apse's open walls on an empty plot | 107 m; `[attraction]` | 41.4035578, 2.1743636 (same relation; recentred); 134.5° |
+| `sagrada-familia-1976` | The same in 1976: the Passion facade with its four towers faces the Nativity, no nave between | 112.2 m; `[attraction]` | 41.4035543, 2.1743589 (same relation; recentred); 134.5° |
+| `sagrada-familia-2010` | The same in November 2010: nave, transept and apse roofed, two cranes, none of the six middle towers | 112.2 m; `[attraction]` | 41.4035382, 2.1743808 (same relation; recentred); 134.5° |
+| `seville-cathedral-giralda` | Seville Cathedral, main piece of the site with the Giralda | Gothic body 126 x 76 m, Capilla Real, Patio de los Naranjos; `[attraction]` with the ticket of both | 37.3859254, −5.9931194 (relation/5641600; recentred); 264.7° |
+| `seville-giralda` | The Giralda | 14 m square, 104 m; `[attraction]` | 37.3861883, −5.9925537 (way/310065910); 264.7° |
+| `alhambra` | The Nasrid Palaces, main piece of the Alhambra, Granada | Comares tower 45 m, Court of the Myrtles, Court of the Lions; `[attraction]` with the ticket; the site has 6 600 visitors a day in all, no Generalife | 37.1774095, −3.5895548 (way/279110939; recentred); 115.8° |
+| `alhambra-alcazaba` | The Alcazaba of the Alhambra | 116 x 111 m, Torre de la Vela 26.8 m; `[attraction]` | 37.1771184, −3.5917713 (way/26935518; recentred); 115.8° |
+| `alhambra-palace-of-charles-v` | The Palace of Charles V in the Alhambra | 63 m square, 17 m high, round court; `[attraction]` museum, free | 37.1767601, −3.5899387 (relation/2640220); 281.0° |
+| `alhambra-walls` | The Alhambra's walls and towers | 745 x 256 m, walls 9 m, towers 15 m; no visitors of its own | 37.1765197, −3.5887368 (way/92528618; recentred); 115.8° |
 | `guggenheim-museum-bilbao` | Guggenheim Museum Bilbao †, a stylised mass of straight-edged blocks | 199 x 138 m, atrium 55 m; `[attraction]` museum | 43.2686492, −2.9335853 (way/118499485; recentred); 152.7° |
 
 The two towers' broadcast ranges, the attractions' hours and tickets and the
@@ -3858,7 +3865,7 @@ place on the west bank were rechecked against OSM on 8 December 2026.
 
 ### `core.landmarks-france`
 
-Unique landmarks of France, 9 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of France, 12 assets (heading = where the model's front faces, clockwise from north).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
