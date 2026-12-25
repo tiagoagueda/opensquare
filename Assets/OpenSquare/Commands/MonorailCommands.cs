@@ -39,6 +39,9 @@ namespace OpenSquare.Commands
         /// </summary>
         public readonly float[] Depths;
 
+        /// <summary>For each station (#1679), the last for the rest: NaN above ground, else metres below it. Empty for all above ground.</summary>
+        public readonly float[] StationDepths;
+
         public Entity Line { get; private set; }
         public int Number { get; private set; }
         public string Reason { get; private set; }
@@ -55,8 +58,10 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>A line that may go into the ground (#1679).</summary>
-        public AddMonorailLineCommand(string type, IEnumerable<float3> points, IEnumerable<bool> stations, IEnumerable<float> depths, int trains, bool editor)
+        public AddMonorailLineCommand(string type, IEnumerable<float3> points, IEnumerable<bool> stations, IEnumerable<float> depths, int trains, bool editor,
+            IEnumerable<float> stationDepths = null)
         {
+            StationDepths = stationDepths == null ? new float[0] : new List<float>(stationDepths).ToArray();
             Depths = depths == null ? new float[0] : new List<float>(depths).ToArray();
             Type = type;
             Points = new List<float3>(points).ToArray();
@@ -71,7 +76,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (type != null && !Editor && budget != null)
             {
-                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations, Depths);
+                MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations, Depths, StationDepths);
                 if (layout.Ok && !budget.CanAfford(layout.BuildCents(type, MonorailEditor.TrainsFor(entityManager, type, layout, Trains))))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
@@ -79,7 +84,7 @@ namespace OpenSquare.Commands
                 }
             }
 
-            Line = MonorailEditor.AddLine(entityManager, Type, Points, Stations, Depths, Trains, Editor, out string reason, out long cost);
+            Line = MonorailEditor.AddLine(entityManager, Type, Points, Stations, Depths, Trains, Editor, out string reason, out long cost, StationDepths);
             Reason = reason;
             if (Line == Entity.Null)
             {

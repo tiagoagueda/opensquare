@@ -84,6 +84,94 @@ namespace OpenSquare.Tests
             }
         }
 
+        static LineTunnelPlan DeepTunnels(MonorailType type, MonorailLayout layout, Func<float, float, float> ground, out float before)
+        {
+            List<System.Numerics.Vector3> route = MonorailTunnels.TunnelRoute(type, layout.Supports, 5f, ground, out before, out List<LineTunnelPlanner.Wide> halls);
+            LineTunnelPlan plan = LineTunnelPlanner.Plan(route, TunnelUse.Monorail, type.TopSpeedMs * 3.6f, MonorailTunnels.TunnelFrom(type), MonorailTunnels.Bore(type), halls, null,
+                new StandInGround(), ground, (x, z) => float.NaN);
+            MonorailTunnels.Shift(plan, before);
+            return plan;
+        }
+
+        [Test]
+        public void AStationMayLieBelowGroundInAHallOfItsOwn()
+        {
+            foreach (MonorailType type in Types)
+            {
+                MonorailLayout layout = MonorailLayout.Plan(type, new List<MonorailWaypoint> { S(0f), S(1500f), S(3000f) }, Flat, null, new[] { float.NaN, 20f, float.NaN });
+                Assert.That(layout.Ok, Is.True, type.Id + ": " + layout.Problem);
+                NoSpanTooSteep(type, layout);
+                foreach (MonorailSupport p in layout.Supports)
+                {
+                    if (p.Station) Assert.That(p.Y, Is.EqualTo(p.Z == 1500f ? -20f : type.BeamHeightM).Within(0.5f), type.Id + " at " + p.Z);
+                }
+
+                LineTunnelPlan plan = DeepTunnels(type, layout, Flat, out float before);
+                Assert.That(before, Is.EqualTo(0f));
+                Assert.That(plan.Problem, Is.Null);
+                Assert.That(plan.Entrances, Is.EqualTo(2));
+                LineTunnelPiece hall = plan.Pieces.Find(p => p.Wide);
+                Assert.That(hall, Is.Not.Null, type.Id);
+                Assert.That((hall.From + hall.To) * 0.5f, Is.EqualTo(1500f).Within(1f));
+                Assert.That(hall.Length, Is.EqualTo(type.StationLength + 2f * MonorailTunnels.StationEnd).Within(0.5f));
+                Assert.That(hall.Section.InnerWidth, Is.GreaterThanOrEqualTo(type.StationWidth));
+                Assert.That(hall.Route.TrueForAll(v => Math.Abs(v.Y + 20f) < 0.5f), Is.True, "the platforms are level");
+                Assert.That(MonorailTunnels.AccessCents(layout.Supports, Flat), Is.EqualTo(FunicularTunnels.AccessCents(20f, TunnelRules.Current)).Within(100_000_000L));
+                Assert.That(MonorailTunnels.AccessCents(layout.Supports, Flat), Is.GreaterThan(0));
+            }
+        }
+
+        [Test]
+        public void AnEndStationBelowGroundHasItsWholeHallInTheTunnel()
+        {
+            MonorailType type = Types[0];
+            MonorailLayout layout = MonorailLayout.Plan(type, new List<MonorailWaypoint> { S(0f), S(1500f) }, Flat, null, new[] { 0f });
+            Assert.That(layout.Ok, Is.True, layout.Problem);
+            float least = MonorailTunnels.StationFrom(type);
+            foreach (MonorailSupport p in layout.Supports) Assert.That(p.Y, Is.EqualTo(-least).Within(0.5f), "0 is as shallow as it can be, and straight on between the two");
+            LineTunnelPlan plan = DeepTunnels(type, layout, Flat, out float before);
+            Assert.That(before, Is.EqualTo(type.StationLength * 0.5f + MonorailTunnels.StationEnd).Within(0.01f));
+            Assert.That(plan.Entrances, Is.EqualTo(0));
+            Assert.That(plan.Pieces.FindAll(p => p.Wide).Count, Is.EqualTo(2));
+            Assert.That(plan.Pieces[0].From, Is.EqualTo(-before).Within(0.01f));
+            Assert.That(plan.Holds(0f) && plan.Holds(1500f), Is.True);
+        }
+
+        [Test]
+        public void ASuspendedLinesEndStationsStayAboveGround()
+        {
+            var points = new List<MonorailWaypoint> { S(0f), S(1500f), S(3000f) };
+            Assert.That(MonorailLayout.Plan(Types[1], points, Flat, null, new[] { 20f, float.NaN }).Ok, Is.False);
+            Assert.That(MonorailLayout.Plan(Types[1], points, Flat, null, new[] { float.NaN, 20f, float.NaN }).Ok, Is.True);
+        }
+
+        [Test]
+        public void AStationBelowGroundTooNearTheNextIsRefused()
+        {
+            MonorailLayout layout = MonorailLayout.Plan(Types[0], new List<MonorailWaypoint> { S(0f), S(400f) }, Flat, null, new[] { float.NaN, 40f });
+            Assert.That(layout.Ok, Is.False);
+        }
+
+        [Test]
+        public void ABelowGroundStationIsARoomTheBoreRunsThrough()
+        {
+            foreach (MonorailType type in Types)
+            {
+                MonorailLayout layout = MonorailLayout.Plan(type, new List<MonorailWaypoint> { S(0f), S(1500f), S(3000f) }, Flat, null, new[] { float.NaN, 25f, float.NaN });
+                LineTunnelPiece hall = DeepTunnels(type, layout, Flat, out _).Pieces.Find(p => p.Wide);
+                var bores = new List<TunnelBore>();
+                LineTunnelBores.Add(TunnelUse.Monorail, MonorailTunnels.Bore(type)(TunnelShape.Circular, DigClass.Soil), hall.Method, hall.Route, TunnelPortalKind.Auto, TunnelPortalKind.Auto, 0, bores);
+                StationHall room = LineTunnelBores.MonorailHall(hall.Section, hall.Route, type.Suspended, MonorailPlatforms.EdgeOffset(type));
+                Assert.That(room.PlatformRight, Is.GreaterThan(1.5f), "room to stand");
+                Assert.That(room.PlatformHeight, Is.GreaterThan(room.Floor));
+                Assert.That(room.Roof - room.PlatformHeight, Is.GreaterThan(2.5f));
+                List<TunnelBore> rooms = StationRooms.Cut(bores, new[] { room });
+                Assert.That(rooms.Count, Is.EqualTo(1));
+                Assert.That(bores[0].Gaps.Length, Is.EqualTo(1));
+                Assert.That(bores[0].Gaps[0].To - bores[0].Gaps[0].From, Is.EqualTo(hall.Length).Within(1f));
+            }
+        }
+
         [Test]
         public void StationsTooCloseForTheWayDownAreRefused()
         {
