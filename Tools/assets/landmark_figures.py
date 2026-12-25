@@ -91,8 +91,7 @@ FIGURES = {
     "vilnius-tv-tower": ("1980", 80, None),
     # Egypt
     "cairo-tower": ("1961", 29, "3 million US dollars at most, 1961"),
-    "great-pyramid-of-giza": ("0001", 4200, None),
-    "great-sphinx-of-giza": ("0001", 35, None),
+    "great-pyramid-of-giza": ("0001", 8300, None),
     "mosque-of-ibn-tulun": ("0879", 60, None),
     "muhammad-ali-mosque": ("1857", 150, None),
     # France

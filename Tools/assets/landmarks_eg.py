@@ -30,6 +30,23 @@ simplification):
   between them (6 m); the head's width (10 m at the shoulders, 7 m at the top) and depth; only the head reaches the
   20.2 m. Stylised: the lion's body in boxes, the rump an elliptic drum, the headdress a tapered block; the pit it was
   carved in is not drawn.
+- The rest of the Giza plateau (#1682), one site with those two, named great-pyramid-of-giza; OSM's outlines and places, each
+  piece facing a cardinal point, drawn in real axes and mirrored:
+  - Pyramid of Khafre (about 2530 BC; way 4420396). en.wikipedia, "Pyramid of Khafre": 215.25 m a side, 143.5 m high when
+    built, 136.4 m now (drawn), 53 degrees 10 minutes, casing stones left on its top third, a lowest course of red granite.
+    Estimated: the casing's broken edge (93 to 102 m up), the lengths of the granite course; the core as 44 courses.
+  - Pyramid of Menkaure (about 2510 BC; way 4420398). en.wikipedia, "Pyramid of Menkaure": 102.2 by 104.6 m, 65.5 m high when
+    built, 61 m now (drawn), 51 degrees 20 minutes, the first sixteen courses of red granite, the breach in the north face of
+    1196. Estimated: the granite's height (16 m), the breach's size, the rubble under it.
+  - Pyramids of Khufu's Queens (G1-a, b, c; ways 198032492, 219797724, 219797726), 30.25, 30 and 29.6 m high when built
+    (en.wikipedia, "Pyramid G1-a" and so on). Estimated: what stands now (11, 13 and 17.5 m), the chapels' remains.
+  - Pyramids of Menkaure's Queens (G3-a, b, c; ways 25416060, 25416067, 25416093): G3-a 44 m a side and 28.4 m high when
+    built, partly cased in granite, the other two of four steps (en.wikipedia, "Pyramid of Menkaure"); OSM's height 21.2 m for
+    the middle one. Estimated: the others' heights now (21.5 and 19.6 m), the chapels' foundations.
+  - Valley Temple of Khafre (way 1238523832) with the Temple of the Sphinx (way 297954353) next to it: OSM's outlines, the
+    sixteen granite pillars, the T-shaped hall and the two entrances as published. Estimated: the walls' heights (10 to 13.7 m and
+    3.4 to 6.9 m), the pillars' (4.1 m), the Sphinx temple's piers.
+  Left out: the causeways, the mortuary temples, the boat pits and the tombs of the cemeteries.
 - Cairo Tower, Gezira island, Zamalek (1961; rights: see below). Wikidata Q614684: 187 m; OSM way 767933342: height 187,
   tower:construction lattice, tower:type observation, an outline 23.9 by 25.0 m (the foot, drawn as a podium). The
   origin is the outline's bounding box middle, +Z north. Symmetric, no mirror. Estimated: the podium's height (6 m), the
@@ -79,10 +96,11 @@ Not built here: the Aswan High Dam (226: the dams wait for issue #400).
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north. X mirror: the game negates glTF's X
 (docs/ASSETS.md); the pyramid is drawn in real-world axes (+X a right angle clockwise from +Z) and mirrored, the
-symmetric Sphinx and tower are not; the mosques of Ibn Tulun and Muhammad Ali are mirrored.
+symmetric Sphinx and tower are not; the plateau's other pieces and the mosques of Ibn Tulun and Muhammad Ali are mirrored.
 
 Attractions: hours, capacities and stays are estimates. Tickets (euros): the pyramid's 28 is OSM's charge tag (1500 EGP
-for foreigners) at an estimated rate; the Sphinx's (13, the plateau) and the tower's (10) are estimates.
+for foreigners) at an estimated rate and the whole plateau's, so its other pieces ask for none; the tower's (10) is an
+estimate. Nobody comes for the queens' pyramids alone ([attraction] none).
 
 Original work, MIT like the rest of the repository. Writes Assets/StreamingAssets/Packages/core.landmarks-eg/ the same
 way as europe_city.py: true 1:1 metric scale, the same bytes on every run.
@@ -94,12 +112,18 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lowpoly  # noqa: E402
 from landmark_kit import Kit, coord, poly_prism  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 SCRIPT = "landmarks_eg.py"
+
+lowpoly.MATERIALS.update({
+    "granite_red": (0.56, 0.36, 0.30, 0.0, 0.85),      # Aswan granite: Menkaure's casing, the valley temple's halls
+    "granite_dark": (0.49, 0.32, 0.27, 0.0, 0.85),
+})
 
 PACK_ID = "core.landmarks-eg"
 PACK = dict(
@@ -195,7 +219,7 @@ def great_pyramid(m):
 
 
 EXTRA[PYRAMID_ID] = attraction([
-    'kind = "landmark"', 'points = "auto"', "capacity = 8000", "open = 8", "close = 17", 'days = "daily"',
+    'kind = "landmark"', 'points = "auto"', "capacity = 6000", "open = 8", "close = 17", 'days = "daily"',
     "ticket = 28", "stay = 90", "outdoor = true", 'owner = "state"'])
 
 
@@ -238,8 +262,270 @@ def great_sphinx(m):
 
 
 EXTRA[SPHINX_ID] = attraction([
-    'kind = "landmark"', 'points = "auto"', "capacity = 8000", "open = 8", "close = 17", 'days = "daily"',
-    "ticket = 13", "stay = 45", "outdoor = true", 'owner = "state"'])
+    'kind = "landmark"', 'points = "auto"', "capacity = 5000", "open = 8", "close = 17", 'days = "daily"',
+    "stay = 45", "outdoor = true", 'owner = "state"'])
+
+
+# =============================================================================
+# The rest of the Giza plateau: Khafre's and Menkaure's pyramids, the queens' and the temples by the Sphinx (#1682)
+# =============================================================================
+#
+# All in real axes about their OSM outlines' middles and mirrored for the game by finish(). The pyramids' courses are drawn as the
+# Great Pyramid's are, in two sandy colours.
+
+CORE = ("render_ochre", "brick_yellow")
+
+
+def square(hx, hz, cx=0.0, cz=0.0):
+    return [(cx + hx, cz + hz), (cx + hx, cz - hz), (cx - hx, cz - hz), (cx - hx, cz + hz)]
+
+
+def giza_register(pid, real, name, description, lat, lon, heading, osm, visitors, stay=30):
+    def build(m):
+        real(m)
+        finish(m, pid)
+
+    lat2, lon2 = origin_at(build, pid, lat, lon, heading)
+    landmark(pid, name, description, name, dict(latitude=lat2, longitude=lon2, heading_deg=heading, osm=osm),
+             storeys=1, jobs=0, basement_levels=0, depth_m=4.0)(build)
+    EXTRA[pid] = attraction([
+        'kind = "landmark"', 'points = "auto"', f"capacity = {visitors}", "open = 8", "close = 17", 'days = "daily"',
+        f"stay = {stay}", "outdoor = true", 'owner = "state"']) if visitors else attraction(["none = true"])
+
+
+# Khafre's pyramid: 215.25 m a side and 143.5 m high when built, 136.4 m now; the casing is left on its top third.
+KHA_HALF, KHA_BUILT, KHA_H = 215.25 / 2, 143.5, 136.4
+KHA_CORE = 105.1                       # half the core's foot: OSM's outline, 210 by 211 m
+KHA_JAG = [99.0, 95.5, 98.5, 93.5, 97.0, 101.5, 97.5, 94.5, 98.0, 95.0, 99.5]      # the casing's broken lower edge, along a side
+
+
+def khafre_real(m):
+    def casing(y):
+        return KHA_HALF * (1.0 - y / KHA_BUILT)
+
+    core_apex = KHA_CORE * KHA_BUILT / KHA_HALF
+
+    def core(y):
+        return KHA_CORE * (1.0 - y / core_apex)
+
+    courses, top = 44, 103.0
+    for k in range(courses):
+        y0, y1 = top * k / courses, top * (k + 1) / courses
+        h = core(y0)
+        poly_frustum(m, CORE[k % 2], square(h, h), square(h, h), y0, y1)
+    # the casing on the top: four smooth faces to a small platform, their foot broken, overhanging the core
+    n = len(KHA_JAG)
+    cap = casing(KHA_H)
+    for side in range(4):
+        def at(u, y, h):
+            """The point at u (-1 to 1) along this side, at height y on a square of half size h."""
+            x, z = u * h, h
+            for _ in range(side):
+                x, z = z, -x
+            return x, y, z
+
+        jag = KHA_JAG[side:] + KHA_JAG[:side]
+        ys = jag[:-1] + [None]
+        first = KHA_JAG[side], KHA_JAG[(side + 1) % 4]                    # the corners belong to two sides
+        ys = [first[0]] + jag[1:-1] + [first[1]]
+        us = [-1.0 + 2.0 * k / (n - 1) for k in range(n)]
+        for k in range(n - 1):
+            a, b = at(us[k], ys[k], casing(ys[k])), at(us[k + 1], ys[k + 1], casing(ys[k + 1]))
+            c, d = at(us[k + 1], KHA_H, cap), at(us[k], KHA_H, cap)
+            m.face("render_cream", [a, b, c], (0.0, 60.0, 0.0))
+            m.face("render_cream", [a, c, d], (0.0, 60.0, 0.0))
+            e, f = at(us[k], ys[k], core(ys[k]) - 2.0), at(us[k + 1], ys[k + 1], core(ys[k + 1]) - 2.0)
+            m.face("brick_yellow", [a, b, f], (0.0, 200.0, 0.0))
+            m.face("brick_yellow", [a, f, e], (0.0, 200.0, 0.0))
+    m.face("render_cream", [(x, KHA_H, z) for x, z in square(cap, cap)], (0.0, 0.0, 0.0))
+    # what is left of the lowest course, of red granite, along the west and south sides
+    for z0, z1 in ((-96.0, -58.0), (-40.0, 8.0), (30.0, 88.0)):
+        m.box("granite_red", -KHA_HALF, -KHA_CORE + 0.5, 0.0, 1.05, z0, z1)
+    for x0, x1 in ((-90.0, -44.0), (-20.0, 36.0)):
+        m.box("granite_red", x0, x1, 0.0, 1.05, -KHA_HALF, -KHA_CORE + 0.5)
+
+
+# Menkaure's pyramid: 102.2 by 104.6 m and 65.5 m high when built, 61 m now; its lowest sixteen courses are cased in red granite.
+MEN_X, MEN_Z, MEN_BUILT, MEN_H = 51.1, 52.3, 65.5, 61.0
+MEN_GRANITE = 16.0
+MEN_BREACH = (4.0, 7.2, 33.0)          # half the width of the breach in the north face, its foot and its top
+
+
+def menkaure_real(m):
+    def half(y, back):
+        f = 1.0 - y / MEN_BUILT
+        return MEN_X * f - back, MEN_Z * f - back
+
+    def course(mat, y0, y1, low, high):
+        """A course, or its three parts round the breach in the north (+z) face."""
+        w, b0, b1 = MEN_BREACH
+        if y1 <= b0 or y0 >= b1:
+            poly_frustum(m, mat, square(*low), square(*high), y0, y1)
+            return
+        z = high[1] - (3.2 + 2.4 * (b1 - y0) / (b1 - b0))                 # the breach's back
+        poly_frustum(m, mat, [(low[0], z), (low[0], -low[1]), (-low[0], -low[1]), (-low[0], z)],
+                     [(high[0], z), (high[0], -high[1]), (-high[0], -high[1]), (-high[0], z)], y0, y1)
+        for s in (-1, 1):
+            poly_frustum(m, mat, [(s * w, low[1]), (s * low[0], low[1]), (s * low[0], z), (s * w, z)],
+                         [(s * w, high[1]), (s * high[0], high[1]), (s * high[0], z), (s * w, z)], y0, y1)
+
+    n = 8
+    for k in range(n):                                                    # the granite, smooth but for its joints
+        y0, y1 = MEN_GRANITE * k / n, MEN_GRANITE * (k + 1) / n
+        course("granite_red" if k % 2 == 0 else "granite_dark", y0, y1, half(y0, 0.0), half(y1, 0.0))
+    n = 19
+    for k in range(n):
+        y0, y1 = MEN_GRANITE + (MEN_H - MEN_GRANITE) * k / n, MEN_GRANITE + (MEN_H - MEN_GRANITE) * (k + 1) / n
+        h = half(y0, 1.6)
+        course(CORE[k % 2], y0, y1, h, h)
+    # rubble under the breach
+    for x, z, r, h in ((-2.0, MEN_Z + 1.2, 3.0, 1.6), (2.6, MEN_Z + 0.6, 2.4, 1.2), (0.4, MEN_Z + 3.0, 2.0, 0.9)):
+        m.frustum("brick_yellow", x, z, r, r * 0.35, 0.0, h, seg=7)
+
+
+def ruined_pyramid(m, cx, cz, hx, hz, slope, height, courses, rough):
+    """A small pyramid without its casing: courses up to `height`, the last ones crumbled to one side (rough, metres)."""
+    for k in range(courses):
+        y0, y1 = height * k / courses, height * (k + 1) / courses
+        back = y0 / slope
+        off = rough * max(0.0, (k - courses * 0.55) / (courses * 0.45))
+        w, d = hx - back, hz - back
+        poly_frustum(m, CORE[(k + 1) % 2], square(w - off / 2, d - off / 2, cx + off / 2, cz - off / 2),
+                     square(w - off / 2, d - off / 2, cx + off / 2, cz - off / 2), y0, y1)
+
+
+def khufu_queens_real(m):
+    # G1-a, G1-b, G1-c from north to south: OSM's outlines (ways 198032492, 219797724, 219797726) about the middle one's middle
+    ruined_pyramid(m, -0.2, 58.4, 21.6, 22.2, 1.28, 11.0, 8, 5.0)
+    ruined_pyramid(m, 0.0, 0.0, 22.8, 23.3, 1.28, 13.0, 9, 4.0)
+    ruined_pyramid(m, -1.0, -51.6, 22.9, 23.8, 1.28, 17.5, 12, 1.5)
+    # the foot of the chapels at their east sides; the south one became a temple of Isis
+    for z, d, h in ((58.4, 5.0, 1.0), (0.0, 5.0, 1.2)):
+        for s in (-1, 1):
+            m.box("brick_yellow", 23.4, 28.4, 0.0, h, z + s * d - 0.6, z + s * d + 0.6)
+        m.box("brick_yellow", 27.2, 28.4, 0.0, h, z - d, z + d)
+    for s in (-1, 1):
+        m.box("render_ochre", 22.4, 33.0, 0.0, 2.8, -51.6 + s * 5.0 - 0.6, -51.6 + s * 5.0 + 0.6)
+        for x in (27.0, 31.0):
+            m.frustum("render_ochre", x, -51.6 + s * 1.9, 0.45, 0.42, 0.0, 3.2, seg=8)
+    m.box("render_ochre", 22.4, 24.0, 0.0, 3.4, -56.0, -47.2)
+
+
+def menkaure_queens_real(m):
+    # G3-a, the true pyramid, east; G3-b and G3-c, of four steps (OSM: ways 25416060, 25416067 and 25416093), about the middle one
+    x = 47.5
+    ruined_pyramid(m, x, -0.9, 21.0, 21.0, 1.28, 21.5, 14, 2.5)
+    for k in range(2):                                                    # its granite foot
+        poly_frustum(m, "granite_red", square(22.0 - k * 1.2, 22.0 - k * 1.2, x, -0.9), square(22.0 - k * 1.2, 22.0 - k * 1.2, x, -0.9),
+                     1.1 * k, 1.1 * (k + 1))
+    for cx, hx, hz, top in ((0.0, 15.7, 15.5, 21.2), (-45.3, 14.7, 13.9, 19.6)):
+        cz = 0.0 if cx == 0.0 else -1.6
+        for k in range(4):
+            y0, y1 = top * k / 4, top * (k + 1) / 4
+            f = 1.0 - 0.235 * k
+            for j in range(3):                                            # each step of three courses, leaning a little
+                a, b = y0 + (y1 - y0) * j / 3, y0 + (y1 - y0) * (j + 1) / 3
+                q = 0.35 * j
+                poly_frustum(m, CORE[(k + j) % 2], square(hx * f - q, hz * f - q, cx, cz), square(hx * f - q, hz * f - q, cx, cz), a, b)
+    for cx in (x, 0.0, -45.3):                                            # the mud-brick chapels' foundations to the east
+        for s in (-1, 1):
+            m.box("brick_brown", cx + 1.0 + s * 6.0 - 0.5, cx + 1.0 + s * 6.0 + 0.5, 0.0, 0.8, -29.0, -22.5)
+        m.box("brick_brown", cx - 5.5, cx + 7.5, 0.0, 0.8, -30.0, -29.0)
+
+
+# The temples below the Sphinx, facing east (heading 90: x to the south, z to the east), about the valley temple's middle: Khafre's
+# valley temple, its halls on granite pillars now open to the sky, and the Sphinx's temple before the paws.
+
+def valley_temple_real(m):
+    stone, dark, granite, floor = "render_ochre", "brick_yellow", "granite_red", "paving"
+    X, Z = 23.2, 21.9
+    # the masses between the halls: (x0, x1, z0, z1, height)
+    halls = {"cross": (-12.6, 12.6, 1.5, 9.0), "long": (-4.6, 4.6, -15.0, 1.5), "ante": (-9.5, 9.5, 13.0, 16.4)}
+    blocks = [
+        (-X, -12.6, -Z, 13.0, 11.5), (12.6, X, -Z, 13.0, 12.6),           # north and south
+        (-12.6, -4.6, -Z, 1.5, 12.0), (4.6, 12.6, -Z, 1.5, 12.8), (-4.6, 4.6, -Z, -15.0, 13.0),                       # west
+        (-12.6, -1.2, 9.0, 13.0, 10.6), (1.2, 12.6, 9.0, 13.0, 11.2),     # between the hall of pillars and the antechamber
+        (-X, -9.5, 13.0, 16.4, 11.0), (9.5, X, 13.0, 16.4, 11.8),
+        (-9.0, 9.0, 16.4, Z, 10.8), (-X, -11.6, 16.4, Z, 10.2), (11.6, X, 16.4, Z, 11.4),                             # the front
+    ]
+    for k, (x0, x1, z0, z1, h) in enumerate(blocks):
+        m.box(stone, x0, x1, 0.0, h - 2.6, z0, z1)
+        e = 0.35
+        west, east = (e if x0 == -X else 0.0), (e if x1 == X else 0.0)
+        back, front = (e if z0 == -Z else 0.0), (e if z1 == Z else 0.0)
+        m.box(dark, x0 + west, x1 - east, h - 2.6, h, z0 + back, z1 - front)
+        if k in (1, 3, 9):                                                # a last broken course
+            m.box(stone, x0 + 1.6, x1 - 2.2, h, h + 0.9, z0 + 2.0, z0 + (z1 - z0) * 0.6)
+    for x0, x1, z0, z1 in halls.values():
+        m.box(floor, x0, x1, 0.0, 0.12, z0, z1)
+    for x0, x1 in ((-11.6, -9.0), (9.0, 11.6)):                           # the two entrances, framed in granite
+        m.box(floor, x0, x1, 0.0, 0.1, 16.4, Z + 1.6)
+        for a in (x0, x1):
+            s = 1 if a == x0 else -1
+            m.box(granite, min(a, a + s * 0.5), max(a, a + s * 0.5), 0.0, 6.6, 17.0, Z + 0.25)
+        m.box(granite, x0 + 0.5, x1 - 0.5, 5.6, 6.6, 17.0, Z + 0.2)
+    m.box(floor, -1.2, 1.2, 0.0, 0.12, 9.0, 13.0)
+    # the granite lining of the halls, and the sixteen pillars with what is left of their beams
+    for x0, x1, z0, z1 in ((-12.6, -12.2, 1.5, 9.0), (12.2, 12.6, 1.5, 9.0), (-12.2, -4.6, 1.5, 1.9), (4.6, 12.2, 1.5, 1.9),
+                           (-12.2, -1.2, 8.6, 9.0), (1.2, 12.2, 8.6, 9.0), (-4.6, -4.2, -15.0, 1.5), (4.2, 4.6, -15.0, 1.5),
+                           (-4.2, 4.2, -15.0, -14.6)):
+        m.box(granite, x0, x1, 0.0, 4.6, z0, z1)
+    cross = [(-10.0 + 4.0 * k, 5.2) for k in range(6)]
+    long = [(s * 1.9, -12.4 + 3.1 * k) for s in (-1, 1) for k in range(5)]
+    for x, z in cross + long:
+        m.box("granite_dark", x - 0.5, x + 0.5, 0.0, 4.1, z - 0.5, z + 0.5)
+    m.box(granite, -10.5, 10.5, 4.1, 5.0, 4.72, 5.68)
+    m.box(granite, -2.38, -1.42, 4.1, 5.0, -12.9, 0.5)
+    m.box(granite, 1.42, 2.38, 4.1, 5.0, -12.9, -2.7)
+
+    # the Sphinx's temple, to the north (OSM way 297954353: its walls round the open court), of bare core blocks
+    N = -53.3                                                             # its middle, x
+    walls = [(N - 26.0, N - 21.2, -21.5, 21.5, 5.2), (N + 21.4, N + 26.0, -21.8, 21.8, 5.8),                          # north and south
+             (N - 21.2, N - 8.5, -22.0, -13.0, 6.6), (N - 8.5, N + 8.5, -22.0, -15.4, 5.6), (N + 8.5, N + 21.4, -22.0, -13.0, 6.9),
+             (N - 21.2, N - 14.5, 12.0, 21.5, 4.0), (N - 11.5, N + 11.5, 12.0, 21.8, 3.4), (N + 14.5, N + 21.4, 12.0, 21.8, 4.4),
+             (N - 21.2, N - 17.0, -13.0, 12.0, 3.8), (N + 17.2, N + 21.4, -13.0, 12.0, 4.2)]
+    for k, (x0, x1, z0, z1, h) in enumerate(walls):
+        m.box(stone, x0, x1, 0.0, h * 0.55, z0, z1)
+        m.box(dark, x0 + 0.3, x1 - 0.3, h * 0.55, h, z0 + 0.3, z1 - 0.3)
+    m.box(floor, N - 17.0, N + 17.2, 0.0, 0.1, -13.0, 12.0)
+    for k in range(5):                                                    # the piers of the court, each worn to its own height
+        for s, h in ((-1, 3.2 + 0.5 * ((k * 2) % 3)), (1, 2.6 + 0.6 * ((k + 1) % 3))):
+            x = N - 13.2 + 6.6 * k
+            m.box(dark, x - 1.35, x + 1.35, 0.0, h, s * 7.6 - 1.2 - 0.5, s * 7.6 + 1.2 - 0.5)
+
+
+giza_register(
+    "pyramid-of-khafre", khafre_real, "Pyramid of Khafre",
+    "The second pyramid of Giza, built for the pharaoh Khafre about 2530 BC: 136 m high on a base of 215 m a side. Its top still "
+    "has the smooth casing of white limestone that once covered all three.",
+    29.9759896, 31.1307366, 0.0, "way/4420396", 2500, 45)
+giza_register(
+    "pyramid-of-menkaure", menkaure_real, "Pyramid of Menkaure",
+    "The third and smallest of the great pyramids of Giza, built for the pharaoh Menkaure about 2510 BC: 61 m high, its foot cased "
+    "in red granite, with the breach that was cut into its north face in the 12th century.",
+    29.9725095, 31.1282609, 0.0, "way/4420398", 1500)
+giza_register(
+    "khufu-queens-pyramids", khufu_queens_real, "Pyramids of Khufu's Queens",
+    "The three small pyramids at the foot of the Great Pyramid's east side, built for the queens of the pharaoh Khufu; they stood "
+    "30 m high and are now ruins.",
+    29.9783421, 31.1362145, 0.0, "way/219797724", 0)
+giza_register(
+    "menkaure-queens-pyramids", menkaure_queens_real, "Pyramids of Menkaure's Queens",
+    "The three small pyramids south of the Pyramid of Menkaure: one with smooth sides, begun in granite, and two of four steps.",
+    29.9716306, 31.1278092, 0.0, "way/25416067", 0)
+giza_register(
+    "khafre-valley-temple", valley_temple_real, "Valley Temple of Khafre",
+    "The temple at the lower end of the causeway to the Pyramid of Khafre, beside the Sphinx: walls of huge limestone blocks round "
+    "halls on pillars of red granite, open to the sky. The ruined Temple of the Sphinx stands next to it, before the paws.",
+    29.974737, 31.1382939, 90.0, "way/1238523832", 1000)
+
+PACK["sites"] = {
+    PYRAMID_ID: {
+        "name": "Pyramids of Giza", "real_name": "Pyramids of Giza", "main": PYRAMID_ID,
+        "description": "The Giza plateau as one landmark: the pyramids of Khufu, Khafre and Menkaure, the small pyramids of their queens, the Great Sphinx and the temples below it.",
+        "pieces": [PYRAMID_ID, "khufu-queens-pyramids", "pyramid-of-khafre", "pyramid-of-menkaure", "menkaure-queens-pyramids", SPHINX_ID,
+                   "khafre-valley-temple"],
+        "ground": "pads"}}
 
 
 # =============================================================================

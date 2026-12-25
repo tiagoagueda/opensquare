@@ -258,8 +258,8 @@ Every figure was read on 8 December 2026:
 
 | # | Structure | City | CC | Size | G | Opened | Networks |
 |---|---|---|---|---|---|---|---|
-| 223 | Great Pyramid of Giza ★ (done, `core.landmarks-eg`) | Giza | EG | 138.8 m now (OSM), 146.7 m when built | historic | about 2560 BC | — |
-| 224 | Great Sphinx of Giza ★ (done, `core.landmarks-eg`) | Giza | EG | 20.2 m high, 73.5 m long | infrastructure | about 2560 BC | — |
+| 223 | Great Pyramid of Giza ★ (done, `core.landmarks-eg`; one landmark in seven pieces with 224, the pyramids of Khafre, Menkaure and the queens and the valley temple) | Giza | EG | 138.8 m now (OSM), 146.7 m when built | historic | about 2560 BC | — |
+| 224 | Great Sphinx of Giza ★ (done, `core.landmarks-eg`; a piece of 223) | Giza | EG | 20.2 m high, 73.5 m long | infrastructure | about 2560 BC | — |
 | 225 | Cairo Tower ★ † (done, `core.landmarks-eg`) | Cairo | EG | 187 m | transmitter_tower | 1961 | — |
 | 226 | Aswan High Dam | Aswan | EG | ? | infrastructure | 1960 (begun) | road on the crest ? |
 | 227 | Muhammad Ali Mosque ★ (done, `core.landmarks-eg`) | Cairo | EG | 82 m | church | 1848 | — |
