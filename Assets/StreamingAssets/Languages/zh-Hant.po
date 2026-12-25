@@ -43112,10 +43112,6 @@ msgstr "任意顏色，格式為 #RRGGBB"
 msgid "Set colour"
 msgstr "設定顏色"
 
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "Riders a weekday it needs for fares to cover its year, at today's average fare"
-msgstr "按當前平均票價，票款支應全年成本所需的平日日均乘客數"
-
 #. A tooltip in the lines panel. {0} is the t; {1} is the seats; {2} is the capacity; {3} is the comfort capacity; {4} is the fleet; {5} is the vehicles; {6} is a number; {7} is an amount of money; {8} is an amount of money; {9} is an amount of money; {10} is a mass; {11} is an amount of money; {12} is the cents per place distance
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
@@ -43137,6 +43133,10 @@ msgstr ""
 #, csharp-format
 msgid "A charge lasts {0}: the line needs {1} vehicles so each charges overnight"
 msgstr "一次充電可行駛 {0}：線路需要 {1} 輛車，以便每輛車夜間充電"
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Riders a weekday it needs for fares to cover its year, if each pays the price of a single ticket"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Mixed fleet: other vehicles the line runs besides its own, which runs the rest"
@@ -43419,6 +43419,10 @@ msgstr "票價收入支應的成本比例"
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Riders a day it needs for fares to cover the costs, at today's average fare"
 msgstr "按當前平均票價，票款支應成本所需的日均乘客數"
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Riders a day it needs for fares to cover the costs, if each pays the price of a single ticket"
+msgstr ""
 
 #. A text in the lines panel, beside the clock icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -90074,6 +90078,9 @@ msgstr "雙層貨櫃凹底平車"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "40 英尺凹底平車，可上下疊裝兩個貨櫃，上層最長 45 英尺：只有北美的大型車輛限界才能容納。"
+
+#~ msgid "Riders a weekday it needs for fares to cover its year, at today's average fare"
+#~ msgstr "按當前平均票價，票款支應全年成本所需的平日日均乘客數"
 
 #, csharp-format
 #~ msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone."

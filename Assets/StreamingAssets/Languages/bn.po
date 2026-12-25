@@ -43242,10 +43242,6 @@ msgstr "যেকোনো রং, #RRGGBB হিসেবে"
 msgid "Set colour"
 msgstr "রং ঠিক করুন"
 
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "Riders a weekday it needs for fares to cover its year, at today's average fare"
-msgstr "আজকের গড় ভাড়ায়, বছরের খরচ ভাড়া দিয়ে মেটাতে কর্মদিবসে যত যাত্রী দরকার"
-
 #. A tooltip in the lines panel. {0} is the t; {1} is the seats; {2} is the capacity; {3} is the comfort capacity; {4} is the fleet; {5} is the vehicles; {6} is a number; {7} is an amount of money; {8} is an amount of money; {9} is an amount of money; {10} is a mass; {11} is an amount of money; {12} is the cents per place distance
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
@@ -43267,6 +43263,10 @@ msgstr ""
 #, csharp-format
 msgid "A charge lasts {0}: the line needs {1} vehicles so each charges overnight"
 msgstr "এক চার্জে চলে {0}: রুটের {1}টি যান দরকার যাতে প্রতিটি রাতে চার্জ হয়"
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Riders a weekday it needs for fares to cover its year, if each pays the price of a single ticket"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Mixed fleet: other vehicles the line runs besides its own, which runs the rest"
@@ -43549,6 +43549,10 @@ msgstr "ভাড়া খরচের এই অংশ মেটায়"
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Riders a day it needs for fares to cover the costs, at today's average fare"
 msgstr "আজকের গড় ভাড়ায়, খরচ ভাড়া দিয়ে মেটাতে দিনে যত যাত্রী দরকার"
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Riders a day it needs for fares to cover the costs, if each pays the price of a single ticket"
+msgstr ""
 
 #. A text in the lines panel, beside the clock icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -90283,6 +90287,9 @@ msgstr "ডাবল-স্ট্যাক ওয়েল ওয়াগন"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "একটির উপর আরেকটি করে দুটি কনটেইনার বহনকারী 40 ft ওয়েল ওয়াগন, উপরেরটি সর্বোচ্চ 45 ft: কেবল উত্তর আমেরিকার বড় লোডিং গেজেই এটি আঁটে।"
+
+#~ msgid "Riders a weekday it needs for fares to cover its year, at today's average fare"
+#~ msgstr "আজকের গড় ভাড়ায়, বছরের খরচ ভাড়া দিয়ে মেটাতে কর্মদিবসে যত যাত্রী দরকার"
 
 #, csharp-format
 #~ msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone."
