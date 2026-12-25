@@ -159,13 +159,13 @@ namespace OpenSquare.Tests
             TransitVehicleType bus = TransitVehicleCatalog.Type("bus.city");
             var day = new LineDayStats { VehicleKm = 1_000, VehicleHours = 60, FaresCents = 100_000 };
             day.Boardings[8] = 400;
-            LineDayReport r = LineDayReport.Of(day, bus, 10);
+            LineDayReport r = LineDayReport.Of(day, bus, 10, 1);
             long cost = bus.CostPerKmCents * 1_000 + bus.CostPerHourCents * 60 + bus.CostPerYearCents * 10 / 365;
             Assert.That(r.CostCents, Is.EqualTo(cost));
             Assert.That(r.CostRecoveryBp, Is.EqualTo((int)(100_000L * 10_000 / cost)));
             Assert.That(r.Boardings, Is.EqualTo(400));
             Assert.That(r.PeakHour, Is.EqualTo(8));
-            Assert.That(LineDayReport.Of(null, bus, 10).CostRecoveryBp, Is.EqualTo(0));
+            Assert.That(LineDayReport.Of(null, bus, 10, 1).CostRecoveryBp, Is.EqualTo(0));
         }
 
         [Test]

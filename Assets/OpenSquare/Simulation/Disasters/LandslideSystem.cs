@@ -233,7 +233,7 @@ namespace OpenSquare.Simulation.Disasters
             float grade = math.sqrt(hx * hx + hz * hz) / (2f * d);
             if (!(grade >= LandslideRisk.MinGrade)) return false;
             GroundColumn column = model.ColumnAt(x, z);
-            s = LandslideRisk.SurfaceOf(column, grade, GreenCover.LandTreeCover(plan.At(xz)));
+            s = LandslideRisk.SurfaceOf(column, grade, GreenCover.LandTreeCover(TerrainMap.TreePlanAt(plan, map.ImportedCover, xz)));
             return true;
         }
 

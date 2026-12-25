@@ -541,6 +541,13 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
+                if (IsBesideBusTrack(trav) || c.Ahead >= 0 && c.QueueTrav == trav && trav < m_LaneCount && m_Lines[trav] != m_Lengths[trav] &&
+                    (flags & CarFlags.Granted) == 0 && (states[c.Ahead].Flags & CarFlags.Granted) != 0)
+                {
+                    c.Flags = flags; // behind one driving on over the line, which it may have to stop at itself, or beside a bus track (#1625, TrafficSim.StopLines.cs): the managed step
+                    continue;
+                }
+
                 if (m_IsTapered != null && (IsTapered(trav) || IsTapered(c.Next1) || IsTapered(c.Next2)))
                 {
                     c.Flags = flags; // in the taper beside a tram stop, or coming up to one (#1322): its free speed changes along the lane: the managed step
@@ -579,6 +586,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             var states = new NativeArray<CarState>(high, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
             var lengths = new NativeArray<float>(m_Lengths, Allocator.TempJob);
+            var lines = new NativeArray<float>(m_Lines, Allocator.TempJob);
             var tails = new NativeArray<int>(cars.Tails, Allocator.TempJob);
             var headways = new NativeArray<float>(m_HeadwayFactors, Allocator.TempJob);
             var accels = new NativeArray<float>(high, Allocator.TempJob, NativeArrayOptions.UninitializedMemory);
@@ -590,6 +598,7 @@ namespace OpenSquare.Simulation.Traffic
                 {
                     Cars = states,
                     Lengths = lengths,
+                    Lines = lines,
                     Tails = tails,
                     HeadwayFactors = headways,
                     LaneCount = m_LaneCount,
@@ -617,6 +626,7 @@ namespace OpenSquare.Simulation.Traffic
             {
                 states.Dispose();
                 lengths.Dispose();
+                lines.Dispose();
                 tails.Dispose();
                 headways.Dispose();
                 accels.Dispose();
@@ -715,6 +725,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             [ReadOnly] public NativeArray<CarState> Cars;
             [ReadOnly] public NativeArray<float> Lengths;
+            [ReadOnly] public NativeArray<float> Lines;
             [ReadOnly] public NativeArray<int> Tails;
             [ReadOnly] public NativeArray<float> HeadwayFactors;
             public int LaneCount;
@@ -800,6 +811,7 @@ namespace OpenSquare.Simulation.Traffic
 
                 if (c.Trav < LaneCount && (c.Flags & CarFlags.Granted) == 0)
                 {
+                    ahead = IdmMath.Minus(LineOf(c, c.Trav), c.Distance);
                     gap = IdmMath.Plus(ahead, c.MinGap); // the stop line, as a stopped vehicle at the line less the stopping gap
                     return true;
                 }
@@ -822,8 +834,9 @@ namespace OpenSquare.Simulation.Traffic
                         return true;
                     }
 
-                    ahead = IdmMath.Plus(ahead, Lengths[next]);
-                    if (next < LaneCount && k + 1 <= c.StepsLeft)
+                    bool waits = next < LaneCount && k + 1 <= c.StepsLeft;
+                    ahead = IdmMath.Plus(ahead, waits ? LineOf(c, next) : Lengths[next]);
+                    if (waits)
                     {
                         gap = IdmMath.Plus(ahead, c.MinGap); // the next junction's line: not asked for yet
                         return true;
@@ -831,6 +844,13 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 return true;
+            }
+
+            /// <summary><see cref="TrafficSim.LineOf"/>: where the car waits at the end of a lane (#1625). Lanes with a stretch kept clear or shared are the managed step's.</summary>
+            float LineOf(in CarState c, int lane)
+            {
+                float length = Lengths[lane], line = Lines[lane];
+                return line == length || (c.Flags & CarFlags.Road) == 0 ? length : LineFor(line, length, c.Length, 0f);
             }
 
             /// <summary>Whether its place is <see cref="CarState.Distance"/> (<see cref="TrafficSim.CurrentDistance"/>: moved every tick, or not on the network).</summary>

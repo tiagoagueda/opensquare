@@ -709,7 +709,7 @@ namespace OpenSquare.UI
                     (plan.CycleSeconds / 60.0).ToString("0", CultureInfo.CurrentCulture))).Append('\n');
                 // TRANSLATORS: Console output in the transport console commands. {0} is the scale; {1} is the total boardings; {2} is a percentage; {3} is the max of; {4} is the capacity; {5} is the total denied; {6} is a value; {7} is the peak hour; {8} is the waiting for; {9} is an amount of money
                 sb.Append("   ").Append(Translations.T("{0} riders ({1} simulated) · load {2}, peak {3} of {4} · {5} left behind · wait {6} min · busiest hour {7}:00 · {8} waiting now · fares {9}",
-                    st.TotalBoardings * scale, st.TotalBoardings, Percent(st.LoadFactorBp), MaxOf(st.MaxLoad), line.Type.Capacity, st.TotalDenied,
+                    st.TotalBoardings * scale, st.TotalBoardings, Percent(st.LoadFactorBp), MaxOf(st.MaxLoad), line.Type.Capacity, st.TotalDenied * scale,
                     (st.AverageWaitSeconds / 60.0).ToString("0.#", CultureInfo.CurrentCulture), st.PeakHour < 0 ? 0 : st.PeakHour,
                     buses.Queues.WaitingFor(line.Number), MunicipalBudget.Money(st.FaresCents))).Append('\n');
                 LineAccounts a = TransitAccounting.Settle(line.Operator, line.Type, new LineMonth { VehicleKm = st.VehicleKm, VehicleHours = st.VehicleHours, FaresCents = st.FaresCents });

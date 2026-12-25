@@ -41655,10 +41655,6 @@ msgstr ""
 msgid "Set colour"
 msgstr ""
 
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-msgid "Riders a weekday it needs for fares to cover its year, at today's average fare"
-msgstr ""
-
 #. A tooltip in the lines panel. {0} is the t; {1} is the seats; {2} is the capacity; {3} is the comfort capacity; {4} is the fleet; {5} is the vehicles; {6} is a number; {7} is an amount of money; {8} is an amount of money; {9} is an amount of money; {10} is a mass; {11} is an amount of money; {12} is the cents per place distance
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
@@ -41674,6 +41670,10 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
 msgid "A charge lasts {0}: the line needs {1} vehicles so each charges overnight"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Riders a weekday it needs for fares to cover its year, if each pays the price of a single ticket"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -41955,6 +41955,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Riders a day it needs for fares to cover the costs, at today's average fare"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Riders a day it needs for fares to cover the costs, if each pays the price of a single ticket"
 msgstr ""
 
 #. A text in the lines panel, beside the clock icon. Short text: keep the translation short too

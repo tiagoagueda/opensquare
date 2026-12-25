@@ -114,6 +114,14 @@ namespace OpenSquare.Core.Terrain
             || kind == LandCoverKind.Sand || kind == LandCoverKind.Salt ? (byte)6 : (byte)0;
 
         /// <summary>
+        /// The plan's class as trees see it (issue #1628), from the plan and a cell of a real map's cover layer
+        /// (<see cref="LayerName"/>): natural or protected land the layer says is sand counts as unplanned (0), so it
+        /// holds no stand of trees, no canopy and nothing green. The plan itself keeps it natural.
+        /// </summary>
+        public static byte TreePlan(byte plan, byte coverCell) =>
+            (plan == 6 || plan == 7) && coverCell == (byte)LandCoverKind.Sand + 1 ? (byte)0 : plan;
+
+        /// <summary>
         /// Whether natural land at a point of a map (its corner <paramref name="minX"/>, <paramref name="minZ"/> and its
         /// size, metres) is a nature reserve (issue #956): broad patches of the seed's noise about 2 km across, the
         /// strongest few with <see cref="ReserveAmount.AFew"/>, more with <see cref="ReserveAmount.Many"/>, and never
