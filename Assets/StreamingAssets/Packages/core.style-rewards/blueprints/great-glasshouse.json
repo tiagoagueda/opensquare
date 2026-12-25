@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Great glasshouse",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-34.0, -17.15], [34.0, -17.15], [34.0, 17.15], [-34.0, 17.15]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.style-rewards/great-glasshouse", "x": 0, "z": 0}
+  ]
+}

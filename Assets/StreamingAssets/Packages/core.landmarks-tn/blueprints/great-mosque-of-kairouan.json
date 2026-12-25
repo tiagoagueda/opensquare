@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Great Mosque of Kairouan",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Great Mosque of Kairouan", "unique": true, "location": {"latitude": 35.6816024, "longitude": 10.103956, "osm": "relation/1369784"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-2.67, -86.65], [78.16, -37.5], [2.67, 86.65], [-78.16, 37.5]], "blend_m": 7.9}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-tn/great-mosque-of-kairouan", "at": {"latitude": 35.6816024, "longitude": 10.103956, "heading_deg": 328.7}}
+  ]
+}

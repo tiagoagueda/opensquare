@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Flinders Street Station",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Flinders Street Station", "unique": true, "location": {"latitude": -37.8182809, "longitude": 144.965635, "osm": "way/271939456"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-143.19, -75.64], [158.07, 35.2], [143.19, 75.64], [-158.07, -35.2]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-au/flinders-street-station", "at": {"latitude": -37.8182809, "longitude": 144.965635, "heading_deg": 339.8}}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Triumphal arch",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-28.8, -18.6], [28.8, -18.6], [28.8, 18.6], [-28.8, 18.6]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-landmarks/triumphal-arch", "x": 0, "z": 0}
+  ]
+}

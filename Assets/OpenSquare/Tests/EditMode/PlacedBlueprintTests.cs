@@ -6,12 +6,16 @@ using OpenSquare.Commands;
 using OpenSquare.Commands.Net;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Blueprints;
+using OpenSquare.Core.Disasters;
+using OpenSquare.Core.Geology;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Disasters;
 using OpenSquare.Simulation.People;
 using OpenSquare.Simulation.Roads;
 using Unity.Entities;
@@ -133,6 +137,261 @@ longitude = {Lon + 0.01}
             m_Package.Dispose();
             MapSession.Close();
             m_World.Dispose();
+        }
+
+        PlaceAssetsCommand PlaceByHand(float2 at, float yaw = 0f)
+        {
+            var place = new PlaceAssetsCommand("test.spans/tower", at, yaw);
+            place.Apply(Em, 1);
+            return place;
+        }
+
+        [Test]
+        public void ALandmarkInOnePieceBringsItsGroundWhereverItIsPutDown()
+        {
+            TowerOnAHill(TowerPad);
+            var at = new float2(300f, 200f); // the hillside stands at 60 m here
+            Assert.That(PlaceAssetsCommand.GroundCents(Em, "test.spans/tower", at, 45f), Is.GreaterThan(0L));
+            PlaceAssetsCommand place = PlaceByHand(at, 45f);
+            Assert.That(place.Placed, Is.EqualTo(1), place.Reason);
+            Assert.That(place.Earth.Cost, Is.GreaterThan(0.0), "priced as terraforming");
+            for (int d = -20; d <= 20; d += 5) Assert.That(MapSession.GroundHeight(at.x + d, at.y - d), Is.EqualTo(60f).Within(Step), $"flat {d} m along its side");
+
+            PlacedBlueprints.Record record = PlacedBlueprints.All(Em).Single();
+            Assert.That(record.Key, Is.EqualTo(TowerKey));
+            Assert.That(record.OnePiece, Is.True);
+            Assert.That(PlacedBlueprints.UnitIds(Em), Is.Empty, "it is the whole, not a piece");
+            Assert.That(PlacedBlueprints.UnitIds(Em, onePiece: true), Is.EquivalentTo(new[] { place.FirstId }));
+
+            // Moved, it levels the ground there too; what it leaves stays level.
+            var there = new float2(-300f, 100f);
+            var move = new MovePlacedAssetCommand(place.FirstId, there, 0f);
+            move.Apply(Em, 2);
+            Assert.That(move.Moved, Is.True, move.Reason);
+            Assert.That(MapSession.GroundHeight(there.x, there.y + 25f), Is.EqualTo(40f).Within(Step));
+            Assert.That(MapSession.GroundHeight(at.x, at.y + 25f), Is.EqualTo(60f).Within(Step));
+            Assert.That(PlacedBlueprints.All(Em).Single().Holds(place.FirstId), Is.True);
+
+            // The removal tool takes it as any other placed asset, and the record goes with it.
+            var remove = new RemovePlacedAssetsCommand(there, 5f);
+            remove.Apply(Em, 3);
+            Assert.That(remove.Removed, Is.EqualTo(1), remove.Reason);
+            Assert.That(PlacedBlueprints.All(Em), Is.Empty);
+        }
+
+        [Test]
+        public void MovedALittleItsOldPlaceIsNotInItsWay()
+        {
+            TowerOnAHill(TowerPad);
+            PlaceAssetsCommand place = PlaceByHand(new float2(300f, 200f));
+            var move = new MovePlacedAssetCommand(place.FirstId, new float2(300f, 260f), 0f);
+            move.Apply(Em, 2);
+            Assert.That(move.Moved, Is.True, move.Reason);
+            float middle = MapSession.GroundHeight(300f, 260f);
+            for (int z = 235; z <= 285; z += 10) Assert.That(MapSession.GroundHeight(300f, z), Is.EqualTo(middle).Within(0.03f), $"flat at {z}");
+        }
+
+        [Test]
+        public void ALandmarkWithShapedGroundStandsAtItsRealPlaceWhereverThePlayerPoints()
+        {
+            TowerOnAHill(@"{""mode"": ""shape"", ""datum"": ""sea"", ""x"": -40, ""z"": -40, ""spacing_m"": 4, ""columns"": 21, ""rows"": 21, ""blend_m"": 20, ""absolute"": true, ""heights"": """ +
+                Convert.ToBase64String(GroundPatch.Encode(Enumerable.Repeat(30f, 441).ToArray())) + "\"}");
+            PlaceAssetsCommand place = PlaceByHand(new float2(300f, 200f), 45f);
+            Assert.That(place.Placed, Is.EqualTo(1), place.Reason);
+            PlacedAsset stands = PlacedAssets.All(Em).Single();
+            Assert.That(math.length(stands.Position), Is.LessThan(0.1f));
+            Assert.That(MapSession.GroundHeight(0f, 0f), Is.EqualTo(30f).Within(0.03f));
+            Assert.That(MapSession.GroundHeight(300f, 200f), Is.EqualTo(60f).Within(0.03f), "nothing moves where they pointed");
+
+            var move = new MovePlacedAssetCommand(place.FirstId, new float2(300f, 200f), 0f);
+            move.Apply(Em, 2);
+            Assert.That(move.Moved, Is.False);
+            Assert.That(move.Reason, Is.Not.Null);
+        }
+
+        [Test]
+        public void ALandmarksHillIsRockThatNoRainBringsDown()
+        {
+            TowerOnAHill(@"{""id"": ""hill"", ""mode"": ""shape"", ""datum"": ""sea"", ""absolute"": true, ""height_m"": 120, ""outline"": [[-60, -60], [60, -60], [60, 60], [-60, 60]], ""blend_m"": 30}");
+            Assert.That(PlaceTower().Placed, Is.EqualTo(1));
+            Assert.That(MapSession.GroundHeight(0f, 0f), Is.EqualTo(120f).Within(Step));
+            Assert.That(WeakestOnTheHill(LandslideRisk.Soaked), Is.GreaterThan(LandslideTriggers.WatchFs), "soaked to the surface, no slope of the hill is near giving way");
+
+            // The same hill as loose fill gives way in dry weather: what the rock is for.
+            CategoryLayer rock = MapSession.Current.Layer(GeologyOverrides.RockLayerName);
+            Assert.That(GeologyPainting.PaintArea(rock, new float4(-200f, -200f, 200f, 200f), GeologyOverrides.Natural), Is.GreaterThan(0));
+            Assert.That(WeakestOnTheHill(0f), Is.LessThan(LandslideTriggers.SlideFs));
+        }
+
+        /// <summary>The lowest factor of safety on the 120 m square of the hill: the ramp round it has soft ground of its own that may give way.</summary>
+        static float WeakestOnTheHill(float waterRise)
+        {
+            LandslideHazard hazard = LandslideSession.Instance.Hazard;
+            float weakest = LandslideRisk.MaxFs;
+            for (int n = 0; n < hazard.Count; n++)
+            {
+                int key = hazard.KeyAt(n);
+                if (math.abs(hazard.CellX(hazard.IOf(key))) > 60f || math.abs(hazard.CellZ(hazard.JOf(key))) > 60f) continue;
+                weakest = math.min(weakest, LandslideRisk.FactorOfSafety(hazard.SurfaceAt(n), waterRise, 0f));
+            }
+
+            return weakest;
+        }
+
+        [Test]
+        public void ALevelPadIsNotRock()
+        {
+            TowerOnAHill(TowerPad);
+            Assert.That(PlaceTower().Placed, Is.EqualTo(1));
+            Assert.That(MapSession.Current.Layer(GeologyOverrides.RockLayerName).At(float2.zero), Is.EqualTo(GeologyOverrides.Natural));
+        }
+
+        /// <summary>Ground at 20 m on the line z = 0, rising 20 % northwards.</summary>
+        sealed class Ramp : IHeightSource
+        {
+            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
+            {
+                int step = 1 << key.Level;
+                for (int j = 0; j < HeightTile.Size; j++)
+                for (int i = 0; i < HeightTile.Size; i++)
+                {
+                    int gj = math.min(((key.Z << HeightTile.Shift) + j) * step, map.SamplesZ - 1);
+                    heights[(j << HeightTile.Shift) + i] = 20f + 0.2f * (map.Min.y + gj * map.CellSize);
+                }
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        /// <summary>A map keeps heights in decimetres (MapDefinition.HeightStep).</summary>
+        const float Step = 0.11f;
+
+        const string TowerKey = "test.spans/blueprints/tower";
+
+        /// <summary>The tower as a blueprint with ground of its own, on a hillside.</summary>
+        void TowerOnAHill(string ground)
+        {
+            MapDefinition d = MapSession.Current.Definition;
+            MapSession.Open(new TerrainMap(d, new Ramp()), "Real");
+            var problems = new List<string>();
+            Blueprint blueprint = Blueprint.Parse(FormattableString.Invariant($@"{{
+  ""format"": 3, ""requires"": [""landmark"", ""units"", ""ground""], ""name"": ""Tower"",
+  ""landmark"": {{""real_name"": ""Tower"", ""unique"": true, ""location"": {{""latitude"": {Lat}, ""longitude"": {Lon}}}}},
+  ""units"": [{{""id"": ""tower"", ""asset"": ""test.spans/tower"", ""x"": 0, ""z"": 0, ""yaw"": 0}}],
+  ""ground"": [{ground}]
+}}"), problems, fromPackage: true);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            BlueprintCatalog.Current.Put(BlueprintCatalog.Entry("test.spans", "blueprints/tower.json", blueprint, null));
+        }
+
+        const string TowerPad = @"{""id"": ""pad"", ""mode"": ""level"", ""outline"": [[-40, -40], [40, -40], [40, 40], [-40, 40]], ""blend_m"": 10}";
+
+        PlaceBlueprintCommand PlaceTower(TerraformContext context = TerraformContext.ScenarioEditor)
+        {
+            var place = new PlaceBlueprintCommand(TowerKey, context);
+            place.Apply(Em, 1);
+            return place;
+        }
+
+        [Test]
+        public void ItsGroundIsLevelledBeforeItStands()
+        {
+            TowerOnAHill(TowerPad);
+            TerrainMap map = MapSession.Current;
+            float outside = map.HeightAt(new float2(0f, 60f));
+            Assert.That(map.HeightAt(new float2(0f, 25f)), Is.EqualTo(25f).Within(0.05f), "a hillside");
+
+            PlaceBlueprintCommand place = PlaceTower();
+            Assert.That(place.Reason, Is.Null);
+            Assert.That(place.Placed, Is.EqualTo(1));
+            Assert.That(place.Earth.Applied, Is.True);
+            Assert.That(place.Earth.Volume, Is.GreaterThan(1000.0));
+            Assert.That(place.Earth.Cost, Is.Zero, "it lies so in reality");
+            for (int x = -28; x <= 28; x += 7)
+            for (int z = -28; z <= 28; z += 7)
+                Assert.That(map.HeightAt(new float2(x, z)), Is.EqualTo(20f).Within(Step), $"flat at {x}, {z}");
+            Assert.That(map.HeightAt(new float2(0f, 60f)), Is.EqualTo(outside).Within(0.01f), "the hillside stays outside");
+            float before = map.HeightAt(new float2(0f, 41f));
+            Assert.That(before, Is.EqualTo(28.2f).Within(0.1f), "and meets it at the outline");
+        }
+
+        [Test]
+        public void InAGameItsGroundIsPriced()
+        {
+            TowerOnAHill(TowerPad);
+            double spent = OpenSquare.Core.GameSession.TerraformSpent;
+            PlaceBlueprintCommand place = PlaceTower(TerraformContext.Game);
+            Assert.That(place.Earth.Cost, Is.EqualTo(Terraformer.Price(place.Earth.Volume, TerraformContext.Game)).Within(1.0));
+            Assert.That(OpenSquare.Core.GameSession.TerraformSpent - spent, Is.EqualTo(place.Earth.Cost).Within(1.0));
+
+            // Removal leaves the ground (decision 34), so putting it back moves next to nothing.
+            new RemoveBlueprintCommand(place.BlueprintId).Apply(Em, 2);
+            Assert.That(MapSession.GroundHeight(0f, 25f), Is.EqualTo(20f).Within(Step));
+            Assert.That(PlaceTower(TerraformContext.Game).Earth.Volume, Is.LessThan(place.Earth.Volume * 0.02));
+        }
+
+        [Test]
+        public void ASiteTooSteepForAPadKeepsItsGroundAndTheLandmark()
+        {
+            TowerOnAHill(@"{""id"": ""pad"", ""mode"": ""level"", ""outline"": [[-400, -400], [400, -400], [400, 400], [-400, 400]], ""blend_m"": 1}");
+            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Warning, new System.Text.RegularExpressions.Regex("too steep for a flat pad"));
+            PlaceBlueprintCommand place = PlaceTower();
+            Assert.That(place.Placed, Is.EqualTo(1));
+            Assert.That(place.Earth.Applied, Is.False);
+            Assert.That(MapSession.GroundHeight(0f, 25f), Is.EqualTo(25f).Within(0.05f));
+        }
+
+        [Test]
+        public void ARoadUnderAPadKeepsItsGround()
+        {
+            TowerOnAHill(TowerPad);
+            // The spans of the other blueprint stand on the ground here: any facility or building would do as well.
+            OpenSquare.Simulation.Assets.PlacedAssets.Place(Em, AssetCatalog.Current.Find("test.spans/tower").Key, new float2(20f, 20f), 0f);
+            float before = MapSession.GroundHeight(20f, 20f);
+            AssetDefinition tower = AssetCatalog.Current.Find("test.spans/tower").Definition;
+            bool unique = tower.Unique;
+            tower.Unique = false; // a second one may stand
+            try
+            {
+                Assert.That(PlaceTower().Placed, Is.EqualTo(1));
+            }
+            finally
+            {
+                tower.Unique = unique;
+            }
+
+            Assert.That(MapSession.GroundHeight(20f, 20f), Is.EqualTo(before).Within(0.02f), "what stood there keeps its ground");
+            Assert.That(MapSession.GroundHeight(-20f, 20f), Is.EqualTo(20f).Within(Step));
+        }
+
+        [Test]
+        public void ShapedGroundThatMeetsWhatStandsRefusesTheWhole()
+        {
+            var heights = new float[4];
+            TowerOnAHill(@"{""mode"": ""shape"", ""datum"": ""sea"", ""x"": -2, ""z"": -2, ""spacing_m"": 4, ""columns"": 2, ""rows"": 2, ""blend_m"": 0, ""absolute"": true, ""heights"": """ +
+                Convert.ToBase64String(GroundPatch.Encode(heights)) + "\"}");
+            OpenSquare.Simulation.Assets.PlacedAssets.Place(Em, AssetCatalog.Current.Find("test.spans/tower").Key, new float2(4f, 0f), 0f);
+            AssetDefinition tower = AssetCatalog.Current.Find("test.spans/tower").Definition;
+            tower.Unique = false;
+            try
+            {
+                PlaceBlueprintCommand place = PlaceTower(TerraformContext.Game);
+                Assert.That(place.Placed, Is.Zero);
+                Assert.That(place.Reason, Is.Not.Null);
+                Assert.That(MapSession.GroundHeight(0f, 0f), Is.EqualTo(20f).Within(0.02f), "nothing moved");
+
+                // A new game's own landmark is never missing because of its ground: it stands on it as it lies.
+                UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Warning, new System.Text.RegularExpressions.Regex("its ground is left as it is"));
+                place = PlaceTower();
+                Assert.That(place.Placed, Is.EqualTo(1), place.Reason);
+                Assert.That(MapSession.GroundHeight(0f, 0f), Is.EqualTo(20f).Within(0.02f), "nothing moved");
+            }
+            finally
+            {
+                tower.Unique = true;
+            }
         }
 
         int DeckSegments()
@@ -441,6 +700,7 @@ longitude = {Lon + 0.01}
             var remove = (RemoveBlueprintCommand)CommandCodec.Decode(CommandCodec.Encode(new RemoveBlueprintCommand(3) { AsState = true }));
             Assert.That(remove.Id, Is.EqualTo(3));
             Assert.That(remove.AsState, Is.True);
+            Assert.That(((PlaceBlueprintCommand)CommandCodec.Decode(CommandCodec.Encode(new PlaceBlueprintCommand(Key, TerraformContext.Game)))).Context, Is.EqualTo(TerraformContext.Game));
             Assert.That(CommandCodec.Encode(new PlaceBlueprintCommand(Key)).Length, Is.LessThan(256), "it names the blueprint; every machine reads the file");
         }
 

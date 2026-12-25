@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Amazon Theatre",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Amazon Theatre", "unique": true, "location": {"latitude": -3.1302692, "longitude": -60.0233934, "osm": "way/794449274"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-40.72, 23.66], [-42.97, -19.28], [40.72, -23.66], [42.97, 19.28]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-br/teatro-amazonas", "at": {"latitude": -3.1302692, "longitude": -60.0233934, "heading_deg": 93.0}}
+  ]
+}

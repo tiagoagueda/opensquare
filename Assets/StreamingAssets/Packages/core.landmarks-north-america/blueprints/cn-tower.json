@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "CN Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "CN Tower", "unique": true, "location": {"latitude": 43.6425658, "longitude": -79.3871215, "osm": "way/32742038"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-44.83, 0.74], [-1.3, -44.82], [44.83, -0.74], [1.3, 44.82]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-america/cn-tower", "at": {"latitude": 43.6425658, "longitude": -79.3871215, "heading_deg": 46.3}}
+  ]
+}

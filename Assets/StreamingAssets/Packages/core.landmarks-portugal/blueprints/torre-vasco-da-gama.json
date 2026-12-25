@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Vasco da Gama Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Torre Vasco da Gama", "unique": true, "location": {"latitude": 38.7747411, "longitude": -9.0912903, "osm": "way/1387098203"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-43.92, 22.74], [-45.6, -19.14], [43.92, -22.74], [45.6, 19.14]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/torre-vasco-da-gama", "at": {"latitude": 38.7747411, "longitude": -9.0912903, "heading_deg": 92.3}}
+  ]
+}

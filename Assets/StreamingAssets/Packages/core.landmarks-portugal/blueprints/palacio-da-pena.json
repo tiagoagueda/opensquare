@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Pena Palace",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Palácio Nacional da Pena", "unique": true, "location": {"latitude": 38.7875818, "longitude": -9.3904924, "osm": "way/612095421"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 487.1, "outline": [[-30.77, 98.63], [-75.96, -70.04], [30.77, -98.63], [75.96, 70.04]], "blend_m": 15.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/palacio-da-pena", "at": {"latitude": 38.7875818, "longitude": -9.3904924, "heading_deg": 105.0}}
+  ]
+}

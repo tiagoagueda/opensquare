@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Kaknästornet",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Kaknästornet", "unique": true, "location": {"latitude": 59.3350588, "longitude": 18.1269022, "osm": "way/593144774"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-40.73, -41.86], [38.03, -44.34], [40.73, 41.86], [-38.03, 44.34]], "blend_m": 6.6}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-europe/kaknastornet", "at": {"latitude": 59.3350588, "longitude": 18.1269022, "heading_deg": 1.8}}
+  ]
+}

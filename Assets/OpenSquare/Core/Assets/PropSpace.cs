@@ -109,6 +109,32 @@ namespace OpenSquare.Core.Assets
             return PropBlock.None;
         }
 
+        /// <summary>How far a point lies from the nearest thing that stands, metres; 0 on one, <paramref name="most"/> when none is nearer.</summary>
+        public float Distance(float x, float z, float most)
+        {
+            double nearest = most;
+            for (int i = 0; i < m_Shapes.Count; i++)
+            {
+                Shape s = m_Shapes[i];
+                if (s.MaxX < x - nearest || s.MinX > x + nearest || s.MaxZ < z - nearest || s.MinZ > z + nearest) continue;
+                bool inside = false;
+                float[] p = s.Points;
+                for (int a = 0, b = p.Length - 2; a < p.Length; b = a, a += 2)
+                {
+                    double ax = p[b], az = p[b + 1], bx = p[a], bz = p[a + 1];
+                    if (bz > z != az > z && x < (ax - bx) * (z - bz) / (az - bz) + bx) inside = !inside;
+                    double lx = bx - ax, lz = bz - az, len = lx * lx + lz * lz;
+                    double t = len > 0 ? Math.Max(0, Math.Min(1, ((x - ax) * lx + (z - az) * lz) / len)) : 0;
+                    double ox = ax + lx * t - x, oz = az + lz * t - z;
+                    nearest = Math.Min(nearest, Math.Sqrt(ox * ox + oz * oz));
+                }
+
+                if (inside) return 0f;
+            }
+
+            return (float)nearest;
+        }
+
         /// <summary>
         /// Half the footprint a hand-placed asset stands on, across and along its heading, metres. A tall
         /// prop (a tree, a lamp column) stands on its foot, not its crown: the foot it declares underground,

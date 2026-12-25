@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Temple of Bacchus",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Temple of Bacchus", "unique": true, "location": {"latitude": 34.0061139, "longitude": 36.2040169, "osm": "way/244881407"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-43.59, 12.97], [-31.96, -32.36], [43.59, -12.97], [31.96, 32.36]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-middle-east/temple-of-bacchus", "at": {"latitude": 34.0061139, "longitude": 36.2040169, "heading_deg": 75.6}}
+  ]
+}

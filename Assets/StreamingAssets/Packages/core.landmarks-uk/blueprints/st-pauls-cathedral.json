@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "St Paul's Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "St Paul's Cathedral", "unique": true, "location": {"latitude": 51.5137756, "longitude": -0.09844, "osm": "way/369161987"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[93.03, -43.7], [81.91, 62.08], [-93.03, 43.7], [-81.91, -62.08]], "blend_m": 8.9}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/st-pauls-cathedral", "at": {"latitude": 51.5137756, "longitude": -0.09844, "heading_deg": 264.0}}
+  ]
+}

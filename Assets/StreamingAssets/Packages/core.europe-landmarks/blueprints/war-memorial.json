@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "War memorial",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-14.0, -14.0], [14.0, -14.0], [14.0, 14.0], [-14.0, 14.0]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-landmarks/war-memorial", "x": 0, "z": 0}
+  ]
+}

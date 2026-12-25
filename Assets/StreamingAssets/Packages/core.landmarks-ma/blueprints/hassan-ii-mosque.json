@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Hassan II Mosque",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Hassan II Mosque", "unique": true, "location": {"latitude": 33.6081904, "longitude": -7.6324126, "osm": "relation/6002963"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-155.92, -99.69], [146.64, -112.9], [155.92, 99.69], [-146.64, 112.9]], "blend_m": 17.7}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-ma/hassan-ii-mosque", "at": {"latitude": 33.6081904, "longitude": -7.6324126, "heading_deg": 2.5}}
+  ]
+}

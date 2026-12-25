@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Borobudur",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Borobudur", "unique": true, "location": {"latitude": -7.6079399, "longitude": 110.2038182, "osm": "relation/22176009"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-75.8, 75.8], [-75.8, -75.8], [75.8, -75.8], [75.8, 75.8]], "blend_m": 12.6}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/borobudur", "at": {"latitude": -7.6079399, "longitude": 110.2038182, "heading_deg": 90.0}}
+  ]
+}

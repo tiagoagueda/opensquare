@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Leaning Tower of Pisa",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Torre pendente di Pisa", "unique": true, "location": {"latitude": 43.7229986, "longitude": 10.3966324, "osm": "relation/12982355"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[15.14, 16.04], [-15.14, 16.03], [-15.14, -16.04], [15.14, -16.03]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-mediterranean/leaning-tower-of-pisa", "at": {"latitude": 43.7229986, "longitude": 10.3966324, "heading_deg": 180.0}}
+  ]
+}

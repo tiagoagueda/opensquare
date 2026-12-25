@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Morro Castle",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Castillo de los Tres Reyes del Morro", "unique": true, "location": {"latitude": 23.1505474, "longitude": -82.3564113, "osm": "way/23918434"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[129.55, 49.91], [-58.52, 125.9], [-129.55, -49.91], [58.52, -125.9]], "blend_m": 15.8}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caribbean/morro-castle-havana", "at": {"latitude": 23.1505474, "longitude": -82.3564113, "heading_deg": 202.0}}
+  ]
+}

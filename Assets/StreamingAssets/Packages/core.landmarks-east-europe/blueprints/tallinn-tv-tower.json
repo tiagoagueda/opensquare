@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Tallinn TV Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Tallinna teletorn", "unique": true, "location": {"latitude": 59.4712122, "longitude": 24.8874391, "osm": "way/26918147"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-30.98, -30.98], [30.98, -30.98], [30.98, 30.98], [-30.98, 30.98]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-europe/tallinn-tv-tower", "at": {"latitude": 59.4712122, "longitude": 24.8874391, "heading_deg": 0.0}}
+  ]
+}

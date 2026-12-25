@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Nanjing Yangtze River Bridge, double deck",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Nanjing Yangtze River Bridge", "unique": true, "location": {"latitude": 32.1157463, "longitude": 118.7382223, "osm": "way/756599299"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-asia/nanjing-yangtze-river-bridge", "at": {"latitude": 32.1157463, "longitude": 118.7382223, "heading_deg": 120.78}}
+  ]
+}

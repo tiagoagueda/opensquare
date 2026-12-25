@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Strasbourg Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Cathédrale Notre-Dame de Strasbourg", "unique": true, "location": {"latitude": 48.5818538, "longitude": 7.7510029, "osm": "relation/3541088"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[73.17, 2.69], [39.78, 61.47], [-73.17, -2.69], [-39.78, -61.47]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-france/strasbourg-cathedral", "at": {"latitude": 48.5818538, "longitude": 7.7510029, "heading_deg": 240.4}}
+  ]
+}

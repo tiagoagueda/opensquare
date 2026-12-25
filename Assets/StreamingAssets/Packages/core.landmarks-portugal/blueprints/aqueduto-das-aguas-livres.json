@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Águas Livres Aqueduct",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Aqueduto das Águas Livres", "unique": true, "location": {"latitude": 38.7298991, "longitude": -9.1700268, "osm": "way/675995512"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/aqueduto-das-aguas-livres", "at": {"latitude": 38.7298991, "longitude": -9.1700268, "heading_deg": 146.5}}
+  ]
+}

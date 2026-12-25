@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Gerbrandytoren",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Gerbrandytoren", "unique": true, "location": {"latitude": 52.0105045, "longitude": 5.0532473, "osm": "way/54688034"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-128.39, -255.98], [269.84, -95.9], [128.39, 255.98], [-269.84, 95.9]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-europe/gerbrandytoren", "at": {"latitude": 52.0105045, "longitude": 5.0532473, "heading_deg": 338.1}}
+  ]
+}

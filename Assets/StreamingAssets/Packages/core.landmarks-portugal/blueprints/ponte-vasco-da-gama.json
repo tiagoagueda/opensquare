@@ -4,6 +4,7 @@
   "name": "Vasco da Gama Bridge",
   "author": "OpenSquare",
   "description": "The 12.3 km crossing of the Tagus between Sacavem and Montijo as one landmark: the North and Expo viaducts, the cable-stayed main bridge, the Central viaduct in three pieces and the South viaduct in two.",
+  "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
   "landmark": {"real_name": "Ponte Vasco da Gama", "unique": true, "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0, "osm": "way/405372510"}},

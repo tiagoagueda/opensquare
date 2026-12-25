@@ -78,6 +78,12 @@ namespace OpenSquare.Commands
         /// </summary>
         public float[] Sizes { get; set; }
 
+        /// <summary>In the scenario editor: the ground a landmark levels is free, and one tied to its real place goes anywhere (#1656).</summary>
+        [Net.RulesOnly] public readonly bool Editor = Core.GameSession.IsScenarioEditor;
+
+        /// <summary>The earth moved for the ground of landmarks that bring their own (#1656), and what it cost.</summary>
+        public TerraformResult Earth { get; private set; }
+
         /// <summary>Copies placed; -1 when the asset is unknown, -2 when it cannot be placed by hand, -3 when it is unique and already on the map, -4 when the calendar does not offer it today (not yet available, or discontinued).</summary>
         public int Placed { get; private set; }
 
@@ -108,8 +114,20 @@ namespace OpenSquare.Commands
         {
         }
 
-        /// <summary>Every copy's position: a territorial office places them only inside its district (issue #327).</summary>
-        public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em) => Positions;
+        /// <summary>Every copy's position: a territorial office places them only inside its district (issue #327). A landmark tied to its real place goes there.</summary>
+        public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em) =>
+            AtItsRealPlace(out PlaceBlueprintCommand whole) ? whole.PlacesIn(em) : Positions;
+
+        /// <summary>Whether the asset is a landmark that stands only at its real place (#1656), with the command that puts it there.</summary>
+        bool AtItsRealPlace(out PlaceBlueprintCommand whole)
+        {
+            whole = null;
+            if (Editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
+            Core.Blueprints.BlueprintEntry own = Core.Blueprints.BlueprintCatalog.Current?.OnePieceOf(AssetId);
+            if (own?.Blueprint == null || !own.Blueprint.TiedToItsPlace) return false;
+            whole = new PlaceBlueprintCommand(own.Key, TerraformContext.Game);
+            return true;
+        }
 
         /// <summary>Whether an asset may be placed by hand.</summary>
         /// <summary>
@@ -153,6 +171,19 @@ namespace OpenSquare.Commands
             if (unique && IsOnMap(entityManager, asset.Key)) { Placed = -3; return; }
             if (!OfferedNow(entityManager, asset)) { Placed = -4; return; }
 
+            // A landmark whose ground is shaped stands at its real place wherever the player points (#1656, decision 49 of #1590).
+            if (AtItsRealPlace(out PlaceBlueprintCommand whole))
+            {
+                whole.Apply(entityManager, tick);
+                (Placed, FirstId, Reason, Earth) = (whole.Placed, whole.FirstId, whole.Reason, whole.Earth);
+                Skipped = Placed == 0 ? 1 : 0;
+                return;
+            }
+
+            // A landmark in one piece brings the ground it stands on (#1656). A real map's own come through their blueprint.
+            Core.Blueprints.BlueprintEntry own = Frames == null && MapSession.HasMap ? Core.Blueprints.BlueprintCatalog.Current?.OnePieceOf(AssetId) : null;
+            if (own?.Blueprint == null || own.Blueprint.Ground.Count == 0 || own.Blueprint.TiedToItsPlace || !PlacedBlueprints.KeyFits(own.Key)) own = null;
+
             float2 min = new float2(float.MinValue), max = new float2(float.MaxValue);
             if (MapSession.HasMap)
             {
@@ -193,11 +224,50 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
+                if (own != null)
+                {
+                    BlueprintEarth ground = EarthAt(entityManager, own.Blueprint, p, Yaws[i]);
+                    TerraformContext context = Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game;
+                    if (ground.Refusal(context) is string noGround)
+                    {
+                        Reason = noGround;
+                        Skipped++;
+                        continue;
+                    }
+
+                    TerraformResult moved = ground.Move(context);
+                    Earth = new TerraformResult
+                    {
+                        Applied = Earth.Applied || moved.Applied, Volume = Earth.Volume + moved.Volume, Cost = Earth.Cost + moved.Cost,
+                        Cut = Earth.Cut + moved.Cut, Fill = Earth.Fill + moved.Fill,
+                    };
+                }
+
                 int id = Stand(entityManager, asset, p, Yaws[i], FrameAt(i), SizeAt(i), Decks);
+                if (own != null) PlacedBlueprints.Add(entityManager, own.Key, own.PackageVersion, new[] { (own.Blueprint.Units[0].Id, id) });
                 if (Placed == 0) FirstId = id;
                 Placed++;
                 if (unique) break; // a real landmark exists once
             }
+        }
+
+        /// <summary>The ground of a landmark in one piece put down by hand at a place (#1656).</summary>
+        internal static BlueprintEarth EarthAt(EntityManager em, Core.Blueprints.Blueprint blueprint, float2 p, float yaw, int exceptPlacedId = 0, bool quiet = false)
+        {
+            Core.Blueprints.GroundFrame frame = blueprint.FrameOfUnit(blueprint.Units[0], p.x, p.y, yaw);
+            return new BlueprintEarth(em, blueprint, _ => frame, exceptPlacedId, quiet);
+        }
+
+        /// <summary>
+        /// What the ground of a landmark put down or moved by hand would cost at a place, in cents, for a tool's preview;
+        /// 0 for an asset that brings none, or one that stands only at its real place.
+        /// </summary>
+        public static long GroundCents(EntityManager em, string assetId, float2 position, float yaw, int movingId = 0)
+        {
+            if (!MapSession.HasMap || Core.GameSession.IsScenarioEditor) return 0;
+            Core.Blueprints.Blueprint own = Core.Blueprints.BlueprintCatalog.Current?.OnePieceOf(assetId)?.Blueprint;
+            if (own == null || own.Ground.Count == 0 || own.TiedToItsPlace) return 0;
+            return (long)math.round(EarthAt(em, own, position, yaw, movingId, quiet: true).Cost(TerraformContext.Game) * 100.0);
         }
 
         /// <summary>
@@ -486,7 +556,8 @@ namespace OpenSquare.Commands
             }
 
             // A unit of a placed blueprint is not moved alone (#1623).
-            if (PlacedBlueprints.OfAsset(entityManager, Id) is PlacedBlueprints.Record whole)
+            PlacedBlueprints.Record whole = PlacedBlueprints.OfAsset(entityManager, Id);
+            if (whole != null && !whole.OnePiece)
             {
                 // TRANSLATORS: Why a piece of a landmark was not moved (#1623). {0} is the landmark's name
                 Reason = Core.Localization.Translations.T("Part of {0}: it is not moved alone.", Core.Localization.Translations.T(whole.Name));
@@ -537,6 +608,24 @@ namespace OpenSquare.Commands
             {
                 Reason = platform;
                 return;
+            }
+
+            // A landmark in one piece levels the ground where it goes; what it leaves stays as it made it (#1656).
+            if (whole?.Entry?.Blueprint is Core.Blueprints.Blueprint own && own.Ground.Count > 0 && MapSession.HasMap)
+            {
+                if (!Editor && own.TiedToItsPlace)
+                {
+                    Reason = Core.Localization.Translations.T("It stands only at its real place, on a map made from it.");
+                    return;
+                }
+
+                if (!own.TiedToItsPlace)
+                {
+                    BlueprintEarth earth = PlaceAssetsCommand.EarthAt(entityManager, own, Position, Yaw, Id);
+                    TerraformContext context = Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game;
+                    if ((Reason = earth.Refusal(context)) != null) return;
+                    earth.Move(context);
+                }
             }
 
             Moved = PlacedAssets.Move(entityManager, Id, Position, Yaw, out PlacedAsset moved);

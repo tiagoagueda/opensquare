@@ -91,7 +91,7 @@ Case studies the format was checked against: a player's copy, station presets, a
 
 - `props` to `services` are format 1, unchanged. `transport` to `parts` are the station sections of the platforms work (#1362, #1381), unchanged.
 - `category` names the menu the blueprint shows in, beside the assets of its kind, with the custom mark where it is not shipped.
-- `"offered": false` marks a module that is only for including (bus bays, one lock): it gets no tile of its own.
+- `"offered": false` marks a module that is only for including (bus bays, one lock), or a landmark whose asset already has its tile (#1656): it gets no tile of its own.
 - `keeper` names the kind of actor that keeps it (section 9). Left out: whoever puts it down.
 
 ### 4.1 `landmark`
@@ -112,7 +112,7 @@ Case studies the format was checked against: a player's copy, station presets, a
 - The keys mean what they mean in `asset.toml` (`[landmark]`, `[location]`, `[attraction]`). The location has no heading: the file's frame faces north and each piece has its own `yaw`.
 - **`unique`** counts the whole. A unit's own `unique` reads as "part of the whole".
 - **`exempt`** lists the sets of limits the landmark is free of, so a file cannot waive more than it declares. Sets (t): `platforms` (the region's platform limits, X1 of #1362), `waterworks` (cutting and embankment depth, chamber size, wall and dam heights), `tunnels`. `true` is read as `["platforms"]`. It is honoured only for a file a package ships, never the player's own. That last rule rests on the package id (`player.*.my-content`): it is a convention, not a guard.
-- **`stands_in_for`** names assets or blueprints. A located blueprint also stands in, without listing them, for every located asset it uses as a unit and for every included blueprint with a location. It does so whether or not it fits the map, so a file that asks for all of it (`off_map`) is not replaced by loose pieces at a map's edge. Two blueprints for one place: the first in load order is placed, as for assets.
+- **`stands_in_for`** names assets or blueprints. A located blueprint also stands in, without listing them, for every located asset it uses as a unit and for every included blueprint with a location. It does so whether or not it fits the map, so a file that asks for all of it (`off_map`) is not replaced by loose pieces at a map's edge. Two blueprints for one place: the first in load order is placed, as for assets. An asset of another package that stands in for one of its units (#977) wins: that asset is placed, and the blueprint is not.
 - **`since`, `until`**: the years the real thing stands, written as asset dates are (`"1998"`, `"1998-03"`). They win over its units' `available`. Before its year a landmark is absent; when the year comes it is offered to its keeper.
 - **`attraction`** is the visitor data of the whole. Its units' own visitor data is ignored while they are part of it. Upkeep and damage stay per unit (section 8.8).
 - **`hold_from_release`**: the hold stays on each unit's asset, which is the file that must not ship. A blueprint is held when any of its units is; the key here holds a whole whose units are free.
@@ -198,6 +198,8 @@ A pre-modelled asset that belongs to the blueprint and stays whole: a bridge spa
 
 ```json
 "ground": [
+  {"id": "pad", "mode": "level",
+   "outline": [[-60, -45], [60, -45], [60, 45], [-60, 45]], "blend_m": 8},
   {"id": "terraces", "mode": "shape", "datum": "sea",
    "file": "machu-picchu.terraces.ground.bin",
    "x": -260, "z": -170, "yaw": 0, "spacing_m": 1, "columns": 520, "rows": 340,
@@ -206,16 +208,32 @@ A pre-modelled asset that belongs to the blueprint and stays whole: a bridge spa
 ]
 ```
 
-- `mode`: `shape` gives the heights the ground must have; the game works out the change where it lands. `offset` gives heights added to the ground that is there.
+- `mode`: `level` is a flat pad at the height of the ground around it (below). `shape` gives the heights the ground must have; the game works out the change where it lands. `offset` gives heights added to the ground that is there.
+- `outline` is the ground the patch may touch, in the blueprint's frame. A `level` patch needs one; the others take the whole grid when it is left out.
 - `x`, `z` is the patch's south-west corner; rows run south to north, columns west to east, `spacing_m` apart (0.5, 1, 2 or 4).
 - The file is `columns × rows` 32-bit floats, little-endian, in metres. NaN means "leave the ground alone". Its size must be exactly `columns × rows × 4` bytes.
 - Inline, for small patches: `"heights": "<base64 of the same bytes>"` in place of `file`.
-- `blend_m` is the band inside the outline over which the patch fades into the surrounding ground.
+- One height for the whole patch: `"height_m": 704` in place of `file` or `heights`. It needs an `outline` and has no grid. A landmark on a hill is mostly this: a `shape` with `datum: "sea"`, `absolute` and a wide `blend_m`.
+- `blend_m` is the band inside the outline over which the patch fades into the surrounding ground; 6 when left out.
+- A `shape`'s `datum` is `sea` or `origin`, or when left out the blueprint's. In a blueprint by the `ground` datum a `shape` must name its own; without one the patch is left out, and said. Heights above the ground under each point are an `offset`, which has no `datum`.
+- Several patches: the height of every `level` pad and the shift of every `shape` are read first, from the ground as it is before any of them. Then they are made in the file's order, a later one over an earlier one.
 - On a real map a `shape` patch is shifted up or down to fit the ground along its outline before blending, unless `"absolute": true`. The map's heights come from 30 m data and will not match a survey.
-- `"reclaim": true` lets a patch land in water: reclaimed land, priced as fill. Otherwise a patch is refused where it meets water. It is always refused where it meets standing roads, buildings or tunnels.
+- An `absolute` shape above the sea is the real hill, so its ground is solid rock (the map layer `geology-rock`, docs/GEOLOGY.md), not made ground: loose fill that steep would give way in the first hours of a game with disasters on.
+- `"reclaim": true` lets a patch land in water: reclaimed land, priced as fill. Otherwise a `shape` or `offset` patch is refused where it meets water. It is always refused where it meets standing roads, buildings or tunnels. (Tunnels are not looked at yet; terraforming does not either.) In a new game no landmark goes missing for this: where its ground is refused, it stands on the ground as it lies, and the log says so.
 - A patch is written in one go, past the terraformer's 5 m step. It is priced as terraforming, and free when a new real map places it.
 - The ground is a height field: no vertical faces. Terrace walls are units or `walls` at the steps.
 - A blueprint without a real place that carries ground (a copied cutting or mound) may be put down anywhere.
+
+**`level`: a flat pad (#1656).** For a building that stands on level ground: it carries no heights, so it fits any site and any map, and a landmark that has only this kind of ground is not tied to its real place.
+
+- The pad's height is the median of the ground along its outline, read every 4 m (t), and rounded to the centimetre. The median, so that a cliff at one corner, or a tower in the height data (which is a surface model and holds buildings), does not move the whole pad. Points under water or off the map do not count. If none is left there is no pad.
+- The flat part is what lies `blend_m` (1 or more) inside the outline. A unit stands wholly on it or wholly off it (section 11).
+- It gives way instead of refusing the whole: ground under water (without `reclaim`) and under standing roads, tracks, junctions, buildings and facilities stays as it is, and the rest is levelled. Beside what stands the pad fades to the kept ground over `blend_m`, as at its outline, so a street is left neither in a trench nor on a wall. At a shore it ends in a bank, as a quay does.
+- `reclaim` lets a pad fill the water inside its outline. Its height still comes from the dry ground on the outline, so a pad wholly in water is never made: reclaimed land in open water is a `shape`.
+- A pad may rise or fall 2 m (t) per metre of `blend_m` to meet the ground on its outline, measured at nine tenths of the points so that one neighbour's roof does not decide. On a steeper site it is not made and the units stand on the ground as it is: such a site needs a `shape`, or a wider band. A bump inside the outline is cut whatever its height: it is most often the landmark itself in the height data.
+- A pad keeps no limit of the region's, as the terraforming tool keeps none. The `waterworks` set of `exempt` (section 4.1) is about canals and dams.
+- `datum`, `file`, `heights` and `absolute` have no meaning here, and a `level` patch with one of them is left out.
+- No pad for a bridge, nor for any unit that stands by the sea datum: only, where wanted, one at each abutment.
 
 ### 7.3 `include`
 
@@ -559,6 +577,7 @@ The record (save section `blueprints.placed`) holds: the blueprint's id and pack
 - Every entity made from a blueprint carries a mark: the placed blueprint's number and the piece's id. Both halves inherit it when a road is cut in two. (**New**: roads have no lasting id today.)
 - An **edit by hand** is a change of the piece's own geometry, cross-section or kind by its own tool, or its removal. A join or crossing made by another road is not an edit. An edited piece is no longer the script's.
 - Units stay whole. Roads, tracks, platforms and parts may be edited.
+- A landmark in **one piece** (one unit and its ground, #1656) is remembered too, but its asset is the whole: the tools that move, remove or replace placed assets take it as any other, and its card has no row about pieces.
 - When the package is missing, the pieces stay, the card says so, and actions on the whole are closed except removal.
 - No save stores blueprint text today (checked by the platforms work), so no save needs converting to format 3.
 - Old saves: a landmark's separate pieces are grouped into the blueprint at load when every piece stands at its place.
@@ -647,7 +666,7 @@ Nothing that stands changes by itself. The card offers its keeper "update to the
 - A JSON Schema (`docs/schema/blueprint-3.schema.json`) for editors, and a `blueprint check` console command.
 - CI checks every shipped blueprint, and runs every shipped script with its default, lowest and highest parameters: the result must stay within the limits and give every piece a unique `id`.
 - The deck ends of neighbouring units meet within 10 cm. (Most asset generators use 111,195 m per degree and the game 111,320; pieces placed by latitude and longitude stand up to 2.6 m apart in six shipped bridges: #1594.)
-- The ground is level under each unit's footprint, unless the unit has `own_base`.
+- The ground is level under each unit's footprint, unless the unit has `own_base`. For a `level` patch: no unit stands partly on its flat and partly off it.
 - Given canal levels add up, and pounds are long enough.
 
 ## 12. Limits
@@ -669,7 +688,8 @@ A blueprint is content someone else wrote. Starting values (t):
 | Connectors / `replaces_osm` / `stands_in_for` | 0 | 64 / 256 / 64 |
 | Points in an outline or line | 512 | 512 |
 | Claim area | none | 4 km² |
-| Ground samples, one patch / all | 4,096 / 4,096 | 4,194,304 / 16,777,216 |
+| Ground samples, one patch / all | 4,096 / 4,096 | 4,194,304 / 16,777,216 (4,096 in the JSON itself) |
+| Ground patches / width of one | 64 / 4 km | 64 / 4 km |
 | Includes / depth | 0 | 64 / 8, counted over the whole expansion |
 | Parameters / script | 0 / none | 32 / 256 KB |
 
@@ -723,7 +743,7 @@ Beyond reading and writing the format:
 
 Old content is not converted at once. Eight trials come first, and the rest follows what they teach.
 
-1. **A long bridge**: the Vasco da Gama as one blueprint. First. Under way (#1623): the bridge ships as `core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json`, a new game on a real map places it as one, it is remembered (`blueprints.placed`), removed as one, and old saves' pieces are grouped. Built of this document so far: `units` by `x`/`z` or `at`, `datum` and `real_map.off_map` read and written, the stand-in rule, the deck-end check, the placed record with its units. Not yet: a unit's own `y`, placing by hand, the keeper and section 9, undo of the whole, `attraction` of the whole (the unit that draws most stands for it), the marks on roads, the real-place tab's switches.
+1. **A long bridge**: the Vasco da Gama as one blueprint. First. Under way (#1623): the bridge ships as `core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json`, a new game on a real map places it as one, it is remembered (`blueprints.placed`), removed as one, and old saves' pieces are grouped. Built of this document so far: `units` by `x`/`z` or `at`, `datum` and `real_map.off_map` read and written, the stand-in rule, the deck-end check, the placed record with its units. Not yet: a unit's own `y`, placing by hand, the keeper and section 9, undo of the whole, `attraction` of the whole (the unit that draws most stands for it), the marks on roads, the real-place tab's switches. Ground (#1656) is built for a package's file at its real place and, for a landmark in one piece, where it is put down or moved by hand; not yet in pasted text, and undo leaves the ground as the landmark made it (#1657).
 2. A landmark station.
 3. An airport recipe. After PR #1582 is on main, agreed with the airports work before it starts.
 4. A flight of locks.
@@ -738,14 +758,14 @@ The Channel Tunnel scenario of the roles work is a saved city and does not wait 
 
 ## 17. Decisions
 
-All by Tiago, 23 December 2026, on #1590.
+All by Tiago, 23 December 2026, on #1590, unless the row says otherwise.
 
 | # | Decision |
 | --- | --- |
 | 1 | Fully parametric; airport recipes move into the standard |
 | 2 | Free nesting of includes, to a depth limit |
 | 3 | Side files beside the JSON; small ground inline |
-| 4 | A landmark with ground stands at its real place only |
+| 4 | A landmark with ground stands at its real place only (narrowed by 49 to ground of mode `shape`) |
 | 5 | Layout rules are a Lua script in the game's sandbox |
 | 6 | Dated pieces; a later stage is offered on the card |
 | 7 | Trials first |
@@ -790,6 +810,7 @@ All by Tiago, 23 December 2026, on #1590.
 | 46 | Layout scripts get new queries in the plugin interface |
 | 47 | Upkeep and damage are per unit |
 | 48 | A plain copy keeps the settings of its junctions |
+| 49 | Every landmark gets a blueprint with its ground: a flat pad (`level`), which stands on any map, for most; `shape` for those built on a rock or a hill, which alone are tied to their real place (24 December 2026, #1656) |
 
 ## 18. Open points
 

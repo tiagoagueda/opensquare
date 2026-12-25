@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Millau Viaduct",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Viaduc de Millau", "unique": true, "location": {"latitude": 44.0799773, "longitude": 3.022642, "osm": "way/4296812"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-france/millau-viaduct", "at": {"latitude": 44.0799773, "longitude": 3.022642, "heading_deg": 173.6}}
+  ]
+}

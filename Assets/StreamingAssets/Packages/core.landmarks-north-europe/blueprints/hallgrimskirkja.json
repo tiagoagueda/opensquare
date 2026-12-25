@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Hallgrimskirkja",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Hallgrimskirkja", "unique": true, "location": {"latitude": 64.1417426, "longitude": -21.9266397, "osm": "relation/6184378"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-5.9, -49.98], [46.9, -18.25], [5.9, 49.98], [-46.9, 18.25]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-europe/hallgrimskirkja", "at": {"latitude": 64.1417426, "longitude": -21.9266397, "heading_deg": 329.0}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "São Jorge Castle",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Castelo de São Jorge", "unique": true, "location": {"latitude": 38.7130815, "longitude": -9.1335723, "osm": "way/83388539"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 93.2, "outline": [[114.84, 155.53], [-86.09, 173.11], [-114.84, -155.53], [86.09, -173.11]], "blend_m": 30.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/castelo-de-sao-jorge", "at": {"latitude": 38.7130815, "longitude": -9.1335723, "heading_deg": 185.0}}
+  ]
+}

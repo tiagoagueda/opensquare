@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Grande Dixence Dam",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Barrage de la Grande Dixence", "unique": true, "location": {"latitude": 46.0812418, "longitude": 7.402845, "osm": "way/26306915"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/grande-dixence-dam", "at": {"latitude": 46.0812418, "longitude": 7.402845, "heading_deg": 0.0}}
+  ]
+}

@@ -89,6 +89,7 @@ namespace OpenSquare.UI
             foreach (BlueprintEntry entry in BlueprintCatalog.Current.Entries)
             {
                 BlueprintEntry e = entry;
+                if (!e.Blueprint.Offered) continue;
                 HudRegistry.Register(new HudMenuOption
                 {
                     Id = BlueprintThumbnails.IdOf(e), Group = group, Row = Row, Order = at++,

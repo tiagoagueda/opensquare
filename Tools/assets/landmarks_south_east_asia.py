@@ -2415,7 +2415,7 @@ PB_LEG_X = 14.2                              # the pylons' legs: OSM's nodes 13.
 
 # The game's map has 111 320 m to a degree (AssetLocation.MetresPerDegree), not PER_DEGREE's 111 195: the pieces are laid out in the
 # game's metres, 0.11 per cent longer, or two pieces placed by their [location] would stand up to 1.9 m apart where they join.
-GAME_SCALE = 111320.0 / PER_DEGREE
+GAME_SCALE = 111320.0 / PER_DEGREE      # as landmark_kit.GAME_SCALE
 
 
 class Sweep:

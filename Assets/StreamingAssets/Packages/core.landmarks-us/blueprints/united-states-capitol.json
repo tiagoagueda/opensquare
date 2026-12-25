@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "United States Capitol",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "United States Capitol", "unique": true, "location": {"latitude": 38.8898148, "longitude": -77.009122, "osm": "way/66418809"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-82.61, 146.55], [-82.6, -146.55], [82.61, -146.55], [82.6, 146.55]], "blend_m": 13.8}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-us/united-states-capitol", "at": {"latitude": 38.8898148, "longitude": -77.009122, "heading_deg": 90.0}}
+  ]
+}

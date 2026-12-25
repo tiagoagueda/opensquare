@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Christ the Redeemer",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Christ the Redeemer", "unique": true, "location": {"latitude": -22.9519173, "longitude": -43.2104585, "osm": "node/4919986733"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 704.0, "outline": [[-183.69, 136.95], [-132.37, -187.01], [183.69, -136.95], [132.37, 187.01]], "blend_m": 150.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-br/cristo-redentor", "at": {"latitude": -22.9519173, "longitude": -43.2104585, "heading_deg": 81.0}}
+  ]
+}

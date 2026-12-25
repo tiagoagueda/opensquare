@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "St Peter's Basilica",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Basilica di San Pietro in Vaticano", "unique": true, "location": {"latitude": 41.9021621, "longitude": 12.4537493, "osm": "way/244159210"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-128.08, 88.48], [-124.92, -92.89], [128.08, -88.48], [124.92, 92.89]], "blend_m": 15.1}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-mediterranean/st-peters-basilica", "at": {"latitude": 41.9021621, "longitude": 12.4537493, "heading_deg": 89.0}}
+  ]
+}

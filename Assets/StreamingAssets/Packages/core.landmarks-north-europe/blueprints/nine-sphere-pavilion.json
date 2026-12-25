@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Nine-Sphere Pavilion",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-50.32, -55.47], [50.32, -55.47], [50.32, 55.47], [-50.32, 55.47]], "blend_m": 8.4}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-europe/nine-sphere-pavilion", "x": 0, "z": 0}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Minaret of Jam",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Minaret of Jam", "unique": true, "location": {"latitude": 34.3964794, "longitude": 64.5157246, "osm": "way/533125855"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-11.29, -11.29], [11.29, -11.29], [11.29, 11.29], [-11.29, 11.29]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-asia/minaret-of-jam", "at": {"latitude": 34.3964794, "longitude": 64.5157246, "heading_deg": 0.0}}
+  ]
+}

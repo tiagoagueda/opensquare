@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Blackpool Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Blackpool Tower", "unique": true, "location": {"latitude": 53.8159315, "longitude": -3.0552424, "osm": "way/213940301"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[40.69, -49.77], [33.36, 54.95], [-40.69, 49.77], [-33.36, -54.95]], "blend_m": 6.2}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/blackpool-tower", "at": {"latitude": 53.8159315, "longitude": -3.0552424, "heading_deg": 266.0}}
+  ]
+}
