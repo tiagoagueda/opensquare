@@ -42,6 +42,7 @@ namespace OpenSquare.UI
             long metres = line.Ends[end].QueueMetres(system.Shuttles.Rules);
             queue.Add(FreightTerminalInspector.Shown(park, IconKind.Wait, RollingRoadFacts.CheckIn(figures, metres, system.Shuttles.Rules.LorryMetres), metres >= figures.LaneMetres));
             queue.Add(FreightTerminalInspector.Shown(ramp, IconKind.Train, RollingRoadFacts.TrainOf(figures), false));
+            queue.Add(FreightTerminalInspector.Shown(FreightGlyphs.Of(PlaceFlags.DangerousGoods), IconKind.Warning, HazardFacts.RollingRoad(terminal), !HazardFacts.RidesRollingRoad(terminal)));
             view.Add(queue);
 
             if (line.Runs.Count > 0)
@@ -63,9 +64,11 @@ namespace OpenSquare.UI
             CarShuttleSystem system = CarShuttleSystem.Of(world);
             ShuttleLine lorries = system?.Shuttles.Find(line.Number);
             int places = system?.TrainOf(line.TypeOf(run))?.Places ?? 0, on = lorries != null && lorries.Beyond == 0 ? 1 : 0;
-            view.Row(IconKind.Freight, RollingRoadFacts.Train(lorries?.FindRun(line.Runs.IndexOf(run)), places, on),
+            ShuttleRun aboard = lorries?.FindRun(line.Runs.IndexOf(run));
+            view.Row(IconKind.Freight, RollingRoadFacts.Train(aboard, places, on),
                 // TRANSLATORS: A row in the vehicle inspector, for a train that carries lorries with their drivers.
                 Translations.T("One lorry on each wagon; it runs between its terminal in town and the railway out of the map"));
+            DangerousLoadCard.Lorries(world, aboard, view);
         }
 
         static void Heading(InspectView view) =>
