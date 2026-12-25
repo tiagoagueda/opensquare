@@ -10,24 +10,39 @@ using Unity.Mathematics;
 namespace OpenSquare.Commands
 {
     /// <summary>
-    /// Puts a located blueprint of a package down at its real place, as one (#1587, #1623; docs/design/BLUEPRINTS.md
-    /// sections 3, 7.1 and 8): a landmark in several pieces, each a unit that is an asset of its own. The command names
-    /// the blueprint and carries nothing else; every machine reads the same file of the same package and works out the
-    /// same places (section 13). Each unit goes through the map's projection as a located asset placed by itself does
-    /// (<see cref="PlaceAssetsCommand.EnqueueRealWorld"/>), so it stands exactly where its asset stood, its decks
-    /// joining its neighbours'. All or nothing: when one unit cannot stand, none is placed and
-    /// <see cref="Reason"/> says why. What stands is remembered as one placed blueprint
-    /// (<see cref="PlacedBlueprints"/>), which nobody moves or removes in parts.
+    /// Builds a blueprint of a package as one (#1587, #1623; docs/design/BLUEPRINTS.md sections 3, 7.1 and 8): a real
+    /// landmark whose pieces are units, each an asset of its own. A landmark is never put down by hand: it stands only
+    /// at its real place, on a map made from it. The command names the blueprint; every machine reads the same file of
+    /// the same package and works out the same places (section 13). Each unit goes through the map's projection as a
+    /// located asset placed by itself does (<see cref="PlaceAssetsCommand.EnqueueRealWorld"/>), so its decks join its
+    /// neighbours'. All or nothing: when one unit cannot stand, none is placed and <see cref="Reason"/> says why. What
+    /// stands is remembered as one placed blueprint (<see cref="PlacedBlueprints"/>), which nobody moves or removes
+    /// in parts.
     /// <para>Its ground comes first (#1656, section 7.2): each patch is levelled or shaped before a unit stands, so the
     /// units and their decks take their height from the ground as it will be. The ground is priced as terraforming, and
-    /// free when a new game on a real map places it (<see cref="Context"/>).</para>
-    /// <para>For now a blueprint is put down only at its real place, on a map made from it: by hand comes with the
-    /// keeper and the rules of who may change a landmark (section 9).</para>
+    /// free when a new game on a real map places it (<see cref="Context"/>) or when the landmark is proposed, whose
+    /// build price covers it.</para>
+    /// <para>A new game on a real map places the landmarks that stand at its date, free
+    /// (<see cref="EnqueueRealWorld"/>). Later one is <see cref="Proposed"/> by the player, from the props dock's one
+    /// entry for it (#1665): when its year has come, or after it was removed. Proposed, the city pays the build
+    /// price its file holds (<see cref="LandmarkInfo.BuildPriceEur"/>, on the budget line <see cref="BuildLine"/>);
+    /// short of it, the refusal is the one the game's ways out answer (a loan, #882). Free in the scenario editor.
+    /// A landmark that carries the state's roads or railways is the state's to build and to pay (<see cref="OwnerOf"/>):
+    /// proposing it needs the state's permission, and a mayor asks the state for it (<see cref="LobbyForLandmarkCommand"/>).
+    /// By hand a real landmark goes only in the scenario editor and in god mode (<see cref="ByHandAllowed"/>).</para>
+    /// <para>A landmark that stands in for another (#1677: a package's own bridge with a railway, which names the
+    /// shipped one under <c>stands_in_for</c>) takes its place from its own date. Where the other already stands, it
+    /// is built over it as an upgrade (<see cref="Upgraded"/>): the standing one's units go and its own stand, in one
+    /// step, for its upgrade price (<see cref="LandmarkInfo.UpgradePriceEur"/>; its build price when the file gives
+    /// none). What was built up to the old decks' ends stays and joins the new ones.</para>
     /// </summary>
-    public sealed class PlaceBlueprintCommand : ISimCommand, IPlacedCommand, IValidatedCommand
+    public sealed class PlaceBlueprintCommand : ISimCommand, IPlacedCommand, IValidatedCommand, IWorldGovernedCommand
     {
         /// <summary>The blueprint's key in the catalogue: its package and file (<c>core.landmarks-portugal/blueprints/ponte-vasco-da-gama</c>).</summary>
         public readonly string Key;
+
+        /// <summary>Proposed by the player in play, and paid for (#1665); not so when a new game on a real map places it, free.</summary>
+        public readonly bool Proposed;
 
         /// <summary>
         /// Whether its ground is priced (a game) or free (the scenario editor, and a new game placing what stands in
@@ -47,8 +62,32 @@ namespace OpenSquare.Commands
         /// <summary>The id of the first unit placed; 0 when none.</summary>
         public int FirstId { get; private set; }
 
-        /// <summary>Why nothing was placed (translated), or null.</summary>
+        /// <summary>The budget line a proposed landmark is paid on.</summary>
+        public const string BuildLine = "construction:landmarks";
+
+        /// <summary>What was paid for it, cents, by the city or by the state (<see cref="Payer"/>); 0 when free or refused.</summary>
+        public long CostCents { get; private set; }
+
+        /// <summary>Who pays a proposed landmark: the owner of what it carries (<see cref="OwnerOf"/>), or the state when it builds one it granted.</summary>
+        public Core.Transport.TransportOwner Payer { get; private set; }
+
+        /// <summary>Built by the state for a request it granted (<see cref="StateLandmarkCommand"/>): the state pays, whoever its owner. Never sent.</summary>
+        [Net.NotSent] public bool StatePays { get; set; }
+
+        /// <summary>
+        /// Reached through one of its pieces (<see cref="PlaceAssetsCommand"/>), whose permission is the city's: a
+        /// landmark of the state's is then refused, since that way would skip the state's permission. Never sent.
+        /// </summary>
+        [Net.NotSent] public bool ThroughAPiece { get; set; }
+
+        /// <summary>Why nothing was placed (English marked for translation, or translated), or null.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>Units of the landmark it stood in for that went as it was built over it, an upgrade (#1677); 0 when it was built new.</summary>
+        public int Upgraded { get; private set; }
+
+        /// <summary>The placed landmarks it is built over, as <see cref="Check"/> found them.</summary>
+        List<PlacedBlueprints.Record> m_Over;
 
         public PlaceBlueprintCommand(string key)
             : this(key, Core.GameSession.TerraformContext)
@@ -61,6 +100,83 @@ namespace OpenSquare.Commands
             Context = context;
         }
 
+        /// <summary>The landmark proposed by the player (<paramref name="proposed"/>), or put down as <see cref="PlaceBlueprintCommand(string)"/> does.</summary>
+        public PlaceBlueprintCommand(string key, bool proposed)
+            : this(key, Core.GameSession.TerraformContext)
+        {
+            Proposed = proposed;
+        }
+
+        /// <summary>
+        /// Whether a real landmark may be put down and moved by hand here: only in the scenario editor and in god mode
+        /// (#1665, section 4.1). In a game it stands at its real place alone.
+        /// </summary>
+        public static bool ByHandAllowed =>
+            Core.GameSession.IsScenarioEditor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true;
+
+        /// <summary>
+        /// Who owns what a landmark carries (decided 25 Dec 2026, #1665), and so who builds and pays it: the owner of
+        /// the greatest length of its units' decks, by the rules of roads and railways
+        /// (<see cref="Core.Roads.RoadCosts.OwnerOf"/>). A bridge on a state motorway is the state's; a landmark that
+        /// carries nothing (a tower, a palace) or the city's streets is the city's. <paramref name="rail"/> when that
+        /// length is railway, whose minister then answers for it.
+        /// </summary>
+        public static Core.Transport.TransportOwner OwnerOf(BlueprintEntry entry, out bool rail)
+        {
+            rail = false;
+            AssetCatalog assets = AssetCatalog.Current;
+            if (entry?.Blueprint == null || assets == null) return Core.Transport.TransportOwner.Municipal;
+            Core.Setup.TrafficSides sides = Core.Setup.GameSetup.Current?.TrafficSides ?? Core.Setup.TrafficSides.Default;
+            // By owner, road then railway: the metres of deck that are theirs.
+            var metres = new double[8];
+            foreach (Blueprint.Unit u in entry.Blueprint.Units)
+            {
+                CatalogAsset asset = assets.Find(u.Asset);
+                if (asset == null) continue;
+                foreach (StructureDeck deck in asset.Definition.Decks)
+                {
+                    Core.Roads.Lanes.CrossSection section = Simulation.Roads.RoadNetworkEditor.LandmarkDeckSection(asset.Definition, deck, sides);
+                    if (section == null) continue;
+                    double length = 0;
+                    for (int i = 1; i < deck.Line.Count; i++)
+                    {
+                        (double x, double y, double z) a = deck.Line[i - 1], b = deck.Line[i];
+                        length += System.Math.Sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z));
+                    }
+
+                    int owner = (int)Core.Roads.RoadCosts.OwnerOf(section);
+                    if (owner < 0 || owner > 3) continue;
+                    metres[owner * 2 + (Core.Roads.RoadCosts.IsRail(section) ? 1 : 0)] += length;
+                }
+            }
+
+            int best = 0;
+            double most = 0;
+            for (int owner = 0; owner < 4; owner++)
+            {
+                double theirs = metres[owner * 2] + metres[owner * 2 + 1];
+                if (theirs <= most) continue; // a tie stays with the first: the city before the state
+                most = theirs;
+                best = owner;
+            }
+
+            rail = metres[best * 2 + 1] > metres[best * 2];
+            return (Core.Transport.TransportOwner)best;
+        }
+
+        /// <summary>The state's permission a landmark of the state's needs (its roads' or its railways'); null for the city's own.</summary>
+        public static string StatePermission(BlueprintEntry entry) =>
+            OwnerOf(entry, out bool rail) == Core.Transport.TransportOwner.Municipal ? null
+            : rail ? Core.Politics.Permissions.StateRail : Core.Politics.Permissions.StateRoads;
+
+        /// <summary>Proposed in a game, a landmark of the state's needs the state's permission; anything else the permission to place props.</summary>
+        public string PermissionIn(EntityManager em) =>
+            Proposed && Context == TerraformContext.Game && !StatePays && StatePermission(BlueprintCatalog.Current?.Find(Key)) is string states
+                ? states : Core.Politics.Permissions.PropsPlace;
+
+        /// <summary>The context its ground is moved in: free for a proposal, whose build price covers the ground.</summary>
+        TerraformContext EarthContext => Proposed ? TerraformContext.ScenarioEditor : Context;
+
         /// <summary>The limits a key keeps to, checked for a peer's copy too (issue #500).</summary>
         public string Validate() => CommandLimits.First(CommandLimits.Given("Key", Key), Key != null && !PlacedBlueprints.KeyFits(Key) ? "Key is empty or too long" : null);
 
@@ -68,24 +184,31 @@ namespace OpenSquare.Commands
         public IEnumerable<float2> PlacesIn(EntityManager em)
         {
             var places = new List<float2>();
-            List<UnitPlace> units = Units(out _, out _, out _);
+            List<UnitPlace> units = Units(Key, out _, out _, out _);
             if (units == null) return places;
             foreach (UnitPlace u in units) places.Add(PlacedAssets.Snap(new float2((float)u.X, (float)u.Z)));
             return places;
         }
 
         /// <summary>The blueprint and where its units stand on the open map; null with the reason when it does not stand there.</summary>
-        List<UnitPlace> Units(out BlueprintEntry entry, out BlueprintRefusal refusal, out string about)
+        static List<UnitPlace> Units(string key, out BlueprintEntry entry, out BlueprintRefusal refusal, out string about)
         {
             about = string.Empty;
-            refusal = BlueprintRefusal.NotLocated;
-            entry = Key == null ? null : BlueprintCatalog.Current?.Find(Key);
-            if (entry?.Blueprint == null || AssetCatalog.Current == null) return null;
             refusal = BlueprintRefusal.NotGeographic;
-            if (!MapSession.HasMap) return null;
+            entry = key == null ? null : BlueprintCatalog.Current?.Find(key);
+            if (entry?.Blueprint == null || AssetCatalog.Current == null || !MapSession.HasMap) return null;
             MapDefinition d = MapSession.Current.Definition;
             return entry.Blueprint.UnitsOnMap(AssetCatalog.Current, d.CentreLatitude, d.CentreLongitude, d.Width, d.Length, out refusal, out about);
         }
+
+        /// <summary>
+        /// Where the units of a blueprint stand on the open map, at its real place; null when it does not stand on this
+        /// map. For the tool that shows the landmark before it is proposed (#1665).
+        /// </summary>
+        public static List<UnitPlace> PlacesOnMap(string key) => Units(key, out _, out _, out _);
+
+        /// <summary>Whether a landmark's real place is on the open map, so it can stand here at all.</summary>
+        public static bool IsOnThisMap(string key) => Units(key, out _, out _, out _) != null;
 
         /// <summary>
         /// Queues every located blueprint of the loaded packages that stands on the map <paramref name="d"/>
@@ -97,7 +220,10 @@ namespace OpenSquare.Commands
             if (!d.IsGeographic || AssetCatalog.Current == null) return 0;
             var said = new List<string>();
             int count = 0;
-            foreach (LocatedBlueprints.Standing s in LocatedBlueprints.On(BlueprintCatalog.Current, AssetCatalog.Current, d.CentreLatitude, d.CentreLongitude, d.Width, d.Length, stoodIn, said))
+            // On the day the game starts (#1677): a landmark takes another's place only once it stands itself.
+            long? start = AssetCalendar.Now() ?? Core.Setup.GameSetup.Current?.StartCalendarMs;
+            AssetDate? day = start.HasValue ? AssetCalendar.DayOf(start.Value) : (AssetDate?)null;
+            foreach (LocatedBlueprints.Standing s in LocatedBlueprints.On(BlueprintCatalog.Current, AssetCatalog.Current, d.CentreLatitude, d.CentreLongitude, d.Width, d.Length, stoodIn, said, day))
             {
                 if (!PlacedBlueprints.KeyFits(s.Entry.Key))
                 {
@@ -113,59 +239,200 @@ namespace OpenSquare.Commands
             return count;
         }
 
-        public void Apply(EntityManager entityManager, ulong tick)
+        /// <summary>
+        /// Why a landmark proposed now would not be built, as the player reads it, or null when it would (#1665): what
+        /// <see cref="Apply"/> checks, for the tool to say before the click. <paramref name="cents"/> is what the city
+        /// would pay, 0 when it is free or its file gives no price.
+        /// </summary>
+        public static string WhyNotProposed(EntityManager entityManager, string key, out long cents) =>
+            WhyNotProposed(entityManager, key, out cents, out _);
+
+        /// <summary>As <see cref="WhyNotProposed(EntityManager, string, out long)"/>; <paramref name="upgrade"/> when it would be built over the landmark it stands in for (#1677).</summary>
+        public static string WhyNotProposed(EntityManager entityManager, string key, out long cents, out bool upgrade)
         {
-            List<UnitPlace> units = Units(out BlueprintEntry entry, out BlueprintRefusal refusal, out string about);
-            if (entry?.Blueprint == null)
+            var proposal = new PlaceBlueprintCommand(key, true);
+            string why = proposal.Check(entityManager, true, out _, out _, out cents, out _);
+            upgrade = proposal.m_Over != null && proposal.m_Over.Count > 0;
+            return why == null ? null : Translations.T(why);
+        }
+
+        /// <summary>
+        /// Why the state would not build a landmark now for a request it granted, or null when it would, with what it
+        /// would pay: the checks of <see cref="StateLandmarkCommand"/>, for the request to say so before it is made.
+        /// </summary>
+        public static string WhyNotBuiltByTheState(EntityManager entityManager, string key, out long cents)
+        {
+            var works = new PlaceBlueprintCommand(key, true) { StatePays = true };
+            return works.Check(entityManager, true, out _, out _, out cents, out _);
+        }
+
+        /// <summary>What a proposed landmark costs the city, cents, from its file's build price; 0 for none.</summary>
+        public static long PriceCents(LandmarkInfo landmark) =>
+            landmark?.BuildPriceEur is double eur && eur > 0 ? (long)System.Math.Round(eur * 100.0) : 0;
+
+        /// <summary>
+        /// What a proposed landmark costs, cents: built over the landmark it stands in for (<paramref name="upgrade"/>,
+        /// #1677), its file's upgrade price, which may be nothing; without one, and built new, its build price.
+        /// </summary>
+        public static long PriceCents(LandmarkInfo landmark, bool upgrade) =>
+            upgrade && landmark?.UpgradePriceEur is double eur ? (long)System.Math.Round(eur * 100.0) : PriceCents(landmark);
+
+        /// <summary>
+        /// The placed landmarks a landmark would be built over (#1677): those it stands in for on this world's day
+        /// (<see cref="LandmarkBlueprints.GaveWayTo"/>) that stand in the city. Empty for one built new.
+        /// </summary>
+        public static List<PlacedBlueprints.Record> Replaces(EntityManager entityManager, BlueprintEntry entry)
+        {
+            var over = new List<PlacedBlueprints.Record>();
+            if (entry == null) return over;
+            var gone = new HashSet<string>(AssetCalendar.Landmarks(entityManager).GaveWayTo(entry), System.StringComparer.Ordinal);
+            if (gone.Count == 0) return over;
+            foreach (PlacedBlueprints.Record r in PlacedBlueprints.All(entityManager))
             {
-                Reason = Translations.T("That blueprint is not in the loaded packages.");
-                return;
+                if (gone.Contains(r.Key)) over.Add(r);
             }
 
-            Blueprint blueprint = entry.Blueprint;
-            if (units == null)
+            return over;
+        }
+
+        /// <summary>The placed assets that are units of these placed landmarks.</summary>
+        static HashSet<int> UnitsOf(List<PlacedBlueprints.Record> records)
+        {
+            var ids = new HashSet<int>();
+            foreach (PlacedBlueprints.Record r in records)
             {
-                Reason = Refused(refusal, about);
-                return;
+                foreach ((string _, int id) in r.Units) ids.Add(id);
             }
+
+            return ids;
+        }
+
+        /// <summary>
+        /// Why nothing of it can be placed, or null with the blueprint, where its units stand, its ground to move (null
+        /// for none) and, proposed, what the city pays. <paramref name="quiet"/> for a tool's look before the click.
+        /// </summary>
+        string Check(EntityManager entityManager, bool quiet, out BlueprintEntry entry, out List<UnitPlace> units, out long cents, out BlueprintEarth ground)
+        {
+            cents = 0;
+            ground = null;
+            m_Over = null;
+            units = Units(Key, out entry, out BlueprintRefusal refusal, out string about);
+            if (entry?.Blueprint == null) return Translations.T("That blueprint is not in the loaded packages.");
+            Blueprint blueprint = entry.Blueprint;
+            if (units == null) return Refused(refusal, about);
+            bool paid = Proposed && Context == TerraformContext.Game;
+            Payer = StatePays ? Core.Transport.TransportOwner.State : OwnerOf(entry, out _);
+            if (paid && ThroughAPiece && Payer != Core.Transport.TransportOwner.Municipal)
+            {
+                // TRANSLATORS: Why a piece of a landmark was not placed (#1665): the landmark is the state's. {0} is the landmark's name
+                return Translations.T("{0} is the state's to build: ask the state for it.", Translations.T(blueprint.Name));
+            }
+
+            // A landmark another stands in for is not built (#1665): a package's own version takes the shipped one's place.
+            LandmarkBlueprints wholes = AssetCalendar.Landmarks(entityManager);
+            if (wholes.GivesWay(Key, out BlueprintEntry instead))
+            {
+                return instead?.Blueprint == null
+                    // TRANSLATORS: Why a landmark was not built (#1665): another package's landmark or asset takes its place. {0} is the landmark's name
+                    ? Translations.T("{0} is not built: another package stands in for it.", Translations.T(blueprint.Name))
+                    // TRANSLATORS: Why a landmark was not built (#1665): another landmark takes its place. {0} is the landmark's name; {1} is the name of the one in its place
+                    : Translations.T("{0} is not built: {1} stands in for it.", Translations.T(blueprint.Name), Translations.T(instead.Blueprint.Name));
+            }
+
+            // Where what it stands in for already stands, it is built over it: an upgrade, for its upgrade price (#1677).
+            List<PlacedBlueprints.Record> over = Replaces(entityManager, entry);
+            HashSet<int> going = UnitsOf(over);
+            if (paid) cents = PriceCents(blueprint.Landmark, over.Count > 0);
 
             // At its real place it stands once, whether or not its landmark is unique.
             if (PlacedBlueprints.IsOnMap(entityManager, Key))
             {
                 // TRANSLATORS: Why a landmark blueprint was not put down (#1623). {0} is its name
-                Reason = Translations.T("{0} already stands in this city.", Translations.T(blueprint.Name));
-                return;
+                return Translations.T("{0} already stands in this city.", Translations.T(blueprint.Name));
             }
 
             // The landmark's own years win over its units' (section 4.1): before its year it is absent.
             if (AssetCalendar.TryNow(entityManager, out long now) && !StandsIn(blueprint.Landmark, now))
             {
                 // TRANSLATORS: Why a landmark blueprint was not put down (#1623). {0} is its name
-                Reason = Translations.T("{0} does not stand in this year.", Translations.T(blueprint.Name));
-                return;
+                return Translations.T("{0} does not stand in this year.", Translations.T(blueprint.Name));
             }
 
-            // All or nothing: a unit that stands once in a city must not stand already.
+            // All or nothing: a unit that stands once in a city must not stand already, but as a piece of what it is built over.
             foreach (UnitPlace u in units)
             {
-                if (!u.Asset.Definition.Unique || !PlaceAssetsCommand.IsOnMap(entityManager, u.Asset.Key)) continue;
+                if (!u.Asset.Definition.Unique || !StandsBeside(entityManager, u.Asset.Key, going)) continue;
                 // TRANSLATORS: Why a landmark blueprint was not put down (#1623). {0} is the landmark's name; {1} is the piece that already stands
-                Reason = Translations.T("{0} is not put down: its piece {1} already stands in this city.", Translations.T(blueprint.Name), Translations.T(u.Asset.Definition.Name));
-                return;
+                return Translations.T("{0} is not put down: its piece {1} already stands in this city.", Translations.T(blueprint.Name), Translations.T(u.Asset.Definition.Name));
             }
 
-            MapDefinition d = MapSession.Current.Definition;
-            var ground = new BlueprintEarth(entityManager, blueprint, patch => blueprint.FrameOnMap(patch, d.CentreLatitude, d.CentreLongitude));
-            string refused = ground.Refusal(Context);
-            if (refused != null && Context == TerraformContext.Game)
+            // What it is built over must be free to go, as a landmark removed is (RemoveBlueprintCommand): no line of the
+            // state's buried under its decks unless the state builds, no platform and no loading place beside its track.
+            if (going.Count > 0)
             {
-                Reason = refused;
-                return;
+                bool asState = Context != TerraformContext.Game || Payer != Core.Transport.TransportOwner.Municipal;
+                string held = (asState ? null : Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(entityManager, going))
+                    ?? Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, going)
+                    ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, going);
+                if (held != null) return held;
             }
 
-            // A new game's own landmark is never missing because of its ground: it then stands on the ground as it lies.
-            if (refused != null) UnityEngine.Debug.LogWarning($"OpenSquare: {blueprint.Name}: its ground is left as it is: {refused}");
-            else Earth = ground.Move(Context);
+            // Proposed, it keeps off goods terminals and their dangerous goods as any building does (#1363).
+            if (paid)
+            {
+                foreach (UnitPlace u in units)
+                {
+                    if (PlaceAssetsCommand.LandmarkRefusal(entityManager, u.Asset.Definition, new float2((float)u.X, (float)u.Z), (float)u.Heading) is string goods) return goods;
+                }
+            }
+
+            // Its ground (#1656). In a game what it cannot have refuses the whole. A new game's own landmark is never
+            // missing because of its ground: it then stands on the ground as it lies.
+            MapDefinition d = MapSession.Current.Definition;
+            var earth = new BlueprintEarth(entityManager, blueprint, patch => blueprint.FrameOnMap(patch, d.CentreLatitude, d.CentreLongitude), quiet: quiet);
+            string refused = earth.Refusal(EarthContext);
+            if (refused != null && Context == TerraformContext.Game) return refused;
+            if (refused != null && !quiet) UnityEngine.Debug.LogWarning($"OpenSquare: {blueprint.Name}: its ground is left as it is: {refused}");
+            if (refused == null) ground = earth;
+
+            // Proposed, it is built for the price its file holds (#1665): a landmark without one cannot be proposed.
+            if (paid && blueprint.Landmark?.BuildPriceEur == null && !(over.Count > 0 && blueprint.Landmark?.UpgradePriceEur != null))
+            {
+                // TRANSLATORS: Why a landmark was not built when the player proposed it (#1665). {0} is its name
+                return Translations.T("{0} cannot be proposed: its file gives no build price.", Translations.T(blueprint.Name));
+            }
+
+            // Short of money the city is refused with the sentence the ways out know (a loan: WaysOut, #882). The state pays its own.
+            Core.Economy.MunicipalBudget budget = Core.Economy.EconomySession.Current?.Budget;
+            if (paid && Payer == Core.Transport.TransportOwner.Municipal && cents > 0 && budget != null && !budget.CanAfford(cents))
+            {
+                return Translations.Mark("The city cannot afford it.");
+            }
+
+            m_Over = over;
+            return null;
+        }
+
+        /// <summary>Whether an asset stands in the city other than as one of the placed assets <paramref name="going"/>.</summary>
+        static bool StandsBeside(EntityManager entityManager, uint assetKey, HashSet<int> going)
+        {
+            foreach (PlacedAsset placed in PlacedAssets.All(entityManager))
+            {
+                if (placed.AssetKey == assetKey && !going.Contains(placed.Id)) return true;
+            }
+
+            return false;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Reason = Check(entityManager, false, out BlueprintEntry entry, out List<UnitPlace> units, out long cents, out BlueprintEarth ground);
+            if (Reason != null) return;
+
+            // Built over what it stands in for (#1677): that one's units go first, with their decks. What was built up
+            // to the decks' ends stays, and the new decks join it.
+            if (m_Over != null && m_Over.Count > 0) Upgraded = PlacedAssets.Remove(entityManager, UnitsOf(m_Over));
+            if (ground != null) Earth = ground.Move(EarthContext);
 
             var record = new List<(string, int)>(units.Count);
             foreach (UnitPlace u in units)
@@ -173,7 +440,7 @@ namespace OpenSquare.Commands
                 // Kept as a located asset placed by itself is: the centimetre, the hundredth of a degree, the map's frame there (#951).
                 float2 p = PlacedAssets.Snap(new float2((float)u.X, (float)u.Z));
                 float yaw = PlacedAssets.SnapYaw((float)u.Heading);
-                PlacementFrame frame = u.Location.MapFrame(d.CentreLatitude, d.CentreLongitude, yaw);
+                PlacementFrame frame = RealFrame(u, yaw);
                 if (frame.IsIdentity || !frame.IsPlausible) frame = PlacementFrame.Identity;
                 int id = PlaceAssetsCommand.Stand(entityManager, u.Asset, p, yaw, frame, 1f, null);
                 record.Add((u.Id, id));
@@ -182,17 +449,33 @@ namespace OpenSquare.Commands
             }
 
             BlueprintId = PlacedBlueprints.Add(entityManager, Key, entry.PackageVersion, record);
+            if (cents <= 0) return;
+            if (Payer != Core.Transport.TransportOwner.Municipal)
+            {
+                // The state's own (#1665): to its total, as its roads are (RoadBudget.Pay).
+                Core.GameSession.StateRoadSpent += cents / 100.0;
+                CostCents = cents;
+                return;
+            }
+
+            Core.Economy.MunicipalBudget budget = Core.Economy.EconomySession.Current?.Budget;
+            if (budget != null)
+            {
+                budget.Pay(BuildLine, cents);
+                CostCents = cents;
+            }
+        }
+
+        /// <summary>The frame of the open map at a unit's real place.</summary>
+        static PlacementFrame RealFrame(UnitPlace u, float yaw)
+        {
+            MapDefinition d = MapSession.Current.Definition;
+            return u.Location.MapFrame(d.CentreLatitude, d.CentreLongitude, yaw);
         }
 
         /// <summary>Whether a landmark stands on a calendar day by its own <c>since</c> and <c>until</c>.</summary>
-        public static bool StandsIn(LandmarkInfo landmark, long calendarMs)
-        {
-            if (landmark == null) return true;
-            AssetDate day = AssetAvailability.DayOf(Core.Calendar.GameCalendar.ToDate(calendarMs));
-            if (landmark.Since is AssetDate since && AssetDate.CompareShared(day, since) < 0) return false;
-            if (landmark.Until is AssetDate until && AssetDate.CompareShared(day, until) >= 0) return false;
-            return true;
-        }
+        public static bool StandsIn(LandmarkInfo landmark, long calendarMs) =>
+            landmark == null || landmark.StandsOn(AssetCalendar.DayOf(calendarMs));
 
         /// <summary>A refusal as the player reads it.</summary>
         static string Refused(BlueprintRefusal refusal, string about)

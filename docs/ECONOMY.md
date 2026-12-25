@@ -98,7 +98,8 @@ How a good travels is also in its entry (#1363, #1421): whether it goes in
 containers and trailers (`containerised`), needs food-grade tanks
 (`food_grade`), is food (`food`), is heavy pieces (`heavy_lift`), its class as
 dangerous goods (`un_class`, `un_sub`, `un_number`; `Core/Freight/UnClasses.cs`
-has the distances between classes) and the shares of its trade that fly or go
+has the distances between classes and `FlaggedGoods` the flags a freight
+terminal needs for it) and the shares of its trade that fly or go
 as parcels (`air`, `cargo_aircraft_only`). `goods.lua` explains each.
 
 Each good that is shipped has a **cargo** class (`CargoClass`), which decides
@@ -133,7 +134,9 @@ need no link (remote work).
 By rail, the drawn freight terminals at the link's railway end say what they
 take and how much more (`IFreightTerminals`, #1363): a link whose terminals do
 not take a good does not carry it, and one whose terminals are full is passed
-over until there is room. Where that end has an open parcel terminal, the good's
+over until there is room. Liquids and gas are taken where there is a rack for
+their product, dangerous goods in containers or loose where place and store have
+the dangerous goods flag, chilled goods where the place has the reefer flag. Where that end has an open parcel terminal, the good's
 share for parcels and mail is booked there, once a trade and up to its room, and
 it is all that travels when no terminal there takes the good whole
 ([TRANSIT.md](TRANSIT.md), "Parcels at a station platform"). Handling costs €5.00 a tonne (`HandlingCentsPerTonne`),

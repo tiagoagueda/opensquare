@@ -177,6 +177,8 @@ namespace OpenSquare.Simulation.Transport
                 {
                     return Translations.Mark("Something is in the way of the snowmaking pump house.");
                 }
+
+                if (Freight.FreightZones.BuildingRefusal(em, house) is string goods) return goods; // #1363
             }
 
             return null;

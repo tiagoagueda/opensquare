@@ -229,6 +229,7 @@ namespace OpenSquare.Simulation.Transport
             if (TransportEditor.OverlapsBuilding(em, yardRect)) return Translations.Mark("Buildings are in the way.");
             if (TransportEditor.OverlapsRoad(em, yardRect)) return Translations.Mark("A road or railway runs through it.");
             if (TransportEditor.OverlapsUtility(em, yardRect)) return Translations.Mark("Buildings are in the way.");
+            if (Freight.FreightZones.BuildingRefusal(em, yardRect) is string goods) return goods; // #1363
 
             // The access beam: its piers and spans clear of buildings (it may cross roads, as a line's beam does).
             MonorailType t = type;

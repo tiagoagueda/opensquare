@@ -196,7 +196,7 @@ Sources (read 9 December 2026):
 | # | Structure | Place | Country | Size | G |
 |---|---|---|---|---|---|
 | 31 | Ponte 25 de Abril (suspension) (done) ★ | Lisbon | PT | 2 277 m, towers 190 m | bridge |
-| 32 | Ponte Vasco da Gama ★ (done, `core.landmarks-portugal`, eight pieces: Norte, Expo, Principal, Central 1–3, Sul 1–2; each on the sea datum with its own place and heading, the motorway decks joined end to end; placed as one landmark through its blueprint, #1623) | Lisbon | PT | 12.3 km, with its viaducts 17 km | bridge |
+| 32 | Ponte Vasco da Gama ★ (done, `core.landmarks-portugal`, eight pieces: Norte, Expo, Principal, Central 1–3, Sul 1–2; each on the sea datum with its own place and heading, the motorway decks joined end to end; placed as one landmark through its blueprint, #1623; one entry in the props dock, built only at its real place, #1665) | Lisbon | PT | 12.3 km, with its viaducts 17 km | bridge |
 | 33 | Ponte Luís I (two-deck iron arch) ★ (done, `core.landmarks-portugal`) | Porto | PT | 385 m, arch 172 m | bridge |
 | 34 | Ponte da Arrábida (concrete arch) ★ (done, `core.landmarks-portugal`) | Porto | PT | 614 m, arch 270 m | bridge |
 | 101 | Ponte Infante D. Henrique (flat concrete arch) ★ (done, `core.landmarks-portugal`) | Porto | PT | 371 m, arch 280 m | bridge |
