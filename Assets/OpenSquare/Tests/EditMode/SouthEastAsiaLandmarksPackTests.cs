@@ -14,7 +14,7 @@ namespace OpenSquare.Tests
     /// Tools/assets/landmarks_south_east_asia.py): the Petronas Towers, the Shwedagon Pagoda, Wat Arun, the Long Biên Bridge,
     /// Monas, the Japanese Covered Bridge, Pha That Luang, Wat Phra Kaew, the Cristo Rei of Dili, Angkor Wat, Borobudur, the
     /// Saigon Notre-Dame Basilica, the Ananda Temple, the San Agustin Church, the Rizal Monument, the Masjid Sultan and the
-    /// Penang Bridge in eight pieces (docs/LANDMARKS_WORLD.md entries 177, 179, 181, 182, 183, 185, 186, 188, 282 to 285, 287,
+    /// Penang Bridge in eight pieces, with as many of its stage of 1985; Wat Phra Kaew is in seven pieces (docs/LANDMARKS_WORLD.md entries 177, 179, 181, 182, 183, 185, 186, 188, 282 to 285, 287,
     /// 290, 291, 293 and 294).
     /// </summary>
     public class SouthEastAsiaLandmarksPackTests
@@ -44,6 +44,21 @@ namespace OpenSquare.Tests
             "penang-bridge-west-1", "penang-bridge-west-2", PenangMain, "penang-bridge-east-1", "penang-bridge-east-2",
             "penang-bridge-east-3", "penang-bridge-east-4", "penang-bridge-east-5",
         };
+
+        /// <summary>The same pieces as they were from 1985 to the widening of 2009, in the same order.</summary>
+        static readonly string[] Penang1985Pieces =
+        {
+            "penang-bridge-west-1-1985", "penang-bridge-west-2-1985", "penang-bridge-main-1985", "penang-bridge-east-1-1985",
+            "penang-bridge-east-2-1985", "penang-bridge-east-3-1985", "penang-bridge-east-4-1985", "penang-bridge-east-5-1985",
+        };
+
+        /// <summary>The buildings of Wat Phra Kaew beside its ordination hall.</summary>
+        const string PhraKaewChedi = "wat-phra-kaew-chedi";
+        const string PhraKaewMondop = "wat-phra-kaew-mondop";
+        const string PhraKaewPantheon = "wat-phra-kaew-pantheon";
+        const string PhraKaewGallery = "wat-phra-kaew-gallery";
+        const string PhraKaewPrangs = "wat-phra-kaew-prangs";
+        const string PhraKaewHalls = "wat-phra-kaew-halls";
 
         static string PackageFolder(string id)
         {
@@ -105,7 +120,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
-                Assert.That(count, Is.EqualTo(24));
+                Assert.That(count, Is.EqualTo(38));
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -133,16 +148,28 @@ namespace OpenSquare.Tests
             Assert.That(a[LongBien].DepthMetres, Is.EqualTo(1730.7).Within(1));
             Assert.That(a[LongBien].WidthMetres, Is.EqualTo(17.2).Within(0.5), "12 m, 17.2 at the widest of its platforms");
             // The Cristo Rei of Dili: OSM's height, 27 m (Wikidata has none), on its round platform 36.4 m across (OSM). Pha That
-            // Luang's cloister 100.4 by 95.6 m (OSM; its 45 m is an estimate), Wat Phra Kaew's gallery and prangs about 150 by
-            // 140 m (OSM; its 42 m is an estimate), the Japanese Covered Bridge's footway 18.2 m (OSM; Wikidata 18 m).
+            // Luang's cloister 100.4 by 95.6 m (OSM; its 45 m is an estimate), Wat Phra Kaew's ordination hall 27.6 by 60.3 m and
+            // its steps, its gallery about 150 by 144 m (OSM; every height is an estimate), the Japanese Covered Bridge's footway 18.2 m (OSM; Wikidata 18 m).
             Assert.That(a[CristoRei].HeightMetres, Is.EqualTo(27).Within(0.1));
             Assert.That(a[CristoRei].WidthMetres, Is.EqualTo(36.4).Within(0.5));
             Assert.That(a[ThatLuang].HeightMetres, Is.EqualTo(45).Within(0.1));
             Assert.That(a[ThatLuang].WidthMetres, Is.EqualTo(102.4).Within(1), "the cloister and its gates");
             Assert.That(a[ThatLuang].DepthMetres, Is.EqualTo(97.6).Within(1));
-            Assert.That(a[PhraKaew].HeightMetres, Is.EqualTo(42).Within(0.1));
-            Assert.That(a[PhraKaew].WidthMetres, Is.EqualTo(150).Within(3));
-            Assert.That(a[PhraKaew].DepthMetres, Is.EqualTo(139).Within(3));
+            Assert.That(a[PhraKaew].HeightMetres, Is.EqualTo(31.4).Within(0.1));
+            Assert.That(a[PhraKaew].WidthMetres, Is.EqualTo(27.6).Within(0.1));
+            Assert.That(a[PhraKaew].DepthMetres, Is.EqualTo(63.1).Within(0.5));
+            Assert.That(a[PhraKaewChedi].HeightMetres, Is.EqualTo(40).Within(0.1));
+            Assert.That(a[PhraKaewChedi].WidthMetres, Is.EqualTo(17.6).Within(0.5), "15.8 m across, and the steps");
+            Assert.That(a[PhraKaewMondop].HeightMetres, Is.EqualTo(30).Within(0.1));
+            Assert.That(a[PhraKaewMondop].WidthMetres, Is.EqualTo(16.4).Within(0.5));
+            Assert.That(a[PhraKaewPantheon].HeightMetres, Is.EqualTo(42).Within(0.1));
+            Assert.That(a[PhraKaewPantheon].WidthMetres, Is.EqualTo(41.5).Within(1), "with the golden chedis before it");
+            Assert.That(a[PhraKaewPantheon].DepthMetres, Is.EqualTo(42.9).Within(1), "with the golden chedis before it");
+            Assert.That(a[PhraKaewGallery].WidthMetres, Is.EqualTo(150).Within(3));
+            Assert.That(a[PhraKaewGallery].DepthMetres, Is.EqualTo(144).Within(3));
+            Assert.That(a[PhraKaewPrangs].WidthMetres, Is.EqualTo(134.7).Within(1), "eight in a row");
+            Assert.That(a[PhraKaewPrangs].HeightMetres, Is.EqualTo(22.1).Within(0.1));
+            Assert.That(a[PhraKaewHalls].DepthMetres, Is.EqualTo(92.1).Within(1));
             Assert.That(a[ChuaCau].DepthMetres, Is.EqualTo(18.2).Within(0.1));
             Assert.That(a[ChuaCau].WidthMetres, Is.EqualTo(14).Within(0.2), "the bridge and its temple");
             // Angkor Wat's central tower 62 m, Borobudur 34 m, the Ananda Temple 46 m, San Agustin's tower 28 m, the Rizal
@@ -190,7 +217,13 @@ namespace OpenSquare.Tests
                 (Monas, -6.1754, 106.8272, 0.0, "way/1159084257"),
                 (ChuaCau, 15.8772, 108.3260, 94.45, "way/39268284"),
                 (ThatLuang, 17.9767, 102.6365, 76.4, "relation/273288"),
-                (PhraKaew, 13.7515, 100.4926, 84.3, "way/230010054"),
+                (PhraKaew, 13.7512, 100.4926, 87.0, "way/23482983"),
+                (PhraKaewChedi, 13.7516, 100.4923, 87.2, "way/23482988"),
+                (PhraKaewMondop, 13.7516, 100.4925, 87.2, "way/23482989"),
+                (PhraKaewPantheon, 13.7517, 100.4928, 87.4, "way/23482990"),
+                (PhraKaewGallery, 13.7515, 100.4926, 84.3, "relation/10124"),
+                (PhraKaewPrangs, 13.7515, 100.4931, 84.3, "way/23482991"),
+                (PhraKaewHalls, 13.7520, 100.4925, 84.3, "way/23482986"),
                 (CristoRei, -8.5206, 125.6082, 221.72, "node/503791961"),
                 (Angkor, 13.4125, 103.8666, 270.5, "relation/1535019"),
                 (Borobudur, -7.6079, 110.2038, 90.0, "relation/22176009"),
@@ -207,6 +240,14 @@ namespace OpenSquare.Tests
                 ("penang-bridge-east-3", 5.3522, 100.3775, 84.39, "way/706111877"),
                 ("penang-bridge-east-4", 5.3533, 100.3879, 78.41, "way/706111877"),
                 ("penang-bridge-east-5", 5.3543, 100.3903, 57.31, "way/706111877"),
+                ("penang-bridge-west-1-1985", 5.3571, 100.3263, 98.74, "way/336762725"),
+                ("penang-bridge-west-2-1985", 5.3552, 100.3384, 98.82, "way/336762725"),
+                ("penang-bridge-main-1985", 5.3540, 100.3464, 98.84, "way/601267471"),
+                ("penang-bridge-east-1-1985", 5.3531, 100.3521, 98.57, "way/336762725"),
+                ("penang-bridge-east-2-1985", 5.3518, 100.3621, 95.54, "way/706111877"),
+                ("penang-bridge-east-3-1985", 5.3522, 100.3775, 84.39, "way/706111877"),
+                ("penang-bridge-east-4-1985", 5.3533, 100.3879, 78.41, "way/706111877"),
+                ("penang-bridge-east-5-1985", 5.3543, 100.3903, 57.31, "way/706111877"),
             };
             foreach ((string id, double lat, double lon, double heading, string osm) in places)
             {
@@ -391,6 +432,76 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThePenangBridgeOf1985EndsWhereTodaysDoes()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            const double latitude = 5.3540, longitude = 100.3585;
+            List<(double X, double Y, double Z)> Placed(string id, string deck)
+            {
+                AssetLocation at = a[id].Location;
+                (double x, double z) = at.ToMap(latitude, longitude);
+                float yaw = PlacementSnap.Yaw((float)at.MapHeading(latitude, longitude));
+                PlacementFrame frame = at.MapFrame(latitude, longitude, yaw);
+                return a[id].Decks.Single(d => d.Name == deck).Place((float)Math.Round(x, 2), (float)Math.Round(z, 2), yaw, 0, frame);
+            }
+
+            void Meet((double X, double Y, double Z) p, (double X, double Y, double Z) q, string what)
+            {
+                Assert.That(Math.Sqrt((p.X - q.X) * (p.X - q.X) + (p.Z - q.Z) * (p.Z - q.Z)), Is.LessThan(0.1), what);
+                Assert.That(p.Y, Is.EqualTo(q.Y).Within(0.02), what);
+            }
+
+            foreach (string id in Penang1985Pieces)
+            {
+                AssetDefinition piece = a[id];
+                Assert.That(piece.RealName, Is.EqualTo("Penang Bridge"), id);
+                Assert.That(piece.Structure, Is.Not.Null, id);
+                Assert.That(piece.Structure.SeaDatum, Is.True, id);
+                Assert.That(piece.Clearance, Is.Not.Null, id);
+                Assert.That(piece.Decks.Count, Is.EqualTo(2), $"{id}: no motorcycle lanes yet");
+                int lanes = id == "penang-bridge-main-1985" ? 3 : 2;     // six lanes on the central span and four on the rest (Wikipedia)
+                Assert.That(piece.Decks.All(d => d.Network == DeckNetwork.Road && d.LanesForward == lanes && d.LanesBackward == 0), Is.True, id);
+                Assert.That(piece.WidthMetres, Is.LessThanOrEqualTo(a[id.Replace("-main-1985", "").Replace("-1985", "")].WidthMetres + 0.01), id);
+            }
+
+            Assert.That(a["penang-bridge-main-1985"].HeightMetres, Is.EqualTo(101).Within(0.1));
+            foreach (string deck in new[] { "road-eastbound", "road-westbound" })
+            {
+                bool back = deck == "road-westbound";
+                List<List<(double X, double Y, double Z)>> then = Penang1985Pieces.Select(id => Placed(id, deck)).ToList();
+                for (int i = 0; i + 1 < then.Count; i++)
+                {
+                    Meet(back ? then[i][0] : then[i][then[i].Count - 1], back ? then[i + 1][then[i + 1].Count - 1] : then[i + 1][0],
+                        $"{Penang1985Pieces[i]} to {Penang1985Pieces[i + 1]}: {deck}");
+                }
+
+                List<(double X, double Y, double Z)> first = Placed(PenangPieces[0], deck), last = Placed(PenangPieces[PenangPieces.Length - 1], deck);
+                List<(double X, double Y, double Z)> firstThen = then[0], lastThen = then[then.Count - 1];
+                Meet(back ? firstThen[firstThen.Count - 1] : firstThen[0], back ? first[first.Count - 1] : first[0], $"{deck}: the island end");
+                Meet(back ? lastThen[0] : lastThen[lastThen.Count - 1], back ? last[0] : last[last.Count - 1], $"{deck}: the mainland end");
+            }
+        }
+
+        [Test]
+        public void TheBuildingsOfWatPhraKaewShareItsVisitors()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            Assert.That(a[PhraKaew].Attraction.Spec.TicketCents, Is.EqualTo(1500), "one ticket for the whole temple");
+            int capacity = a[PhraKaew].Attraction.Spec.CapacityPerDay;
+            foreach (string id in new[] { PhraKaewChedi, PhraKaewMondop, PhraKaewPantheon, PhraKaewGallery, PhraKaewHalls })
+            {
+                Assert.That(a[id].Attraction, Is.Not.Null, id);
+                Assert.That(a[id].Attraction.Spec.TicketCents, Is.EqualTo(0), id);
+                Assert.That(a[id].Attraction.Spec.Hours.OpenMinute, Is.EqualTo(8 * 60 + 30), id);
+                Assert.That(a[id].Attraction.Spec.Hours.CloseMinute, Is.EqualTo(16 * 60 + 30), id);
+                capacity += a[id].Attraction.Spec.CapacityPerDay;
+            }
+
+            Assert.That(capacity, Is.EqualTo(8000));
+            Assert.That(a[PhraKaewPrangs].Attraction, Is.Null, "seen from outside");
+        }
+
+        [Test]
         public void TheNamesAreTheUsualEnglishOnes()
         {
             Dictionary<string, AssetDefinition> a = Assets();
@@ -398,7 +509,13 @@ namespace OpenSquare.Tests
             Assert.That(a[Petronas].RealName, Is.EqualTo("Petronas Towers"));
             Assert.That(a[Shwedagon].RealName, Is.EqualTo("Shwedagon Pagoda"));
             Assert.That(a[ThatLuang].RealName, Is.EqualTo("Pha That Luang"));
-            Assert.That(a[PhraKaew].RealName, Is.EqualTo("Wat Phra Kaew"));
+            Assert.That(a[PhraKaew].RealName, Is.EqualTo("Phra Ubosot"));
+            Assert.That(a[PhraKaewChedi].RealName, Is.EqualTo("Phra Si Rattana Chedi"));
+            Assert.That(a[PhraKaewMondop].RealName, Is.EqualTo("Phra Mondop"));
+            Assert.That(a[PhraKaewPantheon].RealName, Is.EqualTo("Prasat Phra Thep Bidon"));
+            Assert.That(a[PhraKaewGallery].RealName, Is.EqualTo("Phra Rabiang"));
+            Assert.That(a[PhraKaewPrangs].RealName, Is.EqualTo("Phra Atsada Maha Chedi"));
+            Assert.That(a[PhraKaewHalls].RealName, Is.EqualTo("Ho Phra Monthian Tham"));
             Assert.That(a[Angkor].RealName, Is.EqualTo("Angkor Wat"));
             Assert.That(a[Borobudur].RealName, Is.EqualTo("Borobudur"));
             Assert.That(a[Saigon].RealName, Is.EqualTo("Notre-Dame Cathedral Basilica of Saigon"));
