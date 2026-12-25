@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Blueprints;
 using OpenSquare.Core.Modding;
 
 namespace OpenSquare.Tests
@@ -20,21 +21,33 @@ namespace OpenSquare.Tests
         const string Virgem = "monte-da-virgem-telecom-tower";
         const string Ponte = "ponte-25-de-abril";
         const string Viaduto = "ponte-25-de-abril-viaduto-norte";
+        const string Pilar7 = "ponte-25-de-abril-pilar-7";
+        const string Ponte1966 = "ponte-25-de-abril-1966";
+        const string Viaduto1966 = "ponte-25-de-abril-viaduto-norte-1966";
         const string Belem = "torre-de-belem";
         const string Vasco = "torre-vasco-da-gama";
+        const string Vasco1998 = "torre-vasco-da-gama-1998";
         const string Clerigos = "torre-dos-clerigos";
         const string CristoRei = "cristo-rei";
         const string Praca = "praca-do-comercio";
+        const string Arco = "praca-do-comercio-arco-da-rua-augusta";
         const string LuisI = "ponte-luis-i";
+        const string LuisI1886 = "ponte-luis-i-1886";
         const string Arrabida = "ponte-da-arrabida";
         const string InfanteDHenrique = "ponte-infante-d-henrique";
         const string SaoJoao = "ponte-de-sao-joao";
         const string AguasLivres = "aqueduto-das-aguas-livres";
 
+        // The wings of the Praça do Comércio, pieces of its site beside the square (Praca) and the arch (#1682).
+        static readonly string[] PracaWings =
+        {
+            "praca-do-comercio-ala-norte-poente", "praca-do-comercio-ala-norte-nascente", "praca-do-comercio-ala-poente", "praca-do-comercio-ala-nascente",
+        };
+
         // The assets of the Portugal*Tests files that stand inside the 40 x 30 km Lisbon sandbox (Pena, in Sintra, does not).
         static readonly string[] LisbonExtras =
         {
-            "mosteiro-dos-jeronimos", "castelo-de-sao-jorge", "praca-de-touros-do-campo-pequeno",
+            "mosteiro-dos-jeronimos", "mosteiro-dos-jeronimos-claustro", "mosteiro-dos-jeronimos-ala-dos-museus", "castelo-de-sao-jorge", "praca-de-touros-do-campo-pequeno",
             "estadio-da-luz", "pavilhao-de-portugal", "meo-arena", "arquivo-nacional-da-torre-do-tombo", "oceanario-de-lisboa",
             "ponte-vasco-da-gama-viaduto-norte", "ponte-vasco-da-gama-viaduto-expo", "ponte-vasco-da-gama-ponte-principal",
             "ponte-vasco-da-gama-viaduto-central-1", "ponte-vasco-da-gama-viaduto-central-2", "ponte-vasco-da-gama-viaduto-central-3",
@@ -150,12 +163,12 @@ namespace OpenSquare.Tests
         {
             using ModPackage package = ModPackage.Open(PackageFolder(Pack));
             AssetCatalog catalog = AssetCatalog.Build(new[] { package });
-            Assert.That(catalog.Landmarks.Count, Is.EqualTo(32));
-            Assert.That(catalog.Located.Count, Is.EqualTo(31), "the station is generic (#917): no real place");
+            Assert.That(catalog.Landmarks.Count, Is.EqualTo(44));
+            Assert.That(catalog.Located.Count, Is.EqualTo(43), "the station is generic (#917): no real place");
 
-            // The Lisbon sandbox: 40 x 30 km around Baixa.
+            // The Lisbon sandbox: 40 x 30 km around Baixa. The models of earlier stages are located too: which stage stands is the blueprints' matter.
             var placed = catalog.LocatedOn(38.7110, -9.1370, 40_000, 30_000);
-            Assert.That(placed.Select(p => p.Asset.Definition.Id), Is.EquivalentTo(new[] { Monsanto, Ponte, Viaduto, Belem, Vasco, Praca, CristoRei, AguasLivres }.Concat(LisbonExtras)));
+            Assert.That(placed.Select(p => p.Asset.Definition.Id), Is.EquivalentTo(new[] { Monsanto, Ponte, Viaduto, Pilar7, Ponte1966, Viaduto1966, Belem, Vasco, Vasco1998, Praca, Arco, CristoRei, AguasLivres }.Concat(PracaWings).Concat(LisbonExtras)));
             (CatalogAsset _, double x, double z, double heading) = placed.Single(p => p.Asset.Definition.Id == Monsanto);
             // Monsanto is about 4.5 km west and 1.8 km north of Baixa.
             Assert.That(x, Is.InRange(-5_000, -4_000));
@@ -197,7 +210,7 @@ namespace OpenSquare.Tests
             Assert.That(StructureSpec.BaseHeight(tower, ground: 187f, seaLevel: 0f), Is.EqualTo(187f));
 
             // A map of Porto finds Gaia's tower, the Clérigos tower and its four Douro bridges, and a small map that misses them all finds nothing.
-            Assert.That(catalog.LocatedOn(41.1496, -8.6110, 20_000, 20_000).Select(p => p.Asset.Definition.Id), Is.EquivalentTo(new[] { Virgem, Clerigos, LuisI, Arrabida, InfanteDHenrique, SaoJoao }));
+            Assert.That(catalog.LocatedOn(41.1496, -8.6110, 20_000, 20_000).Select(p => p.Asset.Definition.Id), Is.EquivalentTo(new[] { Virgem, Clerigos, LuisI, LuisI1886, Arrabida, InfanteDHenrique, SaoJoao }));
             Assert.That(catalog.LocatedOn(38.7250, -9.1500, 2_000, 2_000), Is.Empty);
             // A generated map has no real place.
             Assert.That(catalog.LocatedOn(double.NaN, double.NaN, 200_000, 200_000), Is.Empty);
@@ -301,10 +314,15 @@ namespace OpenSquare.Tests
             {
                 (Belem, 27.03, 43.52, 30.0, 38.6916007, -9.2159255, 189.5),
                 (Vasco, 29.91, 77.6, 145.0, 38.7747411, -9.0912903, 92.3),
+                (Vasco1998, 25.2, 95.3, 145.0, 38.774738, -9.0911907, 92.3),
                 (Clerigos, 20.2, 75.0, 75.6, 41.1457556, -8.6142579, 70.0),
                 (CristoRei, 26.22, 24.8, 110.0, 38.6786025, -9.1713376, 359.3),
-                (Praca, 218.0, 199.6, 30.0, 38.7076523, -9.1365039, 162.8),
+                (Praca, 134.0, 141.0, 16.25, 38.7075295, -9.1364552, 162.8),
+                (Arco, 34.8, 36.9, 39.0, 38.7085213, -9.1368487, 162.8),
                 (LuisI, 14.8, 385.25, 66.4, 41.1401159, -8.6095425, 166.2),
+                (LuisI1886, 14.8, 385.25, 66.1, 41.1401159, -8.6095425, 166.2),
+                (Ponte1966, 80.0, 2397.82, 191.67, 38.6894977, -9.1770581, 170.2),
+                (Pilar7, 100.94, 64.92, 75.6, 38.7002138, -9.1792827, 170.2),
                 (Arrabida, 35.2, 496.5, 78.15, 41.1474324, -8.6403414, 169.5),
                 (InfanteDHenrique, 21.0, 371.0, 83.15, 41.1410443, -8.6016719, 171.1),
                 (SaoJoao, 12.0, 1073.0, 72.8, 41.1388597, -8.5954222, 48.6),
@@ -324,14 +342,146 @@ namespace OpenSquare.Tests
             }
 
             // Belém Tower stands in the river and the Luís I bridge spans it: heights above sea level.
-            foreach (string id in new[] { Belem, LuisI, Arrabida, InfanteDHenrique, SaoJoao, AguasLivres })
+            foreach (string id in new[] { Belem, LuisI, LuisI1886, Ponte1966, Viaduto1966, Pilar7, Arrabida, InfanteDHenrique, SaoJoao, AguasLivres })
             {
                 Assert.That(a[id].Structure.SeaDatum, Is.True, id);
             }
 
             // The Torre Vasco da Gama is 145 m, the Cristo Rei 28 m of statue on an 82 m pedestal.
             Assert.That(a[Vasco].Lights, Is.Not.Null);
+            // Its viewpoint, open again since 2023: 10 euros by day.
+            Assert.That(a[Vasco].Attraction.Spec.TicketCents, Is.EqualTo(1000));
+            Assert.That(a[Vasco].Attraction.Spec.Points, Is.EqualTo(130));
             Assert.That(a[Belem].Attraction, Is.Not.Null);
+        }
+
+        [Test]
+        public void ThePracaDoComercioIsASquareAnArchAndFourWings()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            // Each wing on its own OSM outline: two north blocks either side of the arch, two long wings ending in a riverside tower (#1682).
+            (string Id, double W, double D, double H, double Lat, double Lon, string Osm)[] expected =
+            {
+                (PracaWings[0], 48.6, 38.0, 23.0, 38.7084071, -9.137304, "way/96313048"),
+                (PracaWings[1], 48.6, 38.0, 23.0, 38.7086278, -9.1363903, "relation/3282309"),
+                (PracaWings[2], 36.25, 157.7, 36.2, 38.7073628, -9.1375367, "way/96315896"),
+                (PracaWings[3], 36.25, 157.7, 36.2, 38.7078688, -9.1354422, "relation/275363"),
+            };
+            foreach ((string id, double w, double d, double h, double lat, double lon, string osm) in expected)
+            {
+                AssetDefinition wing = a[id];
+                Assert.That(wing.WidthMetres, Is.EqualTo(w).Within(0.05), id);
+                Assert.That(wing.DepthMetres, Is.EqualTo(d).Within(0.05), id);
+                Assert.That(wing.HeightMetres, Is.EqualTo(h).Within(0.05), id);
+                Assert.That(wing.Location.Latitude, Is.EqualTo(lat).Within(0.0001), id);
+                Assert.That(wing.Location.Longitude, Is.EqualTo(lon).Within(0.0001), id);
+                Assert.That(wing.Location.Heading, Is.EqualTo(162.8).Within(0.01), id);
+                Assert.That(wing.Location.Osm, Is.EqualTo(osm), id);
+                // Ministries and cafes: no attraction of their own, said so that none is guessed from their size.
+                Assert.That(wing.Attraction.None, Is.True, id);
+            }
+
+            // The square is free; the viewpoint on the arch, open since 2013, sells a ticket. Together the 30 000 visitors a day of the one model there was.
+            Assert.That(a[Praca].Attraction.Spec.TicketCents, Is.EqualTo(0));
+            Assert.That(a[Praca].Attraction.Spec.Outdoor, Is.True);
+            Assert.That(a[Arco].Attraction.Spec.TicketCents, Is.EqualTo(350));
+            // The site is visited on the terms of its paid piece, the one with the most points.
+            Assert.That(a[Arco].Attraction.Spec.Points, Is.GreaterThan(a[Praca].Attraction.Spec.Points));
+            Assert.That(a[Praca].Attraction.Spec.CapacityPerDay + a[Arco].Attraction.Spec.CapacityPerDay, Is.EqualTo(30_000));
+        }
+
+        [Test]
+        public void TheBridgeOf1966CarriesFourLanesAndNoRailwayAndEndsWhereTodaysDoes()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            foreach ((string then, string now) in new[] { (Ponte1966, Ponte), (Viaduto1966, Viaduto) })
+            {
+                Assert.That(a[then].Decks.Select(k => k.Name), Is.EqualTo(new[] { "motorway" }), then);
+                StructureDeck old = a[then].Decks[0], road = a[now].Decks.Single(k => k.Name == "motorway");
+                Assert.That((old.LanesForward, old.LanesBackward), Is.EqualTo((2, 2)), then);
+                Assert.That(StructureSpec.SpeedOf(a[then].Structure, old), Is.EqualTo(70), then);
+                // The same place and the same ends, so what joins the bridge stays joined when a stage becomes the next.
+                Assert.That(a[then].Location.Latitude, Is.EqualTo(a[now].Location.Latitude), then);
+                Assert.That(a[then].Location.Longitude, Is.EqualTo(a[now].Location.Longitude), then);
+                foreach (bool start in new[] { true, false })
+                {
+                    var p = start ? old.Line[0] : old.Line[old.Line.Count - 1];
+                    var q = start ? road.Line[0] : road.Line[road.Line.Count - 1];
+                    Assert.That(p.X, Is.EqualTo(q.X).Within(0.01), then);
+                    Assert.That(p.Y, Is.EqualTo(q.Y).Within(0.01), then);
+                    Assert.That(p.Z, Is.EqualTo(q.Z).Within(0.01), then);
+                }
+            }
+        }
+
+        [Test]
+        public void ThePilar7ExperienceIsAnAttractionOfItsOwn()
+        {
+            AssetDefinition pilar = Assets()[Pilar7];
+            Assert.That(pilar.Decks, Is.Empty);
+            // The bridge's one attraction: the bridge and its viaduct declare none, and a landmark in pieces is visited as one.
+            Assert.That(pilar.Attraction.Spec.Points, Is.EqualTo(220));
+            Assert.That(Assets()[Ponte].Attraction, Is.Null);
+            Assert.That(Assets()[Viaduto].Attraction, Is.Null);
+            Assert.That(pilar.Attraction.Spec.TicketCents, Is.EqualTo(600));
+            Assert.That(pilar.Attraction.Spec.CapacityPerDay, Is.EqualTo(500));
+            Assert.That(pilar.Attraction.Spec.Outdoor, Is.True);
+            // The lift tower, the covered walkway and the two pavilions stand on the ground; the street passes between them.
+            Assert.That(pilar.Clearance.Solids.Count, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void TheLuisIBridgeOf1886CarriesARoadOnBothDecks()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            AssetDefinition then = a[LuisI1886], now = a[LuisI];
+            Assert.That(then.Decks.Select(k => k.Name), Is.EqualTo(new[] { "road", "street" }));
+            foreach (StructureDeck deck in then.Decks)
+            {
+                Assert.That(deck.Network, Is.EqualTo(DeckNetwork.Road), deck.Name);
+                Assert.That((deck.LanesForward, deck.LanesBackward), Is.EqualTo((1, 1)), deck.Name);
+                Assert.That(deck.Preset, Is.EqualTo("core.local-street"), deck.Name);
+                Assert.That(StructureSpec.SpeedOf(then.Structure, deck), Is.EqualTo(50), deck.Name);
+            }
+
+            Assert.That(then.Decks[0].Line[0].Y, Is.EqualTo(12.9).Within(0.01), "the lower deck");
+            Assert.That(then.Decks[1].Line[0].Y, Is.EqualTo(60.0).Within(0.01), "the upper deck");
+            // Over the same length as the metro that took its place in 2005.
+            StructureDeck metro = now.Decks.Single(k => k.Name == "metro");
+            Assert.That(then.Decks[1].Line[0].Z, Is.EqualTo(metro.Line[0].Z).Within(0.01));
+            Assert.That(then.Decks[1].Line[1].Z, Is.EqualTo(metro.Line[1].Z).Within(0.01));
+        }
+
+        [Test]
+        public void TheStagesAndSitesAreOneBlueprintEach()
+        {
+            using ModPackage package = ModPackage.Open(PackageFolder(Pack));
+            var errors = new List<string>();
+            BlueprintCatalog blueprints = BlueprintCatalog.Load(new[] { package }, errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            // Blueprint, the date it stands from (month 0: only the year is known), what it costs whole and as a change
+            // (0: the first stage or the only one), in millions of 2025 euros, and its pieces.
+            (string Name, int Year, int Month, double Build, double Upgrade, string[] Pieces)[] expected =
+            {
+                (Ponte1966, 1966, 8, 850, 0, new[] { Viaduto1966, Ponte1966 }),
+                ("ponte-25-de-abril-1999", 1999, 7, 1100, 250, new[] { Viaduto, Ponte }),
+                (Ponte, 2017, 9, 1106, 6.3, new[] { Viaduto, Ponte, Pilar7 }),
+                (LuisI1886, 1886, 10, 90, 0, new[] { LuisI1886 }),
+                (LuisI, 2005, 9, 105, 15, new[] { LuisI }),
+                (Vasco1998, 1998, 5, 55, 0, new[] { Vasco1998 }),
+                (Vasco, 2012, 0, 100, 50, new[] { Vasco }),
+                (Praca, 1875, 0, 260, 0, new[] { Praca, Arco }.Concat(PracaWings).ToArray()),
+                ("mosteiro-dos-jeronimos", 1601, 0, 450, 0, new[] { "mosteiro-dos-jeronimos", "mosteiro-dos-jeronimos-claustro", "mosteiro-dos-jeronimos-ala-dos-museus" }),
+            };
+            foreach ((string name, int year, int month, double build, double upgrade, string[] pieces) in expected)
+            {
+                Blueprint b = blueprints.Find($"{Pack}/blueprints/{name}").Blueprint;
+                Assert.That(((int)b.Landmark.Since.Value.Year, (int)b.Landmark.Since.Value.Month), Is.EqualTo((year, month)), name);
+                Assert.That(b.Landmark.Until.HasValue, Is.False, name);
+                Assert.That(b.Landmark.BuildPriceEur.Value, Is.EqualTo(build * 1e6).Within(1), name);
+                Assert.That(b.Landmark.UpgradePriceEur ?? 0, Is.EqualTo(upgrade * 1e6).Within(1), name);
+                Assert.That(b.Units.Select(u => u.Asset), Is.EquivalentTo(pieces.Select(p => $"{Pack}/{p}")), name);
+            }
         }
 
         [Test]
@@ -526,7 +676,7 @@ namespace OpenSquare.Tests
                 ModPackage.Pack(PackageFolder(Pack), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Pack));
-                Assert.That(AssetDefinition.ReadAll(packed).Count(a => a.Unique && a.Location != null), Is.EqualTo(31));
+                Assert.That(AssetDefinition.ReadAll(packed).Count(a => a.Unique && a.Location != null), Is.EqualTo(43));
             }
             finally
             {
