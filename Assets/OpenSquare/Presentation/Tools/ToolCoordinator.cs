@@ -48,6 +48,12 @@ namespace OpenSquare.Presentation.Tools
         public static bool ToolInHand;
 
         /// <summary>
+        /// True while a tool that puts up buildings or lays roads or tracks is in hand, set by the game UI each frame: the
+        /// lines round dangerous goods are drawn meanwhile (<see cref="Transport.FreightZoneOverlay"/>, #1363).
+        /// </summary>
+        public static bool BuildsInHand;
+
+        /// <summary>
         /// The hand (issue #465), set by the game UI each frame: Look while no
         /// tool that takes clicks on the city is in hand, so a click inspects;
         /// Build while one is, so drags build and a click on something built
@@ -78,6 +84,7 @@ namespace OpenSquare.Presentation.Tools
             GameUiShowsToolbar = false;
             TextInputActive = false;
             ToolInHand = false;
+            BuildsInHand = false;
             Hand = HandState.Look;
             EscLadder.Clear();
         }

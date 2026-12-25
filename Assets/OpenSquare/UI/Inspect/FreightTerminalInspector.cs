@@ -143,6 +143,7 @@ namespace OpenSquare.UI
             }
 
             view.Add(m_Page);
+            FillPicked(view);
         }
 
         /// <summary>The terminal's model, its parts and what is said against them, once for each edit of a terminal or a road.</summary>
@@ -186,7 +187,13 @@ namespace OpenSquare.UI
         {
             var traffic = em.World.GetExistingSystemManaged<TrafficSystem>();
             m_Uses.Clear();
-            traffic?.Freight?.Rooms.Uses(work, traffic.Tick, m_Uses);
+            m_Stock.Clear();
+            if (traffic?.Freight != null)
+            {
+                traffic.Freight.Rooms.Recount(m_Stock, traffic.Tick);
+                TerminalRooms.Uses(work, m_Stock, m_Uses);
+            }
+
             // TRANSLATORS: Heading on a railway goods terminal's card: how full it is.
             if (m_Uses.Count > 0) view.Section(IconKind.Box, Translations.T("Goods there"));
             foreach (TerminalUse use in m_Uses)
@@ -203,6 +210,7 @@ namespace OpenSquare.UI
                 view.Add(row);
             }
 
+            FillDangerous(view);
             List<StockClass> without = FreightTerminalFacts.WithoutWagon(work);
             if (without.Count == 0) return;
             var tiles = Ui.Box("os-dock-option-row");

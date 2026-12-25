@@ -271,6 +271,10 @@ namespace OpenSquare.Presentation.Tools
 
         public bool IsOn(Mode mode) => CurrentMode == mode;
 
+        /// <summary>Whether it may put up a building now (#1363): a landmark or another building is picked, or it moves or copies them. Street furniture and trees are none.</summary>
+        public bool HoldsBuilding => CurrentMode == Mode.Move || CurrentMode == Mode.Copy ||
+            ((CurrentMode == Mode.Single || CurrentMode == Mode.Line) && Asset?.Definition is AssetDefinition d && d.Type != BuildingType.Prop && d.Type != BuildingType.Vehicle);
+
         public void SetMode(Mode mode)
         {
             CurrentMode = mode;

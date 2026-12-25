@@ -369,6 +369,7 @@ namespace OpenSquare.UI
             bool inHand = false;
             for (int i = 0; i < tools.Count && !inHand; i++) inHand = WorksOnTheMap(tools[i]) && tools[i].IsActive();
             ToolCoordinator.ToolInHand = inHand;
+            ToolCoordinator.BuildsInHand = inHand && AnyBuilds(tools);   // Hud.Builds.cs (#1363)
             ShowHand();   // Look or Build (#465, Hud.Hand.cs)
         }
 

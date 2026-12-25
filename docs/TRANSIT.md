@@ -5376,7 +5376,10 @@ stand on their own height and buildings level. Each terminal is one `ModelSet`, 
 its containers and cars are drawn in instanced batches. What lies there is counted
 every two seconds, once for all terminals (`TerminalRooms.Recount`), and shows in 16
 steps; only a terminal that looks different is placed again. Trailer beds stand
-swung out while a train is in. A gantry has masts behind its rows, a hump a tower
+swung out while a train is in. A tank shows how full it is by a bar up its side. A
+small sign with the mark for dangerous goods stands at the back corner of each place
+or store that has the mark, and of each rack and tank but those for food
+(`FreightPartModels.HasSign`). A gantry has masts behind its rows, a hump a tower
 where there is free ground near it (`FreightQueries.TryTower`; no part, nothing
 keeps its ground free). Buffer stops are the railway's.
 

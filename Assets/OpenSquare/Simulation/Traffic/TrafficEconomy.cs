@@ -562,8 +562,14 @@ namespace OpenSquare.Simulation.Traffic
                     float handling = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId)) + Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId));
                     // A rolling road (#1363) for a lorry to or from beyond the map, by the good it carries; vans never.
                     // Real road links only: the lorry that brings a ship's oil in comes from the port, not from beyond the map.
-                    if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && shipment.LinkId < RoadExternalConnections.RailIdBase && RollingRoad != null && RollingRoad(shipment, load.Vehicle, handling, now)) continue;
+                    if (load.Vehicle != DeliveryVehicle.Van && shipment.LinkId >= 0 && shipment.LinkId < RoadExternalConnections.RailIdBase && RollingRoad != null && RollingRoad(shipment, load.Vehicle, handling, now))
+                    {
+                        Boards?.Invoke(shipment.Id, GoodOf(shipment.Good)?.Id, load.MassKg);
+                        continue;
+                    }
+
                     if (Shuttle == null || !Shuttle(shipment.Id, load.Vehicle, handling, shipment.From, shipment.To, now)) byRoad.Add(load);
+                    else Boards?.Invoke(shipment.Id, GoodOf(shipment.Good)?.Id, load.MassKg);
                 }
 
                 if (byRoad.Count == 0) return;

@@ -3345,7 +3345,8 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   silo, a stockpile, a log stack, the steel hall and its crane, a forklift, the trailer
   transfer module (its bed is a `gate-left` node) and a parked trailer, new
   cars, a lorry bay, roll cages, the parcel lift and belt, the gate, the
-  floodlight, the buffer stop and the hump's control tower. Machines and
+  floodlight, the buffer stop, the hump's control tower, the sign for dangerous
+  goods and the bar that shows how full a tank is. Machines and
   buildings are `transport` (dated), the rest props (`PROPS`), which the props
   menu shows too. Drawn in the game's axes and mirrored, like the station
   parts: the track is on the game's +X, the length along +Z, but the origin is
@@ -3362,7 +3363,9 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   milk, gas and parcel wagons come in `-1000` and `-1067` too. Side buffers on
   1435 and 1668 mm, a centre coupler on the others. Lengths, masses and
   prices are estimates of the usual kind of each wagon.
-  Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`).
+  Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`), and the
+  placards of the UN classes `os-hazard-<class>` (`os-hazard-2-1`): our own simple
+  drawings with the class's number, in one colour like every glyph.
 - **`core.europe-catenary`** (`Tools/assets/europe_catenary.py`): supports
   for traction wires, type `utility` like the power poles. Railway: single
   and twin cantilever masts, 2- and 4-track portals, and a tension mast that
