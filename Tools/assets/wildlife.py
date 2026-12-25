@@ -27,6 +27,8 @@ Conventions
   "l" is +X, the animal's left as it faces +Z.
   A school of fish has a tail-fin for each fish: give each its own phase. A penguin's wings hang down at rest and only
   swing outwards. A wader's feet (heron, flamingo) are a little below y = 0, on the bottom of the shallows.
+  A standing bird's wings are folded: they may open upwards but never flap down. The small birds of a flock each have
+  their own wing-l and wing-r, so every node of a name moves. A peacock's tail is its long train: swing it little.
 - Ids start with animal-. Another pose is a model of its own (animal-gull-standing), registered with pose_of.
 
 Writes the package the same way as the other generators: true 1:1 metric scale, sizes measured from the model, the
