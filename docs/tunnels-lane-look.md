@@ -30,6 +30,7 @@ One `TunnelBore` is one tube between two ends:
 | `RingLength` | joints of a bored lining; 0 for a smooth wall |
 | `Gaps` | stretches without lining: a station box or chamber drawn by others |
 | `DeckUnder`, `DeckTop` | a second deck across the bore: its underside and its surface |
+| `DeckFrom`, `DeckTo` | the stretch that deck reaches across, metres along the path; `DeckTo` 0 for all of it |
 | `Room` | a chamber other bores run into: a junction, a cavern. Its path is its middle line, its walls are opened where the others' `Gaps` lie in it |
 
 In a gap there is no lining and no darkness: whoever draws the room there gives both, most simply as a `Room` bore.
@@ -57,8 +58,9 @@ No new switches, commands or ruleset keys.
   depth texture, asked for only while an inside is drawn. Nothing outside a bore is touched.
 - **Bores as drawn** (`TunnelLayouts`): vehicles keep to their road's lanes and tracks, which do not spread apart
   before a tunnel with twin bores as real ones do. So the drawn bores stand round the lanes, with a wall between. The
-  underground view still shows the works at their true distance. Two decks are drawn as one bore with a deck over the
-  road; both directions still run on the lower one.
+  underground view still shows the works at their true distance. Two decks are drawn as one bore wide enough for both
+  carriageways side by side, as they are near the mouths, with the slab across it from where the upper one has climbed
+  (`DeckLayout`). The roads on both decks are the road presenter's; the camera keeps to the deck it is on.
 - **Floating tunnels**: tube, cables or floats are drawn where the tube hangs in open water.
 - **Camera** (`TunnelCamera`, `RtsCameraController`): chase and orbit views up to 60 m from their target go into the
   bore with it, come nearer when there is no room, and level out. The free camera goes in through a mouth when it is

@@ -33,6 +33,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>Least room between a lane's or track's edge and the wall beside it.</summary>
         const float Edge = 0.25f;
 
+        /// <summary>Room over the tallest vehicle let in on an upper deck, at the outer edge of its lanes.</summary>
+        const float DeckHeadroom = 0.2f;
+
         /// <summary>The wall between two bores drawn close together: at least, and before the lanes get more room beside them than <see cref="Edge"/>.</summary>
         const float LeastWall = 0.3f, MostWall = 1f;
 
@@ -50,6 +53,8 @@ namespace OpenSquare.Core.Underground
                 {
                     one.DeckUnder = s.DeckRise - s.DeckSlab;
                     one.DeckTop = s.DeckRise;
+                    // Near its mouths the upper carriageway climbs beside the lower one: the arch keeps clear of a vehicle in its corner.
+                    one.Outline = ClearOf(one.Outline, Math.Max(one.Offset - left, right - one.Offset), s.DeckRise + s.HeightLimit + DeckHeadroom);
                 }
 
                 bores.Add(one);
@@ -105,11 +110,21 @@ namespace OpenSquare.Core.Underground
                 half = (to - from) * 0.5f;
             }
 
+            // One made wider has upright walls: a circle drawn out sideways would take the room at the road's level.
             return new DrawnBore
             {
-                Offset = at, Outline = half > own.HalfWidth ? new BoreOutline(half, own.Floor, own.Roof, own.RoofRise, own.FloorSag) : own,
+                Offset = at, Outline = half > own.HalfWidth ? new BoreOutline(half, own.Floor, own.Roof, Math.Min(own.RoofRise, half * 0.4f)) : own,
                 WalkwayLeft = left - (at - half) > 0.7f, WalkwayRight = at + half - right > 0.7f,
             };
+        }
+
+        /// <summary>The outline with its arch flattened, and raised if need be, until it is <paramref name="height"/> high <paramref name="x"/> metres to the side.</summary>
+        static BoreOutline ClearOf(in BoreOutline o, float x, float height)
+        {
+            x = Math.Min(x, o.HalfWidth);
+            if (o.TopAt(x) >= height) return o;
+            float roof = Math.Max(o.Roof, height), u = x / o.HalfWidth, drop = 1f - (float)Math.Sqrt(Math.Max(0f, 1f - u * u));
+            return new BoreOutline(o.HalfWidth, o.Floor, roof, drop > 1e-4f ? Math.Min(o.RoofRise, (roof - height) / drop) : 0f, o.FloorSag);
         }
 
         /// <summary>Room beside the lanes on a bore's outer side, as the section has it.</summary>
@@ -290,13 +305,14 @@ namespace OpenSquare.Core.Underground
             foreach (Mouth m in group)
             {
                 TunnelMouth end = m.End;
+                bool decked = m.Bore.HasDeckAt(m.AtEnd ? m.Bore.Length : 0f);
                 if (e.Site.Kind == TunnelPortalKind.Auto) e.Site.Kind = end.Kind;
                 e.Site.Hood = Math.Max(e.Site.Hood, end.Hood);
                 e.Site.ClearHalf = Math.Max(e.Site.ClearHalf, Math.Abs(Across(m.At) - middle) + m.Bore.Outline.HalfWidth * 0.8f);
                 e.Site.Openings.Add(new EntranceOpening
                 {
                     X = Across(m.At) - middle, Y = m.At.Y - low, Outline = m.Bore.Outline, Lining = m.Bore.Lining, Set = Along(m.At) - front,
-                    DeckUnder = m.Bore.DeckUnder, DeckTop = m.Bore.DeckTop,
+                    DeckUnder = decked ? m.Bore.DeckUnder : 0f, DeckTop = decked ? m.Bore.DeckTop : 0f,
                 });
                 e.Mouths.Add((m.Bore, m.AtEnd));
                 key.Add(m.Bore);

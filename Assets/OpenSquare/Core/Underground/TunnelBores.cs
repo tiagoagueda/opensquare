@@ -159,6 +159,12 @@ namespace OpenSquare.Core.Underground
         /// <summary>A second deck in it: its underside and its road surface, metres above the running surface; 0 for none.</summary>
         public float DeckUnder, DeckTop;
 
+        /// <summary>The stretch the second deck reaches across, metres along the path; <see cref="DeckTo"/> 0 for all of it.</summary>
+        public float DeckFrom, DeckTo;
+
+        /// <summary>Whether there is a deck across the bore at a place along it.</summary>
+        public bool HasDeckAt(float along) => DeckTop > DeckUnder && DeckUnder > 0f && (!(DeckTo > 0f) || (along >= DeckFrom && along <= DeckTo));
+
         /// <summary>
         /// A chamber other bores run into (a junction, a cavern): its path is its middle line, its ends are walls, and all its
         /// walls are opened where another bore ends or runs on inside it. Those bores leave their part in it out (<see cref="Gaps"/>).
@@ -206,7 +212,7 @@ namespace OpenSquare.Core.Underground
             if (a == null || b == null) return false;
             if (a.Use != b.Use || a.Lining != b.Lining || a.Tunnel != b.Tunnel || a.FloorLevel != b.FloorLevel || a.WalkwayLeft != b.WalkwayLeft || a.WalkwayRight != b.WalkwayRight
                 || a.WalkwayWidth != b.WalkwayWidth || a.WalkwayHeight != b.WalkwayHeight || a.Lit != b.Lit || a.LampSpacing != b.LampSpacing || a.RingLength != b.RingLength
-                || a.DeckUnder != b.DeckUnder || a.DeckTop != b.DeckTop || a.Room != b.Room || !Same(a.Start, b.Start) || !Same(a.End, b.End)) return false;
+                || a.DeckUnder != b.DeckUnder || a.DeckTop != b.DeckTop || a.DeckFrom != b.DeckFrom || a.DeckTo != b.DeckTo || a.Room != b.Room || !Same(a.Start, b.Start) || !Same(a.End, b.End)) return false;
             BoreOutline o = a.Outline, p = b.Outline;
             if (o.HalfWidth != p.HalfWidth || o.Floor != p.Floor || o.Roof != p.Roof || o.RoofRise != p.RoofRise || o.FloorSag != p.FloorSag || a.Path.Length != b.Path.Length) return false;
             for (int i = 0; i < a.Path.Length; i++)

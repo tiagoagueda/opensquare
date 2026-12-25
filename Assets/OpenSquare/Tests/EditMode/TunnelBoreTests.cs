@@ -470,6 +470,52 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TwoDecksHaveRoomForACarOnBothBesideEachOtherAndOneOverTheOther()
+        {
+            foreach (TunnelShape shape in new[] { TunnelShape.Circular, TunnelShape.Box, TunnelShape.Horseshoe })
+            {
+                TunnelSection s = TunnelProfiles.DoubleDeck(new RoadTunnelNeeds { Lanes = 4, LaneWidth = 3.5f }, shape);
+                List<RunningWay> ways = Lanes(2, 3.5f, 1f);
+                DrawnBore d = TunnelLayouts.Of(s, ways)[0];
+                foreach (RunningWay w in ways)
+                {
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float x = w.Offset + side * w.Width * 0.5f - d.Offset;
+                        Assert.That(d.Outline.BottomAt(x), Is.LessThanOrEqualTo(0f), $"{shape}: the road lies in it at {x}");
+                        Assert.That(d.Outline.TopAt(x), Is.GreaterThanOrEqualTo(s.DeckRise + s.HeightLimit), $"{shape}: the upper road, climbed, at {x}");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void ADeckIsDrawnOnlyWhereItReachesAcross()
+        {
+            TunnelBore bore = Bore(0f, 400f);
+            bore.Outline = BoreOutline.Box(16f, 8f, -1f);
+            bore.DeckUnder = 3.1f;
+            bore.DeckTop = 3.5f;
+            bore.DeckFrom = 150f;
+            bore.DeckTo = 260f;
+            Use(bore);
+            var inside = new List<InsideVertex>();
+            TunnelInsides.Build(bore, 0f, 400f, inside);
+            List<InsideVertex> slab = inside.FindAll(v => v.Position.Y > 3.12f && v.Position.Y < 3.48f && Math.Abs(v.Position.X) > 7.9f && Math.Abs(v.Normal.X) < 0.5f);
+            Assert.IsNotEmpty(slab);
+            foreach (InsideVertex v in slab) Assert.That(v.Position.Z, Is.InRange(149.9f, 260.1f));
+            foreach (SharedEntrance e in SharedEntrance.Of(new List<TunnelBore> { bore })) Assert.AreEqual(0f, e.Site.Openings[0].DeckTop, "no slab in the mouths");
+
+            // The camera keeps to its deck, and does not go through the slab.
+            Assert.That(TunnelCamera.Keep(new Vector3(0f, 3.6f, 200f), 0.4f).Y, Is.EqualTo(3.9f).Within(0.01f));
+            Assert.That(TunnelCamera.Keep(new Vector3(0f, 3f, 200f), 0.4f).Y, Is.EqualTo(2.7f).Within(0.01f));
+            Assert.That(TunnelCamera.Keep(new Vector3(0f, 3f, 100f), 0.4f).Y, Is.EqualTo(3f).Within(0.01f));
+            float reach = TunnelCamera.Reach(new Vector3(0f, 1.5f, 200f), new Vector3(0f, 6f, 200f), (x, z) => 50f, out bool within);
+            Assert.IsTrue(within);
+            Assert.That(1.5f + 4.5f * reach, Is.LessThan(3.1f));
+        }
+
+        [Test]
         public void TwinBoresShareAnEntranceAndOthersFarAwayDoNot()
         {
             TunnelBore a = Bore(0f, 400f, x: -6f), b = Bore(0f, 400f, x: 6f), c = Bore(2f, 400f, x: 300f);

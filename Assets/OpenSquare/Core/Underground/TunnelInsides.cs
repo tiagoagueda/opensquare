@@ -90,6 +90,15 @@ namespace OpenSquare.Core.Underground
                 if (a > from + 0.2f && a < to - 0.2f) places.Add(a);
             }
 
+            // The second deck's ends.
+            if (bore.DeckTo > 0f)
+            {
+                foreach (float a in new[] { bore.DeckFrom, bore.DeckTo })
+                {
+                    if (a > from + 0.01f && a < to - 0.01f) places.Add(a);
+                }
+            }
+
             places.Sort();
             for (int i = places.Count - 1; i > 0; i--)
             {
@@ -175,14 +184,24 @@ namespace OpenSquare.Core.Underground
             }
         }
 
-        /// <summary>A second deck across the bore: its underside, over the lower road, and its surface.</summary>
+        /// <summary>
+        /// A second deck across the bore: its underside, over the lower road, and its surface, each a little within the
+        /// slab, for whoever draws the road on it draws that road's own surface and underside. Its ends are closed.
+        /// </summary>
         static void Deck(TunnelBore bore, in Ring a, in Ring b, List<InsideVertex> into)
         {
-            if (!(bore.DeckTop > bore.DeckUnder) || bore.DeckUnder <= 0f) return;
-            float under = bore.Outline.HalfWidthAt(bore.DeckUnder), top = bore.Outline.HalfWidthAt(bore.DeckTop);
-            Quad(bore, a, b, new Vector2(-under, bore.DeckUnder), new Vector2(under, bore.DeckUnder), -Vector2.UnitY, s_Roof, into);
-            Quad(bore, a, b, new Vector2(-top, bore.DeckTop), new Vector2(top, bore.DeckTop), Vector2.UnitY, s_Floor, into);
+            if (!bore.HasDeckAt((a.Along + b.Along) * 0.5f)) return;
+            float low = bore.DeckUnder + DeckWithin, high = Math.Max(low, bore.DeckTop - DeckWithin);
+            float under = bore.Outline.HalfWidthAt(low), top = bore.Outline.HalfWidthAt(high);
+            Quad(bore, a, b, new Vector2(-under, low), new Vector2(under, low), -Vector2.UnitY, s_Roof, into);
+            Quad(bore, a, b, new Vector2(-top, high), new Vector2(top, high), Vector2.UnitY, s_Floor, into);
+            if (!(bore.DeckTo > 0f)) return;
+            if (bore.DeckFrom > 0.01f && Math.Abs(a.Along - bore.DeckFrom) < 0.01f) End(bore, a, new Vector2(-under, low), new Vector2(under, high), -1f, s_Roof, into);
+            if (bore.DeckTo < bore.Length - 0.01f && Math.Abs(b.Along - bore.DeckTo) < 0.01f) End(bore, b, new Vector2(-under, low), new Vector2(under, high), 1f, s_Roof, into);
         }
+
+        /// <summary>How far the drawn slab lies within the real one, above and below, metres.</summary>
+        const float DeckWithin = 0.06f;
 
         static Vector4 WallColour(TunnelBore bore, float height, Vector2 inward)
         {
@@ -242,7 +261,7 @@ namespace OpenSquare.Core.Underground
             if (!(bore.LampSpacing > 0.5f)) return;
             BoreOutline o = bore.Outline;
             bool crown = TunnelUses.IsRoad(bore.Use) || bore.Use == TunnelUse.FootCycle || bore.Use == TunnelUse.Canal;
-            float y = bore.DeckUnder > 0f ? bore.DeckUnder - 0.05f : crown ? o.Roof - 0.18f : Math.Min(o.SpringTop + o.RoofRise * 0.35f, 3.2f);
+            float y = crown ? o.Roof - 0.18f : Math.Min(o.SpringTop + o.RoofRise * 0.35f, 3.2f);
             float x = crown ? 0f : o.HalfWidthAt(y) - 0.2f;
             Vector4 colour = bore.Lit ? s_Lamp : s_LampOff;
             for (int k = (int)Math.Ceiling((from - bore.LampSpacing * 0.5f) / bore.LampSpacing); ; k++)
@@ -250,14 +269,20 @@ namespace OpenSquare.Core.Underground
                 float d = (k + 0.5f) * bore.LampSpacing;
                 if (d >= to) break;
                 if (d < from) continue;
-                Ring a = RingAt(bore, d - s_LampSize.Z), b = RingAt(bore, d + s_LampSize.Z);
-                Vector2 lo = new Vector2(x - s_LampSize.X, y - s_LampSize.Y), hi = new Vector2(x + s_LampSize.X, y);
-                Quad(bore, a, b, lo, new Vector2(hi.X, lo.Y), -Vector2.UnitY, colour, into);
-                Quad(bore, a, b, lo, new Vector2(lo.X, hi.Y), -Vector2.UnitX, colour, into);
-                Quad(bore, a, b, new Vector2(hi.X, lo.Y), hi, Vector2.UnitX, colour, into);
-                End(bore, a, lo, hi, -1f, colour, into);
-                End(bore, b, lo, hi, 1f, colour, into);
+                Lamp(bore, d, x, y, colour, into);
+                if (bore.HasDeckAt(d)) Lamp(bore, d, 0f, bore.DeckUnder - 0.05f, colour, into);
             }
+        }
+
+        static void Lamp(TunnelBore bore, float along, float x, float y, Vector4 colour, List<InsideVertex> into)
+        {
+            Ring a = RingAt(bore, along - s_LampSize.Z), b = RingAt(bore, along + s_LampSize.Z);
+            Vector2 lo = new Vector2(x - s_LampSize.X, y - s_LampSize.Y), hi = new Vector2(x + s_LampSize.X, y);
+            Quad(bore, a, b, lo, new Vector2(hi.X, lo.Y), -Vector2.UnitY, colour, into);
+            Quad(bore, a, b, lo, new Vector2(lo.X, hi.Y), -Vector2.UnitX, colour, into);
+            Quad(bore, a, b, new Vector2(hi.X, lo.Y), hi, Vector2.UnitX, colour, into);
+            End(bore, a, lo, hi, -1f, colour, into);
+            End(bore, b, lo, hi, 1f, colour, into);
         }
 
         static void End(TunnelBore bore, in Ring r, Vector2 lo, Vector2 hi, float way, Vector4 colour, List<InsideVertex> into)

@@ -37,6 +37,8 @@ namespace OpenSquare.Presentation.Underground
         readonly HashSet<Vector2> m_Chambers = new HashSet<Vector2>();
         readonly List<Entity> m_Arms = new List<Entity>();
         readonly HashSet<Entity> m_Nodes = new HashSet<Entity>();
+        /// <summary>Where the carriageways of two-deck tunnels lie one over the other.</summary>
+        Dictionary<Entity, DeckLayout> m_Decks;
         readonly List<RunningWay> m_Ways = new List<RunningWay>();
 
         public uint BoresVersion { get; private set; }
@@ -60,6 +62,8 @@ namespace OpenSquare.Presentation.Underground
             m_Chambers.Clear();
             if (map != null)
             {
+                // Worked out here, once for each reading: the lanes may be rebuilt some frames after the roads change.
+                m_Decks = UndergroundTunnels.DeckLayouts(em);
                 foreach (Entity e in segments)
                 {
                     RoadSegment s = em.GetComponentData<RoadSegment>(e);
@@ -162,6 +166,7 @@ namespace OpenSquare.Presentation.Underground
             else if (first == 0 && m_Reach.TryGetValue((e, false), out reach)) gaps.Add((0f, math.min(reach, length)));
             if (!within && last == profile.Length - 1 && m_Reach.TryGetValue((e, true), out reach)) gaps.Add((math.max(0f, length - reach), length));
             List<DrawnBore> drawn = TunnelLayouts.Of(section, m_Ways);
+            Decked(e, length, out float deckFrom, out float deckTo);
             long id = ((long)e.Index << 8) | (uint)(run & 255) | 1L << 60;
             for (int i = 0; i < drawn.Count; i++)
             {
@@ -174,10 +179,26 @@ namespace OpenSquare.Presentation.Underground
                     FloorLevel = d.Service ? d.Outline.Floor + 0.6f : road ? -0.15f : -0.3f,
                     WalkwayLeft = d.WalkwayLeft, WalkwayRight = d.WalkwayRight, WalkwayWidth = 0.7f, WalkwayHeight = road ? 0.2f : 0.35f,
                     Lit = TunnelPower.IsPowered(e), LampSpacing = road ? RoadLamps : RailLamps, RingLength = how.Method == DigMethod.TunnelBoring ? Ring : 0f,
-                    DeckUnder = d.DeckUnder, DeckTop = d.DeckTop, Gaps = gaps.Count > 0 ? gaps.ToArray() : null,
+                    DeckUnder = deckTo > 0f ? d.DeckUnder : 0f, DeckTop = deckTo > 0f ? d.DeckTop : 0f, DeckFrom = d.DeckTop > 0f ? deckFrom : 0f, DeckTo = d.DeckTop > 0f ? deckTo : 0f,
+                    Gaps = gaps.Count > 0 ? gaps.ToArray() : null,
                 };
                 Keep(e, run, i, bore);
             }
+        }
+
+        /// <summary>
+        /// The stretch of a segment where the upper deck is at its height, across the whole bore; outside it the upper
+        /// carriageway climbs beside the lower one. <paramref name="to"/> is 0 where there is none.
+        /// </summary>
+        void Decked(Entity e, float length, out float from, out float to)
+        {
+            from = to = 0f;
+            if (m_Decks == null || !m_Decks.TryGetValue(e, out DeckLayout layout)) return;
+            float scale = length / math.max(0.01f, layout.Length);
+            float a = math.max(0f, (layout.Runs.RiseStart - layout.Before) * scale), b = math.min(length, (layout.Runs.Length - layout.Runs.RiseEnd - layout.Before) * scale);
+            if (b - a < 1f) return;
+            from = a;
+            to = b;
         }
 
         /// <summary>What runs in the tunnel, across it: every strip vehicles move on.</summary>

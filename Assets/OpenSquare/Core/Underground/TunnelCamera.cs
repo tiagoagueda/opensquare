@@ -55,6 +55,7 @@ namespace OpenSquare.Core.Underground
         {
             if (!TunnelBoreRegistry.Project(b, p, out spot, out float past)) return false;
             if (past > 0f && ((spot.Along > b.Length * 0.5f ? b.End.Open : b.Start.Open) || past > 1f)) return false;
+            if (b.HasDeckAt(spot.Along) && spot.Up > b.DeckUnder - clearance && spot.Up < b.DeckTop + clearance * 0.5f) return false;
             return b.Outline.Grown(-clearance).Contains(spot.Across, spot.Up) && spot.Up > Math.Max(b.FloorLevel, b.Outline.Floor) + clearance * 0.5f;
         }
 
@@ -106,6 +107,14 @@ namespace OpenSquare.Core.Underground
             BoreOutline o = s.Bore.Outline;
             float half = Math.Max(0f, o.HalfWidth - clearance), x = Math.Max(-half, Math.Min(half, s.Across));
             float low = Math.Max(o.BottomAt(x), s.Bore.FloorLevel) + clearance, high = Math.Max(low, o.TopAt(x) - clearance);
+            if (s.Bore.HasDeckAt(s.Along))
+            {
+                // On the deck it is on.
+                if (s.Up > (s.Bore.DeckUnder + s.Bore.DeckTop) * 0.5f) low = Math.Max(low, s.Bore.DeckTop + clearance);
+                else high = Math.Min(high, s.Bore.DeckUnder - clearance);
+                high = Math.Max(low, high);
+            }
+
             float y = Math.Max(low, Math.Min(high, s.Up));
             // A round bore is narrow at its floor: in from the wall at that height too.
             half = Math.Max(0f, o.HalfWidthAt(y) - clearance);
