@@ -1282,6 +1282,7 @@ msgstr "Соглашения с таким номером нет."
 
 #. Refusal of a tool that builds: the municipality has not enough money.
 #. Refusal of the airport tools: the part costs more than the city has.
+#. On a greyed button in a card, on mouse-over: the city has not enough money for what it does.
 #: Assets/OpenSquare/Commands/AirTourCommands.cs
 #: Assets/OpenSquare/Commands/AirportCommands.cs
 #: Assets/OpenSquare/Commands/AtcCommands.cs
@@ -1322,13 +1323,35 @@ msgstr "Соглашения с таким номером нет."
 #: Assets/OpenSquare/Core/Economy/WaysOut.cs
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
 #: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "The city cannot afford it."
 msgstr "Городу это не по карману."
+
+#. Refusal of the heliport tools: the pad or parking stand the new part was meant for is not there.
+#: Assets/OpenSquare/Commands/AirportCargoCommands.cs
+#: Assets/OpenSquare/Commands/AirportCommands.cs
+#: Assets/OpenSquare/Commands/AtcCommands.cs
+#: Assets/OpenSquare/Commands/SeaplanePartCommands.cs
+#: Assets/OpenSquare/Core/Air/HeliportParts.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+#: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
+#: Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
+msgid "There is no such part."
+msgstr "Такой части нет."
+
+#. Undo was refused: a room, a high-bay store or truck docks have been added to the airport's cargo building since.
+#: Assets/OpenSquare/Commands/AirportCargoCommands.cs
+msgid "Something was added to this cargo building since: take that out first."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/AirportCommands.cs
 #: Assets/OpenSquare/Commands/HeliportCommands.cs
@@ -1342,18 +1365,6 @@ msgstr "Неизвестный тип аэропорта."
 #: Assets/OpenSquare/Commands/AirportCommands.cs
 msgid "Unknown owner."
 msgstr "Неизвестный владелец."
-
-#. Refusal of the heliport tools: the pad or parking stand the new part was meant for is not there.
-#: Assets/OpenSquare/Commands/AirportCommands.cs
-#: Assets/OpenSquare/Commands/AtcCommands.cs
-#: Assets/OpenSquare/Commands/SeaplanePartCommands.cs
-#: Assets/OpenSquare/Core/Air/HeliportParts.cs
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
-#: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
-#: Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
-msgid "There is no such part."
-msgstr "Такой части нет."
 
 #. refusal when a command names a part of an airport that is not a ground vehicle yard.
 #: Assets/OpenSquare/Commands/AirportHandlingCommands.cs
@@ -4569,6 +4580,115 @@ msgstr[2] "Город ждет ответа региона; через {0} ме�
 msgid "Open the agreements in the politics panel and grant or refuse each request."
 msgstr "Откройте соглашения на панели политики и удовлетворите или отклоните каждый запрос."
 
+#. A check of the airport tool: a room for special cargo (cold room, vault, animal centre and so on) must be inside an air cargo shed.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "This room has to be inside a cargo shed."
+msgstr ""
+
+#. A check of the airport tool: a high-bay store (tall racks for containers) must be inside an air cargo shed.
+#. A refusal of the airport tool: tall racks for containers only fit inside a cargo shed.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "A high-bay store has to be inside a cargo shed."
+msgstr ""
+
+#. A check of the airport tool: a high-bay store (tall racks for containers) and the cargo shed round it must be of the same grade (manual, standard, automated).
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "A high-bay store has to be of its shed's grade."
+msgstr ""
+
+#. A check of the airport tool: two high-bay stores (tall racks for containers) overlap.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "Two high-bay stores overlap."
+msgstr ""
+
+#. A check of the airport tool: truck docks (doors where lorries load) must stand against the landside wall of a cargo building.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "Truck docks stand against the back of a cargo building."
+msgstr ""
+
+#. A check of the airport tool: the lorries for the truck docks of the cargo sheds have no yard to wait in.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "There is no lorry yard for the truck docks."
+msgstr ""
+
+#. A check of the airport tool: the lorry yard of the cargo sheds is small; {0} is how many bays it has, {1} how many it should have.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+#, csharp-format
+msgid "The lorry yard has {0} bays; {1} would keep the truck docks working."
+msgstr ""
+
+#. A check of the airport tool: customs keep goods from abroad in a bonded zone, a room in a cargo shed; without one no goods may cross the border by air.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "No bonded zone in a cargo shed: no goods go over the border."
+msgstr ""
+
+#. A check of the airport tool: a stand for cargo planes that should be right at a cargo shed is too far from any.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "This freighter stand is far from the cargo sheds."
+msgstr ""
+
+#. A check of the airport tool: cargo buildings are made of whole bays (18 m by 18 m), so their sizes come in steps.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "A cargo building is made of whole bays."
+msgstr ""
+
+#. A check of the airport tool: the airside front of a cargo building must be on an apron, where the planes are loaded.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "No apron at its front: it will not open."
+msgstr ""
+
+#. A check of the airport tool: a cargo building without truck docks (doors where lorries load).
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "No truck docks: it will not open."
+msgstr ""
+
+#. A check of the airport tool: a cargo building has few truck docks (doors where lorries load); {0} is how many it has, {1} how many it should have.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+#, csharp-format
+msgid "It has {0} truck docks; {1} would serve all of its floor."
+msgstr ""
+
+#. A check of the airport tool, for a parcel sort hub or a mail centre: before the airport's first cargo shed opens, the city's goods do not pass through it.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "The city's goods come through it only once a cargo shed has opened here."
+msgstr ""
+
+#. A check of the airport tool: the rooms (cold room, vault and so on) and tall racks in a cargo shed need more floor than it has.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "The shed has no floor left for it."
+msgstr ""
+
+#. A check of the airport tool, for a parcel sort hub: it needs a stand for cargo planes only.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "No parcel company moves in without a freighter stand."
+msgstr ""
+
+#. A check of the airport tool, for a parcel sort hub: the airport cannot work at night. AFIS is a flight information unit.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "No parcel company moves in without flights at night: a lit windsock, and a tower or AFIS."
+msgstr ""
+
+#. A check of the airport tool: a cargo shed, its truck docks or its lorry yard is on an aircraft stand.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "A stand and a cargo building overlap."
+msgstr ""
+
+#. A check of the airport tool: a cargo shed, its truck docks or its lorry yard is on another building of the airport.
+#: Assets/OpenSquare/Core/Air/AirportCargo.Check.cs
+msgid "It overlaps another building of the airport."
+msgstr ""
+
+#. A refusal of the airport tool: truck docks or a lorry yard would stand on an apron, a taxiway or another place inside the airport's fence.
+#: Assets/OpenSquare/Core/Air/AirportCargoPlacing.cs
+msgid "Lorries stay outside the fence: not on an apron, a taxiway or a runway's strip."
+msgstr ""
+
+#. A refusal of the airport tool: an apron, taxiway or other airside ground would be laid over the cargo sheds' truck docks or lorry yard.
+#: Assets/OpenSquare/Core/Air/AirportCargoPlacing.cs
+msgid "Truck docks or a lorry yard are in the way."
+msgstr ""
+
 #. A check of the airport tool: a fuel farm without its bund, the wall that would hold a tank's fuel if it leaked; {0} is a percentage.
 #: Assets/OpenSquare/Core/Air/AirportFuel.cs
 #, csharp-format
@@ -4675,6 +4795,11 @@ msgstr "Земля здесь слишком крутая для РД."
 #: Assets/OpenSquare/Core/Air/AirportGradients.cs
 msgid "The ground is too steep for an aircraft stand here."
 msgstr "Земля здесь слишком крутая для стоянки самолета."
+
+#. refusal of the airport tool: a cargo shed, its truck docks or its lorry yard needs nearly level ground.
+#: Assets/OpenSquare/Core/Air/AirportGradients.cs
+msgid "The ground is too steep for a cargo building here."
+msgstr ""
 
 #. A check of the airport tool: the runway climbs more than it should; {0} and {1} are percentages.
 #: Assets/OpenSquare/Core/Air/AirportGradients.cs
@@ -5164,6 +5289,7 @@ msgstr "Оно стоит на ВПП, РД или служебной дорог
 #: Assets/OpenSquare/Core/Air/SeaplaneParts.cs
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -7085,6 +7211,11 @@ msgstr "Здания аэропорта"
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 msgid "Navigation and airspace"
 msgstr "Навигация и воздушное пространство"
+
+#. A section of the airport tools: the sheds, rooms, truck docks and stands of the airport's freight (#1421). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Dock/DockDefaults.cs
+msgid "Air cargo"
+msgstr ""
 
 #. A text in the dock defaults. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
@@ -11144,6 +11275,7 @@ msgstr "встроенный в игру клиент git не запустил�
 #. A row in a panel in the emergency panel, beside the info icon. {0} is the kind name; {1} is the text
 #. A tooltip in the junction hud. {0} is the t; {1} is the t
 #. A text in the land value overlay. {0} is the factor name; {1} is a value
+#. On the card by the cursor of the tool that adds rooms to an airport's cargo shed: the room and the floor it will have. {0} is its name (as "cold room"), {1} an area
 #. A text in the path tools hud: a processor of a terminal hall and how many it will have; {0} is its name, {1} a number
 #. A factor of preparedness on mouse-over. {0} is its name; {1} is a percentage
 #. A text in the repairs hud (element os-problem-title). {0} is a name; {1} is a number
@@ -11152,6 +11284,7 @@ msgstr "встроенный в игру клиент git не запустил�
 #. A text in the since last played panel. {0} is the day; {1} is the describe
 #. "{0}: {1}": A text in the wellbeing overlay. {0} is a name; {1} is the grade | "{0}: {1} ({2})": A text in the wellbeing overlay. {0} is a name; {1} is the grade; {2} is the detail
 #. A text in the year in review panel. {0} is the month name; {1} is the describe
+#. A kind of air cargo and how much of it, on mouse-over. {0} is its name (as "mail"), {1} a mass
 #. A row in a panel in the building inspector. {0} is the t; {1} is an area
 #. A row in a panel in the building inspector, beside the fibre icon. {0} is the t; {1} is the t
 #. A tooltip in the deposit inspector. {0} is a name; {1} is an amount of money
@@ -11178,6 +11311,7 @@ msgstr "встроенный в игру клиент git не запустил�
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 #: Assets/OpenSquare/UI/Hud/JunctionHud.cs
 #: Assets/OpenSquare/UI/Hud/LandValueOverlay.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
 #: Assets/OpenSquare/UI/Hud/PreparednessHud.cs
 #: Assets/OpenSquare/UI/Hud/RepairsHud.cs
@@ -11186,6 +11320,7 @@ msgstr "встроенный в игру клиент git не запустил�
 #: Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs
 #: Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs
 #: Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
 #: Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
 #: Assets/OpenSquare/UI/Inspect/DepositInspector.cs
 #: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
@@ -20805,6 +20940,11 @@ msgstr[0] "{0} убранная часть грузового терминала
 msgstr[1] "{0} убранные части грузовых терминалов"
 msgstr[2] "{0} убранных частей грузовых терминалов"
 
+#. A text in the undo button's mouse-over: what undo takes back, a part of an airport's cargo: a shed, a cold room, truck docks, a stand for cargo planes (#1421). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the air cargo part"
+msgstr ""
+
 #. A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the phone mast"
@@ -23507,6 +23647,7 @@ msgstr "Недоступно: {0}."
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -26411,6 +26552,27 @@ msgstr "Здесь нельзя выдать лицензии новым опе�
 msgid "The airport company always handles here."
 msgstr "Компания аэропорта всегда ведет здесь обслуживание."
 
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+msgid "An airport cannot stand in the water."
+msgstr "Аэропорт не может стоять в воде."
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+#: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
+msgid "Another airport is in the way."
+msgstr "Мешает другой аэропорт."
+
+#. A refusal of the airport tool: the truck docks (doors where lorries load) of a cargo shed have no road near them.
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+msgid "Truck docks need a road near them for the lorries."
+msgstr ""
+
+#. A refusal of the airport tool: the yard where lorries wait at the cargo sheds has no road beside it.
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+msgid "A lorry yard needs a road beside it."
+msgstr ""
+
 #. refusal of the airport tool: hills too high to level for an airport or one of its parts.
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Grading.cs
 msgid "The ground is too steep here even to level it."
@@ -26437,15 +26599,6 @@ msgstr "Через участок проходит дорога или желе�
 #: Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
 msgid "Buildings are in the way."
 msgstr "Мешают здания."
-
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
-msgid "An airport cannot stand in the water."
-msgstr "Аэропорт не может стоять в воде."
-
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
-#: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
-msgid "Another airport is in the way."
-msgstr "Мешает другой аэропорт."
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "The terminal's forecourt, on the side away from the runway, needs a road."
@@ -29191,6 +29344,91 @@ msgstr "Следующий рейс в {0:00}:{1:00}."
 msgid "No balloon fields or airship masts yet."
 msgstr "Полей для воздушных шаров и мачт дирижаблей пока нет."
 
+#. Console output of the airport command. "airport convert" is what the player types: do not translate it
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Handling.cs
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Terminals.cs
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/AtcConsoleCommands.cs
+msgid "This airport has the old fixed layout: airport convert turns it into parts."
+msgstr "У этого аэропорта старая фиксированная планировка: airport convert разделит его на части."
+
+#. Console output: how a command is used. The words are what the player types: translate only "Use", "shed" and "building"
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+msgid "Use: airport cargo, airport cargo room <shed> cold|dangerous|animals|vault|bonded <m²>, airport cargo grade <shed> manual|standard|automated, airport cargo docks <building> [doors]."
+msgstr ""
+
+#. Console output of airport cargo room: asks for a change, which the airport's checks may still refuse. {0} is a shed's part number; {1} a room (as "cold room"); {2} and {3} areas
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+#, csharp-format
+msgid "Cargo shed {0}: {1} from {2} to {3}."
+msgstr ""
+
+#. Console output of airport cargo grade. {0} is a shed's part number; {1} how it is worked from now on (as "automated"); {2} an amount of money
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+#, csharp-format
+msgid "Cargo shed {0} is now {1}, for {2}."
+msgstr ""
+
+#. Console output of airport cargo docks: the part number given is no cargo shed, sort hub or mail centre. {0} is what the player typed
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+#, csharp-format
+msgid "{0} is not a cargo building of this airport."
+msgstr ""
+
+#. Console output of airport cargo docks: no wall is left for doors at the back of a cargo building.
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+msgid "No room is left at the back of this building."
+msgstr ""
+
+#. Console output of airport cargo docks. {0} is the number of doors for lorries, {1} a cargo building's part number; {2} an amount of money
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+#, csharp-format
+msgid "Building {0} truck dock at {1}, for {2}."
+msgid_plural "Building {0} truck docks at {1}, for {2}."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. Console output of airport cargo: the part number given is not a cargo shed's. {0} is what the player typed
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+#, csharp-format
+msgid "{0} is not a cargo shed of this airport."
+msgstr ""
+
+#. Console output of airport cargo, one of the things that limit it. {0} is its name (as "the truck docks"), {1} a mass
+#. One of the things that limit an airport's cargo, on mouse-over. {0} is its name (as "the truck docks"), {1} a mass
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "{0}: up to {1} a day"
+msgstr ""
+
+#. Console output of airport cargo, over the last days. {0} to {2} are masses
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+#, csharp-format
+msgid "In a day {0} came in and {1} went out; {2} waits."
+msgstr ""
+
+#. Console output of airport cargo. {0} is a number of percent, {1} a mass
+#. How full an airport's cargo is, on mouse-over. {0} is a number of percent, {1} a mass
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "{0} % of the {1} it can handle in a day"
+msgstr ""
+
+#. Console output of airport cargo: how many open stands only cargo planes use. {0} is a number
+#. A row of an airport's card: how many open stands only cargo planes use. {0} is a number
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Cargo.cs
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "{0} freighter stand"
+msgid_plural "{0} freighter stands"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Fuel.cs
 msgid "Use: airport fuel, or airport fuel disrupt pipeline|road <days> (0 ends it)."
 msgstr "Использование: airport fuel или airport fuel disrupt pipeline|road <days> (0 — прекратить)."
@@ -29230,14 +29468,6 @@ msgstr "Трубопровод не будет работать еще {0} дн
 #, csharp-format
 msgid "The tanker drivers are on strike for {0} days more."
 msgstr "Водители автоцистерн будут бастовать еще {0} дн."
-
-#. Console output of the airport command. "airport convert" is what the player types: do not translate it
-#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Handling.cs
-#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Terminals.cs
-#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
-#: Assets/OpenSquare/UI/Console/AtcConsoleCommands.cs
-msgid "This airport has the old fixed layout: airport convert turns it into parts."
-msgstr "У этого аэропорта старая фиксированная планировка: airport convert разделит его на части."
 
 #. Console output in the airport console commands: one ground handler. {0} its number; {1} its kind; {2} its name; {3} its colour as #rrggbb
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.Handling.cs
@@ -29479,8 +29709,8 @@ msgid "too little"
 msgstr "слишком мало"
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
-msgid "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, shows its terminal's capacity link by link, sets how many desks, lanes, belts or shops a terminal hall has, lists its staff by employer, draws the terminals open to show their inside, or closes the one there."
-msgstr "Показывает аэропорты, строит аэропорт с центром ВПП там, куда смотрит камера (курс в градусах, длина в метрах, терминал слева или справа от курса), строит готовый аэропорт из частей, показывает шаблоны, показывает или проверяет части аэропорта в этом месте, разделяет старый аэропорт на части, назначает управляющего, удаляет часть, показывает операторов наземного обслуживания и парки техники, выдает или отзывает лицензию оператора или задает его цвет, назначает парку оператора, долю электромашин и размер парка, показывает пропускную способность терминала по звеньям, задает число стоек, линий, лент или магазинов в зале терминала, показывает персонал по работодателям, показывает терминалы в разрезе или закрывает аэропорт в этом месте."
+msgid "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, shows its terminal's capacity link by link, sets how many desks, lanes, belts or shops a terminal hall has, lists its staff by employer, shows its cargo and sets a cargo shed's rooms, grade and truck docks, draws the terminals open to show their inside, or closes the one there."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/AtcConsoleCommands.cs
@@ -29492,8 +29722,8 @@ msgid "Closing the airport where the camera looks."
 msgstr "Закрытие аэропорта там, куда смотрит камера."
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
-msgid "Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right] [level], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger] [level], airport terminal|processors|staff, airport inside off|1|2|3, or airport remove."
-msgstr "Использование: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right] [level], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger] [level], airport terminal|processors|staff, airport inside off|1|2|3 или airport remove."
+msgid "Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right] [level], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger] [level], airport terminal|processors|staff|cargo, airport inside off|1|2|3, or airport remove."
+msgstr ""
 
 #. Console output in the airport console commands. {0} is a preset's id; {1} its name; {2} to {4} runway lengths in metres; {3} the default; {5} the number of parts; {6} an amount of money
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
@@ -29593,6 +29823,12 @@ msgstr "Складов топлива: {0}, резервуаров: {1}: {2} и�
 #, csharp-format
 msgid "Uses {0} m³ a day; pipeline {1} m³, road tankers {2} m³ a day; {3} days empty."
 msgstr "Расход {0} м³ в сутки; трубопровод {1} м³, автоцистерны {2} м³ в сутки; без топлива {3} дн."
+
+#. Console output in the airport console commands. {0} is the m³ of fuel a day tank trains can bring
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "By rail: up to {0} m³ a day."
+msgstr ""
 
 #. Console output in the airport console commands. {0} is a part's number; {1} its kind; {2} its letter; {3} its price
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
@@ -33710,6 +33946,7 @@ msgstr "Раскрашенной поверхности {0} нет."
 
 #. A text in the path tools hud. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/SurfaceConsole.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportNavaids.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Heliports.cs
@@ -37915,6 +38152,315 @@ msgstr "Там, куда смотрит камера, за год: переех�
 #, csharp-format
 msgid "City, past year: {0} moved for a cheaper home, {1} left the city unable to pay, {2} lost their home."
 msgstr "Город, за год: переехали в жильё подешевле — {0}, уехали из города, не в силах платить, — {1}, лишились жилья — {2}."
+
+#. A part of an airport: the building where its freight is sorted and kept. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "cargo shed"
+msgstr ""
+
+#. A part of an airport: the hall where a parcel company sorts parcels at night. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "sort hub"
+msgstr ""
+
+#. A part of an airport: the building where air mail is sorted. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "mail centre"
+msgstr ""
+
+#. A part of an airport: the doors at the back of a cargo shed where lorries load. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "truck docks"
+msgstr ""
+
+#. A part of an airport: where lorries wait for a door at the cargo sheds. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "lorry yard"
+msgstr ""
+
+#. A part of an airport: tall racks for freight containers inside a cargo shed. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "high-bay store"
+msgstr ""
+
+#. A part of an airport: a parking place for cargo planes only. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "freighter stand"
+msgstr ""
+
+#. A room in an airport's cargo shed, for fresh goods and medicines. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "cold room"
+msgstr ""
+
+#. A room in an airport's cargo shed, for goods that burn, corrode or poison. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "dangerous goods room"
+msgstr ""
+
+#. A room in an airport's cargo shed, for live animals. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "animal centre"
+msgstr ""
+
+#. A room in an airport's cargo shed, for valuables. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "vault"
+msgstr ""
+
+#. A room in an airport's cargo shed, where goods wait for customs. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "bonded zone"
+msgstr ""
+
+#. Under an airport's cargo building, on mouse-over: how many doors for lorries stand at its back. {0} is a number
+#. Under an airport's truck docks, on mouse-over: how many doors for lorries there are. {0} is a number
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "{0} truck dock"
+msgid_plural "{0} truck docks"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. Why an airport's cargo building does not work yet. {0} is a list (as "no open truck docks")
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+#, csharp-format
+msgid "It does not work: {0}."
+msgstr ""
+
+#. What a parcel company needs at an airport, one of a list: the hall where it sorts must be finished. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "a finished sort hub with truck docks and an apron"
+msgstr ""
+
+#. What a parcel company needs at an airport, one of a list. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "an open freighter stand"
+msgstr ""
+
+#. What a parcel company needs at an airport, one of a list: what lets planes land in the dark. AFIS is a flight information unit. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "a lit windsock and a tower or AFIS for the night"
+msgstr ""
+
+#. What a parcel company needs at an airport, one of a list: the city's policy forbids its night flights. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "no curfew on its night flights"
+msgstr ""
+
+#. What a parcel company needs at an airport, one of a list. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "an open airport"
+msgstr ""
+
+#. Under an airport's sort hub, on mouse-over. {0} is a list (as "an open freighter stand")
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+#, csharp-format
+msgid "A parcel company needs: {0}."
+msgstr ""
+
+#. Under a kind of goods an airport takes. {0} is a mass
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+#, csharp-format
+msgid "Up to {0} a day"
+msgstr ""
+
+#. Under a kind of goods an airport does not take: only cargo planes carry it, and none can stand there.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "Refused: only cargo planes carry it, and it needs a freighter stand."
+msgstr ""
+
+#. Under a kind of goods an airport does not take yet. {0} is a room in its cargo sheds (as "cold room")
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+#, csharp-format
+msgid "Refused until this works: {0}"
+msgstr ""
+
+#. Under a kind of goods an airport does not take. {0} is a room in its cargo sheds (as "cold room")
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+#, csharp-format
+msgid "Refused. It needs: {0}"
+msgstr ""
+
+#. Under a kind of goods an airport does not take: none of its cargo buildings works, or no flight carries it.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "Refused: no cargo gets through here now."
+msgstr ""
+
+#. In an airport's card, on mouse-over: its cargo sheds have a customs room, or none is needed.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "Goods may go over the border."
+msgstr ""
+
+#. A warning in an airport's card. A bonded zone is a room where goods wait for customs; it is there but not open yet.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "No goods go over the border until the bonded zone works."
+msgstr ""
+
+#. A warning in an airport's card. A bonded zone is a room in a cargo shed where goods wait for customs.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "No goods go over the border: a cargo shed needs a bonded zone."
+msgstr ""
+
+#. A warning in an airport's card. {0} is what limits its cargo (as "the truck docks")
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+#, csharp-format
+msgid "The cargo is full: goods wait or go elsewhere. What holds it back: {0}."
+msgstr ""
+
+#. A warning in an airport's card. {0} is what limits its cargo (as "the truck docks")
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+#, csharp-format
+msgid "The cargo is nearly full. What will hold it back: {0}."
+msgstr ""
+
+#. Under an airport's cargo in a day: part of it waited too long for a plane and left by lorry. {0} is a mass
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+#, csharp-format
+msgid "{0} of it went by road: no plane had room in time."
+msgstr ""
+
+#. In an airport's card and the console: a sort hub or mail centre is open, but the airport has had no cargo shed yet.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "The city's goods come through these buildings only once a cargo shed has opened here."
+msgstr ""
+
+#. Beside "0 freighter stands" in an airport's card.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "None is open: no cargo plane comes."
+msgstr ""
+
+#. A kind of air cargo: parcels sent by express. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "express parcels"
+msgstr ""
+
+#. A kind of air cargo: letters and postal parcels. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "mail"
+msgstr ""
+
+#. A kind of air cargo: fresh food and flowers. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "fresh goods"
+msgstr ""
+
+#. A kind of air cargo: medicines kept cool. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "medicines"
+msgstr ""
+
+#. A kind of air cargo. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "live animals"
+msgstr ""
+
+#. A kind of air cargo: gold, art, banknotes. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "valuables"
+msgstr ""
+
+#. A kind of air cargo: goods that burn, corrode or poison. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "dangerous goods"
+msgstr ""
+
+#. A kind of air cargo: pieces too large for a passenger plane. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "outsize pieces"
+msgstr ""
+
+#. A kind of air cargo: all that needs no special room. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "general cargo"
+msgstr ""
+
+#. How an airport's cargo shed is worked: with forklifts and floor space. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "manual"
+msgstr ""
+
+#. How an airport's cargo shed is worked: with racks and roller beds. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "standard"
+msgstr ""
+
+#. How an airport's cargo shed is worked: by machines, with automatic stores. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "automated"
+msgstr ""
+
+#. What limits an airport's cargo: the size of its sheds. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "the sheds' floor"
+msgstr ""
+
+#. What limits an airport's cargo: too few doors for lorries. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "the truck docks"
+msgstr ""
+
+#. What limits an airport's cargo: the length of the sheds' front on the apron, where planes' containers go in and out. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "the sheds' front on the apron"
+msgstr ""
+
+#. What limits an airport's cargo: how much its flights can carry. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "the flights"
+msgstr ""
+
+#. What limits an airport's cargo: none of its cargo buildings is open. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "no cargo building works"
+msgstr ""
+
+#. Why an airport's cargo building does not work yet, one of a list. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "it is being built"
+msgstr ""
+
+#. Why an airport's cargo building does not work yet, one of a list: it needs doors for lorries. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "no open truck docks"
+msgstr ""
+
+#. Why an airport's cargo building does not work yet, one of a list: its front must be on an apron. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "no open apron at its front"
+msgstr ""
+
+#. Why an airport's sort hub does not work yet, one of a list: no parcel company has moved in. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "no parcel company has moved in"
+msgstr ""
+
+#. A note of the airport tool and an airport's card, before its first cargo shed: what holds until it opens.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "Until its first cargo shed opens, this airport carries cargo as it does today, medicines too."
+msgstr ""
+
+#. A note of the airport tool and an airport's card, before its first cargo shed: what changes when it opens, and stays so.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "From then on, for good, only its sheds and their rooms decide what it carries: without a cold room no fresh goods or medicines, without sheds nothing."
+msgstr ""
+
+#. A note of the airport tool and an airport's card, before its first cargo shed. A bonded zone is a room where goods wait for customs.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "Without a bonded zone nothing goes over the border."
+msgstr ""
+
+#. A note of the airport tool and an airport's card, before its first stand for cargo planes: what holds until it opens.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "Until its first freighter stand opens, cargo planes may use this airport's passenger stands."
+msgstr ""
+
+#. A note of the airport tool and an airport's card, before its first stand for cargo planes: what changes when it opens, and stays so.
+#: Assets/OpenSquare/UI/Hud/AirCargoText.cs
+msgid "From then on, for good, they use freighter stands only: without one no cargo plane comes."
+msgstr ""
 
 #. "{0} µg/m³": A text in the air pollution overlay. {0} is the round to int | "Clean air": A text in the air pollution overlay. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/AirPollutionOverlay.cs
@@ -44819,8 +45365,10 @@ msgid "Start on an airport."
 msgstr "Начните в аэропорту."
 
 #. "Built." is shown after an airport part (taxiway, apron, stand) is placed, followed by its price.
+#. "Built." is shown after a room is added to an airport's cargo shed, followed by its price.
 #. "Built." is shown after a part of a seaplane base (waterlane, berth, ramp) is placed, followed by its price.
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportHandling.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Heliports.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Seaplanes.cs
@@ -44836,6 +45384,188 @@ msgid_plural "and {0} more warnings"
 msgstr[0] "и еще {0} предупреждение"
 msgstr[1] "и еще {0} предупреждения"
 msgstr[2] "и еще {0} предупреждений"
+
+#. The name of an airport tool, shown on mouse-over: draws a shed for the airport's freight. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Airport: draw a cargo shed"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: adds a cold room, a vault or another special room to a cargo shed. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Airport: rooms in a cargo shed"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: puts tall racks for containers into a cargo shed. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Airport: high-bay store in a cargo shed"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: puts doors where lorries load at the back of a cargo shed. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Airport: truck docks"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: places the yard where lorries wait at the cargo sheds. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Airport: lorry yard"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: places the hall where a parcel company sorts parcels. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Airport: parcel sort hub"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: places the building where air mail is sorted. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Airport: mail centre"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: places a stand for cargo planes only. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Airport: freighter stand"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: takes a cargo shed, truck docks, a freighter stand and so on away. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Airport: remove a cargo part"
+msgstr ""
+
+#. The mouse-over of an option of the cargo shed tool: how the shed is worked.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Manual shed: forklifts and floor space, the least cargo a day"
+msgstr ""
+
+#. The mouse-over of an option of the cargo shed tool: how the shed is worked.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Standard shed: racks and roller beds"
+msgstr ""
+
+#. The mouse-over of an option of the cargo shed tool: how the shed is worked.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Automated shed: machines store and fetch, the most cargo a day"
+msgstr ""
+
+#. The mouse-over of an option of the tool that adds rooms to an airport's cargo shed.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Cold room: fresh goods and medicines"
+msgstr ""
+
+#. The mouse-over of an option of the tool that adds rooms to an airport's cargo shed.
+#. name of the asset core.freight-parts/air-dangerous-goods-room.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-dangerous-goods-room/asset.toml
+msgid "Dangerous goods room"
+msgstr ""
+
+#. The mouse-over of an option of the tool that adds rooms to an airport's cargo shed.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Animal centre: live animals"
+msgstr ""
+
+#. The mouse-over of an option of the tool that adds rooms to an airport's cargo shed.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Vault: valuables"
+msgstr ""
+
+#. The mouse-over of an option of the tool that adds rooms to an airport's cargo shed.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Bonded zone: goods waiting for customs"
+msgstr ""
+
+#. The mouse-over of an option of the tool that adds rooms to an airport's cargo shed; a click takes the next value.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "The floor a click adds to the room, or takes off it: click for the next"
+msgstr ""
+
+#. The mouse-over of an option of the tool that puts truck docks at an airport's cargo shed; a click takes the next value. [ and ] are keys.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "The doors of the row of truck docks: click for the next, or [ and ]"
+msgstr ""
+
+#. Beside a lorry in the truck docks' option: as many doors as the shed's floor needs. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "as needed"
+msgstr ""
+
+#. The mouse-over of an option of the tool that places an airport's lorry yard; a click takes the next value. [ and ] are keys.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "The bays of the lorry yard: click for the next, or [ and ]"
+msgstr ""
+
+#. The mouse-over of an option of the tool that places a parcel sort hub at an airport; a click takes the next value. [ and ] are keys.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "The size of the sort hub, by the parcels it sorts in an hour: click for the next, or [ and ]"
+msgstr ""
+
+#. The mouse-over of an option of the tool that places a stand for cargo planes; a click takes the other value.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "The freighter stand placed: at a cargo shed, or out on the apron; click for the other"
+msgstr ""
+
+#. How to use an airport tool, shown while it is picked. It draws a cargo shed; bays are the squares it is made of.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Click the two ends of its front, on the edge of an apron, then how deep it is: it goes in whole bays. The submenu, or [ and ], sets how it is worked."
+msgstr ""
+
+#. How to use an airport tool, shown while it is picked. It places a parcel sort hub or a mail centre.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Click where it goes, its front on the edge of an apron, then the way it faces."
+msgstr ""
+
+#. How to use an airport tool, shown while it is picked. It puts doors for lorries at a cargo building.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Click behind a cargo shed, sort hub or mail centre: the docks go against its back wall. They need a road near them."
+msgstr ""
+
+#. A refusal of the airport tool: truck docks need a cargo building with free wall behind it.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Truck docks go to the back of a cargo building with room left there."
+msgstr ""
+
+#. How to use an airport tool, shown while it is picked. It places the yard where lorries wait.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Click near the truck docks, outside the airport's fence and beside a road, then the way it faces."
+msgstr ""
+
+#. How to use an airport tool, shown while it is picked. It puts tall racks for containers into a cargo shed; bays are the squares the shed is made of.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Click two bays in a cargo shed: tall racks fill the floor from one to the other."
+msgstr ""
+
+#. How to use an airport tool, shown while it is picked. It places a stand for cargo planes.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Click the middle of the stand, then the way the plane's nose points. The submenu sets its kind and code letter; no passengers use it."
+msgstr ""
+
+#. How to use an airport tool, shown while it is picked. It adds a cold room, a vault and so on to a cargo shed.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Click in a cargo shed to add floor to the room the submenu shows; the submenu also sets how much."
+msgstr ""
+
+#. How to use an airport tool, shown while it is picked.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+msgid "Click a cargo shed, truck docks, a lorry yard, a high-bay store or a freighter stand to take it away. Nothing is paid back."
+msgstr ""
+
+#. On the card by the cursor of the tool that takes cargo parts of an airport away. {0} is the part's name (as "cargo shed")
+#. Shown by the cursor of the eraser: {0} is what is under it, such as "Plaza" or "Manhole cover"
+#. A button's tooltip on a railway goods terminal's card. {0} is one of its parts, such as "Lorry gate" or "Stockpile".
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
+#: Assets/OpenSquare/UI/Hud/SurfacesHud.cs
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
+#, csharp-format
+msgid "Remove: {0}"
+msgstr "Убрать: {0}"
+
+#. Under the name of an airport's cargo building about to be taken away. {0} is how many of its rooms, racks and rows of truck docks go too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs
+#, csharp-format
+msgid "with {0} room, rack or row of docks"
+msgid_plural "with {0} rooms, racks and rows of docks"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 #. Tooltip of an option in the airport tool's submenu; the parts are runways, taxiways and stands
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.AirportGrading.cs
@@ -47543,15 +48273,6 @@ msgstr "Щелкните углы; Enter или щелчок по первому
 #: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
 msgid "Click a junction to paint its box, and again to remove it."
 msgstr "Щелкните перекресток, чтобы нанести вафельную разметку, и еще раз, чтобы убрать ее."
-
-#. Shown by the cursor of the eraser: {0} is what is under it, such as "Plaza" or "Manhole cover"
-#. A button's tooltip on a railway goods terminal's card. {0} is one of its parts, such as "Lorry gate" or "Stockpile".
-#: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
-#: Assets/OpenSquare/UI/Hud/SurfacesHud.cs
-#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
-#, csharp-format
-msgid "Remove: {0}"
-msgstr "Убрать: {0}"
 
 #. Hint of the tool that keeps a stretch of a lane clear (#1406)
 #: Assets/OpenSquare/UI/Hud/RoadPaintHud.cs
@@ -50735,6 +51456,111 @@ msgctxt "address"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
+#. The heading of the cargo part of an airport's card. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+msgid "Cargo"
+msgstr ""
+
+#. A row of an airport's card: no cargo shed has opened there yet. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+msgid "No cargo shed open yet"
+msgstr ""
+
+#. A row of an airport's card: no stand for cargo planes only has opened there yet. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+msgid "No freighter stand open yet"
+msgstr ""
+
+#. A note in an airport's card: none of its cargo buildings can work yet; the pictures under it say why on mouse-over.
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+msgid "No cargo building works yet."
+msgstr ""
+
+#. Under one of the things that limit an airport's cargo, on mouse-over: it is the smallest of them.
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+msgid "This holds the airport's cargo back."
+msgstr ""
+
+#. Under the floor of an airport's cargo sheds, on mouse-over. {0} is how many cargo buildings work
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "{0} cargo building works"
+msgid_plural "{0} cargo buildings work"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. Under an airport's truck docks, on mouse-over: parking places where lorries wait. {0} is a number
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "{0} lorry bay in the yard"
+msgid_plural "{0} lorry bays in the yard"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. Under the front of an airport's cargo sheds, on mouse-over. {0} is a length
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "{0} of front on an open apron"
+msgstr ""
+
+#. Under what an airport's flights can carry, on mouse-over. {0} and {1} are masses; the hold is the space for goods under a passenger plane's cabin
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "{0} in passenger planes' holds, {1} in cargo planes"
+msgstr ""
+
+#. An airport's cargo in a day, over the last days, on mouse-over. {0} and {1} are masses
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "In a day {0} came in and {1} went out."
+msgstr ""
+
+#. Beside a mass in an airport's card, on mouse-over; the kinds of goods follow on the next lines.
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+msgid "Waiting for a flight:"
+msgstr ""
+
+#. Under the cargo that waits at an airport, on mouse-over. {0} is a mass
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "{0} of it only a cargo plane can take."
+msgstr ""
+
+#. A row of an airport's card: an express parcel company works in its sort hub.
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+msgid "A parcel company is here"
+msgstr ""
+
+#. Beside "A parcel company is here" in an airport's card, on mouse-over.
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+msgid "It will leave."
+msgstr ""
+
+#. Beside "A parcel company is here" in an airport's card, on mouse-over.
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+msgid "It sorts parcels at night in the sort hub."
+msgstr ""
+
+#. Under a kind of goods in an airport's card, on mouse-over: how much of it a day, over the last days. {0} and {1} are masses
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#, csharp-format
+msgid "{0} in and {1} out in a day"
+msgstr ""
+
+#. Under the name of a room in an airport's cargo shed, on mouse-over.
+#. Under a runway's size in an airport's card, on mouse-over: the runway is not open yet.
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.cs
+msgid "It is being built."
+msgstr "Строится."
+
+#. On a button in an airport's card that changes how a cargo shed is worked, on mouse-over: nothing is paid back for a cheaper way.
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs
+msgid "Nothing is paid back."
+msgstr ""
+
 #. The title of an airport's card. {0} is the airport's number
 #: Assets/OpenSquare/UI/Inspect/AirportInspector.cs
 #, csharp-format
@@ -50796,10 +51622,16 @@ msgstr "Сегодня автоцистерны не могут приехать
 msgid "By road tanker: up to {0} a day."
 msgstr "Автоцистернами: до {0} в сутки."
 
-#. A note in an airport's card. A tanker rack is where road tankers unload.
+#. What tank trains can bring to an airport's fuel farm in a day, on mouse-over. {0} is a volume of fuel
 #: Assets/OpenSquare/UI/Inspect/AirportInspector.cs
-msgid "Less fuel can come than the planes take: add a pipeline or a tanker rack."
-msgstr "Топлива может поступать меньше, чем берут самолеты: добавьте трубопровод или эстакаду для автоцистерн."
+#, csharp-format
+msgid "By rail: up to {0} a day."
+msgstr ""
+
+#. A note in an airport's card. A tanker rack is where road tankers unload; a rack for tank wagons is a part of a railway goods terminal.
+#: Assets/OpenSquare/UI/Inspect/AirportInspector.cs
+msgid "Less fuel can come than the planes take: add a pipeline, a tanker rack, or a rack for oil tank wagons near the tanks."
+msgstr ""
 
 #. The state of an airport's fuel stock.
 #: Assets/OpenSquare/UI/Inspect/AirportInspector.cs
@@ -50834,11 +51666,6 @@ msgstr "Резервуары пусты: дальние рейсы отмене�
 #: Assets/OpenSquare/UI/Inspect/AirportInspector.cs
 msgid "Runways"
 msgstr "ВПП"
-
-#. Under a runway's size in an airport's card, on mouse-over: the runway is not open yet.
-#: Assets/OpenSquare/UI/Inspect/AirportInspector.cs
-msgid "It is being built."
-msgstr "Строится."
 
 #. The title of an airport's vehicle yard's card: the depot of the ground vehicles (tugs, loaders, buses) that serve the stands. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/AirportYardInspector.cs
@@ -62750,8 +63577,28 @@ msgstr "Грузовой склад"
 
 #. description of the asset core.europe-airports/cargo-shed.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/cargo-shed/asset.toml
-msgid "An air cargo shed: a 90 by 40 m low warehouse with sixteen dock doors for road trucks on the landside and a row of doors to the apron on the airside, with a loading canopy over each face."
-msgstr "Склад авиагрузов: низкое здание 90 на 40 м с шестнадцатью доками для грузовиков со стороны города и рядом ворот на перрон со стороны летного поля, с навесом над каждым фасадом."
+msgid "An air cargo shed with racks and roller beds: a 90 by 40 m hall clad in steel, nine doors to the apron under a canopy, each with a roller deck where containers leave their dollies, offices over them, and a blank back wall for the truck docks."
+msgstr ""
+
+#. name of the asset core.europe-airports/cargo-shed-automated.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/cargo-shed-automated/asset.toml
+msgid "Cargo shed, automated"
+msgstr ""
+
+#. description of the asset core.europe-airports/cargo-shed-automated.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/cargo-shed-automated/asset.toml
+msgid "An automated air cargo terminal: a 90 by 40 m hall in dark cladding with a door for containers every 5 m of its front and long roller decks before them, a glazed hall for the container lift in the middle, solar panels on the roof, and a blank back wall for the truck docks."
+msgstr ""
+
+#. name of the asset core.europe-airports/cargo-shed-manual.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/cargo-shed-manual/asset.toml
+msgid "Cargo shed, manual"
+msgstr ""
+
+#. description of the asset core.europe-airports/cargo-shed-manual.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/cargo-shed-manual/asset.toml
+msgid "A simple air cargo shed worked with forklifts: a 90 by 40 m hall under a pitched metal roof with a ridge vent, six wide sliding doors to the apron under a canopy, and a blank back wall for the truck docks."
+msgstr ""
 
 #. description of the asset core.europe-airports/control-tower.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/control-tower/asset.toml
@@ -69476,6 +70323,16 @@ msgstr "Узкофюзеляжный авиалайнер"
 msgid "A single-aisle twin-jet airliner for European routes, about 180 seats."
 msgstr "Однопроходный двухдвигательный реактивный авиалайнер для европейских маршрутов, около 180 мест."
 
+#. name of the asset core.europe-vehicles/narrow-body-freighter.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/narrow-body-freighter/asset.toml
+msgid "Narrow-body freighter"
+msgstr ""
+
+#. description of the asset core.europe-vehicles/narrow-body-freighter.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/narrow-body-freighter/asset.toml
+msgid "A twin-jet freighter on the single-aisle airframe, about 22 t of cargo in containers on the main deck and loose in two holds, with a side cargo door: ICAO code C, for regional and overnight express flights."
+msgstr ""
+
 #. name of the asset core.europe-vehicles/oil-tanker.
 #: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/oil-tanker/asset.toml
 msgid "Oil tanker"
@@ -70603,6 +71460,91 @@ msgstr "Теплые огни над улицей, 30 м"
 #: Assets/StreamingAssets/Packages/core.festive/assets/string-warm-30/asset.toml
 msgid "A string of warm white bulbs over a street, between two posts 30 m apart."
 msgstr "Гирлянда из теплых белых лампочек над улицей между двумя столбами на расстоянии 30 м."
+
+#. name of the asset core.freight-parts/air-animal-centre.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-animal-centre/asset.toml
+msgid "Animal centre"
+msgstr ""
+
+#. description of the asset core.freight-parts/air-animal-centre.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-animal-centre/asset.toml
+msgid "An animal centre in a cargo shed for horses, livestock, pets and zoo animals in transit: a quiet building with stalls and a vet's room, straw in open pens, and travelling crates waiting."
+msgstr ""
+
+#. name of the asset core.freight-parts/air-bonded-zone.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-bonded-zone/asset.toml
+msgid "Bonded zone"
+msgstr ""
+
+#. description of the asset core.freight-parts/air-bonded-zone.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-bonded-zone/asset.toml
+msgid "A bonded zone on a cargo shed's floor: containers and pallets from abroad wait behind a customs fence until their duty is cleared, past a barrier and an inspector's booth."
+msgstr ""
+
+#. name of the asset core.freight-parts/air-cargo-room.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-cargo-room/asset.toml
+msgid "Cold room"
+msgstr ""
+
+#. description of the asset core.freight-parts/air-cargo-room.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-cargo-room/asset.toml
+msgid "A cold room in a cargo shed for food, flowers and medicines: white insulated walls, a sliding door, cooling units on the roof and chilled containers before it."
+msgstr ""
+
+#. description of the asset core.freight-parts/air-dangerous-goods-room.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-dangerous-goods-room/asset.toml
+msgid "A store for dangerous goods in a cargo shed: three fire-walled bays with a kerb that holds a spill, for drums, gas cylinders and packed chemicals, under a vented roof, a hazard diamond before each."
+msgstr ""
+
+#. name of the asset core.freight-parts/air-mail-centre.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-mail-centre/asset.toml
+msgid "Airport mail centre"
+msgstr ""
+
+#. description of the asset core.freight-parts/air-mail-centre.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-mail-centre/asset.toml
+msgid "The mail centre of an airport, 54 by 36 m: letters and parcels are sorted under a saw-toothed roof with north lights and leave by the doors to the apron or the truck docks along its back. A large envelope marks both long sides."
+msgstr ""
+
+#. name of the asset core.freight-parts/air-sort-hub.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-sort-hub/asset.toml
+msgid "Express sort hub"
+msgstr ""
+
+#. description of the asset core.freight-parts/air-sort-hub.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-sort-hub/asset.toml
+msgid "The sorting building of an express parcel airline, 126 by 72 m: a raised sorting hall with a band of windows over a wide low building, a row of doors for air cargo containers under a deep canopy on the airside, and an office block at one corner. Lorries dock along its back. The game sets several side by side and deepens them for the larger hubs."
+msgstr ""
+
+#. name of the asset core.freight-parts/air-truck-dock.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-truck-dock/asset.toml
+msgid "Air cargo truck dock"
+msgstr ""
+
+#. description of the asset core.freight-parts/air-truck-dock.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-truck-dock/asset.toml
+msgid "One truck dock of an air cargo building: a door at the height of a lorry's bed in a small dock house, with its leveller, rubber shelter, buffers and lamp under a canopy, and guides for the lorry's wheels. The game sets one every 3.75 m along the back of the building."
+msgstr ""
+
+#. name of the asset core.freight-parts/air-uld-rack.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-uld-rack/asset.toml
+msgid "High-bay container store"
+msgstr ""
+
+#. description of the asset core.freight-parts/air-uld-rack.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-uld-rack/asset.toml
+msgid "One 18 m bay of a high-bay store in a cargo shed: racks of air cargo containers on both sides of an aisle, worked by a stacker crane, under a tall clad housing that stands up through the shed's roof. The game repeats it to fill the store."
+msgstr ""
+
+#. name of the asset core.freight-parts/air-vault.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-vault/asset.toml
+msgid "Vault"
+msgstr ""
+
+#. description of the asset core.freight-parts/air-vault.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/air-vault/asset.toml
+msgid "A vault in a cargo shed for gold, banknotes, art and other valuables: a strongroom of thick concrete with a round steel door, behind a caged and watched entrance."
+msgstr ""
 
 #. description of the asset core.freight-parts/freight-buffer-stop.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-buffer-stop/asset.toml
@@ -91635,6 +92577,18 @@ msgstr "Вагон для двухъярусной перевозки конте
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "40-футовый вагон с пониженной рамой, перевозящий два контейнера один на другом, верхний — до 45 футов: пропускает его только большой североамериканский габарит."
+
+#~ msgid "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, shows its terminal's capacity link by link, sets how many desks, lanes, belts or shops a terminal hall has, lists its staff by employer, draws the terminals open to show their inside, or closes the one there."
+#~ msgstr "Показывает аэропорты, строит аэропорт с центром ВПП там, куда смотрит камера (курс в градусах, длина в метрах, терминал слева или справа от курса), строит готовый аэропорт из частей, показывает шаблоны, показывает или проверяет части аэропорта в этом месте, разделяет старый аэропорт на части, назначает управляющего, удаляет часть, показывает операторов наземного обслуживания и парки техники, выдает или отзывает лицензию оператора или задает его цвет, назначает парку оператора, долю электромашин и размер парка, показывает пропускную способность терминала по звеньям, задает число стоек, линий, лент или магазинов в зале терминала, показывает персонал по работодателям, показывает терминалы в разрезе или закрывает аэропорт в этом месте."
+
+#~ msgid "Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right] [level], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger] [level], airport terminal|processors|staff, airport inside off|1|2|3, or airport remove."
+#~ msgstr "Использование: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right] [level], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger] [level], airport terminal|processors|staff, airport inside off|1|2|3 или airport remove."
+
+#~ msgid "Less fuel can come than the planes take: add a pipeline or a tanker rack."
+#~ msgstr "Топлива может поступать меньше, чем берут самолеты: добавьте трубопровод или эстакаду для автоцистерн."
+
+#~ msgid "An air cargo shed: a 90 by 40 m low warehouse with sixteen dock doors for road trucks on the landside and a row of doors to the apron on the airside, with a loading canopy over each face."
+#~ msgstr "Склад авиагрузов: низкое здание 90 на 40 м с шестнадцатью доками для грузовиков со стороны города и рядом ворот на перрон со стороны летного поля, с навесом над каждым фасадом."
 
 #~ msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them."
 #~ msgstr "Грузовые терминалы: freight list показывает каждый с его номером, а затем старые грузовые дворы с их номерами; freight sidings перечисляет собственные подъездные пути предприятий: чей каждый из них, почему какой-то закрыт и кто за него платит; freight stock <number> — что хранится на терминале; freight convert <number|all> превращает старые грузовые дворы в терминалы; freight zones перечисляет места погрузки и склады опасных грузов и расстояния, которые до них соблюдаются."
