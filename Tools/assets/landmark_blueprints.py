@@ -225,8 +225,8 @@ def box_of(t, origin, heading):
     return x - w, x + w, z - d, z + d
 
 
-def site_ground(key, how, main, pieces, unit_ids):
-    """The ground patches of a site in several buildings, by its "ground"."""
+def site_ground(key, how, main, pieces, unit_ids, hill):
+    """The ground patches of a site in several buildings, by its "ground"; hill: its row in HILLS."""
     if how is None:
         return []
     origin, heading = main["location"], main["location"].get("heading_deg", 0.0)
@@ -238,7 +238,7 @@ def site_ground(key, how, main, pieces, unit_ids):
     boxes = [box_of(t, origin, heading) for _, t in built]
     box = (min(b[0] for b in boxes), max(b[1] for b in boxes), min(b[2] for b in boxes), max(b[3] for b in boxes))
     if how == "hill":
-        return [patch_of("hill", box, heading, HILLS[key][1], HILLS[key][0])]
+        return [patch_of("hill", box, heading, HILLS[hill][1], HILLS[hill][0])]
     if how == "pad":
         return [patch_of("pad", box, heading, band_of(box[1] - box[0], box[3] - box[2]))]
     raise SystemExit(f"{key}: \"ground\" is pads, pad, hill or None, not {how!r}")
@@ -282,7 +282,7 @@ def whole(pack_id, key, assets, site, figures=None, stands_in_for=()):
     datums = {assets[piece].get("structure", {}).get("datum", "ground") for piece in pieces}
     if len(datums) != 1:
         raise SystemExit(f"{key}: its pieces are not by one datum: {sorted(datums)}")
-    patches = site_ground(key, site.get("ground"), main, [assets[p] for p in pieces], unit_ids)
+    patches = site_ground(key, site.get("ground"), main, [assets[p] for p in pieces], unit_ids, site.get("hill", key))
     return blueprint(site["name"], site["description"], datums.pop(), "clip",
                      landmark_block(key, site["real_name"], True, main["location"], figures, stands_in_for), units, patches)
 
@@ -297,7 +297,7 @@ def staged(pack_id, key, changes, assets, sites):
         if len(pieces) == 1 and "ground" not in stage:
             texts[name] = one_piece(pack_id, main, name, stage.get("name"), stage.get("description", ""), figures, before)
         else:
-            site = {"real_name": main.get("landmark", {}).get("real_name")} | stage | {"main": main["id"]}
+            site = {"real_name": main.get("landmark", {}).get("real_name")} | stage | {"main": main["id"], "hill": key}
             texts[name] = whole(pack_id, name, assets, site, figures, before)
         before = before + [f"{pack_id}/{FOLDER}/{name}"]
     figures = {"upgrade_price_eur": euros(changes["upgrade"])}
