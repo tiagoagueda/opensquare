@@ -94,7 +94,7 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>The ring a segment of it belongs to: every ring segment joined to it, end to end.</summary>
-        static StandingRing RingOf(EntityManager em, Entity first)
+        internal static StandingRing RingOf(EntityManager em, Entity first)
         {
             var ring = new StandingRing();
             var open = new Queue<Entity>();

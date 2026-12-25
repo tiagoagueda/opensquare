@@ -26,10 +26,11 @@ namespace OpenSquare.UI
             {
                 Name = "tunnel",
                 Usage = "[road <lanes> [oneway] [tbm|box|blast] [one|twin] | rail <kind> <1|2> [overhead|third|none] [gauge] [tbm|box|blast] [one|twin] | rules"
-                    + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major] | hours <from> <to>|always]",
+                    + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major] | hours <from> <to>|always | crossover [build]]",
                 Help = "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. "
                     + "adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire. "
-                    + "hours sets when the foot or cycle tunnel there is shut at night.",
+                    + "hours sets when the foot or cycle tunnel there is shut at night. "
+                    + "crossover shows where trains can change tracks in the railway tunnel where the camera looks, or what a crossover there would cost, and builds it.",
                 Run = Run,
             });
         }
@@ -47,7 +48,8 @@ namespace OpenSquare.UI
                 "close" => Close(args),
                 "fire" => Fire(args),
                 "hours" => Hours(args),
-                _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half] or tunnel fire [car|lorry|major]."),
+                "crossover" => Crossover(args),
+                _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major], tunnel hours <from> <to>|always or tunnel crossover [build]."),
             };
         }
 
@@ -186,6 +188,40 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new StartTunnelFireCommand(tunnel.At, kind));
             // TRANSLATORS: Console output in the tunnel console commands. {0} is the t
             return Translations.T("{0} in the tunnel.", Translations.T(TunnelFires.Name(kind)));
+        }
+
+        /// <summary>The crossovers of the railway tunnel where the camera looks, and what one more there would cost; with "build", builds it (#1679).</summary>
+        static string Crossover(string[] args)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return string.Empty;
+            EntityManager em = world.EntityManager;
+            float3 at = ViewCentre();
+            TunnelCrossoverPlan plan = RoadNetworkEditor.PlanTunnelCrossover(em, at);
+            if (plan.Segment == Entity.Null) return Translations.T(plan.Problem);
+            if (args.Length > 1 && args[1].ToLowerInvariant() == "build")
+            {
+                if (!plan.Valid) return Translations.T(plan.Problem);
+                CommandQueue.Enqueue(new BuildTunnelCrossoverCommand(at));
+                // TRANSLATORS: Console output of "tunnel crossover build": switches between the two tracks of a railway tunnel
+                return Translations.T("Building a crossover where the camera looks.");
+            }
+
+            var text = new System.Text.StringBuilder();
+            foreach (TunnelOperationsSystem.Tunnel tunnel in TunnelOperationsSystem.Tunnels(em))
+            {
+                if (!tunnel.Segments.Contains(plan.Segment)) continue;
+                TunnelLine line = TunnelLine.Of(em, tunnel.Segments);
+                foreach (TunnelCrossover c in line.Crossovers)
+                {
+                    // TRANSLATORS: Console output of "tunnel crossover": one place where trains can change tracks. {0} is its distance from the tunnel's first entrance
+                    text.AppendLine(Translations.T("Crossover at {0}.", DisplayUnits.Length(c.At)));
+                }
+            }
+
+            // TRANSLATORS: Console output of "tunnel crossover": a crossover that could be built. {0} is its length, {1} its price, {2} the days of works
+            text.Append(plan.Valid ? Translations.T("A crossover here: {0} long, {1}, {2} days of works.", DisplayUnits.Length(plan.Length), DisplayUnits.Money(plan.TotalCents / 100.0), plan.Days) : Translations.T(plan.Problem));
+            return text.ToString();
         }
 
         static bool Shape(string word, ref TunnelShape shape)

@@ -668,6 +668,7 @@ namespace OpenSquare.Simulation.Roads
                         plan.Junctions++;
                         stops.Add((crossing.tOnRoad, height));
                         exempt.Add(UndergroundIndex.OwnerId(em, crossing.segment));
+                        UndergroundTunnels.ExemptRing(em, crossing.segment, exempt);
                         break;
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
@@ -1911,6 +1912,7 @@ namespace OpenSquare.Simulation.Roads
                 return;
             }
 
+            UndergroundTunnels.ExemptRingAt(em, node, into);
             if (Indexed(em) && em.HasBuffer<NodeSegment>(node))
             {
                 // The node's own list of segments: the same set, without a scan (issue #566).

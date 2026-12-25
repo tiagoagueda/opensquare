@@ -103,6 +103,7 @@ namespace OpenSquare.Commands
         /// <summary>Whether an undo applies only with a proof: those with no stamp on what they take back to go by.</summary>
         public static bool NeedsProof(ISimCommand undo) =>
             undo is UndoNetworkEditCommand
+            || undo is UndoRoundaboutBelowCommand || undo is UndoTunnelCrossoverCommand // #1679
             || undo is UndoPresetCommand // a station preset (#1381): no stamp on its platforms and parts
             || undo is RestorePlatformsCommand // cleared platforms (#1580): what they were is only in the undo
             || undo is UndoReplacedAssetsCommand || undo is UndoWoodlandSwapCommand // #692

@@ -17,7 +17,7 @@ namespace OpenSquare.Simulation.Underground
     /// clashes with what is already there). The road editor plans and builds
     /// with it; the underground view draws its envelopes. Main thread only.
     /// </summary>
-    public static class UndergroundTunnels
+    public static partial class UndergroundTunnels
     {
         /// <summary>What the tunnels of a planned road would take.</summary>
         public struct Result
@@ -581,7 +581,10 @@ namespace OpenSquare.Simulation.Underground
         /// (<see cref="TunnelJunctions.Plan"/>). <paramref name="arms"/>, when
         /// given, gets those arms' segments in persistent-id order, the order of
         /// the chamber's <see cref="JunctionChamber.Reach"/>. None when fewer
-        /// than two tunnels meet there, or two run straight on.
+        /// than two tunnels meet there, or two run straight on. On a roundabout's ring it is
+        /// the whole ring's cavern or box, the same at each of its nodes, and the arms are the
+        /// tunnels that meet it there (#1679); where trains change from one bore to the other,
+        /// the crossover's cavern.
         /// </summary>
         public static JunctionChamber ChamberAt(EntityManager em, Entity node, TerrainMap map, List<Entity> arms = null)
         {
@@ -595,6 +598,11 @@ namespace OpenSquare.Simulation.Underground
             if (buffer.Length < 2)
             {
                 return default;
+            }
+
+            if (RingChamberAt(em, node, out JunctionChamber ring, out _))
+            {
+                return ArmsOfRing(em, node, map, ring, arms);
             }
 
             // In persistent-id order, so every machine sizes the same chamber (#1077).
@@ -622,7 +630,8 @@ namespace OpenSquare.Simulation.Underground
             }
 
             float3 at = em.GetComponentData<RoadNode>(node).Position;
-            return TunnelJunctions.Plan(new Vector3(at.x, at.y, at.z), shapes);
+            JunctionChamber chamber = TunnelJunctions.Plan(new Vector3(at.x, at.y, at.z), shapes);
+            return chamber.Exists || shapes.Count != 2 ? chamber : CrossoverChamberAt(em, node, at, keyed, shapes, map);
         }
 
         /// <summary>A tunnelled segment as an arm of a chamber at <paramref name="node"/>; false when it is not in its tunnel there.</summary>
@@ -665,8 +674,27 @@ namespace OpenSquare.Simulation.Underground
                 CentreAbove = bores.CentreAbove,
                 MaxReach = math.max(0.01f, length * 0.45f),   // two chambers on one short stretch never meet
                 FromSurface = how.Method == DigMethod.CutAndCover || how.Method == DigMethod.ImmersedTube,
+                Path = PathFrom(profile, end, atStart ? 1 : -1, length * 0.45f),
             };
             return true;
+        }
+
+        /// <summary>A profile's middle line on the ground plane from one of its points on, <paramref name="most"/> metres of it.</summary>
+        static System.Numerics.Vector2[] PathFrom(float3[] profile, int from, int step, float most)
+        {
+            var path = new List<System.Numerics.Vector2> { new System.Numerics.Vector2(profile[from].x, profile[from].z) };
+            float left = math.min(most, TunnelJunctions.LongestFlare);
+            for (int k = from + step; k >= 0 && k < profile.Length && left > 0f; k += step)
+            {
+                float2 a = profile[k - step].xz, b = profile[k].xz;
+                float piece = math.distance(a, b);
+                if (piece < 1e-3f) continue;
+                float2 p = piece <= left ? b : math.lerp(a, b, left / piece);
+                path.Add(new System.Numerics.Vector2(p.x, p.y));
+                left -= piece;
+            }
+
+            return path.ToArray();
         }
 
         /// <summary>
@@ -697,6 +725,7 @@ namespace OpenSquare.Simulation.Underground
 
             List<Entity> sorted = SegmentsInOrder(em);
             var chambers = new Dictionary<Entity, (JunctionChamber chamber, List<Entity> arms)>();   // looked up, never walked
+            var rings = new HashSet<long>();   // the roundabouts whose caverns are in already (#1679)
             foreach (Entity e in sorted)
             {
                 RoadSegment s = em.GetComponentData<RoadSegment>(e);
@@ -705,7 +734,17 @@ namespace OpenSquare.Simulation.Underground
                     continue;
                 }
 
+                if (RingChamberAt(em, s.Start, out JunctionChamber ring, out long ringOwner))
+                {
+                    if (rings.Add(ringOwner)) ring.Volumes(UndergroundKind.Tunnel, ringOwner, into);
+                }
+
                 CrossSection cross = SegmentCrossSection.Read(em, e);
+                if (ring.Exists && RoundaboutDesign.IsRing(cross))
+                {
+                    continue;   // the ring's road lies in its cavern: no tube of its own
+                }
+
                 RoadTunnel how = em.HasComponent<RoadTunnel>(e)
                     ? em.GetComponentData<RoadTunnel>(e)
                     : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
@@ -714,8 +753,8 @@ namespace OpenSquare.Simulation.Underground
                 var owner = new UndergroundOwner(UndergroundKind.Tunnel, UndergroundIndex.OwnerId(em, e));
 
                 // Where it meets other tunnels below ground, its tube stops inside the junction's chamber (#1153).
-                float fromStart = ChamberReach(em, chambers, s.Start, e, into);
-                float fromEnd = ChamberReach(em, chambers, s.End, e, into);
+                float fromStart = ChamberReach(em, chambers, rings, s.Start, e, into);
+                float fromEnd = ChamberReach(em, chambers, rings, s.End, e, into);
                 foreach ((int first, int last) in Runs(tunnel))
                 {
                     float length = 0f;
@@ -745,7 +784,7 @@ namespace OpenSquare.Simulation.Underground
         /// <paramref name="into"/> (owner: the lowest persistent id of its arms,
         /// detail <see cref="TunnelJunctions.Detail"/> plus its kind).
         /// </summary>
-        static float ChamberReach(EntityManager em, Dictionary<Entity, (JunctionChamber chamber, List<Entity> arms)> chambers, Entity node,
+        static float ChamberReach(EntityManager em, Dictionary<Entity, (JunctionChamber chamber, List<Entity> arms)> chambers, HashSet<long> rings, Entity node,
             Entity segment, List<UndergroundVolume> into)
         {
             if (!chambers.TryGetValue(node, out (JunctionChamber chamber, List<Entity> arms) found))
@@ -753,9 +792,13 @@ namespace OpenSquare.Simulation.Underground
                 var arms = new List<Entity>();
                 found = (ChamberAt(em, node, MapSession.Current, arms), arms);
                 chambers.Add(node, found);
-                if (found.chamber.Exists)
+                if (found.chamber.IsRing)
                 {
-                    into.Add(found.chamber.Volume(UndergroundKind.Tunnel, UndergroundIndex.OwnerId(em, arms[0])));
+                    if (RingChamberAt(em, node, out _, out long ring) && rings.Add(ring)) found.chamber.Volumes(UndergroundKind.Tunnel, ring, into);
+                }
+                else if (found.chamber.Exists)
+                {
+                    found.chamber.Volumes(UndergroundKind.Tunnel, UndergroundIndex.OwnerId(em, arms[0]), into);
                 }
             }
 
@@ -836,6 +879,11 @@ namespace OpenSquare.Simulation.Underground
                 }
 
                 CrossSection cross = SegmentCrossSection.Read(em, e);
+                if (RoundaboutDesign.IsRing(cross))
+                {
+                    continue;   // its works come with its cavern (#1679)
+                }
+
                 RoadTunnel how = em.HasComponent<RoadTunnel>(e)
                     ? em.GetComponentData<RoadTunnel>(e)
                     : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
@@ -1085,12 +1133,19 @@ namespace OpenSquare.Simulation.Underground
 
             // A chamber built there already, to price only what it grows by.
             JunctionChamber before = default;
+            float beforeArea = 0f;
             foreach (UndergroundVolume v in existing)
             {
                 if (v.Kind == UndergroundKind.Tunnel && TunnelJunctions.IsChamber(v.Owner.Detail, out _) && exempt.Contains(v.Owner.Id) && Level(v))
                 {
+                    if (TunnelJunctions.IsRing(v.Owner.Detail))
+                    {
+                        return;   // a tunnel joins a roundabout through its wall: no cavern of its own (#1679)
+                    }
+
                     JunctionChamber built = ChamberOf(v);
                     if (built.Covers(at, 0.5f)) before = built;
+                    beforeArea += built.PlanArea;
                 }
             }
 
@@ -1122,6 +1177,7 @@ namespace OpenSquare.Simulation.Underground
                     continue;
                 }
 
+                float2 offset = new float2(a.X, a.Y) + math.saturate(along / len) * new float2(ab.X, ab.Y) - p.xz;
                 float centreAbove = v.A.Y + (v.B.Y - v.A.Y) * math.saturate(along / len) - p.y;
                 foreach (System.Numerics.Vector2 to in new[] { a, b })
                 {
@@ -1133,6 +1189,7 @@ namespace OpenSquare.Simulation.Underground
                         {
                             Direction = d / dl, HalfWidth = side + v.HalfWidth, Height = v.HalfHeight * 2f,
                             CentreAbove = centreAbove, MaxReach = BuiltArmReach, FromSurface = before.Kind == ChamberKind.Box,
+                            Path = PathOf(existing, v, at, d / dl, offset),
                         });
                     }
                 }
@@ -1149,14 +1206,32 @@ namespace OpenSquare.Simulation.Underground
             while (k != other && math.distance(profile[k].xz, p.xz) < 2f) k += step;
             float2 own = math.normalizesafe(profile[k].xz - p.xz, new float2(1f, 0f));
             TunnelSection section = design.Section;
-            AddArm(arms, new ChamberArm
+            var ownArm = new ChamberArm
             {
                 Direction = new System.Numerics.Vector2(own.x, own.y), HalfWidth = section.TotalWidth * 0.5f, Height = section.OuterHeight,
                 CentreAbove = section.CentreAbove, MaxReach = math.max(0.01f, length * 0.45f),
                 FromSurface = design.Method == DigMethod.CutAndCover || design.Method == DigMethod.ImmersedTube,
-            });
+                Path = PathFrom(profile, end, step, length * 0.45f),
+            };
 
-            JunctionChamber chamber = TunnelJunctions.Plan(new Vector3(p.x, p.y, p.z), arms);
+            // A slip road that leaves nearly in line is an arm of its own, whose tube parts slowly from the tunnel's (#1679).
+            var withOwn = new List<ChamberArm>(arms) { ownArm };
+            JunctionChamber chamber = TunnelJunctions.Plan(new Vector3(p.x, p.y, p.z), withOwn);
+            if (chamber.Slices != null)
+            {
+                arms = withOwn;
+                if (before.Exists)
+                {
+                    before.Slices = System.Array.Empty<ChamberSlice>();
+                    before.SliceArea = beforeArea;
+                }
+            }
+            else
+            {
+                AddArm(arms, ownArm);
+                chamber = TunnelJunctions.Plan(new Vector3(p.x, p.y, p.z), arms);
+            }
+
             if (!chamber.Exists)
             {
                 return;
@@ -1210,7 +1285,7 @@ namespace OpenSquare.Simulation.Underground
             };
         }
 
-        static string BlockedText(UndergroundKind? kind) => kind switch
+        internal static string BlockedText(UndergroundKind? kind) => kind switch
         {
             UndergroundKind.Foundation => Core.Localization.Translations.Mark("Runs into the basement of a building."),
             UndergroundKind.CarPark => Core.Localization.Translations.Mark("Runs into an underground car park."),

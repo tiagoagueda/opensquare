@@ -1130,6 +1130,7 @@ namespace OpenSquare.Core.Roads.Lanes
             bool bend = armList.Count == 2;
             bool inLine = ArmsInLine(armList);
             bool signalled = settings != null && settings.Settings.Override && settings.Settings.Control == IntersectionControl.Signal;
+            bool lights = signalled || (settings == null || !settings.Settings.Override) && SignalledByClass(armList);
             for (int t = output.Count - 1; t >= first; t--)
             {
                 NetTurn turn = output[t];
@@ -1149,8 +1150,9 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     output.RemoveAt(t);
                 }
-                else if (rule == CrossingRule.Unmarked)
+                else if (rule == CrossingRule.Unmarked || rule == CrossingRule.Auto && !lights && lanes[turn.From].Tunnel && lanes[turn.To].Tunnel)
                 {
+                    // In a tunnel no zebra of the game's own without lights (#1679): drivers do not expect one there. Those on foot look and cross.
                     turn.Type = TurnType.UnmarkedCrossing;
                     output[t] = turn;
                 }
@@ -1543,6 +1545,19 @@ namespace OpenSquare.Core.Roads.Lanes
             major[bestA] = true;
             major[bestB] = true;
             return major;
+        }
+
+        /// <summary>Whether the game itself puts lights where these roads meet (<see cref="AutoControl"/>): three main roads or more, not on a roundabout's ring.</summary>
+        static bool SignalledByClass(List<ArmInfo> armList)
+        {
+            int main = 0;
+            foreach (ArmInfo a in armList)
+            {
+                if (RoundaboutDesign.IsRing(a.Section)) return SignalisedRingEntry(armList);
+                if (HasVehicleLanes(a.Section) && Rank(a.Section.Class) >= Rank(RoadClass.Arterial)) main++;
+            }
+
+            return main >= 3;
         }
 
         /// <summary>The game's own choice, from the classes of the roads that meet.</summary>

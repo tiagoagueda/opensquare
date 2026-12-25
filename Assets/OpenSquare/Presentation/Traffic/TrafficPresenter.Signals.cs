@@ -242,6 +242,9 @@ namespace OpenSquare.Presentation.Traffic
             }
         }
 
+        /// <summary>What a signal by a road stands on: the ground, or the road's own height on a bridge or in a tunnel (#1679), as a railway's signals do.</summary>
+        static float SignalFoot(float roadY, float2 at) => (float)Core.Rail.TrackEnds.StandHeight(roadY, MapSession.GroundHeight(at.x, at.y));
+
         void LayOutJunction(TrafficNetwork network, int nodeIndex, Intersection node, bool driveOnLeft)
         {
             m_Approaches.Clear();
@@ -314,7 +317,7 @@ namespace OpenSquare.Presentation.Traffic
                 void Post(float across)
                 {
                     float2 xz = end.xz + kerb * (across - kerbSide);
-                    m_SignalPosts.Add((new Vector3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y), yaw, turn));
+                    m_SignalPosts.Add((new Vector3(xz.x, SignalFoot(end.y, xz), xz.y), yaw, turn));
                 }
 
                 Post(plan.KerbAcross);
@@ -328,7 +331,7 @@ namespace OpenSquare.Presentation.Traffic
                     // A mast on the kerb post, an arm across the lanes, and a head with the lit lamp over each lane.
                     float2 mast = end.xz + kerb * (plan.ArmFrom - kerbSide);
                     float2 tip = end.xz + kerb * (plan.ArmTo - kerbSide);
-                    float ground = MapSession.GroundHeight(mast.x, mast.y);
+                    float ground = SignalFoot(end.y, mast);
                     float length = math.max(math.distance(mast, tip), 0.1f);
                     float2 middle = (mast + tip) * 0.5f;
                     Quaternion along = Quaternion.Euler(0f, AssetModels.YawOf(kerb), 0f);

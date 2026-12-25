@@ -1235,7 +1235,8 @@ namespace OpenSquare.Presentation.Tools
 
             if (!plan.Valid)
             {
-                return what + " " + (plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? Translations.T(plan.PlatformRefusal) : RoundaboutProblem(plan.Issue));   // #1363: or a loading place
+                return what + " " + (plan.Issue == RoundaboutPlan.Problem.Platform && plan.PlatformRefusal != null ? Translations.T(plan.PlatformRefusal)
+                    : plan.Issue == RoundaboutPlan.Problem.Cavern ? Translations.T(JunctionArms.RoundaboutProblem(plan)) /* #1679 */ : RoundaboutProblem(plan.Issue));   // #1363: or a loading place
             }
 
             if (RoundaboutStateRefusal(plan) is string states)
@@ -1284,6 +1285,7 @@ namespace OpenSquare.Presentation.Tools
             RoundaboutPlan.Problem.SameDesign => Translations.T("This roundabout has that design already."), // #737
             RoundaboutPlan.Problem.BrokenRing => Translations.T("This roundabout is no longer a whole ring: take it away and build it again."),
             RoundaboutPlan.Problem.RoadMoves => Translations.T("A road here would have to move too far to reach the smaller ring."),
+            RoundaboutPlan.Problem.TooSteep or RoundaboutPlan.Problem.Cavern => Translations.T(JunctionArms.RoundaboutProblem(problem)), // #1679
             _ => string.Empty,
         };
 

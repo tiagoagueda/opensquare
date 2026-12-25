@@ -654,6 +654,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\MonorailTunnelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CanalTunnelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelJunctionsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelCrossoversTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TunnelApproachesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RoundaboutCavernsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TunnelHazardsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityGalleryModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeologyModelTests.cs" />
