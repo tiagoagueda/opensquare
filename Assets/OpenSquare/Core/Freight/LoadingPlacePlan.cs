@@ -74,6 +74,13 @@ namespace OpenSquare.Core.Freight
             for (int i = 0; i < Stretches.Count; i++) Stretches[i] = (Stretches[i].from, Stretches[i].to, Judgement.Worst(Stretches[i].judgement, j));
         }
 
+        /// <summary>Says something of one stretch (<see cref="Stretches"/>), which the simulation found out: what stands too near dangerous goods there.</summary>
+        public void SayOn(int stretch, in Judgement j)
+        {
+            Say(j);
+            Stretches[stretch] = (Stretches[stretch].from, Stretches[stretch].to, Judgement.Worst(Stretches[stretch].judgement, j));
+        }
+
         /// <summary>Refuses the whole place for what stands around it, which the simulation asks.</summary>
         public LoadingPlacePlan Refuse(string reason)
         {
