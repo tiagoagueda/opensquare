@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sungnyemun after the Fire (2008)",
+  "author": "OpenSquare",
+  "description": "What the arson of 10 February 2008 left of Seoul's great south gate: the stone base and a scorched lower storey, behind a works fence.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Sungnyemun", "unique": true, "location": {"latitude": 37.5599887, "longitude": 126.9753596, "osm": "relation/10647050"}, "stands_in_for": ["core.landmarks-east-asia/blueprints/sungnyemun-1398", "core.landmarks-east-asia/blueprints/sungnyemun-1907"], "since": "2008-02", "rebuild_price_eur": 22000000, "loss": true},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[28.18, -3.25], [-5.79, 27.77], [-28.18, 3.25], [5.79, -27.77]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-asia/sungnyemun-2008", "at": {"latitude": 37.5599887, "longitude": 126.9753596, "heading_deg": 222.4}}
+  ]
+}
