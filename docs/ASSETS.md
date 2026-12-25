@@ -3932,13 +3932,14 @@ Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland, Serbia, Bulgari
 
 ### `core.landmarks-north-europe`
 
-Unique landmarks of the Netherlands, Belgium, Denmark, Sweden, Norway, Finland and Iceland, 19 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of the Netherlands, Belgium, Denmark, Sweden, Norway, Finland and Iceland, 20 assets (heading = where the model's front faces, clockwise from north).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `nine-sphere-pavilion` | Nine-Sphere Pavilion (generic since #917, was `atomium`): nine steel spheres joined by tubes, 102 m with its mast | 84 × 94 m, 102 m | no real place: placed by hand; held from release builds |
 | `erasmusbrug` | Erasmus Bridge: Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the  | `datum = "sea"`; `[deck-road]` core.tram-avenue, 2 + 2 lanes, 50 km/h, with the two tram tracks between them at 60 km/h (`lane_speed_kmh`; OSM way 45662401: standard gauge; its 600 V DC is not declarable on a road deck); 34 × 802 m, 140 m | 51.9093228, 4.4859616 (way/315069701); 122.73° |
 | `euromast` | Euromast: Rotterdam's observation tower on the Nieuwe Maas, 1960 by Hugh Maaskant, 185 m with its Space Tower: a concrete shaft 9 m inside with 30 cm walls, a v | 26 × 26 m, 185 m | 51.9054049, 4.4666141 (way/238220164); 0.0° |
+| `euromast-1960` | Euromast (1960): the same tower before the Space Tower of 1970, with a flagpole on its roof | 26 × 26 m, 107 m | the same place |
 | `gerbrandytoren` | Gerbrandytoren: The Netherlands' main broadcasting tower at IJsselstein, near Lopik, 1961: a concrete tower about 100 m high, its 25 floors full of transmitters, carrying a guy | 389 × 339 m, 367 m | 52.0105045, 5.0532473 (way/54688034); 338.1° |
 | `great-belt-east-bridge-sprogoe` | Great Belt East Bridge, Sprogoe approach: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 5206 to 6760 m from the Zealand end): an approach viaduct | `datum = "sea"`; 31 × 1564 m, 53 m | 55.3376376, 11.0029674 (way/379382570); 257.08° |
 | `great-belt-east-bridge-zealand-1` | Great Belt East Bridge, Zealand approach 1: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 0 to 1354 m from the Zealand end): an approach viaduct of | `datum = "sea"`; 42 × 1364 m, 39 m | 55.3481752, 11.0848051 (way/378889740); 258.09° |

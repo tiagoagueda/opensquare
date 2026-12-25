@@ -169,7 +169,7 @@ FIGURES = {
     "quebec-bridge": ("1917-12", 250, "22 million Canadian dollars, 1919"),
     # North Europe
     "erasmusbrug": ("1996-09", 300, "165 million euros, 1996"),
-    "euromast": ("1960", 28, None),
+    "euromast": ("1970", 28, None),
     "gerbrandytoren": ("1961", 40, None),
     "great-belt-east-bridge": ("1998-06", 1650, "950 million US dollars, 1998"),
     "hallgrimskirkja": ("1986-10", 45, None),

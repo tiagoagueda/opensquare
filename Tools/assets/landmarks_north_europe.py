@@ -48,6 +48,10 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   the viewing platform ("crow's nest") at 96 m, a concrete shaft 9 m inside with 30 cm walls; the OSM ring (way 238220164) is 26.4 m
   across, taken for the base building. Stylised or estimated: the shaft's outer radius (4.8 m: 9 m inside + walls), the platform's drum
   (22 to 24 m), the Space Tower's mast, its cabin and its top. No broadcast service is declared: the page does not give one.
+  Two stages (#1667): `euromast-1960`, opened by Princess Beatrix on 25 March 1960 (nl.wikipedia.org/wiki/Euromast: 107 m with its
+  flagpole, which is drawn; its lift house is estimated), and today's since the Space Tower's 85 m of 1970 (same page, and euromast.nl;
+  no month found). The Space Cabin that turns round the mast came in 1983 (nl.wikipedia): no stage of its own, one small ring at this
+  scale. The capacity of 1960 (1,000 a day) and its ticket are estimates.
 - Turning Torso, Malmo (Santiago Calatrava, 2005; Wikipedia): 190 m, 54 floors in nine segments of five, the top floor at 178.79 m, the
   top segment turned 90 degrees clockwise from the ground floor, 27 500 m2 of floor, a steel exoskeleton, five lifts. The OSM building
   way 30926877 is an irregular pentagon 37 by 23 m (the base): its centre is the origin and the long axis (bearing 27 degrees) the heading.
@@ -541,6 +545,8 @@ EXTRA[ERASMUS_ID] = er_tables()
 
 EUROMAST_ID = "euromast"
 EUROMAST_H = 185.0
+EUROMAST_1960_ID = "euromast-1960"
+EUROMAST_1960_H = 107.0                    # with the flagpole (nl.wikipedia)
 EUROMAST_LAT, EUROMAST_LON = 51.9054049, 4.4666141
 
 
@@ -553,6 +559,22 @@ EUROMAST_LAT, EUROMAST_LON = 51.9054049, 4.4666141
     dict(latitude=EUROMAST_LAT, longitude=EUROMAST_LON, heading_deg=0.0, osm="way/238220164"),
     storeys=3, jobs=40, basement_levels=1, depth_m=8.0)
 def euromast(m):
+    euromast_tower(m, EUROMAST_ID)
+
+
+@landmark(
+    EUROMAST_1960_ID, "Euromast (1960)",
+    "Rotterdam's observation tower on the Nieuwe Maas as Hugh Maaskant built it for the Floriade of 1960: a concrete shaft 9 m inside, "
+    "a viewing platform and restaurant 96 m up, the roof at 104 m and a flagpole to 107 m. The Space Tower that carries it to 185 m "
+    "came in 1970. Open to visitors.",
+    "Euromast",
+    dict(latitude=EUROMAST_LAT, longitude=EUROMAST_LON, heading_deg=0.0, osm="way/238220164"),
+    storeys=3, jobs=30, basement_levels=1, depth_m=8.0)
+def euromast_1960(m):
+    euromast_tower(m, EUROMAST_1960_ID, space_tower=False)
+
+
+def euromast_tower(m, light_id, space_tower=True):
     m.frustum("concrete_dark", 0, 0, 13.2, 13.2, 0.0, 6.0, seg=16)                     # the base building: the OSM ring, 26.4 m across
     m.frustum("glass", 0, 0, 13.25, 13.25, 1.0, 4.5, seg=16)
     m.frustum("concrete", 0, 0, 5.2, 4.8, 6.0, 90.0, seg=16)                            # the shaft
@@ -560,38 +582,61 @@ def euromast(m):
     m.frustum("concrete", 0, 0, 4.8, 11.0, 90.0, 96.0, seg=16)
     m.frustum("glass", 0, 0, 11.0, 11.0, 96.0, 101.0, seg=16)
     m.frustum("concrete_light", 0, 0, 12.0, 12.0, 101.0, 104.0, seg=16)
-    # the Space Tower: a steel mast with its revolving cabin, then the antenna
-    m.frustum("steel", 0, 0, 3.4, 2.6, 104.0, 150.0, seg=10)
-    m.frustum("paint_white", 0, 0, 2.6, 2.2, 150.0, 175.0, seg=10)
-    m.frustum("glass", 0, 0, 5.2, 5.2, 158.0, 166.0, seg=12)
-    m.frustum("concrete_dark", 0, 0, 5.4, 5.4, 166.0, 167.0, seg=12)
-    m.frustum("red_paint", 0, 0, 2.2, 1.2, 175.0, 181.0, seg=8)
-    m.tube("steel", (0, 181.0, 0), (0, EUROMAST_H, 0), 0.7, 0.05, seg=6)
+    if space_tower:
+        # the Space Tower: a steel mast with its revolving cabin, then the antenna
+        m.frustum("steel", 0, 0, 3.4, 2.6, 104.0, 150.0, seg=10)
+        m.frustum("paint_white", 0, 0, 2.6, 2.2, 150.0, 175.0, seg=10)
+        m.frustum("glass", 0, 0, 5.2, 5.2, 158.0, 166.0, seg=12)
+        m.frustum("concrete_dark", 0, 0, 5.4, 5.4, 166.0, 167.0, seg=12)
+        m.frustum("red_paint", 0, 0, 2.2, 1.2, 175.0, 181.0, seg=8)
+        m.tube("steel", (0, 181.0, 0), (0, EUROMAST_H, 0), 0.7, 0.05, seg=6)
+    else:
+        # the open roof of 1960: a rail round it, the lift house and the flagpole
+        for k in range(16):
+            a, b = 2 * math.pi * (k + 0.5) / 16, 2 * math.pi * (k + 1.5) / 16
+            for y in (104.5, 105.1):
+                m.beam("steel", (11.6 * math.cos(a), y, 11.6 * math.sin(a)), (11.6 * math.cos(b), y, 11.6 * math.sin(b)), 0.12)
+            m.beam("steel", (11.6 * math.cos(a), 104.0, 11.6 * math.sin(a)), (11.6 * math.cos(a), 105.1, 11.6 * math.sin(a)), 0.14)
+        m.frustum("concrete", 0, 0, 3.4, 3.4, 104.0, 105.2, seg=10)
+        m.tube("trim_white", (0, 105.2, 0), (0, EUROMAST_1960_H, 0), 0.35, 0.2, seg=6)
     for k in range(8):                                                                  # brackets under the platform
         t = 2 * math.pi * (k + 0.5) / 8
         m.beam("concrete_dark", (4.8 * math.cos(t), 80.0, 4.8 * math.sin(t)), (10.4 * math.cos(t), 93.0, 10.4 * math.sin(t)), 1.2)
+    if not space_tower:
+        beacon(light_id, m, 2.4, 105.2, 0.0)
+        return
     for k in range(4):                                                                  # the Space Tower's stays to the platform's roof
         t = 2 * math.pi * k / 4 + 0.4
         m.beam("steel", (2.6 * math.cos(t), 150.0, 2.6 * math.sin(t)), (10.0 * math.cos(t), 104.0, 10.0 * math.sin(t)), 0.5)
     for y in (140.0, 175.0):
-        beacon(EUROMAST_ID, m, 2.4, y, 0.0)
-    beacon(EUROMAST_ID, m, 0.0, EUROMAST_H - 1.0, 0.0)
+        beacon(light_id, m, 2.4, y, 0.0)
+    beacon(light_id, m, 0.0, EUROMAST_H - 1.0, 0.0)
 
 
-EXTRA[EUROMAST_ID] = "\n".join([
-    # The platform at 96 m and the Euroscoop; opening hours and ticket are estimates.
-    "[attraction]",
-    'kind = "landmark"',
-    'points = "auto"',
-    "capacity = 1500",
-    "open = 10",
-    "close = 22",
-    'days = "daily"',
-    "ticket = 13",
-    "stay = 75",
-    "outdoor = false",
-    "",
-])
+def euromast_attraction(capacity, ticket):
+    # The platform at 96 m and, today, the Euroscoop; opening hours and ticket are estimates.
+    return "\n".join([
+        "[attraction]",
+        'kind = "landmark"',
+        'points = "auto"',
+        f"capacity = {capacity}",
+        "open = 10",
+        "close = 22",
+        'days = "daily"',
+        f"ticket = {ticket}",
+        "stay = 75",
+        "outdoor = false",
+        "",
+    ])
+
+
+EXTRA[EUROMAST_ID] = euromast_attraction(1500, 13)
+EXTRA[EUROMAST_1960_ID] = euromast_attraction(1000, 8)
+PACK["stages"] = {EUROMAST_ID: {
+    "upgrade": 9,                                    # an estimate, as the whole's price is
+    "earlier": [{"id": EUROMAST_1960_ID, "pieces": [EUROMAST_1960_ID], "since": "1960-03", "price": 20,
+                 "description": "Rotterdam's observation tower before its Space Tower: the platform 96 m up, and a flagpole to 107 m."}],
+}}
 
 
 # =============================================================================
