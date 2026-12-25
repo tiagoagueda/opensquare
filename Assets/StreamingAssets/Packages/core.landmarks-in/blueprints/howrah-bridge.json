@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Howrah Bridge", "unique": true, "location": {"latitude": 22.5851031, "longitude": 88.3468033, "osm": "way/325369042"}},
+  "landmark": {"real_name": "Howrah Bridge", "unique": true, "location": {"latitude": 22.5851031, "longitude": 88.3468033, "osm": "way/325369042"}, "since": "1943-02", "build_price_eur": 120000000, "rebuild_price_eur": 120000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-in/howrah-bridge", "at": {"latitude": 22.5851031, "longitude": 88.3468033, "heading_deg": 284.87}}
   ]

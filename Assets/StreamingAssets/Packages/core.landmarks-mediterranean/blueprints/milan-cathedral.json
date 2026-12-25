@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Duomo di Milano", "unique": true, "location": {"latitude": 45.4641844, "longitude": 9.1916022, "osm": "relation/18017026"}},
+  "landmark": {"real_name": "Duomo di Milano", "unique": true, "location": {"latitude": 45.4641844, "longitude": 9.1916022, "osm": "relation/18017026"}, "since": "1813", "build_price_eur": 1100000000, "rebuild_price_eur": 1100000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[88.25, -54.13], [88.25, 54.14], [-88.25, 54.13], [-88.25, -54.14]], "blend_m": 9.0}
   ],

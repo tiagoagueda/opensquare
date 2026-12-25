@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Colosseo", "unique": true, "location": {"latitude": 41.8903327, "longitude": 12.49236, "osm": "relation/1834818"}},
+  "landmark": {"real_name": "Colosseo", "unique": true, "location": {"latitude": 41.8903327, "longitude": 12.49236, "osm": "relation/1834818"}, "since": "0080", "build_price_eur": 750000000, "rebuild_price_eur": 750000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-121.04, 69.46], [-97.21, -100.13], [121.04, -69.46], [97.21, 100.13]], "blend_m": 14.3}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Great Pyramid of Giza", "unique": true, "location": {"latitude": 29.9791601, "longitude": 31.1342122, "osm": "way/4420397"}},
+  "landmark": {"real_name": "Great Pyramid of Giza", "unique": true, "location": {"latitude": 29.9791601, "longitude": 31.1342122, "osm": "way/4420397"}, "since": "0001", "build_price_eur": 4200000000, "rebuild_price_eur": 4200000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-132.3, -134.9], [132.3, -134.9], [132.3, 134.9], [-132.3, 134.9]], "blend_m": 20.0}
   ],

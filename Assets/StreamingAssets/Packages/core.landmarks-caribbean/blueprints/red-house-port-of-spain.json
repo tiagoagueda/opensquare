@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "The Red House", "unique": true, "location": {"latitude": 10.6531639, "longitude": -61.511711, "osm": "way/138155533"}},
+  "landmark": {"real_name": "The Red House", "unique": true, "location": {"latitude": 10.6531639, "longitude": -61.511711, "osm": "way/138155533"}, "since": "1907-02", "build_price_eur": 60000000, "rebuild_price_eur": 60000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-29.8, 77.23], [-28.44, -77.74], [29.8, -77.23], [28.44, 77.74]], "blend_m": 6.0}
   ],

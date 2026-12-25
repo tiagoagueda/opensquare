@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Tour Eiffel", "unique": true, "location": {"latitude": 48.8582606, "longitude": 2.2944985, "osm": "way/5013364"}},
+  "landmark": {"real_name": "Tour Eiffel", "unique": true, "location": {"latitude": 48.8582606, "longitude": 2.2944985, "osm": "way/5013364"}, "since": "1889-03", "build_price_eur": 450000000, "rebuild_price_eur": 450000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-108.35, -1.51], [1.51, -108.35], [108.35, 1.51], [-1.51, 108.35]], "blend_m": 12.8}
   ],

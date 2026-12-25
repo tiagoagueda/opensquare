@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Most SNP", "unique": true, "location": {"latitude": 48.1376527, "longitude": 17.1045259, "osm": "way/378574918"}},
+  "landmark": {"real_name": "Most SNP", "unique": true, "location": {"latitude": 48.1376527, "longitude": 17.1045259, "osm": "way/378574918"}, "since": "1972-08", "build_price_eur": 130000000, "rebuild_price_eur": 130000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-central-europe/most-snp", "at": {"latitude": 48.1376527, "longitude": 17.1045259, "heading_deg": 177.1}}
   ]

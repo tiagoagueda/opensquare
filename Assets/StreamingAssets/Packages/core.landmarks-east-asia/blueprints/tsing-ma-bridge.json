@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Tsing Ma Bridge", "unique": true, "location": {"latitude": 22.3508334, "longitude": 114.0730109, "osm": "way/635348630"}},
+  "landmark": {"real_name": "Tsing Ma Bridge", "unique": true, "location": {"latitude": 22.3508334, "longitude": 114.0730109, "osm": "way/635348630"}, "since": "1997-05", "build_price_eur": 1350000000, "rebuild_price_eur": 1350000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-east-asia/tsing-ma-bridge", "at": {"latitude": 22.3508334, "longitude": 114.0730109, "heading_deg": 73.3}}
   ]

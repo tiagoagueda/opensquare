@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Hallgrimskirkja", "unique": true, "location": {"latitude": 64.1417426, "longitude": -21.9266397, "osm": "relation/6184378"}},
+  "landmark": {"real_name": "Hallgrimskirkja", "unique": true, "location": {"latitude": 64.1417426, "longitude": -21.9266397, "osm": "relation/6184378"}, "since": "1986-10", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-5.9, -49.98], [46.9, -18.25], [5.9, 49.98], [-46.9, 18.25]], "blend_m": 6.0}
   ],

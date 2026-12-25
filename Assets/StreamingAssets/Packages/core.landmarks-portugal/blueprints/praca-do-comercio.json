@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Praça do Comércio e Arco da Rua Augusta", "unique": true, "location": {"latitude": 38.7076523, "longitude": -9.1365039, "osm": "way/677181958"}},
+  "landmark": {"real_name": "Praça do Comércio e Arco da Rua Augusta", "unique": true, "location": {"latitude": 38.7076523, "longitude": -9.1365039, "osm": "way/677181958"}, "since": "1875", "build_price_eur": 260000000, "rebuild_price_eur": 260000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[87.81, 152.59], [-158.66, 76.3], [-87.81, -152.59], [158.66, -76.3]], "blend_m": 20.0}
   ],

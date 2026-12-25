@@ -7,7 +7,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Storebaeltsbroen", "unique": true, "location": {"latitude": 55.3419128, "longitude": 11.0356787, "osm": "way/378892120"}},
+  "landmark": {"real_name": "Storebaeltsbroen", "unique": true, "location": {"latitude": 55.3419128, "longitude": 11.0356787, "osm": "way/378892120"}, "since": "1998-06", "build_price_eur": 1650000000, "rebuild_price_eur": 1650000000},
   "units": [
     {"id": "zealand-1", "asset": "core.landmarks-north-europe/great-belt-east-bridge-zealand-1", "at": {"latitude": 55.3481752, "longitude": 11.0848051, "heading_deg": 258.09}},
     {"id": "zealand-2", "asset": "core.landmarks-north-europe/great-belt-east-bridge-zealand-2", "at": {"latitude": 55.3457278, "longitude": 11.0653865, "heading_deg": 257.58}},

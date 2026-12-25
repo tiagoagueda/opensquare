@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Torre de Telecomunicações de Monsanto", "unique": true, "location": {"latitude": 38.7272065, "longitude": -9.1890835, "elevation_m": 187.0, "osm": "node/1165292664"}},
+  "landmark": {"real_name": "Torre de Telecomunicações de Monsanto", "unique": true, "location": {"latitude": 38.7272065, "longitude": -9.1890835, "elevation_m": 187.0, "osm": "node/1165292664"}, "since": "1970", "build_price_eur": 20000000, "rebuild_price_eur": 20000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-24.2, -16.2], [24.2, -16.2], [24.2, 16.2], [-24.2, 16.2]], "blend_m": 6.0}
   ],

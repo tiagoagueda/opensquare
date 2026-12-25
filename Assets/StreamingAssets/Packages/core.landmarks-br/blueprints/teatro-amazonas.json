@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Amazon Theatre", "unique": true, "location": {"latitude": -3.1302692, "longitude": -60.0233934, "osm": "way/794449274"}},
+  "landmark": {"real_name": "Amazon Theatre", "unique": true, "location": {"latitude": -3.1302692, "longitude": -60.0233934, "osm": "way/794449274"}, "since": "1896-12", "build_price_eur": 70000000, "rebuild_price_eur": 70000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-40.72, 23.66], [-42.97, -19.28], [40.72, -23.66], [42.97, 19.28]], "blend_m": 6.0}
   ],

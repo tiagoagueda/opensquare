@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Borobudur", "unique": true, "location": {"latitude": -7.6079399, "longitude": 110.2038182, "osm": "relation/22176009"}},
+  "landmark": {"real_name": "Borobudur", "unique": true, "location": {"latitude": -7.6079399, "longitude": 110.2038182, "osm": "relation/22176009"}, "since": "0825", "build_price_eur": 220000000, "rebuild_price_eur": 220000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-75.8, 75.8], [-75.8, -75.8], [75.8, -75.8], [75.8, 75.8]], "blend_m": 12.6}
   ],

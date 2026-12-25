@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Euromast", "unique": true, "location": {"latitude": 51.9054049, "longitude": 4.4666141, "osm": "way/238220164"}},
+  "landmark": {"real_name": "Euromast", "unique": true, "location": {"latitude": 51.9054049, "longitude": 4.4666141, "osm": "way/238220164"}, "since": "1960", "build_price_eur": 28000000, "rebuild_price_eur": 28000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-18.99, -18.99], [18.99, -18.99], [18.99, 18.99], [-18.99, 18.99]], "blend_m": 6.0}
   ],

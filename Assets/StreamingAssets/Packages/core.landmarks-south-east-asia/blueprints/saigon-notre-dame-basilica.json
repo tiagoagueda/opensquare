@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Notre-Dame Cathedral Basilica of Saigon", "unique": true, "location": {"latitude": 10.7797691, "longitude": 106.6990212, "osm": "way/801950766"}},
+  "landmark": {"real_name": "Notre-Dame Cathedral Basilica of Saigon", "unique": true, "location": {"latitude": 10.7797691, "longitude": 106.6990212, "osm": "way/801950766"}, "since": "1880", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-20.43, 52.4], [-53.08, 18.59], [20.43, -52.4], [53.08, -18.59]], "blend_m": 6.0}
   ],

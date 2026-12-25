@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Arquivo Nacional da Torre do Tombo", "unique": true, "location": {"latitude": 38.7547008, "longitude": -9.1564706, "osm": "way/54753984"}},
+  "landmark": {"real_name": "Arquivo Nacional da Torre do Tombo", "unique": true, "location": {"latitude": 38.7547008, "longitude": -9.1564706, "osm": "way/54753984"}, "since": "1990-12", "build_price_eur": 95000000, "rebuild_price_eur": 95000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[22.45, 97.12], [-83.62, 54.27], [-22.45, -97.12], [83.62, -54.27]], "blend_m": 9.5}
   ],

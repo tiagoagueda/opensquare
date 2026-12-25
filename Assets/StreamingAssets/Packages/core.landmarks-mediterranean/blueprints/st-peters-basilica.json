@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Basilica di San Pietro in Vaticano", "unique": true, "location": {"latitude": 41.9021621, "longitude": 12.4537493, "osm": "way/244159210"}},
+  "landmark": {"real_name": "Basilica di San Pietro in Vaticano", "unique": true, "location": {"latitude": 41.9021621, "longitude": 12.4537493, "osm": "way/244159210"}, "since": "1626-11", "build_price_eur": 3500000000, "rebuild_price_eur": 3500000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-128.08, 88.48], [-124.92, -92.89], [128.08, -88.48], [124.92, 92.89]], "blend_m": 15.1}
   ],

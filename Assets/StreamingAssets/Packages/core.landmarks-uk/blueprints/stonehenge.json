@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Stonehenge", "unique": true, "location": {"latitude": 51.1790267, "longitude": -1.825846, "osm": "way/37118074"}},
+  "landmark": {"real_name": "Stonehenge", "unique": true, "location": {"latitude": 51.1790267, "longitude": -1.825846, "osm": "way/37118074"}, "since": "0001", "build_price_eur": 12000000, "rebuild_price_eur": 12000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-75.59, 1.83], [-12.88, -74.51], [75.59, -1.83], [12.88, 74.51]], "blend_m": 8.2}
   ],

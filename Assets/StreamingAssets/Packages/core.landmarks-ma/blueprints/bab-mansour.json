@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Bab Mansour", "unique": true, "location": {"latitude": 33.8925573, "longitude": -5.5645703, "osm": "way/1491842180"}},
+  "landmark": {"real_name": "Bab Mansour", "unique": true, "location": {"latitude": 33.8925573, "longitude": -5.5645703, "osm": "way/1491842180"}, "since": "1732", "build_price_eur": 9000000, "rebuild_price_eur": 9000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-4.59, -29.94], [30.2, -2.27], [4.59, 29.94], [-30.2, 2.27]], "blend_m": 6.0}
   ],

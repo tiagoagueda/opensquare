@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Лахта центр", "unique": true, "location": {"latitude": 59.9870308, "longitude": 30.1781007, "osm": "relation/18102137"}},
+  "landmark": {"real_name": "Лахта центр", "unique": true, "location": {"latitude": 59.9870308, "longitude": 30.1781007, "osm": "relation/18102137"}, "since": "2018", "build_price_eur": 2050000000, "rebuild_price_eur": 2050000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-42.47, -42.49], [42.47, -42.49], [42.47, 42.49], [-42.47, 42.49]], "blend_m": 7.1}
   ],

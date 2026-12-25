@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Wat Arun", "unique": true, "location": {"latitude": 13.7436944, "longitude": 100.4889019, "osm": "way/1020893594"}},
+  "landmark": {"real_name": "Wat Arun", "unique": true, "location": {"latitude": 13.7436944, "longitude": 100.4889019, "osm": "way/1020893594"}, "since": "1851", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-56.99, 28.17], [-28.17, -56.99], [56.99, -28.17], [28.17, 56.99]], "blend_m": 7.5}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Muhammad Ali Mosque", "unique": true, "location": {"latitude": 30.0290501, "longitude": 31.2596481, "osm": "relation/446128"}},
+  "landmark": {"real_name": "Muhammad Ali Mosque", "unique": true, "location": {"latitude": 30.0290501, "longitude": 31.2596481, "osm": "relation/446128"}, "since": "1857", "build_price_eur": 150000000, "rebuild_price_eur": 150000000},
   "ground": [
     {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 93.7, "outline": [[22.31, -75.96], [77.39, -16.68], [-22.31, 75.96], [-77.39, 16.68]], "blend_m": 12.0}
   ],

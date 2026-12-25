@@ -7,7 +7,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Rio-Niterói Bridge", "unique": true, "location": {"latitude": -22.8711848, "longitude": -43.1547799, "osm": "way/37312440"}},
+  "landmark": {"real_name": "Rio-Niterói Bridge", "unique": true, "location": {"latitude": -22.8711848, "longitude": -43.1547799, "osm": "way/37312440"}, "since": "1974-03", "build_price_eur": 2200000000, "rebuild_price_eur": 2200000000},
   "units": [
     {"id": "rio-1", "asset": "core.landmarks-br/ponte-rio-niteroi-rio-1", "at": {"latitude": -22.8784798, "longitude": -43.2108504, "heading_deg": 40.73}},
     {"id": "rio-2", "asset": "core.landmarks-br/ponte-rio-niteroi-rio-2", "at": {"latitude": -22.8717013, "longitude": -43.2044862, "heading_deg": 42.21}},

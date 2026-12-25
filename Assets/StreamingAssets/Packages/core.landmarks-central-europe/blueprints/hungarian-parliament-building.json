@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Országház", "unique": true, "location": {"latitude": 47.5070732, "longitude": 19.0459223, "osm": "relation/3199085"}},
+  "landmark": {"real_name": "Országház", "unique": true, "location": {"latitude": 47.5070732, "longitude": 19.0459223, "osm": "relation/3199085"}, "since": "1904", "build_price_eur": 1100000000, "rebuild_price_eur": 1100000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-55.65, 152.15], [-86.06, -137.26], [55.65, -152.15], [86.06, 137.26]], "blend_m": 11.9}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Brimstone Hill Fortress", "unique": true, "location": {"latitude": 17.3477498, "longitude": -62.8360048, "osm": "relation/9330515"}},
+  "landmark": {"real_name": "Brimstone Hill Fortress", "unique": true, "location": {"latitude": 17.3477498, "longitude": -62.8360048, "osm": "relation/9330515"}, "since": "1794", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 226.6, "outline": [[75.8, 69.97], [-91.16, 48.28], [-75.8, -69.97], [91.16, -48.28]], "blend_m": 25.0}
   ],

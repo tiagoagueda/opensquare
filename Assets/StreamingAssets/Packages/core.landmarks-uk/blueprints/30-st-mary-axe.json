@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "30 St Mary Axe", "unique": true, "location": {"latitude": 51.5144752, "longitude": -0.0803326, "osm": "way/4959489"}},
+  "landmark": {"real_name": "30 St Mary Axe", "unique": true, "location": {"latitude": 51.5144752, "longitude": -0.0803326, "osm": "way/4959489"}, "since": "2004-04", "build_price_eur": 300000000, "rebuild_price_eur": 300000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-33.98, -33.98], [33.98, -33.98], [33.98, 33.98], [-33.98, 33.98]], "blend_m": 6.0}
   ],
