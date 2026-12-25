@@ -659,7 +659,8 @@ namespace OpenSquare.Simulation.Roads
                         plan.Issue = RoadPlan.Problem.SystemsApart;
                         break;
                     case CrossingKind.Junction when (Stations.PlatformGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment) ??
-                                                     Freight.FreightGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment)) is string platform: // #1363: or on a loading place
+                                                     Freight.FreightGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment) ??
+                                                     UndergroundTunnels.DeckSplitRefusal(em, crossing.segment)) is string platform: // #1363: or on a loading place
                         // A junction or a level crossing on a drawn platform's stretch (#1388, A7).
                         plan.Issue = RoadPlan.Problem.Platform;
                         plan.PlatformReason = platform;
@@ -1285,8 +1286,8 @@ namespace OpenSquare.Simulation.Roads
         static string PlatformEndRefusal(EntityManager em, Entity node, bool free, Entity splits, float splitT)
         {
             if (free) return null;
-            if (node != Entity.Null) return Stations.PlatformGuard.NodeRefusal(em, node) ?? Freight.FreightGuard.NodeRefusal(em, node);
-            return splits != Entity.Null ? Stations.PlatformGuard.SplitRefusal(em, splits, splitT) ?? Freight.FreightGuard.SplitRefusal(em, splits, splitT) : null;
+            if (node != Entity.Null) return Stations.PlatformGuard.NodeRefusal(em, node) ?? Freight.FreightGuard.NodeRefusal(em, node) ?? UndergroundTunnels.DeckNodeRefusal(em, node);
+            return splits != Entity.Null ? Stations.PlatformGuard.SplitRefusal(em, splits, splitT) ?? Freight.FreightGuard.SplitRefusal(em, splits, splitT) ?? UndergroundTunnels.DeckSplitRefusal(em, splits) : null;
         }
 
         static bool InsideMap(in Bezier3 curve)
@@ -2005,7 +2006,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // No toll or crossing put on a drawn platform's stretch (#1388, A7).
-            if ((Stations.PlatformGuard.SplitRefusal(em, segment, t) ?? Freight.FreightGuard.SplitRefusal(em, segment, t)) != null)
+            if ((Stations.PlatformGuard.SplitRefusal(em, segment, t) ?? Freight.FreightGuard.SplitRefusal(em, segment, t) ?? UndergroundTunnels.DeckSplitRefusal(em, segment)) != null)
             {
                 return Entity.Null;
             }

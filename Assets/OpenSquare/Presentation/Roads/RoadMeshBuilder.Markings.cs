@@ -286,9 +286,9 @@ namespace OpenSquare.Presentation.Roads
             float width = math.max(1.2f, lane.Width - 0.1f);
             if (line != ApproachLine.None)
             {
-                float t = 1f - back / length;
-                float3 at = OnRoad(lane.Curve.Position(t));
-                float3 along = lane.Curve.Direction(t), across = lane.Curve.Right(t);
+                Bezier3 on = lane.PieceAt(1f - back / length, out float t); // on its deck (#1679)
+                float3 at = OnRoad(on.Position(t));
+                float3 along = on.Direction(t), across = on.Right(t);
                 if (line == ApproachLine.Stop)
                 {
                     AddPaintBar(at, along, across, -width * 0.5f, width * 0.5f, style.StopLineWidth, style);
@@ -319,9 +319,9 @@ namespace OpenSquare.Presentation.Roads
 
             if (style.LaneArrows && JunctionMarkingRules.IsPaintedLane(lane.Type, lane.Surface) && turns != TurnMask.None && length >= JunctionMarkingRules.ArrowMinLane + back)
             {
-                float t = 1f - (back + JunctionMarkingRules.ArrowFromEnd) / length;
-                float3 at = OnRoad(lane.Curve.Position(t));
-                float3 along = lane.Curve.Direction(t), across = lane.Curve.Right(t);
+                Bezier3 on = lane.PieceAt(1f - (back + JunctionMarkingRules.ArrowFromEnd) / length, out float t); // on its deck (#1679)
+                float3 at = OnRoad(on.Position(t));
+                float3 along = on.Direction(t), across = on.Right(t);
                 m_Shapes.Clear();
                 JunctionMarkingRules.Arrow(turns, m_Shapes);
                 foreach (ShapePoint[] part in m_Shapes)

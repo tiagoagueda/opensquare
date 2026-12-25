@@ -125,7 +125,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 // Sidewalks run Start to End; vehicle lanes run in their travel direction. Both match From and To.
                 trafficLane[i] = builder.AddLane(kind, fromJunction, lane.ToJunction,
-                    lane.Pocket ? PocketPath(lanes, lane) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
+                    lane.Pocket ? PocketPath(lanes, lane) : lane.Path != null ? DeckPath(lane.Path) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
                 builder.SetCurves(trafficLane[i], tramCurves);
                 if (lane.OnSurface) builder.SetOnSurface(trafficLane[i]); // #1329
                 if (lane.StairPace > 0f && kind == LaneKind.Sidewalk) builder.SetWalkSpeedLimit(trafficLane[i], lane.StairPace); // #701
@@ -596,6 +596,19 @@ namespace OpenSquare.Core.Roads.Lanes
                 float t = d / total;
                 float ramp = pocketStart > taperStart ? math.smoothstep(taperStart, pocketStart, d) : 1f;
                 points.Add(parent.Curve.Position(t) + parent.Curve.Right(t) * (across * ramp));
+            }
+
+            return new Polyline(points.ToArray());
+        }
+
+        /// <summary>The line of a lane on its deck of a two-deck tunnel (#1679), piece after piece.</summary>
+        static Polyline DeckPath(Bezier3[] path)
+        {
+            var points = new List<float3> { path[0].A };
+            foreach (Bezier3 piece in path)
+            {
+                int steps = math.clamp((int)math.ceil(piece.Length() / Spacing), 1, 128);
+                for (int i = 1; i <= steps; i++) points.Add(piece.Position(i / (float)steps));
             }
 
             return new Polyline(points.ToArray());

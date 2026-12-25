@@ -566,6 +566,8 @@ namespace OpenSquare.UI
                 string line = t.Road ? Translations.T("Tunnel of {0}: dangerous goods category {1}.", DisplayUnits.Length(t.Length), TunnelDangerousGoods.Letter(TunnelOperationsSystem.CategoryOf(t)))
                     // TRANSLATORS: Console output, one tunnel without cars. {0} is a length
                     : Translations.T("Tunnel of {0}.", DisplayUnits.Length(t.Length));
+                string height = TunnelDecks.HeightLine(UndergroundTunnels.HeightLimitOf(em, t.Segments[0])); // #1679
+                if (height != null) line += " " + height;
                 if (first.ClosedByFire)
                 {
                     // TRANSLATORS: Console output in the tunnel console commands. {0} is a value

@@ -231,6 +231,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     OnSurface = seg.OnSurface, // #1329
                     Lorries = seg.Lorries, // issue #167
                     DangerousGoods = seg.DangerousGoods, // issue #235
+                    Decks = seg.Decks, // #1679
                     FilterAtStart = seg.FilterAtStart,
                     FilterAtEnd = seg.FilterAtEnd,
                 });

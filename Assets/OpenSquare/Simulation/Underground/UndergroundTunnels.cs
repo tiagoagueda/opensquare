@@ -993,6 +993,11 @@ namespace OpenSquare.Simulation.Underground
                     method, rail: IsRailway(section), twoWayBore: !needs.OneWay, hardShoulder, GroundModel.Current, Surface, WaterAt, use: UseOf(section), speedKmh: SpeedOf(section),
                     wish: asked, joinedStart: joinedStart, joinedEnd: joinedEnd);
 
+                if (form == TunnelForm.DoubleDeck && design.Problem == null)
+                {
+                    design.Problem = TunnelDecks.Problem(section, design.Section, Pieces(route), TunnelRules.Current.RoadMaxGrade, TunnelRules.Current.DoubleDeckSpeedLimitKmh);
+                }
+
                 var run = new Result
                 {
                     Deeper = float.NaN,

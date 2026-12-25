@@ -603,6 +603,9 @@ namespace OpenSquare.UI
                 return;
             }
 
+            string height = TunnelDecks.HeightLine(UndergroundTunnels.HeightLimitOf(em, segment)); // #1679
+            if (height != null) view.Row(IconKind.Warning, height);
+
             // Dangerous goods: the rules' category, or one the traffic office sets.
             TunnelAdr now = TunnelOperationsSystem.CategoryOf(tunnel);
             // TRANSLATORS: A row in a panel in the road inspector, beside the warning icon. {0} is the letter; {1} is the auto; {2} is the t

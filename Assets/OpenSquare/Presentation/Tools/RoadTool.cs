@@ -981,11 +981,11 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Leaves the road just drawn to be asked of the state (<see cref="StateAsks"/>): as drawn now, whatever is changed afterwards.</summary>
         void OfferToTheState(Core.Roads.Bezier3 curve, CrossSection section, long estimateCents)
         {
-            var command = new LobbyForWorksCommand(curve, section, Vertical, Shape, estimateCents);
+            var command = new LobbyForWorksCommand(curve, section, Vertical, Shape, estimateCents, dig: Dig, layout: Layout);
             string target = section.Id;
             float3 middle = curve.Position(0.5f);
             StateAsks.Offer(this, Core.Politics.LobbyKind.Works, target, middle.xz,
-                share => new LobbyForWorksCommand(command.Curve, command.Section, command.Vertical, command.Shape, command.EstimateCents, share),
+                share => new LobbyForWorksCommand(command.Curve, command.Section, command.Vertical, command.Shape, command.EstimateCents, share, command.Dig, command.Layout),
                 () => this != null && (m_Mode == Mode.StraightRoad || m_Mode == Mode.CurvedRoad) && BuildSection?.Id == target);
         }
 
