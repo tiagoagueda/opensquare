@@ -61,6 +61,10 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>A coach: its line and its place in the line's runs.</summary>
         public int CoachLine, CoachRun;
+
+        /// <summary>A lorry: the id of its good and its own kilograms, for its card (#1363). Not saved: empty and 0 in a loaded game.</summary>
+        public string Good;
+        public long LoadKg;
     }
 
     /// <summary>A shipment's load that crossed by shuttle and was unloaded (for the freight carrier).</summary>
@@ -79,7 +83,7 @@ namespace OpenSquare.Simulation.Transport
     /// released. Agents follow road edits as the taxis' do: those the rebuilt traffic kept drive on,
     /// the others' legs end at once. Saved with the shuttles (<see cref="CarShuttleSaveSection"/>).
     /// </summary>
-    public sealed class CarShuttleJourneys
+    public sealed partial class CarShuttleJourneys
     {
         /// <summary>How far from a place the nearest lane may be, metres.</summary>
         const float MaxAccessMetres = 2000f;

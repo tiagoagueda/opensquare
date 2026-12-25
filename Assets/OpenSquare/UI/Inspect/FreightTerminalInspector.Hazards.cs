@@ -44,7 +44,7 @@ namespace OpenSquare.UI
             foreach (TerminalStore s in m_Model.Stores)
             {
                 if (s.Id != part.Id) continue;
-                PartTiles(part, s.Product, HazardFacts.Takes(s, goods, HazardFacts.LyingAt(m_Model.Key, m_Stock, goods)), s.Classes, HazardFacts.TakenBy(s, goods), HazardFacts.Refused(s, goods), view);
+                PartTiles(part, s.Product, HazardFacts.Takes(s, goods, HazardFacts.LyingAt(m_Model.Key, m_Stock, goods), m_Model.Parcels), s.Classes, HazardFacts.TakenBy(s, goods, m_Model.Parcels), HazardFacts.Refused(s, goods, m_Model.Parcels), view);
                 return;
             }
         }

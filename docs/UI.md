@@ -600,7 +600,8 @@ older city stays.
   of stainless steel.
 - **Danger zones** (`FreightZoneOverlay`, lines from `HazardRings`). While a freight
   tool or one that puts up buildings or lays roads or tracks is in hand
-  (`ToolCoordinator.BuildsInHand`, `Hud.Builds.cs`), lines on the ground run round
+  (`ToolCoordinator.BuildsInHand`, `Hud.Builds.cs`; the props tools only with a
+  building in hand, `HudTool.PutsUpBuildings`), lines on the ground run round
   the sites of dangerous goods: amber at the distance to keep, red at the least
   one, one line round zones that meet. Round the part in hand run its own. With a
   part in hand the lines round the others are at the distances to that part: more
@@ -832,7 +833,7 @@ picked. Everything is a picture, its name and figures on mouse-over:
   chosen, the price on mouse-over), and the train it sends, in the same rows as an
   old yard's (`FreightYardInspector.LocomotiveRow`, `WagonRow`);
 - a tile for each part, amber where something is said against it as it stands
-  (`FreightQueries.WarningOf`, the drawing checks without what stands around it).
+  (`FreightQueries.WarningOf`, the drawing checks without the buildings and roads around it).
   A click picks one, and the bulldozer below takes that one away;
 - for the part picked (`FreightTerminalInspector.Hazards.cs`, texts in
   `HazardFacts`): what it is for, how much it works or holds, the goods it takes

@@ -109,9 +109,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\FreightPartModelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightPartPosesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightHudTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\HazardViewTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightPartCostsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightDangerTests.cs" />
-    <Compile Include="$(OsDir)Tests\EditMode\HazardViewTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightPlanTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightToolDrawingTests.cs" />

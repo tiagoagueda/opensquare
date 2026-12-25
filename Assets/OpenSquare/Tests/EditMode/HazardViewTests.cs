@@ -227,6 +227,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AShedForParcelsTakesWhatGoesAsParcels()
+        {
+            IReadOnlyList<GoodDef> goods = FreightFixtures.Goods.Goods;
+            TerminalStore shed = FreightFixtures.Store(FreightStorageKind.Shed, 100);
+            List<GoodDef> kept = HazardFacts.TakenBy(shed, goods, parcels: true);
+            Assert.That(kept, Is.EqualTo(goods.Where(g => ParcelTraffic.ShareBp(g) > 0)));
+            Assert.That(kept, Is.Not.Empty.And.Not.EqualTo(HazardFacts.TakenBy(shed, goods)));
+            Assert.That(HazardFacts.Refused(shed, goods), Is.Not.Empty);
+            Assert.That(HazardFacts.Refused(shed, goods, parcels: true), Is.Empty, "a mark changes nothing there");
+        }
+
+        [Test]
         public void WhatACardSaysIsTakenIsWhatTheTerminalTakes()
         {
             IReadOnlyList<GoodDef> goods = FreightFixtures.Goods.Goods;
@@ -311,10 +323,28 @@ namespace OpenSquare.Tests
         [Test]
         public void ATrainSaysWhatIsAboardIt()
         {
+            const int line = RailFreight.LineNumberBase + 5;
+            const long yard = 77, edge = -(1L << 40) - line;
             var book = new RailFreightBook();
+            book.SetRoutes(new[] { new FreightRoute { Line = line, YardKey = yard, Yard = new MapPoint(100, 200), EdgeKey = edge, Edge = new MapPoint(-4_990, 12), Trains = 2 } });
+            foreach ((string good, long kg) in new[] { ("fuel", 40_000L), ("chemicals", 30_000L) })
+            {
+                book.Consign(new Consignment
+                {
+                    Shipment = kg, MassKg = kg, Cargo = CargoClass.Liquid, Good = good, Stock = good == "fuel" ? StockClass.Oil : StockClass.Chemicals, ToFirm = -1, LinkId = 1 << 20,
+                    Yard = new MapPoint(100, 200), Line = line, BoardKey = yard, AlightKey = edge,
+                });
+            }
+
             var aboard = new List<(string id, long kg)>();
-            book.Aboard(1, 0, aboard);
-            Assert.That(aboard, Is.Empty);
+            book.Aboard(line, 0, aboard);
+            Assert.That(aboard, Is.Empty, "it all waits");
+            book.Load(line, 0, yard, 1, 50_000);
+            book.Aboard(line, 0, aboard);
+            Assert.That(aboard, Is.EqualTo(new[] { ("fuel", 40_000L), ("chemicals", 10_000L) }), "what fitted, not what still waits");
+            aboard.Clear();
+            book.Aboard(line, 1, aboard);
+            Assert.That(aboard, Is.Empty, "its other train is empty");
         }
 
         [Test]
@@ -326,6 +356,8 @@ namespace OpenSquare.Tests
             Assert.That(lines[0], Is.EqualTo("Terminal 1, Storage tank · class 2.1, 3 · at 120, -40"));
             Assert.That(lines[1], Does.Contain("port").And.Contain("class 1.1"));
             Assert.That(lines[2], Is.EqualTo(HazardFacts.Distances()));
+            Assert.That(HazardFacts.Zones(new[] { Site(0f, 0f, Liquid, id: 4), Site(0f, 20f, Liquid, id: 4), Site(0f, 0f, Liquid), Site(0f, 20f, Liquid) }, _ => null).Split('\n').Length, Is.EqualTo(4),
+                "a rack on a bend is one; two of a port, which have no id, are two");
             Assert.That(HazardFacts.Zones(new HazardSite[0], _ => null), Does.StartWith("There are no dangerous goods"));
         }
     }

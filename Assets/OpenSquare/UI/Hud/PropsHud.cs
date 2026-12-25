@@ -130,7 +130,7 @@ namespace OpenSquare.UI
             void Mode(string id, [Localised] string name, IconKind icon, PropTool.Mode mode, string key = null) => HudRegistry.Register(new HudTool
             {
                 Id = id, Group = Group, Order = Order, Name = name, Icon = icon, Key = key,
-                IsActive = () => tool != null && tool.IsOn(mode),
+                IsActive = () => tool != null && tool.IsOn(mode), PutsUpBuildings = () => tool != null && tool.HoldsBuilding,
                 Toggle = () => tool.Toggle(mode),
                 Hint = () => tool.Hint(),
             });
@@ -140,7 +140,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudTool
             {
                 Id = "props.move", Group = Group, Order = Order, Name = "Move placed props and buildings", Icon = IconKind.Next, LucideIcon = "move-right",
-                IsActive = () => tool != null && tool.IsOn(PropTool.Mode.Move),
+                IsActive = () => tool != null && tool.IsOn(PropTool.Mode.Move), PutsUpBuildings = () => tool != null && tool.HoldsBuilding,
                 Toggle = () => tool.Toggle(PropTool.Mode.Move),
                 Hint = () => tool.Hint(),
             });
@@ -155,7 +155,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudTool
             {
                 Id = "props.copy", Group = Group, Order = Order, Name = "Copy, turn and mirror props, buildings, roads and lines; save and share blueprints", Icon = IconKind.CopyDay, LucideIcon = "copy",
-                IsActive = () => tool != null && tool.IsOn(PropTool.Mode.Copy),
+                IsActive = () => tool != null && tool.IsOn(PropTool.Mode.Copy), PutsUpBuildings = () => tool != null && tool.HoldsBuilding,
                 Toggle = () => tool.Toggle(PropTool.Mode.Copy),
                 Hint = () => tool.Hint(),
             });

@@ -570,13 +570,14 @@ namespace OpenSquare.UI
             view.Section(IconKind.Freight, Translations.T("Delivery"));
             EconomyWorld economy = EconomySession.Current;
             string goods = Translations.T(VehicleFacts.Cargo(load.Cargo));
-            GoodDef good = null;
-            if (economy != null && economy.TryGetShipment(load.Shipment, out Shipment shipment)
+            GoodDef good = freight.GoodAboard(spot.Agent.Id);
+            if (good == null && economy != null && economy.TryGetShipment(load.Shipment, out Shipment shipment)
                 && economy.Catalog?.Goods != null && shipment.Good >= 0 && shipment.Good < economy.Catalog.Goods.Count)
             {
                 good = economy.Catalog.Goods[shipment.Good];
-                goods = Translations.T(good.Name);
             }
+
+            if (good != null) goods = Translations.T(good.Name);
 
             // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
             view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)),

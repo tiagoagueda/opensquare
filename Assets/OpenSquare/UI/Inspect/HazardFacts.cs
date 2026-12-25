@@ -158,9 +158,10 @@ namespace OpenSquare.UI
             return Of(goods, g => rule != null && rule.Takes(g, flags, product));
         }
 
-        /// <summary>The goods a store keeps, with its marks.</summary>
-        public static List<GoodDef> TakenBy(in TerminalStore store, IReadOnlyList<GoodDef> goods)
+        /// <summary>The goods a store keeps, with its marks; at a parcel terminal (<paramref name="parcels"/>) the ones that go as parcels.</summary>
+        public static List<GoodDef> TakenBy(in TerminalStore store, IReadOnlyList<GoodDef> goods, bool parcels = false)
         {
+            if (parcels) return store.Kind == FreightStorageKind.Shed ? Of(goods, g => ParcelTraffic.ShareBp(g) > 0) : new List<GoodDef>();
             FreightStorageKind kind = store.Kind;
             PlaceFlags flags = store.Flags;
             TankProduct product = store.Product;
@@ -198,13 +199,13 @@ namespace OpenSquare.UI
         }
 
         /// <summary>What a picked store keeps: how much, for a tank its product, the goods, and those of them at the terminal now.</summary>
-        public static string Takes(in TerminalStore store, IReadOnlyList<GoodDef> goods, IReadOnlyList<(GoodDef good, long kg)> there)
+        public static string Takes(in TerminalStore store, IReadOnlyList<GoodDef> goods, IReadOnlyList<(GoodDef good, long kg)> there, bool parcels = false)
         {
             var lines = new List<string>();
             if (store.Product != TankProduct.None) lines.Add(Product(store.Product));
             // TRANSLATORS: On the card of a railway goods terminal, for a tank or another store. {0} is the weight of goods it has room for.
             if (store.CapKg > 0) lines.Add(Translations.T("Room for {0}", DisplayUnits.Mass(store.CapKg / 1_000.0)));
-            List<GoodDef> kept = TakenBy(store, goods);
+            List<GoodDef> kept = TakenBy(store, goods, parcels);
             AddTaken(lines, kept);
             // All stores of a sort share what lies there, so this is the terminal's, not one tank's.
             List<string> now = there == null ? new List<string>() : there.Where(t => kept.Contains(t.good)).Select(t => Amount(t.good, t.kg)).ToList();
@@ -239,10 +240,11 @@ namespace OpenSquare.UI
             return list;
         }
 
-        /// <summary>The same for a store.</summary>
-        public static List<(string glyph, string text)> Refused(in TerminalStore store, IReadOnlyList<GoodDef> goods)
+        /// <summary>The same for a store; nothing at a parcel terminal, where marks change nothing.</summary>
+        public static List<(string glyph, string text)> Refused(in TerminalStore store, IReadOnlyList<GoodDef> goods, bool parcels = false)
         {
             var list = new List<(string, string)>();
+            if (parcels) return list;
             if (Tank(store.Kind))
             {
                 OtherProducts(store.Product, goods, list);
@@ -411,9 +413,11 @@ namespace OpenSquare.UI
         public static string Zones(IReadOnlyList<HazardSite> sites, Func<HazardSite, string> name)
         {
             var lines = new List<string>();
+            var said = new HashSet<long>();
             foreach (HazardSite s in sites)
             {
-                if (s.Classes == 0) continue;
+                // A place beside a track that bends is several sites with one id.
+                if (s.Classes == 0 || (s.Id != 0 && !said.Add(s.Id))) continue;
                 float2 at = s.Footprint.Centre;
                 // TRANSLATORS: Console output of freight zones, a line for each place with dangerous goods. {0} is what it is; {1} its classes in the UN's list, such as "2.1, 3"; {2} and {3} where it is on the map, in metres.
                 lines.Add(Translations.T("{0} · class {1} · at {2}, {3}", name(s) ?? Elsewhere(s), string.Join(", ", In(s.Classes).Select(Segregation.Text)),

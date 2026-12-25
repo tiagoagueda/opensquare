@@ -70,9 +70,16 @@ namespace OpenSquare.UI
             Show(view);
         }
 
-        // A shipment too big for one lorry goes in several, each as full as it may be.
+        // In a loaded game a lorry no longer knows its load: that of a shipment to a firm in town is worked out, as full as a
+        // lorry may be; one bound beyond the map shows nothing.
         static void Add(ShuttleJourney j)
         {
+            if (!string.IsNullOrEmpty(j.Good))
+            {
+                s_Load.Add((j.Good, j.LoadKg));
+                return;
+            }
+
             IReadOnlyList<GoodDef> goods = Goods;
             if (j.Rider != ShuttleRider.Lorry || goods == null || EconomySession.Current?.TryGetShipment(j.Shipment, out Shipment s) != true) return;
             if (s.Good >= 0 && s.Good < goods.Count) s_Load.Add((goods[s.Good].Id, Math.Min(s.MassKg, Deliveries.PayloadKg(j.Vehicle))));

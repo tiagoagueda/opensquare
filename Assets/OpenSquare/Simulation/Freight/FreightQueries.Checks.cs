@@ -235,7 +235,10 @@ namespace OpenSquare.Simulation.Freight
             var ground = new List<Rect2> { r.Ground };
             bool sane = Sane(r.Ground);
             Entity terminal = sane ? Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: r.Kind == FreightStorageKind.Shed) : Entity.Null;
-            Sorts(em, terminal, ref r);
+            r.Terminal = (long)PersistentIds.Of(em, terminal);
+            IReadOnlyList<GoodDef> goods = EconomySession.Catalog?.Goods;
+            r.Classes = FreightPlaceRules.Current.ClassesOf(r.Kind, r.Flags, r.Product, goods);
+            r.Food = HandlesFood(goods, g => FreightStorageKinds.Keeps(r.Kind, r.Product, StockClasses.Of(g, false)) || (g.Containerised && FreightStorageKinds.Keeps(r.Kind, r.Product, StockClass.Box)));
             FreightPartPlan plan = FreightPartChecks.Storage(r, sane ? SlopeOf(r.Ground) : 0f, Sites(em), null, null);
             if (!plan.Allowed) return plan;
             string reason = terminal == Entity.Null && NoNumberLeft(em) ? TooMany : SiteRefusal(em, ground, null, Entity.Null, Entity.Null, HeightOf(r.Kind), false);
