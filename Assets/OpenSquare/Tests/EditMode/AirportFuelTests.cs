@@ -166,7 +166,9 @@ namespace OpenSquare.Tests
             Assert.AreEqual(2 * 4 * 36 * 1_000, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Road, long.MinValue), "two tankers, four trips each");
             Rack(a, farm, 100);
             Assert.AreEqual((2 * 4 + 20) * 36 * 1_000, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Road, long.MinValue), "the second rack is limited by its 20 unloads");
-            Assert.AreEqual(0, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Rail, long.MinValue), "rail waits for #1363");
+            Assert.AreEqual(0, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Rail, long.MinValue), "no railway near the farm (AirportFuelRailTests)");
+            a.Plan.Fuel.RailLitresPerDay = 70_000;   // as FuelMap.Link finds it (issue #1421)
+            Assert.AreEqual(70_000, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Rail, long.MinValue));
             Assert.AreEqual(0, AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Barge, long.MinValue));
         }
 
