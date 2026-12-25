@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Europaturm Frankfurt",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Europaturm", "unique": true, "location": {"latitude": 50.1353244, "longitude": 8.6546342, "osm": "way/673138931"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-34.16, -34.16], [34.16, -34.16], [34.16, 34.16], [-34.16, 34.16]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/europaturm-frankfurt", "at": {"latitude": 50.1353244, "longitude": 8.6546342, "heading_deg": 0.0}}
+  ]
+}

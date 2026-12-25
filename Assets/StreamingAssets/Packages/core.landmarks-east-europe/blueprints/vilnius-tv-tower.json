@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Vilnius TV Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Vilniaus televizijos bokštas", "unique": true, "location": {"latitude": 54.6871468, "longitude": 25.214721, "osm": "node/4515277514"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-21.11, -21.11], [21.11, -21.11], [21.11, 21.11], [-21.11, 21.11]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-europe/vilnius-tv-tower", "at": {"latitude": 54.6871468, "longitude": 25.214721, "heading_deg": 0.0}}
+  ]
+}

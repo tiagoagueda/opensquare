@@ -116,6 +116,16 @@ namespace OpenSquare.Core.Terrain
                 ? new GeneratedLandUseSource(this, invented)
                 : null;
 
+        /// <summary>What covers the land of a real map, as its import wrote it (<see cref="LandCover.LayerName"/>); null on invented maps and on maps imported without it.</summary>
+        public CategoryLayer ImportedCover => GeneratedCover == null ? Layer(LandCover.LayerName) : null;
+
+        /// <summary>The plan's class at a point as trees see it (<see cref="LandCover.TreePlan"/>, issue #1628); <paramref name="cover"/> is <see cref="ImportedCover"/>, which may be null.</summary>
+        public static byte TreePlanAt(CategoryLayer plan, CategoryLayer cover, float2 xz)
+        {
+            byte use = plan.At(xz);
+            return cover != null && (use == (byte)LandUse.Natural || use == (byte)LandUse.Protected) ? LandCover.TreePlan(use, cover.At(xz)) : use;
+        }
+
         /// <summary>
         /// Per-map category layers by name, such as the land-use plan. Every map
         /// has a land-use plan; on maps made without one it starts unplanned.
@@ -129,9 +139,9 @@ namespace OpenSquare.Core.Terrain
                     layer = new CategoryLayer(name, Definition, GeologyLayer.CellFactor, new GeneratedGeologySource(GeologyGenerator));
                     m_Layers[name] = layer;
                 }
-                else if (name == GeologyOverrides.StrataLayerName || name == GeologyOverrides.WaterTableLayerName)
+                else if (name == GeologyOverrides.StrataLayerName || name == GeologyOverrides.WaterTableLayerName || name == GeologyOverrides.RockLayerName)
                 {
-                    // The scenario editor's strata depths and water table: natural (0) until set.
+                    // The scenario editor's strata depths and water table, and the landmarks' hills of rock: natural (0) until set.
                     layer = new CategoryLayer(name, Definition, GeologyLayer.CellFactor, new UniformCategorySource(GeologyOverrides.Natural));
                     m_Layers[name] = layer;
                 }

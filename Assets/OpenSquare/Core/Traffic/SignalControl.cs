@@ -381,6 +381,14 @@ namespace OpenSquare.Core.Traffic
             return true;
         }
 
+        /// <summary>The ticks a junction's green can last from now at the most, when a green lasts <paramref name="longest"/> (#1625); 0 without a running green, or past that.</summary>
+        public int GreenLeftAtMost(int junction, ulong tick, int longest)
+        {
+            if (!m_Junctions.TryGetValue(junction, out State s) || s.Phase != SignalPhase.Green) return 0;
+            ulong end = s.PhaseStart + (ulong)Math.Max(0, longest);
+            return end > tick ? (int)(end - tick) : 0;
+        }
+
         /// <summary>Adaptive control's green for a stage this cycle, in ticks; false when it has none.</summary>
         public bool TrySplit(int junction, int stage, out int ticks)
         {

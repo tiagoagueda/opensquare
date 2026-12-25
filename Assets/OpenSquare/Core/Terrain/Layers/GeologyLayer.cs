@@ -77,6 +77,7 @@ namespace OpenSquare.Core.Terrain.Layers
             GeologyGenerator generator = map.GeologyGenerator;
             CategoryLayer strata = map.Layer(GeologyOverrides.StrataLayerName);
             CategoryLayer water = map.Layer(GeologyOverrides.WaterTableLayerName);
+            CategoryLayer rock = map.Layer(GeologyOverrides.RockLayerName);
             return new GeologyModel(SeedFor(map), map.Definition.SeaLevel,
                 (x, z) =>
                 {
@@ -90,6 +91,8 @@ namespace OpenSquare.Core.Terrain.Layers
                 // The scenario editor's per-cell strata depths and water table (issue #132).
                 StrataScaleAt = (x, z) => GeologyOverrides.StrataScale(strata.At(new float2(x, z))),
                 WaterTableDepthAt = (x, z) => GeologyOverrides.WaterTableDepth(water.At(new float2(x, z))),
+                // The hills landmarks stand on (#1656).
+                RockAt = (x, z) => rock.At(new float2(x, z)) == GeologyOverrides.Rock,
             };
         }
 

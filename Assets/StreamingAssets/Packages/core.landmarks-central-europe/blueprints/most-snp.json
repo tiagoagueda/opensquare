@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Most SNP (Bridge of the Slovak National Uprising)",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Most SNP", "unique": true, "location": {"latitude": 48.1376527, "longitude": 17.1045259, "osm": "way/378574918"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/most-snp", "at": {"latitude": 48.1376527, "longitude": 17.1045259, "heading_deg": 177.1}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Parliament Buildings, Bridgetown",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Parliament Buildings", "unique": true, "location": {"latitude": 13.0972934, "longitude": -59.6140979, "osm": "way/385175774"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[43.87, 50.88], [-48.79, 46.19], [-43.87, -50.88], [48.79, -46.19]], "blend_m": 7.7}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caribbean/barbados-parliament-buildings", "at": {"latitude": 13.0972934, "longitude": -59.6140979, "heading_deg": 177.1}}
+  ]
+}

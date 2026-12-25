@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Hungarian Parliament Building",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Országház", "unique": true, "location": {"latitude": 47.5070732, "longitude": 19.0459223, "osm": "relation/3199085"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-55.65, 152.15], [-86.06, -137.26], [55.65, -152.15], [86.06, 137.26]], "blend_m": 11.9}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/hungarian-parliament-building", "at": {"latitude": 47.5070732, "longitude": 19.0459223, "heading_deg": 96.0}}
+  ]
+}

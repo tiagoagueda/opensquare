@@ -1198,7 +1198,7 @@ blueprint may say which real thing it is:
 - `former_ids`, beside the block, lists the ids the blueprint was shipped
   under before. It is read and written back too.
 - `requires` names the features the file cannot do without. This game knows
-  `landmark` and `units`; a file that names any other is refused, with the names.
+  `landmark`, `units` and `ground`; a file that names any other is refused, with the names.
 
 **Units and real places** (format 3, issues #1587 and #1623). A landmark
 in several pieces is one blueprint whose pieces are its *units*: assets
@@ -1259,6 +1259,53 @@ assets, one landmark.
 - A check for package authors: the deck ends of neighbouring units must
   meet within 10 cm (`Blueprint.DeckEndProblems`; the shipped packages are
   tested for it).
+
+**Ground** (format 3, issue #1656). A blueprint may level or shape the
+ground it stands on. The ground is made first, then the units stand on it.
+
+```json
+"requires": ["landmark", "units", "ground"],
+"ground": [
+  {"id": "pad", "mode": "level",
+   "outline": [[-60, -45], [60, -45], [60, 45], [-60, 45]], "blend_m": 8},
+  {"id": "terraces", "mode": "shape", "datum": "sea", "file": "my-fort.terraces.ground.bin",
+   "x": -260, "z": -170, "yaw": 0, "spacing_m": 2, "columns": 261, "rows": 171, "blend_m": 12}
+]
+```
+
+- `level` is a flat pad at the median height of the ground along its
+  `outline`. It holds no heights, so it fits any site. Make the outline
+  larger than the building by `blend_m` on every side: the ground fades
+  back over that band, inside the outline. `blend_m` is 6 when left out.
+- `shape` gives the heights the ground must have, above the `sea` or above
+  the ground at the `origin` (its `datum`). They are moved up or down as one to meet the
+  ground around them, unless `"absolute": true`. `offset` gives heights
+  added to the ground that is there.
+- The heights are 32-bit floats, little-endian, row by row from the
+  south-west corner (`x`, `z`), in a file beside the blueprint whose name
+  ends in `.ground.bin`, or as base64 under `heights` (4,096 at most in one
+  blueprint). NaN leaves the ground alone. `spacing_m` is 0.5, 1, 2 or 4.
+- One height for the whole patch is `"height_m": 226.6` in place of the
+  heights and their grid: a hill to stand on. It needs an `outline`.
+- A pad leaves the ground under water, roads, tracks and buildings as it
+  is and fades to it over `blend_m`. It is not made on a site so steep that
+  it would rise or fall more than 2 m per metre of `blend_m`. Shaped ground
+  refuses the whole blueprint where it meets water or anything that stands;
+  in a new game the landmark then stands on the ground as it lies.
+  Shaped ground with `"datum": "sea"` and `"absolute": true` is the real
+  hill: the game takes it for solid rock, which no landslide brings down.
+  `"reclaim": true` lets a patch fill water.
+- The ground a new game makes at a landmark's real place is free. Put down
+  later it is priced as terraforming. Removing the landmark leaves it.
+- A blueprint with a `landmark` block and one unit is that asset with its
+  ground: the player puts it down and moves it as any asset, and the ground
+  is levelled there. With a `shape` it stands only at its real place, and
+  goes there wherever the player points.
+- `"offered": false` keeps a blueprint out of the menu: the asset's own tile
+  puts it down.
+- Ground comes only in a file a package ships, not in pasted text.
+- A check for package authors: no unit may stand partly on the flat of a
+  pad and partly off it (`Blueprint.GroundProblems`).
 - Not built yet: putting a located blueprint down by hand, its keeper and
   who may change it, undo of the whole, and the other sections of
   [the format](design/BLUEPRINTS.md).

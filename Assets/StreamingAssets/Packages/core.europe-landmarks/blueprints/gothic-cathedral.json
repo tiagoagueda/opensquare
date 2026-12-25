@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Gothic cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-30.4, -63.1], [30.4, -63.1], [30.4, 63.1], [-30.4, 63.1]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-landmarks/gothic-cathedral", "x": 0, "z": 0}
+  ]
+}

@@ -208,10 +208,10 @@ namespace OpenSquare.Tests
         public void AFileThatNeedsAFeatureThisGameLacksIsRefusedByName()
         {
             var problems = new List<string>();
-            Assert.That(Blueprint.Parse(Halt("\"requires\": [\"landmark\", \"ground\", \"script\"]"), problems), Is.Null);
+            Assert.That(Blueprint.Parse(Halt("\"requires\": [\"landmark\", \"include\", \"script\"]"), problems), Is.Null);
             Assert.That(problems.Count, Is.EqualTo(1));
-            Assert.That(problems[0], Does.Contain("ground, script").And.Not.Contain("landmark"));
-            Assert.That(Blueprint.Parse(Halt("\"requires\": \"ground\""), new List<string>()), Is.Null, "not a list");
+            Assert.That(problems[0], Does.Contain("include, script").And.Not.Contain("landmark"));
+            Assert.That(Blueprint.Parse(Halt("\"requires\": \"include\""), new List<string>()), Is.Null, "not a list");
             Read(Halt("\"requires\": [\"landmark\"]"));
             Read(Halt("\"requires\": []"));
         }

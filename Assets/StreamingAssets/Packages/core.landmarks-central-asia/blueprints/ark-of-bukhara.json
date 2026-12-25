@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Ark of Bukhara",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ark of Bukhara", "unique": true, "location": {"latitude": 39.7778911, "longitude": 64.4109515, "osm": "way/904471943"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[194.65, -104.19], [123.59, 182.95], [-194.65, 104.19], [-123.59, -182.95]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-asia/ark-of-bukhara", "at": {"latitude": 39.7778911, "longitude": 64.4109515, "heading_deg": 256.1}}
+  ]
+}

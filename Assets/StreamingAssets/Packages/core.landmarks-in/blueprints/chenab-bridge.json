@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Chenab Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Chenab Bridge", "unique": true, "location": {"latitude": 33.1509767, "longitude": 74.8826718, "osm": "way/973116007"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-in/chenab-bridge", "at": {"latitude": 33.1509767, "longitude": 74.8826718, "heading_deg": 304.57}}
+  ]
+}

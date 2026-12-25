@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Bridge of the Americas",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Bridge of the Americas", "unique": true, "location": {"latitude": 8.9432286, "longitude": -79.5649256, "osm": "way/745707421"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-america/bridge-of-the-americas", "at": {"latitude": 8.9432286, "longitude": -79.5649256, "heading_deg": 67.16}}
+  ]
+}

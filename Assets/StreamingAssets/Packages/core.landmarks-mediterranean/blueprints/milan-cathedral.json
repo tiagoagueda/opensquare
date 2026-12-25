@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Milan Cathedral",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Duomo di Milano", "unique": true, "location": {"latitude": 45.4641844, "longitude": 9.1916022, "osm": "relation/18017026"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[88.25, -54.13], [88.25, 54.14], [-88.25, 54.13], [-88.25, -54.14]], "blend_m": 9.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-mediterranean/milan-cathedral", "at": {"latitude": 45.4641844, "longitude": 9.1916022, "heading_deg": 270.0}}
+  ]
+}

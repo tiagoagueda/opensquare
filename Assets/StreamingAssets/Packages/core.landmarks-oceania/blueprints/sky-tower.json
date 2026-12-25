@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sky Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Sky Tower", "unique": true, "location": {"latitude": -36.8484658, "longitude": 174.7621843, "osm": "relation/19745928"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-25.83, -25.83], [25.83, -25.83], [25.83, 25.83], [-25.83, 25.83]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-oceania/sky-tower", "at": {"latitude": -36.8484658, "longitude": 174.7621843, "heading_deg": 0.0}}
+  ]
+}

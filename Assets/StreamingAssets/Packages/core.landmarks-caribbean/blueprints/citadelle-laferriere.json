@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Citadelle Laferrière",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Citadelle Laferrière", "unique": true, "location": {"latitude": 19.5736988, "longitude": -72.2431995, "osm": "way/220820148"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 847.4, "outline": [[-361.03, -143.37], [81.83, -379.74], [361.03, 143.37], [-81.83, 379.74]], "blend_m": 200.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caribbean/citadelle-laferriere", "at": {"latitude": 19.5736988, "longitude": -72.2431995, "heading_deg": 28.09}}
+  ]
+}

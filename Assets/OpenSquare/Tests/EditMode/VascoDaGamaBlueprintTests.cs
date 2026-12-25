@@ -113,8 +113,8 @@ namespace OpenSquare.Tests
         {
             List<ISimCommand> queued = NewGame();
             List<PlaceBlueprintCommand> wholes = queued.OfType<PlaceBlueprintCommand>().ToList();
-            Assert.That(wholes.Select(w => w.Key), Is.EqualTo(new[] { Key }));
-            Assert.That(queued[0], Is.SameAs(wholes[0]), "the whole first, then what stands by itself");
+            PlaceBlueprintCommand bridge = wholes.Single(w => w.Key == Key); // Lisbon's other landmarks have a blueprint too (#1656)
+            Assert.That(queued.Take(wholes.Count), Is.EqualTo(wholes), "the wholes first, then what stands by itself");
             foreach (PlaceAssetsCommand alone in queued.OfType<PlaceAssetsCommand>())
             {
                 Assert.That(IsPiece(AssetCatalog.Current.Find(alone.AssetId)), Is.False, alone.AssetId);
@@ -123,10 +123,11 @@ namespace OpenSquare.Tests
             // Applied in that order, the whole map stands: the bridge once, and the rest of the package's Lisbon.
             ulong tick = 1;
             foreach (ISimCommand command in queued) command.Apply(Em, tick++);
-            Assert.That(wholes[0].Reason, Is.Null);
-            Assert.That(wholes[0].Placed, Is.EqualTo(8));
+            Assert.That(bridge.Reason, Is.Null);
+            Assert.That(bridge.Placed, Is.EqualTo(8));
+            Assert.That(wholes.Where(w => w.Placed == 0).Select(w => $"{w.Key}: {w.Reason}"), Is.Empty);
             Assert.That(PlacedAssets.All(Em).Count(a => IsPiece(AssetCatalog.Current.Find(a.AssetKey))), Is.EqualTo(8));
-            Assert.That(PlacedBlueprints.All(Em).Count, Is.EqualTo(1));
+            Assert.That(PlacedBlueprints.All(Em).Count, Is.EqualTo(wholes.Count));
         }
 
         [Test]

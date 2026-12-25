@@ -74,7 +74,8 @@ namespace OpenSquare.Core.Assets
         }
 
         /// <summary>
-        /// Deletes every held asset folder under <paramref name="packageFolder"/>/assets.
+        /// Deletes every held asset folder under <paramref name="packageFolder"/>/assets,
+        /// and every blueprint of the package that holds one as a unit (#1656).
         /// Returns the ids removed (their folder names), in order.
         /// </summary>
         public static List<string> RemoveHeld(string packageFolder)
@@ -98,7 +99,28 @@ namespace OpenSquare.Core.Assets
                 }
             }
 
+            string blueprints = Path.Combine(packageFolder, "blueprints");
+            if (removed.Count > 0 && Directory.Exists(blueprints))
+            {
+                foreach (string file in Directory.GetFiles(blueprints, "*.json"))
+                {
+                    if (HoldsOneOf(File.ReadAllText(file), removed)) File.Delete(file);
+                }
+            }
+
             return removed;
+        }
+
+        static bool HoldsOneOf(string blueprint, List<string> assetIds)
+        {
+            if (!(JsonLite.Parse(blueprint) is Dictionary<string, object> top) || !(JsonLite.Arr(top, "units") is List<object> units)) return false;
+            foreach (object unit in units)
+            {
+                string asset = unit is Dictionary<string, object> u ? JsonLite.Str(u, "asset") : null;
+                if (asset != null && assetIds.Contains(asset.Substring(asset.LastIndexOf('/') + 1))) return true;
+            }
+
+            return false;
         }
     }
 }

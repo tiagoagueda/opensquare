@@ -39,6 +39,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly  # noqa: E402
 from lowpoly import Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, write_metas  # noqa: E402
+import landmark_blueprints  # noqa: E402
 from europe_city import asset_toml  # noqa: E402
 from europe_parks import bench, centre, strip  # noqa: E402  (and its park materials)
 
@@ -584,6 +585,7 @@ def write_pack(out, listing):
             f.write(asset_toml(a, lo, hi, SCRIPT))
         if listing:
             print(f"{a['id']:22} {hi[0]-lo[0]:6.2f} x {hi[2]-lo[2]:6.2f} x {hi[1]-max(0, lo[1]):5.2f} m  {m.triangles():6d} tris")
+    landmark_blueprints.write(out)
     write_metas(out)
     print(f"{len(PACK['assets'])} assets written to {os.path.relpath(out, REPO)}")
 

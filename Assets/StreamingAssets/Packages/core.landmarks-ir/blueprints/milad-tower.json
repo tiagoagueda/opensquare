@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Milad Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Milad Tower", "unique": true, "location": {"latitude": 35.7447016, "longitude": 51.3752738, "osm": "relation/8122457"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-53.9, -53.83], [53.9, -53.83], [53.9, 53.83], [-53.9, 53.83]], "blend_m": 9.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-ir/milad-tower", "at": {"latitude": 35.7447016, "longitude": 51.3752738, "heading_deg": 0.0}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Tbilisi TV Broadcasting Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Tbilisi TV Broadcasting Tower", "unique": true, "location": {"latitude": 41.6958161, "longitude": 44.7849609, "osm": "way/437940450"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-41.61, -39.66], [41.61, -39.66], [41.61, 39.66], [-41.61, 39.66]], "blend_m": 6.6}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caucasus/tbilisi-tv-tower", "at": {"latitude": 41.6958161, "longitude": 44.7849609, "heading_deg": 0.0}}
+  ]
+}

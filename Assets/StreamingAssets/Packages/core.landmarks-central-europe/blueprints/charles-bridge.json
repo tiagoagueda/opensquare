@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Charles Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Karluv most", "unique": true, "location": {"latitude": 50.0865874, "longitude": 14.4105344, "osm": "way/119016167"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/charles-bridge", "at": {"latitude": 50.0865874, "longitude": 14.4105344, "heading_deg": 103.0}}
+  ]
+}

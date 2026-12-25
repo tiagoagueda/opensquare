@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Torre do Tombo National Archive",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Arquivo Nacional da Torre do Tombo", "unique": true, "location": {"latitude": 38.7547008, "longitude": -9.1564706, "osm": "way/54753984"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[22.45, 97.12], [-83.62, 54.27], [-22.45, -97.12], [83.62, -54.27]], "blend_m": 9.5}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/arquivo-nacional-da-torre-do-tombo", "at": {"latitude": 38.7547008, "longitude": -9.1564706, "heading_deg": 158.0}}
+  ]
+}

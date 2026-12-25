@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Forth Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Forth Bridge", "unique": true, "location": {"latitude": 55.9997082, "longitude": -3.388202, "osm": "way/4074164"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/forth-bridge", "at": {"latitude": 55.9997082, "longitude": -3.388202, "heading_deg": 345.0}}
+  ]
+}

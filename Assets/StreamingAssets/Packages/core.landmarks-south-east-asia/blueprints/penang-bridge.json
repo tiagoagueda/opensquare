@@ -1,0 +1,21 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Penang Bridge",
+  "author": "OpenSquare",
+  "description": "The bridge between Penang Island and the mainland as one landmark: the main span and the viaducts on either side.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Penang Bridge", "unique": true, "location": {"latitude": 5.353987, "longitude": 100.3464456, "osm": "way/601267471"}},
+  "units": [
+    {"id": "west-1", "asset": "core.landmarks-south-east-asia/penang-bridge-west-1", "at": {"latitude": 5.357091, "longitude": 100.3263156, "heading_deg": 98.74}},
+    {"id": "west-2", "asset": "core.landmarks-south-east-asia/penang-bridge-west-2", "at": {"latitude": 5.3552328, "longitude": 100.3384278, "heading_deg": 98.82}},
+    {"id": "main", "asset": "core.landmarks-south-east-asia/penang-bridge", "at": {"latitude": 5.353987, "longitude": 100.3464456, "heading_deg": 98.84}},
+    {"id": "east-1", "asset": "core.landmarks-south-east-asia/penang-bridge-east-1", "at": {"latitude": 5.3531335, "longitude": 100.3520898, "heading_deg": 98.57}},
+    {"id": "east-2", "asset": "core.landmarks-south-east-asia/penang-bridge-east-2", "at": {"latitude": 5.3517587, "longitude": 100.3621322, "heading_deg": 95.54}},
+    {"id": "east-3", "asset": "core.landmarks-south-east-asia/penang-bridge-east-3", "at": {"latitude": 5.3522271, "longitude": 100.3775094, "heading_deg": 84.39}},
+    {"id": "east-4", "asset": "core.landmarks-south-east-asia/penang-bridge-east-4", "at": {"latitude": 5.3533326, "longitude": 100.3878878, "heading_deg": 78.41}},
+    {"id": "east-5", "asset": "core.landmarks-south-east-asia/penang-bridge-east-5", "at": {"latitude": 5.3542777, "longitude": 100.390305, "heading_deg": 57.31}}
+  ]
+}

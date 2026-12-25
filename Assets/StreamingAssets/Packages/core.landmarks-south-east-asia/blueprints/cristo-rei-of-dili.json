@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Cristo Rei of Dili",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Cristo Rei of Dili", "unique": true, "location": {"latitude": -8.5206264, "longitude": 125.6081884, "osm": "node/503791961"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 78.2, "outline": [[53.72, 3.08], [-3.08, 53.72], [-53.72, -3.08], [3.08, -53.72]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/cristo-rei-of-dili", "at": {"latitude": -8.5206264, "longitude": 125.6081884, "heading_deg": 221.72}}
+  ]
+}

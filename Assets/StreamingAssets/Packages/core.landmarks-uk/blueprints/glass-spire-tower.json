@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Glass Spire Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-40.72, -43.42], [40.72, -43.42], [40.72, 43.42], [-40.72, 43.42]], "blend_m": 6.8}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-uk/glass-spire-tower", "x": 0, "z": 0}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Dona Ana Bridge",
+  "author": "OpenSquare",
+  "description": "The railway bridge over the lower Zambezi as one landmark, in its two parts.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Dona Ana Bridge", "unique": true, "location": {"latitude": -17.4436974, "longitude": 35.0452892, "osm": "way/32776288"}},
+  "units": [
+    {"id": "sena", "asset": "core.landmarks-sub-saharan-africa/dona-ana-bridge-sena", "at": {"latitude": -17.4436974, "longitude": 35.0452892, "heading_deg": 74.2}},
+    {"id": "mutarara", "asset": "core.landmarks-sub-saharan-africa/dona-ana-bridge-mutarara", "at": {"latitude": -17.4400328, "longitude": 35.058864, "heading_deg": 74.2}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Basilica of the National Vow",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Basilica of the National Vow", "unique": true, "location": {"latitude": -0.2146966, "longitude": -78.5072968, "osm": "way/107938444"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[65.45, 43.77], [26.64, 74.1], [-65.45, -43.77], [-26.64, -74.1]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-america/basilica-del-voto-nacional", "at": {"latitude": -0.2146966, "longitude": -78.5072968, "heading_deg": 218.0}}
+  ]
+}

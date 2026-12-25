@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Oslo Opera House",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Operahuset i Oslo", "unique": true, "location": {"latitude": 59.9074735, "longitude": 10.7526474, "osm": "way/810259696"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[141.97, 31.47], [-96.36, 108.91], [-141.97, -31.47], [96.36, -108.91]], "blend_m": 12.3}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-north-europe/oslo-opera-house", "at": {"latitude": 59.9074735, "longitude": 10.7526474, "heading_deg": 198.0}}
+  ]
+}

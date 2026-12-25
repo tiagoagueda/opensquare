@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Football stadium",
+  "author": "OpenSquare",
+  "offered": false,
+  "landmark": {},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-110.0, -90.0], [110.0, -90.0], [110.0, 90.0], [-110.0, 90.0]], "blend_m": 15.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.europe-landmarks/football-stadium", "x": 0, "z": 0}
+  ]
+}

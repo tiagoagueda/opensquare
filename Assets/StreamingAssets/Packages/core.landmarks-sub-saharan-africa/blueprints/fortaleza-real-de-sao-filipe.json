@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Royal Fortress of São Filipe",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Royal Fortress of Sao Filipe", "unique": true, "location": {"latitude": 14.9160415, "longitude": -23.6018374, "osm": "way/77275911"}},
+  "ground": [
+    {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 113.5, "outline": [[-127.89, 70.5], [-64.33, -131.11], [127.89, -70.5], [64.33, 131.11]], "blend_m": 50.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-sub-saharan-africa/fortaleza-real-de-sao-filipe", "at": {"latitude": 14.9160415, "longitude": -23.6018374, "heading_deg": 72.5}}
+  ]
+}

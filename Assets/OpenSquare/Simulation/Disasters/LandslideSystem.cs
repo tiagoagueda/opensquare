@@ -69,7 +69,7 @@ namespace OpenSquare.Simulation.Disasters
         static NumberLayer s_Layer;
         static LandslideHazard s_Hazard;
         static GeologyModel s_Model;
-        static uint s_Geology, s_Plan, s_Strata, s_WaterTable, s_Delta;
+        static uint s_Geology, s_Plan, s_Strata, s_WaterTable, s_Rock, s_Delta;
         static bool s_Built, s_Dirty;
         static float4 s_DirtyArea;
         static EntityManager s_Em;
@@ -129,6 +129,7 @@ namespace OpenSquare.Simulation.Disasters
             CategoryLayer plan = map.Layer(LandUsePlan.LayerName);
             CategoryLayer strata = map.Layer(GeologyOverrides.StrataLayerName);
             CategoryLayer waterTable = map.Layer(GeologyOverrides.WaterTableLayerName);
+            CategoryLayer rock = map.Layer(GeologyOverrides.RockLayerName);
             GeologyModel model = MapGeology.Current ?? (s_Map == map && s_Model != null ? s_Model : GeologyLayer.ModelFor(map));
 
             if (s_Map != map)
@@ -146,7 +147,7 @@ namespace OpenSquare.Simulation.Disasters
             }
 
             bool whole = !s_Built || layer != s_Layer || model != s_Model || geology.Revision != s_Geology || plan.Revision != s_Plan
-                         || strata.Revision != s_Strata || waterTable.Revision != s_WaterTable;
+                         || strata.Revision != s_Strata || waterTable.Revision != s_WaterTable || rock.Revision != s_Rock;
 
             // Only the ground moved, under a city import's streets still coming (issue #1100): its batches grade streets
             // all over the map, so the area changed between two looks is most of it; worked out once after the last batch.
@@ -161,6 +162,7 @@ namespace OpenSquare.Simulation.Disasters
             s_Plan = plan.Revision;
             s_Strata = strata.Revision;
             s_WaterTable = waterTable.Revision;
+            s_Rock = rock.Revision;
             s_Delta = map.DeltaRevision;
 
             if (whole || s_Hazard == null || s_Hazard.CellsX != layer.CellsX || s_Hazard.CellsZ != layer.CellsZ)
@@ -231,7 +233,7 @@ namespace OpenSquare.Simulation.Disasters
             float grade = math.sqrt(hx * hx + hz * hz) / (2f * d);
             if (!(grade >= LandslideRisk.MinGrade)) return false;
             GroundColumn column = model.ColumnAt(x, z);
-            s = LandslideRisk.SurfaceOf(column, grade, GreenCover.LandTreeCover(plan.At(xz)));
+            s = LandslideRisk.SurfaceOf(column, grade, GreenCover.LandTreeCover(TerrainMap.TreePlanAt(plan, map.ImportedCover, xz)));
             return true;
         }
 

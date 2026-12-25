@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Lisbon Oceanarium",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Oceanário de Lisboa", "unique": true, "location": {"latitude": 38.7627681, "longitude": -9.093712, "osm": "relation/3084517"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-45.52, -130.04], [46.88, -129.56], [45.52, 130.04], [-46.88, 129.56]], "blend_m": 7.7}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/oceanario-de-lisboa", "at": {"latitude": 38.7627681, "longitude": -9.093712, "heading_deg": 359.7}}
+  ]
+}

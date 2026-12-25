@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Estádio da Luz",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Estádio da Luz", "unique": true, "location": {"latitude": 38.7526904, "longitude": -9.1846893, "osm": "way/71229178"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-61.16, -202.5], [191.42, -90.05], [61.16, 202.5], [-191.42, 90.05]], "blend_m": 20.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/estadio-da-luz", "at": {"latitude": 38.7526904, "longitude": -9.1846893, "heading_deg": 336.0}}
+  ]
+}

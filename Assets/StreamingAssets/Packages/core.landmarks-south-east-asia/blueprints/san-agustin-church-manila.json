@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "San Agustin Church",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "San Agustin Church", "unique": true, "location": {"latitude": 14.5889192, "longitude": 120.9753414, "osm": "way/89571506"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[10.26, -45.09], [43.39, -15.99], [-10.26, 45.09], [-43.39, 15.99]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-south-east-asia/san-agustin-church-manila", "at": {"latitude": 14.5889192, "longitude": 120.9753414, "heading_deg": 318.7}}
+  ]
+}

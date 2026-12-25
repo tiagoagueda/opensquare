@@ -78,6 +78,12 @@ namespace OpenSquare.Simulation.Assets
                 return false;
             }
 
+            /// <summary>
+            /// Whether it is a landmark in one piece (#1656): its asset is the whole, so the tools that move, remove or
+            /// replace single assets take it as any other, and the record goes or stays with it.
+            /// </summary>
+            public bool OnePiece => Units.Count == 1 && (Entry?.Blueprint?.Units.Count ?? 1) == 1;
+
             /// <summary>The blueprint's entry in the loaded packages; null when its package is missing.</summary>
             public BlueprintEntry Entry => BlueprintCatalog.Current?.Find(Key);
 
@@ -201,10 +207,24 @@ namespace OpenSquare.Simulation.Assets
             return null;
         }
 
-        /// <summary>The ids of every placed asset that is a unit of a placed blueprint.</summary>
-        public static HashSet<int> UnitIds(EntityManager em)
+        /// <summary>
+        /// The ids of the placed assets that go only with their whole: every unit of a placed blueprint in several pieces.
+        /// A landmark in one piece is not among them (<see cref="Record.OnePiece"/>), but with <paramref name="onePiece"/>.
+        /// </summary>
+        public static HashSet<int> UnitIds(EntityManager em, bool onePiece = false)
         {
             var ids = new HashSet<int>();
+            if (!onePiece)
+            {
+                foreach (Record r in All(em))
+                {
+                    if (r.OnePiece) continue;
+                    foreach ((string _, int id) in r.Units) ids.Add(id);
+                }
+
+                return ids;
+            }
+
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<PlacedBlueprintUnit>());
             using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
             foreach (Entity e in entities)
@@ -291,7 +311,7 @@ namespace OpenSquare.Simulation.Assets
             if (!d.IsGeographic) return 0;
             List<PlacedAsset> placed = PlacedAssets.All(em);
             if (placed.Count == 0) return 0;
-            HashSet<int> taken = UnitIds(em);
+            HashSet<int> taken = UnitIds(em, onePiece: true);
             int grouped = 0;
             foreach (BlueprintEntry entry in blueprints.Entries)
             {

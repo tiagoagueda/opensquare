@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Maiden Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Maiden Tower", "unique": true, "location": {"latitude": 40.3661472, "longitude": 49.837272, "osm": "way/299418016"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-19.41, -14.53], [19.41, -14.53], [19.41, 14.53], [-19.41, 14.53]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caucasus/maiden-tower", "at": {"latitude": 40.3661472, "longitude": 49.837272, "heading_deg": 0.0}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Koutoubia Mosque",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Koutoubia Mosque", "unique": true, "location": {"latitude": 31.6237342, "longitude": -7.9935774, "osm": "relation/12255861"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[35.36, 56.11], [-64.41, 15.8], [-35.36, -56.11], [64.41, -15.8]], "blend_m": 6.5}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-ma/koutoubia-mosque", "at": {"latitude": 31.6237342, "longitude": -7.9935774, "heading_deg": 158.0}}
+  ]
+}

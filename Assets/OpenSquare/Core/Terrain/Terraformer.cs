@@ -951,9 +951,33 @@ namespace OpenSquare.Core.Terrain
         public static TerraformResult GradePad(TerrainMap map, in Zoning.Rect2 plot, in Zoning.Rect2 footprint, float groundLevel,
             TerraformContext context, double budget = double.PositiveInfinity, bool apply = true, bool walls = false)
         {
+            Zoning.Rect2 lot = plot, shape = footprint;
+            float side = TerrainDetail.Metres(TerrainDetail.CellHalves);
+            // 0.5 m along a plinth's edge that stands a step off the ground.
+            return GradeArea(map, plot.Bounds(), (p, ground) => PadHeight(lot, shape, groundLevel, p, ground, walls), context, budget, apply,
+                (x, z) => PlinthCell(map, shape, groundLevel, new float2(x, z) + side * 0.5f, side) ? TerrainDetail.HalfMetre : 0);
+        }
+
+        /// <summary>
+        /// Grades the ground inside <paramref name="bounds"/> (world min.xy, max.xy) to
+        /// <paramref name="shape"/>(position, current height), which returns the current height where the ground stays as
+        /// it is: a building's pad (<see cref="GradePad"/>) or a blueprint's ground (#1656). Written to layer 1 (its
+        /// samples inside the bounds) and, at <see cref="GradingSpacing"/>, to the detail layer, which keeps edges sharp
+        /// and pins the ground around where layer 1's change would show through; finer in the cells where
+        /// <paramref name="finer"/>(min x, min z) names a spacing. In one go, past the brushes' step, and priced like any
+        /// terraforming, by the detail where there is some. Nothing is done for more than <see cref="MaxSamples"/>.
+        /// </summary>
+        public static TerraformResult GradeArea(TerrainMap map, float4 bounds, Func<float2, float, float> shape,
+            TerraformContext context, double budget = double.PositiveInfinity, bool apply = true, Func<float, float, int> finer = null)
+        {
+            if (!math.all(math.isfinite(bounds))) return default;
+            float4 inside = new float4(math.max(bounds.xy, map.Definition.Min), math.min(bounds.zw, map.Definition.Max));
+            if (math.any(inside.zw < inside.xy)) return default;
+            float finest = TerrainDetail.Metres(GradingDetailSpacing);
+            if ((double)(inside.z - inside.x) * (inside.w - inside.y) / (finest * finest) > MaxSamples) return default; // issue #1076
+
             MapDefinition d = map.Definition;
             float cell = d.CellSize;
-            float4 bounds = plot.Bounds();
             int2 lo = math.max((int2)math.ceil((bounds.xy - d.Min) / cell), 0);
             int2 hi = math.min((int2)math.floor((bounds.zw - d.Min) / cell), new int2(d.SamplesX - 1, d.SamplesZ - 1));
 
@@ -966,7 +990,7 @@ namespace OpenSquare.Core.Terrain
                     float2 xz = d.Min + new float2(i, j) * cell;
                     float delta = map.Delta(i, j);
                     float ground = map.BaseSample(0, i, j) + delta;
-                    float graded = PadHeight(plot, footprint, groundLevel, xz, ground, walls);
+                    float graded = shape(xz, ground);
                     if (math.abs(graded - ground) < 0.01f) continue;
                     changes.Add((i, j, delta + graded - ground));
                     volume += math.abs(graded - ground) * cell * cell;
@@ -974,19 +998,14 @@ namespace OpenSquare.Core.Terrain
                 }
             }
 
-            // The detail layer: the plot and a cell around it (where layer 1's change reaches), at 2 m,
-            // finer where a block already is, and at 0.5 m along a plinth's edge that stands a step off the ground.
+            // The detail layer: the area and a cell around it (where layer 1's change reaches), at 2 m,
+            // finer where a block already is and where the caller asks for it.
             int spacing = GradingSpacing(map);
             List<DetailTarget> fine = null;
             if (spacing > 0)
             {
                 float4 pin = new float4(bounds.xy - cell, bounds.zw + cell);
                 fine = new List<DetailTarget>();
-                float side = TerrainDetail.Metres(TerrainDetail.CellHalves);
-                Zoning.Rect2 shape = footprint;
-                int Plinth(float x, float z) =>
-                    PlinthCell(map, shape, groundLevel, new float2(x, z) + side * 0.5f, side) ? TerrainDetail.HalfMetre : 0;
-                Zoning.Rect2 lot = plot;
                 map.Detail.Plan(pin.x, pin.y, pin.z, pin.w, spacing, point =>
                 {
                     float2 p = map.DetailSamplePosition(point.Grid, point.Sx, point.Sz);
@@ -994,9 +1013,9 @@ namespace OpenSquare.Core.Terrain
                     fine.Add(new DetailTarget
                     {
                         Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, CellX = point.CellX, CellZ = point.CellZ, Before = before, CoarseBefore = map.CoarseHeightAt(p),
-                        Target = PadHeight(lot, shape, groundLevel, p, before, walls),
+                        Target = shape(p, before),
                     });
-                }, Plinth);
+                }, finer);
                 fine = TerrainDetail.CoarseFirst(fine, t => t.Grid);
 
                 Measure(fine, out volume, out fill);

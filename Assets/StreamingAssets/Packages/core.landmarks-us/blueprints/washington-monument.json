@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Washington Monument",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Washington Monument", "unique": true, "location": {"latitude": 38.889475, "longitude": -77.0352421, "osm": "way/766761337"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-48.52, 48.52], [-48.52, -48.52], [48.52, -48.52], [48.52, 48.52]], "blend_m": 8.1}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-us/washington-monument", "at": {"latitude": 38.889475, "longitude": -77.0352421, "heading_deg": 90.0}}
+  ]
+}

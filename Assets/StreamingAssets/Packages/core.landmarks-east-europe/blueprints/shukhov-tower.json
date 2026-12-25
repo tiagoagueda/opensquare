@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Shukhov Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Шуховская башня", "unique": true, "location": {"latitude": 55.7173218, "longitude": 37.6115936, "osm": "relation/1453198"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-28.11, -28.11], [28.11, -28.11], [28.11, 28.11], [-28.11, 28.11]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-europe/shukhov-tower", "at": {"latitude": 55.7173218, "longitude": 37.6115936, "heading_deg": 0.0}}
+  ]
+}

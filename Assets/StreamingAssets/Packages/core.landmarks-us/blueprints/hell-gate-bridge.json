@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Hell Gate Bridge",
+  "author": "OpenSquare",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Hell Gate Bridge", "unique": true, "location": {"latitude": 40.7825334, "longitude": -73.9220211, "osm": "way/394608567"}},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-us/hell-gate-bridge", "at": {"latitude": 40.7825334, "longitude": -73.9220211, "heading_deg": 134.7}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Colosseum",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Colosseo", "unique": true, "location": {"latitude": 41.8903327, "longitude": 12.49236, "osm": "relation/1834818"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-121.04, 69.46], [-97.21, -100.13], [121.04, -69.46], [97.21, 100.13]], "blend_m": 14.3}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-mediterranean/colosseum", "at": {"latitude": 41.8903327, "longitude": 12.49236, "heading_deg": 82.0}}
+  ]
+}

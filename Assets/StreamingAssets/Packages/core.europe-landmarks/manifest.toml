@@ -11,3 +11,4 @@ kind = ["assets", "lua"]
 category = "buildings"
 # Sports venues and their events as public services (docs/design/SERVICES.md); written by hand, not by this script.
 services = ["services/sports.lua"]
+blueprints = ["blueprints"]

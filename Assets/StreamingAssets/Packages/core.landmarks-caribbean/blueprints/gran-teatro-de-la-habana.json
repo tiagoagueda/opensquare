@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Gran Teatro de La Habana",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Gran Teatro de La Habana", "unique": true, "location": {"latitude": 23.1368924, "longitude": -82.3595827, "osm": "relation/19355360"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-52.36, 32.55], [-39.74, -47.14], [52.36, -32.55], [39.74, 47.14]], "blend_m": 6.7}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-caribbean/gran-teatro-de-la-habana", "at": {"latitude": 23.1368924, "longitude": -82.3595827, "heading_deg": 81.0}}
+  ]
+}

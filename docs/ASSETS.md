@@ -2298,6 +2298,23 @@ The mirror for the game's negated X lives there once: a new generator imports
 it rather than copying it. A generator that needs something different says
 so in a comment (the UK's beacon, the Mediterranean's `origin_at`).
 
+Every landmark is also a **blueprint that brings its ground** (issue #1656,
+[BLUEPRINTS.md](design/BLUEPRINTS.md) section 7.2). `Tools/assets/landmark_blueprints.py`
+writes them after a package's assets, from the `asset.toml` files, so a new
+landmark gets its own without a line in its generator:
+
+- one with no `[structure]` and no decks stands on a flat pad, its width and
+  depth and a band round them; `NO_PAD` names the few that span a valley all
+  the same;
+- `HILLS` gives those on a rock or hill a height of their own. They stand
+  only at their real place. `Tools/assets/survey/landmark_ground.py` measures
+  the heights and bands from the elevation data the maps use;
+- `WHOLES` makes the pieces of one bridge one landmark. Their decks must meet
+  to 10 cm on the game's map, which has 111,320 m to a degree: lay the pieces
+  out with `landmark_kit.GAME_SCALE` (issue #1594).
+
+`LandmarkBlueprintTests` checks all of them.
+
 Asset names and descriptions are en-GB. `osi18n extract` adds the name and
 description of every asset in the game's own packages to the translation
 template, so they are translated like the rest of the game.

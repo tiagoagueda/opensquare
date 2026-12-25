@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Azadi Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Azadi Tower", "unique": true, "location": {"latitude": 35.6997384, "longitude": 51.3380605, "osm": "relation/7814369"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-27.33, 39.56], [-24.6, -41.31], [27.33, -39.56], [24.6, 41.31]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-ir/azadi-tower", "at": {"latitude": 35.6997384, "longitude": 51.3380605, "heading_deg": 88.07}}
+  ]
+}

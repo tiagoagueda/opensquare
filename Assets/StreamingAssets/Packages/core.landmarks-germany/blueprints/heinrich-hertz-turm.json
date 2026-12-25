@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Heinrich Hertz Tower",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Heinrich-Hertz-Turm", "unique": true, "location": {"latitude": 53.5631307, "longitude": 9.9758122, "osm": "node/2720636699"}},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-20.71, -20.71], [20.71, -20.71], [20.71, 20.71], [-20.71, 20.71]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-germany/heinrich-hertz-turm", "at": {"latitude": 53.5631307, "longitude": 9.9758122, "heading_deg": 0.0}}
+  ]
+}
