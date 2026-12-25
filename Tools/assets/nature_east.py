@@ -76,7 +76,8 @@ ASSETS = []
 BIOMES = {
     "mediterranean": {"shrubs": ["wild-oleander"]},
     "subtropical": {"broadleaves": ["wild-bamboo"]},
-    "tropical": {"broadleaves": ["wild-bamboo"], "lone": ["wild-mangrove"], "shrubs": ["wild-banana"]},
+    "tropical": {"broadleaves": ["wild-bamboo"], "shrubs": ["wild-banana"],
+                 "reeds": ["wild-mangrove"]},  # in the marshes; a lone tree would stand on dry hills
     "savanna": {"shrubs": ["wild-thorn-bush"]},
     "desert": {"shrubs": ["wild-desert-tussock"]},
 }
