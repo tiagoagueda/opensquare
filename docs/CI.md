@@ -395,9 +395,13 @@ How the Unity jobs work, and why:
 - **Play-mode tests:** after the edit-mode tests, on `main` and on demand, the step
   "Run play-mode tests" runs `Tools/ci/unity.ps1 test-playmode` (also
   `unity.sh test-playmode`): the tests under `Assets/OpenSquare/Tests/PlayMode`,
-  which load scenes. They have never run in CI, so the step has `continue-on-error`:
-  its log and `playmode-results.xml` (in the run's results folder) say what failed,
-  and the run stays green. Remove that line once they pass on `main` (issue #1021).
+  which load scenes. The step has `continue-on-error`: its log and
+  `playmode-results.xml` (in the run's results folder) say what failed, and the run
+  stays green. Remove that line once they pass on `main` (issues #1021, #1654). A
+  batch-mode editor has no game view, so the interface gets whatever small size
+  Unity falls back to (640x480 by all signs): a test of the layout must set its own
+  size, as `TutorialExitLayoutTests` does with a texture for the game's panel
+  ([UI.md](UI.md)).
 - **Checks on the player:** the build fails unless the executable was
   replaced with the shortcut-launch fix (issue #1; Unity's own executable
   hangs when started from a shortcut), which needs the **Visual Studio 2022
