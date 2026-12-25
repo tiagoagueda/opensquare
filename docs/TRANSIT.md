@@ -5281,7 +5281,9 @@ what it holds of each kind, its trains and wagons, its posts and its bill.
 `FreightQueries.CheckPreset`). The same two yards at true size (`preset` in
 their type), put down in one go: every part is checked and priced as if drawn,
 and one that is refused refuses the whole. Parts of a kind the ruleset does not
-enable yet are left out. It is a terminal of its own even beside another, and
+enable are left out. Its racks and tanks have their zones (below), also towards each
+other; none of its parts is marked for dangerous goods, which the player asks for by
+drawing one. It is a terminal of its own even beside another, and
 one undo takes it all back at its full price. The way to the line is not part of
 it or of its price: the player joins its tracks and pays for the points
 (`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
@@ -5328,6 +5330,44 @@ and a road or track keeps its whole width off one on the level
 (`FreightGuard.CrossingRefusal`). A road may end at a gate, but not go out at its
 back. Where track with a loading place is cut, the place is cut with it; one with a
 single position stays whole on the longer side.
+
+**Dangerous goods** (`HazardZones`, `Segregation`, `FreightZones`,
+`FreightQueries.HazardSites`). A tank or gas rack and a tank of oil, chemicals or
+gas have dangerous goods; the other kinds that can hold them only with the mark for
+it (`PlaceFlags.DangerousGoods`), given as they are drawn. It cannot be changed
+afterwards: remove the part and draw it again. What a part can hold decides, not
+what lies there, so a container pad with the mark has a zone only if some
+containerised good of the game is dangerous (none of the base game is), and a food
+rack never has one.
+
+- **Around them** 7.6 m are kept clear and 15 m are better (`dangerous_zone`,
+  `preferred_dangerous_zone` in `freight_places`), of buildings and of public roads
+  and streets. A road on a bridge or in a tunnel passes 4.5 m or more over or under
+  the ground there. Tracks need no distance, nor do a terminal's lorry gates, street
+  furniture and trees.
+- **Both ways.** Drawn near a building or a road, a part is refused under the limit
+  and warned about under the better distance, stretch by stretch
+  (`FreightSurroundings`). A building, a service, a zone's growth, a station's
+  building, an airport's new part, a new road, a wider one, a roundabout or an
+  imported street is refused under the limit.
+- **From each other** places and stores keep what the segregation table asks for
+  their classes, and food keeps away from poison. Only a rack and a tank of the same
+  terminal and the same product may touch; two racks, two tanks or another
+  terminal's keep the whole distance. A parcel place on a platform keeps it too
+  (`FreightQueries.CheckPlatform`).
+- **Others' dangerous sites** count for a part being drawn, whoever owns them: the
+  tank farms and jetties of ports and the fuel farms and fuel racks of airports. A
+  new one of these near a goods terminal is refused too. Among themselves, and
+  towards buildings and roads, ports and airports have only their own rules.
+- **What stands is not asked again.** A converted yard's parts are spared among
+  themselves and keep what stands beside them, but have a zone towards what comes. A
+  house rebuilt bigger may stand as near as the old one, a road no wider stays, and
+  a part resized is judged only against what it was not too near to already. An undo
+  asks only for the limit, and only of what is not a converted yard's, whether it
+  puts back a part, a road or a building (`FreightZones.PuttingBack`).
+
+`HazardSites` is the one list and is kept until a terminal, a track, a port's or an
+airport's part or the ground changes, for every growing building asks it.
 
 **Drawn** (`FreightPlaceView`). The models of `core.freight-parts`, which
 `FreightPartModels` lays out in a part's own axes and `FreightPartPoses` puts on the

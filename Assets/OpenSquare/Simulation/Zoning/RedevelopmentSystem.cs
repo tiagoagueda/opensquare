@@ -173,11 +173,11 @@ namespace OpenSquare.Simulation.Zoning
             sites.Sort((a, b) => PersistentIds.Of(em, a).CompareTo(PersistentIds.Of(em, b)));
             // The plots, with their open ends, while the old buildings still hold them.
             PlotLayout layout = map != null ? PlotService.Get(em, map) : null;
-            var plans = new List<(Plot plot, float floorArea)>(sites.Count);
+            var plans = new List<(Plot plot, float floorArea, Rect2 stood)>(sites.Count);
             foreach (Entity e in sites)
             {
                 UnderDemolition work = em.GetComponentData<UnderDemolition>(e);
-                plans.Add((PlotOf(layout, em.GetComponentData<Building>(e), work.RedevelopZone), work.RedevelopFromFloorArea));
+                plans.Add((PlotOf(layout, em.GetComponentData<Building>(e), work.RedevelopZone), work.RedevelopFromFloorArea, em.GetComponentData<Building>(e).Footprint));
             }
 
             for (int i = 0; i < sites.Count; i++)
@@ -185,7 +185,7 @@ namespace OpenSquare.Simulation.Zoning
                 BuildingPlacement.Cleared(em, sites[i]);
                 Plot plot = plans[i].plot;
                 if (map != null && ZoneOn(map, plot.Area) != plot.Zone) continue;
-                BuildingPlacement.Place(em, plot, clock, map, math.max(1f, plans[i].floorArea));
+                BuildingPlacement.Place(em, plot, clock, map, math.max(1f, plans[i].floorArea), replaces: plans[i].stood);
             }
         }
 

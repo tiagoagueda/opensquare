@@ -75,11 +75,13 @@ namespace OpenSquare.Simulation.Freight
 
             FreightPlaceRules rules = FreightPlaceRules.Current;
             List<HazardSite> sites = Sites(em);
+            var own = new List<HazardSite>();
             foreach (DeclaredPart p in parts)
             {
                 bool drawn = p.Place != LoadingPlaceKind.None ? rules.Of(p.Place)?.Enabled == true : p.Store != FreightStorageKind.None ? rules.Of(p.Store)?.Enabled == true : p.IsGate;
                 if (!drawn) continue;
                 PresetOffer.Part part = p.Place != LoadingPlaceKind.None ? PresetPlace(em, offer, p, sites) : PresetPart(em, offer, p, sites);
+                KeepApart(em, p, ref part, own);
                 offer.Parts.Add(part);
                 offer.CostCents += part.CostCents;
                 offer.Say(part.Verdict, part.Reason);
@@ -105,7 +107,7 @@ namespace OpenSquare.Simulation.Freight
 
         static PresetOffer.Part PresetPlace(EntityManager em, PresetOffer offer, in DeclaredPart p, List<HazardSite> sites)
         {
-            var r = new LoadingPlaceRequest { Kind = p.Place, Host = p.Track > 0 ? LoadingHost.Track : LoadingHost.Ground, Flags = FreightPlaceRules.Current.FlagsOf(p.Place), Product = p.Product };
+            var r = new LoadingPlaceRequest { Kind = p.Place, Host = p.Track > 0 ? LoadingHost.Track : LoadingHost.Ground, Flags = ReadyMade(FreightPlaceRules.Current.FlagsOf(p.Place)), Product = p.Product };
             Rect2 whole = offer.Ground.GroundOf(p);
             var ground = new List<Rect2>();
             LoadingPlacePlan plan;
@@ -137,6 +139,24 @@ namespace OpenSquare.Simulation.Freight
             };
         }
 
+        // A part of a ready-made terminal against the parts of it before, and what stands around it, if it has dangerous goods.
+        static void KeepApart(EntityManager em, in DeclaredPart p, ref PresetOffer.Part part, List<HazardSite> own)
+        {
+            if (p.IsGate) return;
+            const long itself = -1;   // the terminal it will be: no other has that id
+            IReadOnlyList<GoodDef> goods = EconomySession.Catalog?.Goods;
+            FreightPlaceRules rules = FreightPlaceRules.Current;
+            HazardSite site = p.Place != LoadingPlaceKind.None
+                ? LikePlace(new LoadingPlace { Kind = p.Place, Product = p.Product }, itself, HandledBy(p.Place, ReadyMade(rules.FlagsOf(p.Place)), p.Product, goods, rules))
+                : LikeStore(new FreightStorage { Kind = p.Store, Product = p.Product }, itself, HandledBy(p.Store, ReadyMade(rules.FlagsOf(p.Store)), p.Product, goods, rules));
+            site.Footprint = part.Ground;
+            site.GroundY = MapSession.GroundHeight(part.Ground.Centre.x, part.Ground.Centre.y);
+            Judgement j = HazardZones.Site(site, own);
+            if (site.Classes != 0) j = Judgement.Worst(j, FreightSurroundings.Of(em, new List<Rect2> { part.Ground }, null).Judge(part.Ground));
+            own.Add(site);
+            if (j.Verdict > part.Verdict) (part.Verdict, part.Reason) = (j.Verdict, j.Reason);
+        }
+
         static PresetOffer.Part PresetPart(EntityManager em, PresetOffer offer, in DeclaredPart p, List<HazardSite> sites)
         {
             Rect2 whole = offer.Ground.GroundOf(p);
@@ -147,10 +167,11 @@ namespace OpenSquare.Simulation.Freight
             }
             else
             {
-                PlaceFlags flags = FreightPlaceRules.Current.FlagsOf(p.Store);
+                PlaceFlags flags = ReadyMade(FreightPlaceRules.Current.FlagsOf(p.Store));
+                (uint classes, bool food) = HandledBy(p.Store, flags, p.Product, EconomySession.Catalog?.Goods, FreightPlaceRules.Current);
                 plan = FreightPartChecks.Storage(new StorageRequest
                 {
-                    Kind = p.Store, Flags = flags, Product = p.Product, Step = p.Size, Ground = whole, Classes = FreightPlaceRules.Current.ClassesOf(p.Store, flags, p.Product, EconomySession.Catalog?.Goods),
+                    Kind = p.Store, Flags = flags, Product = p.Product, Step = p.Size, Ground = whole, Classes = classes, Food = food,
                 }, SlopeOf(whole), sites, null, null);
             }
 

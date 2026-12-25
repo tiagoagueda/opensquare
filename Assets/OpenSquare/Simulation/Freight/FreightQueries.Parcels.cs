@@ -181,7 +181,33 @@ namespace OpenSquare.Simulation.Freight
             if (!plan.Allowed) return plan;
             string reason = self == Entity.Null && LotUnder(em, ground, out _) != Entity.Null ? LoadingPlaceChecks.NotAtFirms
                 : ParcelsAt(em, platform, r.From, r.To, self) ? PlaceThere : terminal == Entity.Null && NoNumberLeft(em) ? TooMany : null;
-            return reason == null ? plan : plan.Refuse(reason);
+            if (reason != null) return plan.Refuse(reason);
+            plan.SayOn(0, ParcelsNearDanger(em, ground, self));
+            return plan;
+        }
+
+        // Dangerous goods too near a parcel place, as a rack is refused near one; of one that stands, not those it is too near to already.
+        static Judgement ParcelsNearDanger(EntityManager em, List<Rect2> ground, Entity self)
+        {
+            var sites = new List<HazardSite>();
+            foreach (HazardPart p in FreightHazards(em)) sites.Add(p.Site);
+            sites.AddRange(OtherHazards(em));
+            var parcels = new HazardSite { Kind = HazardSiteKind.Place };
+            if (self != Entity.Null)
+            {
+                var now = new List<Rect2>();
+                Footprint(em, self, now);
+                sites.RemoveAll(s => now.Exists(r => HazardSources.TooNear(new HazardSite { Kind = HazardSiteKind.Place, Footprint = r }, s)));
+            }
+
+            Judgement worst = Judgement.Ok;
+            foreach (Rect2 r in ground)
+            {
+                parcels.Footprint = r;
+                worst = Judgement.Worst(worst, HazardZones.Site(parcels, sites));
+            }
+
+            return worst;
         }
 
         /// <summary>Whether a terminal is for parcels: its trains stand on the running line, so it has no points of its own.</summary>

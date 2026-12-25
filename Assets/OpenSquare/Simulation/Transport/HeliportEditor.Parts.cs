@@ -208,6 +208,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 if (SeaplaneSystem.OverlapsShore(em, ground)) return Translations.Mark("Something else stands here.");
+                if ((Freight.FreightZones.StandsAsBuilding(p) ? Freight.FreightZones.BuildingRefusal(em, ground) : Freight.FreightZones.PartRefusal(em, ground)) is string goods) return goods; // #1363
             }
 
             return null;

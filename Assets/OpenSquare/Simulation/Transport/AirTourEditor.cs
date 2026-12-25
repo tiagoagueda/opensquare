@@ -156,7 +156,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            return HeightRefusal(type, footprint);
+            return HeightRefusal(type, footprint) ?? Freight.FreightZones.BuildingRefusal(em, footprint); // #1363
         }
 
         /// <summary>
