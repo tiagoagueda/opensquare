@@ -193,20 +193,20 @@ namespace OpenSquare.Tests
             var rules = new AerodromeRules();
             var defaults = new AirCargoRules();
             foreach (KeyValuePair<string, string> kv in given) rules.Apply("cargo." + kv.Key, kv.Value);
-            foreach (AirCargoRules.Field f in AirCargoRules.Fields) Assert.AreEqual(f.Get(defaults), f.Get(rules.Cargo), f.Key);
+            foreach (AirCargoRules.RuleField f in AirCargoRules.Fields) Assert.AreEqual(f.Get(defaults), f.Get(rules.Cargo), f.Key);
         }
 
         [Test]
         public void EveryFieldIsSetByItsNameAndNoOther()
         {
             Assert.AreEqual(AirCargoRules.Fields.Count, AirCargoRules.Fields.Select(f => f.Key).Distinct().Count());
-            foreach (AirCargoRules.Field f in AirCargoRules.Fields)
+            foreach (AirCargoRules.RuleField f in AirCargoRules.Fields)
             {
                 var r = new AirCargoRules();
                 double was = f.Get(r), to = f.YesNo ? 1 - was : was == f.Min ? f.Max : f.Min;
                 r.Apply(f.Key, f.YesNo ? (to != 0 ? "true" : "false") : to.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
                 Assert.AreEqual(to, f.Get(r), f.Key);
-                foreach (AirCargoRules.Field other in AirCargoRules.Fields)
+                foreach (AirCargoRules.RuleField other in AirCargoRules.Fields)
                 {
                     if (other != f) Assert.AreEqual(other.Get(new AirCargoRules()), other.Get(r), f.Key + " also set " + other.Key);
                 }
