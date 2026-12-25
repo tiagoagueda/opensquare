@@ -166,15 +166,15 @@ Every figure was read on 8 December 2026:
 | 162 | Oriental Pearl Tower ★ † (done, `core.landmarks-east-asia`) | Shanghai | CN | 468 m | transmitter_tower | 1998 (Wikidata) | — |
 | 163 | Canton Tower † | Guangzhou | CN | 600 m | transmitter_tower | 2010 | — |
 | 164 | Shanghai Tower † | Shanghai | CN | 632 m | modern | 2014 | — |
-| 165 | Nanjing Yangtze River Bridge (two decks) ★ (done, `core.landmarks-east-asia`; the double-deck river crossing only; the rail and road approach viaducts are left for #925) | Nanjing | CN | 6 772 m, main spans 160 m | bridge | 1968 | upper deck: road 2 + 2 lanes (trunk); lower deck: rail, the Beijing–Shanghai line (京沪线), 2 tracks, 1435 mm, 25 kV 50 Hz overhead |
-| 166 | Tsing Ma Bridge (suspension, two decks) ★ † (done, `core.landmarks-east-asia`) | Hong Kong | HK (Wikidata: CN) | 2 160 m, main span 1 377 m, towers 206 m | bridge | 1997 | upper deck: motorway 3 + 3 lanes; lower deck (covered): the Lantau and Airport Railway, 2 tracks, 1432 mm, 1.5 kV DC overhead, and the Lantau Link road, 1 + 1 lanes (one of them reversible) |
+| 165 | Nanjing Yangtze River Bridge (two decks) ★ (done, `core.landmarks-east-asia`; six pieces, with the rail and road approach viaducts) | Nanjing | CN | 6 772 m, main spans 160 m | bridge | 1968 | upper deck: road 2 + 2 lanes (trunk); lower deck: rail, the Beijing–Shanghai line (京沪线), 2 tracks, 1435 mm, 25 kV 50 Hz overhead |
+| 166 | Tsing Ma Bridge (suspension, two decks) ★ † (done, `core.landmarks-east-asia`; its blueprint is the whole Lantau Link, with the Ma Wan Viaduct and the Kap Shui Mun Bridge) | Hong Kong | HK (Wikidata: CN) | 2 160 m, main span 1 377 m, towers 206 m | bridge | 1997 | upper deck: motorway 3 + 3 lanes; lower deck (covered): the Lantau and Airport Railway, 2 tracks, 1432 mm, 1.5 kV DC overhead, and the Lantau Link road, 1 + 1 lanes (one of them reversible) |
 | 167 | Bank of China Tower † | Hong Kong | HK (Wikidata: CN) | 367.4 m | modern | 1990 | — |
 | 168 | Temple of Heaven, the Hall of Prayer for Good Harvests ★ (done, `core.landmarks-east-asia`) | Beijing | CN | 38 m (OSM) | church | ? | — |
 | 169 | Tiananmen ★ (done, `core.landmarks-east-asia`) | Beijing | CN | 32 m high, 66 m long | historic | ? | — |
 | 170 | Beijing National Stadium † | Beijing | CN | ? | modern | 2008 | — |
 | 171 | N Seoul Tower ★ † (done, `core.landmarks-east-asia`) | Seoul | KR | 236.83 m | transmitter_tower | 1980 | — |
 | 172 | Lotte World Tower † | Seoul | KR | 554.5 m (OSM 555 m) | modern | 2017 | — |
-| 173 | Sungnyemun (Namdaemun) ★ (done, `core.landmarks-east-asia`) | Seoul | KR | 20.3 m (a survey) | historic | 1396 (rebuilt 2013) | — |
+| 173 | Sungnyemun (Namdaemun) ★ (done, `core.landmarks-east-asia`; four states: 1398, 1907, 2008 and 2013) | Seoul | KR | 20.3 m (a survey) | historic | 1396 (rebuilt 2013) | — |
 | 174 | Taipei 101 † | Taipei | TW | 508 m | modern | 2005 | — |
 | 175 | Ryugyong Hotel † | Pyongyang | KP | 323 m to the roof, 335 m to the spire | modern | ? (unfinished) | — |
 | 176 | Genghis Khan Equestrian Statue † | Tsonjin Boldog | MN | statue 40 m on a 10 m base | infrastructure | 2008 | — |
@@ -380,8 +380,7 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
 - **Approaches are not built.** A bridge is built from end to end of its
   main structure; its approach viaducts and ramps are built in the game by
   snapping ordinary viaducts to the deck ends (#925). This covers the
-  Golden Gate, Brooklyn, Akashi Kaikyō, Nanjing (whose three rail approach
-  pieces were removed), Chenab, Padma, Rio–Niterói, Maputo–Katembe (now
+  Golden Gate, Brooklyn, Akashi Kaikyō, Chenab, Padma, Rio–Niterói, Maputo–Katembe (now
   one piece, from anchorage to anchorage), Sydney Harbour and Queen Emma
   bridges.
 - **Odd lanes wait for #926**: the Auckland Harbour Bridge's reversible
@@ -544,6 +543,9 @@ power or coverage could be sourced for either, and none is estimated
   and Yoshima that link their decks. The approach viaducts at the two
   coasts are not built (#925). The pieces are laid out in the game's own
   metres (111 320 to a degree), so they meet within 2 cm on the map.
+- **165 (Nanjing)**: built with its approaches (25 December 2026), the
+  railway's to their embankments and the road's down to the banks; the
+  ramp at Huilongqiao is not built.
 - **166 (Tsing Ma)**: the main span and the Ma Wan side span hang from the
   cables; the four 72 m spans on Tsing Yi stand on piers (Highways
   Department factsheet). OpenStreetMap tags one lower road

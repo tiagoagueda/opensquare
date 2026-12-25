@@ -9,7 +9,7 @@ made from that place puts it where it stands. See docs/ASSETS.md, "Landmarks, re
 docs/LANDMARKS_WORLD.md for the backlog (entries 162, 165, 166, 168, 169, 171 and 173). Built as landmarks_north_europe.py is; the models are original
 and stylised, true to the scale of the figures below, never traced from drawings or photographs.
 
-Sources, read on 8 December 2026 (entries 166, 168, 169 and 173 on 23 December 2026): Wikidata (through the query service) for heights and dates; OpenStreetMap (the API) for the
+Sources, read on 8 December 2026 (entries 166, 168, 169 and 173 on 23 December 2026, the stages, walls and approaches on 25 December 2026): Wikidata (through the query service) for heights and dates; OpenStreetMap (the API) for the
 geometry (positions, outlines, lengths) and the roads and railways on the bridge. A figure marked "Estimated" is in neither;
 structural detail (spans, piers, bands) is stylised. Names are the usual English (romanised) ones; the Chinese and Korean ones come
 later as the assets' own translations (#821).
@@ -41,15 +41,21 @@ later as the assets' own translations (#821).
   to 945 m south-east of it; there they leave the railway on curved approach viaducts of their own (ways 313911854, 153998211,
   27797260 and 60211595 at the north end, 313911855, 81370525, 158968776 and 81354419 at the south end: two lanes each way where
   tagged; 153998211 and 60211595 carry no lane count). The alignment is the middle line between the two tracks (points every 50
-  to 200 m along them); the chainage runs from the north (Pukou) end to the south (Nanjing) end, bearing 121 degrees. Built here:
-  the double-deck stretch alone (1 956 m, the road on top, the railway under it), where OSM's road ways ride on the railway. The
-  approaches are not built: the railway's approach viaducts (1 617 + 1 789 m on the Pukou bank, 1 440 m on the Nanjing bank) and
-  the road's own curved approach viaducts are left to ordinary viaducts snapped to the deck's ends in the game (#925); the
-  alignment keeps the railway's whole line so the stretch stands where it does. OSM maps no piers, so the spans are Wikidata's:
-  estimated, ten of 160 m centred on the outline. Also estimated: the truss's depth (16 m from the road to the lower chord) and its
-  width (14 m between the trusses), the road's width (the outline's, 23.7 m, with footways 3 m wide inside the parapets), the
-  levels (the rail 30 m above the sea on the double-deck stretch, the road 15 m above the rail), the river piers, the lamps and the
-  lane width (3.5 m). The two bridgehead towers at each end of the river bridge are not drawn.
+  to 200 m along them); the chainage runs from the north (Pukou) end to the south (Nanjing) end, bearing 121 degrees. The middle
+  piece is the double-deck stretch (1 956 m, the road on top, the railway under it), where OSM's road ways ride on the railway.
+  Spans, towers and approaches are zh.wikipedia's "南京长江大桥" (read 25 December 2026): the river bridge 1 576 m, one span of 128 m at
+  the northern bank and nine of 160 m; the great bridgehead towers 70 m high and 11 m wide with three red flags of steel, 5 m high and
+  8 m long, the small ones 68.7 m from them with groups of figures 5 m high; the railway 6 772 m and the road 4 588 m in all; the railway's approaches
+  girders of 31.7 m, 109 on the northern bank and 50 on the southern, on frames of two columns, at 4 in 1 000 at most; the road's
+  double-curved arches, 33 and 48 spans; 150 pairs of lamps; the railway opened on 30 September 1968, the road on 29 December.
+  Pieces of the site: the railway's approaches, 2 x 1 705 m on the Pukou bank, where one piece would be over 2.5 km, and 1 442 m on
+  the Nanjing bank (6 808 m with the double deck), whole, to where the line reaches its embankments, 16.5 and 24 m above the sea (the
+  Copernicus DEM); and the road's, 1 110 and 1 611 m along the ways above (4 677 m with the double deck), whole, down to the bank at 9 m. They start at the double deck's
+  ends, OSM's lines moved by a metre or so to join them. Not built: the ramp of eleven spans at Huilongqiao. Estimated: the truss's
+  depth (16 m from the road to the lower chord) and its width (14 m between the trusses), the road's width (the outline's, 23.7 m, with
+  footways 3 m wide inside the parapets, on the approaches too), the levels (the rail 30 m above the sea on the double-deck stretch, the
+  road 15 m above the rail, the banks 7 m), the arches' spans (34.9 m, all alike) and shape, the towers' plan and windows, the piers, the lamps' places and the
+  lane width (3.5 m). The price is an estimate for the whole work.
 - N Seoul Tower, Namsan, Seoul (1980; rights: no designer recorded, see LANDMARKS_WORLD.md "Rights"). Wikidata: 236.83 m (the
   height used; OSM's shaft, way 370286010, is tagged 236.7 m), opened 1980. OSM: relation 16474080 (the base building, 63.1 by 68.9 m, and the opening hours, 10:00 to 23:00) and its 3D parts: the
   shaft 5.6 m across (way 370286010, to 236.7 m with a pyramidal top from 112 m), the observatory's glass drum 23.5 m across from 88
@@ -87,7 +93,12 @@ later as the assets' own translations (#821).
   20.3 m from the base's foot to the upper storey's top, the stone base 8.08 to 8.36 m high, the lower floor 173 m2 with five bays by two
   (koreascience.kr, CFKO200934939671192, 2009), and the base 29.4 by 11.9 m (a paper of 2008 on the fire, which gives it 6.7 m); the ridge,
   16.6 m since the restoration, is ancient-history-sites.com's. Estimated: the arch's size (as wide as high), the upper floor's plan and
-  its roof's (27.2 by 15.2 m), the hours and visitors. The stretches of city wall beside it are not built.
+  its roof's (27.2 by 15.2 m), the hours and visitors. Stages and walls, read on 25 December 2026:
+  ko.wikipedia "서울 숭례문" and encykorea.aks.ac.kr: first built 1398; the city wall on both sides pulled down in 1907 (77 kan more in
+  1908); the fire of 10 and 11 February 2008 took nine tenths of the upper storey and one of the lower; restored by 29 April 2013 and
+  opened on 4 May with 53 m of wall rebuilt to the east and 16 m to the west, for 27.7 billion won (a newspaper gives 24.5). The walls are
+  drawn along OSM's way 1279010589 (56 and 27 m with their ends). Estimated: the walls' section, their 70 m each side before 1907, the 2008 ruin's
+  details, its works fence and cover, and the prices of the earlier stages.
 - Tsing Ma Bridge, Hong Kong (1997). Wikidata Q16396: towers 206 m, 2 160 m long, main span 1 377 m, opened 22 May 1997. OSM way
   635348630 (the outline, 2 179 m along its axis, about 34.3 m wide along the main span; the deck is drawn 41 m wide, as
   en.wikipedia and Structurae give it, and narrower between the towers' legs and at the Tsing Yi anchorage), ways 916956799 and
@@ -103,16 +114,30 @@ later as the assets' own translations (#821).
   importer gives such a road (12:00 to 20:00 the other way). The game opens the lower roads to everybody. Estimated: the levels (the road
   69.7 m above the sea at mid-span for 62 m of clearance, falling 6 m to the towers), the deck's depth (7.7 m), the lanes'
   width (3.5 m), the cables' planes and sag, the cross beams, piers and anchorages, the lamps.
+  The blueprint is the whole Lantau Link, opened together on 22 May 1997 (en.wikipedia "Kap Shui Mun Bridge" and "Lantau Link", read 25
+  December 2026), with two more pieces west of the bridge.
+- Kap Shui Mun Bridge (Wikidata Q3236838). The Highways Department's factsheet (hyd.gov.hk, e_Kap_Shui_Mun_Bridge.pdf) and en.wikipedia: cable-stayed, 820 m from the
+  Lantau abutment: 70 m of approach, side spans of 160 m, each in two of 80 m, and a main span of 430 m; concrete H-shaped towers 150 m
+  high; 176 stays, 22 to a fan; the deck 32.5 m wide, a Vierendeel frame, 47 m clear of the water; the contract with the viaduct 1.64 billion
+  Hong Kong dollars (the Tsing Ma Bridge 7.14). OSM: way 635348629 (the outline), motorway ways 875742669 and 875742670, the railway
+  875742667 and 875742668, the sheltered roads 1498691199 (oneway=reversible) and 1498691200.
+- Ma Wan Viaduct (Wikidata Q1054360). The same factsheet: 503 m, six spans. OSM: way 636356919 (the outline), motorway ways 87028594 and
+  517711047, the railway 26321818 and 26321823, the sheltered roads 226854604 and 226854606. Both follow the middle between OSM's two
+  tracks, moved by a metre or two to join the Tsing Ma Bridge's end; section, tracks and lanes are that bridge's. Estimated for both: the levels
+  (55 m at the Kap Shui Mun Bridge's middle, a dip on Ma Wan, then the Tsing Ma Bridge's own grade), the towers' section, the stays'
+  anchorages, the piers' places on Ma Wan and their shape, the posts of the sides, the lamps.
 """
 
 import argparse
+import bisect
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from landmark_kit import Kit, coord, lane_lines, lerp_table, poly_prism, rows  # noqa: E402
+from landmark_kit import GAME_PER_DEGREE, GAME_SCALE, Kit, coord, lane_lines, lerp_table, move, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
+from lowpoly import Mesh  # noqa: E402
 import europe_city  # noqa: E402
 from track_sleepers import sleepers  # noqa: E402
 
@@ -126,11 +151,14 @@ PACK = dict(
     comment="Unique landmarks of East Asia, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
+    sites={},                                       # works of several pieces, and those that changed over time: landmark_blueprints.py
+    stages={},
 )
 
 LIGHTS = {}
 EXTRA = {}
 SHIFTS = {}
+PLACES = {}                                         # a bridge's piece -> its [location]
 KIT = Kit(LIGHTS, SHIFTS)
 beacon, finish, origin_at, to_game_axes = KIT.beacon, KIT.finish, KIT.origin_at, KIT.to_game_axes
 EARTH_R = 6371000.0
@@ -858,7 +886,8 @@ def snm_walls(m, hw, hd, y0, y1, bays, low, boards):
             m.taper("shutter_green", 0.45, 0.9, y1 + 0.12, y1 + 0.9, s * hd - 0.2, s * hd + 0.2, s * hd - 0.6, s * hd + 0.6, cx=x)
 
 
-def snm_real(m):
+def snm_real(m, burnt=False):
+    """The gate; burnt: as the fire of February 2008 left it, its upper storey gone, behind a works fence and under a cover."""
     px, pz = SNM_PLOT
     bx, bz, top = SNM_BASE
     m.box("paving", -px, px, 0.0, 0.12, -pz, pz)
@@ -918,6 +947,9 @@ def snm_real(m):
     m.box("concrete_light", -hx - 0.7, hx + 0.7, top, top + 0.3, -hz - 0.5, hz + 0.5)
     y1 = top + 3.55
     snm_walls(m, hx, hz, top + 0.3, y1, 5, 1.0, False)
+    if burnt:
+        snm_ruin(m, y1)
+        return
     roof = dict(tile="slate", roll="concrete_dark", ridge="render_grey", soffit="shutter_green", fascia="render_pink")
     e1 = y1 + 0.55
     ux, uz = 9.0, 3.3
@@ -940,6 +972,59 @@ def snm_real(m):
     m.box("timber_dark", -0.1, 0.1, e2 - 0.6, e2 - 0.3, 3.2, 5.25)
 
 
+def snm_ruin(m, y1):
+    """What the fire left over the lower storey: the lower roof's skirt, open in the middle, charred posts and fallen beams; and the
+    works round it: a panel fence on the ground and, on towers of scaffold off the base's ends, a cover, half laid."""
+    hx, hz = SNM_HALL
+    rings = slope(SNM_EAVE, (9.15, 3.45), y1 + 0.55, y1 + 2.3, lift=0.95, sag=0.3)[:3]
+    tiled_tier(m, rings, (hx, hz), soffit_y=y1 + 0.8, pitch=0.75, thick=0.3, hip=0.42,
+               tile="slate", roll="concrete_dark", ridge="render_grey", soffit="timber_dark", fascia="timber_dark")
+    rx, rz = rings[-1][0], rings[-1][1]
+    m.box("tyre", -rx, rx, y1, rings[-1][2] - 0.05, -rz, rz)                    # the burnt floor of the upper storey, to the skirt's edge
+    y = rings[-1][2] - 0.05
+    for k in range(6):
+        x = -9.0 + 3.6 * k
+        for s, h in ((-1, (2.6, 1.1, 2.9, 1.7, 0.9, 2.2)[k]), (1, (1.2, 2.4, 0.8, 1.4, 2.7, 1.0)[k])):
+            m.beam("tyre", (x, y - 0.2, s * 3.3), (x + 0.35 * s, y + h, s * 3.1), 0.42)
+    for a, b in (((-8.2, -2.5), (-1.5, 2.6)), ((-4.8, 3.6), (1.9, -2.8)), ((0.6, 2.9), (7.9, -1.4)), ((3.4, -3.4), (9.6, 2.7)), ((-9.9, 0.4), (-3.1, -0.9))):
+        m.beam("timber_dark", (a[0], y + 0.2, a[1]), (b[0], y + 1.2, b[1]), 0.38)
+    for x, z, r in ((-6.0, 0.6, 1.9), (-0.4, -0.5, 2.3), (5.6, 0.4, 2.0)):      # heaps of tiles and charcoal
+        m.frustum("concrete_dark", x, z, r, 0.3, y - 0.05, y + 0.9, seg=7)
+    px, pz = SNM_PLOT[0] - 0.25, SNM_PLOT[1] - 0.25
+    for k in range(12):                                                        # the fence: white panels, one in three blue, open before the arch
+        x0, x1 = -px + 2 * px * k / 12, -px + 2 * px * (k + 1) / 12
+        mat = "blue_paint" if k % 3 == 1 else "trim_white"
+        for s in (-1, 1):
+            if s < 0 or k not in (5, 6):
+                m.box(mat, x0 + 0.05, x1 - 0.05, 0.12, 3.0, s * pz - 0.06, s * pz + 0.06)
+        if k < 8:
+            z0, z1 = -pz + 2 * pz * k / 8, -pz + 2 * pz * (k + 1) / 8
+            for s in (-1, 1):
+                m.box(mat, s * px - 0.06, s * px + 0.06, 0.12, 3.0, z0 + 0.05, z1 - 0.05)
+    roof = y1 + 5.4
+    sx, sz = px - 1.0, pz - 1.0
+    for cx in (-sx, -5.5, 5.5, sx):
+        for s in (-1, 1):
+            cz = s * sz
+            for dx in (-0.6, 0.6):
+                for dz in (-0.6, 0.6):
+                    m.beam("steel", (cx + dx, 0.12, cz + dz), (cx + dx, roof, cz + dz), 0.12)
+            lift = 0.12
+            while lift + 2.0 < roof:
+                m.beam("steel", (cx - 0.6, lift + 2.0, cz + 0.6 * s), (cx + 0.6, lift + 2.0, cz + 0.6 * s), 0.1)
+                m.beam("steel", (cx - 0.6, lift, cz + 0.6 * s), (cx + 0.6, lift + 2.0, cz + 0.6 * s), 0.08)
+                for dx in (-0.6, 0.6):
+                    m.beam("steel", (cx + dx, lift + 2.0, cz - 0.6), (cx + dx, lift + 2.0, cz + 0.6), 0.1)
+                lift += 2.0
+            m.beam("steel", (cx, roof, cz), (cx, roof + 1.7, 0.0), 0.3)
+        m.beam("steel", (cx, roof, -sz), (cx, roof, sz), 0.24)
+    for x0, x1 in ((-px, -5.5), (5.5, px)):                                    # sheets over the two ends; the middle is still open
+        m.gable_roof("steel", x0, x1, -pz, pz, roof + 0.2, 1.75, along="x")
+    for x in (-14.8, -11.1, -7.4, 7.4, 11.1, 14.8):                            # their seams
+        for s in (-1, 1):
+            m.beam("trim_white", (x, roof + 0.25, s * pz), (x, roof + 2.0, 0.0), 0.14)
+
+
 def snm_build(m):
     snm_real(m)
     finish(m, SNM_ID)
@@ -950,7 +1035,7 @@ SNM_LAT2, SNM_LON2 = origin_at(snm_build, SNM_ID, SNM_LAT, SNM_LON, SNM_HEADING)
 
 @landmark(
     SNM_ID, "Sungnyemun",
-    "Seoul's great south gate, also called Namdaemun, built with the city wall in the 1390s, burnt in 2008 and restored in 2013: "
+    "Seoul's great south gate, also called Namdaemun, built with the city wall in the 1390s: "
     "a granite base pierced by an arched passage and, on it, a timber pavilion of two storeys, five bays by two, painted red and green "
     "under two hipped roofs of grey tiles, 20 m high in all.",
     "Sungnyemun",
@@ -963,11 +1048,109 @@ def sungnyemun(m):
 EXTRA[SNM_ID] = attraction(capacity=5000, open_h=9, close_h=18, ticket=0, stay=30, outdoor=True, days="tue-sun")     # all estimates: OSM gives none
 
 
+# ---- the city wall beside it, and its stages ----
+
+SNM_BURNT = "sungnyemun-2008"
+
+
+def snm_burnt_build(m):
+    snm_real(m, burnt=True)
+    finish(m, SNM_BURNT)
+
+
+@landmark(
+    SNM_BURNT, "Sungnyemun after the Fire (2008)",
+    "The gate as the arson of 10 February 2008 left it: the granite base and most of the lower storey stand, scorched, the upper storey "
+    "and its roof have fallen in, and a works fence and a cover on scaffolds stand round it until it is restored.",
+    "Sungnyemun",
+    dict(zip(("latitude", "longitude"), origin_at(snm_burnt_build, SNM_BURNT, SNM_LAT, SNM_LON, SNM_HEADING)),
+         heading_deg=SNM_HEADING, osm="relation/10647050"),
+    storeys=1, jobs=0, basement_levels=0, depth_m=3.0)
+def sungnyemun_burnt(m):
+    snm_burnt_build(m)
+
+
+# Each length of wall runs out from the stone base's end, +Z outwards: where it leaves the base in the gate's axes (x, z), where it
+# ends as east and north metres from the gate's middle (OSM, way 1279010589; the long ones go on along the same line), and the side
+# its outer face is on (1: the right).
+SNM_WALLS = {"west": ((13.9, 3.0), (-38.8, 2.1), -1), "east": ((-13.9, 3.0), (5.6, -67.7), 1)}
+SNM_WALL_LONG = 70.0                                                            # the walls of before 1907: as far as the model goes (estimate)
+
+
+def snm_wall_real(m, length, side, ragged):
+    """A length of the city wall, +Z outwards from the gate: granite blocks in courses, a parapet with loopholes along its outer edge,
+    the walk behind it and the bank of earth it leans on. ragged: ends in steps, as a wall cut off; else squarely."""
+    half, out = length / 2, side * 1.3
+    n = int(round(length / 2.4))
+    for k in range(n):
+        z0, z1 = length * k / n - half, length * (k + 1) / n - half
+        left = n - 1 - k
+        cut = (0.42, 0.7)[left] if ragged and left < 2 else 1.0
+        h = lerp_table([(0.0, 6.6), (12.0, 6.2), (length, 5.6)], (z0 + z1) / 2 + half) * cut
+        for c in range(6):
+            x0, x1 = sorted((out - side * 0.035 * c, -out))
+            m.box("concrete" if (c + k) % 2 else "render_grey", x0, x1, h * c / 6, h * (c + 1) / 6, z0, z1)
+        if cut < 1.0:
+            continue
+        x0, x1 = sorted((out - side * 0.75, out - side * 0.25))                  # the parapet, a gap between its lengths
+        m.box("concrete_light", x0, x1, h, h + 1.25, z0 + 0.12, z1 - 0.12)
+        m.box("slate", x0 - 0.1, x1 + 0.1, h + 1.25, h + 1.42, z0 + 0.06, z1 - 0.06)
+        for dz in (-0.6, 0.6):
+            z = (z0 + z1) / 2 + dz
+            m.box("window", x0 - 0.02, x1 + 0.02, h + 0.45, h + 0.8, z - 0.13, z + 0.13)
+        a, b, top = -out, -side * 7.0, h - 0.5                                  # the bank behind
+        p = [(a, 0.0, z0), (b, 0.0, z0), (a, top, z0), (a, 0.0, z1), (b, 0.0, z1), (a, top, z1)]
+        m.solid("grass", p, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+
+
+def snm_wall(key, long):
+    (x, z), (east, north), side = SNM_WALLS[key]
+    h = math.radians(SNM_HEADING)
+    a = (x * math.cos(h) + z * math.sin(h), z * math.cos(h) - x * math.sin(h))   # the gate's axes to east and north
+    run = math.hypot(east - a[0], north - a[1])
+    length = SNM_WALL_LONG if long else run
+    u = ((east - a[0]) / run, (north - a[1]) / run)
+    lat, lon = move(SNM_LAT, SNM_LON, a[0] + u[0] * length / 2, a[1] + u[1] * length / 2)
+    heading = round(math.degrees(math.atan2(*u)) % 360.0, 2)
+    pid = f"{SNM_ID}-wall-{key}" + ("-1398" if long else "")
+
+    def build(m):
+        snm_wall_real(m, length, side, ragged=not long)
+        finish(m, pid)
+
+    lat, lon = origin_at(build, pid, lat, lon, heading)
+    landmark(pid, f"Sungnyemun, {key.capitalize()} Wall" + (" (1398)" if long else ""),
+             ("A length of Seoul's old city wall as it ran up to Sungnyemun until 1907: " if long else
+              "The stretch of Seoul's city wall rebuilt beside Sungnyemun when the gate was restored in 2013: ")
+             + "granite blocks under a parapet with loopholes, a bank of earth behind it.",
+             "Seoul City Wall", dict(latitude=lat, longitude=lon, heading_deg=heading, osm="way/1279010589"), depth_m=2.0)(build)
+    return pid
+
+
+SNM_NEW = [snm_wall(key, False) for key in ("west", "east")]
+SNM_OLD = [snm_wall(key, True) for key in ("west", "east")]
+PACK["sites"][SNM_ID] = dict(
+    name="Sungnyemun", real_name="Sungnyemun", main=SNM_ID, pieces=[SNM_ID] + SNM_NEW, ground="pad",
+    description="Seoul's great south gate as restored after the fire of 2008 and opened again in May 2013, with short stretches of the city wall "
+                "built anew on either side.")
+PACK["stages"][SNM_ID] = dict(upgrade=22, earlier=[
+    dict(id="sungnyemun-1398", name="Sungnyemun and the City Wall (1398)", main=SNM_ID, pieces=[SNM_ID] + SNM_OLD, ground="pad",
+         description="Seoul's great south gate while the city wall still ran up to it on both sides, and its arch was the only way through.",
+         since="1398", price=30),
+    dict(id="sungnyemun-1907", name="Sungnyemun without its Walls (1907)", pieces=[SNM_ID],
+         description="Seoul's great south gate alone, as it stood through the 20th century: the city wall on both sides was pulled down in 1907 for "
+                     "streets and the tramway.",
+         since="1907", price=20, upgrade=1),
+    dict(id=SNM_BURNT, name="Sungnyemun after the Fire (2008)", pieces=[SNM_BURNT],
+         description="What the arson of 10 February 2008 left of Seoul's great south gate: the stone base and a scorched lower storey, behind a works fence.",
+         since="2008-02", loss=True, rebuild=22)])
+
+
 # =============================================================================
-# Bridges in pieces (as landmarks_north_europe.py): the Nanjing Yangtze River Bridge and the Tsing Ma Bridge
+# Bridges in pieces (as landmarks_north_europe.py): the Nanjing Yangtze River Bridge and the Lantau Link
 # =============================================================================
 #
-# The bridge is long and bends at its north end. It is cut into pieces that join end to end, each on its own tangent plane. The
+# A long bridge that bends is cut into pieces that join end to end, each on its own tangent plane. The
 # alignment is the middle line between the railway's two tracks, a polyline with a chainage s in metres. A piece is the stretch
 # [s0, s1]: its [location] is the middle of the chord between the stretch's ends (moved by the recentring shift), its heading the
 # chord's bearing, +Z along the chord in the order of the chainage. Where the line bends inside the piece the model is drawn
@@ -1038,11 +1221,11 @@ def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_
         return (-(x + f(z)) - sx + 0.0, z - sz)
 
     EXTRA[pid] = tables(at)
+    PLACES[pid] = dict(latitude=lat, longitude=lon, heading_deg=round(heading, 2), osm=osm)
     PACK["assets"].append(dict(
         id=pid, name=name, description=description, type="landmark", zones=[], storeys=1, households=0, jobs=0, visitors=0,
         basement_levels=0, depth_m=depth_m, footing=None, icon="landmark", centred=False, recentre=False, build=full,
-        real_name=real_name, location=dict(latitude=lat, longitude=lon, heading_deg=round(heading, 2), osm=osm),
-        broadcast=None, structure=structure))
+        real_name=real_name, location=PLACES[pid], broadcast=None, structure=structure))
 
 
 def bridge_tables(at, solids, deck, half_width, depth, decks):
@@ -1058,6 +1241,138 @@ def bridge_tables(at, solids, deck, half_width, depth, decks):
         out.append("line = " + rows([(at(x, z)[0], y, at(x, z)[1]) for x, y, z in pts]))
         out.append("")
     return "\n".join(out)
+
+
+# A bridge whose one long piece stood here first gets its approaches as pieces of their own. They are drawn in the game's metres, on a
+# plane about that first piece's origin, and swept along their line with every cross section square to it, so that they turn with the
+# road and still meet end to end; they start at the point where the first piece's deck ends on the game's map.
+
+class Course:
+    """A smooth line on the plane of the piece `anchor`: nodes of (chainage, east, north, bearing), a cubic between each two."""
+
+    def __init__(self, anchor, nodes, step=8.0):
+        self.anchor, self.pts = anchor, []
+        for (s0, e0, n0, h0), (s1, e1, n1, h1) in zip(nodes, nodes[1:]):
+            run = math.hypot(e1 - e0, n1 - n0)
+            a0, a1 = math.radians(h0), math.radians(h1)
+            k = max(1, int(round((s1 - s0) / step)))
+            for i in range(k):
+                u = i / k
+                b, c, d = u * (1 - u) ** 2 * run, u * u * (3 - 2 * u), u * u * (u - 1) * run
+                self.pts.append((s0 + (s1 - s0) * u, e0 + b * math.sin(a0) + c * (e1 - e0) + d * math.sin(a1),
+                                 n0 + b * math.cos(a0) + c * (n1 - n0) + d * math.cos(a1), h0 + (h1 - h0) * u))
+        self.pts.append(nodes[-1])
+        self.s = [p[0] for p in self.pts]
+
+    @classmethod
+    def through(cls, anchor, points, first=None, last=None, s0=0.0):
+        """A course through points (east, north): each bearing the mean of the two sides', the ends' as given or their side's."""
+        side = [math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360.0 for a, b in zip(points, points[1:])]
+        heads = [side[0] if first is None else first] + [(a + b) / 2 for a, b in zip(side, side[1:])] + [side[-1] if last is None else last]
+        nodes, s = [], s0
+        for i, (p, h) in enumerate(zip(points, heads)):
+            s += math.dist(points[i - 1], p) if i else 0.0
+            nodes.append((s, p[0], p[1], h))
+        return cls(anchor, nodes)
+
+    def at(self, s):
+        """(east, north, bearing) at the chainage s; past the ends, straight on."""
+        i = min(max(bisect.bisect_right(self.s, s) - 1, 0), len(self.s) - 2)
+        a, b = self.pts[i], self.pts[i + 1]
+        f = (s - a[0]) / (b[0] - a[0])
+        return a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * min(max(f, 0.0), 1.0)
+
+
+def on_plane(anchor, lat, lon):
+    """East and north metres of a place from the piece `anchor`, as the game's map lays it out (AssetLocation.ToMap)."""
+    loc = PLACES[anchor]
+    return ((lon - loc["longitude"]) * GAME_PER_DEGREE * math.cos(math.radians(lat)), (lat - loc["latitude"]) * GAME_PER_DEGREE)
+
+
+def deck_ends(pid, length):
+    """Where the straight deck of a piece of this length, drawn by register_piece(), starts and ends on its own plane, and its bearing."""
+    h, (sx, sz) = PLACES[pid]["heading_deg"], SHIFTS[pid]
+    c, s = math.cos(math.radians(h)), math.sin(math.radians(h))
+    return [(sx * c + z * s, z * c - sx * s) for z in (-length / 2 - sz, length / 2 - sz)] + [h]
+
+
+def register_swept(pid, name, description, real_name, osm, course, s0, s1, draw, tables, structure, depth_m=10.0):
+    """One piece of a bridge along a course: draw(m) in (x to the right, y, chainage less the middle's), tables(at) as above."""
+    (e0, n0, _), (e1, n1, _) = course.at(s0), course.at(s1)
+    anchor, e, n, tm = PLACES[course.anchor], (e0 + e1) / 2, (n0 + n1) / 2, (s0 + s1) / 2
+
+    def place(e, n):
+        lat = anchor["latitude"] + n / GAME_PER_DEGREE
+        return lat, anchor["longitude"] + e / (GAME_PER_DEGREE * math.cos(math.radians(lat)))
+
+    # True north leans on the anchor's plane, by so much at the piece (AssetLocation.MapFrame): the model is drawn by true north.
+    lat, lon = place(e, n)
+    lean = math.radians(lon - anchor["longitude"]) * math.sin(math.radians(lat))
+    heading = round(math.degrees(math.atan2(e1 - e0 + lean * (n1 - n0), n1 - n0)) % 360.0, 2)
+    cache = {}
+
+    def frame(z):
+        if z not in cache:
+            a, b, h = course.at(tm + z)
+            x0, z0 = real_xz(a - e + lean * (b - n), b - n, heading)
+            d = math.radians(h - heading)
+            cache[z] = (x0, z0, math.cos(d), math.sin(d))
+        return cache[z]
+
+    def point(x, z):
+        x0, z0, c, s = frame(z)
+        return x0 + x * c, z0 - x * s
+
+    def full(m):
+        draw(m)
+        for pos, nor, _ in m.parts.values():
+            for i, (x, y, z) in enumerate(pos):
+                _, _, c, s = frame(z)
+                a, b, d = nor[i]
+                nor[i] = (round(a * c + d * s, 6) + 0.0, b, round(d * c - a * s, 6) + 0.0)
+                px, pz = point(x, z)
+                pos[i] = (round(px, 4) + 0.0, y, round(pz, 4) + 0.0)
+        pts = LIGHTS.get(pid, [])
+        pts[:] = [(k, *(round(v, 2) + 0.0 for v in (point(x, z)[0], y, point(x, z)[1]))) for k, x, y, z in pts]
+        finish(m, pid)
+
+    lights = LIGHTS.pop(pid, None)
+    full(Mesh())                                                                # once, for the shift finish() takes off
+    LIGHTS.pop(pid, None)
+    if lights is not None:
+        LIGHTS[pid] = lights
+    sx, sz = SHIFTS[pid]
+    h = math.radians(heading)
+    de, dn = sz * math.sin(h) - sx * math.cos(h), sz * math.cos(h) + sx * math.sin(h)
+    lat, lon = place(e + de - lean * dn, n + dn)
+
+    def at(x, z):
+        px, pz = point(x, z)
+        return (-px - sx + 0.0, pz - sz)
+
+    EXTRA[pid] = tables(at)
+    PLACES[pid] = dict(latitude=lat, longitude=lon, heading_deg=heading, osm=osm)
+    PACK["assets"].append(dict(
+        id=pid, name=name, description=description, type="landmark", zones=[], storeys=1, households=0, jobs=0, visitors=0,
+        basement_levels=0, depth_m=depth_m, footing=None, icon="landmark", centred=False, recentre=False, build=full,
+        real_name=real_name, location=PLACES[pid], broadcast=None, structure=structure))
+
+
+def eased(table, t, reach):
+    """The value of a table of grades at t, their changes rounded over `reach` metres either side."""
+    return math.fsum(lerp_table(table, t + reach * k / 6) for k in range(-6, 7)) / 13
+
+
+def strips(m, ts, tm, y_of, parts):
+    """Boxes along a deck between the stations ts: parts [(material, x0, x1, bottom, top)], the levels from y_of's."""
+    for a, b in zip(ts, ts[1:]):
+        ya, yb = y_of(a), y_of(b)
+        for mat, x0, x1, d0, d1 in parts:
+            deckbox(m, mat, min(x0, x1), max(x0, x1), a - tm, ya + d0, ya + d1, b - tm, yb + d0, yb + d1)
+
+
+def both(mat, x0, x1, d0, d1):
+    return [(mat, s * x0, s * x1, d0, d1) for s in (-1, 1)]
 
 
 # ---- Nanjing Yangtze River Bridge (1968): Pukou (north) to Nanjing (south) -------------------------------------------
@@ -1083,9 +1398,9 @@ NJ_LINE = Alignment(NJ_PTS)
 NJ_END = NJ_LINE.length                           # 6 802 m
 NJ_D0, NJ_D1 = NJ_LINE.cum[24], NJ_LINE.cum[35]   # the double-deck stretch
 NJ_C = NJ_LINE.cum[30]
-NJ_SPAN = 160.0                                   # Wikidata's longest span; ten of them (stylised)
-NJ_SPANS = [NJ_C - 5 * NJ_SPAN + NJ_SPAN * k for k in range(11)]
-NJ_RAIL_MAIN, NJ_RAIL_END = 30.0, 10.0            # the rail above the sea (estimates; at the approaches' far ends, not built)
+NJ_SPAN = 160.0                                   # nine spans of 160 m, and one of 128 m at the northern bank (zh.wikipedia)
+NJ_SPANS = [NJ_C - 784.0] + [NJ_C - 656.0 + NJ_SPAN * k for k in range(10)]
+NJ_RAIL_MAIN, NJ_RAIL_END = 30.0, 10.0            # the rail above the sea (estimates; at the far ends of the line)
 NJ_ROAD_OVER_RAIL = 15.0                          # (estimate)
 NJ_DEPTH = 16.0                                   # the road to the truss's lower chord (estimate)
 NJ_TRUSS_X = 7.0                                  # the trusses' planes either side of the axis (estimate)
@@ -1178,15 +1493,68 @@ def nj_lamps(m, t0, t1, tm, pid):
         t += 40.0
 
 
+NJ_TOWERS = [(NJ_SPANS[0] - 18.0, -1), (NJ_SPANS[-1] + 18.0, 1)]                # the great bridgeheads on the banks, and which way they look
+NJ_TOWER_TOP = 77.0                               # 70 m over the bank (zh.wikipedia), with the flags
+
+
+def nj_towers(m, tm):
+    """The bridgeheads: on each bank a pair of great towers beside the deck, cream, ribbed upright, each under its three red flags of
+    steel; and 68.7 m further on a pair of small ones that end at the road, with a group of figures on each."""
+    for t, way in NJ_TOWERS:
+        z = t - tm
+        for s in (-1, 1):
+            c = s * (NJ_HALF + 5.9)
+            m.cbox("stone_masonry", c, z, 11.8, 17.0, -2.0, 9.5)
+            m.cbox("render_cream", c, z, 11.0, 15.0, 9.5, 63.5)
+            m.cbox("concrete_light", c, z, 11.8, 15.8, 44.2, 45.3)               # the course at the road
+            m.cbox("concrete_light", c, z, 11.8, 15.8, 62.6, 64.4)               # the cornice, a drawn-in top storey, its roof
+            m.cbox("render_cream", c, z, 8.6, 12.4, 64.4, 69.6)
+            m.cbox("concrete_light", c, z, 9.4, 13.2, 69.6, 70.4)
+            for y0, y1 in ((11.5, 42.8), (47.0, 61.4)):                          # the upright windows between the ribs
+                for k in range(4):
+                    a = z - 5.4 + 3.6 * k
+                    for f in (-1, 1):
+                        m.cbox("window", c + f * 5.5, a, 0.14, 1.5, y0, y1)
+                for k in range(3):
+                    for f in (-1, 1):
+                        m.cbox("window", c - 3.2 + 3.2 * k, z + f * 7.5, 1.4, 0.14, y0, y1)
+            m.cbox("door", c - s * 5.52, z, 0.2, 2.4, 45.3, 48.2)
+            for k, (lean, top) in enumerate(((2.6, 77.0), (0.0, 75.9), (-2.6, 74.8))):  # the three flags, one behind another, blown inland
+                zz = z + way * lean
+                m.solid("red_paint", [(c + s * x, y, zz + dz) for dz in (-0.35, 0.35) for x, y in
+                                      ((-3.9 + 0.4 * k, 70.4), (3.2 - 0.5 * k, 70.4), (4.1 - 0.5 * k, top - 0.9), (-3.9 + 0.4 * k, top))],
+                        [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        z += way * 68.7
+        for s in (-1, 1):
+            c = s * (NJ_HALF + 3.9)
+            m.cbox("stone_masonry", c, z, 7.8, 11.0, -2.0, 9.0)
+            m.cbox("render_cream", c, z, 7.0, 10.0, 9.0, 45.6)
+            m.cbox("concrete_light", c, z, 7.8, 10.8, 45.0, 46.4)
+            for k in range(3):
+                for f in (-1, 1):
+                    m.cbox("window", c + f * 3.5, z - 3.0 + 3.0 * k, 0.14, 1.3, 11.0, 43.0)
+            m.cbox("concrete", c, z, 4.6, 7.4, 46.4, 47.4)
+            for x, dz, h in ((-1.1, -2.2, 2.7), (0.9, -1.2, 3.4), (-0.3, 0.2, 4.1), (1.0, 1.5, 3.3), (-0.9, 2.4, 2.8)):   # the figures, 5 m high
+                m.frustum("concrete", c + x, z + dz, 0.75, 0.42, 47.4, 47.4 + h * 0.8, seg=6)
+                m.ellipsoid("concrete", c + x, 47.4 + h * 0.9, z + dz, 0.4, 0.45, 0.4, seg=6, rings=4)
+        # The hall under the deck between the great towers, with its gate.
+        z = t - tm
+        for s in (-1, 1):
+            x0, x1 = sorted((s * (NJ_TRUSS_X + 0.8), s * (NJ_HALF + 0.4)))
+            m.box("render_cream", x0, x1, -2.0, nj_rail(t) - 2.5, z - 7.0, z + 7.0)
+        m.box("render_cream", -NJ_TRUSS_X - 0.8, NJ_TRUSS_X + 0.8, nj_rail(t) - 9.0, nj_rail(t) - 2.5, z - 7.0, z + 7.0)
+
+
 def nj_double_deck(m):
-    """The double-deck stretch: the river trusses (ten spans of 160 m) and the two-level concrete viaducts at either end to where
-    the road leaves the railway."""
+    """The double-deck stretch: the river trusses (a span of 128 m and nine of 160 m), the bridgehead towers, and the two-level
+    concrete viaducts at either end to where the road leaves the railway."""
     t0, t1 = NJ_D0, NJ_D1
     tm = (t0 + t1) / 2
     for ta, tb in zip(NJ_SPANS, NJ_SPANS[1:]):
         for s in (-1, 1):
-            nj_trusses(m, s * NJ_TRUSS_X, ta, tb, tm, 10)
-        for a, b in zip(nj_steps(ta, tb, 40.0), nj_steps(ta, tb, 40.0)[1:]):
+            nj_trusses(m, s * NJ_TRUSS_X, ta, tb, tm, 8 if tb - ta < 150.0 else 10)
+        steps = nj_steps(ta, tb, (tb - ta) / 4)
+        for a, b in zip(steps, steps[1:]):
             nj_road_deck(m, a, b, tm)
             ya, yb = nj_rail(a), nj_rail(b)
             deckbox(m, "concrete_dark", -NJ_TRUSS_X + 0.7, NJ_TRUSS_X - 0.7, a - tm, ya - 1.0, ya - 0.5, b - tm, yb - 1.0, yb - 0.5)
@@ -1213,6 +1581,7 @@ def nj_double_deck(m):
             z = t - tm
             for s in (-1, 1):
                 m.box("concrete", s * NJ_TRUSS_X - 0.8, s * NJ_TRUSS_X + 0.8, -4.0, nj_road(t) - 2.2, z - 0.8, z + 0.8)
+    nj_towers(m, tm)
     nj_sleepers(m, t0, t1, tm, nj_rail)
     nj_lamps(m, t0, t1, tm, NJ_ID)
     nj_masts(m, t0, t1, tm, nj_rail, NJ_TRUSS_X - 1.2, NJ_TRUSS_X - 1.2)
@@ -1227,6 +1596,10 @@ def nj_tables_double(at):
             if all(abs(t - s) > 6.0 for s in NJ_SPANS):
                 for s in (-1, 1):
                     solids.append((s * NJ_TRUSS_X, t - tm, 0.8, 0.8, nj_rail(t) - 2.5))
+    for t, way in NJ_TOWERS:
+        for s in (-1, 1):
+            solids.append((s * (NJ_HALF + 5.9), t - tm, 5.9, 8.5, NJ_TOWER_TOP))
+            solids.append((s * (NJ_HALF + 3.9), t + way * 68.7 - tm, 3.9, 5.5, 51.5))
     ts = sorted(set([t0, t1] + NJ_SPANS))
     deck = [(t - tm, nj_rail(t) - 2.5) for t in ts]
     road = [(0.0, nj_road(t), t - tm) for t in ts]
@@ -1242,14 +1615,230 @@ def nj_register():
     register_piece(
         NJ_ID, "Nanjing Yangtze River Bridge, double deck",
         "The double-deck heart of the Nanjing Yangtze River Bridge, 1968, the first bridge over the lower Yangtze built by China "
-        f"itself ({NJ_D1 - NJ_D0:.0f} m): a steel truss of ten spans of 160 m over the river carries a road, two lanes each way with "
+        f"itself ({NJ_D1 - NJ_D0:.0f} m): a steel truss of ten spans, nine of them 160 m, carries a road over the river, two lanes each way with "
         "footways and lamps, on top, and the Beijing-Shanghai railway's two standard-gauge tracks, electrified at 25 kV 50 Hz, "
-        "inside it. At both ends the road and the railway go on over approach viaducts of their own, which are not part of this model.",
+        "inside it. On each bank a pair of cream towers 70 m high stands beside it under red flags of steel.",
         "Nanjing Yangtze River Bridge", "way/756599299", NJ_LINE, NJ_D0, NJ_D1, nj_double_deck, nj_tables_double, structure,
         depth_m=14.0)  # the river piers' footings go 12 m below the ground
 
 
 nj_register()
+
+# ---- its approaches: the railway straight on at both ends, the road turning off it on arches of its own --------------
+
+NJ_GROUND = 7.0                                   # the banks above the sea (the Copernicus DEM: 5 to 11 m)
+NJ_RAIL_SPAN, NJ_ROAD_SPAN = 31.7, 34.9           # the railway's published span; the road's arches (estimate)
+NJ_START, NJ_STOP, NJ_HEADING = deck_ends(NJ_ID, NJ_D1 - NJ_D0)
+NJ_SPEED = dict(rail_speed_kmh=140, datum="sea")
+
+
+def nj_moved(points, i, end):
+    """OSM's points on the bridge's plane, the whole line moved so that its point i lies on the deck's end: a metre or so."""
+    de, dn = end[0] - points[i][0], end[1] - points[i][1]
+    return [(e + de, n + dn) for e, n in points]
+
+
+NJ_PLANE = [on_plane(NJ_ID, *p) for p in NJ_PTS]
+NJ_RAIL_N = Course.through(NJ_ID, nj_moved(NJ_PLANE[:25], 24, NJ_START), last=NJ_HEADING)
+NJ_RAIL_S = Course.through(NJ_ID, nj_moved(NJ_PLANE[35:], 0, NJ_STOP), first=NJ_HEADING)
+# The road's middle line between its carriageways (OSM ways 313911854, 153998211, 27797260 and 60211595; 313911855, 81370525,
+# 158968776 and 81354419), east and north of the outline's middle. Its first curve is eased: OSM's starts a little sooner on the
+# southern bank, over the end of the double deck, so there the line runs up to 30 m east of the real one for 200 m.
+NJ_MIDDLE = on_plane(NJ_ID, *NJ_PTS[30])
+nj_from = lambda points: [(NJ_MIDDLE[0] + e * GAME_SCALE, NJ_MIDDLE[1] + n * GAME_SCALE) for e, n in points]
+NJ_ROAD_N = Course.through(NJ_ID, nj_from([(-1224.9, 1557.1), (-1181.3, 1390.7), (-1143.0, 1260.3), (-1089.3, 1088.1), (-1022.0, 878.4),
+                                           (-954.7, 668.7), (-931.7, 597.1), (-907.3, 551.5)]) + [NJ_START], last=NJ_HEADING)
+NJ_ROAD_S = Course.through(NJ_ID, [NJ_STOP] + nj_from([(848.3, -516.1), (870.3, -559.4), (884.0, -615.0), (906.0, -725.0), (932.2, -848.3),
+                                                      (1020.6, -1142.2), (1091.9, -1377.7), (1118.3, -1461.5), (1133.6, -1555.2),
+                                                      (1135.6, -1603.9), (1124.7, -1782.8), (1105.0, -2033.8)]), first=NJ_HEADING)
+NJ_ROAD_LEVEL = NJ_RAIL_MAIN + NJ_ROAD_OVER_RAIL
+NJ_ROAD_END = 9.0                                 # the road where the arches end on the bank (estimate)
+
+
+def nj_rail_end(ground_end, length, north):
+    """The railway's level along an approach: level with the bridge's, then down to its bank."""
+    table = [(-200.0, NJ_RAIL_MAIN), (60.0, NJ_RAIL_MAIN), (length, ground_end), (length + 200.0, ground_end - 0.8)]
+    return lambda t: eased(table, length - t if north else t, 50.0)
+
+
+def nj_road_end(length, north):
+    table = [(-200.0, NJ_ROAD_LEVEL), (60.0, NJ_ROAD_LEVEL), (length - 40.0, NJ_ROAD_END), (length + 200.0, NJ_ROAD_END)]
+    return lambda t: eased(table, length - t if north else t, 40.0)
+
+
+def nj_rail_viaduct(course, s0, s1, y_of, bank):
+    """The railway's approach: concrete girders of 31.7 m on piers of two columns with cross beams. bank: the chainage of its end."""
+    n = int(round((s1 - s0) / NJ_RAIL_SPAN))
+    piers = [s0 + (s1 - s0) * k / n for k in range(n + 1)]
+    tm = (s0 + s1) / 2
+    ts = [piers[0]] + [t for a, b in zip(piers, piers[1:]) for t in ((a + b) / 2, b)]
+
+    def draw(m):
+        strips(m, ts, tm, y_of, [("concrete", -5.6, 5.6, -0.95, -0.5)] + both("concrete_light", 5.35, 5.6, -0.5, 0.55)
+               + both("concrete", 1.5, 2.6, -3.1, -0.95))
+        for a, b in zip(ts, ts[1:]):
+            nj_tracks(m, a, b, tm, y_of, 4.5)
+        for t in piers:
+            z, y = t - tm, y_of(t) - 3.1
+            if abs(t - bank) < 1.0:                                              # the abutment
+                z0, z1 = sorted((z, z + (6.0 if bank < tm else -6.0)))
+                m.box("stone_masonry", -6.2, 6.2, -2.0, y_of(t) - 0.95, z0, z1)
+                continue
+            if abs(t - (s1 if bank < tm else s0)) < 1.0:                        # the pier at the next piece is that one's, or the bridge's
+                continue
+            m.box("concrete", -4.6, 4.6, y - 1.3, y, z - 1.1, z + 1.1)
+            for s in (-1, 1):
+                m.box("concrete", s * 3.1 - 0.75, s * 3.1 + 0.75, -2.0, y - 1.3, z - 0.8, z + 0.8)
+            if y - NJ_GROUND > 9.0:
+                mid = NJ_GROUND + (y - NJ_GROUND) * 0.5
+                m.box("concrete", -2.4, 2.4, mid - 0.5, mid + 0.5, z - 0.55, z + 0.55)
+        nj_sleepers(m, s0, s1, tm, y_of)
+        nj_masts(m, s0, s1, tm, y_of, 5.1, 5.1)
+
+    def tables(at):
+        solids = [(s * 3.1, t - tm, 0.8, 0.8, y_of(t) - 3.1) for t in piers[1:-1] for s in (-1, 1)]
+        steps = nj_steps(s0, s1, 100.0)
+        deck = [(t - tm, y_of(t) - 3.1) for t in steps]
+        return bridge_tables(at, solids, deck, 5.6, 4.1, [("rail", JINGHU, [(0.0, y_of(t), t - tm) for t in steps])])
+    return draw, tables
+
+
+def nj_beside(course, t):
+    """How far the road's middle at t lies from the railway's, which runs straight on from the double deck."""
+    e, n, _ = course.at(t)
+    (e0, n0), u = (NJ_START if n > 0 else NJ_STOP), math.radians(NJ_HEADING)
+    return abs((e - e0) * math.cos(u) - (n - n0) * math.sin(u))
+
+
+def nj_columns(course, t):
+    """The two columns of a road pier (x), moved apart where they would stand on the railway that runs under the road's first curve."""
+    e, n, h = course.at(t)
+    a = math.radians(h)
+    out = []
+    for s in (-1, 1):
+        x = s * 6.6
+        while True:
+            pe, pn = e + x * math.cos(a), n - x * math.sin(a)
+            (e0, n0), u = (NJ_START if n > 0 else NJ_STOP), math.radians(NJ_HEADING)
+            if abs((pe - e0) * math.cos(u) - (pn - n0) * math.sin(u)) >= 8.4 or abs(x) > 24.0:
+                break
+            x += s * 0.6
+        out.append(x)
+    return out
+
+
+def nj_road_viaduct(course, length, y_of, north):
+    """The road's approach: double-curved arches, their spandrels open, on piers of two columns; its last arches are low, and it ends
+    in an abutment on the bank."""
+    n = int(round((length - 12.0) / NJ_ROAD_SPAN))
+    near = lambda d: length - d if north else d                                  # from the distance off the bridge to the chainage
+    piers = [near((length - 12.0) * k / n) for k in range(n + 1)]
+    tm, bank = length / 2, near(length)
+
+    def draw(m):
+        for a, b in zip(piers, piers[1:]):
+            ts = sorted([a + (b - a) * k / 4 for k in range(5)])
+            strips(m, ts, tm, y_of, NJ_ROAD_PARTS)
+            strips(m, ts, tm, y_of, [("concrete", 1.0 - NJ_HALF, NJ_HALF - 1.0, -1.5, -0.9)])
+            lo, hi = ts[0] + 0.9, ts[-1] - 0.9
+            if nj_beside(course, (a + b) / 2) < 19.0:                             # girders while the railway is still under the road
+                strips(m, ts, tm, y_of, [("concrete", x - 0.8, x + 0.8, -3.0, -1.5) for x in (-8.0, -2.7, 2.7, 8.0)])
+                continue
+            crown = min(y_of(lo), y_of(hi)) - 2.6
+            spring = max(crown - 6.0, NJ_GROUND + 0.5)
+            rise = lambda t: spring + (crown - spring) * (1.0 - ((2 * t - lo - hi) / (hi - lo)) ** 2)
+            k = 10
+            for i in range(k):                                                  # the vault, and the ribs under it
+                t0, t1 = lo + (hi - lo) * i / k, lo + (hi - lo) * (i + 1) / k
+                deckbox(m, "concrete_light", -9.0, 9.0, t0 - tm, rise(t0), rise(t0) + 0.7, t1 - tm, rise(t1), rise(t1) + 0.7)
+                for x in (-7.8, 0.0, 7.8):
+                    deckbox(m, "concrete", x - 0.6, x + 0.6, t0 - tm, rise(t0) - 0.55, rise(t0), t1 - tm, rise(t1) - 0.55, rise(t1))
+            for f in (0.035, 0.12, 0.205, 0.29, 0.71, 0.795, 0.88, 0.965):      # the small walls that carry the road on the vault
+                t = lo + (hi - lo) * f
+                if y_of(t) - 1.5 - rise(t) - 0.7 > 0.3:
+                    m.box("concrete_light", -8.6, 8.6, rise(t) + 0.5, y_of(t) - 1.4, t - tm - 0.3, t - tm + 0.3)
+        for t in piers[1:-1]:
+            z, y = t - tm, y_of(t)
+            if nj_beside(course, t) < 26.0:
+                xs = nj_columns(course, t)
+                m.box("concrete", min(xs[0] - 1.1, -9.2), max(xs[1] + 1.1, 9.2), y - 4.8, y - 3.0, z - 1.2, z + 1.2)
+                m.box("concrete", -9.2, 9.2, y - 3.0, y - 1.5, z - 1.0, z + 1.0)
+                for x in xs:
+                    m.box("concrete", x - 1.1, x + 1.1, -2.0, y - 4.8, z - 1.0, z + 1.0)
+                continue
+            top = max(y - 9.2, NJ_GROUND + 0.5)
+            m.box("concrete", -9.2, 9.2, top - 1.4, y - 1.5, z - 1.0, z + 1.0)   # the head the arches spring from
+            if top - 1.4 > NJ_GROUND + 1.0:
+                xs = nj_columns(course, t)
+                m.box("concrete", min(xs[0] - 1.1, -9.2), max(xs[1] + 1.1, 9.2), top - 2.8, top - 1.4, z - 1.2, z + 1.2)
+                for x in xs:
+                    m.box("concrete", x - 1.1, x + 1.1, -2.0, top - 2.8, z - 1.0, z + 1.0)
+            else:
+                m.box("concrete", -9.2, 9.2, -2.0, top - 1.4, z - 1.0, z + 1.0)
+        a, b = sorted((piers[-1], bank))                                         # the abutment between its walls
+        strips(m, [a, b], tm, y_of, NJ_ROAD_PARTS)
+        m.box("stone_masonry", 0.5 - NJ_HALF, NJ_HALF - 0.5, -2.0, min(y_of(a), y_of(b)) - 0.9, a - tm, b - tm)
+        t = 20.0
+        while t < length - 5.0:                                                  # the lamps, as on the bridge
+            y = y_of(near(t)) + 0.25
+            for x in (0.8 - NJ_HALF, NJ_HALF - 0.8):
+                z = near(t) - tm
+                m.box("steel", x - 0.12, x + 0.12, y, y + 7.0, z - 0.12, z + 0.12)
+                m.box("light_warm", x - 0.35, x + 0.35, y + 7.0, y + 7.5, z - 0.35, z + 0.35)
+                lamp_light(NJ_ID + ("-road-north" if north else "-road-south"), x, y + 7.25, z)
+            t += 40.0
+
+    def tables(at):
+        solids = [(x, t - tm, 1.1, 1.0, y_of(t) - 9.2) for t in piers[1:-1] if y_of(t) - 10.6 > NJ_GROUND + 1.0 for x in nj_columns(course, t)]
+        steps = [0.0]                                                            # 40 m apart, closer where the road bends: 0.1 m off at most
+        fine = nj_steps(0.0, length, 5.0)
+        for t, ahead in zip(fine[1:], fine[2:]):
+            if ahead - steps[-1] > 40.0 or math.radians(abs(course.at(ahead)[2] - course.at(steps[-1])[2])) * (ahead - steps[-1]) > 0.8:
+                steps.append(t)
+        steps.append(length)
+        line = [(0.0, y_of(t), t - tm) for t in steps]
+        decks = [("road", NJ_ROAD, line)]
+        for name, x in (("path-northeast", 1.5 - NJ_HALF), ("path-southwest", NJ_HALF - 1.5)):
+            decks.append((name, NJ_PATH, [(x, y + 0.25, z) for _, y, z in line]))
+        return bridge_tables(at, solids, [(t - tm, y_of(t) - 2.6) for t in steps], NJ_HALF, 3.0, decks)
+    return draw, tables
+
+
+NJ_ROAD_PARTS = ([("asphalt", -NJ_HALF, NJ_HALF, -0.9, 0.0), ("concrete_light", -0.5, 0.5, 0.0, 0.5)]
+                 + both("paving", NJ_HALF - 3.0, NJ_HALF, 0.0, 0.25) + both("concrete_light", NJ_HALF - 0.4, NJ_HALF, 0.25, 1.3))
+
+
+def nj_approaches():
+    north, south = NJ_RAIL_N.s[-1], NJ_RAIL_S.s[-1]
+    half = round(north / 2 / NJ_RAIL_SPAN) * north / round(north / NJ_RAIL_SPAN)
+    down, up = nj_rail_end(16.5, north, True), nj_rail_end(24.2, south, False)
+    rail = "the Beijing-Shanghai railway, two electrified standard-gauge tracks, on concrete girders of about 32 m between piers of two columns"
+    for key, name, course, s0, s1, y_of, bank, what in (
+            ("rail-north-1", "railway from Pukou, far part", NJ_RAIL_N, 0.0, half, down, 0.0, "from its northern bank half way to the river"),
+            ("rail-north-2", "railway from Pukou, near part", NJ_RAIL_N, half, north, down, -1000.0, "on to the double deck"),
+            ("rail-south", "railway to Nanjing", NJ_RAIL_S, 0.0, south, up, south, "from the double deck to its southern bank")):
+        draw, tables = nj_rail_viaduct(course, s0, s1, y_of, bank)
+        register_swept(f"{NJ_ID}-{key}", f"Nanjing Yangtze River Bridge, {name}",
+                       f"An approach of the Nanjing Yangtze River Bridge, 1968: {rail}, {what} ({s1 - s0:.0f} m).",
+                       "Nanjing Yangtze River Bridge", "way/385361532" if "south" in key else "way/385362711", course, s0, s1, draw, tables,
+                       NJ_SPEED, depth_m=6.0)
+    for key, name, course, way, is_north in (("road-north", "road from Pukou", NJ_ROAD_N, 153998211, True),
+                                             ("road-south", "road to Nanjing", NJ_ROAD_S, 313911855, False)):
+        length = course.s[-1]
+        draw, tables = nj_road_viaduct(course, length, nj_road_end(length, is_north), is_north)
+        register_swept(f"{NJ_ID}-{key}", f"Nanjing Yangtze River Bridge, {name}",
+                       "An approach of the Nanjing Yangtze River Bridge, 1968: the road, two lanes each way with footways and lamps, leaves the railway "
+                       f"below it in a curve and comes down to the bank on tall double-curved arches with open spandrels ({length:.0f} m).",
+                       "Nanjing Yangtze River Bridge", f"way/{way}", course, 0.0, length, draw, tables, dict(datum="sea"), depth_m=6.0)
+
+
+nj_approaches()
+PACK["sites"][NJ_ID] = dict(
+    name="Nanjing Yangtze River Bridge", real_name="Nanjing Yangtze River Bridge", main=NJ_ID, ground=None,
+    description="The first bridge over the lower Yangtze built by China itself, 1968, as one landmark: the double-deck river bridge between its "
+                "bridgehead towers, the railway's long viaducts and the road's arches on either bank.",
+    pieces=[f"{NJ_ID}-{key}" for key in ("rail-north-1", "rail-north-2", "road-north")] + [NJ_ID]
+    + [f"{NJ_ID}-{key}" for key in ("rail-south", "road-south")])
 
 
 # ---- Tsing Ma Bridge, Hong Kong (1997): Ma Wan (west) to Tsing Yi (east) ---------------------------------------------
@@ -1437,9 +2026,14 @@ def tm_tables(at):
     ts = nj_steps(0.0, TM_P0, 90.0) + nj_steps(TM_P0, TM_P1, 90.0)[1:] + nj_steps(TM_P1, TM_LEN, 90.0)[1:]
     deck = [(t - tm, tm_road(t) - TM_DEPTH) for t in ts]
     line = lambda x, down, back=False: [(x, tm_road(t) - down, t - tm) for t in (reversed(ts) if back else ts)]
+    return bridge_tables(at, solids, deck, TM_HALF, TM_DEPTH + 6.0, tm_decks(line))
+
+
+def tm_decks(line):
+    """The four decks of the Lantau Link, all its length: line(x, down from the road, the other way) is one's line."""
     # The rural road one way: its lane stays in the middle, where the one-way street's would be 1.1 m off it, beside a parking lane.
     low = ['network = "road"', 'preset = "core.rural-road"', "lanes = [1, 0]", f"lane_width_m = {num(TM_LANE)}", "speed_kmh = 50"]
-    decks = [
+    return [
         ("road", ['network = "road"', 'preset = "core.motorway"', "lanes = [3, 3]", f"lane_width_m = {num(TM_LANE)}"], line(0.0, 0.0)),
         ("rail", ['network = "rail"', 'rail = "metro"', "tracks = 2", 'electrification = "overhead"', 'power = "1.5kV DC"', "gauge_mm = 1432"],
          line(0.0, TM_RAIL)),
@@ -1448,7 +2042,6 @@ def tm_tables(at):
         ("road-lower-eastbound", low + ['reversible = ["forward 1 12:00-20:00"]', 'reversible_by = "signals"'], line(-TM_LOW_X, TM_LOW)),
         ("road-lower-westbound", low, line(TM_LOW_X, TM_LOW, back=True)),
     ]
-    return bridge_tables(at, solids, deck, TM_HALF, TM_DEPTH + 6.0, decks)
 
 
 register_piece(
@@ -1459,6 +2052,159 @@ register_piece(
     "of one lane each way for high winds. The cables hold up the main span and the Ma Wan side span; the Tsing Yi spans stand on piers.",
     "Tsing Ma Bridge", "way/635348630", TM_LINE, 0.0, TM_LEN, tm_real, tm_tables,
     dict(road_speed_kmh=80, rail_speed_kmh=135, datum="sea"), depth_m=14.0)      # the footings go 12 m below the sea
+
+
+# ---- the rest of the Lantau Link (1997): the Kap Shui Mun Bridge and the Ma Wan Viaduct, west of the Tsing Ma Bridge -----
+
+KSM_ID, MW_ID = "kap-shui-mun-bridge", "ma-wan-viaduct"
+KSM_H = 150.0                                     # the towers (Highways Department)
+KSM_TOWERS = (230.0, 660.0)                       # from the Lantau abutment: 70 m of approach, 160, 430 and 160 m
+KSM_PIERS = (70.0, 150.0, 740.0, 820.0)           # each side span in two of 80 m (en.wikipedia)
+KSM_END = 820.0
+KSM_HALF, KSM_EDGE = 16.25, 15.4                  # the deck 32.5 m wide (en.wikipedia); the road between its parapets (estimate)
+KSM_STAYS = 22                                    # a fan's stays in one plane: 176 in all
+KSM_CABLE_X = 15.9
+LL_DEPTH = 7.7                                    # as the Tsing Ma Bridge's deck, whose lanes and tracks go on through it
+LL_START, _, LL_HEADING = deck_ends(TM_ID, TM_LEN)
+# East and north of the Tsing Ma Bridge's west end: the middle between OSM's two tracks (ways 875742667 and 875742668 over the Kap
+# Shui Mun Bridge, 26321818 and 26321823 on the viaduct), the abutment 820 m from the viaduct's end along the bridge's axis.
+LL_BRIDGE = (-449.25, -210.55)
+LL_AXIS = math.degrees(math.atan2(-449.25 + 1065.55, -210.55 + 644.7))
+LL_CURVE = [(-417.85, -188.85), (-385.55, -167.3), (-348.8, -144.8), (-311.5, -123.25), (-274.1, -103.65), (-233.65, -84.3),
+            (-193.8, -66.6), (-153.6, -50.6), (-112.45, -35.85), (-71.65, -22.25)]
+ll_plane = lambda p: (LL_START[0] + p[0] * GAME_SCALE, LL_START[1] + p[1] * GAME_SCALE)
+LL_JOIN = ll_plane(LL_BRIDGE)
+LL_WEST = (LL_JOIN[0] - KSM_END * math.sin(math.radians(LL_AXIS)), LL_JOIN[1] - KSM_END * math.cos(math.radians(LL_AXIS)))
+LL_KSM = Course(TM_ID, [(0.0, *LL_WEST, LL_AXIS), (KSM_END, *LL_JOIN, LL_AXIS)], step=100.0)
+LL_MW = Course.through(TM_ID, [LL_JOIN] + [ll_plane(p) for p in LL_CURVE] + [LL_START], first=LL_AXIS, last=LL_HEADING, s0=KSM_END)
+LL_END = LL_MW.s[-1]
+# The road above the sea: 47 m of clearance under the middle of the Kap Shui Mun Bridge (en.wikipedia), falling 0.4 per cent to a dip
+# on Ma Wan and up to the Tsing Ma Bridge at that bridge's own grade. Estimates, but for the clearance.
+LL_GRADE = 2 * TM_DROP / ((TM_P1 - TM_P0) / 2)
+LL_LEVELS = [(-200.0, 54.0), (445.0, 55.2), (LL_END - 130.0, tm_road(0.0) - 130.0 * LL_GRADE), (LL_END + 200.0, tm_road(0.0) + 200.0 * LL_GRADE)]
+
+
+def ll_road(t):
+    return eased(LL_LEVELS, t, 100.0)
+
+
+def ll_deck(m, ts, tm, web, chord):
+    """The two-level deck between the stations ts: the motorway on top; under it two tracks and two sheltered lanes, seen between
+    the posts of the sides."""
+    e = KSM_EDGE
+    strips(m, ts, tm, ll_road,
+           [("asphalt", -e, e, -0.35, 0.0), (chord, -e, e, -0.9, -0.35), ("concrete_light", -0.5, 0.5, 0.0, 0.9)]
+           + both("steel", e - 0.3, e - 0.1, 0.0, 1.1) + both(chord, e, KSM_HALF, -1.9, 0.0) + both(chord, e - 0.6, KSM_HALF, -LL_DEPTH, -5.7)
+           + [(web, -e, e, -LL_DEPTH, -6.9), ("gravel", -4.5, 4.5, -6.9, -TM_RAIL - 0.2)]
+           + both("asphalt", TM_LOW_X - 2.4, TM_LOW_X + 2.4, -TM_LOW - 0.3, -TM_LOW)
+           + [part for x in TM_TRACKS for part in (("steel", x - 0.791, x - 0.711, -TM_RAIL - 0.18, -TM_RAIL),
+                                                  ("steel", x + 0.711, x + 0.791, -TM_RAIL - 0.18, -TM_RAIL),
+                                                  ("iron", x - 0.04, x + 0.04, 4.95 - TM_RAIL, 5.03 - TM_RAIL))])
+    lane_lines(m, ts, ll_road, tm, [s * (2.5 + k * TM_LANE) for s in (-1, 1) for k in (0, 3)], [s * (2.5 + k * TM_LANE) for s in (-1, 1) for k in (1, 2)])
+    lane_lines(m, ts, lambda t: ll_road(t) - TM_LOW, tm, [s * TM_LOW_X + d * TM_LANE / 2 for s in (-1, 1) for d in (-1, 1)], [])
+    for x in TM_TRACKS:
+        sleepers(m, lambda t, a, x=x: (x + a, ll_road(t) - TM_RAIL - 0.18, t - tm), ts[0], ts[-1])
+    n = int(round((ts[-1] - ts[0]) / 8.7))
+    for k in range(n):                             # the posts of the sides, no diagonals (a Vierendeel truss)
+        t = ts[0] + (ts[-1] - ts[0]) * (k + 0.5) / n
+        y = ll_road(t)
+        for s in (-1, 1):
+            m.cbox(web, s * (KSM_HALF - 0.4), t - tm, 0.7, 1.5, y - 5.8, y - 1.8)
+
+
+def ll_lamps(m, t0, t1, tm, pid):
+    n = int(round((t1 - t0) / 49.5))
+    for k in range(n):
+        t = t0 + (t1 - t0) * (k + 0.5) / n
+        y = ll_road(t)
+        for s in (-1, 1):
+            m.box("steel", s * 14.9 - 0.1, s * 14.9 + 0.1, y, y + 10.0, t - tm - 0.1, t - tm + 0.1)
+            m.box("light_warm", s * 14.2 - 0.75, s * 14.2 + 0.75, y + 10.0, y + 10.25, t - tm - 0.25, t - tm + 0.25)
+            lamp_light(pid, s * 14.0, y + 10.0, t - tm)
+
+
+def ll_pier(m, t, tm, half):
+    """A pier of two columns under a cross beam."""
+    y = ll_road(t) - LL_DEPTH
+    for s in (-1, 1):
+        m.taper("concrete_light", 4.2, 3.6, -4.0, y - 2.6, t - tm - half, t - tm + half, t - tm - half + 0.3, t - tm + half - 0.3, cx=s * 8.6)
+    m.box("concrete_light", -12.6, 12.6, y - 2.6, y, t - tm - half, t - tm + half)
+
+
+def ksm_real(m):
+    tm = KSM_END / 2
+    ll_deck(m, nj_steps(0.0, KSM_END, 20.5), tm, "concrete_light", "concrete")
+    for tp in KSM_TOWERS:
+        # An H of concrete: legs outside the deck that lean in to stand upright over it, a beam under the deck, two over it.
+        z, deck = tp - tm, ll_road(tp) - LL_DEPTH
+        for s in (-1, 1):
+            m.taper("concrete_light", 6.0, 5.0, 0.0, 76.0, z - 5.5, z + 5.5, z - 4.4, z + 4.4, cx=s * 22.5, cx1=s * 19.4)
+            m.taper("concrete_light", 5.0, 4.6, 76.0, KSM_H, z - 4.4, z + 4.4, z - 3.6, z + 3.6, cx=s * 19.4, cx1=s * 17.2)
+            m.box("concrete_dark", s * 17.3 - 0.5, s * 17.3 + 0.5, 92.0, KSM_H - 4.0, z - 4.5, z + 4.5)       # the anchorages' slots
+            beacon(KSM_ID, m, s * 17.2, KSM_H - 0.6, z + 3.8, box=False)
+            m.box("beacon_red", s * 17.2 - 0.4, s * 17.2 + 0.4, KSM_H - 0.8, KSM_H - 0.1, z + 3.5, z + 4.0)
+        for y0, y1, x in ((deck - 6.5, deck - 0.4, 20.0), (84.0, 89.0, 18.0), (KSM_H - 9.0, KSM_H - 4.0, 16.0)):
+            m.box("concrete_light", -x, x, y0, y1, z - 3.2, z + 3.2)
+        m.box("concrete", -27.5, 27.5, -12.0, 3.0, z - 9.0, z + 9.0)
+        m.box("stone_masonry", -31.0, 31.0, -12.0, 1.2, z - 13.0, z + 13.0)
+        for back, reach in ((-1, 160.0 if tp < tm else 215.0), (1, 215.0 if tp < tm else 160.0)):
+            for k in range(KSM_STAYS):
+                f = (k + 1) / KSM_STAYS
+                t = tp + back * (14.0 + (reach - 18.0) * f)
+                top = 93.0 + (KSM_H - 8.0 - 93.0) * f
+                for s in (-1, 1):
+                    m.beam("paint_white", (s * KSM_CABLE_X, ll_road(t) - 0.4, t - tm), (s * 17.3, top, z + back * 3.9), 0.24)
+    for t in KSM_PIERS:
+        ll_pier(m, t, tm, 1.8)
+    y = ll_road(0.0) - LL_DEPTH
+    m.box("concrete", -KSM_HALF, KSM_HALF, -4.0, y, -tm, 7.0 - tm)                # the abutment on Lantau
+    ll_lamps(m, 0.0, KSM_END, tm, KSM_ID)
+
+
+def mw_real(m):
+    tm = (KSM_END + LL_END) / 2
+    ll_deck(m, nj_steps(KSM_END, LL_END, 14.0), tm, "concrete", "concrete_light")
+    for t in MW_PIERS:
+        ll_pier(m, t, tm, 2.0)
+    ll_lamps(m, KSM_END, LL_END, tm, MW_ID)
+
+
+MW_PIERS = [KSM_END + (LL_END - KSM_END) * k / 6 for k in range(1, 6)]            # six spans (Highways Department)
+
+
+def ll_tables(s0, s1, solids, step):
+    """The decks of the Tsing Ma Bridge, carried on: the same lanes, tracks and lower roads at the same places."""
+    tm = (s0 + s1) / 2
+
+    def tables(at):
+        ts = nj_steps(s0, s1, step)
+        line = lambda x, down, back=False: [(x, ll_road(t) - down, t - tm) for t in (reversed(ts) if back else ts)]
+        return bridge_tables(at, [(x, t - tm, hx, hz, top) for x, t, hx, hz, top in solids], [(t - tm, ll_road(t) - LL_DEPTH) for t in ts],
+                             KSM_HALF, LL_DEPTH + 6.0, tm_decks(line))
+    return tables
+
+
+register_swept(
+    KSM_ID, "Kap Shui Mun Bridge",
+    "The western bridge of Hong Kong's Lantau Link, opened with it in May 1997: a cable-stayed bridge of 820 m from Lantau to the small "
+    "island of Ma Wan, with a main span of 430 m between two concrete towers 150 m high and 176 stays. Three motorway lanes each way run on top, "
+    "the airport railway's two tracks and a sheltered road of one lane each way inside.",
+    "Kap Shui Mun Bridge", "way/635348629", LL_KSM, 0.0, KSM_END, ksm_real,
+    ll_tables(0.0, KSM_END, [(s * 21.5, tp, 4.0, 5.5, KSM_H) for tp in KSM_TOWERS for s in (-1, 1)]
+              + [(s * 8.6, t, 2.1, 1.8, ll_road(t) - LL_DEPTH) for t in KSM_PIERS for s in (-1, 1)]
+              + [(0.0, 3.5, KSM_HALF, 3.5, ll_road(0.0) - LL_DEPTH)], 41.0),
+    dict(road_speed_kmh=80, rail_speed_kmh=135, datum="sea"), depth_m=14.0)
+register_swept(
+    MW_ID, "Ma Wan Viaduct",
+    "The viaduct of the Lantau Link across the island of Ma Wan, 503 m in six spans, opened in May 1997: it joins the Kap Shui Mun Bridge to "
+    "the Tsing Ma Bridge and carries the same motorway, tracks and sheltered road on two levels.",
+    "Ma Wan Viaduct", "way/636356919", LL_MW, KSM_END, LL_END, mw_real,
+    ll_tables(KSM_END, LL_END, [(s * 8.6, t, 2.1, 2.0, ll_road(t) - LL_DEPTH) for t in MW_PIERS for s in (-1, 1)], 25.0),
+    dict(road_speed_kmh=80, rail_speed_kmh=135, datum="sea"), depth_m=6.0)
+PACK["sites"][TM_ID] = dict(
+    name="Lantau Link", real_name="Lantau Link", main=TM_ID, pieces=[KSM_ID, MW_ID, TM_ID], ground=None,
+    description="Hong Kong's way to Lantau and its airport, opened in 1997, as one landmark: the Tsing Ma Bridge, the longest suspension bridge "
+                "for road and rail when it opened, the viaduct over Ma Wan and the cable-stayed Kap Shui Mun Bridge.")
 
 
 # =============================================================================

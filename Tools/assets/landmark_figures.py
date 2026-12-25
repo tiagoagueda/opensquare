@@ -76,11 +76,11 @@ FIGURES = {
     # East Asia
     "hall-of-prayer-for-good-harvests": ("1896", 60, None),
     "n-seoul-tower": ("1975-08", 60, None),
-    "nanjing-yangtze-river-bridge": ("1968-12", 1300, None),
+    "nanjing-yangtze-river-bridge": ("1968-12", 1500, None),
     "oriental-pearl-tower": ("1994-11", 250, "830 million yuan, 1994"),
-    "sungnyemun": ("1398", 20, None),
+    "sungnyemun": ("2013-05", 26, "27.7 billion South Korean won, 2013: the restoration, most of it"),
     "tiananmen": ("1651", 70, None),
-    "tsing-ma-bridge": ("1997-05", 1350, "7.14 billion Hong Kong dollars, 1997"),
+    "tsing-ma-bridge": ("1997-05", 1660, "8.78 billion Hong Kong dollars, 1997: Tsing Ma 7.14, Kap Shui Mun and the viaduct 1.64"),
     # East Europe
     "kyiv-tv-tower": ("1973", 80, "12 million US dollars, 1973"),
     "lakhta-center": ("2018", 2050, "1.77 billion US dollars, 2018"),
@@ -132,7 +132,7 @@ FIGURES = {
     "himeji-castle": ("1609", 180, None),
     "to-ji-pagoda": ("1644", 25, None),
     "todai-ji-great-buddha-hall": ("1709", 170, None),
-    "tokyo-station-marunouchi": ("1914-12", 400, None),
+    "tokyo-station-marunouchi": ("2012-10", 400, "50 billion yen, 2012: the restoration, most of it"),
     "tokyo-tower": ("1958-12", 105, "2.8 billion yen, 1958"),
     # Morocco
     "bab-mansour": ("1732", 9, None),
