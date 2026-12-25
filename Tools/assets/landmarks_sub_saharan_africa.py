@@ -27,24 +27,24 @@ pinnacles) is stylised.
   gives its services or whether it is open to visitors: no [broadcast], [attraction] none. RIGHTS: designer not recorded and
   less than 70 years old; the model is a stylised mass from the published overall dimensions, not a replica; the owner must do
   the rights check before release.
-- Ponte Maputo-Katembe, Maputo (2018; rights: not recorded, less than 70 years old). Wikidata Q19275941: a suspension road
-  bridge over Maputo Bay, 3 041 m long (OSM's line: 3 061 m), main span 680 m, towers 141 m, opened 10 November 2018. Only the
-  suspension bridge is built, from anchorage to anchorage; its approach viaducts are left out, to be built in the game by
-  snapping ordinary viaducts to the deck's ends (#925). OSM maps neither the towers nor the anchorages, so the main span is
-  Wikidata's (680 m: no OSM figure to measure). OSM: the two one-way trunk
-  carriageways, ways 378386159 (southbound, 3 241 m tagged as bridge) and 529725302 (northbound, 3 057 m), both maxspeed 60, no
-  lanes tag, 9.5 m apart (centre to centre) all the way across. The alignment is their middle line (3 061 m, from the north
-  end of the northbound way, where both are on the bridge, to the south end): it leaves Maputo bearing 124 degrees, turns
-  through 212 to 196 over the first 930 m, runs straight across the water at 196 and bends to 203 and back to 187 in Katembe.
-  The water is crossed between chainage 1 186 m (the river polygon, way 249631749) and 1 814 m (the coastline, way 3985167); the
-  main span is centred on that stretch (chainage 1 500 m), which puts the towers at 1 160 and 1 840 m (estimate: OSM maps no
-  tower). The model runs from anchorage to anchorage, chainage 930 to 2 070 m (the side spans of 230 m are estimated).
-  Estimated: the lanes (two each way: OSM gives none; the deck is core.expressway, two carriageways with a median, which
-  matches the 9.5 m between the OSM lines), the deck's level (a profile 8 m above the sea at both ends of the whole bridge,
-  50 m at the towers, 52 m at mid span: 41.7 m at the anchorages), the deck's width (24 m), the steel box girder, the towers'
-  portal shape, the cables' sag and the anchorages (30 by 34 m). RIGHTS: designer not recorded
-  and less than 70 years old; the model is a stylised mass from the published overall dimensions, not a replica; the owner must
-  do the rights check before release.
+- Ponte Maputo-Katembe, Maputo (2018; rights: not recorded, less than 70 years old), in three pieces: the suspension bridge and
+  the viaducts to it (#1682). Wikidata Q19275941: a suspension road bridge over Maputo Bay, 3 041 m long (OSM's line: 3 061 m),
+  main span 680 m, towers 141 m, opened 10 November 2018. OSM: the two one-way trunk carriageways, ways 378386159 (southbound) and
+  529725302 (northbound), both maxspeed 60, no lanes tag, 9.5 m apart (centre to centre) all the way across; the alignment is
+  their middle line, smoothed (OSM has it straight from node to node). Everything else is from the paper of its supervising
+  engineers: J. Seitz and M. Pohl, "Die Maputo-Katembe-Bruecke", 29. Dresdner Brueckenbausymposium, 2019 (tu-dresden.de): the
+  main span of 680 m WITHOUT suspended side spans, a steel box 25.60 m wide and 3 m deep, cables of 0.51 m, hangers every 12 m
+  and 2.70 m long at mid span, 60 m of clearance; the pylons 141 m over high water, legs of 7 by 5 m leaning in by 3.7 per cent
+  with two cross beams; the backstays over the viaducts to round gravity anchors of 50 m, 260 m from the north pylon and 284 m
+  from the south one; the north viaduct with 75 + 6 x 119 + 64 m of box girder built out from its piers (8 m deep there, 3.4 m in
+  mid span) and 8 x 30 m of precast beams, in a curve of 350 m of radius, at 3.8 per cent; the south one with 12 x 45 m and 23 x
+  30 m of precast beams, at 4 per cent; a deck 20.88 m wide for two lanes each way; the piers' sections. OSM maps neither the
+  towers nor the anchorages: the north pylon is put on the quay's edge (chainage 1 137 m; an aerial view, a few metres).
+  Estimated: the road's levels (23 m over the sea at the north abutment, 64 and 55 m at the pylons, 66 m at mid span, 5.8 m at the
+  south abutment: from the grades, the clearance and the pylons' cross beams), the anchor blocks' housings, the abutments, the
+  lamps. The deck is core.expressway, two carriageways with a median. The pieces join on piers N13 and S8 (chainage 824 and 2 177
+  m), laid out in the game's metres. RIGHTS: designer not recorded and less than 70 years old; the model is a stylised mass from
+  the published overall dimensions, not a replica; the owner must do the rights check before release.
 - Estação Central dos Caminhos de Ferro de Maputo (1910). Wikidata Q2672929: opened 19 March 1910 (inception 1895), Beaux-Arts,
   2 floors above ground, on Praça dos Trabalhadores, a terminus. OSM way 248970809 (name:pt as the real name; building:levels
   1, heritage A): the outline, a front building about 76 m long along bearing 214 degrees with three pavilions projecting
@@ -543,16 +543,14 @@ EXTRA[HB_ID] = "\n".join(["[attraction]", "none = true", ""])
 
 
 # =============================================================================
-# Ponte Maputo-Katembe: the suspension bridge, on its OSM alignment
+# Bridges on their OSM alignment
 # =============================================================================
 #
-# As landmarks_north_europe.py's bridges in pieces, with one piece: the alignment is the middle line of the two OSM
-# carriageways, a polyline with a chainage s in metres along it, and the model is the stretch [s0, s1] from anchorage to
-# anchorage. Its [location] is the middle of the chord between the stretch's ends (moved by the recentring shift), its heading
-# the chord's bearing, +Z along the chord in the order of the chainage. Where the line bends inside the stretch the model is
-# drawn straight along the chord and sheared sideways, x -> x + f(z), f being the line's lateral distance from the chord: the
-# deck, its lines, [clearance] and [lights] move with it. The model is therefore drawn in real-world axes and mirrored for the
-# game by finish(). The approach viaducts are not built: players snap ordinary viaducts to the deck's ends (#925).
+# The alignment is a polyline with a chainage s in metres along it. The Dona Ana Bridge, which is straight, goes through
+# register_piece(): the model is the stretch [s0, s1], drawn along the chord between the stretch's ends and sheared sideways, x ->
+# x + f(z), f being the line's lateral distance from the chord: the deck, its lines, [clearance] and [lights] move with it. The
+# Maputo-Katembe Bridge, whose north viaduct turns through 90 degrees, is swept along its line instead (kt_sweep). Both are
+# drawn in real-world axes and mirrored for the game by finish().
 
 class Alignment:
     """A line of latitude and longitude points with the distance s along it."""
@@ -664,7 +662,7 @@ def bridge_tables(at, solids, deck, half_width, depth, decks):
     return "\n".join(out)
 
 
-# ---- Ponte Maputo-Katembe (2018): Maputo (north) to Katembe (south), 3 041 m ----------------------------------------
+# ---- Ponte Maputo-Katembe (2018): Maputo (north) to Katembe (south), 3 003 m between its abutments ------------------------
 # The middle line of the OSM carriageways (ways 378386159 and 529725302), north to south.
 
 KT_ID = "maputo-katembe-bridge"
@@ -685,114 +683,477 @@ KT_PTS = [(-25.9605574, 32.5594122), (-25.9607809, 32.5597846), (-25.960951, 32.
           (-25.986214, 32.5529061)]
 KT_LINE = Alignment(KT_PTS)
 KT_END = KT_LINE.length
-KT_SHORE_N, KT_SHORE_S = 1186.0, 1814.0       # the line crosses the river polygon (way 249631749) and the coastline (way 3985167)
-KT_MID = (KT_SHORE_N + KT_SHORE_S) / 2        # the main span's middle (estimate: centred on the water)
-KT_MAIN = 680.0                               # Wikidata
-KT_TOWERS = (KT_MID - KT_MAIN / 2, KT_MID + KT_MAIN / 2)
-KT_SIDE = 230.0                               # tower to anchorage (estimate)
-KT_A0, KT_A1 = KT_TOWERS[0] - KT_SIDE, KT_TOWERS[1] + KT_SIDE
-KT_TOWER_H = 141.0                            # Wikidata
-KT_ROAD = [(0.0, 8.0), (KT_TOWERS[0], 50.0), (KT_MID, 52.0), (KT_TOWERS[1], 50.0), (KT_END, 8.0)]   # estimates
-KT_HALF = 12.0                                # deck 24 m wide (estimate)
-KT_STEEL = 3.0                                # the suspension bridge's steel box (estimate)
-KT_LEG_X = 14.5                               # the towers' legs, outside the deck
+KT_MAIN = 680.0                               # between the pylons
+KT_M1 = 1137.0                                # chainage of the north pylon, on the quay's edge (from the shore line and an aerial view)
+KT_M2 = KT_M1 + KT_MAIN
+# The piers, from each pylon outwards: the north viaduct's cantilevered spans (75, 6 x 119 and 64 m) and eight of 30 m, the
+# south one's twelve of 45 m and twenty-three of 30 m.
+KT_NORTH = [75.0 + 119.0 * k for k in range(7)] + [853.0 + 30.0 * k for k in range(9)]        # N15 ... N9, N8 ... N0
+KT_SOUTH = [45.0 * k for k in range(1, 13)] + [540.0 + 30.0 * k for k in range(1, 24)]         # S1 ... S35
+KT_CUT_N, KT_CUT_S = KT_M1 - KT_NORTH[2], KT_M2 + KT_SOUTH[7]                                  # the joints of the pieces: piers N13, S8
+KT_N0, KT_S35 = KT_M1 - KT_NORTH[-1], KT_M2 + KT_SOUTH[-1]
+KT_TOWER_H = 141.0                            # over the sea
+KT_SADDLE = 139.0
+KT_Y1, KT_Y2 = 64.0, 55.0                     # the road at the pylons, over the sea (from the grades and the clearance of 60 m)
+KT_UP, KT_DOWN = 0.038, 0.040                 # the grades up from Maputo and down to Katembe
+KT_HALF, KT_HALF_BOX = 10.44, 12.8            # half the viaducts' deck (20.88 m) and half the steel box (25.60 m)
+KT_BOX = 3.0
+KT_CABLE_X = 12.4
+KT_ANCHORS = (KT_M1 - 260.0, KT_M2 + 284.0)   # the round anchor blocks' middles
 KT_ROAD_DECK = ['network = "road"', 'preset = "core.expressway"', "lanes = [2, 2]", "lane_width_m = 3.5"]
+KT_FOOT = -6.0                                # everything goes down to 6 m under the sea
 
 
-def kt_road(t):
-    return lerp_table(KT_ROAD, t)
+def kt_smooth():
+    """The bridge's line on the game's map: east and north metres (111 320 to a degree) from KT_O at every metre of chainage. OSM's
+    line is straight between its nodes; here it is one curve, and quite straight from the curve's end to beyond the south pylon."""
+    a, b = 940, 2060
+    pa, pb = KT_LINE.at(a), KT_LINE.at(b)
+    n = int(KT_END)
+    raw = []
+    for s in range(n + 1):
+        p = KT_LINE.at(s)
+        if a <= s <= b:
+            f = (s - a) / (b - a)
+            p = (pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f)
+        e, no = offset(KT_O, p)
+        raw.append((e * GAME_SCALE, no * GAME_SCALE))
+    for half in (32, 24):
+        out = []
+        for s in range(n + 1):
+            w = min(half, s, n - s)
+            part = raw[s - w:s + w + 1]
+            out.append((math.fsum(p[0] for p in part) / len(part), math.fsum(p[1] for p in part) / len(part)))
+        raw = out
+    return raw
 
 
-def kt_steps(t0, t1, step):
-    n = max(1, int(round((t1 - t0) / step)))
-    return [t0 + (t1 - t0) * k / n for k in range(n + 1)]
+KT_O = KT_LINE.at((KT_CUT_N + KT_CUT_S) / 2)
+KT_MAP = kt_smooth()
 
 
-def kt_deck_surface(m, ta, tb, tm, scale, girder, depth):
-    """The road slab with its median barrier and parapets, and the steel box girder under it, from chainage ta to tb."""
-    za, zb = (ta - tm) * scale, (tb - tm) * scale
-    ya, yb = kt_road(ta), kt_road(tb)
-    deckbox(m, "asphalt", -KT_HALF, KT_HALF, za, ya - 0.6, ya, zb, yb - 0.6, yb)
-    deckbox(m, "concrete_light", -0.4, 0.4, za, ya, ya + 0.9, zb, yb, yb + 0.9)
+def kt_at(s):
+    """The line's point (east, north) and direction (east, north) at chainage s."""
+    i = min(max(int(s), 1), len(KT_MAP) - 3)
+    f = s - i
+    (e0, n0), (e1, n1) = KT_MAP[i], KT_MAP[i + 1]
+
+    def way(k):
+        return KT_MAP[k + 1][0] - KT_MAP[k - 1][0], KT_MAP[k + 1][1] - KT_MAP[k - 1][1]
+
+    (ax, ay), (bx, by) = way(i), way(i + 1)
+    dx, dy = ax + (bx - ax) * f, ay + (by - ay) * f
+    d = math.hypot(dx, dy)
+    return (e0 + (e1 - e0) * f, n0 + (n1 - n0) * f), (dx / d, dy / d)
+
+
+def kt_road(s):
+    """The road's level over the sea: up at 3.8 per cent, one curve over the main span, down at 4."""
+    if s <= KT_M1:
+        return KT_Y1 - KT_UP * (KT_M1 - s)
+    if s >= KT_M2:
+        return KT_Y2 - KT_DOWN * (s - KT_M2)
+    u = (s - KT_M1) / KT_MAIN
+    h00, h10, h01, h11 = 2 * u ** 3 - 3 * u * u + 1, u ** 3 - 2 * u * u + u, 3 * u * u - 2 * u ** 3, u ** 3 - u * u
+    return h00 * KT_Y1 + h10 * KT_MAIN * KT_UP + h01 * KT_Y2 - h11 * KT_MAIN * KT_DOWN
+
+
+class KtFrame:
+    """A piece's axes: x to the right and z forward of a heading (kept at the hundredth of a degree its [location] has), about a
+    point of the map."""
+
+    def __init__(self, s0, s1, heading=None):
+        (e0, n0), _ = kt_at(s0)
+        (e1, n1), _ = kt_at(s1)
+        self.heading = round((math.degrees(math.atan2(e1 - e0, n1 - n0)) if heading is None else heading) % 360.0, 2)
+        self.mid = ((e0 + e1) / 2, (n0 + n1) / 2)
+        h = math.radians(self.heading)
+        self.sin, self.cos = math.sin(h), math.cos(h)
+
+    def at(self, s, u=0.0):
+        """The point u metres to the right of the line at chainage s."""
+        (e, n), (de, dn) = kt_at(s)
+        e, n = e + dn * u - self.mid[0], n - de * u - self.mid[1]
+        return e * self.cos - n * self.sin, e * self.sin + n * self.cos
+
+    def turn(self, s):
+        """How far the line is turned clockwise from the piece's z at chainage s, degrees."""
+        _, (de, dn) = kt_at(s)
+        return math.degrees(math.atan2(de * self.cos - dn * self.sin, de * self.sin + dn * self.cos))
+
+    def place(self, sx, sz):
+        """Latitude and longitude of the model's middle, after the shift finish() took off."""
+        x, z = -sx, sz
+        e, n = self.mid[0] + x * self.cos + z * self.sin, self.mid[1] - x * self.sin + z * self.cos
+        return KT_O[0] + n / 111320.0, KT_O[1] + e / (111320.0 * math.cos(math.radians(KT_O[0])))
+
+
+def kt_sweep(m, f, mat, stations, section, caps=True):
+    """A convex cross section [(u, y) ...] drawn along the line through the stations; section(s) gives it at chainage s."""
+    rings = []
+    for s in stations:
+        rings.append([(*f.at(s, u), y) for u, y in section(s)])
+    rings = [[(x, y, z) for x, z, y in ring] for ring in rings]
+    n = len(rings[0])
+    for a, b in zip(rings, rings[1:]):
+        c = tuple(math.fsum(p[k] for p in a + b) / (2 * n) for k in range(3))
+        for i in range(n):
+            j = (i + 1) % n
+            m.face(mat, [a[i], a[j], b[j], b[i]], c)
+    if caps:
+        for ring, other in ((rings[0], rings[1]), (rings[-1], rings[-2])):
+            m.face(mat, ring, tuple(math.fsum(p[k] for p in other) / n for k in range(3)))
+
+
+def kt_strip(m, f, mat, s0, s1, u0, u1, lift=0.02):
+    """A painted line on the road."""
+    n = max(1, int(math.ceil((s1 - s0) / 20.0)))
+    cuts = [s0 + (s1 - s0) * k / n for k in range(n + 1)]
+    for a, b in zip(cuts, cuts[1:]):
+        pts = [(f.at(s, u), kt_road(s) + lift) for s, u in ((a, u0), (a, u1), (b, u1), (b, u0))]
+        m.face(mat, [(p[0], y, p[1]) for p, y in pts], (pts[0][0][0], pts[0][1] - 5.0, pts[0][0][1]))
+
+
+def kt_block(m, f, mat, s, u, width, along, y0, y1, shift=0.0, top=None):
+    """A box square to the line at chainage s: u its middle to the right, width across, along along, `shift` its middle forward."""
+    turn = f.turn(s)
+    x, z = f.at(s, u)
+    a = math.radians(turn)
+    x, z = x + shift * math.sin(a), z + shift * math.cos(a)
+    if top is None:
+        obox(m, mat, x, z, width / 2, along / 2, turn, y0, y1)
+        return
+    s_, c = math.sin(a), math.cos(a)
+    pts = []
+    for y, w in ((y0, width), (y1, top)):
+        for p, q in ((-w / 2, -along / 2), (w / 2, -along / 2), (w / 2, along / 2), (-w / 2, along / 2)):
+            pts.append((x + p * c + q * s_, y, z - p * s_ + q * c))
+    m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def kt_depth(s):
+    """The depth of the cantilevered north viaduct's box: 8 m at its piers, 3.4 m in mid span, a parabola between."""
+    piers = [KT_M1] + [KT_M1 - d for d in KT_NORTH[:8]]              # M1, N15 ... N9, N8
+    for a, b in zip(piers, piers[1:]):
+        if b <= s <= a:
+            half = 59.5
+            d = min(s - b if b != piers[-1] else half, a - s if a != KT_M1 else half)
+            return 3.4 + 4.6 * (1.0 - min(d, half) / half) ** 2
+    return 3.4
+
+
+def kt_steps(s0, s1, step):
+    n = max(1, int(math.ceil((s1 - s0) / step - 1e-9)))
+    return [s0 + (s1 - s0) * k / n for k in range(n + 1)]
+
+
+def kt_surface(m, f, s0, s1, half):
+    """The road with its parapets, its median barrier and its lines."""
+    cuts = kt_steps(s0, s1, 15.0)
+
+    def rect(u0, u1, y0, y1):
+        return lambda s: [(u0, kt_road(s) + y0), (u1, kt_road(s) + y0), (u1, kt_road(s) + y1), (u0, kt_road(s) + y1)]
+
+    kt_sweep(m, f, "asphalt", cuts, rect(-10.0, 10.0, -0.12, 0.0))
+    kt_sweep(m, f, "concrete_light", cuts, rect(-0.3, 0.3, 0.0, 0.9))
     for s in (-1, 1):
-        x0, x1 = sorted((s * (KT_HALF - 0.4), s * KT_HALF))
-        deckbox(m, "concrete_light", x0, x1, za, ya, ya + 1.1, zb, yb, yb + 1.1)
-    w = KT_HALF - 0.5
-    deckbox(m, girder, -w, w, za, ya - depth, ya - 0.6, zb, yb - depth, yb - 0.6)
+        u0, u1 = sorted((s * 10.0, s * KT_HALF))
+        kt_sweep(m, f, "concrete_light", cuts, rect(u0, u1, -0.12, 0.8))
+        rail = sorted((s * 10.17, s * 10.27))
+        kt_sweep(m, f, "steel", kt_steps(s0, s1, 45.0), rect(rail[0], rail[1], 1.0, 1.1))
+        kt_strip(m, f, "paint_white", s0, s1, s * 8.95 - 0.1, s * 8.95 + 0.1)
+        kt_strip(m, f, "paint_white", s0, s1, s * 1.55 - 0.1, s * 1.55 + 0.1)
+        k = math.ceil(s0 / 15.0)
+        while k * 15.0 + 5.0 < s1:
+            kt_strip(m, f, "paint_white", k * 15.0, k * 15.0 + 5.0, s * 5.25 - 0.08, s * 5.25 + 0.08)
+            k += 1
 
 
-def kt_cable(t):
-    """The main cables' height at chainage t: a parabola over the main span, straight down to the anchorages over the side spans."""
-    p0, p1 = KT_TOWERS
-    saddle = KT_TOWER_H - 2.0
-    if p0 <= t <= p1:
-        u = (t - KT_MID) / (KT_MAIN / 2)
-        low = kt_road(KT_MID) + 3.0
-        return low + (saddle - low) * u * u
-    if t < p0:
-        u = (p0 - t) / (p0 - KT_A0 - 15.0)
-        return saddle + (kt_road(KT_A0 + 15.0) + 4.0 - saddle) * min(u, 1.0)
-    u = (t - p1) / (KT_A1 - 15.0 - p1)
-    return saddle + (kt_road(KT_A1 - 15.0) + 4.0 - saddle) * min(u, 1.0)
+def kt_lamps(m, f, light_id, s0, s1):
+    s = 60.0 * math.ceil((s0 + 8.0) / 60.0)
+    while s < s1 - 8.0:
+        x, z = f.at(s)
+        lamp(light_id, m, x, kt_road(s) + 0.9, z, 9.5)
+        s += 60.0
 
 
-def kt_suspension(m, scale):
-    t0, t1 = KT_A0, KT_A1
-    tm = (t0 + t1) / 2
-    cuts = kt_steps(t0, t1, 40.0)
-    for ta, tb in zip(cuts, cuts[1:]):
-        kt_deck_surface(m, ta, tb, tm, scale, "paint_grey", KT_STEEL)
-    # the main cables in two planes and the hangers every 20 m
-    cx = KT_HALF + 0.8
-    ts = sorted(set([KT_A0 + 15.0, KT_A1 - 15.0, KT_TOWERS[0], KT_TOWERS[1]]
-                    + [KT_TOWERS[0] + KT_MAIN * k / 20 for k in range(1, 20)]))
-    for s in (-1, 1):
-        for a, b in zip(ts, ts[1:]):
-            m.tube("steel", (s * cx, kt_cable(a), (a - tm) * scale), (s * cx, kt_cable(b), (b - tm) * scale), 0.45, 0.45, seg=5)
-        t = KT_TOWERS[0] + 20.0
-        while t < KT_TOWERS[1] - 10.0:
-            m.beam("steel", (s * cx, kt_cable(t), (t - tm) * scale), (s * cx, kt_road(t) + 0.6, (t - tm) * scale), 0.16)
-            t += 20.0
-    # the towers: two legs leaning in, three cross beams; footings at the water
-    for tp in KT_TOWERS:
-        z = (tp - tm) * scale
-        for s in (-1, 1):
-            m.taper("concrete", 6.0, 4.0, -6.0, KT_TOWER_H, z - 4.0, z + 4.0, z - 2.6, z + 2.6, cx=s * (KT_LEG_X + 1.5), cx1=s * cx)
-            beacon(KT_ID, m, s * cx, KT_TOWER_H - 1.0, z)
-        for yb, h in ((kt_road(tp) - KT_STEEL - 4.0, 3.0), (100.0, 3.0), (KT_TOWER_H - 6.0, 5.0)):
-            m.box("concrete", -cx, cx, yb, yb + h, z - 2.4, z + 2.4)
-        m.box("concrete_dark", -KT_LEG_X - 7.0, KT_LEG_X + 7.0, -6.0, 3.0, z - 8.0, z + 8.0)
-    # the anchorages at both ends of the side spans
-    for ta, sign in ((t0, 1), (t1, -1)):
-        zc = (ta + sign * 17.0 - tm) * scale
-        m.box("concrete", -17.0, 17.0, -6.0, kt_road(ta) - 0.6, zc - 15.0, zc + 15.0)
-        m.box("concrete_dark", -17.0, 17.0, kt_road(ta) - 0.6, kt_road(ta) + 1.4, zc - 15.0, zc + 15.0)
-    t = KT_TOWERS[0] + 25.0
-    while t < KT_TOWERS[1] - 20.0:
-        lamp(KT_ID, m, 0.0, kt_road(t) + 0.9, (t - tm) * scale)
-        t += 50.0
+def kt_slab(m, f, s0, s1):
+    """The viaducts' concrete slab, thin at its edges."""
+    def section(s):
+        y = kt_road(s) - 0.12
+        return [(-KT_HALF, y), (KT_HALF, y), (KT_HALF, y - 0.3), (-KT_HALF, y - 0.3)]
+
+    kt_sweep(m, f, "concrete", kt_steps(s0, s1, 15.0), section)
 
 
-def kt_tables(at, scale):
-    t0, t1 = KT_A0, KT_A1
-    tm = (t0 + t1) / 2
-    solids = []
-    for tp in KT_TOWERS:
-        for s in (-1, 1):
-            solids.append((s * (KT_LEG_X + 1.0), (tp - tm) * scale, 3.0, 4.0, KT_TOWER_H))
-    for ta, sign in ((t0, 1), (t1, -1)):
-        solids.append((0.0, (ta + sign * 17.0 - tm) * scale, 17.0, 15.0, kt_road(ta) + 1.4))
-    deck = [((t - tm) * scale, kt_road(t) - KT_STEEL) for t in kt_steps(t0, t1, 40.0)]
-    line = [(0.0, kt_road(t), (t - tm) * scale) for t in kt_steps(t0, t1, 25.0)]
-    return bridge_tables(at, solids, deck, KT_HALF, KT_STEEL + 2.0, [("road", KT_ROAD_DECK, line)])
+def kt_beams(m, f, a, b, depth):
+    """A span of nine precast beams under the slab, straight from pier to pier, with a cross beam at each end."""
+    def level(s, d):
+        return kt_road(s) - 0.42 - d
+
+    for k in range(9):
+        u = -9.2 + 2.3 * k
+        kt_sweep(m, f, "concrete_light", [a, b],
+                 lambda s: [(u - 0.32, level(s, 0.0)), (u + 0.32, level(s, 0.0)), (u + 0.32, level(s, depth)), (u - 0.32, level(s, depth))])
 
 
-register_piece(
-    KT_ID, "Maputo-Katembe Bridge",
-    "The suspension bridge over Maputo Bay between Maputo and Katembe, opened in 2018: a main span of 680 m between two towers "
-    "141 m high and side spans to the anchorages, 1 140 m in all, carrying the trunk road on two one-way carriageways. The "
-    "approach viaducts on either side are not part of the model." + RIGHTS_NOTE,
-    KT_REAL, "way/378386159", KT_LINE, KT_A0, KT_A1, kt_suspension, kt_tables, dict(road_speed_kmh=60, datum="sea"))
+def kt_pier_beam(m, f, s, kind, depth, halves=(-1, 1)):
+    """A pier under the precast beams: its hammerhead and its shafts. halves: which side of its axis along the line to draw."""
+    top = kt_road(s) - 0.42 - depth
+    whole = len(halves) == 2
+    shift = 0.0 if whole else halves[0] / 4.0
+
+    def part(mat, u, width, along, y0, y1, wide=None):
+        kt_block(m, f, mat, s, u, width, along if whole else along / 2, y0, y1, 0.0 if whole else shift * along, wide)
+
+    across, along, n = kind
+    part("concrete", 0.0, min(across, 9.0) + 1.0 if n == 1 else 12.6, 2.9, top - 2.7, top - 1.1, 19.6)
+    part("concrete", 0.0, 19.6, 2.9, top - 1.1, top)
+    if n == 1:
+        part("concrete", 0.0, across, along, KT_FOOT, top - 2.7)
+    else:
+        for k in range(n):
+            x, z = f.at(s, -4.8 + 9.6 * k / (n - 1))
+            m.frustum("concrete", x, z, 0.7, 0.7, KT_FOOT, top - 2.6, seg=10)
+
+
+def kt_box_viaduct(m, f, s0, s1):
+    """The north viaduct built out from its piers: one box of varying depth under wide brackets."""
+    cuts = set(kt_steps(s0, s1, 12.0)) | {KT_M1 - d for d in KT_NORTH[:8] if s0 < KT_M1 - d < s1}
+    cuts = sorted(cuts)
+
+    def brackets(s):
+        y = kt_road(s) - 0.42
+        return [(-KT_HALF, y), (KT_HALF, y), (5.7, y - 0.65), (-5.7, y - 0.65)]
+
+    def box(s):
+        y = kt_road(s) - 1.07
+        return [(-5.4, y), (5.4, y), (4.8, y + 1.07 - kt_depth(s)), (-4.8, y + 1.07 - kt_depth(s))]
+
+    kt_sweep(m, f, "concrete", cuts, brackets)
+    kt_sweep(m, f, "concrete_light", cuts, box)
+
+
+def kt_pier_box(m, f, s, twin, halves=(-1, 1)):
+    top = kt_road(s) - kt_depth(s) + 0.3
+    if twin:
+        for t in (-1, 1):
+            kt_block(m, f, "concrete", s, 0.0, 9.0, 1.8, KT_FOOT, top, t * 3.3)
+        kt_block(m, f, "concrete", s, 0.0, 11.0, 11.0, KT_FOOT, 2.0)
+    elif len(halves) == 2:
+        kt_block(m, f, "concrete", s, 0.0, 9.6, 5.0, KT_FOOT, top)
+    else:
+        kt_block(m, f, "concrete", s, 0.0, 9.6, 2.5, KT_FOOT, top, halves[0] * 1.25)
+
+
+def kt_viaduct_south(m, f, first, last):
+    """The south viaduct from support `first` to support `last` (0 is the pylon, 35 the abutment)."""
+    st = [KT_M2] + [KT_M2 + d for d in KT_SOUTH]
+    kt_slab(m, f, st[first], st[last])
+    for i in range(first, last):
+        kt_beams(m, f, st[i], st[i + 1], 2.7 if i < 12 else 2.0)
+    for i in range(max(first, 1), min(last, 34) + 1):
+        kind = (9.0, 2.8, 1) if i <= 5 else (9.0, 2.5, 1) if i <= 12 else (8.0, 1.8, 1) if i <= 27 else (0.0, 0.0, 4)
+        halves = (1,) if i == first and first else (-1,) if i == last and last < 35 else (-1, 1)
+        kt_pier_beam(m, f, st[i], kind, 2.7 if i <= 12 else 2.0, halves)
+
+
+def kt_abutment(m, f, s, sign):
+    """The end of a viaduct: a wall under the beams and its wings, back from the last joint."""
+    y = kt_road(s) - 0.42
+    kt_block(m, f, "concrete", s, 0.0, 20.8, 1.6, KT_FOOT, y - 2.0, -sign * 0.8)
+    for t in (-1, 1):
+        kt_block(m, f, "concrete", s, t * 10.1, 0.6, 7.0, KT_FOOT, y - 2.0, -sign * 3.5)
+
+
+def kt_north_real(m):
+    f = KT_FRAMES["north"]
+    kt_surface(m, f, KT_N0, KT_CUT_N, KT_HALF)
+    n8 = KT_M1 - 853.0
+    kt_slab(m, f, KT_N0, KT_CUT_N)
+    kt_box_viaduct(m, f, n8, KT_CUT_N)
+    supports = [KT_N0 + 30.0 * k for k in range(9)]                   # N0 ... N8
+    for a, b in zip(supports, supports[1:]):
+        kt_beams(m, f, a, b, 2.0)
+    kinds = {1: (0.0, 0.0, 2), 2: (0.0, 0.0, 2), 3: (0.0, 0.0, 2), 4: (0.0, 0.0, 4), 5: (0.0, 0.0, 4), 6: (8.0, 1.8, 1),
+             7: (8.0, 1.8, 1)}
+    for i, kind in kinds.items():
+        kt_pier_beam(m, f, supports[i], kind, 2.0)
+    kt_block(m, f, "concrete", n8, 0.0, 8.5, 2.8, KT_FOOT, kt_road(n8) - 3.4 - 0.05)
+    kt_block(m, f, "concrete", n8, 0.0, 20.0, 1.4, kt_road(n8) - 3.4 - 0.05, kt_road(n8) - 2.45, -0.7)
+    for k in range(3, 7):                                             # N12 ... N9 on twin blades
+        kt_pier_box(m, f, KT_M1 - KT_NORTH[k], True)
+    kt_pier_box(m, f, KT_CUT_N, False, (-1,))
+    kt_abutment(m, f, KT_N0, -1)
+    kt_lamps(m, f, KT_ID + "-north", KT_N0, KT_CUT_N)
+
+
+def kt_south_real(m):
+    f = KT_FRAMES["south"]
+    kt_surface(m, f, KT_CUT_S, KT_S35, KT_HALF)
+    kt_viaduct_south(m, f, 8, 35)
+    kt_abutment(m, f, KT_S35, 1)
+    kt_lamps(m, f, KT_ID + "-south", KT_CUT_S, KT_S35)
+
+
+def kt_cable(s):
+    """The main cables between the pylons: a parabola, 2.7 m over the road at its lowest."""
+    mid = (KT_M1 + KT_M2) / 2
+    u = (s - mid) / (KT_MAIN / 2)
+    low = kt_road(mid) + 2.7
+    return low + (KT_SADDLE - low) * u * u
+
+
+def kt_main_real(m):
+    f = KT_FRAMES["main"]
+    kt_surface(m, f, KT_CUT_N, KT_CUT_S, KT_HALF)
+    # the viaducts under the backstays
+    kt_slab(m, f, KT_CUT_N, KT_M1)
+    kt_box_viaduct(m, f, KT_CUT_N, KT_M1)
+    kt_pier_box(m, f, KT_CUT_N, False, (1,))
+    for d in KT_NORTH[:2]:
+        kt_pier_box(m, f, KT_M1 - d, False)
+    kt_viaduct_south(m, f, 0, 8)
+    # the steel box over the bay, its edges sharp against the wind
+    cuts = kt_steps(KT_M1, KT_M2, 24.0)
+
+    def steel(s):
+        y = kt_road(s) - 0.12
+        return [(-11.3, y), (11.3, y), (KT_HALF_BOX, y - 1.2), (7.6, y - 2.88), (-7.6, y - 2.88), (-KT_HALF_BOX, y - 1.2)]
+
+    kt_sweep(m, f, "paint_grey", cuts, steel)
+    # the cables and their hangers, every 12 m
+    hangers = [KT_M1 + 10.0 + 12.0 * k for k in range(56)]
+    points = [KT_M1] + hangers[1::2] + [KT_M2]
+    for t in (-1, 1):
+        u = t * KT_CABLE_X
+        run = [(s, kt_cable(s)) for s in points]
+        for (a, ya), (b, yb) in zip(run, run[1:]):
+            (xa, za), (xb, zb) = f.at(a, u), f.at(b, u)
+            m.tube("steel", (xa, ya, za), (xb, yb, zb), 0.32, 0.32, seg=6)
+        for s in hangers:
+            x, z = f.at(s, u)
+            m.beam("steel", (x, kt_road(s) - 0.9, z), (x, kt_cable(s), z), 0.14)
+        for tower, anchor, sign in ((KT_M1, KT_ANCHORS[0], -1), (KT_M2, KT_ANCHORS[1], 1)):
+            (xa, za), (xb, zb) = f.at(tower, u), f.at(anchor - sign * 14.0, u)
+            m.tube("steel", (xa, KT_SADDLE, za), (xb, 22.0, zb), 0.32, 0.32, seg=6)
+    # the pylons: two legs leaning in, a cross beam under the road and one at the top
+    for s in (KT_M1, KT_M2):
+        _, z = f.at(s)
+        x0, _ = f.at(s)
+        foot = KT_CABLE_X + 0.037 * (KT_TOWER_H - KT_FOOT)
+        for t in (-1, 1):
+            m.taper("concrete_light", 5.0, 5.0, KT_FOOT, KT_TOWER_H - 1.0, z - 3.5, z + 3.5, z - 3.5, z + 3.5,
+                    cx=x0 + t * foot, cx1=x0 + t * KT_CABLE_X)
+            beacon(KT_ID, m, x0 + t * KT_CABLE_X, KT_TOWER_H - 1.0, z)
+        low = kt_road(s) - KT_BOX - 1.1
+        m.box("concrete_light", x0 - 14.4, x0 + 14.4, low - 6.0, low, z - 2.9, z + 2.9)
+        m.box("concrete_light", x0 - 10.4, x0 + 10.4, KT_TOWER_H - 8.0, KT_TOWER_H - 2.0, z - 2.9, z + 2.9)
+        for t in (-1, 1):
+            m.box("concrete_dark", x0 + t * 8.0 - 1.0, x0 + t * 8.0 + 1.0, low, low + 0.98, z - 1.0, z + 1.0)       # bearings
+            m.box("concrete", x0 + t * 17.7 - 7.5, x0 + t * 17.7 + 7.5, KT_FOOT, 3.0, z - 11.0, z + 11.0)
+        m.box("concrete", x0 - 10.3, x0 + 10.3, KT_FOOT, 2.6, z - 4.5, z + 4.5)
+    # the round anchor blocks: the splay chambers of the two cables rise from each towards its pylon
+    for s, sign in ((KT_ANCHORS[0], 1), (KT_ANCHORS[1], -1)):
+        x, z = f.at(s)
+        m.frustum("concrete", x, z, 25.0, 25.0, KT_FOOT, 10.0, seg=28)
+        for t in (-1, 1):
+            cx = x + t * KT_CABLE_X
+            z0, z1 = sorted((z - sign * 17.0, z + sign * 16.0))
+            back, front = (z0, z1) if sign > 0 else (z1, z0)
+            half = 5.2
+            pts = [(cx - half, 10.0, back), (cx + half, 10.0, back), (cx + half, 10.0, front), (cx - half, 10.0, front),
+                   (cx - half, 17.0, back), (cx + half, 17.0, back), (cx + half, 27.0, front - sign * 7.0), (cx - half, 27.0, front - sign * 7.0)]
+            m.solid("concrete_light", pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    kt_lamps(m, f, KT_ID, KT_CUT_N, KT_CUT_S)
+
+
+KT_FRAMES = {"north": KtFrame(KT_N0, KT_CUT_N), "main": KtFrame(KT_CUT_N, KT_CUT_S, bearing(KT_LINE.at(940), KT_LINE.at(2060))),
+             "south": KtFrame(KT_CUT_S, KT_S35)}
+
+
+def kt_tables(pid, f, s0, s1, solids, under):
+    """[clearance] and the road deck of a piece; solids: (chainage, u, half width, half length, top)."""
+    sx, sz = SHIFTS[pid]
+
+    def game(s, u=0.0):
+        x, z = f.at(s, u)
+        return -x - sx + 0.0, z - sz
+
+    sol = []
+    for s, u, hw, hd, top in solids:
+        a = math.radians(f.turn(s))
+        c, n = abs(math.cos(a)), abs(math.sin(a))
+        sol.append((*game(s, u), hw * c + hd * n, hw * n + hd * c, top))
+    deck = [(*game(s), under(s)) for s in kt_steps(s0, s1, 20.0)]
+    line = [(game(s)[0], kt_road(s), game(s)[1]) for s in kt_steps(s0, s1, 12.0)]
+    return "\n".join(["[clearance]", f"solids = {rows(sol)}", f"deck = {rows(deck)}", f"deck_half_width_m = {num(KT_HALF_BOX if pid == KT_ID else KT_HALF)}",
+                      "deck_x = 0.0", f"deck_depth_m = {num(KT_BOX + 1.1)}", "", "[deck-road]"] + KT_ROAD_DECK
+                     + ["line = " + rows(line), ""])
+
+
+def kt_piece(pid, part, real, name, description, s0, s1, solids, under):
+    f = KT_FRAMES[part]
+
+    def build(m):
+        real(m)
+        finish(m, pid)
+
+    build(lowpoly.Mesh())
+    LIGHTS.pop(pid, None)
+    lat, lon = f.place(*SHIFTS[pid])
+    PACK["assets"].append(dict(
+        id=pid, name=name, description=description + RIGHTS_NOTE, type="landmark", zones=[], storeys=1, households=0, jobs=0, visitors=0,
+        basement_levels=0, depth_m=10.0, footing=None, icon="landmark", centred=False, recentre=False, build=build,
+        real_name=KT_REAL, location=dict(latitude=lat, longitude=lon, heading_deg=f.heading, osm="way/378386159"),
+        broadcast=None, structure=dict(road_speed_kmh=60, datum="sea")))
+    EXTRA[pid] = kt_tables(pid, f, s0, s1, solids, under)
+
+
+def kt_under(s):
+    """The underside of what carries the road at chainage s."""
+    if KT_M1 <= s <= KT_M2:
+        return kt_road(s) - KT_BOX
+    if s < KT_M1:
+        return kt_road(s) - (kt_depth(s) if s >= KT_M1 - 853.0 else 2.42)
+    return kt_road(s) - (3.12 if s <= KT_M2 + 540.0 else 2.42)
+
+
+def kt_solids_main():
+    out = []
+    for s in (KT_M1, KT_M2):
+        for t in (-1, 1):
+            out.append((s, t * 15.0, 4.8, 4.0, KT_TOWER_H))
+    for s in KT_ANCHORS:
+        out.append((s, 0.0, 25.0, 25.0, 27.0))
+    out += [(KT_M1 - d, 0.0, 4.8, 2.5, kt_under(KT_M1 - d)) for d in KT_NORTH[:3]]
+    return out + [(KT_M2 + d, 0.0, 9.8, 1.45, kt_under(KT_M2 + d)) for d in KT_SOUTH[:8]]
+
+
+kt_piece(
+    KT_ID, "main", kt_main_real, "Maputo-Katembe Bridge",
+    "The suspension bridge over Maputo Bay between Maputo and Katembe, opened in 2018: a main span of 680 m, 60 m over the ships, "
+    "between two pylons 141 m high, its cables carried down over the first spans of the viaducts to two round anchor blocks. It "
+    "carries the trunk road on two carriageways. The viaducts on either side are pieces of their own.",
+    KT_CUT_N, KT_CUT_S, kt_solids_main(), kt_under)
+kt_piece(
+    KT_ID + "-north", "north", kt_north_real, "Maputo-Katembe Bridge, north viaduct",
+    "The viaduct that climbs from Maputo in a wide curve to the suspension bridge over the bay: eight short spans on beams and then "
+    "spans of 119 m built out from their piers, 780 m of its 1.1 km.",
+    KT_N0, KT_CUT_N,
+    [(KT_M1 - d, 0.0, 4.8, 5.0, kt_under(KT_M1 - d)) for d in KT_NORTH[2:7]] + [(KT_M1 - d, 0.0, 9.8, 1.45, kt_under(KT_M1 - d)) for d in KT_NORTH[7:]],
+    kt_under)
+kt_piece(
+    KT_ID + "-south", "south", kt_south_real, "Maputo-Katembe Bridge, south viaduct",
+    "The viaduct that comes down from the suspension bridge over the bay to Katembe: spans of 45 m and 30 m on beams, 870 m of its "
+    "1.2 km.",
+    KT_CUT_S, KT_S35, [(KT_M2 + d, 0.0, 9.8, 1.45, kt_under(KT_M2 + d)) for d in KT_SOUTH[7:]], kt_under)
+
+SITES[KT_ID] = {
+    "name": "Maputo-Katembe Bridge", "real_name": KT_REAL, "main": KT_ID,
+    "description": "The suspension bridge over Maputo Bay as one landmark, with the viaducts that bring the road up to it from Maputo and Katembe.",
+    "pieces": [KT_ID + "-north", KT_ID, KT_ID + "-south"], "ground": None,
+}
 
 
 # =============================================================================

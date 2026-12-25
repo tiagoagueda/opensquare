@@ -336,7 +336,7 @@ Every figure was read on 8 December 2026:
 | 236 | Sentech Tower † | Johannesburg | ZA | 234 m (OSM) | transmitter_tower | 1962 | — |
 | 237 | Moses Mabhida Stadium † | Durban | ZA | ? | modern | 2009 | — |
 | 238 | Nelson Mandela Bridge † | Johannesburg | ZA | ? | bridge | 2003 | road: 2 lanes (tertiary; direction split ?) |
-| 239 | Ponte Maputo–Katembe ★ † (done, `core.landmarks-sub-saharan-africa`; the suspension bridge from anchorage to anchorage; the approaches are left for #925) | Maputo | MZ | 3 041 m, main span 680 m, towers 141 m | bridge | 2018 | road: two one-way carriageways (trunk), lanes ? |
+| 239 | Ponte Maputo–Katembe ★ † (done, `core.landmarks-sub-saharan-africa`; three pieces: the suspension bridge and the viaducts on either side) | Maputo | MZ | 3 041 m, main span 680 m, towers 141 m | bridge | 2018 | road: two one-way carriageways (trunk), lanes ? |
 | 240 | Estação Central dos CFM ★ (done, `core.landmarks-sub-saharan-africa`) | Maputo | MZ | ? | historic | 1910 | — |
 | 241 | Fort São Sebastião ★ (done, `core.landmarks-sub-saharan-africa`; with the chapel of Nossa Senhora do Baluarte) | Ilha de Moçambique | MZ | walls 247 × 215 m (OSM) | historic | 1558 (begun) | — |
 | 242 | Ponte Dona Ana (railway) ★ (done, `core.landmarks-sub-saharan-africa`; the 40 truss spans, in two pieces; the approaches are left for #925) | Sena–Mutarara | MZ | 3 670 m, the trusses 2 993 m, spans 33 × 80 m and 7 × 50 m | bridge | 1935 (en.wikipedia: 1934) | rail: 1 track, 1067 mm, not electrified; a path |
@@ -381,8 +381,8 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
   main structure; its approach viaducts and ramps are built in the game by
   snapping ordinary viaducts to the deck ends (#925). This covers the
   Golden Gate, Brooklyn, Akashi Kaikyō, Nanjing (whose three rail approach
-  pieces were removed), Chenab, Padma, Rio–Niterói, Maputo–Katembe (now
-  one piece, from anchorage to anchorage), Sydney Harbour and Queen Emma
+  pieces were removed), Chenab, Padma, Rio–Niterói, Maputo–Katembe (built
+  with its viaducts since, #1682), Sydney Harbour and Queen Emma
   bridges.
 - **Odd lanes wait for #926**: the Auckland Harbour Bridge's reversible
   lanes, the Victoria Falls Bridge's single alternating lane and Long
