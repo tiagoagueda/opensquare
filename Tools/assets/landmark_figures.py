@@ -257,7 +257,7 @@ FIGURES = {
     "hillbrow-tower": ("1971", 20, "2 million South African rand (2.8 million US dollars), 1971"),
     "maputo-katembe-bridge": ("2018-11", 830, "726 million US dollars, 2018"),
     "maputo-railway-station": ("1916", 10.5, "400,000 US dollars, 1916"),
-    "victoria-falls-bridge": ("1905-09", 35, None),
+    "victoria-falls-bridge": ("1930", 35, None),
     # Tunisia
     "al-zaytuna-mosque": ("0864", 50, None),
     "amphitheatre-of-el-jem": ("0238", 330, None),

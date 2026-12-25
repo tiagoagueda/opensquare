@@ -349,7 +349,7 @@ Every figure was read on 8 December 2026:
 | 249 | Basilica of Our Lady of Peace † | Yamoussoukro | CI | 158 m | church | 1989 | — |
 | 250 | Third Mainland Bridge † | Lagos | NG | 10 500 m | bridge | 1990 | road: two one-way motorway carriageways, lanes ? |
 | 251 | African Renaissance Monument † | Dakar | SN | 60 m | infrastructure | 2010 | — |
-| 252 | Victoria Falls Bridge (arch) ★ (done, `core.landmarks-sub-saharan-africa`; its single alternating lane waits for #926) | Victoria Falls–Livingstone | ZM/ZW | 198 m | bridge | 1905 | road: 1 lane (trunk, alternating ?); rail: 1 track, 1067 mm, not electrified |
+| 252 | Victoria Falls Bridge (arch) ★ (done, `core.landmarks-sub-saharan-africa`; two stages: 1905 with two tracks and no road, 1930 with its deck raised by 1.4 m and widened for one alternating lane) | Victoria Falls–Livingstone | ZM/ZW | 198 m | bridge | 1905 | road: 1 lane (trunk, alternating ?); rail: 1 track, 1067 mm, not electrified |
 | 253 | Independence Arch † | Accra | GH | ? (OSM 30 m) | historic | ? | — |
 
 ## Oceania

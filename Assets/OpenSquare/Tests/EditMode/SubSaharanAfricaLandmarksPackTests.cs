@@ -26,6 +26,7 @@ namespace OpenSquare.Tests
         const string Fort = "fortaleza-de-sao-miguel";
         const string Djenne = "great-mosque-of-djenne";
         const string Victoria = "victoria-falls-bridge";
+        const string Victoria1905 = "victoria-falls-bridge-1905";
         const string Sebastiao = "fortaleza-de-sao-sebastiao";
         const string Filipe = "fortaleza-real-de-sao-filipe";
         const string Fasil = "fasil-ghebbi";
@@ -80,7 +81,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
-                Assert.That(count, Is.EqualTo(11), "ten landmarks, the Dona Ana Bridge in two pieces: the bridges' approaches are not built (#925)");
+                Assert.That(count, Is.EqualTo(12), "ten landmarks, the Dona Ana Bridge in two pieces, the Victoria Falls Bridge in two stages");
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -95,6 +96,7 @@ namespace OpenSquare.Tests
             Assert.That(a[Fort].RealName, Is.EqualTo("Fortress of São Miguel"));
             Assert.That(a[Djenne].RealName, Is.EqualTo("Great Mosque of Djenné"));
             Assert.That(a[Victoria].RealName, Is.EqualTo("Victoria Falls Bridge"));
+            Assert.That(a[Victoria1905].RealName, Is.EqualTo("Victoria Falls Bridge (1905)"));
             Assert.That(a[Katembe].RealName, Is.EqualTo("Maputo-Katembe Bridge"));
             Assert.That(a[Sebastiao].RealName, Is.EqualTo("Fort Sao Sebastiao"));
             Assert.That(a[Filipe].RealName, Is.EqualTo("Royal Fortress of Sao Filipe"));
@@ -115,13 +117,15 @@ namespace OpenSquare.Tests
             Dictionary<string, AssetDefinition> a = Assets();
             // Wikidata's heights: the Hillbrow Tower 269 m, the Great Mosque 16 m (on a plinth 75 by 75 m: OSM maps none), the
             // Victoria Falls Bridge's 128 m of clearance, the Maputo-Katembe Bridge's towers 141 m. OSM's lengths: the Victoria
-            // Falls Bridge's outline 202.4 m by 7.4 m (Wikidata says 198 m long).
+            // Falls Bridge's outline 202.4 m (Wikidata says 198 m long).
             Assert.That(a[Hillbrow].HeightMetres, Is.EqualTo(269).Within(0.1));
             Assert.That(a[Djenne].HeightMetres, Is.EqualTo(16).Within(0.1));
             Assert.That(a[Djenne].WidthMetres, Is.EqualTo(75).Within(0.5));
             Assert.That(a[Djenne].DepthMetres, Is.EqualTo(75).Within(0.5));
             Assert.That(a[Victoria].DepthMetres, Is.EqualTo(202.4).Within(1), "the OSM outline, end to end");
-            Assert.That(a[Victoria].HeightMetres, Is.EqualTo(131.2).Within(0.5), "the road 130 m above the river, its parapet");
+            Assert.That(a[Victoria].HeightMetres, Is.EqualTo(131.2).Within(0.5), "the road 130 m above the river, its railing");
+            Assert.That(a[Victoria1905].DepthMetres, Is.EqualTo(a[Victoria].DepthMetres).Within(0.05), "the deck was raised and widened, not moved");
+            Assert.That(a[Victoria1905].HeightMetres, Is.EqualTo(129.7).Within(0.1));
             Assert.That(a[Katembe].HeightMetres, Is.EqualTo(141).Within(0.5));
             // OSM outlines: the station's front building and wing (76.5 by 148 m), the fortress's walls (183 by 302 m), the tower's base.
             Assert.That(a[Station].WidthMetres, Is.EqualTo(76.5).Within(3));
@@ -240,6 +244,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheVictoriaFallsBridgeOf1905CarriesTwoTracksAndNoRoad()
+        {
+            Dictionary<string, AssetDefinition> assets = Assets();
+            AssetDefinition then = assets[Victoria1905], now = assets[Victoria];
+            Assert.That(then.Structure, Is.Not.Null);
+            Assert.That(then.Structure.SeaDatum, Is.False);
+            Assert.That(then.Decks.Count, Is.EqualTo(1), "no road before 1930");
+            StructureDeck rail = then.Decks[0];
+            Assert.That(rail.Network, Is.EqualTo(DeckNetwork.Rail));
+            Assert.That(rail.Tracks, Is.EqualTo(2));
+            Assert.That(rail.GaugeMm, Is.EqualTo(1067));
+            Assert.That(rail.Electrification, Is.EqualTo("none"));
+            // The rails were raised by 4 ft 7 in in 1930; the ends of the deck stayed where they were.
+            StructureDeck today = now.Decks.First(d => d.Network == DeckNetwork.Rail);
+            Assert.That(today.Line[0].Y - rail.Line[0].Y, Is.EqualTo(1.40).Within(0.01));
+            Assert.That(rail.Line[0].Z, Is.EqualTo(today.Line[0].Z).Within(0.05));
+            Assert.That(rail.Line[rail.Line.Count - 1].Z, Is.EqualTo(today.Line[today.Line.Count - 1].Z).Within(0.05));
+            Assert.That(then.Location.Latitude, Is.EqualTo(now.Location.Latitude).Within(0.000001));
+            Assert.That(then.Location.Longitude, Is.EqualTo(now.Location.Longitude).Within(0.000001));
+            Assert.That(then.Location.HeadingDegrees, Is.EqualTo(now.Location.HeadingDegrees).Within(0.001));
+        }
+
+        [Test]
         public void TheDonaAnaBridgeIsTwoPiecesWithATrackAndAWalkway()
         {
             Dictionary<string, AssetDefinition> assets = Assets();
@@ -307,6 +334,7 @@ namespace OpenSquare.Tests
             Assert.That(a[Djenne].Attraction.Spec.Kind, Is.EqualTo(AttractionKind.Landmark));
             Assert.That(a[Djenne].Attraction.Spec.Outdoor, Is.True);
             Assert.That(a[Victoria].Attraction.None, Is.False, "OSM marks a viewpoint on it");
+            Assert.That(a[Victoria1905].Attraction.None, Is.False);
             Assert.That(a[Hillbrow].Attraction.None, Is.True, "no source says it is open to visitors");
             Assert.That(a[Station].Attraction.None, Is.True);
             foreach (string id in new[] { Sebastiao, Filipe, Fasil })

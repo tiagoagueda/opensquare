@@ -69,18 +69,23 @@ pinnacles) is stylised.
   and its place (centred on the outline), the towers' sections and their conical tops, the pinnacles along the parapets and the
   rows of palm-wood beams (toron) in the walls. OSM tags it as an attraction: [attraction] landmark, outdoor; capacity and stay
   estimated.
-- Victoria Falls Bridge, Victoria Falls and Livingstone (Ralph Freeman, 1905). Wikidata Q317323: a steel deck arch road-rail
-  bridge over the Zambezi on the Zambia-Zimbabwe border, 198 m long, one span, 128 m of clearance, opened 12 September 1905.
-  OSM: the outline way 1425593384 (202.4 m long, 7.4 m wide: the length used, OSM's), the trunk road way 22083857 (lanes 1, maxspeed 60, not one way) and
-  the railway way 28293625 (gauge 1067, electrified no, main line), both straight, bearing 324.46 degrees from the Zimbabwe end
-  to the Zambia end (the heading), 0.9 m apart in OSM (the railway west of the road). The model's railway runs on the west half
-  of the deck and the road on the east half (stylised: OSM draws them almost together). The model's heights are above the river
-  (the ground at its origin, the gorge's floor): the deck's underside at 128 m. Estimated: the arch's span (156.5 m) and
-  springing height (38 m), the depth of the trussed ribs (10 m at the crown), the deck's girder (2 m), the end piers (drawn to
-  the river; on a real map they are in the gorge's walls). The road is one lane for both directions (OSM lanes 1, not one way):
-  the game has no single shared lane, so the deck declares one narrow lane each way (2.5 m); the real configuration, a single
-  lane whose direction alternates, waits for #926. OSM marks a viewpoint on it:
-  [attraction] landmark, outdoor; capacity and stay estimated.
+- Victoria Falls Bridge, Victoria Falls and Livingstone (Ralph Freeman, 1905), in two stages (#1667). Wikidata Q317323: a steel
+  deck arch road-rail bridge over the Zambezi on the Zambia-Zimbabwe border, 198 m long, one span, 128 m of clearance, opened 12
+  September 1905. OSM: the outline way 1425593384 (202.4 m long: the length used), the trunk road way 22083857 (lanes 1, maxspeed
+  60, not one way) and the railway way 28293625 (gauge 1067, electrified no, main line), both straight, bearing 324.46 degrees
+  from the Zimbabwe end to the Zambia end (the heading), the railway west of the road. The steelwork's figures are Wonders of
+  World Engineering's ("The Victoria Falls Bridge", wondersofworldengineering.com/victoria-falls.html) and the American Society of
+  Civil Engineers' (its landmark page and Civil Engineering, July 2021): 650 ft in all, an arch of 500 ft between its bearings and
+  90 ft of rise in 20 panels of 25 ft, 15 ft deep at the crown and 105 ft at the ends, the ribs 27 ft 6 in apart at the top and
+  53 ft 9 in at the bearings, end spans of 62 ft 6 in (north) and 87 ft 6 in (south) on girders 12 ft 6 in deep, silver grey.
+  The deck of 1905 carried the railway only: two tracks on baulks in steel troughs, the rest of it of creosoted planks. In 1930
+  (Wonders of World Engineering; ASCE has 1929) it was raised (ASCE: the rails by 4 ft 7 in, 1.40 m) and widened by 13 ft (3.96 m)
+  for a road, one of the two tracks was taken up and two walkways were made. So the earlier stage's deck ends are 1.40 m LOWER
+  than today's, at the same places. Heights are above the river (the ground at the origin, the gorge's floor): today's underside
+  at 128 m. Estimated: the depth of the floors, 1905's width (9.1 m, so 13.06 m today), the places of the track, the road and the
+  walkways on today's, the rock under the bearings (drawn as piers down to the river; on a real map it is in the gorge's walls), both prices.
+  The road is one lane for both directions, taken in turns (#926). OSM marks a viewpoint on it: [attraction] landmark, outdoor;
+  capacity and stay estimated.
 - Fort Sao Sebastiao, Island of Mozambique (begun 1558). Wikidata Q1814572: no height. OSM: the fort, way 206235094, and on its
   nodes the four buildings that are its ramparts, ways 327712540, 327712541, 327712544 and 327962378: their inner sides are
   the courtyard's edge; the church of Sao Sebastiao (way 206237222), the open cistern (way 327575278) and the gate's passage
@@ -151,6 +156,10 @@ PACK = dict(
     category='"buildings"',
     assets=[],
 )
+
+# The sites of several buildings and the landmarks that changed over time, as landmark_blueprints.py says.
+SITES = PACK["sites"] = {}
+STAGES = PACK["stages"] = {}
 
 RIGHTS_NOTE = " The model is a stylised mass from the published overall dimensions, not a replica."
 
@@ -1035,106 +1044,175 @@ EXTRA[DJ_ID] = attraction("landmark", 1500, 45, True)
 
 
 # =============================================================================
-# Victoria Falls Bridge (Ralph Freeman, 1905)
+# Victoria Falls Bridge (Ralph Freeman, 1905; its deck raised and widened in 1930)
 # =============================================================================
+#
+# One builder draws both states: the steelwork of 1905 is the same, the floor on it is not.
 
 VF_ID = "victoria-falls-bridge"
+VF_1905 = "victoria-falls-bridge-1905"
 VF_A, VF_B = (-17.9290267, 25.8577111), (-17.9275457, 25.8565992)     # the road's ends (way 22083857), Zimbabwe to Zambia
 VF_HEADING = 324.46
 VF_OUTLINE = [(-17.9275659, 25.8565695), (-17.9275507, 25.8565919), (-17.9275457, 25.8565992), (-17.9275286, 25.8566244),
               (-17.9290108, 25.8577345), (-17.9290267, 25.8577111), (-17.9290312, 25.8577044), (-17.9290481, 25.8576796)]
 VF_CLEAR = 128.0                       # Wikidata: the deck's underside over the river
-VF_GIRDER = 2.0                        # estimate
-VF_ROAD = VF_CLEAR + VF_GIRDER
-VF_SPAN = 156.5                        # the arch's span (estimate)
-VF_SPRING = 38.0                       # the springings' height above the river (estimate)
-VF_CROWN = VF_CLEAR - 10.0             # the ribs' lower chord at the crown (estimate)
+VF_ROAD = VF_CLEAR + 2.0               # today's road and foot of the rails (the floor's depth is an estimate)
+VF_RAISED = 1.40                       # 4 ft 7 in: the rails' level raised in 1930 (ASCE)
+VF_SPAN = 152.4                        # the arch between its bearings, 500 ft
+VF_PANELS = 20                         # of 25 ft
+VF_ZC = 3.81                           # the arch's middle: the south end span, 87 ft 6 in, is longer than the north one, 62 ft 6 in
+VF_ENDS = (-(VF_SPAN / 2 + 26.67) + VF_ZC, VF_SPAN / 2 + 19.05 + VF_ZC)
+VF_TOP = 127.2                         # the top chord's axis, under the floor of 1905
+VF_RISE, VF_CROWN_DEPTH = 27.43, 4.57  # 90 ft and 15 ft: 32 m from the bearings to the top chord
+VF_SPRING = VF_TOP - VF_CROWN_DEPTH - VF_RISE
+VF_HALF_TOP, VF_HALF_FOOT = 4.19, 8.19  # half the distance between the two ribs: 27 ft 6 in at the top, 53 ft 9 in at the bearings
+VF_STEEL = "paint_silver"              # a silver grey since 1905
 
 
 def vf_frame():
     lat, lon = (VF_A[0] + VF_B[0]) / 2, (VF_A[1] + VF_B[1]) / 2
     pts = outline_xz((lat, lon), VF_HEADING, VF_OUTLINE)
     xs, zs = [p[0] for p in pts], [p[1] for p in pts]
-    return (lat, lon), (min(xs) + max(xs)) / 2, (max(xs) - min(xs)) / 2, (max(zs) - min(zs)) / 2
+    return (lat, lon), (min(xs) + max(xs)) / 2, (max(zs) - min(zs)) / 2
 
 
-VF_ORIGIN, VF_XC, VF_HALF, VF_HALF_LEN = vf_frame()
-VF_RAIL_X = VF_XC - VF_HALF / 2          # the railway on the west half (OSM: 0.9 m west of the road)
-VF_ROAD_X = VF_XC + VF_HALF / 2
+VF_ORIGIN, VF_XC, VF_HALF_LEN = vf_frame()
+# The two states: half the floor's width, the level of the road and of the rails' foot, the tracks' centre lines, the road's.
+VF_NOW = dict(id=VF_ID, half=6.53, level=VF_ROAD, under=VF_CLEAR, tracks=(VF_XC - 2.9,), road=VF_XC + 2.3)
+VF_THEN = dict(id=VF_1905, half=4.55, level=VF_ROAD - VF_RAISED, under=VF_CLEAR - 0.4, tracks=(VF_XC - 2.0, VF_XC + 2.0), road=None)
 
 
-def vf_arch(z):
-    """The ribs' lower chord: a parabola from the springings to the crown."""
-    u = z / (VF_SPAN / 2)
-    return VF_CROWN - (VF_CROWN - VF_SPRING) * u * u
+def vf_low(z):
+    """The arch's lower chord: a parabola through its bearings and its crown."""
+    u = (z - VF_ZC) / (VF_SPAN / 2)
+    return VF_TOP - VF_CROWN_DEPTH - VF_RISE * u * u
 
 
-def vf_real(m):
-    half, L = VF_HALF, VF_HALF_LEN
-    xc = VF_XC
-    # the deck: the girder, the ballast of the track, the road, the parapets
-    m.box("paint_grey", xc - half, xc + half, VF_CLEAR, VF_ROAD - 0.3, -L, L)
-    m.box("gravel", xc - half + 0.2, xc - 0.1, VF_ROAD - 0.3, VF_ROAD, -L, L)
-    m.box("asphalt", xc - 0.1, xc + half - 0.2, VF_ROAD - 0.3, VF_ROAD, -L, L)
-    sleepers_z(m, VF_RAIL_X, VF_ROAD + 0.02, -L, L, length=2.1)                 # Cape-gauge sleepers (#988)
-    for r in (-1, 1):
-        x = VF_RAIL_X + r * 1.067 / 2
-        m.box("steel", x - 0.05, x + 0.05, VF_ROAD, VF_ROAD + 0.15, -L, L)
+def vf_x(s, y):
+    """The rib on side s at height y: the two lean towards each other from the bearings up."""
+    return VF_XC + s * (VF_HALF_TOP + (VF_TOP - y) / (VF_RISE + VF_CROWN_DEPTH) * (VF_HALF_FOOT - VF_HALF_TOP))
+
+
+def vf_steelwork(m):
+    """The arch of 1905, its spandrels braced in N panels, and the two end spans on girders."""
+    def at(s, y, z):
+        return (vf_x(s, y), y, z)
+
+    zs = [VF_ZC - VF_SPAN / 2 + VF_SPAN * k / VF_PANELS for k in range(VF_PANELS + 1)]
+    lows = [vf_low(z) for z in zs]
+    half = VF_PANELS // 2
     for s in (-1, 1):
-        x0, x1 = sorted((xc + s * (half - 0.2), xc + s * half))
-        m.box("paint_grey", x0, x1, VF_ROAD, VF_ROAD + 1.2, -L, L)
-    # the arch: two trussed ribs, the lower chord a parabola, the upper chord under the deck, verticals and diagonals
-    ribs = (xc - half + 0.6, xc + half - 0.6)
-    n = 16
-    zs = [-VF_SPAN / 2 + VF_SPAN * k / n for k in range(n + 1)]
-    top = VF_CLEAR - 0.5
-    for x in ribs:
-        for za, zb in zip(zs, zs[1:]):
-            m.beam("paint_grey", (x, vf_arch(za), za), (x, vf_arch(zb), zb), 1.4)       # the lower chord
-            m.beam("paint_grey", (x, top, za), (x, top, zb), 1.0)                       # the upper chord, under the deck
-            lo, hi = (za, zb) if za < 0 else (zb, za)                                   # diagonals rising towards the crown
-            m.beam("paint_grey", (x, vf_arch(lo), lo), (x, top, hi), 0.6)
-        for z in zs:
-            m.beam("paint_grey", (x, vf_arch(z), z), (x, top, z), 0.7)                  # the verticals
-    for z in zs:
-        m.beam("paint_grey", (ribs[0], vf_arch(z), z), (ribs[1], vf_arch(z), z), 0.5)
-    # the springings on the gorge's walls and the end piers (drawn down to the river: on a real map they stand in the rock),
-    # and the abutments at the deck's ends
+        for k in range(VF_PANELS):
+            m.beam(VF_STEEL, at(s, lows[k], zs[k]), at(s, lows[k + 1], zs[k + 1]), 0.92)          # the hollow rib, 3 ft square
+            m.beam(VF_STEEL, at(s, VF_TOP, zs[k]), at(s, VF_TOP, zs[k + 1]), 0.7)
+            outer, inner = (k, k + 1) if k < half else (k + 1, k)                                 # built out as two cantilevers:
+            m.beam(VF_STEEL, at(s, VF_TOP, zs[outer]), at(s, lows[inner], zs[inner]), 0.5)        # ties from the top down to the rib
+        for k, z in enumerate(zs):
+            m.beam(VF_STEEL, at(s, lows[k], z), at(s, VF_TOP, z), 0.8 if k in (0, VF_PANELS) else 0.52)
+        for k in list(range(4)) + list(range(VF_PANELS - 4, VF_PANELS)):                          # struts half way up the tall panels
+            m.beam(VF_STEEL, at(s, (lows[k] + VF_TOP) / 2, zs[k]), at(s, (lows[k + 1] + VF_TOP) / 2, zs[k + 1]), 0.3)
+    for k, z in enumerate(zs):
+        m.beam(VF_STEEL, at(-1, lows[k], z), at(1, lows[k], z), 0.45)
+        if VF_TOP - lows[k] > 8.0:                                                                # sway bracing between the ribs
+            for s in (-1, 1):
+                m.beam(VF_STEEL, at(s, lows[k], z), at(-s, VF_TOP, z), 0.3)
+    for k in range(VF_PANELS):                                                                    # wind bracing in the arch's soffit
+        s = 1 if k % 2 else -1
+        m.beam(VF_STEEL, at(s, lows[k], zs[k]), at(-s, lows[k + 1], zs[k + 1]), 0.3)
+    # the end spans: girders 12 ft 6 in deep from the arch's end posts to the abutments
+    foot = VF_TOP - 3.81
+    for z0, z1, n in ((VF_ENDS[0], zs[0], 7), (zs[-1], VF_ENDS[1], 5)):
+        cuts = [z0 + (z1 - z0) * k / n for k in range(n + 1)]
+        for s in (-1, 1):
+            x = VF_XC + s * VF_HALF_TOP
+            m.beam(VF_STEEL, (x, VF_TOP, z0), (x, VF_TOP, z1), 0.6)
+            m.beam(VF_STEEL, (x, foot, z0), (x, foot, z1), 0.6)
+            for k in range(n):
+                up, down = (VF_TOP, foot) if k % 2 else (foot, VF_TOP)
+                m.beam(VF_STEEL, (x, up, cuts[k]), (x, down, cuts[k + 1]), 0.35)
+            for z in cuts[1:-1]:
+                m.beam(VF_STEEL, (x, foot, z), (x, VF_TOP, z), 0.35)
+        for z in cuts[1:-1]:
+            m.beam(VF_STEEL, (VF_XC - VF_HALF_TOP, foot, z), (VF_XC + VF_HALF_TOP, foot, z), 0.3)
+
+
+def vf_rock(m, st):
+    """The bearings on the gorge's walls and the abutments at its rims, drawn down to the river: on a real map they are in the rock."""
+    L = VF_HALF_LEN
+    for s, end in ((-1, VF_ENDS[0]), (1, VF_ENDS[1])):
+        z = VF_ZC + s * VF_SPAN / 2
+        for t in (-1, 1):
+            x = VF_XC + t * VF_HALF_FOOT
+            m.taper("basalt_brown", 8.0, 4.2, 0.0, VF_SPRING - 2.6, z - 5.0 + s * 3.0, z + 5.0 + s * 3.0, z - 2.4, z + 2.4,
+                    cx=x + t * 1.0, cx1=x)
+            m.box("concrete", x - 1.7, x + 1.7, VF_SPRING - 2.6, VF_SPRING - 1.0, z - 1.9, z + 1.9)
+            m.taper("iron", 2.0, 1.0, VF_SPRING - 1.0, VF_SPRING - 0.1, z - 1.0, z + 1.0, z - 0.4, z + 0.4, cx=x)
+        z0, z1 = sorted((s * L, end - s * 1.0))
+        foot = sorted((s * L, s * (L - 9.0)))
+        m.taper("basalt_brown", 17.0, 2 * st["half"], 0.0, VF_TOP - 4.4, foot[0], foot[1], z0, z1, cx=VF_XC)
+        z2, z3 = sorted((s * L, end))
+        m.box("concrete", VF_XC - st["half"], VF_XC + st["half"], VF_TOP - 4.4, st["level"] - 0.35, z2, z3)
+
+
+def vf_railing(m, st, posts, bars):
+    """Open railings along both edges of the floor."""
+    L, y = VF_HALF_LEN, st["level"]
+    n = 72
     for s in (-1, 1):
-        z = s * VF_SPAN / 2
-        m.box("concrete_dark", xc - half - 2.0, xc + half + 2.0, 0.0, VF_SPRING, z - 6.0, z + 6.0)
-        zp = s * (VF_SPAN / 2 + (L - VF_SPAN / 2) / 2)
-        for x in ribs:
-            m.box("paint_grey", x - 0.6, x + 0.6, VF_SPRING, top, zp - 0.6, zp + 0.6)
-            m.beam("paint_grey", (x, VF_SPRING, z), (x, top, zp), 0.5)
-        m.box("concrete_dark", xc - half - 1.0, xc + half + 1.0, 0.0, VF_SPRING, zp - 3.0, zp + 3.0)
-        z0, z1 = sorted((s * L, s * (L - 4.0)))
-        m.box("concrete", xc - half - 1.0, xc + half + 1.0, 0.0, VF_CLEAR, z0, z1)
+        x = VF_XC + s * (st["half"] - 0.08)
+        for k in range(n + 1):
+            z = -L + 0.05 + (2 * L - 0.1) * k / n
+            m.box(VF_STEEL, x - 0.05, x + 0.05, y, y + posts, z - 0.05, z + 0.05)
+        for h in bars:
+            m.box(VF_STEEL, x - 0.04, x + 0.04, y + h - 0.04, y + h + 0.04, -L, L)
 
 
-def vf_build(m):
-    vf_real(m)
-    finish(m, VF_ID)
+def vf_real(m, st):
+    L, xc, half, y = VF_HALF_LEN, VF_XC, st["half"], st["level"]
+    e0, e1 = VF_ENDS
+    vf_steelwork(m)
+    vf_rock(m, st)
+    # the floor: cross girders on the top chords, stringers under the rails, and the slab or the planks
+    for k in range(53):
+        z = e0 + 1.0 + (e1 - e0 - 2.0) * k / 52
+        m.box(VF_STEEL, xc - half + 0.1, xc + half - 0.1, y - 0.85, y - 0.35, z - 0.18, z + 0.18)
+    for s in (-1, 1):
+        x = xc + s * VF_HALF_TOP
+        if y - 0.85 > VF_TOP + 0.4:
+            m.box(VF_STEEL, x - 0.25, x + 0.25, VF_TOP + 0.35, y - 0.85, e0, e1)                  # the girders that raised it in 1930
+        x0, x1 = sorted((xc + s * (half - 0.14), xc + s * half))
+        m.box(VF_STEEL, x0, x1, y - 0.75, y, e0, e1)                                              # the edge girders
+    if st["road"] is not None:
+        rx = st["tracks"][0]
+        kerb = rx + 1.75
+        m.box("concrete_light", xc - half + 0.14, xc + half - 0.14, y - 0.35, y - 0.2, -L, L)
+        m.box("concrete", xc - half + 0.14, rx - 1.75, y - 0.2, y + 0.12, -L, L)                  # the west walkway
+        m.box("gravel", rx - 1.75, kerb, y - 0.2, y, -L, L)
+        m.box("asphalt", kerb, xc + half - 1.7, y - 0.2, y, -L, L)
+        m.box("concrete", xc + half - 1.7, xc + half - 0.14, y - 0.2, y + 0.12, -L, L)            # the east walkway
+        sleepers_z(m, rx, y + 0.02, -L, L, length=2.1)                                            # Cape-gauge sleepers (#988)
+        for k in range(17):                                                                       # the edge line between road and railway
+            z = -L + 6.0 + (2 * L - 12.0) * k / 16
+            m.box("paint_white", kerb + 0.25, kerb + 0.37, y, y + 0.02, z - 3.0, z + 3.0)
+        vf_railing(m, st, 1.2, (0.35, 0.62, 0.9, 1.16))
+    else:
+        m.box("timber", xc - half + 0.14, xc + half - 0.14, y - 0.35, y - 0.12, -L, L)            # creosoted planks
+        for k in range(100):
+            z = -L + 1.0 + (2 * L - 2.0) * k / 99
+            m.box("timber_dark", xc - half + 0.14, xc + half - 0.14, y - 0.12, y - 0.09, z - 0.45, z + 0.45)
+        for rx in st["tracks"]:
+            for r in (-1, 1):                                                                     # baulks along the rails, in steel troughs
+                x = rx + r * 1.067 / 2
+                m.box("timber_dark", x - 0.18, x + 0.18, y - 0.12, y, -L, L)
+        vf_railing(m, st, 1.1, (0.55, 1.06))
+    for rx in st["tracks"]:
+        for r in (-1, 1):
+            x = rx + r * 1.067 / 2
+            m.box("steel", x - 0.05, x + 0.05, y, y + 0.15, -L, L)
 
 
-VF_LAT2, VF_LON2 = origin_at(vf_build, VF_ID, VF_ORIGIN[0], VF_ORIGIN[1], VF_HEADING)
-
-
-@landmark(
-    VF_ID, "Victoria Falls Bridge",
-    "The steel arch bridge over the Zambezi's gorge below the Victoria Falls, on the border between Zimbabwe and Zambia, opened in "
-    "1905 (Ralph Freeman): 202 m long, a single arch with its deck 128 m above the river, carrying the railway between the two "
-    "countries (1067 mm gauge, not electrified) and one lane of road for both directions, with a viewpoint.",
-    "Victoria Falls Bridge",
-    dict(latitude=VF_LAT2, longitude=VF_LON2, heading_deg=VF_HEADING, osm="way/1425593384"),
-    structure=dict(road_speed_kmh=60),
-    storeys=1, jobs=0, basement_levels=0, depth_m=4.0)
-def victoria_falls_bridge(m):
-    vf_build(m)
-
-
-def vf_tables():
-    sx, sz = SHIFTS[VF_ID]
+def vf_tables(st, attraction_table):
+    sx, sz = SHIFTS[st["id"]]
 
     def at(x, z):
         return (-x - sx + 0.0, z - sz)
@@ -1142,44 +1220,81 @@ def vf_tables():
     L = VF_HALF_LEN
     solids = []
     for s in (-1, 1):
-        gx, gz = at(VF_XC, s * VF_SPAN / 2)
-        solids.append((gx, gz, VF_HALF + 2.0, 6.0, VF_SPRING))
-        zp = s * (VF_SPAN / 2 + (L - VF_SPAN / 2) / 2)
-        gx, gz = at(VF_XC, zp)
-        solids.append((gx, gz, VF_HALF + 1.0, 3.0, VF_CLEAR - 0.5))
-    deck = [(at(VF_XC, z)[1], VF_CLEAR) for z in (-L, 0.0, L)]
-    gx0, _ = at(VF_XC, 0.0)
-    rail = [(at(VF_RAIL_X, z)[0], VF_ROAD + 0.15, at(VF_RAIL_X, z)[1]) for z in (-L, L)]
-    road = [(at(VF_ROAD_X, z)[0], VF_ROAD, at(VF_ROAD_X, z)[1]) for z in (-L, L)]
-    return "\n".join([
+        z = VF_ZC + s * VF_SPAN / 2
+        for t in (-1, 1):
+            gx, gz = at(VF_XC + t * VF_HALF_FOOT, z)
+            solids.append((gx, gz, 4.5, 6.0, VF_SPRING))
+        gx, gz = at(VF_XC, s * (L - 3.0))
+        solids.append((gx, gz, 8.5, 3.0, VF_CLEAR - 0.5))
+    deck = [(at(VF_XC, z)[1], st["under"]) for z in (-L, 0.0, L)]
+    mid = math.fsum(st["tracks"]) / len(st["tracks"])
+    rail = [(at(mid, z)[0], st["level"] + 0.15, at(mid, z)[1]) for z in (-L, L)]
+    out = [
         "[clearance]",
         f"solids = {rows(solids)}",
         f"deck = {rows(deck)}",
-        f"deck_half_width_m = {num(VF_HALF)}",
-        f"deck_x = {num(gx0)}",
-        f"deck_depth_m = {num(VF_ROAD - VF_CLEAR + 1.2)}",
+        f"deck_half_width_m = {num(st['half'])}",
+        f"deck_x = {num(at(VF_XC, 0.0)[0])}",
+        f"deck_depth_m = {num(st['level'] - st['under'] + 1.2)}",
         "",
         "[deck-railway]",
         'network = "rail"',
         'rail = "heavy"',
-        "tracks = 1",
+        f"tracks = {len(st['tracks'])}",
         'electrification = "none"',
         "gauge_mm = 1067",
         f"line = {rows(rail)}",
         "",
-        "[deck-road]",
-        'network = "road"',
-        'preset = "core.trunk-road"',
-        "lanes = [1, 1]",
-        "lane_width_m = 2.5",
-        "alternating = true",  # one lane taken in turns, signals at both ends (issue #926)
-        f"line = {rows(road)}",
-        "",
-        attraction("landmark", 800, 30, True),
-    ])
+    ]
+    if st["road"] is not None:
+        road = [(at(st["road"], z)[0], st["level"], at(st["road"], z)[1]) for z in (-L, L)]
+        out += [
+            "[deck-road]",
+            'network = "road"',
+            'preset = "core.trunk-road"',
+            "lanes = [1, 1]",
+            "lane_width_m = 2.5",
+            "alternating = true",  # one lane taken in turns, signals at both ends (issue #926)
+            f"line = {rows(road)}",
+            "",
+        ]
+    return "\n".join(out + [attraction_table])
 
 
-EXTRA[VF_ID] = vf_tables()
+def vf_register(st, name, description, real_name, structure, attraction_table):
+    def build(m):
+        vf_real(m, st)
+        finish(m, st["id"])
+
+    lat, lon = origin_at(build, st["id"], VF_ORIGIN[0], VF_ORIGIN[1], VF_HEADING)
+    landmark(st["id"], name, description, real_name,
+             dict(latitude=lat, longitude=lon, heading_deg=VF_HEADING, osm="way/1425593384"),
+             structure=structure, storeys=1, jobs=0, basement_levels=0, depth_m=4.0)(build)
+    EXTRA[st["id"]] = vf_tables(st, attraction_table)
+
+
+vf_register(
+    VF_NOW, "Victoria Falls Bridge",
+    "The steel arch bridge over the Zambezi's gorge below the Victoria Falls, on the border between Zimbabwe and Zambia, designed "
+    "by Ralph Freeman and opened in 1905: an arch of 152 m between its bearings, 202 m from end to end. Since its deck was raised "
+    "and widened in 1930 it carries, 128 m above the river, a single railway track (1067 mm gauge, not electrified), one lane of "
+    "road for both directions and a walkway on each side.",
+    "Victoria Falls Bridge", dict(road_speed_kmh=60), attraction("landmark", 800, 30, True))
+vf_register(
+    VF_THEN, "Victoria Falls Bridge (1905)",
+    "The steel arch bridge over the Zambezi's gorge below the Victoria Falls as it was opened in September 1905, for the railway "
+    "alone: two tracks (1067 mm gauge, not electrified) on timber baulks over a narrow floor of planks, 1.4 m lower than today's "
+    "deck. There is no road on it.",
+    "Victoria Falls Bridge (1905)", dict(datum="ground"), attraction("landmark", 400, 30, True))
+
+STAGES[VF_ID] = {
+    "upgrade": 8,
+    "earlier": [{
+        "id": VF_1905, "name": "Victoria Falls Bridge (1905)",
+        "description": "The bridge as opened in 1905, for the railway only: two tracks on a narrow deck of timber.",
+        "pieces": [VF_1905], "main": VF_1905, "ground": None, "since": "1905-09", "price": 30,
+    }],
+}
 
 
 # =============================================================================
