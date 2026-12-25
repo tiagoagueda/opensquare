@@ -82,6 +82,7 @@ namespace OpenSquare.Core.Air
 
             BuildPlanPieces(runwayPart, code, Open);
             BuildTerminalPieces(Open);
+            BuildCargoPieces(Open);
             BuildPlanStands(Open);
 
             // Where the terminal and its forecourt are, for the road check and the air routes.
@@ -336,7 +337,7 @@ namespace OpenSquare.Core.Air
                 // A stand still being built takes no plane (AO1); the flights leave it out and know the others by their part ids.
                 // So is one no apron road reaches (decision AG3, #1417 follow-up).
                 float maxSpan = !open(p) || !Ground.Opens(p) ? 0.01f : legacy ? 0f : AerodromeCode.MaxSpan(letter);
-                bool contact = p.Stand == StandKind.Contact || p.Stand == StandKind.Mars;
+                bool contact = (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars) && !AirportCargo.IsFreighterStand(p);   // no bridges at a freighter's (#1421)
                 m_Stands.Add(new AirportStand(index++, x, z, AirportRunway.NormaliseDegrees(p.HeadingDeg), sx, sz, ex, ez, contact, maxSpan, p.Id));
                 if (!open(p)) continue;
                 AddPiece(AirportPieceKind.Stand, pack + "aircraft-stand", x, z, p.HeadingDeg, width / StandWidthM, depth / StandDepthM, p.Id);

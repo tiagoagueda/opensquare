@@ -438,6 +438,9 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.Satellite:
                 case AirportPartKind.FuelRack:
                 case AirportPartKind.GseYard:
+                case AirportPartKind.CargoShed:
+                case AirportPartKind.SortHub:
+                case AirportPartKind.MailCentre:
                     foreach ((float along, float right) in AirportReview.Outline(runway, p))
                     {
                         runway.ToWorld(along, right, out float x, out float z);

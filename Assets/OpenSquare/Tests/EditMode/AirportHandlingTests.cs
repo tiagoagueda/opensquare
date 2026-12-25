@@ -74,7 +74,7 @@ namespace OpenSquare.Tests
             bare.Write(new BinaryWriter(v2));
             // The block of a plan without yards: ground (1), next handler id (4), handler count (4), the company (4 + 1 + 1 + 4), yard count (4).
             Assert.AreEqual(23, bare.HandlingBlockBytes());
-            byte[] bytes = v2.ToArray().Take((int)v2.Length - bare.HandlingBlockBytes()).ToArray();
+            byte[] bytes = v2.ToArray().Take((int)v2.Length - bare.HandlingBlockBytes() - bare.CargoBlockBytes()).ToArray();
             BitConverter.GetBytes(2).CopyTo(bytes, 0);
             AirportPlan v1 = AirportPlan.Read(new BinaryReader(new MemoryStream(bytes)));
             Assert.AreEqual(AirportGround.Counted, v1.Ground);

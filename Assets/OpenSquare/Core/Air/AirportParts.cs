@@ -223,12 +223,41 @@ namespace OpenSquare.Core.Air
         /// Its handler, electric share and fleet size are the plan's <see cref="AirportPlan.YardOf"/>.
         /// </summary>
         GseYard = 141,
+
+        // ---- Air cargo (#1421; Core/Air/AirportCargo.cs says what each is, docs/AVIATION.md "Air cargo"): 160 to 179.
+
+        /// <summary>A cargo shed: one point and a facing (its front on the apron, its back to the roads), a footprint in bays of 18 m; its <see cref="CargoGrade"/> (<see cref="AirportPart.Value"/>).</summary>
+        CargoShed = 160,
+
+        // The rooms for special cargo: one point inside a shed; their floor, m² (Count).
+        ColdRoom = 161,
+        DangerousGoodsRoom = 162,
+        AnimalCentre = 163,
+        Vault = 164,
+
+        /// <summary>Floor of a shed under customs' seal, for goods over a border: one point inside it, m² (Count).</summary>
+        BondedZone = 165,
+
+        /// <summary>An express firm's sort hub: one point and a facing, a footprint in bays; its size (Value, 0 to 2).</summary>
+        SortHub = 166,
+
+        /// <summary>An air mail centre: one point and a facing, a footprint in bays.</summary>
+        MailCentre = 167,
+
+        /// <summary>A row of truck docks against a cargo building's back: one point, facing away from it; their number (Count).</summary>
+        TruckDocks = 168,
+
+        /// <summary>A yard for the lorries, by the city's roads: one point and a facing, a footprint; its bays (Count).</summary>
+        LorryYard = 169,
+
+        /// <summary>A high-bay store inside a shed: one point and a facing, a footprint in bays; its shed's grade (Value).</summary>
+        HighBay = 170,
     }
 
     /// <summary>Which values of <see cref="AirportPartKind"/> are parts (the commands refuse the rest).</summary>
     public static class AirportPartKinds
     {
-        /// <summary>Whether <paramref name="kind"/> is a defined part kind: every lane's block (#1415 0 to 12, terminals #1416 40 to 59, fuel #1420 60 on, seaplanes #1424 100 on, heliports #1423 200 on).</summary>
+        /// <summary>Whether <paramref name="kind"/> is a defined part kind: every lane's block (#1415 0 to 12, terminals #1416 40 to 59, fuel #1420 60 on, seaplanes #1424 100 on, air cargo #1421 160 on, heliports #1423 200 on).</summary>
         public static bool IsKnown(int kind) => kind >= 0 && kind <= byte.MaxValue && Enum.IsDefined(typeof(AirportPartKind), (byte)kind);
     }
 
@@ -297,6 +326,9 @@ namespace OpenSquare.Core.Air
     {
         /// <summary>Flags (<see cref="Flags"/>).</summary>
         public const byte RapidExit = 1, Hydrant = 2, LegacySize = 4, PrecisionA = 8, PrecisionB = 16, InstrumentA = 32, InstrumentB = 64;
+
+        /// <summary>A stand for freighters only (issue #1421): the same bit as a runway's <see cref="PrecisionA"/>, so ask <see cref="AirportCargo.IsFreighterStand"/>.</summary>
+        public const byte Freighter = 8;
 
         /// <summary>Flags of the terminal parts (issue #1416), each its own kind's: a hall that takes international flights (decision AT2); a connector that is a people mover, or runs in a tunnel.</summary>
         public const byte International = 1, PeopleMover = 1, Tunnel = 2;
@@ -413,8 +445,9 @@ namespace OpenSquare.Core.Air
         /// 2: the fuel stock and its supply (<see cref="Fuel"/>, issue #1420). An older plan's fuel farms count as
         /// bunded (their bund was never asked for) and its stock starts when it is next stepped.
         /// 3: the ground handling block after the fuel (#1417 follow-up, <see cref="WriteHandling"/>).
+        /// 4: the cargo block after that (<see cref="Cargo"/>, issue #1421).
         /// </summary>
-        public const int FormatVersion = 3;
+        public const int FormatVersion = 4;
 
         public readonly List<AirportPart> Parts = new List<AirportPart>();
 
@@ -529,6 +562,7 @@ namespace OpenSquare.Core.Air
             var copy = new AirportPlan { NextPartId = NextPartId, Ownership = Ownership, ContractTower = ContractTower, Fuel = Fuel.Clone() };
             foreach (AirportPart p in Parts) copy.Parts.Add(p.Clone());
             CopyHandlingTo(copy);
+            copy.Cargo = Cargo.Clone();
             return copy;
         }
 
@@ -538,7 +572,8 @@ namespace OpenSquare.Core.Air
         /// Writes the plan: its format, the next part id, the ownership and the
         /// contract-tower flag, then each part in order: id, kind, flags, letter,
         /// stand kind, bridges, width, heading, footprint, value, count, price,
-        /// opening day, model, then its points; (format 2) the fuel state at the end.
+        /// opening day, model, then its points; (format 2) the fuel state,
+        /// (format 3) the ground handling and (format 4) the cargo at the end.
         /// </summary>
         public void Write(BinaryWriter w)
         {
@@ -574,6 +609,7 @@ namespace OpenSquare.Core.Air
 
             Fuel.Write(w);
             WriteHandling(w);
+            Cargo.Write(w);
         }
 
         /// <summary>Reads what <see cref="Write"/> wrote.</summary>
@@ -616,6 +652,7 @@ namespace OpenSquare.Core.Air
             // Before format 3 there was no ground handling: such a plan keeps version 1's counted vehicles (AirportGround.Counted).
             if (format >= 3) plan.ReadHandling(r);
             else plan.Ground = AirportGround.Counted;
+            if (format >= 4) plan.Cargo = AirportCargoState.Read(r);   // before #1421 there was no cargo part
             return plan;
         }
     }

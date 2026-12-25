@@ -11,7 +11,7 @@ namespace OpenSquare.Core.Air
     /// (<see cref="Layout"/>) and capacity (<see cref="Capacity"/>) follow from
     /// these. Part of the save format (<see cref="AirportBook"/>).
     /// </summary>
-    public sealed class Airport
+    public sealed partial class Airport
     {
         /// <summary>From 1, never reused while the game goes on: how the airport is known (commands, other systems, its height limits).</summary>
         public int Number;
@@ -202,6 +202,7 @@ namespace OpenSquare.Core.Air
                 AirportCapacity capacity = Capacity;
                 f.MovementsPerHour = capacity.MovementsPerHour;
                 FillFromParts(f, layout);
+                FillFreighters(f, layout);   // issue #1421
                 return f;
             }
 
@@ -231,7 +232,7 @@ namespace OpenSquare.Core.Air
             var parts = new List<AirportPart>(plan.Stands());
             foreach (AirportPart s in parts)
             {
-                if (day != long.MinValue && !s.IsOpenOn(day)) continue;
+                if ((day != long.MinValue && !s.IsOpenOn(day)) || AirportCargo.IsFreighterStand(s)) continue;   // a freighter stand brings no larger passenger planes (#1421)
                 legacy |= s.Has(AirportPart.LegacySize);
                 CodeLetter l = s.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)s.Letter) : s.Letter;
                 if (l > standLetter) standLetter = l;
@@ -301,13 +302,15 @@ namespace OpenSquare.Core.Air
                 }
             }
 
-            return new Economy.AirportSite
+            var site = new Economy.AirportSite
             {
                 Position = new MapPoint((int)Math.Round(x), (int)Math.Round(z)),
                 Runways = Math.Max(1, runways),
                 LongestRunwayM = (int)Math.Round(longest),
                 TerminalPassengersPerDay = Capacity.PassengersPerDay,
             };
+            AirportCargo.FillSite(this, ref site);   // from its first cargo shed on (issue #1421)
+            return site;
         }
     }
 
@@ -383,6 +386,7 @@ namespace OpenSquare.Core.Air
                 // The day's fuel deliveries and demand (#1420), by the simulation's supply when it runs (#1440, #1442).
                 if (a.Plan != null && FuelDay != null) FuelDay(a, day);
                 else if (a.Plan != null) AirportFuel.Step(a.Plan, day);
+                AirportCargo.Step(a);   // the first cargo shed and freighter stand (#1421)
             }
 
             if (changed) Revision++;
@@ -428,6 +432,7 @@ namespace OpenSquare.Core.Air
             airport.Number = NextNumber++;
             airport.Today = Day;
             m_Airports.Add(airport);
+            AirportCargo.Step(airport);
             Revision++;
             return airport;
         }
@@ -446,6 +451,7 @@ namespace OpenSquare.Core.Air
         public void Touch(Airport airport)
         {
             airport?.Invalidate();
+            AirportCargo.Step(airport);
             Revision++;
         }
 
@@ -704,6 +710,9 @@ namespace OpenSquare.Core.Air
                 if (AirportPartCatalog.CityPays(kv.Key, a.Plan)) city += kv.Value;
                 else other += kv.Value;
             }
+
+            // A cargo building that does not work hires nobody, nor does a sort hub without its firm (issue #1421; the cargo firms' posts are never the city's).
+            other -= Math.Min(other, AirportCargo.IdlePosts(a));
 
             // Licensed handlers employ their own (decision AC7, #1417 follow-up).
             if (AirportPartCatalog.CityPays(AirportEmployer.Handler, a.Plan))

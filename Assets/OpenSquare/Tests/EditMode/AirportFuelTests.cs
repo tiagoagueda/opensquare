@@ -315,8 +315,8 @@ namespace OpenSquare.Tests
             using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) a.Plan.Write(w);
             var state = new MemoryStream();
             using (var w = new BinaryWriter(state, System.Text.Encoding.UTF8, true)) new AirportFuelState().Write(w);
-            // Format 1 had neither the fuel state nor (format 3, #1417) the ground handling block after it.
-            byte[] v1 = ms.ToArray().Take((int)(ms.Length - state.Length - a.Plan.HandlingBlockBytes())).ToArray();
+            // Format 1 had neither the fuel state nor (formats 3, #1417, and 4, #1421) the ground handling and cargo blocks after it.
+            byte[] v1 = ms.ToArray().Take((int)(ms.Length - state.Length - a.Plan.HandlingBlockBytes() - a.Plan.CargoBlockBytes())).ToArray();
             v1[0] = 1;   // format 1: the int at the start
             AirportPlan old = AirportPlan.Read(new BinaryReader(new MemoryStream(v1)));
             Assert.AreEqual(-1, old.Fuel.StockL);
