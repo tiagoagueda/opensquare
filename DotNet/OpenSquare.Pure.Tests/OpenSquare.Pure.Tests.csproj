@@ -894,6 +894,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PaintedWoodTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PropDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CurrencyTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GovernmentGodModeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\Benchmark.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoreBenchmarks.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailBenchmarks.cs" />

@@ -28,19 +28,13 @@ namespace OpenSquare.Scripting
         /// <summary>
         /// God mode (the <c>GodModeGovernment</c> cheat): the player also acts
         /// as the central government, so whatever the state owns or decides
-        /// becomes the player's to build, demolish, buy, sell and decide. Set
-        /// when a game starts, from its setup; it stays for that game.
+        /// becomes the player's to build, demolish, buy, sell and decide. It
+        /// follows the setup of the game being played, new or loaded
+        /// (<see cref="Core.Setup.GovernmentGodMode"/>, issue #1676).
         /// </summary>
-        public static bool GodMode { get; private set; }
+        public static bool GodMode => Core.Setup.GovernmentGodMode.On;
 
-        public static void SetGodMode(bool on)
-        {
-            GodMode = on;
-            Core.People.SocialHousingRules.GodMode = on;
-            Core.Services.ServiceOwnership.GodMode = on;
-            Core.Economy.MunicipalBudget.GodMode = on; // the state's taxes (issue #329)
-            Core.Transport.TransportRules.GodMode = on; // the state's rail depots and stations (issue #619)
-        }
+        public static void SetGodMode(bool on) => Core.Setup.GovernmentGodMode.Set(on);
 
         /// <summary>
         /// True when the player may build, run, demolish, buy or sell what
@@ -414,7 +408,7 @@ namespace OpenSquare.Scripting
             Current?.Dispose();
             Current = null;
             ImposedByScenario = false;
-            GodMode = false;
+            SetGodMode(false);
             Core.Utilities.UtilityRules.Current = null;
             Core.Utilities.TelecomEras.Current = null;
             Core.Utilities.TelecomOperatorRules.Current = null;
@@ -424,9 +418,6 @@ namespace OpenSquare.Scripting
             Core.Naming.CityNameCatalog.RulesetCountry = string.Empty;
             Core.Transport.TransportRules.Current = null;
             Core.People.SocialHousingRules.Current = null;
-            Core.People.SocialHousingRules.GodMode = false;
-            Core.Economy.MunicipalBudget.GodMode = false;
-            Core.Transport.TransportRules.GodMode = false;
             Core.Rail.RailRules.Current = null;
             Core.Roads.RoadCostRules.Current = null;
             Core.Underground.TunnelRules.Current = null;

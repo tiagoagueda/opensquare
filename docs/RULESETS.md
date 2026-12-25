@@ -1615,7 +1615,10 @@ votes: placing services, utility works and dams, expropriating, and listing
 or delisting heritage skip contested-project consent and the other approvals
 altogether. Rulesets need nothing extra
 for this; the game reads it through `Rules.GodMode`, `PlayerBuilds`,
-`PlayerControlsNetwork` and `PlayerApprovalFor`.
+`PlayerControlsNetwork` and `PlayerApprovalFor`. It follows the setup of the
+game being played (`GovernmentGodMode`, issue #1676): a save keeps it, a game
+from a scenario's starting city has the new game's choice, not the city
+author's, and it ends when the game is left.
 
 **What god mode does not lift** (decided for issue #616, and said on the
 new-game screen):
