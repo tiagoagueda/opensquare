@@ -19,7 +19,7 @@ FIGURES = {
     # Australia
     "flinders-street-station": ("1909", 48, "514,000 Australian pounds, 1909"),
     "royal-exhibition-building": ("1880-10", 180, None),
-    "st-marys-cathedral-sydney": ("1928", 260, None),
+    "st-marys-cathedral-sydney": ("2000-06", 260, None),
     "story-bridge": ("1940-07", 90, "1.6 million Australian pounds, 1940"),
     "sydney-harbour-bridge": ("1932-03", 400, "6.25 million Australian pounds, 1932"),
     "sydney-opera-house": ("1973-10", 720, "102 million Australian dollars, 1973"),
@@ -179,7 +179,7 @@ FIGURES = {
     "oresund-bridge": ("2000-07", 2200, "the bridge's share, about half, of 2.6 billion euros for the whole link, 2000"),
     "oslo-opera-house": ("2008-04", 590, "4.356 billion Norwegian kroner, 2008"),
     # Oceania
-    "auckland-harbour-bridge": ("1959-05", 210, "7.516 million New Zealand pounds, 1959"),
+    "auckland-harbour-bridge": ("1969-09", 285, "7.516 million New Zealand pounds, 1959, and 7.4 million New Zealand dollars for four more lanes, 1969"),
     "dunedin-railway-station": ("1906-11", 4.6, "40,000 New Zealand pounds, 1906"),
     "haamonga-a-maui": ("1200", 0.4, None),
     "noumea-cathedral": ("1897", 25, None),
@@ -227,7 +227,7 @@ FIGURES = {
     "long-bien-bridge": ("1902", 130, None),
     "masjid-sultan": ("1932", 18, None),
     "monas": ("1975-07", 90, None),
-    "penang-bridge": ("1985-08", 700, None),
+    "penang-bridge": ("2009-08", 700, None),
     "petronas-towers": ("1999-08", 2750, "1.6 billion US dollars, 1999"),
     "pha-that-luang": ("1566", 30, None),
     "rizal-monument": ("1913-12", 0.8, None),
