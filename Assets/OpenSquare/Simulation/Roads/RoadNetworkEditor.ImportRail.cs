@@ -126,7 +126,7 @@ namespace OpenSquare.Simulation.Roads
         /// <see cref="Core.Rail.RailSwitches.CrossoverLength"/>, on each side, for the junction's chosen
         /// switch or the line's own, so both switches keep their radius.
         /// </summary>
-        static float CrossoverRoomAt(EntityManager em, Entity node, Entity segment)
+        internal static float CrossoverRoomAt(EntityManager em, Entity node, Entity segment)
         {
             if (!em.HasBuffer<JunctionLaneRule>(node) || TrackJunctionRoom.RadiusOf(em, segment) <= 0f)
             {

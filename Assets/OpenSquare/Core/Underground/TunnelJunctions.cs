@@ -225,7 +225,7 @@ namespace OpenSquare.Core.Underground
             chamber.Node = at;
             chamber.Kind = fromSurface ? ChamberKind.Box : ChamberKind.Cavern;
             chamber.Floor = floor;
-            chamber.Roof = chamber.Kind == ChamberKind.Cavern ? top + Math.Min(MaxCrownRise, chamber.Width * CrownRiseShare) : top;
+            chamber.Roof = chamber.Kind == ChamberKind.Cavern ? top + CrownRise(chamber.Width) : top;
             return chamber;
         }
 
@@ -248,10 +248,6 @@ namespace OpenSquare.Core.Underground
                 return price;
             }
 
-            rates ??= DigRates.Current;
-            rules ??= TunnelRules.Current;
-            int c = (int)ground;
-
             // The tubes inside it are dug with their tunnels already.
             float width = 0f;
             foreach (ChamberArm arm in arms) width += arm.HalfWidth * 2f;
@@ -261,11 +257,28 @@ namespace OpenSquare.Core.Underground
                 area = Math.Max(0f, area - Beyond(before, chamber, arms));
             }
 
-            if (area <= 0f)
+            return PriceOf(chamber, area, width / arms.Count, ground, floorDepth, rates, rules);
+        }
+
+        /// <summary>How much an arched crown <paramref name="span"/> metres wide rises over the tubes' tops, metres.</summary>
+        public static float CrownRise(float span) => Math.Min(MaxCrownRise, span * CrownRiseShare);
+
+        /// <summary>
+        /// What digging <paramref name="area"/> square metres of a chamber's plan costs, beyond the tubes it takes the
+        /// place of, and its fit-out as that much more tunnel <paramref name="tubeWidth"/> metres wide. Its floor is
+        /// <paramref name="floorDepth"/> under the surface.
+        /// </summary>
+        public static ChamberPrice PriceOf(in JunctionChamber chamber, float area, float tubeWidth, DigClass ground, float floorDepth, DigRates rates = null, TunnelRules rules = null)
+        {
+            var price = new ChamberPrice();
+            if (!chamber.Exists || area <= 0f)
             {
                 return price;
             }
 
+            rates ??= DigRates.Current;
+            rules ??= TunnelRules.Current;
+            int c = (int)ground;
             float height = Math.Max(0.1f, chamber.Roof - chamber.Floor);
             float depth = Math.Max(height, floorDepth);
             float span = Math.Max(chamber.Width, 1f);
@@ -297,7 +310,7 @@ namespace OpenSquare.Core.Underground
             price.Days = Math.Max(1, (int)Math.Ceiling(advance / Math.Max(0.1f, perDay)));
 
             // Lighting, ventilation and safety fit-out: as much as that much more tunnel of the arms' width.
-            float meanWidth = Math.Max(1f, width / arms.Count);
+            float meanWidth = Math.Max(1f, tubeWidth);
             price.EquipmentCents = (long)Math.Round((double)area / meanWidth * rules.FitOutPerMetreCents);
             return price;
         }
