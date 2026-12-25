@@ -35,9 +35,22 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>
         /// The train for a class. Goods of a class no wagon carries (their wagons or their place are gone) travel in the
-        /// service's own, so that none stay behind for good.
+        /// service's own, so that none stay behind for good; but food never rides in a tank for anything else, nor anything
+        /// else in a food-grade tank: those go in containers.
         /// </summary>
-        public TransitVehicleType Train(StockClass stock) => (StockClasses.IsValid(stock) ? m_Trains[(int)stock] : null) ?? Default;
+        public TransitVehicleType Train(StockClass stock) =>
+            (StockClasses.IsValid(stock) ? m_Trains[(int)stock] : null) ?? (stock != StockClass.None && (stock == StockClass.FoodLiquid) != (Usual == StockClass.FoodLiquid) ? m_Spare : null) ?? Default;
+
+        // The container train, for goods that may not ride in the service's own; null where the service's own has no tanks.
+        TransitVehicleType m_Spare;
+
+        /// <summary>
+        /// Wagons worked at once beyond the map's edge: for liquids and gas as many as the terminal's racks take, for a tank
+        /// train pumped out wagon by wagon would stand there for days; for everything else one, as at a station.
+        /// </summary>
+        public int PositionsBeyond(StockClass stock) => StockClasses.IsValid(stock) ? Math.Max(1, m_Beyond[(int)stock]) : 1;
+
+        readonly int[] m_Beyond = new int[StockClasses.Count];
 
         /// <param name="choice">The player's train (<see cref="FreightTrains.ChoiceText"/>); empty for the game's own.</param>
         /// <param name="calendarMs">The date that says what is on sale; null for any. Callers give the start of the year, so that a loaded game chooses alike.</param>
@@ -50,6 +63,7 @@ namespace OpenSquare.Core.Freight
                 TransitVehicleType t = Automatic(catalog, track, terminal, (StockClass)i, rules, calendarMs);
                 trains.m_Trains[i] = t;
                 if (t != null) classes |= 1u << i;
+                if (StockClasses.ProductOf((StockClass)i) != TankProduct.None) trains.m_Beyond[i] = terminal.PositionsOf((StockClass)i, true, 0);
             }
 
             uint chosen = trains.TakeChoice(catalog, track, terminal, choice, rules);
@@ -57,6 +71,11 @@ namespace OpenSquare.Core.Freight
             trains.Usual = trains.UsualOf(terminal);
             // No stock at all for this track: the container train, whether or not it can run there, as an old yard has.
             trains.m_Trains[(int)trains.Usual] ??= RailFreight.TrainOf(terminal.Figures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres).Wagons);
+            if (StockClasses.ProductOf(trains.Usual) != TankProduct.None)
+            {
+                trains.m_Spare = RailFreight.TrainOf(terminal.Figures(rules, RailFreight.LocoMetres, RailFreight.WagonMetres).Wagons);
+            }
+
             return trains;
         }
 

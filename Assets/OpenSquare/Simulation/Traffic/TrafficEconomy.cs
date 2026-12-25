@@ -90,7 +90,7 @@ namespace OpenSquare.Simulation.Traffic
     /// railway with no freight service, or sea, air and pipelines) arrive
     /// after an estimate. Times run on the movement clock, like the vehicles.
     /// </summary>
-    public sealed class TrafficFreightCarrier : IFreightCarrier
+    public sealed partial class TrafficFreightCarrier : IFreightCarrier
     {
         /// <summary>Furthest a firm may be from the road it ships from, in metres.</summary>
         public const float MaxAccessMetres = 2000f;
@@ -285,7 +285,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             m_Sim = sim;
             m_Tick = tick;
-            Rail.Goods = Sea.Book.Goods = GoodOf; // #1363: explosives keep their distance in a train
+            Rail.Goods = GoodOf; // #1363: explosives keep their distance in a train; a ship has holds, not wagons
             Rooms = new Freight.FreightTerminalRooms(this);
         }
 
