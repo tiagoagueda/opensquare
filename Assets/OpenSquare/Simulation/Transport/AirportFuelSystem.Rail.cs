@@ -45,12 +45,12 @@ namespace OpenSquare.Simulation.Transport
             }
 
             AerodromeRules r = AerodromeRules.Current;
-            List<(Entity segment, float2 at)> near = TracksNear(em, farms, (float)r.FuelJoinM);
+            var ends = new List<long>();
+            foreach ((long id, float _, float _) in TransportEditor.MapEdgeEnds(em, TrackNetwork.Rail)) ends.Add(id);
+            List<(Entity segment, float2 at)> near = TracksInto(em, farms, (float)r.FuelJoinM, ends);
             if (near.Count == 0) return;
             var also = new List<Entity>();
             foreach ((Entity segment, float2 _) in near) also.Add(segment);
-            var ends = new List<long>();
-            foreach ((long id, float _, float _) in TransportEditor.MapEdgeEnds(em, TrackNetwork.Rail)) ends.Add(id);
             HashSet<long> reached = FreightQueries.TracksFrom(em, also).Reached(ends);
             foreach ((Entity segment, float2 at) in near)
             {
@@ -62,8 +62,8 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
-        /// <summary>The railways within some metres of a farm, not in tunnels, each with its nearest point, by persistent id.</summary>
-        static List<(Entity segment, float2 at)> TracksNear(EntityManager em, List<AirportPart> farms, float within)
+        /// <summary>The tracks laid to a farm (<see cref="FuelMap.IsSiding"/>), not in tunnels, each with where it comes to it, by persistent id.</summary>
+        static List<(Entity segment, float2 at)> TracksInto(EntityManager em, List<AirportPart> farms, float within, List<long> mapEdge)
         {
             var near = new List<(Entity segment, float2 at)>();
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
@@ -97,7 +97,22 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
-                if (best <= within) near.Add((e, at));
+                if (best > within) continue;
+                double end = double.MaxValue;
+                foreach (Entity node in new[] { s.Start, s.End })
+                {
+                    if (!em.HasBuffer<NodeSegment>(node) || em.GetBuffer<NodeSegment>(node, true).Length != 1 || mapEdge.Contains((long)PersistentIds.Of(em, node))) continue;
+                    float2 p = em.GetComponentData<RoadNode>(node).Position.xz;
+                    foreach (AirportPart farm in farms)
+                    {
+                        double away = AirportFuel.DistanceToFarm(farm, (p.x, p.y));
+                        if (away >= end) continue;
+                        end = away;
+                        if (best > 0) at = p;
+                    }
+                }
+
+                if (FuelMap.IsSiding(best, end, within)) near.Add((e, at));
             }
 
             near.Sort((a, b) => PersistentIds.Of(em, a.segment).CompareTo(PersistentIds.Of(em, b.segment)));

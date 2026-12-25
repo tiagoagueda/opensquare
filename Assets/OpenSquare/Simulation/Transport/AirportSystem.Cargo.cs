@@ -87,7 +87,8 @@ namespace OpenSquare.Simulation.Transport
                 : Translations.Mark("A lorry yard needs a road beside it.");
         }
 
-        static bool OnLandside(AirportPlan plan, in Rect2 footprint)
+        /// <summary>Whether a footprint lies over an airport's truck docks or lorry yard, which are outside its fence.</summary>
+        internal static bool OnLandside(AirportPlan plan, in Rect2 footprint)
         {
             if (plan == null) return false;
             foreach (AirportPart p in plan.Parts)

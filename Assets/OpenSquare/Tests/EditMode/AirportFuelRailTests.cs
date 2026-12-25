@@ -68,6 +68,13 @@ namespace OpenSquare.Tests
             Assert.That(Rail(a, far), Is.EqualTo(0), "it must come to the farm itself");
         }
 
+        /// <summary>A line that was there before the farm, or only goes by, is no siding: the player lays a track into the farm or up to it.</summary>
+        [TestCase(0, double.MaxValue, true)]
+        [TestCase(20, double.MaxValue, false)]
+        [TestCase(20, 60, true)]
+        [TestCase(20, 81, false)]
+        public void OnlyATrackLaidToTheFarmIsASiding(double nearest, double end, bool siding) => Assert.That(FuelMap.IsSiding(nearest, end, 80), Is.EqualTo(siding));
+
         [Test]
         public void ARacksLitresAreItsPositionsRateAndHours()
         {
