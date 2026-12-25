@@ -237,8 +237,9 @@ namespace OpenSquare.Simulation.Zoning
         /// choosing freely, <see cref="DevelopmentSystem"/>) dear ground may also
         /// put them off: Entity.Null then too (issue #232).
         /// </summary>
-        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false) =>
-            Place(em, plot, clock, map, replacesFloorArea, weighGround, null, out _);
+        /// <param name="replaces">Where the building stood that it takes the place of: it may stand as near dangerous goods as that did (#1363).</param>
+        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false, Rect2? replaces = null) =>
+            Place(em, plot, clock, map, replacesFloorArea, weighGround, null, out _, replaces);
 
         /// <summary>
         /// Puts the package model a player chose on a free plot (issue #707). It keeps every rule a building that grows
@@ -278,7 +279,7 @@ namespace OpenSquare.Simulation.Zoning
         }
 
         static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea, bool weighGround,
-            Core.Assets.CatalogAsset chosen, out GrowableRefusal refusal)
+            Core.Assets.CatalogAsset chosen, out GrowableRefusal refusal, Rect2? replaces = null)
         {
             refusal = GrowableRefusal.NoRoom; // unless told otherwise below
             ZoneRules zone = QuietZone(plot, map, out bool loud);
@@ -355,7 +356,7 @@ namespace OpenSquare.Simulation.Zoning
                 return Entity.Null;
             }
 
-            if (Freight.FreightZones.BuildingRefusal(em, building.Footprint) != null) return Entity.Null; // #1363: on a freight terminal, or too near dangerous goods
+            if (Freight.FreightZones.BuildingRefusal(em, building.Footprint, replaces) != null) return Entity.Null; // #1363: on a freight terminal, or too near dangerous goods
 
             // Below the surface (issue #231): no basement cuts into a tunnel, car park or station.
             if (!OpenSquare.Simulation.Underground.UndergroundIndex.BasementClear(em, building, out _)) return Entity.Null;

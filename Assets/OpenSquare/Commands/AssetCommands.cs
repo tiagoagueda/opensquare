@@ -314,8 +314,14 @@ namespace OpenSquare.Commands
             (double fx, double fz, double hw, double hd) = frame.Footprint(yawDegrees, d.WidthMetres, d.DepthMetres);
             var footprint = new Core.Zoning.Rect2(p, new float2((float)fx, (float)fz), new float2((float)hw, (float)hd));
             float ground = MapSession.GroundHeight(p.x, p.y);
-            return Simulation.Roads.OverheadStructures.BuildingRefusal(entityManager, footprint, ground, (float)d.HeightMetres);
+            return StandsRefusal(entityManager, d, footprint, ground);
         }
+
+        /// <summary>Why a model may not stand on a footprint: under a deck, on a goods terminal and, for a building, too near dangerous goods (#1363). A bench or a tree may stand near them.</summary>
+        internal static string StandsRefusal(EntityManager entityManager, AssetDefinition d, in Core.Zoning.Rect2 footprint, float ground) =>
+            Simulation.Freight.FreightZones.IsBuilding(d)
+                ? Simulation.Roads.OverheadStructures.BuildingRefusal(entityManager, footprint, ground, (float)d.HeightMetres)
+                : Simulation.Roads.OverheadStructures.HeightRefusal(entityManager, footprint, ground, (float)d.HeightMetres) ?? Simulation.Freight.FreightZones.PartRefusal(entityManager, footprint);
 
         /// <summary>
         /// Whether the game calendar offers the asset today (<see cref="AssetAvailability"/>).
@@ -647,7 +653,7 @@ namespace OpenSquare.Commands
             if (d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0) return null;
             float yaw = math.radians(yawDegrees);
             var footprint = new Core.Zoning.Rect2(p, new float2(math.sin(yaw), math.cos(yaw)), new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f);
-            return Simulation.Roads.OverheadStructures.BuildingRefusal(entityManager, footprint, MapSession.GroundHeight(p.x, p.y), (float)d.HeightMetres);
+            return PlaceAssetsCommand.StandsRefusal(entityManager, d, footprint, MapSession.GroundHeight(p.x, p.y));
         }
     }
 

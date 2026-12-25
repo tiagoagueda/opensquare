@@ -325,7 +325,13 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            return HeightRefusal(type, bottom, top, track);
+            if (HeightRefusal(type, bottom, top, track) is string tall) return tall;
+            foreach (Rect2 station in StationFootprints(type, bottom, top, track, out _))
+            {
+                if (Freight.FreightZones.BuildingRefusal(em, station) is string goods) return goods; // #1363
+            }
+
+            return null;
         }
 
         /// <summary>A station's size where its type has no model, metres: across, and its height (the length is the car's and a little).</summary>
@@ -345,6 +351,20 @@ namespace OpenSquare.Simulation.Transport
         public static string HeightRefusal(FunicularType type, float3 bottom, float3 top, FunicularTrack track)
         {
             if (type == null || !MapSession.HasMap || MapSession.Current.HeightLimits.IsEmpty) return null;
+            foreach (Rect2 footprint in StationFootprints(type, bottom, top, track, out float height))
+            {
+                if (OpenSquare.Simulation.Roads.OverheadStructures.FootprintHeightLimitRefusal(footprint, height) is string refusal)
+                {
+                    return refusal;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>The ground of a line's two stations, the lower first, and how tall they are.</summary>
+        static Rect2[] StationFootprints(FunicularType type, float3 bottom, float3 top, FunicularTrack track, out float height)
+        {
             float2 d = top.xz - bottom.xz;
             float2 straight = math.lengthsq(d) > 1e-4f ? math.normalize(d) : new float2(0f, 1f);
             float2 upAtBottom = straight, upAtTop = straight;
@@ -359,17 +379,8 @@ namespace OpenSquare.Simulation.Transport
             Core.Assets.AssetDefinition model = Core.Assets.AssetCatalog.Current?.Find(type.StationAsset ?? string.Empty)?.Definition;
             bool sized = model != null && model.WidthMetres > 0 && model.DepthMetres > 0 && model.HeightMetres > 0;
             var half = sized ? new float2((float)model.WidthMetres, (float)model.DepthMetres) * 0.5f : new float2(StandInStationWidth, type.CarLengthM + 4f) * 0.5f;
-            float height = sized ? (float)model.HeightMetres : StandInStationHeight;
-            foreach ((float3 end, float2 up, float2 outward) in new[] { (bottom, upAtBottom, -upAtBottom), (top, upAtTop, upAtTop) })
-            {
-                var footprint = new Rect2(end.xz - outward * type.CarLengthM, up, half);
-                if (OpenSquare.Simulation.Roads.OverheadStructures.FootprintHeightLimitRefusal(footprint, height) is string refusal)
-                {
-                    return refusal;
-                }
-            }
-
-            return null;
+            height = sized ? (float)model.HeightMetres : StandInStationHeight;
+            return new[] { new Rect2(bottom.xz + upAtBottom * type.CarLengthM, upAtBottom, half), new Rect2(top.xz - upAtTop * type.CarLengthM, upAtTop, half) };
         }
 
         static bool BuildingInTheWay(EntityManager em, float2 a, float2 b)

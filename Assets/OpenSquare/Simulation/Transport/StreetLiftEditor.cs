@@ -174,7 +174,9 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            return HeightRefusal(type, bottom, top);
+            float2 across = top.xz - bottom.xz;
+            return HeightRefusal(type, bottom, top) ??
+                Freight.FreightZones.BuildingRefusal(em, new Core.Zoning.Rect2(bottom.xz, math.lengthsq(across) > 1e-4f ? math.normalize(across) : new float2(0f, 1f), new float2(type.Width, type.Depth) * 0.5f)); // #1363
         }
 
         /// <summary>The footbridge's railings over its deck, and half its width, metres.</summary>
