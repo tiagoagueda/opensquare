@@ -517,6 +517,7 @@ namespace OpenSquare.UI
 
             GameSetup.Current = current;
             GovernmentGodMode.Follow(current); // the city's own setup was its author's (#1676)
+            Core.Saving.GameRegions.Apply(current); // and so were its regions, kit and currency (#1629)
             GameSession.IsScenarioEditor = editor;
             GameSession.TerraformSpent = 0;
             NotificationFeed.Clear();
