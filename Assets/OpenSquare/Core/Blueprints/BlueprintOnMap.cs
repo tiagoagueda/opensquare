@@ -283,34 +283,104 @@ namespace OpenSquare.Core.Blueprints
         /// <c>stands_in_for</c>, assets and blueprints alike: their keys go into <paramref name="stoodIn"/> (assets) and
         /// the blueprints named are not placed. It does so whether or not it fits this map, so a file that asks for all
         /// or nothing is not replaced by loose pieces at the edge of a map. Two blueprints that stand in for the same
-        /// thing: the first in the catalogue's order is placed, as for assets (#977). A blueprint one of whose units another
+        /// thing: the first in the catalogue's order is placed, as for assets (#977), but one that names the other under
+        /// <c>stands_in_for</c> has its place whatever the order. A blueprint one of whose units another
         /// package's asset stands in for is not placed: that asset is, and the rest of the units by themselves.</para>
+        /// <para>By date (#1677): with a <paramref name="day"/>, a blueprint stands in for another only while its own
+        /// dates say it stands (<see cref="LandmarkInfo.StandsOn"/>). A package's bridge dated 2030 that names the
+        /// shipped one leaves it in place in a game of 2010, and takes its place in one of 2030. One that does not
+        /// stand on the day is not placed, and neither are its pieces by themselves. Nor are the pieces of a blueprint
+        /// that gives way to another.</para>
         /// What was left out and why goes to <paramref name="said"/>; a landmark that is simply elsewhere is not said.
         /// </summary>
         public static List<Standing> On(BlueprintCatalog blueprints, AssetCatalog assets, double centreLatitude, double centreLongitude,
-            double width, double length, HashSet<uint> stoodIn, List<string> said)
+            double width, double length, HashSet<uint> stoodIn, List<string> said, AssetDate? day = null)
         {
             var standing = new List<Standing>();
             if (blueprints == null || assets == null) return standing;
+            Dictionary<string, string> gone = Decide(blueprints, assets, day, out HashSet<string> away, said);
+            foreach (BlueprintEntry e in blueprints.Entries)
+            {
+                Blueprint b = e.Blueprint;
+                if (b == null || !b.StandsOnRealMaps) continue;
+                bool givesWay = gone.TryGetValue(e.Key, out string by);
+                // An asset of another package stands in for one of its units (#977): that asset is placed, not this.
+                if (givesWay && by.Length == 0) continue;
+                if (givesWay || away.Contains(e.Key))
+                {
+                    // Another blueprint has its place, or it does not stand on that day: its pieces do not stand by themselves.
+                    foreach (Blueprint.Unit u in b.Units)
+                    {
+                        CatalogAsset piece = assets.Find(u.Asset);
+                        if (piece != null) stoodIn?.Add(piece.Key);
+                    }
 
-            // Who stands in for what, first come first served.
+                    continue;
+                }
+
+                foreach (string target in Targets(b))
+                {
+                    CatalogAsset asset = assets.Find(target);
+                    if (asset != null) stoodIn?.Add(asset.Key);
+                }
+
+                List<UnitPlace> units = b.UnitsOnMap(assets, centreLatitude, centreLongitude, width, length, out BlueprintRefusal refusal, out string about);
+                if (units != null) standing.Add(new Standing { Entry = e, Units = units });
+                else if (refusal != BlueprintRefusal.NotOnThisMap && refusal != BlueprintRefusal.NotGeographic) said?.Add($"{e.Key}: not placed: {Text(refusal, about)}");
+            }
+
+            return standing;
+        }
+
+        /// <summary>
+        /// The located blueprints that give way, whatever the map, by the rules of <see cref="On"/>: each one's key with
+        /// the key of the blueprint that stands in for it (it named it, or it came first for a thing both stand in
+        /// for), or an empty text when an asset of another package stands in for one of its units (#977). The props
+        /// dock offers none of them and nobody proposes one (#1665): a package's own landmark, a player's rebuild of the
+        /// Eiffel tower, takes the place of the shipped one everywhere, not only in a new game. With a
+        /// <paramref name="day"/>, only a blueprint that stands on it takes another's place (#1677).
+        /// </summary>
+        public static Dictionary<string, string> GivingWay(BlueprintCatalog blueprints, AssetCatalog assets, AssetDate? day = null)
+        {
+            if (blueprints == null || assets == null) return new Dictionary<string, string>(StringComparer.Ordinal);
+            return Decide(blueprints, assets, day, out _, null);
+        }
+
+        /// <summary>
+        /// Who gives way to whom (<see cref="GivingWay"/>), first come first served; <paramref name="away"/> are the
+        /// located blueprints that do not stand on <paramref name="day"/>, which stand in for nothing.
+        /// </summary>
+        static Dictionary<string, string> Decide(BlueprintCatalog blueprints, AssetCatalog assets, AssetDate? day, out HashSet<string> away, List<string> said)
+        {
+            var gone = new Dictionary<string, string>(StringComparer.Ordinal);
+            away = new HashSet<string>(StringComparer.Ordinal);
             var takenBy = new Dictionary<string, string>(StringComparer.Ordinal);
-            var left = new HashSet<string>(StringComparer.Ordinal);
             var active = new List<BlueprintEntry>();
             foreach (BlueprintEntry e in blueprints.Entries)
             {
                 Blueprint b = e.Blueprint;
                 if (b == null || !b.StandsOnRealMaps) continue;
-                string loser = null;
-                foreach (string target in Targets(b))
+                if (day is AssetDate today && !b.Landmark.StandsOn(today))
                 {
-                    if (takenBy.TryGetValue(target, out string by) && by != e.Key) loser ??= $"{e.Key}: not placed: {by} already stands in for {target}";
+                    away.Add(e.Key);
+                    continue;
                 }
 
-                if (loser != null)
+                // What it stands in for by name it takes from, whatever the order: it reuses the shipped pieces and adds its own.
+                string winner = null, shared = null;
+                foreach (string target in Targets(b))
                 {
-                    said?.Add(loser);
-                    left.Add(e.Key);
+                    if (winner == null && takenBy.TryGetValue(target, out string by) && by != e.Key && !b.Landmark.StandsInFor.Contains(by))
+                    {
+                        winner = by;
+                        shared = target;
+                    }
+                }
+
+                if (winner != null)
+                {
+                    said?.Add($"{e.Key}: not placed: {winner} already stands in for {shared}");
+                    gone[e.Key] = winner;
                     continue;
                 }
 
@@ -320,29 +390,22 @@ namespace OpenSquare.Core.Blueprints
 
             foreach (BlueprintEntry e in active)
             {
-                if (takenBy.TryGetValue(e.Key, out string by) && by != e.Key)
+                // Another blueprint stands in for this one; of two that name each other, the first gives way.
+                if (takenBy.TryGetValue(e.Key, out string by) && by != e.Key && !(gone.TryGetValue(by, out string back) && back == e.Key))
                 {
-                    left.Add(e.Key); // another blueprint stands in for this one
+                    gone[e.Key] = by;
                     continue;
                 }
 
-                // An asset of another package stands in for one of its units (#977): that asset is placed, not this.
-                bool replaced = false;
-                foreach (Blueprint.Unit u in e.Blueprint.Units) replaced |= assets.StoodIn(assets.Find(u.Asset));
-                if (replaced) continue;
-
-                foreach (string target in Targets(e.Blueprint))
+                foreach (Blueprint.Unit u in e.Blueprint.Units)
                 {
-                    CatalogAsset asset = assets.Find(target);
-                    if (asset != null) stoodIn?.Add(asset.Key);
+                    if (!assets.StoodIn(assets.Find(u.Asset))) continue;
+                    gone[e.Key] = string.Empty;
+                    break;
                 }
-
-                List<UnitPlace> units = e.Blueprint.UnitsOnMap(assets, centreLatitude, centreLongitude, width, length, out BlueprintRefusal refusal, out string about);
-                if (units != null) standing.Add(new Standing { Entry = e, Units = units });
-                else if (refusal != BlueprintRefusal.NotOnThisMap && refusal != BlueprintRefusal.NotGeographic) said?.Add($"{e.Key}: not placed: {Text(refusal, about)}");
             }
 
-            return standing;
+            return gone;
         }
 
         /// <summary>What a located blueprint stands in for: its units' assets, then what its landmark lists.</summary>

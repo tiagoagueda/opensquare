@@ -595,7 +595,10 @@ of office the player cannot lobby) and the national government decides.
   charged to, neither the yearly money nor the programme (only the sums
   of every year count it). The city pays the share it offered. Granted,
   the state builds the whole at its real place (`StateLandmarkCommand`,
-  payload `state.landmark`).
+  payload `state.landmark`). A landmark that takes the place of one that
+  stands (a package's own version of the bridge, with a railway, from its
+  date; issue #1677) is asked for the same way: the request is for its
+  upgrade price, and the state builds it over the standing one.
 - *From the tools* (issue #608, `Presentation/Tools/StateAsks.cs`): in a
   game with politics, for an office that lobbies but may not build it, a
   state road or railway preset, a variant of the state's grid and a service

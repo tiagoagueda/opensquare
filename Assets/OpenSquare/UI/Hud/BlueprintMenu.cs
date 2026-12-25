@@ -89,7 +89,7 @@ namespace OpenSquare.UI
             foreach (BlueprintEntry entry in BlueprintCatalog.Current.Entries)
             {
                 // A real landmark has its one tile among the landmarks (PropsHud, #1665): it is not put down by hand, so the copy tool holds nothing of it.
-                if (Core.Blueprints.LandmarkBlueprints.Current.Entries.Contains(entry)) continue;
+                if (AssetCalendar.Landmarks().Holds(entry)) continue;
                 BlueprintEntry e = entry;
                 if (!e.Blueprint.Offered) continue;
                 HudRegistry.Register(new HudMenuOption

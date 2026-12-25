@@ -17,6 +17,8 @@ namespace OpenSquare.Commands
     // works (RoadStateAsks). It is a national project (PoliticsWorld.IsNationalProject): the state weighs it by its
     // politics, and its share is not taken from the town's yearly money, so the size of a great bridge never keeps
     // it from being granted. Granted, the state builds the whole at its real place and the city pays its share.
+    // A landmark that takes the place of one that stands (#1677: a package's own bridge with a railway, from its
+    // date) is asked for the same way, for its upgrade price, and the state builds it over the standing one.
 
     /// <summary>The mayor asks the state to build a real landmark of the state's at its real place, offering a share of its build price.</summary>
     public sealed class LobbyForLandmarkCommand : PoliticsCommand, IValidatedCommand
@@ -76,7 +78,11 @@ namespace OpenSquare.Commands
                 return Translations.Mark("Only the state's landmarks are asked of the state.");
             }
 
-            long cents = PlaceBlueprintCommand.PriceCents(entry.Blueprint.Landmark);
+            // What the state could not build is not asked of it (#1677): one another stands in for, one that stands
+            // already or does not stand in this year. Built over the landmark it stands in for, the request is for
+            // its upgrade price.
+            string why = PlaceBlueprintCommand.WhyNotBuiltByTheState(Entities, Key, out long cents);
+            if (why != null) return why;
             if (cents <= 0)
             {
                 // TRANSLATORS: Why a request to the state for a landmark was not made (#1665): its file has no build price

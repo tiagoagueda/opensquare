@@ -113,6 +113,9 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Why the landmark picked would not be built now, translated; null when it would.</summary>
         public string LandmarkRefusal => m_LandmarkRefusal;
 
+        /// <summary>Whether the landmark picked would be built over the one it stands in for, which stands: an upgrade, for its upgrade price (#1677).</summary>
+        public bool LandmarkIsAnUpgrade => m_LandmarkUpgrade;
+
         /// <summary>Whether the landmark picked carries the state's roads or railways, so the state builds it and pays it.</summary>
         public bool LandmarkIsTheStates => m_LandmarkStates != null;
 
@@ -158,6 +161,7 @@ namespace OpenSquare.Presentation.Tools
         string m_LandmarkRefusal;
         long m_LandmarkCents;
         bool m_LandmarkStands;
+        bool m_LandmarkUpgrade;
         int m_LandmarkFrame = -1;
         readonly List<Core.Blueprints.UnitPlace> m_LandmarkUnits = new List<Core.Blueprints.UnitPlace>();
 
@@ -391,7 +395,7 @@ namespace OpenSquare.Presentation.Tools
             }
 
             // A unit of a real landmark that ships as one blueprint is not placed by itself: the whole is picked (#1665).
-            if (!PlaceBlueprintCommand.ByHandAllowed && Core.Blueprints.LandmarkBlueprints.Current.Of(fullId) is Core.Blueprints.BlueprintEntry whole)
+            if (!PlaceBlueprintCommand.ByHandAllowed && AssetCalendar.Landmarks().Of(fullId) is Core.Blueprints.BlueprintEntry whole)
             {
                 PickLandmark(whole);
                 return;
@@ -434,12 +438,13 @@ namespace OpenSquare.Presentation.Tools
             m_LandmarkRefusal = null;
             m_LandmarkCents = 0;
             m_LandmarkStands = false;
+            m_LandmarkUpgrade = false;
             List<Core.Blueprints.UnitPlace> units = PlaceBlueprintCommand.PlacesOnMap(Landmark.Key);
             if (units != null) m_LandmarkUnits.AddRange(units);
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
             m_LandmarkStands = Simulation.Assets.PlacedBlueprints.IsOnMap(world.EntityManager, Landmark.Key);
-            m_LandmarkRefusal = PlaceBlueprintCommand.WhyNotProposed(world.EntityManager, Landmark.Key, out m_LandmarkCents);
+            m_LandmarkRefusal = PlaceBlueprintCommand.WhyNotProposed(world.EntityManager, Landmark.Key, out m_LandmarkCents, out m_LandmarkUpgrade);
         }
 
         /// <summary>The next brush density up (1) or down (-1).</summary>
@@ -634,15 +639,17 @@ namespace OpenSquare.Presentation.Tools
                     RefreshLandmark();
                     // TRANSLATORS: Hint of the prop tool when a real landmark that already stands was picked in the dock (#1665). {0} is the landmark's name
                     if (m_LandmarkStands) return Translations.T("{0} stands in this city, at its real place.", NameUnits.Shown(Landmark.Blueprint.Name));
+                    // TRANSLATORS: A line of the prop tool's hint when the real landmark picked takes the place of one that stands (#1677): a package's own version of a bridge, built over the standing one
+                    string over = m_LandmarkUpgrade ? "\n" + Translations.T("It is built over the one that stands, as an upgrade.") : string.Empty;
                     if (LandmarkAsksTheState)
                     {
                         // TRANSLATORS: Hint of the prop tool when a real landmark that is the state's to build was picked in the dock (#1665). {0} is the landmark's name
                         return Translations.T("{0} is the state's to build, at its real place, shown on the map. Click, then ask the state for it. Nothing is built until the state grants it.", NameUnits.Shown(Landmark.Blueprint.Name))
-                               + (StateAsks.HintLine(this) is string asked ? "\n" + asked : string.Empty);
+                               + over + (StateAsks.HintLine(this) is string asked ? "\n" + asked : string.Empty);
                     }
 
                     // TRANSLATORS: Hint of the prop tool when a real landmark was picked in the dock, before the click that opens its card (#1665). {0} is the landmark's name
-                    string whole = Translations.T("{0} is built only at its real place, shown on the map. Click, then press the build button to build it there.", NameUnits.Shown(Landmark.Blueprint.Name));
+                    string whole = Translations.T("{0} is built only at its real place, shown on the map. Click, then press the build button to build it there.", NameUnits.Shown(Landmark.Blueprint.Name)) + over;
                     return m_LastLandmark != null && SentCommands.Result(m_LastLandmark).Reason is string notBuilt ? whole + "\n" + Translations.T(notBuilt) : whole;
                 case Mode.Single:
                     // TRANSLATORS: A text in the prop tool. {0} is a name

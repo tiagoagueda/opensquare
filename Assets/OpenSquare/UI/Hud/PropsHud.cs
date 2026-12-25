@@ -112,7 +112,7 @@ namespace OpenSquare.UI
         {
             // In the scenario editor and in god mode a landmark goes by hand, so its assets are offered as any other.
             if (PlaceBlueprintCommand.ByHandAllowed) return AssetCatalog.Current.Props.Concat(AssetCatalog.Current.Landmarks);
-            Core.Blueprints.LandmarkBlueprints wholes = Core.Blueprints.LandmarkBlueprints.Current;
+            Core.Blueprints.LandmarkBlueprints wholes = AssetCalendar.Landmarks();
             return AssetCatalog.Current.Props.Concat(AssetCatalog.Current.Landmarks).Where(a => !wholes.IsUnit(a.FullId));
         }
 
@@ -126,7 +126,7 @@ namespace OpenSquare.UI
             var offered = new System.Collections.Generic.List<Core.Blueprints.BlueprintEntry>();
             if (PlaceBlueprintCommand.ByHandAllowed) return offered; // by hand there: its assets have their tiles
             long? now = AssetCalendar.Now();
-            foreach (Core.Blueprints.BlueprintEntry e in Core.Blueprints.LandmarkBlueprints.Current.Entries)
+            foreach (Core.Blueprints.BlueprintEntry e in AssetCalendar.Landmarks().Entries)
             {
                 if (now.HasValue && !PlaceBlueprintCommand.StandsIn(e.Blueprint.Landmark, now.Value)) continue;
                 if (!PlaceBlueprintCommand.IsOnThisMap(e.Key)) continue;

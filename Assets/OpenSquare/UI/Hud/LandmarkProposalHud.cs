@@ -65,11 +65,17 @@ namespace OpenSquare.UI
                 pictureSlot.tooltip = NameUnits.Shown(tool.Landmark.Blueprint.Name);
                 price.text = MunicipalBudget.Money(tool.LandmarkCents);
                 bool asks = tool.LandmarkAsksTheState;
-                string who = tool.LandmarkIsTheStates
-                    // TRANSLATORS: Mouse-over of the price on a real landmark's card when the state builds it (#1665)
-                    ? Translations.T("Its build price. The state pays it, less the share the city offers.")
-                    // TRANSLATORS: Mouse-over of the price on a real landmark's card when the city builds it (#1665)
-                    : Translations.T("Its build price. The city pays it when it is built.");
+                string who = tool.LandmarkIsAnUpgrade
+                    ? tool.LandmarkIsTheStates
+                        // TRANSLATORS: Mouse-over of the price on a real landmark's card when it is built over the one that stands and the state builds it (#1677)
+                        ? Translations.T("The price of turning the one that stands into it. The state pays it, less the share the city offers.")
+                        // TRANSLATORS: Mouse-over of the price on a real landmark's card when it is built over the one that stands and the city builds it (#1677)
+                        : Translations.T("The price of turning the one that stands into it. The city pays it when it is built.")
+                    : tool.LandmarkIsTheStates
+                        // TRANSLATORS: Mouse-over of the price on a real landmark's card when the state builds it (#1665)
+                        ? Translations.T("Its build price. The state pays it, less the share the city offers.")
+                        // TRANSLATORS: Mouse-over of the price on a real landmark's card when the city builds it (#1665)
+                        : Translations.T("Its build price. The city pays it when it is built.");
                 price.tooltip = who;
                 money.tooltip = who;
                 build.SetShown(!asks);

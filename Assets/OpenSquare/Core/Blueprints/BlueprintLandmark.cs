@@ -57,6 +57,21 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>What rebuilding the whole after damage costs, euros (#1665, for the repair of #1663); null when the file does not say.</summary>
         public double? RebuildPriceEur;
 
+        /// <summary>
+        /// What turning the standing landmark it stands in for into this one costs, euros (#1677): a package's own
+        /// version of a bridge that adds a railway to it is built as an upgrade of the one that stands, for this sum.
+        /// Null when the file does not say; then the upgrade costs the whole build price.
+        /// </summary>
+        public double? UpgradePriceEur;
+
+        /// <summary>Whether it stands on a day by its own <see cref="Since"/> and <see cref="Until"/>: built, and not destroyed.</summary>
+        public bool StandsOn(AssetDate day)
+        {
+            if (Since is AssetDate since && AssetDate.CompareShared(day, since) < 0) return false;
+            if (Until is AssetDate until && AssetDate.CompareShared(day, until) >= 0) return false;
+            return true;
+        }
+
         /// <summary>The most a price may be, euros.</summary>
         public const double MaxPriceEur = 1e12;
     }
@@ -115,6 +130,7 @@ namespace OpenSquare.Core.Blueprints
             if (l.Attraction.Length > 0) fields.Add("\"attraction\": " + l.Attraction);
             if (l.BuildPriceEur is double build) fields.Add("\"build_price_eur\": " + build.ToString("0.##", CultureInfo.InvariantCulture));
             if (l.RebuildPriceEur is double rebuild) fields.Add("\"rebuild_price_eur\": " + rebuild.ToString("0.##", CultureInfo.InvariantCulture));
+            if (l.UpgradePriceEur is double upgrade) fields.Add("\"upgrade_price_eur\": " + upgrade.ToString("0.##", CultureInfo.InvariantCulture));
             return "{" + string.Join(", ", fields) + "}";
         }
 
@@ -137,6 +153,7 @@ namespace OpenSquare.Core.Blueprints
                 Until = Date(o, "until", problems),
                 BuildPriceEur = Price(o, "build_price_eur", problems),
                 RebuildPriceEur = Price(o, "rebuild_price_eur", problems),
+                UpgradePriceEur = Price(o, "upgrade_price_eur", problems),
             };
             if (JsonLite.Obj(o, "location") is Dictionary<string, object> at)
             {

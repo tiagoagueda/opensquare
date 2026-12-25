@@ -103,6 +103,7 @@ longitude = {Lon + 0.01}
         {
             m_Setup = Core.Setup.GameSetup.Current;
             m_World = new World("Placed Blueprint Test World");
+            m_Clock = Entity.Null;
             MapDefinition d = MapDefinition.Create(4096f, 4096f, 8f);
             d.CentreLatitude = Lat;
             d.CentreLongitude = Lon;
@@ -327,6 +328,7 @@ longitude = {Lon + 0.01}
 }}"), problems, fromPackage: true);
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
             BlueprintCatalog.Current.Put(BlueprintCatalog.Entry("test.spans", "blueprints/tower.json", blueprint, null));
+            BlueprintCatalog.Current = BlueprintCatalog.Current; // a changed catalogue, as packages loaded again
         }
 
         const string TowerPad = @"{""id"": ""pad"", ""mode"": ""level"", ""outline"": [[-40, -40], [40, -40], [40, 40], [-40, 40]], ""blend_m"": 10}";
@@ -961,6 +963,185 @@ longitude = {Lon + 0.01}
             again.Apply(Em, 2);
             Assert.That(again.Placed, Is.EqualTo(0));
             Assert.That(again.Reason, Is.Not.Null);
+        }
+
+        // ---------- A package's own version takes the shipped one's place from its date, as an upgrade (#1677) ----------
+
+        const string RailKey = "test.spans/blueprints/two-spans-rail";
+
+        /// <summary>The package's own version of the two spans: the same pieces, named as standing in for the shipped blueprint.</summary>
+        void OwnVersion(string landmark)
+        {
+            var problems = new List<string>();
+            Blueprint blueprint = Blueprint.Parse(TwoSpans.Replace("Two spans", "Two spans with a railway")
+                .Replace(@"""longitude"": -8.0}}", @"""longitude"": -8.0}, ""stands_in_for"": [""" + Key + @"""], " + landmark + "}"), problems, fromPackage: true);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            BlueprintCatalog.Current.Put(BlueprintCatalog.Entry("test.spans", "blueprints/two-spans-rail.json", blueprint, null));
+            BlueprintCatalog.Current = BlueprintCatalog.Current; // a changed catalogue, as packages loaded again: who stands in for whom is worked out anew
+        }
+
+        const string RailPrices = @"""since"": ""2030"", ""build_price_eur"": 4000000, ""rebuild_price_eur"": 4000000, ""upgrade_price_eur"": 900000";
+
+        Entity m_Clock;
+
+        void On(int year, int month)
+        {
+            if (m_Clock == Entity.Null) m_Clock = Em.CreateEntity(typeof(Core.SimClock));
+            Em.SetComponentData(m_Clock, new Core.SimClock { CalendarMs = Core.Calendar.GameCalendar.ToMilliseconds(year, month, 15) });
+        }
+
+        LandmarkDeckEnd NorthEnd()
+        {
+            LandmarkDeckEnd north = default;
+            foreach (LandmarkDeckEnd end in RoadNetworkEditor.LandmarkDeckEnds(Em))
+            {
+                if (north.Node == Entity.Null || end.Position.z > north.Position.z) north = end;
+            }
+
+            return north;
+        }
+
+        [Test]
+        public void ItsOwnVersionTakesItsPlaceFromItsDateAndIsBuiltOverItForItsUpgradePrice()
+        {
+            CitysSpans();
+            Hold(Prices);
+            OwnVersion(RailPrices);
+            Core.Economy.MunicipalBudget budget = City(10_000_000_00);
+
+            // 2010: the shipped spans are the ones offered and built; the package's version is not built yet.
+            On(2010, 6);
+            Assert.That(AssetCalendar.Landmarks(Em).Of("test.spans/a").Key, Is.EqualTo(Key));
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, RailKey, out _), Does.Contain("does not stand in this year"));
+            PlaceBlueprintCommand first = Propose();
+            Assert.That(first.Placed, Is.EqualTo(2), first.Reason);
+            Assert.That(first.Upgraded, Is.EqualTo(0));
+            Assert.That(budget.BalanceCents, Is.EqualTo(7_500_000_00));
+            int decks = DeckSegments();
+
+            // A road of the city's is built up to its north end.
+            LandmarkDeckEnd north = NorthEnd();
+            Assert.That(north.Free, Is.True);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(north.Position, new float3(north.Position.x, 0f, north.Position.z + 900f)),
+                RoadNetworkEditor.DeckApproachSection(Em, north), RoadVerticalMode.ConstantSlopeElevated, TerraformContext.ScenarioEditor, out _, out _, null,
+                Core.Underground.TunnelLayout.Auto, new RoadShape(Core.Roads.Bridges.BridgeStyle.Auto, 0f, north.Position.y)), Is.GreaterThan(0));
+            Assert.That(NorthEnd().Free, Is.False);
+            int roads = Segments();
+
+            // 2030: the package's version has the tile and the pieces; the shipped one is not built any more.
+            On(2030, 1);
+            Assert.That(AssetCalendar.Landmarks(Em).Entries.Select(e => e.Key), Is.EqualTo(new[] { RailKey }));
+            Assert.That(AssetCalendar.Landmarks(Em).Of("test.spans/a").Key, Is.EqualTo(RailKey));
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, Key, out _), Does.Contain("Two spans with a railway stands in for it"));
+            Assert.That(PlaceBlueprintCommand.Replaces(Em, BlueprintCatalog.Current.Find(RailKey)).Single().Key, Is.EqualTo(Key));
+
+            // It is built over the spans that stand, for its upgrade price, and not for its build price.
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, RailKey, out long price, out bool upgrade), Is.Null);
+            Assert.That(upgrade, Is.True);
+            Assert.That(price, Is.EqualTo(900_000_00));
+            var over = new PlaceBlueprintCommand(RailKey, true);
+            over.Apply(Em, 5);
+            Assert.That(over.Reason, Is.Null);
+            Assert.That(over.Placed, Is.EqualTo(2));
+            Assert.That(over.Upgraded, Is.EqualTo(2), "the two spans that stood went");
+            Assert.That(over.CostCents, Is.EqualTo(900_000_00));
+            Assert.That(budget.BalanceCents, Is.EqualTo(6_600_000_00));
+            Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(RailKey));
+            Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(2), "in the place of the old ones, not beside them");
+            Assert.That(DeckSegments(), Is.EqualTo(decks));
+            Assert.That(Segments(), Is.EqualTo(roads), "the road built up to it stays");
+            Assert.That(NorthEnd().Free, Is.False, "and the new deck joins it");
+
+            // It stands once. Removed, it is built new for its build price.
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, RailKey, out _), Does.Contain("already stands"));
+            new RemoveBlueprintCommand(PlacedBlueprints.All(Em).Single().Id).Apply(Em, 6);
+            Assert.That(PlacedBlueprints.All(Em), Is.Empty);
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, RailKey, out price, out upgrade), Is.Null);
+            Assert.That(upgrade, Is.False);
+            Assert.That(price, Is.EqualTo(4_000_000_00));
+        }
+
+        int Segments()
+        {
+            using EntityQuery q = Em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
+            return q.CalculateEntityCount();
+        }
+
+        [Test]
+        public void WithoutAnUpgradePriceTheUpgradeCostsTheBuildPriceAndAnOlderSaveIsUpgradedToo()
+        {
+            // An older save: the two spans stand, built before the other package was added. No date: it stands in for them always.
+            CitysSpans();
+            Hold(Prices);
+            Core.Economy.MunicipalBudget budget = City(10_000_000_00);
+            Assert.That(Place().Placed, Is.EqualTo(2));
+            OwnVersion(@"""since"": ""1998"", ""build_price_eur"": 4000000, ""rebuild_price_eur"": 4000000");
+
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, RailKey, out long price, out bool upgrade), Is.Null);
+            Assert.That(upgrade, Is.True);
+            Assert.That(price, Is.EqualTo(4_000_000_00), "no upgrade price in the file: the whole build price");
+            Assert.That(PlaceBlueprintCommand.PriceCents(BlueprintCatalog.Current.Find(RailKey).Blueprint.Landmark, true), Is.EqualTo(4_000_000_00));
+
+            // Short of money the upgrade is refused whole: the spans that stand stay.
+            budget.Pay("test:spent", 7_000_000_00);
+            var poor = new PlaceBlueprintCommand(RailKey, true);
+            poor.Apply(Em, 2);
+            Assert.That(poor.Placed, Is.EqualTo(0));
+            Assert.That(poor.Upgraded, Is.EqualTo(0));
+            Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(Key));
+
+            // A new game's own placing, free, replaces as well; and the shipped spans are not built again.
+            var free = new PlaceBlueprintCommand(RailKey);
+            free.Apply(Em, 3);
+            Assert.That(free.Placed, Is.EqualTo(2), free.Reason);
+            Assert.That(free.Upgraded, Is.EqualTo(2));
+            Assert.That(free.CostCents, Is.EqualTo(0));
+            Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(RailKey));
+            Assert.That(Place().Placed, Is.EqualTo(0));
+            Assert.That(Propose(4).Reason, Does.Contain("stands in for it"));
+        }
+
+        [Test]
+        public void TheStateIsAskedForTheUpgradeAtItsUpgradePriceAndBuildsItOverTheStandingOne()
+        {
+            // The spans carry the state's motorway: the upgrade is the state's to build, asked of it as a national project.
+            Hold(Prices);
+            OwnVersion(RailPrices);
+            Core.Economy.MunicipalBudget budget = City(0);
+            On(2030, 1);
+            Assert.That(Place().Placed, Is.EqualTo(0), "the shipped spans give way from 2030");
+            On(2029, 6);
+            Assert.That(Place().Placed, Is.EqualTo(2));
+            On(2030, 1);
+
+            long start = Core.Calendar.GameCalendar.ToMilliseconds(2030, 1, 1);
+            var w = new Core.Politics.PoliticsWorld(new Core.Politics.SimpleRules(), new Core.Politics.PoliticsServices { Voters = new Core.Politics.StubVoters { Count = () => 800, Seed = 5 } }, 5, start);
+            w.StepDay(start);
+            Core.Politics.PoliticsSession.Use(w);
+            try
+            {
+                new LobbyForLandmarkCommand(Key).Apply(Em, 1);
+                Assert.That(w.Lobbies, Is.Empty, "the one that gave way is not asked for");
+                new LobbyForLandmarkCommand(RailKey).Apply(Em, 2);
+                Core.Politics.LobbyRequest asked = w.Lobbies.Single();
+                Assert.That(asked.CostCents, Is.EqualTo(900_000_00), "its upgrade price, not its build price");
+                Assert.That(asked.Target, Is.EqualTo(Core.Politics.PoliticsWorld.LandmarkTarget));
+            }
+            finally
+            {
+                Core.Politics.PoliticsSession.Use(null);
+            }
+
+            // Granted, the state builds it over the spans that stand and pays the upgrade.
+            double before = Core.GameSession.StateRoadSpent;
+            var works = new StateLandmarkCommand(RailKey);
+            works.Apply(Em, 3);
+            Assert.That(works.Reason, Is.Null);
+            Assert.That(works.Placed, Is.EqualTo(2));
+            Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(RailKey));
+            Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(2));
+            Assert.That(budget.BalanceCents, Is.EqualTo(0));
+            Assert.That(Core.GameSession.StateRoadSpent - before, Is.EqualTo(900_000.0).Within(0.01));
         }
 
         [Test]

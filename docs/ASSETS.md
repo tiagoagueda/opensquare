@@ -1117,6 +1117,13 @@ and a named asset that has no location; they warn when the two stand more
 than 1 km apart. A named asset that is not loaded is passed over. A saved
 game keeps what was placed.
 
+A landmark that ships as one blueprint of several pieces (the Vasco da
+Gama bridge) is replaced by a blueprint, not by an asset: your own
+version names the shipped blueprint's key in its `landmark.stands_in_for`,
+takes its place from its own date, and is built over a standing one as an
+upgrade (issue #1677; docs/MODDING.md, "Your own version of a shipped
+landmark").
+
 A real structure longer than the map (issue #1110: the Ponte 25 de Abril's
 north viaduct, nearly a kilometre, on a map 500 m across) stands on every
 map its road, railway or path decks run onto by 30 m or more, its centre

@@ -395,7 +395,162 @@ line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
                 List<LocatedBlueprints.Standing> standing = LocatedBlueprints.On(catalog, assets, 40, -8, 5000, 5000, new HashSet<uint>(), said);
                 Assert.That(standing.Select(s => s.Entry.Key), Is.EqualTo(new[] { "test.spans/blueprints/rebuild" }));
                 Assert.That(said, Is.Empty);
+
+                // The dock follows (#1665): the rebuild has the one tile, the original none, and the original's unit leads to the rebuild.
+                Assert.That(LocatedBlueprints.GivingWay(catalog, assets), Is.EquivalentTo(new Dictionary<string, string> { ["test.spans/blueprints/original"] = "test.spans/blueprints/rebuild" }));
+                var wholes = new LandmarkBlueprints(catalog, assets);
+                Assert.That(wholes.Entries.Select(e => e.Key), Is.EqualTo(new[] { "test.spans/blueprints/rebuild" }));
+                Assert.That(wholes.GivesWay("test.spans/blueprints/original", out BlueprintEntry to), Is.True);
+                Assert.That(to.Key, Is.EqualTo("test.spans/blueprints/rebuild"));
+                Assert.That(wholes.GivesWay("test.spans/blueprints/rebuild", out _), Is.False);
+                Assert.That(wholes.Of("test.spans/a").Key, Is.EqualTo("test.spans/blueprints/rebuild"), "the original's piece is not offered by itself");
+                Assert.That(wholes.Of("test.spans/b").Key, Is.EqualTo("test.spans/blueprints/rebuild"));
+                Assert.That(wholes.GaveWayTo(to), Is.EqualTo(new[] { "test.spans/blueprints/original" }));
             }
+        }
+
+        [Test]
+        public void ADatedStandInTakesTheOthersPlaceOnlyFromItsDate()
+        {
+            // #1677: a package's own bridge with a railway, dated 2030, names the shipped bridge of 1998.
+            AssetCatalog assets = Spans(out ModPackage package);
+            using (package)
+            {
+                const string Original = "test.spans/blueprints/original", Rebuild = "test.spans/blueprints/rebuild";
+                var catalog = new BlueprintCatalog();
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/original.json", Parse(Whole(UnitA, @", ""since"": ""1998-03""")), null));
+                Blueprint rebuild = Parse(Whole(UnitB, @", ""since"": ""2030"", ""stands_in_for"": [""test.spans/blueprints/original""]"));
+                rebuild.Name = "A rebuild";
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/rebuild.json", rebuild, null));
+                uint a = AssetCatalog.KeyOf("test.spans/a"), b = AssetCatalog.KeyOf("test.spans/b");
+
+                // A new game of 2010 has the original; the rebuild's piece does not stand by itself.
+                var stoodIn = new HashSet<uint>();
+                var said = new List<string>();
+                List<LocatedBlueprints.Standing> standing = LocatedBlueprints.On(catalog, assets, 40, -8, 5000, 5000, stoodIn, said, new AssetDate(2010, 6, 1));
+                Assert.That(standing.Select(s => s.Entry.Key), Is.EqualTo(new[] { Original }));
+                Assert.That(stoodIn, Is.EquivalentTo(new[] { a, b }));
+                Assert.That(said, Is.Empty);
+                Assert.That(LocatedBlueprints.GivingWay(catalog, assets, new AssetDate(2029, 12, 31)), Is.Empty);
+
+                // A new game of 2030 has the rebuild, and none of the original's pieces.
+                stoodIn.Clear();
+                standing = LocatedBlueprints.On(catalog, assets, 40, -8, 5000, 5000, stoodIn, said, new AssetDate(2030, 1, 1));
+                Assert.That(standing.Select(s => s.Entry.Key), Is.EqualTo(new[] { Rebuild }));
+                Assert.That(stoodIn, Is.EquivalentTo(new[] { a, b }));
+                Assert.That(said, Is.Empty);
+                Assert.That(LocatedBlueprints.GivingWay(catalog, assets, new AssetDate(2030, 1, 1)), Is.EquivalentTo(new Dictionary<string, string> { [Original] = Rebuild }));
+
+                // Before either was built nothing stands, and no piece by itself.
+                stoodIn.Clear();
+                Assert.That(LocatedBlueprints.On(catalog, assets, 40, -8, 5000, 5000, stoodIn, said, new AssetDate(1990, 1, 1)), Is.Empty);
+                Assert.That(stoodIn, Is.EquivalentTo(new[] { a, b }));
+
+                // The dock follows the day: the original has its tile until 2030, the rebuild from then on.
+                var before = new LandmarkBlueprints(catalog, assets, new AssetDate(2010, 6, 1));
+                Assert.That(before.Entries.Select(e => e.Key), Is.EquivalentTo(new[] { Original, Rebuild }), "the dock leaves out by date the one not built yet");
+                Assert.That(before.GivesWay(Original, out _), Is.False);
+                Assert.That(before.Of("test.spans/a").Key, Is.EqualTo(Original));
+                Assert.That(before.GaveWayTo(catalog.Find(Rebuild)), Is.Empty);
+
+                var after = new LandmarkBlueprints(catalog, assets, new AssetDate(2030, 1, 1));
+                Assert.That(after.Entries.Select(e => e.Key), Is.EqualTo(new[] { Rebuild }));
+                Assert.That(after.GivesWay(Original, out BlueprintEntry to), Is.True);
+                Assert.That(to.Key, Is.EqualTo(Rebuild));
+                Assert.That(after.Of("test.spans/a").Key, Is.EqualTo(Rebuild), "the original's piece leads to the rebuild");
+                Assert.That(after.GaveWayTo(to), Is.EqualTo(new[] { Original }));
+                Assert.That(after.Holds(catalog.Find(Original)), Is.True, "replaced, it is still no blueprint to put down by hand");
+                Assert.That(after.Holds(to), Is.True);
+            }
+        }
+
+        [Test]
+        public void TwoThatShareAPieceTheOneThatStandsOnTheDayHasIt()
+        {
+            // The package's version reuses the shipped piece and adds its own; listed first, it still waits for its date.
+            AssetCatalog assets = Spans(out ModPackage package);
+            using (package)
+            {
+                var catalog = new BlueprintCatalog();
+                Blueprint later = Parse(Whole(UnitA + ", " + UnitB, @", ""since"": ""2030"""));
+                later.Name = "A later version"; // first in the catalogue's order, which goes by name
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/a-later.json", later, null));
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/b-first.json", Parse(Whole(UnitA, @", ""since"": ""1998""")), null));
+
+                var day = new AssetDate(2010, 1, 1);
+                Assert.That(LocatedBlueprints.On(catalog, assets, 40, -8, 5000, 5000, null, null, day).Select(s => s.Entry.Key), Is.EqualTo(new[] { "test.spans/blueprints/b-first" }));
+                Assert.That(new LandmarkBlueprints(catalog, assets, day).Of("test.spans/a").Key, Is.EqualTo("test.spans/blueprints/b-first"));
+
+                day = new AssetDate(2031, 1, 1);
+                Assert.That(LocatedBlueprints.On(catalog, assets, 40, -8, 5000, 5000, null, null, day).Select(s => s.Entry.Key), Is.EqualTo(new[] { "test.spans/blueprints/a-later" }));
+                var wholes = new LandmarkBlueprints(catalog, assets, day);
+                Assert.That(wholes.Of("test.spans/a").Key, Is.EqualTo("test.spans/blueprints/a-later"));
+                Assert.That(wholes.GaveWayTo(catalog.Find("test.spans/blueprints/a-later")), Is.EqualTo(new[] { "test.spans/blueprints/b-first" }));
+            }
+        }
+
+        [Test]
+        public void OneThatNamesAnotherHasItsPlaceWhateverTheOrderAndItsPieces()
+        {
+            // The package's version reuses both shipped pieces and names the shipped blueprint, which is listed first.
+            AssetCatalog assets = Spans(out ModPackage package);
+            using (package)
+            {
+                const string Original = "test.spans/blueprints/a-original", Railway = "test.spans/blueprints/b-railway";
+                var catalog = new BlueprintCatalog();
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/a-original.json", Parse(Whole(UnitA + ", " + UnitB)), null));
+                Blueprint railway = Parse(Whole(UnitA + ", " + UnitB, @", ""stands_in_for"": [""" + Original + @"""]"));
+                railway.Name = "Two spans with a railway";
+                catalog.Put(BlueprintCatalog.Entry("test.spans", "blueprints/b-railway.json", railway, null));
+
+                var said = new List<string>();
+                Assert.That(LocatedBlueprints.On(catalog, assets, 40, -8, 5000, 5000, null, said).Select(s => s.Entry.Key), Is.EqualTo(new[] { Railway }));
+                Assert.That(said, Is.Empty);
+                Assert.That(LocatedBlueprints.GivingWay(catalog, assets), Is.EquivalentTo(new Dictionary<string, string> { [Original] = Railway }));
+
+                // Two that name each other: the first gives way, the second stands.
+                var each = new BlueprintCatalog();
+                each.Put(BlueprintCatalog.Entry("test.spans", "blueprints/a-original.json", Parse(Whole(UnitA, @", ""stands_in_for"": [""" + Railway + @"""]")), null));
+                each.Put(BlueprintCatalog.Entry("test.spans", "blueprints/b-railway.json", Parse(Whole(UnitB, @", ""stands_in_for"": [""" + Original + @"""]")), null));
+                Assert.That(LocatedBlueprints.GivingWay(each, assets), Is.EquivalentTo(new Dictionary<string, string> { [Original] = Railway }));
+                Assert.That(LocatedBlueprints.On(each, assets, 40, -8, 5000, 5000, null, null).Select(s => s.Entry.Key), Is.EqualTo(new[] { Railway }));
+            }
+        }
+
+        [Test]
+        public void ALandmarkHoldsItsUpgradePrice()
+        {
+            // #1677: what turning the standing landmark into this one costs, beside what building it new costs.
+            Blueprint b = Parse(Whole(UnitA, @", ""since"": ""2030"", ""build_price_eur"": 2400000000, ""rebuild_price_eur"": 2400000000, ""upgrade_price_eur"": 650000000.25, ""stands_in_for"": [""test.spans/blueprints/original""]"));
+            Assert.That(b.Landmark.UpgradePriceEur, Is.EqualTo(650_000_000.25d));
+            Assert.That(b.LandmarkGaps(), Is.Empty);
+            Blueprint again = Parse(b.ToJson());
+            Assert.That(again.Landmark.UpgradePriceEur, Is.EqualTo(650_000_000.25d));
+            Assert.That(again.ToJson(), Is.EqualTo(b.ToJson()));
+
+            // It is asked of no file: without it the upgrade costs the build price.
+            Assert.That(Parse(Whole(UnitA, @", ""since"": ""1998"", ""build_price_eur"": 1, ""rebuild_price_eur"": 1")).Landmark.UpgradePriceEur, Is.Null);
+
+            var problems = new List<string>();
+            Blueprint bad = Blueprint.Parse(Whole(UnitA, @", ""upgrade_price_eur"": -1"), problems, fromPackage: true);
+            Assert.That(bad.Landmark.UpgradePriceEur, Is.Null);
+            Assert.That(problems.Count, Is.EqualTo(1), string.Join("\n", problems));
+            Assert.That(problems[0], Does.Contain("upgrade_price_eur"));
+
+            // A landmark stands from the day it was built until the day it was destroyed.
+            var towers = new LandmarkInfo { Since = new AssetDate(1973, 4), Until = new AssetDate(2001, 9) };
+            Assert.That(towers.StandsOn(new AssetDate(1973, 3, 31)), Is.False);
+            Assert.That(towers.StandsOn(new AssetDate(1973, 4, 1)), Is.True);
+            Assert.That(towers.StandsOn(new AssetDate(2001, 8, 31)), Is.True);
+            Assert.That(towers.StandsOn(new AssetDate(2001, 9, 1)), Is.False);
+            Assert.That(new LandmarkInfo().StandsOn(new AssetDate(1, 1, 1)), Is.True);
+        }
+
+        [Test]
+        public void NoShippedLandmarkGivesWayToAnother()
+        {
+            (AssetCatalog assets, BlueprintCatalog blueprints) = Shipped();
+            Assert.That(LocatedBlueprints.GivingWay(blueprints, assets), Is.Empty);
         }
 
         [Test]

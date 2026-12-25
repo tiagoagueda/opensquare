@@ -122,17 +122,17 @@ namespace OpenSquare.Commands
 
         /// <summary>Every copy's position: a territorial office places them only inside its district (issue #327). A landmark tied to its real place goes there.</summary>
         public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em) =>
-            AtItsRealPlace(out PlaceBlueprintCommand whole) ? whole.PlacesIn(em) : Positions;
+            AtItsRealPlace(em, out PlaceBlueprintCommand whole) ? whole.PlacesIn(em) : Positions;
 
         /// <summary>
         /// Whether the asset is a unit of a real landmark, which stands only at its real place (#1656, #1665), with the
         /// command that proposes the whole there. Not in the scenario editor or in god mode, where it goes by hand.
         /// </summary>
-        bool AtItsRealPlace(out PlaceBlueprintCommand whole)
+        bool AtItsRealPlace(EntityManager em, out PlaceBlueprintCommand whole)
         {
             whole = null;
             if (AsBuilt || Editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
-            Core.Blueprints.BlueprintEntry own = Core.Blueprints.LandmarkBlueprints.Current.Of(AssetId);
+            Core.Blueprints.BlueprintEntry own = AssetCalendar.Landmarks(em).Of(AssetId);
             if (own?.Blueprint == null) return false;
             whole = new PlaceBlueprintCommand(own.Key, true) { ThroughAPiece = true };
             return true;
@@ -181,7 +181,7 @@ namespace OpenSquare.Commands
             if (!OfferedNow(entityManager, asset)) { Placed = -4; return; }
 
             // A real landmark is built at its real place wherever the player points, as a proposal (#1656, #1665).
-            if (AtItsRealPlace(out PlaceBlueprintCommand whole))
+            if (AtItsRealPlace(entityManager, out PlaceBlueprintCommand whole))
             {
                 whole.Apply(entityManager, tick);
                 (Placed, FirstId, Reason, Earth) = (whole.Placed, whole.FirstId, whole.Reason, whole.Earth);
@@ -367,6 +367,20 @@ namespace OpenSquare.Commands
             if (world == null || !world.IsCreated) return null;
             return TryNow(world.EntityManager, out long now) ? now : (long?)null;
         }
+
+        /// <summary>The day of a calendar millisecond, as an asset's or a landmark's dates are compared.</summary>
+        public static AssetDate DayOf(long calendarMs) => AssetAvailability.DayOf(Core.Calendar.GameCalendar.ToDate(calendarMs));
+
+        /// <summary>
+        /// The real landmarks built as one, with who stands in for whom on this world's day (#1677); without a clock,
+        /// with no date: every landmark then counts as standing.
+        /// </summary>
+        public static Core.Blueprints.LandmarkBlueprints Landmarks(EntityManager entityManager) =>
+            Core.Blueprints.LandmarkBlueprints.On(TryNow(entityManager, out long now) ? DayOf(now) : (AssetDate?)null);
+
+        /// <summary>Those of the running game, for the HUD and the tools.</summary>
+        public static Core.Blueprints.LandmarkBlueprints Landmarks() =>
+            Core.Blueprints.LandmarkBlueprints.On(Now() is long now ? DayOf(now) : (AssetDate?)null);
 
         /// <summary>Whether the running game's calendar offers the asset today.</summary>
         public static bool Offered(CatalogAsset asset)

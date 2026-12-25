@@ -1236,7 +1236,25 @@ assets, one landmark.
   what its landmark lists under `stands_in_for` (assets or other
   blueprints, by key): the map does not place those a second time. It does
   so whether or not it fits the map. Two blueprints for the same thing: the
-  first in the catalogue's order is placed.
+  first in the catalogue's order is placed, but one that names the other
+  under `stands_in_for` has its place whatever the order. The pieces of a
+  blueprint that gives way are not placed by themselves.
+- **Your own version of a shipped landmark** (#1677). A package of yours,
+  from your own git repository, replaces a shipped landmark by naming its
+  key in `landmark.stands_in_for`
+  (`"core.landmarks-portugal/blueprints/ponte-vasco-da-gama"`). Its units
+  may be your own assets or the shipped pieces. It takes the shipped one's
+  place only while its own dates say it stands: with `"since": "2030"` the
+  shipped bridge is the one placed and offered until 2030, and yours from
+  2030. A new game dated 2030 or later has yours, free. In a game that
+  reaches 2030 with the shipped bridge standing, the bridge's tile shows
+  yours and it is proposed as an upgrade: its owner builds it (the state
+  is asked for a bridge on its motorway or railway), and the standing
+  bridge is replaced in place. The upgrade costs `upgrade_price_eur`, the
+  price of turning the standing one into yours; without that key it costs
+  the whole `build_price_eur`. Make the decks of your version end where
+  the shipped one's end, so the roads and railways built up to it join
+  yours. Without `since` yours replaces the shipped one in every year.
 - `real_map.off_map`: `refuse` (the default) places the blueprint only when
   every unit is on the map. `clip` leaves out the units that are off it. A
   unit is on the map when its centre is, or when one of its decks runs onto
