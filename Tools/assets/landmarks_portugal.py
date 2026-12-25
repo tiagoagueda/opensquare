@@ -108,7 +108,16 @@ come from Wikipedia unless said; the plan of each from its OSM outline.
   with a low pavilion at the river. The mast's depth (north-south), the
   stair frames, the sail's strut levels and the dome's profile are estimates;
   the hotel's 22 floors (Wikipedia) are drawn 3.1 m apart. Drawn in
-  real-world axes and mirrored for the game.
+  real-world axes and mirrored for the game. Two stages (STAGES, #1682): the
+  tower as Expo 98 opened it (22 May 1998) with its three-storey base over
+  the river, the European Union's pavilion (en.wikipedia), and today's with
+  the hotel (2012, en.wikipedia; the month was not found). The base's plan and
+  heights (three glazed floors between white slabs, on pillars, reaching 64 m
+  into the river, 17 m high) are read off Wikimedia Commons photographs of
+  2003 to 2007 and are estimates. No stage of its own between them: the base
+  was pulled down in 2007 for the hotel, and the tower stood closed on a
+  building site until 2012. The glass dome of 2023 is on today's model only
+  as a detail: it is no stage. All its prices are estimates.
 - Torre dos Clérigos (way 211337881, church and tower): 75.6 m, six storeys
   (Wikipedia), Nasoni's elliptical baroque church, the Casa da Irmandade and
   the tower, tower at the back (OSM outline 74 x 20 m, heading 70, the
@@ -166,6 +175,15 @@ come from Wikipedia unless said; the plan of each from its OSM outline.
   restriction is not declared. Heading
   166.2, from the two decks' OSM end points; the origin is the upper deck's
   midpoint. Widths (upper 12 m, lower 9.8 m) are estimates.
+  Two stages (STAGES, #1682; dates from en.wikipedia): the bridge of 1886 (the
+  upper deck inaugurated 31 October 1886, the lower one in 1887) with a road
+  on BOTH decks, and today's, with the metro on the upper deck since 18
+  September 2005; the upper deck closed to motor traffic on 27 June 2003. The
+  upper deck also carried trams from 1908 to 1959: they are not drawn, and the
+  deck is declared as the road alone. The lower deck closed for repair in
+  October 2021 and reopened on 14 April 2023 to public transport, taxis,
+  cycles and walkers only. The price of the first stage and of the change are
+  estimates.
 
 The last four (#897) are Porto's three newer Douro bridges and Lisbon's aqueduct. Each is drawn along +Z
 with +X a right angle clockwise from it; the three bridges are symmetric across x = 0 and so need no mirror, the
@@ -1462,35 +1480,102 @@ def cage(m, mat, x0, x1, z0, z1, y0, y1, bays, flights=False):
           dict(latitude=38.7747411, longitude=-9.0912903, heading_deg=92.3, osm="way/1387098203"),
           storeys=22, jobs=120, visitors=60, basement_levels=1, depth_m=6.0, icon="landmark")
 def torre_vasco_da_gama(m):
-    """Drawn in real-world axes (+Z east, +X south, as VASCO_OUTLINE), then mirrored for the game."""
+    vasco_tower(m, "torre-vasco-da-gama")
+    to_game_axes(m, "torre-vasco-da-gama")
+
+
+VASCO_1998 = "torre-vasco-da-gama-1998"
+VASCO_1998_SHIFT = 8.65          # its base reached further into the river than the hotel: the middle of its ground, this far east of today's
+VASCO_BASE = dict(west=-13.0, middle=-5.0, ground=3.0, bow=45.0, east=56.0, half=12.0, tip=4.0, floors=(2.3, 6.3, 11.2, 16.5))
+
+
+def vasco_base_of_1998(m):
+    """The tower's first building, the European Union's pavilion at the Expo: three storeys on pillars in the river, glass
+    between white slabs, each floor reaching further inland than the one under it, its far end drawn in like a bow."""
+    b = VASCO_BASE
+    y0, y1, y2, y3 = b["floors"]
+
+    def plan(west, grow=0.0):
+        h, t = b["half"] + grow, b["tip"] + grow
+        return [(-h, west - grow), (h, west - grow), (h, b["bow"]), (t, b["east"] + grow), (-t, b["east"] + grow), (-h, b["bow"])]
+
+    for z in [b["ground"] + 1.0 + 7.0 * k for k in range(8)]:                      # the pillars in the water
+        w = b["half"] - 1.5 if z <= b["bow"] else b["tip"]
+        for x in (-w, 0.0, w):
+            m.cbox("concrete", x, z, 0.9, 0.9, 0.0, y0 - 0.5)
+    for x in (-9.5, 9.5):                                                           # and those the upper floors stand on over the quay
+        for z in (b["west"] + 1.2, b["middle"] + 1.2):
+            m.cbox("trim_white", x, z, 0.8, 0.8, 0.0, y1 if z > b["middle"] else y2)
+    poly_prism(m, "concrete_light", plan(b["ground"], 0.6), y0 - 0.5, y0)
+    for west, lo, hi in ((b["ground"], y0, y1), (b["middle"], y1, y2), (b["west"], y2, y3)):
+        poly_prism(m, "glass" if lo > y0 else "window", plan(west), lo, hi - 0.9)
+        poly_prism(m, "trim_white", plan(west, 0.5), hi - 0.9, hi)
+        if lo > y0:
+            poly_prism(m, "trim_white", plan(west, 0.5), lo, lo + 0.35)             # each floor's own slab, over the quay too
+        n = round((b["bow"] - west) / 4.0)
+        for k in range(n + 1):
+            z = west + (b["bow"] - west) * k / n
+            for s in (-1, 1):
+                m.box("trim_white", *sorted((s * (b["half"] - 0.05), s * (b["half"] + 0.12))), lo, hi - 0.9, z - 0.1, z + 0.1)
+    for z0, z1, top in ((b["west"] + 3.0, 10.0, y3 + 3.2), (36.0, 47.0, y3 + 3.8)):  # the glazed rooms on the roof
+        half = 8.0 if z0 < 0 else 6.0
+        m.box("glass", -half, half, y3, top - 0.4, z0, z1)
+        m.box("trim_white", -half - 0.4, half + 0.4, top - 0.4, top, z0 - 0.4, z1 + 0.4)
+    m.box("paving", -b["half"], b["half"], 0.0, 0.3, -38.7, b["ground"] - 1.0)       # the quay under them
+
+
+@landmark(VASCO_1998, "Vasco da Gama Tower (1998)",
+          "The 145 m tower as it stood on the Tagus for Expo 98: a slender concrete mast with a white tubular steel sail, shaped like a caravel's, a round crow's nest about 90 m up with a restaurant and an open terrace round its white dome, and at its foot a glass building of three storeys on pillars in the river, the European Union's pavilion. The building was taken down in 2007 for the hotel that stands there now.",
+          "Torre Vasco da Gama",
+          dict(zip(("latitude", "longitude"), offset_location(dict(latitude=38.7747411, longitude=-9.0912903, heading_deg=92.3), 0.0, VASCO_1998_SHIFT)),
+               heading_deg=92.3, osm="way/1387098203"),
+          storeys=3, jobs=60, visitors=120, basement_levels=0, depth_m=6.0, icon="landmark")
+def torre_vasco_da_gama_1998(m):
+    vasco_tower(m, VASCO_1998, hotel=False)
+    shift_z(m, -VASCO_1998_SHIFT)
+    LIGHTS[VASCO_1998][:] = [(k, x, y, round(z - VASCO_1998_SHIFT, 2)) for k, x, y, z in LIGHTS[VASCO_1998]]
+    to_game_axes(m, VASCO_1998)
+
+
+STAGES["torre-vasco-da-gama"] = {
+    "upgrade": 50,                                    # an estimate: a five-star hotel of 186 rooms, and taking the old base down
+    "earlier": [{"id": VASCO_1998, "pieces": [VASCO_1998], "since": "1998-05", "price": 55}]}
+
+
+def vasco_tower(m, light_id, hotel=True):
+    """Drawn in real-world axes (+Z east, +X south, as VASCO_OUTLINE). hotel=False: as in 1998, with its first base, an
+    open terrace on the nest and the lifts' rails up the mast's east face."""
     v = VASCO
-    lights = LIGHTS["torre-vasco-da-gama"]
+    lights = LIGHTS.setdefault(light_id, [])
     lights.clear()
     sx, sz = v["shaft"]
     across, through = v["shaft_size"]
     west_face, east_face = sz - through / 2, sz + through / 2
-    # The ground: a paved plaza on the sail's narrow western tail of the outline, and the glazed
-    # lobby round the mast's foot on its round middle.
-    poly_prism(m, "paving", hull([p for p in VASCO_OUTLINE if p[1] <= -12.6]), 0.0, 0.3)
-    lobby = hull([p for p in VASCO_OUTLINE if -14.3 <= p[1] <= -0.5])
-    poly_prism(m, "window", lobby, 0.0, 5.0, grow=-0.6)
-    poly_prism(m, "trim_white", lobby, 5.0, 5.6)
-    # The hotel: the outline's wide eastern half, 22 floors of blue ribbon windows on white, a
-    # glazed ground floor, a glass slot up each side by the tower and a low pavilion at the river.
-    hotel = hull([p for p in VASCO_OUTLINE if -0.6 <= p[1] <= 33.3])
-    top = v["hotel_top"]
-    poly_prism(m, "window", hotel, 0.0, 6.4, grow=-0.5)
-    poly_prism(m, "trim_white", hotel, 6.4, top - 1.4)
-    poly_prism(m, "trim_white", hotel, top - 1.4, top, grow=0.15)
-    poly_prism(m, "concrete_light", hotel, top, top + 0.05, grow=-0.6)
-    for k in range(22):
-        y = 7.6 + 3.1 * k
-        poly_prism(m, "glass", hotel, y, y + 1.6, grow=0.12)
-    centre = (sum(p[0] for p in hotel) / len(hotel), sum(p[1] for p in hotel) / len(hotel))
-    for p, q in (((14.3, -0.6), (14.8, 5.8)), ((-14.7, -0.1), (-14.8, 9.7))):
-        edge_box(m, "glass", p, q, 0.6, 5.8, 6.4, top - 1.4, -0.05, 0.2, centre)
-    poly_prism(m, "window", [(5.2, 30.0), (5.1, 38.7), (-4.3, 38.6), (-4.5, 30.0)], 0.0, 4.5)
-    poly_prism(m, "trim_white", [(5.2, 30.0), (5.1, 38.7), (-4.3, 38.6), (-4.5, 30.0)], 4.5, 5.1, grow=0.3)
+    if hotel:
+        # The ground: a paved plaza on the sail's narrow western tail of the outline, and the glazed
+        # lobby round the mast's foot on its round middle.
+        poly_prism(m, "paving", hull([p for p in VASCO_OUTLINE if p[1] <= -12.6]), 0.0, 0.3)
+        lobby = hull([p for p in VASCO_OUTLINE if -14.3 <= p[1] <= -0.5])
+        poly_prism(m, "window", lobby, 0.0, 5.0, grow=-0.6)
+        poly_prism(m, "trim_white", lobby, 5.0, 5.6)
+        # The hotel: the outline's wide eastern half, 22 floors of blue ribbon windows on white, a
+        # glazed ground floor, a glass slot up each side by the tower and a low pavilion at the river.
+        hotel = hull([p for p in VASCO_OUTLINE if -0.6 <= p[1] <= 33.3])
+        top = v["hotel_top"]
+        poly_prism(m, "window", hotel, 0.0, 6.4, grow=-0.5)
+        poly_prism(m, "trim_white", hotel, 6.4, top - 1.4)
+        poly_prism(m, "trim_white", hotel, top - 1.4, top, grow=0.15)
+        poly_prism(m, "concrete_light", hotel, top, top + 0.05, grow=-0.6)
+        for k in range(22):
+            y = 7.6 + 3.1 * k
+            poly_prism(m, "glass", hotel, y, y + 1.6, grow=0.12)
+        centre = (sum(p[0] for p in hotel) / len(hotel), sum(p[1] for p in hotel) / len(hotel))
+        for p, q in (((14.3, -0.6), (14.8, 5.8)), ((-14.7, -0.1), (-14.8, 9.7))):
+            edge_box(m, "glass", p, q, 0.6, 5.8, 6.4, top - 1.4, -0.05, 0.2, centre)
+        poly_prism(m, "window", [(5.2, 30.0), (5.1, 38.7), (-4.3, 38.6), (-4.5, 30.0)], 0.0, 4.5)
+        poly_prism(m, "trim_white", [(5.2, 30.0), (5.1, 38.7), (-4.3, 38.6), (-4.5, 30.0)], 4.5, 5.1, grow=0.3)
+    else:
+        vasco_base_of_1998(m)
     # The mast: a concrete blade, narrower above the nest, its cap and the flag mast with its stays.
     n0, n1 = v["nest"]
     m.box("concrete", sx - across / 2, sx + across / 2, 0.0, n1, west_face, east_face)
@@ -1504,7 +1589,10 @@ def torre_vasco_da_gama(m):
     lights.append(("beacon", sx, v["height"] - 0.4, sz))
     # The white stair frames: the lift and stair cage between mast and hotel, the open stair on
     # the mast's west face up to the nest.
-    cage(m, "paint_white", sx - 3.6, sx + 3.6, east_face, -0.6, 5.6, 74.2, 11)
+    if hotel:
+        cage(m, "paint_white", sx - 3.6, sx + 3.6, east_face, -0.6, 5.6, 74.2, 11)
+    else:
+        cage(m, "steel", sx - 2.4, sx + 2.4, east_face, east_face + 1.6, 5.6, n0 + 0.5, 22)
     cage(m, "paint_white", sx - 2.6, sx + 2.6, west_face - 3.6, west_face, 5.6, n0, 14, flights=True)
     # The crow's nest: a white saucer, the restaurant's band of glass, the terrace's parapet and,
     # since 2023, a glass dome over the terrace with the lift's drum inside it.
@@ -1513,10 +1601,17 @@ def torre_vasco_da_gama(m):
     m.frustum("trim_white", sx, sz, r, r, n0 + 2.6, n0 + 3.9, seg=16)
     m.frustum("glass", sx, sz, r - 0.3, r - 0.3, n0 + 3.9, n0 + 7.7, seg=16)
     m.frustum("trim_white", sx, sz, r + 0.1, r + 0.1, n0 + 7.7, n1, seg=16)
-    dome = v["dome_top"] - n1
-    m.frustum("glass", sx, sz, r - 0.9, r - 1.9, n1, n1 + dome * 0.4, seg=16)
-    m.frustum("glass", sx, sz, r - 1.9, r - 4.6, n1 + dome * 0.4, n1 + dome * 0.8, seg=16)
-    m.frustum("glass", sx, sz, r - 4.6, 0.0, n1 + dome * 0.8, v["dome_top"], seg=16)
+    if hotel:
+        dome = v["dome_top"] - n1
+        m.frustum("glass", sx, sz, r - 0.9, r - 1.9, n1, n1 + dome * 0.4, seg=16)
+        m.frustum("glass", sx, sz, r - 1.9, r - 4.6, n1 + dome * 0.4, n1 + dome * 0.8, seg=16)
+        m.frustum("glass", sx, sz, r - 4.6, 0.0, n1 + dome * 0.8, v["dome_top"], seg=16)
+    else:                                             # a white dome round the mast, and the terrace open round it
+        for y0, y1, ra, rb in ((0.0, 2.2, 7.2, 6.9), (2.2, 4.0, 6.9, 5.4), (4.0, 5.2, 5.4, 3.0), (5.2, 5.7, 3.0, 1.8)):
+            m.frustum("trim_white", sx, sz, ra, rb, n1 + y0, n1 + y1, seg=16)
+        for k in range(16):
+            t = 2 * math.pi * k / 16
+            m.cbox("paint_white", sx + (r - 0.2) * math.cos(t), sz + (r - 0.2) * math.sin(t), 0.12, 0.12, n1, n1 + 1.1)
     # The sail: a white tubular outer chord curving from the plaza up past the nest into the mast
     # above it, tied to the mast's two west corners by struts and crossed diagonals in each bay.
     chord = [(sx, h, west_face - d) for h, d in VASCO_CHORD]
@@ -1537,7 +1632,6 @@ def torre_vasco_da_gama(m):
         for cx in corners:
             m.beam("paint_white", at_chord(ha), (cx, hb, west_face), 0.4)
             m.beam("paint_white", (cx, ha, west_face), at_chord(hb), 0.4)
-    to_game_axes(m, "torre-vasco-da-gama")
 
 
 # -----------------------------------------------------------------------------
@@ -1788,8 +1882,32 @@ def luis_arch(z):
           # The lower deck's 50 km/h is OSM's (way 165660759). The metro's limit on the bridge is not given.
           structure=dict(road_speed_kmh=50, datum="sea"))
 def ponte_luis_i(m):
+    luis_bridge(m, LUIS_ID)
+
+
+LUIS_1886 = "ponte-luis-i-1886"
+LUIS_ROAD = 3.4        # half the upper deck's roadway before the metro
+
+
+@landmark(LUIS_1886, "Dom Luís I Bridge (1886)",
+          "Porto's two-deck iron arch bridge over the Douro to Vila Nova de Gaia as it was until 2003, a road on both decks: a 172.5 m arch by Théophile Seyrig, opened on 31 October 1886, with a two-way street and its sidewalks about 60 m above the river, and another on the lower deck, hung beneath the arch. Trams shared the upper deck from 1908 to 1959, then trolleybuses; the metro took it over in 2005.",
+          "Ponte Luiz I",
+          dict(latitude=41.1401159, longitude=-8.6095425, heading_deg=166.2, elevation_m=0.0, osm="way/835566871"),
+          storeys=1, jobs=10, basement_levels=0, depth_m=4.0, icon="landmark",
+          structure=dict(road_speed_kmh=50, datum="sea"))
+def ponte_luis_i_1886(m):
+    luis_bridge(m, LUIS_1886, metro=False)
+
+
+STAGES[LUIS_ID] = {
+    "upgrade": 15,                                    # an estimate: no source found gives the deck's share of line D
+    "earlier": [{"id": LUIS_1886, "pieces": [LUIS_1886], "since": "1886-10", "price": 90}]}
+
+
+def luis_bridge(m, light_id, metro=True):
+    """metro=False: with the street that ran on the upper deck until June 2003."""
     b = LUIS
-    lights = LIGHTS[LUIS_ID]
+    lights = LIGHTS.setdefault(light_id, [])
     lights.clear()
     chord, half, rib = b["chord"], b["half"], b["rib"]
     under = b["deck"] - 1.4
@@ -1828,27 +1946,54 @@ def ponte_luis_i(m):
         m.box("concrete_dark", -5.0, 5.0, b["lower"] + 1.0, b["lower"] + 1.1, zc - 7.0, zc + 7.0)
     # The upper deck: the girder, the ballast, the footways, the two metro tracks, the rail and the catenary.
     m.box("paint_grey", -6.0, 6.0, under, b["deck"] - 0.2, -half, half)
-    m.box("concrete_dark", -4.3, 4.3, b["deck"] - 0.2, b["deck"] + 0.05, -half, half)
-    for s in (-1, 1):
-        m.box("paving", *sorted((s * 4.4, s * 5.8)), b["deck"] - 0.2, b["deck"], -half, half)
-        m.box("paint_grey", *sorted((s * 5.85, s * 6.0)), b["deck"], b["deck"] + 1.15, -half, half)
+    if metro:
+        m.box("concrete_dark", -4.3, 4.3, b["deck"] - 0.2, b["deck"] + 0.05, -half, half)
+        for s in (-1, 1):
+            m.box("paving", *sorted((s * 4.4, s * 5.8)), b["deck"] - 0.2, b["deck"], -half, half)
+            m.box("paint_grey", *sorted((s * 5.85, s * 6.0)), b["deck"], b["deck"] + 1.15, -half, half)
+            for track in (-2.0, 2.0):
+                for r in (-1, 1):
+                    x = track + r * 0.7175
+                    m.box("steel", x - 0.06, x + 0.06, b["deck"] + 0.05, b["deck"] + 0.2, -half, half)
+        for track in (-2.0, 2.0):                                                   # the metro's sleepers (#988)
+            sleepers_z(m, track, b["deck"] + 0.07, -half, half)
         for track in (-2.0, 2.0):
-            for r in (-1, 1):
-                x = track + r * 0.7175
-                m.box("steel", x - 0.06, x + 0.06, b["deck"] + 0.05, b["deck"] + 0.2, -half, half)
-    for track in (-2.0, 2.0):                                                   # the metro's sleepers (#988)
-        sleepers_z(m, track, b["deck"] + 0.07, -half, half)
-    for track in (-2.0, 2.0):
-        m.box("iron", track - 0.04, track + 0.04, b["deck"] + 5.0, b["deck"] + 5.1, -half, half)
-    z = -half + 12.0
-    while z < half - 6.0:
+            m.box("iron", track - 0.04, track + 0.04, b["deck"] + 5.0, b["deck"] + 5.1, -half, half)
+        z = -half + 12.0
+        while z < half - 6.0:
+            for s in (-1, 1):
+                m.box("paint_grey", s * 4.55 - 0.15, s * 4.55 + 0.15, b["deck"], b["deck"] + 6.4, z - 0.15, z + 0.15)
+            m.box("paint_grey", -4.7, 4.7, b["deck"] + 6.1, b["deck"] + 6.4, z - 0.15, z + 0.15)
+            for s in (-1, 1):
+                m.box("light_warm", *sorted((s * 4.3, s * 4.9)), b["deck"] + 6.0, b["deck"] + 6.1, z - 0.3, z + 0.3)
+                lights.append(("warm", s * 4.6, b["deck"] + 5.9, z))
+            z += 36.0
+    else:
+        # The street: asphalt between two kerbs, the sidewalks, the iron railings and their lamps.
+        y, w = b["deck"], LUIS_ROAD
+        m.box("asphalt", -w, w, y - 0.2, y, -half, half)
+        z = -half + 3.0
+        while z < half - 4.0:                          # the line between the two lanes
+            m.box("paint_white", -0.07, 0.07, y, y + 0.02, z, z + 3.0)
+            z += 9.0
         for s in (-1, 1):
-            m.box("paint_grey", s * 4.55 - 0.15, s * 4.55 + 0.15, b["deck"], b["deck"] + 6.4, z - 0.15, z + 0.15)
-        m.box("paint_grey", -4.7, 4.7, b["deck"] + 6.1, b["deck"] + 6.4, z - 0.15, z + 0.15)
-        for s in (-1, 1):
-            m.box("light_warm", *sorted((s * 4.3, s * 4.9)), b["deck"] + 6.0, b["deck"] + 6.1, z - 0.3, z + 0.3)
-            lights.append(("warm", s * 4.6, b["deck"] + 5.9, z))
-        z += 36.0
+            m.box("paving", *sorted((s * w, s * 5.85)), y - 0.2, y + 0.12, -half, half)
+            m.box("paint_grey", *sorted((s * 5.85, s * 6.0)), y - 0.2, y + 0.35, -half, half)
+            for h in (0.72, 1.15):
+                m.box("paint_grey", *sorted((s * 5.88, s * 5.97)), y + h, y + h + 0.08, -half, half)
+            n = 154
+            for k in range(n + 1):
+                z = -half + 0.1 + (2 * half - 0.2) * k / n
+                m.box("paint_grey", *sorted((s * 5.89, s * 5.96)), y + 0.35, y + 1.15, z - 0.05, z + 0.05)
+        z = -half + 12.0
+        while z < half - 6.0:
+            for s in (-1, 1):
+                x = s * 5.6
+                m.frustum("iron", x, z, 0.14, 0.08, y + 0.12, y + 5.2, seg=6)
+                m.frustum("light_warm", x, z, 0.16, 0.3, y + 5.2, y + 5.8, seg=6)
+                m.frustum("iron", x, z, 0.32, 0.05, y + 5.8, y + 6.1, seg=6)
+                lights.append(("warm", x, y + 5.5, z))
+            z += 36.0
     # The lower deck: its girder, the roadway and the footways, railings, and the quays it lands on.
     lh = b["lower_half"]
     m.box("paint_grey", -4.9, 4.9, b["lower"] - 1.1, b["lower"] - 0.1, -lh, lh)
@@ -1861,22 +2006,32 @@ def ponte_luis_i(m):
         m.box("concrete", -5.5, 5.5, -3.0, b["lower"] - 0.1, *sorted((sz * lh, sz * (lh + 9.0))))
 
 
-def luis_tables():
+def luis_tables(asset_id=LUIS_ID, metro=True):
     b = LUIS
-    under = b["deck"] - 1.4
     lh = b["lower_half"]
     road = [(0.0, b["lower"], -lh), (0.0, b["lower"], lh)]
     rail = [(0.0, b["deck"] + 0.2, -b["half"]), (0.0, b["deck"] + 0.2, b["half"])]
     text = deck_table("road", road, network="road", preset="core.local-street", lanes=[1, 1], speed_kmh=50) + "\n"
+    if not metro:
+        text += deck_table("street", [(0.0, b["deck"], -b["half"]), (0.0, b["deck"], b["half"])], network="road", preset="core.local-street",
+                           lanes=[1, 1], speed_kmh=50)
+        TABLES[asset_id] = text + luis_clearance()
+        return
     # OSM way 31572985 (read 8 December 2026): light_rail, voltage 750, frequency 0, gauge 1435, maxspeed 25 (signed; 15 at night).
     text += deck_table("metro", rail, network="rail", rail="light_rail", tracks=2, electrification="overhead", power="750V DC", gauge_mm=1435, speed_kmh=25)
     # The shared pedestrian and cycle paths flank the tracks, flush with the rails: the model's two paved
     # strips (x = +-4.4 to 5.8, centre 5.1) are 5 cm under the ballast, i.e. at rail level.
     for side, x in (("west", -5.1), ("east", 5.1)):
         text += "\n" + deck_table("path-" + side, [(x, b["deck"], -b["half"]), (x, b["deck"], b["half"])], network="path", preset="core.footpath")
+    TABLES[asset_id] = text + luis_clearance()
+
+
+def luis_clearance():
+    b = LUIS
+    under, lh = b["deck"] - 1.4, b["lower_half"]
     solids = [(s * 6.3, sz * b["chord"], 1.1, 7.0, under) for sz in (-1, 1) for s in (-1, 1)]
     deck = [(-b["half"], under), (-96.0, under), (-lh, b["lower"] - 1.1), (lh, b["lower"] - 1.1), (96.0, under), (b["half"], under)]
-    text += "\n".join([
+    return "\n".join([
         "",
         "[clearance]",
         f"solids = {rows(solids)}",
@@ -1886,10 +2041,10 @@ def luis_tables():
         f"deck_depth_m = {num(8.0)}",
         "",
     ])
-    TABLES[LUIS_ID] = text
 
 
 luis_tables()
+luis_tables(LUIS_1886, metro=False)
 
 # Their tourism roles (#418), as far as the sources give them: Belém's and Cristo Rei's opening and
 # tickets are from 2026 visitor guides (Belém Tuesday to Sunday, about 8 euros; Cristo Rei's lift about
