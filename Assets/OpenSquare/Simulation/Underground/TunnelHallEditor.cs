@@ -572,6 +572,49 @@ namespace OpenSquare.Simulation.Underground
             Drop(em, hall);
         }
 
+        /// <summary>The hall of a kind whose middle is at a point, or Entity.Null.</summary>
+        public static Entity HallAt(EntityManager em, float3 at, TunnelHallKind kind)
+        {
+            foreach (Entity e in All(em))
+            {
+                if (em.GetComponentData<TunnelHall>(e).Shape.Kind == kind && math.distance(MiddleOf(WayOf(em, e)), at) < 0.5f) return e;
+            }
+
+            return Entity.Null;
+        }
+
+        /// <summary>The stops that stand in a hall.</summary>
+        public static List<Entity> StopsIn(EntityManager em, Entity hall)
+        {
+            var one = new List<Entity> { hall };
+            var stops = new List<Entity>();
+            foreach ((Entity stop, TransportFacility f) in TransportEditor.Facilities(em))
+            {
+                if (TransportCatalog.Type(f.Type.ToString())?.Kind == TransportFacilityKind.BusStop && HallOf(em, one, stop) == hall) stops.Add(stop);
+            }
+
+            return stops;
+        }
+
+        /// <summary>
+        /// Fills a hall in as if it had never been dug (its undo): its stops, its share of the tunnel's equipment, upkeep and
+        /// power, and the works begun for it at <paramref name="builtMs"/>. No line may call at its stops.
+        /// </summary>
+        public static void TakeBack(EntityManager em, Entity hall, Entity segment, long upkeep, float kw, long builtMs)
+        {
+            foreach (Entity stop in StopsIn(em, hall)) em.DestroyEntity(stop);
+            Share(em, segment, -em.GetComponentData<TunnelHall>(hall).EquipmentCents, -upkeep, -kw);
+            em.DestroyEntity(hall);
+            if (em.HasComponent<RoadWorks>(segment))
+            {
+                RoadWorks works = em.GetComponentData<RoadWorks>(segment);
+                if (works.Kind == RoadWorksKind.Rebuild && works.StartMs == builtMs) em.RemoveComponent<RoadWorks>(segment);
+            }
+
+            TransportEditor.Touch(em);
+            RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(segment).Start);
+        }
+
         static void Drop(EntityManager em, Entity hall)
         {
             TunnelHall h = em.GetComponentData<TunnelHall>(hall);

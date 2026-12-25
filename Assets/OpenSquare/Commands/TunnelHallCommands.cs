@@ -6,6 +6,8 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
+using OpenSquare.Core.Undo;
+using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -33,6 +35,9 @@ namespace OpenSquare.Commands
         [Net.NotSent] public bool Built { get; private set; }
 
         [Net.NotSent] public long CostCents { get; private set; }
+
+        /// <summary>What was built, for its undo; null before.</summary>
+        [Net.NotSent] public TunnelHallEditor.Site Done { get; private set; }
 
         /// <summary>Why it was not built, in English, or null.</summary>
         [Net.NotSent] public string Reason { get; private set; }
@@ -87,8 +92,90 @@ namespace OpenSquare.Commands
 
             Built = TunnelHallEditor.Build(em, site, Context) != Entity.Null;
             if (!Built) return;
+            Done = site;
             CostCents = cents;
             RoadCharges.Pay(owner, cents, site.Section, RoadCharges.SiteAt(site.Middle));
+        }
+    }
+
+    /// <summary>
+    /// Fills in a stop or a pair of rescue platforms again within the undo minute (#1679), with its stops, its works and what it
+    /// cost. Refused once a line calls there. Only for its builder, proved by the ledger (<see cref="UndoLedger"/>).
+    /// </summary>
+    public sealed class UndoTunnelPlatformsCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
+    {
+        public readonly ulong BuiltTick;
+
+        /// <summary>Calendar time it was built: works begun then are its own.</summary>
+        public readonly long BuiltMs;
+
+        public readonly float3 At;
+        public readonly TunnelHallKind Kind;
+        public readonly long PaidCents, UpkeepPerYearCents;
+        public readonly float LoadKw;
+
+        [Net.NotSent] public bool Undone { get; private set; }
+
+        /// <summary>Why nothing was undone, marked for translation; null otherwise.</summary>
+        [Net.NotSent] public string Reason { get; private set; }
+
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
+        public UndoTunnelPlatformsCommand(float3 at, TunnelHallKind kind, long builtMs, ulong builtTick, long paidCents, long upkeepPerYearCents, float loadKw)
+        {
+            At = at;
+            Kind = kind;
+            BuiltMs = builtMs;
+            BuiltTick = builtTick;
+            PaidCents = paidCents;
+            UpkeepPerYearCents = upkeepPerYearCents;
+            LoadKw = loadKw;
+        }
+
+        /// <summary>The undo of <see cref="BuildTunnelPlatformsCommand"/>, kept by <see cref="BuildUndo"/>; null for any other.</summary>
+        public static UndoEntry<ISimCommand> EntryFor(ISimCommand command, long builtMs, ulong builtTick, double now) =>
+            command is BuildTunnelPlatformsCommand build && build.Built
+                ? new UndoEntry<ISimCommand>(UndoKind.TunnelPlatforms, 1, now, build.CostCents,
+                    new UndoTunnelPlatformsCommand(build.Done.Middle, build.Kind, builtMs, builtTick, build.CostCents, build.Done.Plan.UpkeepPerYearCents, build.Done.Plan.LoadKw))
+                : null;
+
+        public string Validate() => CommandLimits.First(
+            CommandLimits.Range("Kind", (int)Kind, 0, (int)TunnelHallKind.Rescue),
+            CommandLimits.Range("PaidCents", PaidCents, 0L, long.MaxValue),
+            CommandLimits.Range("UpkeepPerYearCents", UpkeepPerYearCents, 0L, long.MaxValue),
+            math.isfinite(LoadKw) && LoadKw >= 0f ? null : "LoadKw is out of range");
+
+        public string PermissionIn(EntityManager em) => Kind == TunnelHallKind.Rescue ? RoadCharges.PermissionAt(em, At, TunnelHallEditor.Reach, Permissions.RoadsBuild) : Permissions.RoadsBuild;
+
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            yield return At.xz;
+        }
+
+        public void Apply(EntityManager em, ulong tick)
+        {
+            if (Validate() != null) return;
+            Entity hall = TunnelHallEditor.HallAt(em, At, Kind);
+            Entity segment = hall == Entity.Null ? Entity.Null : TunnelHallEditor.SegmentOf(em, hall);
+            if (segment == Entity.Null)
+            {
+                Reason = Translations.Mark("Nothing of it is left to undo.");
+                return;
+            }
+
+            foreach (Entity stop in TunnelHallEditor.StopsIn(em, hall))
+            {
+                if (!TransportFacilityUndo.LinesUse(em, stop)) continue;
+                Reason = Translations.Mark("A line uses it now: remove the line first.");
+                return;
+            }
+
+            Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick);
+            if (Reason != null) return;
+            TransportOwner owner = Kind == TunnelHallKind.Rescue ? RoadCosts.OwnerOf(SegmentCrossSection.Read(em, segment)) : TransportOwner.Municipal;
+            TunnelHallEditor.TakeBack(em, hall, segment, UpkeepPerYearCents, LoadKw, BuiltMs);
+            Undone = true;
+            RoadCharges.Pay(owner, -PaidCents);
         }
     }
 }

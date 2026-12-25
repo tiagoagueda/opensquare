@@ -109,6 +109,9 @@ namespace OpenSquare.Core.Undo
         /// <summary>A seaplane line opened between two bases (issue #1437).</summary>
         SeaplaneLine = 82,
 
+        /// <summary>A stop or a pair of rescue platforms dug at a tunnel (#1679).</summary>
+        TunnelPlatforms = 95,
+
         /// <summary>Something painted or paved: an area, a strip, a stamp, a plaza (issues #701 and #702).</summary>
         SurfacePaint = 26,
 
@@ -317,6 +320,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.SeaplanePart: return Translations.T("the part of the seaplane base");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
                 case UndoKind.SeaplaneLine: return Translations.T("the seaplane line");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1679), a bus or tram stop or rescue platforms dug inside a tunnel. Short text: keep the translation short too
+                case UndoKind.TunnelPlatforms: return Translations.T("the platforms in the tunnel");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#702), here painted ground or a paved square
                 case UndoKind.SurfacePaint: return Translations.T("the painted ground");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a public transport line (#715). Short text: keep the translation short too
@@ -363,6 +368,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TelecomCable: return "cable";
                 case UndoKind.AreaClearPlatforms: return "rows-3";
                 case UndoKind.StreetStopValidators: return "nfc";
+                case UndoKind.TunnelPlatforms: return "rows-3";
                 case UndoKind.SeaplaneBase: return "ship";
                 case UndoKind.SeaplanePart: return "ship";
                 case UndoKind.SeaplaneLine: return "plane";

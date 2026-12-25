@@ -124,6 +124,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void UndoFillsTheHallInWithItsStopsAndWorks()
+        {
+            Entity road = Tunnel(RoadPresets.Get(RoadPresets.LocalStreet), TunnelLayout.SingleBore);
+            RoadTunnel before = Em.GetComponentData<RoadTunnel>(road);
+            TunnelHallEditor.Site site = TunnelHallEditor.PlanStop(Em, new float3(0, 40, 0), TunnelHallKind.StopLanes, 0f, null, true);
+            Entity hall = TunnelHallEditor.Build(Em, site, TerraformContext.Game);
+            Assert.That(TunnelHallEditor.StopsIn(Em, hall), Is.Not.Empty);
+            Assert.That(Em.HasComponent<RoadWorks>(road), Is.True);
+            Assert.That(TunnelHallEditor.HallAt(Em, site.Middle, TunnelHallKind.StopBays), Is.EqualTo(Entity.Null), "another kind");
+            Assert.That(TunnelHallEditor.HallAt(Em, site.Middle, TunnelHallKind.StopLanes), Is.EqualTo(hall));
+
+            TunnelHallEditor.TakeBack(Em, hall, TunnelHallEditor.SegmentOf(Em, hall), site.Plan.UpkeepPerYearCents, site.Plan.LoadKw, Start);
+            Assert.That(TunnelHallEditor.All(Em), Is.Empty);
+            Assert.That(TransportEditor.Facilities(Em), Is.Empty);
+            Assert.That(Em.HasComponent<RoadWorks>(road), Is.False);
+            RoadTunnel after = Em.GetComponentData<RoadTunnel>(road);
+            Assert.That(after.EquipmentCents, Is.EqualTo(before.EquipmentCents));
+            Assert.That(after.UpkeepPerYearCents, Is.EqualTo(before.UpkeepPerYearCents));
+            Assert.That(after.LoadKw, Is.EqualTo(before.LoadKw).Within(0.01f));
+        }
+
+        [Test]
         public void HallsAreSaved()
         {
             Tunnel(RoadPresets.Get(RoadPresets.LocalStreet), TunnelLayout.SingleBore);
