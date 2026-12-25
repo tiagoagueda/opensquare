@@ -148,15 +148,19 @@ approximate; "stylised" is mine):
   hours of the roof are estimates (its roof reopened in 2017).
 - Mont-Saint-Michel: the island is 280.8 by 235.3 m (OSM way 211285890), about 960 m round, about 80 m high (the
   infobox; the text says 92 m: sources differ), the spire and its statue 155 or 156 m above the sea (a search, 156 m
-  taken), the sands about 5 m above the sea, the commune 400 ha, 3 million visitors a year (Wikipedia). The model
-  stacks the real outline (20 points from the way's convex hull) in five terraces up to the abbey's platform
-  (73 m above the sands: stylised), with a rampart and its towers round the foot, about 80 houses, La Merveille (three storeys
-  on the north side) and the abbey church (nave 36 by 13 m, transept 30 m, choir 26 m with an apse, a crossing tower
-  and the spire): the church's size and layout are stylised, not read from a plan. Heading 176.5 degrees (a right
+  taken), the sands about 5 m above the sea, the commune 400 ha, 3 million visitors a year (Wikipedia). The rock is the real
+  ground: heights each 8 m from the IGN's RGE ALTI model (data.geopf.fr elevation service, Licence Ouverte 2.0, read 25 December
+  2026), drawn in to OSM's shore, steep and bare on the west and south, wooded on the north slope. The ramparts, their towers and
+  gates (Tour du Nord, Bastion de la Tour Boucle, Tour Demi-Lune, Tour Basse, Tour de la Liberte, Tour de l'Arcade, Tour du Roi, Tour Gabriel,
+  the watch turrets, the Porte du Roy), 75 houses and the parish church stand on OSM's footprints (each house as four corners; its
+  storeys are estimated). The abbey follows OSM's plan and the heights OSM gives its parts: the nave (ridge 27 m over the church's
+  floor), aisles, transept (24 m), choir (38 m) with its apse, chapels and flying buttresses, the crossing tower and the spire of 1897;
+  La Merveille's two halves of three storeys with the cloister and the refectory on top, the abbots' lodgings, the Chatelet; the walls'
+  feet, windows, buttresses and wall heights are judged by eye. Heading 176.5 degrees (a right
   angle to the island's long axis, bearing 86.5), +Z toward the mainland. Drawn in real axes and mirrored. The ticket (EUR
   14) and the hours (9:30 to 18:00) are from memory; the capacity an estimate. Two pieces (#1682): the abbey on its rock, which
-  keeps the id, the ticket and the island's outline, and the village with its ramparts and the Porte du Roy (OSM way 41667871, the gate's
-  building), open day and night and free; together they are the one model they were. The 12,000 visitors a day are shared 5,000 and
+  keeps the id, the ticket and the whole rock, and the village with its ground, its ramparts and the Porte du Roy (OSM way 41667871, the
+  gate's building), open day and night and free. The 12,000 visitors a day are shared 5,000 and
   7,000, the 250 jobs 80 and 170 (estimates). The footbridge of 2014 (en.wikipedia) and the car park are not drawn.
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north. For the Eiffel Tower it is the
@@ -244,8 +248,9 @@ def landmark(id, name, description, real_name, location, broadcast=None, structu
     return wrap
 
 
-def attraction(kind, capacity, open_h, close_h, ticket, stay, outdoor, days="daily"):
-    lines = ["[attraction]", f'kind = "{kind}"', 'points = "auto"', f"capacity = {capacity}"]
+def attraction(kind, capacity, open_h, close_h, ticket, stay, outdoor, days="daily", points='"auto"'):
+    """points: a number for a piece of a site, the main building's the most; the game reckons them otherwise."""
+    lines = ["[attraction]", f'kind = "{kind}"', f"points = {points}", f"capacity = {capacity}"]
     if open_h is not None:
         lines += [f"open = {open_h}", f"close = {close_h}", f'days = "{days}"']
     if ticket:
@@ -1485,130 +1490,631 @@ EXTRA[GA_ID] = attraction("landmark", 1000, 10, 19, 15, 60, True)
 # Mont-Saint-Michel
 # =============================================================================
 #
-# Real axes about the middle of the island's OSM outline (way 211285890): +Z along the heading (176.5 degrees: towards
-# the mainland and the causeway), +X a right angle clockwise from it (west-south-west: the church's west front is at +X,
-# its altar at -X). Mirrored and recentred like the Sagrada Familia.
+# Drawn from plan points in metres east and north of MSM_OSM, turned into real axes about the middle of the island's OSM
+# outline (way 211285890): +Z along the heading (176.5 degrees: towards the mainland and the causeway), +X a right angle
+# clockwise from it. Mirrored and recentred like the Sagrada Familia. Heights are metres above the sands, which lie 5 m
+# above the sea.
 
 MSM_ID = "mont-saint-michel"
 MSM_VILLAGE_ID = "mont-saint-michel-village"
 MSM_OSM = (48.6359697, -1.5114081)       # the middle of the outline's minimum box (86.5 degrees: 280.8 by 235.3 m)
 MSM_HEADING = 176.5
-MSM_CENTRE = (16.9, 9.4)                 # the outline's own middle in these axes: the rock's summit stands over it
-# The island's outline, 20 points at equal angles about its middle (from the OSM way's convex hull, x and z in metres).
-MSM_OUTLINE = [(135.9, 9.4), (125.5, 44.7), (101.1, 70.6), (78.1, 93.6), (47.6, 103.8), (16.9, 111.7), (-18.3, 117.6),
-               (-57.6, 111.9), (-101.4, 95.3), (-128.3, 56.6), (-140.3, 9.4), (-140.4, -41.7), (-108.6, -81.8), (-70.8, -111.3),
-               (-24.0, -116.5), (16.9, -114.5), (55.6, -109.6), (91.9, -93.8), (132.8, -74.8), (139.5, -30.5)]
-MSM_SANDS = 5.0                          # the sands are about 5 m above sea level (Wikipedia, lowest point); heights below are above them
-MSM_SUMMIT = 73.0                        # the abbey terrace: about 78 m above sea level less the 5 m (Wikipedia: 80 m / 92 m, sources differ)
-MSM_TOP = 151.0                          # the statue's top, 156 m above sea level less 5 m (sources: spire 155 or 156 m)
-MSM_LEVELS = [(0.0, 8.0, 0.93), (8.0, 24.0, 0.78), (24.0, 42.0, 0.60), (42.0, 58.0, 0.43), (58.0, MSM_SUMMIT, 0.27)]
+MSM_SANDS = 5.0                          # the sands are about 5 m above the sea; the terrain below is above the sea
+MSM_TOP = 151.0                          # the statue's top, 156 m above the sea less 5 m (sources: 155 to 157 m)
+MSM_GRID = (-148.0, -124.0, 8.0)         # the terrain's first east and north, and its step
+# The ground in metres above the sea, a row for each 8 m from north to south, west to east (IGN RGE ALTI).
+MSM_GROUND = [
+    "4 4 4 4 4 4 4 5 5 5 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3",
+    "4 5 5 5 5 5 5 5 5 5 4 4 4 5 5 5 5 5 5 6 6 6 5 5 6 6 6 5 5 4 4 3 3 3 3 3 3 3",
+    "5 5 5 5 5 5 5 5 5 5 5 5 6 6 6 6 9 10 10 11 13 13 12 12 13 14 13 10 9 6 5 4 3 3 3 3 3 3",
+    "5 5 5 5 5 5 5 5 5 5 5 6 7 7 7 9 14 14 15 17 19 19 17 17 18 19 17 15 14 8 6 5 4 3 3 3 3 3",
+    "5 5 5 5 5 5 5 5 5 6 7 8 14 14 15 16 22 23 26 27 28 28 27 27 27 27 28 30 29 16 10 5 5 4 3 3 3 3",
+    "5 5 5 5 5 5 5 5 6 8 13 18 24 26 27 28 29 31 33 35 36 36 35 35 35 37 39 32 33 22 15 6 5 4 4 3 3 3",
+    "5 5 5 5 5 5 5 6 7 12 17 23 28 29 31 32 33 35 37 39 39 39 39 40 42 38 37 33 32 26 16 7 5 5 4 3 3 3",
+    "5 5 5 5 5 5 5 7 12 18 24 29 34 35 38 40 42 43 45 46 46 45 45 46 43 39 38 33 31 30 27 12 7 5 5 4 3 3",
+    "5 5 5 6 6 9 10 11 21 27 32 36 40 42 45 47 49 49 49 50 50 49 49 47 46 39 38 37 32 27 24 19 20 7 7 15 12 3",
+    "5 5 5 6 9 14 15 19 28 30 35 38 43 45 48 49 50 50 50 50 50 50 50 48 47 41 39 37 32 27 25 20 18 15 15 18 14 3",
+    "5 5 5 13 18 21 25 33 36 38 41 44 48 49 52 56 61 65 65 58 58 58 59 54 51 44 44 37 34 27 25 22 18 14 14 17 6 3",
+    "5 5 8 18 22 29 34 45 47 47 49 49 54 57 59 71 79 79 76 69 67 67 68 61 53 47 44 40 38 32 26 23 20 15 14 17 5 3",
+    "5 6 9 19 23 31 36 47 48 48 51 54 58 58 59 68 79 79 77 73 71 71 72 63 55 48 45 41 39 34 26 23 20 17 16 18 9 3",
+    "5 5 8 18 24 32 38 47 50 54 58 58 59 62 69 74 80 79 76 74 73 71 72 66 61 50 45 41 39 33 27 23 20 19 18 18 9 4",
+    "5 6 9 17 24 30 36 45 53 57 59 60 69 76 80 80 80 80 77 74 72 70 67 64 62 52 47 40 37 31 29 23 20 18 18 17 5 5",
+    "5 6 10 18 24 31 35 42 49 55 58 62 79 80 80 80 80 80 76 74 71 70 66 64 62 53 47 41 36 31 28 23 20 17 16 16 5 5",
+    "5 5 6 12 19 29 32 38 43 47 57 62 80 80 80 80 80 80 75 73 71 70 66 62 60 50 43 38 35 30 28 25 20 16 14 16 6 5",
+    "5 5 6 10 15 23 26 32 40 48 58 73 79 80 80 80 80 79 74 72 70 68 61 57 53 47 39 38 34 29 27 25 21 15 13 16 11 5",
+    "4 5 6 8 14 21 24 29 39 45 53 67 79 79 79 80 80 78 74 72 68 64 57 54 50 44 39 38 34 28 27 25 20 14 13 16 13 5",
+    "4 4 5 8 11 17 19 25 31 38 44 57 63 63 63 58 62 63 65 64 59 56 51 46 42 38 38 34 31 27 25 22 19 12 12 14 8 5",
+    "4 4 4 5 7 14 16 20 19 23 33 37 45 48 50 46 47 49 52 54 50 48 44 40 38 38 36 32 29 25 23 15 13 13 15 12 5 4",
+    "4 4 4 5 12 15 15 17 18 20 29 31 36 39 40 40 40 41 45 47 44 44 40 39 39 37 35 31 28 23 20 14 12 13 15 11 5 4",
+    "4 4 4 4 17 18 15 15 17 19 24 29 30 31 33 33 34 35 37 37 36 36 36 36 36 34 32 27 24 20 17 12 10 13 15 6 5 4",
+    "4 4 4 4 4 5 5 14 14 15 21 22 29 29 32 35 36 36 36 36 36 36 33 30 28 26 24 21 19 15 11 9 9 14 14 5 4 3",
+    "4 4 4 4 4 4 5 6 12 12 14 18 24 27 28 35 36 36 36 36 34 32 29 26 22 19 18 15 12 9 10 8 10 15 6 5 4 3",
+    "4 4 4 4 4 4 4 5 10 11 12 17 22 25 27 33 35 35 35 35 30 30 27 25 20 18 18 14 12 8 9 9 11 14 7 5 4 3",
+    "4 4 4 4 4 4 4 4 5 7 9 11 12 19 25 29 34 35 34 31 24 21 18 16 17 16 14 12 11 9 8 12 12 13 7 4 3 3",
+    "4 4 4 4 4 4 4 4 4 5 7 7 7 9 14 18 22 25 22 19 12 9 12 12 12 12 10 8 9 12 9 5 6 7 5 4 3 3",
+    "4 4 4 4 4 4 4 4 4 4 6 6 6 7 8 13 16 17 16 13 9 8 10 10 10 10 9 10 12 7 5 6 7 6 5 4 4 3",
+    "4 4 4 4 4 4 4 4 4 4 4 4 5 5 5 6 7 7 7 7 9 10 11 10 8 15 10 9 8 7 7 6 6 5 5 4 4 3",
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 5 5 5 5 6 6 6 6 8 7 7 7 9 9 9 8 7 7 6 6 5 5 4 4 3",
+    "4 4 4 4 4 4 4 4 4 4 4 4 4 4 5 5 5 5 6 6 6 6 6 6 6 9 9 9 8 7 7 6 6 5 5 3 4 3",
+]
+# The heights from south to north, the order the grid is read in.
+MSM_HEIGHTS = [[int(v) for v in row.split()] for row in reversed(MSM_GROUND)]
+# The shore (OSM way 211285890), metres east and north of MSM_OSM.
+MSM_COAST = [
+    (-128.8, 59.5), (-135.6, 67.0), (-139.2, 65.1), (-141.1, 61.4), (-130.5, 49.4), (-133.6, 37.6), (-140.3, 32.7), (-138.6, 26.5),
+    (-141.3, 23.7), (-138.3, 17.0), (-134.9, 15.6), (-141.2, 11.0), (-139.3, -6.6), (-125.4, -30.9), (-116.4, -37.1), (-123.2, -46.2),
+    (-121.9, -54.0), (-119.4, -56.5), (-113.5, -57.8), (-104.3, -52.0), (-104.4, -56.6), (-95.0, -66.7), (-94.7, -74.5), (-85.6, -84.4),
+    (-73.5, -92.2), (-74.3, -95.5), (-71.9, -98.6), (-66.9, -97.0), (-51.5, -104.7), (-44.0, -95.9), (-16.9, -106.2), (15.4, -110.6),
+    (13.5, -117.2), (44.1, -111.0), (45.9, -114.2), (49.2, -114.9), (52.6, -111.8), (51.8, -107.8), (57.5, -105.8), (63.0, -107.8),
+    (65.9, -103.5), (92.2, -92.1), (107.7, -82.8), (113.0, -85.5), (119.4, -82.2), (119.7, -75.0), (115.0, -71.3), (127.5, -47.4),
+    (131.3, -25.2), (138.7, -25.3), (141.8, -19.7), (139.9, -13.5), (132.7, -11.7), (132.0, 21.3), (135.2, 23.7), (136.2, 27.2),
+    (131.6, 32.9), (129.3, 40.9), (137.0, 48.5), (137.0, 61.4), (123.7, 61.7), (115.3, 54.9), (101.2, 64.0), (103.3, 68.0),
+    (103.0, 74.3), (94.6, 82.5), (93.3, 89.7), (88.0, 92.9), (87.8, 100.1), (70.2, 114.1), (56.1, 117.3), (38.3, 115.0),
+    (12.9, 115.4), (2.5, 118.1), (-7.0, 112.5), (-25.5, 106.5), (-34.8, 108.7), (-61.0, 106.8), (-76.9, 99.2), (-82.4, 89.6),
+    (-86.6, 89.0), (-91.6, 82.3), (-94.9, 68.3), (-119.2, 59.0),
+]
+# The houses: storeys (estimated) and the four corners of each OSM footprint, metres east and north.
+MSM_HOUSES = [
+    (4, 23.6, -97.9, 43.4, -101.5, 38.6, -86.5, 20.9, -88.4), (3, 36.0, -74.3, 38.9, -82.4, 58.4, -75.4, 56.1, -68.9),
+    (4, 40.8, -87.5, 44.6, -98.8, 62.3, -93.2, 55.9, -82.9), (3, 58.8, -87.0, 62.3, -93.2, 71.9, -90.8, 62.2, -82.3),
+    (3, 67.5, -70.9, 82.2, -87.2, 86.9, -80.7, 72.7, -62.7), (2, 92.6, -80.8, 95.8, -87.3, 100.0, -84.7, 94.3, -78.2),
+    (3, 99.3, -68.3, 109.2, -73.2, 110.3, -64.7, 102.4, -60.9), (3, 110.3, -34.9, 119.8, -38.8, 122.0, -25.4, 115.0, -23.9),
+    (3, 107.1, 20.3, 108.3, 8.3, 129.8, 5.7, 129.7, 21.9), (3, 77.8, 64.3, 83.6, 59.5, 89.6, 63.7, 86.7, 69.8),
+    (3, 11.3, -43.0, 15.4, -50.9, 30.5, -42.9, 24.7, -37.5), (2, 77.1, -48.2, 79.8, -51.7, 82.3, -44.9, 78.8, -43.4),
+    (3, 82.5, -42.3, 86.2, -44.6, 93.8, -32.9, 89.8, -31.1), (3, 99.5, -4.3, 107.6, -3.4, 105.5, 11.2, 99.9, 8.2),
+    (3, 71.7, -29.5, 81.2, -31.1, 83.6, -25.5, 76.3, -21.7), (2, 77.9, -22.1, 83.7, -25.1, 86.1, -19.5, 80.6, -16.7),
+    (1, 87.9, -21.5, 93.8, -23.9, 95.1, -20.8, 89.1, -18.9), (3, 65.9, -5.6, 79.6, -3.7, 77.1, 1.2, 68.4, 0.9),
+    (2, 68.9, 12.5, 74.1, 12.1, 74.6, 20.6, 69.4, 20.7), (3, 56.1, 29.6, 59.5, 17.9, 65.2, 20.0, 61.9, 31.3),
+    (3, 50.3, 49.7, 56.1, 29.6, 62.9, 31.6, 60.0, 41.5), (1, 78.8, -88.7, 80.7, -92.4, 83.7, -91.0, 81.9, -87.4),
+    (3, 19.6, -111.7, 36.1, -108.2, 35.9, -105.9, 22.3, -102.2), (3, 86.5, 61.6, 90.5, 54.9, 96.2, 57.7, 92.2, 65.7),
+    (3, 58.7, 2.2, 74.9, 4.9, 67.6, 18.9, 61.2, 17.1), (3, 64.4, 80.2, 77.8, 64.3, 85.7, 69.2, 73.4, 85.6),
+    (3, 119.3, 30.7, 127.2, 32.1, 125.5, 39.4, 119.7, 38.7), (2, 122.6, 5.7, 125.6, -0.4, 129.9, -0.3, 129.8, 5.7),
+    (3, 109.5, 8.3, 110.1, -5.4, 119.9, -5.1, 121.6, 5.8), (3, 95.0, -77.0, 99.3, -82.0, 106.0, -71.7, 99.3, -68.3),
+    (2, 89.0, -52.4, 99.2, -59.8, 100.6, -56.2, 89.5, -51.2), (3, 78.2, -63.2, 90.3, -75.6, 94.3, -69.1, 82.5, -58.6),
+    (4, 78.7, -73.9, 86.9, -80.7, 90.3, -75.6, 79.0, -64.1), (3, 108.6, -40.8, 124.7, -47.3, 127.5, -33.9, 110.3, -34.9),
+    (3, 89.5, -51.2, 100.6, -56.2, 102.7, -49.0, 91.6, -43.6), (2, -50.0, -92.5, -47.0, -94.9, -43.6, -90.9, -46.4, -88.4),
+    (3, 58.6, -54.3, 63.4, -59.8, 74.4, -48.5, 69.1, -44.9), (3, 65.2, -38.6, 73.7, -48.2, 79.2, -35.4, 68.2, -30.3),
+    (2, 68.1, -21.3, 72.2, -24.4, 76.8, -19.1, 69.4, -16.9), (2, 64.7, -26.8, 67.7, -29.5, 72.2, -24.4, 68.1, -21.3),
+    (3, 93.5, -43.8, 103.0, -48.4, 105.2, -42.7, 96.0, -38.6), (3, 90.1, -41.0, 105.4, -42.8, 107.0, -37.1, 95.7, -32.2),
+    (3, 95.5, -32.1, 107.0, -37.1, 108.4, -31.9, 97.1, -26.9), (3, 97.1, -26.9, 108.4, -31.9, 109.1, -25.8, 98.8, -21.8),
+    (3, 96.5, -21.0, 109.1, -25.8, 109.7, -19.6, 97.0, -17.8), (3, 97.2, -17.8, 109.7, -19.6, 109.0, -13.5, 98.7, -13.4),
+    (2, 98.7, -13.4, 109.0, -13.5, 108.4, -8.8, 99.1, -8.6), (2, 99.1, -8.6, 108.4, -8.8, 107.6, -3.4, 99.5, -4.3),
+    (2, 81.6, -57.8, 85.8, -61.5, 89.2, -56.7, 86.6, -54.6), (2, 75.5, -60.2, 78.2, -63.2, 82.5, -58.6, 80.1, -56.5),
+    (1, 87.2, -55.1, 90.0, -57.2, 91.9, -54.6, 89.0, -52.4), (2, 90.0, -57.2, 97.7, -63.1, 99.2, -59.8, 91.9, -54.6),
+    (3, 85.8, -61.5, 94.3, -69.1, 97.7, -63.1, 89.2, -56.7), (2, 120.8, -31.2, 127.8, -34.0, 129.0, -27.0, 122.0, -25.4),
+    (1, 85.0, -90.5, 85.9, -92.0, 89.2, -90.3, 88.3, -88.5), (3, 70.6, -83.6, 74.3, -90.6, 82.2, -87.2, 77.8, -80.5),
+    (3, 101.9, -60.7, 113.8, -66.4, 117.2, -62.5, 103.7, -56.5), (3, 103.7, -56.5, 117.2, -62.5, 119.4, -58.4, 105.0, -51.5),
+    (3, 105.0, -51.5, 119.4, -58.4, 123.5, -49.7, 106.9, -45.9), (2, 106.9, -45.9, 111.9, -48.2, 117.3, -44.3, 108.6, -40.8),
+    (3, 106.2, 28.4, 107.1, 20.3, 129.7, 21.9, 127.2, 32.1), (2, 108.5, 46.9, 110.1, 40.3, 113.1, 40.6, 112.1, 47.3),
+    (1, 110.1, 40.3, 110.7, 34.7, 113.8, 34.9, 113.1, 40.6), (2, 110.7, 34.7, 111.2, 29.3, 119.3, 30.7, 118.2, 35.4),
+    (3, 99.9, 37.2, 102.7, 28.9, 107.8, 30.6, 107.8, 39.8), (3, 96.0, 43.1, 98.5, 36.7, 107.8, 39.8, 105.9, 47.1),
+    (3, 93.1, 49.2, 96.0, 43.1, 105.9, 47.1, 103.3, 53.0), (3, 90.5, 54.9, 93.1, 49.2, 105.9, 53.9, 100.3, 59.6),
+    (3, 112.6, -21.5, 127.4, -25.3, 129.6, -18.1, 112.8, -15.9), (3, 111.4, -10.8, 111.8, -15.8, 129.6, -18.1, 130.5, -5.6),
+    (3, 110.1, -5.4, 111.4, -10.8, 119.9, -11.2, 119.9, -5.1),
+    (2, -77.0, -68.8, -72.9, -72.7, -67.0, -67.9, -72.7, -64.6),
+]
+
+# The abbey church's axis runs 19.9 degrees north of east; the spire stands over its crossing. La Merveille's north wall
+# is turned 10.4 degrees back from it. A frame is its origin (east, north) and the direction of its first axis.
+MSM_CHURCH = (-12.43, 4.72, 19.92)
+MSM_MERVEILLE = (-8.66, 47.14, 9.52)
+MSM_WEST_WOOD = [(-121.1, -17.2), (-118.3, -15.1), (-108.6, -15.5), (-104.1, -12.5), (-101.0, 6.4), (-88.7, 3.5), (-76.2, 4.0),
+                 (-67.7, -7.5), (-70.5, -14.2), (-82.3, -24.4), (-85.7, -30.7), (-100.2, -44.0), (-107.6, -39.0), (-121.8, -24.0)]
+# Where the village stands: inside its ramparts, below the abbey's walls and gardens.
+MSM_VILLAGE_ZONE = [(32, 64), (36, 90), (66, 104), (84, 82), (104, 66), (144, 66), (146, -30), (124, -92), (50, -122), (-12, -120),
+                    (-72, -106), (-106, -72), (-112, -50), (-84, -46), (-62, -62), (-36, -56), (-4, -46), (30, -34), (52, -10), (55, 24), (46, 44)]
+# The Grande Rue and the ramparts' stairs up to the abbey: the village's paved ground.
+MSM_STREET = [(20, -104), (50, -101), (79, -92), (100, -60), (111, -27), (110, -2), (103, 23), (95, 47), (78, 62), (60, 76), (42, 74), (42, 50), (50, 26)]
+# The ramparts: plan points and the height of the parapet above the sands. The Tour du Nord, the Bastion de la Tour Boucle,
+# the Tour Demi-Lune, the Tour Basse, the Tour de la Liberte, the Tour de l'Arcade and the Tour du Roi stand along them.
+MSM_RAMPARTS = [
+    [(51.8, -107.8, 12.0), (57.5, -105.8, 11.5), (65.9, -103.5, 11.5), (92.2, -92.1, 11.5), (107.7, -82.8, 12.0), (115.0, -71.3, 12.0),
+     (127.5, -47.4, 12.5), (131.3, -25.2, 12.0), (132.7, -11.7, 12.5), (132.0, 21.3, 14.5), (131.6, 32.9, 15.0), (129.3, 40.9, 14.5),
+     (115.3, 54.9, 16.0), (101.2, 61.0, 19.0), (84.7, 73.8, 28.0), (75.0, 87.7, 32.0), (65.0, 91.0, 33.0), (51.3, 83.2, 36.0),
+     (39.7, 81.7, 38.0), (38.4, 62.4, 44.0), (31.5, 61.8, 46.0)],
+    [(45.9, -112.0, 8.5), (13.5, -117.2, 7.0), (15.4, -110.6, 7.0), (-5.1, -108.0, 8.5), (-4.8, -100.0, 13.0)],
+    [(1.1, -101.9, 11.0), (15.6, -96.0, 9.0), (19.9, -98.0, 8.0), (16.8, -108.5, 8.0)],
+    [(-44.0, -95.9, 8.0), (-51.5, -104.7, 7.0), (-66.9, -97.0, 7.0), (-73.5, -92.2, 7.0), (-85.6, -84.4, 7.0), (-94.7, -74.5, 7.5),
+     (-94.2, -66.1, 9.0), (-104.3, -52.0, 14.5)],
+    [(-36.8, -57.4, 29.0), (-32.4, -75.8, 28.5), (-36.0, -84.5, 27.0), (-19.2, -87.6, 28.5), (-4.0, -85.4, 31.0), (-2.7, -76.9, 32.0)],
+    [(-4.3, -84.4, 30.0), (2.9, -87.5, 24.0), (10.5, -85.3, 21.0), (11.6, -82.0, 22.5), (28.2, -74.7, 24.5)],
+    [(39.8, -84.5, 15.0), (55.3, -80.7, 15.0), (64.6, -75.3, 14.5), (60.0, -69.7, 16.0)],
+]
+# The abbey's own outer wall round its north and west gardens.
+MSM_ABBEY_WALL = [(31.5, 61.8, 46.0), (1.9, 63.8, 46.0), (-7.3, 60.3, 46.0), (-43.2, 50.9, 43.5), (-72.6, 36.2, 44.0), (-88.9, 36.1, 43.0),
+                  (-95.3, 33.7, 40.0), (-104.2, 20.2, 32.0), (-105.2, 13.3, 31.0), (-101.7, 9.6, 32.5), (-82.1, 7.8, 47.0), (-63.6, 5.2, 57.0)]
 
 
-def msm_pt(p, s):
-    return (MSM_CENTRE[0] + s * (p[0] - MSM_CENTRE[0]), MSM_CENTRE[1] + s * (p[1] - MSM_CENTRE[1]))
+def msm_pt(e, n):
+    """East and north of MSM_OSM as (x, z) in the real axes."""
+    h = math.radians(MSM_HEADING)
+    return (e * math.cos(h) - n * math.sin(h), e * math.sin(h) + n * math.cos(h))
 
 
-def msm_poly(s):
-    return [msm_pt(p, s) for p in MSM_OUTLINE]
+def msm_in(frame, u, v):
+    """A point of a frame, u along its first axis and v to the left of it, as (east, north)."""
+    a = math.radians(frame[2])
+    return (frame[0] + u * math.cos(a) - v * math.sin(a), frame[1] + u * math.sin(a) + v * math.cos(a))
 
 
-def msm_poly_prism(m, mat, pts, y0, y1):
-    """A convex polygon (x, z corners in order) from y0 to y1."""
-    n = len(pts)
-    p = [(x, y0, z) for x, z in pts] + [(x, y1, z) for x, z in pts]
-    faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-    m.solid(mat, p, faces)
+def msm_rect(frame, u0, u1, v0, v1):
+    return [msm_in(frame, u, v) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
 
 
-def wall_between(m, mat, a, b, t, y0, y1):
-    """A wall t thick from plan point a to b (x, z)."""
-    prism_between(m, mat, (a[0], y0 + (y1 - y0) / 2, a[1]), (b[0], y0 + (y1 - y0) / 2, b[1]), t, y1 - y0)
+def msm_ground(e, n):
+    """The ground at a plan point, metres above the sands."""
+    e0, n0, step = MSM_GRID
+    x, y = (e - e0) / step, (n - n0) / step
+    rows_ = MSM_HEIGHTS
+    i, j = max(0, min(len(rows_[0]) - 2, int(x))), max(0, min(len(rows_) - 2, int(y)))
+    x, y = max(0.0, min(1.0, x - i)), max(0.0, min(1.0, y - j))
+    h = (rows_[j][i] * (1 - x) + rows_[j][i + 1] * x) * (1 - y) + (rows_[j + 1][i] * (1 - x) + rows_[j + 1][i + 1] * x) * y
+    return max(0.0, h - MSM_SANDS)
+
+
+def msm_inside(poly, e, n):
+    c = False
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        if (a[1] > n) != (b[1] > n) and e < (b[0] - a[0]) * (n - a[1]) / (b[1] - a[1]) + a[0]:
+            c = not c
+    return c
+
+
+def msm_nearest(line, e, n):
+    """The nearest point of an open line, and its distance."""
+    best = None
+    for a, b in zip(line, line[1:]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((e - a[0]) * dx + (n - a[1]) * dy) / (dx * dx + dy * dy)))
+        p = (a[0] + t * dx, a[1] + t * dy)
+        d = math.hypot(e - p[0], n - p[1])
+        if best is None or d < best[1]:
+            best = (p, d)
+    return best
+
+
+def msm_prism(m, mat, plan, y0, y1):
+    """A convex plan (east, north corners in order) from y0 to y1; y1 may be a height for each corner."""
+    n = len(plan)
+    tops = y1 if isinstance(y1, (list, tuple)) else [y1] * n
+    q = [msm_pt(*p) for p in plan]
+    pts = [(x, y0, z) for x, z in q] + [(x, t, z) for (x, z), t in zip(q, tops)]
+    m.solid(mat, pts, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+
+
+def msm_gable(m, mat, plan, y, rise, over=0.2, hip=0.0):
+    """A pitched roof over four plan corners, its ridge along the longer way."""
+    a, b, c, d = plan
+    if math.dist(a, b) + math.dist(c, d) < math.dist(b, c) + math.dist(d, a):
+        a, b, c, d = b, c, d, a
+    ce, cn = math.fsum(p[0] for p in plan) / 4, math.fsum(p[1] for p in plan) / 4
+    q = []
+    for p in (a, b, c, d):
+        r = math.hypot(p[0] - ce, p[1] - cn)
+        q.append((p[0] + over * (p[0] - ce) / r, p[1] + over * (p[1] - cn) / r))
+    e0 = ((q[3][0] + q[0][0]) / 2, (q[3][1] + q[0][1]) / 2)
+    e1 = ((q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2)
+    r0 = (e0[0] + hip * (e1[0] - e0[0]), e0[1] + hip * (e1[1] - e0[1]))
+    r1 = (e1[0] + hip * (e0[0] - e1[0]), e1[1] + hip * (e0[1] - e1[1]))
+    pts = [(x, y, z) for x, z in (msm_pt(*p) for p in q)] + [(x, y + rise, z) for x, z in (msm_pt(*r0), msm_pt(*r1))]
+    m.solid(mat, pts, [(0, 1, 2, 3), (0, 1, 5), (0, 5, 4), (2, 3, 4), (2, 4, 5), (3, 0, 4), (1, 2, 5)])
+
+
+def msm_round(m, mat, e, n, r0, r1, y0, y1, seg=12):
+    x, z = msm_pt(e, n)
+    m.frustum(mat, x, z, r0, r1, y0, y1, seg=seg)
+
+
+def msm_windows(m, mat, a, b, centre, along, width, y0, y1):
+    """Flat openings on the wall from plan point a to b, on the side away from centre, at the given shares of its length."""
+    ln = math.dist(a, b)
+    ux, uy = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+    ox, oy = -uy, ux
+    if (a[0] - centre[0]) * ox + (a[1] - centre[1]) * oy < 0:
+        ox, oy = -ox, -oy
+    back = msm_pt(*centre)
+    for t in along:
+        e, n = a[0] + t * (b[0] - a[0]) + 0.08 * ox, a[1] + t * (b[1] - a[1]) + 0.08 * oy
+        p, q = msm_pt(e - ux * width / 2, n - uy * width / 2), msm_pt(e + ux * width / 2, n + uy * width / 2)
+        m.face(mat, [(p[0], y0, p[1]), (q[0], y0, q[1]), (q[0], y1, q[1]), (p[0], y1, p[1])], (back[0], (y0 + y1) / 2, back[1]))
+
+
+def msm_wall(m, mat, line, thick, band=0.0, foot=None):
+    """A wall along points (east, north, top), its top sloping with them; band: the parapet, standing out on both sides."""
+    for (e0, n0, t0), (e1, n1, t1) in zip(line, line[1:]):
+        ln = math.hypot(e1 - e0, n1 - n0)
+        ox, oy = -(n1 - n0) / ln, (e1 - e0) / ln
+        low = 0.0 if foot is None else max(0.0, min(t0, t1) - foot)
+        for half, y0, up in ((thick / 2, low, 0.0),) + (((thick / 2 + 0.35, None, 0.9),) if band else ()):
+            plan = [(e0 + half * ox, n0 + half * oy), (e1 + half * ox, n1 + half * oy), (e1 - half * ox, n1 - half * oy), (e0 - half * ox, n0 - half * oy)]
+            q = [msm_pt(*p) for p in plan]
+            tops = (t0, t1, t1, t0)
+            pts = [(x, y0 if y0 is not None else t - band, z) for (x, z), t in zip(q, tops)] + [(x, t + up, z) for (x, z), t in zip(q, tops)]
+            m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def msm_terrain(m, colour, zone=None, lift=0.0):
+    """The rock as a surface over a grid of points a little off its lines, drawn in to the shore, with a face down to the sands."""
+    e0, n0, step = MSM_GRID
+    nx, ny = len(MSM_HEIGHTS[0]), len(MSM_HEIGHTS)
+    shore = MSM_COAST + MSM_COAST[:1]
+    at, inside = {}, set()
+    for j in range(ny):
+        for i in range(nx):
+            e = e0 + step * i + ((i * 7 + j * 5) % 5 - 2) * 0.8
+            n = n0 + step * j + ((i * 3 + j * 11) % 5 - 2) * 0.8
+            at[(i, j)] = (e, n, msm_ground(e, n))
+            if msm_inside(MSM_COAST, e, n):
+                inside.add((i, j))
+    # A point outside the shore moves on to it and takes the height of the ground just within.
+    for j in range(ny):
+        for i in range(nx):
+            if (i, j) in inside:
+                continue
+            near = [at[k] for k in ((i + a, j + b) for b in (-1, 0, 1) for a in (-1, 0, 1)) if k in inside]
+            if not near:
+                continue
+            (e, n), _ = msm_nearest(shore, at[(i, j)][0], at[(i, j)][1])
+            me, mn = math.fsum(p[0] for p in near) / len(near), math.fsum(p[1] for p in near) / len(near)
+            d = max(0.1, math.hypot(me - e, mn - n))
+            at[(i, j)] = (e, n, max(0.4, msm_ground(e + 4.0 * (me - e) / d, n + 4.0 * (mn - n) / d)))
+    edges = {}
+    for j in range(ny - 1):
+        for i in range(nx - 1):
+            cell = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            halves = ((0, 1, 2), (0, 2, 3)) if (i + j) % 2 else ((0, 1, 3), (1, 2, 3))
+            for half in halves:
+                tri = [cell[k] for k in half]
+                if not any(k in inside for k in tri):
+                    continue
+                p = [at[k] for k in tri]
+                area = abs((p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0])) / 2
+                if area < 0.5:
+                    continue
+                ce, cn = math.fsum(q[0] for q in p) / 3, math.fsum(q[1] for q in p) / 3
+                if zone is not None and not msm_inside(zone, ce, cn):
+                    continue
+                q = [msm_pt(a, b) for a, b, _ in p]
+                pts = [(x, c + lift, z) for (x, z), (_, _, c) in zip(q, p)]
+                normal = lowpoly._norm(lowpoly._cross(lowpoly._sub(pts[1], pts[0]), lowpoly._sub(pts[2], pts[0])))
+                m.face(colour(ce, cn, abs(normal[1])), pts, (pts[0][0], -1000.0, pts[0][2]))
+                for a, b in ((0, 1), (1, 2), (2, 0)):
+                    key = (min(tri[a], tri[b]), max(tri[a], tri[b]))
+                    edges.setdefault(key, []).append((pts[a], pts[b], msm_pt(ce, cn)))
+    for key in sorted(edges):
+        if len(edges[key]) == 1:
+            a, b, c = edges[key][0]
+            if math.hypot(a[0] - b[0], a[2] - b[2]) > 0.05:
+                m.face("granite_grey", [(a[0], 0.0, a[2]), (b[0], 0.0, b[2]), b, a], (c[0], 0.0, c[1]))
+
+
+def msm_tree(m, e, n, k, lift=0.0):
+    """A broad tree, its crown down to the ground."""
+    x, z = msm_pt(e, n)
+    r = 3.0 + (k % 4) * 0.45
+    g = msm_ground(e, n) + lift
+    m.ellipsoid(("leaf_dark", "leaf_green", "leaf_dark")[k % 3], x, g + r * 0.85, z, r, r * 1.15, r, seg=6, rings=4)
 
 
 def msm_abbey(m):
-    # The rock, in five terraces narrowing to the abbey's platform.
-    for y0, y1, s in MSM_LEVELS:
-        msm_poly_prism(m, "granite_grey", msm_poly(s), y0, y1)
-    msm_poly_prism(m, "stone_grey", msm_poly(0.25), MSM_SUMMIT - 0.4, MSM_SUMMIT)
-    # La Merveille on the north face: three storeys of Gothic halls, 70 m long, stepping up the cliff to the cloister and refectory.
-    xm0, xm1 = -28.0, 38.0
-    zn = MSM_CENTRE[1] - 21.0
-    for (ya, yb, dz) in ((40.0, 52.0, 14.0), (52.0, 62.0, 11.0), (62.0, MSM_SUMMIT + 7.0, 9.0)):
-        m.box("stone_cream", xm0, xm1, ya, yb, zn - dz, zn)
-        for j in range(12):
-            xj = xm0 + (xm1 - xm0) * (j + 0.5) / 12
-            m.box("stone_grey", xj - 0.7, xj + 0.7, ya - 3.0, yb, zn - dz - 1.4, zn - dz)
-    m.gable_roof("slate_roof", xm0 - 0.4, xm1 + 0.4, zn - 9.3, zn + 0.3, MSM_SUMMIT + 7.0, 5.0, along="x")
-    # The abbey church on the summit, its axis along X: nave at +X (west), transept, and the flamboyant choir at -X.
-    y = MSM_SUMMIT
-    cz = MSM_CENTRE[1] - 4.0
-    cx = MSM_CENTRE[0] - 4.0
-    # Terrace in front of the west front.
-    m.box("stone_grey", cx + 26.0, cx + 46.0, y - 8.0, y, cz - 11.0, cz + 11.0)
-    # Nave: 36 m by 13 m, walls to 16 m, roof ridge at 21 m.
-    m.box("stone_cream", cx - 2.0, cx + 34.0, y, y + 16.0, cz - 6.5, cz + 6.5)
-    m.gable_roof("slate_roof", cx - 2.0, cx + 34.0, cz - 7.0, cz + 7.0, y + 16.0, 5.5, along="x")
-    # Transept 30 m long.
-    m.box("stone_cream", cx - 14.0, cx - 2.0, y, y + 17.0, cz - 15.0, cz + 15.0)
-    m.gable_roof("slate_roof", cx - 14.0, cx - 2.0, cz - 15.4, cz + 15.4, y + 17.0, 5.0, along="z")
-    # Choir 26 m long, taller than the nave (the Gothic choir of 1446 to 1521), with its apse and buttresses.
-    m.box("stone_cream", cx - 40.0, cx - 14.0, y, y + 22.0, cz - 6.0, cz + 6.0)
-    m.gable_roof("slate_roof", cx - 40.0, cx - 14.0, cz - 6.5, cz + 6.5, y + 22.0, 6.0, along="x")
-    m.frustum("stone_cream", cx - 40.0, cz, 6.0, 6.0, y, y + 22.0, seg=8)
-    m.frustum("slate_roof", cx - 40.0, cz, 6.5, 0.0, y + 22.0, y + 29.0, seg=8)
-    for j in range(5):
-        xj = cx - 17.0 - j * 5.6
-        for s in (-1, 1):
-            m.box("stone_grey", xj - 0.6, xj + 0.6, y, y + 20.0, cz + s * 7.0 - 0.8, cz + s * 7.0 + 0.8)
-            m.beam("stone_grey", (xj, y + 20.0, cz + s * 7.0), (xj, y + 24.0, cz + s * 3.0), 0.9)
+    def rock(e, n, up):
+        if msm_inside(MSM_VILLAGE_ZONE, e, n):
+            return "granite_grey"
+        if up < 0.52:                                    # steeper than about 59 degrees: bare rock
+            return "granite_grey" if (int(e) + int(n)) % 3 else "stone_dark"
+        if n > 48 and msm_ground(e, n) > 4.0 and e > -84:
+            return "leaf_dark"                           # the wood of the north slope
+        if msm_inside(MSM_WEST_WOOD, e, n) or (n < -40 and up > 0.8) or (n > 18 and e < -40 and up > 0.86):
+            return "grass"
+        return "stone_grey" if up > 0.97 and msm_ground(e, n) > 60 else "granite_grey"
+
+    msm_terrain(m, rock)
+    k = 0
+    for i in range(16):
+        for j in range(6):
+            e, n = -84.0 + 9.0 * i + (j % 2) * 4.5 + (i * 5 + j * 3) % 4 - 1.5, 57.0 + 9.0 * j + (i * 3 + j * 7) % 4 - 1.5
+            if msm_inside(MSM_COAST, e, n) and 6.0 < msm_ground(e, n) and not msm_inside(MSM_VILLAGE_ZONE, e, n) \
+                    and msm_nearest(MSM_ABBEY_WALL, e, n)[1] > 4.5 and msm_nearest(MSM_RAMPARTS[0], e, n)[1] > 5.0 and n > 40 + 0.35 * max(0, -e - 40):
+                msm_tree(m, e, n, k)
+                k += 1
+    for i in range(6):
+        for j in range(7):
+            e, n = -118.0 + 9.0 * i + (j % 2) * 4.0, -40.0 + 8.5 * j
+            if msm_inside(MSM_WEST_WOOD, e, n) and msm_ground(e, n) > 12.0 and msm_nearest(MSM_ABBEY_WALL, e, n)[1] > 4.5 and (i + 2 * j) % 5:
+                msm_tree(m, e, n, k)
+                k += 1
+    msm_wall(m, "stone_grey", MSM_ABBEY_WALL, 1.8, foot=14.0)
+    msm_house(m, [(-95.9, 11.5), (-92.6, 10.6), (-90.3, 15.1), (-93.3, 16.4)], 1, 1)       # a small house in the west garden
+    # The chapel of Saint Aubert on its own rock at the north-west foot.
+    msm_prism(m, "granite_grey", [(-141.0, 59.0), (-133.0, 51.0), (-119.0, 52.0), (-119.0, 59.0), (-134.5, 66.0)], 0.0, 4.5)
+    chapel = [(-138.0, 60.0), (-133.4, 55.4), (-129.6, 59.2), (-134.2, 63.8)]
+    msm_prism(m, "stone_grey", chapel, 4.0, 9.0)
+    msm_gable(m, "slate_roof", chapel, 9.0, 3.4)
+    ch, mv = MSM_CHURCH, MSM_MERVEILLE
+    floor = 74.0                                         # the church's floor, about 79 m above the sea
+
+    # ---- the walls and buildings under and round the church
+    # The western terrace, with its buttressed walls, and the old inn's ruins on the south-west.
+    terrace = [msm_in(ch, u, v) for u, v in ((-29.0, -8.0), (-29.0, 21.0), (-48.0, 18.4), (-57.5, 7.4), (-62.5, -4.5), (-56.0, -9.0))]
+    msm_prism(m, "stone_grey", terrace, 48.0, floor + 0.6)
+    msm_prism(m, "stone_cream", msm_rect(ch, -57.0, -32.0, -20.5, -8.0), 38.0, 69.0)
+    msm_prism(m, "stone_grey", [msm_in(ch, u, v) for u, v in ((-57.0, -15.0), (-35.8, -27.0), (-30.6, -19.4), (-34.0, -14.0), (-57.0, -12.0))], 34.0, 63.0)
+    for i in range(6):
+        msm_prism(m, "stone_grey", msm_rect(ch, -55.5 + 4.6 * i, -54.0 + 4.6 * i, -29.5 + (0.4 if i > 2 else 2.8 - i), -14.0), 32.0, 61.0 - (i % 2))
+    for i in range(4):
+        msm_prism(m, "stone_grey", msm_rect(ch, -64.5 + 1.2 * i, -56.0, -7.0 + 5.4 * i, -5.6 + 5.4 * i), 44.0, 71.0)
+    msm_prism(m, "stone_grey", msm_rect(ch, -30.0, -5.0, -19.5, -8.0), 46.0, 71.0)
+    # The abbots' lodgings: a long tall wall over the south slope, buttresses, steep roofs.
+    lodgings = [[(-8.0, -31.5), (3.5, -33.4), (4.5, -25.5), (-6.0, -24.5)], [(3.5, -33.4), (22.0, -34.8), (20.5, -24.5), (4.5, -25.5)],
+                [(22.0, -34.8), (37.2, -30.6), (33.4, -20.2), (20.5, -24.5)], [(35.8, -25.8), (51.2, -12.1), (44.0, -9.6), (33.4, -20.2)]]
+    for i, part in enumerate(lodgings):
+        plan = [msm_in(ch, *p) for p in part]
+        top = (72.0, 76.0, 74.0, 73.0)[i]
+        msm_prism(m, ("stone_cream", "stone_grey")[i % 2], plan, 28.0, top)
+        msm_gable(m, "slate_roof", plan, top, 6.0)
+        ce = (math.fsum(p[0] for p in plan) / 4, math.fsum(p[1] for p in plan) / 4)
+        a, b = plan[0], plan[1]
+        for y in (54.0, 60.5, 67.0):
+            msm_windows(m, "window", a, b, ce, (0.17, 0.5, 0.83), 1.2, y, y + 3.0)
+        ln = math.dist(a, b)
+        ux, uy = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+        ox, oy = (uy, -ux) if (a[0] - ce[0]) * uy - (a[1] - ce[1]) * ux > 0 else (-uy, ux)
+        for t in (0.02, 0.34, 0.66, 0.98):
+            c = (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+            msm_prism(m, "stone_grey", [(c[0] + s * ux * 0.7 + d * ox, c[1] + s * uy * 0.7 + d * oy) for s, d in ((-1, -0.5), (1, -0.5), (1, 1.9), (-1, 1.9))], 26.0, top - 5.0)
+    # The Tour Perrine, the Belle Chaise and the Chatelet's pair of round towers at the abbey's door.
+    perrine = msm_rect(ch, 48.5, 55.0, -20.0, -13.5)
+    msm_prism(m, "stone_grey", perrine, 36.0, 82.0)
+    msm_gable(m, "slate_roof", perrine, 82.0, 5.5, over=0.4, hip=0.3)
+    chaise = [msm_in(ch, u, v) for u, v in ((42.0, -9.5), (56.5, -15.0), (62.0, -4.2), (44.6, 1.9))]
+    msm_prism(m, "stone_cream", chaise, 38.0, 77.0)
+    msm_gable(m, "slate_roof", chaise, 77.0, 7.5)
+    msm_windows(m, "window", chaise[1], chaise[2], msm_in(ch, 50.0, -5.0), (0.25, 0.5, 0.75), 1.3, 68.0, 74.0)
+    msm_prism(m, "stone_grey", msm_rect(ch, 56.5, 62.5, -4.0, 6.0), 40.0, 71.0)
+    for v in (-1.8, 4.2):
+        e, n = msm_in(ch, 62.6, v)
+        msm_round(m, "stone_cream", e, n, 2.3, 2.2, 38.0, 73.0, seg=10)
+        msm_round(m, "stone_grey", e, n, 2.7, 2.7, 73.0, 75.0, seg=10)
+    # The stair to the door (the Grand Degre) between them and the ramparts.
+    for i in range(6):
+        e, n = 47.0 - 0.5 * i, 56.0 - 5.0 * i
+        msm_prism(m, "stone_grey", [(e - 3.5, n - 2.6), (e + 3.0, n - 2.6), (e + 3.0, n + 2.6), (e - 3.5, n + 2.6)], 30.0, 43.0 + 1.5 * i)
+
+    # ---- La Merveille: three storeys of halls on the north cliff, its two halves and their buttresses
+    msm_prism(m, "stone_cream", msm_rect(mv, -1.0, 39.0, -13.0, 0.0), 34.0, 88.0)        # almonry, guests' hall, refectory
+    msm_gable(m, "slate_roof", msm_rect(mv, -1.0, 39.0, -13.0, 0.0), 88.0, 10.0)
+    msm_prism(m, "stone_grey", msm_rect(mv, 2.0, 38.0, -21.5, -13.0), 40.0, 80.0)
+    msm_gable(m, "slate_roof", msm_rect(mv, 2.0, 38.0, -21.5, -13.0), 80.0, 5.0)
+    msm_prism(m, "stone_cream", msm_rect(mv, -33.6, -1.0, -21.0, 0.5), 34.0, 75.0)       # cellar, knights' hall, cloister
+    # The cloister: a garden within four galleries.
+    for u0, u1, v0, v1 in ((-33.6, -1.0, -3.0, 0.5), (-33.6, -1.0, -21.0, -17.5), (-33.6, -29.8, -17.5, -3.0), (-4.8, -1.0, -17.5, -3.0)):
+        msm_prism(m, "stone_cream", msm_rect(mv, u0, u1, v0, v1), 75.0, 79.0)
+        msm_gable(m, "slate_roof", msm_rect(mv, u0, u1, v0, v1), 79.0, 2.2)
+    msm_prism(m, "grass", msm_rect(mv, -29.8, -4.8, -17.5, -3.0), 74.9, 75.25)
+    mid = msm_in(mv, 19.0, -6.5)
+    a, b = msm_in(mv, -1.0, 0.0), msm_in(mv, 39.0, 0.0)
+    for y0, y1, w in ((46.0, 51.0, 1.4), (58.0, 66.0, 1.8), (75.0, 85.0, 1.0)):
+        msm_windows(m, "window", a, b, mid, [(i + 0.5) / 10 for i in range(10)], w, y0, y1)
+    msm_windows(m, "window", a, b, mid, [(i + 0.5) / 10 + s * 0.032 for i in range(10) for s in (-1, 1)], 0.6, 75.0, 85.0)
+    a, b = msm_in(mv, -33.6, 0.5), msm_in(mv, -1.0, 0.5)
+    for y0, y1, w in ((44.0, 48.0, 1.2), (57.0, 65.0, 2.0)):
+        msm_windows(m, "window", a, b, mid, [(i + 0.5) / 7 for i in range(7)], w, y0, y1)
+    msm_windows(m, "window", a, b, mid, [(i + 0.5) / 14 for i in range(14)], 1.0, 76.2, 78.2)
+    for i in range(11):
+        u = -1.0 + 4.0 * i
+        msm_prism(m, "stone_grey", msm_rect(mv, u - 0.65, u + 0.65, -0.5, 2.0), 32.0, 84.0)
+    for i in range(8):
+        u = -33.0 + 4.55 * i if i < 7 else -2.6
+        lower = 4.2 if i < 5 else 2.6
+        msm_prism(m, "stone_grey", msm_rect(mv, u - 0.9, u + 0.9, 0.0, lower), 32.0, 58.0)
+        msm_prism(m, "stone_grey", msm_rect(mv, u - 0.75, u + 0.75, 0.0, 2.2), 58.0, 73.0)
+    e, n = msm_in(mv, 39.0, -0.5)
+    msm_round(m, "stone_cream", e, n, 1.9, 1.7, 34.0, 92.0, seg=8)                        # the Tour des Corbins
+    msm_round(m, "slate_roof", e, n, 2.0, 0.0, 92.0, 98.0, seg=8)
+    a, b = msm_in(mv, 39.0, -13.0), msm_in(mv, 39.0, 0.0)
+    for y0, y1 in ((58.0, 65.0), (76.0, 86.0)):
+        msm_windows(m, "window", a, b, mid, (0.3, 0.6), 1.3, y0, y1)
+
+    # ---- the abbey church
+    def church(mat, u0, u1, v0, v1, y0, y1):
+        msm_prism(m, mat, msm_rect(ch, u0, u1, v0, v1), y0, y1)
+
+    f = floor
+    # The nave of the 11th century, its aisles, and the west front of 1780.
+    church("stone_cream", -28.6, 6.0, -5.2, 4.9, f - 12.0, f + 20.5)
+    msm_gable(m, "slate_roof", msm_rect(ch, -28.6, -5.0, -5.4, 5.1), f + 20.5, 6.5)
+    for s, v0, v1 in ((-1, -10.4, -5.2), (1, 4.9, 9.9)):
+        church("stone_cream", -28.6, -6.0, v0, v1, f - 12.0, f + 9.0)
+        q = msm_rect(ch, -28.6, -6.0, v0 - (0.3 if s < 0 else 0.0), v1 + (0.3 if s > 0 else 0.0))
+        lean = [f + 9.0, f + 9.0, f + 13.5, f + 13.5] if s < 0 else [f + 13.5, f + 13.5, f + 9.0, f + 9.0]
+        msm_prism(m, "slate_roof", q, f + 8.8, lean)
+        outer = v0 if s < 0 else v1
+        wall = v0 + 5.2 if s < 0 else v1 - 5.0
+        msm_windows(m, "window", msm_in(ch, -28.6, outer), msm_in(ch, -6.0, outer), msm_in(ch, -17.0, 0.0), (0.15, 0.4, 0.65, 0.9), 1.3, f + 3.5, f + 7.5)
+        msm_windows(m, "window", msm_in(ch, -28.6, wall), msm_in(ch, -6.0, wall), msm_in(ch, -17.0, 0.0), (0.15, 0.4, 0.65, 0.9), 1.3, f + 15.0, f + 19.0)
+    church("stone_grey", -30.2, -28.4, -10.6, 10.1, f - 6.0, f + 10.0)
+    church("stone_grey", -30.2, -28.4, -5.6, 5.3, f + 10.0, f + 20.5)
+    msm_gable(m, "stone_grey", msm_rect(ch, -30.2, -28.4, -5.6, 5.3), f + 20.5, 5.5)
+    west, inner = (msm_in(ch, -30.2, -10.6), msm_in(ch, -30.2, 10.1)), msm_in(ch, -20.0, 0.0)
+    msm_windows(m, "door", *west, inner, (0.5,), 2.6, f + 0.6, f + 6.0)
+    msm_windows(m, "door", *west, inner, (0.18, 0.82), 1.8, f + 0.6, f + 4.5)
+    msm_windows(m, "window", *west, inner, (0.38, 0.5, 0.62), 1.4, f + 12.0, f + 17.5)
+    # The transept.
+    church("stone_cream", -6.0, 6.1, -19.6, 19.2, f - 16.0, f + 16.5)
+    msm_gable(m, "slate_roof", msm_rect(ch, -6.0, 6.1, -19.6, 19.2), f + 16.5, 8.0)
+    for v in (-19.6, 19.2):
+        msm_windows(m, "window", msm_in(ch, -6.0, v), msm_in(ch, 6.1, v), msm_in(ch, 0.0, 0.0), (0.28, 0.72), 1.6, f + 5.0, f + 13.0)
+        for u in (-5.6, 5.7):
+            church("stone_grey", u - 0.8, u + 0.8, v - 0.9, v + 0.9, f - 18.0, f + 15.0)
+    # The Gothic choir of 1446 to 1521 over the great crypt: apse, chapels, flying buttresses, a pinnacle on each pier.
+    arc_ = [math.radians(t) for t in (-90, -60, -30, 0, 30, 60, 90)]
+    apse = [(16.5 + 4.8 * math.cos(t), 4.8 * math.sin(t)) for t in arc_]
+    chapels = [(20.0 + 13.0 * math.cos(t), 13.6 * math.sin(t)) for t in arc_]
+    msm_prism(m, "stone_cream", [msm_in(ch, *p) for p in [(6.0, -13.6)] + chapels + [(6.0, 13.6)]], 44.0, f + 12.0)
+    crypt = [msm_in(ch, 21.0 + 16.0 * math.cos(t), 15.5 * math.sin(t) - 0.5) for t in arc_]
+    msm_prism(m, "stone_grey", [msm_in(ch, 6.0, -16.0)] + crypt + [msm_in(ch, 6.0, 15.0)], 40.0, f - 4.0)
+    ring_ = [msm_in(ch, 6.0, -4.8)] + [msm_in(ch, *p) for p in apse] + [msm_in(ch, 6.0, 4.8)]
+    msm_prism(m, "stone_cream", ring_, f, f + 31.0)
+    ridge0, ridge1 = msm_pt(*msm_in(ch, 4.0, 0.0)), msm_pt(*msm_in(ch, 16.5, 0.0))
+    eaves = [msm_pt(*msm_in(ch, 4.0, -5.1))] + [msm_pt(*msm_in(ch, 16.5 + 5.1 * math.cos(t), 5.1 * math.sin(t))) for t in arc_] + [msm_pt(*msm_in(ch, 4.0, 5.1))]
+    pts = [(x, f + 31.0, z) for x, z in eaves] + [(ridge0[0], f + 38.0, ridge0[1]), (ridge1[0], f + 38.0, ridge1[1])]
+    m.solid("slate_roof", pts, [tuple(range(9)), (0, 1, 10), (0, 10, 9), (7, 8, 9), (7, 9, 10), (8, 0, 9)] + [(i, i + 1, 10) for i in range(1, 7)])
+    choir = msm_in(ch, 12.0, 0.0)
+    for a, b in zip(ring_[1:], ring_[2:-1]):
+        msm_windows(m, "window", a, b, choir, (0.5,), 1.3, f + 16.0, f + 29.0)
+    for v in (-4.8, 4.8):
+        msm_windows(m, "window", msm_in(ch, 6.0, v), msm_in(ch, 16.5, v), choir, (0.3, 0.75), 2.2, f + 16.0, f + 29.0)
+    shell = [msm_in(ch, *p) for p in chapels]
+    for a, b in zip(shell, shell[1:]):
+        msm_windows(m, "window", a, b, choir, (0.27, 0.73), 1.5, f + 2.0, f + 10.0)
+    piers = [(9.8, -13.8, 9.8, -4.8), (16.2, -13.8, 16.2, -4.8), (9.8, 13.8, 9.8, 4.8), (16.2, 13.8, 16.2, 4.8)]
+    piers += [(20.0 + 13.4 * math.cos(t), 14.0 * math.sin(t), 16.5 + 4.8 * math.cos(t), 4.8 * math.sin(t)) for t in (math.radians(d) for d in (-60, -20, 20, 60))]
+    for u, v, u1, v1 in piers:
+        ln = math.hypot(u1 - u, v1 - v)
+        du, dv = (u1 - u) / ln, (v1 - v) / ln
+        plan = [msm_in(ch, u + s * dv * 0.6 + d * du, v - s * du * 0.6 + d * dv) for s, d in ((-1, -0.8), (1, -0.8), (1, 2.6), (-1, 2.6))]
+        msm_prism(m, "stone_grey", plan, 44.0, f + 22.0)
+        x, z = msm_pt(*msm_in(ch, u + 0.6 * du, v + 0.6 * dv))
+        m.frustum("stone_grey", x, z, 0.9, 0.0, f + 21.8, f + 28.0, seg=4)
+        p, q = msm_pt(*msm_in(ch, u + 2.2 * du, v + 2.2 * dv)), msm_pt(*msm_in(ch, u1 - 0.2 * du, v1 - 0.2 * dv))
+        for y in (15.0, 20.5):
+            m.beam("stone_grey", (p[0], f + y, p[1]), (q[0], f + y + 6.0, q[1]), 0.8)
     # The crossing tower and the spire of 1897, with the gilded archangel.
-    tx, tz = cx - 8.0, cz
-    m.cbox("stone_cream", tx, tz, 8.0, 8.0, y + 17.0, y + 30.0)
-    m.frustum("stone_grey", tx, tz, 5.0, 4.0, y + 30.0, y + 34.0, seg=8)
-    rings = [(y + 34.0, 3.8), (y + 46.0, 2.9), (y + 58.0, 2.0), (y + 68.0, 1.1), (y + 74.0, 0.5)]
+    church("stone_cream", -6.0, 6.0, -6.0, 6.0, f + 14.0, f + 31.0)
+    church("stone_grey", -6.4, 6.4, -6.4, 6.4, f + 31.0, f + 32.2)
+    church("stone_cream", -5.4, 5.4, -5.4, 5.4, f + 32.2, f + 40.0)
+    church("stone_grey", -5.8, 5.8, -5.8, 5.8, f + 40.0, f + 41.0)
+    here = msm_in(ch, 0.0, 0.0)
+    for r, y0, y1, w, along in ((6.0, 24.5, 29.5, 1.3, (0.2, 0.4, 0.6, 0.8)), (5.4, 33.4, 39.0, 1.5, (0.2, 0.5, 0.8))):
+        square = msm_rect(ch, -r, r, -r, r)
+        for a, b in zip(square, square[1:] + square[:1]):
+            msm_windows(m, "window", a, b, here, along, w, f + y0, f + y1)
+    x0, z0 = msm_pt(*here)
+    for su in (-1, 1):
+        for sv in (-1, 1):
+            x, z = msm_pt(*msm_in(ch, su * 5.0, sv * 5.0))
+            m.frustum("stone_grey", x, z, 0.9, 0.0, f + 41.0, f + 48.0, seg=4)
+    rings = [(f + 41.0, 5.4), (f + 48.0, 2.9), (f + 56.0, 1.9), (f + 65.0, 1.1), (f + 72.0, 0.55)]
     for (ya, ra), (yb, rb) in zip(rings, rings[1:]):
-        m.frustum("lead_grey", tx, tz, ra, rb, ya, yb, seg=8)
-    for ang in range(8):
-        a = 2 * math.pi * ang / 8
-        m.frustum("stone_grey", tx + 4.4 * math.cos(a), tz + 4.4 * math.sin(a), 0.7, 0.0, y + 30.0, y + 42.0, seg=4)
-    m.frustum("gold", tx, tz, 0.5, 0.0, y + 74.0, MSM_TOP - 1.0, seg=4)
-    m.beam("gold", (tx - 1.0, MSM_TOP - 1.6, tz), (tx + 1.0, MSM_TOP - 1.6, tz), 0.35)
-    m.beam("gold", (tx, MSM_TOP - 1.0, tz), (tx, MSM_TOP, tz), 0.35)
+        m.frustum("lead_grey", x0, z0, ra, rb, ya, yb, seg=8)
+    for u, v in ((5.0, 0.0), (-5.0, 0.0), (0.0, 5.0), (0.0, -5.0)):
+        x, z = msm_pt(*msm_in(ch, u * 0.82, v * 0.82))
+        m.frustum("lead_grey", x, z, 1.7, 0.0, f + 41.0, f + 47.0, seg=4)
+    m.frustum("gold", x0, z0, 0.75, 0.45, f + 71.8, MSM_TOP - 1.6, seg=6)
+    m.ellipsoid("gold", x0, MSM_TOP - 1.3, z0, 0.45, 0.5, 0.45, seg=6, rings=4)
+    a, b = msm_pt(*msm_in(ch, 0.0, 1.6)), msm_pt(*msm_in(ch, 0.0, -1.6))
+    m.beam("gold", (a[0], MSM_TOP - 0.9, a[1]), (x0, MSM_TOP - 2.8, z0), 0.6)
+    m.beam("gold", (b[0], MSM_TOP - 0.9, b[1]), (x0, MSM_TOP - 2.8, z0), 0.6)
+    a = msm_pt(*msm_in(ch, 0.0, 0.8))
+    m.box("gold", a[0] - 0.12, a[0] + 0.12, MSM_TOP - 2.4, MSM_TOP, a[1] - 0.12, a[1] + 0.12)
+
+
+MSM_LIFT = 0.35          # the village's own ground over the rock's
+
+
+def msm_house(m, plan, storeys, k):
+    """A house on the slope: walls down into the ground, a steep slate roof, a chimney, windows to its long sides."""
+    grounds = [msm_ground(*p) for p in plan]
+    low, mean = min(grounds), math.fsum(grounds) / 4
+    y = mean + 1.0 + 2.8 * storeys + (k % 3) * 0.45
+    a, b, c, d = plan
+    if math.dist(a, b) + math.dist(c, d) < math.dist(b, c) + math.dist(d, a):
+        a, b, c, d = b, c, d, a
+    span = (math.dist(b, c) + math.dist(d, a)) / 2
+    wall = ("stone_cream", "stone_grey", "granite_grey", "stone_cream", "stone_grey")[k % 5]
+    msm_prism(m, wall, plan, max(0.0, low - 4.0), y)
+    # A wide block carries two roofs side by side.
+    parts = [(a, b, c, d)]
+    if span > 11.0:
+        p, q = ((a[0] + d[0]) / 2, (a[1] + d[1]) / 2), ((b[0] + c[0]) / 2, (b[1] + c[1]) / 2)
+        parts, span = [(a, b, q, p), (p, q, c, d)], span / 2
+    rise = min(6.5, 0.58 * span)
+    for part in parts:
+        msm_gable(m, "slate_roof", list(part), y, rise, over=0.15)
+    ce = (math.fsum(p[0] for p in plan) / 4, math.fsum(p[1] for p in plan) / 4)
+    if storeys > 1:
+        e, n = (a[0] + parts[0][3][0]) / 2, (a[1] + parts[0][3][1]) / 2
+        r = math.hypot(ce[0] - e, ce[1] - n)
+        x, z = msm_pt(e + 1.0 * (ce[0] - e) / r, n + 1.0 * (ce[1] - n) / r)
+        m.cbox("stone_grey", x, z, 1.1, 1.1, y + rise * 0.3, y + rise + 1.3)
+    for p, q in ((a, b), (b, c), (c, d), (d, a)):
+        ln = math.dist(p, q)
+        count = int(ln / 3.2)
+        if count:
+            for s in range(storeys):
+                sill = y - 2.2 - 2.8 * s
+                if sill > max(msm_ground(*p), msm_ground(*q)) + MSM_LIFT + 0.4:
+                    msm_windows(m, "window", p, q, ce, [(i + 0.5) / count for i in range(count)], 0.95, sill, sill + 1.4)
+
+
+def msm_tower(m, e, n, r, top, roof=None):
+    """A rampart tower: a round of masonry with its parapet standing out on corbels."""
+    msm_round(m, "stone_cream", e, n, r * 1.04, r, 0.0, top - 1.4)
+    msm_round(m, "stone_grey", e, n, r, r + 0.5, top - 1.9, top - 1.3)
+    msm_round(m, "stone_cream", e, n, r + 0.5, r + 0.5, top - 1.3, top + 0.9)
+    if roof:
+        msm_round(m, "slate_roof", e, n, r + 0.7, 0.0, top + 0.9, top + 0.9 + roof)
+    else:
+        msm_round(m, "stone_dark", e, n, r - 0.5, r - 0.5, top + 0.85, top + 0.95)
 
 
 def msm_village(m):
-    # The ramparts round the foot: a wall 7 m high and its towers.
-    ring = msm_poly(0.985)
-    for a, b in zip(ring, ring[1:] + ring[:1]):
-        wall_between(m, "stone_cream", a, b, 2.6, 0.0, 7.0)
-    for i, p in enumerate(ring):
-        if i % 2 == 0:
-            m.frustum("stone_cream", p[0], p[1], 4.2, 3.8, 0.0, 11.0, seg=8)
-            m.frustum("slate_roof", p[0], p[1], 4.6, 0.0, 11.0, 15.0, seg=8)
-    # The gate at the south (+Z), the Porte du Roy: a pair of towers and a block over the entrance.
-    gz = msm_poly(0.985)[5][1]
-    gx = msm_poly(0.985)[5][0]
-    m.box("stone_cream", gx - 7.0, gx + 7.0, 0.0, 13.0, gz - 2.0, gz + 6.0)
-    for dx in (-8.0, 8.0):
-        m.frustum("stone_cream", gx + dx, gz + 2.0, 3.6, 3.2, 0.0, 14.0, seg=8)
-        m.frustum("slate_roof", gx + dx, gz + 2.0, 4.0, 0.0, 14.0, 18.0, seg=8)
-    m.box("door", gx - 2.0, gx + 2.0, 0.0, 5.5, gz + 5.9, gz + 6.1)
-    # The village: houses on each terrace, slate-roofed, packed along the rim. Deterministic, none on the north cliff (z < -60).
+    def ground(e, n, up):
+        if msm_nearest(MSM_STREET, e, n)[1] < 6.5 or (n < -62 and e < 0) or n < -92:
+            return "stone_grey"
+        return "grass" if up > 0.55 else "granite_grey"
+
+    msm_terrain(m, ground, zone=MSM_VILLAGE_ZONE, lift=MSM_LIFT)
+    for line in MSM_RAMPARTS:
+        msm_wall(m, "stone_cream", line, 2.4, band=1.0)
+    for e, n, r, top, roof in ((71.0, 92.0, 6.1, 34.0, None), (130.6, 27.0, 5.7, 15.0, None), (134.6, -18.6, 6.8, 9.5, None),
+                               (113.2, -78.0, 7.2, 13.0, None), (61.4, -104.5, 4.6, 12.5, 6.5), (48.6, -110.6, 4.2, 13.5, None),
+                               (-113.6, -49.0, 9.4, 15.0, None), (-70.6, -96.2, 3.2, 8.0, None)):
+        msm_tower(m, e, n, r, top, roof)
+    msm_round(m, "stone_cream", -113.6, -49.0, 1.5, 1.4, 15.0, 19.0, seg=8)               # the old light on the Tour Gabriel
+    msm_round(m, "slate_roof", -113.6, -49.0, 1.8, 0.0, 19.0, 21.5, seg=8)
+    for e, n, y in ((39.6, 80.8, 38.0), (-34.6, -83.8, 27.0)):                            # the watch turrets on the wall
+        msm_round(m, "stone_cream", e, n, 1.5, 1.5, y - 3.0, y + 2.8, seg=8)
+        msm_round(m, "slate_roof", e, n, 1.8, 0.0, y + 2.8, y + 5.6, seg=8)
+    boucle = [(115.3, 54.9), (123.7, 61.7), (137.0, 61.4), (137.0, 48.5), (129.3, 40.9)]
+    msm_prism(m, "stone_cream", boucle, 0.0, 13.0)
+    rim = [(e, n, 13.0) for e, n in boucle]
+    msm_wall(m, "stone_cream", rim, 1.0, band=1.0)
+    # The gatehouse of the Porte du Roy: the town hall over the arch, and the guards' house of the outer gate.
+    gate = [(45.6, -107.9), (53.0, -105.4), (50.3, -97.4), (42.7, -99.4)]
+    msm_prism(m, "stone_grey", gate, 0.0, 18.0)
+    msm_gable(m, "slate_roof", gate, 18.0, 6.5)
+    middle = (47.9, -102.5)
+    msm_windows(m, "door", gate[3], gate[0], middle, (0.5,), 3.4, 4.0, 9.5)
+    msm_windows(m, "door", gate[1], gate[2], middle, (0.5,), 3.4, 6.0, 10.5)
+    for a, b in ((gate[0], gate[1]), (gate[3], gate[0]), (gate[1], gate[2])):
+        msm_windows(m, "window", a, b, middle, (0.25, 0.75), 1.0, 13.0, 15.5)
+    msm_prism(m, "stone_cream", [(-4.6, -108.4), (0.8, -108.6), (0.6, -101.4), (-4.4, -101.4)], 0.0, 11.0)
+    msm_gable(m, "slate_roof", [(-4.6, -108.4), (0.8, -108.6), (0.6, -101.4), (-4.4, -101.4)], 11.0, 4.0)
+    for k, h in enumerate(MSM_HOUSES):
+        msm_house(m, [(h[1], h[2]), (h[3], h[4]), (h[5], h[6]), (h[7], h[8])], h[0], k)
+    # The Fanils: the barracks of 1828 on the south-west quay.
+    msm_house(m, [(-93.4, -73.5), (-86.5, -82.5), (-79.5, -76.0), (-87.5, -69.0)], 2, 0)
+    msm_house(m, [(-86.5, -82.5), (-68.5, -95.0), (-61.5, -87.0), (-79.5, -76.0)], 2, 3)
+    # The parish church of Saint-Pierre: nave, aisle, choir and a tower with a saddle roof.
+    base = msm_ground(94.0, 16.0)
+    for plan, y, rise in (([(82.2, 14.0), (104.0, 11.5), (105.0, 18.0), (83.2, 21.5)], base + 9.0, 5.5),
+                          ([(85.4, 8.4), (98.6, 6.8), (99.4, 12.0), (86.0, 13.6)], base + 6.0, 3.6),
+                          ([(84.6, 21.2), (94.6, 19.6), (95.4, 25.0), (85.6, 26.6)], base + 6.0, 3.6)):
+        msm_prism(m, "granite_grey", plan, base - 9.0, y)
+        msm_gable(m, "slate_roof", plan, y, rise)
+        middle = (math.fsum(p[0] for p in plan) / 4, math.fsum(p[1] for p in plan) / 4)
+        msm_windows(m, "window", plan[0], plan[1], middle, (0.2, 0.4, 0.6, 0.8), 1.0, y - 4.0, y - 1.2)
+    tower = [(87.0, 13.4), (92.0, 12.8), (92.6, 17.8), (87.6, 18.4)]
+    msm_prism(m, "granite_grey", tower, base, base + 17.0)
+    msm_gable(m, "slate_roof", tower, base + 17.0, 4.0)
+    # Trees in the gardens above the houses.
     k = 0
-    for (y0, y1, s), (_, _, s_next) in zip(MSM_LEVELS[:-1], MSM_LEVELS[1:]):
-        count = 24 if y1 < 30 else 16
-        for i in range(count):
-            ang = 2 * math.pi * (i + 0.5 * (k % 2)) / count + 0.17 * k
-            r = 0.5 * (s + s_next)
-            # Where the ray from the middle meets the scaled outline: approximate by the nearest outline point's radius.
-            best = min(MSM_OUTLINE, key=lambda p: abs(((math.atan2(p[1] - MSM_CENTRE[1], p[0] - MSM_CENTRE[0]) - ang + math.pi) % (2 * math.pi)) - math.pi))
-            px, pz = msm_pt(best, r)
-            if pz < MSM_CENTRE[1] - 70.0 * s:
-                continue
-            w, d, h = 7.0 + (i * 7 + k) % 4, 6.0 + (i * 5 + k) % 3, 5.0 + (i + k) % 3
-            m.cbox("stone_cream", px, pz, w, d, y1, y1 + h)
-            m.gable_roof("slate_roof", px - w / 2 - 0.3, px + w / 2 + 0.3, pz - d / 2 - 0.3, pz + d / 2 + 0.3, y1 + h, 2.6 + (i % 2), along="x" if (i + k) % 2 else "z")
-        k += 1
+    for e, n in ((55, 62), (62, 56), (70, 50), (74, 42), (68, 34), (74, 27), (60, -30), (54, -20), (57, -8), (62, -14), (48, -44), (38, -52), (30, -58), (20, -62),
+                 (8, -58), (-4, -56), (-14, -64), (-22, -72), (2, -70), (14, -72), (40, -66), (50, -60), (34, -92), (8, -90), (-52, -70), (-68, -58), (-78, -56), (-88, -52)):
+        if msm_nearest(MSM_STREET, e, n)[1] > 5.0:
+            msm_tree(m, e, n, k, lift=MSM_LIFT)
+            k += 1
 
 
 def msm_place(build, light_id):
@@ -1622,7 +2128,7 @@ MSM_VILLAGE_LAT, MSM_VILLAGE_LON = msm_place(msm_village, MSM_VILLAGE_ID)
 
 @landmark(
     MSM_ID, "Abbey of Mont-Saint-Michel",
-    "The Benedictine abbey on the granite rock of Mont-Saint-Michel, about 80 m high, in the bay between Normandy and Brittany: a "
+    "The Benedictine abbey on the granite rock of Mont-Saint-Michel, about 80 m high, bare to the west and wooded to the north, in the bay between Normandy and Brittany: a "
     "Romanesque nave and a Gothic choir under a spire of 1897 and the gilded archangel, 156 m above the sea. The north face carries "
     "La Merveille, three storeys of Gothic halls. The village and its ramparts stand round its foot.",
     "Abbaye du Mont-Saint-Michel",
@@ -1635,8 +2141,8 @@ def mont_saint_michel(m):
 
 @landmark(
     MSM_VILLAGE_ID, "Village and ramparts of Mont-Saint-Michel",
-    "The village on the slopes of Mont-Saint-Michel, its slate-roofed houses terrace over terrace below the abbey, and the ramparts "
-    "round the island's foot with their towers and the Porte du Roy, the gate towards the mainland. Open day and night.",
+    "The village on the slopes of Mont-Saint-Michel, its slate-roofed houses close along the Grande Rue on the south and east sides, and the "
+    "ramparts round their foot with their towers and the Porte du Roy, the gate towards the mainland. Open day and night.",
     "Le Mont-Saint-Michel",
     dict(latitude=MSM_VILLAGE_LAT, longitude=MSM_VILLAGE_LON, heading_deg=MSM_HEADING, osm="way/41667871"),
     storeys=3, jobs=170, basement_levels=0, depth_m=6.0)
@@ -1645,8 +2151,8 @@ def mont_saint_michel_village(m):
     finish(m, MSM_VILLAGE_ID)
 
 
-EXTRA[MSM_ID] = attraction("landmark", 5000, 9.5, 18, 14, 90, True)
-EXTRA[MSM_VILLAGE_ID] = attraction("landmark", 7000, None, None, None, 120, True)
+EXTRA[MSM_ID] = attraction("landmark", 5000, 9.5, 18, 14, 90, True, points=250)
+EXTRA[MSM_VILLAGE_ID] = attraction("landmark", 7000, None, None, None, 120, True, points=120)
 PACK["sites"] = {MSM_ID: {
     "name": "Mont-Saint-Michel", "real_name": "Mont-Saint-Michel", "main": MSM_ID,
     "description": "The tidal island in the bay between Normandy and Brittany: the abbey on its rock, and the village and the ramparts round "

@@ -123,10 +123,10 @@ namespace OpenSquare.Tests
             Assert.That(a[Cordouan].WidthMetres, Is.EqualTo(41).Within(2.5));
             Assert.That(a[GrandeArche].WidthMetres, Is.EqualTo(106.8).Within(3));
             Assert.That(a[GrandeArche].DepthMetres, Is.EqualTo(112.1).Within(3));
-            Assert.That(a[MichelVillage].WidthMetres, Is.EqualTo(280.8).Within(5), "the ramparts round the island");
-            Assert.That(a[MichelVillage].DepthMetres, Is.EqualTo(235.3).Within(6));
-            Assert.That(a[Michel].WidthMetres, Is.EqualTo(260.3).Within(1), "the rock inside them");
-            Assert.That(a[Michel].DepthMetres, Is.EqualTo(217.7).Within(1));
+            Assert.That(a[Michel].WidthMetres, Is.EqualTo(280.8).Within(2), "the rock, to the island's shore");
+            Assert.That(a[Michel].DepthMetres, Is.EqualTo(235.3).Within(2));
+            Assert.That(a[MichelVillage].WidthMetres, Is.EqualTo(267).Within(3), "the ramparts, from the Tour Gabriel to the Tour Basse");
+            Assert.That(a[MichelVillage].DepthMetres, Is.EqualTo(217).Within(3));
             Assert.That(a[Michel].HeightMetres, Is.EqualTo(151).Within(1), "156 m above the sea, on sands 5 m up");
         }
 
@@ -155,8 +155,8 @@ namespace OpenSquare.Tests
             {
                 (Eiffel, 48.8582606, 2.2944985, 44.2), (Arc, 48.8737788, 2.2950402, 115.3), (NotreDame, 48.8528979, 2.3498345, 296.6),
                 (Millau, 44.0799773, 3.022642, 173.6), (Gard, 43.947266, 4.5352948, 131.9), (Strasbourg, 48.5818538, 7.7510029, 240.4),
-                (Cordouan, 45.5863198, -1.1733254, 0.0), (Michel, 48.6359588, -1.5114175, 176.5),
-                (MichelVillage, 48.6359645, -1.5113856, 176.5),
+                (Cordouan, 45.5863198, -1.1733254, 0.0), (Michel, 48.6359686, -1.5114074, 176.5),
+                (MichelVillage, 48.6358761, -1.5112946, 176.5),
                 (NotreDame1864, 48.8528979, 2.3498345, 296.6), (NotreDame2019, 48.8528979, 2.3498345, 296.6),
             };
             foreach ((string id, double lat, double lon, double heading) in places)
@@ -251,6 +251,7 @@ namespace OpenSquare.Tests
             Assert.That(a[NotreDame].Attraction.Spec.TicketCents, Is.EqualTo(0), "free to enter");
             Assert.That(a[Michel].Attraction.Spec.TicketCents, Is.EqualTo(1400), "the abbey's ticket");
             Assert.That(a[MichelVillage].Attraction.Spec.TicketCents, Is.EqualTo(0), "the village is free");
+            Assert.That(a[MichelVillage].Attraction.Spec.Points, Is.LessThan(a[Michel].Attraction.Spec.Points), "the abbey leads");
             Assert.That(a[Michel].Attraction.Spec.CapacityPerDay + a[MichelVillage].Attraction.Spec.CapacityPerDay, Is.EqualTo(12000));
             Assert.That(a[Strasbourg].Attraction.Spec.TicketCents, Is.EqualTo(0), "free to enter (OSM fee = no)");
         }
