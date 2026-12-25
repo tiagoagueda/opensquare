@@ -13,6 +13,7 @@ using CargoPort = OpenSquare.Core.Transit.CargoPort;
 using SeaFreight = OpenSquare.Core.Transit.SeaFreight;
 using SeaFreightFleet = OpenSquare.Core.Transit.SeaFreightFleet;
 using SeaFreightBoats = OpenSquare.Core.Transit.SeaFreightBoats;
+using AirFreightBook = OpenSquare.Core.Transit.AirFreightBook;
 
 namespace OpenSquare.Simulation.Traffic
 {

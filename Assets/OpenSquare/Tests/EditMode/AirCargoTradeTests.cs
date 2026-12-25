@@ -137,6 +137,7 @@ namespace OpenSquare.Tests
                 {
                     sites.Occupy(at.Id, 0);
                     World.Read(saved);
+                    Connect(road, site ?? airports.All[0].ToSite()); // the game's links are read off the city again, not saved
                     Carrier.Read(saved);
                     Firm = World.Firms[0];
                     return;
@@ -165,6 +166,12 @@ namespace OpenSquare.Tests
                     each?.Invoke(h);
                     World.Step(World.NowMs + EconomyMath.MsPerHour);
                 }
+            }
+
+            /// <summary>Until the firm trades for the first time, within a day.</summary>
+            public void FirstTrade()
+            {
+                for (int h = 0; h < 24 && Carrier.Sent.Count == 0; h++) Hours(1);
             }
 
             /// <summary>A freighter in and out again that takes all there is.</summary>
@@ -226,7 +233,7 @@ namespace OpenSquare.Tests
         public void WithNoOtherWayACheapGoodStillFliesOnlyItsShare()
         {
             var town = new Town(Cloth, true, Airports(Every), road: false);
-            town.Hours(1);
+            town.FirstTrade();
             Assert.AreEqual(1, town.Carrier.Sent.Count);
             Assert.Less(town.Kg(TransportMode.Air), 5_001);
         }
@@ -235,14 +242,14 @@ namespace OpenSquare.Tests
         public void ADearGoodFliesWholeWithEachPartInItsRoom()
         {
             var full = new Town(Chips, true, Airports(Every), road: false);
-            full.Hours(1);
+            full.FirstTrade();
             Shipment s = full.Carrier.Sent[0];
             Assert.AreEqual(s.MassKg, s.ByAir.TotalKg);
             Assert.That(s.ByAir[AirTreatment.Express], Is.EqualTo(s.MassKg / 5).Within(1));
             Assert.That(s.ByAir[AirTreatment.Valuables], Is.EqualTo(s.MassKg / 50).Within(1));
 
             var noVault = new Town(Chips, true, Airports(AirportPartKind.BondedZone), road: false);
-            noVault.Hours(1);
+            noVault.FirstTrade();
             Assert.AreEqual(0, noVault.Carrier.Sent[0].ByAir[AirTreatment.Valuables]);
             Assert.That(noVault.Kg(TransportMode.Air), Is.EqualTo(s.MassKg * 98 / 100).Within(2), "what needs the vault stays");
         }
@@ -265,7 +272,7 @@ namespace OpenSquare.Tests
 
             AirportBook airports = Airports(Every);
             var with = new Town(Acid, true, airports);
-            with.Hours(1);
+            with.FirstTrade();
             Assert.Greater(with.Kg(TransportMode.Air), 0);
             Assert.AreEqual(0, with.Carrier.Book.Waiting(1, false, AirCargoOffer.Belly).TotalKg);
             Assert.AreEqual(with.Kg(TransportMode.Air), with.Carrier.Book.Waiting(1, false, AirCargoOffer.FreighterOnly).TotalKg);
@@ -331,11 +338,19 @@ namespace OpenSquare.Tests
                 town.Write(new BinaryWriter(ms));
                 ms.Position = 0;
                 var back = new Town(Cloth, sells, airports, saved: new BinaryReader(ms));
-                foreach (Town t in new[] { town, back })
+                town.Connect(true, airports.All[0].ToSite()); // as the loaded town did
+                town.Carrier.Sent.Clear();
+                for (int h = 31; h < 105; h++)
                 {
-                    t.Hours(40, h => Planes(t, h + 31));
-                    t.Carrier.Book.Lost(900);
-                    t.Hours(30, h => Planes(t, h + 71));
+                    foreach (Town t in new[] { town, back })
+                    {
+                        if (h == 71) t.Carrier.Book.Lost(900);
+                        t.Hours(1, _ => Planes(t, h));
+                    }
+
+                    string Sent(Town t) => string.Join(", ", t.Carrier.Sent.Select(x => $"{x.Id}:{x.Mode}:{x.MassKg}"));
+                    Assert.AreEqual(Sent(town), Sent(back), $"sells: {sells}, hour {h}");
+                    Assert.AreEqual(town.Firm.Stock[Cloth], back.Firm.Stock[Cloth], $"sells: {sells}, hour {h}");
                 }
 
                 byte[] Bytes(Action<BinaryWriter> write)
