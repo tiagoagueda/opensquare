@@ -524,11 +524,6 @@ namespace OpenSquare.Simulation.Freight
             return near[0].at;
         }
 
-        /// <summary>Every place and store that keeps others at a distance.</summary>
-        public static void HazardSites(EntityManager em, List<HazardSite> into)
-        {
-        }
-
         // ---------------------------------------------------------------- noise
 
         const float NoiseHeight = 2f;

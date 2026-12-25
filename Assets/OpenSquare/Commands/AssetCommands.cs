@@ -131,14 +131,31 @@ namespace OpenSquare.Commands
         bool AtItsRealPlace(EntityManager em, out PlaceBlueprintCommand whole)
         {
             whole = null;
-            if (AsBuilt || Editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
-            Core.Blueprints.BlueprintEntry own = AssetCalendar.Landmarks(em).Of(AssetId);
-            if (own?.Blueprint == null) return false;
+            if (AsBuilt || !GoesToItsRealPlace(em, AssetId, Editor, out Core.Blueprints.BlueprintEntry own)) return false;
             whole = new PlaceBlueprintCommand(own.Key, true) { ThroughAPiece = true };
             return true;
         }
 
-        /// <summary>Whether an asset may be placed by hand.</summary>
+        /// <summary>Whether an asset put down by hand goes to its real place wherever the player points, with the blueprint that does it.</summary>
+        internal static bool GoesToItsRealPlace(EntityManager em, string assetId, bool editor, out Core.Blueprints.BlueprintEntry own)
+        {
+            own = null;
+            if (editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
+            own = AssetCalendar.Landmarks(em).Of(assetId);
+            return own?.Blueprint != null;
+        }
+
+        /// <summary>
+        /// Why a real landmark put down, moved or proposed may not stand at a point (#1363): on a goods terminal, or too near
+        /// dangerous goods, as any building. Null for one with decks, whose roads are asked as roads, and for any other asset.
+        /// </summary>
+        internal static string LandmarkRefusal(EntityManager em, AssetDefinition d, float2 p, float yawDegrees)
+        {
+            if (!d.Unique || !Simulation.Freight.FreightZones.IsBuilding(d) || d.Decks.Count > 0 || d.Clearance != null || d.WidthMetres <= 0 || d.DepthMetres <= 0) return null;
+            math.sincos(math.radians(yawDegrees), out float sin, out float cos);
+            return Simulation.Freight.FreightZones.BuildingRefusal(em, new Core.Zoning.Rect2(p, new float2(sin, cos), new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f));
+        }
+
         /// <summary>
         /// Queues every asset whose [location] lies on the open map, where it
         /// stands in reality (a landmark on a map made from its real place,
@@ -221,6 +238,14 @@ namespace OpenSquare.Commands
                 if (!unique && UnderStructure(entityManager, asset.Definition, p, Yaws[i], FrameAt(i)) is string refused)
                 {
                     Reason = refused;
+                    Skipped++;
+                    continue;
+                }
+
+                // By hand it stands where the player points: a goods terminal is in its way as in any building's (#1363).
+                if (unique && !Editor && !AsBuilt && Frames == null && LandmarkRefusal(entityManager, asset.Definition, p, Yaws[i]) is string goods)
+                {
+                    Reason = goods;
                     Skipped++;
                     continue;
                 }
@@ -323,8 +348,14 @@ namespace OpenSquare.Commands
             (double fx, double fz, double hw, double hd) = frame.Footprint(yawDegrees, d.WidthMetres, d.DepthMetres);
             var footprint = new Core.Zoning.Rect2(p, new float2((float)fx, (float)fz), new float2((float)hw, (float)hd));
             float ground = MapSession.GroundHeight(p.x, p.y);
-            return Simulation.Roads.OverheadStructures.BuildingRefusal(entityManager, footprint, ground, (float)d.HeightMetres);
+            return StandsRefusal(entityManager, d, footprint, ground);
         }
+
+        /// <summary>Why a model may not stand on a footprint: under a deck, on a goods terminal and, for a building, too near dangerous goods (#1363). A bench or a tree may stand near them.</summary>
+        internal static string StandsRefusal(EntityManager entityManager, AssetDefinition d, in Core.Zoning.Rect2 footprint, float ground) =>
+            Simulation.Freight.FreightZones.IsBuilding(d)
+                ? Simulation.Roads.OverheadStructures.BuildingRefusal(entityManager, footprint, ground, (float)d.HeightMetres)
+                : Simulation.Roads.OverheadStructures.HeightRefusal(entityManager, footprint, ground, (float)d.HeightMetres) ?? Simulation.Freight.FreightZones.PartRefusal(entityManager, footprint);
 
         /// <summary>
         /// Whether the game calendar offers the asset today (<see cref="AssetAvailability"/>).
@@ -611,6 +642,12 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            if (asset != null && !Editor && PlaceAssetsCommand.LandmarkRefusal(entityManager, asset.Definition, Position, Yaw) is string goods)
+            {
+                Reason = goods;
+                return;
+            }
+
             // A port facility moves only to where it could be placed (issue #618; the placing rule of #213).
             if (asset != null && !asset.Definition.Unique && Simulation.Transport.PortSession.Refusal(entityManager, asset, Position, Yaw) is string notHere)
             {
@@ -679,7 +716,7 @@ namespace OpenSquare.Commands
             if (d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0) return null;
             float yaw = math.radians(yawDegrees);
             var footprint = new Core.Zoning.Rect2(p, new float2(math.sin(yaw), math.cos(yaw)), new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f);
-            return Simulation.Roads.OverheadStructures.BuildingRefusal(entityManager, footprint, MapSession.GroundHeight(p.x, p.y), (float)d.HeightMetres);
+            return PlaceAssetsCommand.StandsRefusal(entityManager, d, footprint, MapSession.GroundHeight(p.x, p.y));
         }
     }
 

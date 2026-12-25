@@ -114,6 +114,7 @@ namespace OpenSquare.Commands
             ShareProblem.TooLow => Translations.Mark("The deck would pass too low over what is under it."),
             ShareProblem.Taken => Translations.Mark("The structure already carries a deck there."),
             ShareProblem.BadSection => Translations.Mark("That cross-section cannot be built."),
+            ShareProblem.NearDanger => Core.Freight.FreightPlaceRules.TooNearDanger,
             _ => null,
         };
     }

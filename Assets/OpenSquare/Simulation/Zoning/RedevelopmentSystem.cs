@@ -114,6 +114,8 @@ namespace OpenSquare.Simulation.Zoning
                 float2 c = b.Footprint.Centre;
                 int quality = broadband == null ? 1000 : broadband.FactorPermille(c.x, c.y, DevelopmentSystem.BroadbandSensitivity(zone), expected);
                 if (roll >= Redevelopment.UpperChance(demand, land, quality) * ChanceScale) continue;
+                // Beside dangerous goods (#1363) the bigger building could be refused once the old one is down, and the plot stay empty: what stands there stays.
+                if (Freight.FreightZones.BuildingRefusal(em, b.Plot) != null) continue;
 
                 // Only now work out what the zone would let a developer put up there.
                 layout ??= PlotService.Get(em, map);
@@ -173,11 +175,11 @@ namespace OpenSquare.Simulation.Zoning
             sites.Sort((a, b) => PersistentIds.Of(em, a).CompareTo(PersistentIds.Of(em, b)));
             // The plots, with their open ends, while the old buildings still hold them.
             PlotLayout layout = map != null ? PlotService.Get(em, map) : null;
-            var plans = new List<(Plot plot, float floorArea)>(sites.Count);
+            var plans = new List<(Plot plot, float floorArea, Rect2 stood)>(sites.Count);
             foreach (Entity e in sites)
             {
                 UnderDemolition work = em.GetComponentData<UnderDemolition>(e);
-                plans.Add((PlotOf(layout, em.GetComponentData<Building>(e), work.RedevelopZone), work.RedevelopFromFloorArea));
+                plans.Add((PlotOf(layout, em.GetComponentData<Building>(e), work.RedevelopZone), work.RedevelopFromFloorArea, em.GetComponentData<Building>(e).Footprint));
             }
 
             for (int i = 0; i < sites.Count; i++)
@@ -185,7 +187,7 @@ namespace OpenSquare.Simulation.Zoning
                 BuildingPlacement.Cleared(em, sites[i]);
                 Plot plot = plans[i].plot;
                 if (map != null && ZoneOn(map, plot.Area) != plot.Zone) continue;
-                BuildingPlacement.Place(em, plot, clock, map, math.max(1f, plans[i].floorArea));
+                BuildingPlacement.Place(em, plot, clock, map, math.max(1f, plans[i].floorArea), replaces: plans[i].stood);
             }
         }
 

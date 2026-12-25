@@ -187,6 +187,7 @@ namespace OpenSquare.Simulation.Underground
                 return Translations.Mark("Its entrances have no room.");
             }
 
+            if (Freight.FreightZones.BuildingRefusal(em, footprint) is string goods) return goods; // #1363
             foreach ((Entity e, TransportFacility other) in TransportEditor.Facilities(em))
             {
                 TransportFacilityType otherType = TransportCatalog.Type(other.Type.ToString());

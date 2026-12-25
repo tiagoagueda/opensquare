@@ -63,6 +63,32 @@ namespace OpenSquare.Core.Freight
             _ => string.Empty,
         };
 
+        /// <summary>A UN class's placard, drawn as our own simple picture with the class's number; empty for none.</summary>
+        public static string Of(UnClass c) => c switch
+        {
+            UnClass.C11 => "os-hazard-1-1",
+            UnClass.C12 => "os-hazard-1-2",
+            UnClass.C13 => "os-hazard-1-3",
+            UnClass.C14 => "os-hazard-1-4",
+            UnClass.C15 => "os-hazard-1-5",
+            UnClass.C16 => "os-hazard-1-6",
+            UnClass.C21 => "os-hazard-2-1",
+            UnClass.C22 => "os-hazard-2-2",
+            UnClass.C23 => "os-hazard-2-3",
+            UnClass.C3 => "os-hazard-3",
+            UnClass.C41 => "os-hazard-4-1",
+            UnClass.C42 => "os-hazard-4-2",
+            UnClass.C43 => "os-hazard-4-3",
+            UnClass.C51 => "os-hazard-5-1",
+            UnClass.C52 => "os-hazard-5-2",
+            UnClass.C61 => "os-hazard-6-1",
+            UnClass.C62 => "os-hazard-6-2",
+            UnClass.C7 => "os-hazard-7",
+            UnClass.C8 => "os-hazard-8",
+            UnClass.C9 => "os-hazard-9",
+            _ => string.Empty,
+        };
+
         /// <summary>The glyph of one flag a player chooses; empty for the others and for several at once.</summary>
         public static string Of(PlaceFlags flag) => flag switch
         {

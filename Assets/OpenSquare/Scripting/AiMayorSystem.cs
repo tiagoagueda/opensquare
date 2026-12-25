@@ -179,6 +179,8 @@ namespace OpenSquare.Scripting
                 var position = new float2(x, z);
                 float yaw = RoadHeading(em, position, size.z) ?? 0f;
                 if (CheckSite(em, buildings, size, position, yaw) != null) continue;
+                // What the command itself refuses, or he would choose the same spot again each month: height limits, goods terminals and dangerous goods (#1363).
+                if (MapSession.HasMap && PlaceServiceBuildingCommand.HeightRefusal(em, asset, position, yaw) != null) continue;
                 // The asset's full id names both the service and the model; a type with no model goes by its own id.
                 string service = asset != null && registry.ForAsset(asset.FullId) == type ? asset.FullId : type.Id;
                 // The mayor's office asks consent itself (the command would ask it for the player's party):

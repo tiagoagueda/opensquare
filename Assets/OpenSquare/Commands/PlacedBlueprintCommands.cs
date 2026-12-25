@@ -377,6 +377,15 @@ namespace OpenSquare.Commands
                 if (held != null) return held;
             }
 
+            // Proposed, it keeps off goods terminals and their dangerous goods as any building does (#1363).
+            if (paid)
+            {
+                foreach (UnitPlace u in units)
+                {
+                    if (PlaceAssetsCommand.LandmarkRefusal(entityManager, u.Asset.Definition, new float2((float)u.X, (float)u.Z), (float)u.Heading) is string goods) return goods;
+                }
+            }
+
             // Its ground (#1656). In a game what it cannot have refuses the whole. A new game's own landmark is never
             // missing because of its ground: it then stands on the ground as it lies.
             MapDefinition d = MapSession.Current.Definition;
