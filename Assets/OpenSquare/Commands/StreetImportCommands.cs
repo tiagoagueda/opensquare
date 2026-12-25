@@ -160,6 +160,8 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            // A mapped tunnel lies where it is mapped, under a landmark placed before it or not (#1684).
+            using System.IDisposable mapped = Simulation.Underground.PlacedUnderground.AsMapped();
             var clock = System.Diagnostics.Stopwatch.StartNew();
             try
             {

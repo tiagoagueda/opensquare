@@ -226,7 +226,11 @@ namespace OpenSquare.Presentation.Underground
 
         void Rebuild(EntityManager em)
         {
-            UndergroundIndex.Collect(em, m_Volumes);
+            using (PlacedUnderground.Shown()) // what a placed landmark keeps below ground shows even where god mode may pierce it (#1684)
+            {
+                UndergroundIndex.Collect(em, m_Volumes);
+            }
+
             m_Vertices.Clear();
             m_Normals.Clear();
             foreach (List<int> t in m_Triangles) t.Clear();
