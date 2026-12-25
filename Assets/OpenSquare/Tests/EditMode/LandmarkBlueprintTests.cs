@@ -146,7 +146,9 @@ namespace OpenSquare.Tests
             foreach (BlueprintEntry e in located)
             {
                 Assert.That(e.Blueprint.Landmark.Since, Is.Not.Null, $"{e.Key}: when it was built");
-                Assert.That(e.Blueprint.Landmark.Since.Value.Year, Is.LessThan(2026), $"{e.Key}: a new game of today has it");
+                // A new game starts on 1 January 2026 and has every landmark, in the stage of that day: the Sagrada Familia
+                // with the tower of February 2026 is offered a month later (#1667).
+                Assert.That(e.Blueprint.Landmark.Since.Value.Year, Is.LessThan(e.Blueprint.Landmark.StandsInFor.Count == 0 ? 2026 : 2027), $"{e.Key}: a new game of today has it");
                 string file = File.ReadAllText(Path.Combine(PackagesFolder(), e.Key.Substring(0, e.Key.IndexOf('/')), e.Key.Substring(e.Key.IndexOf('/') + 1) + ".json"));
                 Assert.That(e.Blueprint.LandmarkGaps(), Is.Empty, e.Key);
                 foreach (string price in e.Blueprint.Landmark.Loss ? new[] { "rebuild_price_eur" } : new[] { "build_price_eur", "rebuild_price_eur" })

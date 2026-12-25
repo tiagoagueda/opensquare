@@ -385,8 +385,8 @@ namespace OpenSquare.Tests
             Assert.That(a[Praca].Attraction.Spec.TicketCents, Is.EqualTo(0));
             Assert.That(a[Praca].Attraction.Spec.Outdoor, Is.True);
             Assert.That(a[Arco].Attraction.Spec.TicketCents, Is.EqualTo(350));
-            // The site is visited on the terms of its paid piece, the one with the most points.
-            Assert.That(a[Arco].Attraction.Spec.Points, Is.GreaterThan(a[Praca].Attraction.Spec.Points));
+            // The site is visited on the terms of the piece with the most points: the square, which never shuts.
+            Assert.That(a[Praca].Attraction.Spec.Points, Is.GreaterThan(a[Arco].Attraction.Spec.Points));
             Assert.That(a[Praca].Attraction.Spec.CapacityPerDay + a[Arco].Attraction.Spec.CapacityPerDay, Is.EqualTo(30_000));
         }
 

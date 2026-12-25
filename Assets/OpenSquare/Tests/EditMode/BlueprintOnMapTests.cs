@@ -669,15 +669,18 @@ line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
             Assert.That(LandmarkBlueprints.LeadAsset(bridge, assets).Definition.Id, Is.EqualTo("ponte-vasco-da-gama-ponte-principal"), "the picture of the whole: the cable-stayed bridge");
 
             // Since #1656 every landmark of the package is a blueprint of its own: its assets are that blueprint's units and
-            // have no tile either. What is no real landmark's unit stands by itself and stays in the dock.
+            // have no tile either. What is no real landmark's unit stands by itself and stays in the dock. With no date the
+            // latest stage of each stands, and the pieces of the earlier ones lead to it (#1667).
             foreach (CatalogAsset other in assets.All.Where(a => !pieces.Contains(a)))
             {
                 BlueprintEntry own = blueprints.Entries.FirstOrDefault(e => e.Blueprint.StandsOnRealMaps && e.Blueprint.Units.Any(u => u.Asset == other.FullId));
+                if (own != null && wholes.GivesWay(own.Key, out BlueprintEntry latest)) own = latest;
                 Assert.That(wholes.Of(other.FullId), Is.SameAs(own), other.FullId);
                 Assert.That(wholes.IsUnit(other.FullId), Is.EqualTo(own != null), other.FullId);
             }
 
-            Assert.That(wholes.Entries.Count, Is.EqualTo(blueprints.Entries.Count(e => e.Blueprint.StandsOnRealMaps)), "every real landmark of the package can stand");
+            Assert.That(wholes.Entries.Count, Is.EqualTo(blueprints.Entries.Count(e => e.Blueprint.StandsOnRealMaps && !wholes.GivesWay(e.Key, out _))), "every real landmark of the package can stand");
+            Assert.That(wholes.GivesWay(Pack + "/blueprints/ponte-25-de-abril-1999", out BlueprintEntry today) && today.Key == Pack + "/blueprints/ponte-25-de-abril", Is.True, "a stage gives way to the latest");
 
             Assert.That(wholes.IsUnit(null), Is.False);
             Assert.That(new LandmarkBlueprints(null, assets).Entries, Is.Empty);
