@@ -563,6 +563,11 @@ with the keys above: over the preferred value warns, over the limit refuses
 - **Taxiway**: the steepest 60 m piece [E] of its centre line, by code letter.
 - **Stand**: the slope of the plane that fits the ground under it best.
 
+- **Cargo buildings, truck docks and lorry yards** (#1421): the slope of the
+  plane that fits the ground under them best, at most 3 % for a building and
+  5 % for docks and yards, and no more than 1.5 m off that plane anywhere [G].
+  Levelling lays them on their plane.
+
 Aprons are not checked beyond their stands: Annex 14 gives a value for stands
 only. A part is checked when it is placed (a preset: all its parts);
 `airport check` in the console lists an airport's gradient findings. Old
@@ -987,7 +992,9 @@ plus the airport's number; the others that plus 2^26.
 | --- | --- | --- |
 | `PlaceAirportPresetCommand(preset, centre, heading, length, side, level)` | a preset round a runway (its middle, heading from end A to B, length, buildings right +1 or left −1 of the heading), the ground levelled first where asked and needed | `transport.facilities` |
 | `AddAirportPartCommand(number, part, level)` | a part on an airport of parts, refused by the checks above or the ground, which is levelled first where asked and needed | `transport.facilities` |
-| `RemoveAirportPartCommand(number, partId)` | takes a part away (never the only runway) | `transport.remove` |
+| `RemoveAirportPartCommand(number, partId)` | takes a part away (never the only runway); a cargo building's rooms, racks and truck docks go with it | `transport.remove` |
+| `SetAirportCargoRoomCommand(number, shedId, kind, m2)` | how many m² of a room a cargo shed is to have | `transport.facilities` |
+| `SetAirportCargoCommand(number, shedId, grade)` | how a cargo shed is worked, its high-bay stores with it | `transport.facilities` |
 | `ConvertAirportCommand(number)` | an old airport to parts, free and at once | `transport.facilities` |
 | `SetAirportOwnershipCommand(number, ownership)` | the city or a concession | `transport.facilities` |
 | `PlaceAirportCommand(type, centre, heading, length, side)`, `RemoveAirportCommand(point)` | an old fixed-layout airport, and closing any airport | `transport.facilities`, `transport.remove` |
@@ -1590,6 +1597,46 @@ is as many freighters as carry `movements_share_night` of what the hubs sort in 
 day, at most one for each freighter stand. They come whatever waits: most of
 their parcels only change planes here.
 
+**Placing it** (`AirportCargoPlacing`; the tools in `PathToolsHud.AirportCargo`,
+the dock's "air-cargo" section). A shed is drawn by the two ends of its front
+and its depth, in whole bays along the airport's grid, and moves one step of
+the grid when that puts more of its front on the apron; the submenu, or `[` and
+`]`, sets its grade. A sort hub and a mail centre are placed with a click and
+turned with a second one. A click behind a cargo building puts docks against its
+back at the free place nearest the click: 2 to 40 doors, or as many as the floor
+still wants. A yard turns with the docks near it. A high-bay store fills a
+shed's bays from one click to the other. Rooms go in with a click in the shed,
+100, 500 or 2 000 m² at a time, or come off it. Any cargo part can be taken away
+(nothing is paid back), and a building takes its rooms, racks and docks along.
+Each can be undone within the minute with its price given back
+(`AirportCargoUndo`), unless something was put in or at it since; ground levelled
+for it stays level.
+
+On the map (`AirportEditor.CheckCargo`) docks and yards may not be in water,
+off the map, in a protected area, over another facility or airport, or on an
+apron, taxiway, apron road or runway strip of their own airport, nor may those be
+laid over them; another airport may not be either. Docks need a road within 80 m of their doors, a yard one within
+40 m of its edge [G]. A road taken up later closes nothing. An
+airport's own ground is a rectangle in its runway's frame round all its other
+parts, so a shed belongs at its edge, with the docks outside.
+
+Another grade holds at once, for the difference in price when it is dearer and
+nothing back when it is cheaper; what is open stays open.
+
+**Its panel** is in the airport's card (`AirportInspector.Cargo`, worked out by
+`AirportCargoPanel`), also opened by a click on its docks or yard: a bar each for
+floor, docks, front and flights, the one that holds the rest back marked; the
+day's use, with a warning from 90 % and another from 100 %; what waits; each kind
+of goods lit, or dim with the room it needs (or that is there and does not work
+yet); whether goods may go over the border; each building with what it lacks,
+its rooms and its three grades to click. The card by the cursor, the panel
+(on mouse-over) and `airport cargo` say what the first shed and the first
+freighter stand change for good, before they are ordered.
+
+**The bonded zone matters most.** Every air route goes abroad, so while
+`needs_bonded` holds, an airport whose shed opens without one trades nothing by
+air. The tool, `airport check`, the panel and `airport cargo` warn of it.
+
 **The rules** are the sub-table `aerodrome_rules.cargo` (and a region's
 `cargo`). Its defaults are in `AirCargoRules` and, the same, in the default ruleset. Values
 from the research unless marked [E] an estimate or [G] the game's own.
@@ -1814,12 +1861,13 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   shaped for station parts to adopt once #1362 builds them; the fuel's
   barge supply (#1420) waits for #1363's berths.
 - Air cargo (#1421): a freighter stand stays empty while no freighter on offer
-  fits its letter.
+  fits its letter. Truck docks deep inside an airport's rectangle have no road
+  near: put sheds at its edge. A shed's rooms have no drawing of their own.
 - The de-icing pad and the RNAV procedure have no model, so their tiles show a
   pictogram.
 - A standing runway end's declared approach cannot be changed; the runway
   tool sets it as the runway is drawn (#1448).
-- The heliport tools have no undo, as the airports' have none; the ground of a heliport from
+- The heliport tools have no undo, as the airports' have none but for cargo parts; the ground of a heliport from
   parts is not kept free of later roads and buildings; and one that stands alone pays no upkeep.
 
 ### Seaplane bases (issue #1424)

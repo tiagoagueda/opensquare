@@ -118,8 +118,10 @@ namespace OpenSquare.Presentation.Transport
             m_Plant.Clear();
             m_Paint.Clear();
             int speed = OpenSquare.Core.Setup.ConstructionSpeeds.Permille(OpenSquare.Core.Setup.GameSetup.Current.ConstructionSpeed);
+            var sites = new HashSet<int>();
             foreach (Airport a in book.All)
             {
+                sites.Clear();
                 // An airport of parts is drawn whole, each part at its own stage (#1415).
                 AirportLayout layout = a.WholeLayout;
                 if (layout == null) continue;
@@ -132,6 +134,8 @@ namespace OpenSquare.Presentation.Transport
                     float y = p.OnRunway ? layout.RunwayHeightAt(p) : MapSession.HasMap ? MapSession.GroundHeight(p.X, p.Z) : a.Runway.Elevation;
                     if (AirportWorks.IsSiteOf(at, p.Kind))
                     {
+                        // A cargo part is many pieces (#1421): one site for all of them.
+                        if (part != null && AirportCargo.Is(part.Kind) && !sites.Add(part.Id)) continue;
                         AddBuildingSite(new Vector3(p.X, y, p.Z), p.YawDeg, site++);
                         continue;
                     }
@@ -143,7 +147,8 @@ namespace OpenSquare.Presentation.Transport
                     {
                         (float sx, float sz, float sh) = AirportPartCatalog.SlabOf(p, part);
                         if (sh <= 0f) continue;
-                        List<Matrix4x4> into = p.Kind == AirportPieceKind.FuelFarm || p.Kind == AirportPieceKind.BowserBay ? m_Plant : m_Pavement;
+                        List<Matrix4x4> into = p.Kind == AirportPieceKind.FuelFarm || p.Kind == AirportPieceKind.BowserBay ||
+                            p.Kind == AirportPieceKind.CargoBuilding || p.Kind == AirportPieceKind.TruckDock || p.Kind == AirportPieceKind.HighBay ? m_Plant : m_Pavement;
                         into.Add(Matrix4x4.TRS(new Vector3(p.X, y + sh * 0.5f, p.Z), turn, new Vector3(sx, sh, sz)));
                         continue;
                     }

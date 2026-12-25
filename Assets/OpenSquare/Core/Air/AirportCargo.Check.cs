@@ -79,6 +79,11 @@ namespace OpenSquare.Core.Air
                 Warn(Translations.Mark("The lorry yard has {0} bays; {1} would keep the truck docks working."), dockId, bays, (int)Math.Ceiling(docks * r.Cargo.LorryBaysPerDock - 1e-9));
             }
 
+            // Every air route crosses the border, so without this a new shed ends the airport's cargo (T11).
+            AirportPart firstShed = plan.First(AirportPartKind.CargoShed);
+            // TRANSLATORS: A check of the airport tool: customs keep goods from abroad in a bonded zone, a room in a cargo shed; without one no goods may cross the border by air.
+            if (firstShed != null && LacksBonded(plan, r)) Warn(Translations.Mark("No bonded zone in a cargo shed: no goods go over the border."), firstShed.Id);
+
             foreach (AirportPart s in plan.Stands())
             {
                 if (!IsFreighterStand(s) || s.Stand != StandKind.Contact) continue;
@@ -92,6 +97,10 @@ namespace OpenSquare.Core.Air
                 if (nearest > r.Cargo.StandToShedMaxM) Warn(Translations.Mark("This freighter stand is far from the cargo sheds."), s.Id);
             }
         }
+
+        /// <summary>Whether goods over a border need a bonded zone and no shed has one, built or being built.</summary>
+        public static bool LacksBonded(AirportPlan plan, AerodromeRules rules = null) =>
+            plan != null && (rules ?? AerodromeRules.Current).Cargo.NeedsBonded && plan.First(AirportPartKind.BondedZone) == null;
 
         static void CheckBuilding(AirportPlan plan, AirportPart b, AerodromeRules r, Action<string, int, object[]> warn, Action<string, int> refuse)
         {
