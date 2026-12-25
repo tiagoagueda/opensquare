@@ -338,7 +338,8 @@ namespace OpenSquare.Presentation.Cameras
 
             m_Target = null;
             m_TargetFocus = m_Focus;
-            m_Bore = BoreAt(m_Focus, m_TargetDistance);   // let go in a tunnel: the free camera stays in it
+            m_Bore = BoreAt(m_Focus, m_TargetDistance);   // let go in a tunnel: the free camera stays in it, on the deck it is on
+            if (m_Bore != null) m_TargetFocus = F(TunnelCamera.Settle(m_Bore, N(m_Focus)));
             m_TargetTilt = 0f;
             FollowChanged?.Invoke(null);
         }
@@ -930,7 +931,7 @@ namespace OpenSquare.Presentation.Cameras
             {
                 bool was = m_Bore != null;
                 if (!was) TunnelCamera.Enters(N(m_TargetFocus), N(to), N(transform.position), m_TargetDistance, out m_Bore);
-                if (m_Bore != null) to = F(TunnelCamera.Move(ref m_Bore, N(to)));
+                if (m_Bore != null) to = F(TunnelCamera.Move(ref m_Bore, N(m_TargetFocus), N(to)));
                 if (was && m_Bore == null) to.y = MapSession.GroundHeight(to.x, to.z);
             }
 

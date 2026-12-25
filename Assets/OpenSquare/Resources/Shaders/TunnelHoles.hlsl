@@ -6,14 +6,13 @@
 //   A: xyz the start on the running surface, w half the outline's width
 //   B: xy the level direction (x, z), z the slope, w the length
 //   C: x where the roof's arch springs, y its rise, z where the floor's sag starts, w its depth, over the running surface
+//   D: x nothing lower than this over the running surface is cut (TunnelEntrances.CutFrom)
 #define OS_HOLES_MAX 16
 float4 _OsHoleA[OS_HOLES_MAX];
 float4 _OsHoleB[OS_HOLES_MAX];
 float4 _OsHoleC[OS_HOLES_MAX];
+float4 _OsHoleD[OS_HOLES_MAX];
 float _OsHoleCount;
-
-// The ground stays up to this far above the running surface (TunnelEntrances.CutFloor).
-#define OS_HOLE_FLOOR 0.03
 
 bool OsInHole(float3 p)
 {
@@ -28,7 +27,7 @@ bool OsInHole(float3 p)
         float up = p.y - _OsHoleA[i].y - along * _OsHoleB[i].z;
         float arc = sqrt(saturate(1.0 - u * u));
         cut = cut || (along >= 0.0 && along <= _OsHoleB[i].w && abs(u) <= 1.0
-            && up <= _OsHoleC[i].x + _OsHoleC[i].y * arc && up >= max(OS_HOLE_FLOOR, _OsHoleC[i].z - _OsHoleC[i].w * arc));
+            && up <= _OsHoleC[i].x + _OsHoleC[i].y * arc && up >= max(_OsHoleD[i].x, _OsHoleC[i].z - _OsHoleC[i].w * arc));
     }
 
     return cut;

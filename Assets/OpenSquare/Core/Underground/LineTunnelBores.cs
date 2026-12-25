@@ -34,7 +34,8 @@ namespace OpenSquare.Core.Underground
                         made.FloorLevel = outline.Floor + 0.1f;
                         made.WalkwayRight = true;
                         made.WalkwayWidth = TunnelLineProfiles.MonorailWalkway;
-                        made.WalkwayHeight = 0f;
+                        // At the train's floor: a straddle one's is near the beam's top, a hanging one's just over the bore's own.
+                        made.WalkwayHeight = outline.Floor < -4f ? TunnelLineProfiles.SuspendedWalkway : 0f;
                         break;
                     case TunnelUse.Canal:
                         made.FloorLevel = outline.Floor;

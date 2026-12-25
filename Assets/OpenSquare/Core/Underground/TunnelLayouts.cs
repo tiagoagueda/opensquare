@@ -312,8 +312,20 @@ namespace OpenSquare.Core.Underground
                 e.Site.Openings.Add(new EntranceOpening
                 {
                     X = Across(m.At) - middle, Y = m.At.Y - low, Outline = m.Bore.Outline, Lining = m.Bore.Lining, Set = Along(m.At) - front,
+                    Floor = Math.Max(m.Bore.FloorLevel, m.Bore.Outline.Floor),
                     DeckUnder = decked ? m.Bore.DeckUnder : 0f, DeckTop = decked ? m.Bore.DeckTop : 0f,
                 });
+                if (end.Building != TunnelPortalKind.Auto) (e.Site.Building, e.Site.BuildingHood) = (end.Building, Math.Max(e.Site.BuildingHood, end.BuildingHood));
+                if (end.Approach != null && end.Approach.Length > 1 && e.Site.Approach.Count == 0)
+                {
+                    e.Site.ApproachHalf = end.ApproachHalf;
+                    foreach (Vector3 p in end.Approach)
+                    {
+                        float dx = p.X - e.At.X, dz = p.Z - e.At.Z;
+                        e.Site.Approach.Add(new Vector3(dx * e.Inward.Y - dz * e.Inward.X, p.Y - e.At.Y, dx * e.Inward.X + dz * e.Inward.Y));
+                    }
+                }
+
                 e.Mouths.Add((m.Bore, m.AtEnd));
                 key.Add(m.Bore);
                 key.Add(m.AtEnd);
@@ -339,9 +351,10 @@ namespace OpenSquare.Core.Underground
                 Vector3 mouth = bore.At(atEnd ? bore.Length : 0f, out Vector2 way);
                 if (atEnd) way = -way;
                 BoreOutline outline = cuts[i].Opening.Outline;
+                float least = TunnelEntrances.CutFrom(bore.FloorLevel, bore.Outline);
                 // Before the plane, level, along the bore's own direction.
                 float before = -cuts[i].From + set;
-                pieces.Add(new HolePiece { Start = new Vector3(mouth.X - way.X * before, mouth.Y, mouth.Z - way.Y * before), Way = way, Length = before + 0.05f, Outline = outline });
+                pieces.Add(new HolePiece { Start = new Vector3(mouth.X - way.X * before, mouth.Y, mouth.Z - way.Y * before), Way = way, Length = before + 0.05f, Outline = outline, Least = least });
                 Vector3 from = mouth;
                 float at = 0f;
                 while (at < to - 0.01f)
@@ -353,7 +366,7 @@ namespace OpenSquare.Core.Underground
                     float dx = end.X - from.X, dz = end.Z - from.Z, length = (float)Math.Sqrt(dx * dx + dz * dz);
                     if (length > 0.01f)
                     {
-                        pieces.Add(new HolePiece { Start = from, Way = new Vector2(dx / length, dz / length), Slope = (end.Y - from.Y) / length, Length = length + 0.05f, Outline = outline });
+                        pieces.Add(new HolePiece { Start = from, Way = new Vector2(dx / length, dz / length), Slope = (end.Y - from.Y) / length, Length = length + 0.05f, Outline = outline, Least = least });
                     }
 
                     from = end;
@@ -386,12 +399,15 @@ namespace OpenSquare.Core.Underground
         public float Slope, Length;
         public BoreOutline Outline;
 
+        /// <summary>Nothing lower than this over the running surface is cut.</summary>
+        public float Least;
+
         public readonly bool Cuts(Vector3 p)
         {
             float dx = p.X - Start.X, dz = p.Z - Start.Z, along = dx * Way.X + dz * Way.Y;
             if (along < 0f || along > Length) return false;
             float up = p.Y - Start.Y - along * Slope;
-            return up > TunnelEntrances.CutFloor && Outline.Contains(dx * Way.Y - dz * Way.X, up);
+            return up > Least && Outline.Contains(dx * Way.Y - dz * Way.X, up);
         }
 
         /// <summary>The openings other bores make in a room's walls: each from a little before to a little after where it goes through them.</summary>
@@ -401,24 +417,25 @@ namespace OpenSquare.Core.Underground
             foreach (TunnelBore b in bores)
             {
                 if (b.Room || b.Gaps == null) continue;
+                // Only as far into the room as it takes to get through a slanting wall: the pillar or the other wall stays whole.
+                float within = room.Closed ? 3.5f : room.Shapes != null ? 2.5f : 6f;
                 foreach ((float from, float to) in b.Gaps)
                 {
-                    Vector3 middle = b.At((from + to) * 0.5f, out _);
-                    if (!TunnelBoreRegistry.Project(room, middle, out BoreSpot spot, out float past) || past > 0f || Math.Abs(spot.Across) > room.Outline.HalfWidth || Math.Abs(spot.Up) > 12f) continue;
-                    if (from > 0.1f) Add(pieces, b, from);
-                    if (to < b.Length - 0.1f) Add(pieces, b, to);
+                    if (!TunnelBoreRegistry.RunsIn(room, b, from, to)) continue;
+                    if (from > 0.1f) Add(pieces, b, from - 6f, from + within);
+                    if (to < b.Length - 0.1f) Add(pieces, b, to - within, to + 6f);
                 }
             }
 
             return pieces;
         }
 
-        static void Add(List<HolePiece> pieces, TunnelBore b, float at)
+        static void Add(List<HolePiece> pieces, TunnelBore b, float start, float stop)
         {
-            Vector3 from = b.At(Math.Max(0f, at - 6f), out _), to = b.At(Math.Min(b.Length, at + 6f), out _);
+            Vector3 from = b.At(Math.Max(0f, start), out _), to = b.At(Math.Min(b.Length, stop), out _);
             float dx = to.X - from.X, dz = to.Z - from.Z, length = (float)Math.Sqrt(dx * dx + dz * dz);
             if (length < 0.1f) return;
-            pieces.Add(new HolePiece { Start = from, Way = new Vector2(dx / length, dz / length), Slope = (to.Y - from.Y) / length, Length = length, Outline = b.Outline });
+            pieces.Add(new HolePiece { Start = from, Way = new Vector2(dx / length, dz / length), Slope = (to.Y - from.Y) / length, Length = length, Outline = b.Outline, Least = TunnelEntrances.CutFrom(b.FloorLevel, b.Outline) });
         }
     }
 }

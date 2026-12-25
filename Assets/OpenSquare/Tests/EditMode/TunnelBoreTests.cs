@@ -586,5 +586,374 @@ namespace OpenSquare.Tests
             Assert.IsTrue(doors.Exists(h => h.Cuts(new Vector3(0f, 2f, 110f))));
             Assert.IsFalse(doors.Exists(h => h.Cuts(new Vector3(10f, 2f, 90f))));
         }
+
+        // ---- Caverns with their own shape, ramps, lines ---------------------------------
+
+        /// <summary>A roundabout's ring round a pillar, its road at radius 20, and an arm from the south that ends on the ring.</summary>
+        static TunnelBore RingRoom(bool columns, out TunnelBore arm)
+        {
+            var path = new Vector3[73];
+            float middle = columns ? 13f : 20f;
+            for (int i = 0; i < path.Length; i++)
+            {
+                double a = 2.0 * Math.PI * (i % 72) / 72;
+                path[i] = new Vector3((float)Math.Cos(a) * middle, 0f, (float)Math.Sin(a) * middle);
+            }
+
+            arm = Bore(-120f, -20f, end: false);
+            arm.Gaps = new[] { (94f, 100f) };
+            return new TunnelBore
+            {
+                Path = path, Closed = true, Room = true, LampSpacing = 6f, FloorLevel = -0.3f, OpenLeft = columns,
+                Outline = columns ? BoreOutline.Box(26f, 7f, -0.6f) : BoreOutline.Arched(12f, 8f, -0.6f, 1.8f),
+                Columns = columns ? new[] { new Vector2(8f, 0f), new Vector2(-8f, 0f) } : null,
+            };
+        }
+
+        static List<InsideVertex> Inside(TunnelBore bore)
+        {
+            var all = new List<InsideVertex>();
+            int n = TunnelInsides.Sections(bore);
+            for (int i = 0; i < n; i++)
+            {
+                (float from, float to) = TunnelInsides.Range(bore, i);
+                TunnelInsides.Build(bore, from, to, all);
+            }
+
+            return all;
+        }
+
+        [Test]
+        public void ARingHasItsPillarAndLampsUnderItsRoof()
+        {
+            TunnelBore ring = RingRoom(false, out TunnelBore arm);
+            Use(ring, arm);
+            List<InsideVertex> inside = Inside(ring);
+            int lamps = 0;
+            bool pillar = false, outer = false;
+            foreach (InsideVertex v in inside)
+            {
+                float r = (float)Math.Sqrt(v.Position.X * v.Position.X + v.Position.Z * v.Position.Z);
+                Assert.That(r, Is.InRange(13.9f, 26.1f), "nothing in the pillar, nothing out in the rock");
+                Assert.IsTrue(ring.Outline.Grown(0.05f).Contains(r - 20f, v.Position.Y), $"{v.Position} hangs in the rock");
+                float outwards = (v.Position.X * v.Normal.X + v.Position.Z * v.Normal.Z) / r;
+                pillar |= r < 14.1f && outwards > 0.9f;
+                outer |= r > 25.9f && outwards < -0.9f;
+                if (v.Colour.W > 0.5f) lamps++;
+            }
+
+            Assert.IsTrue(pillar, "the pillar's wall, seen from the ring");
+            Assert.IsTrue(outer);
+            Assert.That(lamps, Is.GreaterThan(100));
+            var dark = new List<DarkCell>();
+            for (int i = 0; i < TunnelInsides.Sections(ring); i++)
+            {
+                (float from, float to) = TunnelInsides.Range(ring, i);
+                TunnelInsides.Dark(ring, from, to, dark);
+            }
+
+            Assert.IsNotEmpty(dark);
+            // Opened for the arm, on the outer side only.
+            List<HolePiece> doors = HolePiece.Into(ring, TunnelBoreRegistry.All);
+            Assert.IsTrue(doors.Exists(h => h.Cuts(new Vector3(0f, 2f, -26f))));
+            Assert.IsFalse(doors.Exists(h => h.Cuts(new Vector3(0f, 2f, -14f))), "the pillar stays whole");
+        }
+
+        [Test]
+        public void ARingDugOutHasColumnsAndNoWallInTheMiddle()
+        {
+            TunnelBore ring = RingRoom(true, out TunnelBore arm);
+            Use(ring, arm);
+            bool column = false;
+            foreach (InsideVertex v in Inside(ring))
+            {
+                float r = (float)Math.Sqrt(v.Position.X * v.Position.X + v.Position.Z * v.Position.Z);
+                if (Math.Abs(v.Normal.Y) < 0.1f && r < 4f) Assert.That(v.Colour.W, Is.GreaterThan(0.5f), "no wall in the middle");
+                column |= Math.Abs(v.Normal.Y) < 0.1f && Math.Abs(v.Position.X - 8f) < 0.6f && Math.Abs(v.Position.Z) < 0.6f;
+            }
+
+            Assert.IsTrue(column);
+            TunnelBore none = null;
+            Assert.IsFalse(TunnelCamera.Holds(new Vector3(8f, 2f, 0f), 0.4f, ref none, out _), "the camera does not stand in a column");
+            Assert.IsTrue(TunnelCamera.Holds(new Vector3(8f, 2f, 5f), 0.4f, ref none, out _));
+        }
+
+        [Test]
+        public void TheFreeCameraGoesRoundARingAndTurnsIntoItsArm()
+        {
+            TunnelBore ring = RingRoom(false, out TunnelBore arm);
+            Use(ring, arm);
+            TunnelBore now = arm;
+            var focus = new Vector3(0f, 1.6f, -40f);
+            for (int i = 0; i < 40; i++) focus = TunnelCamera.Move(ref now, focus, focus + new Vector3(0f, 0f, 1f));
+            Assert.AreSame(ring, now, "in from the arm");
+            Assert.That(focus.Z, Is.LessThan(-14f), "held by the pillar");
+
+            // Once round, pushing along the ring's way.
+            double turned = 0, angle = Math.Atan2(focus.Z, focus.X);
+            for (int i = 0; i < 80; i++)
+            {
+                float r = (float)Math.Sqrt(focus.X * focus.X + focus.Z * focus.Z);
+                focus = TunnelCamera.Move(ref now, focus, focus + new Vector3(-focus.Z / r, 0f, focus.X / r) * 2f);
+                Assert.AreSame(ring, now, "in the ring still");
+                r = (float)Math.Sqrt(focus.X * focus.X + focus.Z * focus.Z);
+                Assert.That(r, Is.InRange(14.5f, 25.5f));
+                double next = Math.Atan2(focus.Z, focus.X), step = next - angle;
+                turned += step < -Math.PI ? step + 2 * Math.PI : step;
+                angle = next;
+            }
+
+            Assert.That(turned, Is.GreaterThan(2 * Math.PI));
+
+            // To the arm's mouth, and out by it.
+            for (int i = 0; i < 400 && Math.Abs(focus.X) + Math.Max(0f, focus.Z) > 0.8f; i++)
+            {
+                float r = (float)Math.Sqrt(focus.X * focus.X + focus.Z * focus.Z);
+                focus = TunnelCamera.Move(ref now, focus, focus + new Vector3(-focus.Z / r, 0f, focus.X / r) * 0.5f);
+            }
+
+            for (int i = 0; i < 30; i++) focus = TunnelCamera.Move(ref now, focus, focus + new Vector3(0f, 0f, -1f));
+            Assert.AreSame(arm, now, "out into the arm");
+            Assert.That(focus.Z, Is.LessThan(-35f));
+
+            // Against the outer wall where no arm is, it stays in.
+            now = ring;
+            focus = TunnelCamera.Move(ref now, new Vector3(20f, 1.6f, 0f), new Vector3(60f, 1.6f, 0f));
+            Assert.AreSame(ring, now, "in the ring still");
+            Assert.That(focus.X, Is.LessThan(26f));
+        }
+
+        [Test]
+        public void ACavernThatWidensKeepsToItsWalls()
+        {
+            BoreOutline narrow = BoreOutline.Arched(10f, 7f, -0.5f, 1.5f), wide = BoreOutline.Arched(24f, 9f, -0.5f, 3.6f);
+            var room = new TunnelBore
+            {
+                Path = new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 30f), new Vector3(0f, 0f, 60f) }, Shapes = new[] { narrow, BoreOutline.Lerp(narrow, wide, 0.5f), wide },
+                Outline = BoreOutline.Box(24f, 9f, -0.5f), Room = true, LampSpacing = 6f, FloorLevel = -0.3f,
+            };
+            Use(room);
+            foreach (InsideVertex v in Inside(room))
+            {
+                float half = 5f + 7f * v.Position.Z / 60f;
+                Assert.That(Math.Abs(v.Position.X), Is.LessThanOrEqualTo(half + 0.05f));
+                Assert.IsTrue(room.OutlineAt(v.Position.Z).Grown(0.1f).Contains(v.Position.X, v.Position.Y), $"{v.Position}");
+            }
+
+            TunnelBore now = room;
+            Assert.That(TunnelCamera.Move(ref now, new Vector3(0f, 1.6f, 5f), new Vector3(20f, 1.6f, 5f)).X, Is.LessThan(5.6f));
+            Assert.That(TunnelCamera.Move(ref now, new Vector3(0f, 1.6f, 55f), new Vector3(20f, 1.6f, 55f)).X, Is.InRange(9f, 11.5f));
+        }
+
+        [Test]
+        public void ACuttingHasWallsAllAlongAsDeepAsItIs()
+        {
+            foreach (TunnelPortalKind kind in new[] { TunnelPortalKind.OpenBox, TunnelPortalKind.StreetRamp })
+            {
+                // The road climbs from 8 m deep to the street over 120 m; the cutting's sides rise one in one.
+                float Road(float z) => z >= 0f ? 0f : Math.Min(8f, -z / 15f);
+                var site = new EntranceSite
+                {
+                    Kind = kind, ClearHalf = 5f, ApproachHalf = 5f,
+                    Ground = (x, z) => z > 0f ? 8f : Math.Min(8f, Road(z) + Math.Max(0f, Math.Abs(x) - 5.5f)),
+                };
+                site.Openings.Add(new EntranceOpening { Outline = BoreOutline.Box(10f, 6f, -0.3f), Lining = 0.4f, Floor = -0.15f });
+                for (float z = 0f; z >= -160f; z -= 10f) site.Approach.Add(new Vector3(0f, Road(z), z));
+                var mesh = new TunnelMesh();
+                TunnelEntrances.Build(site, mesh);
+                for (float z = -4f; z > -100f; z -= 8f)
+                {
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        float top = Highest(mesh, TunnelPart.Concrete, side, z);
+                        float depth = 8f - Road(z);
+                        Assert.That(top, Is.GreaterThanOrEqualTo(Math.Min(Road(z) + 6.5f, 8f) - 0.1f), $"{kind}: a wall {depth} m deep at {z}, side {side}");
+                        Assert.That(top, Is.LessThan(10f));
+                    }
+                }
+
+                Assert.That(Highest(mesh, TunnelPart.Concrete, 1, -150f), Is.EqualTo(float.NegativeInfinity), "none where the road is on the street's level");
+                // Earth behind them, where the slope was dug away.
+                Assert.IsNotEmpty(mesh.Triangles[(int)TunnelPart.Earth].FindAll(i => mesh.Vertices[i].Z < -20f && Math.Abs(mesh.Vertices[i].X) > 6f));
+            }
+        }
+
+        /// <summary>The highest point of the faces that cross a place along the approach, on one side of the road.</summary>
+        static float Highest(TunnelMesh mesh, TunnelPart part, int side, float z)
+        {
+            float top = float.NegativeInfinity;
+            List<int> t = mesh.Triangles[(int)part];
+            for (int i = 0; i < t.Count; i += 3)
+            {
+                Vector3 a = mesh.Vertices[t[i]], b = mesh.Vertices[t[i + 1]], c = mesh.Vertices[t[i + 2]];
+                if (Math.Min(a.X * side, Math.Min(b.X * side, c.X * side)) < 4f || Math.Min(a.Z, Math.Min(b.Z, c.Z)) > z || Math.Max(a.Z, Math.Max(b.Z, c.Z)) < z) continue;
+                top = Math.Max(top, Math.Max(a.Y, Math.Max(b.Y, c.Y)));
+            }
+
+            return top;
+        }
+
+        [Test]
+        public void AnEntranceBeingBuiltShowsItsWorks()
+        {
+            int Steel(TunnelPortalKind building)
+            {
+                var site = new EntranceSite { Kind = TunnelPortalKind.Headwall, ClearHalf = 4f, Building = building, BuildingHood = 20f, Ground = (x, z) => z > 0f ? 20f : 0f };
+                site.Openings.Add(new EntranceOpening { Outline = BoreOutline.Round(5f, 2f), Lining = 0.4f });
+                var mesh = new TunnelMesh();
+                TunnelEntrances.Build(site, mesh);
+                foreach (int i in mesh.Triangles[(int)TunnelPart.Steel])
+                {
+                    Vector3 v = mesh.Vertices[i];
+                    if (v.Y > 0.1f && v.Y < 5f) Assert.IsFalse(BoreOutline.Round(4.9f, 2f).Contains(v.X, v.Y), "traffic goes on");
+                }
+
+                return mesh.Triangles[(int)TunnelPart.Steel].Count;
+            }
+
+            Assert.AreEqual(0, Steel(TunnelPortalKind.Auto));
+            Assert.That(Steel(TunnelPortalKind.Arch), Is.GreaterThan(0));
+            Assert.That(Steel(TunnelPortalKind.Hood), Is.GreaterThan(Steel(TunnelPortalKind.Arch)), "a hood's ribs");
+        }
+
+        /// <summary>Two decks: the upper road climbs on the left over 150 m, then lies over the lower one.</summary>
+        static TunnelBore Decked()
+        {
+            TunnelBore bore = Bore(0f, 400f);
+            bore.Outline = BoreOutline.Box(16f, 8f, -0.5f);
+            (bore.DeckUnder, bore.DeckTop, bore.DeckFrom, bore.DeckTo) = (3.1f, 3.5f, 150f, 400f);
+            bore.Ramps = new[] { new DeckRamp { From = 0f, To = 150f, Up = new[] { 0f, 1.75f, 3.5f }, Edge = -0.5f, Side = -1, Wall = 0.4f } };
+            bore.End = default;
+            return bore;
+        }
+
+        [Test]
+        public void ARampHasAWallTowardsTheLowerRoad()
+        {
+            TunnelBore bore = Decked();
+            Use(bore);
+            List<InsideVertex> inside = Inside(bore);
+            foreach (float z in new[] { 40f, 75f, 110f, 145f })
+            {
+                float up = bore.Ramps[0].UpAt(z), top = 0f, foot = 9f;
+                for (int i = 0; i < inside.Count; i += 3)
+                {
+                    InsideVertex a = inside[i], b = inside[i + 1], c = inside[i + 2];
+                    if (a.Normal.X < 0.9f || Math.Abs(a.Position.X + 0.1f) > 0.01f || Math.Min(a.Position.Z, Math.Min(b.Position.Z, c.Position.Z)) > z || Math.Max(a.Position.Z, Math.Max(b.Position.Z, c.Position.Z)) < z) continue;
+                    foreach (InsideVertex v in new[] { a, b, c }) (top, foot) = (Math.Max(top, v.Position.Y), Math.Min(foot, v.Position.Y));
+                }
+
+                Assert.That(foot, Is.LessThan(0f), $"from the floor at {z}");
+                Assert.That(top, Is.GreaterThan(up + 0.5f), $"over the upper road at {z}");
+            }
+
+            Assert.IsTrue(inside.Exists(v => v.Normal.Z > 0.9f && Math.Abs(v.Position.Z - 150f) < 0.05f && v.Position.X < -7f && v.Position.Y < 0f), "the hollow is shut where the deck begins");
+        }
+
+        [Test]
+        public void TheFreeCameraStaysOnItsDeck()
+        {
+            TunnelBore bore = Decked();
+            Use(bore);
+            foreach ((float x, float y, float over) in new[] { (-4f, 5.1f, 3.5f), (0f, 1.6f, 0f) })
+            {
+                TunnelBore now = bore;
+                Vector3 focus = TunnelCamera.Settle(bore, new Vector3(x, over + 0.2f, 300f));
+                Assert.That(focus.Y, Is.EqualTo(y).Within(0.01f), "let go of a car there");
+                focus = TunnelCamera.Move(ref now, focus, focus + new Vector3(0f, 0f, 20f));
+                Assert.That(focus.Y, Is.EqualTo(y).Within(0.01f));
+                focus = TunnelCamera.Move(ref now, focus, focus + new Vector3(0f, 0f, -245f));
+                Assert.AreSame(bore, now);
+                Assert.That(focus.Z, Is.EqualTo(75f).Within(0.5f));
+                Assert.That(focus.Y, Is.EqualTo(over > 0f ? 1.75f + 1.6f : 1.6f).Within(0.05f), "down the ramp, or beside it");
+                Assert.IsTrue(over > 0f ? focus.X < -0.5f : focus.X > -0.1f, $"on its own side of the wall: {focus.X}");
+            }
+        }
+
+        // ---- The lines' bores ------------------------------------------------------------
+
+        static TunnelBore Line(TunnelUse use, TunnelSection section, float slope = 0f)
+        {
+            var route = new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 100f * slope, 100f), new Vector3(0f, 200f * slope, 200f) };
+            var into = new List<TunnelBore>();
+            LineTunnelBores.Add(use, section, DigMethod.TunnelBoring, route, TunnelPortalKind.Headwall, TunnelPortalKind.Auto, 0, into);
+            return into[0];
+        }
+
+        [Test]
+        public void AFunicularsStairsAreSteps()
+        {
+            TunnelBore bore = Line(TunnelUse.Funicular, TunnelLineProfiles.Funicular(2.6f, 3.4f, TunnelShape.Circular), 0.4f);
+            Use(bore);
+            int treads = 0, risers = 0;
+            foreach (InsideVertex v in Inside(bore))
+            {
+                if (v.Position.X < 1f) continue;
+                if (v.Normal.Y > 0.999f) treads++;
+                if (v.Normal.Z < -0.999f && v.Position.Z > 0.5f && v.Position.Z < 199f) risers++;
+            }
+
+            Assert.That(treads, Is.GreaterThan(1000), "level, though the track is steep");
+            Assert.That(risers, Is.GreaterThan(1000));
+        }
+
+        [Test]
+        public void AHangingTrainsFloorAndACanalsBedAreOpenAtTheMouth()
+        {
+            TunnelBore hanging = Line(TunnelUse.Monorail, TunnelLineProfiles.Monorail(true, 4f, TunnelShape.Box, TunnelLayout.SingleBore, DigClass.SoftRock));
+            TunnelBore straddle = Line(TunnelUse.Monorail, TunnelLineProfiles.Monorail(false, 4f, TunnelShape.Box, TunnelLayout.SingleBore, DigClass.SoftRock));
+            CanalBoatSize boat = TunnelLineProfiles.CanalBoats[0];
+            TunnelBore canal = Line(TunnelUse.Canal, TunnelLineProfiles.Canal(boat, false, true, TunnelShape.Box));
+            float depth = TunnelLineProfiles.CanalDepth(boat);
+            Assert.That(hanging.FloorAt(10f), Is.LessThan(-4.5f));
+            Assert.That(hanging.WalkwayHeight, Is.EqualTo(-4.5f).Within(0.01f), "at the train's floor");
+            Assert.That(canal.FloorAt(10f), Is.LessThanOrEqualTo(-depth + 0.01f), "the bed under the water");
+            foreach ((TunnelBore bore, float low) in new[] { (hanging, -3f), (straddle, -1f), (canal, -depth * 0.5f) })
+            {
+                Use(bore);
+                SharedEntrance e = SharedEntrance.Of(new List<TunnelBore> { bore })[0];
+                float ground = bore.FloorAt(0f) - 0.2f;
+                e.Site.Ground = (x, z) => z > 1f ? 20f : ground;   // the cutting before it is as deep
+                List<HolePiece> holes = e.Holes();
+                Assert.IsTrue(holes.Exists(h => h.Cuts(new Vector3(0f, low, 3f))), $"{bore.Use}: open below the running surface");
+                Assert.IsFalse(holes.Exists(h => h.Cuts(new Vector3(0f, bore.FloorAt(0f) + 0.1f, 3f))), "its floor stays");
+                var mesh = new TunnelMesh();
+                TunnelEntrances.Build(e.Site, mesh);
+                float foot = 0f;
+                foreach (int i in mesh.Triangles[(int)TunnelPart.Concrete]) foot = Math.Min(foot, mesh.Vertices[i].Y);
+                Assert.That(foot, Is.LessThan(bore.FloorAt(0f)), "the wall goes down past the floor");
+                TunnelBore now = bore;
+                Vector3 focus = TunnelCamera.Move(ref now, new Vector3(0f, 1.6f, 20f), new Vector3(0f, 1.6f, 60f));
+                if (bore == canal) Assert.That(focus.Y, Is.GreaterThan(0.2f), "over the water");
+                Assert.IsTrue(TunnelCamera.Holds(focus, 0.3f, ref now, out _));
+            }
+        }
+
+        [Test]
+        public void AFootTunnelIsBrightAndLight()
+        {
+            TunnelBore road = Bore(0f, 200f), foot = Bore(0f, 200f);
+            foot.Use = TunnelUse.FootCycle;
+            foot.Outline = BoreOutline.Box(4f, 3f, -0.2f);
+            foot.LampSpacing = 5f;
+            Use(road, foot);
+            InsideVertex Floor(TunnelBore b) => Inside(b).Find(v => v.Normal.Y > 0.99f && v.Position.Z > 90f);
+            (InsideVertex r, InsideVertex f) = (Floor(road), Floor(foot));
+            Assert.That(f.Light.Z, Is.GreaterThan(1.5f * r.Light.Z));
+            Assert.That(f.Colour.X, Is.GreaterThan(r.Colour.X));
+            Assert.That(TunnelLight.Level(80f, 0f, true, TunnelLight.Lamps(TunnelUse.FootCycle)), Is.GreaterThan(1.5f * TunnelLight.Level(80f, 0f, true)));
+        }
+
+        [Test]
+        public void AWallClosesTheStepFromAWideBoreToANarrowOne()
+        {
+            TunnelBore wide = Bore(0f, 100f, end: false), narrow = Bore(100f, 200f, start: false);
+            wide.Outline = BoreOutline.Round(8f, 3f);
+            Use(wide, narrow);
+            List<InsideVertex> collar = Inside(wide).FindAll(v => v.Normal.Z < -0.99f && Math.Abs(v.Position.Z - 100f) < 0.01f);
+            Assert.IsNotEmpty(collar);
+            foreach (InsideVertex v in collar) Assert.IsFalse(narrow.Outline.Grown(-0.15f).Contains(v.Position.X, v.Position.Y), "the way on stays open");
+            Assert.IsEmpty(Inside(narrow).FindAll(v => v.Normal.Z > 0.99f && Math.Abs(v.Position.Z - 100f) < 0.01f));
+        }
     }
 }

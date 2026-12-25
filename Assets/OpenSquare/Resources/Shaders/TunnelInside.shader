@@ -46,7 +46,7 @@ Shader "OpenSquare/TunnelInside"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
-                // Metres to the daylight, metres along the bore, 1 when its lamps burn, metres between them.
+                // Metres to the daylight, metres along the bore, how bright its lamps are (0 dark), metres between them.
                 float4 light : TEXCOORD0;
                 // rgb; w 1 for a burning lamp, or minus the length of the lining's rings.
                 float4 colour : TEXCOORD1;
@@ -101,7 +101,7 @@ Shader "OpenSquare/TunnelInside"
                 float spacing = max(input.light.w, 1.0);
                 float change = max(fwidth(input.light.y / spacing), 1e-4);
                 float wave = 0.28 * cos(6.2831853 * (input.light.y / spacing - 0.5)) * saturate((0.5 - change) * 4.0);
-                half lamps = OsTunnelLamps(input.light.x, input.light.z) * (1.0 + wave * input.light.z);
+                half lamps = OsTunnelLamps(input.light.x, input.light.z) * (1.0 + wave * min(input.light.z, 1.0));
                 // Walls and floor a little lighter than the roof the lamps hang under.
                 lamps *= 0.92 + 0.12 * n.y;
                 half3 day = SampleSH(half3(0.0, 1.0, 0.0)) * OsTunnelDaylight(input.light.x);

@@ -15,6 +15,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>How far behind the entrance's plane this bore begins: beside another that comes out a little further.</summary>
         public float Set;
 
+        /// <summary>Its floor over its running surface, usually a little under it.</summary>
+        public float Floor;
+
         /// <summary>A second deck in it: its underside and surface, above the bore's running surface; 0 for none.</summary>
         public float DeckUnder, DeckTop;
 
@@ -41,6 +44,14 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Half the width kept clear before the mouth: the road or tracks as they come in.</summary>
         public float ClearHalf;
+
+        /// <summary>The running surface's middle from the mouth outwards, in the entrance's frame, and half its width with its edges; empty for straight out.</summary>
+        public readonly List<Vector3> Approach = new List<Vector3>();
+        public float ApproachHalf;
+
+        /// <summary>What is being built here now (<see cref="TunnelPortalKind.Auto"/>: nothing), and a new hood's length.</summary>
+        public TunnelPortalKind Building;
+        public float BuildingHood;
 
         /// <summary>Height of the ground at (x, z) in the entrance's frame.</summary>
         public Func<float, float, float> Ground = (x, z) => 0f;
@@ -70,7 +81,14 @@ namespace OpenSquare.Core.Underground
         /// <summary>Metres a cliff face leans back for a metre of its height.</summary>
         const float CliffRun = 0.15f;
 
-        const float Bottom = -0.8f;
+        /// <summary>The foot of walls: under the running surface, or under the lowest bore's floor where that is lower (a canal's, a suspended monorail's).</summary>
+        static float Bottom(EntranceSite site)
+        {
+            float low = 0f;
+            foreach (EntranceOpening o in site.Openings) low = Math.Min(low, o.Y + o.Floor);
+            return low - 0.8f;
+        }
+
         const int Arc = 14;
 
         /// <summary>Width of a hood against its bore's: 1.4 times the area, as the Shinkansen's hoods have.</summary>
@@ -101,22 +119,22 @@ namespace OpenSquare.Core.Underground
                     break;
 
                 case TunnelPortalKind.OpenBox:
-                    Wall(mesh, site, TunnelPart.Concrete, half, crown + 0.8f, WallThickness);
+                    Wall(mesh, site, TunnelPart.Concrete, Beside(site, half) + SideWall, crown + 0.8f, WallThickness);
                     // The roof slab's edge stands out over the mouth, with a railing on it.
                     mesh.Box(TunnelPart.Concrete, new Vector3(-half, crown + 0.1f, -0.6f), new Vector3(half, crown + 0.8f, 0f), under: true);
                     Railing(mesh, half, crown + 0.8f, -0.45f);
-                    SideWalls(mesh, site, half, 14f, crown + 0.8f, TunnelPart.Concrete);
+                    SideWalls(mesh, site, half, 14f, crown + 0.8f);
                     break;
 
                 case TunnelPortalKind.StreetRamp:
-                    Wall(mesh, site, TunnelPart.Concrete, half, crown + 0.5f, 0.6f);
+                    Wall(mesh, site, TunnelPart.Concrete, Beside(site, half) + SideWall, crown + 0.5f, 0.6f);
                     Railing(mesh, half, crown + 0.5f, 0.3f);
-                    SideWalls(mesh, site, half, 45f, crown + 0.5f, TunnelPart.Concrete);
+                    SideWalls(mesh, site, half, 45f, crown + 0.5f);
                     break;
 
                 case TunnelPortalKind.DaylightScreens:
                     Wall(mesh, site, TunnelPart.Concrete, WallHalf(site, half, top), top, WallThickness);
-                    Screens(mesh, half, crown);
+                    Screens(mesh, site, half, crown);
                     break;
 
                 case TunnelPortalKind.Hood:
@@ -165,6 +183,7 @@ namespace OpenSquare.Core.Underground
             }
 
             Earth(mesh, site, half, crown);
+            if (site.Building != TunnelPortalKind.Auto) Works(mesh, site, Math.Max(half, site.ClearHalf + 0.3f), crown);
         }
 
         /// <summary>Half the width of all the bores with their linings, from the entrance's middle.</summary>
@@ -184,8 +203,15 @@ namespace OpenSquare.Core.Underground
 
         static float SlopeRun(in EntranceOpening o) => Math.Max(0f, o.Outline.Roof) * SlopedRun;
 
-        /// <summary>The ground is cut from this far above the running surface up; the shader has the same figure (TunnelHoles.hlsl).</summary>
+        /// <summary>The ground is cut from this far above the running surface up, where the bore's floor is near it.</summary>
         public const float CutFloor = 0.03f;
+
+        /// <summary>From how far above the running surface the ground is cut: from the bore's floor where that lies well below (water, a hanging train).</summary>
+        public static float CutFrom(float floorLevel, BoreOutline outline)
+        {
+            float floor = Math.Max(floorLevel, outline.Floor);
+            return floor < -0.5f ? floor + 0.18f : CutFloor;
+        }
 
         /// <summary>
         /// What the ground must be cut away in, so nothing of it stands in the mouth and nothing beside it is missing:
@@ -232,13 +258,14 @@ namespace OpenSquare.Core.Underground
         /// <summary>A wall across the mouth with the bores' openings left out, whatever their outlines.</summary>
         static void Wall(TunnelMesh mesh, EntranceSite site, TunnelPart part, float half, float top, float thick)
         {
-            Face(mesh, part, site.Openings, -half, half, Bottom, top, 0f, -Vector3.UnitZ);
-            Face(mesh, part, site.Openings, -half, half, Bottom, top, thick, Vector3.UnitZ);
+            float low = Bottom(site);
+            Face(mesh, part, site.Openings, -half, half, low, top, 0f, -Vector3.UnitZ);
+            Face(mesh, part, site.Openings, -half, half, low, top, thick, Vector3.UnitZ);
             mesh.Quad(part, new Vector3(-half, top, 0f), new Vector3(half, top, 0f), new Vector3(half, top, thick), new Vector3(-half, top, thick), Vector3.UnitY);
             for (int side = -1; side <= 1; side += 2)
             {
                 float x = half * side;
-                mesh.Quad(part, new Vector3(x, Bottom, 0f), new Vector3(x, Bottom, thick), new Vector3(x, top, thick), new Vector3(x, top, 0f), Vector3.UnitX * side);
+                mesh.Quad(part, new Vector3(x, low, 0f), new Vector3(x, low, thick), new Vector3(x, top, thick), new Vector3(x, top, 0f), Vector3.UnitX * side);
             }
         }
 
@@ -330,17 +357,18 @@ namespace OpenSquare.Core.Underground
         static void Side(TunnelMesh mesh, EntranceSite site, float x, float thick, float from, float to, Func<float, float> top, TunnelPart part)
         {
             const float Step = 3f;
+            float low = Bottom(site);
             int n = Math.Max(1, (int)Math.Ceiling((to - from) / Step));
             for (int i = 0; i < n; i++)
             {
                 float z0 = from + (to - from) * i / n, z1 = from + (to - from) * (i + 1) / n, t0 = top(z0), t1 = top(z1);
                 Vector3 P(float px, float y, float z) => new Vector3(px, y, z);
                 float x1 = x + thick;
-                mesh.Quad(part, P(x, Bottom, z0), P(x, Bottom, z1), P(x, t1, z1), P(x, t0, z0), -Vector3.UnitX);
-                mesh.Quad(part, P(x1, Bottom, z0), P(x1, Bottom, z1), P(x1, t1, z1), P(x1, t0, z0), Vector3.UnitX);
+                mesh.Quad(part, P(x, low, z0), P(x, low, z1), P(x, t1, z1), P(x, t0, z0), -Vector3.UnitX);
+                mesh.Quad(part, P(x1, low, z0), P(x1, low, z1), P(x1, t1, z1), P(x1, t0, z0), Vector3.UnitX);
                 Vector3 up = Vector3.Normalize(new Vector3(0f, z1 - z0, t0 - t1));
                 mesh.Quad(part, P(x, t0, z0), P(x1, t0, z0), P(x1, t1, z1), P(x, t1, z1), up);
-                if (i == 0) mesh.Quad(part, P(x, Bottom, z0), P(x1, Bottom, z0), P(x1, t0, z0), P(x, t0, z0), -Vector3.UnitZ);
+                if (i == 0) mesh.Quad(part, P(x, low, z0), P(x1, low, z0), P(x1, t0, z0), P(x, t0, z0), -Vector3.UnitZ);
             }
         }
 
@@ -355,15 +383,156 @@ namespace OpenSquare.Core.Underground
             }
         }
 
-        /// <summary>Walls along a ramp, a metre over the ground beside them, never over the entrance's roof.</summary>
-        static void SideWalls(TunnelMesh mesh, EntranceSite site, float half, float longest, float roof, TunnelPart part)
+        /// <summary>The walls along a cutting: their thickness, how far they stand over the ground beside them, and from which depth they are needed, metres.</summary>
+        const float SideWall = 0.5f, SideParapet = 1f, SideFrom = 0.5f;
+
+        /// <summary>Where the walls along the approach stand, from its middle: outside the bores and outside the road with its edges.</summary>
+        static float Beside(EntranceSite site, float half)
         {
+            float off = site.Approach.Count > 1 ? Math.Abs(site.Approach[0].X) : 0f;
+            return Math.Max(half + off, Math.Max(site.ClearHalf, site.ApproachHalf) + 0.3f);
+        }
+
+        /// <summary>
+        /// Walls along both sides of the approach for as long as it lies in a cutting: from under the road to a metre over the
+        /// ground as it is beyond the cutting's slope, and earth between the wall and that ground. Never far over the entrance's roof.
+        /// </summary>
+        static void SideWalls(TunnelMesh mesh, EntranceSite site, float half, float longest, float roof)
+        {
+            var path = new List<Vector3>();
+            if (site.Approach.Count > 1) Even(site.Approach, 3f, path);
+            else Even(new List<Vector3> { Vector3.Zero, new Vector3(0f, 0f, -longest) }, 3f, path);
+            float at = Beside(site, half), low = Bottom(site);
             for (int side = -1; side <= 1; side += 2)
             {
-                float x = side < 0 ? -Math.Max(half, site.ClearHalf + 0.3f) : Math.Max(half, site.ClearHalf + 0.3f);
-                float beside = x + side * 6f, run = 4f;
-                while (run < longest && site.Ground(beside, -run) > 0.6f - run * 0.1f) run += 2f;
-                Side(mesh, site, side < 0 ? x - 0.5f : x, 0.5f, -run, 0f, z => Math.Max(1f, Math.Min(roof + 1f, site.Ground(beside, z) + 1f)), part);
+                var stations = new List<Station>();
+                for (int i = 0; i < path.Count; i++)
+                {
+                    Vector3 d = path[Math.Min(path.Count - 1, i + 1)] - path[Math.Max(0, i - 1)];
+                    float length = (float)Math.Sqrt(d.X * d.X + d.Z * d.Z);
+                    if (length < 1e-3f) continue;
+                    var st = new Station { At = path[i], Out = new Vector3(-d.Z / length, 0f, d.X / length) * side };
+                    float natural = Natural(site, st, at), rise = natural - path[i].Y;
+                    bool last = i == path.Count - 1 || i > 1 && rise < SideFrom;
+                    st.Level = Math.Min(natural, path[i].Y + roof);
+                    // It comes down to the ground at its end.
+                    if (last) st.Level = Math.Min(st.Level, site.Ground(st.X(at + SideWall), st.Z(at + SideWall)));
+                    st.Top = Math.Max(path[i].Y + SideParapet, st.Level + SideParapet);
+                    st.Reach = at + SideWall;
+                    while (st.Reach < at + 30f && site.Ground(st.X(st.Reach), st.Z(st.Reach)) < st.Level) st.Reach += 0.5f;
+                    stations.Add(st);
+                    if (last) break;
+                }
+
+                for (int i = 1; i < stations.Count; i++)
+                {
+                    Station a = stations[i - 1], b = stations[i];
+                    float la = a.At.Y + low, lb = b.At.Y + low, outer = at + SideWall;
+                    mesh.Quad(TunnelPart.Concrete, a.P(at, la), b.P(at, lb), b.P(at, b.Top), a.P(at, a.Top), -a.Out);
+                    mesh.Quad(TunnelPart.Concrete, a.P(outer, la), b.P(outer, lb), b.P(outer, b.Top), a.P(outer, a.Top), a.Out);
+                    mesh.Quad(TunnelPart.Concrete, a.P(at, a.Top), b.P(at, b.Top), b.P(outer, b.Top), a.P(outer, a.Top), Vector3.UnitY);
+                    if (i == stations.Count - 1) mesh.Quad(TunnelPart.Concrete, b.P(at, lb), b.P(outer, lb), b.P(outer, b.Top), b.P(at, b.Top), Vector3.Normalize(b.At - a.At));
+                    if (a.Reach <= outer + 0.01f && b.Reach <= outer + 0.01f) continue;
+                    // The fill begins a little behind the entrance's plane, under the earth over the bores.
+                    Station f = a;
+                    if (i == 1) f.At += Vector3.Normalize(a.At - b.At) * 0.8f;
+                    Vector3 fa = f.P(outer, a.Level), fb = b.P(outer, b.Level), ra = f.P(a.Reach, a.Level), rb = b.P(b.Reach, b.Level);
+                    Vector3 sa = f.P(a.Reach + 1f, 0f), sb = b.P(b.Reach + 1f, 0f);
+                    sa.Y = Math.Min(a.Level, site.Ground(sa.X, sa.Z)) - 0.4f;
+                    sb.Y = Math.Min(b.Level, site.Ground(sb.X, sb.Z)) - 0.4f;
+                    Up(mesh, fa, fb, rb);
+                    Up(mesh, fa, rb, ra);
+                    Up(mesh, ra, rb, sb);
+                    Up(mesh, ra, sb, sa);
+                }
+            }
+        }
+
+        /// <summary>A cross-section of the approach on one side: the road there, the level way out from it, the earth's level behind the wall, the wall's top and where the ground reaches that level.</summary>
+        struct Station
+        {
+            public Vector3 At, Out;
+            public float Level, Top, Reach;
+            public readonly float X(float across) => At.X + Out.X * across;
+            public readonly float Z(float across) => At.Z + Out.Z * across;
+            public readonly Vector3 P(float across, float y) => new Vector3(X(across), y, Z(across));
+        }
+
+        /// <summary>The ground's height beyond the cutting's slope.</summary>
+        static float Natural(EntranceSite site, in Station st, float from)
+        {
+            const float Step = 1f, Steep = 0.35f;
+            bool slope = false;
+            float height = site.Ground(st.X(from), st.Z(from));
+            for (float a = from + Step; a < from + 30f; a += Step)
+            {
+                float next = site.Ground(st.X(a), st.Z(a));
+                bool steep = next - height > Steep * Step;
+                if (slope && !steep || !slope && a > from + 4f) return Math.Max(height, next);
+                slope |= steep;
+                height = next;
+            }
+
+            return height;
+        }
+
+        /// <summary>The same line with points every <paramref name="step"/> metres.</summary>
+        static void Even(List<Vector3> line, float step, List<Vector3> into)
+        {
+            into.Add(line[0]);
+            for (int i = 1; i < line.Count; i++)
+            {
+                int n = Math.Max(1, (int)Math.Ceiling(Vector3.Distance(line[i - 1], line[i]) / step));
+                for (int k = 1; k <= n; k++) into.Add(Vector3.Lerp(line[i - 1], line[i], k / (float)n));
+            }
+        }
+
+        /// <summary>An entrance being built: a scaffolding tower on each side of the mouth, and for a hood its ribs, over the running traffic.</summary>
+        static void Works(TunnelMesh mesh, EntranceSite site, float half, float crown)
+        {
+            const float Pole = 0.06f, Bay = 2.4f, Deep = 1.4f, Lift = 2f;
+            int lifts = Math.Max(2, (int)Math.Ceiling((crown + 1f) / Lift));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x0 = side < 0 ? -half - 0.4f - Deep : half + 0.4f, x1 = x0 + Deep;
+                const float Z0 = -0.6f - Bay, Z1 = -0.6f;
+                foreach (float x in new[] { x0, x1 })
+                {
+                    foreach (float z in new[] { Z0, Z1 }) mesh.Box(TunnelPart.Steel, new Vector3(x - Pole, -0.5f, z - Pole), new Vector3(x + Pole, lifts * Lift + 1f, z + Pole));
+                    for (int i = 1; i <= lifts; i++) mesh.Box(TunnelPart.Steel, new Vector3(x - Pole, i * Lift + 0.9f, Z0), new Vector3(x + Pole, i * Lift + 1f, Z1), under: true);
+                }
+
+                for (int i = 1; i <= lifts; i++) mesh.Box(TunnelPart.Steel, new Vector3(x0, i * Lift - 0.06f, Z0), new Vector3(x1, i * Lift, Z1), under: true);
+            }
+
+            if (site.Building != TunnelPortalKind.Hood && site.Building != TunnelPortalKind.VentedHood) return;
+            float hood = Math.Max(5f, site.BuildingHood);
+            for (int i = 0; i < site.Openings.Count; i++)
+            {
+                EntranceOpening o = site.Openings[i];
+                if (o.Outline.HalfWidth < 0.6f * Widest(site)) continue;
+                for (float z = 4f; z <= hood + 0.01f; z += 4f) Rib(mesh, o, HoodOutline(site, i), -z);
+            }
+        }
+
+        /// <summary>A steel rib round an outline, above the ground.</summary>
+        static void Rib(TunnelMesh mesh, in EntranceOpening o, BoreOutline inner, float z)
+        {
+            const float Thick = 0.25f, Wide = 0.3f;
+            List<Vector2> a = inner.Ring(Arc), b = inner.Grown(Thick).Ring(Arc);
+            float x = o.X, y = o.Y;
+            Vector3 P(Vector2 p, float at) => new Vector3(x + p.X, y + p.Y, at);
+            for (int i = 0; i < a.Count; i++)
+            {
+                int j = (i + 1) % a.Count;
+                Vector2 edge = b[j] - b[i];
+                if (edge.LengthSquared() < 1e-8f || Math.Max(a[i].Y, a[j].Y) <= inner.Floor + 0.01f) continue;
+                Vector2 n = Vector2.Normalize(new Vector2(edge.Y, -edge.X));
+                var way = new Vector3(n.X, n.Y, 0f);
+                mesh.Quad(TunnelPart.Steel, P(b[i], z), P(b[j], z), P(b[j], z + Wide), P(b[i], z + Wide), way);
+                mesh.Quad(TunnelPart.Steel, P(a[i], z), P(a[j], z), P(a[j], z + Wide), P(a[i], z + Wide), -way);
+                mesh.Quad(TunnelPart.Steel, P(a[i], z), P(a[j], z), P(b[j], z), P(b[i], z), -Vector3.UnitZ);
+                mesh.Quad(TunnelPart.Steel, P(a[i], z + Wide), P(a[j], z + Wide), P(b[j], z + Wide), P(b[i], z + Wide), Vector3.UnitZ);
             }
         }
 
@@ -377,12 +546,12 @@ namespace OpenSquare.Core.Underground
         public const float ScreensLength = 30f;
 
         /// <summary>Beams across the road on side walls, closer together towards the mouth, so the light falls off step by step.</summary>
-        static void Screens(TunnelMesh mesh, float half, float crown)
+        static void Screens(TunnelMesh mesh, EntranceSite site, float half, float crown)
         {
             for (int side = -1; side <= 1; side += 2)
             {
                 float x = side < 0 ? -half - 0.4f : half;
-                mesh.Box(TunnelPart.Concrete, new Vector3(x, Bottom, -ScreensLength), new Vector3(x + 0.4f, 1.1f, 0f));
+                mesh.Box(TunnelPart.Concrete, new Vector3(x, Bottom(site), -ScreensLength), new Vector3(x + 0.4f, 1.1f, 0f));
                 mesh.Box(TunnelPart.Concrete, new Vector3(x, crown - 0.5f, -ScreensLength), new Vector3(x + 0.4f, crown, 0f), under: true);
             }
 

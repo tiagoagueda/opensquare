@@ -37,8 +37,10 @@ Shader "OpenSquare/TunnelDark"
                 float4 b : TEXCOORD1;
                 // The level directions square to the planes it ends at: xy at a, zw at b.
                 float4 planes : TEXCOORD2;
-                // Half width, floor, roof, 1 when lit.
+                // Half width at a, floor, roof, how bright the lamps are (0 dark, 1 a road tunnel's).
                 float4 size : TEXCOORD3;
+                // x: half width at b.
+                float2 more : TEXCOORD4;
             };
 
             struct Varyings
@@ -48,6 +50,7 @@ Shader "OpenSquare/TunnelDark"
                 nointerpolation float4 b : TEXCOORD1;
                 nointerpolation float4 planes : TEXCOORD2;
                 nointerpolation float4 size : TEXCOORD3;
+                nointerpolation float2 more : TEXCOORD4;
             };
 
             Varyings Vert(Attributes input)
@@ -58,6 +61,7 @@ Shader "OpenSquare/TunnelDark"
                 output.b = input.b;
                 output.planes = input.planes;
                 output.size = input.size;
+                output.more = input.more;
                 return output;
             }
 
@@ -79,7 +83,7 @@ Shader "OpenSquare/TunnelDark"
                 float runLength = max(length(run), 0.01);
                 float2 way = run / runLength;
                 float t = saturate(dot(fromA, way) / runLength);
-                clip(input.size.x - abs(fromA.x * way.y - fromA.y * way.x));
+                clip(lerp(input.size.x, input.more.x, t) - abs(fromA.x * way.y - fromA.y * way.x));
                 float up = surface.y - lerp(input.a.y, input.b.y, t);
                 clip(up - input.size.y);
                 clip(input.size.z - up);

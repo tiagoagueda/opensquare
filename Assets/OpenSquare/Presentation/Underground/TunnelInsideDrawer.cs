@@ -44,6 +44,7 @@ namespace OpenSquare.Presentation.Underground
         readonly List<DarkCell> m_Cells = new List<DarkCell>();
         readonly List<Vector3> m_Vertices = new List<Vector3>(), m_Normals = new List<Vector3>();
         readonly List<Vector4> m_A = new List<Vector4>(), m_B = new List<Vector4>(), m_C = new List<Vector4>(), m_D = new List<Vector4>();
+        readonly List<Vector2> m_E = new List<Vector2>();
         readonly List<int> m_Indices = new List<int>();
         readonly Stopwatch m_Watch = new Stopwatch();
         uint m_For = uint.MaxValue;
@@ -148,25 +149,13 @@ namespace OpenSquare.Presentation.Underground
         void AddRooms()
         {
             int count = m_Seen.Count;
-            foreach (TunnelBore room in TunnelBoreRegistry.All)
+            for (int i = 0; i < count; i++)
             {
-                if (!room.Room) continue;
-                System.Numerics.Vector3 middle = room.At(room.Length * 0.5f, out _);
-                for (int i = 0; i < count; i++)
+                (TunnelBore bore, float from, float to) = m_Seen[i];
+                // One seen twice is drawn once.
+                foreach ((TunnelBore room, float gapFrom, float gapTo) in TunnelBoreRegistry.Rooms(bore))
                 {
-                    (TunnelBore bore, float from, float to) = m_Seen[i];
-                    if (bore.Gaps == null) continue;
-                    bool runs = false;
-                    foreach ((float gapFrom, float gapTo) in bore.Gaps)
-                    {
-                        if (gapFrom > to || gapTo < from) continue;
-                        System.Numerics.Vector3 gap = bore.At((gapFrom + gapTo) * 0.5f, out _);
-                        runs |= System.Numerics.Vector3.Distance(gap, middle) < room.Length * 0.5f + room.Outline.HalfWidth;
-                    }
-
-                    if (!runs) continue;
-                    m_Seen.Add((room, 0f, room.Length));
-                    break;
+                    if (gapFrom <= to && gapTo >= from) m_Seen.Add((room, 0f, room.Length));
                 }
             }
         }
@@ -246,6 +235,7 @@ namespace OpenSquare.Presentation.Underground
             s.Dark.SetUVs(1, m_B);
             s.Dark.SetUVs(2, m_C);
             s.Dark.SetUVs(3, m_D);
+            s.Dark.SetUVs(4, m_E);
             s.Dark.SetTriangles(m_Indices, 0, calculateBounds: true);
 
             if (bore.Room)
@@ -265,6 +255,7 @@ namespace OpenSquare.Presentation.Underground
             m_B.Clear();
             m_C.Clear();
             m_D.Clear();
+            m_E.Clear();
             m_Indices.Clear();
         }
 
@@ -280,12 +271,13 @@ namespace OpenSquare.Presentation.Underground
                 System.Numerics.Vector4 end = far ? c.B : c.A;
                 System.Numerics.Vector2 normal = far ? c.NormalB : c.NormalA;
                 // A little wider, for the bends' slanted planes; the shader has the exact outline.
-                float side = ((i & 1) != 0 ? 1f : -1f) * (c.HalfWidth * 1.15f + 0.2f), beyond = far ? 0.3f : -0.3f;
+                float side = ((i & 1) != 0 ? 1f : -1f) * (Mathf.Max(c.HalfWidth, c.HalfWidthB) * 1.15f + 0.2f), beyond = far ? 0.3f : -0.3f;
                 m_Vertices.Add(new Vector3(end.X + normal.Y * side + normal.X * beyond, end.Y + ((i & 2) != 0 ? c.Roof + 0.2f : c.Floor - 0.2f), end.Z - normal.X * side + normal.Y * beyond) - origin);
                 m_A.Add(new Vector4(c.A.X, c.A.Y, c.A.Z, c.A.W));
                 m_B.Add(new Vector4(c.B.X, c.B.Y, c.B.Z, c.B.W));
                 m_C.Add(new Vector4(c.NormalA.X, c.NormalA.Y, c.NormalB.X, c.NormalB.Y));
-                m_D.Add(new Vector4(c.HalfWidth, c.Floor, c.Roof, c.Lit ? 1f : 0f));
+                m_D.Add(new Vector4(c.HalfWidth, c.Floor, c.Roof, c.Lamps));
+                m_E.Add(new Vector2(c.HalfWidthB, 0f));
             }
 
             foreach (int i in s_Block) m_Indices.Add(first + i);

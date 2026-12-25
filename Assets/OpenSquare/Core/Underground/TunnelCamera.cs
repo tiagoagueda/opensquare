@@ -56,8 +56,27 @@ namespace OpenSquare.Core.Underground
             if (!TunnelBoreRegistry.Project(b, p, out spot, out float past)) return false;
             if (past > 0f && ((spot.Along > b.Length * 0.5f ? b.End.Open : b.Start.Open) || past > 1f)) return false;
             if (b.HasDeckAt(spot.Along) && spot.Up > b.DeckUnder - clearance && spot.Up < b.DeckTop + clearance * 0.5f) return false;
-            return b.Outline.Grown(-clearance).Contains(spot.Across, spot.Up) && spot.Up > Math.Max(b.FloorLevel, b.Outline.Floor) + clearance * 0.5f;
+            if (b.TryRamp(spot.Along, out DeckRamp r))
+            {
+                // Not in the wall between the two roads, nor in the hollow under the upper one.
+                float beside = (spot.Across - r.Edge) * r.Side, up = r.UpAt(spot.Along);
+                if (beside > 0f ? spot.Up < up + clearance * 0.5f : beside > -r.Wall - clearance * 0.5f && spot.Up < up + clearance) return false;
+            }
+
+            if (b.Columns != null)
+            {
+                float near = b.ColumnHalf + clearance * 0.5f;
+                foreach (Vector2 c in b.Columns)
+                {
+                    if (Math.Abs(p.X - c.X) < near && Math.Abs(p.Z - c.Y) < near) return false;
+                }
+            }
+
+            return b.OutlineAt(spot.Along).Grown(-clearance).Contains(spot.Across, spot.Up) && spot.Up > Floor(b, spot.Along) + clearance * 0.5f;
         }
+
+        /// <summary>The lowest a camera may be: the floor, or a canal's water, over the running surface.</summary>
+        static float Floor(TunnelBore b, float along) => b.Use == TunnelUse.Canal ? Math.Max(0f, b.FloorAt(along)) : b.FloorAt(along);
 
         /// <summary>
         /// How far a camera may go from what it looks at towards where it wants to be, 0 to 1, without leaving the bore
@@ -102,23 +121,41 @@ namespace OpenSquare.Core.Underground
             return Kept(s, clearance);
         }
 
-        static Vector3 Kept(in BoreSpot s, float clearance)
+        /// <summary>Which of two roads, one over or beside the other, a place belongs to: 1 the upper, 0 the lower, -1 where there is only one floor.</summary>
+        static int Deck(in BoreSpot s)
         {
-            BoreOutline o = s.Bore.Outline;
-            float half = Math.Max(0f, o.HalfWidth - clearance), x = Math.Max(-half, Math.Min(half, s.Across));
-            float low = Math.Max(o.BottomAt(x), s.Bore.FloorLevel) + clearance, high = Math.Max(low, o.TopAt(x) - clearance);
-            if (s.Bore.HasDeckAt(s.Along))
+            if (s.Bore.TryRamp(s.Along, out DeckRamp r)) return (s.Across - r.Edge) * r.Side > 0f ? 1 : 0;
+            return !s.Bore.HasDeckAt(s.Along) ? -1 : s.Up > (s.Bore.DeckUnder + s.Bore.DeckTop) * 0.5f ? 1 : 0;
+        }
+
+        /// <param name="deck">The road it is to stay on, as <see cref="Deck"/> has it; -1 for the one it is on.</param>
+        static Vector3 Kept(in BoreSpot s, float clearance, int deck = -1)
+        {
+            TunnelBore b = s.Bore;
+            BoreOutline o = b.OutlineAt(s.Along);
+            float half = Math.Max(0f, o.HalfWidth - clearance), left = -half, right = half;
+            if (deck < 0) deck = Deck(s);
+            float least = float.NegativeInfinity, most = float.PositiveInfinity;
+            if (b.TryRamp(s.Along, out DeckRamp r))
             {
-                // On the deck it is on.
-                if (s.Up > (s.Bore.DeckUnder + s.Bore.DeckTop) * 0.5f) low = Math.Max(low, s.Bore.DeckTop + clearance);
-                else high = Math.Min(high, s.Bore.DeckUnder - clearance);
-                high = Math.Max(low, high);
+                float edge = deck == 1 ? r.Edge + r.Side * clearance : r.Edge - r.Side * (r.Wall + clearance);
+                if (deck == 1) least = r.UpAt(s.Along) + clearance;
+                if (deck == 1 == r.Side > 0) left = Math.Max(left, edge);
+                else right = Math.Min(right, edge);
+            }
+            else if (b.HasDeckAt(s.Along))
+            {
+                if (deck == 1) least = b.DeckTop + clearance;
+                else most = b.DeckUnder - clearance;
             }
 
+            float Within(float v, float from, float to) => from > to ? (from + to) * 0.5f : Math.Max(from, Math.Min(to, v));
+            float x = Within(s.Across, left, right);
+            float low = Math.Max(least, Math.Max(o.BottomAt(x), Floor(b, s.Along)) + clearance), high = Math.Max(low, Math.Min(most, o.TopAt(x) - clearance));
             float y = Math.Max(low, Math.Min(high, s.Up));
             // A round bore is narrow at its floor: in from the wall at that height too.
             half = Math.Max(0f, o.HalfWidthAt(y) - clearance);
-            x = Math.Max(-half, Math.Min(half, x));
+            x = Within(x, Math.Max(left, -half), Math.Min(right, half));
             return s.Surface + new Vector3(s.Forward.Y * x, y, -s.Forward.X * x);
         }
 
@@ -156,14 +193,59 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>
         /// Moves what the free camera looks at through the tunnels: along the bore it is in, never through a wall, on into the
-        /// next bore, and out at an open mouth, where <paramref name="bore"/> becomes null and the place is the one asked for.
+        /// next bore, freely about a junction's cavern and into any arm of it, and out at an open mouth, where
+        /// <paramref name="bore"/> becomes null and the place is the one asked for. It stays on the deck it is on.
         /// </summary>
-        public static Vector3 Move(ref TunnelBore bore, Vector3 to)
+        public static Vector3 Move(ref TunnelBore bore, Vector3 from, Vector3 to)
         {
-            for (int i = 0; i < 4 && bore != null; i++)
+            // In short steps, so it goes round a bend or a ring instead of being held at its wall.
+            float dx = to.X - from.X, dz = to.Z - from.Z;
+            int steps = Math.Max(1, Math.Min(300, (int)Math.Ceiling(Math.Sqrt(dx * dx + dz * dz) / 1.5)));
+            Vector3 step = (to - from) / steps;
+            for (int i = 0; i < steps; i++)
             {
+                from = Step(ref bore, from, from + step);
+                if (bore == null) return to;
+            }
+
+            return from;
+        }
+
+        /// <summary>The same in one step, on the lower deck where there are two.</summary>
+        public static Vector3 Move(ref TunnelBore bore, Vector3 to) => Step(ref bore, null, to);
+
+        static Vector3 Step(ref TunnelBore bore, Vector3? from, Vector3 to)
+        {
+            int deck = 0;
+            for (int i = 0; i < 6 && bore != null; i++)
+            {
+                if (i == 0 && from.HasValue && TunnelBoreRegistry.Project(bore, from.Value, out BoreSpot was, out _)) deck = Deck(was);
                 TunnelBoreRegistry.Project(bore, to, out BoreSpot s, out float past);
-                if (past <= 0f) return Focus(s);
+                if (bore.Room)
+                {
+                    float free = bore.OutlineAt(s.Along).HalfWidth - 1f;
+                    if ((past > 0f || Math.Abs(s.Across) > free) && Door(bore, from, to, out BoreSpot through))
+                    {
+                        bore = through.Bore;
+                        return Focus(through, deck);
+                    }
+
+                    return Focus(s, deck);
+                }
+
+                if (TunnelBoreRegistry.RoomAt(bore, s.Along) is TunnelBore room)
+                {
+                    TunnelBoreRegistry.Project(room, to, out BoreSpot there, out float outside);
+                    // Well in, or in the opening and on its way along the cavern: the arm's own side walls are not there to hold it.
+                    bool free = outside <= 0f && Math.Abs(there.Across) <= room.OutlineAt(there.Along).HalfWidth - 1f;
+                    if (Deep(bore, s.Along) || (free && from.HasValue && !Leaves(s, from.Value, to)))
+                    {
+                        bore = room;
+                        return Focus(there, deck);
+                    }
+                }
+
+                if (past <= 0f) return Focus(s, deck);
                 bool atEnd = s.Along > bore.Length * 0.5f;
                 if (atEnd ? bore.End.Open : bore.Start.Open)
                 {
@@ -171,21 +253,84 @@ namespace OpenSquare.Core.Underground
                     return to;
                 }
 
-                if (!TunnelBoreRegistry.TryNext(bore, atEnd, out TunnelBore next, out _)) return Focus(s);
+                if (!TunnelBoreRegistry.TryNext(bore, atEnd, out TunnelBore next, out _)) return Focus(s, deck);
                 TunnelBoreRegistry.Project(next, to, out BoreSpot on, out float beyond);
-                if (beyond > 0f && beyond >= past) return Focus(s);   // the bend's outer corner: not further on in the next either
+                if (beyond > 0f && beyond >= past) return Focus(s, deck);   // the bend's outer corner: not further on in the next either
                 bore = next;
-                if (beyond <= 0f) return Focus(on);
+                if (beyond <= 0f) return Focus(on, deck);
             }
 
             return to;
         }
 
-        /// <summary>The place in the bore the camera looks at: over the road or rails, a metre from the walls.</summary>
-        static Vector3 Focus(BoreSpot s)
+        /// <summary>How far to both sides of where a bore meets a cavern's wall what is looked at is in the bore, metres.</summary>
+        const float DoorZone = 3f;
+
+        /// <summary>Whether a place along a bore lies well within a cavern it runs in.</summary>
+        static bool Deep(TunnelBore bore, float along)
         {
-            s.Up = FocusHeight;
-            return Kept(s, Math.Min(1f, s.Bore.Outline.HalfWidth * 0.5f));
+            foreach ((float from, float to) in bore.Gaps ?? Array.Empty<(float, float)>())
+            {
+                if (along < from || along > to) continue;
+                float zone = Math.Min(DoorZone, (to - from) * 0.4f);
+                return !(from > 0.1f && along - from < zone) && !(to < bore.Length - 0.1f && to - along < zone);
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether a step goes out of the cavern along this arm, rather than past its opening.</summary>
+        static bool Leaves(in BoreSpot s, Vector3 from, Vector3 to)
+        {
+            float x = to.X - from.X, z = to.Z - from.Z, along = x * s.Forward.X + z * s.Forward.Y, length = (float)Math.Sqrt(x * x + z * z);
+            foreach ((float start, float stop) in s.Bore.Gaps)
+            {
+                if (start > 0.1f && Math.Abs(s.Along - start) <= DoorZone && -along >= 0.5f * length) return true;
+                if (stop < s.Bore.Length - 0.1f && Math.Abs(s.Along - stop) <= DoorZone && along >= 0.5f * length) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The arm of a cavern whose opening a step leads into.</summary>
+        static bool Door(TunnelBore room, Vector3? by, Vector3 p, out BoreSpot spot)
+        {
+            spot = default;
+            float best = float.PositiveInfinity;
+            foreach ((TunnelBore b, float from, float to) in TunnelBoreRegistry.Through(room))
+            {
+                if (!TunnelBoreRegistry.Project(b, p, out BoreSpot s, out float past) || past > 0f || Math.Abs(s.Across) > b.Outline.HalfWidth) continue;
+                bool near = (from > 0.1f && Math.Abs(s.Along - from) <= DoorZone) || (to < b.Length - 0.1f && Math.Abs(s.Along - to) <= DoorZone);
+                if (!near || Deep(b, s.Along) || (by.HasValue && !Leaves(s, by.Value, p)) || Math.Abs(s.Across) >= best) continue;
+                best = Math.Abs(s.Across);
+                spot = s;
+            }
+
+            return spot.Bore != null;
+        }
+
+        /// <summary>What the free camera looks at when it lets go of something in a bore: over the road or rails there, on the same deck.</summary>
+        public static Vector3 Settle(TunnelBore bore, Vector3 p)
+        {
+            if (bore == null || !TunnelBoreRegistry.Project(bore, p, out BoreSpot s, out _)) return p;
+            return Focus(s, Deck(s));
+        }
+
+        /// <summary>The place in the bore the camera looks at: over the road or rails, a metre from the walls.</summary>
+        static Vector3 Focus(BoreSpot s, int deck)
+        {
+            float floor = Floor(s.Bore, s.Along);
+            // Where the floor lies well below the rail, what runs there hangs from it.
+            s.Up = (floor < -0.5f ? floor : 0f) + FocusHeight;
+            if (s.Bore.TryRamp(s.Along, out DeckRamp r))
+            {
+                if (deck < 0) deck = Deck(s);
+                if (deck == 1) s.Up = r.UpAt(s.Along) + FocusHeight;
+            }
+            else if (deck == 1 && s.Bore.HasDeckAt(s.Along)) s.Up = s.Bore.DeckTop + FocusHeight;
+            else if (deck < 0) deck = Deck(s);
+
+            return Kept(s, Math.Min(1f, s.Bore.OutlineAt(s.Along).HalfWidth * 0.5f), deck);
         }
     }
 }

@@ -25,8 +25,8 @@ namespace OpenSquare.Presentation.Terrain
             public float4 Bounds;
         }
 
-        static readonly int s_A = Shader.PropertyToID("_OsHoleA"), s_B = Shader.PropertyToID("_OsHoleB"), s_C = Shader.PropertyToID("_OsHoleC"), s_Count = Shader.PropertyToID("_OsHoleCount");
-        static readonly Vector4[] s_ValuesA = new Vector4[Most], s_ValuesB = new Vector4[Most], s_ValuesC = new Vector4[Most];
+        static readonly int s_A = Shader.PropertyToID("_OsHoleA"), s_B = Shader.PropertyToID("_OsHoleB"), s_C = Shader.PropertyToID("_OsHoleC"), s_D = Shader.PropertyToID("_OsHoleD"), s_Count = Shader.PropertyToID("_OsHoleCount");
+        static readonly Vector4[] s_ValuesA = new Vector4[Most], s_ValuesB = new Vector4[Most], s_ValuesC = new Vector4[Most], s_ValuesD = new Vector4[Most];
         static readonly List<Hole> s_All = new List<Hole>();
 
         /// <summary>In the order they are to be kept when there are too many: the nearest mouth's first.</summary>
@@ -62,7 +62,7 @@ namespace OpenSquare.Presentation.Terrain
             {
                 if (i >= count)
                 {
-                    s_ValuesA[i] = s_ValuesB[i] = s_ValuesC[i] = Vector4.zero;
+                    s_ValuesA[i] = s_ValuesB[i] = s_ValuesC[i] = s_ValuesD[i] = Vector4.zero;
                     continue;
                 }
 
@@ -70,11 +70,13 @@ namespace OpenSquare.Presentation.Terrain
                 s_ValuesA[i] = new Vector4(p.Start.X, p.Start.Y, p.Start.Z, p.Outline.HalfWidth);
                 s_ValuesB[i] = new Vector4(p.Way.X, p.Way.Y, p.Slope, p.Length);
                 s_ValuesC[i] = new Vector4(p.Outline.SpringTop, p.Outline.RoofRise, p.Outline.SpringBottom, p.Outline.FloorSag);
+                s_ValuesD[i] = new Vector4(p.Least, 0f, 0f, 0f);
             }
 
             block.SetVectorArray(s_A, s_ValuesA);
             block.SetVectorArray(s_B, s_ValuesB);
             block.SetVectorArray(s_C, s_ValuesC);
+            block.SetVectorArray(s_D, s_ValuesD);
             block.SetFloat(s_Count, count);
         }
 

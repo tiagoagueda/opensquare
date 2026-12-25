@@ -53,6 +53,10 @@ namespace OpenSquare.Core.Underground
         static readonly Dictionary<TunnelBore, Entry> s_ByBore = new Dictionary<TunnelBore, Entry>();
         static readonly HashSet<long> s_MouthCells = new HashSet<long>();
         static readonly Dictionary<long, List<(Entry e, bool atEnd)>> s_Ends = new Dictionary<long, List<(Entry e, bool atEnd)>>();
+        /// <summary>By room, the stretches of other bores that run in it; and by bore, the rooms its own stretches run in.</summary>
+        static readonly Dictionary<TunnelBore, List<(TunnelBore bore, float from, float to)>> s_Through = new Dictionary<TunnelBore, List<(TunnelBore bore, float from, float to)>>();
+        static readonly Dictionary<TunnelBore, List<(TunnelBore room, float from, float to)>> s_Rooms = new Dictionary<TunnelBore, List<(TunnelBore room, float from, float to)>>();
+        static readonly List<(TunnelBore, float, float)> s_None = new List<(TunnelBore, float, float)>();
         static readonly List<(Entry e, bool atEnd)> s_Joined = new List<(Entry e, bool atEnd)>();
 
         /// <summary>Changes whenever the bores do.</summary>
@@ -134,6 +138,54 @@ namespace OpenSquare.Core.Underground
             }
 
             Join();
+            Enter();
+        }
+
+        /// <summary>Finds which bores run in which rooms.</summary>
+        static void Enter()
+        {
+            s_Through.Clear();
+            s_Rooms.Clear();
+            foreach (Entry r in s_Entries)
+            {
+                if (!r.Bore.Room) continue;
+                var through = new List<(TunnelBore bore, float from, float to)>();
+                foreach (Entry e in s_Entries)
+                {
+                    if (e.Bore.Room || e.Bore.Gaps == null || e.High.X < r.Low.X || e.Low.X > r.High.X || e.High.Z < r.Low.Z || e.Low.Z > r.High.Z) continue;
+                    foreach ((float from, float to) in e.Bore.Gaps)
+                    {
+                        if (!RunsIn(r.Bore, e.Bore, from, to)) continue;
+                        through.Add((e.Bore, from, to));
+                        if (!s_Rooms.TryGetValue(e.Bore, out List<(TunnelBore room, float from, float to)> rooms)) s_Rooms.Add(e.Bore, rooms = new List<(TunnelBore room, float from, float to)>());
+                        rooms.Add((r.Bore, from, to));
+                    }
+                }
+
+                s_Through.Add(r.Bore, through);
+            }
+        }
+
+        /// <summary>Whether a stretch of a bore lies in a room: its middle does.</summary>
+        public static bool RunsIn(TunnelBore room, TunnelBore bore, float from, float to) =>
+            Project(room, bore.At((from + to) * 0.5f, out _), out BoreSpot spot, out float past) && past <= 0f
+            && Math.Abs(spot.Across) <= room.OutlineAt(spot.Along).HalfWidth && Math.Abs(spot.Up) <= 12f;
+
+        /// <summary>The stretches of other bores that run in a room.</summary>
+        public static IReadOnlyList<(TunnelBore bore, float from, float to)> Through(TunnelBore room) => room != null && s_Through.TryGetValue(room, out List<(TunnelBore bore, float from, float to)> t) ? t : s_None;
+
+        /// <summary>The rooms a bore runs in, and where along it.</summary>
+        public static IReadOnlyList<(TunnelBore room, float from, float to)> Rooms(TunnelBore bore) => bore != null && s_Rooms.TryGetValue(bore, out List<(TunnelBore room, float from, float to)> t) ? t : s_None;
+
+        /// <summary>The room round a place along a bore, or null.</summary>
+        public static TunnelBore RoomAt(TunnelBore bore, float along)
+        {
+            foreach ((TunnelBore room, float from, float to) in Rooms(bore))
+            {
+                if (along >= from && along <= to) return room;
+            }
+
+            return null;
         }
 
         static void AddMouthCells(TunnelBore b, bool start)
@@ -163,6 +215,7 @@ namespace OpenSquare.Core.Underground
             s_Ends.Clear();
             foreach (Entry e in s_Entries)
             {
+                if (e.Bore.Room) continue;   // entered through its walls, not at its ends
                 for (int i = 0; i < 2; i++)
                 {
                     if (i == 0 ? e.Bore.Start.Open : e.Bore.End.Open) continue;
@@ -205,6 +258,7 @@ namespace OpenSquare.Core.Underground
         static List<(Entry e, bool atEnd)> Joined(TunnelBore bore, bool atEnd)
         {
             s_Joined.Clear();
+            if (bore.Room) return s_Joined;
             Vector3 p = EndPoint(bore, atEnd);
             for (int i = -1; i <= 1; i++)
             {
@@ -264,6 +318,19 @@ namespace OpenSquare.Core.Underground
             into.Add((bore, Math.Max(0f, along - metres), Math.Min(bore.Length, along + metres)));
             var open = new Queue<(TunnelBore bore, bool atEnd, float left)>();
             var seen = new HashSet<TunnelBore> { bore };
+            if (bore.Room)
+            {
+                // From a room, along everything that runs in it.
+                foreach ((TunnelBore b, float gapFrom, float gapTo) in Through(bore))
+                {
+                    if (!seen.Add(b)) continue;
+                    float middle = (gapFrom + gapTo) * 0.5f;
+                    into.Add((b, Math.Max(0f, middle - metres), Math.Min(b.Length, middle + metres)));
+                    if (metres > middle) open.Enqueue((b, false, metres - middle));
+                    if (metres > b.Length - middle) open.Enqueue((b, true, metres - (b.Length - middle)));
+                }
+            }
+
             if (metres > along) open.Enqueue((bore, false, metres - along));
             if (metres > bore.Length - along) open.Enqueue((bore, true, metres - (bore.Length - along)));
             while (open.Count > 0)
@@ -293,8 +360,9 @@ namespace OpenSquare.Core.Underground
             foreach (Entry e in s_Entries)
             {
                 if (p.X < e.Low.X - m || p.X > e.High.X + m || p.Z < e.Low.Z - m || p.Z > e.High.Z + m || p.Y < e.Low.Y - m || p.Y > e.High.Y + m) continue;
-                if (!Project(e.Bore, p, out BoreSpot s, out float past) || past > m || !e.Bore.Outline.Grown(margin).Contains(s.Across, s.Up)) continue;
-                float off = Math.Abs(s.Across) + past;
+                if (!Project(e.Bore, p, out BoreSpot s, out float past) || past > m || !e.Bore.OutlineAt(s.Along).Grown(margin).Contains(s.Across, s.Up)) continue;
+                // Where a bore runs through a room the room's walls count, not its own that are not there.
+                float off = Math.Abs(s.Across) + past + (RoomAt(e.Bore, s.Along) != null ? 1e4f : 0f);
                 if (off >= best) continue;
                 best = off;
                 spot = s;
@@ -330,7 +398,7 @@ namespace OpenSquare.Core.Underground
                     Bore = bore, Along = along[k - 1] + length * t, Forward = forward, Surface = surface, Up = p.Y - surface.Y,
                     Across = (p.X - surface.X) * forward.Y - (p.Z - surface.Z) * forward.X,
                 };
-                past = (k == 1 && raw < 0f ? -raw : k == path.Length - 1 && raw > 1f ? raw - 1f : 0f) * length;
+                past = bore.Closed ? 0f : (k == 1 && raw < 0f ? -raw : k == path.Length - 1 && raw > 1f ? raw - 1f : 0f) * length;
             }
 
             return spot.Bore != null;

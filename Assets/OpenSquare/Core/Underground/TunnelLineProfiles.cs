@@ -99,6 +99,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>The escape walkway beside the train, at its floor.</summary>
         public const float MonorailWalkway = 0.8f;
 
+        /// <summary>That walkway's height over the running surface of a suspended monorail, whose cars hang below it.</summary>
+        public const float SuspendedWalkway = -SuspendedFloor;
+
         /// <summary>A monorail's tunnel: both beams in one bore <paramref name="beamGauge"/> apart, or a bore each.</summary>
         public static TunnelSection Monorail(bool suspended, float beamGauge, TunnelShape shape, TunnelLayout layout, DigClass ground, TunnelRules rules = null)
         {

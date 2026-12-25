@@ -75,6 +75,13 @@ namespace OpenSquare.Core.Underground
 
         public bool Contains(float x, float y) => Math.Abs(x) <= HalfWidth && y <= TopAt(x) && y >= BottomAt(x);
 
+        /// <summary>Between two outlines of one kind.</summary>
+        public static BoreOutline Lerp(in BoreOutline a, in BoreOutline b, float t)
+        {
+            float L(float x, float y) => x + (y - x) * t;
+            return new BoreOutline(L(a.HalfWidth, b.HalfWidth), L(a.Floor, b.Floor), L(a.Roof, b.Roof), L(a.RoofRise, b.RoofRise), L(a.FloorSag, b.FloorSag));
+        }
+
         /// <summary>The outline <paramref name="by"/> metres further out all round (or in, when negative).</summary>
         public BoreOutline Grown(float by) => new BoreOutline(HalfWidth + by, Floor - by, Roof + by,
             RoofRise > 0f ? RoofRise + by : 0f, FloorSag > 0f ? FloorSag + by : 0f);
@@ -119,7 +126,41 @@ namespace OpenSquare.Core.Underground
         /// <summary>Metres of hood over the track before the mouth, dark as the bore; 0 for an entrance without one.</summary>
         public readonly float Covered => Kind == TunnelPortalKind.Hood || Kind == TunnelPortalKind.VentedHood ? Hood : 0f;
 
+        /// <summary>
+        /// For an entrance with walls along its approach (<see cref="TunnelPortalKind.OpenBox"/>, <see cref="TunnelPortalKind.StreetRamp"/>):
+        /// the running surface's middle from the mouth outwards, world metres, and half its width with its edges. Null: straight out, a short way.
+        /// </summary>
+        public Vector3[] Approach;
+        public float ApproachHalf;
+
+        /// <summary>An entrance or a hood is being built here: which; <see cref="TunnelPortalKind.Auto"/> for none. And the new hood's length.</summary>
+        public TunnelPortalKind Building;
+        public float BuildingHood;
+
         public static TunnelMouth Opens(TunnelPortalKind kind, float hood = 0f) => new TunnelMouth { Open = true, Kind = kind, Hood = hood };
+    }
+
+    /// <summary>
+    /// A stretch where the upper road of a two-deck tunnel climbs beside the lower one, before a deck reaches across the bore (#1679).
+    /// </summary>
+    public struct DeckRamp
+    {
+        /// <summary>Metres along the bore, and the upper road's height over the lower one at even steps between them.</summary>
+        public float From, To;
+        public float[] Up;
+
+        /// <summary>The upper road's edge beside the lower one, across the bore; which side of it the upper one is on (-1 left, 1 right); and the wall's thickness between them.</summary>
+        public float Edge;
+        public int Side;
+        public float Wall;
+
+        public readonly float UpAt(float along)
+        {
+            if (Up == null || Up.Length == 0) return 0f;
+            float s = Math.Max(0f, Math.Min(1f, (along - From) / Math.Max(1e-3f, To - From))) * (Up.Length - 1);
+            int i = Math.Min(Up.Length - 1, (int)s), k = Math.Min(Up.Length - 1, i + 1);
+            return Up[i] + (Up[k] - Up[i]) * (s - i);
+        }
     }
 
     /// <summary>
@@ -165,11 +206,67 @@ namespace OpenSquare.Core.Underground
         /// <summary>Whether there is a deck across the bore at a place along it.</summary>
         public bool HasDeckAt(float along) => DeckTop > DeckUnder && DeckUnder > 0f && (!(DeckTo > 0f) || (along >= DeckFrom && along <= DeckTo));
 
+        /// <summary>Where the upper of two roads climbs to its deck or comes down from it; null for none.</summary>
+        public DeckRamp[] Ramps;
+
         /// <summary>
         /// A chamber other bores run into (a junction, a cavern): its path is its middle line, its ends are walls, and all its
         /// walls are opened where another bore ends or runs on inside it. Those bores leave their part in it out (<see cref="Gaps"/>).
         /// </summary>
         public bool Room;
+
+        /// <summary>A room that is not alike all along: its outline at each point of the path; null when it is <see cref="Outline"/>, which else encloses them all.</summary>
+        public BoreOutline[] Shapes;
+
+        /// <summary>A room whose path ends where it starts: a roundabout's ring. It has no end walls.</summary>
+        public bool Closed;
+
+        /// <summary>A room without a wall on its left: a ring dug out to its middle, which its path goes round with the middle on the left.</summary>
+        public bool OpenLeft;
+
+        /// <summary>Columns standing in a room, on the ground plane (x, z), and half their thickness.</summary>
+        public Vector2[] Columns;
+        public float ColumnHalf = 0.4f;
+
+        public BoreOutline OutlineAt(float along)
+        {
+            if (Shapes == null || Shapes.Length != Path.Length) return Outline;
+            float[] a = Along;
+            int k = 1;
+            while (k < a.Length - 1 && along > a[k]) k++;
+            return BoreOutline.Lerp(Shapes[k - 1], Shapes[k], Math.Max(0f, Math.Min(1f, (along - a[k - 1]) / Math.Max(1e-4f, a[k] - a[k - 1]))));
+        }
+
+        /// <summary>The level of the floor as drawn there: <see cref="FloorLevel"/>, or the outline's own where that is higher.</summary>
+        public float FloorAt(float along) => Math.Max(FloorLevel, OutlineAt(along).Floor);
+
+        /// <summary>Whether a place along it lies in one of its <see cref="Gaps"/>.</summary>
+        public bool InGap(float along)
+        {
+            if (Gaps == null) return false;
+            foreach ((float from, float to) in Gaps)
+            {
+                if (along >= from && along <= to) return true;
+            }
+
+            return false;
+        }
+
+        public bool TryRamp(float along, out DeckRamp ramp)
+        {
+            if (Ramps != null)
+            {
+                foreach (DeckRamp r in Ramps)
+                {
+                    if (along < r.From || along > r.To) continue;
+                    ramp = r;
+                    return true;
+                }
+            }
+
+            ramp = default;
+            return false;
+        }
 
         /// <summary>Stretches without lining, metres along the path: where it runs through a station box or a junction's chamber, drawn by others.</summary>
         public (float From, float To)[] Gaps;
@@ -220,6 +317,13 @@ namespace OpenSquare.Core.Underground
                 if (a.Path[i] != b.Path[i]) return false;
             }
 
+            if (a.Closed != b.Closed || a.OpenLeft != b.OpenLeft || a.ColumnHalf != b.ColumnHalf || !Same(a.Shapes, b.Shapes) || !Same(a.Columns, b.Columns) || (a.Ramps?.Length ?? 0) != (b.Ramps?.Length ?? 0)) return false;
+            for (int i = 0; a.Ramps != null && i < a.Ramps.Length; i++)
+            {
+                DeckRamp r = a.Ramps[i], q = b.Ramps[i];
+                if (r.From != q.From || r.To != q.To || r.Edge != q.Edge || r.Side != q.Side || r.Wall != q.Wall || !Same(r.Up, q.Up)) return false;
+            }
+
             int gaps = a.Gaps?.Length ?? 0;
             if (gaps != (b.Gaps?.Length ?? 0)) return false;
             for (int i = 0; i < gaps; i++)
@@ -230,7 +334,19 @@ namespace OpenSquare.Core.Underground
             return true;
         }
 
-        static bool Same(in TunnelMouth a, in TunnelMouth b) => a.Open == b.Open && a.Kind == b.Kind && a.Hood == b.Hood;
+        static bool Same(in TunnelMouth a, in TunnelMouth b) => a.Open == b.Open && a.Kind == b.Kind && a.Hood == b.Hood
+            && a.ApproachHalf == b.ApproachHalf && a.Building == b.Building && a.BuildingHood == b.BuildingHood && Same(a.Approach, b.Approach);
+
+        static bool Same<T>(T[] a, T[] b) where T : struct
+        {
+            if ((a?.Length ?? 0) != (b?.Length ?? 0)) return false;
+            for (int i = 0; a != null && i < a.Length; i++)
+            {
+                if (!EqualityComparer<T>.Default.Equals(a[i], b[i])) return false;
+            }
+
+            return true;
+        }
 
         internal static Vector2 Level(Vector3 v)
         {

@@ -54,6 +54,9 @@ namespace OpenSquare.Presentation.Underground
         TerrainMap m_BuiltOn;
         readonly GroundWatch m_Ground = new GroundWatch();
         uint m_BuiltPower = uint.MaxValue;
+        EntityQuery m_RunningQuery;
+        int m_BuiltWorks, m_WorksNow;
+        float m_NextLook;
 
         /// <summary>The houses drawn as their models: where, and turned how far (degrees from +Z).</summary>
         readonly List<(string model, Vector3 at, float yaw)> m_Houses = new List<(string, Vector3, float)>();
@@ -82,6 +85,8 @@ namespace OpenSquare.Presentation.Underground
         readonly List<Entity> m_Nodes = new List<Entity>();
         readonly HashSet<Entity> m_SeenNodes = new HashSet<Entity>();
         readonly List<Entity> m_ChamberArms = new List<Entity>();
+
+        readonly HashSet<float2> m_LitRings = new HashSet<float2>();
 
         readonly List<TunnelWork> m_Works = new List<TunnelWork>();
 
@@ -145,6 +150,7 @@ namespace OpenSquare.Presentation.Underground
                 m_World = world;
                 m_NetworkQuery = em.CreateEntityQuery(typeof(RoadNetwork));
                 m_TunnelQuery = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
+                m_RunningQuery = em.CreateEntityQuery(ComponentType.ReadOnly<TunnelRunning>());
                 m_BuiltVersion = uint.MaxValue;
             }
 
@@ -154,8 +160,9 @@ namespace OpenSquare.Presentation.Underground
             bool modelsArrived = !m_HousesReady && AssetModels.Version != m_Models;
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
             bool waits = map == m_BuiltOn && TunnelPower.Version == m_BuiltPower && !modelsArrived && OpenSquare.Simulation.Roads.RoadImport.Holding(em);
-            if ((version != m_BuiltVersion || map != m_BuiltOn || m_Ground.Moved(map) || TunnelPower.Version != m_BuiltPower || modelsArrived) && !waits)
+            if ((version != m_BuiltVersion || map != m_BuiltOn || m_Ground.Moved(map) || TunnelPower.Version != m_BuiltPower || modelsArrived || EntranceWorks(em) != m_BuiltWorks) && !waits)
             {
+                m_BuiltWorks = m_WorksNow;
                 m_BuiltPower = TunnelPower.Version;
                 m_BuiltVersion = version;
                 m_BuiltOn = map;
@@ -171,6 +178,26 @@ namespace OpenSquare.Presentation.Underground
                 // Packages reloaded: back to boxes until the model is there again.
                 if (!AssetModels.Draw(model, at, yaw)) m_HousesReady = false;
             }
+        }
+
+        /// <summary>A number for the entrances being built now: another when works start or end. Looked up twice a second.</summary>
+        int EntranceWorks(EntityManager em)
+        {
+            if (Time.unscaledTime < m_NextLook) return m_WorksNow;
+            m_NextLook = Time.unscaledTime + 0.5f;
+            m_WorksNow = 0;
+            if (m_RunningQuery.IsEmptyIgnoreFilter) return 0;
+            using NativeArray<Entity> segments = m_RunningQuery.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in segments)
+            {
+                TunnelRunning r = em.GetComponentData<TunnelRunning>(e);
+                if (r.StartUntilMs == 0 && r.EndUntilMs == 0) continue;
+                // Added up, whatever order they come in.
+                m_WorksNow = unchecked(m_WorksNow + (int)math.hash(new int4(e.Index, r.StartUntilMs != 0 ? 1 + (int)r.StartKind : 0, r.EndUntilMs != 0 ? 1 + (int)r.EndKind : 0,
+                    (int)(r.StartHood * 8f) * 4096 + (int)(r.EndHood * 8f))));
+            }
+
+            return m_WorksNow;
         }
 
         void DrawWorks()
@@ -215,6 +242,7 @@ namespace OpenSquare.Presentation.Underground
             ChamberCount = 0;
             m_Nodes.Clear();
             m_SeenNodes.Clear();
+            m_LitRings.Clear();
             m_Houses.Clear();
             m_HousesReady = true;
 
@@ -298,8 +326,33 @@ namespace OpenSquare.Presentation.Underground
             ChamberCount++;
             bool lit = false;
             foreach (Entity arm in m_ChamberArms) lit |= TunnelPower.IsPowered(arm);
-            if (!lit || chamber.Slices != null) // round a ring or in a flared cavern, strips over the whole rectangle would hang in the rock (#1679)
+            if (!lit) return;
+            if (chamber.IsRing)
             {
+                // Once for the ring, whichever of its nodes comes first.
+                if (!m_LitRings.Add(new float2(chamber.Centre.X, chamber.Centre.Y))) return;
+                float radius = (chamber.CoreRadius + chamber.OuterRadius) * 0.5f, height = chamber.Roof - 0.6f;
+                float3 On(int i, float r)
+                {
+                    math.sincos(2f * math.PI * i / ChamberOutlines.RingPoints, out float sin, out float cos);
+                    return new float3(chamber.Centre.X + cos * r, height, chamber.Centre.Y + sin * r);
+                }
+
+                for (int i = 0; i < ChamberOutlines.RingPoints; i++) AddQuad(LightSubMesh, On(i, radius - 0.15f), On(i, radius + 0.15f), On(i + 1, radius + 0.15f), On(i + 1, radius - 0.15f), new float3(0f, -1f, 0f));
+                return;
+            }
+
+            if (chamber.Slices != null)
+            {
+                // Along the middle of each piece, under its own crown.
+                foreach (ChamberSlice s in chamber.Slices)
+                {
+                    float3 a0 = new float3(s.A.X, s.Roof - 0.6f, s.A.Y), b0 = new float3(s.B.X, s.Roof - 0.6f, s.B.Y);
+                    float2 d = math.normalizesafe(b0.xz - a0.xz);
+                    float3 r0 = new float3(d.y, 0f, -d.x) * 0.15f;
+                    AddQuad(LightSubMesh, a0 - r0, a0 + r0, b0 + r0, b0 - r0, new float3(0f, -1f, 0f));
+                }
+
                 return;
             }
 

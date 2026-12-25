@@ -555,6 +555,7 @@ namespace OpenSquare.Presentation.Terrain
                 {
                     if (!Overlaps(key, picture.Bounds)) continue;
                     Chunk chunk = m_Chunks[key];
+                    ground.matProps = FindHoles(chunk) ? chunk.HoleValues : null;   // open at a tunnel's mouth, as the ground is (#1679)
                     Graphics.RenderMesh(ground, chunk.Mesh, 0, chunk.Matrix);
                     if (chunk.Water != null && WaterView.Draws(WaterSurfaceKind.Grid)) Graphics.RenderMesh(water, chunk.Water, 0, chunk.Matrix);
                 }
