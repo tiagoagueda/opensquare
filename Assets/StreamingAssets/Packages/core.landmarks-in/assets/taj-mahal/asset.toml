@@ -16,7 +16,7 @@ available = "0001"
 
 [capacity]
 households = 0
-jobs = 150
+jobs = 100
 visitors = 0
 
 [underground]
@@ -37,7 +37,7 @@ osm = "way/375257537"
 [attraction]
 kind = "landmark"
 points = "auto"
-capacity = 6000
+capacity = 4000
 open = 6
 close = 18
 days = "daily"
