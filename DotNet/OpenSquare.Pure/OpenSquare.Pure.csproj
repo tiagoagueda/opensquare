@@ -376,6 +376,7 @@
     <Compile Include="$(OsDir)UI\Inspect\FreightTerminalFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\FirmSidingFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\RollingRoadFacts.cs" />
+    <Compile Include="$(OsDir)UI\Inspect\HazardFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\ProblemFacts.cs" />
     <Compile Include="$(OsDir)UI\Markers\MarkerMaths.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\ServicePlacement.cs" />

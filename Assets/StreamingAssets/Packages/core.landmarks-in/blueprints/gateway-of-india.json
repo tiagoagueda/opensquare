@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Gateway of India", "unique": true, "location": {"latitude": 18.9219628, "longitude": 72.8345609, "osm": "way/28845634"}},
+  "landmark": {"real_name": "Gateway of India", "unique": true, "location": {"latitude": 18.9219628, "longitude": 72.8345609, "osm": "way/28845634"}, "since": "1924-12", "build_price_eur": 15000000, "rebuild_price_eur": 15000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[12.06, 29.72], [-31.76, -4.51], [-12.06, -29.72], [31.76, 4.51]], "blend_m": 6.0}
   ],

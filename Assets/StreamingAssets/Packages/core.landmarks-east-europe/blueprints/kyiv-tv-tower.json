@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Київська телевежа", "unique": true, "location": {"latitude": 50.4711837, "longitude": 30.4534684, "osm": "way/983918616"}},
+  "landmark": {"real_name": "Київська телевежа", "unique": true, "location": {"latitude": 50.4711837, "longitude": 30.4534684, "osm": "way/983918616"}, "since": "1973", "build_price_eur": 80000000, "rebuild_price_eur": 80000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-47.32, -43.52], [43.52, -47.32], [47.32, 43.52], [-43.52, 47.32]], "blend_m": 7.6}
   ],

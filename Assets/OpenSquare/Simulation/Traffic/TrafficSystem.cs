@@ -156,6 +156,7 @@ namespace OpenSquare.Simulation.Traffic
                 !DemoActive && (OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.TakeLorry(shipment, vehicle, handling, from, to, TravelTimes, tick) ?? false);
             // Lorries to and from beyond the map by rolling road (#1363, CarShuttleSystem.TakeRollingRoad).
             Freight.RollingRoad = (shipment, vehicle, handling, tick) => !DemoActive && TakeRollingRoad(shipment, vehicle, handling, tick);
+            Freight.Boards = (shipment, good, kg) => OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.Journeys?.Carries(shipment, good, kg);
             m_ClockQuery = GetEntityQuery(typeof(SimClock));
             TravelTimes = new TrafficTravelTimes(() => Sim)
             {

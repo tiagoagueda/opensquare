@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Royal Exhibition Building", "unique": true, "location": {"latitude": -37.804636, "longitude": 144.9715175, "osm": "way/4817059"}},
+  "landmark": {"real_name": "Royal Exhibition Building", "unique": true, "location": {"latitude": -37.804636, "longitude": 144.9715175, "osm": "way/4817059"}, "since": "1880-10", "build_price_eur": 180000000, "rebuild_price_eur": 180000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[101.34, 44.94], [-85.52, 70.53], [-101.34, -44.94], [85.52, -70.53]], "blend_m": 9.7}
   ],

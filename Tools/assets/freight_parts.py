@@ -103,6 +103,8 @@ DESIGN = {
     "car-blue": (4.4, 1.8, 1.5),
     "car-grey": (4.4, 1.8, 1.5),
     "lorry-bay": (18.0, 4.0, 0.06),
+    "hazard-sign": (0.8, 0.12, 2.4),
+    "tank-level": (0.5, 0.1, 2.0),
 }
 
 # How far a model that works over the track reaches past its place's edge, m (the edge is 1.7 m from the track's centre).
@@ -111,7 +113,7 @@ TRACK_TO_EDGE = 1.7                                # PlatformGeometry.TrackToEdg
 
 PROPS = {"rmg-runway", "reach-stacker", "container", "container-red", "container-green", "container-grey", "container-reefer", "open-dock",
          "car-ramp", "conveyor", "stockpile", "log-stack", "hall-crane", "forklift", "floodlight", "buffer-stop", "trailer-module", "trailer", "rolling-ramp",
-         "roll-cage", "parcel-belt", "car", "car-blue", "car-grey", "lorry-bay"}
+         "roll-cage", "parcel-belt", "car", "car-blue", "car-grey", "lorry-bay", "hazard-sign", "tank-level"}
 PROP_FOOTING = 0.6
 
 
@@ -846,6 +848,24 @@ def register_parts(asset, materials):
                 s = 1 if i % 2 == 0 else -1
                 m.box("paint_grey", x - 0.25, x + 0.25, y, y + 0.45, *sorted((s * 0.08, s * 0.3)))
                 m.box("light_warm", x - 0.21, x + 0.21, y + 0.04, y + 0.41, *sorted((s * 0.3, s * 0.34)))
+
+    @part("hazard-sign", "Dangerous goods sign", "A diamond sign on a post, a black flame on white in a red border, at a place that takes dangerous goods.", "os-freight-dangerous")
+    def hazard_sign(m):
+        L, W, H = DESIGN["hazard-sign"]
+        y = H - L / 2
+        m.cbox("steel", 0.0, 0.0, 0.08, 0.08, 0.0, y)
+
+        def diamond(mat, half, x):
+            prism_x(m, mat, [(0.0, y - half), (half, y), (0.0, y + half), (-half, y)], -x, x)
+
+        diamond("red_paint", L / 2, W / 2 - 0.02)
+        diamond("paint_white", L / 2 - 0.07, W / 2 - 0.01)
+        prism_x(m, "paint_black", [(-0.12, y - 0.1), (0.12, y - 0.1), (0.13, y), (0.0, y + 0.2), (-0.13, y)], -W / 2, W / 2)
+
+    @part("tank-level", "Tank level gauge", "A blue bar up the side of a storage tank. The game makes it as high as the liquid in the tank stands.", "ruler")
+    def tank_level(m):
+        L, W, H = DESIGN["tank-level"]
+        m.box("blue_paint", -W / 2, W / 2, 0.0, H, -L / 2, L / 2)
 
     @part("buffer-stop", "Buffer stop", "A steel buffer stop at the end of a siding: a braced frame with a red beam, two buffers and a red lamp. The train comes from -Z.", "traffic-cone")
     def buffer_stop(m):

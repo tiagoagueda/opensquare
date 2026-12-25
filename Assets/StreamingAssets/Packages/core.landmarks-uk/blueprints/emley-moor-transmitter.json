@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Emley Moor transmitting station", "unique": true, "location": {"latitude": 53.6120648, "longitude": -1.6644672, "osm": "way/476925020"}},
+  "landmark": {"real_name": "Emley Moor transmitting station", "unique": true, "location": {"latitude": 53.6120648, "longitude": -1.6644672, "osm": "way/476925020"}, "since": "1971", "build_price_eur": 60000000, "rebuild_price_eur": 60000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-17.89, -17.89], [17.89, -17.89], [17.89, 17.89], [-17.89, 17.89]], "blend_m": 6.0}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Cattedrale di Santa Maria del Fiore", "unique": true, "location": {"latitude": 43.7731215, "longitude": 11.2561821, "osm": "way/43768260"}},
+  "landmark": {"real_name": "Cattedrale di Santa Maria del Fiore", "unique": true, "location": {"latitude": 43.7731215, "longitude": 11.2561821, "osm": "way/43768260"}, "since": "1436", "build_price_eur": 900000000, "rebuild_price_eur": 900000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[117.57, -53.46], [119.36, 49.32], [-117.57, 53.46], [-119.36, -49.32]], "blend_m": 8.6}
   ],

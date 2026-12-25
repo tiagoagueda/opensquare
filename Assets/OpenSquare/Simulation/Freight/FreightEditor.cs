@@ -21,9 +21,6 @@ namespace OpenSquare.Simulation.Freight
     /// </summary>
     public static partial class FreightEditor
     {
-        /// <summary>The reason a freight command gives while it does nothing yet. No tool sends one before, so no player reads it.</summary>
-        public const string NotBuilt = "not built yet";
-
         // ---------------------------------------------------------------- tracks
 
         /// <summary>
@@ -189,7 +186,7 @@ namespace OpenSquare.Simulation.Freight
                     if (p.Track == 0) place = new LoadingPlace { Host = LoadingHost.Ground, Centre = Round(centre), Size = Round(size), Yaw = yaw };
                     else if (!offer.Ground.Beside(em, p, offer.DeclaredTracks[p.Track - 1], out place)) continue;
                     place.Kind = p.Place;
-                    place.Flags = rules.FlagsOf(p.Place);
+                    place.Flags = FreightQueries.ReadyMade(rules.FlagsOf(p.Place));
                     place.Product = p.Product;
                     place.Terminal = terminal;
                     place.ValueCents = part.ValueCents;
@@ -207,7 +204,7 @@ namespace OpenSquare.Simulation.Freight
                 {
                     e = AddStorage(em, new FreightStorage
                     {
-                        Kind = p.Store, Flags = rules.FlagsOf(p.Store), Product = p.Product, Terminal = terminal, Centre = centre, Size = size, Yaw = yaw, Step = p.Size,
+                        Kind = p.Store, Flags = FreightQueries.ReadyMade(rules.FlagsOf(p.Store)), Product = p.Product, Terminal = terminal, Centre = centre, Size = size, Yaw = yaw, Step = p.Size,
                         ValueCents = part.ValueCents, PaidCents = cents,
                     });
                 }

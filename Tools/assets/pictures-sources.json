@@ -1561,6 +1561,66 @@
   "glyph/os-gauge-762": {
    "models": {}
   },
+  "glyph/os-hazard-1-1": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-2": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-3": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-4": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-5": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-6": {
+   "models": {}
+  },
+  "glyph/os-hazard-2-1": {
+   "models": {}
+  },
+  "glyph/os-hazard-2-2": {
+   "models": {}
+  },
+  "glyph/os-hazard-2-3": {
+   "models": {}
+  },
+  "glyph/os-hazard-3": {
+   "models": {}
+  },
+  "glyph/os-hazard-4-1": {
+   "models": {}
+  },
+  "glyph/os-hazard-4-2": {
+   "models": {}
+  },
+  "glyph/os-hazard-4-3": {
+   "models": {}
+  },
+  "glyph/os-hazard-5-1": {
+   "models": {}
+  },
+  "glyph/os-hazard-5-2": {
+   "models": {}
+  },
+  "glyph/os-hazard-6-1": {
+   "models": {}
+  },
+  "glyph/os-hazard-6-2": {
+   "models": {}
+  },
+  "glyph/os-hazard-7": {
+   "models": {}
+  },
+  "glyph/os-hazard-8": {
+   "models": {}
+  },
+  "glyph/os-hazard-9": {
+   "models": {}
+  },
   "glyph/os-lane-backward": {
    "models": {}
   },

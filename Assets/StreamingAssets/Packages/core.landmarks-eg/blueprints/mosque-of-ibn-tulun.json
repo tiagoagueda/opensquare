@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Mosque of Ibn Tulun", "unique": true, "location": {"latitude": 30.0287366, "longitude": 31.2495381, "osm": "relation/74081"}},
+  "landmark": {"real_name": "Mosque of Ibn Tulun", "unique": true, "location": {"latitude": 30.0287366, "longitude": 31.2495381, "osm": "relation/74081"}, "since": "0879", "build_price_eur": 60000000, "rebuild_price_eur": 60000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-2.09, 118.37], [-114.86, 28.66], [2.09, -118.37], [114.86, -28.66]], "blend_m": 12.0}
   ],

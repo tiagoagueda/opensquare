@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Schloss Neuschwanstein", "unique": true, "location": {"latitude": 47.5575484, "longitude": 10.7495463, "osm": "way/221601969"}},
+  "landmark": {"real_name": "Schloss Neuschwanstein", "unique": true, "location": {"latitude": 47.5575484, "longitude": 10.7495463, "osm": "way/221601969"}, "since": "1886", "build_price_eur": 280000000, "rebuild_price_eur": 280000000},
   "ground": [
     {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 965.1, "outline": [[135.28, -24.39], [84.21, 108.64], [-135.28, 24.39], [-84.21, -108.64]], "blend_m": 40.0}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Chenab Bridge", "unique": true, "location": {"latitude": 33.1509767, "longitude": 74.8826718, "osm": "way/973116007"}},
+  "landmark": {"real_name": "Chenab Bridge", "unique": true, "location": {"latitude": 33.1509767, "longitude": 74.8826718, "osm": "way/973116007"}, "since": "2025-06", "build_price_eur": 150000000, "rebuild_price_eur": 150000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-in/chenab-bridge", "at": {"latitude": 33.1509767, "longitude": 74.8826718, "heading_deg": 304.57}}
   ]

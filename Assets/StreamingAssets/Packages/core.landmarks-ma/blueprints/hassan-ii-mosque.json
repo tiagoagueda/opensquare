@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Hassan II Mosque", "unique": true, "location": {"latitude": 33.6081904, "longitude": -7.6324126, "osm": "relation/6002963"}},
+  "landmark": {"real_name": "Hassan II Mosque", "unique": true, "location": {"latitude": 33.6081904, "longitude": -7.6324126, "osm": "relation/6002963"}, "since": "1993-08", "build_price_eur": 965000000, "rebuild_price_eur": 965000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-155.92, -99.69], [146.64, -112.9], [155.92, 99.69], [-146.64, 112.9]], "blend_m": 17.7}
   ],

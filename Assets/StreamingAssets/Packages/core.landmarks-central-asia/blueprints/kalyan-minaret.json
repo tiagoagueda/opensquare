@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Kalyan Minaret", "unique": true, "location": {"latitude": 39.7756836, "longitude": 64.4150096, "osm": "node/3628025870"}},
+  "landmark": {"real_name": "Kalyan Minaret", "unique": true, "location": {"latitude": 39.7756836, "longitude": 64.4150096, "osm": "node/3628025870"}, "since": "1127", "build_price_eur": 7000000, "rebuild_price_eur": 7000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-10.41, -10.41], [10.41, -10.41], [10.41, 10.41], [-10.41, 10.41]], "blend_m": 6.0}
   ],

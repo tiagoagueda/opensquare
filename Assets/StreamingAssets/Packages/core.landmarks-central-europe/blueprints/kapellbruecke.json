@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Kapellbrücke", "unique": true, "location": {"latitude": 47.0516194, "longitude": 8.3074098, "osm": "way/396669328"}},
+  "landmark": {"real_name": "Kapellbrücke", "unique": true, "location": {"latitude": 47.0516194, "longitude": 8.3074098, "osm": "way/396669328"}, "since": "1365", "build_price_eur": 9000000, "rebuild_price_eur": 9000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-central-europe/kapellbruecke", "at": {"latitude": 47.0516194, "longitude": 8.3074098, "heading_deg": 0.0}}
   ]

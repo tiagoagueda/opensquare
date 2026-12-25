@@ -7,7 +7,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Akashi Kaikyō Bridge", "unique": true, "location": {"latitude": 34.6167187, "longitude": 135.0209485, "osm": "way/400448368"}},
+  "landmark": {"real_name": "Akashi Kaikyō Bridge", "unique": true, "location": {"latitude": 34.6167187, "longitude": 135.0209485, "osm": "way/400448368"}, "since": "1998-04", "build_price_eur": 3400000000, "rebuild_price_eur": 3400000000},
   "units": [
     {"id": "awaji", "asset": "core.landmarks-jp/akashi-kaikyo-bridge-awaji", "at": {"latitude": 34.6058358, "longitude": 135.0115958, "heading_deg": 35.27}},
     {"id": "main", "asset": "core.landmarks-jp/akashi-kaikyo-bridge", "at": {"latitude": 34.6167187, "longitude": 135.0209485, "heading_deg": 35.27}},

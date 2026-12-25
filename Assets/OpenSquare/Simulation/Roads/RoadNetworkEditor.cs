@@ -688,11 +688,11 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Over a drawn platform on the level (#1388): a level or grade crossing laid across it. A bridge or tunnel clearing it passes.
-            // Nor over a freight loading place, or through the zone dangerous goods keep free (#1363).
+            // Nor over a freight loading place, or, a road, through the zone dangerous goods keep free (#1363).
             bool separate = mode.Elevates() || mode.Tunnels();
             if (plan.Valid && (Stations.PlatformGuard.CrossingRefusal(em, curve, start.y, end.y, separate) ??
                                Freight.FreightGuard.CrossingRefusal(em, curve, start.y, end.y, separate, section) ??
-                               Freight.FreightZones.RoadRefusal(em, curve, start.y, end.y, separate, section.HalfWidth)) is string across)
+                               (section.Network == TrackNetwork.Road ? Freight.FreightZones.RoadRefusal(em, curve, start.y, end.y, separate, section.HalfWidth) : null)) is string across)
             {
                 plan.Issue = RoadPlan.Problem.Platform;
                 plan.PlatformReason = across;

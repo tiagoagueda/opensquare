@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Wat Phra Kaew", "unique": true, "location": {"latitude": 13.7515265, "longitude": 100.4926171, "osm": "way/230010054"}},
+  "landmark": {"real_name": "Wat Phra Kaew", "unique": true, "location": {"latitude": 13.7515265, "longitude": 100.4926171, "osm": "way/230010054"}, "since": "1785", "build_price_eur": 130000000, "rebuild_price_eur": 130000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-91.87, 80.2], [-74.21, -96.78], [91.87, -80.2], [74.21, 96.78]], "blend_m": 13.9}
   ],

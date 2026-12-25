@@ -81,8 +81,7 @@ namespace OpenSquare.Simulation.Transport
                 float2 edge = edges[p.End];
                 sites.Add((new RollingRoadSite
                 {
-                    // Dangerous goods wait for their flag (phase 3).
-                    Line = p.Number, Gate = t.Work.Gate, RailwayEnd = new MapPoint((int)math.round(edge.x), (int)math.round(edge.y)), DangerousGoods = false,
+                    Line = p.Number, Gate = t.Work.Gate, RailwayEnd = new MapPoint((int)math.round(edge.x), (int)math.round(edge.y)), DangerousGoods = t.Work.RollingRoadTakesDangerous,
                 }, t.Figures));
             }
 

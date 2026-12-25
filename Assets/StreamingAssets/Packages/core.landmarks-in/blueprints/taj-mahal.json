@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Taj Mahal", "unique": true, "location": {"latitude": 27.175009, "longitude": 78.0420899, "osm": "way/375257537"}},
+  "landmark": {"real_name": "Taj Mahal", "unique": true, "location": {"latitude": 27.175009, "longitude": 78.0420899, "osm": "way/375257537"}, "since": "1653", "build_price_eur": 900000000, "rebuild_price_eur": 900000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[62.99, 63.0], [-63.0, 62.99], [-62.99, -63.0], [63.0, -62.99]], "blend_m": 10.5}
   ],

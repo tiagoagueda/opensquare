@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Auckland Harbour Bridge", "unique": true, "location": {"latitude": -36.8312662, "longitude": 174.7452369, "osm": "way/302049182"}},
+  "landmark": {"real_name": "Auckland Harbour Bridge", "unique": true, "location": {"latitude": -36.8312662, "longitude": 174.7452369, "osm": "way/302049182"}, "since": "1959-05", "build_price_eur": 210000000, "rebuild_price_eur": 210000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-oceania/auckland-harbour-bridge", "at": {"latitude": -36.8312662, "longitude": 174.7452369, "heading_deg": 27.84}}
   ]

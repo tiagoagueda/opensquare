@@ -7,7 +7,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Great Seto Bridge", "unique": true, "location": {"latitude": 34.3946715, "longitude": 133.8121068, "osm": "relation/11161390"}},
+  "landmark": {"real_name": "Great Seto Bridge", "unique": true, "location": {"latitude": 34.3946715, "longitude": 133.8121068, "osm": "relation/11161390"}, "since": "1988-04", "build_price_eur": 3000000000, "rebuild_price_eur": 3000000000},
   "units": [
     {"id": "shimotsui-seto", "asset": "core.landmarks-jp/great-seto-bridge-shimotsui-seto", "at": {"latitude": 34.4309516, "longitude": 133.8059833, "heading_deg": 192.05}},
     {"id": "hitsuishijima-viaduct", "asset": "core.landmarks-jp/great-seto-bridge-hitsuishijima-viaduct", "at": {"latitude": 34.4186403, "longitude": 133.8047266, "heading_deg": 172.0}},

@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Aqueduto das Águas Livres", "unique": true, "location": {"latitude": 38.7298991, "longitude": -9.1700268, "osm": "way/675995512"}},
+  "landmark": {"real_name": "Aqueduto das Águas Livres", "unique": true, "location": {"latitude": 38.7298991, "longitude": -9.1700268, "osm": "way/675995512"}, "since": "1748", "build_price_eur": 140000000, "rebuild_price_eur": 140000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-portugal/aqueduto-das-aguas-livres", "at": {"latitude": 38.7298991, "longitude": -9.1700268, "heading_deg": 146.5}}
   ]

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Ark of Bukhara", "unique": true, "location": {"latitude": 39.7778911, "longitude": 64.4109515, "osm": "way/904471943"}},
+  "landmark": {"real_name": "Ark of Bukhara", "unique": true, "location": {"latitude": 39.7778911, "longitude": 64.4109515, "osm": "way/904471943"}, "since": "1800", "build_price_eur": 70000000, "rebuild_price_eur": 70000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[194.65, -104.19], [123.59, 182.95], [-194.65, 104.19], [-123.59, -182.95]], "blend_m": 20.0}
   ],

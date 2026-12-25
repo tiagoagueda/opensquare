@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "National Monument", "unique": true, "location": {"latitude": -6.1754049, "longitude": 106.8271669, "osm": "way/1159084257"}},
+  "landmark": {"real_name": "National Monument", "unique": true, "location": {"latitude": -6.1754049, "longitude": 106.8271669, "osm": "way/1159084257"}, "since": "1975-07", "build_price_eur": 90000000, "rebuild_price_eur": 90000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-55.1, -55.1], [55.1, -55.1], [55.1, 55.1], [-55.1, 55.1]], "blend_m": 9.2}
   ],

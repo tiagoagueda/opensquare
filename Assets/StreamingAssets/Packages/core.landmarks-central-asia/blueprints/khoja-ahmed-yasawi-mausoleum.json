@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Mausoleum of Khoja Ahmed Yasawi", "unique": true, "location": {"latitude": 43.2977123, "longitude": 68.2709422, "osm": "way/117854803"}},
+  "landmark": {"real_name": "Mausoleum of Khoja Ahmed Yasawi", "unique": true, "location": {"latitude": 43.2977123, "longitude": 68.2709422, "osm": "way/117854803"}, "since": "1405", "build_price_eur": 60000000, "rebuild_price_eur": 60000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-15.0, 47.6], [-49.87, -2.18], [15.0, -47.6], [49.87, 2.18]], "blend_m": 6.0}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Burana Tower", "unique": true, "location": {"latitude": 42.746425, "longitude": 75.2500792, "osm": "way/163524875"}},
+  "landmark": {"real_name": "Burana Tower", "unique": true, "location": {"latitude": 42.746425, "longitude": 75.2500792, "osm": "way/163524875"}, "since": "1100", "build_price_eur": 3000000, "rebuild_price_eur": 3000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[12.86, 12.87], [-12.87, 12.86], [-12.86, -12.87], [12.87, -12.86]], "blend_m": 6.0}
   ],

@@ -271,6 +271,10 @@ namespace OpenSquare.Presentation.Tools
 
         public bool IsOn(Mode mode) => CurrentMode == mode;
 
+        /// <summary>Whether it may put up a building now (#1363): a landmark or another building is picked, or it moves or copies them. Street furniture and trees are none.</summary>
+        public bool HoldsBuilding => CurrentMode == Mode.Move || CurrentMode == Mode.Copy ||
+            ((CurrentMode == Mode.Single || CurrentMode == Mode.Line) && Asset?.Definition is AssetDefinition d && d.Type != BuildingType.Prop && d.Type != BuildingType.Vehicle);
+
         public void SetMode(Mode mode)
         {
             CurrentMode = mode;
@@ -705,7 +709,7 @@ namespace OpenSquare.Presentation.Tools
             m_SitingKey = key;
             m_SitingAt = Time.unscaledTime;
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
-            m_Refused = world != null && world.IsCreated ? PropSiting.Refusals(world.EntityManager, asset.Definition, m_Points, m_Yaws, MovingId) : null;
+            m_Refused = world != null && world.IsCreated ? PropSiting.Previewed(world.EntityManager, asset, m_Points, m_Yaws, MovingId) : null;
             SkippedCount = 0;
             if (m_Refused == null) return;
             foreach (string r in m_Refused)

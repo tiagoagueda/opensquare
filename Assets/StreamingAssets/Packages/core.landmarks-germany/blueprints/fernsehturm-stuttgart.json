@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Fernsehturm Stuttgart", "unique": true, "location": {"latitude": 48.7557595, "longitude": 9.1901682, "osm": "way/203951586"}},
+  "landmark": {"real_name": "Fernsehturm Stuttgart", "unique": true, "location": {"latitude": 48.7557595, "longitude": 9.1901682, "osm": "way/203951586"}, "since": "1956-02", "build_price_eur": 11000000, "rebuild_price_eur": 11000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-13.43, -13.43], [13.43, -13.43], [13.43, 13.43], [-13.43, 13.43]], "blend_m": 6.0}
   ],

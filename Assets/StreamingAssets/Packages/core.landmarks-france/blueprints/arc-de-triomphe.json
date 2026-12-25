@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Arc de Triomphe de l'Étoile", "unique": true, "location": {"latitude": 48.8737788, "longitude": 2.2950402, "osm": "way/226413508"}},
+  "landmark": {"real_name": "Arc de Triomphe de l'Étoile", "unique": true, "location": {"latitude": 48.8737788, "longitude": 2.2950402, "osm": "way/226413508"}, "since": "1836-07", "build_price_eur": 130000000, "rebuild_price_eur": 130000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-3.98, 34.41], [-29.12, -18.77], [3.98, -34.41], [29.12, 18.77]], "blend_m": 6.0}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Hassan Tower", "unique": true, "location": {"latitude": 34.0241355, "longitude": -6.8227884, "osm": "way/253426261"}},
+  "landmark": {"real_name": "Hassan Tower", "unique": true, "location": {"latitude": 34.0241355, "longitude": -6.8227884, "osm": "way/253426261"}, "since": "1199", "build_price_eur": 14000000, "rebuild_price_eur": 14000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[7.3, 19.01], [-19.01, 7.3], [-7.3, -19.01], [19.01, -7.3]], "blend_m": 6.0}
   ],

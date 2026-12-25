@@ -233,8 +233,8 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("The terminal's forecourt, on the side away from the runway, needs a road.");
             }
 
-            // The kerb, car parks and the rest of the landside, outside the fence (issue #1416).
-            return CheckLandside(em, layout);
+            // The kerb, car parks and the rest of the landside, outside the fence (issue #1416); and goods terminals (#1363).
+            return CheckLandside(em, layout) ?? Freight.FreightZones.AirportRefusal(em, layout, self);
         }
 
         /// <summary>

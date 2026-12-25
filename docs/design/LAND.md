@@ -307,7 +307,8 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   meanwhile it is left free for ordinary development. `growth off` stops
   redevelopment too. An abandoned building (below) counts as old enough.
   Protected heritage (listed, or in a heritage area; see "Heritage
-  protection" below) is never redeveloped.
+  protection" below) is never redeveloped, nor a building whose plot is too near
+  the dangerous goods of a goods terminal (#1363).
   **Later:** ruleset-tunable thresholds and demand from the demand model
   (#258).
 - **Ageing, renovation, dereliction and abandonment** (issue #269,

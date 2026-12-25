@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Cathédrale Notre-Dame de Strasbourg", "unique": true, "location": {"latitude": 48.5818538, "longitude": 7.7510029, "osm": "relation/3541088"}},
+  "landmark": {"real_name": "Cathédrale Notre-Dame de Strasbourg", "unique": true, "location": {"latitude": 48.5818538, "longitude": 7.7510029, "osm": "relation/3541088"}, "since": "1439", "build_price_eur": 600000000, "rebuild_price_eur": 600000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[73.17, 2.69], [39.78, 61.47], [-73.17, -2.69], [-39.78, -61.47]], "blend_m": 6.0}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Oriental Pearl Tower", "unique": true, "location": {"latitude": 31.2420026, "longitude": 121.4953229, "osm": "way/40778038"}},
+  "landmark": {"real_name": "Oriental Pearl Tower", "unique": true, "location": {"latitude": 31.2420026, "longitude": 121.4953229, "osm": "way/40778038"}, "since": "1994-11", "build_price_eur": 250000000, "rebuild_price_eur": 250000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-76.91, -27.14], [36.47, -72.95], [76.91, 27.14], [-36.47, 72.95]], "blend_m": 9.0}
   ],

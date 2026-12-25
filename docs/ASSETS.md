@@ -2312,7 +2312,15 @@ landmark gets its own without a line in its generator:
   the heights and bands from the elevation data the maps use;
 - `WHOLES` makes the pieces of one bridge one landmark. Their decks must meet
   to 10 cm on the game's map, which has 111,320 m to a degree: lay the pieces
-  out with `landmark_kit.GAME_SCALE` (issue #1594).
+  out with `landmark_kit.GAME_SCALE` (issue #1594);
+- `Tools/assets/landmark_figures.py` has a row for each at a real place: the
+  date it was built (`since`) and its price (`build_price_eur` and
+  `rebuild_price_eur`, the same sum), and the generator stops without one
+  (issue #1669). Prices are in euros of 2025. One built since about 1900
+  whose cost is on record has that cost, brought to 2025 with its country's
+  consumer prices, and the row says the original sum. The others are
+  estimates of building them today, from their size, kind and finish. The
+  game counts years from 1, so one built before our era has `"0001"`.
 
 `LandmarkBlueprintTests` checks all of them.
 
@@ -3346,7 +3354,8 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   silo, a stockpile, a log stack, the steel hall and its crane, a forklift, the trailer
   transfer module (its bed is a `gate-left` node) and a parked trailer, new
   cars, a lorry bay, roll cages, the parcel lift and belt, the gate, the
-  floodlight, the buffer stop and the hump's control tower. Machines and
+  floodlight, the buffer stop, the hump's control tower, the sign for dangerous
+  goods and the bar that shows how full a tank is. Machines and
   buildings are `transport` (dated), the rest props (`PROPS`), which the props
   menu shows too. Drawn in the game's axes and mirrored, like the station
   parts: the track is on the game's +X, the length along +Z, but the origin is
@@ -3363,7 +3372,9 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   milk, gas and parcel wagons come in `-1000` and `-1067` too. Side buffers on
   1435 and 1668 mm, a centre coupler on the others. Lengths, masses and
   prices are estimates of the usual kind of each wagon.
-  Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`).
+  Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`), and the
+  placards of the UN classes `os-hazard-<class>` (`os-hazard-2-1`): our own simple
+  drawings with the class's number, in one colour like every glyph.
   `air-<part>` (`Tools/assets/air_cargo_parts.py`, #1421) are an airport's
   cargo parts, beside the sheds of core.europe-airports: `air-truck-dock` (one
   door, 3.75 m), `air-uld-rack` (one 18 m bay of a high-bay store, 22 m high),

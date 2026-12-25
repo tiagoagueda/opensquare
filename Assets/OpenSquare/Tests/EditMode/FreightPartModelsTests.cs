@@ -289,6 +289,60 @@ namespace OpenSquare.Tests
             Assert.That(lorry.Spec.GrossMassTonnes / lorry.Spec.Axles, Is.LessThanOrEqualTo(11.5));
         }
 
+        // The kinds of tank with their products, and every size the rules sell.
+        static IEnumerable<(FreightStorageKind kind, TankProduct product, int step)> Tanks()
+        {
+            foreach (int step in Rules.Of(FreightStorageKind.Tank).Steps)
+            {
+                foreach (TankProduct p in new[] { TankProduct.Oil, TankProduct.Chemicals, TankProduct.Food }) yield return (FreightStorageKind.Tank, p, step);
+            }
+
+            foreach (int step in Rules.Of(FreightStorageKind.GasTank).Steps) yield return (FreightStorageKind.GasTank, TankProduct.Gas, step);
+        }
+
+        [Test]
+        public void ATankOfEverySizeShowsHowFullItIs()
+        {
+            foreach ((FreightStorageKind kind, TankProduct product, int step) in Tanks())
+            {
+                string what = $"{product} {step}";
+                float side = FreightPartChecks.StepSide(kind, step);
+                List<PartPiece> empty = Of(kind, side, side, step, 0f, product), half = Of(kind, side, side, step, 0.5f, product), full = Of(kind, side, side, step, 1f, product);
+                Assert.That(empty.Count, Is.EqualTo(1), what + ": the tank alone");
+                Assert.That(empty[0].Id, Is.EqualTo((product == TankProduct.Food ? FreightPartModels.TankFood : product == TankProduct.Gas ? FreightPartModels.GasTank : FreightPartModels.Tank).Id), what);
+                Assert.That(half[1].Id, Is.EqualTo(FreightPartModels.TankLevel.Id), what);
+                Assert.That(half[1].ScaleY, Is.EqualTo(full[1].ScaleY / 2f).Within(1e-4f), what);
+                OnItsGround(full, side, side, 0f, what);
+                float top = FreightPartModels.TankLevel.Rise * full[1].ScaleY + full[1].Up, shell = ModelOf(full[0]).Rise * full[0].ScaleY;
+                Assert.That(top, Is.LessThan(shell).And.GreaterThan(shell * 0.5f), what + ": up the shell when full");
+            }
+        }
+
+        [Test]
+        public void TheSignStandsOnItsGround()
+        {
+            void Check(float length, float width, string what)
+            {
+                var into = new List<PartPiece>();
+                FreightPartModels.Sign(length, width, into);
+                Assert.That(into.Count, Is.EqualTo(1), what);
+                OnItsGround(into, length, width, 0f, what);
+            }
+
+            foreach ((FreightStorageKind kind, TankProduct product, int step) in Tanks()) Check(FreightPartChecks.StepSide(kind, step), FreightPartChecks.StepSide(kind, step), $"{product} {step}");
+            foreach (LoadingPlaceKind kind in Places())
+            {
+                PlaceRule rule = Rules.Of(kind);
+                if (kind == LoadingPlaceKind.TankRack || kind == LoadingPlaceKind.GasRack || (LoadingPlaceKinds.FlagsOf(kind) & PlaceFlags.DangerousGoods) != 0)
+                    Check(FreightDrawing.GhostLength(rule), rule.Width.Hard, kind.ToString());
+            }
+
+            Assert.That(FreightPartModels.HasSign(PlaceFlags.None, TankProduct.Food), Is.False, "milk is no danger");
+            Assert.That(FreightPartModels.HasSign(PlaceFlags.None, TankProduct.Oil), Is.True);
+            Assert.That(FreightPartModels.HasSign(PlaceFlags.DangerousGoods, TankProduct.None), Is.True);
+            Assert.That(FreightPartModels.HasSign(PlaceFlags.Reefer, TankProduct.None), Is.False);
+        }
+
         [Test]
         public void EveryKindRoleAndFlagHasItsGlyph()
         {
@@ -298,6 +352,7 @@ namespace OpenSquare.Tests
             glyphs.AddRange(FreightTrackRoles.All.Select(FreightGlyphs.Of));
             glyphs.Add(FreightGlyphs.Of(FreightTrackRole.None));
             glyphs.AddRange(new[] { PlaceFlags.Reefer, PlaceFlags.DangerousGoods, PlaceFlags.FoodGrade }.Select(FreightGlyphs.Of));
+            for (UnClass c = UnClass.C11; c <= UnClass.C9; c++) glyphs.Add(FreightGlyphs.Of(c));
             Assert.That(glyphs, Is.Unique);
             foreach (string glyph in glyphs)
             {
