@@ -3856,8 +3856,16 @@ holds Spain's:
 | `aqueduct-of-segovia` | Aqueduct of Segovia (Roman) | 44 double arches, 22.5 m high plus 6 m foundations, the 53.4° bend; mirrored for the game's X; `[clearance]` | 40.9477132, −4.1173779 (relation/18134148; the mid-run point moved 21 m because the model is recentred); 148.3° |
 | `puente-del-alamillo` | Puente del Alamillo, Seville (1992) | 254 m deck (OSM), 200 m main span from the pylon on the west bank, pylon 142 m leaning 32°, 13 cable pairs; `datum = "sea"`; `[deck-road]` core.avenue, 3 + 3 lanes, 60 km/h, at 12 m (the EU-DEM's ground on the approaches); `[deck-path-spine]` core.shared-path, the public walk on the spine (OSM way 332163730) | 37.4133592, −5.9906341 (way/453809114); 90.8° |
 | `sagrada-familia` | Sagrada Família, Barcelona (Gaudí), as built in 2026 | Tower of Jesus Christ 172.5 m, Virgin Mary 138 m, Evangelists 135 m, eight apostle towers; the Glory facade is not built; beacon; `[attraction]` | 41.4035614, 2.1743493 (relation/9194723; origin recentred); 134.5° |
-| `seville-cathedral-giralda` | Seville Cathedral and the Giralda | Gothic body 126 x 76 m, Capilla Real, Patio de los Naranjos, Giralda 104 m; `[attraction]` | 37.3859254, −5.9931194 (relation/5641600; recentred); 264.7° |
-| `alhambra` | Alhambra, Granada | walls 745 x 256 m, Alcazaba, Nasrid Palaces (Comares 45 m), the Palace of Charles V; no Generalife; `[attraction]`, 6 600 a day | 37.1765203, −3.5887375 (way/92528618; recentred); 115.8° |
+| `sagrada-familia-1930` | The same in 1930: the Nativity facade with its four towers and the apse's open walls on an empty plot | 107 m; `[attraction]` | 41.4035578, 2.1743636 (same relation; recentred); 134.5° |
+| `sagrada-familia-1976` | The same in 1976: the Passion facade with its four towers faces the Nativity, no nave between | 112.2 m; `[attraction]` | 41.4035543, 2.1743589 (same relation; recentred); 134.5° |
+| `sagrada-familia-2010` | The same in November 2010: nave, transept and apse roofed, two cranes, none of the six middle towers | 112.2 m; `[attraction]` | 41.4035382, 2.1743808 (same relation; recentred); 134.5° |
+| `seville-cathedral-giralda` | Seville Cathedral, main piece of the site with the Giralda | Gothic body 126 x 76 m, Capilla Real, Patio de los Naranjos; `[attraction]`, the one ticket on both pieces | 37.3859254, −5.9931194 (relation/5641600; recentred); 264.7° |
+| `seville-giralda` | The Giralda | 14 m square, 104 m; `[attraction]`, the same ticket | 37.3861883, −5.9925537 (way/310065910); 264.7° |
+| `alhambra` | The Nasrid Palaces, main piece of the Alhambra, Granada | Comares tower 45 m, Court of the Myrtles, Court of the Lions; `[attraction]`, the one ticket on each piece it opens; the site has 6 600 visitors a day in all, no Generalife | 37.1774095, −3.5895548 (way/279110939; recentred); 115.8° |
+| `alhambra-alcazaba` | The Alcazaba of the Alhambra | 116 x 111 m, Torre de la Vela 26.8 m; `[attraction]` | 37.1771184, −3.5917713 (way/26935518; recentred); 115.8° |
+| `alhambra-palace-of-charles-v` | The Palace of Charles V in the Alhambra | 63 m square, 17 m high, round court; `[attraction]` museum, free | 37.1767601, −3.5899387 (relation/2640220); 281.0° |
+| `alhambra-partal-and-upper-town` | The Partal and the upper Alhambra | 590 x 211 m on OSM's footprints: the Partal's portico, tower and pool, the church of Santa María (tower 30 m), the convent of San Francisco (Parador), the Calle Real's houses, the Puerta del Vino, gardens with hedges, paths and trees; `[attraction]` | 37.1763401, −3.5880878 (way/117357971; recentred); 115.8° |
+| `alhambra-walls` | The Alhambra's walls and towers | 745 x 256 m, walls 9 m, towers 15 m; no visitors of its own | 37.1765197, −3.5887368 (way/92528618; recentred); 115.8° |
 | `guggenheim-museum-bilbao` | Guggenheim Museum Bilbao †, a stylised mass of straight-edged blocks | 199 x 138 m, atrium 55 m; `[attraction]` museum | 43.2686492, −2.9335853 (way/118499485; recentred); 152.7° |
 
 The two towers' broadcast ranges, the attractions' hours and tickets and the
@@ -3867,7 +3875,7 @@ place on the west bank were rechecked against OSM on 8 December 2026.
 
 ### `core.landmarks-france`
 
-Unique landmarks of France, 9 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of France, 12 assets (heading = where the model's front faces, clockwise from north).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
@@ -3875,8 +3883,11 @@ Unique landmarks of France, 9 assets (heading = where the model's front faces, c
 | `eiffel-tower` | Eiffel Tower: The wrought-iron lattice tower on the Champ-de-Mars in Paris, Gustave Eiffel's company, 1889: four curved lattice legs on a 125 m square, joined by ar | 128 × 128 m, 330 m | 48.8582606, 2.2944985 (way/5013364); 44.2° |
 | `hollow-cube-arch` | Hollow Cube Arch (generic since #917, was `grande-arche`): a hollow-cube office building with a 70 m opening | 108 × 113 m, 112 m | no real place: placed by hand; held from release builds |
 | `millau-viaduct` | Millau Viaduct: The cable-stayed motorway viaduct of the A75 over the Tarn valley near Millau (2004, Michel Virlogeux and Norman Foster): 2,460 m long on seven piers  | `datum = "sea"`; 70 × 2508 m, 397 m | 44.0799773, 3.022642 (way/4296812); 173.6° |
-| `mont-saint-michel` | Mont-Saint-Michel: The tidal island of Mont-Saint-Michel in the bay between Normandy and Brittany, with its village, ramparts and abbey: a granite rock about 80 m high c | 281 × 239 m, 151 m | 48.6359645, -1.5113856 (way/211285890); 176.5° |
-| `notre-dame-de-paris` | Notre-Dame de Paris: The Gothic cathedral on the Ile de la Cite in Paris, begun in 1163: 128 m long and 48 m across the transept, a west front 43.5 m wide with two towers  | 48 × 130 m, 96 m | 48.8528979, 2.3498345 (way/201611261); 296.6° |
+| `mont-saint-michel` | Abbey of Mont-Saint-Michel, main piece of the site: the granite rock on its real ground heights (IGN RGE ALTI), wooded on the north slope, with La Merveille and the abbey church under its spire of 1897 | 281 × 235 m, 151 m | 48.6359686, -1.5114074 (way/211285890); 176.5° |
+| `mont-saint-michel-village` | Village and ramparts of Mont-Saint-Michel, the other piece: 74 slate-roofed houses on OSM's footprints up the south and east slopes, the ramparts with their named towers, the Porte du Roy | 267 × 217 m, 56 m | 48.6358761, -1.5112946 (way/41667871); 176.5° |
+| `notre-dame-de-paris` | Notre-Dame de Paris: The Gothic cathedral on the Ile de la Cite in Paris, begun in 1163: 128 m long and 48 m across the transept, a west front 43.5 m wide with two towers; as reopened in December 2024 | 48 × 130 m, 96 m | 48.8528979, 2.3498345 (way/201611261); 296.6° |
+| `notre-dame-de-paris-1864` | The same as Viollet-le-Duc's restoration left it, until the fire of 2019: the cock on the flèche is green, not gilded | 48 × 130 m, 96 m | the same place |
+| `notre-dame-de-paris-2019` | What the fire of April 2019 left: no roof, no flèche, black vaults open over the crossing, scaffolding and a crane; no visitors | 49 × 130 m, 84 m | the same place |
 | `phare-de-cordouan` | Cordouan Lighthouse: The lighthouse of Cordouan on its rock in the mouth of the Gironde estuary, begun in 1584 and raised in 1789: 67.5 m high in a ring of stone walls 41  | 43 × 43 m, 68 m | 45.5863198, -1.1733254 (way/100219438); 0.0° |
 | `pont-du-gard` | Pont du Gard: The Roman aqueduct bridge over the Gardon near Vers-Pont-du-Gard, about the 1st century AD, carrying the aqueduct of Nimes: three tiers of limestone a | 33 × 278 m, 49 m | 43.947266, 4.5352948 (way/143771287); 131.9° |
 | `strasbourg-cathedral` | Strasbourg Cathedral: The Gothic cathedral of Our Lady in Strasbourg, built from 1015 to 1439 in pink Vosges sandstone: 112 m long, a nave 32.6 m high, a west front 51.5 m  | 56 × 118 m, 142 m | 48.5818538, 7.7510029 (relation/3541088); 240.4° |
@@ -3966,13 +3977,14 @@ Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland, Serbia, Bulgari
 
 ### `core.landmarks-north-europe`
 
-Unique landmarks of the Netherlands, Belgium, Denmark, Sweden, Norway, Finland and Iceland, 19 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of the Netherlands, Belgium, Denmark, Sweden, Norway, Finland and Iceland, 20 assets (heading = where the model's front faces, clockwise from north).
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `nine-sphere-pavilion` | Nine-Sphere Pavilion (generic since #917, was `atomium`): nine steel spheres joined by tubes, 102 m with its mast | 84 × 94 m, 102 m | no real place: placed by hand; held from release builds |
 | `erasmusbrug` | Erasmus Bridge: Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the  | `datum = "sea"`; `[deck-road]` core.tram-avenue, 2 + 2 lanes, 50 km/h, with the two tram tracks between them at 60 km/h (`lane_speed_kmh`; OSM way 45662401: standard gauge; its 600 V DC is not declarable on a road deck); 34 × 802 m, 140 m | 51.9093228, 4.4859616 (way/315069701); 122.73° |
 | `euromast` | Euromast: Rotterdam's observation tower on the Nieuwe Maas, 1960 by Hugh Maaskant, 185 m with its Space Tower: a concrete shaft 9 m inside with 30 cm walls, a v | 26 × 26 m, 185 m | 51.9054049, 4.4666141 (way/238220164); 0.0° |
+| `euromast-1960` | Euromast (1960): the same tower before the Space Tower of 1970, with a flagpole on its roof | 26 × 26 m, 107 m | the same place |
 | `gerbrandytoren` | Gerbrandytoren: The Netherlands' main broadcasting tower at IJsselstein, near Lopik, 1961: a concrete tower about 100 m high, its 25 floors full of transmitters, carrying a guy | 389 × 339 m, 367 m | 52.0105045, 5.0532473 (way/54688034); 338.1° |
 | `great-belt-east-bridge-sprogoe` | Great Belt East Bridge, Sprogoe approach: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 5206 to 6760 m from the Zealand end): an approach viaduct | `datum = "sea"`; 31 × 1564 m, 53 m | 55.3376376, 11.0029674 (way/379382570); 257.08° |
 | `great-belt-east-bridge-zealand-1` | Great Belt East Bridge, Zealand approach 1: A stretch of the Great Belt East Bridge between Zealand and Sprogoe, 6.8 km in all (chainage 0 to 1354 m from the Zealand end): an approach viaduct of | `datum = "sea"`; 42 × 1364 m, 39 m | 55.3481752, 11.0848051 (way/378889740); 258.09° |

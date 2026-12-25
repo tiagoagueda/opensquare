@@ -13,7 +13,7 @@ namespace OpenSquare.Tests
     /// Tools/assets/landmarks_north_europe.py): the Atomium, the Erasmusbrug, the Euromast, the Turning Torso,
     /// the Maeslantkering, the Oresund Bridge in five pieces, the Great Belt East Bridge in four, the
     /// Hallgrimskirkja, the Oslo Opera House, the Gerbrandytoren, Kaknastornet and Nasinneula (docs/LANDMARKS.md
-    /// entries 91, 44, 19, 88, 100, 40, 41, 65, 93, 20, 23 and 24).
+    /// entries 91, 44, 19, 88, 100, 40, 41, 65, 93, 20, 23 and 24). The Euromast has an earlier stage, of 1960 (#1667).
     /// </summary>
     public class NorthEuropeLandmarksPackTests
     {
@@ -21,6 +21,7 @@ namespace OpenSquare.Tests
         const string Atomium = "nine-sphere-pavilion";   // generic since #917: no real place, no real name
         const string Erasmus = "erasmusbrug";
         const string Euromast = "euromast";
+        const string Euromast1960 = "euromast-1960";
         const string Torso = "twisting-tower";   // generic since #917: no real place, no real name
         const string Maeslant = "maeslantkering";
         const string Hallgrim = "hallgrimskirkja";
@@ -96,7 +97,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
-                Assert.That(count, Is.EqualTo(19));
+                Assert.That(count, Is.EqualTo(20));
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -110,18 +111,20 @@ namespace OpenSquare.Tests
             Assert.That(a[Atomium].HeightMetres, Is.EqualTo(102).Within(0.1));
             Assert.That(a[Erasmus].HeightMetres, Is.EqualTo(139).Within(1));
             Assert.That(a[Euromast].HeightMetres, Is.EqualTo(185).Within(0.1));
+            Assert.That(a[Euromast1960].HeightMetres, Is.EqualTo(107).Within(0.1), "with its flagpole, before the Space Tower");
             Assert.That(a[Torso].HeightMetres, Is.EqualTo(190).Within(0.1));
             // The Erasmusbrug is 802 m long and 33.8 m wide; the Euromast's base is the OSM ring, 26.4 m across.
             Assert.That(a[Erasmus].DepthMetres, Is.EqualTo(802).Within(1));
             Assert.That(a[Erasmus].WidthMetres, Is.EqualTo(33.8).Within(0.5));
             Assert.That(a[Euromast].WidthMetres, Is.EqualTo(26.4).Within(1));
+            Assert.That(a[Euromast1960].WidthMetres, Is.EqualTo(a[Euromast].WidthMetres), "the same tower");
             // The Atomium's lower spheres: a footprint of about 84 by 94 m.
             Assert.That(a[Atomium].WidthMetres, Is.EqualTo(84).Within(3));
             Assert.That(a[Atomium].DepthMetres, Is.EqualTo(94).Within(3));
 
             (string id, double lat, double lon)[] places =
             {
-                (Erasmus, 51.9093, 4.4860), (Euromast, 51.9054, 4.4666),
+                (Erasmus, 51.9093, 4.4860), (Euromast, 51.9054, 4.4666), (Euromast1960, 51.9054, 4.4666),
                 (Maeslant, 51.9547, 4.1634), (OresundMain, 55.5751, 12.8269), (BeltMain, 55.3419, 11.0357),
                 (Hallgrim, 64.1417, -21.9266), (Opera, 59.9075, 10.7526),
             };
@@ -147,6 +150,7 @@ namespace OpenSquare.Tests
             Assert.That(a[Atomium].Location, Is.Null, "a generic building stands for no real place");
             Assert.That(a[Erasmus].Location.Osm, Is.EqualTo("way/315069701"));
             Assert.That(a[Euromast].Location.Osm, Is.EqualTo("way/238220164"));
+            Assert.That(a[Euromast1960].Location.Osm, Is.EqualTo("way/238220164"));
             Assert.That(a[Torso].Location, Is.Null, "a generic building stands for no real place");
             Assert.That(a[Maeslant].Location.Osm, Is.EqualTo("relation/279919"));
         }
