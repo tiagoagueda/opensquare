@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Maracana Stadium", "unique": true, "location": {"latitude": -22.9121558, "longitude": -43.2301777, "osm": "relation/4587734"}},
+  "landmark": {"real_name": "Maracana Stadium", "unique": true, "location": {"latitude": -22.9121558, "longitude": -43.2301777, "osm": "relation/4587734"}, "since": "1950-06", "build_price_eur": 450000000, "rebuild_price_eur": 450000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[46.77, -237.3], [231.24, 70.91], [-46.77, 237.3], [-231.24, -70.91]], "blend_m": 20.0}
   ],

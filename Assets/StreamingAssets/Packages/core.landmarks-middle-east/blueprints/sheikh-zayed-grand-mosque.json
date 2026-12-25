@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Sheikh Zayed Grand Mosque", "unique": true, "location": {"latitude": 24.4124181, "longitude": 54.4749196, "osm": "relation/1635169"}},
+  "landmark": {"real_name": "Sheikh Zayed Grand Mosque", "unique": true, "location": {"latitude": 24.4124181, "longitude": 54.4749196, "osm": "relation/1635169"}, "since": "2007-12", "build_price_eur": 750000000, "rebuild_price_eur": 750000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-158.83, 77.92], [-111.02, -137.74], [158.83, -77.92], [111.02, 137.74]], "blend_m": 18.4}
   ],

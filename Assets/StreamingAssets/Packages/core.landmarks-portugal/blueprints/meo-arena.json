@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "MEO Arena", "unique": true, "location": {"latitude": 38.7684694, "longitude": -9.0938956, "osm": "way/821784762"}},
+  "landmark": {"real_name": "MEO Arena", "unique": true, "location": {"latitude": 38.7684694, "longitude": -9.0938956, "osm": "way/821784762"}, "since": "1998-05", "build_price_eur": 95000000, "rebuild_price_eur": 95000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[139.11, 82.96], [-124.42, 103.7], [-139.11, -82.96], [124.42, -103.7]], "blend_m": 15.6}
   ],

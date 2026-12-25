@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Kölner Dom", "unique": true, "location": {"latitude": 50.9413042, "longitude": 6.9581153, "osm": "way/4532022"}},
+  "landmark": {"real_name": "Kölner Dom", "unique": true, "location": {"latitude": 50.9413042, "longitude": 6.9581153, "osm": "way/4532022"}, "since": "1880-10", "build_price_eur": 1200000000, "rebuild_price_eur": 1200000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[83.12, -49.29], [79.47, 54.97], [-83.12, 49.29], [-79.47, -54.97]], "blend_m": 8.7}
   ],

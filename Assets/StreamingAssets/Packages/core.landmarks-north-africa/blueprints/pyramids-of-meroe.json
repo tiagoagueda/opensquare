@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Pyramids of Meroë", "unique": true, "location": {"latitude": 16.9382727, "longitude": 33.7499073, "osm": "way/313649889"}},
+  "landmark": {"real_name": "Pyramids of Meroë", "unique": true, "location": {"latitude": 16.9382727, "longitude": 33.7499073, "osm": "way/313649889"}, "since": "0001", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-171.45, -151.05], [171.45, -151.05], [171.45, 151.05], [-171.45, 151.05]], "blend_m": 20.0}
   ],

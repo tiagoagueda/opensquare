@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Dome of the Rock", "unique": true, "location": {"latitude": 31.778016, "longitude": 35.2352963, "osm": "way/4709536"}},
+  "landmark": {"real_name": "Dome of the Rock", "unique": true, "location": {"latitude": 31.778016, "longitude": 35.2352963, "osm": "way/4709536"}, "since": "0691", "build_price_eur": 140000000, "rebuild_price_eur": 140000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[28.99, 38.89], [-38.89, 28.99], [-28.99, -38.89], [38.89, -28.99]], "blend_m": 6.0}
   ],

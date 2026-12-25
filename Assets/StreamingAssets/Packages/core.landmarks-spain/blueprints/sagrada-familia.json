@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Basílica de la Sagrada Família", "unique": true, "location": {"latitude": 41.4035614, "longitude": 2.1743493, "osm": "relation/9194723"}},
+  "landmark": {"real_name": "Basílica de la Sagrada Família", "unique": true, "location": {"latitude": 41.4035614, "longitude": 2.1743493, "osm": "relation/9194723"}, "since": "2010-11", "build_price_eur": 1100000000, "rebuild_price_eur": 1100000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-9.87, 80.52], [-80.68, 8.46], [9.87, -80.52], [80.68, -8.46]], "blend_m": 8.4}
   ],

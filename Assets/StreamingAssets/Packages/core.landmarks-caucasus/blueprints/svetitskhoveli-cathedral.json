@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Svetitskhoveli Cathedral", "unique": true, "location": {"latitude": 41.8422726, "longitude": 44.7209851, "osm": "way/20593299"}},
+  "landmark": {"real_name": "Svetitskhoveli Cathedral", "unique": true, "location": {"latitude": 41.8422726, "longitude": 44.7209851, "osm": "way/20593299"}, "since": "1029", "build_price_eur": 40000000, "rebuild_price_eur": 40000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[37.05, -20.62], [37.94, 18.91], [-37.05, 20.62], [-37.94, -18.91]], "blend_m": 6.0}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Oceanário de Lisboa", "unique": true, "location": {"latitude": 38.7627681, "longitude": -9.093712, "osm": "relation/3084517"}},
+  "landmark": {"real_name": "Oceanário de Lisboa", "unique": true, "location": {"latitude": 38.7627681, "longitude": -9.093712, "osm": "relation/3084517"}, "since": "1998-05", "build_price_eur": 130000000, "rebuild_price_eur": 130000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-45.52, -130.04], [46.88, -129.56], [45.52, 130.04], [-46.88, 129.56]], "blend_m": 7.7}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Christ the Redeemer", "unique": true, "location": {"latitude": -22.9519173, "longitude": -43.2104585, "osm": "node/4919986733"}},
+  "landmark": {"real_name": "Christ the Redeemer", "unique": true, "location": {"latitude": -22.9519173, "longitude": -43.2104585, "osm": "node/4919986733"}, "since": "1931-10", "build_price_eur": 4800000, "rebuild_price_eur": 4800000},
   "ground": [
     {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 704.0, "outline": [[-183.69, 136.95], [-132.37, -187.01], [183.69, -136.95], [132.37, 187.01]], "blend_m": 150.0}
   ],

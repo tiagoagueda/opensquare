@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Mont-Saint-Michel", "unique": true, "location": {"latitude": 48.6359645, "longitude": -1.5113856, "osm": "way/211285890"}},
+  "landmark": {"real_name": "Mont-Saint-Michel", "unique": true, "location": {"latitude": 48.6359645, "longitude": -1.5113856, "osm": "way/211285890"}, "since": "1523", "build_price_eur": 900000000, "rebuild_price_eur": 900000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[151.76, 149.09], [-168.79, 129.48], [-151.76, -149.09], [168.79, -129.48]], "blend_m": 20.0}
   ],

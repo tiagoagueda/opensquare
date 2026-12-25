@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Himeji Castle", "unique": true, "location": {"latitude": 34.8393314, "longitude": 134.69402, "osm": "way/23707900"}},
+  "landmark": {"real_name": "Himeji Castle", "unique": true, "location": {"latitude": 34.8393314, "longitude": 134.69402, "osm": "way/23707900"}, "since": "1609", "build_price_eur": 180000000, "rebuild_price_eur": 180000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[22.99, 16.91], [-19.42, 20.92], [-22.99, -16.91], [19.42, -20.92]], "blend_m": 6.0}
   ],

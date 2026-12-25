@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Berliner Fernsehturm", "unique": true, "location": {"latitude": 52.5208202, "longitude": 13.4094214, "osm": "way/556435241"}},
+  "landmark": {"real_name": "Berliner Fernsehturm", "unique": true, "location": {"latitude": 52.5208202, "longitude": 13.4094214, "osm": "way/556435241"}, "since": "1969-10", "build_price_eur": 270000000, "rebuild_price_eur": 270000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-21.84, -21.84], [21.84, -21.84], [21.84, 21.84], [-21.84, 21.84]], "blend_m": 6.0}
   ],

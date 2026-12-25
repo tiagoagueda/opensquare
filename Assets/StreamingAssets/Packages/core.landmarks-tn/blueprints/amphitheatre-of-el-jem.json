@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Amphitheatre of El Jem", "unique": true, "location": {"latitude": 35.2964163, "longitude": 10.7069358, "osm": "relation/2894555"}},
+  "landmark": {"real_name": "Amphitheatre of El Jem", "unique": true, "location": {"latitude": 35.2964163, "longitude": 10.7069358, "osm": "relation/2894555"}, "since": "0238", "build_price_eur": 330000000, "rebuild_price_eur": 330000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[76.73, 88.97], [-98.51, 64.03], [-76.73, -88.97], [98.51, -64.03]], "blend_m": 12.9}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "El Castillo", "unique": true, "location": {"latitude": 20.6829897, "longitude": -88.5686416, "osm": "relation/3370923"}},
+  "landmark": {"real_name": "El Castillo", "unique": true, "location": {"latitude": 20.6829897, "longitude": -88.5686416, "osm": "relation/3370923"}, "since": "1100", "build_price_eur": 40000000, "rebuild_price_eur": 40000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-56.68, -22.03], [21.42, -56.91], [56.68, 22.03], [-21.42, 56.91]], "blend_m": 7.1}
   ],

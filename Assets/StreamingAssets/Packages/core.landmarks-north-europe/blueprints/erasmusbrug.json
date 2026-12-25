@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Erasmusbrug", "unique": true, "location": {"latitude": 51.9093228, "longitude": 4.4859616, "osm": "way/315069701"}},
+  "landmark": {"real_name": "Erasmusbrug", "unique": true, "location": {"latitude": 51.9093228, "longitude": 4.4859616, "osm": "way/315069701"}, "since": "1996-09", "build_price_eur": 300000000, "rebuild_price_eur": 300000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-north-europe/erasmusbrug", "at": {"latitude": 51.9093228, "longitude": 4.4859616, "heading_deg": 122.73}}
   ]

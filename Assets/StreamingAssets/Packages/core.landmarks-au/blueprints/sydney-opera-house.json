@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Sydney Opera House", "unique": true, "location": {"latitude": -33.8571033, "longitude": 151.2151204, "osm": "relation/9596872"}},
+  "landmark": {"real_name": "Sydney Opera House", "unique": true, "location": {"latitude": -33.8571033, "longitude": 151.2151204, "osm": "relation/9596872"}, "since": "1973-10", "build_price_eur": 720000000, "rebuild_price_eur": 720000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[88.84, 78.06], [-44.49, 109.57], [-88.84, -78.06], [44.49, -109.57]], "blend_m": 11.4}
   ],

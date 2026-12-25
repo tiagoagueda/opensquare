@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Mosteiro dos Jerónimos", "unique": true, "location": {"latitude": 38.6978358, "longitude": -9.2066452, "osm": "relation/3258300"}},
+  "landmark": {"real_name": "Mosteiro dos Jerónimos", "unique": true, "location": {"latitude": 38.6978358, "longitude": -9.2066452, "osm": "relation/3258300"}, "since": "1601", "build_price_eur": 450000000, "rebuild_price_eur": 450000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[129.62, 122.89], [-177.1, 23.23], [-129.62, -122.89], [177.1, -23.23]], "blend_m": 12.8}
   ],

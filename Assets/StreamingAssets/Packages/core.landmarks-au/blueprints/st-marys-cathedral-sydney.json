@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "St Mary's Cathedral", "unique": true, "location": {"latitude": -33.8712647, "longitude": 151.2134016, "osm": "way/16749128"}},
+  "landmark": {"real_name": "St Mary's Cathedral", "unique": true, "location": {"latitude": -33.8712647, "longitude": 151.2134016, "osm": "way/16749128"}, "since": "1928", "build_price_eur": 260000000, "rebuild_price_eur": 260000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[39.61, 59.8], [-24.91, 67.27], [-39.61, -59.8], [24.91, -67.27]], "blend_m": 6.0}
   ],

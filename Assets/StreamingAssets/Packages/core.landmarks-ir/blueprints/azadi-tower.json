@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Azadi Tower", "unique": true, "location": {"latitude": 35.6997384, "longitude": 51.3380605, "osm": "relation/7814369"}},
+  "landmark": {"real_name": "Azadi Tower", "unique": true, "location": {"latitude": 35.6997384, "longitude": 51.3380605, "osm": "relation/7814369"}, "since": "1971-10", "build_price_eur": 43000000, "rebuild_price_eur": 43000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-27.33, 39.56], [-24.6, -41.31], [27.33, -39.56], [24.6, 41.31]], "blend_m": 6.0}
   ],

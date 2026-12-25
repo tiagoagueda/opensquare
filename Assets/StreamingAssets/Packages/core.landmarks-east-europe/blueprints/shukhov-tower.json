@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Шуховская башня", "unique": true, "location": {"latitude": 55.7173218, "longitude": 37.6115936, "osm": "relation/1453198"}},
+  "landmark": {"real_name": "Шуховская башня", "unique": true, "location": {"latitude": 55.7173218, "longitude": 37.6115936, "osm": "relation/1453198"}, "since": "1922", "build_price_eur": 14000000, "rebuild_price_eur": 14000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-28.11, -28.11], [28.11, -28.11], [28.11, 28.11], [-28.11, 28.11]], "blend_m": 6.0}
   ],

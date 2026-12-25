@@ -122,7 +122,10 @@ the bridge is 17 km long, is Europe's longest crossing of 1998 and that the piec
 """
 
 import bisect
+import json
 import math
+
+import landmark_figures
 
 K = 111320.0   # metres per degree of latitude: the game's constant (AssetLocation.MetresPerDegree)
 
@@ -780,7 +783,8 @@ def blueprint(pack_id, coord, num):
         '  "datum": "sea",',
         '  "real_map": {"off_map": "clip"},',
         '  "landmark": {"real_name": "Ponte Vasco da Gama", "unique": true, "location": {"latitude": ' + coord(main.lat)
-        + ', "longitude": ' + coord(main.lon) + ', "elevation_m": 0, "osm": "' + OSM_MAIN + '"}},',
+        + ', "longitude": ' + coord(main.lon) + ', "elevation_m": 0, "osm": "' + OSM_MAIN + '"}, '
+        + json.dumps(landmark_figures.of(BLUEPRINT))[1:-1] + "},",
         '  "units": [',
         ",\n".join(units),
         "  ]",

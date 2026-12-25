@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Sungnyemun", "unique": true, "location": {"latitude": 37.5599887, "longitude": 126.9753596, "osm": "relation/10647050"}},
+  "landmark": {"real_name": "Sungnyemun", "unique": true, "location": {"latitude": 37.5599887, "longitude": 126.9753596, "osm": "relation/10647050"}, "since": "1398", "build_price_eur": 20000000, "rebuild_price_eur": 20000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[28.18, -3.25], [-5.79, 27.77], [-28.18, 3.25], [5.79, -27.77]], "blend_m": 6.0}
   ],

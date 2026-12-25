@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Pha That Luang", "unique": true, "location": {"latitude": 17.9766611, "longitude": 102.6364964, "osm": "relation/273288"}},
+  "landmark": {"real_name": "Pha That Luang", "unique": true, "location": {"latitude": 17.9766611, "longitude": 102.6364964, "osm": "relation/273288"}, "since": "1566", "build_price_eur": 30000000, "rebuild_price_eur": 30000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-71.3, 45.51], [-42.61, -73.07], [71.3, -45.51], [42.61, 73.07]], "blend_m": 9.8}
   ],

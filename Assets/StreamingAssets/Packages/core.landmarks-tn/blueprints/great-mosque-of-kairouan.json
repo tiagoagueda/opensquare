@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Great Mosque of Kairouan", "unique": true, "location": {"latitude": 35.6816024, "longitude": 10.103956, "osm": "relation/1369784"}},
+  "landmark": {"real_name": "Great Mosque of Kairouan", "unique": true, "location": {"latitude": 35.6816024, "longitude": 10.103956, "osm": "relation/1369784"}, "since": "0836", "build_price_eur": 60000000, "rebuild_price_eur": 60000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-2.67, -86.65], [78.16, -37.5], [2.67, 86.65], [-78.16, 37.5]], "blend_m": 7.9}
   ],

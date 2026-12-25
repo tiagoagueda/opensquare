@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Ακρόπολη Αθηνών", "unique": true, "location": {"latitude": 37.9716476, "longitude": 23.7263835, "osm": "relation/4423249"}},
+  "landmark": {"real_name": "Ακρόπολη Αθηνών", "unique": true, "location": {"latitude": 37.9716476, "longitude": 23.7263835, "osm": "relation/4423249"}, "since": "0001", "build_price_eur": 450000000, "rebuild_price_eur": 450000000},
   "ground": [
     {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 136.9, "outline": [[-203.47, 63.86], [-154.88, -146.59], [203.47, -63.86], [154.88, 146.59]], "blend_m": 25.0}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Havana Cathedral", "unique": true, "location": {"latitude": 23.141354, "longitude": -82.3518496, "osm": "way/23870813"}},
+  "landmark": {"real_name": "Havana Cathedral", "unique": true, "location": {"latitude": 23.141354, "longitude": -82.3518496, "osm": "way/23870813"}, "since": "1777", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[7.74, 38.93], [-33.82, 20.77], [-7.74, -38.93], [33.82, -20.77]], "blend_m": 6.0}
   ],

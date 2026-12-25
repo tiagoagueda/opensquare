@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Rīgas radio un televīzijas tornis", "unique": true, "location": {"latitude": 56.9239661, "longitude": 24.1369244, "osm": "way/87780397"}},
+  "landmark": {"real_name": "Rīgas radio un televīzijas tornis", "unique": true, "location": {"latitude": 56.9239661, "longitude": 24.1369244, "osm": "way/87780397"}, "since": "1989", "build_price_eur": 130000000, "rebuild_price_eur": 130000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-44.16, -44.28], [44.16, -44.28], [44.16, 44.28], [-44.16, 44.28]], "blend_m": 7.4}
   ],

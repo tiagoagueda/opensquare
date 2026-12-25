@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Blackpool Tower", "unique": true, "location": {"latitude": 53.8159315, "longitude": -3.0552424, "osm": "way/213940301"}},
+  "landmark": {"real_name": "Blackpool Tower", "unique": true, "location": {"latitude": 53.8159315, "longitude": -3.0552424, "osm": "way/213940301"}, "since": "1894-05", "build_price_eur": 90000000, "rebuild_price_eur": 90000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[40.69, -49.77], [33.36, 54.95], [-40.69, 49.77], [-33.36, -54.95]], "blend_m": 6.2}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Tokyo Station Marunouchi Building", "unique": true, "location": {"latitude": 35.6811898, "longitude": 139.7660872, "osm": "relation/4856156"}},
+  "landmark": {"real_name": "Tokyo Station Marunouchi Building", "unique": true, "location": {"latitude": 35.6811898, "longitude": 139.7660872, "osm": "relation/4856156"}, "since": "1914-12", "build_price_eur": 400000000, "rebuild_price_eur": 400000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-13.81, -167.72], [82.85, 146.48], [13.81, 167.72], [-82.85, -146.48]], "blend_m": 6.0}
   ],

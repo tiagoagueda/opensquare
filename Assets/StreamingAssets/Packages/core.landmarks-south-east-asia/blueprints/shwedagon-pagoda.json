@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Shwedagon Pagoda", "unique": true, "location": {"latitude": 16.7983376, "longitude": 96.1496009, "osm": "way/117379705"}},
+  "landmark": {"real_name": "Shwedagon Pagoda", "unique": true, "location": {"latitude": 16.7983376, "longitude": 96.1496009, "osm": "way/117379705"}, "since": "1775", "build_price_eur": 260000000, "rebuild_price_eur": 260000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-79.75, -78.75], [79.75, -78.75], [79.75, 78.75], [-79.75, 78.75]], "blend_m": 13.1}
   ],

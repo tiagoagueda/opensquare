@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Arch of Septimius Severus, Leptis Magna", "unique": true, "location": {"latitude": 32.6356344, "longitude": 14.289154, "osm": "way/893077486"}},
+  "landmark": {"real_name": "Arch of Septimius Severus, Leptis Magna", "unique": true, "location": {"latitude": 32.6356344, "longitude": 14.289154, "osm": "way/893077486"}, "since": "0203", "build_price_eur": 8000000, "rebuild_price_eur": 8000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[16.52, -1.49], [1.98, 16.46], [-16.52, 1.49], [-1.98, -16.46]], "blend_m": 6.0}
   ],
