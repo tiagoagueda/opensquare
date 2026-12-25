@@ -3591,7 +3591,7 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   `remote-tower-mast`; `airport-fire-station-small`; fuel parts (`fuel-tank` in its bund,
   `fuel-farm` with three tanks, a pump house and a tanker gantry, `hydrant-pit`, `bowser-bay`);
   the cargo sheds by grade, `cargo-shed-manual`, `cargo-shed` (standard) and
-  `cargo-shed-automated` (#1421: each exactly 90 by 40 m with its canopy, airside doors at +Z,
+  `cargo-shed-automated` (#1421: walls exactly 90 by 40 m, a 5 m canopy over the airside doors beyond them at +Z,
   a blank back wall for the truck docks the player draws); the piers `terminal-pier` (code C,
   gates 40 m apart) and `terminal-pier-wide` (code E, 80 m apart), bridgeheads 4 m up on both
   long sides; the drawn-only stand props `gse-chocks-cones` and `gse-tail-stand`; the parts of

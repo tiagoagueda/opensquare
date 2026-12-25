@@ -806,11 +806,12 @@ def bowser_bay(m):
 
 # ---------------------------------------------------------------- cargo and piers (#1416, #1421)
 
-# The three grades of a drawn cargo shed (AirportCargo.cs), each exactly 90 by 40 m and 12.5 m high with nothing beyond: the
+# The three grades of a drawn cargo shed (AirportCargo.cs), its walls exactly 90 by 40 m, 12.5 m high, a 5 m canopy beyond the front: the
 # game sets as many side by side as fit the shed's front and stretches them to it, stands the truck docks (core.freight-parts/
 # air-truck-dock) against the back wall, -Z, which has no doors of its own, and draws the apron in front.
 SHED_W, SHED_D, SHED_H = 90.0, 40.0, 12.5
-SHED_FRONT = 15.0       # the front wall, under a 5 m deep canopy that ends on the footprint's edge
+SHED_FRONT = SHED_D / 2  # the front wall stands on the footprint's edge, so a high-bay store as deep as its shed stays behind it
+SHED_CANOPY = 5.0       # how far the canopy reaches over the apron
 
 
 def shed_door(m, x, w, h, mat="paint_white", bars=4):
@@ -836,8 +837,8 @@ def roller_deck(m, x0, x1):
 
 
 def shed_canopy(m, y, mat, step):
-    """The canopy over the airside doors, on posts at the footprint's edge."""
-    x0, x1, z = -SHED_W / 2, SHED_W / 2, SHED_D / 2
+    """The canopy over the airside doors, on posts at its outer edge."""
+    x0, x1, z = -SHED_W / 2, SHED_W / 2, SHED_FRONT + SHED_CANOPY
     m.box(mat, x0, x1, y, y + 0.45, SHED_FRONT, z)
     for i in range(int(SHED_W / step)):
         x = x0 + step * i + step * 0.5
@@ -853,7 +854,7 @@ def back_windows(m, y0, y1, n, w):
 
 
 @asset("cargo-shed-manual", "Cargo shed, manual", "A simple air cargo shed worked with forklifts: a 90 by 40 m hall under a pitched metal roof with a ridge vent, six wide sliding doors to the apron under a canopy, and a blank back wall for the truck docks.",
-       "transport", storeys=1, jobs=25, depth_m=1.0, icon="os-air-cargo-manual")
+       "transport", storeys=1, jobs=25, depth_m=1.0, icon="os-air-cargo-manual", footing=(SHED_W, SHED_D), centred=True)
 def cargo_shed_manual(m):
     hx, hz, eaves, rise = SHED_W / 2, SHED_D / 2, 8.4, 3.3
     edge = SHED_FRONT + 0.8                                                                 # the roof's front eaves
@@ -882,7 +883,7 @@ def cargo_shed_manual(m):
 
 
 @asset("cargo-shed", "Cargo shed", "An air cargo shed with racks and roller beds: a 90 by 40 m hall clad in steel, nine doors to the apron under a canopy, each with a roller deck where containers leave their dollies, offices over them, and a blank back wall for the truck docks.",
-       "transport", storeys=1, jobs=36, depth_m=1.0, icon="os-air-cargo-standard")
+       "transport", storeys=1, jobs=36, depth_m=1.0, icon="os-air-cargo-standard", footing=(SHED_W, SHED_D), centred=True)
 def cargo_shed(m):
     hx, hz, roof = SHED_W / 2, SHED_D / 2, 11.2
     back = -hz + 0.06
@@ -904,7 +905,7 @@ def cargo_shed(m):
 
 
 @asset("cargo-shed-automated", "Cargo shed, automated", "An automated air cargo terminal: a 90 by 40 m hall in dark cladding with a door for containers every 5 m of its front and long roller decks before them, a glazed hall for the container lift in the middle, solar panels on the roof, and a blank back wall for the truck docks.",
-       "transport", storeys=1, jobs=32, depth_m=1.0, icon="os-air-cargo-automated")
+       "transport", storeys=1, jobs=32, depth_m=1.0, icon="os-air-cargo-automated", footing=(SHED_W, SHED_D), centred=True)
 def cargo_shed_automated(m):
     hx, hz, roof = SHED_W / 2, SHED_D / 2, 11.4
     back = -hz + 0.06
@@ -929,15 +930,15 @@ def cargo_shed_automated(m):
         m.box("aluminium", x - 0.08, x + 0.08, 0.0, 11.9, face, face + 0.1)
     for y in (3.0, 6.05, 9.0):
         m.box("aluminium", -8.0, 8.0, y - 0.08, y + 0.08, face, face + 0.12)
-    m.box("paint_white", -8.4, 8.4, 11.9, 12.3, SHED_FRONT - 6.4, hz)
+    m.box("paint_white", -8.4, 8.4, 11.9, 12.3, SHED_FRONT - 6.4, SHED_FRONT + SHED_CANOPY)
     for i in range(8):                                                                      # solar panels, tilted to one side
         x = -39.0 + i * 11.1
-        for z in (-16.0, -11.5, -7.0, -2.5, 2.0):
+        for z in (-16.0, -11.5, -7.0, -2.5, 2.0, 6.5):
             y, a, b, c, d = roof, x - 4.6, x + 4.6, z - 1.6, z + 1.6
             p = [(a, y, c), (b, y, c), (b, y, d), (a, y, d), (a, y + 0.1, c), (b, y + 0.1, c), (b, y + 0.75, d), (a, y + 0.75, d)]
             m.solid("solar", p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
     for x in (-33.45, 33.15):
-        m.box("paint_white", x - 0.55, x + 0.55, roof, SHED_H, -18.0, 4.0)                   # ducts between the panels
+        m.box("paint_white", x - 0.55, x + 0.55, roof, SHED_H, -18.0, 8.5)                   # ducts between the panels
     back_windows(m, 7.6, 9.4, 9, 7.0)
 
 

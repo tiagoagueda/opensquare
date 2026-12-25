@@ -130,7 +130,7 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        /// <summary>The footprint a part's model is made to, metres: a whole building with its canopies, one dock door, one bay of racks.</summary>
+        /// <summary>The footprint a part's model is made to, metres: a shed's walls (its canopy reaches 5 m beyond the front), another building with its canopies, one dock door, one bay of racks.</summary>
         public static (float x, float z) ModelSize(AirportPart p)
         {
             switch (p.Kind)

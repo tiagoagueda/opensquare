@@ -113,26 +113,29 @@ def register(asset, materials, problems):
 
     @part("air-uld-rack", "High-bay container store", "One 18 m bay of a high-bay store in a cargo shed: racks of air cargo containers on both sides of an aisle, worked by a stacker crane, under a tall clad housing that stands up through the shed's roof. The game repeats it to fill the store.", "os-air-cargo-high-bay", depth=2.0)
     def uld_rack(m, W, D, H):
-        # Below 12.4 m it stands inside the shed; what shows in the city is the housing above.
-        hx, hz, top = W / 2, D / 2, 12.4
-        m.box("concrete", -hx, hx, 0.0, 0.15, -hz, hz)
+        # Its racks stand inside the shed; what shows in the city is the housing above. That begins below the lowest eaves
+        # (the manual shed's, 8.4 m), a hand's breadth in from the edge until it is over every roof (12.4 m), so it neither
+        # shows its racks above a roof nor lies in the same plane as the shed's walls.
+        hx, hz, top, gap = W / 2, D / 2, 8.0, 0.12
+        m.box("concrete", -hx + gap, hx - gap, 0.0, 0.15, -hz + gap, hz - gap)
         for s in (-1, 1):
             for x in (2.3, 8.75):
                 for z in (-8.75, 0.0, 8.75):
                     m.box("blue_paint", s * x - 0.12, s * x + 0.12, 0.15, top, z - 0.12, z + 0.12)
-            for k in range(4):
-                y = 0.4 + k * 3.0
+            for k in range(3):
+                y = 0.4 + k * 2.6
                 m.box("paint_orange", *sorted((s * 2.5, s * 8.55)), y, y + 0.18, -8.6, 8.6)
                 for i in range(4):
                     if (i + 2 * k + (s > 0)) % 7 == 3:
                         continue                                                    # an empty place
-                    uld(m, s * 5.5, -6.5 + i * 4.35, y + 0.18, ("aluminium", "paint_white", "paint_silver")[(i + k) % 3], w=5.0, d=3.1, h=2.3)
+                    uld(m, s * 5.5, -6.5 + i * 4.35, y + 0.18, ("aluminium", "paint_white", "paint_silver")[(i + k) % 3], w=5.0, d=3.1, h=2.2)
         for x in (-1.0, 1.0):                                                       # the stacker crane in the aisle
             m.box("yellow_paint", x - 0.2, x + 0.2, 0.7, top, 2.8, 3.2)
         m.box("yellow_paint", -1.7, 1.7, 0.2, 0.7, 1.2, 4.8)
         m.box("paint_grey", -1.5, 1.5, 5.0, 5.4, 1.6, 4.4)
-        m.box("steel", -0.08, 0.08, 0.15, 0.2, -hz, hz)
-        m.box("paint_grey", -hx, hx, top, 13.0, -hz, hz)                            # the housing
+        m.box("steel", -0.08, 0.08, 0.15, 0.2, -hz + gap, hz - gap)
+        m.box("cladding_silver", -hx + gap, hx - gap, top, 12.4, -hz + gap, hz - gap)       # the housing
+        m.box("paint_grey", -hx, hx, 12.4, 13.0, -hz, hz)
         m.box("cladding_silver", -hx, hx, 13.0, 19.4, -hz, hz)
         m.box("blue_paint", -hx, hx, 19.4, 20.4, -hz, hz)
         m.box("cladding_silver", -hx, hx, 20.4, 21.5, -hz, hz)

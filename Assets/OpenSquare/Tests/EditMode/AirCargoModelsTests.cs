@@ -20,6 +20,9 @@ namespace OpenSquare.Tests
     {
         static readonly Dictionary<string, Dictionary<string, AssetDefinition>> s_Packages = new Dictionary<string, Dictionary<string, AssetDefinition>>();
 
+        /// <summary>How far a shed's canopy reaches beyond its front wall, metres.</summary>
+        const float CanopyM = 5f;
+
         static string Folder(string package) => Path.Combine(BasePackDatesTests.PackagesFolder(), package);
 
         static AssetDefinition Asset(string fullId)
@@ -45,6 +48,30 @@ namespace OpenSquare.Tests
             return GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{id[1]}/{Asset(fullId).Model}"));
         }
 
+        /// <summary>The corners of a model's faces of some materials, in its own axes (these models have no moving parts).</summary>
+        static List<float[]> Points(string fullId, params string[] materials)
+        {
+            string[] id = fullId.Split('/');
+            using ModPackage package = ModPackage.Open(Folder(id[0]));
+            byte[] glb = package.ReadBytes($"{AssetDefinition.Folder}/{id[1]}/{Asset(fullId).Model}");
+            int json = BitConverter.ToInt32(glb, 12), data = 20 + json + 8;
+            object doc = JsonLite.Parse(System.Text.Encoding.UTF8.GetString(glb, 20, json));
+            List<object> accessors = JsonLite.Arr(doc, "accessors"), views = JsonLite.Arr(doc, "bufferViews"), named = JsonLite.Arr(doc, "materials");
+            var points = new List<float[]>();
+            foreach (object primitive in JsonLite.Arr(doc, "meshes").SelectMany(m => JsonLite.Arr(m, "primitives")))
+            {
+                if (!materials.Contains(JsonLite.Str(named[JsonLite.Int(primitive, "material")], "name"))) continue;
+                object accessor = accessors[JsonLite.Int(JsonLite.Obj(primitive, "attributes"), "POSITION")];
+                int at = data + Math.Max(0, JsonLite.Int(views[JsonLite.Int(accessor, "bufferView")], "byteOffset", 0));
+                for (int i = 0; i < JsonLite.Int(accessor, "count"); i++, at += 12)
+                {
+                    points.Add(new[] { BitConverter.ToSingle(glb, at), BitConverter.ToSingle(glb, at + 4), BitConverter.ToSingle(glb, at + 8) });
+                }
+            }
+
+            return points;
+        }
+
         static IEnumerable<AirportPartKind> Kinds() => Enum.GetValues(typeof(AirportPartKind)).Cast<AirportPartKind>().Where(AirportCargo.Is);
 
         /// <summary>Every cargo part that has a model, a shed in each grade.</summary>
@@ -65,10 +92,31 @@ namespace OpenSquare.Tests
                 AssetDefinition a = Asset(id);
                 (float x, float z) = AirportPartCatalog.ModelSize(p);
                 Assert.That(a.WidthMetres, Is.EqualTo(x).Within(0.01), id + ": across");
-                Assert.That(a.DepthMetres, Is.EqualTo(z).Within(0.01), id + ": deep");
+                // A shed's walls are its footprint and its canopy reaches over the apron; everything else ends on its footprint.
+                float canopy = p.Kind == AirportPartKind.CargoShed ? CanopyM : 0f;
+                Assert.That(a.DepthMetres, Is.EqualTo(z + canopy).Within(0.01), id + ": deep");
+                Bounds3 box = Model(id).Bounds;
+                Assert.That(box.CentreX, Is.EqualTo(0).Within(0.01), id);
+                Assert.That(box.MinZ, Is.EqualTo(-z * 0.5).Within(0.01), id + ": its back wall, where the docks stand");
+                Assert.That(box.MaxZ, Is.EqualTo(z * 0.5 + canopy).Within(0.01), id + ": its front");
                 Assert.That(a.HeightMetres, Is.EqualTo(AirportCargo.HeightOf(p)).Within(0.01), id + ": as high as the height checks think");
                 Assert.That(Model(id).Triangles, Is.LessThanOrEqualTo(p.Kind == AirportPartKind.TruckDocks ? 300 : p.Kind == AirportPartKind.HighBay ? 1_200 : 3_000), id + ": stands many times at a large airport");
             }
+        }
+
+        /// <summary>
+        /// The highest a store's bare racks may stand: under the lowest eaves of the three sheds (the manual one's, 8.4 m).
+        /// Its model says so with a box of its own, the housing, which begins there and fills the bay above.
+        /// </summary>
+        [Test]
+        public void AHighBayStoreShowsItsHousingNotItsRacksAboveAShedsRoof()
+        {
+            List<float[]> housing = Points(AirportCargo.RackAsset, "cladding_silver"), racks = Points(AirportCargo.RackAsset, "blue_paint", "paint_orange", "yellow_paint", "aluminium", "paint_white", "paint_silver");
+            Assert.That(housing, Is.Not.Empty);
+            Assert.That(housing.Min(p => p[1]), Is.LessThan(8.4f), "the housing begins below the eaves");
+            Assert.That(racks.Where(p => p[1] < 13f), Is.Not.Empty);
+            Assert.That(racks.Where(p => p[1] < 13f).Max(p => p[1]), Is.LessThan(8.4f), "no rack above them");
+            Assert.That(housing.Concat(racks).Where(p => p[1] < 12.3f).Max(p => Math.Max(Math.Abs(p[0]), Math.Abs(p[2]))), Is.LessThan(8.95f), "clear of the plane of the shed's walls");
         }
 
         [Test]

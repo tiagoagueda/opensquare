@@ -77,17 +77,17 @@
   },
   "asset/core.europe-airports/cargo-shed": {
    "models": {
-    "core.europe-airports/cargo-shed": "581373c6beb78443f13235fde2191bfbd60f3c886261e85539b3358031f61f83"
+    "core.europe-airports/cargo-shed": "ad0d36650cfe2b2aabab90df439545e88039037b325583943df614c8645db551"
    }
   },
   "asset/core.europe-airports/cargo-shed-automated": {
    "models": {
-    "core.europe-airports/cargo-shed-automated": "8d2f339e634f0f98bbdd3fe31752e7135aeaae569044ac576a36e7d7b9b2ba5c"
+    "core.europe-airports/cargo-shed-automated": "ac00eab28de0bab483af3bc867d6933a03f6a948ca330beb2250a664ff05028d"
    }
   },
   "asset/core.europe-airports/cargo-shed-manual": {
    "models": {
-    "core.europe-airports/cargo-shed-manual": "404c9e722a02537f4b77ef2d1d9b2363a373d5d125494c0bb9e1fd9d1fd037e4"
+    "core.europe-airports/cargo-shed-manual": "727e6131bb32133204662fc1cff01789574f62543e79993844b08cf86f68ff42"
    }
   },
   "asset/core.europe-airports/control-tower-small": {
@@ -247,7 +247,7 @@
   },
   "asset/core.freight-parts/air-uld-rack": {
    "models": {
-    "core.freight-parts/air-uld-rack": "b7a435832fb333b6f8475b3c15d1e24e1f7e3353d4f950e31ed82299e9c3cbe5"
+    "core.freight-parts/air-uld-rack": "0f7225165f973dc752b025732961a8e0f97512edf6253426d46a5996b3b1e907"
    }
   },
   "asset/core.freight-parts/air-vault": {
