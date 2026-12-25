@@ -79,16 +79,17 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// A lorry's load to or from beyond the map (#1363): when a rolling road beats the way by road, the lorry drives to its
         /// terminal and rides past the map edge, or comes in on the train and drives from there. False: it goes as before,
-        /// as every lorry does while no rolling road runs or all are closed. Vans, motorcycles and dangerous goods never ride.
+        /// as every lorry does while no rolling road runs or all are closed. Vans and motorcycles never ride, dangerous goods
+        /// only where the terminal takes them, and explosives nowhere (<see cref="RollingRoads.MayRide"/>).
         /// </summary>
         public bool TakeRollingRoad(long shipment, DeliveryVehicle vehicle, float handlingSeconds, GoodDef good, MapPoint firm, MapPoint gateway, FreightDirection direction,
             TrafficTravelTimes driving, ulong now)
         {
-            if (RollingRoadSites.Count == 0 || driving == null || good == null || good.UnClasses != 0 || !RollingRoadLines.MayRide(vehicle)) return false;
+            if (RollingRoadSites.Count == 0 || driving == null || good == null || !RollingRoadLines.MayRide(vehicle)) return false;
             var sites = new List<RollingRoadSite>(RollingRoadSites.Count);
             foreach ((RollingRoadSite site, RollingRoadFigures _) in RollingRoadSites)
             {
-                if (!RollingRoadClosed(site.Line)) sites.Add(site);
+                if (!RollingRoadClosed(site.Line) && RollingRoads.MayRide(good, site)) sites.Add(site);
             }
 
             if (sites.Count == 0) return false;
@@ -97,7 +98,7 @@ namespace OpenSquare.Simulation.Transport
                 TransitRules.Current.ModeChoice.ValueOfTimeCentsPerHour, null, now, SimConstants.TicksPerSecond);
             ShuttleLine line = q.Ok ? Shuttles.Find(q.Line) : null;
             if (line == null || line.Beyond < 0 || !(GateOf(q.Line, 1 - line.Beyond) is float2 gate)) return false;
-            Journeys.StartRollingRoad(Shuttles, shipment, vehicle, handlingSeconds, q, new float2(firm.X, firm.Z), gate, direction == FreightDirection.Import, now);
+            Journeys.StartRollingRoad(Shuttles, shipment, good, vehicle, handlingSeconds, q, new float2(firm.X, firm.Z), gate, direction == FreightDirection.Import, now);
             return true;
         }
     }

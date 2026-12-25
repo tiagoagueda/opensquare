@@ -1,0 +1,116 @@
+using System;
+using OpenSquare.Core.Economy;
+
+namespace OpenSquare.Core.Freight
+{
+    /// <summary>What goods ask of the places and stores they pass through (#1363, 2.11): sockets for chilled ones, the dangerous goods flag for dangerous ones.</summary>
+    public static class FlaggedGoods
+    {
+        /// <summary>
+        /// The flags a place and a store need for a good travelling as <paramref name="stock"/>. Liquids and gas in tanks need
+        /// none: their rack and tank are built for one product. A good that is not known asks for what its class says.
+        /// </summary>
+        public static PlaceFlags NeedsOf(GoodDef good, StockClass stock)
+        {
+            if (StockClasses.ProductOf(stock) != TankProduct.None) return PlaceFlags.None;
+            PlaceFlags needs = stock == StockClass.Chilled || good?.Cargo == CargoClass.Refrigerated ? PlaceFlags.Reefer : PlaceFlags.None;
+            return good != null && good.IsDangerous ? needs | PlaceFlags.DangerousGoods : needs;
+        }
+
+        // The two flags as a number from 0 to 3, and sets of such numbers as bits (1 << number): what TerminalStock counts by.
+        internal const int Kinds = 4;
+
+        internal static int KindOf(PlaceFlags flags) => ((flags & PlaceFlags.Reefer) != 0 ? 1 : 0) | ((flags & PlaceFlags.DangerousGoods) != 0 ? 2 : 0);
+
+        /// <summary>Whether a place or store with these flags may hold any of a set of kinds of goods.</summary>
+        internal static bool HoldsAny(PlaceFlags flags, int kinds)
+        {
+            int has = KindOf(flags);
+            for (int kind = 0; kind < Kinds; kind++)
+            {
+                if ((kinds & (1 << kind)) != 0 && (has & kind) == kind) return true;
+            }
+
+            return false;
+        }
+    }
+
+    public sealed partial class TerminalModel
+    {
+        /// <summary>
+        /// Whether its stores allow a good to be taken as a class: always but for dangerous goods, which need the flag at a store
+        /// of the class too. With no such store at all, what stands beside the place itself is enough.
+        /// </summary>
+        public bool StoresTake(GoodDef good, StockClass stock)
+        {
+            PlaceFlags needs = FlaggedGoods.NeedsOf(good, stock);
+            if ((needs & PlaceFlags.DangerousGoods) == 0) return true;
+            bool any = false;
+            foreach (TerminalStore s in Stores)
+            {
+                if (s.CapKg <= 0 || !FreightStorageKinds.Keeps(s.Kind, s.Product, stock, Parcels)) continue;
+                if ((s.Flags & needs) == needs) return true;
+                any = true;
+            }
+
+            return !any;
+        }
+
+        /// <summary>
+        /// Whether dangerous goods of a class are turned away for want of the flag at a store, though a place that works the
+        /// class has it: for its card.
+        /// </summary>
+        public bool DangerousLacksStore(StockClass stock)
+        {
+            if (StockClasses.ProductOf(stock) != TankProduct.None) return false;
+            bool place = false, any = false;
+            foreach (TerminalPlace p in Places)
+            {
+                PlaceRule rule = FreightPlaceRules.Current.Of(p.Kind);
+                place |= rule != null && p.Positions > 0 && (p.Flags & PlaceFlags.DangerousGoods) != 0 && rule.Works(stock, p.Product);
+            }
+
+            foreach (TerminalStore s in Stores)
+            {
+                if (s.CapKg <= 0 || !FreightStorageKinds.Keeps(s.Kind, s.Product, stock, Parcels)) continue;
+                if ((s.Flags & PlaceFlags.DangerousGoods) != 0) return false;
+                any = true;
+            }
+
+            return place && any;
+        }
+
+        /// <summary>
+        /// Whether lorries with dangerous goods may ride its rolling road (never explosives): a ramp and a lorry park where they
+        /// wait both have the flag. Without a lorry park they may not: there is nowhere for them to stand.
+        /// </summary>
+        public bool RollingRoadTakesDangerous
+        {
+            get
+            {
+                bool ramp = false, park = false;
+                foreach (TerminalPlace p in Places) ramp |= p.Kind == LoadingPlaceKind.RollingRoadRamp && (p.Flags & PlaceFlags.DangerousGoods) != 0;
+                foreach (TerminalStore s in Stores) park |= s.Kind == FreightStorageKind.LorryPark && s.Bays > 0 && (s.Flags & PlaceFlags.DangerousGoods) != 0;
+                return ramp && park;
+            }
+        }
+
+        /// <summary>As <see cref="CapKg"/>, counting only the stores and places that may hold any of these kinds of goods (<see cref="FlaggedGoods"/>).</summary>
+        internal long CapKgFor(StockClass stock, int kinds)
+        {
+            long kg = 0;
+            foreach (TerminalStore s in Stores)
+            {
+                if (FreightStorageKinds.Keeps(s.Kind, s.Product, stock, Parcels) && FlaggedGoods.HoldsAny(s.Flags, kinds)) kg += s.CapKg;
+            }
+
+            foreach (TerminalPlace p in Places)
+            {
+                PlaceRule rule = FreightPlaceRules.Current.Of(p.Kind);
+                if (rule != null && rule.Works(stock, p.Product) && FlaggedGoods.HoldsAny(p.Flags, kinds)) kg += FreightPlaceRules.BufferKg(p.Kind) * Math.Max(0, p.Positions);
+            }
+
+            return kg;
+        }
+    }
+}

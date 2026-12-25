@@ -75,7 +75,7 @@ namespace OpenSquare.Core.Freight
     /// much it stores and the train that fits it. Built from the city, from an old yard's declared parts
     /// (<see cref="TerminalLayouts.Model"/>) or by an airport.
     /// </summary>
-    public sealed class TerminalModel
+    public sealed partial class TerminalModel
     {
         /// <summary>The key goods and trains know it by, and its own number, never used again.</summary>
         public long Key;
@@ -176,7 +176,8 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>
         /// Whether it takes a good whole: a place there handles it, loading it for an export or unloading an import, and
-        /// a wagon carries it. Never at a parcel terminal, or where only lorries board.
+        /// a wagon carries it; dangerous goods only where their store takes them too (<see cref="StoresTake"/>). Never at a
+        /// parcel terminal, or where only lorries board.
         /// </summary>
         public bool Takes(GoodDef good, FreightDirection direction) => StockOf(good, direction, null) != StockClass.None;
 
@@ -212,7 +213,7 @@ namespace OpenSquare.Core.Freight
             for (int i = 0; i < 3; i++)
             {
                 StockClass s = i == 0 ? StockClass.Box : i == 1 ? StockClass.Trailer : own;
-                if (s == StockClass.None || !HasWagon(s) || !AnyPlace(good, s, direction)) continue;
+                if (s == StockClass.None || !HasWagon(s) || !AnyPlace(good, s, direction) || !StoresTake(good, s)) continue;
                 if (roomKg == null || roomKg(s) > 0) return s;
                 if (first == StockClass.None) first = s;
             }

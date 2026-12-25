@@ -57,7 +57,7 @@ namespace OpenSquare.Core.Freight
         // very heavy good is none either.
         long Room(TerminalModel work, StockClass stock, GoodDef good)
         {
-            long kg = m_Stock.RoomKg(work, stock, good.Id);
+            long kg = m_Stock.RoomKg(work, stock, good, m_Book.Goods);
             return kg < Math.Max(LeastRoomKg, (good.MassKgPerUnit + EconomyMath.MilliPerUnit - 1) / EconomyMath.MilliPerUnit) ? 0 : kg;
         }
 
