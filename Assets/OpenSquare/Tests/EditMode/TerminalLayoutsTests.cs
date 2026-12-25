@@ -75,19 +75,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void AConvertedYardTakesDangerousBoxesOnlyOnceTheirZonesAreInTheGame()
+        public void AConvertedYardTakesDangerousBoxesUnlessTheRulesHaveNone()
         {
             GoodDef flares = FreightFixtures.Made("flares", CargoClass.General, UnClass.C13, boxed: true);
             foreach (string id in s_Yards)
             {
-                FreightPlaceRules.Set(null);
+                FreightPlaceRules none = FreightPlaceRules.Default();
+                none.EnabledFlags &= ~PlaceFlags.DangerousGoods;
+                FreightPlaceRules.Set(none);
                 TerminalModel now = TerminalLayouts.Model(Yard(id), default, 1, new[] { flares });
                 Assert.That(now.Takes(flares, FreightDirection.Export) || now.Takes(flares, FreightDirection.Import), Is.False, id);
                 Assert.That(now.Places.Any(p => (p.Flags & PlaceFlags.DangerousGoods) != 0), Is.False, id);
                 Assert.That(now.Stores.Any(s => (s.Flags & PlaceFlags.DangerousGoods) != 0 || s.Classes != 0), Is.False, id);
                 Assert.That(now.Places.Any(p => (p.Flags & PlaceFlags.Reefer) != 0), Is.True, id + ": it keeps its cold places");
 
-                FreightPlaceRules.Set(FreightFixtures.AllKinds());
+                FreightPlaceRules.Set(null);
                 Assert.That(TerminalLayouts.Model(Yard(id), default, 1, new[] { flares }).Takes(flares, FreightDirection.Export), Is.True, id);
             }
         }

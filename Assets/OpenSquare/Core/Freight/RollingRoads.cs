@@ -81,6 +81,10 @@ namespace OpenSquare.Core.Freight
             return f;
         }
 
+        /// <summary>Whether a lorry with a good may ride at a site at all: dangerous goods where its ramp and lorry park take them, any division of class 1 never.</summary>
+        public static bool MayRide(GoodDef good, in RollingRoadSite site) =>
+            good != null && (!good.IsDangerous || (site.DangerousGoods && (good.UnClasses & UnClassSet.Class1) == 0));
+
         /// <summary>
         /// The train a lorry takes instead of the road, or not Ok (the road is cheaper, or no train takes it). A lorry on its
         /// way out drives to the terminal and leaves with the train; one coming in is booked beyond the map and drives on

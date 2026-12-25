@@ -243,7 +243,17 @@ namespace OpenSquare.Commands
 
                 if (positions.Count == 0) continue;
                 var place = new PlaceAssetsCommand(id, positions.ToArray(), yaws.ToArray());
-                place.Apply(entityManager, tick);
+                bool before = Simulation.Freight.FreightZones.PuttingBack;
+                try
+                {
+                    Simulation.Freight.FreightZones.PuttingBack = true;   // it stood beside a converted yard before (#1363)
+                    place.Apply(entityManager, tick);
+                }
+                finally
+                {
+                    Simulation.Freight.FreightZones.PuttingBack = before;
+                }
+
                 if (place.Placed > 0) Undone += place.Placed;
                 Reason ??= place.Reason;
             }

@@ -40,12 +40,10 @@ namespace OpenSquare.Core.Freight
 
         public static bool IsValid(FreightStorageKind kind) => (int)kind < Count;
 
-        /// <summary>Whether it can be drawn in this version: tanks wait for their danger zones (phase 3), pens for #1365.</summary>
+        /// <summary>Whether it can be drawn in this version: pens wait for #1365.</summary>
         public static bool Enabled(FreightStorageKind kind) => kind switch
         {
             FreightStorageKind.None => false,
-            FreightStorageKind.Tank => false,
-            FreightStorageKind.GasTank => false,
             FreightStorageKind.Pen => false,
             _ => IsValid(kind),
         };
