@@ -157,7 +157,7 @@ FIGURES = {
     # North Africa
     "arch-of-septimius-severus-leptis-magna": ("0203", 8, None),
     "chinguetti-mosque": ("1300", 2, None),
-    "pyramids-of-meroe": ("0001", 45, None),
+    "pyramids-of-meroe": ("0001", 55, None),
     "red-castle-of-tripoli": ("1551", 90, None),
     # North America
     "bridge-of-the-americas": ("1962-10", 190, "20 million US dollars, 1962"),

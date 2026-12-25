@@ -4222,13 +4222,14 @@ Unique landmarks of Egypt, 10 assets (heading = where the model's front faces, c
 
 ### `core.landmarks-north-africa`
 
-Unique landmarks of North Africa outside Egypt, Morocco and Algeria (Sudan, Libya and Mauritania; docs/LANDMARKS_WORLD.md entries 301, 302, 305 and 306), 4 assets (heading = where the model's front faces, clockwise from north). The Moroccan mosques moved to `core.landmarks-ma`.
+Unique landmarks of North Africa outside Egypt, Morocco and Algeria (Sudan, Libya and Mauritania; docs/LANDMARKS_WORLD.md entries 301, 302, 305 and 306), 5 assets (heading = where the model's front faces, clockwise from north). The Pyramids of Meroë are one landmark in two pieces, the north and the south cemetery, each on its own level pad (#1682). The Moroccan mosques moved to `core.landmarks-ma`.
 
 | Asset | Structure | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `arch-of-septimius-severus-leptis-magna` | Arch of Septimius Severus, Leptis Magna, Libya (about AD 203): four like fronts over the crossing of the main streets, each a round arch between free columns with the halves of a broken pediment; plan from OSM's outline, height estimated | 11.1 × 11.8 m, 13.4 m; `[attraction]` outdoor (estimated terms) | 32.6356344, 14.289154 (way/893077486); 231° |
 | `chinguetti-mosque` | Chinguetti Mosque, Mauritania (13th or 14th century): low hall and walled court of dry stone on OSM's plan, the square minaret 12 m to its ostrich eggs (plizio.com: neither source has a height) | 31.41 × 40.31 m, 12 m; `[attraction]` outdoor (estimated terms) | 20.4548455, -12.3636692 (way/312611332); 280° |
-| `pyramids-of-meroe` | Pyramids of Meroë, Sudan: the 40 pyramid footprints OSM maps inside the site's outline, each standing to half a whole pyramid at about 70 degrees (the group's figures in Sudan's World Heritage nomination text and 2019 state of conservation report; no height per pyramid is published freely) | 302.9 × 262.1 m, 12.5 m; `[attraction]` outdoor (estimated terms) | 16.9382727, 33.7499073 (way/313649889); 0° |
+| `pyramids-of-meroe` | Pyramids of Meroë: The royal pyramids of Meroë in Sudan, part of the World Heritage site of the Island of Meroë: some forty small, steep pyramids in the desert, the largest about 18 m a side, with offering chapels on their east sides. Most lost their tops to a treasure hunter in 1834; a few have been put up again. | 302.9 × 262.1 m, 12.49 m; `[attraction]` outdoor (estimated terms) | 16.9382727, 33.7499073 (way/313649889); 0° |
+| `pyramids-of-meroe-south` | South Cemetery of Meroë: The older royal cemetery of Meroë, across the valley from the northern one: a dozen small pyramids, the first kings' of the 3rd century BC among them, most of them ruined, beside graves under heaps of stones. | 165.4 × 178.35 m, 8.93 m; `[attraction]` outdoor (estimated terms) | 16.9345696, 33.7510716 (way/313649889); 0° |
 | `red-castle-of-tripoli` | Red Castle (Assaraya al-Hamra), Tripoli, Libya: the sloping ramparts and bastions on OSM's outline and the seven ranges OSM maps round the courts; 21 m (The Libya Observer: neither source has a height) | 162.5 × 156.3 m, 21 m; `[attraction]` museum, indoor (estimated terms) | 32.896097, 13.1803462 (way/100827834); 126.4° |
 
 ### `core.landmarks-ma`

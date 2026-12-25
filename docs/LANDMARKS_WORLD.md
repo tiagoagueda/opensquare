@@ -280,7 +280,7 @@ Every figure was read on 8 December 2026:
 | 302 | Red Castle (Assaraya al-Hamra) ★ (done, `core.landmarks-north-africa`) | Tripoli | LY | 162 × 156 m (OSM), 21 m (The Libya Observer) | historic | ? (16th-century ramparts) | — |
 | 303 | Mosque of Ibn Tulun ★ (done, `core.landmarks-eg`) | Cairo | EG | minaret 40.44 m, 92 m long | church | 879 | — |
 | 304 | Bibliotheca Alexandrina † | Alexandria | EG | ? | modern | 2002 | — |
-| 305 | Pyramids of Meroë ★ (done, `core.landmarks-north-africa`; all 40 pyramids OSM maps, as ruined stumps: see the notes) | Begrawiya | SD | ? | historic | ? | — |
+| 305 | Pyramids of Meroë ★ (done, `core.landmarks-north-africa`; one landmark in two pieces, the north cemetery with all 38 pyramids OSM maps and the south one: see the notes) | Begrawiya | SD | ? | historic | ? | — |
 | 306 | Chinguetti Mosque ★ (done, `core.landmarks-north-africa`) | Chinguetti | MR | 31 × 40 m (OSM), 12 m (plizio.com) | church | 13th or 14th century (Wikipedia) | — |
 
 ## Central Asia
@@ -569,7 +569,7 @@ power or coverage could be sourced for either, and none is estimated
   south-west (way 670829576), the barracks and the western walls stand well
   below it on the hillside; one flat model cannot hold both levels, so they
   would be assets of their own.
-- **305 (Pyramids of Meroë)**: built as the 40 pyramid footprints
+- **305 (Pyramids of Meroë)**: built as the 38 pyramid footprints
   OpenStreetMap maps inside the site's outline (way 313649889); OSM does
   not number them and tags no heights. No height per pyramid is published
   freely: Hinkel (Sudan & Nubia 4, 2000), the Qatari mission's report
@@ -580,10 +580,13 @@ power or coverage could be sourced for either, and none is estimated
   pyramids stand to half their original height (nomination text,
   whc.unesco.org/document/168998) and their faces incline at about 70°
   (state of conservation report 2019, whc.unesco.org/document/219108).
-  Each pyramid is drawn as half the pyramid its footprint would carry at
-  70°, the largest 12.5 m. Matching each footprint to its Beg. N number
-  and its surveyed height waits for Dunham's volumes or Hinkel's plans
-  (Tiago, 8 December 2026).
+  Most are drawn as half the pyramid their footprint would carry at 70°,
+  the largest 12.5 m; which are mounds, which stand taller and which five
+  are restored is estimated (#1682). The south cemetery is a second piece
+  of the site, its pyramids placed from an aerial photograph: OSM maps
+  none of them. The west cemetery, now rubble, is not built. Matching each
+  footprint to its Beg. N number and its surveyed height waits for Dunham's
+  volumes or Hinkel's plans (Tiago, 8 December 2026).
 - **Hong Kong's MTR gauge** is 1432 mm in OpenStreetMap, not 1435 mm; the
   rail preset or `gauge_mm` must say so.
 
