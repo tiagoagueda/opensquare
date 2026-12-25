@@ -608,6 +608,17 @@
     <Compile Include="$(OsDir)Tests\EditMode\AirportTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportPartsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportHandlingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportCargoTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreighterFlightsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FreighterChargesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportIntegratorTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportFuelRailTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportCargoPlanTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirCargoModelsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirFreightBookTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirCargoTradeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirCargoFlightsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportCargoPlacingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundTrafficTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AtcTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FlightDiversionTests.cs" />

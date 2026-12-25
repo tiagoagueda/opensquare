@@ -48,6 +48,9 @@ namespace OpenSquare.Core.Economy
         /// </summary>
         public bool HasCargoShed;
 
+        /// <summary>The airport's number, for its trade (<see cref="ExternalLinkView.Airport"/>; <see cref="HasCargoShed"/> only).</summary>
+        public int Number;
+
         /// <summary>Goods its cargo sheds handle in a day, kilograms both ways (<see cref="HasCargoShed"/> only).</summary>
         public long CargoKgPerDay;
 
@@ -138,6 +141,8 @@ namespace OpenSquare.Core.Economy
     /// <see cref="LoadFactorPercent"/> full. Its terminals may take fewer
     /// passengers (<see cref="AirportSite.TerminalPassengersPerDay"/>). Only goods
     /// worth at least 20 a kilogram go by air (<c>EconomyWorld.ModeCarries</c>).
+    /// From an airport's first cargo shed on (<see cref="AirportSite.HasCargoShed"/>,
+    /// #1421) its sheds say how much freight and which goods, not its runways.
     /// </summary>
     public static class AirLinkCapacity
     {
@@ -160,9 +165,10 @@ namespace OpenSquare.Core.Economy
 
         static long Movements(AirportSite a) => (long)Math.Max(0, a.Runways) * MovementsPerRunwayPerDay(a.LongestRunwayM);
 
-        /// <summary>Freight a day both ways, kilograms; below 0 (none) when no plane can land.</summary>
+        /// <summary>Freight a day both ways, kilograms; below 0 (none) when no plane can land, or when its cargo sheds (#1421) take nothing.</summary>
         public static long FreightKgPerDay(AirportSite airport)
         {
+            if (airport.HasCargoShed) return airport.CargoKgPerDay > 0 ? airport.CargoKgPerDay : -1;
             long kg = Movements(airport) * CargoKgPerMovement(airport.LongestRunwayM);
             return kg > 0 ? kg : -1;
         }
@@ -184,6 +190,7 @@ namespace OpenSquare.Core.Economy
         {
             view.CapacityKgPerDay = FreightKgPerDay(airport);
             view.CommutersPerDay = PassengersPerDay(airport);
+            view.Airport = airport.HasCargoShed ? airport.Number : 0;
         }
     }
 

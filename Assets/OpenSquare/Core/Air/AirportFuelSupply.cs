@@ -124,6 +124,7 @@ namespace OpenSquare.Core.Air
                 long before = st.DeliveredPipelineL;
                 AirportFuel.Step(plan, d, r);
                 map?.Carry(plan, st.DeliveredPipelineL - before, d, r);
+                map?.CarryRail(plan, st.RailTodayL, d, r);
                 if (open) Tankers.Send(airport, d, map, tick, msPerTick, r);
             }
         }

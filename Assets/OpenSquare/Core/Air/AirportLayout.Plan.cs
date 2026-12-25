@@ -82,6 +82,7 @@ namespace OpenSquare.Core.Air
 
             BuildPlanPieces(runwayPart, code, Open);
             BuildTerminalPieces(Open);
+            BuildCargoPieces(Open);
             BuildPlanStands(Open);
 
             // Where the terminal and its forecourt are, for the road check and the air routes.
@@ -336,7 +337,7 @@ namespace OpenSquare.Core.Air
                 // A stand still being built takes no plane (AO1); the flights leave it out and know the others by their part ids.
                 // So is one no apron road reaches (decision AG3, #1417 follow-up).
                 float maxSpan = !open(p) || !Ground.Opens(p) ? 0.01f : legacy ? 0f : AerodromeCode.MaxSpan(letter);
-                bool contact = p.Stand == StandKind.Contact || p.Stand == StandKind.Mars;
+                bool contact = (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars) && !AirportCargo.IsFreighterStand(p);   // no bridges at a freighter's (#1421)
                 m_Stands.Add(new AirportStand(index++, x, z, AirportRunway.NormaliseDegrees(p.HeadingDeg), sx, sz, ex, ez, contact, maxSpan, p.Id));
                 if (!open(p)) continue;
                 AddPiece(AirportPieceKind.Stand, pack + "aircraft-stand", x, z, p.HeadingDeg, width / StandWidthM, depth / StandDepthM, p.Id);
@@ -430,6 +431,18 @@ namespace OpenSquare.Core.Air
                         (float x, float z)? far = AtcFarPoint(p);
                         if (far.HasValue) Take(far.Value.x, far.Value.z, 10f);
                         (float sx, float sz) = AirportPartCatalog.Size(p);
+                        if (AirportCargo.HasFootprint(p.Kind))
+                        {
+                            // Its own corners (#1421): a circle round a wide shed would take the ground of its docks and their road.
+                            for (int corner = 0; corner < 4; corner++)
+                            {
+                                (float qx, float qz) = AirportTerminals.World(p, corner % 2 == 0 ? -sx * 0.5f : sx * 0.5f, corner < 2 ? -sz * 0.5f : sz * 0.5f);
+                                Take(qx, qz, 0f);
+                            }
+
+                            continue;
+                        }
+
                         margin = Math.Max(sx, sz) * 0.5f;
                         break;
                     }

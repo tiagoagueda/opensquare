@@ -257,7 +257,7 @@ namespace OpenSquare.Presentation.Transport
             if (known && f.Revision == book.Revision && f.Day == book.Day) return f;
             if (left-- <= 0) return known ? f : null;
             AircraftDesign design = plane.Type.Design;
-            Turnaround.Plan turn = GroundMovements.TurnOf(airport, stand, design);
+            Turnaround.Plan turn = GroundMovements.TurnOf(airport, stand, design, null, plane.Cargo);
             f = new Flight
             {
                 Revision = book.Revision, Day = book.Day, Stand = plane.Stand, TypeKey = plane.TypeKey,

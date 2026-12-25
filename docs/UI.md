@@ -669,7 +669,7 @@ dock (above) reads it.
   maglev and vacuum tube), Metro and light rail (metro, light rail,
   monorails and people movers), Trams and trolleybuses, Buses (buses, bus
   rapid transit, coaches), Taxis and individual vehicles (parking, car and
-  bike sharing, taxis and robotaxis), Air (airports, airport buildings,
+  bike sharing, taxis and robotaxis), Air (airports, airport buildings, air cargo,
   navigation and airspace, helicopters, seaplanes, balloons and airships), Water (ferries, cargo, cruise), Cable cars and ski lifts,
   Funiculars and lifts (funiculars, public lifts, rack railways). A section
   with nothing in it is not shown. The track tools are in Rail and also in
@@ -2396,6 +2396,9 @@ is paused: a minute is a minute. What undo covers:
   goes as a whole, as does a parallel build of nothing but lines;
 - a stop, depot or car park, with its price. It stays while a line opened
   since runs from it or stops at it: remove the line first;
+- a cargo part of an airport (a shed, a room's floor, truck docks, a lorry yard,
+  a freighter stand; #1421), with its price; levelled ground stays level. A cargo
+  building stays while something added since is in or at it;
 - a transit line, with the stops the line wizard built with it and their price
   (#715). A stop another line calls at since stays. The vehicles bought stay
   in the fleet, idle. A line that politics approved is not undone.

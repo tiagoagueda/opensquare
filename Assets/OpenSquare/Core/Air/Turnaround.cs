@@ -119,6 +119,26 @@ namespace OpenSquare.Core.Air
             }
         }
 
+        /// <summary>The goods of a freighter's turn (issue #1421): the tonnes that come off and go on, and what the sheds pass over their front in an hour (0: no shed holds it back), and the other freighters at their stands now, which share it.</summary>
+        public struct FreightWork
+        {
+            public double InT, OutT, ShedTPerHour;
+            public int Others;
+        }
+
+        /// <summary>
+        /// Minutes a freighter's goods take one way: with a full load both ways the turn is the
+        /// rules' (<see cref="AirCargoRules.FreighterTurnMinNarrow"/>, <see cref="AirCargoRules.FreighterTurnMinWide"/>),
+        /// with less its share of it, and never faster than the sheds take or give the goods, shared by the freighters at work.
+        /// </summary>
+        static double FreightMinutes(double tonnes, AircraftDesign d, in FreightWork work, double equipment, AerodromeRules r)
+        {
+            if (!(tonnes > 0)) return 0;
+            double full = AirportCargo.HoldKg(d, r) / 1_000.0, turn = d.Letter >= CodeLetter.D ? r.Cargo.FreighterTurnMinWide : r.Cargo.FreighterTurnMinNarrow;
+            double minutes = Math.Max(0, turn - equipment) * 0.5 * (full > 0 ? Math.Min(1, tonnes / full) : 1);
+            return work.ShedTPerHour > 0 ? Math.Max(minutes, tonnes / work.ShedTPerHour * 60 * (Math.Max(0, work.Others) + 1)) : minutes;
+        }
+
         /// <summary>What the turn's place gives: the stand, how it is fuelled, the vehicles, and the others turning round there now.</summary>
         public struct Setting
         {
@@ -143,6 +163,9 @@ namespace OpenSquare.Core.Air
             /// <summary>The year's frost days (decision AR5) and whether the airport has a de-icing pad.</summary>
             public double FrostDays;
             public bool DeIcingPad;
+
+            /// <summary>A freighter's goods, when they are known (issue #1421); null: its whole load both ways, by the loaders alone.</summary>
+            public FreightWork? Freight;
         }
 
         /// <summary>The sector a flight of this design flies, km (the rules' short, medium or long sector by its size).</summary>
@@ -189,7 +212,7 @@ namespace OpenSquare.Core.Air
 
             // Deplane, then clean.
             double deplaneMin = pax > 0 ? pax / (doors * outRate) + bus : 0;
-            double deplaneWait = contact ? 0 : Wait(s.Stand == StandKind.Remote ? GroundPool.Bus : GroundPool.Stairs, deplaneMin, s.Stand == StandKind.Remote ? Math.Max(1, (int)Math.Ceiling(pax / 110)) : 1);
+            double deplaneWait = contact || (d.Freighter && s.Freight.HasValue) ? 0 : Wait(s.Stand == StandKind.Remote ? GroundPool.Bus : GroundPool.Stairs, deplaneMin, s.Stand == StandKind.Remote ? Math.Max(1, (int)Math.Ceiling(pax / 110)) : 1);
             double deplaneStart = equipIn + deplaneWait, deplaneEnd = deplaneStart + deplaneMin;
             plan.Steps.Add(new TurnStep(TurnTask.Deplane, deplaneStart, deplaneEnd, deplaneWait));
 
@@ -213,9 +236,17 @@ namespace OpenSquare.Core.Air
             // Containers need a hold loader at each hold; a small plane's loose bags go up a belt loader.
             bool containers = d.Freighter || d.Seats > SmallSeats;
             double unloadWait = (containers ? Wait(GroundPool.HoldLoader, holdMin, holds) : Wait(GroundPool.BeltLoader, holdMin)) + Wait(GroundPool.BaggageTrain, holdMin);
-            double unloadStart = equipIn + unloadWait, unloadEnd = unloadStart + holdMin;
+            double unloadMin = holdMin, loadMin = holdMin;
+            if (d.Freighter && s.Freight.HasValue)
+            {
+                FreightWork goods = s.Freight.Value;
+                unloadMin = FreightMinutes(goods.InT, d, goods, equipIn + equipOut, r);
+                loadMin = FreightMinutes(goods.OutT, d, goods, equipIn + equipOut, r);
+            }
+
+            double unloadStart = equipIn + unloadWait, unloadEnd = unloadStart + unloadMin;
             plan.Steps.Add(new TurnStep(TurnTask.Unload, unloadStart, unloadEnd, unloadWait));
-            double loadStart = unloadEnd, loadEnd = loadStart + holdMin;
+            double loadStart = unloadEnd, loadEnd = loadStart + loadMin;
             plan.Steps.Add(new TurnStep(TurnTask.Load, loadStart, loadEnd, 0));
 
             // Fuel: from the hydrant, a refueller or a tanker from outside; with passengers on board only where the region allows (AG2).

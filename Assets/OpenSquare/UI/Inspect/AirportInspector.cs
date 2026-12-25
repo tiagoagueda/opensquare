@@ -16,10 +16,13 @@ namespace OpenSquare.UI
     /// nothing in hand, shows its fuel as pictures — the tanks as full as they
     /// are, the days of cover lit out of those wanted, the day's demand beside what
     /// the pipelines and the road tankers bring (<see cref="AirportFuelPanel"/>) —
-    /// and its runways with how each pair works together. Numbers are on
-    /// mouse-over. <see cref="InspectTarget.Id"/> is the airport's number. Read only.
+    /// its cargo (<see cref="AirportCargoPanel"/>, issue #1421), and its runways with
+    /// how each pair works together. Its truck docks and lorry yards, outside its
+    /// ground, open the same card. Numbers are on
+    /// mouse-over. <see cref="InspectTarget.Id"/> is the airport's number. Read only
+    /// but for the cargo sheds' grades.
     /// </summary>
-    public sealed class AirportInspector : IInspector
+    public sealed partial class AirportInspector : IInspector
     {
         public static readonly AirportInspector Instance = new AirportInspector();
 
@@ -35,7 +38,8 @@ namespace OpenSquare.UI
             distance = float.MaxValue;
             if (!MapSession.HasMap || float.IsInfinity(groundDistance) || groundDistance <= 0f) return false;
             Vector3 hit = ray.GetPoint(groundDistance);
-            if (AirportEditor.Book(em).FindAt(hit.x, hit.z) is not Airport a) return false;
+            AirportBook book = AirportEditor.Book(em);
+            if ((book.FindAt(hit.x, hit.z) ?? AirportCargoPlacing.LandsideAt(book, hit.x, hit.z)) is not Airport a) return false;
             target = new InspectTarget(Entity.Null, a.Number);
             // The ground itself: a plane, a vehicle or a station on it wins.
             distance = groundDistance + 0.5f;
@@ -54,6 +58,7 @@ namespace OpenSquare.UI
             view.GoTo(new float3(a.Runway.CentreX, a.Runway.Elevation, a.Runway.CentreZ));
             view.Lens(AirspaceOverlay.Id);
             if (a.Plan != null) Fuel(a, view);
+            if (a.Plan != null) Cargo(a, view);
             Runways(a, view);
         }
 
@@ -111,8 +116,10 @@ namespace OpenSquare.UI
                     ? Translations.T("The road tankers cannot come today.")
                     // TRANSLATORS: What road tankers can bring to an airport's fuel farm in a day, on mouse-over. {0} is a volume of fuel
                     : Translations.T("By road tanker: up to {0} a day.", Litres(s.RoadL)), p.RoadPermille, p.RoadDown ? UiTone.Bad : UiTone.Good, p.RoadDown));
-            // TRANSLATORS: A note in an airport's card. A tanker rack is where road tankers unload.
-            if (!p.KeepsUp) view.Note(Translations.T("Less fuel can come than the planes take: add a pipeline or a tanker rack."));
+            // TRANSLATORS: What tank trains can bring to an airport's fuel farm in a day, on mouse-over. {0} is a volume of fuel
+            if (s.RailL > 0) view.Add(BarRow(IconKind.Train, Translations.T("By rail: up to {0} a day.", Litres(s.RailL)), p.RailPermille, UiTone.Good));
+            // TRANSLATORS: A note in an airport's card. A tanker rack is where road tankers unload; a rack for tank wagons is a part of a railway goods terminal.
+            if (!p.KeepsUp) view.Note(Translations.T("Less fuel can come than the planes take: add a pipeline, a tanker rack, or a rack for oil tank wagons near the tanks."));
         }
 
         static string LevelText(in FuelStatus s) => s.Level switch

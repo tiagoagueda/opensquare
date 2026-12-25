@@ -170,6 +170,10 @@ namespace OpenSquare.Simulation.Traffic
 
             // As boats (#955) they come in and go out where that lane leaves the map.
             Freight.SeaExit = SeaLaneExit;
+
+            // Air cargo (#1421): the sheds of the city's airports, and the planes its goods are aboard.
+            Freight.Airports = () => OpenSquare.Simulation.Transport.AirportSystem.Of(World)?.Book;
+            Freight.FlyingPlane = PlaneFlies;
         }
 
         /// <summary>Asks the car shuttles for a train past the map edge for one lorry of a shipment (#1363), by the good it carries and the end of it that is a firm.</summary>
@@ -754,6 +758,21 @@ namespace OpenSquare.Simulation.Traffic
             return result;
         }
 
+        static bool PlaneFlies(long id)
+        {
+            foreach (Core.Air.Aircraft plane in OpenSquare.Simulation.Transport.AirTrafficSession.Traffic.Aircraft)
+            {
+                if (plane.Id == id) return true;
+            }
+
+            return false;
+        }
+
+        protected override void OnDestroy()
+        {
+            if (Core.Air.AirFreight.Current == Freight?.Air) Core.Air.AirFreight.Current = null; // the city ends (#1421)
+        }
+
         // The economy forgets its services on every new game, so check each tick (three reference compares).
         void PlugIntoEconomy()
         {
@@ -768,6 +787,10 @@ namespace OpenSquare.Simulation.Traffic
                 services.Terminals = Freight.Rooms; // #1363
             }
 
+            // Air cargo (#1421): the trade the economy asks and the planes load from.
+            Freight.FollowEconomy();
+            PlugInAirCargo();
+
             if (services.Travel != TravelTimes)
             {
                 services.Travel = TravelTimes;
@@ -777,6 +800,17 @@ namespace OpenSquare.Simulation.Traffic
             {
                 services.Connections = ExternalConnections;
             }
+        }
+
+        /// <summary>
+        /// This city's air cargo is the one the economy and the planes use (#1421). Also as a game is loaded: the planes may
+        /// step before the traffic does, and would find no goods on a loaded game's first tick that an unsaved one has.
+        /// </summary>
+        internal void PlugInAirCargo()
+        {
+            EconomyServices services = EconomySession.Services;
+            if (services.Air != Freight.Air) services.Air = Freight.Air;
+            if (Core.Air.AirFreight.Current != Freight.Air) Core.Air.AirFreight.Current = Freight.Air;
         }
 
         /// <summary>The traffic of a world, or null when the world has no traffic system or no network yet.</summary>
