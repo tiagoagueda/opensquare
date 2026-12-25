@@ -317,7 +317,7 @@ namespace OpenSquare.Simulation.Freight
             goods.ExceptWith(parcels);
         }
 
-        // What is said against a parcel place as it stands: why it is closed, a platform narrower than it should be, or that passengers wait there too.
+        // What is said against a parcel place as it stands: why it is closed, dangerous goods near, a platform narrower than it should be, or that passengers wait there too.
         static string ParcelWarning(EntityManager em, in LoadingPlace p)
         {
             ParcelStretch on = ParcelsOn(em, p);
@@ -327,6 +327,10 @@ namespace OpenSquare.Simulation.Freight
             var r = new LoadingPlaceRequest { Kind = p.Kind, Host = p.Host, From = on.From, To = on.To, Side = on.Side, Width = on.Width };
             LoadingPlacePlan plan = LoadingPlaceChecks.OnPlatform(r, platform.From, platform.To, platform.Width, RailSections.RailOf(track.Section).Kind, false, true,
                 LinePlatforms.LinesAt(em, on.Platform).Count > 0, null, null);
+            var ground = new List<Rect2>();
+            Strip(track, on.From, on.To, on.Side, on.Width, ground);
+            Judgement danger = ParcelsNearDanger(em, ground, Entity.Null);
+            if (danger.IsRefused || (danger.IsWarning && !plan.Warns)) return danger.Reason;
             return plan.Warns ? plan.Reason : null;
         }
 

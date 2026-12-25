@@ -122,14 +122,31 @@ namespace OpenSquare.Commands
         bool AtItsRealPlace(out PlaceBlueprintCommand whole)
         {
             whole = null;
-            if (Editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
-            Core.Blueprints.BlueprintEntry own = Core.Blueprints.BlueprintCatalog.Current?.OnePieceOf(AssetId);
-            if (own?.Blueprint == null || !own.Blueprint.TiedToItsPlace) return false;
+            if (!GoesToItsRealPlace(AssetId, Editor, out Core.Blueprints.BlueprintEntry own)) return false;
             whole = new PlaceBlueprintCommand(own.Key, TerraformContext.Game);
             return true;
         }
 
-        /// <summary>Whether an asset may be placed by hand.</summary>
+        /// <summary>Whether an asset put down by hand goes to its real place wherever the player points, with the blueprint that does it.</summary>
+        internal static bool GoesToItsRealPlace(string assetId, bool editor, out Core.Blueprints.BlueprintEntry own)
+        {
+            own = null;
+            if (editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
+            own = Core.Blueprints.BlueprintCatalog.Current?.OnePieceOf(assetId);
+            return own?.Blueprint != null && own.Blueprint.TiedToItsPlace;
+        }
+
+        /// <summary>
+        /// Why a real landmark put down or moved by hand may not stand at a point (#1363): on a goods terminal, or too near
+        /// dangerous goods, as any building. Null for one with decks, whose roads are asked as roads, and for any other asset.
+        /// </summary>
+        internal static string LandmarkRefusal(EntityManager em, AssetDefinition d, float2 p, float yawDegrees)
+        {
+            if (!d.Unique || !Simulation.Freight.FreightZones.IsBuilding(d) || d.Decks.Count > 0 || d.Clearance != null || d.WidthMetres <= 0 || d.DepthMetres <= 0) return null;
+            math.sincos(math.radians(yawDegrees), out float sin, out float cos);
+            return Simulation.Freight.FreightZones.BuildingRefusal(em, new Core.Zoning.Rect2(p, new float2(sin, cos), new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f));
+        }
+
         /// <summary>
         /// Queues every asset whose [location] lies on the open map, where it
         /// stands in reality (a landmark on a map made from its real place,
@@ -212,6 +229,14 @@ namespace OpenSquare.Commands
                 if (!unique && UnderStructure(entityManager, asset.Definition, p, Yaws[i], FrameAt(i)) is string refused)
                 {
                     Reason = refused;
+                    Skipped++;
+                    continue;
+                }
+
+                // By hand it stands where the player points: a goods terminal is in its way as in any building's (#1363).
+                if (unique && !Editor && Frames == null && LandmarkRefusal(entityManager, asset.Definition, p, Yaws[i]) is string goods)
+                {
+                    Reason = goods;
                     Skipped++;
                     continue;
                 }
@@ -591,6 +616,12 @@ namespace OpenSquare.Commands
             if (asset != null && !asset.Definition.Unique && UnderStructureAt(entityManager, asset.Definition, Position, Yaw) is string refused)
             {
                 Reason = refused;
+                return;
+            }
+
+            if (asset != null && !Editor && PlaceAssetsCommand.LandmarkRefusal(entityManager, asset.Definition, Position, Yaw) is string goods)
+            {
+                Reason = goods;
                 return;
             }
 

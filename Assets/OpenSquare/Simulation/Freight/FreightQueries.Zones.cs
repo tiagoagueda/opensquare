@@ -15,11 +15,7 @@ namespace OpenSquare.Simulation.Freight
         static void Sorts(EntityManager em, Entity terminal, ref StorageRequest r)
         {
             r.Terminal = (long)PersistentIds.Of(em, terminal);
-            IReadOnlyList<GoodDef> goods = EconomySession.Catalog?.Goods;
-            FreightStorageKind kind = r.Kind;
-            TankProduct product = r.Product;
-            r.Classes = FreightPlaceRules.Current.ClassesOf(kind, r.Flags, product, goods);
-            r.Food = HandlesFood(goods, g => FreightStorageKinds.Keeps(kind, product, StockClasses.Of(g, false)) || (g.Containerised && FreightStorageKinds.Keeps(kind, product, StockClass.Box)));
+            (r.Classes, r.Food) = HandledBy(r.Kind, r.Flags, r.Product, EconomySession.Catalog?.Goods, FreightPlaceRules.Current);
         }
 
         /// <summary>A store being drawn, as <see cref="CheckStorage"/> judges it.</summary>

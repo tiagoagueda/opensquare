@@ -171,7 +171,11 @@ namespace OpenSquare.Simulation.Freight
         static string SiteRefusal(EntityManager em, in HazardSite site)
         {
             var sites = new List<HazardSite>();
-            foreach (FreightQueries.HazardPart p in FreightQueries.FreightHazards(em)) sites.Add(p.Site);
+            foreach (FreightQueries.HazardPart p in FreightQueries.FreightHazards(em))
+            {
+                if (!PuttingBack || !p.Converted) sites.Add(p.Site);
+            }
+
             return HazardZones.Site(site, sites).IsRefused ? FreightPlaceRules.TooNearDanger : null;
         }
 

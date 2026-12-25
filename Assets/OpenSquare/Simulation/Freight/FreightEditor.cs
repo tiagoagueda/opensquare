@@ -21,9 +21,6 @@ namespace OpenSquare.Simulation.Freight
     /// </summary>
     public static partial class FreightEditor
     {
-        /// <summary>The reason a freight command gives while it does nothing yet. No tool sends one before, so no player reads it.</summary>
-        public const string NotBuilt = "not built yet";
-
         // ---------------------------------------------------------------- tracks
 
         /// <summary>

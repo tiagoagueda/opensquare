@@ -5349,7 +5349,9 @@ rack never has one.
   and warned about under the better distance, stretch by stretch
   (`FreightSurroundings`). A building, a service, a zone's growth, a station's
   building, an airport's new part, a new road, a wider one, a roundabout or an
-  imported street is refused under the limit.
+  imported street is refused under the limit, and so is a landmark put down or moved
+  by hand; one that goes to its real place is not asked. The ground a landmark levels
+  stays as it is under a terminal's parts.
 - **From each other** places and stores keep what the segregation table asks for
   their classes, and food keeps away from poison. Only a rack and a tank of the same
   terminal and the same product may touch; two racks, two tanks or another
@@ -5361,7 +5363,9 @@ rack never has one.
   towards buildings and roads, ports and airports have only their own rules.
 - **What stands is not asked again.** A converted yard's parts are spared among
   themselves and keep what stands beside them, but have a zone towards what comes. A
-  house rebuilt bigger may stand as near as the old one, a road no wider stays, and
+  house whose plot reaches inside the limit is not pulled down for a bigger one, which
+  might not be allowed there; one already coming down may be rebuilt as near as it
+  stood. A road no wider stays, and
   a part resized is judged only against what it was not too near to already. An undo
   asks only for the limit, and only of what is not a converted yard's, whether it
   puts back a part, a road or a building (`FreightZones.PuttingBack`).

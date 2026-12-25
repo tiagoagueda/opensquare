@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core.Calendar;
@@ -238,8 +239,8 @@ namespace OpenSquare.Tests
             if (product != TankProduct.Gas) m_Draft.Tank = product;
             float z = 1.5f + m_Draft.Width / 2f + 1f;
             m_Draft.Look(Em, At(375f, z));
-            Assert.That(m_Draft.Zones.Count, Is.EqualTo(1));
-            Assert.That(m_Draft.Zones[0].Classes != 0, Is.EqualTo(product != TankProduct.Food), "milk is no danger");
+            Assert.That(m_Draft.Zones, Is.Not.Empty, "one for each stretch it is judged by");
+            Assert.That(m_Draft.Zones.All(s => s.Classes != 0 == (product != TankProduct.Food)), Is.True, "milk is no danger");
             Assert.That(Paid<DrawLoadingPlaceCommand>(Drag(At(375f, z), At(375f, z))).Reason, Is.Null);
             LoadingPlace p = Em.GetComponentData<LoadingPlace>(Only<LoadingPlace>());
             Assert.That(p.Product, Is.EqualTo(product));

@@ -306,7 +306,9 @@ namespace OpenSquare.Simulation.Freight
                     if (!half && HazardSources.TooNear(like, s)) return FreightPlaceRules.TooNearDanger;
                 }
 
-                if (around != null && around.Judge(like.Footprint).IsRefused) return FreightPlaceRules.TooNearDanger;
+                if (around == null) continue;
+                Judgement others = around.Judge(like.Footprint);
+                if (others.IsRefused) return others.Reason;
             }
 
             return null;

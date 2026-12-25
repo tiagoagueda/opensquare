@@ -114,6 +114,8 @@ namespace OpenSquare.Simulation.Zoning
                 float2 c = b.Footprint.Centre;
                 int quality = broadband == null ? 1000 : broadband.FactorPermille(c.x, c.y, DevelopmentSystem.BroadbandSensitivity(zone), expected);
                 if (roll >= Redevelopment.UpperChance(demand, land, quality) * ChanceScale) continue;
+                // Beside dangerous goods (#1363) the bigger building could be refused once the old one is down, and the plot stay empty: what stands there stays.
+                if (Freight.FreightZones.BuildingRefusal(em, b.Plot) != null) continue;
 
                 // Only now work out what the zone would let a developer put up there.
                 layout ??= PlotService.Get(em, map);

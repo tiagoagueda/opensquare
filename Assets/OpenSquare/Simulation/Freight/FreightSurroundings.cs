@@ -76,14 +76,14 @@ namespace OpenSquare.Simulation.Freight
             return s;
         }
 
-        /// <summary>The worst that stands near one piece of ground with dangerous goods.</summary>
+        /// <summary>The worst that stands near one piece of ground with dangerous goods, in the words of who draws them.</summary>
         public Judgement Judge(in Rect2 ground)
         {
             m_Site[0] = Dangerous(new HazardSite { Footprint = ground, GroundY = MapSession.GroundHeight(ground.Centre.x, ground.Centre.y) });
             Judgement worst = Judgement.Ok;
             foreach (Rect2 b in m_Buildings) worst = Judgement.Worst(worst, HazardZones.Building(b, m_Site));
             foreach (Road r in m_Roads) worst = Judgement.Worst(worst, HazardZones.Road(r.Curve, r.Curve.A.y, r.Curve.D.y, r.Separate, r.HalfWidth, m_Site));
-            return worst;
+            return worst.IsOk ? worst : new Judgement(worst.Verdict, worst.IsRefused ? FreightPlaceRules.TooNearOthers : FreightPlaceRules.NearOthers, worst.Value, worst.Bound);
         }
 
         void Add(in Rect2 r)

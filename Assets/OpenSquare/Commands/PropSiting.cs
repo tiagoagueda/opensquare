@@ -97,6 +97,24 @@ namespace OpenSquare.Commands
             return refused;
         }
 
+        /// <summary>
+        /// The same for an asset of the catalogue: of a real landmark, which <see cref="Refusals"/> does not check, what goods
+        /// terminals keep free of it where it stands as the player points, not at its real place.
+        /// </summary>
+        public static string[] Previewed(EntityManager em, CatalogAsset asset, IReadOnlyList<float2> points, IReadOnlyList<float> yaws, int exceptPlacedId = 0)
+        {
+            string[] refused = Previewed(em, asset?.Definition, points, yaws, exceptPlacedId);
+            if (refused != null || asset == null || points == null || !asset.Definition.Unique || Core.GameSession.IsScenarioEditor || PlaceAssetsCommand.GoesToItsRealPlace(asset.FullId, false, out _)) return refused;
+            for (int i = 0; i < points.Count; i++)
+            {
+                if (!(PlaceAssetsCommand.LandmarkRefusal(em, asset.Definition, points[i], yaws[i]) is string goods)) continue;
+                refused ??= new string[points.Count];
+                refused[i] = goods;
+            }
+
+            return refused;
+        }
+
         /// <summary>The first reason in a result of <see cref="Refusals"/>, or null.</summary>
         public static string First(string[] refusals)
         {
@@ -110,7 +128,8 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>Everything a footprint could stand on within <paramref name="bounds"/> (min x, min z, max x, max z).</summary>
-        public static PropObstacles Obstacles(EntityManager em, float4 bounds, int exceptPlacedId = 0)
+        /// <param name="terminals">The parts of goods terminals too (#1363), for who moves the ground; what is put down asks <see cref="Simulation.Freight.FreightZones"/>.</param>
+        public static PropObstacles Obstacles(EntityManager em, float4 bounds, int exceptPlacedId = 0, bool terminals = false)
         {
             var obstacles = new PropObstacles();
             AddRoads(em, bounds, obstacles);
@@ -118,7 +137,21 @@ namespace OpenSquare.Commands
             AddBuildings(em, bounds, obstacles);
             AddFacilities(em, bounds, obstacles);
             AddPlacedBuildings(em, bounds, obstacles, exceptPlacedId);
+            if (terminals) AddTerminals(em, bounds, obstacles);
             return obstacles;
+        }
+
+        // The loading places, stores and gates of goods terminals; a parcel place lies on its platform.
+        static void AddTerminals(EntityManager em, float4 bounds, PropObstacles obstacles)
+        {
+            if (!Simulation.Freight.FreightQueries.Any(em)) return;
+            List<Entity> parts = Simulation.Freight.FreightQueries.All<Simulation.Freight.LoadingPlace>(em);
+            parts.RemoveAll(e => em.GetComponentData<Simulation.Freight.LoadingPlace>(e).Host == Core.Freight.LoadingHost.Platform);
+            parts.AddRange(Simulation.Freight.FreightQueries.All<Simulation.Freight.FreightStorage>(em));
+            parts.AddRange(Simulation.Freight.FreightQueries.All<Simulation.Freight.TerminalPart>(em));
+            var ground = new List<Rect2>();
+            foreach (Entity e in parts) Simulation.Freight.FreightQueries.Footprint(em, e, ground);
+            foreach (Rect2 r in ground) AddRect(r, bounds, PropBlock.Facility, obstacles);
         }
 
         static bool Outside(float4 b, float minX, float minZ, float maxX, float maxZ) =>
