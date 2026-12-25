@@ -784,6 +784,8 @@ namespace OpenSquare.Presentation.Traffic
         {
             float ground = MapSession.GroundHeight(p.x, p.z);
             bool off = p.y - ground > RoadEngineering.ViaductFrom * 0.5f || ground - p.y > BelowGroundFrom;
+            // In a tunnel near its mouth the ground over it is still low (#1679): the road, not the ground, is what it runs on.
+            off |= InBoreNearMouth(p);
             bool lies = !off || (onSurface && MapSession.HasMap && !MapSession.Current.IsWater(p.xz));
             if (lies) p.y = ground;
             // Over the road raised at a kerbside tram stop (#1561): on top of it, not in it.
@@ -791,6 +793,9 @@ namespace OpenSquare.Presentation.Traffic
             if (raised.Count > 0) p.y += raised.RiseAt(p, onDeck: !lies);
             return p;
         }
+
+        static bool InBoreNearMouth(float3 p) => Core.Underground.TunnelBoreRegistry.NearMouth(p.x, p.z)
+            && Core.Underground.TunnelBoreRegistry.TryLocate(new System.Numerics.Vector3(p.x, p.y + 0.5f, p.z), 0.5f, out _);
 
         /// <summary>How far back a pushing train looks for its slope, metres, so it knows which way it climbs at a short station on the level.</summary>
         const float PushTrendMetres = 80f;

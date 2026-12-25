@@ -203,6 +203,9 @@ namespace OpenSquare.Presentation.Terrain
 
         // ---------- What hides the trees ----------
 
+        /// <summary>Metres of ground over a tunnel's road from which trees stand over it (estimate: the bore, two metres of cover and their roots).</summary>
+        const float WoodsOverTunnel = 12f;
+
         void Clear(TerrainMap map, EntityManager em)
         {
             m_Clearing.Clear();
@@ -219,7 +222,9 @@ namespace OpenSquare.Presentation.Terrain
                     for (int p = 1; p <= pieces; p++)
                     {
                         float3 to = s.Curve.Position(p / (float)pieces);
-                        m_Clearing.AddSegment(from.x, from.z, to.x, to.z, half);
+                        // Woods grow on over a tunnel with a hill above it (#1679).
+                        bool deep = s.Vertical.Tunnels() && map.HeightAt(from.xz) - from.y > WoodsOverTunnel && map.HeightAt(to.xz) - to.y > WoodsOverTunnel;
+                        if (!deep) m_Clearing.AddSegment(from.x, from.z, to.x, to.z, half);
                         from = to;
                     }
                 }

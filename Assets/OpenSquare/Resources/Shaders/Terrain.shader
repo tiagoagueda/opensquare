@@ -2,6 +2,9 @@
 // and the bare bank a play-time reservoir leaves as it falls (uv1.x, issue #392).
 // uv1.y is the depth of water standing over the ground (lakes, rivers, reservoirs and the sea), for the
 // contour lines drawn on their beds (issue #413).
+// The bores of tunnels are cut out of it near their mouths (#1679, TunnelHoles.hlsl): in every pass, so neither the ground's
+// colour, its shadow nor its depth stands in an open mouth. TerrainRenderer draws only the chunks with a mouth near the
+// camera with _OS_GROUND_HOLES.
 // Lives under Resources so player builds always include it.
 Shader "OpenSquare/Terrain"
 {
@@ -33,6 +36,7 @@ Shader "OpenSquare/Terrain"
             #pragma multi_compile_fog
             // Cloud shadows: the main light's cookie (SkyLayersPresenter).
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            #pragma multi_compile_local_fragment _ _OS_GROUND_HOLES
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -43,6 +47,8 @@ Shader "OpenSquare/Terrain"
                 float4 _OverlayRect;
                 float _OverlayStrength;
             CBUFFER_END
+
+            #include "TunnelHoles.hlsl"
 
             // Sky and weather (SkyPresenter). _OsSkyActive is 0 in the menu and in tests.
             float _OsSkyActive;
@@ -136,6 +142,10 @@ Shader "OpenSquare/Terrain"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                #if defined(_OS_GROUND_HOLES)
+                    OsClipHoles(input.positionWS);
+                #endif
+
                 float3 n = normalize(input.normalWS);
                 float h = input.positionWS.y - _SeaLevel;
                 float slope = 1.0 - n.y;
@@ -243,7 +253,119 @@ Shader "OpenSquare/Terrain"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        // As URP/Lit's own ShadowCaster and DepthOnly passes, with the tunnels' holes.
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma multi_compile_local_fragment _ _OS_GROUND_HOLES
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float _SeaLevel;
+                float _SnowLine;
+                float4 _OverlayRect;
+                float _OverlayStrength;
+            CBUFFER_END
+
+            #include "TunnelHoles.hlsl"
+
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+            };
+
+            Varyings ShadowVert(Attributes input)
+            {
+                Varyings output;
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                    float3 lightDirectionWS = normalize(_LightPosition - output.positionWS);
+                #else
+                    float3 lightDirectionWS = _LightDirection;
+                #endif
+                output.positionCS = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(output.positionWS, normalWS, lightDirectionWS)));
+                return output;
+            }
+
+            half4 ShadowFrag(Varyings input) : SV_Target
+            {
+                #if defined(_OS_GROUND_HOLES)
+                    OsClipHoles(input.positionWS);
+                #endif
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma multi_compile_local_fragment _ _OS_GROUND_HOLES
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float _SeaLevel;
+                float _SnowLine;
+                float4 _OverlayRect;
+                float _OverlayStrength;
+            CBUFFER_END
+
+            #include "TunnelHoles.hlsl"
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+            };
+
+            Varyings DepthVert(float4 positionOS : POSITION)
+            {
+                Varyings output;
+                output.positionWS = TransformObjectToWorld(positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
+                return output;
+            }
+
+            half DepthFrag(Varyings input) : SV_Target
+            {
+                #if defined(_OS_GROUND_HOLES)
+                    OsClipHoles(input.positionWS);
+                #endif
+                return input.positionCS.z;
+            }
+            ENDHLSL
+        }
     }
 }

@@ -16,12 +16,15 @@ namespace OpenSquare.Core.Underground
         /// <summary>Light of a lit tunnel, against 1 for a grey surface in the shade of a clear day, and of an unlit one.</summary>
         public const float LampLevel = 0.42f, DarkLevel = 0.015f;
 
+        /// <summary>The lamps' light grows over the first metres inside, so there is no hard edge at the mouth at night.</summary>
+        public const float LampsFrom = 8f;
+
         /// <summary>The share of the daylight left <paramref name="metres"/> from the nearest mouth.</summary>
         public static float Daylight(float metres) => (float)Math.Exp(-Math.Max(0f, metres) / FadeLength);
 
         /// <summary>The light there, <paramref name="outside"/> being the light in the open now.</summary>
         public static float Level(float metres, float outside, bool lit) =>
-            Math.Max(outside * Daylight(metres), lit ? LampLevel : DarkLevel);
+            Math.Max(outside * Daylight(metres), Math.Max(DarkLevel, (lit ? LampLevel : 0f) * Math.Min(1f, Math.Max(0f, metres) / LampsFrom)));
     }
 
     /// <summary>One vertex of a bore's inside.</summary>
@@ -144,7 +147,7 @@ namespace OpenSquare.Core.Underground
             }
         }
 
-        static bool Blind(TunnelBore bore, bool atEnd) => !(atEnd ? bore.End.Open : bore.Start.Open) && !TunnelBoreRegistry.TryNext(bore, atEnd, out _, out _);
+        static bool Blind(TunnelBore bore, bool atEnd) => bore.Room || !(atEnd ? bore.End.Open : bore.Start.Open) && !TunnelBoreRegistry.TryNext(bore, atEnd, out _, out _);
 
         static void Piece(TunnelBore bore, in Ring a, in Ring b, List<InsideVertex> into)
         {
@@ -160,6 +163,7 @@ namespace OpenSquare.Core.Underground
                 Quad(bore, a, b, p, q, inward, colour, into);
             }
 
+            Deck(bore, a, b, into);
             float chord = o.HalfWidthAt(floor + 0.001f);
             Quad(bore, a, b, new Vector2(-chord, floor), new Vector2(chord, floor), Vector2.UnitY, s_Floor, into);
             for (int side = -1; side <= 1; side += 2)
@@ -169,6 +173,15 @@ namespace OpenSquare.Core.Underground
                 Quad(bore, a, b, new Vector2(edge, bore.WalkwayHeight), new Vector2(wall, bore.WalkwayHeight), Vector2.UnitY, s_Walk, into);
                 Quad(bore, a, b, new Vector2(edge, floor), new Vector2(edge, bore.WalkwayHeight), new Vector2(-side, 0f), s_Walk, into);
             }
+        }
+
+        /// <summary>A second deck across the bore: its underside, over the lower road, and its surface.</summary>
+        static void Deck(TunnelBore bore, in Ring a, in Ring b, List<InsideVertex> into)
+        {
+            if (!(bore.DeckTop > bore.DeckUnder) || bore.DeckUnder <= 0f) return;
+            float under = bore.Outline.HalfWidthAt(bore.DeckUnder), top = bore.Outline.HalfWidthAt(bore.DeckTop);
+            Quad(bore, a, b, new Vector2(-under, bore.DeckUnder), new Vector2(under, bore.DeckUnder), -Vector2.UnitY, s_Roof, into);
+            Quad(bore, a, b, new Vector2(-top, bore.DeckTop), new Vector2(top, bore.DeckTop), Vector2.UnitY, s_Floor, into);
         }
 
         static Vector4 WallColour(TunnelBore bore, float height, Vector2 inward)
@@ -229,7 +242,7 @@ namespace OpenSquare.Core.Underground
             if (!(bore.LampSpacing > 0.5f)) return;
             BoreOutline o = bore.Outline;
             bool crown = TunnelUses.IsRoad(bore.Use) || bore.Use == TunnelUse.FootCycle || bore.Use == TunnelUse.Canal;
-            float y = crown ? o.Roof - 0.18f : Math.Min(o.SpringTop + o.RoofRise * 0.35f, 3.2f);
+            float y = bore.DeckUnder > 0f ? bore.DeckUnder - 0.05f : crown ? o.Roof - 0.18f : Math.Min(o.SpringTop + o.RoofRise * 0.35f, 3.2f);
             float x = crown ? 0f : o.HalfWidthAt(y) - 0.2f;
             Vector4 colour = bore.Lit ? s_Lamp : s_LampOff;
             for (int k = (int)Math.Ceiling((from - bore.LampSpacing * 0.5f) / bore.LampSpacing); ; k++)
@@ -281,6 +294,23 @@ namespace OpenSquare.Core.Underground
                     });
                 }
             }
+
+            if (from <= 0.01f) Hood(bore, false, into);
+            if (to >= bore.Length - 0.01f) Hood(bore, true, into);
+        }
+
+        /// <summary>The track under an entrance's hood, before the mouth.</summary>
+        static void Hood(TunnelBore bore, bool atEnd, List<DarkCell> into)
+        {
+            TunnelMouth mouth = atEnd ? bore.End : bore.Start;
+            if (!mouth.Open || !(mouth.Covered > 0.5f)) return;
+            Vector3 at = bore.At(atEnd ? bore.Length : 0f, out Vector2 way);
+            if (atEnd) way = -way;
+            into.Add(new DarkCell
+            {
+                A = new Vector4(at.X - way.X * mouth.Covered, at.Y, at.Z - way.Y * mouth.Covered, 0f), B = new Vector4(at, mouth.Covered), NormalA = way, NormalB = way,
+                HalfWidth = bore.Outline.HalfWidth * TunnelEntrances.HoodWider + 0.1f, Floor = -0.6f, Roof = bore.Outline.Roof + bore.Outline.HalfWidth * (TunnelEntrances.HoodWider - 1f) + 0.1f,
+            });
         }
     }
 }

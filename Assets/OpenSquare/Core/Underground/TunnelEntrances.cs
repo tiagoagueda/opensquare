@@ -12,6 +12,12 @@ namespace OpenSquare.Core.Underground
         public BoreOutline Outline;
         public float Lining;
 
+        /// <summary>How far behind the entrance's plane this bore begins: beside another that comes out a little further.</summary>
+        public float Set;
+
+        /// <summary>A second deck in it: its underside and surface, above the bore's running surface; 0 for none.</summary>
+        public float DeckUnder, DeckTop;
+
         public readonly float TopAt(float x) => Y + Outline.TopAt(x - X);
         public readonly float BottomAt(float x) => Y + Outline.BottomAt(x - X);
         public readonly float Left => X - Outline.HalfWidth;
@@ -147,7 +153,15 @@ namespace OpenSquare.Core.Underground
             foreach (EntranceOpening o in site.Openings)
             {
                 // Where the ground over a mouth is thin, the lining's outside shows until the earth closes over it.
-                Tube(mesh, TunnelPart.Concrete, o, o.Outline, o.Lining, y => 0.5f, 12f, outsideOnly: true);
+                Tube(mesh, TunnelPart.Concrete, o, o.Outline, o.Lining, y => 0.5f, 12f + o.Set, outsideOnly: true);
+                if (o.Set > 0.02f) Sleeve(mesh, o);
+                if (o.DeckTop > o.DeckUnder && o.DeckUnder > 0f)
+                {
+                    // The upper deck's edge.
+                    float w = o.Outline.HalfWidthAt(o.DeckTop);
+                    mesh.Quad(TunnelPart.Concrete, new Vector3(o.X - w, o.Y + o.DeckUnder, 0.02f), new Vector3(o.X + w, o.Y + o.DeckUnder, 0.02f),
+                        new Vector3(o.X + w, o.Y + o.DeckTop, 0.02f), new Vector3(o.X - w, o.Y + o.DeckTop, 0.02f), -Vector3.UnitZ);
+                }
             }
 
             Earth(mesh, site, half, crown);
@@ -187,7 +201,15 @@ namespace OpenSquare.Core.Underground
                 while (to < 80f && !Covered(site, o, to)) to += 2f;
                 EntranceOpening grown = o;
                 grown.Outline = o.Outline.Grown(into);
-                float from = site.Kind == TunnelPortalKind.Sloped ? -SlopeRun(o) - 0.5f : -2.5f;
+                // Before the mouth only under what stands out of it: ground cut open beside a road would show nothing behind it.
+                float from = site.Kind switch
+                {
+                    TunnelPortalKind.Sloped => -SlopeRun(o),
+                    TunnelPortalKind.CliffFace => -2f,
+                    TunnelPortalKind.TubeCollar => -3f,
+                    TunnelPortalKind.Hood or TunnelPortalKind.VentedHood => -Math.Max(5f, site.Hood),
+                    _ => -0.2f,
+                };
                 cuts.Add(new EntranceCut { Opening = grown, From = from, To = to + 4f });
             }
 
@@ -278,6 +300,20 @@ namespace OpenSquare.Core.Underground
                 if (rim.LengthSquared() < 1e-10f) continue;
                 rim = Vector3.Normalize(rim);
                 mesh.Quad(part, P(a0, f0), P(a1, f1), P(b1, f1), P(b0, f0), rim.Z > 0f ? -rim : rim);
+            }
+        }
+
+        /// <summary>The bore's inner skin from the entrance's plane to where the bore itself begins.</summary>
+        static void Sleeve(TunnelMesh mesh, EntranceOpening o)
+        {
+            List<Vector2> ring = o.Outline.Ring(Arc);
+            for (int i = 0; i < ring.Count; i++)
+            {
+                Vector2 p = ring[i], q = ring[(i + 1) % ring.Count], edge = q - p;
+                if (edge.LengthSquared() < 1e-8f) continue;
+                Vector2 n = Vector2.Normalize(new Vector2(-edge.Y, edge.X));
+                mesh.Quad(TunnelPart.Concrete, new Vector3(o.X + p.X, o.Y + p.Y, 0f), new Vector3(o.X + q.X, o.Y + q.Y, 0f),
+                    new Vector3(o.X + q.X, o.Y + q.Y, o.Set), new Vector3(o.X + p.X, o.Y + p.Y, o.Set), new Vector3(n.X, n.Y, 0f));
             }
         }
 

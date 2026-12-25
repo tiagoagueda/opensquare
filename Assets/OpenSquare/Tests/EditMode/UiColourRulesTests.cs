@@ -349,7 +349,9 @@ namespace OpenSquare.Tests
             {
                 @"CityMaterials.Lit(new Color(0.66f, 0.65f, 0.62f)),",
                 @"CityMaterials.Unlit(new Color(0.04f, 0.04f, 0.05f)),",
+                @"CityMaterials.Lit(new Color(0.36f, 0.38f, 0.40f), 0.4f),",
                 @"CityMaterials.Unlit(new Color(1.0f, 0.86f, 0.55f)),",
+                @"parts[(int)TunnelPart.Stone] = CityMaterials.Lit(new Color(0.52f, 0.48f, 0.42f));",
             }),
             ["Underground/UndergroundView.cs"] = ("each kind of works' own colour, as utility maps mark them (water blue, power yellow), and the cut's soil and rock", new[]
             {

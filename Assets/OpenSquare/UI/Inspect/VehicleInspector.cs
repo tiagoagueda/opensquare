@@ -181,13 +181,8 @@ namespace OpenSquare.UI
                 : (1.85f, 1.6f),
         };
 
-        /// <summary>On the ground, or up on a viaduct at the lane's own height (as the traffic presenter draws it).</summary>
-        internal static float3 OnGround(float3 p)
-        {
-            float ground = MapSession.GroundHeight(p.x, p.z);
-            p.y = p.y - ground > RoadEngineering.ViaductFrom * 0.5f ? p.y : ground;
-            return p;
-        }
+        /// <summary>On the ground, or at the lane's own height up on a viaduct or down in a tunnel (#1679: the camera follows it in), as the traffic presenter draws it.</summary>
+        internal static float3 OnGround(float3 p) => TrafficPresenter.OnGround(p);
 
         /// <summary>As <see cref="OnGround(float3)"/>, always on the ground on a lane or turn that lies on it (#1329, as the traffic presenter draws it).</summary>
         internal static float3 OnGround(float3 p, bool onSurface) =>

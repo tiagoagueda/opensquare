@@ -407,5 +407,138 @@ namespace OpenSquare.Tests
             Vector3 outside = new Vector3(40f, 1.2f, 100f);
             Assert.AreEqual(outside, TunnelCamera.Keep(outside, 0.3f));
         }
+
+        // ---- Bores as they are drawn --------------------------------------------------------
+
+        static List<RunningWay> Lanes(int eachWay, float width, float median)
+        {
+            var ways = new List<RunningWay>();
+            for (int i = 0; i < eachWay; i++)
+            {
+                float x = median * 0.5f + (i + 0.5f) * width;
+                ways.Add(new RunningWay { Offset = x, Width = width, Way = 1 });
+                ways.Add(new RunningWay { Offset = -x, Width = width, Way = -1 });
+            }
+
+            return ways;
+        }
+
+        [Test]
+        public void EveryLaneLiesInADrawnBoreAndTheBoresDoNotMeet()
+        {
+            foreach (int eachWay in new[] { 1, 2, 3 })
+            {
+                foreach (float median in new[] { 0f, 1f, 4f, 30f })
+                {
+                    foreach (int bores in new[] { 1, 2 })
+                    {
+                        foreach (bool service in new[] { false, true })
+                        {
+                            var s = new TunnelSection
+                            {
+                                Shape = TunnelShape.Circular, Bores = bores, InnerWidth = 10f, InnerHeight = 10f, OuterWidth = 11f, OuterHeight = 11f, Lining = 0.5f, CentreAbove = 2.5f,
+                                BoreSpacing = bores > 1 ? 22f : 0f, HasService = service, ServiceInner = 4.8f, ServiceOuter = 5.6f, ServiceCentreAbove = 1.7f, ServiceOffset = bores > 1 ? 0f : 14f,
+                            };
+                            List<RunningWay> ways = Lanes(eachWay, 3.5f, median);
+                            List<DrawnBore> drawn = TunnelLayouts.Of(s, ways);
+                            string what = $"{eachWay} each way, median {median}, {bores} bores, service {service}";
+                            Assert.AreEqual(bores + (service ? 1 : 0), drawn.Count, what);
+                            // Without a median the wall between two bores takes 15 cm of each lane's edge; a 2.55 m lorry in a 3.5 m lane keeps clear.
+                            float over = median == 0f && bores > 1 ? 0.151f : 0.001f;
+                            foreach (RunningWay w in ways)
+                            {
+                                float half = w.Width * 0.5f - over;
+                                Assert.IsTrue(drawn.Exists(d => !d.Service && w.Offset - half >= d.Offset - d.Outline.HalfWidth && w.Offset + half <= d.Offset + d.Outline.HalfWidth), what);
+                            }
+
+                            foreach (DrawnBore d in drawn)
+                            {
+                                if (!d.Service && bores > 1) Assert.That(d.Outline.HalfWidth, Is.LessThan(Math.Max(5f, eachWay * 1.75f + 2f) + 0.01f), what + ": no wider than its own lanes ask");
+                            }
+
+                            for (int i = 0; i < drawn.Count; i++)
+                            {
+                                for (int k = i + 1; k < drawn.Count; k++)
+                                {
+                                    Assert.That(Math.Abs(drawn[i].Offset - drawn[k].Offset), Is.GreaterThan(drawn[i].Outline.HalfWidth + drawn[k].Outline.HalfWidth), what);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void TwinBoresShareAnEntranceAndOthersFarAwayDoNot()
+        {
+            TunnelBore a = Bore(0f, 400f, x: -6f), b = Bore(0f, 400f, x: 6f), c = Bore(2f, 400f, x: 300f);
+            a.Tunnel = b.Tunnel = 7;
+            List<SharedEntrance> found = SharedEntrance.Of(new List<TunnelBore> { a, b, c });
+            Assert.AreEqual(4, found.Count);
+            SharedEntrance twin = found.Find(e => e.Mouths.Count == 2 && e.Inward.Y > 0f);
+            Assert.IsNotNull(twin);
+            Assert.That(twin.Site.Openings[0].X, Is.EqualTo(-6f).Within(0.01f));
+            Assert.That(twin.Site.Openings[1].X, Is.EqualTo(6f).Within(0.01f));
+            Assert.AreEqual(2, found.FindAll(e => e.Mouths.Count == 2).Count, "the other end's too, seen the other way round");
+            Vector3 p = twin.World(1f, 2f, 3f);
+            Assert.That(Vector3.Distance(p, new Vector3(1f, 2f, 3f)), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void HolesFollowABendAndLeaveTheGroundOutsideTheBore()
+        {
+            var bore = new TunnelBore
+            {
+                Path = new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, -0.5f, 20f), new Vector3(8f, -1f, 40f), new Vector3(30f, -2f, 70f) },
+                Outline = BoreOutline.Round(5f, 2f), Start = TunnelMouth.Opens(TunnelPortalKind.Headwall),
+            };
+            SharedEntrance e = SharedEntrance.Of(new List<TunnelBore> { bore })[0];
+            e.Site.Ground = (x, z) => z <= 0f ? 0f : Math.Min(20f, z * 0.2f);
+            List<HolePiece> holes = e.Holes();
+            Assert.That(holes.Count, Is.InRange(3, 8));
+            for (float d = 0.5f; d < 34f; d += 1f)
+            {
+                Vector3 p = bore.At(d, out Vector2 way);
+                Assert.IsTrue(holes.Exists(h => h.Cuts(p + new Vector3(0f, 1.5f, 0f))), $"{d} m in");
+                Assert.IsFalse(holes.Exists(h => h.Cuts(p + new Vector3(0f, 0.01f, 0f))), "never the ground the road lies on");
+                Assert.IsFalse(holes.Exists(h => h.Cuts(p + new Vector3(way.Y * 6.5f, 1.5f, -way.X * 6.5f))), "nor beside the bore");
+                Assert.IsFalse(holes.Exists(h => h.Cuts(p + new Vector3(0f, 8f, 0f))), "nor over it");
+            }
+        }
+
+        [Test]
+        public void WhatCanBeSeenFromAPlaceGoesOnThroughTheJoints()
+        {
+            TunnelBore a = Bore(0f, 100f, end: false), b = Bore(100f, 200f, start: false, end: false), c = Bore(200f, 400f, start: false);
+            var source = new Bores();
+            source.List.AddRange(new[] { a, b, c });
+            TunnelBoreRegistry.Clear();
+            TunnelBoreRegistry.Register(source);
+            TunnelBoreRegistry.Refresh();
+            var seen = new List<(TunnelBore bore, float from, float to)>();
+            TunnelBoreRegistry.Reachable(a, 80f, 150f, seen);
+            Assert.AreEqual(3, seen.Count);
+            Assert.That(seen.Find(s => s.bore == a).from, Is.EqualTo(0f));
+            Assert.That(seen.Find(s => s.bore == b).to, Is.EqualTo(100f).Within(0.01f));
+            Assert.That(seen.Find(s => s.bore == c).to, Is.EqualTo(30f).Within(0.01f));
+            seen.Clear();
+            TunnelBoreRegistry.Reachable(a, 20f, 50f, seen);
+            Assert.AreEqual(1, seen.Count);
+            TunnelBoreRegistry.Clear();
+        }
+
+        [Test]
+        public void ARoomsWallsAreOpenedWhereBoresRunIntoIt()
+        {
+            var room = new TunnelBore { Path = new[] { new Vector3(0f, 0f, 90f), new Vector3(0f, 0f, 110f) }, Outline = BoreOutline.Box(30f, 9f, -0.5f), Room = true };
+            TunnelBore through = Bore(0f, 200f);
+            through.Gaps = new[] { (92f, 108f) };
+            List<HolePiece> doors = HolePiece.Into(room, new[] { room, through });
+            Assert.AreEqual(2, doors.Count);
+            Assert.IsTrue(doors.Exists(h => h.Cuts(new Vector3(0f, 2f, 90f))));
+            Assert.IsTrue(doors.Exists(h => h.Cuts(new Vector3(0f, 2f, 110f))));
+            Assert.IsFalse(doors.Exists(h => h.Cuts(new Vector3(10f, 2f, 90f))));
+        }
     }
 }
