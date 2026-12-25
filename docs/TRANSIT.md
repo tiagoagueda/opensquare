@@ -3013,7 +3013,10 @@ saved, it is built again at each transport rebuild):
 - **Ticket gates** (#1520): a station with gates that are checked adds
   `platforms.fares.gate_seconds` (4 s) on the way in from the street
   (`StationWalk.GateSeconds`); nothing on the way out, nor while the gates
-  stand open.
+  stand open. A change between platforms inside the station, or between stops
+  of one hub, passes no gate; any other change to the station does.
+  `StationWalk.GateSecondsInto` is the one rule, for the routes and for the
+  changes on a stop's card (#1613, "Waits and changes on a stop's card").
 - A platform no way reaches has no access (A3): nobody boards there. An old
   station's platform that no part reaches is reached at its middle, step-free,
   as today (X18).
@@ -4189,6 +4192,12 @@ refresh of one open card.
 A line at an underground stop (here or near) adds the time up and down the
 stairs, escalators and gates (the quickest way in, as the journey planner has
 it) to the walk, and the row shows it beside the walk ("min on stairs").
+So does a line at a drawn station, by its walk graph, with the seconds at the
+ticket gates of the station changed to while they are shut, as the riders'
+routes count them (#1613, `StationWalk.GateSecondsInto`): nothing for the gates
+of the station left, nor between two stops of the same hub. The time in the
+row, the order of the rows and which stop of a line is offered all follow from
+it.
 
 Not yet: timed connections.
 
