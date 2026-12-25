@@ -5641,7 +5641,30 @@ with these differences. Old yards keep everything above.
 - **Food liquids** (milk) need a food-grade wagon, tank rack, and by sea a
   food-grade tank farm and tanker (`TankerTerminals.TankerAt`). None sails in
   the base game, so milk goes by road or rail. By road it is drawn in a
-  food-grade tank lorry when one is loaded, else in a plain lorry.
+  food-grade tank lorry when one is loaded, else in a plain lorry. Food and
+  other goods never use each other's tank wagons, not even for what is left
+  over when a wagon or a rack is gone: that goes in containers.
+- **Liquids and gas by rail** pass a rack of their product: oil and fuel,
+  chemicals, food, or gas. A rack position works 78 m³ an hour, a gas rack's
+  90, times the product's weight (`StockClasses.KgPerCubicMetre`); a tank
+  holds nine tenths of its size. Beyond the map edge a tank train is worked by
+  as many positions as the rack has (`TerminalTrains.PositionsBeyond`); every
+  other train there one wagon at a time, as at a station. Rack and tank need no flag, for they are
+  built for the product.
+- **Dangerous goods** in containers, in trailers or loose need the dangerous
+  goods flag at the place and at a store of their class
+  (`TerminalModel.StoresTake`); where the terminal has no such store at all,
+  the place is enough. Chilled goods need the reefer flag at the place. Both
+  get only the room of the stores and places with the flags they need, which
+  all goods that need them share (`TerminalStock.RoomKg`). Parcels never
+  carry dangerous goods.
+- **Explosives in a train** (`TrainFormation`, RID 7.5.3): classes 1.1, 1.2,
+  1.3, 1.5 and 1.6 keep a wagon of four axles or more, or two shorter ones,
+  from flammable and oxidising goods. Harmless goods fill the gap, else the
+  wagons go empty; what has no room waits for the next train. This holds for
+  every goods train, at both ends and for goods loaded late, an old yard's
+  too, by its real wagons. No good of the base game is an explosive. A train
+  without any is filled by weight alone, and ships are never formed so.
 - **Container berths**: a port that works containers and neither general nor
   bulk goods takes only goods that go in containers (`SeaCargo`).
 - **Room** (`TerminalStock`, `TerminalModel.CapKg`): a terminal keeps so many
@@ -7196,8 +7219,12 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   a minute of their clock, and trains are an hour apart), and a train that comes
   in is unloaded.
 - **Who rides**: rigid and articulated lorries (`RollingRoadLines.MayRide`) with
-  a load to or from beyond the map by road, both ways. Vans, motorcycles and
-  goods with a UN class drive, and so does the lorry between a port and a firm.
+  a load to or from beyond the map by road, both ways. Vans and motorcycles
+  drive, and so does the lorry between a port and a firm. Dangerous goods, in
+  tank lorries or not, ride where a ramp and a lorry park both have the
+  dangerous goods flag (`TerminalModel.RollingRoadTakesDangerous`); without a
+  lorry park they drive, and class 1 always does. On the roads to and from the
+  terminal such a lorry keeps out of the tunnels its load may not use.
 - **The choice** (`RollingRoads.Best`) comes before the car shuttles': time at
   the value of time, kilometres and the fare by train, against time and
   kilometres by road, beyond the map too. The ride is the way to the map edge
