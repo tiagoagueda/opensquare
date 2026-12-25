@@ -1299,6 +1299,7 @@ msgstr "그 번호의 협약이 없습니다."
 #: Assets/OpenSquare/Commands/MonorailCommands.cs
 #: Assets/OpenSquare/Commands/NationalAssetCommands.cs
 #: Assets/OpenSquare/Commands/OpenPitCommands.cs
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #: Assets/OpenSquare/Commands/ResourceSurveyCommands.cs
 #: Assets/OpenSquare/Commands/RopewayCommands.cs
 #: Assets/OpenSquare/Commands/SeaplaneCommands.cs
@@ -1455,7 +1456,14 @@ msgstr "{0}의 일부입니다. 따로 옮길 수 없습니다."
 msgid "That is off the map."
 msgstr "지도 밖입니다."
 
+#. Why a real landmark was not moved (#1665). {0} is the landmark's name
 #: Assets/OpenSquare/Commands/AssetCommands.cs
+#, csharp-format
+msgid "{0} is a real landmark: it is not moved."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/AssetCommands.cs
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "It stands only at its real place, on a map made from it."
 msgstr "실제 장소로 만든 지도에서 실제 위치에만 세울 수 있습니다."
@@ -2278,6 +2286,37 @@ msgstr "이미 제안됨: 승인되면 건물을 매각합니다."
 msgid "Proposed: the building is sold once it is approved."
 msgstr "제안됨: 승인되면 건물을 매각합니다."
 
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "That blueprint is not in the loaded packages."
+msgstr "그 청사진은 불러온 패키지에 없습니다."
+
+#. Why a request to the state for a landmark was not made (#1665): the landmark is the city's own to build
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+msgid "Only the state's landmarks are asked of the state."
+msgstr ""
+
+#. Why a request to the state for a landmark was not made (#1665): its file has no build price
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+msgid "Its file gives no build price."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "The state already has a request for this."
+msgstr "국가에 이미 이 요청이 접수되어 있습니다."
+
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+#: Assets/OpenSquare/Commands/LobbyCommands.cs
+#: Assets/OpenSquare/Commands/RoadStateAsks.cs
+msgid "The works could not be built there."
+msgstr "그곳에 공사를 할 수 없었습니다."
+
+#. What the state could not build, in "The state could not build {0}" (#1665): a real landmark. Short text: keep the translation short too
+#: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
+msgid "a landmark"
+msgstr ""
+
 #: Assets/OpenSquare/Commands/LaneConnectorCommands.cs
 msgid "That lane is not at this junction."
 msgstr "그 차선은 이 교차로에 없습니다."
@@ -2381,6 +2420,7 @@ msgstr "국가에 요청할 수 있는 것은 국가의 도로와 철도뿐입�
 #. "{0}, {1}": A heading in the lobby for works command. {0} is a value; {1} is a value | "road": A heading in the lobby for works command. Short text: keep the translation short too
 #. A text in the chat roles. {0} is the office; {1} is the where
 #. Joining a list of numbers (#1392): {0} the list so far, {1} the next one; ", " between all but the last two
+#. Console output of freight zones: a part of a railway goods terminal. {0} is the terminal's name, {1} the part, such as "Storage tank".
 #. A heading in the hud. {0} is the title; {1} is the price
 #. A row in a panel in the harvest cards, beside the farm icon. {0} is the crop; {1} is the stage
 #. A text in the household inspector. {0} is the tc; {1} is the age on
@@ -2394,6 +2434,7 @@ msgstr "국가에 요청할 수 있는 것은 국가의 도로와 철도뿐입�
 #: Assets/OpenSquare/Commands/LobbyCommands.cs
 #: Assets/OpenSquare/Core/Multiplayer/Chat.cs
 #: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Submenus.cs
 #: Assets/OpenSquare/UI/Inspect/FieldInspector.cs
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
@@ -2427,11 +2468,6 @@ msgstr "국가가 이미 답변했습니다."
 #: Assets/OpenSquare/Commands/RoadStateAsks.cs
 msgid "The road type asked for is gone."
 msgstr "요청한 도로 유형이 없어졌습니다."
-
-#: Assets/OpenSquare/Commands/LobbyCommands.cs
-#: Assets/OpenSquare/Commands/RoadStateAsks.cs
-msgid "The works could not be built there."
-msgstr "그곳에 공사를 할 수 없었습니다."
 
 #. A text in the state works command. {0} is the t
 #. A text in the road state asks. {0} is the t
@@ -2781,9 +2817,23 @@ msgstr "이곳에는 빈 주택이나 빈 일자리가 없습니다."
 msgid "Every road has its lamps as its kind's default already."
 msgstr "모든 도로의 가로등이 이미 해당 종류의 기본값입니다."
 
+#. Why a piece of a landmark was not placed (#1665): the landmark is the state's. {0} is the landmark's name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
-msgid "That blueprint is not in the loaded packages."
-msgstr "그 청사진은 불러온 패키지에 없습니다."
+#, csharp-format
+msgid "{0} is the state's to build: ask the state for it."
+msgstr ""
+
+#. Why a landmark was not built (#1665): another package's landmark or asset takes its place. {0} is the landmark's name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is not built: another package stands in for it."
+msgstr ""
+
+#. Why a landmark was not built (#1665): another landmark takes its place. {0} is the landmark's name; {1} is the name of the one in its place
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is not built: {1} stands in for it."
+msgstr ""
 
 #. Why a landmark blueprint was not put down (#1623). {0} is its name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
@@ -2802,6 +2852,12 @@ msgstr "{0}은(는) 이 연도에 존재하지 않습니다."
 #, csharp-format
 msgid "{0} is not put down: its piece {1} already stands in this city."
 msgstr "{0}을(를) 배치하지 않았습니다. 그 일부인 {1}이(가) 이미 이 도시에 있습니다."
+
+#. Why a landmark was not built when the player proposed it (#1665). {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} cannot be proposed: its file gives no build price."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "Its real place is not on this map."
@@ -8112,6 +8168,16 @@ msgstr "위험물과 가깝습니다"
 msgid "Too close to dangerous goods"
 msgstr "위험물과 너무 가깝습니다"
 
+#. warning while drawing a place or tank for dangerous goods in a railway goods terminal: a building or a street stands close to it.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "Dangerous goods close to a building or a public road"
+msgstr ""
+
+#. why a place or tank for dangerous goods in a railway goods terminal cannot be built there: a building or a street is too near.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "Dangerous goods would be too close to a building or a public road"
+msgstr ""
+
 #. storage in a railway goods terminal: containers stacked on top of each other.
 #: Assets/OpenSquare/Core/Freight/FreightStorageKinds.cs
 msgid "Container stack"
@@ -11021,6 +11087,7 @@ msgstr "게임에 포함된 git 클라이언트를 시작할 수 없음"
 #. A row in a panel in the building inspector. {0} is the t; {1} is an area
 #. A row in a panel in the building inspector, beside the fibre icon. {0} is the t; {1} is the t
 #. A tooltip in the deposit inspector. {0} is a name; {1} is an amount of money
+#. Goods and their weight, on a card. {0} is the goods, such as "Fuel"; {1} a weight.
 #. A row in a panel in the household inspector, beside the home icon. {0} is the t; {1} is the ages
 #. On a junction card. {0} is what is suggested, such as "Rebuild the junction as a roundabout"; {1} which one, such as "Compact roundabout".
 #. A tooltip in the piece features page. {0} is a name; {1} is the t
@@ -11053,6 +11120,7 @@ msgstr "게임에 포함된 git 클라이언트를 시작할 수 없음"
 #: Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs
 #: Assets/OpenSquare/UI/Inspect/BuildingInspector.cs
 #: Assets/OpenSquare/UI/Inspect/DepositInspector.cs
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 #: Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs
 #: Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs
@@ -14114,10 +14182,6 @@ msgstr "도시의 분담률은 0~90%입니다."
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "The state co-funds projects the city pays at least 15 % of."
 msgstr "국가는 도시가 최소 15%를 부담하는 사업에 공동 재원을 지원합니다."
-
-#: Assets/OpenSquare/Core/Politics/Lobbying.cs
-msgid "The state already has a request for this."
-msgstr "국가에 이미 이 요청이 접수되어 있습니다."
 
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "The state already has five requests from us; wait for its answers."
@@ -22531,6 +22595,29 @@ msgstr "격자 {0}"
 msgid "no grid"
 msgstr "격자 없음"
 
+#. Hint of the prop tool when a real landmark that already stands was picked in the dock (#1665). {0} is the landmark's name
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "{0} stands in this city, at its real place."
+msgstr ""
+
+#. A line of the prop tool's hint when the real landmark picked takes the place of one that stands (#1677): a package's own version of a bridge, built over the standing one
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+msgid "It is built over the one that stands, as an upgrade."
+msgstr ""
+
+#. Hint of the prop tool when a real landmark that is the state's to build was picked in the dock (#1665). {0} is the landmark's name
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "{0} is the state's to build, at its real place, shown on the map. Click, then ask the state for it. Nothing is built until the state grants it."
+msgstr ""
+
+#. Hint of the prop tool when a real landmark was picked in the dock, before the click that opens its card (#1665). {0} is the landmark's name
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "{0} is built only at its real place, shown on the map. Click, then press the build button to build it there."
+msgstr ""
+
 #. A text in the prop tool. {0} is a name
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, csharp-format
@@ -26196,6 +26283,7 @@ msgstr "다른 공항이 가로막고 있습니다."
 msgid "The terminal's forecourt, on the side away from the runway, needs a road."
 msgstr "활주로 반대쪽에 있는 터미널 앞마당에 도로가 필요합니다."
 
+#. console answer when a city tool is asked for while no city is open.
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs
@@ -26207,6 +26295,7 @@ msgstr "활주로 반대쪽에 있는 터미널 앞마당에 도로가 필요합
 #: Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
@@ -28735,6 +28824,7 @@ msgstr "고정: 플레이 중에도 열어 두기"
 #. A button label in the preflight dialog (element os-primary). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Common/PanelFrame.cs
 #: Assets/OpenSquare/UI/Hud/CelebrationHud.cs
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
 #: Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs
 #: Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/ToolSearchBox.cs
 #: Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs
@@ -30796,14 +30886,50 @@ msgstr "다른 공항으로 회항 중"
 msgid "climbing out"
 msgstr "상승 중"
 
-#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them."
-msgstr "화물 터미널: freight list는 각 터미널을 번호와 함께 표시하고 이어서 예전 화물 야드를 번호와 함께 표시합니다. freight sidings는 기업의 자체 측선과 각각의 소유 기업, 폐쇄된 이유, 비용을 내는 쪽을 표시합니다. freight stock <number>는 터미널에 보관된 화물을 표시합니다. freight convert <number|all>은 예전 화물 야드를 터미널로 바꿉니다. freight zones는 위험물 하역장과 보관소, 그리고 그곳에서 유지하는 거리를 표시합니다."
+#. console answer when the freight flags command is not understood; everything after "Use:" is typed as it is, one of the words in each pair of brackets.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+msgid "Use: freight flags <dangerous|chilled> <on|off>."
+msgstr ""
 
-#. console answer when the freight command is not understood; list, sidings, stock, convert, all and zones are typed as they are.
+#. Console output of freight flags: what a player draws next at a railway goods terminal.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+msgid "Places and stores drawn next take dangerous goods, where their kind can."
+msgstr ""
+
+#. Console output of freight flags: what a player draws next at a railway goods terminal.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+msgid "Places and stores drawn next take no dangerous goods."
+msgstr ""
+
+#. Console output of freight flags: what a player draws next at a railway goods terminal.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+msgid "Places and stores drawn next take chilled goods, where their kind can."
+msgstr ""
+
+#. Console output of freight flags: what a player draws next at a railway goods terminal.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+msgid "Places and stores drawn next take no chilled goods."
+msgstr ""
+
+#. console answer when the freight product command is not understood; everything after "Use:" is typed as it is, one of the words in the brackets.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+msgid "Use: freight product <oil|chemicals|food>."
+msgstr ""
+
+#. Console output of freight product: what a player draws next at a railway goods terminal. {0} is what they are for, such as "For chemicals".
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
+#, csharp-format
+msgid "Tanks and tank wagon racks drawn next: {0}"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all> or freight zones."
-msgstr "사용법: freight list, freight sidings, freight stock <number>, freight convert <number|all> 또는 freight zones."
+msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them; freight flags <dangerous|chilled> <on|off> sets the marks of the loading places and stores drawn next, and freight product <oil|chemicals|food> what the tanks and racks drawn next are for."
+msgstr ""
+
+#. console answer when the freight command is not understood; list, sidings, stock, convert, all, zones, flags, dangerous, chilled, on, off, product, oil, chemicals and food are typed as they are.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all>, freight zones, freight flags <dangerous|chilled> <on|off> or freight product <oil|chemicals|food>."
+msgstr ""
 
 #. console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
@@ -39629,8 +39755,8 @@ msgstr "화물 열차용 하역장"
 
 #. Tooltip of the tool that builds the places where goods wait at a railway goods terminal (#1363).
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
-msgid "Goods storage: stacks, piles, silos, sheds"
-msgstr "화물 보관: 적치장, 야적 더미, 사일로, 창고"
+msgid "Goods storage: stacks, piles, silos, tanks, sheds"
+msgstr ""
 
 #. Tooltip of the tool that builds the gate where lorries enter a railway goods terminal (#1363).
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
@@ -39732,17 +39858,23 @@ msgid "For food only"
 msgstr "식품 전용"
 
 #. Tooltip of a choice of what a tank, or a rack for tank wagons, is for: oil and fuel.
+#. What a tank, or a rack for tank wagons, is for: oil and fuel.
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
 msgid "For oil and fuel"
 msgstr "석유 및 연료용"
 
 #. Tooltip of a choice of what a tank, or a rack for tank wagons, is for: chemicals.
+#. What a tank, or a rack for tank wagons, is for: chemicals.
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
 msgid "For chemicals"
 msgstr "화학 제품용"
 
 #. Tooltip of a choice of what a tank, or a rack for tank wagons, is for: liquids that are food, such as milk.
+#. What a tank, or a rack for tank wagons, is for: liquids that are food, such as milk.
 #: Assets/OpenSquare/UI/Hud/FreightHud.cs
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
 msgid "For milk and other food"
 msgstr "우유 및 기타 식품용"
 
@@ -41669,6 +41801,31 @@ msgstr "현재 {0} 이내의 주요 요인:"
 #: Assets/OpenSquare/UI/Hud/LandValueOverlay.cs
 msgid "Nothing near raises or lowers it much."
 msgstr "주변에 가치를 크게 높이거나 낮추는 요소가 없습니다."
+
+#. The button of a real landmark's card that builds it at its real place for the price shown (#1665). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Build it"
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when it is built over the one that stands and the state builds it (#1677)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "The price of turning the one that stands into it. The state pays it, less the share the city offers."
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when it is built over the one that stands and the city builds it (#1677)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "The price of turning the one that stands into it. The city pays it when it is built."
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when the state builds it (#1665)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Its build price. The state pays it, less the share the city offers."
+msgstr ""
+
+#. Mouse-over of the price on a real landmark's card when the city builds it (#1665)
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Its build price. The city pays it when it is built."
+msgstr ""
 
 #. A text in the landslide risk overlay, beside the mountain icon. Short text: keep the translation short too
 #. A map lens title in the landslide risk overlay, beside the mountain icon. Short text: keep the translation short too
@@ -52052,7 +52209,9 @@ msgid "It takes none of the firm's goods: draw a loading place for them"
 msgstr "이 기업의 화물을 취급하지 않습니다. 그 화물용 하역장을 그리세요"
 
 #. On the card of a firm's own railway siding. {0} is a list of the firm's goods that go by train there.
+#. On the card of a railway goods terminal, for one of its places or stores. {0} is a list of goods.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
 #, csharp-format
 msgid "Takes: {0}"
 msgstr "취급 화물: {0}"
@@ -52357,6 +52516,263 @@ msgstr[0] "일반 화물용 지게차 {0}대"
 msgid "{0} ramp, for vehicles"
 msgid_plural "{0} ramps, for vehicles"
 msgstr[0] "차량용 램프 {0}개"
+
+#. Class 1.1 of dangerous goods in the UN's list: explosives that can go off all together.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "explosives that go off all at once"
+msgstr ""
+
+#. Class 1.2 of dangerous goods in the UN's list: explosives that throw pieces around.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "explosives that throw pieces far"
+msgstr ""
+
+#. Class 1.3 of dangerous goods in the UN's list: explosives whose main danger is fire.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "explosives that burn fiercely"
+msgstr ""
+
+#. Class 1.4 of dangerous goods in the UN's list: explosives of little danger, such as small fireworks.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "explosives of little danger"
+msgstr ""
+
+#. Class 1.5 of dangerous goods in the UN's list: strong explosives that are hard to set off.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "explosives that are hard to set off"
+msgstr ""
+
+#. Class 1.6 of dangerous goods in the UN's list: explosives that are extremely hard to set off.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "explosives that hardly ever go off by accident"
+msgstr ""
+
+#. Class 2.1 of dangerous goods in the UN's list.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "flammable gases"
+msgstr ""
+
+#. Class 2.2 of dangerous goods in the UN's list: gases that are neither flammable nor toxic.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "gases that neither burn nor poison"
+msgstr ""
+
+#. Class 2.3 of dangerous goods in the UN's list.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "toxic gases"
+msgstr ""
+
+#. Class 3 of dangerous goods in the UN's list.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "flammable liquids"
+msgstr ""
+
+#. Class 4.1 of dangerous goods in the UN's list.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "flammable solids"
+msgstr ""
+
+#. Class 4.2 of dangerous goods in the UN's list: goods that can catch fire by themselves.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "goods that can catch fire by themselves"
+msgstr ""
+
+#. Class 4.3 of dangerous goods in the UN's list: goods that give off flammable gas when they get wet.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "goods that give off flammable gas when wet"
+msgstr ""
+
+#. Class 5.1 of dangerous goods in the UN's list: goods that make other things burn harder.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "goods that feed a fire"
+msgstr ""
+
+#. Class 5.2 of dangerous goods in the UN's list.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "organic peroxides"
+msgstr ""
+
+#. Class 6.1 of dangerous goods in the UN's list.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "toxic goods"
+msgstr ""
+
+#. Class 6.2 of dangerous goods in the UN's list.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "infectious goods"
+msgstr ""
+
+#. Class 7 of dangerous goods in the UN's list.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "radioactive goods"
+msgstr ""
+
+#. Class 8 of dangerous goods in the UN's list.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "corrosive goods"
+msgstr ""
+
+#. Class 9 of dangerous goods in the UN's list: what is dangerous in another way.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "other dangerous goods"
+msgstr ""
+
+#. A class of dangerous goods, as its sign on lorries and wagons has it. {0} is its number, such as 2.1; {1} what it is, such as "flammable gases".
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Class {0}: {1}"
+msgstr ""
+
+#. Dangerous goods with their number in the UN's list. {0} is their name, such as "Fuel"; {1} the number, written with four digits after "UN" on lorries and wagons.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "{0} (UN {1})"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a place with dangerous goods. {0} and {1} are lengths with their units: the room it should have around it, and the least it must have.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "It should stand {0} from buildings, public roads and other goods, and never nearer than {1}"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a class of dangerous goods. {0} is a length with its unit; {1} a list of classes in the UN's list, such as "1.1, 1.2, 1.5".
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "{0} from goods of class {1}"
+msgstr ""
+
+#. What a tank, or a rack for tank wagons, is for: gas made liquid by cold or pressure.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "For liquefied gas"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a rack with hoses. {0} is how many tank wagons it fills or empties at the same time.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "{0} wagon at once"
+msgid_plural "{0} wagons at once"
+msgstr[0] ""
+
+#. On the card of a railway goods terminal, for a rack with hoses for tank wagons. {0} is a weight.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Up to {0} an hour"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a tank or another store. {0} is the weight of goods it has room for.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Room for {0}"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a tank or another store. {0} is a list of goods with their weights, such as "Fuel: 240 t".
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "At the terminal now: {0}"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a place whose goods the terminal has nowhere to keep. {0} is a list of goods. The marks are the switches "Takes dangerous goods" and "Takes chilled goods".
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Not taken: {0}. The stores for them here were built without the marks they need"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a tank or a rack for tank wagons. {0} is a list of goods.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Not taken: {0}. It is built for one sort of goods, which never share pipes"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a place or store built without the switch "Takes dangerous goods".
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "No dangerous goods: it was built without the mark for them"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a kind of place or store that never takes dangerous goods.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "No dangerous goods: places like this never take them"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a place or store built without the switch "Takes chilled goods".
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "No chilled goods: it was built without sockets or cold rooms for them"
+msgstr ""
+
+#. On the card of a railway goods terminal, for a kind of place or store that never takes chilled goods.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "No chilled goods: places like this never take them"
+msgstr ""
+
+#. On the card of a railway terminal where lorries drive onto trains.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "Lorries with dangerous goods ride its trains too, but none with explosives"
+msgstr ""
+
+#. On the card of a railway terminal where lorries drive onto trains.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "Lorries with dangerous goods go by road"
+msgstr ""
+
+#. On the card of a railway terminal where lorries drive onto trains, under "Lorries with dangerous goods go by road": why. The mark is the switch "Takes dangerous goods".
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "Its lorry ramp was built without the mark for dangerous goods"
+msgstr ""
+
+#. On the card of a railway terminal where lorries drive onto trains, under "Lorries with dangerous goods go by road": why.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "It has no lorry waiting area with the mark for dangerous goods"
+msgstr ""
+
+#. On the card of a railway terminal where lorries drive onto trains, under "Lorries with dangerous goods go by road": why. The mark is the switch "Takes dangerous goods".
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "Its lorry waiting area was built without the mark for dangerous goods"
+msgstr ""
+
+#. On the card of a firm's own railway siding. {0} is a list of dangerous goods, such as "Fuel (UN 1203)".
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Dangerous goods by train: {0}"
+msgstr ""
+
+#. On the card of a firm's own railway siding. {0} is a list of dangerous goods that no place there takes.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Dangerous goods by lorry, for no place here takes them: {0}"
+msgstr ""
+
+#. On the card of a firm's own railway siding. {0} is a list of dangerous goods that a place there takes, but for which no wagon runs on this gauge of track.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Dangerous goods by lorry, for no wagon on this track carries them: {0}"
+msgstr ""
+
+#. On the card of a firm's own railway siding. {0} is a list of dangerous goods. The marks are the switches "Takes dangerous goods" and "Takes chilled goods".
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "Dangerous goods by lorry, for the stores here were built without the marks they need: {0}"
+msgstr ""
+
+#. Under dangerous goods on a card: their number in the UN's list. {0} is the number.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "UN {0}"
+msgstr ""
+
+#. Console output of freight zones, a line for each place with dangerous goods. {0} is what it is; {1} its classes in the UN's list, such as "2.1, 3"; {2} and {3} where it is on the map, in metres.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+#, csharp-format
+msgid "{0} · class {1} · at {2}, {3}"
+msgstr ""
+
+#. console answer of the freight zones command when no place in the city has dangerous goods.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "There are no dangerous goods that anything must keep away from."
+msgstr ""
+
+#. Console output of freight zones: a store of fuel or other dangerous goods that belongs to a port or an airport, not to a railway goods terminal.
+#: Assets/OpenSquare/UI/Inspect/HazardFacts.cs
+msgid "At a port or an airport"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/HealthFacts.cs
 msgid "No beds: closed, or nobody on its staff"
@@ -69942,6 +70358,16 @@ msgstr "천장 크레인"
 msgid "The bridge of an overhead crane that hangs under a steel hall's roof and runs out over the train, its trolley with a magnet beam for plate and coils."
 msgstr "철강 하역동 지붕 아래에 매달려 열차 위까지 뻗어 나가는 천장 크레인의 거더로, 트롤리에 강판과 코일용 자석 빔이 달려 있습니다."
 
+#. name of the asset core.freight-parts/freight-hazard-sign.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-hazard-sign/asset.toml
+msgid "Dangerous goods sign"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-hazard-sign.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-hazard-sign/asset.toml
+msgid "A diamond sign on a post, a black flame on white in a red border, at a place that takes dangerous goods."
+msgstr ""
+
 #. name of the asset core.freight-parts/freight-hump-tower.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-hump-tower/asset.toml
 msgid "Hump yard control tower"
@@ -70096,6 +70522,16 @@ msgstr "식품용 저장 탱크"
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-tank-food/asset.toml
 msgid "Four insulated stainless steel tanks for milk and other food liquids, 1,000 m³ in all, with a pump house between them."
 msgstr "우유와 기타 액상 식품용 단열 스테인리스강 탱크 네 기로, 총용량은 1,000 m³이며 사이에 펌프실이 있습니다."
+
+#. name of the asset core.freight-parts/freight-tank-level.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-tank-level/asset.toml
+msgid "Tank level gauge"
+msgstr ""
+
+#. description of the asset core.freight-parts/freight-tank-level.
+#: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-tank-level/asset.toml
+msgid "A blue bar up the side of a storage tank. The game makes it as high as the liquid in the tank stands."
+msgstr ""
 
 #. description of the asset core.freight-parts/freight-tank-rack.
 #: Assets/StreamingAssets/Packages/core.freight-parts/assets/freight-tank-rack/asset.toml
@@ -90763,6 +91199,15 @@ msgstr "2단 적재 웰 화차"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "컨테이너 2개를 위아래로 싣는 40피트 웰 화차로, 위 컨테이너는 최대 45피트까지 가능합니다. 북미의 큰 차량한계에서만 통과할 수 있습니다."
+
+#~ msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them."
+#~ msgstr "화물 터미널: freight list는 각 터미널을 번호와 함께 표시하고 이어서 예전 화물 야드를 번호와 함께 표시합니다. freight sidings는 기업의 자체 측선과 각각의 소유 기업, 폐쇄된 이유, 비용을 내는 쪽을 표시합니다. freight stock <number>는 터미널에 보관된 화물을 표시합니다. freight convert <number|all>은 예전 화물 야드를 터미널로 바꿉니다. freight zones는 위험물 하역장과 보관소, 그리고 그곳에서 유지하는 거리를 표시합니다."
+
+#~ msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all> or freight zones."
+#~ msgstr "사용법: freight list, freight sidings, freight stock <number>, freight convert <number|all> 또는 freight zones."
+
+#~ msgid "Goods storage: stacks, piles, silos, sheds"
+#~ msgstr "화물 보관: 적치장, 야적 더미, 사일로, 창고"
 
 #~ msgid "daily"
 #~ msgstr "매일"
