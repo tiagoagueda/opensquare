@@ -1,0 +1,135 @@
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Underground;
+using OpenSquare.Presentation.Tools;
+using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Underground;
+
+namespace OpenSquare.UI
+{
+    /// <summary>
+    /// The rows of the roads menu for a tunnel's form, what holds a floating one, its extra equipment and its entrances
+    /// (#1679), shown while drawing in tunnel mode, and only the choices the road or track in hand can have.
+    /// </summary>
+    public sealed partial class Hud
+    {
+        /// <summary>Which ends of the tunnel the row of entrances sets: 0 both, 1 where drawing starts, 2 where it ends.</summary>
+        static int s_TunnelEnd;
+
+        /// <summary>The depths a roundabout may be placed at, metres below the ground.</summary>
+        static readonly float[] s_RoundaboutDepths = { 0f, 12f, 16f, 20f, 30f, 40f };
+
+        /// <summary>The glyph a kind of tunnel entrance is shown with; the card uses it too.</summary>
+        internal static string EntranceIcon(TunnelPortalKind kind) => kind switch
+        {
+            TunnelPortalKind.Headwall => "brick-wall",
+            TunnelPortalKind.Sloped => "trending-up",
+            TunnelPortalKind.CliffFace => "mountain",
+            TunnelPortalKind.OpenBox => "box",
+            TunnelPortalKind.DaylightScreens => "sun-medium",
+            TunnelPortalKind.Hood or TunnelPortalKind.VentedHood => "wind",
+            TunnelPortalKind.StreetRamp => "tram-front",
+            TunnelPortalKind.Arch => "landmark",
+            TunnelPortalKind.TubeCollar => "cylinder",
+            _ => "sparkles",
+        };
+
+        internal static string FittingIcon(TunnelFittings fitting) => fitting == TunnelFittings.Cooling ? "thermometer" : "arrow-left-right";
+
+        /// <summary>What the road tool's tunnel is for, with the road or track in hand.</summary>
+        static TunnelUse UseInHand() => RoadTool.Section == null ? TunnelUse.Road : UndergroundTunnels.UseOf(RoadTool.Section);
+
+        static bool TunnelRowShown(RoadTool road, string row) => RoadRowShown(row, road.CurrentMode, RoadTool.Vertical, DeckInHand());
+
+        static void RegisterTunnelOptions(RoadTool road)
+        {
+            void Option(string id, string row, int order, [Localised] string name, string lucide, System.Func<bool> selected, System.Action select, System.Func<bool> fits = null) =>
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = id, Group = "Roads", Row = row, Order = order, Name = name, LucideIcon = lucide,
+                    IsSelected = selected, Select = select, Shown = () => TunnelRowShown(road, row) && (fits == null || fits()),
+                });
+
+            void Form(string id, [Localised] string name, string lucide, TunnelForm form, int order, System.Func<bool> fits = null) =>
+                Option(id, "tunnel-form", order, name, lucide, () => RoadTool.Tunnel.Form == form, () =>
+                {
+                    TunnelWish wish = RoadTool.Tunnel;
+                    wish.Form = form;
+                    RoadTool.Tunnel = wish;
+                }, fits);
+            Form("road.tunnel.form.auto", "Tunnel form: as the tunnel rules suggest", "sparkles", TunnelForm.Auto, 315);
+            Form("road.tunnel.form.plain", "Tunnel form: bores for the road or track alone", "circle", TunnelForm.Plain, 315);
+            Form("road.tunnel.form.service", "Tunnel form: a service bore beside the others, for rescue and maintenance", "circle-dot", TunnelForm.ServiceBore, 315,
+                () => UseInHand() != TunnelUse.FootCycle);
+            Form("road.tunnel.form.decks", "Tunnel form: one carriageway over the other, for a divided road", "layers", TunnelForm.DoubleDeck, 315, () => UseInHand() == TunnelUse.Road);
+            Form("road.tunnel.form.arch", "Tunnel form: one wide flat arch, blasted in rock", "unfold-horizontal", TunnelForm.FlatArch, 315);
+
+            void Mooring(string id, [Localised] string name, string lucide, TunnelMooring mooring) =>
+                Option(id, "tunnel-mooring", 316, name, lucide, () => RoadTool.Tunnel.Mooring == mooring, () =>
+                {
+                    TunnelWish wish = RoadTool.Tunnel;
+                    wish.Mooring = mooring;
+                    RoadTool.Tunnel = wish;
+                }, () => RoadTool.Dig == DigMethod.Floating);
+            Mooring("road.tunnel.mooring.auto", "Floating tunnel: held as the depth of the water suggests", "sparkles", TunnelMooring.None);
+            Mooring("road.tunnel.mooring.cables", "Floating tunnel: held down by cables to the sea floor", "arrow-down-to-line", TunnelMooring.Tethers);
+            Mooring("road.tunnel.mooring.floats", "Floating tunnel: hung from floats at the surface", "ship", TunnelMooring.Pontoons);
+
+            void Fitting(string id, [Localised] string name, TunnelFittings fitting, System.Func<bool> fits) =>
+                Option(id, "tunnel-fittings", 317, name, FittingIcon(fitting), () => (RoadTool.Tunnel.Fittings & fitting) != 0, () =>
+                {
+                    TunnelWish wish = RoadTool.Tunnel;
+                    wish.Fittings ^= fitting;
+                    RoadTool.Tunnel = wish;
+                }, fits);
+            Fitting("road.tunnel.fit.ducts", "Ducts between twin bores, so trains push less air and draw less power", TunnelFittings.ReliefDucts,
+                () => TunnelRules.Current.For(UseInHand()).PushesAir);
+            Fitting("road.tunnel.fit.cooling", "Cooling, for long and busy railway tunnels", TunnelFittings.Cooling,
+                () => TunnelTraffic.Trains(UseInHand()) && UseInHand() != TunnelUse.VacuumTube);
+
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "road.tunnel.end", Group = "Roads", Row = "tunnel-entrance", Order = 318, LucideIcon = "arrow-left-right",
+                Name = "Which entrances the choices beside set: both, the first or the last. Click for the next",
+                // TRANSLATORS: Beside the choice of tunnel entrances: they are set at both ends. Short text: keep the translation short too
+                Value = () => s_TunnelEnd == 0 ? Translations.T("both") : s_TunnelEnd.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Select = () => s_TunnelEnd = (s_TunnelEnd + 1) % 3, Shown = () => TunnelRowShown(road, "tunnel-entrance"),
+            });
+            // The vented hood is not offered: a long hood is always built with vents.
+            TunnelPortalKind[] kinds =
+            {
+                TunnelPortalKind.Auto, TunnelPortalKind.Headwall, TunnelPortalKind.Sloped, TunnelPortalKind.CliffFace, TunnelPortalKind.OpenBox,
+                TunnelPortalKind.DaylightScreens, TunnelPortalKind.Hood, TunnelPortalKind.StreetRamp, TunnelPortalKind.Arch,
+            };
+            foreach (TunnelPortalKind each in kinds)
+            {
+                TunnelPortalKind kind = each;
+                Option("road.tunnel.entrance." + kind.ToString().ToLowerInvariant(), "tunnel-entrance", 319, TunnelPortals.Name(kind), EntranceIcon(kind),
+                    () => (s_TunnelEnd == 2 || RoadTool.Tunnel.PortalStart == kind) && (s_TunnelEnd == 1 || RoadTool.Tunnel.PortalEnd == kind),
+                    () =>
+                    {
+                        TunnelWish wish = RoadTool.Tunnel;
+                        if (s_TunnelEnd != 2) (wish.PortalStart, wish.HoodStart) = (kind, 0f);
+                        if (s_TunnelEnd != 1) (wish.PortalEnd, wish.HoodEnd) = (kind, 0f);
+                        RoadTool.Tunnel = wish;
+                    },
+                    () => TunnelPortals.Allows(UseInHand(), kind));
+            }
+        }
+
+        /// <summary>How deep roundabouts are placed (#1679), beside their sizes.</summary>
+        static void RoundaboutDepthOption(RoadTool road) => HudRegistry.Register(new HudMenuOption
+        {
+            Id = "road.roundabout.depth", Group = "Roads", Row = "roundabout", Order = 315, LucideIcon = "arrow-down-to-line",
+            Name = "Depth of the roundabout below the ground, to join tunnels: click for the next",
+            Value = () => DisplayUnits.Length(RoadTool.RoundaboutDepth),
+            IsSelected = () => RoadTool.RoundaboutDepth > 0f,
+            Select = () =>
+            {
+                int i = System.Array.IndexOf(s_RoundaboutDepths, RoadTool.RoundaboutDepth);
+                RoadTool.RoundaboutDepth = s_RoundaboutDepths[(i + 1) % s_RoundaboutDepths.Length];
+                if (road.CurrentMode != RoadTool.Mode.Roundabout) road.SetMode(RoadTool.Mode.Roundabout);
+            },
+        });
+    }
+}

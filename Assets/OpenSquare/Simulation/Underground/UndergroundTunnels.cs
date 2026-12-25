@@ -80,6 +80,9 @@ namespace OpenSquare.Simulation.Underground
             public TunnelPortalKind PortalStart, PortalEnd;
             public float HoodStart, HoodEnd;
 
+            /// <summary>What the slowest entrance holds trains to and the hood it lacks, km/h and metres (#1679); 0 where none slows them.</summary>
+            public float SlowKmh, NeedsHood;
+
             /// <summary>The form, mooring and extra equipment of the longest tunnel (#1679), as built.</summary>
             public TunnelForm Form;
             public TunnelMooring Mooring;
@@ -131,6 +134,8 @@ namespace OpenSquare.Simulation.Underground
                     PortalEnd = bLonger ? b.PortalEnd : a.PortalEnd,
                     HoodStart = bLonger ? b.HoodStart : a.HoodStart,
                     HoodEnd = bLonger ? b.HoodEnd : a.HoodEnd,
+                    SlowKmh = a.SlowKmh <= 0f ? b.SlowKmh : b.SlowKmh <= 0f ? a.SlowKmh : math.min(a.SlowKmh, b.SlowKmh),
+                    NeedsHood = math.max(a.NeedsHood, b.NeedsHood),
                     Form = bLonger ? b.Form : a.Form,
                     Mooring = bLonger ? b.Mooring : a.Mooring,
                     Fittings = bLonger ? b.Fittings : a.Fittings,
@@ -519,6 +524,20 @@ namespace OpenSquare.Simulation.Underground
             }
 
             return InTunnel(map, profile, SegmentCrossSection.Read(em, segment));
+        }
+
+        /// <summary>What an entrance chosen without the hood its line needs holds trains to (#1679), so the tool can say so before it is built.</summary>
+        static void SlowAt(ref Result run, TunnelUse use, float lineKmh, bool joinedStart, bool joinedEnd)
+        {
+            float area = run.Section.FreeArea, length = (float)run.Length;
+            for (int end = 0; end < 2; end++)
+            {
+                if (end == 0 ? joinedStart : joinedEnd) continue;
+                float slow = TunnelMouths.SlowTo(use, lineKmh, end == 0 ? run.HoodStart : run.HoodEnd, area, length);
+                if (slow <= 0f) continue;
+                run.SlowKmh = run.SlowKmh > 0f ? math.min(run.SlowKmh, slow) : slow;
+                run.NeedsHood = PressureWave.HoodLength(use, lineKmh, area, length);
+            }
         }
 
         /// <summary>
@@ -1034,6 +1053,7 @@ namespace OpenSquare.Simulation.Underground
                     Afloat = design.Method == DigMethod.Floating ? design.Dig.LengthAfloat : 0f,
                 };
 
+                if (design.Problem == null) SlowAt(ref run, UseOf(section), SpeedOf(section), joinedStart, joinedEnd);
                 if (priced && design.Problem == null)
                 {
                     run.Cost = design.CostCents / 100.0;

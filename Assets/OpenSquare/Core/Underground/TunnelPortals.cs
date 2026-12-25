@@ -1,4 +1,5 @@
 using System;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Underground
 {
@@ -85,6 +86,33 @@ namespace OpenSquare.Core.Underground
             if (s.Box) return TunnelPortalKind.OpenBox;
             return s.GroundSlope >= SlopedFrom ? TunnelPortalKind.Sloped : TunnelPortalKind.Headwall;
         }
+
+        /// <summary>The name of a kind of entrance, in English (translated when shown).</summary>
+        public static string Name(TunnelPortalKind kind) => kind switch
+        {
+            // TRANSLATORS: A kind of tunnel entrance: a plain concrete wall. Short text: keep the translation short too
+            TunnelPortalKind.Headwall => Translations.Mark("Straight wall"),
+            // TRANSLATORS: A kind of tunnel entrance: the tube is cut along the slope of the hill. Short text: keep the translation short too
+            TunnelPortalKind.Sloped => Translations.Mark("Cut along the slope"),
+            // TRANSLATORS: A kind of tunnel entrance: a short collar in a rock face. Short text: keep the translation short too
+            TunnelPortalKind.CliffFace => Translations.Mark("In the rock face"),
+            // TRANSLATORS: A kind of tunnel entrance: a flat-roofed box at the end of a ramp. Short text: keep the translation short too
+            TunnelPortalKind.OpenBox => Translations.Mark("Box and ramp"),
+            // TRANSLATORS: A kind of tunnel entrance: screens over the road that dim the daylight for drivers. Short text: keep the translation short too
+            TunnelPortalKind.DaylightScreens => Translations.Mark("Daylight screens"),
+            // TRANSLATORS: A kind of tunnel entrance: a long roof before it, so fast trains push the air in gradually. Short text: keep the translation short too
+            TunnelPortalKind.Hood => Translations.Mark("Hood for fast trains"),
+            // TRANSLATORS: A kind of tunnel entrance: a long roof with openings along it, for fast trains. Short text: keep the translation short too
+            TunnelPortalKind.VentedHood => Translations.Mark("Vented hood for fast trains"),
+            // TRANSLATORS: A kind of tunnel entrance: trams go down a ramp in the middle of a street. Short text: keep the translation short too
+            TunnelPortalKind.StreetRamp => Translations.Mark("Ramp in the street"),
+            // TRANSLATORS: A kind of tunnel entrance: a stone or concrete arch. Short text: keep the translation short too
+            TunnelPortalKind.Arch => Translations.Mark("Arch"),
+            // TRANSLATORS: A kind of tunnel entrance: a vacuum tube passes through a sealed ring in the wall. Short text: keep the translation short too
+            TunnelPortalKind.TubeCollar => Translations.Mark("Sealed collar"),
+            // TRANSLATORS: The kind of tunnel entrance is left to the game. Short text: keep the translation short too
+            _ => Translations.Mark("Entrance as the site suggests"),
+        };
 
         /// <summary>Whether a player may give a tunnel of this use this kind.</summary>
         public static bool Allows(TunnelUse use, TunnelPortalKind kind)
