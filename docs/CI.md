@@ -1173,9 +1173,9 @@ of their time.
 ## Upload to itch.io
 
 The last job of `.forgejo/workflows/release.yml`, *Upload to itch.io* (issue #858), runs
-after the GitHub and Forgejo releases are out and pushes the Windows zip to the game's itch.io
-page with [butler](https://itch.io/docs/butler/), as the `windows` channel, versioned as the
-release. It needs two settings of the repository, both the maintainer's:
+after the GitHub and Forgejo releases are out and pushes both builds to the game's itch.io
+page with [butler](https://itch.io/docs/butler/), versioned as the release: the Windows zip as the
+`windows` channel, and the Linux archive, unpacked, as the `linux` channel. It needs two settings of the repository, both the maintainer's:
 
 - the **secret** `BUTLER_API_KEY`: an itch.io API key, made on the account's page for API keys;
 - the **variable** `ITCH_TARGET`: the page's address as `user/game` (the account name and the game's
