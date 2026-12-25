@@ -91,8 +91,7 @@ FIGURES = {
     "vilnius-tv-tower": ("1980", 80, None),
     # Egypt
     "cairo-tower": ("1961", 29, "3 million US dollars at most, 1961"),
-    "great-pyramid-of-giza": ("0001", 4200, None),
-    "great-sphinx-of-giza": ("0001", 35, None),
+    "great-pyramid-of-giza": ("0001", 8300, None),
     "mosque-of-ibn-tulun": ("0879", 60, None),
     "muhammad-ali-mosque": ("1857", 150, None),
     # France
@@ -158,7 +157,7 @@ FIGURES = {
     # North Africa
     "arch-of-septimius-severus-leptis-magna": ("0203", 8, None),
     "chinguetti-mosque": ("1300", 2, None),
-    "pyramids-of-meroe": ("0001", 45, None),
+    "pyramids-of-meroe": ("0001", 55, None),
     "red-castle-of-tripoli": ("1551", 90, None),
     # North America
     "bridge-of-the-americas": ("1962-10", 190, "20 million US dollars, 1962"),
@@ -249,7 +248,7 @@ FIGURES = {
     "torrespana-el-piruli": ("1982-06", 9, "350 million Spanish pesetas, 1982"),
     # Africa south of the Sahara
     "dona-ana-bridge": ("1934", 125, "1.74 million pounds, 1934"),
-    "fasil-ghebbi": ("1645", 18, None),
+    "fasil-ghebbi": ("1645", 55, None),
     "fortaleza-de-sao-miguel": ("1576", 45, None),
     "fortaleza-de-sao-sebastiao": ("1620", 80, None),
     "fortaleza-real-de-sao-filipe": ("1593", 25, None),
@@ -257,7 +256,7 @@ FIGURES = {
     "hillbrow-tower": ("1971", 20, "2 million South African rand (2.8 million US dollars), 1971"),
     "maputo-katembe-bridge": ("2018-11", 830, "726 million US dollars, 2018"),
     "maputo-railway-station": ("1916", 10.5, "400,000 US dollars, 1916"),
-    "victoria-falls-bridge": ("1905-09", 35, None),
+    "victoria-falls-bridge": ("1930", 35, None),
     # Tunisia
     "al-zaytuna-mosque": ("0864", 50, None),
     "amphitheatre-of-el-jem": ("0238", 330, None),
