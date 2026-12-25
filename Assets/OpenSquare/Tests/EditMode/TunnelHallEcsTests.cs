@@ -4,6 +4,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
