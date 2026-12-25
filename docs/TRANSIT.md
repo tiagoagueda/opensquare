@@ -2414,7 +2414,9 @@ Removing a road does not merge the node it leaves, and neither the import nor an
 tool joins two segments already built. The join keeps the other drawn platforms,
 the parts along them and the drawn street stops on the pieces where they stand
 (`TakenTrack`, `StationEditor.CarryOverTo`, `TransportEditor.CarryOverStreetStops`),
-their stretch and side seen from the new segment (`PlatformSpans.Onto`). An
+their stretch and side seen from the new segment (`PlatformSpans.Onto`), and the
+junctions at its two ends keep what the player set there (#1653,
+[ROADS.md](ROADS.md#junction-settings)). An
 editor that joins segments one day calls the same. Tested by `TrackJoinTests`.
 
 ## Station staff (#1377, #1394)
