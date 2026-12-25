@@ -51,8 +51,8 @@ namespace OpenSquare.Simulation.Freight
             {
                 FreightStorage s = em.GetComponentData<FreightStorage>(part);
                 if ((s.Flags & PlaceFlags.Exempt) != 0) return null;
-                float slope = SlopeOf(GroundOf(s.Centre, s.Size, s.Yaw));
-                Judgement j = FreightPartChecks.Slope(slope, FreightPlaceRules.Current);
+                Rect2 on = GroundOf(s.Centre, s.Size, s.Yaw);
+                Judgement j = Judgement.Worst(FreightPartChecks.Slope(SlopeOf(on), FreightPlaceRules.Current), ZoneOf(em, part, s, on));
                 return j.Verdict == LimitVerdict.Ok ? null : j.Reason;
             }
 

@@ -187,7 +187,8 @@ namespace OpenSquare.Core.Freight
             ? new Judgement(LimitVerdict.Refuse, FreightPlaceRules.TooWide, width, rule.WidestWidth)
             : rule.Width.Judge(width + 0.001f, FreightPlaceRules.NarrowerThanPreferred, FreightPlaceRules.TooNarrow);
 
-        static HazardSite SiteOf(in LoadingPlaceRequest r, in Rect2 footprint) => new HazardSite
+        /// <summary>A stretch of a place, or a ground place, as its neighbours see it.</summary>
+        public static HazardSite SiteOf(in LoadingPlaceRequest r, in Rect2 footprint) => new HazardSite
         {
             Kind = r.Kind == LoadingPlaceKind.TankRack || r.Kind == LoadingPlaceKind.GasRack ? HazardSiteKind.Rack : HazardSiteKind.Place,
             Id = r.Id, Terminal = r.Terminal, Footprint = footprint, Classes = r.Classes, Food = r.Food, Product = r.Product,

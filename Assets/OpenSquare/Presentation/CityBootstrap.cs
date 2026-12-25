@@ -112,6 +112,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<FreightTool>(city);   // freight terminals: tracks, loading places, stores (#1363)
             AddIfMissing<FreightPlaceView>(city);
             AddIfMissing<FreightRoleOverlay>(city);
+            AddIfMissing<FreightZoneOverlay>(city);   // lines round dangerous goods while something is built (#1363)
             AddIfMissing<RopewayView>(city);
             AddIfMissing<RopewayTool>(city);
             AddIfMissing<SkiRunTool>(city); // ski runs (#426)
