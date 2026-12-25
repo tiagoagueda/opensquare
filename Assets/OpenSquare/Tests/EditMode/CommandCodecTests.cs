@@ -167,7 +167,11 @@ namespace OpenSquare.Tests
                 new LaneSpec(LaneType.Driving, LaneDirection.Backward, 3.5f),
                 new LaneSpec(LaneType.Driving, LaneDirection.Forward, 3.25f),
             });
-            var shape = new RoadShape(default, 1.5f, 4f) { Walls = true };
+            var shape = new RoadShape(default, 1.5f, 4f)
+            {
+                Walls = true,
+                Tunnel = new TunnelWish { Form = TunnelForm.FlatArch, Mooring = TunnelMooring.Pontoons, PortalEnd = TunnelPortalKind.Hood, HoodEnd = 40f, InStreetStart = true },
+            };
             var command = new BuildRoadCommand(curve, TerraformContext.Game, section, RoadVerticalMode.ConstantSlopeGraded, DigMethod.CutAndCover, TunnelLayout.Auto, shape)
             {
                 Issuer = 5, // not sent: ApplyCommandsSystem sets it from the frame for every issuer but the rules
@@ -185,6 +189,7 @@ namespace OpenSquare.Tests
             Assert.That(back.Vertical, Is.EqualTo(RoadVerticalMode.ConstantSlopeGraded));
             Assert.That(back.Shape.EndElevation, Is.EqualTo(4f));
             Assert.That(back.Shape.Walls, Is.True, "retaining walls instead of slopes travel with the road (#571)");
+            Assert.That(back.Shape.Tunnel.Same(shape.Tunnel), Is.True, "what the player asks of its tunnels too (#1679)");
             Assert.That(back.Dig, Is.EqualTo(DigMethod.CutAndCover));
             Assert.That(back.Context, Is.EqualTo(TerraformContext.Game));
             Assert.That(back.Reason, Is.Null);

@@ -86,7 +86,8 @@ namespace OpenSquare.Core.Underground
         public long DrillAndBlastSetupCents = 100_000_000;
         public int DrillAndBlastSetupDays = 20;
         // #1679: between Norway's finished road tunnels (NOK 150 000 to 300 000 a metre) and the Lötschberg's (some CHF 50 000 a metre of bore).
-        public long[] DrillAndBlastPerCubicMetreCents = { 0, 45_000, 28_000 };               // no blasting in soil
+        // Soft rock is held up close behind the face, by steel and sprayed concrete, so it costs the most.
+        public long[] DrillAndBlastPerCubicMetreCents = { 0, 50_000, 28_000 };               // no blasting in soil
         public float[] DrillAndBlastMetresPerDay = { 0f, 4f, 5f };
         public float DrillAndBlastMinCoverDiameters = 0.5f;
 

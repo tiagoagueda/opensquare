@@ -1408,7 +1408,11 @@ namespace OpenSquare.Presentation.Tools
                 {
                     // TRANSLATORS: A text in the road tool. {0} is a length
                     line += " " + Translations.T("{0} under water.", DisplayUnits.Length((float)plan.Tunnel.UnderWater));
-                    if (!float.IsNaN(plan.Tunnel.CoverUnderWater))
+                    if (plan.Tunnel.Method == DigMethod.Floating)
+                    {
+                        line += " " + Translations.T(TunnelForms.NeverBuilt);
+                    }
+                    else if (!float.IsNaN(plan.Tunnel.CoverUnderWater))
                     {
                         // What the view without the water (#1267) is for: how deep the water is over it, and how much bed is left above it.
                         // TRANSLATORS: road tool hint for a tunnel under water; {0} is the deepest water over the tunnel, {1} the least ground (river or sea bed) between the bed and the tunnel, both with units ("8 m").
@@ -1423,6 +1427,11 @@ namespace OpenSquare.Presentation.Tools
                     ? Translations.T("Twin bores {0} across (Shift+M to change).", DisplayUnits.Length(bores.OuterWidth))
                     // TRANSLATORS: A text in the road tool. {0} is a length
                     : Translations.T("One bore {0} across (Shift+M to change).", DisplayUnits.Length(bores.OuterWidth)));
+                if (plan.Tunnel.Form > TunnelForm.Plain)
+                {
+                    line += " " + Translations.T(TunnelForms.Name(plan.Tunnel.Form)) + ".";
+                }
+
                 string safety = SafetyLine(plan.Tunnel);
                 if (safety.Length > 0)
                 {

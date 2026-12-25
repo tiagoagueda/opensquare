@@ -692,6 +692,7 @@ namespace OpenSquare.Tests
             Assert.That((tunnels.EmergencyExitSpacing, tunnels.EmergencyStationSpacing, tunnels.LayBySpacing), Is.EqualTo((500f, 150f, 1_000f)));
             Assert.That(tunnels.FitOutPerMetreCents, Is.EqualTo(340_000));
             Assert.That(tunnels.UpkeepPerMetreYearCents, Is.EqualTo(12_000));
+            Assert.That(tunnels.RailServiceBoreFrom, Is.EqualTo(new Core.Underground.TunnelRules().RailServiceBoreFrom), "left out: the game's own (#1679)");
 
             // Activated, the game's systems use them.
             try
