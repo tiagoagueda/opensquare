@@ -556,7 +556,8 @@ namespace OpenSquare.Simulation.Underground
 
             bool ventilated = t.Length >= rules.MechanicalVentilationFrom;
             bool road = TunnelUses.IsRoad(t.Use);
-            float damaged = road ? TunnelFires.DamagedLength(rules, t.Length, ventilated) : math.min(t.Length, rules.Running.TrainFireDamage);
+            float damaged = road ? TunnelFires.DamagedLength(rules, t.Length, ventilated) : (float)RescuePlatforms.Lessened(math.min(t.Length, rules.Running.TrainFireDamage),
+                rules.Running.RescueDamageShare, TunnelHallEditor.RescueCover(em, t, rules));
             int days = TunnelFires.RepairDays(rules, damaged);
             long cost = TunnelFires.RepairCostCents(rules, damaged);
             if (t.Municipal && budget != null && cost > 0)

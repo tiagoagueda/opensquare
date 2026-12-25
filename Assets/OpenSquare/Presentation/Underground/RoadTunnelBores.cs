@@ -77,6 +77,11 @@ namespace OpenSquare.Presentation.Underground
                     RoadSegment s = em.GetComponentData<RoadSegment>(e);
                     if (s.Vertical.Tunnels()) AddTunnel(em, e, s, map);
                 }
+
+                // Stations and stops: each hall is a room the bores in it have gaps for.
+                int hall = 0;
+                foreach (TunnelBore room in StationRooms.Cut(m_Next.Values, StationHalls.Read(em))) m_Next[(Entity.Null, hall++, 0)] = room;
+                Settle();
             }
 
             bool changed = m_Next.Count != m_Bores.Count;
@@ -86,10 +91,15 @@ namespace OpenSquare.Presentation.Underground
             BoresVersion++;
         }
 
-        void Keep(Entity owner, int run, int index, TunnelBore bore)
+        void Keep(Entity owner, int run, int index, TunnelBore bore) => m_Next[(owner, run, index)] = bore;
+
+        /// <summary>Puts the old object back for every bore that came out the same, once nothing more changes in them.</summary>
+        void Settle()
         {
-            var key = (owner, run, index);
-            m_Next[key] = m_Bores.TryGetValue(key, out TunnelBore old) && TunnelBore.Same(old, bore) ? old : bore;
+            foreach (KeyValuePair<(Entity segment, int run, int bore), TunnelBore> p in m_Bores)
+            {
+                if (m_Next.TryGetValue(p.Key, out TunnelBore now) && TunnelBore.Same(p.Value, now)) m_Next[p.Key] = p.Value;
+            }
         }
 
         /// <summary>

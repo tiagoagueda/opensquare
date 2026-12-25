@@ -1162,6 +1162,7 @@ namespace OpenSquare.Simulation.Transport
                 DropReturnStop(em, lineEntity, e); // #1321
             }
 
+            Underground.TunnelHallEditor.StopRemoved(em, e); // the last stop in a tunnel takes its hall with it (#1679)
             UndoIslandAccess(em, e); // a drawn island stop's new crossing goes with it (#1402)
             Stations.LegacyStations.FacilityRemoved(em, e); // an old station's legacy platforms and entrances go with it (#1396)
             em.DestroyEntity(e);
