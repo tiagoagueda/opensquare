@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-24 14:01+0000\n"
+"PO-Revision-Date: 2026-12-25 12:43+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Japanese <https://translate.tiagoagueda.com/projects/opensquare/game/ja/>\n"
 "Language: ja\n"
@@ -1430,7 +1430,7 @@ msgstr "置き換える対象がもう残っていません。"
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #, csharp-format
 msgid "Part of {0}: it is removed as a whole."
-msgstr ""
+msgstr "{0}の一部です：全体でまとめて撤去されます。"
 
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
@@ -1441,7 +1441,7 @@ msgstr "その番号で配置されたものはありません。"
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #, csharp-format
 msgid "Part of {0}: it is not moved alone."
-msgstr ""
+msgstr "{0}の一部です：単独では移動できません。"
 
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
@@ -1458,7 +1458,7 @@ msgstr "そこはマップの外です。"
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "It stands only at its real place, on a map made from it."
-msgstr ""
+msgstr "実在の場所から作ったマップで、実際の位置にだけ建てられます。"
 
 #: Assets/OpenSquare/Commands/AtcCommands.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportFuelSystem.cs
@@ -1516,11 +1516,11 @@ msgstr "設計図で元に戻せるものは残っていません。"
 
 #: Assets/OpenSquare/Commands/BlueprintEarth.cs
 msgid "Its ground would reach into water."
-msgstr ""
+msgstr "その地盤が水中に入り込んでしまいます。"
 
 #: Assets/OpenSquare/Commands/BlueprintEarth.cs
 msgid "Something stands on the ground it needs."
-msgstr ""
+msgstr "必要な地盤の上に何かが建っています。"
 
 #. A text in the cede territory command. {0} is an area; {1} is the name text
 #: Assets/OpenSquare/Commands/BoundaryCommands.cs
@@ -2071,7 +2071,7 @@ msgstr "その貨物ターミナルはもうありません。"
 #. why a terminal for parcels was given no points (where a track leaves the line): its trains stop at a station platform, on the line itself.
 #: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
 msgid "Parcel trains stop on the line itself: there are no points to work"
-msgstr ""
+msgstr "小包列車は本線上に停車します：操作する分岐器はありません"
 
 #. What a ready-made railway goods terminal is called in the city's list of projects.
 #: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
@@ -2783,53 +2783,53 @@ msgstr "すべての道路の街灯は既に種類ごとの既定になってい
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "That blueprint is not in the loaded packages."
-msgstr ""
+msgstr "その設計図は読み込まれたパッケージにありません。"
 
 #. Why a landmark blueprint was not put down (#1623). {0} is its name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "{0} already stands in this city."
-msgstr ""
+msgstr "{0}はすでにこの都市に建っています。"
 
 #. Why a landmark blueprint was not put down (#1623). {0} is its name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "{0} does not stand in this year."
-msgstr ""
+msgstr "{0}はこの年には存在しません。"
 
 #. Why a landmark blueprint was not put down (#1623). {0} is the landmark's name; {1} is the piece that already stands
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "{0} is not put down: its piece {1} already stands in this city."
-msgstr ""
+msgstr "{0}は配置されません：その一部である{1}がすでにこの都市に建っています。"
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "Its real place is not on this map."
-msgstr ""
+msgstr "実際の位置がこのマップにありません。"
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "Part of it would be off the map."
-msgstr ""
+msgstr "一部がマップの外に出てしまいます。"
 
 #. Why a landmark blueprint was not put down (#1623). {0} is the id of a missing asset
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "A piece of it is not in the loaded packages: {0}"
-msgstr ""
+msgstr "構成するアセットの1つが読み込まれたパッケージにありません：{0}"
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "That blueprint has no real place to stand at."
-msgstr ""
+msgstr "その設計図には、建てるべき実際の位置がありません。"
 
 #. Why a landmark blueprint was not put down (#1623). {0} is the reason, in English, from the file check
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "It cannot be put down: {0}"
-msgstr ""
+msgstr "配置できません：{0}"
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "There is no landmark with that number."
-msgstr ""
+msgstr "その番号のランドマークはありません。"
 
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
 msgid "That value is outside what the policy allows."
@@ -3388,7 +3388,7 @@ msgstr "路上停留所"
 
 #: Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs
 msgid "Only a stop drawn along a lane takes ticket validators."
-msgstr ""
+msgstr "簡易改札機を設置できるのは、車線に沿って描いた停留所だけです。"
 
 #: Assets/OpenSquare/Commands/StructureCommands.cs
 #: Assets/OpenSquare/Core/Economy/WaysOut.cs
@@ -8045,12 +8045,12 @@ msgstr "クローバー輪作草地"
 #. why a loading place cannot be drawn on this land: the firm there makes, uses and sells only services (an office, a hairdresser), so a railway siding would be of no use to it.
 #: Assets/OpenSquare/Core/Freight/FirmLots.cs
 msgid "The firm on this land sends and receives no goods"
-msgstr ""
+msgstr "この土地の企業は貨物を発送も受け入れもしません"
 
 #. why a firm's railway siding cannot be made this size: too much of it would lie outside the firm's land.
 #: Assets/OpenSquare/Core/Freight/FirmLots.cs
 msgid "At least half of a firm's siding must lie on its land"
-msgstr ""
+msgstr "企業専用線は、少なくとも半分がその企業の土地に収まる必要があります"
 
 #. a line of the city's budget: what its railway goods terminals cost a month
 #: Assets/OpenSquare/Core/Freight/FirmSidings.cs
@@ -8527,7 +8527,7 @@ msgstr "小包・郵便"
 #. why a firm's own railway siding is closed: the firm has left the building, or the one there has no goods; it opens again when another firm moves in.
 #: Assets/OpenSquare/Core/Freight/TerminalModel.cs
 msgid "No firm with goods is in its building"
-msgstr ""
+msgstr "建物に貨物を扱う企業が入っていません"
 
 #. what a railway goods terminal still needs before it opens: a place beside a track where trains are loaded.
 #: Assets/OpenSquare/Core/Freight/TerminalModel.cs
@@ -18342,7 +18342,7 @@ msgstr "連結器が合いません。"
 #. Why units of different train models cannot be coupled: no electrification (as 25 kV AC or 3 kV DC) that all of them run on.
 #: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
 msgid "The units have no power system in common."
-msgstr ""
+msgstr "ユニットに共通の電化方式がありません。"
 
 #: Assets/OpenSquare/Core/Transit/FareChecks.cs
 msgid "Choose how the line's fares are checked."
@@ -18798,7 +18798,7 @@ msgstr "ここでは軌道桁が高くなりすぎます。地面の下りが大
 
 #: Assets/OpenSquare/Core/Transit/MoverFareChecks.cs
 msgid "These vehicles have no crew on board: check fares at every door."
-msgstr ""
+msgstr "これらの車両には乗務員がいません：すべての扉で運賃を確認してください。"
 
 #: Assets/OpenSquare/Core/Transit/OnDemand.cs
 msgid "Only robotaxi services have a service area."
@@ -18936,7 +18936,7 @@ msgstr "この床版は別の道路か鉄道と共用のため、ホームのた
 #. shown by the cursor when a platform is drawn on a viaduct that also carries another road or railway on that side.
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "Another road or railway is carried beside this track: the deck cannot be widened into it."
-msgstr ""
+msgstr "この線路の脇には別の道路か鉄道も載っています：そちら側へ橋の床を広げられません。"
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "The cutting is too deep to make room for a platform here."
@@ -19584,7 +19584,7 @@ msgstr "段差あり：この島式停留所へ道路を横断できなくなり
 #. shown on the card of a tram or bus stop in the middle of the road, reached by the crossing at a junction that has since moved away.
 #: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
 msgid "Not step-free: the junction's crossing is too far from this island now"
-msgstr ""
+msgstr "段差あり：交差点の横断歩道がこの島式停留所から離れすぎました"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
 msgid "Buses call only at a tram island or cape"
@@ -20650,12 +20650,12 @@ msgstr "光ファイバーケーブル"
 #, csharp-format
 msgid "{0} cleared platform"
 msgid_plural "{0} cleared platforms"
-msgstr[0] ""
+msgstr[0] "撤去したホーム{0}面"
 
 #. A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the stop's ticket validators"
-msgstr ""
+msgstr "停留所の簡易改札機"
 
 #. A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
@@ -22285,7 +22285,7 @@ msgstr "Enterかパネルで、点灯しているものを置き換えます。{
 #. Why track is not in a copy that holds a station, after "2 pieces left out: "
 #: Assets/OpenSquare/Presentation/Tools/CopyPieces.cs
 msgid "a copied station goes onto track that is there, so track is not copied with it"
-msgstr ""
+msgstr "コピーした駅は既存の線路に設置するため、線路は一緒にコピーされません"
 
 #. The name of a copied drawn station until the player gives it one
 #. A text in the underground view. Short text: keep the translation short too
@@ -23629,7 +23629,7 @@ msgstr "離すと建設します。琥珀色は警告、赤は建設不可です
 #. Hint of the tool that sets part of a station platform aside for parcels, which vans bring
 #: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
 msgid "Click or drag along a platform to load parcels there. Drag an end of one to change it. It needs a gate or lorry docks near it."
-msgstr ""
+msgstr "ホームに沿ってクリックまたはドラッグすると、そこで小包を積み込めます。端をドラッグすると変更できます。近くにゲートかトラックバースが必要です。"
 
 #. Hint of the tool that draws docks for lorries at a goods terminal
 #: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
@@ -23674,12 +23674,12 @@ msgstr "荷役場、保管施設、ゲートをクリックして撤去します
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.Sidings.cs
 #, csharp-format
 msgid "The firm's own siding: {0}. It pays the upkeep."
-msgstr ""
+msgstr "企業の自社専用線：{0}。維持費は企業が負担します。"
 
 #. By the cursor while a place for loading goods is drawn beside a railway track, on the land of an empty factory or shop (#1363)
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.Sidings.cs
 msgid "The own siding of the firm in that building. Closed, and kept up by the city, until a firm with goods moves in."
-msgstr ""
+msgstr "その建物に入る企業の自社専用線。貨物を扱う企業が入居するまでは閉鎖され、都市が維持します。"
 
 #. What the freight yard tool would lay, by the cursor (#1363). {0} is the number of tracks; {1} is their length
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
@@ -23706,7 +23706,7 @@ msgstr "容量{0}"
 #, csharp-format
 msgid "Room for {0} lorry to wait"
 msgid_plural "Room for {0} lorries to wait"
-msgstr[0] ""
+msgstr[0] "トラック{0}台分の待機スペース"
 
 #. What the gate tool would build at a railway goods terminal, by the cursor (#1363). {0} is the number of lorry lanes
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
@@ -25415,7 +25415,7 @@ msgstr "荷役場の位置に分岐器か交差部ができてしまいます。
 #. why a track cannot be built on from the end of another: lorries drive onto trains there, over a ramp.
 #: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
 msgid "A lorry ramp stands at the end of this track: remove it first."
-msgstr ""
+msgstr "この線路の終端にトラック用ランプがあります。先にランプを撤去してください。"
 
 #. why a road or track cannot be built: it would run through a part of a railway goods terminal.
 #: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
@@ -25480,22 +25480,22 @@ msgstr "この線路の脇に荷役場があります。先に荷役場を撤去
 #. why parcels are not loaded at a railway station any more: the platform they were loaded at has been removed.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
 msgid "Its platform is gone"
-msgstr ""
+msgstr "ホームがなくなりました"
 
 #. why parcels are not loaded at a railway station any more: the platform was shortened, and a parcel train needs at least 20 m of it.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
 msgid "Too little of its platform is left"
-msgstr ""
+msgstr "ホームの残りが短すぎます"
 
 #. why parcels are not loaded at a railway station any more: its track now runs on a bridge or in a tunnel, where the vans cannot reach it.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
 msgid "Its platform is no longer at ground level"
-msgstr ""
+msgstr "ホームが地上の高さではなくなりました"
 
 #. why a parcel platform cannot be drawn at the pointer: parcels are loaded on a passenger platform the player has drawn, and there is none.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
 msgid "Draw it along a platform"
-msgstr ""
+msgstr "ホームに沿って描いてください"
 
 #. why a ready-made railway goods terminal cannot be put down: the game has none of the kind asked for.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Preset.cs
@@ -25676,7 +25676,7 @@ msgstr "高すぎて橋の下に収まりません：桁下高が{0}不足して
 
 #: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.LayAgain.cs
 msgid "Something was built where the track lay."
-msgstr ""
+msgstr "線路があった場所に何かが建設されました。"
 
 #: Assets/OpenSquare/Simulation/Roads/RoadUpkeepSystem.cs
 msgid "Roads and streets"
@@ -25864,7 +25864,7 @@ msgstr "運河{0}の閘門は1日{1}を使いますが、水源からの供給�
 #. why undoing an area bulldoze that took station platforms is refused: the track they stood beside, which stayed, has been cut or removed since.
 #: Assets/OpenSquare/Simulation/Stations/ClearedPlatforms.cs
 msgid "The track the platforms stood beside has changed."
-msgstr ""
+msgstr "ホームに面していた線路が変わりました。"
 
 #: Assets/OpenSquare/Simulation/Stations/IslandBuilds.cs
 msgid "This is not an island platform."
@@ -25949,27 +25949,27 @@ msgstr "この線路の脇にホームがあります。ホームを撤去する
 #. Why a station is not in a copy, after "1 piece left out: ". The copy tool copies what lies inside a rectangle or a circle.
 #: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
 msgid "a station is copied only when all of it is inside"
-msgstr ""
+msgstr "駅は全体が範囲内にある場合だけコピーされます"
 
 #. Why a station is not in a copy, after "1 piece left out: "
 #: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
 msgid "a landmark's station stays with its landmark"
-msgstr ""
+msgstr "ランドマークの駅はそのランドマークから切り離せません"
 
 #. Why a station is not in a copy, after "1 piece left out: ". Converting makes an old one-piece station into platforms and parts.
 #: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
 msgid "convert the old station first"
-msgstr ""
+msgstr "先に古い駅を変換してください"
 
 #. Why a station is not in a copy, after "1 piece left out: "
 #: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
 msgid "a station with an island platform, a monorail beam or a street stop cannot be copied"
-msgstr ""
+msgstr "島式ホーム、モノレールの軌道桁、路上停留所のある駅はコピーできません"
 
 #. Why a station is not in a copy, after "1 piece left out: "
 #: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
 msgid "there are too many platforms or parts for one copy"
-msgstr ""
+msgstr "1回のコピーにはホームかパーツが多すぎます"
 
 #: Assets/OpenSquare/Simulation/Stations/StationPartPlacer.cs
 msgid "The station box goes with its platform."
@@ -30798,12 +30798,12 @@ msgstr "上昇中"
 
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them."
-msgstr ""
+msgstr "貨物ターミナル：freight list で、各ターミナルを番号付きで表示し、続いて古い貨物ヤードを番号付きで表示します。freight sidings で、企業の自社専用線、その持ち主、閉鎖されている理由、費用の負担者を一覧表示します。freight stock <number> でターミナルの在庫を表示します。freight convert <number|all> で古い貨物ヤードをターミナルに変換します。freight zones で、危険物の荷役場と保管施設、およびそこから確保する距離を一覧表示します。"
 
 #. console answer when the freight command is not understood; list, sidings, stock, convert, all and zones are typed as they are.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all> or freight zones."
-msgstr ""
+msgstr "使い方：freight list、freight sidings、freight stock <number>、freight convert <number|all>、または freight zones。"
 
 #. console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
@@ -30824,7 +30824,7 @@ msgstr "古い貨物ヤード（freight convert 用）："
 #. console answer of the freight sidings command when no firm in the city has a railway siding of its own.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 msgid "No firm has a siding of its own."
-msgstr ""
+msgstr "自社専用線を持つ企業はありません。"
 
 #. console answer when no goods terminal has the number typed. {0} is what was typed; "freight list" is typed as it is.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
@@ -33006,7 +33006,7 @@ msgstr "路線{0}：{1}、基地{2}から{3}{4} · 前日{5}便、乗客{6}人�
 
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
 msgid "Lists the car shuttles (rail lines whose trains carry road vehicles) and the rolling roads (lorries on freight trains out of the map): places a train, vehicles queueing at each terminal and aboard, and those carried."
-msgstr ""
+msgstr "カーシャトル（道路車両を運ぶ列車の鉄道路線）とトラック積載列車（マップ外へ向かう貨物列車に載るトラック）の一覧を表示します：1編成の積載台数、各ターミナルで待機中および乗車中の車両、輸送済みの車両。"
 
 #. console answer of the shuttle command when the city has no car shuttle (a rail line whose trains carry cars or lorries between two terminals).
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
@@ -33978,7 +33978,7 @@ msgstr "公共交通の経路が見つからなかった移動{0}件 · 断念�
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
 msgid "{0} trips turned away by a full platform"
-msgstr ""
+msgstr "ホーム満員で断念された移動{0}件"
 
 #. Console output in the transport console commands. {0} is the count; {1} is the waiting; {2} is the ranks; {3} is the rides; {4} is the gave up; {5} is an amount of money
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
@@ -37868,7 +37868,7 @@ msgstr "選択した対象は範囲内にありません。"
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
 msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, platforms, walls and canals) for what taking them gave back, for a minute; the rest stays gone."
-msgstr ""
+msgstr "撤去対象：{0}。1分間は元に戻す（Ctrl+Z）で、そのうち{1}（小物、樹木、停留所、ホーム、壁、運河）を、撤去時に戻った金額と引き換えに戻せます。それ以外は元に戻りません。"
 
 #. A text in the area bulldoze hud. {0} is the count
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
@@ -37889,7 +37889,7 @@ msgstr[0] "保護地域内の林{0}か所は残ります。"
 #, csharp-format
 msgid "{0} platform and its track stay: a line stops there, it belongs to a landmark, or it is not wholly inside."
 msgid_plural "{0} platforms and their track stay: lines stop there, they belong to a landmark, or they are not wholly inside."
-msgstr[0] ""
+msgstr[0] "ホーム{0}面とその線路は残ります：路線が停車している、ランドマークに属している、または範囲内に収まりきっていないためです。"
 
 #. A text in the area bulldoze hud. {0} is the left out
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
@@ -38081,7 +38081,7 @@ msgstr "削除しました：{0}"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours; lists the landmarks that stand as one blueprint; puts a landmark blueprint down at its real place, on a map made from it; removes a placed one, whole, by its number."
-msgstr ""
+msgstr "読み込まれたパッケージの設計図を一覧表示します。マップ上の地点から半径内にあるものを自分のコンテンツの設計図として保存します。設計図の中心をマップ上の地点に合わせ、回転・反転して配置します。自分の設計図を1つ削除します。1つの設計図として建つランドマークを一覧表示します。ランドマークの設計図を、実在の場所から作ったマップの実際の位置に配置します。配置済みの設計図を番号で指定して丸ごと撤去します。"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "No blueprints in the loaded packages."
@@ -38135,36 +38135,36 @@ msgstr "「{0}」はあなたの設計図ではありません。"
 #. A reply of the blueprint console command when no landmark stands as one blueprint (#1623)
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "No blueprint is placed in this city."
-msgstr ""
+msgstr "この都市に配置された設計図はありません。"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Usage: blueprint place <key>"
-msgstr ""
+msgstr "使い方：blueprint place <key>"
 
 #. A reply of the blueprint console command (#1623). {0} is the blueprint's name
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 #, csharp-format
 msgid "{0} has no real place: put it down with blueprint paste."
-msgstr ""
+msgstr "{0}には実際の位置がありません：blueprint paste で配置してください。"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Usage: blueprint remove <number>"
-msgstr ""
+msgstr "使い方：blueprint remove <number>"
 
 #. A reply of the blueprint console command (#1623). "blueprint placed" is a command, not translated
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "No placed blueprint has that number. Type blueprint placed for the list."
-msgstr ""
+msgstr "その番号の配置済み設計図はありません。blueprint placed と入力すると一覧が表示されます。"
 
 #. A reply of the blueprint console command (#1623). {0} is the landmark's name
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 #, csharp-format
 msgid "Removing {0} queued."
-msgstr ""
+msgstr "{0}の撤去をキューに追加しました。"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]"
-msgstr ""
+msgstr "使い方：blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Name for the blueprint"
@@ -42338,18 +42338,18 @@ msgstr "車内、すべての扉で確認：各扉に簡易改札機があり、
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 #, csharp-format
 msgid "Vehicles without a driver: {0}. Their riders board at every door, with a validator by each; the driven vehicles keep past the driver"
-msgstr ""
+msgstr "運転士のいない車両：{0}。その乗客は各扉の簡易改札機を使ってすべての扉から乗車します。運転士のいる車両では、これまでどおり運転士の前を通ります"
 
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high. {0} is a list of the line's stops, each its number on the line and its station's name, comma-separated
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 #, csharp-format
 msgid "Riders who do not pay. These stops lack the gates or validators this line needs, so its riders go unchecked there: {0}"
-msgstr ""
+msgstr "運賃を払わない乗客。次の停留所には、この路線に必要な改札ゲートか簡易改札機がなく、乗客の確認ができません：{0}"
 
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 msgid "Riders who do not pay. Some stops lack the gates or validators this line needs: its riders go unchecked there"
-msgstr ""
+msgstr "運賃を払わない乗客。一部の停留所には、この路線に必要な改札ゲートか簡易改札機がなく、乗客の確認ができません"
 
 #. A tooltip in the lines panel: share of riders who do not pay
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
@@ -42596,24 +42596,24 @@ msgstr "乗客：今月{0}人、先月{1}人。今月の運賃収入{2}、運行
 #. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: its fares are checked at ticket gates in its stations or on its piers
 #: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 msgid "Ticket gates at the stations or piers: few ride without paying"
-msgstr ""
+msgstr "駅や桟橋の改札ゲートで確認：無賃乗車はわずかです"
 
 #. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: its fares are checked at validators at its stations or piers
 #: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 msgid "Validators at the stations or piers: more ride without paying than through gates"
-msgstr ""
+msgstr "駅や桟橋の簡易改札機で確認：改札ゲートより無賃乗車が増えます"
 
 #. A tooltip in the lines panel, for a monorail, ferry or funicular: riders show their ticket to the crew. {0} is money a year
 #: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 #, csharp-format
 msgid "On board, past the crew: few evade. Validators: {0} a year each vehicle"
-msgstr ""
+msgstr "車内、乗務員の前で確認：無賃乗車はわずかです。簡易改札機：車両1台あたり年{0}"
 
 #. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: a validator at every door of the vehicles or cabins. {0} is money a year
 #: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 #, csharp-format
 msgid "On board, at every door: more evasion. Validators: {0} a year each vehicle or cabin"
-msgstr ""
+msgstr "車内、すべての扉で確認：無賃乗車が増えます。簡易改札機：車両または搬器1台あたり年{0}"
 
 #. A text in the lines panel. {0} is the label
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Others.cs
@@ -43080,7 +43080,7 @@ msgstr "1回の充電で{0}走行できます。各車両を夜間に充電す�
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Riders a weekday it needs for fares to cover its year, if each pays the price of a single ticket"
-msgstr ""
+msgstr "全員が普通乗車券の運賃を払う場合に、運賃収入が年間費用をまかなうのに必要な平日1日あたりの乗客数"
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Mixed fleet: other vehicles the line runs besides its own, which runs the rest"
@@ -43345,7 +43345,7 @@ msgstr "満員の車両による積み残し"
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Turned away by a full platform"
-msgstr ""
+msgstr "ホーム満員で入れなかった乗客"
 
 #. A text in the lines panel, beside the ticket icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -43366,7 +43366,7 @@ msgstr "今日の平均運賃で、運賃収入が費用をまかなうのに必
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Riders a day it needs for fares to cover the costs, if each pays the price of a single ticket"
-msgstr ""
+msgstr "全員が普通乗車券の運賃を払う場合に、運賃収入が費用をまかなうのに必要な1日あたりの乗客数"
 
 #. A text in the lines panel, beside the clock icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -48441,11 +48441,11 @@ msgstr "路面電車のみ"
 
 #: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
 msgid "With ticket validators"
-msgstr ""
+msgstr "簡易改札機あり"
 
 #: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
 msgid "No ticket validators: fares on board"
-msgstr ""
+msgstr "簡易改札機なし：運賃は車内で確認"
 
 #: Assets/OpenSquare/UI/Hud/SurfacesHud.cs
 msgid "Plaza: a paved square people walk across"
@@ -52005,78 +52005,78 @@ msgstr "{0}日分"
 #. On the card of a firm's own railway siding whose building was pulled down.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "Closed: its building is gone. It opens for the firm of the next building on this land."
-msgstr ""
+msgstr "閉鎖中：建物がなくなりました。この土地の次の建物に入る企業のために再開します。"
 
 #. On the card of a firm's own railway siding. The building it belongs to is empty.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "Closed: no firm is in its building. It opens for the next one there."
-msgstr ""
+msgstr "閉鎖中：建物に企業が入っていません。次に入居する企業のために再開します。"
 
 #. On the card of a firm's own railway siding. {0} is what the firm is, such as "Steelworks".
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "The own siding of: {0}"
-msgstr ""
+msgstr "専用線を所有する企業：{0}"
 
 #. On the card of a firm's own railway siding. {0} is what the firm is, such as "Hairdresser".
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "Closed: the firm in its building has no goods ({0}). It opens for the next one that has."
-msgstr ""
+msgstr "閉鎖中：建物の企業は貨物を扱いません（{0}）。貨物を扱う企業が次に入居すると再開します。"
 
 #. On the card of a firm's own railway siding: who pays for it.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "The firm pays its upkeep and its workers"
-msgstr ""
+msgstr "維持費と労働者の賃金は企業が負担します"
 
 #. On the card of a firm's own railway siding that is closed: who pays for it.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "The city pays its upkeep until a firm with goods is there"
-msgstr ""
+msgstr "貨物を扱う企業が入るまで、維持費は都市が負担します"
 
 #. On the card of a firm's own railway siding: loading or unloading goods. {0} is money.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "Handling: {0} a tonne, and no lorry"
-msgstr ""
+msgstr "荷役：1トンあたり{0}、トラック不要"
 
 #. On the card of a firm's own railway siding, under what loading a tonne costs there. {0} is money.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "At a goods terminal: {0}"
-msgstr ""
+msgstr "貨物ターミナルの場合：{0}"
 
 #. On the card of a firm's own railway siding: its loading places are for other goods than the firm's.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "It takes none of the firm's goods: draw a loading place for them"
-msgstr ""
+msgstr "この企業の貨物を扱えません：その貨物用の荷役場を描いてください"
 
 #. On the card of a firm's own railway siding. {0} is a list of the firm's goods that go by train there.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "Takes: {0}"
-msgstr ""
+msgstr "取扱貨物：{0}"
 
 #. On the card of a firm's own railway siding. {0} is a list of the firm's goods that no loading place there can handle.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "Not taken here: {0}"
-msgstr ""
+msgstr "ここでは扱えない貨物：{0}"
 
 #. A row on the card of a firm or its building. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "Own railway siding"
-msgstr ""
+msgstr "自社専用線"
 
 #. A row on the card of a firm or its building. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "Own railway siding, closed"
-msgstr ""
+msgstr "自社専用線（閉鎖中）"
 
 #. Mouse-over of the row that says a firm has a railway siding.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "Click to look at the siding."
-msgstr ""
+msgstr "クリックして専用線を表示。"
 
 #. A text in the fish ground inspector, beside the water icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/FishGroundInspector.cs
@@ -52156,14 +52156,14 @@ msgstr "容量を超えています：一部が運び出されるまで、これ
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 #, csharp-format
 msgid "Parcels on {0} of the platform"
-msgstr ""
+msgstr "ホームの{0}で小包を扱います"
 
 #. On the card of a railway terminal where parcels are loaded at a station platform. {0} is the number of lines (not shown), {1} their numbers, such as "3 and 7"
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 #, csharp-format
 msgid "Line {1} stops at the same platform: its trains wait while parcels are loaded"
 msgid_plural "Lines {1} stop at the same platform: their trains wait while parcels are loaded"
-msgstr[0] ""
+msgstr[0] "路線{1}が同じホームに停車します：小包の積み込み中、その列車は待機します"
 
 #. On a railway goods terminal's card. {0} is a kind of goods (Containers, Timber...): no wagon for them exists yet or runs on the terminal's track.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
@@ -53576,11 +53576,11 @@ msgstr "配置アセット"
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 #, csharp-format
 msgid "{0}, one of its {1} pieces"
-msgstr ""
+msgstr "{0}（全{1}個のうちの1つ）"
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Its pieces stand as one: none is moved or removed alone."
-msgstr ""
+msgstr "全体で1つの建造物です：一部だけを移動・撤去することはできません。"
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Networks it carries"
@@ -54344,27 +54344,27 @@ msgstr "利用路線"
 #. On the card of a railway terminal where lorries drive onto trains, outside its opening hours.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadCard.cs
 msgid "Closed now: lorries go by road until it opens, and those queueing wait."
-msgstr ""
+msgstr "現在営業時間外：再開までトラックは道路を走り、待機中のトラックはそのまま待ちます。"
 
 #. A row in the vehicle inspector, for a train that carries lorries with their drivers.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadCard.cs
 msgid "One lorry on each wagon; it runs between its terminal in town and the railway out of the map"
-msgstr ""
+msgstr "貨車1両にトラック1台。町のターミナルとマップ外の鉄道の間を走ります"
 
 #. Heading on the card of a railway terminal, and of a train: trains that carry whole lorries with their drivers.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadCard.cs
 msgid "Rolling road"
-msgstr ""
+msgstr "トラック積載列車"
 
 #. On the card of a railway terminal with a ramp for lorries: its trains would carry the lorries out of the map.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid "No train for lorries runs from here: its track must reach a railway out of the map, and wagons for lorries must run on it"
-msgstr ""
+msgstr "ここから出るトラック用の列車はありません：線路がマップ外への鉄道につながり、トラック用の貨車が走れる必要があります"
 
 #. Console output of freight list, for a goods terminal where lorries drive onto trains that carry them out of the map.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid "lorries ride its trains"
-msgstr ""
+msgstr "列車にトラックを載せて運ぶ"
 
 #. A tile on the card of a railway terminal where lorries drive onto trains. {0} is the count
 #. A tile on a car-shuttle terminal's card (#1197). {0} is the count
@@ -54380,75 +54380,75 @@ msgstr[0] "待機中のトラック{0}台"
 #, csharp-format
 msgid "{0} lorry on its way here"
 msgid_plural "{0} lorries on their way here"
-msgstr[0] ""
+msgstr[0] "ここへ向かっているトラック{0}台"
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is how many lanes its gate has.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "Lorries check in at {0} gate lane"
 msgid_plural "Lorries check in at {0} gate lanes"
-msgstr[0] ""
+msgstr[0] "トラックの受付はゲートの{0}レーンで行います"
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} and {1} are lengths of queueing lane, with their units; {2} is how many lorries fit there.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
 msgid_plural "{0} of {1} of queueing lane taken; room for {2} lorries"
-msgstr[0] ""
+msgstr[0] "待機レーン{1}中{0}使用、あとトラック{2}台分の空き"
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries a train carries.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "A train carries {0} lorry"
 msgid_plural "A train carries {0} lorries"
-msgstr[0] ""
+msgstr[0] "1編成でトラック{0}台を運びます"
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is a number of minutes.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "It stands {0} minute while they drive off and on"
 msgid_plural "It stands {0} minutes while they drive off and on"
-msgstr[0] ""
+msgstr[0] "トラックが降りて乗り込む間、{0}分停車します"
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is how many ramps it has, over which the lorries drive on and off.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "{0} ramp at the end of a track"
 msgid_plural "{0} ramps, each at the end of a track"
-msgstr[0] ""
+msgstr[0] "線路の終端のランプ{0}か所"
 
 #. A train that carries lorries with their drivers. {0} is the lorries aboard, {1} the most it can carry.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "{0} of {1} lorry places taken"
-msgstr ""
+msgstr "トラック{1}台分中{0}台使用"
 
 #. Under how full a train with lorries is: the lorries aboard come into the city.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid "on their way in"
-msgstr ""
+msgstr "都市へ輸送中"
 
 #. Under how full a train with lorries is: the lorries aboard go out of the map.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid "on their way out of the map"
-msgstr ""
+msgstr "マップ外へ輸送中"
 
 #. On the card of a railway terminal where lorries drive onto trains: how many drove on, drove off, and were left behind when it stopped running (their goods come by road).
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "Lorries driven on {0}, driven off {1}, left behind {2}"
-msgstr ""
+msgstr "トラック：積み込み{0}、積み降ろし{1}、積み残し{2}"
 
 #. one line of the shuttle console command, for trains that carry lorries with their drivers out of the map: {0} the line's number, {1} lorry places a train, {2} lorries queueing at the terminal and {3} beyond the map, {4} aboard its trains, {5} driven on, {6} driven off at the other end, {7} left behind when it stopped, {8} empty or " (not running now)" or " (closed now)"
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "Rolling road {0}: {1} lorries a train; queueing {2} at the terminal and {3} beyond the map; aboard {4}; driven on {5}, off {6}, left behind {7}{8}"
-msgstr ""
+msgstr "トラック積載列車{0}：1編成{1}台。待機はターミナル{2}台、マップ外{3}台。乗車中{4}台。積み込み{5}台、降車{6}台、積み残し{7}台{8}"
 
 #. added to a line of the shuttle console command for trains that carry lorries, outside the terminal's opening hours; starts with a space.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid " (closed now)"
-msgstr ""
+msgstr " （現在営業時間外）"
 
 #. The line under a seaplane base's name in its card. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/SeaplaneBaseInspector.cs
@@ -55284,101 +55284,101 @@ msgstr "駅パーツで造り直す（無料）"
 #. A warning on a station's card: no line can call there yet; the reason is on mouse-over. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Not open yet"
-msgstr ""
+msgstr "未開業"
 
 #. Mouse-over of a station's staff state: {0} is how many of the station's jobs are filled, {1} how many jobs it has.
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "{0} of {1} jobs filled"
-msgstr ""
+msgstr "雇用{1}人中{0}人を充足"
 
 #. A station's state on its card: somebody is on duty while it is open. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Staffed"
-msgstr ""
+msgstr "係員あり"
 
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Somebody is on duty while the station is open: gates are checked and people are helped on board"
-msgstr ""
+msgstr "駅の営業中は係員がいます：改札を確認し、乗車の手助けをします"
 
 #. A station's state on its card: nobody is on duty. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Unstaffed"
-msgstr ""
+msgstr "係員なし"
 
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Nobody is on duty: ticket gates stand open, and only the train's crew can help people on board. Add a staff point"
-msgstr ""
+msgstr "係員がいません：改札ゲートは開いたままで、乗車の手助けができるのは列車の乗務員だけです。係員詰所を追加してください"
 
 #. A station's state on its card: an underground station with nobody on duty is shut. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Closed: no staff"
-msgstr ""
+msgstr "閉鎖中：係員なし"
 
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "An underground station opens only with somebody on duty, or for trains without a driver: add a staff point"
-msgstr ""
+msgstr "地下駅は、係員がいるか、無人運転の列車が使う場合にだけ営業します：係員詰所を追加してください"
 
 #. Mouse-over of an amount of money on an old station's card
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Staff wages a month"
-msgstr ""
+msgstr "月間の人件費"
 
 #. Mouse-over of an amount of money on a station's card
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Cost a month: upkeep, cleaning, energy and staff wages"
-msgstr ""
+msgstr "月間費用：維持費、清掃費、エネルギー費、人件費"
 
 #. Mouse-over of a number of people on a stop's or station's card
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Riders a day getting on and off here, on average over about a week"
-msgstr ""
+msgstr "ここで乗り降りする1日あたりの乗客数（約1週間の平均）"
 
 #. Mouse-over of a number of people on a station's card. {0} is yesterday's number
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "Riders turned away by a full platform today; yesterday {0}. Widen it, add stairs elsewhere along it or run more trains"
-msgstr ""
+msgstr "今日、ホーム満員で入れなかった乗客。昨日は{0}人。ホームを広げるか、ホームの別の場所に階段を増やすか、列車を増発してください"
 
 #. A heading on a station's card, over its platforms. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Platforms"
-msgstr ""
+msgstr "ホーム"
 
 #. Mouse-over of a platform on a station's card. {0} is its number; {1} its length, {2} its width and {3} its height above the rails, each with its unit
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "Platform {0}: {1} long, {2} wide, {3} above the rails"
-msgstr ""
+msgstr "ホーム{0}：長さ{1}、幅{2}、レール面からの高さ{3}"
 
 #. Mouse-over of a platform on a station's card, under its size. {0} is how many people wait there now, {1} how many it holds
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "{0} waiting, room for {1}"
-msgstr ""
+msgstr "{0}人待ち、容量{1}人"
 
 #. A heading on a station's card, over pictures of its stairs, lifts, canopies and so on. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Parts"
-msgstr ""
+msgstr "パーツ"
 
 #. Mouse-over of a platform's number beside a line on a station's card; the player fixed the line to this platform. {0} is the platform's number
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "Pinned to platform {0}: click to let the game choose"
-msgstr ""
+msgstr "ホーム{0}に固定中：クリックするとゲームに任せます"
 
 #. Mouse-over of a platform's number beside a line on a station's card; the game chose this platform for the line. {0} is the platform's number
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "Its trains stand at platform {0}: click to keep them there"
-msgstr ""
+msgstr "列車はホーム{0}に停車します：クリックするとこのホームに固定します"
 
 #. Mouse-over of a platform's number beside a line on a station's card. {0} is the platform's number
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "Send its trains to platform {0}"
-msgstr ""
+msgstr "列車をホーム{0}に停車させる"
 
 #. A warning on a station's card: a platform has too many people waiting. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
@@ -55441,13 +55441,13 @@ msgstr "車内、すべての扉で確認"
 #. A button's tooltip on a bus or tram stop's card (#1557): removes its ticket validators; no money back
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 msgid "Ticket validators: take them off (nothing is paid back)"
-msgstr ""
+msgstr "簡易改札機：取り外す（返金はありません）"
 
 #. A button's tooltip on a bus or tram stop's card (#1557): puts ticket validators on it. {0} is money
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 #, csharp-format
 msgid "Put ticket validators here, one for each vehicle that stands at once: {0}"
-msgstr ""
+msgstr "ここに簡易改札機を設置（同時に停車する車両1台につき1台）：{0}"
 
 #. A warning on a station's card: a line's riders are not checked here. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
@@ -55462,7 +55462,7 @@ msgstr "ここに停車する路線は改札ゲートで運賃を確認します
 #. The reason under "Fares unchecked", on a bus or tram stop's card (#1557)
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 msgid "A line calling here checks fares at validators at the stop, and this stop has none: add validators"
-msgstr ""
+msgstr "ここに停車する路線は停留所の簡易改札機で運賃を確認しますが、この停留所にはありません：簡易改札機を追加してください"
 
 #. The reason under "Fares unchecked"
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
@@ -70357,21 +70357,21 @@ msgstr "フリンダース・ストリート駅"
 #: Assets/StreamingAssets/Packages/core.landmarks-au/blueprints/royal-exhibition-building.json
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/royal-exhibition-building/asset.toml
 msgid "Royal Exhibition Building"
-msgstr ""
+msgstr "王立展示館"
 
 #. name of the landmark core.landmarks-au/blueprints/st-marys-cathedral-sydney, which stands as one in several pieces.
 #. name of the asset core.landmarks-au/st-marys-cathedral-sydney.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/blueprints/st-marys-cathedral-sydney.json
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/st-marys-cathedral-sydney/asset.toml
 msgid "St Mary's Cathedral"
-msgstr ""
+msgstr "セント・メアリー大聖堂"
 
 #. name of the landmark core.landmarks-au/blueprints/story-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-au/story-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/blueprints/story-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/story-bridge/asset.toml
 msgid "Story Bridge"
-msgstr ""
+msgstr "ストーリー・ブリッジ"
 
 #. name of the landmark core.landmarks-au/blueprints/sydney-harbour-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-au/sydney-harbour-bridge.
@@ -70395,17 +70395,17 @@ msgstr "ヤラ川のほとり、フリンダース・ストリートにあるメ
 #. description of the asset core.landmarks-au/royal-exhibition-building.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/royal-exhibition-building/asset.toml
 msgid "The great hall in Melbourne's Carlton Gardens, finished in 1880 for that year's international exhibition and the place where the first Parliament of Australia was opened in 1901: a long nave and transepts that cross under an eight-sided dome 67 m high, with a fanlight 13 m wide between the two towers of its southern entrance. A World Heritage site since 2004."
-msgstr ""
+msgstr "メルボルンのカールトン庭園にある大展示館。1880年にその年の万国博覧会のために完成し、1901年には最初のオーストラリア連邦議会がここで開会しました。長い身廊と翼廊が高さ67mの八角形のドームの下で交差し、南の入口の2つの塔の間には幅13mの半円形の飾り窓があります。2004年から世界遺産です。"
 
 #. description of the asset core.landmarks-au/st-marys-cathedral-sydney.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/st-marys-cathedral-sydney/asset.toml
 msgid "Sydney's Catholic cathedral beside Hyde Park, on the site of the city's first Catholic church, designed by William Wardell in the English Gothic style and built from 1868 in honey-coloured sandstone: twin southern towers whose spires, 74.6 m high, were added only in 2000, a square central tower and the greatest length of any church in Australia."
-msgstr ""
+msgstr "ハイド・パークの隣に立つシドニーのカトリック大聖堂。市内最初のカトリック教会の跡地にあり、ウィリアム・ウォーデルがイギリス・ゴシック様式で設計し、1868年から蜂蜜色の砂岩で建てられました。南側に一対の塔があり、高さ74.6mの尖塔が加えられたのは2000年になってからです。中央には四角い塔があり、オーストラリアの教会の中で最も長い建物です。"
 
 #. description of the asset core.landmarks-au/story-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/story-bridge/asset.toml
 msgid "Brisbane's steel cantilever bridge over the river between Kangaroo Point and Fortitude Valley, opened in 1940: 444 m of trusses that sweep up to peaks 74 m high over the two main piers, with a main span of 282 m between them. It carries the Bradfield Highway, three lanes each way at 60 km/h, and a path for walking and cycling on either side. The approach viaducts are built from ordinary viaducts."
-msgstr ""
+msgstr "カンガルー・ポイントとフォーティテュード・バレーの間で川を渡るブリスベンの鋼製カンチレバー橋で、1940年に開通しました。長さ444mのトラスが2基の主橋脚の上で高さ74mの頂点までせり上がり、その間の主径間は282mです。片側3車線、60km/hのブラッドフィールド・ハイウェイを通し、両側に歩行者と自転車用の通路があります。取付高架橋は通常の高架橋で造ります。"
 
 #. description of the asset core.landmarks-au/sydney-harbour-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-harbour-bridge/asset.toml
@@ -70429,7 +70429,7 @@ msgstr "コルコバードのキリスト像"
 #: Assets/StreamingAssets/Packages/core.landmarks-br/blueprints/maracana-stadium.json
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/maracana-stadium/asset.toml
 msgid "Maracanã Stadium"
-msgstr ""
+msgstr "マラカナン・スタジアム"
 
 #. name of the landmark core.landmarks-br/blueprints/ponte-hercilio-luz, which stands as one in several pieces.
 #. name of the asset core.landmarks-br/ponte-hercilio-luz.
@@ -70441,14 +70441,14 @@ msgstr "エルシリオ・ルス橋"
 #. name of the landmark core.landmarks-br/blueprints/ponte-rio-niteroi, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/blueprints/ponte-rio-niteroi.json
 msgid "Rio-Niterói Bridge"
-msgstr ""
+msgstr "リオ・ニテロイ橋"
 
 #. name of the landmark core.landmarks-br/blueprints/teatro-amazonas, which stands as one in several pieces.
 #. name of the asset core.landmarks-br/teatro-amazonas.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/blueprints/teatro-amazonas.json
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/teatro-amazonas/asset.toml
 msgid "Amazon Theatre"
-msgstr ""
+msgstr "アマゾナス劇場"
 
 #. description of the asset core.landmarks-br/cristo-redentor.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/cristo-redentor/asset.toml
@@ -70458,7 +70458,7 @@ msgstr "リオデジャネイロの標高710m、コルコバードの丘の頂�
 #. description of the asset core.landmarks-br/maracana-stadium.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/maracana-stadium/asset.toml
 msgid "Rio de Janeiro's great football stadium, opened in 1950 for that year's World Cup, whose deciding match it held, and again the scene of the final in 2014 and of the ceremonies of the 2016 Olympic Games: an oval concrete bowl 319 by 284 m on a ring of ribs, 78 838 seats in blue, yellow and white, and since 2013 a light white ring roof over all of them, open above the pitch."
-msgstr ""
+msgstr "リオデジャネイロの大サッカースタジアム。1950年にその年のワールドカップのために開場し、優勝を決める試合の舞台となりました。2014年の決勝と2016年のオリンピックの式典も再びここで行われました。319×284mの楕円形のコンクリートのすり鉢がリブの環に支えられ、青、黄、白の78,838席があります。2013年からは軽やかな白いリング状の屋根が全席を覆い、ピッチの上は開いています。"
 
 #. description of the asset core.landmarks-br/ponte-hercilio-luz.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-hercilio-luz/asset.toml
@@ -70568,21 +70568,21 @@ msgstr "グアナバラ湾に架かるリオ・ニテロイ橋（コスタ・エ
 #. description of the asset core.landmarks-br/teatro-amazonas.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/teatro-amazonas/asset.toml
 msgid "The opera house of Manaus, in the middle of the Amazon rainforest, opened in 1896 with the wealth of the rubber boom: pink walls and white columns on a high terrace, and a dome of glazed tiles in the green, yellow and blue of Brazil's flag, brought from Alsace with much else of the building. It looks east over the Largo de São Sebastião."
-msgstr ""
+msgstr "アマゾンの熱帯雨林の中心、マナウスのオペラハウス。ゴム景気の富で1896年に開場しました。高いテラスの上にピンクの壁と白い円柱が立ち、ブラジル国旗の緑、黄、青の釉薬タイルのドームは、建物の多くの部材とともにアルザスから運ばれました。東のサン・セバスティアン広場に面しています。"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/barbados-parliament-buildings, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/barbados-parliament-buildings.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/barbados-parliament-buildings.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/barbados-parliament-buildings/asset.toml
 msgid "Parliament Buildings, Bridgetown"
-msgstr ""
+msgstr "バルバドス国会議事堂（ブリッジタウン）"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/brimstone-hill-fortress, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/brimstone-hill-fortress.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/brimstone-hill-fortress.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-fortress/asset.toml
 msgid "Brimstone Hill Fortress"
-msgstr ""
+msgstr "ブリムストーン・ヒル要塞"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/castillo-san-felipe-del-morro, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/castillo-san-felipe-del-morro.
@@ -70603,7 +70603,7 @@ msgstr "シタデル・ラフェリエール"
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/gran-teatro-de-la-habana.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/gran-teatro-de-la-habana/asset.toml
 msgid "Gran Teatro de La Habana"
-msgstr ""
+msgstr "ハバナ大劇場"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/havana-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/havana-cathedral.
@@ -70617,7 +70617,7 @@ msgstr "ハバナ大聖堂"
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/morro-castle-havana.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/morro-castle-havana/asset.toml
 msgid "Morro Castle"
-msgstr ""
+msgstr "モロ要塞"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/queen-emma-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/queen-emma-bridge.
@@ -70631,24 +70631,24 @@ msgstr "クイーン・エマ橋"
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/red-house-port-of-spain.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/red-house-port-of-spain/asset.toml
 msgid "The Red House"
-msgstr ""
+msgstr "レッド・ハウス"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/santo-domingo-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/santo-domingo-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/santo-domingo-cathedral.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/santo-domingo-cathedral/asset.toml
 msgid "Cathedral of Santo Domingo"
-msgstr ""
+msgstr "サントドミンゴ大聖堂"
 
 #. description of the asset core.landmarks-caribbean/barbados-parliament-buildings.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/barbados-parliament-buildings/asset.toml
 msgid "The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls with rounded ends and pointed arcades on the court between them, and the clock tower of the west building."
-msgstr ""
+msgstr "1874年に完成したバルバドス国会のネオ・ゴシック様式の2棟の建物。珊瑚石の壁は端が丸く、間の中庭に面して尖頭アーチのアーケードが並び、西棟には時計塔があります。"
 
 #. description of the asset core.landmarks-caribbean/brimstone-hill-fortress.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-fortress/asset.toml
 msgid "Fort George, the citadel of the British hilltop fortress on Saint Kitts, a World Heritage Site: walls of black volcanic stone with pale limestone corners, cannons on the ramparts, and arcaded casemates round the parade inside. Open to visitors."
-msgstr ""
+msgstr "セントクリストファー島の丘の上にあるイギリスの要塞の中核、フォート・ジョージ。世界遺産です。淡い石灰岩の隅石を配した黒い火山岩の壁、城壁の上の大砲、内側の練兵場を囲むアーケード付きの砲郭があります。一般公開されています。"
 
 #. description of the asset core.landmarks-caribbean/castillo-san-felipe-del-morro.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/castillo-san-felipe-del-morro/asset.toml
@@ -70663,7 +70663,7 @@ msgstr "ハイチ北部、ミロの上の山頂にある要塞。1820年に完�
 #. description of the asset core.landmarks-caribbean/gran-teatro-de-la-habana.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/gran-teatro-de-la-habana/asset.toml
 msgid "Havana's great theatre on the Paseo del Prado, opened in 1915 as the palace of the Galician Centre and home of the national ballet: a neo-baroque front of balconies and arches over an arcade, and white corner towers, each with a winged bronze figure. Open to visitors."
-msgstr ""
+msgstr "プラド通りに面するハバナの大劇場。1915年にガリシア・センターの館として開場し、国立バレエ団の本拠地です。アーケードの上にバルコニーとアーチが並ぶネオ・バロック様式の正面と、それぞれに翼のあるブロンズ像を頂く白い隅塔があります。一般公開されています。"
 
 #. description of the asset core.landmarks-caribbean/havana-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/havana-cathedral/asset.toml
@@ -70673,7 +70673,7 @@ msgstr "ハバナのカテドラル広場に面するサン・クリストバル
 #. description of the asset core.landmarks-caribbean/morro-castle-havana.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/morro-castle-havana/asset.toml
 msgid "The fortress on the rock at the mouth of Havana's harbour, Castillo de los Tres Reyes del Morro: pale walls some 180 m across, the red-roofed barracks inside them, and the round lighthouse of 1845 on its seaward bastion. Open to visitors."
-msgstr ""
+msgstr "ハバナ港の入口の岩の上に立つ要塞、カスティージョ・デ・ロス・トレス・レイエス・デル・モロ。差し渡し約180mの淡い色の城壁、その内側の赤い屋根の兵舎、海側の稜堡に立つ1845年の円形の灯台があります。一般公開されています。"
 
 #. description of the asset core.landmarks-caribbean/queen-emma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/queen-emma-bridge/asset.toml
@@ -70683,12 +70683,12 @@ msgstr "キュラソー島ウィレムスタッドのセント・アンナ湾に
 #. description of the asset core.landmarks-caribbean/red-house-port-of-spain.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/red-house-port-of-spain/asset.toml
 msgid "The seat of the Parliament of Trinidad and Tobago on Woodford Square in Port of Spain, rebuilt in 1907: rust red walls some 140 m long, arcaded galleries between slate-roofed pavilions, and a square rotunda under a copper dome."
-msgstr ""
+msgstr "ポートオブスペインのウッドフォード広場に面するトリニダード・トバゴ国会の議事堂で、1907年に再建されました。長さ約140mの赤錆色の壁、スレート屋根の棟の間に並ぶアーケードの回廊、銅のドームを頂く四角い円形広間棟があります。"
 
 #. description of the asset core.landmarks-caribbean/santo-domingo-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/santo-domingo-cathedral/asset.toml
 msgid "The Catedral Primada de America in Santo Domingo's colonial city, begun in 1514, the oldest cathedral of the Americas: golden coral stone, a battlemented front with twin round doorways, and the stump of a tower that was never finished. Open to visitors."
-msgstr ""
+msgstr "サントドミンゴの植民都市にあるアメリカ首座大聖堂（カテドラル・プリマダ・デ・アメリカ）。1514年に着工した、アメリカ大陸最古の大聖堂です。黄金色の珊瑚石造りで、狭間胸壁のある正面に一対の半円アーチの入口があり、未完に終わった塔の基部が残ります。一般公開されています。"
 
 #. name of the landmark core.landmarks-caucasus/blueprints/etchmiadzin-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-caucasus/etchmiadzin-cathedral.
@@ -70743,21 +70743,21 @@ msgstr "ムタツミンダの丘に立つトビリシのテレビ塔。1972年�
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/blueprints/ark-of-bukhara.json
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/ark-of-bukhara/asset.toml
 msgid "Ark of Bukhara"
-msgstr ""
+msgstr "ブハラのアルク城"
 
 #. name of the landmark core.landmarks-central-asia/blueprints/burana-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-asia/burana-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/blueprints/burana-tower.json
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/burana-tower/asset.toml
 msgid "Burana Tower"
-msgstr ""
+msgstr "ブラナの塔"
 
 #. name of the landmark core.landmarks-central-asia/blueprints/gur-e-amir, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-asia/gur-e-amir.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/blueprints/gur-e-amir.json
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/gur-e-amir/asset.toml
 msgid "Gur-e-Amir"
-msgstr ""
+msgstr "グーリ・アミール廟"
 
 #. name of the landmark core.landmarks-central-asia/blueprints/kalyan-minaret, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-asia/kalyan-minaret.
@@ -70790,17 +70790,17 @@ msgstr "レギスタン広場"
 #. description of the asset core.landmarks-central-asia/ark-of-bukhara.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/ark-of-bukhara/asset.toml
 msgid "The citadel of the emirs of Bukhara on its mound above the old town: battered brick walls with rounded buttresses and battlements round some four hectares, a ramp up to the western gate between two towers, and the courts, houses and the Friday mosque of the palace inside; 20 m high."
-msgstr ""
+msgstr "旧市街を見下ろす小山の上に立つ、ブハラのアミールの居城。約4ヘクタールを囲む傾斜したれんがの城壁に、丸みのある控え壁と狭間胸壁が付き、2つの塔に挟まれた西門へ斜路が上ります。内部には宮殿の中庭、館、金曜モスクがあります。高さは20mです。"
 
 #. description of the asset core.landmarks-central-asia/burana-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/burana-tower/asset.toml
 msgid "The stump of an 11th-century minaret, all that stands of the town of Balasagun near Tokmok: a tapering brick shaft with bands of patterned brick on an octagonal foot, once about 45 m high and 25 m since an earthquake threw down its top. A steel stair leads up to its door."
-msgstr ""
+msgstr "11世紀のミナレットの残存部で、トクモク近郊のバラサグンの町で唯一残る建物。八角形の基部の上に、模様れんがの帯を巡らせた先細りのれんがの塔身が立ちます。かつては高さ約45mでしたが、地震で上部が崩れ落ち、現在は25mです。鋼製の階段で入口まで上れます。"
 
 #. description of the asset core.landmarks-central-asia/gur-e-amir.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/gur-e-amir/asset.toml
 msgid "The mausoleum of Timur in Samarkand, begun in 1403: a ribbed azure dome on a tall drum lettered in glazed tiles, 30 m high, two minarets, and a courtyard entered through a portal covered in blue mosaic."
-msgstr ""
+msgstr "1403年に着工したサマルカンドのティムールの霊廟。釉薬タイルで文字を記した高いドラムの上にリブ付きの紺碧のドームが載り、高さは30mです。2本のミナレットがあり、青いモザイクに覆われた門から中庭に入ります。"
 
 #. description of the asset core.landmarks-central-asia/kalyan-minaret.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-minaret/asset.toml
@@ -71007,43 +71007,43 @@ msgstr "マーラー公園の丘に立つプラハのテレビ塔（ヴァーツ
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/blueprints/notre-dame-d-afrique.json
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/notre-dame-d-afrique/asset.toml
 msgid "Notre-Dame d'Afrique"
-msgstr ""
+msgstr "ノートルダム・ダフリク聖堂"
 
 #. name of the landmark core.landmarks-dz/blueprints/santa-cruz-fort-oran, which stands as one in several pieces.
 #. name of the asset core.landmarks-dz/santa-cruz-fort-oran.
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/blueprints/santa-cruz-fort-oran.json
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/santa-cruz-fort-oran/asset.toml
 msgid "Santa Cruz Fort"
-msgstr ""
+msgstr "サンタ・クルス要塞"
 
 #. name of the landmark core.landmarks-dz/blueprints/sidi-m-cid-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-dz/sidi-m-cid-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/blueprints/sidi-m-cid-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/sidi-m-cid-bridge/asset.toml
 msgid "Sidi M'Cid Bridge"
-msgstr ""
+msgstr "シディ・ムシド橋"
 
 #. description of the asset core.landmarks-dz/notre-dame-d-afrique.
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/notre-dame-d-afrique/asset.toml
 msgid "The basilica of Our Lady of Africa on its headland over the Bay of Algiers, consecrated in 1872 (Jean-Eugene Fromageau): neo-Byzantine, three rounded arms and a short nave round a tall drum and dome, bands of blue tiles under the gables, and a square bell tower behind."
-msgstr ""
+msgstr "アルジェ湾を見下ろす岬に立つアフリカの聖母のバシリカ、ノートルダム・ダフリク聖堂。1872年に献堂されました（ジャン＝ウジェーヌ・フロマジョ）。ネオ・ビザンティン様式で、高いドラムとドームの周りに3つの丸い腕部と短い身廊があり、切妻の下には青いタイルの帯、背後には四角い鐘楼があります。"
 
 #. description of the asset core.landmarks-dz/santa-cruz-fort-oran.
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/santa-cruz-fort-oran/asset.toml
 msgid "The Spanish fort on the peak of the Aidour above Oran, built between 1577 and 1604 and restored by French military engineers in the 1850s: long battered walls following the ridge, sharp bastions at both ends, and a high keep in the middle."
-msgstr ""
+msgstr "オランを見下ろすアイドゥール山の頂にあるスペインの要塞。1577年から1604年にかけて築かれ、1850年代にフランスの工兵が修復しました。尾根に沿って傾斜した長い城壁が続き、両端に鋭い稜堡、中央に高い主塔があります。"
 
 #. description of the asset core.landmarks-dz/sidi-m-cid-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/sidi-m-cid-bridge/asset.toml
 msgid "The suspension bridge 175 m above the gorge of the Rhumel in Constantine, opened in 1912 (Ferdinand Arnodin) and for years the highest in the world: a narrow deck 159 m long with a single lane, hung from cables and stays between two stone towers with pointed portals."
-msgstr ""
+msgstr "コンスタンティーヌのルンメル川の峡谷の上、175mの高さに架かる吊り橋。1912年に開通し（フェルディナン・アルノダン）、長年にわたり世界で最も高い橋でした。長さ159m、1車線の狭い床版が、尖頭アーチの門を持つ2基の石塔の間でケーブルとステーに吊られています。"
 
 #. name of the landmark core.landmarks-east-asia/blueprints/hall-of-prayer-for-good-harvests, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-asia/hall-of-prayer-for-good-harvests.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/hall-of-prayer-for-good-harvests.json
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/hall-of-prayer-for-good-harvests/asset.toml
 msgid "Hall of Prayer for Good Harvests"
-msgstr ""
+msgstr "祈年殿"
 
 #. name of the landmark core.landmarks-east-asia/blueprints/n-seoul-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-asia/n-seoul-tower.
@@ -71071,26 +71071,26 @@ msgstr "東方明珠塔"
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/sungnyemun.json
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun/asset.toml
 msgid "Sungnyemun"
-msgstr ""
+msgstr "崇礼門"
 
 #. name of the landmark core.landmarks-east-asia/blueprints/tiananmen, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-asia/tiananmen.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/tiananmen.json
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tiananmen/asset.toml
 msgid "Tiananmen"
-msgstr ""
+msgstr "天安門"
 
 #. name of the landmark core.landmarks-east-asia/blueprints/tsing-ma-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-asia/tsing-ma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/tsing-ma-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tsing-ma-bridge/asset.toml
 msgid "Tsing Ma Bridge"
-msgstr ""
+msgstr "青馬大橋"
 
 #. description of the asset core.landmarks-east-asia/hall-of-prayer-for-good-harvests.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/hall-of-prayer-for-good-harvests/asset.toml
 msgid "The great round hall of the Temple of Heaven in Beijing, where the emperors prayed for a good harvest: first built in 1420 and rebuilt after a fire of 1889, 38 m high, three round roofs of deep blue tiles one above the other under a gilded ball, on a terrace of white marble in three tiers. Red columns and painted beams carry it; no nail holds the timber. Open to visitors."
-msgstr ""
+msgstr "皇帝が豊作を祈った、北京の天壇の大円殿。1420年に創建され、1889年の火災の後に再建されました。高さ38mで、3段の白大理石の基壇の上に、金色の宝珠を頂く濃い青の瓦の円形屋根が3層に重なります。赤い柱と彩色された梁が支え、木組みに釘は使われていません。一般公開されています。"
 
 #. description of the asset core.landmarks-east-asia/n-seoul-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/n-seoul-tower/asset.toml
@@ -71110,17 +71110,17 @@ msgstr "黄浦江に面する陸家嘴にある上海のテレビ塔で、高さ
 #. description of the asset core.landmarks-east-asia/sungnyemun.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun/asset.toml
 msgid "Seoul's great south gate, also called Namdaemun, built with the city wall in the 1390s, burnt in 2008 and restored in 2013: a granite base pierced by an arched passage and, on it, a timber pavilion of two storeys, five bays by two, painted red and green under two hipped roofs of grey tiles, 20 m high in all."
-msgstr ""
+msgstr "南大門とも呼ばれるソウルの大きな南門。1390年代に都城の城壁とともに建てられ、2008年に焼損し、2013年に復元されました。アーチ形の通路が貫く花崗岩の基壇の上に、赤と緑に彩色された5間×2間、2階建ての木造の楼閣が立ち、灰色の瓦の寄棟屋根が2重に重なります。全体の高さは20mです。"
 
 #. description of the asset core.landmarks-east-asia/tiananmen.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tiananmen/asset.toml
 msgid "The Gate of Heavenly Peace, the south gate of Beijing's Imperial City, first built in 1420 and rebuilt in 1651 and 1970: a red platform 118 m long and 13 m high with five arched passages, and on it a gatehouse of nine bays by five under two tiers of yellow-tiled roofs, 32 m to the ridge. Open to visitors."
-msgstr ""
+msgstr "北京の皇城の南門。1420年に創建され、1651年と1970年に再建されました。長さ118m、高さ13mの赤い城台に5つのアーチ形の通路が開き、その上に黄色い瓦屋根を2層に重ねた9間×5間の楼閣が立ちます。棟までの高さは32mです。一般公開されています。"
 
 #. description of the asset core.landmarks-east-asia/tsing-ma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tsing-ma-bridge/asset.toml
 msgid "Hong Kong's great suspension bridge on the way to its airport, opened in 1997: 2.2 km from Ma Wan to Tsing Yi with a main span of 1 377 m between two concrete towers 206 m high, the longest carrying both road and rail when it opened. Three motorway lanes each way run on top; inside the covered lower deck are the two tracks of the Lantau and Airport Railway (1432 mm, 1.5 kV DC) and a sheltered road of one lane each way for high winds. The cables hold up the main span and the Ma Wan side span; the Tsing Yi spans stand on piers."
-msgstr ""
+msgstr "空港への途中に架かる香港の大吊り橋で、1997年に開通しました。馬湾から青衣まで2.2km、高さ206mの2基のコンクリートの主塔の間の主径間は1,377mで、開通時には道路と鉄道の両方を通す橋として世界最長でした。上段は片側3車線の高速道路です。覆われた下段の内部には、ランタオ・エアポート鉄道の複線（1432mm、直流1.5kV）と、強風時に使う片側1車線の道路が通ります。ケーブルは主径間と馬湾側の側径間を支え、青衣側の径間は橋脚の上に載っています。"
 
 #. name of the landmark core.landmarks-east-europe/blueprints/kyiv-tv-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-europe/kyiv-tv-tower.
@@ -71239,7 +71239,7 @@ msgstr "イブン・トゥールーン・モスク"
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/blueprints/muhammad-ali-mosque.json
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/muhammad-ali-mosque/asset.toml
 msgid "Muhammad Ali Mosque"
-msgstr ""
+msgstr "ムハンマド・アリー・モスク"
 
 #. description of the asset core.landmarks-eg/cairo-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/cairo-tower/asset.toml
@@ -71264,7 +71264,7 @@ msgstr "879年に建てられた、カイロのアフマド・イブン・トゥ
 #. description of the asset core.landmarks-eg/muhammad-ali-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/muhammad-ali-mosque/asset.toml
 msgid "The mosque Muhammad Ali Pasha built on Cairo's Citadel in the Ottoman style, finished in 1848: a great dome among half domes, 52 m high, two pencil minarets of 82 m, and an arcaded courtyard with a fountain and an iron clock tower that came from France."
-msgstr ""
+msgstr "ムハンマド・アリー・パシャがカイロのシタデルに建てたオスマン様式のモスクで、1848年に完成しました。半ドームに囲まれた高さ52mの大ドーム、82mの鉛筆形のミナレット2本、泉亭とフランス製の鉄の時計塔のあるアーケード付きの中庭があります。"
 
 #. name of the landmark core.landmarks-france/blueprints/arc-de-triomphe, which stands as one in several pieces.
 #. name of the asset core.landmarks-france/arc-de-triomphe.
@@ -71532,14 +71532,14 @@ msgstr "ハウラー橋"
 #: Assets/StreamingAssets/Packages/core.landmarks-in/blueprints/india-gate.json
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/india-gate/asset.toml
 msgid "India Gate"
-msgstr ""
+msgstr "インド門"
 
 #. name of the landmark core.landmarks-in/blueprints/qutb-minar, which stands as one in several pieces.
 #. name of the asset core.landmarks-in/qutb-minar.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/blueprints/qutb-minar.json
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/qutb-minar/asset.toml
 msgid "Qutb Minar"
-msgstr ""
+msgstr "クトゥブ・ミナール"
 
 #. name of the landmark core.landmarks-in/blueprints/taj-mahal, which stands as one in several pieces.
 #. name of the asset core.landmarks-in/taj-mahal.
@@ -71566,12 +71566,12 @@ msgstr "コルカタとハウラーの間でフーグリー川を渡る鋼製の
 #. description of the asset core.landmarks-in/india-gate.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/india-gate/asset.toml
 msgid "The war memorial at the eastern end of Kartavya Path in New Delhi, by Edwin Lutyens, unveiled in 1931: a sandstone arch 42 m high for the soldiers of the Indian Army who died in the First World War and after it, INDIA and the war's dates carved over the great arch and a stepped top above the cornice."
-msgstr ""
+msgstr "ニューデリーのカルタヴィヤ・パトの東端に立つ戦争記念碑。エドウィン・ラッチェンスの設計で、1931年に除幕されました。第一次世界大戦とその後に亡くなったインド軍兵士のための高さ42mの砂岩のアーチで、大アーチの上には「INDIA」の文字と戦争の年が刻まれ、コーニスの上は階段状になっています。"
 
 #. description of the asset core.landmarks-in/qutb-minar.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/qutb-minar/asset.toml
 msgid "The great minaret of the first sultans of Delhi, begun about 1199: five tapering storeys divided by balconies on stalactite brackets, the lower three of fluted red sandstone banded with carved inscriptions, the upper two faced with white marble; 72.5 m high. A World Heritage Site."
-msgstr ""
+msgstr "デリーの最初のスルターンたちが建てた大ミナレットで、1199年頃に着工しました。先細りの5層が鍾乳石飾りの持ち送りに支えられたバルコニーで区切られ、下の3層は碑文の帯を彫った縦溝のある赤砂岩、上の2層は白大理石張りです。高さは72.5mです。世界遺産です。"
 
 #. description of the asset core.landmarks-in/taj-mahal.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal/asset.toml
@@ -71617,12 +71617,12 @@ msgstr "エスファハーンでザーヤンデ川に架かるアーチ橋で、
 #. name of the landmark core.landmarks-jp/blueprints/akashi-kaikyo-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/akashi-kaikyo-bridge.json
 msgid "Akashi Kaikyō Bridge"
-msgstr ""
+msgstr "明石海峡大橋"
 
 #. name of the landmark core.landmarks-jp/blueprints/great-seto-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/great-seto-bridge.json
 msgid "Great Seto Bridge"
-msgstr ""
+msgstr "瀬戸大橋"
 
 #. name of the landmark core.landmarks-jp/blueprints/himeji-castle, which stands as one in several pieces.
 #. name of the asset core.landmarks-jp/himeji-castle.
@@ -71636,21 +71636,21 @@ msgstr "姫路城"
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/to-ji-pagoda.json
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/to-ji-pagoda/asset.toml
 msgid "To-ji Pagoda"
-msgstr ""
+msgstr "東寺五重塔"
 
 #. name of the landmark core.landmarks-jp/blueprints/todai-ji-great-buddha-hall, which stands as one in several pieces.
 #. name of the asset core.landmarks-jp/todai-ji-great-buddha-hall.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/todai-ji-great-buddha-hall.json
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/todai-ji-great-buddha-hall/asset.toml
 msgid "Todai-ji, the Great Buddha Hall"
-msgstr ""
+msgstr "東大寺大仏殿"
 
 #. name of the landmark core.landmarks-jp/blueprints/tokyo-station-marunouchi, which stands as one in several pieces.
 #. name of the asset core.landmarks-jp/tokyo-station-marunouchi.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/tokyo-station-marunouchi.json
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-station-marunouchi/asset.toml
 msgid "Tokyo Station, Marunouchi Building"
-msgstr ""
+msgstr "東京駅丸の内駅舎"
 
 #. name of the landmark core.landmarks-jp/blueprints/tokyo-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-jp/tokyo-tower.
@@ -71692,92 +71692,92 @@ msgstr "神戸と淡路島の間の明石海峡に架かる明石海峡大橋（
 #. name of the asset core.landmarks-jp/great-seto-bridge-hitsuishijima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-hitsuishijima/asset.toml
 msgid "Great Seto Bridge, Hitsuishijima Bridge"
-msgstr ""
+msgstr "瀬戸大橋・櫃石島橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-hitsuishijima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-hitsuishijima/asset.toml
 msgid "The Hitsuishijima Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: a cable-stayed bridge with a main span of 420 m between towers 148 and 152 m high, the first of a pair of twins, from Hitsuishijima to Iwakurojima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "本州と四国を結ぶ瀬戸大橋の一部で、1988年に開通した櫃石島橋。高さ148mと152mの主塔の間に420mの主径間を持つ斜張橋で、櫃石島から岩黒島へ渡る双子の橋の1本目です。上段に片側2車線の瀬戸中央自動車道、下段に複線の本四備讃線を通します。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-hitsuishijima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-hitsuishijima-viaduct/asset.toml
 msgid "Great Seto Bridge, Hitsuishijima Viaduct"
-msgstr ""
+msgstr "瀬戸大橋・櫃石島高架橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-hitsuishijima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-hitsuishijima-viaduct/asset.toml
 msgid "The Hitsuishijima Viaduct, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the concrete viaduct that curves across the island of Hitsuishijima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "本州と四国を結ぶ瀬戸大橋の一部で、1988年に開通した櫃石島高架橋。櫃石島の上をカーブしながら横切るコンクリート高架橋です。上段に片側2車線の瀬戸中央自動車道、下段に複線の本四備讃線を通します。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-iwakurojima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-iwakurojima/asset.toml
 msgid "Great Seto Bridge, Iwakurojima Bridge"
-msgstr ""
+msgstr "瀬戸大橋・岩黒島橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-iwakurojima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-iwakurojima/asset.toml
 msgid "The Iwakurojima Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: a cable-stayed bridge with a main span of 420 m between towers 157 and 161 m high, the second of a pair of twins, from Iwakurojima to Wasajima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "本州と四国を結ぶ瀬戸大橋の一部で、1988年に開通した岩黒島橋。高さ157mと161mの主塔の間に420mの主径間を持つ斜張橋で、岩黒島から羽佐島へ渡る双子の橋の2本目です。上段に片側2車線の瀬戸中央自動車道、下段に複線の本四備讃線を通します。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-iwakurojima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-iwakurojima-viaduct/asset.toml
 msgid "Great Seto Bridge, Iwakurojima Viaduct"
-msgstr ""
+msgstr "瀬戸大橋・岩黒島高架橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-iwakurojima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-iwakurojima-viaduct/asset.toml
 msgid "The Iwakurojima Viaduct, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the short viaduct on the island of Iwakurojima, between the two cable-stayed bridges. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "本州と四国を結ぶ瀬戸大橋の一部で、1988年に開通した岩黒島高架橋。2つの斜張橋の間、岩黒島の上にある短い高架橋です。上段に片側2車線の瀬戸中央自動車道、下段に複線の本四備讃線を通します。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-kita-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-kita-bisan-seto/asset.toml
 msgid "Great Seto Bridge, Kita Bisan-Seto Bridge"
-msgstr ""
+msgstr "瀬戸大橋・北備讃瀬戸大橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-kita-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-kita-bisan-seto/asset.toml
 msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "本州と四国を結ぶ瀬戸大橋の一部で、1988年に開通した北備讃瀬戸大橋。備讃瀬戸に一直線に並ぶ2つの吊り橋の北側で、高さ184mの主塔の間に990mの主径間があり、与島から両橋が共有する海中のアンカレイジまでを結びます。上段に片側2車線の瀬戸中央自動車道、下段に複線の本四備讃線を通します。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
 msgid "Great Seto Bridge, Minami Bisan-Seto Bridge"
-msgstr ""
+msgstr "瀬戸大橋・南備讃瀬戸大橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
 msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "本州と四国を結ぶ瀬戸大橋の一部で、1988年に開通した南備讃瀬戸大橋。備讃瀬戸に一直線に並ぶ2つの吊り橋の南側で、高さ194mの主塔の間に1,100mの主径間があり、道路は海面から93mの高さです。両橋が共有するアンカレイジから四国までを結びます。上段に片側2車線の瀬戸中央自動車道、下段に複線の本四備讃線を通します。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-shimotsui-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-shimotsui-seto/asset.toml
 msgid "Great Seto Bridge, Shimotsui-Seto Bridge"
-msgstr ""
+msgstr "瀬戸大橋・下津井瀬戸大橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-shimotsui-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-shimotsui-seto/asset.toml
 msgid "The Shimotsui-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: a suspension bridge with a main span of 940 m between two towers 149 m high, from Honshu to the island of Hitsuishijima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "本州と四国を結ぶ瀬戸大橋の一部で、1988年に開通した下津井瀬戸大橋。高さ149mの2基の主塔の間に940mの主径間を持つ吊り橋で、本州から櫃石島へ渡ります。上段に片側2車線の瀬戸中央自動車道、下段に複線の本四備讃線を通します。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-yoshima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-yoshima/asset.toml
 msgid "Great Seto Bridge, Yoshima Bridge"
-msgstr ""
+msgstr "瀬戸大橋・与島橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-yoshima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-yoshima/asset.toml
 msgid "The Yoshima Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: a continuous truss of five spans, the longest about 240 m, curving from Wasajima to the island of Yoshima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "本州と四国を結ぶ瀬戸大橋の一部で、1988年に開通した与島橋。最長約240mの5径間からなる連続トラス橋で、羽佐島から与島へカーブしながら渡ります。上段に片側2車線の瀬戸中央自動車道、下段に複線の本四備讃線を通します。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-yoshima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-yoshima-viaduct/asset.toml
 msgid "Great Seto Bridge, Yoshima Viaduct"
-msgstr ""
+msgstr "瀬戸大橋・与島高架橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-yoshima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-yoshima-viaduct/asset.toml
 msgid "The Yoshima Viaduct, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the concrete viaduct that curves across the island of Yoshima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "本州と四国を結ぶ瀬戸大橋の一部で、1988年に開通した与島高架橋。与島の上をカーブしながら横切るコンクリート高架橋です。上段に片側2車線の瀬戸中央自動車道、下段に複線の本四備讃線を通します。隣接する区間と端どうしで接続します。"
 
 #. description of the asset core.landmarks-jp/himeji-castle.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle/asset.toml
@@ -71787,17 +71787,17 @@ msgstr "1609年に完成した姫路城の大天守。日本で最も保存状�
 #. description of the asset core.landmarks-jp/to-ji-pagoda.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/to-ji-pagoda/asset.toml
 msgid "The five-storey pagoda of To-ji in Kyoto, rebuilt in 1644 and at 55 m the tallest timber tower in Japan: five tiled roofs, each a little smaller than the one below, on dark brackets, under a bronze finial of nine rings. The precinct is open to visitors."
-msgstr ""
+msgstr "京都の東寺の五重塔。1644年に再建され、高さ55mは日本の木造の塔で最も高いものです。暗い色の組物の上に、上へ行くほど少しずつ小さくなる5重の瓦屋根が重なり、頂部には九輪のある青銅の相輪が立ちます。境内は一般公開されています。"
 
 #. description of the asset core.landmarks-jp/todai-ji-great-buddha-hall.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/todai-ji-great-buddha-hall/asset.toml
 msgid "The Great Buddha Hall (Daibutsuden) of Todai-ji in Nara, founded in 752 and rebuilt in 1709, one of the largest timber buildings in the world: 57 m wide, 50 m deep and 48.7 m high, under two sweeping tiled roofs with gilded ridge ends and a curved gable over its doors. It houses the bronze Great Buddha. Open to visitors."
-msgstr ""
+msgstr "奈良の東大寺の大仏殿。752年に創建され1709年に再建された、世界最大級の木造建築です。幅57m、奥行50m、高さ48.7mで、金色の鴟尾を載せた雄大な瓦屋根が2重に重なり、扉の上には唐破風があります。青銅の大仏を安置しています。一般公開されています。"
 
 #. description of the asset core.landmarks-jp/tokyo-station-marunouchi.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-station-marunouchi/asset.toml
 msgid "The Marunouchi side of Tokyo Station, designed by Tatsuno Kingo and opened in 1914: more than 300 m of red brick banded in white stone under slate roofs, with a domed octagonal hall at each end, 36 m high, and the carriage entrance in the middle. Its domes, lost in 1945, were restored in 2012. Entrance halls, a hotel and a gallery; the platforms behind it are not part of it."
-msgstr ""
+msgstr "辰野金吾の設計で1914年に開業した東京駅の丸の内側の駅舎。300mを超える赤れんがの建物に白い石の帯が巡り、スレート屋根を載せ、両端には高さ36mのドームを頂く八角形のホール、中央には車寄せがあります。1945年に失われたドームは2012年に復元されました。入口ホール、ホテル、ギャラリーがあり、背後のホームは含まれません。"
 
 #. description of the asset core.landmarks-jp/tokyo-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-tower/asset.toml
@@ -71809,7 +71809,7 @@ msgstr "芝公園に立つ東京の格子塔（1958年、332.6m）。足元で82
 #: Assets/StreamingAssets/Packages/core.landmarks-ma/blueprints/bab-mansour.json
 #: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/bab-mansour/asset.toml
 msgid "Bab Mansour"
-msgstr ""
+msgstr "マンスール門"
 
 #. name of the landmark core.landmarks-ma/blueprints/hassan-ii-mosque, which stands as one in several pieces.
 #. name of the asset core.landmarks-ma/hassan-ii-mosque.
@@ -71835,7 +71835,7 @@ msgstr "クトゥビーヤ・モスク"
 #. description of the asset core.landmarks-ma/bab-mansour.
 #: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/bab-mansour/asset.toml
 msgid "The great gate of the imperial city of Meknes, finished in 1732: a horseshoe arch in a wall covered with green tilework under a band of inscriptions, between two bastions open below on marble columns."
-msgstr ""
+msgstr "1732年に完成した、王都メクネスの大門。緑のタイル装飾に覆われた壁に碑文の帯の下で馬蹄形アーチが開き、両脇には、下部が大理石の円柱で支えられた吹き抜けの稜堡があります。"
 
 #. description of the asset core.landmarks-ma/hassan-ii-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/hassan-ii-mosque/asset.toml
@@ -71904,7 +71904,7 @@ msgstr "ポンテ・ヴェッキオ"
 #. name of the landmark core.landmarks-mediterranean/blueprints/rion-antirion-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/blueprints/rion-antirion-bridge.json
 msgid "Rion–Antirion Bridge"
-msgstr ""
+msgstr "リオン・アンティリオン橋"
 
 #. name of the landmark core.landmarks-mediterranean/blueprints/st-peters-basilica, which stands as one in several pieces.
 #. name of the asset core.landmarks-mediterranean/st-peters-basilica.
@@ -71995,14 +71995,14 @@ msgstr "ブルジュ・ハリファ"
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/blueprints/dome-of-the-rock.json
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/dome-of-the-rock/asset.toml
 msgid "Dome of the Rock"
-msgstr ""
+msgstr "岩のドーム"
 
 #. name of the landmark core.landmarks-middle-east/blueprints/masmak-fort, which stands as one in several pieces.
 #. name of the asset core.landmarks-middle-east/masmak-fort.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/blueprints/masmak-fort.json
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/masmak-fort/asset.toml
 msgid "Masmak Fort"
-msgstr ""
+msgstr "マスマク城"
 
 #. name of the landmark core.landmarks-middle-east/blueprints/sheikh-zayed-grand-mosque, which stands as one in several pieces.
 #. name of the asset core.landmarks-middle-east/sheikh-zayed-grand-mosque.
@@ -72016,7 +72016,7 @@ msgstr "シェイク・ザイード・グランド・モスク"
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/blueprints/temple-of-bacchus.json
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/temple-of-bacchus/asset.toml
 msgid "Temple of Bacchus"
-msgstr ""
+msgstr "バッカス神殿"
 
 #. description of the asset core.landmarks-middle-east/burj-khalifa.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/burj-khalifa/asset.toml
@@ -72026,12 +72026,12 @@ msgstr "2010年に開業したドバイの超高層ビル。尖塔の先端ま�
 #. description of the asset core.landmarks-middle-east/dome-of-the-rock.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/dome-of-the-rock/asset.toml
 msgid "The octagonal shrine over the rock on the raised court of Al-Aqsa in Jerusalem's Old City, finished in 691 and one of the oldest works of Islamic architecture: walls of marble below and blue tiles above, four entrances, and on a drum of sixteen windows a golden dome 24 m across and 34 m high."
-msgstr ""
+msgstr "エルサレム旧市街のアル＝アクサーの高い境内で、岩を覆って立つ八角形の聖堂。691年に完成した、イスラム建築の最古の作品の1つです。壁は下部が大理石、上部が青いタイルで、4つの入口があり、16の窓を持つドラムの上に直径24m、高さ34mの金色のドームが載っています。"
 
 #. description of the asset core.landmarks-middle-east/masmak-fort.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/masmak-fort/asset.toml
 msgid "The clay and mud-brick fort in the old middle of Riyadh, begun in 1865 and finished in 1895: thick walls with rows of small vents and pointed merlons, a tapering round watch-tower 18 m high at each corner, a palm-wood gate in the west wall and rooms round courtyards inside. Its capture in January 1902 opened the unification of Saudi Arabia; it is a museum now."
-msgstr ""
+msgstr "リヤドの旧市街の中心にある粘土と日干しれんがの城塞。1865年に着工し1895年に完成しました。小さな通気孔の列と尖った狭間飾りのある厚い壁、四隅に立つ高さ18mの先細りの円形の見張り塔、西の壁のヤシ材の門、内部の中庭を囲む部屋があります。1902年1月の占領がサウジアラビア統一の始まりとなりました。現在は博物館です。"
 
 #. description of the asset core.landmarks-middle-east/sheikh-zayed-grand-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/sheikh-zayed-grand-mosque/asset.toml
@@ -72041,21 +72041,21 @@ msgstr "2007年に完成したアブダビの大モスク（ユセフ・アブ�
 #. description of the asset core.landmarks-middle-east/temple-of-bacchus.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/temple-of-bacchus/asset.toml
 msgid "One of the best kept Roman temples anywhere, at Baalbek in the Bekaa valley, built in the 2nd century AD: on a high podium with a great flight of steps, 19 of its 42 Corinthian columns still stand, 19 m tall, most of them on the north side with their entablature, and one leans against the wall. The cella keeps its walls, its carved doorway and a gable 31 m up, but no roof."
-msgstr ""
+msgstr "ベカー高原のバールベックにある、世界でも特に保存状態の良いローマ神殿の1つで、2世紀に建てられました。大階段のある高い基壇の上に、42本のコリント式円柱のうち高さ19mの19本が今も立ち、その多くは北側でエンタブラチュアを載せ、1本は壁に寄りかかっています。内陣には壁、彫刻の施された入口、高さ31mの切妻が残りますが、屋根はありません。"
 
 #. name of the landmark core.landmarks-north-africa/blueprints/arch-of-septimius-severus-leptis-magna, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-africa/arch-of-septimius-severus-leptis-magna.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/blueprints/arch-of-septimius-severus-leptis-magna.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/arch-of-septimius-severus-leptis-magna/asset.toml
 msgid "Arch of Septimius Severus, Leptis Magna"
-msgstr ""
+msgstr "セプティミウス・セウェルスの凱旋門（レプティス・マグナ）"
 
 #. name of the landmark core.landmarks-north-africa/blueprints/chinguetti-mosque, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-africa/chinguetti-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/blueprints/chinguetti-mosque.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/chinguetti-mosque/asset.toml
 msgid "Chinguetti Mosque"
-msgstr ""
+msgstr "シンゲッティのモスク"
 
 #. name of the landmark core.landmarks-north-africa/blueprints/pyramids-of-meroe, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-africa/pyramids-of-meroe.
@@ -72069,17 +72069,17 @@ msgstr "メロエのピラミッド"
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/blueprints/red-castle-of-tripoli.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/red-castle-of-tripoli/asset.toml
 msgid "Red Castle of Tripoli"
-msgstr ""
+msgstr "トリポリの赤い城"
 
 #. description of the asset core.landmarks-north-africa/arch-of-septimius-severus-leptis-magna.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/arch-of-septimius-severus-leptis-magna/asset.toml
 msgid "The four-way arch over the crossing of Leptis Magna's main streets, raised about AD 203 for the emperor born in the city: four like fronts, each with a round arch between free columns that carry the two halves of a broken pediment."
-msgstr ""
+msgstr "レプティス・マグナの大通りの交差点に立つ四面門。この町に生まれた皇帝のために203年頃に建てられました。同じ形の4つの正面それぞれに、2つに割れたペディメントを載せた独立円柱の間に半円アーチがあります。"
 
 #. description of the asset core.landmarks-north-africa/chinguetti-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/chinguetti-mosque/asset.toml
 msgid "The old mosque of Chinguetti, the caravan town in the Sahara of Mauritania, from the 13th or 14th century: a low hall and walled court of dry stone, and a square tapering minaret with ostrich eggs on its corner finials."
-msgstr ""
+msgstr "モーリタニアのサハラ砂漠にある隊商の町、シンゲッティの古いモスク。13世紀か14世紀のものです。空積みの石で造られた低い礼拝堂と塀に囲まれた中庭があり、先細りの四角いミナレットは、隅の頂華にダチョウの卵を載せています。"
 
 #. description of the asset core.landmarks-north-africa/pyramids-of-meroe.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/pyramids-of-meroe/asset.toml
@@ -72089,14 +72089,14 @@ msgstr "スーダンのメロエの王家のピラミッド群で、世界遺産
 #. description of the asset core.landmarks-north-africa/red-castle-of-tripoli.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/red-castle-of-tripoli/asset.toml
 msgid "Assaraya al-Hamra, the fortress at the corner of Tripoli's old town: sloping ramparts and bastions raised by the Spanish and the Knights of Saint John in the 16th century on far older walls, and inside them the ranges and courts the city's rulers built, a museum since 1919."
-msgstr ""
+msgstr "トリポリ旧市街の角に立つ要塞、アッサラーヤ・アル＝ハムラー。はるかに古い城壁の上に、16世紀にスペイン人と聖ヨハネ騎士団が築いた傾斜した城壁と稜堡があり、その内側には町の支配者たちが建てた棟と中庭が並びます。1919年から博物館です。"
 
 #. name of the landmark core.landmarks-north-america/blueprints/bridge-of-the-americas, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-america/bridge-of-the-americas.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/blueprints/bridge-of-the-americas.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/bridge-of-the-americas/asset.toml
 msgid "Bridge of the Americas"
-msgstr ""
+msgstr "アメリカ橋"
 
 #. name of the landmark core.landmarks-north-america/blueprints/cn-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-america/cn-tower.
@@ -72117,7 +72117,7 @@ msgstr "エル・カスティージョ（チチェン・イッツァ）"
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/blueprints/lions-gate-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/lions-gate-bridge/asset.toml
 msgid "Lions Gate Bridge"
-msgstr ""
+msgstr "ライオンズ・ゲート・ブリッジ"
 
 #. name of the landmark core.landmarks-north-america/blueprints/mexico-city-metropolitan-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-america/mexico-city-metropolitan-cathedral.
@@ -72131,12 +72131,12 @@ msgstr "メキシコシティ・メトロポリタン大聖堂"
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/blueprints/quebec-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/quebec-bridge/asset.toml
 msgid "Quebec Bridge"
-msgstr ""
+msgstr "ケベック橋"
 
 #. description of the asset core.landmarks-north-america/bridge-of-the-americas.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/bridge-of-the-americas/asset.toml
 msgid "The steel bridge over the Pacific entrance of the Panama Canal at Balboa, opened in 1962 and for decades the only fixed road between the two continents: a main span of 344 m with a tied arch in its middle, 106 m high, on cantilever arms reaching out from the piers. It carries four lanes, with a footway on each side."
-msgstr ""
+msgstr "バルボアでパナマ運河の太平洋側の入口をまたぐ鋼橋。1962年に開通し、数十年にわたり2つの大陸を結ぶ唯一の固定道路でした。橋脚から張り出す片持ち腕の上に344mの主径間があり、その中央に高さ106mのタイドアーチがあります。4車線の道路を通し、両側に歩道があります。"
 
 #. description of the asset core.landmarks-north-america/cn-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/cn-tower/asset.toml
@@ -72151,7 +72151,7 @@ msgstr "メキシコのチチェン・イッツァにあるククルカンの階
 #. description of the asset core.landmarks-north-america/lions-gate-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/lions-gate-bridge/asset.toml
 msgid "Vancouver's green suspension bridge over the First Narrows of Burrard Inlet, from Stanley Park to the North Shore, opened in 1938: two steel towers 111 m high, the deck some 61 m above the water and two concrete lions at its south end. The road has three lanes, the middle one reversible, with a path for walking and cycling on each side."
-msgstr ""
+msgstr "スタンレー・パークからノース・ショアへ、バラード入江のファースト・ナローズに架かるバンクーバーの緑色の吊り橋。1938年に開通しました。高さ111mの鋼製の主塔が2基あり、床版は水面から約61mの高さで、南端には2頭のコンクリートのライオン像があります。道路は3車線で中央の1車線は方向を切り替えられ、両側に歩行者と自転車用の通路があります。"
 
 #. description of the asset core.landmarks-north-america/mexico-city-metropolitan-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/mexico-city-metropolitan-cathedral/asset.toml
@@ -72161,7 +72161,7 @@ msgstr "ソカロの北側に立つメキシコシティの大聖堂で、1570�
 #. description of the asset core.landmarks-north-america/quebec-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/quebec-bridge/asset.toml
 msgid "The riveted steel bridge over the Saint Lawrence between Quebec City and Levis, opened in 1917 after two collapses while it was built: 987 m long, its main span of 549 m still the longest cantilever span in the world, with a suspended span between two arms and steel peaks 104 m high over the piers. It carries a railway track, a road of three lanes, the middle one reversible, and a footway."
-msgstr ""
+msgstr "ケベック市とレヴィの間でセントローレンス川を渡るリベット接合の鋼橋。建設中に2度崩落した後、1917年に開通しました。全長987mで、549mの主径間は今もカンチレバー橋として世界最長です。2本の腕の間に吊径間があり、橋脚の上には高さ104mの鋼製の頂点がそびえます。鉄道の単線、中央車線の方向を切り替えられる3車線の道路、歩道を通します。"
 
 #. name of the landmark core.landmarks-north-europe/blueprints/erasmusbrug, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-europe/erasmusbrug.
@@ -72187,7 +72187,7 @@ msgstr "ヘルブランディ塔"
 #. name of the landmark core.landmarks-north-europe/blueprints/great-belt-east-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/blueprints/great-belt-east-bridge.json
 msgid "Great Belt East Bridge"
-msgstr ""
+msgstr "グレートベルト・イースト橋"
 
 #. name of the landmark core.landmarks-north-europe/blueprints/hallgrimskirkja, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-europe/hallgrimskirkja.
@@ -72227,7 +72227,7 @@ msgstr "9つの球のパビリオン"
 #. name of the landmark core.landmarks-north-europe/blueprints/oresund-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/blueprints/oresund-bridge.json
 msgid "Oresund Bridge"
-msgstr ""
+msgstr "オーレスン橋"
 
 #. name of the landmark core.landmarks-north-europe/blueprints/oslo-opera-house, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-europe/oslo-opera-house.
@@ -72395,7 +72395,7 @@ msgstr "オークランド・ハーバーブリッジ"
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/blueprints/dunedin-railway-station.json
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/dunedin-railway-station/asset.toml
 msgid "Dunedin Railway Station"
-msgstr ""
+msgstr "ダニーデン駅"
 
 #. name of the landmark core.landmarks-oceania/blueprints/haamonga-a-maui, which stands as one in several pieces.
 #. name of the asset core.landmarks-oceania/haamonga-a-maui.
@@ -72409,14 +72409,14 @@ msgstr "ハアモンガ・ア・マウイ"
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/blueprints/noumea-cathedral.json
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/noumea-cathedral/asset.toml
 msgid "Noumea Cathedral"
-msgstr ""
+msgstr "ヌメア大聖堂"
 
 #. name of the landmark core.landmarks-oceania/blueprints/sacred-heart-cathedral-suva, which stands as one in several pieces.
 #. name of the asset core.landmarks-oceania/sacred-heart-cathedral-suva.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/blueprints/sacred-heart-cathedral-suva.json
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sacred-heart-cathedral-suva/asset.toml
 msgid "Sacred Heart Cathedral, Suva"
-msgstr ""
+msgstr "スバ聖心大聖堂"
 
 #. name of the landmark core.landmarks-oceania/blueprints/sky-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-oceania/sky-tower.
@@ -72433,7 +72433,7 @@ msgstr "ウエストヘイブンとノースコートの間でワイテマタ湾
 #. description of the asset core.landmarks-oceania/dunedin-railway-station.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/dunedin-railway-station/asset.toml
 msgid "Dunedin's railway station on Anzac Square, opened in 1906 to George Troup's design in the Flemish Renaissance style: dark basalt dressed in pale Oamaru stone, an arcade on pillars of pink granite along the front, roofs of terracotta tiles with copper cupolas, and a clock tower 37 m high at its southern corner."
-msgstr ""
+msgstr "アンザック広場に面するダニーデンの鉄道駅。ジョージ・トループの設計によるフランドル・ルネサンス様式の建物で、1906年に開業しました。暗い玄武岩を淡い色のオアマル石で縁取り、正面にはピンクの花崗岩の柱のアーケードが並び、テラコッタ瓦の屋根には銅の小ドームが載ります。南の角には高さ37mの時計塔があります。"
 
 #. description of the asset core.landmarks-oceania/haamonga-a-maui.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/haamonga-a-maui/asset.toml
@@ -72443,12 +72443,12 @@ msgstr "トンガのトンガタプ島にある石の三石塔で、1300年頃�
 #. description of the asset core.landmarks-oceania/noumea-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/noumea-cathedral/asset.toml
 msgid "Saint Joseph's Cathedral on the hill over Noumea's harbour, New Caledonia, built from 1887 to 1897 by convict labour: a Gothic cross of limewashed walls under a red roof, with two square towers of cut stone 25.75 m high on its front."
-msgstr ""
+msgstr "ニューカレドニアのヌメアの港を見下ろす丘に立つサン・ジョゼフ大聖堂。1887年から1897年にかけて囚人の労働で建てられました。石灰塗りの壁と赤い屋根を持つゴシック様式の十字形の建物で、正面には高さ25.75mの切石の四角い塔が2本あります。"
 
 #. description of the asset core.landmarks-oceania/sacred-heart-cathedral-suva.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sacred-heart-cathedral-suva/asset.toml
 msgid "The Catholic cathedral of Suva, Fiji, on Pratt Street in the middle of the city, blessed in 1902 and built of sandstone shipped from Sydney: a nave and transept behind a gabled front with a statue of Christ, between two square towers finished in 1939."
-msgstr ""
+msgstr "フィジーのスバ中心部、プラット通りにあるカトリックの大聖堂。1902年に祝別され、シドニーから船で運ばれた砂岩で建てられました。キリスト像のある切妻の正面の後ろに身廊と翼廊があり、その両脇に1939年に完成した2本の四角い塔が立ちます。"
 
 #. description of the asset core.landmarks-oceania/sky-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sky-tower/asset.toml
@@ -72584,7 +72584,7 @@ msgstr "ドン・ルイス1世橋"
 #. name of the landmark core.landmarks-portugal/blueprints/ponte-vasco-da-gama, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json
 msgid "Vasco da Gama Bridge"
-msgstr ""
+msgstr "ヴァスコ・ダ・ガマ橋"
 
 #. name of the landmark core.landmarks-portugal/blueprints/praca-de-touros-do-campo-pequeno, which stands as one in several pieces.
 #. name of the asset core.landmarks-portugal/praca-de-touros-do-campo-pequeno.
@@ -72831,14 +72831,14 @@ msgstr "万博98のためにパルケ・ダス・ナソンエスのテージョ�
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/blueprints/basilica-del-voto-nacional.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/basilica-del-voto-nacional/asset.toml
 msgid "Basilica of the National Vow"
-msgstr ""
+msgstr "国民の誓いのバシリカ"
 
 #. name of the landmark core.landmarks-south-america/blueprints/lima-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-america/lima-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/blueprints/lima-cathedral.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/lima-cathedral/asset.toml
 msgid "Lima Cathedral"
-msgstr ""
+msgstr "リマ大聖堂"
 
 #. name of the landmark core.landmarks-south-america/blueprints/obelisco-de-buenos-aires, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-america/obelisco-de-buenos-aires.
@@ -72859,17 +72859,17 @@ msgstr "ラス・ラハス教会"
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/blueprints/teatro-colon.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/teatro-colon/asset.toml
 msgid "Colón Theatre"
-msgstr ""
+msgstr "コロン劇場"
 
 #. description of the asset core.landmarks-south-america/basilica-del-voto-nacional.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/basilica-del-voto-nacional/asset.toml
 msgid "The great neo-Gothic basilica above the old town of Quito, begun in the 1880s to keep the country's vow to the Sacred Heart and finished, as far as it is, in 1988: twin towers 83 m high with clocks and spires over the front, a rose window, flying buttresses along the nave and a third spire over the crossing. Instead of gargoyles its walls carry the animals of Ecuador."
-msgstr ""
+msgstr "キト旧市街を見下ろすネオ・ゴシック様式の大バシリカ。聖心への国の誓いを果たすため1880年代に着工し、現在の姿になったのは1988年です。正面には時計と尖塔を備えた高さ83mの一対の塔とバラ窓があり、身廊に沿ってフライングバットレスが並び、交差部の上には3本目の尖塔が立ちます。壁にはガーゴイルの代わりにエクアドルの動物たちが並びます。"
 
 #. description of the asset core.landmarks-south-america/lima-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/lima-cathedral/asset.toml
 msgid "The cathedral on the Plaza Mayor of Lima, on the ground where Francisco Pizarro laid out its first church in 1535 and where he is buried: rebuilt after the earthquake of 1746, with a carved stone portal over broad steps, two bell towers of the 1790s 45 m high under slate spires, low domes over its naves and the Sagrario church at its side."
-msgstr ""
+msgstr "リマのマヨール広場に面する大聖堂。フランシスコ・ピサロが1535年に最初の教会を定めた地に立ち、ピサロもここに葬られています。1746年の地震の後に再建されました。広い階段の上に彫刻の施された石の門、スレートの尖塔を頂く1790年代の高さ45mの鐘楼が2本、身廊の上に低いドームが並び、脇にはサグラリオ教会があります。"
 
 #. description of the asset core.landmarks-south-america/obelisco-de-buenos-aires.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/obelisco-de-buenos-aires/asset.toml
@@ -72884,14 +72884,14 @@ msgstr "イピアレス近郊にあるラス・ラハスの聖母のゴシック
 #. description of the asset core.landmarks-south-america/teatro-colon.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/teatro-colon/asset.toml
 msgid "The opera house of Buenos Aires, opened in 1908 after some twenty years of building and counted among the best halls in the world for its sound: an Italianate block 115 m long between the Calle Libertad, where its porch and its columned front stand, and the Avenida 9 de Julio, with the gabled roof of the hall and the stage 37 m high over it."
-msgstr ""
+msgstr "ブエノスアイレスのオペラハウス。約20年の工事を経て1908年に開場し、音響の良さで世界最高のホールの1つに数えられます。長さ115mのイタリア風の建物で、車寄せと列柱の正面があるリベルタ通りと7月9日大通りの間に立ち、客席と舞台を覆う切妻屋根は高さ37mに達します。"
 
 #. name of the landmark core.landmarks-south-asia/blueprints/boudhanath-stupa, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-asia/boudhanath-stupa.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/blueprints/boudhanath-stupa.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/boudhanath-stupa/asset.toml
 msgid "Boudhanath"
-msgstr ""
+msgstr "ボダナート"
 
 #. name of the landmark core.landmarks-south-asia/blueprints/padma-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-asia/padma-bridge.
@@ -72903,7 +72903,7 @@ msgstr "パドマ橋"
 #. description of the asset core.landmarks-south-asia/boudhanath-stupa.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/boudhanath-stupa/asset.toml
 msgid "The great Buddhist stupa of Boudha in Kathmandu: a white dome on three stepped terraces, a gilded cube with the eyes of the Buddha on its four sides, thirteen steps up to the parasol and strings of prayer flags; 36 m high, inside a ring wall of prayer wheels. A World Heritage Site."
-msgstr ""
+msgstr "カトマンズのボダにある大仏塔。3段の基壇の上に白いドームが載り、その上の金色の立方体の四面に仏陀の目が描かれ、13の段が傘蓋まで続き、祈りの旗が張り渡されています。高さは36mで、マニ車の並ぶ環状の壁に囲まれています。世界遺産です。"
 
 #. description of the asset core.landmarks-south-asia/padma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge/asset.toml
@@ -72935,21 +72935,21 @@ msgstr "2022年に開通した、バングラデシュのパドマ川に架か�
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/ananda-temple.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/ananda-temple/asset.toml
 msgid "Ananda Temple"
-msgstr ""
+msgstr "アーナンダ寺院"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/angkor-wat, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/angkor-wat.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/angkor-wat.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/angkor-wat/asset.toml
 msgid "Angkor Wat"
-msgstr ""
+msgstr "アンコール・ワット"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/borobudur, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/borobudur.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/borobudur.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/borobudur/asset.toml
 msgid "Borobudur"
-msgstr ""
+msgstr "ボロブドゥール"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/cristo-rei-of-dili, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/cristo-rei-of-dili.
@@ -72977,7 +72977,7 @@ msgstr "ロンビエン橋"
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/masjid-sultan.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/masjid-sultan/asset.toml
 msgid "Masjid Sultan"
-msgstr ""
+msgstr "サルタン・モスク"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/monas, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/monas.
@@ -72989,7 +72989,7 @@ msgstr "独立記念塔（モナス）"
 #. name of the landmark core.landmarks-south-east-asia/blueprints/penang-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/penang-bridge.json
 msgid "Penang Bridge"
-msgstr ""
+msgstr "ペナン大橋"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/petronas-towers, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/petronas-towers.
@@ -73010,21 +73010,21 @@ msgstr "タート・ルアン"
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/rizal-monument.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/rizal-monument/asset.toml
 msgid "Rizal Monument"
-msgstr ""
+msgstr "リサール記念碑"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/saigon-notre-dame-basilica, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/saigon-notre-dame-basilica.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/saigon-notre-dame-basilica.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/saigon-notre-dame-basilica/asset.toml
 msgid "Saigon Notre-Dame Basilica"
-msgstr ""
+msgstr "サイゴン大教会"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/san-agustin-church-manila, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/san-agustin-church-manila.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/san-agustin-church-manila.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/san-agustin-church-manila/asset.toml
 msgid "San Agustin Church"
-msgstr ""
+msgstr "サン・アグスティン教会"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/shwedagon-pagoda, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/shwedagon-pagoda.
@@ -73050,17 +73050,17 @@ msgstr "ワット・プラケオ"
 #. description of the asset core.landmarks-south-east-asia/ananda-temple.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/ananda-temple/asset.toml
 msgid "One of the great temples of Bagan in Myanmar, from the years about 1100: a white Greek cross with a gabled hall on each of its four sides, terraces stepping up over it with small stupas at their corners, and a gilded tower shaped like a corn cob, 46 m high."
-msgstr ""
+msgstr "1100年頃に建てられた、ミャンマーのバガンの大寺院の1つ。白いギリシャ十字形の建物で、四方に切妻の広間が張り出します。その上に、隅に小さな仏塔を置いたテラスが段状に重なり、トウモロコシの穂の形をした高さ46mの金色の塔がそびえます。"
 
 #. description of the asset core.landmarks-south-east-asia/angkor-wat.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/angkor-wat/asset.toml
 msgid "The great temple of Angkor in Cambodia, built in the 12th century: three galleries rising one above the other, a steep stepped pyramid with twelve stairways, and five towers shaped like lotus buds, the middle one 62 m high. A cross-shaped terrace stands before its western front. The temple alone: its moat and outer enclosure are not part of it."
-msgstr ""
+msgstr "12世紀に建てられたカンボジアのアンコールの大寺院。3つの回廊が上へ上へと重なり、12の階段を持つ急な段状のピラミッドと、蓮のつぼみの形をした5つの塔があります。中央の塔の高さは62mです。西の正面の前には十字形のテラスがあります。寺院だけのモデルで、環濠と外周壁は含まれません。"
 
 #. description of the asset core.landmarks-south-east-asia/borobudur.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/borobudur/asset.toml
 msgid "The great Buddhist monument of central Java, from about 800: a stone hill of five square terraces with balustrades of niches, three round terraces with 72 small latticed stupas and the great stupa at the top, 34 m high, with a stairway up the middle of each side."
-msgstr ""
+msgstr "800年頃に造られた、ジャワ島中部の大仏教遺跡。石の丘に、仏龕の並ぶ欄干を巡らせた5段の方形の壇、格子状の小さな仏塔72基が並ぶ3段の円形の壇、頂上の大仏塔が重なり、高さは34mです。各辺の中央を階段が上ります。"
 
 #. description of the asset core.landmarks-south-east-asia/cristo-rei-of-dili.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/cristo-rei-of-dili/asset.toml
@@ -73080,7 +73080,7 @@ msgstr "紅河に架かるハノイの鋼製カンチレバートラス橋で、
 #. description of the asset core.landmarks-south-east-asia/masjid-sultan.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/masjid-sultan/asset.toml
 msgid "The Sultan Mosque of Kampong Glam in Singapore, finished in 1932: a cream prayer hall between two end blocks, each under a golden onion dome on a dark band of glass bottle ends, with slim minarets at its corners."
-msgstr ""
+msgstr "シンガポールのカンポン・グラムにあるサルタン・モスク。1932年に完成しました。クリーム色の礼拝堂の両端に棟があり、それぞれガラス瓶の底を並べた暗い帯の上に金色の玉ねぎ形のドームを頂き、四隅に細いミナレットが立ちます。"
 
 #. description of the asset core.landmarks-south-east-asia/monas.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/monas/asset.toml
@@ -73090,82 +73090,82 @@ msgstr "1975年に完成したジャカルタの独立記念塔で、高さ137m�
 #. name of the asset core.landmarks-south-east-asia/penang-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge/asset.toml
 msgid "Penang Bridge, main span"
-msgstr ""
+msgstr "ペナン大橋・中央径間"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 2714 to 3154 m from the island): the cable-stayed bridge over the shipping channel, spans of 107.5, 225 and 107.5 m, 33 m above the sea, hung from four free-standing concrete pylons 101 m high. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から2,714〜3,154m）。航路をまたぐ斜張橋で、径間は107.5m、225m、107.5m、海面からの高さは33mです。高さ101mの4本の独立したコンクリート主塔から吊られています。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-1/asset.toml
 msgid "Penang Bridge, mainland viaduct 1"
-msgstr ""
+msgstr "ペナン大橋・本土側高架橋1"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-east-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-1/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 3154 to 3978 m from the island): a concrete viaduct of 824 m on piers about 39 m apart, coming down from the main span. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から3,154〜3,978m）。約39m間隔の橋脚に載る長さ824mのコンクリート高架橋で、中央径間から下ってきます。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-2/asset.toml
 msgid "Penang Bridge, mainland viaduct 2"
-msgstr ""
+msgstr "ペナン大橋・本土側高架橋2"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-east-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-2/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 3978 to 5400 m from the island): a concrete viaduct of 1422 m on piers about 40 m apart, with the long bend. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から3,978〜5,400m）。約40m間隔の橋脚に載る長さ1,422mのコンクリート高架橋で、長いカーブがあります。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-3/asset.toml
 msgid "Penang Bridge, mainland viaduct 3"
-msgstr ""
+msgstr "ペナン大橋・本土側高架橋3"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-east-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-3/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 5400 to 7400 m from the island): a concrete viaduct of 2000 m on piers about 40 m apart. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から5,400〜7,400m）。約40m間隔の橋脚に載る長さ2,000mのコンクリート高架橋です。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-4/asset.toml
 msgid "Penang Bridge, mainland viaduct 4"
-msgstr ""
+msgstr "ペナン大橋・本土側高架橋4"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-east-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-4/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 7400 to 7712 m from the island): a concrete viaduct of 312 m on piers about 39 m apart, turning north-east. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から7,400〜7,712m）。約39m間隔の橋脚に載る長さ312mのコンクリート高架橋で、北東へ曲がります。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-5/asset.toml
 msgid "Penang Bridge, mainland viaduct 5"
-msgstr ""
+msgstr "ペナン大橋・本土側高架橋5"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-east-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-5/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 7712 to 7985 m from the island): a concrete viaduct of 273 m on piers about 39 m apart, down to the shore of the mainland. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から7,712〜7,985m）。約39m間隔の橋脚に載る長さ273mのコンクリート高架橋で、本土の海岸へ下ります。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-west-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-1/asset.toml
 msgid "Penang Bridge, island viaduct 1"
-msgstr ""
+msgstr "ペナン大橋・島側高架橋1"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-west-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-1/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 0 to 1357 m from the island): a concrete viaduct of 1357 m on piers about 40 m apart. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から0〜1,357m）。約40m間隔の橋脚に載る長さ1,357mのコンクリート高架橋です。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-west-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-2/asset.toml
 msgid "Penang Bridge, island viaduct 2"
-msgstr ""
+msgstr "ペナン大橋・島側高架橋2"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-west-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-2/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 1357 to 2714 m from the island): a concrete viaduct of 1357 m on piers about 40 m apart, climbing to the main span. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から1,357〜2,714m）。約40m間隔の橋脚に載る長さ1,357mのコンクリート高架橋で、中央径間へ上ります。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
 #. description of the asset core.landmarks-south-east-asia/petronas-towers.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/petronas-towers/asset.toml
@@ -73180,17 +73180,17 @@ msgstr "1566年に建てられたヴィエンチャンの金色の大仏塔。�
 #. description of the asset core.landmarks-south-east-asia/rizal-monument.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/rizal-monument/asset.toml
 msgid "The memorial to José Rizal in Rizal Park, Manila, over his grave: a granite obelisk 12.7 m high with three gilded stars, and before it a bronze figure of him in his overcoat."
-msgstr ""
+msgstr "マニラのリサール公園にあるホセ・リサールの記念碑で、墓の上に立っています。3つの金色の星を付けた高さ12.7mの花崗岩のオベリスクの前に、外套を着たリサールのブロンズ像があります。"
 
 #. description of the asset core.landmarks-south-east-asia/saigon-notre-dame-basilica.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/saigon-notre-dame-basilica/asset.toml
 msgid "The red-brick cathedral of Ho Chi Minh City, finished in 1880: a long nave with a transept and a ring of chapels round its apse, and two square bell towers whose iron spires, added in 1895, carry their crosses 60.5 m up."
-msgstr ""
+msgstr "1880年に完成したホーチミン市の赤れんがの大聖堂。翼廊のある長い身廊と、後陣を囲む祭室の環があります。2本の四角い鐘楼には1895年に鉄の尖塔が加えられ、先端の十字架は高さ60.5mに達します。"
 
 #. description of the asset core.landmarks-south-east-asia/san-agustin-church-manila.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/san-agustin-church-manila/asset.toml
 msgid "The oldest stone church of the Philippines, in Intramuros, Manila, begun in 1571 and built in stone from 1586: a baroque front of two storeys of paired columns under a pediment, and the one of its two bell towers that earthquakes have left, 28 m high."
-msgstr ""
+msgstr "マニラのイントラムロスにあるフィリピン最古の石造教会。1571年に創建され、1586年から石造で建てられました。ペディメントの下に双柱が2層に並ぶバロック様式の正面と、2本の鐘楼のうち地震に耐えて残った高さ28mの1本があります。"
 
 #. description of the asset core.landmarks-south-east-asia/shwedagon-pagoda.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/shwedagon-pagoda/asset.toml
@@ -73330,14 +73330,14 @@ msgstr "サラマンカ地区に立つマドリードのテレビ塔（1982年�
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/dona-ana-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/blueprints/dona-ana-bridge.json
 msgid "Dona Ana Bridge"
-msgstr ""
+msgstr "ドナ・アナ橋"
 
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/fasil-ghebbi, which stands as one in several pieces.
 #. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/blueprints/fasil-ghebbi.json
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi/asset.toml
 msgid "Fasilides' Castle"
-msgstr ""
+msgstr "ファシリダス帝の城"
 
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/fortaleza-de-sao-miguel, which stands as one in several pieces.
 #. name of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel.
@@ -73351,14 +73351,14 @@ msgstr "サン・ミゲル要塞"
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/blueprints/fortaleza-de-sao-sebastiao.json
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-sebastiao/asset.toml
 msgid "Fort São Sebastião"
-msgstr ""
+msgstr "サン・セバスティアン要塞"
 
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/fortaleza-real-de-sao-filipe, which stands as one in several pieces.
 #. name of the asset core.landmarks-sub-saharan-africa/fortaleza-real-de-sao-filipe.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/blueprints/fortaleza-real-de-sao-filipe.json
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-real-de-sao-filipe/asset.toml
 msgid "Royal Fortress of São Filipe"
-msgstr ""
+msgstr "サン・フィリペ王立要塞"
 
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/great-mosque-of-djenne, which stands as one in several pieces.
 #. name of the asset core.landmarks-sub-saharan-africa/great-mosque-of-djenne.
@@ -73398,27 +73398,27 @@ msgstr "ヴィクトリアフォールズ橋"
 #. name of the asset core.landmarks-sub-saharan-africa/dona-ana-bridge-mutarara.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/dona-ana-bridge-mutarara/asset.toml
 msgid "Dona Ana Bridge, Mutarara side"
-msgstr ""
+msgstr "ドナ・アナ橋・ムタララ側"
 
 #. description of the asset core.landmarks-sub-saharan-africa/dona-ana-bridge-mutarara.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/dona-ana-bridge-mutarara/asset.toml
 msgid "One of the two parts of the railway bridge over the lower Zambezi between Sena and Mutarara in Mozambique, finished in 1934 and 3.67 km long with its approach viaducts: nineteen spans of 80 m to the Mutarara bank, steel trusses with curved upper chords on concrete piers. One track of 1067 mm gauge, not electrified, and a walkway for people and bicycles. Joins the other part end to end."
-msgstr ""
+msgstr "モザンビークのセナとムタララの間でザンベジ川下流を渡る鉄道橋の2つの部分の1つ。橋は1934年に完成し、取付高架橋を含めて全長3.67kmです。ムタララ側の岸までの80mの径間19連で、コンクリートの橋脚の上に、上弦が曲線を描く鋼製トラスが載ります。1067mm軌間の非電化の単線と、歩行者と自転車用の通路があります。もう一方の部分と端どうしで接続します。"
 
 #. name of the asset core.landmarks-sub-saharan-africa/dona-ana-bridge-sena.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/dona-ana-bridge-sena/asset.toml
 msgid "Dona Ana Bridge, Sena side"
-msgstr ""
+msgstr "ドナ・アナ橋・セナ側"
 
 #. description of the asset core.landmarks-sub-saharan-africa/dona-ana-bridge-sena.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/dona-ana-bridge-sena/asset.toml
 msgid "One of the two parts of the railway bridge over the lower Zambezi between Sena and Mutarara in Mozambique, finished in 1934 and 3.67 km long with its approach viaducts: seven spans of 50 m and fourteen of 80 m from the Sena bank, steel trusses with curved upper chords on concrete piers. One track of 1067 mm gauge, not electrified, and a walkway for people and bicycles. Joins the other part end to end."
-msgstr ""
+msgstr "モザンビークのセナとムタララの間でザンベジ川下流を渡る鉄道橋の2つの部分の1つ。橋は1934年に完成し、取付高架橋を含めて全長3.67kmです。セナ側の岸から50mの径間7連と80mの径間14連が続き、コンクリートの橋脚の上に、上弦が曲線を描く鋼製トラスが載ります。1067mm軌間の非電化の単線と、歩行者と自転車用の通路があります。もう一方の部分と端どうしで接続します。"
 
 #. description of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi/asset.toml
 msgid "The oldest and largest castle of Fasil Ghebbi, the royal enclosure of Gondar in Ethiopia, built for Emperor Fasilides in the 17th century: two storeys of brown basalt with round corner towers under egg-shaped domes, battlements and a square tower that rises over the roof, 32 m high in all. A World Heritage Site."
-msgstr ""
+msgstr "エチオピアのゴンダールの王宮群、ファジル・ゲビで最も古く最も大きい城。17世紀に皇帝ファシリダスのために建てられました。茶色の玄武岩の2階建てで、卵形のドームを頂く円形の隅塔、狭間胸壁、屋根の上にそびえる四角い塔があり、全体の高さは32mです。世界遺産です。"
 
 #. description of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-miguel/asset.toml
@@ -73428,12 +73428,12 @@ msgstr "ルアンダのポルトガルの要塞。中庭を囲む稜堡付きの
 #. description of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-sebastiao.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-sebastiao/asset.toml
 msgid "The Portuguese fortress on the northern tip of the Island of Mozambique, begun in 1558: ramparts with four bastions, the largest towards the town and the harbour, round a courtyard with a church and an open cistern. On the platform outside, at the water, stands the chapel of Nossa Senhora do Baluarte of 1522. Part of a World Heritage Site."
-msgstr ""
+msgstr "モザンビーク島の北端にあるポルトガルの要塞。1558年に着工しました。4つの稜堡を持つ城壁が、教会と露天の貯水槽のある中庭を囲み、最大の稜堡は町と港の側にあります。城壁の外、水際の砲台の上には、1522年のノッサ・セニョーラ・ド・バルアルテ礼拝堂が立っています。世界遺産の一部です。"
 
 #. description of the asset core.landmarks-sub-saharan-africa/fortaleza-real-de-sao-filipe.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-real-de-sao-filipe/asset.toml
 msgid "The fortress on the plateau above Cidade Velha on Santiago, Cape Verde, built from 1587 to 1593 after Francis Drake's raid: walls of brown stone along the cliffs' edge and a high platform with bastions and guns on the side of the land, a cistern, the governor's house and a chapel inside. Part of a World Heritage Site."
-msgstr ""
+msgstr "カーボベルデのサンティアゴ島、シダーデ・ヴェーリャを見下ろす台地の要塞。フランシス・ドレークの襲撃の後、1587年から1593年にかけて築かれました。崖の縁に沿って茶色の石の城壁が続き、陸側には稜堡と大砲を備えた高い台があり、内部には貯水槽、総督の館、礼拝堂があります。世界遺産の一部です。"
 
 #. description of the asset core.landmarks-sub-saharan-africa/great-mosque-of-djenne.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/great-mosque-of-djenne/asset.toml
@@ -73465,48 +73465,48 @@ msgstr "ジンバブエとザンビアの国境、ヴィクトリアの滝の下
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/blueprints/al-zaytuna-mosque.json
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/al-zaytuna-mosque/asset.toml
 msgid "Al-Zaytuna Mosque"
-msgstr ""
+msgstr "ザイトゥーナ・モスク"
 
 #. name of the landmark core.landmarks-tn/blueprints/amphitheatre-of-el-jem, which stands as one in several pieces.
 #. name of the asset core.landmarks-tn/amphitheatre-of-el-jem.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/blueprints/amphitheatre-of-el-jem.json
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/amphitheatre-of-el-jem/asset.toml
 msgid "Amphitheatre of El Jem"
-msgstr ""
+msgstr "エル・ジェムの円形闘技場"
 
 #. name of the landmark core.landmarks-tn/blueprints/great-mosque-of-kairouan, which stands as one in several pieces.
 #. name of the asset core.landmarks-tn/great-mosque-of-kairouan.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/blueprints/great-mosque-of-kairouan.json
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/great-mosque-of-kairouan/asset.toml
 msgid "Great Mosque of Kairouan"
-msgstr ""
+msgstr "カイルアンの大モスク"
 
 #. name of the landmark core.landmarks-tn/blueprints/ribat-of-monastir, which stands as one in several pieces.
 #. name of the asset core.landmarks-tn/ribat-of-monastir.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/blueprints/ribat-of-monastir.json
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/ribat-of-monastir/asset.toml
 msgid "Ribat of Monastir"
-msgstr ""
+msgstr "モナスティルのリバト"
 
 #. description of the asset core.landmarks-tn/al-zaytuna-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/al-zaytuna-mosque/asset.toml
 msgid "The great mosque in the middle of the medina of Tunis, founded in 698 and rebuilt in the 9th century: an arcaded courtyard, a prayer hall of 15 aisles with two ribbed domes, a loggia raised over the street on white columns, and a square minaret of 1894, 43 m high, with a net of pale stone on its faces."
-msgstr ""
+msgstr "チュニスのメディナの中心にある大モスク。698年に創建され、9世紀に再建されました。アーケード付きの中庭、リブ付きのドーム2つを頂く15廊の礼拝堂、通りから一段高く白い円柱の並ぶロッジア、各面に淡い石の網目模様を施した高さ43mの1894年の四角いミナレットがあります。"
 
 #. description of the asset core.landmarks-tn/amphitheatre-of-el-jem.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/amphitheatre-of-el-jem/asset.toml
 msgid "The Roman amphitheatre of Thysdrus, begun about 238 and now a World Heritage Site: an ellipse of 150 by 128 m, its outer wall of three storeys of arches still standing 36 m high round about two thirds of it, the seats and the arena open on the breached north side."
-msgstr ""
+msgstr "ティスドルスのローマ時代の円形闘技場。238年頃に着工し、現在は世界遺産です。150×128mの楕円形で、アーチが3層に並ぶ外壁は、今も全周の約3分の2が高さ36mで残っています。崩れた北側からは観客席とアリーナが見えます。"
 
 #. description of the asset core.landmarks-tn/great-mosque-of-kairouan.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/great-mosque-of-kairouan/asset.toml
 msgid "The mosque Uqba ibn Nafi founded in Kairouan in 670, rebuilt by the Aghlabids in the 9th century: buttressed walls round a block 127 by 74 m, an arcaded courtyard, a prayer hall of 17 aisles under ribbed domes, and a square minaret of three tiers, 31.5 m high, one of the oldest standing."
-msgstr ""
+msgstr "670年にカイルアンに創建されたウクバ・イブン・ナーフィアのモスクで、9世紀にアグラブ朝が再建しました。控え壁のある壁が127×74mの敷地を囲み、アーケード付きの中庭、リブ付きのドームを頂く17廊の礼拝堂、現存する最古のミナレットの1つである高さ31.5mの3段の四角いミナレットがあります。"
 
 #. description of the asset core.landmarks-tn/ribat-of-monastir.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/ribat-of-monastir/asset.toml
 msgid "The fortified monastery on Monastir's shore, founded in 796 and enlarged for centuries after: walls with merlons and round and many-sided towers close a block some 80 m across round its courtyard, and the round watchtower inside looks out over the sea."
-msgstr ""
+msgstr "モナスティルの海岸に立つ要塞化された修道院。796年に創建され、その後何世紀にもわたって拡張されました。狭間飾りのある壁と円形や多角形の塔が、中庭を囲む差し渡し約80mの一画を閉ざし、内側の円形の見張り塔が海を見渡します。"
 
 #. name of the landmark core.landmarks-uk/blueprints/30-st-mary-axe, which stands as one in several pieces.
 #. name of the asset core.landmarks-uk/30-st-mary-axe.
@@ -73671,7 +73671,7 @@ msgstr "ブルックリン橋"
 #: Assets/StreamingAssets/Packages/core.landmarks-us/blueprints/chrysler-building.json
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/chrysler-building/asset.toml
 msgid "Chrysler Building"
-msgstr ""
+msgstr "クライスラー・ビルディング"
 
 #. name of the landmark core.landmarks-us/blueprints/golden-gate-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-us/golden-gate-bridge.
@@ -73685,7 +73685,7 @@ msgstr "ゴールデン・ゲート・ブリッジ"
 #: Assets/StreamingAssets/Packages/core.landmarks-us/blueprints/hell-gate-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge/asset.toml
 msgid "Hell Gate Bridge"
-msgstr ""
+msgstr "ヘル・ゲート橋"
 
 #. name of the landmark core.landmarks-us/blueprints/iolani-palace, which stands as one in several pieces.
 #. name of the asset core.landmarks-us/iolani-palace.
@@ -73706,14 +73706,14 @@ msgstr "自由の女神像"
 #: Assets/StreamingAssets/Packages/core.landmarks-us/blueprints/united-states-capitol.json
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/united-states-capitol/asset.toml
 msgid "United States Capitol"
-msgstr ""
+msgstr "アメリカ合衆国議会議事堂"
 
 #. name of the landmark core.landmarks-us/blueprints/washington-monument, which stands as one in several pieces.
 #. name of the asset core.landmarks-us/washington-monument.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/blueprints/washington-monument.json
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/washington-monument/asset.toml
 msgid "Washington Monument"
-msgstr ""
+msgstr "ワシントン記念塔"
 
 #. description of the asset core.landmarks-us/aloha-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/aloha-tower/asset.toml
@@ -73728,7 +73728,7 @@ msgstr "ブルックリンからマンハッタンへイースト川を渡るニ
 #. description of the asset core.landmarks-us/chrysler-building.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/chrysler-building/asset.toml
 msgid "The Art Deco skyscraper on Lexington Avenue in Manhattan by William Van Alen, completed in 1930 and for a few months the world's tallest building: a tower of white brick rising from its setbacks, steel eagles at its corners, a crown of stainless steel arches with triangular windows like a sunburst, and a spire to 318.9 m."
-msgstr ""
+msgstr "マンハッタンのレキシントン・アベニューに立つアール・デコ様式の超高層ビル。ウィリアム・ヴァン・アレンの設計で1930年に完成し、数か月の間は世界一高い建物でした。セットバックから立ち上がる白いれんがの塔で、角には鋼鉄の鷲、頂部には三角窓が太陽の光のように並ぶステンレス鋼のアーチの冠があり、尖塔は318.9mに達します。"
 
 #. description of the asset core.landmarks-us/golden-gate-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/golden-gate-bridge/asset.toml
@@ -73738,7 +73738,7 @@ msgstr "ゴールデン・ゲート海峡を渡るサンフランシスコの吊
 #. description of the asset core.landmarks-us/hell-gate-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge/asset.toml
 msgid "New York's steel arch railway bridge over the Hell Gate, from Wards Island to Queens, opened in 1916: a deep red trussed arch of 310 m, its top 93 m above the water, between two stone towers, the floor hung from it 41 m up. The Northeast Corridor crosses it on two electrified tracks, with a freight track beside them."
-msgstr ""
+msgstr "ウォーズ島からクイーンズへ、ヘル・ゲートを渡るニューヨークの鋼製アーチ鉄道橋。1916年に開通しました。2基の石塔の間に架かる310mの深紅のトラスアーチで、頂部は水面から93m、吊られた床は41mの高さです。北東回廊が電化された2線で渡り、その脇に貨物線が1線あります。"
 
 #. description of the asset core.landmarks-us/iolani-palace.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/iolani-palace/asset.toml
@@ -73753,12 +73753,12 @@ msgstr "ニューヨーク港のリバティ島に立つ、フレデリック・
 #. description of the asset core.landmarks-us/united-states-capitol.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/united-states-capitol/asset.toml
 msgid "The seat of the United States Congress on Capitol Hill in Washington, begun in 1793: a white marble building 229 m long, the Senate in its north wing and the House of Representatives in its south wing, porticoes and broad stairs on its East Front, and over the rotunda the great dome with the statue of Freedom, 88 m high. Open to visitors Monday to Saturday."
-msgstr ""
+msgstr "ワシントンのキャピトル・ヒルにあるアメリカ合衆国議会の議事堂。1793年に着工しました。長さ229mの白い大理石の建物で、北翼に上院、南翼に下院が入り、東正面にはポルティコと広い階段があります。円形広間の上には自由の像を頂く大ドームがそびえ、高さは88mです。月曜から土曜まで一般公開されています。"
 
 #. description of the asset core.landmarks-us/washington-monument.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/washington-monument/asset.toml
 msgid "The marble obelisk on the National Mall in Washington to the first president, begun in 1848 and finished in 1884: 169 m high, its stone changing shade where the work stopped for years, with windows at the foot of its point and fifty flags in a ring round it. A lift takes visitors up; entry is by timed tickets, free on the day."
-msgstr ""
+msgstr "ワシントンのナショナル・モールに立つ、初代大統領を記念する大理石のオベリスク。1848年に着工し、1884年に完成しました。高さは169mで、工事が何年も中断した箇所で石の色合いが変わっています。先端部の下に窓があり、周囲を50本の旗が環状に囲みます。来訪者はエレベーターで上れます。入場は時間指定券制で、当日券は無料です。"
 
 #. name of the asset core.nature/wild-acacia.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-acacia/asset.toml
@@ -84480,12 +84480,12 @@ msgstr "三一節"
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
 msgid "Korean Memorial Day"
-msgstr ""
+msgstr "顕忠日（韓国）"
 
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
 msgid "Korean National Foundation Day"
-msgstr ""
+msgstr "開天節（韓国）"
 
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
@@ -84639,17 +84639,17 @@ msgstr "簡素な駅舎。20×12m、天井の高い平屋です。塗り壁に�
 #. description of the asset core.stations/station-part-canopy.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy/asset.toml
 msgid "A section of a canopy over a platform: beams reaching from the back to the edge (+X), a roof falling gently to the back with its gutter and downpipe, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform."
-msgstr ""
+msgstr "ホームの屋根の1区画。背面から縁（+X）まで伸びる梁、雨樋と縦樋のある背面へ緩く下る屋根、帯状の照明を備え、有効高さは3.5mです。ゲームが屋根に沿って繰り返し、ホームの幅に引き伸ばします。"
 
 #. name of the asset core.stations/station-part-canopy-column.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy-column/asset.toml
 msgid "Canopy column"
-msgstr ""
+msgstr "屋根の柱"
 
 #. description of the asset core.stations/station-part-canopy-column.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy-column/asset.toml
 msgid "The steel column of a canopy section on its concrete foot, with a strut towards the edge (+X) under the roof's beam. The game stands it 1 m in from the platform's back, under each section."
-msgstr ""
+msgstr "屋根の1区画を支える、コンクリートの基礎に立つ鋼製の柱。屋根の梁の下に、縁（+X）へ向かう方杖があります。ゲームが各区画の下、ホームの背面から1m内側に立てます。"
 
 #. description of the asset core.stations/station-part-concourse.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-concourse/asset.toml
@@ -84779,17 +84779,17 @@ msgstr "駅への下り口を覆う9×4.2mのガラス張りの建屋。鋼製�
 #. description of the asset core.stations/station-part-street-entrance-stairs.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance-stairs/asset.toml
 msgid "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps are flights of their own, as many as the way down is deep."
-msgstr ""
+msgstr "街路から下りる9×4.2mの屋根のない階段口。ガラスの欄干と鋼製の手すりが付いた壁の間に石段があり、上端に点字ブロック、街路側の角に青地に列車を描いた標識柱があります。階段は独立したパーツで、下りる深さに応じた数だけ連なります。"
 
 #. name of the asset core.stations/station-part-street-stair-well.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-stair-well/asset.toml
 msgid "Flight of the stairs from the street"
-msgstr ""
+msgstr "地上からの階段の1区間"
 
 #. description of the asset core.stations/station-part-street-stair-well.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-stair-well/asset.toml
 msgid "A flight of stone steps 6 m down between concrete walls, with handrails and a landing at its foot, under the stairs from the street. The game stretches it to the way down and puts deeper ones flight under flight, each turned half round."
-msgstr ""
+msgstr "地上からの階段の下に続く、コンクリート壁に挟まれた6m下る石段。手すりがあり、下端に踊り場があります。ゲームが下りる経路に合わせて引き伸ばし、さらに深い場合は、1区間ごとに180度向きを変えながら下へ重ねます。"
 
 #. name of the asset core.stations/station-part-support.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-support/asset.toml
