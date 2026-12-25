@@ -306,7 +306,8 @@ namespace OpenSquare.Core.Underground
                 (walk, 0f),
             };
 
-            float area = rules.FreeAreaFor(k.DesignSpeed * 3.6f, perBore);
+            // Only what pushes air needs room for it: a vacuum tube has none to push (#1679).
+            float area = kind == RailKind.VacuumTube ? 0f : rules.FreeAreaFor(k.DesignSpeed * 3.6f, perBore);
             TunnelSection s = Build(shape, points, area, rules);
             s.PerBore = perBore;
             return Twin(s, twin ? 2 : 1, ground, rules);

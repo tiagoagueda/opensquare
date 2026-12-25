@@ -139,7 +139,18 @@ namespace OpenSquare.Core.Underground
             { 250f, 42f, 75f },
             { 300f, 55f, 90f },
             { 350f, 70f, 110f },
+            { 600f, 120f, 132f },   // maglev (#1679): the least for a 12 kPa limit on the train's body at 600 km/h
         };
+
+        // ---- by what runs inside (#1679) ----------------------------------
+
+        /// <summary>The rules of each use of tunnels, by <see cref="TunnelUse"/>.</summary>
+        public TunnelUseRules[] Uses = TunnelUses.Defaults();
+
+        public TunnelUseRules For(TunnelUse use) => Uses[(int)use];
+
+        /// <summary>A metre of entrance hood for fast trains, for a 12 m wide bore.</summary>
+        public long HoodPerMetreCents = 6_000_000;
 
         // ---- prices and running -------------------------------------------
 

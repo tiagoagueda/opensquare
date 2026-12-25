@@ -1,0 +1,170 @@
+using System;
+
+namespace OpenSquare.Core.Underground
+{
+    /// <summary>The kinds of tunnel entrance (#1679). Part of the save format: append only.</summary>
+    public enum TunnelPortalKind : byte
+    {
+        /// <summary>The game picks (<see cref="TunnelPortals.Suggested"/>).</summary>
+        Auto,
+        /// <summary>A concrete wall across the cutting, with wing walls.</summary>
+        Headwall,
+        /// <summary>The bore's lining runs out and is cut along the slope.</summary>
+        Sloped,
+        /// <summary>A short collar in a rock face.</summary>
+        CliffFace,
+        /// <summary>A flat-roofed box at the end of a walled ramp: underpasses, metros, busways.</summary>
+        OpenBox,
+        /// <summary>A headwall behind screens that dim the daylight for drivers.</summary>
+        DaylightScreens,
+        /// <summary>A wider hood before the mouth, so fast trains push the air in gradually.</summary>
+        Hood,
+        /// <summary>A long hood with vents along its side.</summary>
+        VentedHood,
+        /// <summary>A walled ramp down the middle of a street: trams.</summary>
+        StreetRamp,
+        /// <summary>A stone or concrete arch over the water: canals, old lines, foot tunnels.</summary>
+        Arch,
+        /// <summary>A vacuum tube passes through a sealed collar in the wall.</summary>
+        TubeCollar,
+    }
+
+    /// <summary>What a portal is chosen by.</summary>
+    public struct PortalSite
+    {
+        public TunnelUse Use;
+
+        /// <summary>The tunnel's length, and the line's or road's speed at the portal, km/h.</summary>
+        public float Length;
+        public float SpeedKmh;
+
+        /// <summary>Free area of the bore over the rails, m².</summary>
+        public float FreeArea;
+
+        /// <summary>Slope of the ground over the portal (rise over run), and what it is.</summary>
+        public float GroundSlope;
+        public DigClass Ground;
+
+        /// <summary>The first stretch is dug from the surface as a box.</summary>
+        public bool Box;
+
+        /// <summary>The track runs in a street at the portal.</summary>
+        public bool InStreet;
+    }
+
+    /// <summary>Which entrance a tunnel gets, which it may have, and what it costs (#1679).</summary>
+    public static class TunnelPortals
+    {
+        /// <summary>Longest hood without vents; a longer one is vented.</summary>
+        public const float PlainHoodMax = 60f;
+
+        /// <summary>Ground steeper than this in rock gets a cliff face; flatter than the second a box or a headwall.</summary>
+        public const float CliffSlope = 1.0f;
+        public const float SlopedFrom = 0.25f;
+
+        /// <summary>Roads at least this fast, in tunnels at least this long, get daylight screens.</summary>
+        public const float ScreensFromKmh = 80f;
+        public const float ScreensFromLength = 1_000f;
+
+        /// <summary>The entrance the game picks.</summary>
+        public static TunnelPortalKind Suggested(in PortalSite s)
+        {
+            switch (s.Use)
+            {
+                case TunnelUse.VacuumTube: return TunnelPortalKind.TubeCollar;
+                case TunnelUse.Canal: return TunnelPortalKind.Arch;
+                case TunnelUse.Tram when s.InStreet: return TunnelPortalKind.StreetRamp;
+            }
+
+            float hood = PressureWave.HoodLength(s.Use, s.SpeedKmh, s.FreeArea, s.Length);
+            if (hood > 0f) return hood > PlainHoodMax ? TunnelPortalKind.VentedHood : TunnelPortalKind.Hood;
+            if (s.Ground != DigClass.Soil && s.GroundSlope >= CliffSlope) return TunnelPortalKind.CliffFace;
+            if (s.Use == TunnelUse.Road && s.SpeedKmh >= ScreensFromKmh && s.Length >= ScreensFromLength) return TunnelPortalKind.DaylightScreens;
+            if (s.Box) return TunnelPortalKind.OpenBox;
+            return s.GroundSlope >= SlopedFrom ? TunnelPortalKind.Sloped : TunnelPortalKind.Headwall;
+        }
+
+        /// <summary>Whether a player may give a tunnel of this use this kind.</summary>
+        public static bool Allows(TunnelUse use, TunnelPortalKind kind)
+        {
+            switch (kind)
+            {
+                case TunnelPortalKind.Auto: return true;
+                case TunnelPortalKind.TubeCollar: return use == TunnelUse.VacuumTube;
+                case TunnelPortalKind.DaylightScreens: return TunnelUses.IsRoad(use);
+                case TunnelPortalKind.Hood:
+                case TunnelPortalKind.VentedHood: return use == TunnelUse.MainLine || use == TunnelUse.HighSpeed || use == TunnelUse.Maglev;
+                case TunnelPortalKind.StreetRamp: return use == TunnelUse.Tram || use == TunnelUse.LightRail || use == TunnelUse.BusRoad;
+                default: return use != TunnelUse.VacuumTube;
+            }
+        }
+
+        /// <summary>
+        /// Price of one entrance: the kind's share of the rules' portal (which is a road's or main line's
+        /// headwall with its control building), by the bore's width, and a hood by the metre.
+        /// </summary>
+        public static long CostCents(TunnelPortalKind kind, float totalWidth, float hoodLength, long portalCents, long hoodPerMetreCents)
+        {
+            double share = kind switch
+            {
+                TunnelPortalKind.Sloped => 0.8,
+                TunnelPortalKind.CliffFace => 0.6,
+                TunnelPortalKind.OpenBox => 0.7,
+                TunnelPortalKind.DaylightScreens => 1.5,
+                TunnelPortalKind.StreetRamp => 0.5,
+                TunnelPortalKind.Arch => 0.5,
+                _ => 1.0,
+            };
+            double width = Math.Max(0.2, Math.Min(2.5, totalWidth / 12.0));   // a two-lane road's bore is about 12 m outside
+            double cost = portalCents * share * width;
+            if (kind == TunnelPortalKind.Hood || kind == TunnelPortalKind.VentedHood) cost += Math.Max(0f, hoodLength) * (double)hoodPerMetreCents * width;
+            return (long)Math.Round(cost);
+        }
+    }
+
+    /// <summary>
+    /// The pressure wave a fast train sends through a tunnel, heard as a boom at the far mouth (#1679).
+    /// Its steepness grows with the cube of the train's speed and falls with the bore's free area, and an
+    /// entrance hood spreads it over the hood's length. The game does not play the boom: trains slow down
+    /// to a speed the entrance can take. A simple model, set so that a Shinkansen bore (63.4 m²) needs none
+    /// to 180 km/h, about 33 m at 300 and 42 m at 320 km/h (RTRI: 30 to 50 m), and well over 100 m at a maglev's 500 km/h.
+    /// </summary>
+    public static class PressureWave
+    {
+        public const float FreeSpeedKmh = 180f;
+        public const float ReferenceArea = 63.4f;
+
+        /// <summary>Metres over which a bare mouth of the reference bore lets the pressure rise.</summary>
+        public const float BareRise = 9f;
+
+        /// <summary>From this length the wave has its full strength; shorter tunnels make less of it.</summary>
+        public const float FullLength = 1_000f;
+
+        public const float MaxHood = 250f;
+
+        static bool Matters(TunnelUse use) => use == TunnelUse.MainLine || use == TunnelUse.HighSpeed || use == TunnelUse.Maglev;
+
+        static double Strength(float freeArea, float length) =>
+            ReferenceArea / Math.Max(10f, freeArea) * Math.Min(1.0, Math.Max(0f, length) / FullLength);
+
+        /// <summary>The hood trains at this speed need, metres; 0 for none.</summary>
+        public static float HoodLength(TunnelUse use, float speedKmh, float freeArea, float length)
+        {
+            if (!Matters(use)) return 0f;
+            double u = speedKmh / FreeSpeedKmh;
+            double hood = BareRise * (u * u * u * Strength(freeArea, length) - 1.0);
+            return hood < 5.0 ? 0f : (float)Math.Min(MaxHood, Math.Ceiling(hood));
+        }
+
+        /// <summary>The fastest a train may enter with this hood, km/h, rounded down to 5; infinite where the wave does not matter.</summary>
+        public static float SafeSpeedKmh(TunnelUse use, float hoodLength, float freeArea, float length)
+        {
+            double strength = Strength(freeArea, length);
+            if (!Matters(use) || strength <= 0.0) return float.PositiveInfinity;
+            // A mouth is never held to less than the hood it was found not to need (5 m).
+            double rise = (BareRise + Math.Max(5f, hoodLength)) / BareRise;
+            double v = FreeSpeedKmh * Math.Pow(rise / strength, 1.0 / 3.0);
+            return (float)(Math.Floor((v + 0.01) / 5.0) * 5.0);
+        }
+    }
+}
