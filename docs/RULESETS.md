@@ -95,8 +95,9 @@ game's prices are in.
 | `price_scale` | Optional, default 1, above 0 and at most 1 000 000 (to 4 decimals): how many units of this currency are shown for one of the base money, as 160 for a yen ruleset. Prices keep their real-world proportions; only the numbers shown change |
 
 The thousands and decimal separators are the player's language's. Portugal and
-France show euros, the North American ruleset US dollars; the default ruleset declares no currency and shows bare
-numbers. Policies' charges ("€/h" in their definition) show in the currency
+France show euros, the North American ruleset US dollars; the default ruleset declares no currency. A game whose
+ruleset declares none shows its region kit's `[currency]` ([MODDING.md](MODDING.md), "Region kits and names
+per culture"), and bare numbers when the kit has none either (#1629). Policies' charges ("€/h" in their definition) show in the currency
 too. Not scaled: the scenario editor's money fields, the console's arguments,
 and amounts written into content texts (an achievement's "25 million euros").
 

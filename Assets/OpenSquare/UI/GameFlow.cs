@@ -326,6 +326,7 @@ namespace OpenSquare.UI
             {
                 Scenarios.Clear();
                 CommandQueue.Clear();
+                Core.Saving.GameRegions.Apply(null); // back on the menu: this game's kit and currency go (#1629)
                 return false;
             }
 
@@ -750,6 +751,7 @@ namespace OpenSquare.UI
                 errors.Add(e.Message);
                 MapSession.Close();
                 RecreateWorld();
+                Core.Saving.GameRegions.Apply(null); // back on the menu: this game's kit and currency go (#1629)
                 return false;
             }
 

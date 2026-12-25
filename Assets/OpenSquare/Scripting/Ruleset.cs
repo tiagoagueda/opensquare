@@ -44,7 +44,7 @@ namespace OpenSquare.Scripting
         /// </summary>
         public string[] Regions { get; private set; } = System.Array.Empty<string>();
 
-        /// <summary>The money shown, from the <c>currency</c> table (issue #772, docs/RULESETS.md "Currency"); <c>Currency.None</c> when left out. Display only.</summary>
+        /// <summary>The money shown, from the <c>currency</c> table (issue #772, docs/RULESETS.md "Currency"); <c>Currency.None</c> when left out, and then the region kit's shows (issue #1629). Display only.</summary>
         public Core.Setup.Currency Currency { get; private set; } = Core.Setup.Currency.None;
 
         public ElectionRules Elections { get; private set; }

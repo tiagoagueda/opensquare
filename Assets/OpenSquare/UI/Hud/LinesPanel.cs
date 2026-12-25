@@ -842,7 +842,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>Money in thousands or millions, for small cards: 840k, 1.2M.</summary>
-        static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened); // the ruleset's currency (#772)
+        static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened); // the game's currency (#772)
 
         static string Shortened(double amount) =>
             // TRANSLATORS: A text in the lines panel. {0} is a number

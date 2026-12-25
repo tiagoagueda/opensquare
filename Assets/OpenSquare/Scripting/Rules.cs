@@ -88,8 +88,8 @@ namespace OpenSquare.Scripting
             Core.Zoning.BuildingStyles.RulesetCountry = ruleset?.Country ?? string.Empty;
             // And an invented map shows the content of the ruleset's world regions (#962).
             Core.Regions.ActiveRegions.RulesetRegions = ruleset?.Regions ?? System.Array.Empty<string>();
-            // Money is shown in its currency (issue #772); amounts do not change.
-            Core.Setup.Currency.Current = ruleset?.Currency ?? Core.Setup.Currency.None;
+            // Money is shown in its currency (issue #772), else in the region kit's: GameRegions.Apply picks (issue #1629). Amounts do not change.
+            Core.Setup.Currency.OfRuleset = ruleset?.Currency ?? Core.Setup.Currency.None;
             // And their neighbours are named in it (issue #626).
             Core.Naming.CityNameCatalog.RulesetCountry = ruleset?.Country ?? string.Empty;
             Core.Transport.TransportRules.Current = ruleset == null ? null : TransportRulesOf(ruleset);
@@ -419,7 +419,8 @@ namespace OpenSquare.Scripting
             Core.Utilities.TelecomEras.Current = null;
             Core.Utilities.TelecomOperatorRules.Current = null;
             Core.Utilities.RooftopSolarRules.Current = null;
-            Core.Setup.Currency.Current = Core.Setup.Currency.None;
+            Core.Setup.Currency.OfRuleset = Core.Setup.Currency.None;
+            Core.Setup.Currency.ChooseNone();
             Core.Naming.CityNameCatalog.RulesetCountry = string.Empty;
             Core.Transport.TransportRules.Current = null;
             Core.People.SocialHousingRules.Current = null;
