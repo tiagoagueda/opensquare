@@ -535,7 +535,7 @@ namespace OpenSquare.Tests
         public void AFlaggedRampHasAZoneAndAnUnflaggedOneNone()
         {
             LoadingPlaceRequest Ramp(PlaceFlags flags) =>
-                new LoadingPlaceRequest { Kind = LoadingPlaceKind.RollingRoadRamp, Host = LoadingHost.Track, From = 570f, To = 600f, Side = 0, Width = FreightPlaceRules.Current.Of(LoadingPlaceKind.RollingRoadRamp).Width.Preferred, Flags = flags };
+                new LoadingPlaceRequest { Kind = LoadingPlaceKind.RollingRoadRamp, Host = LoadingHost.Track, From = 570f, To = 600f, Side = 1, Width = FreightPlaceRules.Current.Of(LoadingPlaceKind.RollingRoadRamp).Width.Preferred, Flags = flags };
             LoadingPlacePlan plain = FreightQueries.Check(Em, Track, Ramp(PlaceFlags.None)), flagged = FreightQueries.Check(Em, Track, Ramp(PlaceFlags.DangerousGoods));
             Assert.That(plain.Allowed && flagged.Allowed, Is.True, plain.Reason + flagged.Reason);
             Assert.That(plain.Request.Classes, Is.Zero);
