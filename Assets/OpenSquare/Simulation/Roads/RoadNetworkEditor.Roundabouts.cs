@@ -62,20 +62,38 @@ namespace OpenSquare.Simulation.Roads
         /// a ring the game built, it is that ring redesigned, about its own centre (issue #737).
         /// </summary>
         public static RoundaboutPlan PlanRoundabout(EntityManager em, float3 p, RoundaboutSize size) =>
-            AnalyseRoundabout(em, p, size, out _);
+            AnalyseRoundabout(em, p, size, 0f, out _);
 
-        static RoundaboutPlan AnalyseRoundabout(EntityManager em, float3 p, RoundaboutSize size, out List<RoundaboutCut> cuts)
+        /// <summary>
+        /// As <see cref="PlanRoundabout(EntityManager, float3, RoundaboutSize)"/>, below ground (#1679): <paramref name="depth"/>
+        /// metres under the surface, on a tunnel at about that depth or anew. 0: where the road or junction there lies.
+        /// </summary>
+        public static RoundaboutPlan PlanRoundabout(EntityManager em, float3 p, RoundaboutSize size, float depth) =>
+            AnalyseRoundabout(em, p, size, depth, out _);
+
+        static RoundaboutPlan AnalyseRoundabout(EntityManager em, float3 p, RoundaboutSize size, float depth, out List<RoundaboutCut> cuts)
         {
             RoundaboutSpec spec = RoundaboutDesign.Spec(size);
             var plan = new RoundaboutPlan { Size = size, Spec = spec };
             cuts = new List<RoundaboutCut>();
 
             StandingRing old = RingAt(em, p); // redesigned in place (#737)
+            if (old != null && depth > 0f && !RingBelow(em, old)) old = null; // a new one under it (#1679)
             Entity junction = old != null ? Entity.Null : FindNode(em, p, RoundaboutJunctionSnap);
-            if (old != null)
+            if (old == null && depth > 0f)
+            {
+                PlaceBelow(em, plan, p, depth); // #1679
+            }
+            else if (old != null)
             {
                 plan.Replaces = old;
                 plan.Centre = OnGround(old.Whole ? old.Centre : p);
+                if (RingBelow(em, old))
+                {
+                    plan.Below = true;
+                    plan.Centre.y = RingLevel(em, old);
+                }
+
                 if (!old.Whole || (old.Closed && old.Size == size))
                 {
                     plan.Issue = old.Whole ? RoundaboutPlan.Problem.SameDesign : RoundaboutPlan.Problem.BrokenRing;
@@ -86,6 +104,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 plan.Junction = junction;
                 plan.Centre = Position(em, junction);
+                plan.Below = JunctionInTunnel(em, junction);
             }
             else
             {
@@ -94,6 +113,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     plan.Road = road;
                     plan.Centre = em.GetComponentData<RoadSegment>(road).Curve.Position(t);
+                    plan.Below = InTunnelAt(em, road, t);
                 }
                 else
                 {
@@ -115,7 +135,7 @@ namespace OpenSquare.Simulation.Roads
                     return plan;
                 }
 
-                if (!IsBuildable(arc))
+                if (!plan.Below && !IsBuildable(arc))
                 {
                     plan.Issue = RoundaboutPlan.Problem.Water;
                     return plan;
@@ -162,6 +182,18 @@ namespace OpenSquare.Simulation.Roads
 
                 RoadSegment data = cut.Data;
                 float half = SegmentCrossSection.HalfWidth(em, entity);
+                if (plan.Below)
+                {
+                    // Only the tunnels at its own level join a ring below ground; what runs over or under it stays (#1679).
+                    RingLevelKind level = LevelOf(em, entity, data, c, outer + half + 1f, cut);
+                    if (level == RingLevelKind.Apart) continue;
+                    if (level == RingLevelKind.InTheWay)
+                    {
+                        plan.Issue = RoundaboutPlan.Problem.OnStructure;
+                        return plan;
+                    }
+                }
+
                 float reach = outer + half + 1f;
                 float4 bounds = data.Curve.BoundsXZ();
                 if (c.x < bounds.x - reach || c.x > bounds.z + reach || c.z < bounds.y - reach || c.z > bounds.w + reach)
@@ -184,7 +216,7 @@ namespace OpenSquare.Simulation.Roads
                         cut.Crossings.Add(Bisect(data.Curve, (k - 1) / (float)steps, t, c, rc));
                     }
 
-                    if (f < 0f && data.Vertical.Elevates() && MapSession.HasMap && cut.Own(t) >= 0f && cut.Own(t) <= 1f)
+                    if (f < 0f && !plan.Below && data.Vertical.Elevates() && MapSession.HasMap && cut.Own(t) >= 0f && cut.Own(t) <= 1f)
                     {
                         // The ring is on the ground: it can't cut a road on a bridge over it or in a tunnel under it.
                         float ground = MapSession.Current.HeightAt(data.Curve.Position(t).xz);
@@ -308,6 +340,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             CrossSection ring = RoundaboutDesign.RingSection(size, GameSetup.Current.TrafficSides.Road, ringClass, modules);
+            if (plan.Below && !cuts.Exists(k => k.Section.Has(LaneType.Sidewalk))) WithoutPavement(ring); // #1679
             ring.Overhead = overhead; // trolleybuses follow the wire round the ring
 
             plan.Ring = ring;
@@ -339,6 +372,7 @@ namespace OpenSquare.Simulation.Roads
             float round = 2f * math.PI * rc;
             plan.Construction = RoadCosts.Build(ring, round);
             plan.UpkeepPerYearCents = RoadCosts.UpkeepPerYear(ring, round).Total;
+            if (plan.Below && plan.Valid) PlanCavern(em, plan, cuts); // #1679
             return plan;
         }
 
@@ -356,7 +390,7 @@ namespace OpenSquare.Simulation.Roads
                 return total;
             }
 
-            if (plan.Valid && plan.Ring != null && MapSession.HasMap)
+            if (plan.Valid && !plan.Below && plan.Ring != null && MapSession.HasMap)
             {
                 TerrainMap map = MapSession.Current;
                 bool anticlockwise = RoundaboutDesign.Anticlockwise(GameSetup.Current.TrafficSides.Road);
@@ -402,10 +436,14 @@ namespace OpenSquare.Simulation.Roads
         /// the plan is not valid.
         /// </summary>
         public static bool BuildRoundabout(EntityManager em, float3 p, RoundaboutSize size, TerraformContext context,
+            out RoundaboutPlan plan, out TerraformResult grading) => BuildRoundabout(em, p, size, 0f, context, out plan, out grading);
+
+        /// <summary>As above, below ground (#1679): see <see cref="PlanRoundabout(EntityManager, float3, RoundaboutSize, float)"/>.</summary>
+        public static bool BuildRoundabout(EntityManager em, float3 p, RoundaboutSize size, float depth, TerraformContext context,
             out RoundaboutPlan plan, out TerraformResult grading)
         {
             grading = default;
-            plan = AnalyseRoundabout(em, p, size, out List<RoundaboutCut> cuts);
+            plan = AnalyseRoundabout(em, p, size, depth, out List<RoundaboutCut> cuts);
             if (!plan.Valid)
             {
                 return false;
@@ -425,7 +463,9 @@ namespace OpenSquare.Simulation.Roads
             var ringNodes = new Entity[angles.Count];
             for (int i = 0; i < angles.Count; i++)
             {
-                ringNodes[i] = CreateNode(em, OnGround(RoundaboutDesign.OnCircle(c, spec.CentreRadius, angles[i])));
+                float3 on = RoundaboutDesign.OnCircle(c, spec.CentreRadius, angles[i]);
+                on.y = c.y;
+                ringNodes[i] = CreateNode(em, plan.Below ? on : OnGround(on));
                 touched.Add(ringNodes[i]);
             }
 
@@ -446,10 +486,12 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // The ground under the roads carried on to a smaller ring (#737), over the old ring and its island.
-            if (MapSession.HasMap)
+            if (MapSession.HasMap && !plan.Below)
             {
                 foreach ((Bezier3 curve, float halfWidth) in plan.Extensions) GradeExtension(MapSession.Current, curve, halfWidth, context, ref grading, apply: true);
             }
+
+            if (plan.Below) KeepCutRoads(em, plan, cuts); // for its undo (#1679)
 
             // The roads, cut back to the ring. New pieces first, so their outer nodes are kept.
             foreach (RoundaboutCut cut in cuts)
@@ -484,7 +526,7 @@ namespace OpenSquare.Simulation.Roads
                     }
 
                     Bezier3 piece = cut.Data.Curve.Sub(t0, t1).WithEnds(Position(em, start), Position(em, end));
-                    if (cut.Extended) piece = ExtendedHeights(piece, cut.Data.Vertical);
+                    if (cut.Extended || plan.Below) piece = ExtendedHeights(piece, cut.Data.Vertical);
                     Entity kept = CreateSegment(em, start, end, piece, cut.Section, cut.Data.Vertical);
                     CopyBridges(em, bridges, cut.Own(t0), cut.Own(t1), kept);
                     LaneControlEditor.CarryOverSplit(em, controls, kept, Entity.Null);
@@ -527,8 +569,12 @@ namespace OpenSquare.Simulation.Roads
 
             RemoveOldRing(em, plan.Replaces, touched); // #737
 
+            RoadTunnel cavern = default;
+            if (plan.Below) cavern = CavernTunnel(em, plan, context); // #1679
+
             // The ring, one-way in the direction of travel.
             var structures = default(RoadGrading.StructureResult);
+            float turned = 0f;
             for (int i = 0; i < angles.Count; i++)
             {
                 Entity from = ringNodes[i];
@@ -536,9 +582,18 @@ namespace OpenSquare.Simulation.Roads
                 float sweep = RoundaboutDesign.Sweep(angles[i], angles[(i + 1) % angles.Count], anticlockwise);
                 Bezier3 arc = RoundaboutDesign.Arc(c, spec.CentreRadius, angles[i], angles[i] + sweep)
                     .WithEnds(Position(em, from), Position(em, to));
-                Entity segment = CreateSegment(em, from, to, arc, ring, RoadVerticalMode.FollowTerrain);
+                Entity segment = CreateSegment(em, from, to, arc, ring, plan.Below ? RoadVerticalMode.ConstantSlopeTunnel : RoadVerticalMode.FollowTerrain);
                 plan.RingSegments.Add(segment);
                 if (plan.Replaces != null) StreetNameEditor.Carry(em, plan.Replaces.Name, plan.Replaces.Street, segment); // #737
+                if (plan.Below)
+                {
+                    // Each piece carries its share of the cavern's upkeep, load and equipment, by its part of the ring.
+                    float round = 2f * math.PI, share = math.abs(sweep) / round;
+                    em.AddComponentData(segment, cavern.Part(math.saturate(turned / round), i == angles.Count - 1 ? 1.0 : math.saturate(turned / round + share)));
+                    turned += math.abs(sweep);
+                    continue; // nothing of it reaches the surface
+                }
+
                 GradeSegment(em, segment, ring.HalfWidth, ring.HalfWidth * 2f, context, ref grading, ref structures);
             }
 

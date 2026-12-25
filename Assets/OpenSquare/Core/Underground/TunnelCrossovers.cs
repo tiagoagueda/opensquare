@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Underground
 {
@@ -122,6 +123,34 @@ namespace OpenSquare.Core.Underground
             };
             if (!fromSurface) chamber.Roof += TunnelJunctions.CrownRise(width);
             return chamber;
+        }
+
+        /// <summary>
+        /// Why the ground does not hold the chamber of <see cref="Chamber"/>, in English, marked for translation; null when
+        /// it does. A cavern needs rock over about half its span, more under water; a box is dug as its tunnel was.
+        /// </summary>
+        public static string Refusal(in JunctionChamber chamber, IGroundModel ground, Func<float, float, float> surface, Func<float, float, float> water,
+            out DigClass weakest, DigRates rates = null, TunnelRules rules = null)
+        {
+            weakest = DigClass.Soil;
+            if (!chamber.Exists)
+            {
+                return null;
+            }
+
+            var points = new List<Vector2>();
+            var across = new Vector2(chamber.Forward.Y, -chamber.Forward.X);
+            for (int i = -2; i <= 2; i++)
+            {
+                for (int k = -1; k <= 1; k++) points.Add(chamber.Centre + chamber.Forward * (chamber.Length * 0.25f * i) + across * (chamber.Width * 0.5f * k));
+            }
+
+            RoundaboutCaverns.CavernGround g = RoundaboutCaverns.Look(points, chamber, chamber, chamber.Width, ground ?? GroundModel.Current, surface, water, rates, rules);
+            weakest = g.Weakest;
+            return chamber.Kind == ChamberKind.Box || g.Rock
+                ? null
+                // TRANSLATORS: why a railway crossover cavern between two tunnel bores cannot be built here
+                : Translations.Mark("The ground here does not hold a cavern this wide. Try where there is more rock over the tunnel.");
         }
 
         /// <summary>What the chamber of <see cref="Chamber"/> adds to its tunnel: the ground between and round the bores it takes the place of, and its fit-out.</summary>

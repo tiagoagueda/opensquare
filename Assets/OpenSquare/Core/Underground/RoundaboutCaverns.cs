@@ -98,44 +98,75 @@ namespace OpenSquare.Core.Underground
             ground ??= GroundModel.Current;
 
             JunctionChamber cavern = Shape(b, ChamberKind.Cavern), box = Shape(b, ChamberKind.Box);
-            bool wet = false, rock = true, solid = true;
-            var weakest = DigClass.HardRock;
-            float cover = float.PositiveInfinity, boxCover = float.PositiveInfinity, rockCover = float.PositiveInfinity, deepest = 0f;
             float span = b.OuterRadius + RockWall - Math.Max(0f, b.IslandRadius - CoreEdge);
+            CavernGround g = Look(Samples(b), cavern, box, span, ground, surface, water, rates, rules);
+            bool pillar = cavern.CoreRadius >= LeastPillar;
+            bool digs = g.Opens && g.BoxCover >= b.MinCover;
+            bool asBox = digs && (b.FromSurface || !g.Rock || !pillar);
+            var r = new RingCavern { Chamber = asBox ? box : cavern, Ground = g.Weakest, Cover = asBox ? g.BoxCover : g.Cover, RockCover = g.RockCover };
+            if (!asBox && !(g.Rock && pillar)) r.Problem = Why(g.Wet, g.Solid, g.BoxCover, b.MinCover);
+            Fit(ref r, b, g.Deepest, g.Wet, rates, rules);
+            return r;
+        }
+
+        /// <summary>The ground a chamber would be dug in, looked at under some points of its plan.</summary>
+        public struct CavernGround
+        {
+            /// <summary>Open water over it.</summary>
+            public bool Wet;
+
+            /// <summary>Rock from its floor to its crown; and besides, enough rock over that for its span (and the sea) to carry the roof.</summary>
+            public bool Solid, Rock;
+
+            /// <summary>Dry and shallow enough to be dug as a box from the surface.</summary>
+            public bool Opens;
+
+            public DigClass Weakest;
+
+            /// <summary>Least ground over the cavern and over the box, rock just over the cavern, and the box's floor at its deepest, metres.</summary>
+            public float Cover, BoxCover, RockCover, Deepest;
+        }
+
+        /// <summary>Looks at the ground under <paramref name="points"/> for a cavern and a box of these shapes, the cavern <paramref name="span"/> metres wide.</summary>
+        public static CavernGround Look(IEnumerable<Vector2> points, in JunctionChamber cavern, in JunctionChamber box, float span,
+            IGroundModel ground, Func<float, float, float> surface, Func<float, float, float> water, DigRates rates = null, TunnelRules rules = null)
+        {
+            rates ??= DigRates.Current;
+            rules ??= TunnelRules.Current;
+            var g = new CavernGround
+            {
+                Solid = true, Weakest = DigClass.HardRock, Cover = float.PositiveInfinity, BoxCover = float.PositiveInfinity, RockCover = float.PositiveInfinity,
+            };
+            bool enough = true;
             float wanted = span * RockCoverShare;
-            foreach (Vector2 p in Samples(b))
+            foreach (Vector2 p in points)
             {
                 float top = surface(p.X, p.Y);
                 bool under = water != null && !float.IsNaN(water(p.X, p.Y));
-                wet |= under;
-                cover = Math.Min(cover, top - cavern.Roof);
-                boxCover = Math.Min(boxCover, top - box.Roof);
-                deepest = Math.Max(deepest, top - box.Floor);
+                g.Wet |= under;
+                float crown = top - cavern.Roof;
+                g.Cover = Math.Min(g.Cover, crown);
+                g.BoxCover = Math.Min(g.BoxCover, top - box.Roof);
+                g.Deepest = Math.Max(g.Deepest, top - box.Floor);
 
                 // Rock all the way from the floor to the crown, and how much of it lies over that.
-                float crown = top - cavern.Roof;
                 for (float y = cavern.Floor; y < cavern.Roof; y += 1f)
                 {
                     DigClass c = y < top ? ground.DigClassAt(p.X, p.Y, top - y) : DigClass.Soil;
-                    solid &= c != DigClass.Soil;
-                    if (c < weakest) weakest = c;
+                    g.Solid &= c != DigClass.Soil;
+                    if (c < g.Weakest) g.Weakest = c;
                 }
 
                 float over = 0f, need = under ? Math.Max(wanted, rules.SubseaRockCover) : wanted;
                 while (over < need && crown - over > 0f && ground.DigClassAt(p.X, p.Y, crown - over) != DigClass.Soil) over += 0.5f;
                 over = Math.Max(0f, Math.Min(over, crown));
-                rockCover = Math.Min(rockCover, over);
-                rock &= over >= need;
+                g.RockCover = Math.Min(g.RockCover, over);
+                enough &= over >= need;
             }
 
-            rock &= solid;
-            bool pillar = cavern.CoreRadius >= LeastPillar;
-            bool digs = !wet && deepest <= rates.CutAndCoverMaxDepth && boxCover >= b.MinCover;
-            bool asBox = digs && (b.FromSurface || !rock || !pillar);
-            var r = new RingCavern { Chamber = asBox ? box : cavern, Ground = weakest, Cover = asBox ? boxCover : cover, RockCover = rockCover };
-            if (!asBox && !(rock && pillar)) r.Problem = Why(wet, solid, boxCover, b.MinCover);
-            Fit(ref r, b, deepest, wet, rates, rules);
-            return r;
+            g.Rock = g.Solid && enough;
+            g.Opens = !g.Wet && g.Deepest <= rates.CutAndCoverMaxDepth;
+            return g;
         }
 
         static string Why(bool wet, bool solid, float cover, float least)

@@ -694,7 +694,7 @@ namespace OpenSquare.Commands
     /// the new ring is paid, and the old one given back or taken down as a demolition is.
     /// Addressed by position so replays do not depend on entity ids.
     /// </summary>
-    public sealed class BuildRoundaboutCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand
+    public sealed class BuildRoundaboutCommand : ISimCommand, IWorldGovernedCommand, IMultiGovernedCommand, IIssuedCommand, IValidatedCommand
     {
         /// <summary>Done as the state: needs <c>state.grid</c> when a line of the state's would go.</summary>
         public bool AsState { get; set; }
@@ -702,7 +702,7 @@ namespace OpenSquare.Commands
         public IEnumerable<string> PermissionsIn(EntityManager em)
         {
             yield return PermissionIn(em);
-            if (AsState && Context != TerraformContext.ScenarioEditor && RoadNetworkEditor.PlanRoundabout(em, Point, Size).StateLineRefusal != null)
+            if (AsState && Context != TerraformContext.ScenarioEditor && RoadNetworkEditor.PlanRoundabout(em, Point, Size, Depth).StateLineRefusal != null)
             {
                 yield return Permissions.StateGrid;
             }
@@ -710,6 +710,14 @@ namespace OpenSquare.Commands
 
         public readonly float3 Point;
         public readonly RoundaboutSize Size;
+
+        /// <summary>Metres under the surface for a ring below ground (#1679), on a tunnel at about that depth or anew; 0 to go by the road or junction there.</summary>
+        public readonly float Depth;
+
+        /// <summary>The deepest a ring may be asked for, metres.</summary>
+        public const float MaxDepth = 1000f;
+
+        public string Validate() => CommandLimits.Range("Depth", Depth, 0f, MaxDepth);
         [Net.RulesOnly(TerraformContext.Game)] public readonly TerraformContext Context;
 
         public bool Built { get; private set; }
@@ -734,7 +742,7 @@ namespace OpenSquare.Commands
         [Net.NotSent] public bool StatePays { get; set; }
 
         public string PermissionIn(EntityManager em) =>
-            RoadNetworkEditor.PlanRoundabout(em, Point, Size).StateRoad ? Permissions.StateRoads : Permissions.RoadsBuild;
+            RoadNetworkEditor.PlanRoundabout(em, Point, Size, Depth).StateRoad ? Permissions.StateRoads : Permissions.RoadsBuild;
 
         public BuildRoundaboutCommand(float3 point, RoundaboutSize size) : this(point, size, GameSession.TerraformContext)
         {
@@ -765,8 +773,9 @@ namespace OpenSquare.Commands
             }
         }
 
-        public BuildRoundaboutCommand(float3 point, RoundaboutSize size, TerraformContext context)
+        public BuildRoundaboutCommand(float3 point, RoundaboutSize size, TerraformContext context, float depth = 0f)
         {
+            Depth = depth;
             Point = point;
             Size = size;
             Context = context;
@@ -774,7 +783,7 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            Plan = RoadNetworkEditor.PlanRoundabout(entityManager, Point, Size);
+            Plan = RoadNetworkEditor.PlanRoundabout(entityManager, Point, Size, Depth);
             if (!Plan.Valid)
             {
                 Reason = JunctionArms.RoundaboutProblem(Plan);   // issue #632
@@ -788,7 +797,7 @@ namespace OpenSquare.Commands
             }
 
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(Plan.Ring);
-            long cents = Context == TerraformContext.ScenarioEditor ? 0 : Plan.Construction.Total;
+            long cents = Context == TerraformContext.ScenarioEditor ? 0 : Plan.Construction.Total + Plan.TunnelCents;
 
             // The whole bill (issue #886): the ring's earthworks are paid after it is built, so they are checked with it.
             long bill = owner == TransportOwner.Municipal ? RoadBills.RoundaboutCents(Plan, Context) : cents;
@@ -799,7 +808,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            Built = RoadNetworkEditor.BuildRoundabout(entityManager, Point, Size, Context, out RoundaboutPlan plan, out TerraformResult grading);
+            Built = RoadNetworkEditor.BuildRoundabout(entityManager, Point, Size, Depth, Context, out RoundaboutPlan plan, out TerraformResult grading);
             if (!Built)
             {
                 return;

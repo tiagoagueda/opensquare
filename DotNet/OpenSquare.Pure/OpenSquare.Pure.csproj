@@ -468,6 +468,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramEdgeLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter*.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TunnelApproaches.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackSwitches.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\SwitchBlades.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramSections.cs" />

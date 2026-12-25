@@ -121,21 +121,29 @@ namespace OpenSquare.Simulation.Underground
             DynamicBuffer<JunctionLaneRule> rules = em.GetBuffer<JunctionLaneRule>(node, isReadOnly: true);
             for (int i = 0; i < rules.Length; i++)
             {
-                JunctionLaneRule rule = rules[i];
-                if (rule.Kind != LaneRuleKind.Connect || rule.FromLane == JunctionLaneRule.AnyLane || rule.ToLane == JunctionLaneRule.AnyLane ||
-                    rule.FromSegment == rule.ToSegment || !em.HasComponent<RoadSegment>(rule.FromSegment) || !em.HasComponent<RoadSegment>(rule.ToSegment))
-                {
-                    continue;
-                }
-
-                RoadSegment from = em.GetComponentData<RoadSegment>(rule.FromSegment), to = em.GetComponentData<RoadSegment>(rule.ToSegment);
-                float step = LaneNetworkBuilder.TrackStepRight(SegmentCrossSection.Read(em, rule.FromSegment), rule.FromLane, from.End == node,
-                    SegmentCrossSection.Read(em, rule.ToSegment), rule.ToLane, to.Start == node);
-                toRight |= step >= 0.5f;
-                toLeft |= step <= -0.5f;
+                if (!IsDiagonal(em, node, rules[i], out bool right)) continue;
+                toRight |= right;
+                toLeft |= !right;
             }
 
             return toRight || toLeft;
+        }
+
+        /// <summary>Whether a lane rule at a node takes trains from one railway track to one beside it, and to which side.</summary>
+        public static bool IsDiagonal(EntityManager em, Entity node, in JunctionLaneRule rule, out bool toRight)
+        {
+            toRight = false;
+            if (rule.Kind != LaneRuleKind.Connect || rule.FromLane == JunctionLaneRule.AnyLane || rule.ToLane == JunctionLaneRule.AnyLane ||
+                rule.FromSegment == rule.ToSegment || !em.HasComponent<RoadSegment>(rule.FromSegment) || !em.HasComponent<RoadSegment>(rule.ToSegment))
+            {
+                return false;
+            }
+
+            RoadSegment from = em.GetComponentData<RoadSegment>(rule.FromSegment), to = em.GetComponentData<RoadSegment>(rule.ToSegment);
+            float step = LaneNetworkBuilder.TrackStepRight(SegmentCrossSection.Read(em, rule.FromSegment), rule.FromLane, from.End == node,
+                SegmentCrossSection.Read(em, rule.ToSegment), rule.ToLane, to.Start == node);
+            toRight = step > 0f;
+            return math.abs(step) >= 0.5f;
         }
 
         void Add(EntityManager em, Entity node, float at)

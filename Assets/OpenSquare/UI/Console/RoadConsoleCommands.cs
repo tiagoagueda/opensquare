@@ -30,7 +30,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "road",
-                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed] | bores [auto|one|twin] | services [road|own|utilities|energy|all] | roundabout [compact|single|two-lane|turbo|signalised] [here]]",
+                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed] | bores [auto|one|twin] | services [road|own|utilities|energy|all] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
                 Help = "Chooses and composes the cross-section the road tool builds, how it meets the ground (slope), the bridge type of elevated roads, and how high new road ends stand; roundabout picks the roundabout size, or places one where the camera looks (here). cost prices it (default 100 m) and shows the network's upkeep. Supplements: water, gas, fibre, lv, mv, sewer, storm, heating, bus, wide, narrow-pavements, trees, tram, trolleybus. Without arguments, shows it.",
                 Run = Road,
             });
@@ -294,7 +294,17 @@ namespace OpenSquare.UI
         static string Roundabout(string[] args)
         {
             bool here = args.Contains("here");
-            string sizeWord = args.FirstOrDefault(a => a != "here");
+            float depth = 0f; // metres below the ground (#1679)
+            string depthWord = args.FirstOrDefault(a => a.Length > 0 && (char.IsDigit(a[0]) || a[0] == '-'));
+            if (depthWord != null && (!float.TryParse(depthWord, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out depth)
+                || !(math.abs(depth) <= BuildRoundaboutCommand.MaxDepth)))
+            {
+                // TRANSLATORS: Console output of "road roundabout": the depth typed is no number, or too deep. {0} is the deepest in metres
+                return Translations.T("Give the depth below the ground in metres, up to {0}.", (int)BuildRoundaboutCommand.MaxDepth);
+            }
+
+            depth = math.abs(depth);
+            string sizeWord = args.FirstOrDefault(a => a != "here" && a != depthWord);
             if (sizeWord != null)
             {
                 if (!RoundaboutDesign.TryParse(sizeWord, out RoundaboutSize size))
@@ -313,7 +323,7 @@ namespace OpenSquare.UI
                 return what;
             }
 
-            CommandQueue.Enqueue(new BuildRoundaboutCommand(ViewCentre(), spec.Size)
+            CommandQueue.Enqueue(new BuildRoundaboutCommand(ViewCentre(), spec.Size, Core.GameSession.TerraformContext, depth)
             {
                 AsState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid),
             });

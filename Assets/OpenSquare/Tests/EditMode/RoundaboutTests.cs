@@ -264,9 +264,10 @@ namespace OpenSquare.Tests
         [Test]
         public void ATunnelUnderTheRingIsNotCut()
         {
+            // The ring on open ground beside the tunnel's line, too far to snap to it, reaches over it (#1679: on the line, it is a ring in the tunnel).
             TunnelThroughAHill();
             uint version = RoadNetworkEditor.GetVersion(Em);
-            Assert.That(Build(float3.zero, RoundaboutSize.SingleLane, out RoundaboutPlan plan), Is.False);
+            Assert.That(Build(new float3(0f, 0f, RoadSpec.SnapRadius + 1f), RoundaboutSize.SingleLane, out RoundaboutPlan plan), Is.False);
             Assert.That(plan.Issue, Is.EqualTo(RoundaboutPlan.Problem.OnStructure));
             Assert.That(RoadNetworkEditor.GetVersion(Em), Is.EqualTo(version));
         }

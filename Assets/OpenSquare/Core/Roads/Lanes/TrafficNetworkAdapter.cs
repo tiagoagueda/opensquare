@@ -204,7 +204,9 @@ namespace OpenSquare.Core.Roads.Lanes
                     Underground.TunnelRules tunnel = Underground.TunnelRules.Current;
                     if (tunnel.NoLaneChanges && kind != LaneKind.Bike)
                     {
-                        builder.SetNoLaneChange(trafficLane[i]);
+                        // Broken before a junction below ground, or nobody could reach the lane of their turn (#1679).
+                        if (TunnelApproaches.LeadsToChoice(lanes, lane)) builder.SetChangesAtEnd(trafficLane[i], TunnelApproaches.LaneChoiceMetres);
+                        else builder.SetNoLaneChange(trafficLane[i]);
                     }
 
                     builder.SetHeadwayFactor(trafficLane[i], TunnelHeadwayFactor(tunnel));
@@ -321,6 +323,7 @@ namespace OpenSquare.Core.Roads.Lanes
             network.TramBlocks = TramBlockMap.Of(TramSections.Of(lanes), roadLane);
             BendRoundStops(lanes, network, trafficLane, reverseLane); // TrafficNetworkAdapter.Stops.cs (#1286)
             SlowOverRaisedRoads(lanes, network, trafficLane, reverseLane); // the same file (#1562)
+            SlowBeforeTunnelJunctions(lanes, network, trafficLane); // TunnelApproaches.cs (#1679)
             SetStopLines(lanes, network, trafficLane, style ?? Markings.RoadMarkingStyles.Active); // TrafficNetworkAdapter.Lines.cs (#1625)
             return new Result { Network = network, TrafficLane = trafficLane, RoadLane = roadLane.ToArray() };
         }

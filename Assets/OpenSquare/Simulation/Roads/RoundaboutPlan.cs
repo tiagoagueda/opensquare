@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -52,6 +53,12 @@ namespace OpenSquare.Simulation.Roads
 
             /// <summary>A road that met the old ring would have to be moved too far, or over another road, to reach the smaller one (issue #737).</summary>
             RoadMoves,
+
+            /// <summary>Below ground its cavern or box cannot be dug here (#1679): <see cref="CavernRefusal"/> says why.</summary>
+            Cavern,
+
+            /// <summary>A tunnel would get too steep to reach the level ring below ground (#1679).</summary>
+            TooSteep,
         }
 
         public Problem Issue;
@@ -94,8 +101,19 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public TerraformResult Earthworks;
 
-        /// <summary>The whole bill: the ring and, once estimated, its earthworks, in currency units.</summary>
-        public double TotalCost => Earthworks.Cost + Construction.Total / 100.0;
+        /// <summary>The whole bill: the ring, its cavern and, once estimated, its earthworks, in currency units.</summary>
+        public double TotalCost => Earthworks.Cost + (Construction.Total + TunnelCents) / 100.0;
+
+        /// <summary>The ring lies in a tunnel (#1679), level at the height of <see cref="Centre"/>, in <see cref="Cavern"/>.</summary>
+        public bool Below;
+        public RingCavern Cavern;
+
+        /// <summary>For <see cref="Problem.Cavern"/>: why, an English text marked for translation.</summary>
+        public string CavernRefusal;
+
+        /// <summary>Digging and equipping the cavern, and moving lines out of its way, cents; and the days it takes.</summary>
+        public long TunnelCents;
+        public int TunnelDays;
 
         /// <summary>What keeping the ring would cost its owner a year, in cents.</summary>
         public long UpkeepPerYearCents;
@@ -112,6 +130,10 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>For <see cref="Problem.Platform"/>: why, an English text marked for translation (<c>Stations.PlatformGuard</c>, #1388).</summary>
         public string PlatformRefusal;
+
+        /// <summary>For a ring built below ground: the tunnels it cut, as they were, so the build can be undone (#1679).</summary>
+        public readonly List<RoundaboutCutRoad> CutRoads = new List<RoundaboutCutRoad>();
+        public readonly List<CrossSection> CutSections = new List<CrossSection>();
 
         /// <summary>The ring's segments once built (<see cref="RoadNetworkEditor.BuildRoundabout"/>), so the build can note what was paid for each (issue #543).</summary>
         public readonly List<Entity> RingSegments = new List<Entity>();

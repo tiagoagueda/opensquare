@@ -98,7 +98,7 @@ namespace OpenSquare.Presentation.Traffic
                 float2 aside = driveOnLeft ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x); // the kerb side of the track
                 float2 xz = lane.Path.End.xz + aside * TramPostAside;
                 float yaw = AssetModels.YawOf(-heading); // facing the driver
-                float ground = MapSession.GroundHeight(xz.x, xz.y);
+                float ground = SignalFoot(lane.Path.End.y, xz);
                 var head = new TramHead
                 {
                     Node = nodeIndex, Lane = laneId, TurnStart = m_TramHeadTurns.Count, Turn = Quaternion.Euler(0f, yaw, 0f), Yaw = yaw,
@@ -133,7 +133,7 @@ namespace OpenSquare.Presentation.Traffic
                 float back = math.min(PointsBefore, lane.Length * 0.5f);
                 float2 xz = lane.Path.End.xz - heading * back + aside * TramPostAside;
                 float yaw = AssetModels.YawOf(-heading);
-                float ground = MapSession.GroundHeight(xz.x, xz.y);
+                float ground = SignalFoot(lane.Path.End.y, xz);
                 m_PointsIndicators.Add(new PointsIndicator
                 {
                     Lane = points.Key, Turn = Quaternion.Euler(0f, yaw, 0f), Yaw = yaw, At = new Vector3(xz.x, ground + PointsHeight, xz.y),
@@ -167,7 +167,7 @@ namespace OpenSquare.Presentation.Traffic
                 float back = sharesStopLine ? math.min(BlockHeadBack, lane.Length * 0.5f) : 0f;
                 float2 xz = lane.Path.End.xz - heading * back + aside * TramPostAside;
                 float yaw = AssetModels.YawOf(-heading); // facing the driver
-                float ground = MapSession.GroundHeight(xz.x, xz.y);
+                float ground = SignalFoot(lane.Path.End.y, xz);
                 m_BlockHeads.Add(new BlockHead
                 {
                     Section = section, Node = nodeId, Turn = Quaternion.Euler(0f, yaw, 0f), Yaw = yaw,

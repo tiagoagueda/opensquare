@@ -235,7 +235,7 @@ namespace OpenSquare.Presentation.Underground
             ChamberCount++;
             bool lit = false;
             foreach (Entity arm in m_ChamberArms) lit |= TunnelPower.IsPowered(arm);
-            if (!lit)
+            if (!lit || chamber.Slices != null) // round a ring or in a flared cavern, strips over the whole rectangle would hang in the rock (#1679)
             {
                 return;
             }
