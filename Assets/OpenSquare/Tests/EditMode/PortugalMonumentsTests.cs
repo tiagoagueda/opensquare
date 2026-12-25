@@ -109,6 +109,8 @@ namespace OpenSquare.Tests
             Assert.That(a[Jeronimos].Attraction.Spec.TicketCents, Is.EqualTo(0));
             Assert.That(a[Cloister].Attraction.Spec.TicketCents, Is.EqualTo(1800));
             Assert.That(a[MuseumWing].Attraction.Spec.TicketCents, Is.EqualTo(800));
+            // The site is visited on the terms of the piece with the most points, the cloister.
+            Assert.That(a[Cloister].Attraction.Spec.Points, Is.GreaterThan(Math.Max(a[Jeronimos].Attraction.Spec.Points, a[MuseumWing].Attraction.Spec.Points)));
             Assert.That(new[] { Jeronimos, Cloister, MuseumWing }.Sum(id => a[id].Attraction.Spec.CapacityPerDay), Is.EqualTo(3_000));
             Assert.That(a[CampoPequeno].Attraction.Spec.TicketCents, Is.EqualTo(0));
         }

@@ -349,6 +349,9 @@ namespace OpenSquare.Tests
 
             // The Torre Vasco da Gama is 145 m, the Cristo Rei 28 m of statue on an 82 m pedestal.
             Assert.That(a[Vasco].Lights, Is.Not.Null);
+            // Its viewpoint, open again since 2023: 10 euros by day.
+            Assert.That(a[Vasco].Attraction.Spec.TicketCents, Is.EqualTo(1000));
+            Assert.That(a[Vasco].Attraction.Spec.Points, Is.EqualTo(130));
             Assert.That(a[Belem].Attraction, Is.Not.Null);
         }
 
@@ -382,6 +385,8 @@ namespace OpenSquare.Tests
             Assert.That(a[Praca].Attraction.Spec.TicketCents, Is.EqualTo(0));
             Assert.That(a[Praca].Attraction.Spec.Outdoor, Is.True);
             Assert.That(a[Arco].Attraction.Spec.TicketCents, Is.EqualTo(350));
+            // The site is visited on the terms of its paid piece, the one with the most points.
+            Assert.That(a[Arco].Attraction.Spec.Points, Is.GreaterThan(a[Praca].Attraction.Spec.Points));
             Assert.That(a[Praca].Attraction.Spec.CapacityPerDay + a[Arco].Attraction.Spec.CapacityPerDay, Is.EqualTo(30_000));
         }
 
@@ -414,6 +419,10 @@ namespace OpenSquare.Tests
         {
             AssetDefinition pilar = Assets()[Pilar7];
             Assert.That(pilar.Decks, Is.Empty);
+            // The bridge's one attraction: the bridge and its viaduct declare none, and a landmark in pieces is visited as one.
+            Assert.That(pilar.Attraction.Spec.Points, Is.EqualTo(220));
+            Assert.That(Assets()[Ponte].Attraction, Is.Null);
+            Assert.That(Assets()[Viaduto].Attraction, Is.Null);
             Assert.That(pilar.Attraction.Spec.TicketCents, Is.EqualTo(600));
             Assert.That(pilar.Attraction.Spec.CapacityPerDay, Is.EqualTo(500));
             Assert.That(pilar.Attraction.Spec.Outdoor, Is.True);

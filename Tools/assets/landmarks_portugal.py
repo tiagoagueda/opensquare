@@ -1920,6 +1920,14 @@ luis_tables(LUIS_1886, metro=False)
 # tickets are from 2026 visitor guides (Belém Tuesday to Sunday, about 8 euros; Cristo Rei's lift about
 # 10 euros) and are approximate; the square is free and always open. The Clérigos tower and the Vasco
 # da Gama tower keep the guess from their size, as no figure was found.
+# The viewpoint of the Torre Vasco da Gama: 10 euros by day, from 10 to midnight at least, since 22 May 2023 (Time Out,
+# Visit Lisboa). Its capacity, and all the figures of the viewpoint of 1998 but its being there, are estimates.
+TABLES["torre-vasco-da-gama"] = "\n".join([
+    "[attraction]", 'kind = "landmark"', "points = 130", "capacity = 600", "open = 10.0", "close = 24.0",
+    'days = "daily"', "ticket = 10", "stay = 60", "outdoor = true", "storm_closes = true", ""])
+TABLES[VASCO_1998] = "\n".join([
+    "[attraction]", 'kind = "landmark"', "points = 130", "capacity = 1000", "open = 10.0", "close = 20.0",
+    'days = "daily"', "ticket = 2.5", "stay = 45", "outdoor = true", "storm_closes = true", ""])
 TABLES["torre-de-belem"] = "\n".join([
     "[attraction]", 'kind = "landmark"', 'points = "auto"', "capacity = 1500", "open = 10.0", "close = 17.5",
     'days = "tue-sun"', "ticket = 8", "stay = 45", "outdoor = false", ""])

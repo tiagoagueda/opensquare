@@ -29,6 +29,7 @@ pitch are estimates.
 
 Visitors: the 3 000 a day of the one model are shared out (an estimate): the church, which is free, 1 000; the cloister,
 18 euros, closed on Mondays, 1 700; the Museu de Marinha, 8 euros, daily, 300 (a 2026 visitors' guide, Visit Lisboa).
+A site is one attraction in the game, on the terms of the piece with the most points: the cloister.
 """
 
 import math
@@ -577,15 +578,15 @@ def register(g):
     piece(CHURCH, church, "Church of Santa Maria de Belém",
           "The church of the Jerónimos Monastery, begun in 1501 for King Manuel I in pale lioz limestone: the south portal, 32 m of carved saints and pinnacles, the crested nave wall, the bell tower with its white dome and the plain chancel of 1571. Vasco da Gama and Luís de Camões lie inside.",
           "Igreja de Santa Maria de Belem", "relation/11318402", 5, 10, 100,
-          ['kind = "landmark"', 'points = "auto"', "capacity = 1000", "stay = 30", "outdoor = false"])
+          ['kind = "landmark"', "points = 150", "capacity = 1000", "stay = 30", "outdoor = false"])
     piece(CLOISTER, cloister, "Jerónimos Monastery, cloister",
           "The cloister of the Jerónimos Monastery: two storeys of wide carved arches with slender columns in them, round a garden with its corners cut, the masterpiece of Portugal's Manueline style.",
           "Claustro do Mosteiro dos Jeronimos", "relation/11318401", 2, 30, 150,
-          ['kind = "landmark"', 'points = "auto"', "capacity = 1700", "open = 10.0", "close = 18.0", 'days = "tue-sun"', "ticket = 18", "stay = 75", "outdoor = false"])
+          ['kind = "landmark"', "points = 240", "capacity = 1700", "open = 10.0", "close = 18.0", 'days = "tue-sun"', "ticket = 18", "stay = 75", "outdoor = false"])
     piece(WING, wing, "Jerónimos Monastery, museum wing",
           "The long west wing of the Jerónimos Monastery, once the monks' dormitory: 22 bays of glazed arches with round-headed windows above, a taller middle and a pair of spired turrets at each end, rebuilt in the 19th century. The Navy Museum and the National Museum of Archaeology are here.",
           "Ala dos museus do Mosteiro dos Jeronimos", "relation/3258300", 3, 20, 50,
-          ['kind = "museum"', 'points = "auto"', "capacity = 300", "open = 10.0", "close = 18.0", 'days = "daily"', "ticket = 8", "stay = 90", "outdoor = false"])
+          ['kind = "museum"', "points = 60", "capacity = 300", "open = 10.0", "close = 18.0", 'days = "daily"', "ticket = 8", "stay = 90", "outdoor = false"])
 
     g["SITES"][CHURCH] = {
         "name": "Jerónimos Monastery", "real_name": "Mosteiro dos Jerónimos", "main": CHURCH,

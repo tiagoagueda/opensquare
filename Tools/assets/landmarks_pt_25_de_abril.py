@@ -262,7 +262,8 @@ def register(g):
     solids = [solid(*TOWER, road + 5.4), solid(16.9, 20.3, -1204.6, TOWER[2], WALKWAY + 3.0),
               around(RECEPTION, STREET + 4.4), around(PAVILION, STREET + 4.4)]
     TABLES[PILAR] = "\n".join([
-        "[attraction]", 'kind = "landmark"', 'points = "auto"', "capacity = 500", "open = 10.0", "close = 18.0", 'days = "daily"',
+        # What is visited on the bridge, so it carries the bridge's fame: the bridge and the viaduct declare no attraction.
+        "[attraction]", 'kind = "landmark"', "points = 220", "capacity = 500", "open = 10.0", "close = 18.0", 'days = "daily"',
         "ticket = 6", "stay = 60", "outdoor = true", "storm_closes = true", "",
         "[clearance]", f"solids = {rows([[round(v, 2) + 0.0 for v in s] for s in solids])}", ""])
 

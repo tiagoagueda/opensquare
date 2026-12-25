@@ -36,3 +36,15 @@ osm = "way/1387098203"
 
 [lights]
 beacon = [[0.4, 144.6, -7.7]]
+
+[attraction]
+kind = "landmark"
+points = 130
+capacity = 600
+open = 10.0
+close = 24.0
+days = "daily"
+ticket = 10
+stay = 60
+outdoor = true
+storm_closes = true

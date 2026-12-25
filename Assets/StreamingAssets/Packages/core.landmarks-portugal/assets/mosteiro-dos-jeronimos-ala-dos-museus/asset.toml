@@ -39,7 +39,7 @@ warm = [[7.15, 3.0, 57.4], [-6.85, 3.0, 57.4], [52.15, 3.0, 57.4], [-51.85, 3.0,
 
 [attraction]
 kind = "museum"
-points = "auto"
+points = 60
 capacity = 300
 open = 10.0
 close = 18.0
