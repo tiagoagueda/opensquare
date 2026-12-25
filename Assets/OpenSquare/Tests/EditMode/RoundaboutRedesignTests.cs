@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -16,7 +17,7 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>A roundabout given another design where it stands (issue #737).</summary>
+    /// <summary>A roundabout given another design where it stands (issue #737), and what the player set at its junctions then (#1653).</summary>
     public sealed class RoundaboutRedesignTests
     {
         World m_World;
@@ -255,6 +256,196 @@ namespace OpenSquare.Tests
             Assert.That(ring.Size, Is.EqualTo(RoundaboutSize.TwoLane));
             Assert.That(ring.Segments.Count, Is.EqualTo(4));
             Assert.That(RoadNetworkEditor.RingAt(Em, new float3(60, 0, 60)), Is.Null, "outside it");
+        }
+
+        // ---- what the player set at its junctions (#1653) ---------------------------------------------------------
+
+        /// <summary>The ring's junction where a road from <paramref name="way"/> joins it, with that road and the ring's into it and out of it.</summary>
+        (Entity node, Entity road, Entity into, Entity outOf) Entry(float3 way, RoundaboutSize size)
+        {
+            Entity node = RoadNetworkEditor.FindNode(Em, way * RoundaboutDesign.Spec(size).CentreRadius, 0.5f);
+            Assert.That(node, Is.Not.EqualTo(Entity.Null));
+            Entity road = Entity.Null, into = Entity.Null, outOf = Entity.Null;
+            foreach (NodeSegment s in Em.GetBuffer<NodeSegment>(node, isReadOnly: true))
+            {
+                if (!RoundaboutDesign.IsRing(SegmentCrossSection.Read(Em, s.Segment))) road = s.Segment;
+                else if (Em.GetComponentData<RoadSegment>(s.Segment).End == node) into = s.Segment;
+                else outOf = s.Segment;
+            }
+
+            Assert.That(new[] { road, into, outOf }, Has.None.EqualTo(Entity.Null));
+            return (node, road, into, outOf);
+        }
+
+        /// <summary>The ring's lanes for vehicles, by index in its cross-section, the outermost first (traffic on the right).</summary>
+        List<int> RingLanes(Entity segment)
+        {
+            CrossSection section = SegmentCrossSection.Read(Em, segment);
+            return Enumerable.Range(0, section.Lanes.Count).Where(i => section.Lanes[i].Type == LaneType.Driving).Reverse().ToList();
+        }
+
+        /// <summary>No setting anywhere names a road that does not meet its junction.</summary>
+        void AssertNothingStale()
+        {
+            using var query = Em.CreateEntityQuery(typeof(RoadNode));
+            using NativeArray<Entity> nodes = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity node in nodes)
+            {
+                var named = new List<Entity>();
+                if (Em.HasBuffer<JunctionArmSetting>(node))
+                {
+                    foreach (JunctionArmSetting a in Em.GetBuffer<JunctionArmSetting>(node, isReadOnly: true)) named.Add(a.Segment);
+                }
+
+                if (Em.HasBuffer<JunctionLaneRule>(node))
+                {
+                    foreach (JunctionLaneRule r in Em.GetBuffer<JunctionLaneRule>(node, isReadOnly: true)) named.AddRange(new[] { r.FromSegment, r.ToSegment });
+                }
+
+                if (Em.HasBuffer<JunctionStageMovement>(node))
+                {
+                    foreach (JunctionStageMovement m in Em.GetBuffer<JunctionStageMovement>(node, isReadOnly: true)) named.AddRange(new[] { m.From, m.To });
+                }
+
+                var there = new List<Entity>();
+                foreach (NodeSegment s in Em.GetBuffer<NodeSegment>(node, isReadOnly: true)) there.Add(s.Segment);
+                foreach (Entity e in named) Assert.That(there, Does.Contain(e));
+            }
+        }
+
+        /// <summary>Settings of every kind at an entry; <paramref name="lane"/> is the road's lane coming in at the ring.</summary>
+        void SetEntry(float3 way, RoundaboutSize size, byte lane)
+        {
+            (Entity node, Entity road, Entity into, Entity outOf) = Entry(way, size);
+            JunctionSettings lights = JunctionSettings.Of(IntersectionControl.Signal);
+            lights.GreenMs = 30_000;
+            Assert.That(JunctionEditor.Set(Em, node, lights), Is.True);
+            Assert.That(JunctionEditor.SetArm(Em, node, road, new ArmSettings { OverrideRule = true, Rule = ApproachRule.Stop, Crossing = CrossingRule.Marked, StopBack = 5 }), Is.True);
+            Assert.That(JunctionEditor.SetArm(Em, node, into, new ArmSettings { Crossing = CrossingRule.None }), Is.True);
+            Assert.That(LaneConnectionEditor.SetRules(Em, node, new[]
+            {
+                new JunctionLaneRule { FromSegment = road, FromLane = lane, ToSegment = outOf, ToLane = (byte)RingLanes(outOf)[0], Kind = LaneRuleKind.Connect },
+                new JunctionLaneRule
+                {
+                    FromSegment = into, FromLane = JunctionLaneRule.AnyLane, ToSegment = road, ToLane = JunctionLaneRule.AnyLane, Kind = LaneRuleKind.Disconnect, Vehicles = VehicleMask.Lorry,
+                },
+            }), Is.True);
+            Assert.That(JunctionEditor.SetStages(Em, node, new[] { new JunctionSignalStage { GreenMs = 20_000 }, new JunctionSignalStage { GreenMs = 10_000 } }, new[]
+            {
+                new JunctionStageMovement { Stage = 0, From = into, To = outOf },
+                new JunctionStageMovement { Stage = 1, From = road, To = outOf },
+                new JunctionStageMovement { Stage = 1, From = into, To = into, Crossing = true },
+            }), Is.True);
+        }
+
+        void AssertEntry(float3 way, RoundaboutSize size, byte lane)
+        {
+            (Entity node, Entity road, Entity into, Entity outOf) = Entry(way, size);
+            Assert.That(JunctionEditor.Get(Em, node).Control, Is.EqualTo(IntersectionControl.Signal));
+            Assert.That(JunctionEditor.Get(Em, node).GreenMs, Is.EqualTo(30_000));
+            Assert.That(JunctionEditor.GetArm(Em, node, road), Is.EqualTo(new ArmSettings { OverrideRule = true, Rule = ApproachRule.Stop, Crossing = CrossingRule.Marked, StopBack = 5 }));
+            Assert.That(JunctionEditor.GetArm(Em, node, into).Crossing, Is.EqualTo(CrossingRule.None));
+            var rules = new List<JunctionLaneRule>();
+            LaneConnectionEditor.GetRules(Em, node, rules);
+            Assert.That(rules.Count, Is.EqualTo(2));
+            Assert.That((rules[0].FromSegment, rules[0].FromLane, rules[0].ToSegment, (int)rules[0].ToLane), Is.EqualTo((road, lane, outOf, RingLanes(outOf)[0])));
+            Assert.That((rules[1].FromSegment, rules[1].ToSegment, rules[1].Vehicles), Is.EqualTo((into, road, VehicleMask.Lorry)));
+            var stages = new List<JunctionSignalStage>();
+            var movements = new List<JunctionStageMovement>();
+            JunctionEditor.GetStages(Em, node, stages, movements);
+            Assert.That(stages.ConvertAll(s => s.GreenMs), Is.EqualTo(new[] { 20_000, 10_000 }));
+            Assert.That(movements.ConvertAll(m => ((int)m.Stage, m.From, m.To, m.Crossing)), Is.EqualTo(new[] { (0, into, outOf, false), (1, road, outOf, false), (1, into, into, true) }));
+        }
+
+        [Test]
+        public void WhatWasSetAtItsEntriesStaysThroughEveryDesign()
+        {
+            Crossroads();
+            Assert.That(Build(float3.zero, RoundaboutSize.SingleLane, out _), Is.True);
+            // The west road runs towards the ring and the east one away from it: lane 2 comes in from the west, lane 1 from the east.
+            float3 west = new float3(-1, 0, 0), east = new float3(1, 0, 0);
+            SetEntry(west, RoundaboutSize.SingleLane, 2);
+            SetEntry(east, RoundaboutSize.SingleLane, 1);
+            foreach (RoundaboutSize size in new[] { RoundaboutSize.Signalised, RoundaboutSize.Compact, RoundaboutSize.TwoLane, RoundaboutSize.Turbo, RoundaboutSize.SingleLane })
+            {
+                Assert.That(Build(float3.zero, size, out RoundaboutPlan plan), Is.True, plan.Issue.ToString());
+                Assert.That(plan.SettingsDropped, Is.False, size.ToString());
+                AssertEntry(west, size, 2);
+                AssertEntry(east, size, 1);
+                AssertNothingStale();
+                Entity north = Entry(new float3(0, 0, 1), size).node;
+                Assert.That(JunctionEditor.Get(Em, north).IsAuto && !Em.HasBuffer<JunctionArmSetting>(north) && !LaneConnectionEditor.HasRules(Em, north), Is.True, "nothing was set there");
+            }
+        }
+
+        [Test]
+        public void ALaneTheNewRingHasNotIsDroppedAndThePlayerIsTold()
+        {
+            Crossroads();
+            Assert.That(Build(float3.zero, RoundaboutSize.TwoLane, out _), Is.True);
+            float3 east = new float3(1, 0, 0);
+            (Entity node, Entity road, _, Entity outOf) = Entry(east, RoundaboutSize.TwoLane);
+            Assert.That(LaneConnectionEditor.SetRules(Em, node, new[]
+            {
+                new JunctionLaneRule { FromSegment = road, FromLane = 1, ToSegment = outOf, ToLane = (byte)RingLanes(outOf)[1], Kind = LaneRuleKind.Connect },
+            }), Is.True);
+            Assert.That(JunctionEditor.SetArm(Em, node, road, new ArmSettings { Crossing = CrossingRule.Marked }), Is.True);
+
+            List<Notification> told = Redesign(RoundaboutSize.Compact, out BuildRoundaboutCommand command);
+            Assert.That(command.Plan.SettingsDropped, Is.True);
+            Assert.That(told.Count, Is.EqualTo(1));
+            Assert.That(math.distance(told[0].Location.xz, float2.zero), Is.LessThan(0.1f));
+            (node, road, _, _) = Entry(east, RoundaboutSize.Compact);
+            Assert.That(LaneConnectionEditor.HasRules(Em, node), Is.False, "it has one lane, and this was for the inner one");
+            Assert.That(JunctionEditor.GetArm(Em, node, road).Crossing, Is.EqualTo(CrossingRule.Marked), "the rest stays");
+            AssertNothingStale();
+        }
+
+        [Test]
+        public void WhatWasSetWhereNoRoadJoinsIsDroppedAndThePlayerIsTold()
+        {
+            // No road from the south: the ring only bends there.
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-150, 0, 0), new float3(150, 0, 0))), Is.GreaterThan(0));
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(float3.zero, new float3(0, 0, 150))), Is.GreaterThan(0));
+            Assert.That(Build(float3.zero, RoundaboutSize.SingleLane, out _), Is.True);
+            Entity bend = RoadNetworkEditor.FindNode(Em, new float3(0, 0, -RoundaboutDesign.Spec(RoundaboutSize.SingleLane).CentreRadius), 0.5f);
+            Assert.That(Em.GetBuffer<NodeSegment>(bend).Length, Is.EqualTo(2));
+            Assert.That(JunctionEditor.SetArm(Em, bend, Em.GetBuffer<NodeSegment>(bend)[0].Segment, new ArmSettings { Crossing = CrossingRule.Marked }), Is.True);
+
+            Assert.That(Redesign(RoundaboutSize.TwoLane, out BuildRoundaboutCommand command).Count, Is.EqualTo(1));
+            Assert.That(command.Plan.SettingsDropped, Is.True);
+            AssertNothingStale();
+        }
+
+        [Test]
+        public void NobodyIsToldWhenNothingIsDropped()
+        {
+            Crossroads();
+            Assert.That(Build(float3.zero, RoundaboutSize.SingleLane, out _), Is.True);
+            Assert.That(Redesign(RoundaboutSize.TwoLane, out _), Is.Empty, "nothing was set");
+            SetEntry(new float3(1, 0, 0), RoundaboutSize.TwoLane, 1);
+            Assert.That(Redesign(RoundaboutSize.Compact, out _), Is.Empty, "all of it stays");
+            AssertEntry(new float3(1, 0, 0), RoundaboutSize.Compact, 1);
+        }
+
+        /// <summary>Redesigns the ring with the command, and what the player was told.</summary>
+        List<Notification> Redesign(RoundaboutSize size, out BuildRoundaboutCommand command)
+        {
+            var told = new List<Notification>();
+            void Hear(Notification n) => told.Add(n);
+            NotificationFeed.Posted += Hear;
+            try
+            {
+                command = new BuildRoundaboutCommand(float3.zero, size, TerraformContext.ScenarioEditor);
+                command.Apply(Em, 0);
+            }
+            finally
+            {
+                NotificationFeed.Posted -= Hear;
+            }
+
+            Assert.That(command.Built, Is.True, command.Reason);
+            return told;
         }
     }
 }

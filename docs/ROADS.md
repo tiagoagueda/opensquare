@@ -1705,9 +1705,18 @@ and are in the earthworks. The new ring keeps the old one's street name, utility
 lines, trolleybus wires and state ownership; the roads keep their names, age,
 lane controls and the filters at their far ends. The owner pays the new ring
 less what taking the old one down gives back (a demolition's price,
-`RoadCostRules.DemolitionCents`). Settings the player made at the old ring's
-nodes go with them. One-way rings of an imported city are plain road and are
-not recognised.
+`RoadCostRules.DemolitionCents`). One-way rings of an imported city are plain
+road and are not recognised.
+
+What the player set at the old ring's junctions
+([Junction settings](#junction-settings)) goes to the new ring where the same road
+joins it (#1653, `CarryRingSettings`). The road keeps its lanes; the new ring's
+roads into and out of the junction stand for the old ones, their lanes counted
+from the outer kerb. What does not fit is dropped, and a notice at the roundabout
+says so (`RoundaboutPlan.SettingsDropped`): settings where no road joins (a bend of
+the ring) or whose road does not reach the new one, rules for a lane the new ring
+has not, and lane connections and turn bans the lane connector would refuse there
+(`LaneNetworkBuilder.FittingLaneRules`). There is no undo, as for the first ring.
 
 ## The lane network
 
@@ -1839,7 +1848,8 @@ piece its lane is on, and what is set for the whole road to both. The new
 junction starts with the game's choices. Undoing the new road takes it away and
 leaves the old one split, settings and all. A settings buffer is read only at
 the two end nodes, so big imports are not slowed. Lost still: settings of a
-junction the roundabout replaces, and at the nodes of a ring that is redesigned.
+junction the roundabout replaces. A ring that is redesigned hands on those at its
+own junctions ([Roundabouts](#roundabouts), #1653).
 
 Track taken up and laid again when a platform island is resized keeps them at
 its two ends (#1653, `RelaidJunctions`, from `IslandBuilds`). The settings go to
