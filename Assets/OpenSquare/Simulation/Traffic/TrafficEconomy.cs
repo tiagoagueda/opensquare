@@ -13,6 +13,7 @@ using CargoPort = OpenSquare.Core.Transit.CargoPort;
 using SeaFreight = OpenSquare.Core.Transit.SeaFreight;
 using SeaFreightFleet = OpenSquare.Core.Transit.SeaFreightFleet;
 using SeaFreightBoats = OpenSquare.Core.Transit.SeaFreightBoats;
+using AirFreightBook = OpenSquare.Core.Transit.AirFreightBook;
 
 namespace OpenSquare.Simulation.Traffic
 {
@@ -90,7 +91,7 @@ namespace OpenSquare.Simulation.Traffic
     /// railway with no freight service, or sea, air and pipelines) arrive
     /// after an estimate. Times run on the movement clock, like the vehicles.
     /// </summary>
-    public sealed class TrafficFreightCarrier : IFreightCarrier
+    public sealed partial class TrafficFreightCarrier : IFreightCarrier
     {
         /// <summary>Furthest a firm may be from the road it ships from, in metres.</summary>
         public const float MaxAccessMetres = 2000f;
@@ -287,6 +288,7 @@ namespace OpenSquare.Simulation.Traffic
             m_Tick = tick;
             Rail.Goods = Sea.Book.Goods = GoodOf; // #1363: explosives keep their distance in a train
             Rooms = new Freight.FreightTerminalRooms(this);
+            Air.Clock = tick; // #1421
         }
 
         /// <summary>The city's freight terminals as the economy asks them (#1363): what they take and have room for. Counted again each time the economy collects.</summary>
@@ -536,6 +538,9 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
+            // By air from an airport with a cargo shed (issue #1421): lorries at its truck docks and its planes; from any other, the estimate below.
+            if (shipment.Mode == TransportMode.Air && shipment.ByAir != null && DispatchByAir(shipment, now)) return;
+
             // Oil pipelines (issue #255): nothing drives; the oil flows through at pipeline speed, in one part.
             if (shipment.Mode == TransportMode.Pipeline)
             {
@@ -779,7 +784,8 @@ namespace OpenSquare.Simulation.Traffic
             {
                 Consignment goods = thenByRail.Value;
                 goods.ReadyTick = tick;
-                BookFor(goods.Line).Consign(goods);
+                if (AirFreightBook.IsAirLine(goods.Line)) Air.HandIn(goods);
+                else BookFor(goods.Line).Consign(goods);
                 return;
             }
 
@@ -790,10 +796,10 @@ namespace OpenSquare.Simulation.Traffic
         Core.Freight.StockClass StockAboard(int agent) => Rail.TryLorry(agent, out Consignment goods) ? goods.Stock : Core.Freight.StockClass.None;
 
         Consignment? LorryGoods(int agent) =>
-            Rail.TakeLorry(agent, out Consignment goods) || Sea.Book.TakeLorry(agent, out goods) ? goods : (Consignment?)null;
+            Rail.TakeLorry(agent, out Consignment goods) || Sea.Book.TakeLorry(agent, out goods) || Air.Landside.TakeLorry(agent, out goods) ? goods : (Consignment?)null;
 
-        /// <summary>The book a freight service's goods are in: the cargo ships' for a sea service (#216), else the freight trains'.</summary>
-        RailFreightBook BookFor(int line) => SeaFreight.IsSeaLine(line) ? Sea.Book : Rail;
+        /// <summary>The book a freight service's goods are in: the cargo ships' for a sea service (#216), the lorries' to an airport's docks (#1421), else the freight trains'.</summary>
+        RailFreightBook BookFor(int line) => SeaFreight.IsSeaLine(line) ? Sea.Book : AirFreightBook.IsAirLine(line) ? Air.Landside : Rail;
 
         /// <summary>
         /// What came off the freight trains: exports at the map edge are delivered
@@ -1003,6 +1009,8 @@ namespace OpenSquare.Simulation.Traffic
             ulong now = m_Tick();
             UpdateSea(now);
             TakeFromTrains(now);
+            UpdateAir();
+            TakeOffPlanes(now);
             m_Arrivals.Sort((a, b) => a.tick != b.tick ? a.tick.CompareTo(b.tick) : a.sequence.CompareTo(b.sequence));
             int count = 0;
             while (count < m_Arrivals.Count && m_Arrivals[count].tick <= now)
@@ -1114,7 +1122,7 @@ namespace OpenSquare.Simulation.Traffic
                 return null;
             }
 
-            int gates = math.max(Rail.LorryGatesAt(at), Sea.Book.LorryGatesAt(at));
+            int gates = math.max(math.max(Rail.LorryGatesAt(at), Sea.Book.LorryGatesAt(at)), Air.Landside.LorryGatesAt(at));
             if (gates <= 0)
             {
                 return null;
@@ -1452,6 +1460,7 @@ namespace OpenSquare.Simulation.Traffic
             m_InTransit.Clear();
             m_Remaining.Clear();
             m_Arrivals.Clear();
+            Air.Clear(); // its own section comes later, and an older save has none (#1421)
             m_Bays.Clear();
             m_Zones.Clear();
             m_ZonesOf = null;

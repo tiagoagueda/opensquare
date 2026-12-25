@@ -15,6 +15,16 @@ namespace OpenSquare.Core.Air
         public static long FeeCents(long kg, AerodromeRules rules = null) =>
             kg <= 0 ? 0 : (long)System.Math.Round(kg * (rules ?? AerodromeRules.Current).Cargo.FeeEurT / 10.0);
 
+        /// <summary>
+        /// Pays the airport's cargo income, cents, into the city's budget: at a concession the operator keeps it and the
+        /// city gets its fee on it (decision AC4), as with the airport's other charges.
+        /// </summary>
+        public static void Pay(Economy.MunicipalBudget budget, bool concession, long cents)
+        {
+            if (concession) cents = cents * AerodromeRules.Current.ConcessionFeeBp / 10_000;
+            if (cents > 0) budget?.Receive(concession ? AirportCharges.ConcessionLine : CargoLine, cents);
+        }
+
         /// <summary>The yearly rent of an airport's open cargo buildings, cents.</summary>
         public static long RentCentsPerYear(Airport airport, AerodromeRules rules = null)
         {

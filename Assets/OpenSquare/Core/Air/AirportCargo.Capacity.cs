@@ -363,6 +363,7 @@ namespace OpenSquare.Core.Air
         {
             if (airport?.Plan == null || !airport.Plan.Cargo.ShedOpened) return;
             site.HasCargoShed = true;
+            site.Number = airport.Number;
             site.CargoKgPerDay = CapacityOf(airport).KgPerDay;
             (float x, float z) = Gate(airport, site.Position);
             site.CargoPosition = new MapPoint((int)Math.Round(x), (int)Math.Round(z));

@@ -127,7 +127,7 @@ goods come in by. Freight costs a handling charge plus a rate per tonne and
 kilometre by mode (road 0.12, rail 0.05, sea 0.02, air 1.50, pipeline 0.02),
 over the straight distance times 1.3. These are the outside carriers' rates;
 on the road a local haulier may carry the goods for less (see "Hauliers"). Air carries only goods worth 20 or more
-a kilogram; pipelines only liquids and gas. Business services from outside
+a kilogram, and from an airport with a cargo shed the listed shares of others (see "Air cargo"); pipelines only liquids and gas. Business services from outside
 need no link (remote work).
 
 By rail, the drawn freight terminals at the link's railway end say what they
@@ -213,6 +213,52 @@ for tests). Code: `Core/Economy/SeaAirLinks.cs`,
 - Ids: road links from 0, railways from 2^20, sea links from 2 × 2^20, air
   links from 3 × 2^20, each in position order. Links are a view of the
   networks, saved with the economy as before; nothing new is saved.
+
+### Air cargo (issue #1421)
+
+Until its first cargo shed opens, an airport trades by its runways as above.
+From then on its sheds decide what it carries, for good ("Air cargo" in
+[AVIATION.md](AVIATION.md)): the link's capacity is `AirportCargo.CapacityOf`'s
+kilograms a day (none when its sheds are shut or gone), and
+`ExternalLinkView.Airport` is its number, by which the economy asks
+`EconomyServices.Air` (`IAirTrade`) about it. Code: `Core/Transit/AirFreight*.cs`,
+`EconomyWorld.Air.cs`, `Simulation/Traffic/TrafficEconomy.Air.cs`.
+
+- **What flies** (`AirFreightShares`). A good worth 20 a kilogram flies whole;
+  its `air` shares say which part goes express, by mail, in the vault and so on.
+  A cheaper good flies only in those shares. Shares that together pass the whole
+  are cut at it. A good with a UN class goes to the dangerous goods room whole;
+  one whose share of a treatment is all of it (medicines: the cold room) needs
+  that room for its express too.
+- **What an airport takes.** Each part needs its room, or it goes another way.
+  Express and mail with no hub or centre, or a full one, use the general floor.
+  Outsize goods and those for cargo aircraft only need a freighter: they take no
+  more a day than the freighter stands lift, or, before the first freighter
+  stand opens, one narrow freighter in and out where a stand is large enough for
+  it. Every air route goes abroad, so while `needs_bonded` holds a shed with no
+  bonded zone trades nothing. Goods booked in a day fill that day's floors, and
+  the sheds hold at most 2 days' work.
+- **Shares go first.** On freight cost alone a road nearly always wins, and
+  nobody sends express for the cheap freight. So when a firm is about to trade
+  beyond the map another way, the good's shares go by the cheapest airport that
+  has room, at the air rate, and the rest the way it chose. A share under 50 kg
+  is not sent on its own.
+- **How they go** (`AirFreightBook`). An export goes by lorry to the airport's
+  truck docks (not the terminal), at as many gates as there are docks, and waits
+  in the shed. An import waits beyond the map. The planes take them, what only a
+  freighter takes first, then express and mail, then the rest, first come first
+  served; what does not fit waits for the next. An import goes on by lorry from
+  the docks. A shipment is delivered when its last part is. After a diversion the
+  goods come off where the plane is; those of a plane that is lost wait again.
+  What no plane took in 3 days goes by road to or from another airport (a road
+  feeder service), through the shed and with its fee. Goods of an airport that is
+  removed are handed on at once; those in a room that is removed still fly.
+- **Money.** `tariff:airport_cargo`: each hour the handling fee on the goods
+  that went through (`fee_eur_t`), and each day the rent of the cargo buildings
+  that work (`rent_eur_m2_year`, 365 days adding up to the year to the cent). At
+  a concession the city gets only its fee on them, `tariff:airport_concession`.
+- **Saved** in `freight.air`. An older save has none: its goods by air arrive by
+  the estimate they left by.
 
 ### Hauliers (issue #301)
 
@@ -1589,6 +1635,10 @@ loops to Burst jobs is the path if cities of hundreds of thousands need it.
   coarse grid and ignores bridges' clearance and depth (the boats' waterways,
   #214, check those for the ships themselves); an airport's routes do not yet
   depend on the airlines or destinations it has.
+- Air cargo (#1421): every air route leads to the country and the world
+  together, so a flight inside the country needs the bonded zone too; goods do
+  not change planes at an airport, and the road feeder's other airport is not
+  drawn.
 - Commuting out: out-commuters use no road capacity at the edge (in-commuters
   fill the morning peak inward, they go the other way); a city post is filled
   by an in-commuter before a resident working outside is called back, which

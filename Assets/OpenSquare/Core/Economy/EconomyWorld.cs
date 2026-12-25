@@ -28,6 +28,8 @@ namespace OpenSquare.Core.Economy
         public Freight.IFreightTerminals Terminals;
         /// <summary>Null: no firm has a railway siding of its own to pay for (#1363).</summary>
         public Freight.IFirmSidings Sidings;
+        /// <summary>Null: airports trade by their runways alone (#1421; the simulation sets the trade of those with a cargo shed).</summary>
+        public Transit.IAirTrade Air;
     }
 
     /// <summary>Something the player should hear about, turned into a notification by the simulation layer.</summary>
@@ -380,7 +382,7 @@ namespace OpenSquare.Core.Economy
             switch (mode)
             {
                 case TransportMode.Pipeline: return good.Cargo == CargoClass.Liquid || good.Cargo == CargoClass.Gas;
-                case TransportMode.Air: return good.WorldPriceCents * 1000 / Math.Max(1, good.MassKgPerUnit) >= 20_00 * 1000; // at least 20 per kg
+                case TransportMode.Air: return Transit.AirFreightShares.FliesWhole(good); // at least 20 per kg
                 case TransportMode.Sea:
                 case TransportMode.Rail: return good.Cargo != CargoClass.None;
                 default: return good.Cargo != CargoClass.None;
@@ -402,6 +404,7 @@ namespace OpenSquare.Core.Economy
 
             // What the port's berths and tanks take (#1363).
             if (l.View.Mode == TransportMode.Sea) return Transport.SeaCargo.Carries(l.View.PortHandles, l.View.FoodGrade, good);
+            if (ByAirport(l)) return Services.Air.Carries(l.View.Airport, good, Abroad(l)); // its sheds and their rooms (#1421)
             return ModeCarries(l.View.Mode, good) && (!ByTerminal(l) || Services.Terminals.Carries(l.Id, good, firm.Position, firm.SiteId, direction));
         }
 
@@ -424,6 +427,9 @@ namespace OpenSquare.Core.Economy
                 long roomKg = Services.Terminals.RoomKg(l.Id, good, firm.Position, firm.SiteId, direction, m_SharedOut.Contains(l.Id) ? 0 : EconomyMath.MulDiv(wanted, good.MassKgPerUnit, EconomyMath.MilliPerUnit));
                 if (roomKg != long.MaxValue) room = Math.Min(room, EconomyMath.MulDiv(roomKg, EconomyMath.MilliPerUnit, Math.Max(1, good.MassKgPerUnit)));
             }
+
+            // An airport no more than its sheds' rooms and floor take of the good (#1421).
+            if (room > 0 && ByAirport(l)) room = Math.Min(room, EconomyMath.MulDiv(AirRoomKg(l, good, wanted), EconomyMath.MilliPerUnit, Math.Max(1, good.MassKgPerUnit)));
 
             int network = PipelineOfLink(l);
             return network < 0 ? room : Math.Min(room, PipelineRoomMu(network, good));
@@ -500,6 +506,7 @@ namespace OpenSquare.Core.Economy
                 DispatchedMs = NowMs,
                 Terminal = booking.Terminal,
                 Stock = booking.Stock,
+                ByAir = booking.ByAir,
             };
             if (toFirm >= 0) m_InTransit.Add(s.Id, s);
             if (mode == TransportMode.Road && payer != null && ArrangeHaulage(s, payer, freightPaid, out long pickupMs) && WaitForVehicles(s, pickupMs)) return s.Id;
@@ -525,6 +532,7 @@ namespace OpenSquare.Core.Economy
             GoodDef g = Catalog.Goods[good];
             if (ByTerminal(l))
                 Services.Terminals.Book(l.Id, g, firm.Position, firm.SiteId, direction, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit), m_Bookings, m_SharedOut.Contains(l.Id));
+            if (ByAirport(l)) m_Bookings.Add(BookByAir(l, g, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit)));
             if (m_Bookings.Exists(b => b.Stock == Freight.StockClass.Parcels)) m_SharedOut.Add(l.Id);
             for (int i = 0; i + 1 < m_Bookings.Count; i++)
             {
@@ -1007,8 +1015,10 @@ namespace OpenSquare.Core.Economy
             GoodDef g = Catalog.Goods[good];
             bool anyOffer = false;
             m_SharedOut.Clear();
-            for (int round = 0; round < 3 && need > 0; round++)
+            StartAirTrade();
+            for (int round = 0; round < 3 + m_AirRounds && need > 0; round++)
             {
+                m_AirSharesOnly = false;
                 Firm bestFirm = null;
                 ExternalLink bestLink = null;
                 ExternalRegion bestRegion = null;
@@ -1075,6 +1085,7 @@ namespace OpenSquare.Core.Economy
                 }
 
                 if (bestFirm == null && bestLink == null && !bestRemote) break;
+                if (SharesByAir(g, buyer, Freight.FreightDirection.Import, need, ref bestLink, ref bestRegion, ref bestFreight)) bestCost = bestRegion.Price[good] + bestFreight;
 
                 long qty = need;
                 long affordable = buyer.Cash > 0 ? EconomyMath.Affordable(buyer.Cash, bestCost) : 0;
@@ -1091,6 +1102,7 @@ namespace OpenSquare.Core.Economy
                     if (!g.IsService) qty = Math.Min(qty, LinkRoomFor(bestLink, g, buyer, Freight.FreightDirection.Import, qty));
                 }
 
+                if (qty <= 0 && PassOverAir(bestLink)) continue;
                 if (qty <= 0) break;
 
                 long price = bestCost - bestFreight;
@@ -1180,8 +1192,10 @@ namespace OpenSquare.Core.Economy
                 // The best paying link first; what a full link cannot take goes by the next best,
                 // and what none can take today stays in stock for another day.
                 m_SharedOut.Clear();
-                for (int round = 0; round < 3 && surplus > 0; round++)
+                StartAirTrade();
+                for (int round = 0; round < 3 + m_AirRounds && surplus > 0; round++)
                 {
+                    m_AirSharesOnly = false;
                     ExternalLink best = null;
                     ExternalRegion to = null;
                     long bestNet = 0;
@@ -1206,8 +1220,11 @@ namespace OpenSquare.Core.Economy
                     }
 
                     if (best == null) break;
+                    long byAir = 0;
+                    if (SharesByAir(g, f, Freight.FreightDirection.Export, surplus, ref best, ref to, ref byAir)) bestNet = to.Price[r.Good] - byAir;
                     long qty = Math.Min(surplus, to.DemandMuPerDay[r.Good] - to.BoughtToday[r.Good]);
                     qty = Math.Min(qty, LinkRoomFor(best, g, f, Freight.FreightDirection.Export, qty));
+                    if (qty <= 0 && PassOverAir(best)) continue;
                     if (qty <= 0) break;
                     long revenue = EconomyMath.Value(qty, to.Price[r.Good]);
                     long freight = EconomyMath.Value(qty, to.Price[r.Good] - bestNet);
