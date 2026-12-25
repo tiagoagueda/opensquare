@@ -230,6 +230,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFirmTooPoorForAShareWorthSendingStillBuysByRoad()
+        {
+            var town = new Town(Cloth, false, Airports(Every));
+            town.Firm.Cash = 2_400_00; // about 400 kg, whose tenth is under the 50 kg worth a lorry
+            town.FirstTrade();
+            Assert.AreEqual(0, town.Kg(TransportMode.Air));
+            Assert.That(town.Kg(TransportMode.Road), Is.InRange(200, 400));
+        }
+
+        [Test]
         public void WithNoOtherWayACheapGoodStillFliesOnlyItsShare()
         {
             var town = new Town(Cloth, true, Airports(Every), road: false);

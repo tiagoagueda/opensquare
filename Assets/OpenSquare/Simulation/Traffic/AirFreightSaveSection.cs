@@ -31,10 +31,19 @@ namespace OpenSquare.Simulation.Traffic
 
         public override void Read(SaveReader r)
         {
+            TrafficSystem traffic = r.EntityManager.World?.GetExistingSystemManaged<TrafficSystem>();
+            traffic?.PlugInAirCargo();
             if (!r.In.ReadBoolean()) return;
-            TrafficFreightCarrier freight = r.EntityManager.World?.GetExistingSystemManaged<TrafficSystem>()?.Freight;
-            if (freight != null) freight.ReadAir(r.In);
+            if (traffic?.Freight != null) traffic.Freight.ReadAir(r.In);
             else new Core.Transit.AirFreightBook().Read(r.In);
+        }
+
+        /// <summary>An older save: nothing in the air, and the planes ask this city's book from the first tick on.</summary>
+        public override void ReadMissing(SaveReader r)
+        {
+            TrafficSystem traffic = r.EntityManager.World?.GetExistingSystemManaged<TrafficSystem>();
+            traffic?.Freight?.Air.Clear();
+            traffic?.PlugInAirCargo();
         }
     }
 }

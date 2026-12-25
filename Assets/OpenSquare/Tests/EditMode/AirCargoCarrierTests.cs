@@ -5,9 +5,11 @@ using NUnit.Framework;
 using OpenSquare.Core;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
 using OpenSquare.Simulation.Traffic;
+using Unity.Entities;
 
 namespace OpenSquare.Tests
 {
@@ -107,6 +109,37 @@ namespace OpenSquare.Tests
             c.Air.Depart(Flight(3, 5_000));
             c.CollectDelivered(0, delivered);
             Assert.That(delivered, Is.EqualTo(new[] { 8L }));
+        }
+
+        /// <summary>The planes may step before the traffic does: on a loaded game's first tick they must find its goods, not no trade or another game's.</summary>
+        [Test]
+        public void ALoadedGamesPlanesFindItsGoodsBeforeTheTrafficHasStepped()
+        {
+            var sections = new List<SaveSection> { new AirFreightSaveSection() };
+            using var a = new World("air cargo, saved");
+            using var b = new World("air cargo, loaded");
+            try
+            {
+                AirFreightBook book = a.CreateSystemManaged<TrafficSystem>().Freight.Air;
+                book.Refresh(m_Airports, null, 800);
+                book.ConsignImport(Shipment(7, true), null);
+                List<SaveChunk> saved = WorldSaver.Capture(a.EntityManager, sections, new List<string>());
+                AirFreightBook loaded = b.CreateSystemManaged<TrafficSystem>().Freight.Air;
+                AirFreight.Current = null;
+                WorldSaver.Restore(b.EntityManager, saved, sections, new List<string>());
+                Assert.That(AirFreight.Current, Is.SameAs(loaded));
+                Assert.That(AirFreight.Current.Waiting(1, true, AirCargoOffer.Belly).TotalKg, Is.EqualTo(900));
+
+                AirFreight.Current = null;
+                WorldSaver.Restore(b.EntityManager, new List<SaveChunk>(), sections, new List<string>());
+                Assert.That(AirFreight.Current, Is.SameAs(loaded), "a save without the section");
+                Assert.That(loaded.WaitingGoods, Is.Empty);
+            }
+            finally
+            {
+                AirFreight.Current = null;
+                EconomySession.Services.Air = null;
+            }
         }
 
         [Test]

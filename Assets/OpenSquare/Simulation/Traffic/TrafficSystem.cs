@@ -788,8 +788,7 @@ namespace OpenSquare.Simulation.Traffic
 
             // Air cargo (#1421): the trade the economy asks and the planes load from.
             Freight.FollowEconomy();
-            if (services.Air != Freight.Air) services.Air = Freight.Air;
-            if (Core.Air.AirFreight.Current != Freight.Air) Core.Air.AirFreight.Current = Freight.Air;
+            PlugInAirCargo();
 
             if (services.Travel != TravelTimes)
             {
@@ -800,6 +799,17 @@ namespace OpenSquare.Simulation.Traffic
             {
                 services.Connections = ExternalConnections;
             }
+        }
+
+        /// <summary>
+        /// This city's air cargo is the one the economy and the planes use (#1421). Also as a game is loaded: the planes may
+        /// step before the traffic does, and would find no goods on a loaded game's first tick that an unsaved one has.
+        /// </summary>
+        internal void PlugInAirCargo()
+        {
+            EconomyServices services = EconomySession.Services;
+            if (services.Air != Freight.Air) services.Air = Freight.Air;
+            if (Core.Air.AirFreight.Current != Freight.Air) Core.Air.AirFreight.Current = Freight.Air;
         }
 
         /// <summary>The traffic of a world, or null when the world has no traffic system or no network yet.</summary>
