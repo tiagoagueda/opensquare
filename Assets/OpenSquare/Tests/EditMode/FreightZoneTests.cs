@@ -1,0 +1,650 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Commands;
+using OpenSquare.Core.Air;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
+using OpenSquare.Core.Modding;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using OpenSquare.Core.Undo;
+using OpenSquare.Core.Zoning;
+using OpenSquare.Simulation.Freight;
+using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Stations;
+using OpenSquare.Simulation.Transport;
+using OpenSquare.Simulation.Underground;
+using OpenSquare.Simulation.Zoning;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// The distance dangerous goods of a goods terminal keep (#1363): from buildings, streets and each other, both ways round,
+    /// what is spared, and that nothing that stands is asked again. A track lies along x from 0 to 600; racks and tanks stand
+    /// on its +z side.
+    /// </summary>
+    public class FreightZoneTests
+    {
+        World m_World;
+        bool m_Editor;
+
+        EntityManager Em => m_World.EntityManager;
+
+        static float Hard => FreightPlaceRules.Current.DangerousZone.Hard;
+        static float Preferred => FreightPlaceRules.Current.DangerousZone.Preferred;
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_World = new World("freight zones");
+            Entity clock = Em.CreateEntity(typeof(Core.SimClock));
+            Em.SetComponentData(clock, Core.SimClock.Create(1, GameCalendar.DefaultStartMs));
+            m_Editor = Core.GameSession.IsScenarioEditor;
+            Core.GameSession.IsScenarioEditor = false;
+            FreightFixtures.ResetRules();
+            EconomySession.Reset();
+            EconomySession.Prepare(FreightFixtures.Goods, null);
+            Build(Bezier3.Line(float3.zero, new float3(600f, 0f, 0f)), Rail());
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Core.GameSession.IsScenarioEditor = m_Editor;
+            FreightFixtures.ResetRules();
+            EconomySession.Reset();
+            m_World.Dispose();
+        }
+
+        static CrossSection Rail()
+        {
+            CrossSection section = RoadPresets.Get(RailPresets.Compose(RailKind.Heavy, 1, Electrification.None, RailRules.Current).Id).Clone();
+            section.SpeedLimit = 40f / 3.6f;
+            return section;
+        }
+
+        static CrossSection Street => RoadPresets.Get(RoadPresets.LocalStreet);
+
+        void Build(Bezier3 curve, CrossSection section) =>
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, curve, section, TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+
+        RoadPlan Plan(Bezier3 curve, CrossSection section) => RoadNetworkEditor.Plan(Em, curve, section, RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor);
+
+        Entity Track => RoadNetworkEditor.FindSegment(Em, new float3(300f, 0f, 0f), RoadSpec.SnapRadius, out _);
+
+        static Bezier3 Along(float z, float from = 200f, float to = 500f) => Bezier3.Line(new float3(from, 0f, z), new float3(to, 0f, z));
+
+        LoadingPlaceRequest RackAt(float from, TankProduct product = TankProduct.Oil) =>
+            new LoadingPlaceRequest { Kind = product == TankProduct.Gas ? LoadingPlaceKind.GasRack : LoadingPlaceKind.TankRack, Host = LoadingHost.Track, Product = product, From = from, To = from + 40f, Side = -1, Width = 10f };
+
+        LoadingPlacePlan CheckRack(float from, TankProduct product = TankProduct.Oil) => FreightQueries.Check(Em, Track, RackAt(from, product));
+
+        Entity Rack(float from = 300f, TankProduct product = TankProduct.Oil)
+        {
+            LoadingPlacePlan plan = CheckRack(from, product);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            return FreightEditor.AddPlace(Em, Track, plan, 1_000_00, 1_000_00);
+        }
+
+        static StorageRequest TankAt(float x, float z, TankProduct product = TankProduct.Oil) => new StorageRequest
+        {
+            Kind = product == TankProduct.Gas ? FreightStorageKind.GasTank : FreightStorageKind.Tank, Product = product, Step = 1_000,
+            Ground = new Rect2(new float2(x, z), new float2(0f, 1f), new float2(7f, 7f)),
+        };
+
+        // The rectangle a place or store stands on.
+        Rect2 GroundOf(Entity part)
+        {
+            List<Rect2> ground = FreightQueries.FreightHazards(Em).Where(p => p.Part == part).Select(p => p.Site.Footprint).ToList();
+            Assert.That(ground.Count, Is.EqualTo(1), "beside straight track it is one piece");
+            return ground[0];
+        }
+
+        float Back(Entity rack)
+        {
+            float4 b = GroundOf(rack).Bounds();
+            return b.w;
+        }
+
+        static Rect2 House(float x, float z) => new Rect2(new float2(x, z), new float2(0f, -1f), new float2(8f, 8f));
+
+        // A house whose front wall is this far behind the rack.
+        Rect2 HouseBehind(Entity rack, float metres) => House(320f, Back(rack) + metres + 8f);
+
+        void PutHouse(Rect2 at)
+        {
+            Entity e = Em.CreateEntity(typeof(Building));
+            Em.SetComponentData(e, new Building { Plot = at, Footprint = at, Floors = 2, GroundFloorHeight = 3f, UpperFloorHeight = 3f, Homes = 1, HousingArea = 80f, BuiltYear = 2000 });
+        }
+
+        [Test]
+        public void TheListHasEveryPlaceAndStoreAndIsRightAfterAnEdit()
+        {
+            var sites = new List<HazardSite>();
+            FreightQueries.HazardSites(Em, sites);
+            Assert.That(sites, Is.Empty);
+            Entity rack = Rack();
+            FreightQueries.HazardSites(Em, sites);
+            Assert.That(sites.Count, Is.EqualTo(1));
+            Assert.That(sites[0].Kind, Is.EqualTo(HazardSiteKind.Rack));
+            Assert.That(sites[0].Classes, Is.Not.Zero);
+            Assert.That(sites[0].Product, Is.EqualTo(TankProduct.Oil));
+            Assert.That(sites[0].Terminal, Is.Not.Zero);
+
+            // Asked again without a change it is the same list; a split of the track moves nothing.
+            Assert.That(FreightQueries.FreightHazards(Em), Is.SameAs(FreightQueries.FreightHazards(Em)));
+            Rect2 before = GroundOf(rack);
+            Assert.That(RoadNetworkEditor.NodeAt(Em, new float3(100f, 0f, 0f), 1f), Is.Not.EqualTo(Entity.Null));
+            Assert.That(math.distance(GroundOf(rack).Centre, before.Centre), Is.LessThan(0.2f));
+
+            FreightEditor.Remove(Em, rack);
+            sites.Clear();
+            FreightQueries.HazardSites(Em, sites);
+            Assert.That(sites, Is.Empty);
+        }
+
+        [Test]
+        public void ABuildingKeepsTheLimitDistance()
+        {
+            Entity rack = Rack();
+            Assert.That(FreightZones.BuildingRefusal(Em, HouseBehind(rack, Hard - 0.5f)), Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            Assert.That(FreightZones.BuildingRefusal(Em, HouseBehind(rack, Hard + 0.1f)), Is.Null);
+            Assert.That(FreightZones.BuildingRefusal(Em, GroundOf(rack)), Is.EqualTo(FreightZones.PartThere));
+            Assert.That(OverheadStructures.BuildingRefusal(Em, HouseBehind(rack, 2f), 0f, 6f), Is.EqualTo(FreightPlaceRules.TooNearDanger), "services and the rest ask it there");
+            Assert.That(FreightZones.PartRefusal(Em, HouseBehind(rack, 2f)), Is.Null, "a bench or a tree may stand there");
+        }
+
+        [Test]
+        public void ARebuiltHouseMayStandAsNearAsTheOldOne()
+        {
+            Entity rack = Rack();
+            Rect2 old = HouseBehind(rack, 3f);
+            Assert.That(FreightZones.BuildingRefusal(Em, old, old), Is.Null);
+            Assert.That(FreightZones.BuildingRefusal(Em, HouseBehind(rack, 4f), old), Is.Null);
+            Assert.That(FreightZones.BuildingRefusal(Em, HouseBehind(rack, 1f), old), Is.EqualTo(FreightPlaceRules.TooNearDanger), "but no nearer");
+        }
+
+        [Test]
+        public void FoodTanksHaveNoZone()
+        {
+            Entity rack = Rack(product: TankProduct.Food);
+            Assert.That(FreightZones.BuildingRefusal(Em, HouseBehind(rack, 1f)), Is.Null);
+            Assert.That(Plan(Along(Back(rack) + Street.HalfWidth + 1f), Street).PlatformReason, Is.Null.Or.Empty);
+        }
+
+        [Test]
+        public void AStreetKeepsItAndATrackNeedNot()
+        {
+            Entity rack = Rack();
+            RoadPlan near = Plan(Along(Back(rack) + Street.HalfWidth + Hard - 1f), Street);
+            Assert.That(near.Issue, Is.EqualTo(RoadPlan.Problem.Platform));
+            Assert.That(near.PlatformReason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            Assert.That(Plan(Along(Back(rack) + Street.HalfWidth + Hard + 0.5f), Street).PlatformReason, Is.Null.Or.Empty);
+            Assert.That(Plan(Along(Back(rack) + 6f), Rail()).PlatformReason, Is.Null.Or.Empty, "track may");
+        }
+
+        [Test]
+        public void AStreetOnABridgeOrInATunnelPasses()
+        {
+            Entity rack = Rack();
+            Bezier3 over = Along(Back(rack) + Street.HalfWidth + 2f);
+            float high = HazardZones.PassClearance + 0.5f;
+            Assert.That(FreightZones.RoadRefusal(Em, over, high, high, true, Street.HalfWidth), Is.Null);
+            Assert.That(FreightZones.RoadRefusal(Em, over, -high, -high, true, Street.HalfWidth), Is.Null);
+            Assert.That(FreightZones.RoadRefusal(Em, over, 2f, 2f, true, Street.HalfWidth), Is.EqualTo(FreightPlaceRules.TooNearDanger), "too low");
+            Assert.That(FreightZones.RoadRefusal(Em, over, high, high, false, Street.HalfWidth), Is.EqualTo(FreightPlaceRules.TooNearDanger), "on a hill it is no bridge");
+        }
+
+        [Test]
+        public void AStreetIsNotWidenedIntoTheZoneButMayStayAndNarrow()
+        {
+            // The street is there first, nearer than the wide one may be.
+            CrossSection avenue = RoadPresets.Get(RoadPresets.Avenue);
+            Assert.That(avenue.HalfWidth, Is.GreaterThan(Street.HalfWidth + 1f));
+            Entity rack = Rack();
+            float z = Back(rack) + Street.HalfWidth + Hard + 0.5f;
+            Build(Along(z), Street);
+            Entity street = RoadNetworkEditor.FindSegment(Em, new float3(320f, 0f, z), RoadSpec.SnapRadius, out _);
+            Assert.That(FreightGuard.SectionRefusal(Em, street, avenue), Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, street, avenue, TerraformContext.ScenarioEditor, out _), Is.False);
+            Assert.That(FreightGuard.SectionRefusal(Em, street, Street), Is.Null);
+        }
+
+        [Test]
+        public void ARoundaboutKeepsItToo()
+        {
+            Entity rack = Rack();
+            float3 near = new float3(320f, 0f, Back(rack) + 23f), far = new float3(320f, 0f, Back(rack) + 120f);
+            RoundaboutPlan plan = RoadNetworkEditor.PlanRoundabout(Em, near, RoundaboutSize.SingleLane);
+            Assert.That(plan.Issue, Is.EqualTo(RoundaboutPlan.Problem.Platform));
+            Assert.That(plan.PlatformRefusal, Is.EqualTo(FreightPlaceRules.TooNearDanger).Or.EqualTo(FreightGuard.CrossesPlace));
+            Assert.That(RoadNetworkEditor.PlanRoundabout(Em, far, RoundaboutSize.SingleLane).PlatformRefusal, Is.Null.Or.Empty);
+        }
+
+        [Test]
+        public void DrawnByAHouseARackIsWarnedAboutThenRefused()
+        {
+            Assert.That(CheckRack(300f).Warns, Is.False);
+            Entity trial = Rack();
+            float back = Back(trial);
+            FreightEditor.Remove(Em, trial);
+            PutHouse(House(330f, back + (Hard + Preferred) * 0.5f + 8f));
+            LoadingPlacePlan plan = CheckRack(300f);
+            Assert.That(plan.Allowed && plan.Warns, Is.True);
+            Assert.That(plan.Reason, Is.EqualTo(FreightPlaceRules.NearOthers), "the rack is the danger, not the house");
+            PutHouse(House(330f, back + Hard - 1f + 8f));
+            plan = CheckRack(300f);
+            Assert.That(plan.Allowed, Is.False);
+            Assert.That(plan.Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers));
+            Assert.That(CheckRack(300f, TankProduct.Food).Allowed, Is.True, "milk may be loaded there");
+            Assert.That(CheckRack(420f).Allowed, Is.True, "and oil further on");
+        }
+
+        [Test]
+        public void DrawnByAStreetATankIsRefused()
+        {
+            Build(Along(80f), Street);
+            float edge = 80f - Street.HalfWidth;
+            Assert.That(FreightQueries.CheckStorage(Em, TankAt(300f, edge - Hard + 1f - 7f)).Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers));
+            FreightPartPlan warned = FreightQueries.CheckStorage(Em, TankAt(300f, edge - Hard - 1f - 7f));
+            Assert.That(warned.Allowed, Is.True, warned.Reason);
+            Assert.That(warned.Reason, Is.EqualTo(FreightPlaceRules.NearOthers));
+        }
+
+        [Test]
+        public void ARackAndItsTankAreSparedButNotTwoRacksOrAnotherProduct()
+        {
+            Entity rack = Rack();
+            float z = Back(rack) + 2f + 7f;
+            FreightPartPlan own = FreightQueries.CheckStorage(Em, TankAt(320f, z));
+            Assert.That(own.Allowed, Is.True, own.Reason);
+            Assert.That(FreightQueries.CheckStorage(Em, TankAt(320f, z, TankProduct.Chemicals)).Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            Assert.That(CheckRack(341f).Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger), "two racks of oil");
+            Assert.That(CheckRack(420f).Allowed, Is.True);
+        }
+
+        [Test]
+        public void ARackMayBeResizedWhereItStoodTooNearAlready()
+        {
+            Entity rack = Rack();
+            PutHouse(HouseBehind(rack, 2f));   // as an old city or a converted yard has it
+            LoadingPlace p = Em.GetComponentData<LoadingPlace>(rack);
+            LoadingPlacePlan longer = FreightQueries.CheckResize(Em, rack, p.From - 20f, p.To, p.Width);
+            Assert.That(longer.Allowed, Is.True, longer.Reason);
+            PutHouse(House(275f, Back(rack) + 2f + 8f));
+            Assert.That(FreightQueries.CheckResize(Em, rack, p.From - 20f, p.To, p.Width).Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers), "a house it was not near");
+        }
+
+        [Test]
+        public void ConvertedPartsHaveAZoneButAreNotAskedThemselves()
+        {
+            Entity rack = Rack();
+            LoadingPlace p = Em.GetComponentData<LoadingPlace>(rack);
+            p.Flags |= PlaceFlags.Exempt | PlaceFlags.Legacy;
+            FreightEditor.Restore(Em, rack, p);
+            Assert.That(FreightZones.BuildingRefusal(Em, HouseBehind(rack, 2f)), Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            PutHouse(HouseBehind(rack, 2f));
+            Assert.That(FreightQueries.RestoreRefusal(Em, rack, p), Is.Null, "it goes back where it stood");
+        }
+
+        void Convert(Entity rack)
+        {
+            LoadingPlace p = Em.GetComponentData<LoadingPlace>(rack);
+            p.Flags |= PlaceFlags.Exempt | PlaceFlags.Legacy;
+            FreightEditor.Restore(Em, rack, p);
+        }
+
+        // A hall and a bench, 8 and 2 m square, and a church as large as the hall that is a real landmark.
+        static ModPackage Hall(out AssetCatalog catalog)
+        {
+            ModPackage package = ModPackage.FromMemory("id = \"test.town\"\nname = \"Test town\"\nversion = \"1.0.0\"\n", new Dictionary<string, string>
+            {
+                ["assets/hall/asset.toml"] = "id = \"hall\"\ntype = \"landmark\"\nmodel = \"model.glb\"\nwidth_m = 8\ndepth_m = 8\nheight_m = 6\n",
+                ["assets/hall/model.glb"] = "glb",
+                ["assets/church/asset.toml"] = "id = \"church\"\ntype = \"landmark\"\nmodel = \"model.glb\"\nwidth_m = 8\ndepth_m = 8\nheight_m = 6\n\n[landmark]\nunique = true\nreal_name = \"Church\"\n",
+                ["assets/church/model.glb"] = "glb",
+                ["assets/bench/asset.toml"] = "id = \"bench\"\ntype = \"prop\"\nmodel = \"model.glb\"\nwidth_m = 2\ndepth_m = 2\nheight_m = 1\n",
+                ["assets/bench/model.glb"] = "glb",
+            });
+            var errors = new List<string>();
+            catalog = AssetCatalog.Build(new[] { package }, errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            return package;
+        }
+
+        [Test]
+        public void TheUndoOfABulldozedBuildingPutsItBackByAConvertedYard()
+        {
+            using ModPackage package = Hall(out AssetCatalog catalog);
+            AssetCatalog.Use(catalog);
+            try
+            {
+                Entity rack = Rack();
+                var at = new float2(320f, Back(rack) + 2f + 4f);
+                RestoreAreaPropsCommand Undo()
+                {
+                    var undo = new RestoreAreaPropsCommand(1, new[] { "test.town/hall" }, new[] { at }, new[] { 0f });
+                    undo.Apply(Em, 1);
+                    Assert.That(FreightZones.PuttingBack, Is.False);
+                    return undo;
+                }
+
+                Assert.That(Undo().Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger), "the rack was drawn since");
+                Convert(rack);
+                var place = new PlaceAssetsCommand("test.town/hall", at, 0f);
+                place.Apply(Em, 1);
+                Assert.That(place.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger), "a new one keeps the distance");
+                RestoreAreaPropsCommand back = Undo();
+                Assert.That(back.Undone, Is.EqualTo(1), back.Reason);
+            }
+            finally
+            {
+                AssetCatalog.Use(null);
+            }
+        }
+
+        [Test]
+        public void ALandmarkProposedAtItsRealPlaceKeepsTheDistanceToo()
+        {
+            const double lat = 40.0, lon = -8.0;
+            Entity rack = Rack();
+            // Its real place is 2 m behind the rack.
+            double north = lat + (Back(rack) + 2.0 + 5.0) / AssetLocation.MetresPerDegree;
+            double east = lon + 320.0 / (AssetLocation.MetresPerDegree * System.Math.Cos(lat * System.Math.PI / 180.0));
+            string place = System.FormattableString.Invariant($"latitude = {north}\nlongitude = {east}\n");
+            using ModPackage package = ModPackage.FromMemory("id = \"test.towers\"\nname = \"Towers\"\nversion = \"1.0.0\"\n", new Dictionary<string, string>
+            {
+                ["assets/tower/asset.toml"] = "id = \"tower\"\nname = \"Tower\"\ntype = \"landmark\"\nmodel = \"model.glb\"\nwidth_m = 10.0\ndepth_m = 10.0\nheight_m = 60.0\n\n" +
+                    "[landmark]\nunique = true\nreal_name = \"Tower\"\n\n[location]\n" + place,
+                ["assets/tower/model.glb"] = "glb",
+            });
+            var errors = new List<string>();
+            AssetCatalog catalog = AssetCatalog.Build(new[] { package }, errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            Core.Blueprints.Blueprint blueprint = Core.Blueprints.Blueprint.Parse(System.FormattableString.Invariant($@"{{
+  ""format"": 3, ""requires"": [""landmark"", ""units""], ""name"": ""Tower"",
+  ""landmark"": {{""real_name"": ""Tower"", ""unique"": true, ""location"": {{""latitude"": {north}, ""longitude"": {east}}}, ""build_price_eur"": 1000}},
+  ""units"": [{{""id"": ""tower"", ""asset"": ""test.towers/tower"", ""x"": 0, ""z"": 0, ""yaw"": 0}}]
+}}"), errors, fromPackage: true);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            var blueprints = new Core.Blueprints.BlueprintCatalog();
+            blueprints.Put(Core.Blueprints.BlueprintCatalog.Entry("test.towers", "blueprints/tower.json", blueprint, null));
+            MapDefinition map = MapDefinition.Create(4096f, 4096f, 8f);
+            map.CentreLatitude = lat;
+            map.CentreLongitude = lon;
+            try
+            {
+                AssetCatalog.Use(catalog);
+                Core.Blueprints.BlueprintCatalog.Current = blueprints;
+                MapSession.Open(new TerrainMap(map, new FlatHeightSource(0f)), "Real");
+                var near = new PlaceBlueprintCommand("test.towers/blueprints/tower", true);
+                near.Apply(Em, 1);
+                Assert.That(near.Placed, Is.Zero);
+                Assert.That(near.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+
+                FreightEditor.Remove(Em, rack);
+                var free = new PlaceBlueprintCommand("test.towers/blueprints/tower", true);
+                free.Apply(Em, 2);
+                Assert.That(free.Placed, Is.EqualTo(1), free.Reason);
+            }
+            finally
+            {
+                Core.Blueprints.BlueprintCatalog.Current = null;
+                AssetCatalog.Use(null);
+                MapSession.Close();
+            }
+        }
+
+        [Test]
+        public void ALandmarkPutDownByHandKeepsTheDistanceToo()
+        {
+            using ModPackage package = Hall(out AssetCatalog catalog);
+            AssetCatalog.Use(catalog);
+            try
+            {
+                CatalogAsset church = catalog.Find("test.town/church");
+                Entity rack = Rack();
+                float2 near = new float2(320f, Back(rack) + 2f + 4f), far = new float2(320f, Back(rack) + 60f);
+                string[] shown = PropSiting.Previewed(Em, church, new[] { near }, new[] { 0f });
+                Assert.That(PropSiting.First(shown), Is.EqualTo(FreightPlaceRules.TooNearDanger));
+                var place = new PlaceAssetsCommand("test.town/church", near, 0f);
+                place.Apply(Em, 1);
+                Assert.That(place.Placed, Is.Zero);
+                Assert.That(place.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+
+                Assert.That(PropSiting.Previewed(Em, church, new[] { far }, new[] { 0f }), Is.Null);
+                place = new PlaceAssetsCommand("test.town/church", far, 0f);
+                place.Apply(Em, 1);
+                Assert.That(place.Placed, Is.EqualTo(1), place.Reason);
+                var move = new MovePlacedAssetCommand(place.FirstId, near, 0f);
+                move.Apply(Em, 1);
+                Assert.That(move.Moved, Is.False);
+                Assert.That(move.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            }
+            finally
+            {
+                AssetCatalog.Use(null);
+            }
+        }
+
+        [Test]
+        public void WhoMovesTheGroundSeesTheTerminalsParts()
+        {
+            Entity rack = Rack();
+            var tank = new PlaceFreightStorageCommand(new float2(320f, Back(rack) + 9f), new float2(14f, 14f), 0f, FreightStorageKind.Tank, 1_000, TankProduct.Oil, PlaceFlags.None);
+            tank.Apply(Em, 1);
+            Assert.That(tank.Reason, Is.Null);
+            var all = new float4(0f, -100f, 600f, 200f);
+            foreach (float2 at in new[] { GroundOf(rack).Centre, new float2(320f, Back(rack) + 9f) })
+            {
+                Assert.That(PropSiting.Obstacles(Em, all, terminals: true).Blocking(at.x, at.y, 0f, 0.1f, 0.1f), Is.EqualTo(PropBlock.Facility));
+                Assert.That(PropSiting.Obstacles(Em, all).Blocking(at.x, at.y, 0f, 0.1f, 0.1f), Is.EqualTo(PropBlock.None), "what is put down has reasons of its own for them");
+            }
+        }
+
+        [Test]
+        public void TheUndoPutsAPortsTankFarmBackByAConvertedYard()
+        {
+            var farm = new AssetDefinition { WidthMetres = 20, DepthMetres = 20, Port = new PortSpec { Kind = PortKind.TankFarm, Handles = PortCargo.Liquid } };
+            Entity rack = Rack();
+            var at = new float2(320f, Back(rack) + 3f + 10f);
+            string Again()
+            {
+                FreightZones.PuttingBack = true;
+                try
+                {
+                    return FreightZones.PortRefusal(Em, farm, at, 0f);
+                }
+                finally
+                {
+                    FreightZones.PuttingBack = false;
+                }
+            }
+
+            Assert.That(Again(), Is.EqualTo(FreightPlaceRules.TooNearDanger), "the rack was drawn since");
+            Convert(rack);
+            Assert.That(Again(), Is.Null);
+            Assert.That(FreightZones.PortRefusal(Em, farm, at, 0f), Is.EqualTo(FreightPlaceRules.TooNearDanger), "a new one keeps the distance");
+        }
+
+        [Test]
+        public void ThePropToolShowsWhatThePlacingRefuses()
+        {
+            using ModPackage package = Hall(out AssetCatalog catalog);
+            AssetCatalog.Use(catalog);
+            try
+            {
+                AssetDefinition hall = catalog.Find("test.town/hall").Definition, bench = catalog.Find("test.town/bench").Definition;
+                Entity rack = Rack();
+                float2 near = new float2(320f, Back(rack) + 2f + 4f), far = new float2(320f, Back(rack) + 60f);
+                var points = new[] { near, far };
+                var yaws = new[] { 0f, 0f };
+                string[] shown = PropSiting.Previewed(Em, hall, points, yaws);
+                Assert.That(shown, Is.Not.Null);
+                Assert.That(shown[0], Is.EqualTo(FreightPlaceRules.TooNearDanger));
+                Assert.That(shown[1], Is.Null);
+                Assert.That(PropSiting.First(PropSiting.Previewed(Em, bench, points, yaws)), Is.Null, "a bench may stand there");
+                Assert.That(PropSiting.First(PropSiting.Previewed(Em, bench, new[] { GroundOf(rack).Centre }, new[] { 0f })), Is.EqualTo(FreightZones.PartThere));
+            }
+            finally
+            {
+                AssetCatalog.Use(null);
+            }
+        }
+
+        [Test]
+        public void AParcelPlaceOnAPlatformKeepsOffDangerousGoodsToo()
+        {
+            Assert.That(StationEditor.CreatePlatform(Em, Track, 300f, 450f, -1, 6f, PlatformKind.Heavy, default), Is.Not.EqualTo(Entity.Null));
+            var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.ParcelPlatform, Host = LoadingHost.Platform, From = 330f, To = 410f, Side = -1, Width = 6f };
+            LoadingPlacePlan free = FreightQueries.CheckPlatform(Em, Track, request);
+            Assert.That(free.Allowed, Is.True, free.Reason);
+            float back = LoadingPlaceChecks.StretchOf(StationQueries.Track(Em, Track), 0.6f, 0.65f, -1, 6f).Bounds().w;
+            var tank = new PlaceFreightStorageCommand(new float2(370f, back + Hard - 2f + 7f), new float2(14f, 14f), 0f, FreightStorageKind.Tank, 1_000, TankProduct.Oil, PlaceFlags.None);
+            tank.Apply(Em, 1);
+            Assert.That(tank.Reason, Is.Null);
+            LoadingPlacePlan near = FreightQueries.CheckPlatform(Em, Track, request);
+            Assert.That(near.Allowed, Is.False);
+            Assert.That(near.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+        }
+
+        [Test]
+        public void TheCardOfAParcelPlaceSaysADangerousTankIsNear()
+        {
+            Assert.That(StationEditor.CreatePlatform(Em, Track, 300f, 450f, -1, 6f, PlatformKind.Heavy, default), Is.Not.EqualTo(Entity.Null));
+            var draw = new DrawLoadingPlaceCommand(new float3(370f, 0f, 0f), 330f, 410f, -1, 6f, LoadingPlaceKind.ParcelPlatform, PlaceFlags.None, TankProduct.None);
+            draw.Apply(Em, 1);
+            Assert.That(draw.Reason, Is.Null);
+            Entity parcels = FreightQueries.All<LoadingPlace>(Em).Single();
+            string before = FreightQueries.WarningOf(Em, parcels);
+            Assert.That(before, Is.Not.EqualTo(FreightPlaceRules.NearDanger));
+            float back = LoadingPlaceChecks.StretchOf(StationQueries.Track(Em, Track), 0.6f, 0.65f, -1, 6f).Bounds().w;
+            var tank = new PlaceFreightStorageCommand(new float2(370f, back + (Hard + Preferred) * 0.5f + 7f), new float2(14f, 14f), 0f, FreightStorageKind.Tank, 1_000, TankProduct.Oil, PlaceFlags.None);
+            tank.Apply(Em, 1);
+            Assert.That(tank.Reason, Is.Null);
+            Assert.That(FreightQueries.WarningOf(Em, parcels), Is.EqualTo(before ?? FreightPlaceRules.NearDanger));
+        }
+
+        [Test]
+        public void AStairHeadAndAStreetLiftCountAsBuildingsForARack()
+        {
+            Entity trial = Rack();
+            float back = Back(trial);
+            FreightEditor.Remove(Em, trial);
+            Entity station = Em.CreateEntity();
+            Em.AddBuffer<StationEntrance>(station).Add(new StationEntrance { Position = new float3(320f, 0f, back + 5f) });
+            Assert.That(CheckRack(300f).Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers), "a stair head");
+            Em.DestroyEntity(station);
+            Assert.That(CheckRack(300f).Warns, Is.False);
+
+            Entity lift = Em.CreateEntity(typeof(StreetLift));
+            Em.SetComponentData(lift, new StreetLift { Type = StreetLifts.Types[0].Id, Bottom = new float3(320f, 0f, back + 5f), Top = new float3(320f, 8f, back + 15f) });
+            Assert.That(CheckRack(300f).Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers), "a lift");
+        }
+
+        [Test]
+        public void TheAreaBulldozersUndoAsksWhatWasBuiltSince()
+        {
+            Rack();
+            RestoreAreaFreightCommand Clear()
+            {
+                List<AreaBulldoze.Item> chosen = AreaBulldoze.Find(Em, AreaSelection.Drag(250f, -40f, 400f, 100f)).Select(DemolitionFilter.Transport, out _);
+                UndoEntry<ISimCommand> entry = AreaClearUndo.EntriesFor(chosen, 1, 5.0).Find(e => e.Kind == UndoKind.AreaClearFreight);
+                foreach (AreaBulldoze.Item item in chosen)
+                {
+                    item.Command.Apply(Em, 1);
+                    UndoLedger.Note(Em, item.Command, 0);
+                }
+
+                var restore = (RestoreAreaFreightCommand)entry.Inverse;
+                restore.Issuer = 0;
+                return restore;
+            }
+
+            Rect2 house = HouseBehind(FreightQueries.All<LoadingPlace>(Em)[0], 3f);
+            RestoreAreaFreightCommand undo = Clear();
+            Assert.That(FreightQueries.Any(Em), Is.False);
+            undo.Apply(Em, 1);
+            Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
+
+            undo = Clear();
+            PutHouse(house);
+            undo.Apply(Em, 1);
+            Assert.That(undo.Undone, Is.Zero);
+            Assert.That(undo.Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers));
+        }
+
+        [Test]
+        public void AFlaggedRampHasAZoneAndAnUnflaggedOneNone()
+        {
+            LoadingPlaceRequest Ramp(PlaceFlags flags) =>
+                new LoadingPlaceRequest { Kind = LoadingPlaceKind.RollingRoadRamp, Host = LoadingHost.Track, From = 570f, To = 600f, Side = 1, Width = FreightPlaceRules.Current.Of(LoadingPlaceKind.RollingRoadRamp).Width.Preferred, Flags = flags };
+            LoadingPlacePlan plain = FreightQueries.Check(Em, Track, Ramp(PlaceFlags.None)), flagged = FreightQueries.Check(Em, Track, Ramp(PlaceFlags.DangerousGoods));
+            Assert.That(plain.Allowed && flagged.Allowed, Is.True, plain.Reason + flagged.Reason);
+            Assert.That(plain.Request.Classes, Is.Zero);
+            Assert.That(flagged.Request.Classes, Is.Not.Zero);
+            Assert.That(flagged.Request.Classes & UnClassSet.Class1, Is.Zero, "explosives never ride");
+        }
+
+        [Test]
+        public void ANewAirportFuelFarmKeepsAwayAndAnOldOneIsASite()
+        {
+            Entity rack = Rack();
+            var farm = new AirportPart { Id = 1, Kind = AirportPartKind.FuelFarm, SizeX = 20f, SizeZ = 20f, Value = 500 };
+            farm.Points.Add((320f, Back(rack) + 3f + 10f));
+            HazardSite site = FreightQueries.FuelSite(farm);
+            Assert.That(site.Terminal, Is.Zero);
+            Assert.That(site.Classes, Is.EqualTo(HazardSources.JetFuel));
+            Assert.That(HazardZones.Site(site, FreightQueries.FreightHazards(Em).ConvertAll(p => p.Site)).IsRefused, Is.True);
+        }
+
+        /// <summary>An airport whose runway runs along x at some z, with a lorry yard elsewhere.</summary>
+        static Airport AirportAt(float runwayZ, float2 yard)
+        {
+            var plan = new AirportPlan { Ground = AirportGround.Counted };
+            plan.Add(new AirportPart { Kind = AirportPartKind.Runway, WidthM = 45f, Letter = CodeLetter.E, Points = { (-1500f, runwayZ), (1500f, runwayZ) } });
+            plan.Add(new AirportPart { Kind = AirportPartKind.LorryYard, Count = 12, Points = { (yard.x, yard.y) } });
+            return new Airport { Number = 1, TypeId = "airport.regional", Runway = new AirportRunway(0f, runwayZ, 90f, 3_000, 45f, 20f, 20f), Side = 1, Plan = plan };
+        }
+
+        [Test]
+        public void AnAirportsLorryYardDoesNotLieOverATerminalsPart()
+        {
+            float2 at = GroundOf(Rack()).Centre;
+            Assert.That(FreightZones.AirportRefusal(Em, AirportAt(-4_000f, at).WholeLayout, null), Is.EqualTo("A part of a goods terminal stands there"));
+            Assert.That(FreightZones.AirportRefusal(Em, AirportAt(-4_000f, at + new float2(0f, 200f)).WholeLayout, null), Is.Null, "and keeps no distance: it is no building");
+        }
+
+        [Test]
+        public void ATerminalsPartDoesNotLieOnAnAirportOrItsLorryYard()
+        {
+            m_World.CreateSystemManaged<AirportSystem>();
+            AirportBook airports = AirportEditor.Book(Em);
+            Assert.That(CheckRack(300f).Allowed, Is.True);
+            Airport yard = airports.Add(AirportAt(-4_000f, new float2(320f, 12f)));
+            Assert.That(CheckRack(300f).Allowed, Is.False, "over the lorry yard, outside the fence");
+            Assert.That(CheckRack(420f).Allowed, Is.True, "beside it");
+            airports.Remove(yard.Number);
+            Assert.That(CheckRack(300f).Allowed, Is.True);
+            airports.Add(AirportAt(0f, new float2(320f, 4_000f)));
+            Assert.That(CheckRack(300f).Allowed, Is.False, "inside the fence");
+        }
+
+        [Test]
+        public void ACityWithoutTerminalsPaysNothing()
+        {
+            Assert.That(FreightZones.BuildingRefusal(Em, House(0f, 5f)), Is.Null);
+            Assert.That(FreightZones.RoadRefusal(Em, Along(5f), 0f, 0f, false, 4f), Is.Null);
+            Assert.That(FreightZones.PortRefusal(Em, null, float2.zero, 0f), Is.Null);
+        }
+    }
+}

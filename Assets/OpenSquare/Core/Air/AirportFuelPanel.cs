@@ -31,8 +31,8 @@ namespace OpenSquare.Core.Air
         /// <summary>Each day picture's filling, permille: the days wanted (<see cref="AerodromeRules.FuelDaysPreferred"/>), lit as far as the stock covers.</summary>
         public int[] Days = Array.Empty<int>();
 
-        /// <summary>The day's demand, the pipelines' and the road tankers' supply, permille of the largest of demand and supply.</summary>
-        public int DemandPermille, PipelinePermille, RoadPermille;
+        /// <summary>The day's demand, the pipelines', the road tankers' and the railway's supply, permille of the largest of demand and supply.</summary>
+        public int DemandPermille, PipelinePermille, RoadPermille, RailPermille;
 
         /// <summary>What comes by every way together, litres a day.</summary>
         public long SupplyL;
@@ -50,7 +50,7 @@ namespace OpenSquare.Core.Air
             if (plan == null) return p;
             p.Status = AirportFuel.Status(plan, day, r);
             p.HasFarm = p.Status.Farms > 0;
-            p.SupplyL = p.Status.PipelineL + p.Status.RoadL;
+            p.SupplyL = p.Status.PipelineL + p.Status.RoadL + p.Status.RailL;
             p.KeepsUp = p.SupplyL >= p.Status.DemandPerDayL;
             p.PipelineDown = plan.Count(AirportPartKind.FuelPipeline) > 0 && day != long.MinValue && plan.Fuel.PipelineDownUntil > day;
             p.RoadDown = plan.Count(AirportPartKind.FuelRack) > 0 && day != long.MinValue && plan.Fuel.RoadDownUntil > day;
@@ -65,6 +65,7 @@ namespace OpenSquare.Core.Air
             p.DemandPermille = Permille(p.Status.DemandPerDayL, scale);
             p.PipelinePermille = Permille(p.Status.PipelineL, scale);
             p.RoadPermille = Permille(p.Status.RoadL, scale);
+            p.RailPermille = Permille(p.Status.RailL, scale);
             return p;
         }
 

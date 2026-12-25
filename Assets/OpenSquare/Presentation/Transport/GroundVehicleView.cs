@@ -285,7 +285,7 @@ namespace OpenSquare.Presentation.Transport
             bool known = m_Turns.TryGetValue(plane.Id, out Turn t) && t.Stand == plane.Stand && t.Airport == airport.Number && t.TypeKey == plane.TypeKey && !t.Left;
             if (known && t.Layout == layout) return t;
             AircraftDesign d = plane.Type.Design;
-            Turnaround.Plan plan = GroundMovements.TurnOf(airport, stand, d);
+            Turnaround.Plan plan = GroundMovements.TurnOf(airport, stand, d, null, plane.Cargo);
             double seconds = plan.Minutes > 0 ? plan.Minutes * 60 : plane.Type.TurnaroundSeconds;
             // How far on its turn is, from what is left of it; all over when it is found being pushed back (a city just loaded).
             double start = known ? t.Start : plane.Phase == FlightPhase.Pushback ? now - seconds : Math.Min(now, now + plane.Wait - seconds);

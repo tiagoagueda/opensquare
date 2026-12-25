@@ -5310,7 +5310,9 @@ what it holds of each kind, its trains and wagons, its posts and its bill.
 `FreightQueries.CheckPreset`). The same two yards at true size (`preset` in
 their type), put down in one go: every part is checked and priced as if drawn,
 and one that is refused refuses the whole. Parts of a kind the ruleset does not
-enable yet are left out. It is a terminal of its own even beside another, and
+enable are left out. Its racks and tanks have their zones (below), also towards each
+other; none of its parts is marked for dangerous goods, which the player asks for by
+drawing one. It is a terminal of its own even beside another, and
 one undo takes it all back at its full price. The way to the line is not part of
 it or of its price: the player joins its tracks and pays for the points
 (`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
@@ -5358,6 +5360,48 @@ and a road or track keeps its whole width off one on the level
 back. Where track with a loading place is cut, the place is cut with it; one with a
 single position stays whole on the longer side.
 
+**Dangerous goods** (`HazardZones`, `Segregation`, `FreightZones`,
+`FreightQueries.HazardSites`). A tank or gas rack and a tank of oil, chemicals or
+gas have dangerous goods; the other kinds that can hold them only with the mark for
+it (`PlaceFlags.DangerousGoods`), given as they are drawn. It cannot be changed
+afterwards: remove the part and draw it again. What a part can hold decides, not
+what lies there, so a container pad with the mark has a zone only if some
+containerised good of the game is dangerous (none of the base game is), and a food
+rack never has one.
+
+- **Around them** 7.6 m are kept clear and 15 m are better (`dangerous_zone`,
+  `preferred_dangerous_zone` in `freight_places`), of buildings and of public roads
+  and streets. A road on a bridge or in a tunnel passes 4.5 m or more over or under
+  the ground there. Tracks need no distance, nor do a terminal's lorry gates, street
+  furniture and trees.
+- **Both ways.** Drawn near a building or a road, a part is refused under the limit
+  and warned about under the better distance, stretch by stretch
+  (`FreightSurroundings`). A building, a service, a zone's growth, a station's
+  building, an airport's new part, a new road, a wider one, a roundabout or an
+  imported street is refused under the limit, and so is a landmark put down or moved
+  by hand or proposed at its real place; those a new game places are not asked. The
+  ground a landmark levels stays as it is under a terminal's parts.
+- **From each other** places and stores keep what the segregation table asks for
+  their classes, and food keeps away from poison. Only a rack and a tank of the same
+  terminal and the same product may touch; two racks, two tanks or another
+  terminal's keep the whole distance. A parcel place on a platform keeps it too
+  (`FreightQueries.CheckPlatform`).
+- **Others' dangerous sites** count for a part being drawn, whoever owns them: the
+  tank farms and jetties of ports and the fuel farms and fuel racks of airports. A
+  new one of these near a goods terminal is refused too. Among themselves, and
+  towards buildings and roads, ports and airports have only their own rules.
+- **What stands is not asked again.** A converted yard's parts are spared among
+  themselves and keep what stands beside them, but have a zone towards what comes. A
+  house whose plot reaches inside the limit is not pulled down for a bigger one, which
+  might not be allowed there; one already coming down may be rebuilt as near as it
+  stood. A road no wider stays, and
+  a part resized is judged only against what it was not too near to already. An undo
+  asks only for the limit, and only of what is not a converted yard's, whether it
+  puts back a part, a road or a building (`FreightZones.PuttingBack`).
+
+`HazardSites` is the one list and is kept until a terminal, a track, a port's or an
+airport's part or the ground changes, for every growing building asks it.
+
 **Drawn** (`FreightPlaceView`). The models of `core.freight-parts`, which
 `FreightPartModels` lays out in a part's own axes and `FreightPartPoses` puts on the
 map: beside a track each piece follows its bends, on the ground stacks and tanks
@@ -5365,7 +5409,10 @@ stand on their own height and buildings level. Each terminal is one `ModelSet`, 
 its containers and cars are drawn in instanced batches. What lies there is counted
 every two seconds, once for all terminals (`TerminalRooms.Recount`), and shows in 16
 steps; only a terminal that looks different is placed again. Trailer beds stand
-swung out while a train is in. A gantry has masts behind its rows, a hump a tower
+swung out while a train is in. A tank shows how full it is by a bar up its side. A
+small sign with the mark for dangerous goods stands at the back corner of each place
+or store that has the mark, and of each rack and tank but those for food
+(`FreightPartModels.HasSign`). A gantry has masts behind its rows, a hump a tower
 where there is free ground near it (`FreightQueries.TryTower`; no part, nothing
 keeps its ground free). Buffer stops are the railway's.
 
@@ -5670,7 +5717,31 @@ with these differences. Old yards keep everything above.
 - **Food liquids** (milk) need a food-grade wagon, tank rack, and by sea a
   food-grade tank farm and tanker (`TankerTerminals.TankerAt`). None sails in
   the base game, so milk goes by road or rail. By road it is drawn in a
-  food-grade tank lorry when one is loaded, else in a plain lorry.
+  food-grade tank lorry when one is loaded, else in a plain lorry. Food and
+  other goods never use each other's tank wagons, not even for what is left
+  over when a wagon or a rack is gone: that goes in containers, as does
+  whatever else is left over where only tank trains run.
+- **Liquids and gas by rail** pass a rack of their product: oil and fuel,
+  chemicals, food, or gas. A rack position works 78 m³ an hour, a gas rack's
+  90, times the product's weight (`StockClasses.KgPerCubicMetre`); a tank
+  holds nine tenths of its size. Beyond the map edge a tank train is worked by
+  as many positions as the rack has (`TerminalTrains.PositionsBeyond`); every
+  other train there one wagon at a time, as at a station. Rack and tank need no flag, for they are
+  built for the product.
+- **Dangerous goods** in containers, in trailers or loose need the dangerous
+  goods flag at the place and at a store of their class
+  (`TerminalModel.StoresTake`); where the terminal has no such store at all,
+  the place is enough. Chilled goods need the reefer flag at the place. Both
+  get only the room of the stores and places with the flags they need, which
+  all goods that need them share (`TerminalStock.RoomKg`). Parcels never
+  carry dangerous goods.
+- **Explosives in a train** (`TrainFormation`, RID 7.5.3): classes 1.1, 1.2,
+  1.3, 1.5 and 1.6 keep a wagon of four axles or more, or two shorter ones,
+  from flammable and oxidising goods. Harmless goods fill the gap, else the
+  wagons go empty; what has no room waits for the next train. This holds for
+  every goods train, at both ends and for goods loaded late, an old yard's
+  too, by its real wagons. No good of the base game is an explosive. A train
+  without any is filled by weight alone, and ships are never formed so.
 - **Container berths**: a port that works containers and neither general nor
   bulk goods takes only goods that go in containers (`SeaCargo`).
 - **Room** (`TerminalStock`, `TerminalModel.CapKg`): a terminal keeps so many
@@ -7225,8 +7296,12 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
   a minute of their clock, and trains are an hour apart), and a train that comes
   in is unloaded.
 - **Who rides**: rigid and articulated lorries (`RollingRoadLines.MayRide`) with
-  a load to or from beyond the map by road, both ways. Vans, motorcycles and
-  goods with a UN class drive, and so does the lorry between a port and a firm.
+  a load to or from beyond the map by road, both ways. Vans and motorcycles
+  drive, and so does the lorry between a port and a firm. Dangerous goods, in
+  tank lorries or not, ride where a ramp and a lorry park both have the
+  dangerous goods flag (`TerminalModel.RollingRoadTakesDangerous`); without a
+  lorry park they drive, and class 1 always does. On the roads to and from the
+  terminal such a lorry keeps out of the tunnels its load may not use.
 - **The choice** (`RollingRoads.Best`) comes before the car shuttles': time at
   the value of time, kilometres and the fare by train, against time and
   kilometres by road, beyond the map too. The ride is the way to the map edge

@@ -331,6 +331,7 @@ namespace OpenSquare.Simulation.Stations
                     piece.Part.CostCents = PresetPricing.PartCents(o.Kind, piece.Part.Length, piece.Part.Width, piece.Part.Rise, factors, costs);
                     plan.Cents += piece.Part.CostCents;
                     plan.Parts.Add(piece);
+                    if (!converting) plan.Reason ??= Freight.FreightZones.StationRefusal(em, piece.Part); // #1363
                 }
             }
 

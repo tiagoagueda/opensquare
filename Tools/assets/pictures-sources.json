@@ -77,7 +77,17 @@
   },
   "asset/core.europe-airports/cargo-shed": {
    "models": {
-    "core.europe-airports/cargo-shed": "7587dc89fb21df5e5ff3d60adac4264b306e05cf45609f932a0e696c9d03d5b6"
+    "core.europe-airports/cargo-shed": "ad0d36650cfe2b2aabab90df439545e88039037b325583943df614c8645db551"
+   }
+  },
+  "asset/core.europe-airports/cargo-shed-automated": {
+   "models": {
+    "core.europe-airports/cargo-shed-automated": "ac00eab28de0bab483af3bc867d6933a03f6a948ca330beb2250a664ff05028d"
+   }
+  },
+  "asset/core.europe-airports/cargo-shed-manual": {
+   "models": {
+    "core.europe-airports/cargo-shed-manual": "727e6131bb32133204662fc1cff01789574f62543e79993844b08cf86f68ff42"
    }
   },
   "asset/core.europe-airports/control-tower-small": {
@@ -190,9 +200,59 @@
     "core.europe-vehicles/light-trainer": "b9b47e4114aa992e954d0c67f6ff14a0ed91e51262628193081b1c7fb0ab7834"
    }
   },
+  "asset/core.europe-vehicles/narrow-body-freighter": {
+   "models": {
+    "core.europe-vehicles/narrow-body-freighter": "608026809d3459b802e91ea93980bb7f2ab71011aa5fb4f8d2cbcd540aae68a6"
+   }
+  },
   "asset/core.europe-vehicles/wide-body-airliner": {
    "models": {
     "core.europe-vehicles/wide-body-airliner": "7fc6b0b6746d68515750fb70d700f119455365f94f82126e615f2ce9a9a941ae"
+   }
+  },
+  "asset/core.freight-parts/air-animal-centre": {
+   "models": {
+    "core.freight-parts/air-animal-centre": "3423d8354760080c75ce6cffe1d179b328849d93188274cc032c1e8c0f770c77"
+   }
+  },
+  "asset/core.freight-parts/air-bonded-zone": {
+   "models": {
+    "core.freight-parts/air-bonded-zone": "2a21ff9ee2512be310b702785ec88fba48c0868266d6feece95208918c6d0883"
+   }
+  },
+  "asset/core.freight-parts/air-cargo-room": {
+   "models": {
+    "core.freight-parts/air-cargo-room": "c9f8efb8766e8b57ac06e8195bc67bfeff0fb6015babebac646b63f462ce9891"
+   }
+  },
+  "asset/core.freight-parts/air-dangerous-goods-room": {
+   "models": {
+    "core.freight-parts/air-dangerous-goods-room": "40bdd516cbf7db8658ec07259055033f103a76a73a55cd0cf3acc6e7786c3db6"
+   }
+  },
+  "asset/core.freight-parts/air-mail-centre": {
+   "models": {
+    "core.freight-parts/air-mail-centre": "932a7810b7bda5937bbc1b25ba8189030e75935819779f3349330560fc845a2d"
+   }
+  },
+  "asset/core.freight-parts/air-sort-hub": {
+   "models": {
+    "core.freight-parts/air-sort-hub": "6e4d92942e594650b088e2736275084c17348a0781f6212b4271f029c4a4b1f9"
+   }
+  },
+  "asset/core.freight-parts/air-truck-dock": {
+   "models": {
+    "core.freight-parts/air-truck-dock": "7ac477dd140ad37f85a096629a376187718935768486e729fde6eb5613546cd0"
+   }
+  },
+  "asset/core.freight-parts/air-uld-rack": {
+   "models": {
+    "core.freight-parts/air-uld-rack": "0f7225165f973dc752b025732961a8e0f97512edf6253426d46a5996b3b1e907"
+   }
+  },
+  "asset/core.freight-parts/air-vault": {
+   "models": {
+    "core.freight-parts/air-vault": "af420d5d5f48dd241a92ac3328e92abc9bd61d9c58e5437b43f6e114289183b7"
    }
   },
   "asset/core.vehicles-airport/gse-ambulift": {
@@ -1288,6 +1348,51 @@
   "glyph/octagon": {
    "models": {}
   },
+  "glyph/os-air-cargo-animals": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-automated": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-bonded": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-cold": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-dangerous": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-docks": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-high-bay": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-mail": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-manual": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-shed": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-sort-hub": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-stand": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-standard": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-vault": {
+   "models": {}
+  },
+  "glyph/os-air-cargo-yard": {
+   "models": {}
+  },
   "glyph/os-bridge-arch": {
    "models": {}
   },
@@ -1454,6 +1559,66 @@
    "models": {}
   },
   "glyph/os-gauge-762": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-1": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-2": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-3": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-4": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-5": {
+   "models": {}
+  },
+  "glyph/os-hazard-1-6": {
+   "models": {}
+  },
+  "glyph/os-hazard-2-1": {
+   "models": {}
+  },
+  "glyph/os-hazard-2-2": {
+   "models": {}
+  },
+  "glyph/os-hazard-2-3": {
+   "models": {}
+  },
+  "glyph/os-hazard-3": {
+   "models": {}
+  },
+  "glyph/os-hazard-4-1": {
+   "models": {}
+  },
+  "glyph/os-hazard-4-2": {
+   "models": {}
+  },
+  "glyph/os-hazard-4-3": {
+   "models": {}
+  },
+  "glyph/os-hazard-5-1": {
+   "models": {}
+  },
+  "glyph/os-hazard-5-2": {
+   "models": {}
+  },
+  "glyph/os-hazard-6-1": {
+   "models": {}
+  },
+  "glyph/os-hazard-6-2": {
+   "models": {}
+  },
+  "glyph/os-hazard-7": {
+   "models": {}
+  },
+  "glyph/os-hazard-8": {
+   "models": {}
+  },
+  "glyph/os-hazard-9": {
    "models": {}
   },
   "glyph/os-lane-backward": {

@@ -221,6 +221,7 @@ namespace OpenSquare.Simulation.Transport
                     return Translations.Mark("Something is in the way of a station.");
                 }
 
+                if (Freight.FreightZones.BuildingRefusal(em, footprint) is string goods) return goods; // #1363
                 foreach (Rect2 t in taken)
                 {
                     if (Rect2.Overlap(footprint, t))
@@ -242,6 +243,8 @@ namespace OpenSquare.Simulation.Transport
                 {
                     return Translations.Mark("A tower would stand on a road or a building.");
                 }
+
+                if (Freight.FreightZones.BuildingRefusal(em, footprint) is string goods) return goods; // #1363
 
                 if (MapSession.HasMap && MapSession.Current.IsWater(new float2(s.X, s.Z)))
                 {

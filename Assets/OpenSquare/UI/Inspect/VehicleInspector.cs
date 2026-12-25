@@ -487,6 +487,7 @@ namespace OpenSquare.UI
                         ? Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", train == null ? RailFreight.Wagons : train.Cars - train.EndCars)
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the max
                         : Translations.T("{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map", System.Math.Max(0, train.Cars - train.EndCars)));
+                DangerousLoadCard.Train(world, line, run, view);
                 if (run.Stock != Core.Freight.StockClass.None)
                 {
                     // Made up at a drawn terminal for one kind of goods (#1363).
@@ -561,6 +562,7 @@ namespace OpenSquare.UI
             TrafficFreightCarrier freight = world.GetExistingSystemManaged<TrafficSystem>()?.Freight;
             if (freight == null || !freight.TryOnBoard(spot.Agent.Id, out TrafficFreightCarrier.OnBoard load))
             {
+                DangerousLoadCard.Riding(world, spot.Agent.Id, view);
                 return;
             }
 
@@ -568,16 +570,20 @@ namespace OpenSquare.UI
             view.Section(IconKind.Freight, Translations.T("Delivery"));
             EconomyWorld economy = EconomySession.Current;
             string goods = Translations.T(VehicleFacts.Cargo(load.Cargo));
-            if (economy != null && economy.TryGetShipment(load.Shipment, out Shipment shipment)
+            GoodDef good = freight.GoodAboard(spot.Agent.Id);
+            if (good == null && economy != null && economy.TryGetShipment(load.Shipment, out Shipment shipment)
                 && economy.Catalog?.Goods != null && shipment.Good >= 0 && shipment.Good < economy.Catalog.Goods.Count)
             {
-                goods = Translations.T(economy.Catalog.Goods[shipment.Good].Name);
+                good = economy.Catalog.Goods[shipment.Good];
             }
+
+            if (good != null) goods = Translations.T(good.Name);
 
             // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
             view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)),
                 // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
                 Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) / 1000.0)));
+            DangerousLoadCard.Delivery(good, load.Load.MassKg, view);
 
             Firm firm = null;
             if (economy != null && load.ToFirm >= 0)

@@ -2582,6 +2582,183 @@ def g_pipette(c):
     c.poly(rotated([(-1.8, 2.8), (1.8, 2.8), (1.8, -6.4), (0, -10.6), (-1.8, -6.4)], -45))
 
 
+# Air cargo (#1421): the parts of an airport's cargo area, the grades of its sheds and the rooms in them
+# (os-air-cargo-<part>). AirCargoGlyphs.cs names them.
+
+def cargo_hall(c):
+    """A shed from the front, open: what it is worked with stands in it."""
+    c.poly([(-11.4, -10.6), (-11.4, 5.4), (0.0, 10.4), (11.4, 5.4), (11.4, -10.6)])
+    c.rect(-9.0, -10.6, 9.0, 3.8, RIM)
+
+
+def jet_above(c, cx, cy, s, turn=0, colour=INK):
+    """An airliner seen from above, its nose up at turn 0."""
+    half = [(0.0, 10.4), (1.5, 8.0), (1.5, 3.2), (10.4, -3.0), (10.4, -5.6), (1.5, -2.4), (1.2, -7.2), (4.2, -9.2), (4.2, -10.8), (0.0, -9.8)]
+    points = half + [(-x, y) for x, y in reversed(half[1:-1])]
+    c.poly([(cx + x * s, cy + y * s) for x, y in rotated(points, turn)], colour)
+
+
+def hold_box(c, x0, y0, x1, y1, colour=INK):
+    """An air cargo container, its lower outer corner cut to a hold's curve."""
+    cut = (x1 - x0) * 0.24
+    c.poly([(x0, y0), (x1 - cut, y0), (x1, y0 + cut * 1.2), (x1, y1), (x0, y1)], colour)
+
+
+@glyph("os-air-cargo-shed")
+def g_air_shed(c):
+    # A shed with an airliner over it.
+    c.poly([(-11.4, -10.8), (-11.4, -3.0), (11.4, -3.0), (11.4, -10.8)])
+    for x in (-7.2, 0.0, 7.2):
+        c.rect(x - 2.2, -10.8, x + 2.2, -5.6, RIM)
+    jet_above(c, 0.0, 5.0, 0.72, -90)
+
+
+@glyph("os-air-cargo-manual")
+def g_air_manual(c):
+    # A shed worked with a forklift.
+    cargo_hall(c)
+    c.poly([(-7.4, -8.4), (-7.4, -3.6), (-5.2, -3.6), (-5.2, 1.6), (-0.4, 1.6), (1.0, -4.0), (1.0, -8.4)])
+    c.poly([(-3.8, -3.8), (-3.8, 0.0), (-1.6, 0.0), (-0.8, -3.8)], RIM)
+    c.stroke([(2.6, -9.0), (2.6, 1.8)], 1.4)
+    c.stroke([(2.6, -9.0), (7.6, -9.0)], 1.4)
+    c.rect(3.9, -7.6, 7.7, -3.6)
+    c.disc(-5.4, -8.6, 1.8)
+    c.disc(-0.6, -8.6, 1.8)
+
+
+@glyph("os-air-cargo-standard")
+def g_air_standard(c):
+    # A shed with racks.
+    cargo_hall(c)
+    for y in (-9.8, -3.4):
+        c.stroke([(-7.4, y), (7.4, y)], 1.4)
+    for x in (-7.4, 7.4):
+        c.stroke([(x, -9.8), (x, 2.4)], 1.4)
+    for x, y in ((-5.6, -8.4), (0.8, -8.4), (-5.6, -2.0), (0.8, -2.0)):
+        c.rect(x, y, x + 4.8, y + 4.0)
+
+
+@glyph("os-air-cargo-automated")
+def g_air_automated(c):
+    # A shed that works by itself: a cog in it.
+    cargo_hall(c)
+    gear(c, 0.0, -3.4, 4.2, 6.4, 8, hole=1.9)
+
+
+@glyph("os-air-cargo-high-bay")
+def g_air_high_bay(c):
+    # A tall store that stands up out of a low shed.
+    c.poly([(-11.4, -10.8), (-11.4, -3.2), (-6.6, -3.2), (-6.6, 11.2), (6.6, 11.2), (6.6, -3.2), (11.4, -3.2), (11.4, -10.8)])
+    for y in (-9.2, -4.4, 0.4, 5.2):
+        for x in (-4.8, 0.6):
+            c.rect(x, y, x + 4.2, y + 3.4, RIM)
+
+
+@glyph("os-air-cargo-cold")
+def g_air_cold(c):
+    # A container with a snowflake.
+    hold_box(c, -11.2, -9.8, 11.2, 9.8)
+    for a in (90, 30, 150):
+        x, y = 7.0 * math.cos(math.radians(a)), 7.0 * math.sin(math.radians(a))
+        c.stroke([(-x - 0.6, -y), (x - 0.6, y)], 1.8, RIM)
+    for k in range(6):
+        for s in (-1, 1):
+            c.stroke(moved(rotated([(4.0, 0.0), (6.2, s * 2.4)], 30 + 60 * k), -0.6, 0.0), 1.4, RIM)
+
+
+@glyph("os-air-cargo-dangerous")
+def g_air_dangerous(c):
+    # A container with the hazard diamond.
+    hold_box(c, -11.2, -9.8, 11.2, 9.8)
+    c.poly([(-0.6, 8.6), (8.0, 0.0), (-0.6, -8.6), (-9.2, 0.0)], RIM)
+    c.poly([(-0.6, 6.8), (6.2, 0.0), (-0.6, -6.8), (-7.4, 0.0)])
+    c.bang(-0.6, 0.0, 7.6, RIM, 2.1)
+
+
+@glyph("os-air-cargo-animals")
+def g_air_animals(c):
+    # A paw.
+    c.poly([(0.0, 1.4), (3.6, 0.2), (6.8, -4.2), (6.8, -8.0), (4.0, -10.0), (0.0, -8.8), (-4.0, -10.0), (-6.8, -8.0), (-6.8, -4.2), (-3.6, 0.2)])
+    for x, y in ((-9.2, 1.8), (-3.7, 7.0), (3.7, 7.0), (9.2, 1.8)):
+        c.ellipse(x, y, 2.3, 3.4)
+
+
+@glyph("os-air-cargo-vault")
+def g_air_vault(c):
+    # A strongroom's door: a wheel on it, its hinges at the side.
+    c.rect(-10.0, -10.6, 11.2, 10.6, radius=2.0)
+    for y in (-6.0, 6.0):
+        c.rect(-11.6, y - 2.0, -9.0, y + 2.0)
+    c.ring(0.6, 0.0, 6.2, 1.8, RIM)
+    for a in (0, 60, 120):
+        x, y = 5.4 * math.cos(math.radians(a)), 5.4 * math.sin(math.radians(a))
+        c.stroke([(0.6 - x, -y), (0.6 + x, y)], 1.5, RIM)
+    c.disc(0.6, 0.0, 2.2, RIM)
+
+
+@glyph("os-air-cargo-bonded")
+def g_air_bonded(c):
+    # A parcel behind a barrier: it waits for the customs.
+    c.rect(-7.0, -2.4, 7.0, 10.4)
+    c.stroke([(0.0, 9.6), (0.0, 5.4)], 2.0, RIM)
+    for x in (-9.8, 9.8):
+        c.stroke([(x, -10.6), (x, -1.0)], 2.4)
+    c.rect(-11.4, -8.2, 11.4, -3.8)
+    for x in (-7.0, 0.0, 7.0):
+        c.poly([(x - 2.4, -8.2), (x + 0.2, -8.2), (x + 2.4, -3.8), (x - 0.2, -3.8)], RIM)
+
+
+@glyph("os-air-cargo-docks")
+def g_air_docks(c):
+    # Three truck docks in a row, a lorry's back in the middle one.
+    c.poly([(-11.6, -7.0), (-11.6, 9.8), (11.6, 9.8), (11.6, -7.0)])
+    for x in (-7.8, 0.0, 7.8):
+        c.rect(x - 2.7, -7.0, x + 2.7, 6.4, RIM)
+    for x in (-7.8, 7.8):
+        for y in (4.2, 1.2, -1.8, -4.8):
+            c.stroke([(x - 1.5, y), (x + 1.5, y)], 1.3)
+    c.rect(-2.8, -9.0, 2.8, 4.8)
+    c.stroke([(0.0, -7.4), (0.0, 3.6)], 0.9, RIM)
+    for x in (-1.7, 1.7):
+        c.disc(x, -9.8, 1.2)
+
+
+@glyph("os-air-cargo-yard")
+def g_air_yard(c):
+    # Lorries side by side in their bays, from above.
+    for x in (-11.0, -3.7, 3.7, 11.0):
+        c.stroke([(x, -10.4), (x, 10.4)], 1.4)
+    for x in (-7.35, 7.35):
+        c.rect(x - 2.2, -10.2, x + 2.2, 4.2, radius=0.5)
+        c.rect(x - 2.2, 5.6, x + 2.2, 10.2, radius=1.0)
+
+
+@glyph("os-air-cargo-sort-hub")
+def g_air_sort_hub(c):
+    # A parcel that a sorting line sends three ways.
+    c.rect(-11.6, -3.8, -4.2, 3.8)
+    c.stroke([(-7.9, 3.4), (-7.9, 0.6)], 1.4, RIM)
+    arrow(c, (-2.6, 0.0), (11.6, 0.0), 2.2, 4.8)
+    for s in (-1, 1):
+        c.stroke([(-2.0, 0.0), (2.4, s * 7.8)], 2.2)
+        arrow(c, (2.4, s * 7.8), (11.6, s * 7.8), 2.2, 4.8)
+
+
+@glyph("os-air-cargo-mail")
+def g_air_mail(c):
+    # An envelope with an airliner on it.
+    c.rect(-11.4, -9.0, 11.4, 9.0, radius=1.4)
+    c.stroke([(-9.4, 7.2), (0.0, 1.0), (9.4, 7.2)], 1.8, RIM)
+    jet_above(c, 0.0, -4.0, 0.42, -90, RIM)
+
+
+@glyph("os-air-cargo-stand")
+def g_air_stand(c):
+    # An airliner on its stand, a container beside it.
+    jet_above(c, -2.4, 1.6, 0.9)
+    hold_box(c, 3.6, -11.4, 11.4, -5.6)
+
+
 # Freight terminals (#1363): what is drawn beside a track (os-freight-<kind>), what its goods wait in
 # (os-freight-store-<kind>) and what a yard's track is for (os-freight-role-<role>). FreightGlyphs.cs names them.
 
@@ -2951,6 +3128,148 @@ def g_freight_dangerous(c):
     c.poly([(0.0, 11.8), (11.8, 0.0), (0.0, -11.8), (-11.8, 0.0)])
     c.stroke([(0.0, 9.0), (9.0, 0.0), (0.0, -9.0), (-9.0, 0.0)], 0.9, RIM, closed=True)
     c.poly([(0.6, 6.8), (4.2, 1.8), (3.8, -2.6), (0.0, -4.6), (-3.8, -2.6), (-4.2, 1.0), (-2.2, 3.0), (-1.4, 1.4)], RIM)
+
+
+# --- the UN classes of dangerous goods: our own simple placards, a picture over the class's number ---
+
+# The figures 1 to 9 as strokes in a box one wide and two high, its foot at 0.
+HAZARD_FIGURES = {
+    "1": [[(0.1, 1.55), (0.55, 2.0), (0.55, 0.0)]],
+    "2": [[(0.0, 1.6), (0.25, 2.0), (0.75, 2.0), (1.0, 1.55), (0.0, 0.0), (1.0, 0.0)]],
+    "3": [[(0.0, 2.0), (1.0, 2.0), (0.45, 1.2), (0.95, 0.85), (0.9, 0.2), (0.5, 0.0), (0.0, 0.2)]],
+    "4": [[(0.75, 0.0), (0.75, 2.0), (0.0, 0.65), (1.05, 0.65)]],
+    "5": [[(0.95, 2.0), (0.1, 2.0), (0.05, 1.15), (0.65, 1.2), (1.0, 0.75), (0.75, 0.05), (0.0, 0.05)]],
+    "6": [[(0.8, 2.0), (0.15, 1.2), (0.0, 0.55), (0.3, 0.0), (0.75, 0.0), (1.0, 0.5), (0.75, 1.05), (0.2, 1.05)]],
+    "7": [[(0.0, 2.0), (1.0, 2.0), (0.35, 0.0)]],
+    "8": [[(0.5, 1.08), (0.1, 1.5), (0.5, 2.0), (0.9, 1.5), (0.5, 1.08), (0.0, 0.5), (0.5, 0.0), (1.0, 0.5), (0.5, 1.08)]],
+    "9": [[(0.2, 0.0), (0.85, 0.8), (1.0, 1.45), (0.7, 2.0), (0.25, 2.0), (0.0, 1.5), (0.25, 0.95), (0.8, 0.95)]],
+}
+
+
+def hazard_number(c, text, foot, size):
+    """A class or division ("3", "2.1") centred, its foot at `foot`, each figure `size` wide and twice as high."""
+    wide = size * (1.0 if len(text) == 1 else 3.0)
+    for i, ch in enumerate(text):
+        if ch == ".":
+            c.disc(0.0, foot + 0.1, size * 0.24, RIM)
+            continue
+        x = -wide / 2 if i == 0 else wide / 2 - size
+        for line in HAZARD_FIGURES[ch]:
+            c.stroke([(x + size * a, foot + size * b) for a, b in line], size * 0.42, RIM)
+
+
+def hazard_flame(c, y, s=1.0, colour=RIM):
+    c.poly([(0.5 * s, y + 4.6 * s), (3.0 * s, y + 0.8 * s), (2.8 * s, y - 2.0 * s), (0.0, y - 3.2 * s),
+            (-2.8 * s, y - 2.0 * s), (-3.0 * s, y + 0.6 * s), (-1.6 * s, y + 2.2 * s), (-1.0 * s, y + 0.9 * s)], colour)
+
+
+def hazard_burst(c):
+    # What explodes: a burst, bits of it flying off.
+    pts = []
+    for k in range(16):
+        r = 4.2 if k % 2 == 0 else 1.9
+        a = math.radians(90 + 22.5 * k)
+        pts.append((r * math.cos(a), 3.4 + r * math.sin(a)))
+    c.poly(pts, RIM)
+    for x, y in ((-5.2, 1.0), (5.2, 1.0)):
+        c.disc(x, y, 0.9, RIM)
+
+
+def hazard_skull(c):
+    c.disc(0.0, 4.6, 3.0, RIM)
+    c.rect(-1.6, 0.6, 1.6, 3.0, colour=RIM)
+    for s in (-1, 1):
+        c.disc(s * 1.25, 4.6, 0.85)
+        c.stroke([(s * 4.6, -0.6), (-s * 2.6, 1.2)], 1.0, RIM)
+
+
+def hazard_cylinder(c):
+    c.rect(-1.9, -0.2, 1.9, 6.2, radius=1.6, colour=RIM)
+    c.rect(-0.8, 6.0, 0.8, 7.6, colour=RIM)
+
+
+def hazard_over_ring(c):
+    # An oxidiser: a flame on a ring.
+    c.ring(0.0, 1.4, 1.9, 1.1, RIM)
+    hazard_flame(c, 5.4, 0.6)
+
+
+def hazard_wet(c):
+    # Burns when wet: a flame between two drops.
+    hazard_flame(c, 3.4, 0.9)
+    for s in (-1, 1):
+        c.poly(drop_points(s * 5.0, 0.6, 1.0), RIM)
+
+
+def hazard_infectious(c):
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        c.ring(2.3 * math.cos(a), 3.2 + 2.3 * math.sin(a), 2.0, 1.0, RIM)
+    c.disc(0.0, 3.2, 1.0, RIM)
+
+
+def hazard_trefoil(c):
+    for k in range(3):
+        a = 90 + 120 * k
+        c.poly([(1.6 * math.cos(math.radians(t)), 3.0 + 1.6 * math.sin(math.radians(t))) for t in (a - 30, a, a + 30)]
+               + [(4.8 * math.cos(math.radians(t)), 3.0 + 4.8 * math.sin(math.radians(t))) for t in range(a + 30, a - 31, -10)], RIM)
+    c.disc(0.0, 3.0, 0.95, RIM)
+
+
+def hazard_corrosive(c):
+    # Drops that eat into a bar.
+    for x in (-2.2, 2.2):
+        c.poly(drop_points(x, 4.2, 1.15), RIM)
+    c.poly([(-6.0, 1.8), (-3.4, 1.8), (-2.2, 0.8), (-1.0, 1.8), (1.0, 1.8), (2.2, 0.8), (3.4, 1.8), (6.0, 1.8), (6.0, -0.6), (-6.0, -0.6)], RIM)
+
+
+def hazard_stripes(c):
+    for x in (-4.8, -2.4, 0.0, 2.4, 4.8):
+        c.stroke([(x, 0.4), (x, 9.6 - abs(x))], 1.0, RIM)
+
+
+def hazard_solid(c):
+    # A flammable solid: a flame between stripes.
+    hazard_flame(c, 3.2, 0.85)
+    for s in (-1, 1):
+        for x, top in ((4.2, 5.4), (6.2, 3.2)):
+            c.stroke([(s * x, 0.2), (s * x, top)], 1.0, RIM)
+
+
+def hazard_hot(c):
+    # Burns by itself: a flame that rises from a filled ground.
+    hazard_flame(c, 3.8, 0.9)
+    c.rect(-7.4, -1.0, 7.4, 0.2, colour=RIM)
+
+
+def hazard_peroxide(c):
+    # A flame with a second one in it.
+    hazard_flame(c, 3.4, 1.05)
+    hazard_flame(c, 2.4, 0.5, INK)
+
+
+# The class as a placard writes it, its picture (None: the number alone, as 1.4 to 1.6 have it).
+HAZARD_CLASSES = {
+    "1.1": hazard_burst, "1.2": hazard_burst, "1.3": hazard_burst, "1.4": None, "1.5": None, "1.6": None,
+    "2.1": lambda c: hazard_flame(c, 3.4), "2.2": hazard_cylinder, "2.3": hazard_skull, "3": lambda c: hazard_flame(c, 3.4),
+    "4.1": hazard_solid, "4.2": hazard_hot, "4.3": hazard_wet, "5.1": hazard_over_ring, "5.2": hazard_peroxide,
+    "6.1": hazard_skull, "6.2": hazard_infectious, "7": hazard_trefoil, "8": hazard_corrosive, "9": hazard_stripes,
+}
+
+
+def _register_hazard(text, picture):
+    @glyph("os-hazard-" + text.replace(".", "-"))
+    def draw(c):
+        c.poly([(0.0, 11.8), (11.8, 0.0), (0.0, -11.8), (-11.8, 0.0)])
+        if picture is None:
+            hazard_number(c, text, -3.6, 3.6)
+        else:
+            picture(c)
+            hazard_number(c, text, -7.4 if len(text) == 1 else -6.4, 2.6 if len(text) == 1 else 2.2)
+
+
+for _text, _picture in HAZARD_CLASSES.items():
+    _register_hazard(_text, _picture)
 
 
 @glyph("os-freight-food")

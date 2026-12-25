@@ -1057,6 +1057,30 @@ return {
   -- Aerodrome rules (issues #1415, #1445; docs/AVIATION.md "The rules"): ICAO's defaults hold where nothing is set. The region of the
   -- ruleset's country applies, or the map's when the ruleset has none. Values marked [E] are estimates.
   aerodrome_rules = {
+    -- Air cargo (#1421; docs/AVIATION.md "Air cargo"). Sizes and rates after IATA and ACRP cargo planning; prices, jobs and days [E].
+    cargo = {
+      -- Tonnes a year: a m2 of shed by its grade and of a high-bay store, a truck dock at a standard shed and at a sort hub.
+      shed_manual_t_m2_year = 5, shed_standard_t_m2_year = 10, shed_automated_t_m2_year = 17, high_bay_t_m2_year = 20,
+      t_per_truck_dock_year = 1400, t_per_hub_dock_year = 5000,
+      m2_per_truck_dock = 140, lorry_bays_per_dock = 1.2, lorry_bays_per_dock_min = 1,   -- advice: fewer warns
+      use_warn = 0.9, use_full = 1,                                   -- shares of the capacity
+      uld_per_hour_per_5m = 1, uld_t = 2.5, airside_hours = 16,       -- the front on the apron
+      freighter_turn_min_narrow = 75, freighter_turn_min_wide = 150, freighter_t_narrow = 22, freighter_t_wide = 100,
+      belly_t_narrow = 2.5, belly_t_wide = 20,                        -- a passenger plane's hold besides the bags
+      stand_to_shed_max_m = 60,                                       -- a contact freighter stand
+      sort_hub_parcels_hour_small = 20000, sort_hub_parcels_hour_medium = 60000, sort_hub_parcels_hour_large = 150000,
+      sort_hours_day = 5, kg_per_parcel = 4, movements_share_night = 0.5, integrator_leave_days = 90,
+      needs_bonded = true, rail_fuel_rack_m = 500,
+      -- Euros: a m2, or each.
+      shed_manual_eur_m2 = 1500, shed_standard_eur_m2 = 1500, shed_automated_eur_m2 = 3200, high_bay_premium_pct = 30,
+      cold_room_eur_m2 = 2500, dangerous_room_eur_m2 = 2500, animal_centre_eur_m2 = 2000, vault_eur_m2 = 4000, bonded_zone_eur_m2 = 500,
+      sort_hub_eur_m2 = 3000, mail_centre_eur_m2 = 2500, lorry_yard_eur_m2 = 150, truck_dock_eur = 25000, freighter_stand_eur = 1500000,
+      rent_eur_m2_year = 60, fee_eur_t = 25, freighter_landing_eur_t = 25, freighter_handling_eur_t = 20,
+      jobs_manual_per_1000_m2 = 7, jobs_standard_per_1000_m2 = 10, jobs_automated_per_1000_m2 = 9, jobs_room = 3, jobs_vault = 6, jobs_mail_centre = 20,
+      jobs_truck_dock = 1, jobs_lorry_yard = 2, jobs_sort_hub_small = 200, jobs_sort_hub_medium = 600, jobs_sort_hub_large = 1500,
+      days_shed = 180, days_shed_per_100_m2 = 1, days_shed_max = 600, days_high_bay = 120, days_room = 60, days_vault = 90, days_bonded_zone = 14,
+      days_sort_hub = 365, days_mail_centre = 180, days_truck_docks = 30, days_lorry_yard = 45,
+    },
     regions = {
       -- The EU, the EEA and Switzerland: EASA's CS-ADR-DSN (Issue 7, 2025).
       eu = {

@@ -577,9 +577,9 @@ older city stays.
 |---|---|---|
 | Freight yard | Drag from one end to the other; with the bend switch, a third click | Tracks, distance between them, what each track is for, side, bend |
 | What tracks are for | Click a track, or paint along several | The roles and ordinary track |
-| Loading places | Drag along a track or a street; a click builds the shortest. The ends and the back of a built one can be dragged | Kind, width, chilled, dangerous, food |
+| Loading places | Drag along a track or a street; a click builds the shortest. The ends and the back of a built one can be dragged | Kind, width, chilled, dangerous; for a tank wagon rack what it is for |
 | Parcels (a kind of loading place) | Drag along a station platform; a click builds the shortest. The ends of a built one can be dragged | Kind; it is as wide as the platform |
-| Goods storage | Drag a rectangle; a silo is a click | Kind, size, marks |
+| Goods storage | Drag a rectangle; a silo or a tank is a click | Kind, size, marks; for a tank what it is for |
 | Lorry gate | Click by a street | Lanes |
 | Ready-made terminals | Click; it runs on from a free end of track near the pointer | Which one |
 | Remove | Click a place, a store or a gate | none |
@@ -604,6 +604,23 @@ older city stays.
 - Once a terminal was pointed at, the loading place and ready-made tools also
   offer how its points to the line are worked: by hand or with signals.
 - A kind that the rules do not enable (`FreightPlaceRules`) has no button.
+- A tank and a tank wagon rack are for oil and fuel, for chemicals or for milk and
+  other food; the choice stays for the next one. Gas has a rack and a tank of its
+  own. The price on a tank's tile is that of the product in hand: one for food is
+  of stainless steel.
+- **Danger zones** (`FreightZoneOverlay`, lines from `HazardRings`). While a freight
+  tool or one that puts up buildings or lays roads or tracks is in hand
+  (`ToolCoordinator.BuildsInHand`, `Hud.Builds.cs`; the props tools only with a
+  building in hand, and not those that paint speed limits, lorry routes or
+  low-traffic neighbourhoods, `HudTool.PutsUpBuildings`), lines on the ground run round
+  the sites of dangerous goods: amber at the distance to keep, red at the least
+  one, one line round zones that meet. Round the part in hand run its own. With a
+  part in hand the lines round the others are at the distances to that part: more
+  than usual where their classes keep apart, one red line where the least is also
+  the one to keep, none between a rack and a tank for one product in one terminal.
+  The meshes are kept until a site, the part's sort or the ground changes; the
+  sites are asked for again after an edit and every two seconds. Why a part is
+  amber or red is on the card at the cursor, as for the rest.
 
 ### Entries as data
 
@@ -662,7 +679,7 @@ dock (above) reads it.
   maglev and vacuum tube), Metro and light rail (metro, light rail,
   monorails and people movers), Trams and trolleybuses, Buses (buses, bus
   rapid transit, coaches), Taxis and individual vehicles (parking, car and
-  bike sharing, taxis and robotaxis), Air (airports, airport buildings,
+  bike sharing, taxis and robotaxis), Air (airports, airport buildings, air cargo,
   navigation and airspace, helicopters, seaplanes, balloons and airships), Water (ferries, cargo, cruise), Cable cars and ski lifts,
   Funiculars and lifts (funiculars, public lifts, rack railways). A section
   with nothing in it is not shown. The track tools are in Rail and also in
@@ -812,7 +829,8 @@ picked. Everything is a picture, its name and figures on mouse-over:
   and the passenger lines that stop at the same platform
   (`FreightTerminalInspector.Parcels.cs`);
 - a bar for each kind of goods, how full its room is, amber when more lies there
-  than there is room for, and the kinds its places work that no wagon carries;
+  than there is room for, the placards of the dangerous goods that lie there now,
+  and the kinds its places work that no wagon carries;
 - its trains, the wagons of one, how often it is divided, the lorries served at
   once, the wagons its sorting tracks could sort (shown only: no trains of single
   wagons run yet), its staff and its upkeep;
@@ -826,8 +844,25 @@ picked. Everything is a picture, its name and figures on mouse-over:
   chosen, the price on mouse-over), and the train it sends, in the same rows as an
   old yard's (`FreightYardInspector.LocomotiveRow`, `WagonRow`);
 - a tile for each part, amber where something is said against it as it stands
-  (`FreightQueries.WarningOf`, the drawing checks without what stands around it).
-  A click picks one, and the bulldozer below takes that one away.
+  (`FreightQueries.WarningOf`, the drawing checks without the buildings and roads around it).
+  A click picks one, and the bulldozer below takes that one away;
+- for the part picked (`FreightTerminalInspector.Hazards.cs`, texts in
+  `HazardFacts`): what it is for, how much it works or holds, the goods it takes
+  and, for a store, which of them are at the terminal now; the placard of each UN
+  class it takes, with its goods, their UN numbers and the classes it keeps far
+  from; the distances to keep; and, faint, what it turns away and why: no mark for
+  dangerous goods, no sockets for chilled ones, or another sort than the tank's. A
+  lorry dock lists the loose goods the terminal takes, for it needs no mark; in amber,
+  a place says which goods every store for them turns away for want of a mark.
+  The amber warning of a part covers the distances too, for stores as for places.
+
+A rolling road's rows say whether lorries with dangerous goods ride its trains: the
+ramp and the lorry waiting area both need the mark, and what is missing is said in
+amber. A firm's siding says which of the firm's dangerous goods go by train, amber
+when some go by lorry, and whether a place, a wagon or a store's mark is missing.
+The vehicle inspector shows the placards of the dangerous
+goods aboard a goods train, the lorries of a rolling road's train, a delivery, and
+a lorry on its way to or from such a train (`DangerousLoadCard`).
 
 An old yard's card (`FreightYardInspector`) ends with what it would be as a
 terminal of parts: the goods it would no longer take, its room for the others,
@@ -2371,6 +2406,9 @@ is paused: a minute is a minute. What undo covers:
   goes as a whole, as does a parallel build of nothing but lines;
 - a stop, depot or car park, with its price. It stays while a line opened
   since runs from it or stops at it: remove the line first;
+- a cargo part of an airport (a shed, a room's floor, truck docks, a lorry yard,
+  a freighter stand; #1421), with its price; levelled ground stays level. A cargo
+  building stays while something added since is in or at it;
 - a transit line, with the stops the line wizard built with it and their price
   (#715). A stop another line calls at since stays. The vehicles bought stay
   in the fleet, idle. A line that politics approved is not undone.

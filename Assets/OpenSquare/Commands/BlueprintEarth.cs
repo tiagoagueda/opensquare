@@ -74,7 +74,7 @@ namespace OpenSquare.Commands
                 }
 
                 float reach = Clear + (float)patch.Blend;
-                PropObstacles standing = PropSiting.Obstacles(em, Bounds(field) + new float4(-reach, -reach, reach, reach), exceptPlacedId);
+                PropObstacles standing = PropSiting.Obstacles(em, Bounds(field) + new float4(-reach, -reach, reach, reach), exceptPlacedId, terminals: true);
                 m_Patches.Add((patch, field, standing.Count > 0 ? standing : null));
             }
         }

@@ -15,15 +15,14 @@ namespace OpenSquare.Tests
         static GoodsCatalog s_Goods;
 
         /// <summary>The base game's goods and industries, from core.economy.</summary>
-        public static GoodsCatalog Goods
+        public static GoodsCatalog Goods => s_Goods ??= ReadGoods();
+
+        /// <summary>The same, read anew: for who adds its goods to another catalogue, which numbers them again.</summary>
+        public static GoodsCatalog ReadGoods()
         {
-            get
-            {
-                if (s_Goods != null) return s_Goods;
-                var catalog = new GoodsCatalog();
-                GoodsContentReader.Read(catalog, Plain(Run(Path.Combine(Packages, "core.economy", "economy", "goods.lua")), "goods.lua"), "goods.lua");
-                return s_Goods = catalog;
-            }
+            var catalog = new GoodsCatalog();
+            GoodsContentReader.Read(catalog, Plain(Run(Path.Combine(Packages, "core.economy", "economy", "goods.lua")), "goods.lua"), "goods.lua");
+            return catalog;
         }
 
         public static GoodDef Good(string id) => Goods.Good(id) ?? throw new AssertionException($"no good '{id}'");

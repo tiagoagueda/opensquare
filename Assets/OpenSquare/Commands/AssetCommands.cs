@@ -71,6 +71,12 @@ namespace OpenSquare.Commands
         public float[] Frames { get; set; }
 
         /// <summary>
+        /// Placed by a new game where it stands in reality (<see cref="EnqueueRealWorld"/>): already built, so a unit of
+        /// a real landmark whose whole is not placed stands by itself and is not proposed for a price (#1665).
+        /// </summary>
+        public bool AsBuilt { get; set; }
+
+        /// <summary>
         /// Each copy's size against its model's (issue #698): the forest brush
         /// draws its trees 15 % smaller or larger (<see cref="ForestBrush.MinSize"/>
         /// to <see cref="ForestBrush.MaxSize"/>), kept to a hundredth; null for
@@ -116,20 +122,40 @@ namespace OpenSquare.Commands
 
         /// <summary>Every copy's position: a territorial office places them only inside its district (issue #327). A landmark tied to its real place goes there.</summary>
         public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em) =>
-            AtItsRealPlace(out PlaceBlueprintCommand whole) ? whole.PlacesIn(em) : Positions;
+            AtItsRealPlace(em, out PlaceBlueprintCommand whole) ? whole.PlacesIn(em) : Positions;
 
-        /// <summary>Whether the asset is a landmark that stands only at its real place (#1656), with the command that puts it there.</summary>
-        bool AtItsRealPlace(out PlaceBlueprintCommand whole)
+        /// <summary>
+        /// Whether the asset is a unit of a real landmark, which stands only at its real place (#1656, #1665), with the
+        /// command that proposes the whole there. Not in the scenario editor or in god mode, where it goes by hand.
+        /// </summary>
+        bool AtItsRealPlace(EntityManager em, out PlaceBlueprintCommand whole)
         {
             whole = null;
-            if (Editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
-            Core.Blueprints.BlueprintEntry own = Core.Blueprints.BlueprintCatalog.Current?.OnePieceOf(AssetId);
-            if (own?.Blueprint == null || !own.Blueprint.TiedToItsPlace) return false;
-            whole = new PlaceBlueprintCommand(own.Key, TerraformContext.Game);
+            if (AsBuilt || !GoesToItsRealPlace(em, AssetId, Editor, out Core.Blueprints.BlueprintEntry own)) return false;
+            whole = new PlaceBlueprintCommand(own.Key, true) { ThroughAPiece = true };
             return true;
         }
 
-        /// <summary>Whether an asset may be placed by hand.</summary>
+        /// <summary>Whether an asset put down by hand goes to its real place wherever the player points, with the blueprint that does it.</summary>
+        internal static bool GoesToItsRealPlace(EntityManager em, string assetId, bool editor, out Core.Blueprints.BlueprintEntry own)
+        {
+            own = null;
+            if (editor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true) return false;
+            own = AssetCalendar.Landmarks(em).Of(assetId);
+            return own?.Blueprint != null;
+        }
+
+        /// <summary>
+        /// Why a real landmark put down, moved or proposed may not stand at a point (#1363): on a goods terminal, or too near
+        /// dangerous goods, as any building. Null for one with decks, whose roads are asked as roads, and for any other asset.
+        /// </summary>
+        internal static string LandmarkRefusal(EntityManager em, AssetDefinition d, float2 p, float yawDegrees)
+        {
+            if (!d.Unique || !Simulation.Freight.FreightZones.IsBuilding(d) || d.Decks.Count > 0 || d.Clearance != null || d.WidthMetres <= 0 || d.DepthMetres <= 0) return null;
+            math.sincos(math.radians(yawDegrees), out float sin, out float cos);
+            return Simulation.Freight.FreightZones.BuildingRefusal(em, new Core.Zoning.Rect2(p, new float2(sin, cos), new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f));
+        }
+
         /// <summary>
         /// Queues every asset whose [location] lies on the open map, where it
         /// stands in reality (a landmark on a map made from its real place,
@@ -148,7 +174,7 @@ namespace OpenSquare.Commands
             foreach ((CatalogAsset asset, double x, double z, double heading) in AssetCatalog.Current.LocatedOn(d.CentreLatitude, d.CentreLongitude, d.Width, d.Length))
             {
                 if (stoodIn.Contains(asset.Key)) continue;
-                var place = new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading);
+                var place = new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading) { AsBuilt = true };
                 // Drawn and built through the map's projection at its place, so pieces of a long structure meet (#951).
                 PlacementFrame frame = asset.Definition.Location.MapFrame(d.CentreLatitude, d.CentreLongitude, place.Yaws[0]);
                 if (!frame.IsIdentity && frame.IsPlausible) place.Frames = new[] { frame.Dxx, frame.Dxz, frame.Dzx, frame.Dzz };
@@ -171,8 +197,8 @@ namespace OpenSquare.Commands
             if (unique && IsOnMap(entityManager, asset.Key)) { Placed = -3; return; }
             if (!OfferedNow(entityManager, asset)) { Placed = -4; return; }
 
-            // A landmark whose ground is shaped stands at its real place wherever the player points (#1656, decision 49 of #1590).
-            if (AtItsRealPlace(out PlaceBlueprintCommand whole))
+            // A real landmark is built at its real place wherever the player points, as a proposal (#1656, #1665).
+            if (AtItsRealPlace(entityManager, out PlaceBlueprintCommand whole))
             {
                 whole.Apply(entityManager, tick);
                 (Placed, FirstId, Reason, Earth) = (whole.Placed, whole.FirstId, whole.Reason, whole.Earth);
@@ -212,6 +238,14 @@ namespace OpenSquare.Commands
                 if (!unique && UnderStructure(entityManager, asset.Definition, p, Yaws[i], FrameAt(i)) is string refused)
                 {
                     Reason = refused;
+                    Skipped++;
+                    continue;
+                }
+
+                // By hand it stands where the player points: a goods terminal is in its way as in any building's (#1363).
+                if (unique && !Editor && !AsBuilt && Frames == null && LandmarkRefusal(entityManager, asset.Definition, p, Yaws[i]) is string goods)
+                {
+                    Reason = goods;
                     Skipped++;
                     continue;
                 }
@@ -314,8 +348,14 @@ namespace OpenSquare.Commands
             (double fx, double fz, double hw, double hd) = frame.Footprint(yawDegrees, d.WidthMetres, d.DepthMetres);
             var footprint = new Core.Zoning.Rect2(p, new float2((float)fx, (float)fz), new float2((float)hw, (float)hd));
             float ground = MapSession.GroundHeight(p.x, p.y);
-            return Simulation.Roads.OverheadStructures.BuildingRefusal(entityManager, footprint, ground, (float)d.HeightMetres);
+            return StandsRefusal(entityManager, d, footprint, ground);
         }
+
+        /// <summary>Why a model may not stand on a footprint: under a deck, on a goods terminal and, for a building, too near dangerous goods (#1363). A bench or a tree may stand near them.</summary>
+        internal static string StandsRefusal(EntityManager entityManager, AssetDefinition d, in Core.Zoning.Rect2 footprint, float ground) =>
+            Simulation.Freight.FreightZones.IsBuilding(d)
+                ? Simulation.Roads.OverheadStructures.BuildingRefusal(entityManager, footprint, ground, (float)d.HeightMetres)
+                : Simulation.Roads.OverheadStructures.HeightRefusal(entityManager, footprint, ground, (float)d.HeightMetres) ?? Simulation.Freight.FreightZones.PartRefusal(entityManager, footprint);
 
         /// <summary>
         /// Whether the game calendar offers the asset today (<see cref="AssetAvailability"/>).
@@ -358,6 +398,20 @@ namespace OpenSquare.Commands
             if (world == null || !world.IsCreated) return null;
             return TryNow(world.EntityManager, out long now) ? now : (long?)null;
         }
+
+        /// <summary>The day of a calendar millisecond, as an asset's or a landmark's dates are compared.</summary>
+        public static AssetDate DayOf(long calendarMs) => AssetAvailability.DayOf(Core.Calendar.GameCalendar.ToDate(calendarMs));
+
+        /// <summary>
+        /// The real landmarks built as one, with who stands in for whom on this world's day (#1677); without a clock,
+        /// with no date: every landmark then counts as standing.
+        /// </summary>
+        public static Core.Blueprints.LandmarkBlueprints Landmarks(EntityManager entityManager) =>
+            Core.Blueprints.LandmarkBlueprints.On(TryNow(entityManager, out long now) ? DayOf(now) : (AssetDate?)null);
+
+        /// <summary>Those of the running game, for the HUD and the tools.</summary>
+        public static Core.Blueprints.LandmarkBlueprints Landmarks() =>
+            Core.Blueprints.LandmarkBlueprints.On(Now() is long now ? DayOf(now) : (AssetDate?)null);
 
         /// <summary>Whether the running game's calendar offers the asset today.</summary>
         public static bool Offered(CatalogAsset asset)
@@ -588,6 +642,12 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            if (asset != null && !Editor && PlaceAssetsCommand.LandmarkRefusal(entityManager, asset.Definition, Position, Yaw) is string goods)
+            {
+                Reason = goods;
+                return;
+            }
+
             // A port facility moves only to where it could be placed (issue #618; the placing rule of #213).
             if (asset != null && !asset.Definition.Unique && Simulation.Transport.PortSession.Refusal(entityManager, asset, Position, Yaw) is string notHere)
             {
@@ -603,6 +663,15 @@ namespace OpenSquare.Commands
             }
 
             // Its decks are taken out and put in again: not with a platform (#1388) or a loading place (#1363) beside their track.
+            // A real landmark is never moved (#1665): it stands where it stands in reality. Only the scenario editor and god mode move one.
+            if (whole?.Entry?.Blueprint is Core.Blueprints.Blueprint real && real.StandsOnRealMaps
+                && !Editor && Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) != true)
+            {
+                // TRANSLATORS: Why a real landmark was not moved (#1665). {0} is the landmark's name
+                Reason = Core.Localization.Translations.T("{0} is a real landmark: it is not moved.", Core.Localization.Translations.T(whole.Name));
+                return;
+            }
+
             if (asset != null && asset.Definition.Decks.Count > 0
                 && (Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, new[] { Id }) ?? Simulation.Freight.FreightGuard.DeckRemovalRefusal(entityManager, new[] { Id })) is string platform)
             {
@@ -647,7 +716,7 @@ namespace OpenSquare.Commands
             if (d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0) return null;
             float yaw = math.radians(yawDegrees);
             var footprint = new Core.Zoning.Rect2(p, new float2(math.sin(yaw), math.cos(yaw)), new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f);
-            return Simulation.Roads.OverheadStructures.BuildingRefusal(entityManager, footprint, MapSession.GroundHeight(p.x, p.y), (float)d.HeightMetres);
+            return PlaceAssetsCommand.StandsRefusal(entityManager, d, footprint, MapSession.GroundHeight(p.x, p.y));
         }
     }
 

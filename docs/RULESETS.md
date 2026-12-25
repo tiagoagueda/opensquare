@@ -1197,8 +1197,10 @@ A region has `countries` (ISO 3166 codes, each in one region only), may
 `us = { countries = { "US", "CA" }, heavy = { train_length = 2400 } }`.
 
 **`freight_places`** has the loading places, the stores and what is around
-them: `dangerous_zone` and `preferred_dangerous_zone` (metres kept clear around
-dangerous goods), `siding_handling` (euros a tonne on a firm's own siding),
+them: `dangerous_zone` and `preferred_dangerous_zone` (metres kept clear of
+buildings and public roads around dangerous goods: under the first nothing is
+built, under the second a loading place is warned about; what stands already stays
+when a scenario changes them), `siding_handling` (euros a tonne on a firm's own siding),
 `trailer_drop_minutes`, `parcel_t_per_m2`, `shunt_minutes`,
 `parcel_shunt_minutes`, and `rolling_road` (`train_length`, `stand_minutes`,
 `fare`, `lorry_per_km`, `beyond_kmh`, `lane_buffer_m`; the fare and the

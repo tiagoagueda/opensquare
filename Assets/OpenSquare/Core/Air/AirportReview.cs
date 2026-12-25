@@ -84,8 +84,8 @@ namespace OpenSquare.Core.Air
             AirportPartKind.BowserBay => 6f,
             AirportPartKind.Windsock => 4.6f,
             AirportPartKind.GseYard => 6f,
-            AirportPartKind.Stand => p.Stand == StandKind.Contact || p.Stand == StandKind.Mars ? 6f : 0f,
-            _ => AtcParts.Is(p.Kind) ? AtcParts.HeightOf(p) : AirportTerminals.HeightOf(p),   // issue #1418, #1416
+            AirportPartKind.Stand => (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars) && !AirportCargo.IsFreighterStand(p) ? 6f : 0f,
+            _ => AtcParts.Is(p.Kind) ? AtcParts.HeightOf(p) : AirportCargo.Is(p.Kind) ? AirportCargo.HeightOf(p) : AirportTerminals.HeightOf(p),   // issue #1418, #1421, #1416
         };
 
         /// <summary>Whether a part may stand on the runway strip (frangible, or ground level: decision AR2).</summary>
@@ -93,10 +93,11 @@ namespace OpenSquare.Core.Air
             p.Kind == AirportPartKind.Runway || p.Kind == AirportPartKind.Taxiway || p.Kind == AirportPartKind.Windsock ||
             p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.FuelPipeline || p.Kind == AirportPartKind.ServiceRoad || AtcParts.Frangible(p);
 
-        static bool IsBuilding(AirportPart p) =>
+        internal static bool IsBuilding(AirportPart p) =>
             p.Kind == AirportPartKind.Terminal || p.Kind == AirportPartKind.Tower || p.Kind == AirportPartKind.FireStation ||
             p.Kind == AirportPartKind.Hangar || p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.BowserBay ||
-            p.Kind == AirportPartKind.DeIcingPad || p.Kind == AirportPartKind.FuelRack || p.Kind == AirportPartKind.GseYard || AirportTerminals.IsBuilding(p.Kind) || AtcParts.IsBuilding(p);
+            p.Kind == AirportPartKind.DeIcingPad || p.Kind == AirportPartKind.FuelRack || p.Kind == AirportPartKind.GseYard || AirportTerminals.IsBuilding(p.Kind) || AtcParts.IsBuilding(p) ||
+            AirportCargo.HasFootprint(p.Kind);
 
         /// <summary>The corners of a part's footprint in the runway frame (along, right): a building's or stand's rectangle, a line's points, an apron's polygon.</summary>
         public static List<(float along, float right)> Outline(in AirportRunway runway, AirportPart p)
@@ -337,6 +338,9 @@ namespace OpenSquare.Core.Air
             // ---- ground handling (#1417 follow-up): apron roads, yards, handlers
             AirportHandling.Check(layout, found, r);
 
+            // ---- cargo sheds, their rooms, docks and freighter stands (issue #1421)
+            AirportCargo.Check(layout, found, r);
+
             // The heliport pads of the plan (#1423), if it has any.
             if (plan.Count(AirportPartKind.HeliPad) > 0) HeliportReview.Check(plan, found, r);
 
@@ -544,32 +548,8 @@ namespace OpenSquare.Core.Air
                 return c;
             }
 
-            FireCover fire = Fire(layout, day, r);
-            AircraftCategory aircraft = LargestAircraft(layout, day, fire.Category, climate, r);
-            AircraftDesign design;
-            if (aircraft != null)
-            {
-                design = AircraftDesign.Of(aircraft);
-                c.Aircraft = aircraft.Class;
-            }
-            else
-            {
-                // A field no airliner can use plans for light aircraft, if they can.
-                design = LightAircraft;
-                bool stand = false;
-                foreach (AirportPart s in plan.Stands()) stand |= Open(s);
-                if (!stand || !Admits(layout, runway, CodeLetter.F, Math.Max(2, fire.Category), design, climate, r))
-                {
-                    c.Limit = AirportLimit.Aircraft;
-                    return c;
-                }
-
-                c.Aircraft = AircraftClass.Light;
-            }
-
-            c.PassengersPerMovement = Math.Max(1, design.Seats * Airports.LoadFactorPct / 100);
-
             // The runways: each its own figure (decision AC7), together by how they work with each other (issue #1419, decision AC1).
+            // Before the aircraft, for they bound the freighters of an airport with no other planes too (issue #1421).
             var flight = new List<Runway>();
             var own = new List<double>();
             var laid = new List<LaidRunway>();
@@ -622,12 +602,37 @@ namespace OpenSquare.Core.Air
 
             c.RunwayMovementsPerHour = runwayMovements;
 
+            FireCover fire = Fire(layout, day, r);
+            AircraftCategory aircraft = LargestAircraft(layout, day, fire.Category, climate, r);
+            AircraftDesign design;
+            if (aircraft != null)
+            {
+                design = AircraftDesign.Of(aircraft);
+                c.Aircraft = aircraft.Class;
+            }
+            else
+            {
+                // A field no airliner can use plans for light aircraft, if they can.
+                design = LightAircraft;
+                bool stand = false;
+                foreach (AirportPart s in plan.Stands()) stand |= Open(s) && !AirportCargo.IsFreighterStand(s);
+                if (!stand || !Admits(layout, runway, CodeLetter.F, Math.Max(2, fire.Category), design, climate, r))
+                {
+                    c.Limit = AirportLimit.Aircraft;
+                    return c;
+                }
+
+                c.Aircraft = AircraftClass.Light;
+            }
+
+            c.PassengersPerMovement = Math.Max(1, design.Seats * Airports.LoadFactorPct / 100);
+
             // The stands: each that takes the airliner turns it round in its own time.
             Turnaround.Setting setting = SettingOf(plan, day);
             double standMovements = 0;
             foreach (AirportPart s in plan.Stands())
             {
-                if (!Open(s) || !(layout.Ground?.Opens(s, r) ?? true)) continue;
+                if (!Open(s) || AirportCargo.IsFreighterStand(s) || !(layout.Ground?.Opens(s, r) ?? true)) continue;   // no passengers on a freighter stand (#1421)
                 CodeLetter letter = s.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)s.Letter) : s.Letter;
                 if (!s.Has(AirportPart.LegacySize) && letter < design.Letter) continue;
                 Turnaround.Setting here = setting;
@@ -746,7 +751,7 @@ namespace OpenSquare.Core.Air
             bool anyStand = false, legacy = false;
             foreach (AirportPart s in layout.Plan.Stands())
             {
-                if (day != long.MinValue && !s.IsOpenOn(day)) continue;
+                if ((day != long.MinValue && !s.IsOpenOn(day)) || AirportCargo.IsFreighterStand(s)) continue;
                 anyStand = true;
                 legacy |= s.Has(AirportPart.LegacySize);
                 CodeLetter l = s.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)s.Letter) : s.Letter;
@@ -849,7 +854,7 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>Whether two convex outlines overlap by more than <paramref name="slack"/> metres (separating axes).</summary>
-        static bool Overlap(List<(float a, float b)> p, List<(float a, float b)> q, float slack)
+        internal static bool Overlap(List<(float a, float b)> p, List<(float a, float b)> q, float slack)
         {
             foreach (List<(float a, float b)> poly in new[] { p, q })
             {

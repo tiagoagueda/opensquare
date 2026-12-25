@@ -48,7 +48,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.Runway:
                     return AirportPart.PrecisionA | AirportPart.PrecisionB | AirportPart.InstrumentA | AirportPart.InstrumentB | AirportPart.RunwayHeights;
                 case AirportPartKind.Taxiway: return AirportPart.RapidExit;
-                case AirportPartKind.Stand: return AirportPart.Hydrant;
+                case AirportPartKind.Stand: return AirportPart.Hydrant | AirportPart.Freighter;
                 case AirportPartKind.FuelFarm: return AirportPart.Bunded;
                 case AirportPartKind.ProcessorHall: return AirportPart.International;
                 case AirportPartKind.Connector: return AirportPart.PeopleMover | AirportPart.Tunnel;
@@ -98,7 +98,7 @@ namespace OpenSquare.Core.Air
                     return x >= wide - 0.01f && z >= deep - 0.01f ? null : $"A fuel farm of {x} by {z} m does not hold {p.Count} tanks";
                 }
 
-                default: return null;
+                default: return AirportCargo.Problem(p);   // the cargo parts' and a freighter stand's (issue #1421); null for the rest
             }
         }
 

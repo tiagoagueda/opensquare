@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core.Calendar;
@@ -40,7 +41,7 @@ namespace OpenSquare.Tests
             m_Editor = Core.GameSession.IsScenarioEditor;
             Core.GameSession.IsScenarioEditor = false;
             FreightFixtures.ResetRules();
-            EconomySession.Prepare(new GoodsCatalog(), new FixedFiscalRules());
+            EconomySession.Prepare(FreightFixtures.Goods, new FixedFiscalRules());
             m_Budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
             m_Budget.Receive("grants:test", Rich);
             m_Draft = new FreightToolDraft();
@@ -227,6 +228,54 @@ namespace OpenSquare.Tests
             Assert.That(sent, Is.TypeOf<RemoveLoadingPlaceCommand>());
             sent.Apply(Em, 1);
             Assert.That(FreightQueries.All<LoadingPlace>(Em), Is.Empty);
+        }
+
+        [Test]
+        public void ARackCostsWhatTheCursorShowedAndHasItsZone([Values(TankProduct.Oil, TankProduct.Chemicals, TankProduct.Food, TankProduct.Gas)] TankProduct product)
+        {
+            Track();
+            m_Draft.SetMode(FreightToolMode.Place);
+            m_Draft.Kind = product == TankProduct.Gas ? LoadingPlaceKind.GasRack : LoadingPlaceKind.TankRack;
+            if (product != TankProduct.Gas) m_Draft.Tank = product;
+            float z = 1.5f + m_Draft.Width / 2f + 1f;
+            m_Draft.Look(Em, At(375f, z));
+            Assert.That(m_Draft.Zones, Is.Not.Empty, "one for each stretch it is judged by");
+            Assert.That(m_Draft.Zones.All(s => s.Classes != 0 == (product != TankProduct.Food)), Is.True, "milk is no danger");
+            Assert.That(Paid<DrawLoadingPlaceCommand>(Drag(At(375f, z), At(375f, z))).Reason, Is.Null);
+            LoadingPlace p = Em.GetComponentData<LoadingPlace>(Only<LoadingPlace>());
+            Assert.That(p.Product, Is.EqualTo(product));
+            Assert.That(p.Flags & PlaceFlags.DangerousGoods, Is.EqualTo(PlaceFlags.None), "a rack needs no mark");
+        }
+
+        [Test]
+        public void ATankCostsWhatTheCursorShowedAndHasItsZone([Values(TankProduct.Oil, TankProduct.Food, TankProduct.Gas)] TankProduct product, [Values(0, 1)] int size)
+        {
+            m_Draft.SetMode(FreightToolMode.Storage);
+            m_Draft.Store = product == TankProduct.Gas ? FreightStorageKind.GasTank : FreightStorageKind.Tank;
+            if (product != TankProduct.Gas) m_Draft.Tank = product;
+            m_Draft.Step = m_Draft.Steps[size];
+            Assert.That(m_Draft.Press(Em, At(300f, 100f), out string refused), Is.Null, refused);
+            m_Draft.Look(Em, At(300f, 100f));
+            Assert.That(m_Draft.Zones.Count, Is.EqualTo(1));
+            Assert.That(m_Draft.Zones[0].Classes != 0, Is.EqualTo(product != TankProduct.Food));
+            Assert.That(m_Draft.Zones[0].Kind, Is.EqualTo(HazardSiteKind.Tank));
+            Assert.That(Paid<PlaceFreightStorageCommand>(m_Draft.Release(Em, At(300f, 100f), out _)).Reason, Is.Null);
+            FreightStorage s = Em.GetComponentData<FreightStorage>(Only<FreightStorage>());
+            Assert.That(s.Product, Is.EqualTo(product));
+            Assert.That(s.Step, Is.EqualTo(m_Draft.Steps[size]));
+        }
+
+        [Test]
+        public void TheDangerousMarkIsDrawnWithThePlace()
+        {
+            Track();
+            m_Draft.Set(PlaceFlags.DangerousGoods, true);
+            m_Draft.Set(PlaceFlags.DangerousGoods, true);
+            Assert.That(DrawPad().Flags & PlaceFlags.DangerousGoods, Is.EqualTo(PlaceFlags.DangerousGoods), "set, not switched");
+            int looks = m_Draft.Looks;
+            m_Draft.SetMode(FreightToolMode.None);
+            Assert.That(m_Draft.Looks, Is.GreaterThan(looks));
+            Assert.That(m_Draft.Zones, Is.Empty, "nothing in hand, no zone");
         }
 
         [Test]

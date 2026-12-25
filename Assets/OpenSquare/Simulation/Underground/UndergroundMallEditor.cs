@@ -205,6 +205,31 @@ namespace OpenSquare.Simulation.Underground
             return null;
         }
 
+        // Its stairs' pavilions stand at the street (#1363).
+        static string PavilionZoneRefusal(EntityManager em, MallType type, in UndergroundMall mall)
+        {
+            foreach (Rect2 pavilion in Pavilions(type, mall))
+            {
+                if (Freight.FreightZones.BuildingRefusal(em, pavilion) is string goods) return goods;
+            }
+
+            return null;
+        }
+
+        /// <summary>The ground of a mall's entrance pavilions at the street.</summary>
+        internal static List<Rect2> Pavilions(MallType type, in UndergroundMall mall)
+        {
+            var ground = new List<Rect2>();
+            float2 forward = mall.Forward, right = new float2(forward.y, -forward.x);
+            List<Vector2> entrances = UndergroundMalls.Entrances(type, mall.Position.x, mall.Position.z, V(forward));
+            for (int i = 0; i < entrances.Count; i++)
+            {
+                ground.Add(new Rect2(new float2(entrances[i].X, entrances[i].Y), i < 2 ? forward : right, new float2(UndergroundMalls.EntranceWidth, UndergroundMalls.EntranceDepth) * 0.5f));
+            }
+
+            return ground;
+        }
+
         /// <summary>
         /// Why a mall cannot go here, or null if it can; <paramref name="relocateCents"/>
         /// is the price of moving the utility lines in its way. <paramref name="position"/>.y
@@ -243,7 +268,7 @@ namespace OpenSquare.Simulation.Underground
                 return Translations.Mark("Its stairs must reach a street.");
             }
 
-            if (PavilionHeightRefusal(type, mall) is string tooTall)
+            if ((PavilionHeightRefusal(type, mall) ?? PavilionZoneRefusal(em, type, mall)) is string tooTall)
             {
                 return tooTall;
             }
