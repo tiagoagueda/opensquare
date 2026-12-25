@@ -582,6 +582,23 @@ of office the player cannot lobby) and the national government decides.
   charged to the city but the share it offered) and run by whoever the
   ruleset says runs it. The State tab shows the programme's year, what it
   granted and what is left.
+- *National projects: the state's landmarks* (issue #1665,
+  `PoliticsWorld.IsNationalProject`). A real landmark that carries the
+  state's roads or railways (a great bridge on its motorway) is the
+  state's to build and to pay, and costs far more than the yearly money
+  or the programme (the Vasco da Gama bridge 1,540 million). The mayor
+  asks for it from the landmark's card in the props dock
+  (`LobbyForLandmarkCommand`, a `Works` request whose target is
+  `landmark`, or `landmark-rail` for a rail bridge, which the railways'
+  minister answers). The state weighs it by its politics alone: its size
+  takes nothing off its rating, and its share is checked against, and
+  charged to, neither the yearly money nor the programme (only the sums
+  of every year count it). The city pays the share it offered. Granted,
+  the state builds the whole at its real place (`StateLandmarkCommand`,
+  payload `state.landmark`). A landmark that takes the place of one that
+  stands (a package's own version of the bridge, with a railway, from its
+  date; issue #1677) is asked for the same way: the request is for its
+  upgrade price, and the state builds it over the standing one.
 - *From the tools* (issue #608, `Presentation/Tools/StateAsks.cs`): in a
   game with politics, for an office that lobbies but may not build it, a
   state road or railway preset, a variant of the state's grid and a service

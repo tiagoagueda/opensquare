@@ -205,8 +205,12 @@ namespace OpenSquare.Commands
         /// </summary>
         protected virtual byte ActsIn => 0;
 
+        /// <summary>The world it is applied to, for one whose answer depends on what stands in it (#1677); only inside <see cref="Act"/>.</summary>
+        protected EntityManager Entities { get; private set; }
+
         public void Apply(EntityManager em, ulong tick)
         {
+            Entities = em;
             byte town = ActsIn;
             string refusal;
             if (town > GovernanceSession.HomeMunicipality && GovernanceSession.PoliticsOf(town) == null)

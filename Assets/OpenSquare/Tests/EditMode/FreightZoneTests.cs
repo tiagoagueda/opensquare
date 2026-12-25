@@ -353,6 +353,58 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALandmarkProposedAtItsRealPlaceKeepsTheDistanceToo()
+        {
+            const double lat = 40.0, lon = -8.0;
+            Entity rack = Rack();
+            // Its real place is 2 m behind the rack.
+            double north = lat + (Back(rack) + 2.0 + 5.0) / AssetLocation.MetresPerDegree;
+            double east = lon + 320.0 / (AssetLocation.MetresPerDegree * System.Math.Cos(lat * System.Math.PI / 180.0));
+            string place = System.FormattableString.Invariant($"latitude = {north}\nlongitude = {east}\n");
+            using ModPackage package = ModPackage.FromMemory("id = \"test.towers\"\nname = \"Towers\"\nversion = \"1.0.0\"\n", new Dictionary<string, string>
+            {
+                ["assets/tower/asset.toml"] = "id = \"tower\"\nname = \"Tower\"\ntype = \"landmark\"\nmodel = \"model.glb\"\nwidth_m = 10.0\ndepth_m = 10.0\nheight_m = 60.0\n\n" +
+                    "[landmark]\nunique = true\nreal_name = \"Tower\"\n\n[location]\n" + place,
+                ["assets/tower/model.glb"] = "glb",
+            });
+            var errors = new List<string>();
+            AssetCatalog catalog = AssetCatalog.Build(new[] { package }, errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            Core.Blueprints.Blueprint blueprint = Core.Blueprints.Blueprint.Parse(System.FormattableString.Invariant($@"{{
+  ""format"": 3, ""requires"": [""landmark"", ""units""], ""name"": ""Tower"",
+  ""landmark"": {{""real_name"": ""Tower"", ""unique"": true, ""location"": {{""latitude"": {north}, ""longitude"": {east}}}, ""build_price_eur"": 1000}},
+  ""units"": [{{""id"": ""tower"", ""asset"": ""test.towers/tower"", ""x"": 0, ""z"": 0, ""yaw"": 0}}]
+}}"), errors, fromPackage: true);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            var blueprints = new Core.Blueprints.BlueprintCatalog();
+            blueprints.Put(Core.Blueprints.BlueprintCatalog.Entry("test.towers", "blueprints/tower.json", blueprint, null));
+            MapDefinition map = MapDefinition.Create(4096f, 4096f, 8f);
+            map.CentreLatitude = lat;
+            map.CentreLongitude = lon;
+            try
+            {
+                AssetCatalog.Use(catalog);
+                Core.Blueprints.BlueprintCatalog.Current = blueprints;
+                MapSession.Open(new TerrainMap(map, new FlatHeightSource(0f)), "Real");
+                var near = new PlaceBlueprintCommand("test.towers/blueprints/tower", true);
+                near.Apply(Em, 1);
+                Assert.That(near.Placed, Is.Zero);
+                Assert.That(near.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+
+                FreightEditor.Remove(Em, rack);
+                var free = new PlaceBlueprintCommand("test.towers/blueprints/tower", true);
+                free.Apply(Em, 2);
+                Assert.That(free.Placed, Is.EqualTo(1), free.Reason);
+            }
+            finally
+            {
+                Core.Blueprints.BlueprintCatalog.Current = null;
+                AssetCatalog.Use(null);
+                MapSession.Close();
+            }
+        }
+
+        [Test]
         public void ALandmarkPutDownByHandKeepsTheDistanceToo()
         {
             using ModPackage package = Hall(out AssetCatalog catalog);

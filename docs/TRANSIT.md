@@ -5350,8 +5350,8 @@ rack never has one.
   (`FreightSurroundings`). A building, a service, a zone's growth, a station's
   building, an airport's new part, a new road, a wider one, a roundabout or an
   imported street is refused under the limit, and so is a landmark put down or moved
-  by hand; one that goes to its real place is not asked. The ground a landmark levels
-  stays as it is under a terminal's parts.
+  by hand or proposed at its real place; those a new game places are not asked. The
+  ground a landmark levels stays as it is under a terminal's parts.
 - **From each other** places and stores keep what the segregation table asks for
   their classes, and food keeps away from poison. Only a rack and a tank of the same
   terminal and the same product may touch; two racks, two tanks or another

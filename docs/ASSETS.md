@@ -1118,6 +1118,13 @@ and a named asset that has no location; they warn when the two stand more
 than 1 km apart. A named asset that is not loaded is passed over. A saved
 game keeps what was placed.
 
+A landmark that ships as one blueprint of several pieces (the Vasco da
+Gama bridge) is replaced by a blueprint, not by an asset: your own
+version names the shipped blueprint's key in its `landmark.stands_in_for`,
+takes its place from its own date, and is built over a standing one as an
+upgrade (issue #1677; docs/MODDING.md, "Your own version of a shipped
+landmark").
+
 A real structure longer than the map (issue #1110: the Ponte 25 de Abril's
 north viaduct, nearly a kilometre, on a map 500 m across) stands on every
 map its road, railway or path decks run onto by 30 m or more, its centre
@@ -1532,7 +1539,18 @@ to the clipboard as text, to share it in a message; hold a blueprint pasted
 from the clipboard; and delete one of the player's own. Every blueprint of
 the enabled packages has a tile in the props tray, the player's own first,
 with its picture and its name on mouse-over; picking one holds it as a copy,
-to turn, mirror and put down. A road is laid out for the traffic side of the
+to turn, mirror and put down. A real landmark that ships as a blueprint
+(the Vasco da Gama bridge) is the exception (issue #1665): it is never
+put down by hand. It has one tile among the landmarks and none in the
+blueprints row, and the assets that are its pieces have no tile of their
+own. The tile is there from the date the landmark was built, on a map
+that holds its real place. Picking it takes the camera there and shows
+the whole where it stands in reality; a click opens its card, with its
+picture, the build price its file holds and a build button, which alone
+builds it. The city pays for its own (short of money, a loan is offered);
+a landmark on the state's roads or railways is the state's to pay, and a
+mayor asks the state for it from the card. One that already stands is
+only gone to. A road is laid out for the traffic side of the
 city it is put down in. A road whose cross-section cannot be built here (its
 package is missing) or a piece this game does not know is left out, and the
 hint says how many and why. The file format is in docs/MODDING.md
@@ -2307,8 +2325,9 @@ landmark gets its own without a line in its generator:
 - one with no `[structure]` and no decks stands on a flat pad, its width and
   depth and a band round them; `NO_PAD` names the few that span a valley all
   the same;
-- `HILLS` gives those on a rock or hill a height of their own. They stand
-  only at their real place. `Tools/assets/survey/landmark_ground.py` measures
+- `HILLS` gives those on a rock or hill a height of their own, which is
+  made only at their real place (every real landmark stands only there,
+  issue #1665). `Tools/assets/survey/landmark_ground.py` measures
   the heights and bands from the elevation data the maps use;
 - `WHOLES` makes the pieces of one bridge one landmark. Their decks must meet
   to 10 cm on the game's map, which has 111,320 m to a degree: lay the pieces
@@ -3757,7 +3776,7 @@ outline), with its heading from the structure's real axis:
 
 The Vasco da Gama bridge is split into eight pieces because the game's map is a flat plane: over a chord of length L the Earth's surface falls L²/8R below it (R = 6 371 km), 0.1 m over the longest piece (2.2 km) but 5.8 m over the whole 17 km crossing. Each piece has its own place, heading and sea datum, and its deck line ends where the next begins (all within the game's 8 m join tolerance). The claim that it was the first project to allow for the Earth's curvature appears only on tourism and blog pages, with no engineering source, so it is not written into any asset.
 
-The eight pieces are also the units of one blueprint, `blueprints/ponte-vasco-da-gama.json` of the same package (#1623, written by the same generator from the same numbers): a new game on a real map places the bridge as one landmark, with one name and one removal, and no longer as eight assets that nothing links. See docs/MODDING.md, "Units and real places".
+The eight pieces are also the units of one blueprint, `blueprints/ponte-vasco-da-gama.json` of the same package (#1623, written by the same generator from the same numbers): a new game on a real map places the bridge as one landmark, with one name and one removal, and no longer as eight assets that nothing links. The props dock shows it once, among the landmarks, and none of the eight pieces; it is not put down by hand, only proposed at its real place (#1665). Its file holds the date it was built (March 1998), its build price and its rebuild price (1,540 million euros of 2025 each, #1669). See docs/MODDING.md, "Units and real places".
 
 Figures not from a source (storey and wall heights, the two decks' levels
 over the river, the statue and sail shapes) are stylised; the script's
