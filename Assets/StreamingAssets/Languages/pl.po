@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-24 13:58+0000\n"
+"PO-Revision-Date: 2026-12-25 12:41+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Polish <https://translate.tiagoagueda.com/projects/opensquare/game/pl/>\n"
 "Language: pl\n"
@@ -1430,7 +1430,7 @@ msgstr "Nie zostało tu już nic do zastąpienia."
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #, csharp-format
 msgid "Part of {0}: it is removed as a whole."
-msgstr ""
+msgstr "Część obiektu: {0}. Usuwa się go tylko w całości."
 
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/DeckUpgradeCommands.cs
@@ -1441,7 +1441,7 @@ msgstr "Nie umieszczono niczego o tym numerze."
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #, csharp-format
 msgid "Part of {0}: it is not moved alone."
-msgstr ""
+msgstr "Część obiektu: {0}. Nie można jej przesunąć osobno."
 
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
@@ -1458,7 +1458,7 @@ msgstr "To jest poza mapą."
 #: Assets/OpenSquare/Commands/AssetCommands.cs
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "It stands only at its real place, on a map made from it."
-msgstr ""
+msgstr "Stoi tylko w swoim prawdziwym miejscu, na mapie utworzonej z tego miejsca."
 
 #: Assets/OpenSquare/Commands/AtcCommands.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportFuelSystem.cs
@@ -1518,11 +1518,11 @@ msgstr "Nic z szablonu nie zostało do cofnięcia."
 
 #: Assets/OpenSquare/Commands/BlueprintEarth.cs
 msgid "Its ground would reach into water."
-msgstr ""
+msgstr "Jego teren sięgałby wody."
 
 #: Assets/OpenSquare/Commands/BlueprintEarth.cs
 msgid "Something stands on the ground it needs."
-msgstr ""
+msgstr "Na potrzebnym terenie coś już stoi."
 
 #. A text in the cede territory command. {0} is an area; {1} is the name text
 #: Assets/OpenSquare/Commands/BoundaryCommands.cs
@@ -2073,7 +2073,7 @@ msgstr "Tego terminalu towarowego już nie ma."
 #. why a terminal for parcels was given no points (where a track leaves the line): its trains stop at a station platform, on the line itself.
 #: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
 msgid "Parcel trains stop on the line itself: there are no points to work"
-msgstr ""
+msgstr "Pociągi z paczkami zatrzymują się na samej linii: nie ma tu rozjazdów do obsługi"
 
 #. What a ready-made railway goods terminal is called in the city's list of projects.
 #: Assets/OpenSquare/Commands/FreightTerminalCommands.cs
@@ -2785,53 +2785,53 @@ msgstr "Każda droga ma już domyślne latarnie dla swojego rodzaju."
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "That blueprint is not in the loaded packages."
-msgstr ""
+msgstr "Tego szablonu nie ma we wczytanych pakietach."
 
 #. Why a landmark blueprint was not put down (#1623). {0} is its name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "{0} already stands in this city."
-msgstr ""
+msgstr "{0}: ten obiekt już stoi w tym mieście."
 
 #. Why a landmark blueprint was not put down (#1623). {0} is its name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "{0} does not stand in this year."
-msgstr ""
+msgstr "{0}: ten obiekt nie istnieje w tym roku."
 
 #. Why a landmark blueprint was not put down (#1623). {0} is the landmark's name; {1} is the piece that already stands
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "{0} is not put down: its piece {1} already stands in this city."
-msgstr ""
+msgstr "Nie postawiono: {0}. W tym mieście stoi już element tego obiektu: {1}."
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "Its real place is not on this map."
-msgstr ""
+msgstr "Jego prawdziwego miejsca nie ma na tej mapie."
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "Part of it would be off the map."
-msgstr ""
+msgstr "Część znalazłaby się poza mapą."
 
 #. Why a landmark blueprint was not put down (#1623). {0} is the id of a missing asset
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "A piece of it is not in the loaded packages: {0}"
-msgstr ""
+msgstr "Jednego z elementów nie ma we wczytanych pakietach: {0}"
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "That blueprint has no real place to stand at."
-msgstr ""
+msgstr "Ten szablon nie ma prawdziwego miejsca, w którym mógłby stanąć."
 
 #. Why a landmark blueprint was not put down (#1623). {0} is the reason, in English, from the file check
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
 msgid "It cannot be put down: {0}"
-msgstr ""
+msgstr "Nie można tego postawić: {0}"
 
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 msgid "There is no landmark with that number."
-msgstr ""
+msgstr "Nie ma obiektu charakterystycznego o tym numerze."
 
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
 msgid "That value is outside what the policy allows."
@@ -3390,7 +3390,7 @@ msgstr "Przystanek uliczny"
 
 #: Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs
 msgid "Only a stop drawn along a lane takes ticket validators."
-msgstr ""
+msgstr "Kasowniki można ustawić tylko na przystanku narysowanym wzdłuż pasa ruchu."
 
 #: Assets/OpenSquare/Commands/StructureCommands.cs
 #: Assets/OpenSquare/Core/Economy/WaysOut.cs
@@ -8107,12 +8107,12 @@ msgstr "Łąka koniczynowa"
 #. why a loading place cannot be drawn on this land: the firm there makes, uses and sells only services (an office, a hairdresser), so a railway siding would be of no use to it.
 #: Assets/OpenSquare/Core/Freight/FirmLots.cs
 msgid "The firm on this land sends and receives no goods"
-msgstr ""
+msgstr "Firma na tej działce nie wysyła ani nie odbiera towarów"
 
 #. why a firm's railway siding cannot be made this size: too much of it would lie outside the firm's land.
 #: Assets/OpenSquare/Core/Freight/FirmLots.cs
 msgid "At least half of a firm's siding must lie on its land"
-msgstr ""
+msgstr "Co najmniej połowa bocznicy firmy musi leżeć na jej działce"
 
 #. a line of the city's budget: what its railway goods terminals cost a month
 #: Assets/OpenSquare/Core/Freight/FirmSidings.cs
@@ -8589,7 +8589,7 @@ msgstr "Paczki i poczta"
 #. why a firm's own railway siding is closed: the firm has left the building, or the one there has no goods; it opens again when another firm moves in.
 #: Assets/OpenSquare/Core/Freight/TerminalModel.cs
 msgid "No firm with goods is in its building"
-msgstr ""
+msgstr "W jej budynku nie ma firmy z towarami"
 
 #. what a railway goods terminal still needs before it opens: a place beside a track where trains are loaded.
 #: Assets/OpenSquare/Core/Freight/TerminalModel.cs
@@ -18418,7 +18418,7 @@ msgstr "Ich sprzęgi do siebie nie pasują."
 #. Why units of different train models cannot be coupled: no electrification (as 25 kV AC or 3 kV DC) that all of them run on.
 #: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
 msgid "The units have no power system in common."
-msgstr ""
+msgstr "Te zespoły nie mają wspólnego systemu zasilania."
 
 #: Assets/OpenSquare/Core/Transit/FareChecks.cs
 msgid "Choose how the line's fares are checked."
@@ -18874,7 +18874,7 @@ msgstr "Belka byłaby tu zbyt wysoko: teren opada zbyt daleko lub zbyt stromo."
 
 #: Assets/OpenSquare/Core/Transit/MoverFareChecks.cs
 msgid "These vehicles have no crew on board: check fares at every door."
-msgstr ""
+msgstr "W tych pojazdach nie ma załogi: sprawdzaj bilety przy wszystkich drzwiach."
 
 #: Assets/OpenSquare/Core/Transit/OnDemand.cs
 msgid "Only robotaxi services have a service area."
@@ -19014,7 +19014,7 @@ msgstr "Ten pomost dzieli z torem inna droga lub linia kolejowa: nie można go p
 #. shown by the cursor when a platform is drawn on a viaduct that also carries another road or railway on that side.
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "Another road or railway is carried beside this track: the deck cannot be widened into it."
-msgstr ""
+msgstr "Obok tego toru biegnie inna droga lub linia kolejowa: nie można poszerzyć pomostu w jej stronę."
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
 msgid "The cutting is too deep to make room for a platform here."
@@ -19664,7 +19664,7 @@ msgstr "Z barierami: nikt nie może już przejść przez drogę do tej wysepki"
 #. shown on the card of a tram or bus stop in the middle of the road, reached by the crossing at a junction that has since moved away.
 #: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
 msgid "Not step-free: the junction's crossing is too far from this island now"
-msgstr ""
+msgstr "Z barierami: przejście przy skrzyżowaniu jest teraz za daleko od tej wysepki"
 
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
 msgid "Buses call only at a tram island or cape"
@@ -20756,14 +20756,14 @@ msgstr "kabel światłowodowy"
 #, csharp-format
 msgid "{0} cleared platform"
 msgid_plural "{0} cleared platforms"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{0} usunięty peron"
+msgstr[1] "{0} usunięte perony"
+msgstr[2] "{0} usuniętych peronów"
 
 #. A text in the undo button's mouse-over: what undo takes back, ticket validators put on a bus or tram stop (#1557). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the stop's ticket validators"
-msgstr ""
+msgstr "kasowniki na przystanku"
 
 #. A text in the undo button's mouse-over: what undo takes back (issue #1437). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
@@ -22409,7 +22409,7 @@ msgstr "Naciśnij Enter lub użyj panelu, aby zastąpić podświetlone obiekty. 
 #. Why track is not in a copy that holds a station, after "2 pieces left out: "
 #: Assets/OpenSquare/Presentation/Tools/CopyPieces.cs
 msgid "a copied station goes onto track that is there, so track is not copied with it"
-msgstr ""
+msgstr "skopiowana stacja staje na istniejącym torze, więc tor nie jest z nią kopiowany"
 
 #. The name of a copied drawn station until the player gives it one
 #. A text in the underground view. Short text: keep the translation short too
@@ -23769,7 +23769,7 @@ msgstr "Puść, aby zbudować. Bursztynowy ostrzega, czerwony nie pozwala budowa
 #. Hint of the tool that sets part of a station platform aside for parcels, which vans bring
 #: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
 msgid "Click or drag along a platform to load parcels there. Drag an end of one to change it. It needs a gate or lorry docks near it."
-msgstr ""
+msgstr "Kliknij lub przeciągnij wzdłuż peronu, aby przeładowywać tam paczki. Przeciągnij jeden z końców, aby zmienić ten odcinek. W pobliżu potrzebna jest brama lub doki dla ciężarówek."
 
 #. Hint of the tool that draws docks for lorries at a goods terminal
 #: Assets/OpenSquare/Presentation/Transport/FreightTool.cs
@@ -23814,12 +23814,12 @@ msgstr "Kliknij miejsce przeładunku, magazyn lub bramę, aby usunąć."
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.Sidings.cs
 #, csharp-format
 msgid "The firm's own siding: {0}. It pays the upkeep."
-msgstr ""
+msgstr "Własna bocznica firmy: {0}. To firma płaci za utrzymanie."
 
 #. By the cursor while a place for loading goods is drawn beside a railway track, on the land of an empty factory or shop (#1363)
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.Sidings.cs
 msgid "The own siding of the firm in that building. Closed, and kept up by the city, until a firm with goods moves in."
-msgstr ""
+msgstr "Własna bocznica firmy z tego budynku. Zamknięta i utrzymywana przez miasto, dopóki nie wprowadzi się firma z towarami."
 
 #. What the freight yard tool would lay, by the cursor (#1363). {0} is the number of tracks; {1} is their length
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
@@ -23850,9 +23850,9 @@ msgstr "Pojemność: {0}"
 #, csharp-format
 msgid "Room for {0} lorry to wait"
 msgid_plural "Room for {0} lorries to wait"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Miejsce dla {0} czekającej ciężarówki"
+msgstr[1] "Miejsce dla {0} czekających ciężarówek"
+msgstr[2] "Miejsce dla {0} czekających ciężarówek"
 
 #. What the gate tool would build at a railway goods terminal, by the cursor (#1363). {0} is the number of lorry lanes
 #: Assets/OpenSquare/Presentation/Transport/FreightToolDraft.cs
@@ -25577,7 +25577,7 @@ msgstr "Przy miejscu przeładunku znalazłaby się zwrotnica lub skrzyżowanie: 
 #. why a track cannot be built on from the end of another: lorries drive onto trains there, over a ramp.
 #: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
 msgid "A lorry ramp stands at the end of this track: remove it first."
-msgstr ""
+msgstr "Na końcu tego toru stoi rampa dla ciężarówek: najpierw ją usuń."
 
 #. why a road or track cannot be built: it would run through a part of a railway goods terminal.
 #: Assets/OpenSquare/Simulation/Freight/FreightGuard.cs
@@ -25642,22 +25642,22 @@ msgstr "Przy tym torze jest miejsce przeładunku: najpierw je usuń"
 #. why parcels are not loaded at a railway station any more: the platform they were loaded at has been removed.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
 msgid "Its platform is gone"
-msgstr ""
+msgstr "Jego peronu już nie ma"
 
 #. why parcels are not loaded at a railway station any more: the platform was shortened, and a parcel train needs at least 20 m of it.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
 msgid "Too little of its platform is left"
-msgstr ""
+msgstr "Zostało zbyt mało jego peronu"
 
 #. why parcels are not loaded at a railway station any more: its track now runs on a bridge or in a tunnel, where the vans cannot reach it.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
 msgid "Its platform is no longer at ground level"
-msgstr ""
+msgstr "Jego peron nie leży już na poziomie gruntu"
 
 #. why a parcel platform cannot be drawn at the pointer: parcels are loaded on a passenger platform the player has drawn, and there is none.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Parcels.cs
 msgid "Draw it along a platform"
-msgstr ""
+msgstr "Narysuj to wzdłuż peronu"
 
 #. why a ready-made railway goods terminal cannot be put down: the game has none of the kind asked for.
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Preset.cs
@@ -25840,7 +25840,7 @@ msgstr "Za wysoki, by zmieścić się pod mostem: brakuje {0} prześwitu."
 
 #: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.LayAgain.cs
 msgid "Something was built where the track lay."
-msgstr ""
+msgstr "W miejscu, gdzie leżał tor, coś zbudowano."
 
 #: Assets/OpenSquare/Simulation/Roads/RoadUpkeepSystem.cs
 msgid "Roads and streets"
@@ -26028,7 +26028,7 @@ msgstr "Śluzy kanału {0} zużywają {1} dziennie, a źródło, z którego jest
 #. why undoing an area bulldoze that took station platforms is refused: the track they stood beside, which stayed, has been cut or removed since.
 #: Assets/OpenSquare/Simulation/Stations/ClearedPlatforms.cs
 msgid "The track the platforms stood beside has changed."
-msgstr ""
+msgstr "Tor, przy którym stały perony, zmienił się."
 
 #: Assets/OpenSquare/Simulation/Stations/IslandBuilds.cs
 msgid "This is not an island platform."
@@ -26115,27 +26115,27 @@ msgstr "Przy tym torze stoi peron: rodzaj toru można zmienić dopiero po usuni�
 #. Why a station is not in a copy, after "1 piece left out: ". The copy tool copies what lies inside a rectangle or a circle.
 #: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
 msgid "a station is copied only when all of it is inside"
-msgstr ""
+msgstr "stację kopiuje się tylko wtedy, gdy cała leży w zaznaczeniu"
 
 #. Why a station is not in a copy, after "1 piece left out: "
 #: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
 msgid "a landmark's station stays with its landmark"
-msgstr ""
+msgstr "stacja obiektu charakterystycznego zostaje przy swoim obiekcie"
 
 #. Why a station is not in a copy, after "1 piece left out: ". Converting makes an old one-piece station into platforms and parts.
 #: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
 msgid "convert the old station first"
-msgstr ""
+msgstr "najpierw przekształć starą stację"
 
 #. Why a station is not in a copy, after "1 piece left out: "
 #: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
 msgid "a station with an island platform, a monorail beam or a street stop cannot be copied"
-msgstr ""
+msgstr "nie można skopiować stacji z peronem wyspowym, belką kolei jednoszynowej lub przystankiem ulicznym"
 
 #. Why a station is not in a copy, after "1 piece left out: "
 #: Assets/OpenSquare/Simulation/Stations/StationCopier.cs
 msgid "there are too many platforms or parts for one copy"
-msgstr ""
+msgstr "peronów lub elementów jest za dużo jak na jedną kopię"
 
 #: Assets/OpenSquare/Simulation/Stations/StationPartPlacer.cs
 msgid "The station box goes with its platform."
@@ -30980,12 +30980,12 @@ msgstr "wznosi się"
 
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them."
-msgstr ""
+msgstr "Terminale towarowe: freight list pokazuje każdy z jego numerem, a potem stare stacje towarowe z ich numerami; freight sidings wyświetla własne bocznice firm: do kogo należy każda z nich, dlaczego jest zamknięta i kto za nią płaci; freight stock <number> pokazuje, co jest w terminalu; freight convert <number|all> przekształca stare stacje towarowe w terminale; freight zones wyświetla miejsca i magazyny towarów niebezpiecznych oraz zachowywane od nich odległości."
 
 #. console answer when the freight command is not understood; list, sidings, stock, convert, all and zones are typed as they are.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all> or freight zones."
-msgstr ""
+msgstr "Użycie: freight list, freight sidings, freight stock <number>, freight convert <number|all> lub freight zones."
 
 #. console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
@@ -31006,7 +31006,7 @@ msgstr "Stare stacje towarowe, do freight convert:"
 #. console answer of the freight sidings command when no firm in the city has a railway siding of its own.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 msgid "No firm has a siding of its own."
-msgstr ""
+msgstr "Żadna firma nie ma własnej bocznicy."
 
 #. console answer when no goods terminal has the number typed. {0} is what was typed; "freight list" is typed as it is.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
@@ -33200,7 +33200,7 @@ msgstr "Linia {0}: {1}, bazy od {2} do {3}{4} · ostatni dzień: loty {5}, pasa�
 
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
 msgid "Lists the car shuttles (rail lines whose trains carry road vehicles) and the rolling roads (lorries on freight trains out of the map): places a train, vehicles queueing at each terminal and aboard, and those carried."
-msgstr ""
+msgstr "Wyświetla wahadłowe pociągi samochodowe (linie kolejowe, których pociągi przewożą pojazdy drogowe) i ruchome drogi (ciężarówki na pociągach towarowych jadących poza mapę): miejsca w pociągu, pojazdy czekające w każdym terminalu i na pokładzie oraz przewiezione."
 
 #. console answer of the shuttle command when the city has no car shuttle (a rail line whose trains carry cars or lorries between two terminals).
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
@@ -34180,7 +34180,7 @@ msgstr "Podróże bez połączenia transportem publicznym: {0} · pasażerowie, 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
 msgid "{0} trips turned away by a full platform"
-msgstr ""
+msgstr "Podróże, dla których zabrakło miejsca na peronie: {0}"
 
 #. Console output in the transport console commands. {0} is the count; {1} is the waiting; {2} is the ranks; {3} is the rides; {4} is the gave up; {5} is an amount of money
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
@@ -38108,7 +38108,7 @@ msgstr "W środku nie ma nic z wybranych rzeczy."
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
 #, csharp-format
 msgid "To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, platforms, walls and canals) for what taking them gave back, for a minute; the rest stays gone."
-msgstr ""
+msgstr "Do usunięcia: {0}. Cofnij (Ctrl+Z) przywraca przez minutę {1} z nich (dekoracje, drzewa, przystanki, perony, mury i kanały) za kwotę, którą zwróciło ich usunięcie; reszta znika na dobre."
 
 #. A text in the area bulldoze hud. {0} is the count
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
@@ -38131,9 +38131,9 @@ msgstr[2] "{0} płatów lasu na terenie chronionym zostaje."
 #, csharp-format
 msgid "{0} platform and its track stay: a line stops there, it belongs to a landmark, or it is not wholly inside."
 msgid_plural "{0} platforms and their track stay: lines stop there, they belong to a landmark, or they are not wholly inside."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{0} peron i jego tor zostają: zatrzymuje się tam linia, należy do obiektu charakterystycznego albo nie leży w całości w obszarze."
+msgstr[1] "{0} perony i ich tory zostają: zatrzymują się tam linie, należą do obiektów charakterystycznych albo nie leżą w całości w obszarze."
+msgstr[2] "{0} peronów i ich tory zostają: zatrzymują się tam linie, należą do obiektów charakterystycznych albo nie leżą w całości w obszarze."
 
 #. A text in the area bulldoze hud. {0} is the left out
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
@@ -38325,7 +38325,7 @@ msgstr "Usunięto: {0}"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Lists the blueprints of the loaded packages; saves what is within a radius of a map point as a blueprint of your content; puts a blueprint down with its middle at a map point, turned and mirrored; deletes one of yours; lists the landmarks that stand as one blueprint; puts a landmark blueprint down at its real place, on a map made from it; removes a placed one, whole, by its number."
-msgstr ""
+msgstr "Wyświetla szablony wczytanych pakietów; zapisuje to, co leży w promieniu od punktu na mapie, jako szablon twojej zawartości; stawia szablon środkiem w punkcie na mapie, obrócony i odbity; usuwa jeden z twoich; wyświetla obiekty charakterystyczne, które stoją jako jeden szablon; stawia szablon obiektu charakterystycznego w jego prawdziwym miejscu, na mapie utworzonej z tego miejsca; usuwa postawiony szablon w całości, według numeru."
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "No blueprints in the loaded packages."
@@ -38379,36 +38379,36 @@ msgstr "„{0}” nie jest jednym z twoich szablonów."
 #. A reply of the blueprint console command when no landmark stands as one blueprint (#1623)
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "No blueprint is placed in this city."
-msgstr ""
+msgstr "W tym mieście nie postawiono żadnego szablonu."
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Usage: blueprint place <key>"
-msgstr ""
+msgstr "Użycie: blueprint place <key>"
 
 #. A reply of the blueprint console command (#1623). {0} is the blueprint's name
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 #, csharp-format
 msgid "{0} has no real place: put it down with blueprint paste."
-msgstr ""
+msgstr "{0}: brak prawdziwego miejsca. Postaw ten szablon poleceniem blueprint paste."
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Usage: blueprint remove <number>"
-msgstr ""
+msgstr "Użycie: blueprint remove <number>"
 
 #. A reply of the blueprint console command (#1623). "blueprint placed" is a command, not translated
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "No placed blueprint has that number. Type blueprint placed for the list."
-msgstr ""
+msgstr "Żaden postawiony szablon nie ma tego numeru. Wpisz blueprint placed, aby zobaczyć listę."
 
 #. A reply of the blueprint console command (#1623). {0} is the landmark's name
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 #, csharp-format
 msgid "Removing {0} queued."
-msgstr ""
+msgstr "Dodano do kolejki usunięcie: {0}."
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Usage: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]"
-msgstr ""
+msgstr "Użycie: blueprint [list|save <name> <x> <z> <radius>|paste <key> <x> <z> [turn] [mirror]|delete <key>|placed|place <key>|remove <number>]"
 
 #: Assets/OpenSquare/UI/Hud/BlueprintMenu.cs
 msgid "Name for the blueprint"
@@ -42600,18 +42600,18 @@ msgstr "W pojeździe, przy wszystkich drzwiach: kasownik przy każdych drzwiach,
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 #, csharp-format
 msgid "Vehicles without a driver: {0}. Their riders board at every door, with a validator by each; the driven vehicles keep past the driver"
-msgstr ""
+msgstr "Pojazdy bez kierowcy: {0}. Ich pasażerowie wsiadają wszystkimi drzwiami, z kasownikiem przy każdych; w pojazdach z kierowcą bilety nadal sprawdza kierowca"
 
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high. {0} is a list of the line's stops, each its number on the line and its station's name, comma-separated
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 #, csharp-format
 msgid "Riders who do not pay. These stops lack the gates or validators this line needs, so its riders go unchecked there: {0}"
-msgstr ""
+msgstr "Pasażerowie na gapę. Na tych przystankach brakuje bramek lub kasowników potrzebnych tej linii, więc nikt nie sprawdza tam jej pasażerów: {0}"
 
 #. A tooltip in the lines panel: share of riders who do not pay, and why it is high
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
 msgid "Riders who do not pay. Some stops lack the gates or validators this line needs: its riders go unchecked there"
-msgstr ""
+msgstr "Pasażerowie na gapę. Na niektórych przystankach brakuje bramek lub kasowników potrzebnych tej linii: nikt nie sprawdza tam jej pasażerów"
 
 #. A tooltip in the lines panel: share of riders who do not pay
 #: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
@@ -42858,24 +42858,24 @@ msgstr "Pasażerowie: {0} w tym miesiącu, {1} w zeszłym miesiącu. Opłaty za 
 #. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: its fares are checked at ticket gates in its stations or on its piers
 #: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 msgid "Ticket gates at the stations or piers: few ride without paying"
-msgstr ""
+msgstr "Bramki biletowe na stacjach lub pomostach: niewielu jeździ na gapę"
 
 #. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: its fares are checked at validators at its stations or piers
 #: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 msgid "Validators at the stations or piers: more ride without paying than through gates"
-msgstr ""
+msgstr "Kasowniki na stacjach lub pomostach: na gapę jeździ więcej osób niż przy bramkach"
 
 #. A tooltip in the lines panel, for a monorail, ferry or funicular: riders show their ticket to the crew. {0} is money a year
 #: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 #, csharp-format
 msgid "On board, past the crew: few evade. Validators: {0} a year each vehicle"
-msgstr ""
+msgstr "W pojeździe, u załogi: niewielu jeździ na gapę. Kasowniki: {0} rocznie na pojazd"
 
 #. A tooltip in the lines panel, for a monorail, ferry, cable car or funicular: a validator at every door of the vehicles or cabins. {0} is money a year
 #: Assets/OpenSquare/UI/Hud/LinesPanel.MoverFares.cs
 #, csharp-format
 msgid "On board, at every door: more evasion. Validators: {0} a year each vehicle or cabin"
-msgstr ""
+msgstr "W pojeździe, przy wszystkich drzwiach: więcej jazdy na gapę. Kasowniki: {0} rocznie na pojazd lub kabinę"
 
 #. A text in the lines panel. {0} is the label
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Others.cs
@@ -43342,7 +43342,7 @@ msgstr "Ładowanie starcza na {0}: linia potrzebuje {1} pojazdów, aby każdy ł
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Riders a weekday it needs for fares to cover its year, if each pays the price of a single ticket"
-msgstr ""
+msgstr "Pasażerowie w dzień roboczy potrzebni, aby opłaty pokryły jej rok, jeśli każdy płaci cenę biletu jednorazowego"
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Mixed fleet: other vehicles the line runs besides its own, which runs the rest"
@@ -43607,7 +43607,7 @@ msgstr "Pozostawieni przez pełny pojazd"
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Turned away by a full platform"
-msgstr ""
+msgstr "Zabrakło miejsca na peronie"
 
 #. A text in the lines panel, beside the ticket icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -43628,7 +43628,7 @@ msgstr "Pasażerowie na dzień potrzebni, aby opłaty pokryły koszty, przy dzis
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Riders a day it needs for fares to cover the costs, if each pays the price of a single ticket"
-msgstr ""
+msgstr "Pasażerowie na dzień potrzebni, aby opłaty pokryły koszty, jeśli każdy płaci cenę biletu jednorazowego"
 
 #. A text in the lines panel, beside the clock icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -48727,11 +48727,11 @@ msgstr "Tylko tramwaje"
 
 #: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
 msgid "With ticket validators"
-msgstr ""
+msgstr "Z kasownikami"
 
 #: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
 msgid "No ticket validators: fares on board"
-msgstr ""
+msgstr "Bez kasowników: bilety w pojeździe"
 
 #: Assets/OpenSquare/UI/Hud/SurfacesHud.cs
 msgid "Plaza: a paved square people walk across"
@@ -52331,78 +52331,78 @@ msgstr "zapas na {0} d"
 #. On the card of a firm's own railway siding whose building was pulled down.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "Closed: its building is gone. It opens for the firm of the next building on this land."
-msgstr ""
+msgstr "Zamknięta: jej budynku już nie ma. Otworzy się dla firmy z następnego budynku na tej działce."
 
 #. On the card of a firm's own railway siding. The building it belongs to is empty.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "Closed: no firm is in its building. It opens for the next one there."
-msgstr ""
+msgstr "Zamknięta: w jej budynku nie ma firmy. Otworzy się dla następnej, która się tam wprowadzi."
 
 #. On the card of a firm's own railway siding. {0} is what the firm is, such as "Steelworks".
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "The own siding of: {0}"
-msgstr ""
+msgstr "Własna bocznica firmy: {0}"
 
 #. On the card of a firm's own railway siding. {0} is what the firm is, such as "Hairdresser".
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "Closed: the firm in its building has no goods ({0}). It opens for the next one that has."
-msgstr ""
+msgstr "Zamknięta: firma w jej budynku nie ma towarów ({0}). Otworzy się dla następnej, która je ma."
 
 #. On the card of a firm's own railway siding: who pays for it.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "The firm pays its upkeep and its workers"
-msgstr ""
+msgstr "Firma płaci za jej utrzymanie i pracowników"
 
 #. On the card of a firm's own railway siding that is closed: who pays for it.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "The city pays its upkeep until a firm with goods is there"
-msgstr ""
+msgstr "Miasto płaci za jej utrzymanie, dopóki nie będzie tam firmy z towarami"
 
 #. On the card of a firm's own railway siding: loading or unloading goods. {0} is money.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "Handling: {0} a tonne, and no lorry"
-msgstr ""
+msgstr "Przeładunek: {0} za tonę, bez ciężarówki"
 
 #. On the card of a firm's own railway siding, under what loading a tonne costs there. {0} is money.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "At a goods terminal: {0}"
-msgstr ""
+msgstr "W terminalu towarowym: {0}"
 
 #. On the card of a firm's own railway siding: its loading places are for other goods than the firm's.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "It takes none of the firm's goods: draw a loading place for them"
-msgstr ""
+msgstr "Nie przyjmuje żadnych towarów firmy: narysuj dla nich miejsce przeładunku"
 
 #. On the card of a firm's own railway siding. {0} is a list of the firm's goods that go by train there.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "Takes: {0}"
-msgstr ""
+msgstr "Przyjmuje: {0}"
 
 #. On the card of a firm's own railway siding. {0} is a list of the firm's goods that no loading place there can handle.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 #, csharp-format
 msgid "Not taken here: {0}"
-msgstr ""
+msgstr "Tu nieprzyjmowane: {0}"
 
 #. A row on the card of a firm or its building. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "Own railway siding"
-msgstr ""
+msgstr "Własna bocznica kolejowa"
 
 #. A row on the card of a firm or its building. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "Own railway siding, closed"
-msgstr ""
+msgstr "Własna bocznica kolejowa, zamknięta"
 
 #. Mouse-over of the row that says a firm has a railway siding.
 #: Assets/OpenSquare/UI/Inspect/FirmSidingFacts.cs
 msgid "Click to look at the siding."
-msgstr ""
+msgstr "Kliknij, aby zobaczyć bocznicę."
 
 #. A text in the fish ground inspector, beside the water icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/FishGroundInspector.cs
@@ -52486,16 +52486,16 @@ msgstr "Więcej, niż jest miejsca: nie przyjmie nic nowego, dopóki część ni
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 #, csharp-format
 msgid "Parcels on {0} of the platform"
-msgstr ""
+msgstr "Paczki na odcinku peronu: {0}"
 
 #. On the card of a railway terminal where parcels are loaded at a station platform. {0} is the number of lines (not shown), {1} their numbers, such as "3 and 7"
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 #, csharp-format
 msgid "Line {1} stops at the same platform: its trains wait while parcels are loaded"
 msgid_plural "Lines {1} stop at the same platform: their trains wait while parcels are loaded"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Linia {1} zatrzymuje się przy tym samym peronie: jej pociągi czekają podczas przeładunku paczek"
+msgstr[1] "Linie {1} zatrzymują się przy tym samym peronie: ich pociągi czekają podczas przeładunku paczek"
+msgstr[2] "Linie {1} zatrzymują się przy tym samym peronie: ich pociągi czekają podczas przeładunku paczek"
 
 #. On a railway goods terminal's card. {0} is a kind of goods (Containers, Timber...): no wagon for them exists yet or runs on the terminal's track.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
@@ -53946,11 +53946,11 @@ msgstr "Umieszczony obiekt"
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 #, csharp-format
 msgid "{0}, one of its {1} pieces"
-msgstr ""
+msgstr "{0}, jeden z {1} elementów"
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Its pieces stand as one: none is moved or removed alone."
-msgstr ""
+msgstr "Jego elementy tworzą całość: żadnego nie można przesunąć ani usunąć osobno."
 
 #: Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs
 msgid "Networks it carries"
@@ -54726,27 +54726,27 @@ msgstr "Linie korzystające z niej"
 #. On the card of a railway terminal where lorries drive onto trains, outside its opening hours.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadCard.cs
 msgid "Closed now: lorries go by road until it opens, and those queueing wait."
-msgstr ""
+msgstr "Teraz zamknięte: do otwarcia ciężarówki jadą drogą, a te w kolejce czekają."
 
 #. A row in the vehicle inspector, for a train that carries lorries with their drivers.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadCard.cs
 msgid "One lorry on each wagon; it runs between its terminal in town and the railway out of the map"
-msgstr ""
+msgstr "Po jednej ciężarówce na każdym wagonie; kursuje między swoim terminalem w mieście a linią kolejową wychodzącą poza mapę"
 
 #. Heading on the card of a railway terminal, and of a train: trains that carry whole lorries with their drivers.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadCard.cs
 msgid "Rolling road"
-msgstr ""
+msgstr "Ruchoma droga (Ro-La)"
 
 #. On the card of a railway terminal with a ramp for lorries: its trains would carry the lorries out of the map.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid "No train for lorries runs from here: its track must reach a railway out of the map, and wagons for lorries must run on it"
-msgstr ""
+msgstr "Nie odjeżdża stąd żaden pociąg dla ciężarówek: tor musi dochodzić do linii kolejowej wychodzącej poza mapę i muszą móc po nim jeździć wagony dla ciężarówek"
 
 #. Console output of freight list, for a goods terminal where lorries drive onto trains that carry them out of the map.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid "lorries ride its trains"
-msgstr ""
+msgstr "jego pociągi wożą ciężarówki"
 
 #. A tile on the card of a railway terminal where lorries drive onto trains. {0} is the count
 #. A tile on a car-shuttle terminal's card (#1197). {0} is the count
@@ -54764,87 +54764,87 @@ msgstr[2] "{0} ciężarówek w kolejce"
 #, csharp-format
 msgid "{0} lorry on its way here"
 msgid_plural "{0} lorries on their way here"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{0} ciężarówka w drodze tutaj"
+msgstr[1] "{0} ciężarówki w drodze tutaj"
+msgstr[2] "{0} ciężarówek w drodze tutaj"
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is how many lanes its gate has.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "Lorries check in at {0} gate lane"
 msgid_plural "Lorries check in at {0} gate lanes"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Ciężarówki przechodzą odprawę na {0} pasie bramy"
+msgstr[1] "Ciężarówki przechodzą odprawę na {0} pasach bramy"
+msgstr[2] "Ciężarówki przechodzą odprawę na {0} pasach bramy"
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} and {1} are lengths of queueing lane, with their units; {2} is how many lorries fit there.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "{0} of {1} of queueing lane taken; room for {2} lorry"
 msgid_plural "{0} of {1} of queueing lane taken; room for {2} lorries"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Zajęte pasy oczekiwania: {0} z {1}; miejsce dla {2} ciężarówki"
+msgstr[1] "Zajęte pasy oczekiwania: {0} z {1}; miejsce dla {2} ciężarówek"
+msgstr[2] "Zajęte pasy oczekiwania: {0} z {1}; miejsce dla {2} ciężarówek"
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is how many lorries a train carries.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "A train carries {0} lorry"
 msgid_plural "A train carries {0} lorries"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Pociąg zabiera {0} ciężarówkę"
+msgstr[1] "Pociąg zabiera {0} ciężarówki"
+msgstr[2] "Pociąg zabiera {0} ciężarówek"
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is a number of minutes.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "It stands {0} minute while they drive off and on"
 msgid_plural "It stands {0} minutes while they drive off and on"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Stoi {0} minutę, gdy ciężarówki zjeżdżają i wjeżdżają"
+msgstr[1] "Stoi {0} minuty, gdy ciężarówki zjeżdżają i wjeżdżają"
+msgstr[2] "Stoi {0} minut, gdy ciężarówki zjeżdżają i wjeżdżają"
 
 #. On the card of a railway terminal where lorries drive onto trains. {0} is how many ramps it has, over which the lorries drive on and off.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "{0} ramp at the end of a track"
 msgid_plural "{0} ramps, each at the end of a track"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{0} rampa na końcu toru"
+msgstr[1] "{0} rampy, każda na końcu toru"
+msgstr[2] "{0} ramp, każda na końcu toru"
 
 #. A train that carries lorries with their drivers. {0} is the lorries aboard, {1} the most it can carry.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "{0} of {1} lorry places taken"
-msgstr ""
+msgstr "Zajęte miejsca dla ciężarówek: {0} z {1}"
 
 #. Under how full a train with lorries is: the lorries aboard come into the city.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid "on their way in"
-msgstr ""
+msgstr "w drodze do miasta"
 
 #. Under how full a train with lorries is: the lorries aboard go out of the map.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid "on their way out of the map"
-msgstr ""
+msgstr "w drodze poza mapę"
 
 #. On the card of a railway terminal where lorries drive onto trains: how many drove on, drove off, and were left behind when it stopped running (their goods come by road).
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "Lorries driven on {0}, driven off {1}, left behind {2}"
-msgstr ""
+msgstr "Ciężarówki: wjechało {0}, zjechało {1}, pozostawione {2}"
 
 #. one line of the shuttle console command, for trains that carry lorries with their drivers out of the map: {0} the line's number, {1} lorry places a train, {2} lorries queueing at the terminal and {3} beyond the map, {4} aboard its trains, {5} driven on, {6} driven off at the other end, {7} left behind when it stopped, {8} empty or " (not running now)" or " (closed now)"
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 #, csharp-format
 msgid "Rolling road {0}: {1} lorries a train; queueing {2} at the terminal and {3} beyond the map; aboard {4}; driven on {5}, off {6}, left behind {7}{8}"
-msgstr ""
+msgstr "Ruchoma droga {0}: ciężarówki w pociągu: {1}; w kolejce {2} w terminalu i {3} poza mapą; na pokładzie {4}; wjechało {5}, zjechało {6}, pozostawione {7}{8}"
 
 #. added to a line of the shuttle console command for trains that carry lorries, outside the terminal's opening hours; starts with a space.
 #: Assets/OpenSquare/UI/Inspect/RollingRoadFacts.cs
 msgid " (closed now)"
-msgstr ""
+msgstr " (teraz zamknięte)"
 
 #. The line under a seaplane base's name in its card. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/SeaplaneBaseInspector.cs
@@ -55686,101 +55686,101 @@ msgstr "Przebuduj z elementów stacji (za darmo)"
 #. A warning on a station's card: no line can call there yet; the reason is on mouse-over. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Not open yet"
-msgstr ""
+msgstr "Jeszcze nieotwarta"
 
 #. Mouse-over of a station's staff state: {0} is how many of the station's jobs are filled, {1} how many jobs it has.
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "{0} of {1} jobs filled"
-msgstr ""
+msgstr "Obsadzone miejsca pracy: {0} z {1}"
 
 #. A station's state on its card: somebody is on duty while it is open. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Staffed"
-msgstr ""
+msgstr "Z personelem"
 
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Somebody is on duty while the station is open: gates are checked and people are helped on board"
-msgstr ""
+msgstr "Gdy stacja jest otwarta, ktoś jest na służbie: pilnuje bramek i pomaga ludziom przy wsiadaniu"
 
 #. A station's state on its card: nobody is on duty. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Unstaffed"
-msgstr ""
+msgstr "Bez personelu"
 
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Nobody is on duty: ticket gates stand open, and only the train's crew can help people on board. Add a staff point"
-msgstr ""
+msgstr "Nikogo nie ma na służbie: bramki biletowe stoją otwarte, a przy wsiadaniu może pomóc tylko załoga pociągu. Dodaj punkt obsługi"
 
 #. A station's state on its card: an underground station with nobody on duty is shut. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Closed: no staff"
-msgstr ""
+msgstr "Zamknięta: brak personelu"
 
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "An underground station opens only with somebody on duty, or for trains without a driver: add a staff point"
-msgstr ""
+msgstr "Stacja podziemna otwiera się tylko wtedy, gdy ktoś jest na służbie, albo dla pociągów bez maszynisty: dodaj punkt obsługi"
 
 #. Mouse-over of an amount of money on an old station's card
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Staff wages a month"
-msgstr ""
+msgstr "Płace personelu na miesiąc"
 
 #. Mouse-over of an amount of money on a station's card
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Cost a month: upkeep, cleaning, energy and staff wages"
-msgstr ""
+msgstr "Koszt na miesiąc: utrzymanie, sprzątanie, energia i płace personelu"
 
 #. Mouse-over of a number of people on a stop's or station's card
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Riders a day getting on and off here, on average over about a week"
-msgstr ""
+msgstr "Pasażerowie wsiadający i wysiadający tu dziennie, średnio z około tygodnia"
 
 #. Mouse-over of a number of people on a station's card. {0} is yesterday's number
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "Riders turned away by a full platform today; yesterday {0}. Widen it, add stairs elsewhere along it or run more trains"
-msgstr ""
+msgstr "Pasażerowie, dla których zabrakło dziś miejsca na peronie; wczoraj {0}. Poszerz peron, dodaj schody w innym jego miejscu lub uruchom więcej pociągów"
 
 #. A heading on a station's card, over its platforms. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Platforms"
-msgstr ""
+msgstr "Perony"
 
 #. Mouse-over of a platform on a station's card. {0} is its number; {1} its length, {2} its width and {3} its height above the rails, each with its unit
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "Platform {0}: {1} long, {2} wide, {3} above the rails"
-msgstr ""
+msgstr "Peron {0}: długość {1}, szerokość {2}, wysokość nad szynami {3}"
 
 #. Mouse-over of a platform on a station's card, under its size. {0} is how many people wait there now, {1} how many it holds
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "{0} waiting, room for {1}"
-msgstr ""
+msgstr "Czeka: {0}, miejsce na {1}"
 
 #. A heading on a station's card, over pictures of its stairs, lifts, canopies and so on. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 msgid "Parts"
-msgstr ""
+msgstr "Elementy"
 
 #. Mouse-over of a platform's number beside a line on a station's card; the player fixed the line to this platform. {0} is the platform's number
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "Pinned to platform {0}: click to let the game choose"
-msgstr ""
+msgstr "Przypięto do peronu {0}: kliknij, aby wybór należał do gry"
 
 #. Mouse-over of a platform's number beside a line on a station's card; the game chose this platform for the line. {0} is the platform's number
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "Its trains stand at platform {0}: click to keep them there"
-msgstr ""
+msgstr "Jej pociągi stają przy peronie {0}: kliknij, aby tak zostało"
 
 #. Mouse-over of a platform's number beside a line on a station's card. {0} is the platform's number
 #: Assets/OpenSquare/UI/Inspect/StationCard.cs
 #, csharp-format
 msgid "Send its trains to platform {0}"
-msgstr ""
+msgstr "Kieruj jej pociągi na peron {0}"
 
 #. A warning on a station's card: a platform has too many people waiting. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
@@ -55843,13 +55843,13 @@ msgstr "W pojeździe, przy wszystkich drzwiach"
 #. A button's tooltip on a bus or tram stop's card (#1557): removes its ticket validators; no money back
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 msgid "Ticket validators: take them off (nothing is paid back)"
-msgstr ""
+msgstr "Kasowniki: usuń je (bez zwrotu pieniędzy)"
 
 #. A button's tooltip on a bus or tram stop's card (#1557): puts ticket validators on it. {0} is money
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 #, csharp-format
 msgid "Put ticket validators here, one for each vehicle that stands at once: {0}"
-msgstr ""
+msgstr "Ustaw tu kasowniki, po jednym na każdy pojazd stojący tu naraz: {0}"
 
 #. A warning on a station's card: a line's riders are not checked here. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
@@ -55864,7 +55864,7 @@ msgstr "Linia, która się tu zatrzymuje, sprawdza bilety w bramkach, a na stacj
 #. The reason under "Fares unchecked", on a bus or tram stop's card (#1557)
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
 msgid "A line calling here checks fares at validators at the stop, and this stop has none: add validators"
-msgstr ""
+msgstr "Linia, która się tu zatrzymuje, sprawdza bilety w kasownikach na przystanku, a na tym przystanku ich nie ma: dodaj kasowniki"
 
 #. The reason under "Fares unchecked"
 #: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
@@ -70791,21 +70791,21 @@ msgstr "Dworzec Flinders Street"
 #: Assets/StreamingAssets/Packages/core.landmarks-au/blueprints/royal-exhibition-building.json
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/royal-exhibition-building/asset.toml
 msgid "Royal Exhibition Building"
-msgstr ""
+msgstr "Królewski Budynek Wystawowy"
 
 #. name of the landmark core.landmarks-au/blueprints/st-marys-cathedral-sydney, which stands as one in several pieces.
 #. name of the asset core.landmarks-au/st-marys-cathedral-sydney.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/blueprints/st-marys-cathedral-sydney.json
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/st-marys-cathedral-sydney/asset.toml
 msgid "St Mary's Cathedral"
-msgstr ""
+msgstr "Katedra Mariacka w Sydney"
 
 #. name of the landmark core.landmarks-au/blueprints/story-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-au/story-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/blueprints/story-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/story-bridge/asset.toml
 msgid "Story Bridge"
-msgstr ""
+msgstr "Most Story"
 
 #. name of the landmark core.landmarks-au/blueprints/sydney-harbour-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-au/sydney-harbour-bridge.
@@ -70829,17 +70829,17 @@ msgstr "Główny dworzec kolejowy Melbourne przy Flinders Street, nad rzeką Yar
 #. description of the asset core.landmarks-au/royal-exhibition-building.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/royal-exhibition-building/asset.toml
 msgid "The great hall in Melbourne's Carlton Gardens, finished in 1880 for that year's international exhibition and the place where the first Parliament of Australia was opened in 1901: a long nave and transepts that cross under an eight-sided dome 67 m high, with a fanlight 13 m wide between the two towers of its southern entrance. A World Heritage site since 2004."
-msgstr ""
+msgstr "Wielka hala w ogrodach Carlton w Melbourne, ukończona w 1880 roku na odbywającą się wtedy wystawę międzynarodową; tu w 1901 roku otwarto pierwszy parlament Australii: długa nawa i transept krzyżujące się pod ośmioboczną kopułą wysoką na 67 m, z półkolistym oknem szerokim na 13 m między dwiema wieżami południowego wejścia. Obiekt światowego dziedzictwa UNESCO od 2004 roku."
 
 #. description of the asset core.landmarks-au/st-marys-cathedral-sydney.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/st-marys-cathedral-sydney/asset.toml
 msgid "Sydney's Catholic cathedral beside Hyde Park, on the site of the city's first Catholic church, designed by William Wardell in the English Gothic style and built from 1868 in honey-coloured sandstone: twin southern towers whose spires, 74.6 m high, were added only in 2000, a square central tower and the greatest length of any church in Australia."
-msgstr ""
+msgstr "Katolicka katedra Sydney przy Hyde Parku, w miejscu pierwszego katolickiego kościoła miasta, zaprojektowana przez Williama Wardella w stylu gotyku angielskiego i budowana od 1868 roku z piaskowca w kolorze miodu: dwie wieże południowe, których iglice, wysokie na 74,6 m, dodano dopiero w 2000 roku, kwadratowa wieża środkowa i największa długość wśród kościołów Australii."
 
 #. description of the asset core.landmarks-au/story-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/story-bridge/asset.toml
 msgid "Brisbane's steel cantilever bridge over the river between Kangaroo Point and Fortitude Valley, opened in 1940: 444 m of trusses that sweep up to peaks 74 m high over the two main piers, with a main span of 282 m between them. It carries the Bradfield Highway, three lanes each way at 60 km/h, and a path for walking and cycling on either side. The approach viaducts are built from ordinary viaducts."
-msgstr ""
+msgstr "Stalowy most wspornikowy w Brisbane nad rzeką między Kangaroo Point a Fortitude Valley, otwarty w 1940 roku: 444 m kratownic wznoszących się do szczytów wysokich na 74 m nad dwoma głównymi filarami, z przęsłem głównym 282 m między nimi. Prowadzi Bradfield Highway, po trzy pasy ruchu w każdą stronę z prędkością 60 km/h, a z obu stron ciąg pieszo-rowerowy. Estakady dojazdowe buduje się ze zwykłych estakad."
 
 #. description of the asset core.landmarks-au/sydney-harbour-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-harbour-bridge/asset.toml
@@ -70863,7 +70863,7 @@ msgstr "Chrystus Odkupiciel"
 #: Assets/StreamingAssets/Packages/core.landmarks-br/blueprints/maracana-stadium.json
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/maracana-stadium/asset.toml
 msgid "Maracanã Stadium"
-msgstr ""
+msgstr "Stadion Maracanã"
 
 #. name of the landmark core.landmarks-br/blueprints/ponte-hercilio-luz, which stands as one in several pieces.
 #. name of the asset core.landmarks-br/ponte-hercilio-luz.
@@ -70875,14 +70875,14 @@ msgstr "Most Hercílio Luz"
 #. name of the landmark core.landmarks-br/blueprints/ponte-rio-niteroi, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/blueprints/ponte-rio-niteroi.json
 msgid "Rio-Niterói Bridge"
-msgstr ""
+msgstr "Most Rio–Niterói"
 
 #. name of the landmark core.landmarks-br/blueprints/teatro-amazonas, which stands as one in several pieces.
 #. name of the asset core.landmarks-br/teatro-amazonas.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/blueprints/teatro-amazonas.json
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/teatro-amazonas/asset.toml
 msgid "Amazon Theatre"
-msgstr ""
+msgstr "Teatr Amazonas"
 
 #. description of the asset core.landmarks-br/cristo-redentor.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/cristo-redentor/asset.toml
@@ -70892,7 +70892,7 @@ msgstr "Posąg Chrystusa z rozpostartymi ramionami na szczycie Corcovado, 710 m 
 #. description of the asset core.landmarks-br/maracana-stadium.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/maracana-stadium/asset.toml
 msgid "Rio de Janeiro's great football stadium, opened in 1950 for that year's World Cup, whose deciding match it held, and again the scene of the final in 2014 and of the ceremonies of the 2016 Olympic Games: an oval concrete bowl 319 by 284 m on a ring of ribs, 78 838 seats in blue, yellow and white, and since 2013 a light white ring roof over all of them, open above the pitch."
-msgstr ""
+msgstr "Wielki stadion piłkarski w Rio de Janeiro, otwarty w 1950 roku na mistrzostwa świata, których decydujący mecz się tu odbył, a potem arena finału w 2014 roku oraz ceremonii igrzysk olimpijskich w 2016 roku: owalna betonowa niecka 319 na 284 m na pierścieniu żeber, 78 838 miejsc w kolorach niebieskim, żółtym i białym, a od 2013 roku lekki biały dach pierścieniowy nad nimi wszystkimi, otwarty nad boiskiem."
 
 #. description of the asset core.landmarks-br/ponte-hercilio-luz.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-hercilio-luz/asset.toml
@@ -71002,21 +71002,21 @@ msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad 
 #. description of the asset core.landmarks-br/teatro-amazonas.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/teatro-amazonas/asset.toml
 msgid "The opera house of Manaus, in the middle of the Amazon rainforest, opened in 1896 with the wealth of the rubber boom: pink walls and white columns on a high terrace, and a dome of glazed tiles in the green, yellow and blue of Brazil's flag, brought from Alsace with much else of the building. It looks east over the Largo de São Sebastião."
-msgstr ""
+msgstr "Opera w Manaus, w środku amazońskiego lasu deszczowego, otwarta w 1896 roku dzięki bogactwu z kauczukowej gorączki: różowe ściany i białe kolumny na wysokim tarasie oraz kopuła z glazurowanych dachówek w zieleni, żółci i błękicie flagi Brazylii, sprowadzonych z Alzacji wraz z wieloma innymi częściami budynku. Zwrócona jest na wschód, ku Largo de São Sebastião."
 
 #. name of the landmark core.landmarks-caribbean/blueprints/barbados-parliament-buildings, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/barbados-parliament-buildings.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/barbados-parliament-buildings.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/barbados-parliament-buildings/asset.toml
 msgid "Parliament Buildings, Bridgetown"
-msgstr ""
+msgstr "Gmach parlamentu w Bridgetown"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/brimstone-hill-fortress, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/brimstone-hill-fortress.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/brimstone-hill-fortress.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-fortress/asset.toml
 msgid "Brimstone Hill Fortress"
-msgstr ""
+msgstr "Twierdza Brimstone Hill"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/castillo-san-felipe-del-morro, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/castillo-san-felipe-del-morro.
@@ -71037,7 +71037,7 @@ msgstr "Cytadela Laferrière"
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/gran-teatro-de-la-habana.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/gran-teatro-de-la-habana/asset.toml
 msgid "Gran Teatro de La Habana"
-msgstr ""
+msgstr "Gran Teatro de La Habana"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/havana-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/havana-cathedral.
@@ -71051,7 +71051,7 @@ msgstr "Katedra w Hawanie"
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/morro-castle-havana.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/morro-castle-havana/asset.toml
 msgid "Morro Castle"
-msgstr ""
+msgstr "Zamek Morro"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/queen-emma-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/queen-emma-bridge.
@@ -71065,24 +71065,24 @@ msgstr "Most Królowej Emmy"
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/red-house-port-of-spain.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/red-house-port-of-spain/asset.toml
 msgid "The Red House"
-msgstr ""
+msgstr "Czerwony Dom"
 
 #. name of the landmark core.landmarks-caribbean/blueprints/santo-domingo-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-caribbean/santo-domingo-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/blueprints/santo-domingo-cathedral.json
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/santo-domingo-cathedral/asset.toml
 msgid "Cathedral of Santo Domingo"
-msgstr ""
+msgstr "Katedra w Santo Domingo"
 
 #. description of the asset core.landmarks-caribbean/barbados-parliament-buildings.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/barbados-parliament-buildings/asset.toml
 msgid "The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls with rounded ends and pointed arcades on the court between them, and the clock tower of the west building."
-msgstr ""
+msgstr "Dwa neogotyckie budynki parlamentu Barbadosu, ukończone w 1874 roku: ściany z kamienia koralowego o zaokrąglonych końcach, ostrołukowe arkady od strony dziedzińca między nimi i wieża zegarowa budynku zachodniego."
 
 #. description of the asset core.landmarks-caribbean/brimstone-hill-fortress.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-fortress/asset.toml
 msgid "Fort George, the citadel of the British hilltop fortress on Saint Kitts, a World Heritage Site: walls of black volcanic stone with pale limestone corners, cannons on the ramparts, and arcaded casemates round the parade inside. Open to visitors."
-msgstr ""
+msgstr "Fort George, cytadela brytyjskiej twierdzy na wzgórzu na wyspie Saint Kitts, obiekt światowego dziedzictwa UNESCO: mury z czarnego kamienia wulkanicznego z narożnikami z jasnego wapienia, działa na wałach i kazamaty z arkadami wokół wewnętrznego placu. Otwarte dla zwiedzających."
 
 #. description of the asset core.landmarks-caribbean/castillo-san-felipe-del-morro.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/castillo-san-felipe-del-morro/asset.toml
@@ -71097,7 +71097,7 @@ msgstr "Twierdza na szczycie góry nad Milot w północnym Haiti, ukończona w 1
 #. description of the asset core.landmarks-caribbean/gran-teatro-de-la-habana.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/gran-teatro-de-la-habana/asset.toml
 msgid "Havana's great theatre on the Paseo del Prado, opened in 1915 as the palace of the Galician Centre and home of the national ballet: a neo-baroque front of balconies and arches over an arcade, and white corner towers, each with a winged bronze figure. Open to visitors."
-msgstr ""
+msgstr "Wielki teatr Hawany przy Paseo del Prado, otwarty w 1915 roku jako pałac Centrum Galicyjskiego, siedziba baletu narodowego: neobarokowa fasada z balkonami i łukami nad arkadą oraz białe wieże narożne, każda ze skrzydlatą postacią z brązu. Otwarte dla zwiedzających."
 
 #. description of the asset core.landmarks-caribbean/havana-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/havana-cathedral/asset.toml
@@ -71107,7 +71107,7 @@ msgstr "Katedra św. Krzysztofa przy Plaza de la Catedral w Hawanie, ukończona 
 #. description of the asset core.landmarks-caribbean/morro-castle-havana.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/morro-castle-havana/asset.toml
 msgid "The fortress on the rock at the mouth of Havana's harbour, Castillo de los Tres Reyes del Morro: pale walls some 180 m across, the red-roofed barracks inside them, and the round lighthouse of 1845 on its seaward bastion. Open to visitors."
-msgstr ""
+msgstr "Twierdza na skale u wejścia do portu w Hawanie, Castillo de los Tres Reyes del Morro: jasne mury o rozpiętości około 180 m, koszary o czerwonych dachach w ich wnętrzu i okrągła latarnia morska z 1845 roku na bastionie od strony morza. Otwarte dla zwiedzających."
 
 #. description of the asset core.landmarks-caribbean/queen-emma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/queen-emma-bridge/asset.toml
@@ -71117,12 +71117,12 @@ msgstr "Pontonowy most w Willemstad nad zatoką Sint Anna na Curaçao, otwarty w
 #. description of the asset core.landmarks-caribbean/red-house-port-of-spain.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/red-house-port-of-spain/asset.toml
 msgid "The seat of the Parliament of Trinidad and Tobago on Woodford Square in Port of Spain, rebuilt in 1907: rust red walls some 140 m long, arcaded galleries between slate-roofed pavilions, and a square rotunda under a copper dome."
-msgstr ""
+msgstr "Siedziba parlamentu Trynidadu i Tobago przy Woodford Square w Port-of-Spain, odbudowana w 1907 roku: rdzawoczerwone ściany długie na około 140 m, galerie z arkadami między pawilonami krytymi łupkiem i kwadratowa rotunda pod miedzianą kopułą."
 
 #. description of the asset core.landmarks-caribbean/santo-domingo-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/santo-domingo-cathedral/asset.toml
 msgid "The Catedral Primada de America in Santo Domingo's colonial city, begun in 1514, the oldest cathedral of the Americas: golden coral stone, a battlemented front with twin round doorways, and the stump of a tower that was never finished. Open to visitors."
-msgstr ""
+msgstr "Catedral Primada de América w kolonialnym centrum Santo Domingo, budowana od 1514 roku, najstarsza katedra obu Ameryk: złocisty kamień koralowy, zwieńczona blankami fasada z dwojgiem półkoliście zamkniętych drzwi i kikut nigdy nieukończonej wieży. Otwarte dla zwiedzających."
 
 #. name of the landmark core.landmarks-caucasus/blueprints/etchmiadzin-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-caucasus/etchmiadzin-cathedral.
@@ -71177,21 +71177,21 @@ msgstr "Wieża telewizyjna Tbilisi na górze Mtacminda, otwarta w 1972 roku i za
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/blueprints/ark-of-bukhara.json
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/ark-of-bukhara/asset.toml
 msgid "Ark of Bukhara"
-msgstr ""
+msgstr "Ark w Bucharze"
 
 #. name of the landmark core.landmarks-central-asia/blueprints/burana-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-asia/burana-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/blueprints/burana-tower.json
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/burana-tower/asset.toml
 msgid "Burana Tower"
-msgstr ""
+msgstr "Wieża Burana"
 
 #. name of the landmark core.landmarks-central-asia/blueprints/gur-e-amir, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-asia/gur-e-amir.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/blueprints/gur-e-amir.json
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/gur-e-amir/asset.toml
 msgid "Gur-e-Amir"
-msgstr ""
+msgstr "Gur-e Amir"
 
 #. name of the landmark core.landmarks-central-asia/blueprints/kalyan-minaret, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-asia/kalyan-minaret.
@@ -71224,17 +71224,17 @@ msgstr "Registan"
 #. description of the asset core.landmarks-central-asia/ark-of-bukhara.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/ark-of-bukhara/asset.toml
 msgid "The citadel of the emirs of Bukhara on its mound above the old town: battered brick walls with rounded buttresses and battlements round some four hectares, a ramp up to the western gate between two towers, and the courts, houses and the Friday mosque of the palace inside; 20 m high."
-msgstr ""
+msgstr "Cytadela emirów Buchary na kopcu nad starym miastem: pochyłe ceglane mury z zaokrąglonymi przyporami i blankami wokół około czterech hektarów, rampa do bramy zachodniej między dwiema wieżami, a wewnątrz dziedzińce, domy i meczet piątkowy pałacu; 20 m wysokości."
 
 #. description of the asset core.landmarks-central-asia/burana-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/burana-tower/asset.toml
 msgid "The stump of an 11th-century minaret, all that stands of the town of Balasagun near Tokmok: a tapering brick shaft with bands of patterned brick on an octagonal foot, once about 45 m high and 25 m since an earthquake threw down its top. A steel stair leads up to its door."
-msgstr ""
+msgstr "Kikut minaretu z XI wieku, jedyna pozostałość miasta Bałasagun koło Tokmoku: zwężający się ceglany trzon z pasami wzorzystego muru na ośmiobocznej podstawie, niegdyś wysoki na około 45 m, a na 25 m, odkąd trzęsienie ziemi strąciło jego szczyt. Do drzwi prowadzą stalowe schody."
 
 #. description of the asset core.landmarks-central-asia/gur-e-amir.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/gur-e-amir/asset.toml
 msgid "The mausoleum of Timur in Samarkand, begun in 1403: a ribbed azure dome on a tall drum lettered in glazed tiles, 30 m high, two minarets, and a courtyard entered through a portal covered in blue mosaic."
-msgstr ""
+msgstr "Mauzoleum Timura w Samarkandzie, budowane od 1403 roku: żebrowana lazurowa kopuła na wysokim bębnie z napisami z glazurowanych płytek, wysoka na 30 m, dwa minarety i dziedziniec, na który wchodzi się przez portal pokryty niebieską mozaiką."
 
 #. description of the asset core.landmarks-central-asia/kalyan-minaret.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-minaret/asset.toml
@@ -71441,43 +71441,43 @@ msgstr "Wieża telewizyjna Pragi na wzgórzu Mahlerovy sady (Václav Aulický i 
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/blueprints/notre-dame-d-afrique.json
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/notre-dame-d-afrique/asset.toml
 msgid "Notre-Dame d'Afrique"
-msgstr ""
+msgstr "Bazylika Notre-Dame d'Afrique"
 
 #. name of the landmark core.landmarks-dz/blueprints/santa-cruz-fort-oran, which stands as one in several pieces.
 #. name of the asset core.landmarks-dz/santa-cruz-fort-oran.
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/blueprints/santa-cruz-fort-oran.json
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/santa-cruz-fort-oran/asset.toml
 msgid "Santa Cruz Fort"
-msgstr ""
+msgstr "Fort Santa Cruz"
 
 #. name of the landmark core.landmarks-dz/blueprints/sidi-m-cid-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-dz/sidi-m-cid-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/blueprints/sidi-m-cid-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/sidi-m-cid-bridge/asset.toml
 msgid "Sidi M'Cid Bridge"
-msgstr ""
+msgstr "Most Sidi M'Cid"
 
 #. description of the asset core.landmarks-dz/notre-dame-d-afrique.
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/notre-dame-d-afrique/asset.toml
 msgid "The basilica of Our Lady of Africa on its headland over the Bay of Algiers, consecrated in 1872 (Jean-Eugene Fromageau): neo-Byzantine, three rounded arms and a short nave round a tall drum and dome, bands of blue tiles under the gables, and a square bell tower behind."
-msgstr ""
+msgstr "Bazylika Notre-Dame d'Afrique (Matki Bożej Afrykańskiej) na cyplu nad Zatoką Algierską, konsekrowana w 1872 roku (Jean-Eugène Fromageau): neobizantyńska, z trzema zaokrąglonymi ramionami i krótką nawą wokół wysokiego bębna z kopułą, pasami niebieskich płytek pod szczytami i kwadratową dzwonnicą z tyłu."
 
 #. description of the asset core.landmarks-dz/santa-cruz-fort-oran.
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/santa-cruz-fort-oran/asset.toml
 msgid "The Spanish fort on the peak of the Aidour above Oran, built between 1577 and 1604 and restored by French military engineers in the 1850s: long battered walls following the ridge, sharp bastions at both ends, and a high keep in the middle."
-msgstr ""
+msgstr "Hiszpański fort na szczycie Aïdour nad Oranem, zbudowany w latach 1577–1604 i odnowiony przez francuskich inżynierów wojskowych w latach 50. XIX wieku: długie pochyłe mury biegnące grzbietem, ostre bastiony na obu końcach i wysoki donżon pośrodku."
 
 #. description of the asset core.landmarks-dz/sidi-m-cid-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-dz/assets/sidi-m-cid-bridge/asset.toml
 msgid "The suspension bridge 175 m above the gorge of the Rhumel in Constantine, opened in 1912 (Ferdinand Arnodin) and for years the highest in the world: a narrow deck 159 m long with a single lane, hung from cables and stays between two stone towers with pointed portals."
-msgstr ""
+msgstr "Most wiszący 175 m nad wąwozem Rhumel w Konstantynie, otwarty w 1912 roku (Ferdinand Arnodin) i przez lata najwyżej zawieszony na świecie: wąski pomost długi na 159 m z jednym pasem ruchu, podwieszony na kablach i wantach między dwiema kamiennymi wieżami z ostrołukowymi portalami."
 
 #. name of the landmark core.landmarks-east-asia/blueprints/hall-of-prayer-for-good-harvests, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-asia/hall-of-prayer-for-good-harvests.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/hall-of-prayer-for-good-harvests.json
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/hall-of-prayer-for-good-harvests/asset.toml
 msgid "Hall of Prayer for Good Harvests"
-msgstr ""
+msgstr "Pawilon Modłów o Urodzaj"
 
 #. name of the landmark core.landmarks-east-asia/blueprints/n-seoul-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-asia/n-seoul-tower.
@@ -71505,26 +71505,26 @@ msgstr "Wieża Perła Orientu"
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/sungnyemun.json
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun/asset.toml
 msgid "Sungnyemun"
-msgstr ""
+msgstr "Sungnyemun"
 
 #. name of the landmark core.landmarks-east-asia/blueprints/tiananmen, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-asia/tiananmen.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/tiananmen.json
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tiananmen/asset.toml
 msgid "Tiananmen"
-msgstr ""
+msgstr "Tiananmen"
 
 #. name of the landmark core.landmarks-east-asia/blueprints/tsing-ma-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-asia/tsing-ma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/tsing-ma-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tsing-ma-bridge/asset.toml
 msgid "Tsing Ma Bridge"
-msgstr ""
+msgstr "Most Tsing Ma"
 
 #. description of the asset core.landmarks-east-asia/hall-of-prayer-for-good-harvests.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/hall-of-prayer-for-good-harvests/asset.toml
 msgid "The great round hall of the Temple of Heaven in Beijing, where the emperors prayed for a good harvest: first built in 1420 and rebuilt after a fire of 1889, 38 m high, three round roofs of deep blue tiles one above the other under a gilded ball, on a terrace of white marble in three tiers. Red columns and painted beams carry it; no nail holds the timber. Open to visitors."
-msgstr ""
+msgstr "Pawilon Modłów o Urodzaj, wielka okrągła hala Świątyni Nieba w Pekinie, gdzie cesarze modlili się o dobre zbiory: po raz pierwszy zbudowany w 1420 roku i odbudowany po pożarze z 1889 roku, wysoki na 38 m, z trzema okrągłymi dachami z ciemnoniebieskich dachówek, jeden nad drugim, pod złoconą kulą, na trzystopniowym tarasie z białego marmuru. Dźwigają go czerwone kolumny i malowane belki; drewna nie łączy ani jeden gwóźdź. Otwarte dla zwiedzających."
 
 #. description of the asset core.landmarks-east-asia/n-seoul-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/n-seoul-tower/asset.toml
@@ -71544,17 +71544,17 @@ msgstr "Wieża telewizyjna Szanghaju w Lujiazui nad Huangpu, 468 m: trzy kolumny
 #. description of the asset core.landmarks-east-asia/sungnyemun.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun/asset.toml
 msgid "Seoul's great south gate, also called Namdaemun, built with the city wall in the 1390s, burnt in 2008 and restored in 2013: a granite base pierced by an arched passage and, on it, a timber pavilion of two storeys, five bays by two, painted red and green under two hipped roofs of grey tiles, 20 m high in all."
-msgstr ""
+msgstr "Wielka brama południowa Seulu, Sungnyemun, zwana też Namdaemun, zbudowana wraz z murem miejskim w latach 90. XIV wieku, spalona w 2008 i odbudowana w 2013 roku: granitowa podstawa z łukowym przejazdem, a na niej drewniany dwukondygnacyjny pawilon, pięć przęseł na dwa, malowany na czerwono i zielono, pod dwoma czterospadowymi dachami z szarej dachówki, łącznie 20 m wysokości."
 
 #. description of the asset core.landmarks-east-asia/tiananmen.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tiananmen/asset.toml
 msgid "The Gate of Heavenly Peace, the south gate of Beijing's Imperial City, first built in 1420 and rebuilt in 1651 and 1970: a red platform 118 m long and 13 m high with five arched passages, and on it a gatehouse of nine bays by five under two tiers of yellow-tiled roofs, 32 m to the ridge. Open to visitors."
-msgstr ""
+msgstr "Brama Niebiańskiego Spokoju (Tiananmen), południowa brama Cesarskiego Miasta w Pekinie, po raz pierwszy zbudowana w 1420 roku i przebudowana w 1651 i 1970 roku: czerwona platforma długa na 118 m i wysoka na 13 m z pięcioma łukowymi przejściami, a na niej budynek bramny, dziewięć przęseł na pięć, pod dwupoziomowym dachem z żółtej dachówki, 32 m do kalenicy. Otwarte dla zwiedzających."
 
 #. description of the asset core.landmarks-east-asia/tsing-ma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tsing-ma-bridge/asset.toml
 msgid "Hong Kong's great suspension bridge on the way to its airport, opened in 1997: 2.2 km from Ma Wan to Tsing Yi with a main span of 1 377 m between two concrete towers 206 m high, the longest carrying both road and rail when it opened. Three motorway lanes each way run on top; inside the covered lower deck are the two tracks of the Lantau and Airport Railway (1432 mm, 1.5 kV DC) and a sheltered road of one lane each way for high winds. The cables hold up the main span and the Ma Wan side span; the Tsing Yi spans stand on piers."
-msgstr ""
+msgstr "Wielki most wiszący w Hongkongu na drodze na lotnisko, otwarty w 1997 roku: 2,2 km z Ma Wan do Tsing Yi, z przęsłem głównym 1377 m między dwoma betonowymi pylonami wysokimi na 206 m, w chwili otwarcia najdłuższym niosącym zarazem drogę i kolej. Na górze biegną po trzy pasy autostrady w każdą stronę; wewnątrz osłoniętego dolnego pomostu są dwa tory kolei Lantau and Airport Railway (1432 mm, 1,5 kV DC) i osłonięta droga z jednym pasem w każdą stronę na czas silnych wiatrów. Kable utrzymują przęsło główne i przęsło boczne od strony Ma Wan; przęsła od strony Tsing Yi stoją na filarach."
 
 #. name of the landmark core.landmarks-east-europe/blueprints/kyiv-tv-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-europe/kyiv-tv-tower.
@@ -71673,7 +71673,7 @@ msgstr "Meczet Ibn Tuluna"
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/blueprints/muhammad-ali-mosque.json
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/muhammad-ali-mosque/asset.toml
 msgid "Muhammad Ali Mosque"
-msgstr ""
+msgstr "Meczet Muhammada Alego"
 
 #. description of the asset core.landmarks-eg/cairo-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/cairo-tower/asset.toml
@@ -71698,7 +71698,7 @@ msgstr "Kairski meczet Ahmada ibn Tuluna z 879 roku: czworobok arkad o wymiarach
 #. description of the asset core.landmarks-eg/muhammad-ali-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/muhammad-ali-mosque/asset.toml
 msgid "The mosque Muhammad Ali Pasha built on Cairo's Citadel in the Ottoman style, finished in 1848: a great dome among half domes, 52 m high, two pencil minarets of 82 m, and an arcaded courtyard with a fountain and an iron clock tower that came from France."
-msgstr ""
+msgstr "Meczet wzniesiony przez Muhammada Alego Paszę w kairskiej Cytadeli w stylu osmańskim, ukończony w 1848 roku: wielka kopuła wśród półkopuł, wysoka na 52 m, dwa smukłe jak ołówki minarety po 82 m i arkadowy dziedziniec z fontanną oraz żelazną wieżą zegarową, która przybyła z Francji."
 
 #. name of the landmark core.landmarks-france/blueprints/arc-de-triomphe, which stands as one in several pieces.
 #. name of the asset core.landmarks-france/arc-de-triomphe.
@@ -71966,14 +71966,14 @@ msgstr "Most Howrah"
 #: Assets/StreamingAssets/Packages/core.landmarks-in/blueprints/india-gate.json
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/india-gate/asset.toml
 msgid "India Gate"
-msgstr ""
+msgstr "Brama Indii"
 
 #. name of the landmark core.landmarks-in/blueprints/qutb-minar, which stands as one in several pieces.
 #. name of the asset core.landmarks-in/qutb-minar.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/blueprints/qutb-minar.json
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/qutb-minar/asset.toml
 msgid "Qutb Minar"
-msgstr ""
+msgstr "Kutb Minar"
 
 #. name of the landmark core.landmarks-in/blueprints/taj-mahal, which stands as one in several pieces.
 #. name of the asset core.landmarks-in/taj-mahal.
@@ -72000,12 +72000,12 @@ msgstr "Stalowy most wspornikowy nad rzeką Hugli między Kalkutą a Howrah, otw
 #. description of the asset core.landmarks-in/india-gate.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/india-gate/asset.toml
 msgid "The war memorial at the eastern end of Kartavya Path in New Delhi, by Edwin Lutyens, unveiled in 1931: a sandstone arch 42 m high for the soldiers of the Indian Army who died in the First World War and after it, INDIA and the war's dates carved over the great arch and a stepped top above the cornice."
-msgstr ""
+msgstr "Pomnik wojenny na wschodnim końcu Kartavya Path w Nowym Delhi, projekt Edwina Lutyensa, odsłonięty w 1931 roku: łuk z piaskowca wysoki na 42 m ku czci żołnierzy Armii Indyjskiej poległych w I wojnie światowej i po niej, z wykutym nad wielkim łukiem napisem INDIA i datami wojny oraz schodkowym zwieńczeniem nad gzymsem."
 
 #. description of the asset core.landmarks-in/qutb-minar.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/qutb-minar/asset.toml
 msgid "The great minaret of the first sultans of Delhi, begun about 1199: five tapering storeys divided by balconies on stalactite brackets, the lower three of fluted red sandstone banded with carved inscriptions, the upper two faced with white marble; 72.5 m high. A World Heritage Site."
-msgstr ""
+msgstr "Wielki minaret pierwszych sułtanów Delhi, budowany od około 1199 roku: pięć zwężających się kondygnacji oddzielonych balkonami na stalaktytowych wspornikach, trzy dolne z kanelowanego czerwonego piaskowca z pasami rzeźbionych inskrypcji, dwie górne licowane białym marmurem; 72,5 m wysokości. Obiekt światowego dziedzictwa UNESCO."
 
 #. description of the asset core.landmarks-in/taj-mahal.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal/asset.toml
@@ -72051,12 +72051,12 @@ msgstr "Łukowy most w Isfahanie nad rzeką Zajande, ukończony w 1602 roku (mos
 #. name of the landmark core.landmarks-jp/blueprints/akashi-kaikyo-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/akashi-kaikyo-bridge.json
 msgid "Akashi Kaikyō Bridge"
-msgstr ""
+msgstr "Most Akashi-Kaikyō"
 
 #. name of the landmark core.landmarks-jp/blueprints/great-seto-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/great-seto-bridge.json
 msgid "Great Seto Bridge"
-msgstr ""
+msgstr "Wielki Most Seto"
 
 #. name of the landmark core.landmarks-jp/blueprints/himeji-castle, which stands as one in several pieces.
 #. name of the asset core.landmarks-jp/himeji-castle.
@@ -72070,21 +72070,21 @@ msgstr "Zamek Himeji"
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/to-ji-pagoda.json
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/to-ji-pagoda/asset.toml
 msgid "To-ji Pagoda"
-msgstr ""
+msgstr "Pagoda Tō-ji"
 
 #. name of the landmark core.landmarks-jp/blueprints/todai-ji-great-buddha-hall, which stands as one in several pieces.
 #. name of the asset core.landmarks-jp/todai-ji-great-buddha-hall.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/todai-ji-great-buddha-hall.json
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/todai-ji-great-buddha-hall/asset.toml
 msgid "Todai-ji, the Great Buddha Hall"
-msgstr ""
+msgstr "Tōdai-ji, Pawilon Wielkiego Buddy"
 
 #. name of the landmark core.landmarks-jp/blueprints/tokyo-station-marunouchi, which stands as one in several pieces.
 #. name of the asset core.landmarks-jp/tokyo-station-marunouchi.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/tokyo-station-marunouchi.json
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-station-marunouchi/asset.toml
 msgid "Tokyo Station, Marunouchi Building"
-msgstr ""
+msgstr "Dworzec Tokio, budynek Marunouchi"
 
 #. name of the landmark core.landmarks-jp/blueprints/tokyo-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-jp/tokyo-tower.
@@ -72126,92 +72126,92 @@ msgstr "Odcinek mostu Akashi-Kaikyō nad cieśniną Akashi między Kobe a wyspą
 #. name of the asset core.landmarks-jp/great-seto-bridge-hitsuishijima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-hitsuishijima/asset.toml
 msgid "Great Seto Bridge, Hitsuishijima Bridge"
-msgstr ""
+msgstr "Wielki Most Seto, most Hitsuishijima"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-hitsuishijima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-hitsuishijima/asset.toml
 msgid "The Hitsuishijima Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: a cable-stayed bridge with a main span of 420 m between towers 148 and 152 m high, the first of a pair of twins, from Hitsuishijima to Iwakurojima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "Most Hitsuishijima, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarty w 1988 roku: most podwieszony z przęsłem głównym 420 m między pylonami wysokimi na 148 i 152 m, pierwszy z pary bliźniaczych, z Hitsuishijimy na Iwakurojimę. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-hitsuishijima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-hitsuishijima-viaduct/asset.toml
 msgid "Great Seto Bridge, Hitsuishijima Viaduct"
-msgstr ""
+msgstr "Wielki Most Seto, estakada Hitsuishijima"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-hitsuishijima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-hitsuishijima-viaduct/asset.toml
 msgid "The Hitsuishijima Viaduct, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the concrete viaduct that curves across the island of Hitsuishijima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "Estakada Hitsuishijima, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarta w 1988 roku: betonowa estakada, która łukiem przecina wyspę Hitsuishijima. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-iwakurojima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-iwakurojima/asset.toml
 msgid "Great Seto Bridge, Iwakurojima Bridge"
-msgstr ""
+msgstr "Wielki Most Seto, most Iwakurojima"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-iwakurojima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-iwakurojima/asset.toml
 msgid "The Iwakurojima Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: a cable-stayed bridge with a main span of 420 m between towers 157 and 161 m high, the second of a pair of twins, from Iwakurojima to Wasajima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "Most Iwakurojima, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarty w 1988 roku: most podwieszony z przęsłem głównym 420 m między pylonami wysokimi na 157 i 161 m, drugi z pary bliźniaczych, z Iwakurojimy na Wasajimę. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-iwakurojima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-iwakurojima-viaduct/asset.toml
 msgid "Great Seto Bridge, Iwakurojima Viaduct"
-msgstr ""
+msgstr "Wielki Most Seto, estakada Iwakurojima"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-iwakurojima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-iwakurojima-viaduct/asset.toml
 msgid "The Iwakurojima Viaduct, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the short viaduct on the island of Iwakurojima, between the two cable-stayed bridges. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "Estakada Iwakurojima, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarta w 1988 roku: krótka estakada na wyspie Iwakurojima, między dwoma mostami podwieszonymi. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-kita-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-kita-bisan-seto/asset.toml
 msgid "Great Seto Bridge, Kita Bisan-Seto Bridge"
-msgstr ""
+msgstr "Wielki Most Seto, most Kita Bisan-Seto"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-kita-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-kita-bisan-seto/asset.toml
 msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "Most Kita Bisan-Seto, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarty w 1988 roku: północny z dwóch mostów wiszących stojących w jednej linii nad cieśniną Bisan, z przęsłem głównym 990 m między pylonami wysokimi na 184 m, z wyspy Yoshima do wspólnego dla obu zakotwienia w morzu. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
 msgid "Great Seto Bridge, Minami Bisan-Seto Bridge"
-msgstr ""
+msgstr "Wielki Most Seto, most Minami Bisan-Seto"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
 msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "Most Minami Bisan-Seto, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarty w 1988 roku: południowy z dwóch mostów wiszących stojących w jednej linii nad cieśniną Bisan, z przęsłem głównym 1100 m między pylonami wysokimi na 194 m i drogą 93 m nad morzem, od wspólnego dla obu zakotwienia na Sikoku. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-shimotsui-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-shimotsui-seto/asset.toml
 msgid "Great Seto Bridge, Shimotsui-Seto Bridge"
-msgstr ""
+msgstr "Wielki Most Seto, most Shimotsui-Seto"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-shimotsui-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-shimotsui-seto/asset.toml
 msgid "The Shimotsui-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: a suspension bridge with a main span of 940 m between two towers 149 m high, from Honshu to the island of Hitsuishijima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "Most Shimotsui-Seto, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarty w 1988 roku: most wiszący z przęsłem głównym 940 m między dwoma pylonami wysokimi na 149 m, z Honsiu na wyspę Hitsuishijima. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-yoshima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-yoshima/asset.toml
 msgid "Great Seto Bridge, Yoshima Bridge"
-msgstr ""
+msgstr "Wielki Most Seto, most Yoshima"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-yoshima.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-yoshima/asset.toml
 msgid "The Yoshima Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: a continuous truss of five spans, the longest about 240 m, curving from Wasajima to the island of Yoshima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "Most Yoshima, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarty w 1988 roku: ciągła kratownica o pięciu przęsłach, najdłuższe około 240 m, biegnąca łukiem z Wasajimy na wyspę Yoshima. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-yoshima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-yoshima-viaduct/asset.toml
 msgid "Great Seto Bridge, Yoshima Viaduct"
-msgstr ""
+msgstr "Wielki Most Seto, estakada Yoshima"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-yoshima-viaduct.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-yoshima-viaduct/asset.toml
 msgid "The Yoshima Viaduct, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the concrete viaduct that curves across the island of Yoshima. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr ""
+msgstr "Estakada Yoshima, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarta w 1988 roku: betonowa estakada, która łukiem przecina wyspę Yoshima. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
 
 #. description of the asset core.landmarks-jp/himeji-castle.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle/asset.toml
@@ -72221,17 +72221,17 @@ msgstr "Główny donżon zamku Himeji, ukończony w 1609 roku, najlepiej zachowa
 #. description of the asset core.landmarks-jp/to-ji-pagoda.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/to-ji-pagoda/asset.toml
 msgid "The five-storey pagoda of To-ji in Kyoto, rebuilt in 1644 and at 55 m the tallest timber tower in Japan: five tiled roofs, each a little smaller than the one below, on dark brackets, under a bronze finial of nine rings. The precinct is open to visitors."
-msgstr ""
+msgstr "Pięciokondygnacyjna pagoda świątyni Tō-ji w Kioto, odbudowana w 1644 roku i wysoka na 55 m, najwyższa drewniana wieża Japonii: pięć dachów z dachówki, każdy nieco mniejszy od tego poniżej, na ciemnych wspornikach, pod brązową iglicą z dziewięcioma pierścieniami. Teren świątyni jest otwarty dla zwiedzających."
 
 #. description of the asset core.landmarks-jp/todai-ji-great-buddha-hall.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/todai-ji-great-buddha-hall/asset.toml
 msgid "The Great Buddha Hall (Daibutsuden) of Todai-ji in Nara, founded in 752 and rebuilt in 1709, one of the largest timber buildings in the world: 57 m wide, 50 m deep and 48.7 m high, under two sweeping tiled roofs with gilded ridge ends and a curved gable over its doors. It houses the bronze Great Buddha. Open to visitors."
-msgstr ""
+msgstr "Pawilon Wielkiego Buddy (Daibutsuden) świątyni Tōdai-ji w Narze, założonej w 752 roku, odbudowany w 1709 roku, jeden z największych drewnianych budynków świata: 57 m szerokości, 50 m głębokości i 48,7 m wysokości, pod dwoma rozłożystymi dachami z dachówki ze złoconymi zakończeniami kalenicy i łukowatym szczytem nad drzwiami. Mieści brązowego Wielkiego Buddę. Otwarte dla zwiedzających."
 
 #. description of the asset core.landmarks-jp/tokyo-station-marunouchi.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-station-marunouchi/asset.toml
 msgid "The Marunouchi side of Tokyo Station, designed by Tatsuno Kingo and opened in 1914: more than 300 m of red brick banded in white stone under slate roofs, with a domed octagonal hall at each end, 36 m high, and the carriage entrance in the middle. Its domes, lost in 1945, were restored in 2012. Entrance halls, a hotel and a gallery; the platforms behind it are not part of it."
-msgstr ""
+msgstr "Strona Marunouchi dworca Tokio, zaprojektowana przez Tatsuno Kingo i otwarta w 1914 roku: ponad 300 m czerwonej cegły z pasami białego kamienia pod dachami z łupka, z ośmioboczną halą pod kopułą na każdym końcu, wysoką na 36 m, i podjazdem dla powozów pośrodku. Kopuły, utracone w 1945 roku, odtworzono w 2012 roku. Hale wejściowe, hotel i galeria; perony za budynkiem nie są jego częścią."
 
 #. description of the asset core.landmarks-jp/tokyo-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-tower/asset.toml
@@ -72243,7 +72243,7 @@ msgstr "Kratownicowa wieża w parku Shiba w Tokio, 1958, 332,6 m: cztery nogi ro
 #: Assets/StreamingAssets/Packages/core.landmarks-ma/blueprints/bab-mansour.json
 #: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/bab-mansour/asset.toml
 msgid "Bab Mansour"
-msgstr ""
+msgstr "Bab Mansur"
 
 #. name of the landmark core.landmarks-ma/blueprints/hassan-ii-mosque, which stands as one in several pieces.
 #. name of the asset core.landmarks-ma/hassan-ii-mosque.
@@ -72269,7 +72269,7 @@ msgstr "Meczet Kutubijja"
 #. description of the asset core.landmarks-ma/bab-mansour.
 #: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/bab-mansour/asset.toml
 msgid "The great gate of the imperial city of Meknes, finished in 1732: a horseshoe arch in a wall covered with green tilework under a band of inscriptions, between two bastions open below on marble columns."
-msgstr ""
+msgstr "Wielka brama cesarskiego miasta Meknes, ukończona w 1732 roku: łuk podkowiasty w ścianie pokrytej zielonymi płytkami pod pasem inskrypcji, między dwoma bastionami otwartymi u dołu na marmurowych kolumnach."
 
 #. description of the asset core.landmarks-ma/hassan-ii-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-ma/assets/hassan-ii-mosque/asset.toml
@@ -72338,7 +72338,7 @@ msgstr "Ponte Vecchio"
 #. name of the landmark core.landmarks-mediterranean/blueprints/rion-antirion-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/blueprints/rion-antirion-bridge.json
 msgid "Rion–Antirion Bridge"
-msgstr ""
+msgstr "Most Rio–Andirio"
 
 #. name of the landmark core.landmarks-mediterranean/blueprints/st-peters-basilica, which stands as one in several pieces.
 #. name of the asset core.landmarks-mediterranean/st-peters-basilica.
@@ -72429,14 +72429,14 @@ msgstr "Burdż Chalifa"
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/blueprints/dome-of-the-rock.json
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/dome-of-the-rock/asset.toml
 msgid "Dome of the Rock"
-msgstr ""
+msgstr "Kopuła na Skale"
 
 #. name of the landmark core.landmarks-middle-east/blueprints/masmak-fort, which stands as one in several pieces.
 #. name of the asset core.landmarks-middle-east/masmak-fort.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/blueprints/masmak-fort.json
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/masmak-fort/asset.toml
 msgid "Masmak Fort"
-msgstr ""
+msgstr "Fort Masmak"
 
 #. name of the landmark core.landmarks-middle-east/blueprints/sheikh-zayed-grand-mosque, which stands as one in several pieces.
 #. name of the asset core.landmarks-middle-east/sheikh-zayed-grand-mosque.
@@ -72450,7 +72450,7 @@ msgstr "Wielki Meczet Szejka Zajida"
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/blueprints/temple-of-bacchus.json
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/temple-of-bacchus/asset.toml
 msgid "Temple of Bacchus"
-msgstr ""
+msgstr "Świątynia Bachusa"
 
 #. description of the asset core.landmarks-middle-east/burj-khalifa.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/burj-khalifa/asset.toml
@@ -72460,12 +72460,12 @@ msgstr "Drapacz chmur w Dubaju, otwarty w 2010 roku: 828 m do czubka iglicy, 163
 #. description of the asset core.landmarks-middle-east/dome-of-the-rock.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/dome-of-the-rock/asset.toml
 msgid "The octagonal shrine over the rock on the raised court of Al-Aqsa in Jerusalem's Old City, finished in 691 and one of the oldest works of Islamic architecture: walls of marble below and blue tiles above, four entrances, and on a drum of sixteen windows a golden dome 24 m across and 34 m high."
-msgstr ""
+msgstr "Ośmioboczne sanktuarium nad skałą na wyniesionym dziedzińcu Al-Aksa na Starym Mieście w Jerozolimie, ukończone w 691 roku, jedno z najstarszych dzieł architektury islamu: ściany u dołu z marmuru, a wyżej z niebieskich płytek, cztery wejścia i na bębnie z szesnastoma oknami złota kopuła o średnicy 24 m i wysokości 34 m."
 
 #. description of the asset core.landmarks-middle-east/masmak-fort.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/masmak-fort/asset.toml
 msgid "The clay and mud-brick fort in the old middle of Riyadh, begun in 1865 and finished in 1895: thick walls with rows of small vents and pointed merlons, a tapering round watch-tower 18 m high at each corner, a palm-wood gate in the west wall and rooms round courtyards inside. Its capture in January 1902 opened the unification of Saudi Arabia; it is a museum now."
-msgstr ""
+msgstr "Fort z gliny i cegły mułowej w starym centrum Rijadu, budowany od 1865 roku i ukończony w 1895 roku: grube mury z rzędami małych otworów wentylacyjnych i spiczastymi blankami, w każdym narożniku zwężająca się okrągła wieża strażnicza wysoka na 18 m, brama z drewna palmowego w murze zachodnim i pomieszczenia wokół dziedzińców wewnątrz. Jego zdobycie w styczniu 1902 roku zapoczątkowało zjednoczenie Arabii Saudyjskiej; dziś to muzeum."
 
 #. description of the asset core.landmarks-middle-east/sheikh-zayed-grand-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/sheikh-zayed-grand-mosque/asset.toml
@@ -72475,21 +72475,21 @@ msgstr "Wielki meczet w Abu Zabi, ukończony w 2007 roku (Yusef Abdelki): biała
 #. description of the asset core.landmarks-middle-east/temple-of-bacchus.
 #: Assets/StreamingAssets/Packages/core.landmarks-middle-east/assets/temple-of-bacchus/asset.toml
 msgid "One of the best kept Roman temples anywhere, at Baalbek in the Bekaa valley, built in the 2nd century AD: on a high podium with a great flight of steps, 19 of its 42 Corinthian columns still stand, 19 m tall, most of them on the north side with their entablature, and one leans against the wall. The cella keeps its walls, its carved doorway and a gable 31 m up, but no roof."
-msgstr ""
+msgstr "Jedna z najlepiej zachowanych rzymskich świątyń, w Baalbeku w dolinie Bekaa, zbudowana w II wieku n.e.: na wysokim podium z wielkimi schodami wciąż stoi 19 z 42 korynckich kolumn, wysokich na 19 m, większość po stronie północnej wraz z belkowaniem, a jedna opiera się o ścianę. Cella zachowała ściany, rzeźbiony portal i szczyt na wysokości 31 m, ale nie ma dachu."
 
 #. name of the landmark core.landmarks-north-africa/blueprints/arch-of-septimius-severus-leptis-magna, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-africa/arch-of-septimius-severus-leptis-magna.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/blueprints/arch-of-septimius-severus-leptis-magna.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/arch-of-septimius-severus-leptis-magna/asset.toml
 msgid "Arch of Septimius Severus, Leptis Magna"
-msgstr ""
+msgstr "Łuk Septymiusza Sewera w Leptis Magna"
 
 #. name of the landmark core.landmarks-north-africa/blueprints/chinguetti-mosque, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-africa/chinguetti-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/blueprints/chinguetti-mosque.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/chinguetti-mosque/asset.toml
 msgid "Chinguetti Mosque"
-msgstr ""
+msgstr "Meczet w Szinkit"
 
 #. name of the landmark core.landmarks-north-africa/blueprints/pyramids-of-meroe, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-africa/pyramids-of-meroe.
@@ -72503,17 +72503,17 @@ msgstr "Piramidy w Meroe"
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/blueprints/red-castle-of-tripoli.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/red-castle-of-tripoli/asset.toml
 msgid "Red Castle of Tripoli"
-msgstr ""
+msgstr "Czerwony Zamek w Trypolisie"
 
 #. description of the asset core.landmarks-north-africa/arch-of-septimius-severus-leptis-magna.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/arch-of-septimius-severus-leptis-magna/asset.toml
 msgid "The four-way arch over the crossing of Leptis Magna's main streets, raised about AD 203 for the emperor born in the city: four like fronts, each with a round arch between free columns that carry the two halves of a broken pediment."
-msgstr ""
+msgstr "Czterostronny łuk nad skrzyżowaniem głównych ulic Leptis Magna, wzniesiony około 203 roku n.e. dla cesarza urodzonego w tym mieście: cztery podobne fasady, każda z półkolistym łukiem między wolnostojącymi kolumnami, które dźwigają dwie połowy przerwanego frontonu."
 
 #. description of the asset core.landmarks-north-africa/chinguetti-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/chinguetti-mosque/asset.toml
 msgid "The old mosque of Chinguetti, the caravan town in the Sahara of Mauritania, from the 13th or 14th century: a low hall and walled court of dry stone, and a square tapering minaret with ostrich eggs on its corner finials."
-msgstr ""
+msgstr "Stary meczet w Szinkit (Chinguetti), karawanowym mieście na mauretańskiej Saharze, z XIII lub XIV wieku: niska sala i otoczony murem dziedziniec z kamienia układanego na sucho oraz kwadratowy zwężający się minaret ze strusimi jajami na narożnych sterczynach."
 
 #. description of the asset core.landmarks-north-africa/pyramids-of-meroe.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/pyramids-of-meroe/asset.toml
@@ -72523,14 +72523,14 @@ msgstr "Królewskie piramidy w Meroe w Sudanie, część obiektu światowego dzi
 #. description of the asset core.landmarks-north-africa/red-castle-of-tripoli.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/red-castle-of-tripoli/asset.toml
 msgid "Assaraya al-Hamra, the fortress at the corner of Tripoli's old town: sloping ramparts and bastions raised by the Spanish and the Knights of Saint John in the 16th century on far older walls, and inside them the ranges and courts the city's rulers built, a museum since 1919."
-msgstr ""
+msgstr "Assaraya al-Hamra, twierdza w narożniku starego miasta w Trypolisie: pochyłe wały i bastiony wzniesione przez Hiszpanów i joannitów w XVI wieku na znacznie starszych murach, a wewnątrz skrzydła i dziedzińce zbudowane przez władców miasta; od 1919 roku muzeum."
 
 #. name of the landmark core.landmarks-north-america/blueprints/bridge-of-the-americas, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-america/bridge-of-the-americas.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/blueprints/bridge-of-the-americas.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/bridge-of-the-americas/asset.toml
 msgid "Bridge of the Americas"
-msgstr ""
+msgstr "Most Ameryk"
 
 #. name of the landmark core.landmarks-north-america/blueprints/cn-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-america/cn-tower.
@@ -72551,7 +72551,7 @@ msgstr "El Castillo w Chichén Itzá"
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/blueprints/lions-gate-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/lions-gate-bridge/asset.toml
 msgid "Lions Gate Bridge"
-msgstr ""
+msgstr "Most Lions Gate"
 
 #. name of the landmark core.landmarks-north-america/blueprints/mexico-city-metropolitan-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-america/mexico-city-metropolitan-cathedral.
@@ -72565,12 +72565,12 @@ msgstr "Katedra Metropolitalna w mieście Meksyk"
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/blueprints/quebec-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/quebec-bridge/asset.toml
 msgid "Quebec Bridge"
-msgstr ""
+msgstr "Most w Quebecu"
 
 #. description of the asset core.landmarks-north-america/bridge-of-the-americas.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/bridge-of-the-americas/asset.toml
 msgid "The steel bridge over the Pacific entrance of the Panama Canal at Balboa, opened in 1962 and for decades the only fixed road between the two continents: a main span of 344 m with a tied arch in its middle, 106 m high, on cantilever arms reaching out from the piers. It carries four lanes, with a footway on each side."
-msgstr ""
+msgstr "Stalowy most nad pacyficznym wejściem do Kanału Panamskiego w Balboa, otwarty w 1962 roku i przez dziesięciolecia jedyna stała droga między dwoma kontynentami: przęsło główne 344 m z łukiem ze ściągiem pośrodku, wysokim na 106 m, na wspornikach wysuniętych z filarów. Niesie cztery pasy ruchu, z chodnikiem po każdej stronie."
 
 #. description of the asset core.landmarks-north-america/cn-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/cn-tower/asset.toml
@@ -72585,7 +72585,7 @@ msgstr "Schodkowa piramida Kukulkana w Chichén Itzá w Meksyku: tarasy na kwadr
 #. description of the asset core.landmarks-north-america/lions-gate-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/lions-gate-bridge/asset.toml
 msgid "Vancouver's green suspension bridge over the First Narrows of Burrard Inlet, from Stanley Park to the North Shore, opened in 1938: two steel towers 111 m high, the deck some 61 m above the water and two concrete lions at its south end. The road has three lanes, the middle one reversible, with a path for walking and cycling on each side."
-msgstr ""
+msgstr "Zielony most wiszący w Vancouver nad First Narrows w zatoce Burrard, ze Stanley Park na North Shore, otwarty w 1938 roku: dwa stalowe pylony wysokie na 111 m, pomost około 61 m nad wodą i dwa betonowe lwy na południowym końcu. Droga ma trzy pasy ruchu, środkowy o zmiennym kierunku, i ciąg pieszo-rowerowy po każdej stronie."
 
 #. description of the asset core.landmarks-north-america/mexico-city-metropolitan-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/mexico-city-metropolitan-cathedral/asset.toml
@@ -72595,7 +72595,7 @@ msgstr "Katedra w mieście Meksyk po północnej stronie placu Zócalo, rozpocz�
 #. description of the asset core.landmarks-north-america/quebec-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/quebec-bridge/asset.toml
 msgid "The riveted steel bridge over the Saint Lawrence between Quebec City and Levis, opened in 1917 after two collapses while it was built: 987 m long, its main span of 549 m still the longest cantilever span in the world, with a suspended span between two arms and steel peaks 104 m high over the piers. It carries a railway track, a road of three lanes, the middle one reversible, and a footway."
-msgstr ""
+msgstr "Nitowany stalowy most nad Rzeką Świętego Wawrzyńca między miastami Quebec i Lévis, otwarty w 1917 roku po dwóch katastrofach w czasie budowy: 987 m długości, z przęsłem głównym 549 m, wciąż najdłuższym przęsłem wspornikowym świata, z podwieszoną częścią między dwoma wspornikami i stalowymi szczytami wysokimi na 104 m nad filarami. Niesie tor kolejowy, drogę o trzech pasach ruchu, środkowym o zmiennym kierunku, i chodnik."
 
 #. name of the landmark core.landmarks-north-europe/blueprints/erasmusbrug, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-europe/erasmusbrug.
@@ -72621,7 +72621,7 @@ msgstr "Gerbrandytoren"
 #. name of the landmark core.landmarks-north-europe/blueprints/great-belt-east-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/blueprints/great-belt-east-bridge.json
 msgid "Great Belt East Bridge"
-msgstr ""
+msgstr "Most nad Wielkim Bełtem (wschodni)"
 
 #. name of the landmark core.landmarks-north-europe/blueprints/hallgrimskirkja, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-europe/hallgrimskirkja.
@@ -72661,7 +72661,7 @@ msgstr "Pawilon dziewięciu kul"
 #. name of the landmark core.landmarks-north-europe/blueprints/oresund-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/blueprints/oresund-bridge.json
 msgid "Oresund Bridge"
-msgstr ""
+msgstr "Most nad Sundem"
 
 #. name of the landmark core.landmarks-north-europe/blueprints/oslo-opera-house, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-europe/oslo-opera-house.
@@ -72829,7 +72829,7 @@ msgstr "Most portowy w Auckland"
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/blueprints/dunedin-railway-station.json
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/dunedin-railway-station/asset.toml
 msgid "Dunedin Railway Station"
-msgstr ""
+msgstr "Dworzec kolejowy w Dunedin"
 
 #. name of the landmark core.landmarks-oceania/blueprints/haamonga-a-maui, which stands as one in several pieces.
 #. name of the asset core.landmarks-oceania/haamonga-a-maui.
@@ -72843,14 +72843,14 @@ msgstr "Haʻamonga ʻa Maui"
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/blueprints/noumea-cathedral.json
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/noumea-cathedral/asset.toml
 msgid "Noumea Cathedral"
-msgstr ""
+msgstr "Katedra w Numei"
 
 #. name of the landmark core.landmarks-oceania/blueprints/sacred-heart-cathedral-suva, which stands as one in several pieces.
 #. name of the asset core.landmarks-oceania/sacred-heart-cathedral-suva.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/blueprints/sacred-heart-cathedral-suva.json
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sacred-heart-cathedral-suva/asset.toml
 msgid "Sacred Heart Cathedral, Suva"
-msgstr ""
+msgstr "Katedra Najświętszego Serca w Suvie"
 
 #. name of the landmark core.landmarks-oceania/blueprints/sky-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-oceania/sky-tower.
@@ -72867,7 +72867,7 @@ msgstr "Wspornikowy most kratownicowy w Auckland nad zatoką Waitematā między 
 #. description of the asset core.landmarks-oceania/dunedin-railway-station.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/dunedin-railway-station/asset.toml
 msgid "Dunedin's railway station on Anzac Square, opened in 1906 to George Troup's design in the Flemish Renaissance style: dark basalt dressed in pale Oamaru stone, an arcade on pillars of pink granite along the front, roofs of terracotta tiles with copper cupolas, and a clock tower 37 m high at its southern corner."
-msgstr ""
+msgstr "Dworzec kolejowy w Dunedin przy Anzac Square, otwarty w 1906 roku według projektu George'a Troupa w stylu renesansu flamandzkiego: ciemny bazalt z detalami z jasnego kamienia z Oamaru, arkada na filarach z różowego granitu wzdłuż frontu, dachy z terakotowych dachówek z miedzianymi kopułkami i wieża zegarowa wysoka na 37 m w południowym narożniku."
 
 #. description of the asset core.landmarks-oceania/haamonga-a-maui.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/haamonga-a-maui/asset.toml
@@ -72877,12 +72877,12 @@ msgstr "Kamienny trylit na Tongatapu w Tonga, wzniesiony około 1300 roku: dwa p
 #. description of the asset core.landmarks-oceania/noumea-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/noumea-cathedral/asset.toml
 msgid "Saint Joseph's Cathedral on the hill over Noumea's harbour, New Caledonia, built from 1887 to 1897 by convict labour: a Gothic cross of limewashed walls under a red roof, with two square towers of cut stone 25.75 m high on its front."
-msgstr ""
+msgstr "Katedra św. Józefa na wzgórzu nad portem w Numei w Nowej Kaledonii, zbudowana w latach 1887–1897 przez skazańców: gotycki krzyż o bielonych wapnem ścianach pod czerwonym dachem, z dwiema kwadratowymi wieżami z ciosanego kamienia, wysokimi na 25,75 m, od frontu."
 
 #. description of the asset core.landmarks-oceania/sacred-heart-cathedral-suva.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sacred-heart-cathedral-suva/asset.toml
 msgid "The Catholic cathedral of Suva, Fiji, on Pratt Street in the middle of the city, blessed in 1902 and built of sandstone shipped from Sydney: a nave and transept behind a gabled front with a statue of Christ, between two square towers finished in 1939."
-msgstr ""
+msgstr "Katolicka katedra w Suvie na Fidżi, przy Pratt Street w centrum miasta, poświęcona w 1902 roku i zbudowana z piaskowca przywiezionego statkami z Sydney: nawa i transept za zwieńczoną szczytem fasadą z posągiem Chrystusa, między dwiema kwadratowymi wieżami ukończonymi w 1939 roku."
 
 #. description of the asset core.landmarks-oceania/sky-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/sky-tower/asset.toml
@@ -73018,7 +73018,7 @@ msgstr "Most Dom Luís I"
 #. name of the landmark core.landmarks-portugal/blueprints/ponte-vasco-da-gama, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json
 msgid "Vasco da Gama Bridge"
-msgstr ""
+msgstr "Most Vasco da Gamy"
 
 #. name of the landmark core.landmarks-portugal/blueprints/praca-de-touros-do-campo-pequeno, which stands as one in several pieces.
 #. name of the asset core.landmarks-portugal/praca-de-touros-do-campo-pequeno.
@@ -73265,14 +73265,14 @@ msgstr "Wieża wysoka na 145 m, zbudowana na Expo 98 nad Tagiem w Parque das Na�
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/blueprints/basilica-del-voto-nacional.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/basilica-del-voto-nacional/asset.toml
 msgid "Basilica of the National Vow"
-msgstr ""
+msgstr "Bazylika Ślubu Narodowego"
 
 #. name of the landmark core.landmarks-south-america/blueprints/lima-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-america/lima-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/blueprints/lima-cathedral.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/lima-cathedral/asset.toml
 msgid "Lima Cathedral"
-msgstr ""
+msgstr "Katedra w Limie"
 
 #. name of the landmark core.landmarks-south-america/blueprints/obelisco-de-buenos-aires, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-america/obelisco-de-buenos-aires.
@@ -73293,17 +73293,17 @@ msgstr "Sanktuarium Las Lajas"
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/blueprints/teatro-colon.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/teatro-colon/asset.toml
 msgid "Colón Theatre"
-msgstr ""
+msgstr "Teatr Colón"
 
 #. description of the asset core.landmarks-south-america/basilica-del-voto-nacional.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/basilica-del-voto-nacional/asset.toml
 msgid "The great neo-Gothic basilica above the old town of Quito, begun in the 1880s to keep the country's vow to the Sacred Heart and finished, as far as it is, in 1988: twin towers 83 m high with clocks and spires over the front, a rose window, flying buttresses along the nave and a third spire over the crossing. Instead of gargoyles its walls carry the animals of Ecuador."
-msgstr ""
+msgstr "Wielka neogotycka bazylika nad starym miastem w Quito, rozpoczęta w latach 80. XIX wieku, by dotrzymać ślubu złożonego przez kraj Sercu Jezusowemu, i ukończona, na ile jest ukończona, w 1988 roku: dwie wieże wysokie na 83 m z zegarami i iglicami nad fasadą, rozeta, łuki przyporowe wzdłuż nawy i trzecia iglica nad skrzyżowaniem naw. Zamiast gargulców na murach są zwierzęta Ekwadoru."
 
 #. description of the asset core.landmarks-south-america/lima-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/lima-cathedral/asset.toml
 msgid "The cathedral on the Plaza Mayor of Lima, on the ground where Francisco Pizarro laid out its first church in 1535 and where he is buried: rebuilt after the earthquake of 1746, with a carved stone portal over broad steps, two bell towers of the 1790s 45 m high under slate spires, low domes over its naves and the Sagrario church at its side."
-msgstr ""
+msgstr "Katedra przy Plaza Mayor w Limie, na miejscu, gdzie Francisco Pizarro wytyczył jej pierwszy kościół w 1535 roku i gdzie jest pochowany: odbudowana po trzęsieniu ziemi z 1746 roku, z rzeźbionym kamiennym portalem nad szerokimi schodami, dwiema dzwonnicami z lat 90. XVIII wieku wysokimi na 45 m pod iglicami krytymi łupkiem, niskimi kopułami nad nawami i kościołem Sagrario z boku."
 
 #. description of the asset core.landmarks-south-america/obelisco-de-buenos-aires.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/obelisco-de-buenos-aires/asset.toml
@@ -73318,14 +73318,14 @@ msgstr "Neogotycka bazylika Matki Bożej z Las Lajas koło Ipiales, budowana w l
 #. description of the asset core.landmarks-south-america/teatro-colon.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-america/assets/teatro-colon/asset.toml
 msgid "The opera house of Buenos Aires, opened in 1908 after some twenty years of building and counted among the best halls in the world for its sound: an Italianate block 115 m long between the Calle Libertad, where its porch and its columned front stand, and the Avenida 9 de Julio, with the gabled roof of the hall and the stage 37 m high over it."
-msgstr ""
+msgstr "Opera w Buenos Aires, otwarta w 1908 roku po około dwudziestu latach budowy i zaliczana do najlepszych sal świata pod względem akustyki: budynek w stylu włoskim, długi na 115 m, między Calle Libertad, gdzie stoją jego podjazd i fasada z kolumnami, a Avenida 9 de Julio, z dwuspadowym dachem widowni i sceny wznoszącym się nad nim na 37 m."
 
 #. name of the landmark core.landmarks-south-asia/blueprints/boudhanath-stupa, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-asia/boudhanath-stupa.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/blueprints/boudhanath-stupa.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/boudhanath-stupa/asset.toml
 msgid "Boudhanath"
-msgstr ""
+msgstr "Stupa Bodnath"
 
 #. name of the landmark core.landmarks-south-asia/blueprints/padma-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-asia/padma-bridge.
@@ -73337,7 +73337,7 @@ msgstr "Most Padma"
 #. description of the asset core.landmarks-south-asia/boudhanath-stupa.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/boudhanath-stupa/asset.toml
 msgid "The great Buddhist stupa of Boudha in Kathmandu: a white dome on three stepped terraces, a gilded cube with the eyes of the Buddha on its four sides, thirteen steps up to the parasol and strings of prayer flags; 36 m high, inside a ring wall of prayer wheels. A World Heritage Site."
-msgstr ""
+msgstr "Wielka buddyjska stupa Bodnath w Katmandu: biała kopuła na trzech schodkowych tarasach, złocony sześcian z oczami Buddy na czterech bokach, trzynaście stopni ku parasolowi i sznury flag modlitewnych; 36 m wysokości, wewnątrz okrągłego muru z młynkami modlitewnymi. Obiekt światowego dziedzictwa UNESCO."
 
 #. description of the asset core.landmarks-south-asia/padma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge/asset.toml
@@ -73369,21 +73369,21 @@ msgstr "Południowy odcinek mostu Padma nad rzeką Padma w Bangladeszu, otwarteg
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/ananda-temple.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/ananda-temple/asset.toml
 msgid "Ananda Temple"
-msgstr ""
+msgstr "Świątynia Ananda"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/angkor-wat, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/angkor-wat.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/angkor-wat.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/angkor-wat/asset.toml
 msgid "Angkor Wat"
-msgstr ""
+msgstr "Angkor Wat"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/borobudur, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/borobudur.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/borobudur.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/borobudur/asset.toml
 msgid "Borobudur"
-msgstr ""
+msgstr "Borobudur"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/cristo-rei-of-dili, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/cristo-rei-of-dili.
@@ -73411,7 +73411,7 @@ msgstr "Most Long Biên"
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/masjid-sultan.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/masjid-sultan/asset.toml
 msgid "Masjid Sultan"
-msgstr ""
+msgstr "Meczet Sułtana"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/monas, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/monas.
@@ -73423,7 +73423,7 @@ msgstr "Pomnik Narodowy (Monas)"
 #. name of the landmark core.landmarks-south-east-asia/blueprints/penang-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/penang-bridge.json
 msgid "Penang Bridge"
-msgstr ""
+msgstr "Most Penang"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/petronas-towers, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/petronas-towers.
@@ -73444,21 +73444,21 @@ msgstr "Pha That Luang"
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/rizal-monument.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/rizal-monument/asset.toml
 msgid "Rizal Monument"
-msgstr ""
+msgstr "Pomnik José Rizala"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/saigon-notre-dame-basilica, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/saigon-notre-dame-basilica.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/saigon-notre-dame-basilica.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/saigon-notre-dame-basilica/asset.toml
 msgid "Saigon Notre-Dame Basilica"
-msgstr ""
+msgstr "Bazylika Notre-Dame w Sajgonie"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/san-agustin-church-manila, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/san-agustin-church-manila.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/san-agustin-church-manila.json
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/san-agustin-church-manila/asset.toml
 msgid "San Agustin Church"
-msgstr ""
+msgstr "Kościół San Agustin"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/shwedagon-pagoda, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/shwedagon-pagoda.
@@ -73484,17 +73484,17 @@ msgstr "Wat Phra Kaew"
 #. description of the asset core.landmarks-south-east-asia/ananda-temple.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/ananda-temple/asset.toml
 msgid "One of the great temples of Bagan in Myanmar, from the years about 1100: a white Greek cross with a gabled hall on each of its four sides, terraces stepping up over it with small stupas at their corners, and a gilded tower shaped like a corn cob, 46 m high."
-msgstr ""
+msgstr "Jedna z wielkich świątyń Baganu w Mjanmie, z czasów około 1100 roku: biały krzyż grecki z halą pod dwuspadowym dachem po każdej z czterech stron, wznoszące się nad nim schodkowo tarasy z małymi stupami w narożnikach i złocona wieża w kształcie kolby kukurydzy, wysoka na 46 m."
 
 #. description of the asset core.landmarks-south-east-asia/angkor-wat.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/angkor-wat/asset.toml
 msgid "The great temple of Angkor in Cambodia, built in the 12th century: three galleries rising one above the other, a steep stepped pyramid with twelve stairways, and five towers shaped like lotus buds, the middle one 62 m high. A cross-shaped terrace stands before its western front. The temple alone: its moat and outer enclosure are not part of it."
-msgstr ""
+msgstr "Wielka świątynia Angkoru w Kambodży, zbudowana w XII wieku: trzy galerie wznoszące się jedna nad drugą, stroma schodkowa piramida z dwunastoma biegami schodów i pięć wież w kształcie pąków lotosu, środkowa wysoka na 62 m. Przed zachodnią fasadą leży taras w kształcie krzyża. Sama świątynia: fosa i zewnętrzne ogrodzenie nie są jej częścią."
 
 #. description of the asset core.landmarks-south-east-asia/borobudur.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/borobudur/asset.toml
 msgid "The great Buddhist monument of central Java, from about 800: a stone hill of five square terraces with balustrades of niches, three round terraces with 72 small latticed stupas and the great stupa at the top, 34 m high, with a stairway up the middle of each side."
-msgstr ""
+msgstr "Wielki buddyjski monument środkowej Jawy, z czasów około 800 roku: kamienne wzgórze z pięciu kwadratowych tarasów z balustradami pełnymi nisz, trzech okrągłych tarasów z 72 małymi ażurowymi stupami i wielką stupą na szczycie, wysokie na 34 m, ze schodami pośrodku każdego boku."
 
 #. description of the asset core.landmarks-south-east-asia/cristo-rei-of-dili.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/cristo-rei-of-dili/asset.toml
@@ -73514,7 +73514,7 @@ msgstr "Stalowy wspornikowy most kratownicowy w Hanoi nad Rzeką Czerwoną, otwa
 #. description of the asset core.landmarks-south-east-asia/masjid-sultan.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/masjid-sultan/asset.toml
 msgid "The Sultan Mosque of Kampong Glam in Singapore, finished in 1932: a cream prayer hall between two end blocks, each under a golden onion dome on a dark band of glass bottle ends, with slim minarets at its corners."
-msgstr ""
+msgstr "Meczet Sułtana w dzielnicy Kampong Glam w Singapurze, ukończony w 1932 roku: kremowa sala modlitw między dwoma blokami na końcach, każdy pod złotą cebulastą kopułą na ciemnym pasie z den szklanych butelek, ze smukłymi minaretami w narożnikach."
 
 #. description of the asset core.landmarks-south-east-asia/monas.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/monas/asset.toml
@@ -73524,82 +73524,82 @@ msgstr "Pomnik Narodowy w Dżakarcie, ukończony w 1975 roku, wysoki na 137 m: m
 #. name of the asset core.landmarks-south-east-asia/penang-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge/asset.toml
 msgid "Penang Bridge, main span"
-msgstr ""
+msgstr "Most Penang, przęsło główne"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 2714 to 3154 m from the island): the cable-stayed bridge over the shipping channel, spans of 107.5, 225 and 107.5 m, 33 m above the sea, hung from four free-standing concrete pylons 101 m high. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "Odcinek mostu Penang (1985) między wyspą Penang a kontynentalną częścią Malezji, łącznie 8 km (kilometraż od 2714 do 3154 m od wyspy): most podwieszony nad torem żeglugowym, przęsła 107,5, 225 i 107,5 m, 33 m nad morzem, podwieszone do czterech wolnostojących betonowych pylonów wysokich na 101 m. Autostrada z trzema pasami ruchu w każdą stronę i pasem dla motocykli po zewnętrznej stronie każdej jezdni; ruch lewostronny. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-1/asset.toml
 msgid "Penang Bridge, mainland viaduct 1"
-msgstr ""
+msgstr "Most Penang, estakada od strony lądu 1"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-east-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-1/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 3154 to 3978 m from the island): a concrete viaduct of 824 m on piers about 39 m apart, coming down from the main span. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "Odcinek mostu Penang (1985) między wyspą Penang a kontynentalną częścią Malezji, łącznie 8 km (kilometraż od 3154 do 3978 m od wyspy): betonowa estakada o długości 824 m na filarach co około 39 m, opadająca od przęsła głównego. Autostrada z trzema pasami ruchu w każdą stronę i pasem dla motocykli po zewnętrznej stronie każdej jezdni; ruch lewostronny. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-2/asset.toml
 msgid "Penang Bridge, mainland viaduct 2"
-msgstr ""
+msgstr "Most Penang, estakada od strony lądu 2"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-east-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-2/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 3978 to 5400 m from the island): a concrete viaduct of 1422 m on piers about 40 m apart, with the long bend. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "Odcinek mostu Penang (1985) między wyspą Penang a kontynentalną częścią Malezji, łącznie 8 km (kilometraż od 3978 do 5400 m od wyspy): betonowa estakada o długości 1422 m na filarach co około 40 m, z długim łukiem. Autostrada z trzema pasami ruchu w każdą stronę i pasem dla motocykli po zewnętrznej stronie każdej jezdni; ruch lewostronny. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-3/asset.toml
 msgid "Penang Bridge, mainland viaduct 3"
-msgstr ""
+msgstr "Most Penang, estakada od strony lądu 3"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-east-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-3/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 5400 to 7400 m from the island): a concrete viaduct of 2000 m on piers about 40 m apart. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "Odcinek mostu Penang (1985) między wyspą Penang a kontynentalną częścią Malezji, łącznie 8 km (kilometraż od 5400 do 7400 m od wyspy): betonowa estakada o długości 2000 m na filarach co około 40 m. Autostrada z trzema pasami ruchu w każdą stronę i pasem dla motocykli po zewnętrznej stronie każdej jezdni; ruch lewostronny. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-4/asset.toml
 msgid "Penang Bridge, mainland viaduct 4"
-msgstr ""
+msgstr "Most Penang, estakada od strony lądu 4"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-east-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-4/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 7400 to 7712 m from the island): a concrete viaduct of 312 m on piers about 39 m apart, turning north-east. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "Odcinek mostu Penang (1985) między wyspą Penang a kontynentalną częścią Malezji, łącznie 8 km (kilometraż od 7400 do 7712 m od wyspy): betonowa estakada o długości 312 m na filarach co około 39 m, skręcająca na północny wschód. Autostrada z trzema pasami ruchu w każdą stronę i pasem dla motocykli po zewnętrznej stronie każdej jezdni; ruch lewostronny. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-5/asset.toml
 msgid "Penang Bridge, mainland viaduct 5"
-msgstr ""
+msgstr "Most Penang, estakada od strony lądu 5"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-east-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-5/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 7712 to 7985 m from the island): a concrete viaduct of 273 m on piers about 39 m apart, down to the shore of the mainland. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "Odcinek mostu Penang (1985) między wyspą Penang a kontynentalną częścią Malezji, łącznie 8 km (kilometraż od 7712 do 7985 m od wyspy): betonowa estakada o długości 273 m na filarach co około 39 m, schodząca do brzegu lądu. Autostrada z trzema pasami ruchu w każdą stronę i pasem dla motocykli po zewnętrznej stronie każdej jezdni; ruch lewostronny. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-west-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-1/asset.toml
 msgid "Penang Bridge, island viaduct 1"
-msgstr ""
+msgstr "Most Penang, estakada od strony wyspy 1"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-west-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-1/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 0 to 1357 m from the island): a concrete viaduct of 1357 m on piers about 40 m apart. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "Odcinek mostu Penang (1985) między wyspą Penang a kontynentalną częścią Malezji, łącznie 8 km (kilometraż od 0 do 1357 m od wyspy): betonowa estakada o długości 1357 m na filarach co około 40 m. Autostrada z trzema pasami ruchu w każdą stronę i pasem dla motocykli po zewnętrznej stronie każdej jezdni; ruch lewostronny. Łączy się końcami z sąsiednimi odcinkami."
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-west-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-2/asset.toml
 msgid "Penang Bridge, island viaduct 2"
-msgstr ""
+msgstr "Most Penang, estakada od strony wyspy 2"
 
 #. description of the asset core.landmarks-south-east-asia/penang-bridge-west-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-2/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 1357 to 2714 m from the island): a concrete viaduct of 1357 m on piers about 40 m apart, climbing to the main span. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
-msgstr ""
+msgstr "Odcinek mostu Penang (1985) między wyspą Penang a kontynentalną częścią Malezji, łącznie 8 km (kilometraż od 1357 do 2714 m od wyspy): betonowa estakada o długości 1357 m na filarach co około 40 m, wznosząca się ku przęsłu głównemu. Autostrada z trzema pasami ruchu w każdą stronę i pasem dla motocykli po zewnętrznej stronie każdej jezdni; ruch lewostronny. Łączy się końcami z sąsiednimi odcinkami."
 
 #. description of the asset core.landmarks-south-east-asia/petronas-towers.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/petronas-towers/asset.toml
@@ -73614,17 +73614,17 @@ msgstr "Wielka złocona stupa w Wientianie z 1566 roku: wysoka, zwężająca si�
 #. description of the asset core.landmarks-south-east-asia/rizal-monument.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/rizal-monument/asset.toml
 msgid "The memorial to José Rizal in Rizal Park, Manila, over his grave: a granite obelisk 12.7 m high with three gilded stars, and before it a bronze figure of him in his overcoat."
-msgstr ""
+msgstr "Pomnik José Rizala w parku Rizala w Manili, nad jego grobem: granitowy obelisk wysoki na 12,7 m z trzema złoconymi gwiazdami, a przed nim postać Rizala z brązu, w płaszczu."
 
 #. description of the asset core.landmarks-south-east-asia/saigon-notre-dame-basilica.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/saigon-notre-dame-basilica/asset.toml
 msgid "The red-brick cathedral of Ho Chi Minh City, finished in 1880: a long nave with a transept and a ring of chapels round its apse, and two square bell towers whose iron spires, added in 1895, carry their crosses 60.5 m up."
-msgstr ""
+msgstr "Katedra z czerwonej cegły w Ho Chi Minh, ukończona w 1880 roku: długa nawa z transeptem i wieńcem kaplic wokół apsydy oraz dwie kwadratowe dzwonnice, których żelazne iglice, dodane w 1895 roku, wynoszą krzyże na wysokość 60,5 m."
 
 #. description of the asset core.landmarks-south-east-asia/san-agustin-church-manila.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/san-agustin-church-manila/asset.toml
 msgid "The oldest stone church of the Philippines, in Intramuros, Manila, begun in 1571 and built in stone from 1586: a baroque front of two storeys of paired columns under a pediment, and the one of its two bell towers that earthquakes have left, 28 m high."
-msgstr ""
+msgstr "Najstarszy kamienny kościół Filipin, w Intramuros w Manili, założony w 1571 roku i budowany z kamienia od 1586 roku: barokowa fasada z dwiema kondygnacjami podwójnych kolumn pod frontonem i ta z dwóch dzwonnic, którą oszczędziły trzęsienia ziemi, wysoka na 28 m."
 
 #. description of the asset core.landmarks-south-east-asia/shwedagon-pagoda.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/shwedagon-pagoda/asset.toml
@@ -73764,14 +73764,14 @@ msgstr "Wieża telewizyjna w Madrycie w dzielnicy Salamanca, 1982: betonowy trzo
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/dona-ana-bridge, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/blueprints/dona-ana-bridge.json
 msgid "Dona Ana Bridge"
-msgstr ""
+msgstr "Most Dona Ana"
 
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/fasil-ghebbi, which stands as one in several pieces.
 #. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/blueprints/fasil-ghebbi.json
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi/asset.toml
 msgid "Fasilides' Castle"
-msgstr ""
+msgstr "Zamek Fasiledesa"
 
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/fortaleza-de-sao-miguel, which stands as one in several pieces.
 #. name of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel.
@@ -73785,14 +73785,14 @@ msgstr "Twierdza São Miguel"
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/blueprints/fortaleza-de-sao-sebastiao.json
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-sebastiao/asset.toml
 msgid "Fort São Sebastião"
-msgstr ""
+msgstr "Fort São Sebastião"
 
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/fortaleza-real-de-sao-filipe, which stands as one in several pieces.
 #. name of the asset core.landmarks-sub-saharan-africa/fortaleza-real-de-sao-filipe.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/blueprints/fortaleza-real-de-sao-filipe.json
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-real-de-sao-filipe/asset.toml
 msgid "Royal Fortress of São Filipe"
-msgstr ""
+msgstr "Królewska Twierdza São Filipe"
 
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/great-mosque-of-djenne, which stands as one in several pieces.
 #. name of the asset core.landmarks-sub-saharan-africa/great-mosque-of-djenne.
@@ -73832,27 +73832,27 @@ msgstr "Most przy Wodospadach Wiktorii"
 #. name of the asset core.landmarks-sub-saharan-africa/dona-ana-bridge-mutarara.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/dona-ana-bridge-mutarara/asset.toml
 msgid "Dona Ana Bridge, Mutarara side"
-msgstr ""
+msgstr "Most Dona Ana, strona Mutarary"
 
 #. description of the asset core.landmarks-sub-saharan-africa/dona-ana-bridge-mutarara.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/dona-ana-bridge-mutarara/asset.toml
 msgid "One of the two parts of the railway bridge over the lower Zambezi between Sena and Mutarara in Mozambique, finished in 1934 and 3.67 km long with its approach viaducts: nineteen spans of 80 m to the Mutarara bank, steel trusses with curved upper chords on concrete piers. One track of 1067 mm gauge, not electrified, and a walkway for people and bicycles. Joins the other part end to end."
-msgstr ""
+msgstr "Jedna z dwóch części mostu kolejowego nad dolną Zambezi między Seną a Mutararą w Mozambiku, ukończonego w 1934 roku i długiego na 3,67 km wraz z estakadami dojazdowymi: dziewiętnaście przęseł po 80 m do brzegu Mutarary, stalowe kratownice z łukowymi pasami górnymi na betonowych filarach. Jeden tor o rozstawie szyn 1067 mm, niezelektryfikowany, oraz kładka dla pieszych i rowerów. Łączy się końcem z drugą częścią."
 
 #. name of the asset core.landmarks-sub-saharan-africa/dona-ana-bridge-sena.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/dona-ana-bridge-sena/asset.toml
 msgid "Dona Ana Bridge, Sena side"
-msgstr ""
+msgstr "Most Dona Ana, strona Seny"
 
 #. description of the asset core.landmarks-sub-saharan-africa/dona-ana-bridge-sena.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/dona-ana-bridge-sena/asset.toml
 msgid "One of the two parts of the railway bridge over the lower Zambezi between Sena and Mutarara in Mozambique, finished in 1934 and 3.67 km long with its approach viaducts: seven spans of 50 m and fourteen of 80 m from the Sena bank, steel trusses with curved upper chords on concrete piers. One track of 1067 mm gauge, not electrified, and a walkway for people and bicycles. Joins the other part end to end."
-msgstr ""
+msgstr "Jedna z dwóch części mostu kolejowego nad dolną Zambezi między Seną a Mutararą w Mozambiku, ukończonego w 1934 roku i długiego na 3,67 km wraz z estakadami dojazdowymi: siedem przęseł po 50 m i czternaście po 80 m od brzegu Seny, stalowe kratownice z łukowymi pasami górnymi na betonowych filarach. Jeden tor o rozstawie szyn 1067 mm, niezelektryfikowany, oraz kładka dla pieszych i rowerów. Łączy się końcem z drugą częścią."
 
 #. description of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi/asset.toml
 msgid "The oldest and largest castle of Fasil Ghebbi, the royal enclosure of Gondar in Ethiopia, built for Emperor Fasilides in the 17th century: two storeys of brown basalt with round corner towers under egg-shaped domes, battlements and a square tower that rises over the roof, 32 m high in all. A World Heritage Site."
-msgstr ""
+msgstr "Najstarszy i największy zamek w Fasil Ghebbi, królewskiej warowni w Gonderze w Etiopii, zbudowany dla cesarza Fasiledesa w XVII wieku: dwie kondygnacje z brązowego bazaltu z okrągłymi wieżami narożnymi pod jajowatymi kopułami, blanki i kwadratowa wieża wznosząca się nad dachem, łącznie 32 m wysokości. Obiekt światowego dziedzictwa UNESCO."
 
 #. description of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-miguel/asset.toml
@@ -73862,12 +73862,12 @@ msgstr "Portugalska twierdza w Luandzie: pierścień wałów z bastionami wokó�
 #. description of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-sebastiao.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-sebastiao/asset.toml
 msgid "The Portuguese fortress on the northern tip of the Island of Mozambique, begun in 1558: ramparts with four bastions, the largest towards the town and the harbour, round a courtyard with a church and an open cistern. On the platform outside, at the water, stands the chapel of Nossa Senhora do Baluarte of 1522. Part of a World Heritage Site."
-msgstr ""
+msgstr "Portugalska twierdza na północnym krańcu wyspy Mozambik, budowana od 1558 roku: wały z czterema bastionami, największym od strony miasta i portu, wokół dziedzińca z kościołem i otwartą cysterną. Na zewnętrznej platformie, nad wodą, stoi kaplica Nossa Senhora do Baluarte z 1522 roku. Część obiektu światowego dziedzictwa UNESCO."
 
 #. description of the asset core.landmarks-sub-saharan-africa/fortaleza-real-de-sao-filipe.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-real-de-sao-filipe/asset.toml
 msgid "The fortress on the plateau above Cidade Velha on Santiago, Cape Verde, built from 1587 to 1593 after Francis Drake's raid: walls of brown stone along the cliffs' edge and a high platform with bastions and guns on the side of the land, a cistern, the governor's house and a chapel inside. Part of a World Heritage Site."
-msgstr ""
+msgstr "Twierdza na płaskowyżu nad Cidade Velha na wyspie Santiago w Republice Zielonego Przylądka, zbudowana w latach 1587–1593 po najeździe Francisa Drake'a: mury z brązowego kamienia wzdłuż krawędzi klifów i wysoka platforma z bastionami i działami od strony lądu, a wewnątrz cysterna, dom gubernatora i kaplica. Część obiektu światowego dziedzictwa UNESCO."
 
 #. description of the asset core.landmarks-sub-saharan-africa/great-mosque-of-djenne.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/great-mosque-of-djenne/asset.toml
@@ -73899,48 +73899,48 @@ msgstr "Stalowy most łukowy nad wąwozem Zambezi poniżej Wodospadów Wiktorii,
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/blueprints/al-zaytuna-mosque.json
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/al-zaytuna-mosque/asset.toml
 msgid "Al-Zaytuna Mosque"
-msgstr ""
+msgstr "Meczet Az-Zajtuna"
 
 #. name of the landmark core.landmarks-tn/blueprints/amphitheatre-of-el-jem, which stands as one in several pieces.
 #. name of the asset core.landmarks-tn/amphitheatre-of-el-jem.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/blueprints/amphitheatre-of-el-jem.json
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/amphitheatre-of-el-jem/asset.toml
 msgid "Amphitheatre of El Jem"
-msgstr ""
+msgstr "Amfiteatr w Al-Dżamm"
 
 #. name of the landmark core.landmarks-tn/blueprints/great-mosque-of-kairouan, which stands as one in several pieces.
 #. name of the asset core.landmarks-tn/great-mosque-of-kairouan.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/blueprints/great-mosque-of-kairouan.json
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/great-mosque-of-kairouan/asset.toml
 msgid "Great Mosque of Kairouan"
-msgstr ""
+msgstr "Wielki Meczet w Kairuanie"
 
 #. name of the landmark core.landmarks-tn/blueprints/ribat-of-monastir, which stands as one in several pieces.
 #. name of the asset core.landmarks-tn/ribat-of-monastir.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/blueprints/ribat-of-monastir.json
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/ribat-of-monastir/asset.toml
 msgid "Ribat of Monastir"
-msgstr ""
+msgstr "Ribat w Monastyrze"
 
 #. description of the asset core.landmarks-tn/al-zaytuna-mosque.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/al-zaytuna-mosque/asset.toml
 msgid "The great mosque in the middle of the medina of Tunis, founded in 698 and rebuilt in the 9th century: an arcaded courtyard, a prayer hall of 15 aisles with two ribbed domes, a loggia raised over the street on white columns, and a square minaret of 1894, 43 m high, with a net of pale stone on its faces."
-msgstr ""
+msgstr "Wielki meczet w środku medyny w Tunisie, założony w 698 roku i przebudowany w IX wieku: arkadowy dziedziniec, sala modlitw o 15 nawach z dwiema żebrowanymi kopułami, loggia wzniesiona nad ulicą na białych kolumnach i kwadratowy minaret z 1894 roku, wysoki na 43 m, z siatką z jasnego kamienia na ścianach."
 
 #. description of the asset core.landmarks-tn/amphitheatre-of-el-jem.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/amphitheatre-of-el-jem/asset.toml
 msgid "The Roman amphitheatre of Thysdrus, begun about 238 and now a World Heritage Site: an ellipse of 150 by 128 m, its outer wall of three storeys of arches still standing 36 m high round about two thirds of it, the seats and the arena open on the breached north side."
-msgstr ""
+msgstr "Rzymski amfiteatr w Thysdrus, budowany od około 238 roku, dziś obiekt światowego dziedzictwa UNESCO: elipsa 150 na 128 m, której zewnętrzny mur z trzema kondygnacjami arkad wciąż stoi na wysokość 36 m na około dwóch trzecich obwodu, a widownia i arena otwierają się od strony wyrwy na północy."
 
 #. description of the asset core.landmarks-tn/great-mosque-of-kairouan.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/great-mosque-of-kairouan/asset.toml
 msgid "The mosque Uqba ibn Nafi founded in Kairouan in 670, rebuilt by the Aghlabids in the 9th century: buttressed walls round a block 127 by 74 m, an arcaded courtyard, a prayer hall of 17 aisles under ribbed domes, and a square minaret of three tiers, 31.5 m high, one of the oldest standing."
-msgstr ""
+msgstr "Meczet założony przez Ukbę ibn Nafiego w Kairuanie w 670 roku, przebudowany przez Aghlabidów w IX wieku: mury z przyporami wokół bryły 127 na 74 m, arkadowy dziedziniec, sala modlitw o 17 nawach pod żebrowanymi kopułami i kwadratowy trzystopniowy minaret wysoki na 31,5 m, jeden z najstarszych zachowanych."
 
 #. description of the asset core.landmarks-tn/ribat-of-monastir.
 #: Assets/StreamingAssets/Packages/core.landmarks-tn/assets/ribat-of-monastir/asset.toml
 msgid "The fortified monastery on Monastir's shore, founded in 796 and enlarged for centuries after: walls with merlons and round and many-sided towers close a block some 80 m across round its courtyard, and the round watchtower inside looks out over the sea."
-msgstr ""
+msgstr "Ufortyfikowany klasztor na brzegu morza w Monastyrze, założony w 796 roku i powiększany przez kolejne stulecia: mury z blankami oraz okrągłe i wieloboczne wieże zamykają bryłę o szerokości około 80 m wokół dziedzińca, a okrągła wieża strażnicza wewnątrz spogląda na morze."
 
 #. name of the landmark core.landmarks-uk/blueprints/30-st-mary-axe, which stands as one in several pieces.
 #. name of the asset core.landmarks-uk/30-st-mary-axe.
@@ -74105,7 +74105,7 @@ msgstr "Most Brookliński"
 #: Assets/StreamingAssets/Packages/core.landmarks-us/blueprints/chrysler-building.json
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/chrysler-building/asset.toml
 msgid "Chrysler Building"
-msgstr ""
+msgstr "Chrysler Building"
 
 #. name of the landmark core.landmarks-us/blueprints/golden-gate-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-us/golden-gate-bridge.
@@ -74119,7 +74119,7 @@ msgstr "Most Golden Gate"
 #: Assets/StreamingAssets/Packages/core.landmarks-us/blueprints/hell-gate-bridge.json
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge/asset.toml
 msgid "Hell Gate Bridge"
-msgstr ""
+msgstr "Most Hell Gate"
 
 #. name of the landmark core.landmarks-us/blueprints/iolani-palace, which stands as one in several pieces.
 #. name of the asset core.landmarks-us/iolani-palace.
@@ -74140,14 +74140,14 @@ msgstr "Statua Wolności"
 #: Assets/StreamingAssets/Packages/core.landmarks-us/blueprints/united-states-capitol.json
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/united-states-capitol/asset.toml
 msgid "United States Capitol"
-msgstr ""
+msgstr "Kapitol Stanów Zjednoczonych"
 
 #. name of the landmark core.landmarks-us/blueprints/washington-monument, which stands as one in several pieces.
 #. name of the asset core.landmarks-us/washington-monument.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/blueprints/washington-monument.json
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/washington-monument/asset.toml
 msgid "Washington Monument"
-msgstr ""
+msgstr "Pomnik Waszyngtona"
 
 #. description of the asset core.landmarks-us/aloha-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/aloha-tower/asset.toml
@@ -74162,7 +74162,7 @@ msgstr "Wiszący most w Nowym Jorku nad East River z Brooklynu na Manhattan, otw
 #. description of the asset core.landmarks-us/chrysler-building.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/chrysler-building/asset.toml
 msgid "The Art Deco skyscraper on Lexington Avenue in Manhattan by William Van Alen, completed in 1930 and for a few months the world's tallest building: a tower of white brick rising from its setbacks, steel eagles at its corners, a crown of stainless steel arches with triangular windows like a sunburst, and a spire to 318.9 m."
-msgstr ""
+msgstr "Wieżowiec art déco przy Lexington Avenue na Manhattanie, projekt Williama Van Alena, ukończony w 1930 roku i przez kilka miesięcy najwyższy budynek świata: wieża z białej cegły wyrastająca z uskoków, stalowe orły w narożnikach, korona z łuków ze stali nierdzewnej z trójkątnymi oknami jak promienie słońca i iglica do 318,9 m."
 
 #. description of the asset core.landmarks-us/golden-gate-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/golden-gate-bridge/asset.toml
@@ -74172,7 +74172,7 @@ msgstr "Wiszący most w San Francisco nad cieśniną Golden Gate, otwarty w 1937
 #. description of the asset core.landmarks-us/hell-gate-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge/asset.toml
 msgid "New York's steel arch railway bridge over the Hell Gate, from Wards Island to Queens, opened in 1916: a deep red trussed arch of 310 m, its top 93 m above the water, between two stone towers, the floor hung from it 41 m up. The Northeast Corridor crosses it on two electrified tracks, with a freight track beside them."
-msgstr ""
+msgstr "Nowojorski stalowy łukowy most kolejowy nad cieśniną Hell Gate, z Wards Island do Queens, otwarty w 1916 roku: ciemnoczerwony łuk kratownicowy o rozpiętości 310 m, ze szczytem 93 m nad wodą, między dwiema kamiennymi wieżami, z pomostem podwieszonym do niego na wysokości 41 m. Biegnie nim Northeast Corridor po dwóch zelektryfikowanych torach, z torem towarowym obok."
 
 #. description of the asset core.landmarks-us/iolani-palace.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/iolani-palace/asset.toml
@@ -74187,12 +74187,12 @@ msgstr "Wolność oświecająca świat, miedziany posąg Frédérica Auguste'a B
 #. description of the asset core.landmarks-us/united-states-capitol.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/united-states-capitol/asset.toml
 msgid "The seat of the United States Congress on Capitol Hill in Washington, begun in 1793: a white marble building 229 m long, the Senate in its north wing and the House of Representatives in its south wing, porticoes and broad stairs on its East Front, and over the rotunda the great dome with the statue of Freedom, 88 m high. Open to visitors Monday to Saturday."
-msgstr ""
+msgstr "Siedziba Kongresu Stanów Zjednoczonych na Kapitolu w Waszyngtonie, budowana od 1793 roku: gmach z białego marmuru długi na 229 m, Senat w skrzydle północnym i Izba Reprezentantów w południowym, portyki i szerokie schody od frontu wschodniego, a nad rotundą wielka kopuła z posągiem Wolności, wysoka na 88 m. Otwarte dla zwiedzających od poniedziałku do soboty."
 
 #. description of the asset core.landmarks-us/washington-monument.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/washington-monument/asset.toml
 msgid "The marble obelisk on the National Mall in Washington to the first president, begun in 1848 and finished in 1884: 169 m high, its stone changing shade where the work stopped for years, with windows at the foot of its point and fifty flags in a ring round it. A lift takes visitors up; entry is by timed tickets, free on the day."
-msgstr ""
+msgstr "Marmurowy obelisk na National Mall w Waszyngtonie ku czci pierwszego prezydenta, rozpoczęty w 1848 i ukończony w 1884 roku: wysoki na 169 m, z kamieniem zmieniającym odcień tam, gdzie prace przerwano na lata, z oknami u podstawy wierzchołka i pięćdziesięcioma flagami w kręgu wokół. Winda wwozi zwiedzających na górę; wstęp z biletami na określoną godzinę, w dniu wizyty bezpłatnymi."
 
 #. name of the asset core.nature/wild-acacia.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-acacia/asset.toml
@@ -84914,12 +84914,12 @@ msgstr "Dzień Ruchu Niepodległościowego"
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
 msgid "Korean Memorial Day"
-msgstr ""
+msgstr "Koreański Dzień Pamięci"
 
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
 msgid "Korean National Foundation Day"
-msgstr ""
+msgstr "Koreański Dzień Założenia Państwa"
 
 #. name of a public holiday.
 #: Assets/StreamingAssets/Packages/core.rules/rulesets/default.lua
@@ -85073,17 +85073,17 @@ msgstr "Prosty budynek dworca, 20 x 12 m, o jednej wysokiej kondygnacji: tynkowa
 #. description of the asset core.stations/station-part-canopy.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy/asset.toml
 msgid "A section of a canopy over a platform: beams reaching from the back to the edge (+X), a roof falling gently to the back with its gutter and downpipe, and a light strip, 3.5 m clear. The game repeats it along the canopy and stretches it across the platform."
-msgstr ""
+msgstr "Segment wiaty nad peronem: belki sięgające od tylnej krawędzi do krawędzi peronu (+X), dach łagodnie opadający ku tyłowi z rynną i rurą spustową oraz listwa świetlna, 3,5 m wysokości w świetle. Gra powtarza go wzdłuż wiaty i rozciąga na szerokość peronu."
 
 #. name of the asset core.stations/station-part-canopy-column.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy-column/asset.toml
 msgid "Canopy column"
-msgstr ""
+msgstr "Słup wiaty"
 
 #. description of the asset core.stations/station-part-canopy-column.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-canopy-column/asset.toml
 msgid "The steel column of a canopy section on its concrete foot, with a strut towards the edge (+X) under the roof's beam. The game stands it 1 m in from the platform's back, under each section."
-msgstr ""
+msgstr "Stalowy słup segmentu wiaty na betonowej stopie, z zastrzałem w stronę krawędzi (+X) pod belką dachu. Gra stawia go 1 m od tylnej krawędzi peronu, pod każdym segmentem."
 
 #. description of the asset core.stations/station-part-concourse.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-concourse/asset.toml
@@ -85213,17 +85213,17 @@ msgstr "Przeszklony pawilon nad zejściem do stacji, 9 x 4,2 m: szklane ściany 
 #. description of the asset core.stations/station-part-street-entrance-stairs.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-entrance-stairs/asset.toml
 msgid "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps are flights of their own, as many as the way down is deep."
-msgstr ""
+msgstr "Otwarte zejście z ulicy, 9 x 4,2 m: kamienne stopnie między murkami ze szklanymi balustradami i stalowymi poręczami, pas dotykowy u góry i totem z pociągiem na niebieskim tle w narożniku od ulicy. Schody to osobne biegi, tyle, ile wymaga głębokość zejścia."
 
 #. name of the asset core.stations/station-part-street-stair-well.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-stair-well/asset.toml
 msgid "Flight of the stairs from the street"
-msgstr ""
+msgstr "Bieg schodów z ulicy"
 
 #. description of the asset core.stations/station-part-street-stair-well.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-street-stair-well/asset.toml
 msgid "A flight of stone steps 6 m down between concrete walls, with handrails and a landing at its foot, under the stairs from the street. The game stretches it to the way down and puts deeper ones flight under flight, each turned half round."
-msgstr ""
+msgstr "Bieg kamiennych stopni schodzący 6 m w dół między betonowymi ścianami, z poręczami i spocznikiem u dołu, pod schodami z ulicy. Gra rozciąga go do długości zejścia, a przy głębszych stawia bieg pod biegiem, każdy obrócony o pół obrotu."
 
 #. name of the asset core.stations/station-part-support.
 #: Assets/StreamingAssets/Packages/core.stations/assets/station-part-support/asset.toml
