@@ -215,14 +215,27 @@ longitude = {Lon + 0.01}
             TowerOnAHill(@"{""id"": ""hill"", ""mode"": ""shape"", ""datum"": ""sea"", ""absolute"": true, ""height_m"": 120, ""outline"": [[-60, -60], [60, -60], [60, 60], [-60, 60]], ""blend_m"": 30}");
             Assert.That(PlaceTower().Placed, Is.EqualTo(1));
             Assert.That(MapSession.GroundHeight(0f, 0f), Is.EqualTo(120f).Within(Step));
-            LandslideTriggers.Weakest(LandslideSession.Instance.Hazard, LandslideRisk.Soaked, null, null, out float soaked);
-            Assert.That(soaked, Is.GreaterThan(LandslideTriggers.WatchFs), "soaked to the surface, no slope of the hill is near giving way");
+            Assert.That(WeakestOnTheHill(LandslideRisk.Soaked), Is.GreaterThan(LandslideTriggers.WatchFs), "soaked to the surface, no slope of the hill is near giving way");
 
             // The same hill as loose fill gives way in dry weather: what the rock is for.
             CategoryLayer rock = MapSession.Current.Layer(GeologyOverrides.RockLayerName);
             Assert.That(GeologyPainting.PaintArea(rock, new float4(-200f, -200f, 200f, 200f), GeologyOverrides.Natural), Is.GreaterThan(0));
-            LandslideTriggers.Weakest(LandslideSession.Instance.Hazard, 0f, null, null, out float fill);
-            Assert.That(fill, Is.LessThan(LandslideTriggers.SlideFs));
+            Assert.That(WeakestOnTheHill(0f), Is.LessThan(LandslideTriggers.SlideFs));
+        }
+
+        /// <summary>The lowest factor of safety on the 120 m square of the hill: the ramp round it has soft ground of its own that may give way.</summary>
+        static float WeakestOnTheHill(float waterRise)
+        {
+            LandslideHazard hazard = LandslideSession.Instance.Hazard;
+            float weakest = LandslideRisk.MaxFs;
+            for (int n = 0; n < hazard.Count; n++)
+            {
+                int key = hazard.KeyAt(n);
+                if (math.abs(hazard.CellX(hazard.IOf(key))) > 60f || math.abs(hazard.CellZ(hazard.JOf(key))) > 60f) continue;
+                weakest = math.min(weakest, LandslideRisk.FactorOfSafety(hazard.SurfaceAt(n), waterRise, 0f));
+            }
+
+            return weakest;
         }
 
         [Test]
