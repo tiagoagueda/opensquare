@@ -898,7 +898,7 @@ def tower_crane(m, cx, cz, h, side, jib, back):
 
 def sagrada_yard(m, state, apse):
     """What stood on the plot before the nave: the apse's outer wall, open to the sky over the crypt, and the building yard."""
-    x0, cz = SAG_X0, SAG_CZ
+    cz = SAG_CZ
     m.box("gravel", -40.8, 40.8, 0.0, 0.12, -60.8, 44.8)
     poly_prism(m, STONE_LIGHT, apse, 0.0, 1.4)                              # the crypt's roof is the apse's floor
     for a, b in zip(apse, apse[1:]):

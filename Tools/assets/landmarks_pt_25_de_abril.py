@@ -63,7 +63,7 @@ GATE = (-34.0, -27.0)                            # the opening in the fence, by 
 
 def register(g):
     landmark, TABLES, LIGHTS, STAGES, SITES = g["landmark"], g["TABLES"], g["LIGHTS"], g["STAGES"], g["SITES"]
-    bridge, rows, num = g["BRIDGE"], g["rows"], g["num"]
+    bridge, rows = g["BRIDGE"], g["rows"]
     at = g["PONTE_LOCATION"]
     place = dict(heading_deg=at["heading_deg"], elevation_m=0.0)
 

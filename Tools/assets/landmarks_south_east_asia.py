@@ -1427,7 +1427,6 @@ def pk_chedi_real(m):
 
 def pk_mondop_real(m):
     """The Phra Mondop: a square library behind twenty columns, its roof seven small tiers and a tapering spire, 30 m (estimate)."""
-    P = placer(0.0, 0.0, 0.0)
     h = 7.0
     sq_frustum(m, "marble_white", 0.0, 0.0, h, h, 0.0, 2.4)
     sq_frustum(m, "marble_white", 0.0, 0.0, h - 0.6, h - 0.8, 2.4, 3.6)

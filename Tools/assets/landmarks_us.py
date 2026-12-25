@@ -1852,7 +1852,6 @@ def hv_own_nodes(fork, frame, line, off, track, left, right, key):
 def hv_register_all():
     path, west = hv_west_nodes()
     t = lambda a, b: [q for q in west if a <= q["t"] <= b]
-    plain = lambda ns: [dict(ns[0], kind="end")] + ns[1:-1] + [ns[-1]]
     rail = dict(rail_speed_kmh=97, datum="sea")
     tail = " The Northeast Corridor's two electrified tracks and the freight track carry on along it from the arch."
     hv_register(

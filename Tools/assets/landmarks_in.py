@@ -545,7 +545,6 @@ def tj_side_pavilion(m, s):
 
 def taj_garden_real(m):
     """The riverfront terrace, the garden in four quarters about its pools, and the wall round it with its towers."""
-    F = tj_frame(0.0, 0.0)
     z0, z1 = TJ_TERRACE
     flat = lambda mat, x0, x1, za, zb, y: m.box(mat, x0, x1, -0.3, y, za, zb)
     # the terrace: red sandstone with bands of buff stone, a parapet and, towards the river, its retaining wall
