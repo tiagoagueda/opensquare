@@ -198,6 +198,18 @@ namespace OpenSquare.Core.Underground
         /// <summary>A metre of entrance hood for fast trains, for a 12 m wide bore.</summary>
         public long HoodPerMetreCents = 6_000_000;
 
+        /// <summary>
+        /// Relief ducts between twin railway bores, a metre of tunnel (not of bore): an estimate. The Channel Tunnel
+        /// has one 2 m wide every 250 m; at a quarter of a cross-passage's price and some 30 m long, about €450 000 each.
+        /// </summary>
+        public long ReliefDuctPerMetreCents = 200_000;
+
+        /// <summary>
+        /// Chilled water pipes and their plants, a metre of tunnel (not of bore): the Channel Tunnel's cooling cost about
+        /// €240 million in today's money for 50 km (Cooling Post, 2016-17).
+        /// </summary>
+        public long CoolingPerMetreCents = 475_000;
+
         // ---- prices and running -------------------------------------------
 
         /// <summary>Fit-out of every metre of bore: lighting, drainage, cables, fire main, signs.</summary>

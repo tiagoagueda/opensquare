@@ -2254,6 +2254,8 @@ namespace OpenSquare.Scripting
             rules.LayByCents = Cents(K("lay_by"), rules.LayByCents);
             rules.PortalCents = Cents(K("portal"), rules.PortalCents);
             rules.HoodPerMetreCents = Cents(K("hood_per_metre"), rules.HoodPerMetreCents);
+            rules.ReliefDuctPerMetreCents = Cents(K("relief_duct_per_metre"), rules.ReliefDuctPerMetreCents);
+            rules.CoolingPerMetreCents = Cents(K("cooling_per_metre"), rules.CoolingPerMetreCents);
             rules.UpkeepPerMetreYearCents = Cents(K("upkeep_per_metre"), rules.UpkeepPerMetreYearCents);
             rules.LightingKwPerMetre = Kw(K("lighting_kw_per_metre"), rules.LightingKwPerMetre);
             rules.ThresholdZoneKw = Kw(K("threshold_zone_kw"), rules.ThresholdZoneKw);
