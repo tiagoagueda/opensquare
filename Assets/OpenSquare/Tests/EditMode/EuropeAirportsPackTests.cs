@@ -208,7 +208,7 @@ namespace OpenSquare.Tests
                 ModPackage.Pack(PackageFolder(), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Airports));
-                Assert.That(ReadAssets(packed).Count, Is.EqualTo(49), "the heliport and vertiport parts and the GBAS station of #1443, the passenger heliport (#425), the balloon crew hut (#890) and the navigation aids, tower tiers, fuel parts, cargo shed and piers of #1425 among them");
+                Assert.That(ReadAssets(packed).Count, Is.EqualTo(51), "the heliport and vertiport parts and the GBAS station of #1443, the passenger heliport (#425), the balloon crew hut (#890) and the navigation aids, tower tiers, fuel parts, cargo shed and piers of #1425, and the two other sheds of #1421 among them");
             }
             finally
             {

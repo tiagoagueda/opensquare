@@ -88,7 +88,7 @@ def register(asset, materials, problems):
             return fn
         return wrap
 
-    @part("air-truck-dock", "Air cargo truck dock", "One truck dock of an air cargo building: a door at the height of a lorry's bed in a small dock house, with its leveller, rubber shelter, buffers and lamp under a canopy, and guides for the lorry's wheels. The game sets one every 3.75 m along the back of the building.", "os-air-cargo-docks", depth=0.8)
+    @part("air-truck-dock", "Air cargo truck dock", "One truck dock of an air cargo building: a door at the height of a lorry's bed in a small dock house, with its leveller, rubber shelter, buffers and lamp under a canopy, and guides for the lorry's wheels. The game sets one every 3.75 m along the back of the building.", "os-air-cargo-docks", depth=1.0)
     def truck_dock(m, W, D, H):
         hx, hz = W / 2, D / 2
         face = -0.4                                                                 # the dock house's front, 1.6 m out from the building

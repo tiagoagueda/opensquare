@@ -107,14 +107,14 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        /// <summary>The model a cargo part is drawn with, a shed's by its grade (no part: the first), or for a room its tool's picture (empty: plain ground).</summary>
+        /// <summary>The model a cargo part is drawn with, a shed's by its grade (no part: the standard one), or for a room its tool's picture (empty: plain ground).</summary>
         public static string DefaultAsset(AirportPartKind kind, AirportPart part = null)
         {
             switch (kind)
             {
                 case AirportPartKind.CargoShed:
                 {
-                    CargoGrade grade = part == null ? CargoGrade.Manual : GradeOf(part);
+                    CargoGrade grade = part == null ? CargoGrade.Standard : GradeOf(part);
                     return grade == CargoGrade.Automated ? AutomatedShedAsset : grade == CargoGrade.Standard ? ShedAsset : ManualShedAsset;
                 }
 

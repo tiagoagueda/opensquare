@@ -22,5 +22,5 @@ visitors = 0
 
 [underground]
 basement_levels = 0
-depth_m = 0.8
+depth_m = 1.0
 footprint = [[-1.88, -2.0], [1.88, -2.0], [1.88, 2.0], [-1.88, 2.0]]

@@ -94,7 +94,7 @@ namespace OpenSquare.Tests
             Assert.That(ids, Is.Unique);
             Assert.That(ids.Count, Is.EqualTo(3 + 5 + 4), "three sheds, five rooms, the docks, the store, the hub and the mail centre");
             Assert.That(ModelOf(new AirportPart { Kind = AirportPartKind.CargoShed, Value = 1 }), Is.EqualTo(AirportCargo.ShedAsset));
-            Assert.That(AirportCargo.DefaultAsset(AirportPartKind.CargoShed), Is.EqualTo(AirportCargo.ManualShedAsset), "a kind alone is its first grade");
+            Assert.That(AirportCargo.DefaultAsset(AirportPartKind.CargoShed), Is.EqualTo(AirportCargo.ShedAsset), "a kind alone is the standard grade");
             foreach (AirportPart p in Parts().Where(p => AirportCargo.IsRoom(p.Kind)))
             {
                 Assert.That(Asset(ModelOf(p)).Type, Is.EqualTo(BuildingType.Prop), p.Kind + ": a tool's picture, never stood on the map by the airport");
