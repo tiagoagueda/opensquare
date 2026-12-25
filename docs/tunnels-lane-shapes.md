@@ -71,8 +71,25 @@ The game's road bores are larger than most (4.7 m of clear height, fans, a walkw
 
 Old prices were brought to today by construction costs: about 2.0 times from 1995-99, 1.85 from 2003, 1.65 from 2007, 1.5 from 2012 and 1.4 from 2015. These factors are estimates.
 
+## Two decks in traffic
+
+Forward traffic runs on the lower deck, backward traffic on the upper one, both on the tunnel's axis. Outside the two carriageways are side by side at one height. The change happens inside the tunnel, at each mouth:
+
+1. The upper carriageway climbs beside the lower one by the deck's rise (about 3.7 m). It never gets steeper than a road tunnel may be, the tunnel's own slope included, nor bends tighter than a 1,500 m crest (an estimate): about 180 m.
+2. Then both move across onto the axis, over the speed in km/h times the root of a third of the metres moved, the usual length for a lane shift.
+
+A plan is refused when the tunnel is too short or too steep for this at both ends, when the road is not divided, or when it has bus lanes, trams or overhead wires. No road can join a two-deck tunnel between its mouths, and no toll or crossing can be put there. A tunnel already built that no longer has the room has its ramps shortened.
+
+`DeckLayout` (`Core/Underground/TunnelDecks.cs`) holds the lines of both decks. `LaneNetworkBuilder` puts the lanes on them (`NetLane.Path`), once, when the lanes are rebuilt; traffic, picking, arrows and the drawn road read them from there. `LaneNetwork.Decks` has them by segment. A tunnel of several segments, as under a river, is laid out as one.
+
+Lorries and buses do not route through: their lanes are closed to them as by a lorry ban. Vans count as cars and fit. Every heavy vehicle is taken to be over the limit, fire engines too. `TunnelDecks.HeightLine` gives the line for a card; the road inspector and `tunnel` in the console show it.
+
+## A road built by the state
+
+A request to the state keeps the whole tunnel wish, the dig method and the bore layout (payload `state.works`, politics save version 18). Older requests leave them to the game, as before.
+
 ## Limits
 
-- Traffic does not know the height limit of two decks: lorries still drive in.
-- The lanes of a two-deck road stay side by side at one height in the road network. `TunnelSection.DeckShift` gives the move for drawing vehicles and markings on their decks; nothing uses it yet.
-- A form or entrance asked for is not kept when a road is built by the state or through a lobby (`LobbyCommands` saves only the bridge type and the end heights).
+- The two mouths are priced as the rest of the tunnel, though they are wider while the carriageways are side by side, and the check against other tunnels does not know that width.
+- The median and the shoulders end at the mouths; inside, each deck has only its lanes.
+- There is no road sign for the height limit, only the line.

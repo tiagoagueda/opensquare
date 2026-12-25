@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Underground
@@ -26,6 +27,55 @@ namespace OpenSquare.Core.Underground
         public readonly bool Same(in TunnelWish o) => Form == o.Form && Mooring == o.Mooring && Fittings == o.Fittings
             && PortalStart == o.PortalStart && PortalEnd == o.PortalEnd && HoodStart == o.HoodStart && HoodEnd == o.HoodEnd
             && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd;
+
+        /// <summary>The layout <see cref="Write"/> writes, its first byte.</summary>
+        const byte Layout = 1;
+
+        /// <summary>Longest hood read back, metres: beyond any real one.</summary>
+        const float MaxHood = 1_000f;
+
+        /// <summary>Kept with a road the state was asked for (politics save version 18).</summary>
+        public readonly void Write(BinaryWriter o)
+        {
+            o.Write(Layout);
+            o.Write((int)Form);
+            o.Write((int)Mooring);
+            o.Write((int)Fittings);
+            o.Write((int)PortalStart);
+            o.Write((int)PortalEnd);
+            o.Write(HoodStart);
+            o.Write(HoodEnd);
+            o.Write(InStreetStart);
+            o.Write(InStreetEnd);
+        }
+
+        /// <summary>
+        /// Reads it back. Bytes from before it was kept end where it would start: everything is then left to the
+        /// game, as when they were written. So is a choice this game does not know.
+        /// </summary>
+        public static TunnelWish Read(BinaryReader i)
+        {
+            if (i.BaseStream.Position >= i.BaseStream.Length) return default;
+            byte layout = i.ReadByte();
+            if (layout != Layout) throw new InvalidDataException("a tunnel's wishes in layout " + layout + ", not " + Layout);
+            var w = new TunnelWish
+            {
+                Form = Known((TunnelForm)i.ReadInt32()),
+                Mooring = Known((TunnelMooring)i.ReadInt32()),
+                Fittings = (TunnelFittings)i.ReadInt32() & (TunnelFittings.ReliefDucts | TunnelFittings.Cooling),
+                PortalStart = Known((TunnelPortalKind)i.ReadInt32()),
+                PortalEnd = Known((TunnelPortalKind)i.ReadInt32()),
+                HoodStart = Hood(i.ReadSingle()),
+                HoodEnd = Hood(i.ReadSingle()),
+                InStreetStart = i.ReadBoolean(),
+                InStreetEnd = i.ReadBoolean(),
+            };
+            return w;
+        }
+
+        static T Known<T>(T value) where T : struct, Enum => Enum.IsDefined(typeof(T), value) ? value : default;
+
+        static float Hood(float metres) => metres > 0f && metres <= MaxHood ? metres : 0f;
     }
 
     /// <summary>What decides whether a tunnel can have a form.</summary>

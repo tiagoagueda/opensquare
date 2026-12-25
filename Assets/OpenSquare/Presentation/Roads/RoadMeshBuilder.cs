@@ -943,10 +943,10 @@ namespace OpenSquare.Presentation.Roads
         // ------------------------------------------------------------------ viaducts
 
         /// <summary>The underside of a deck, facing down, so the road is solid seen from below.</summary>
-        void AddDeckUnderside(in Bezier3 centre, float length, float halfWidth)
+        void AddDeckUnderside(in Bezier3 centre, float length, float halfWidth, float depth = RoadEngineering.DeckDepth)
         {
             int steps = math.max(1, (int)math.ceil(length / 3f));
-            float3 down = new float3(0f, -RoadEngineering.DeckDepth, 0f);
+            float3 down = new float3(0f, -depth, 0f);
             for (int i = 0; i < steps; i++)
             {
                 float t0 = i / (float)steps, t1 = (i + 1) / (float)steps;

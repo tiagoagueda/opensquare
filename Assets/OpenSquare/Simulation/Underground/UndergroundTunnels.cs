@@ -17,7 +17,7 @@ namespace OpenSquare.Simulation.Underground
     /// clashes with what is already there). The road editor plans and builds
     /// with it; the underground view draws its envelopes. Main thread only.
     /// </summary>
-    public static class UndergroundTunnels
+    public static partial class UndergroundTunnels
     {
         /// <summary>What the tunnels of a planned road would take.</summary>
         public struct Result
@@ -919,6 +919,11 @@ namespace OpenSquare.Simulation.Underground
                     (shape, ground) => Bores(section, runNeeds, shape, layout, length, ground, form),
                     method, rail: IsRailway(section), twoWayBore: !needs.OneWay, hardShoulder, GroundModel.Current, Surface, WaterAt, use: UseOf(section), speedKmh: SpeedOf(section),
                     wish: asked, joinedStart: joinedStart, joinedEnd: joinedEnd);
+
+                if (form == TunnelForm.DoubleDeck && design.Problem == null)
+                {
+                    design.Problem = TunnelDecks.Problem(section, design.Section, Pieces(route), TunnelRules.Current.RoadMaxGrade, TunnelRules.Current.DoubleDeckSpeedLimitKmh);
+                }
 
                 var run = new Result
                 {

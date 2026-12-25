@@ -438,6 +438,7 @@ namespace OpenSquare.Presentation.Roads
             CollectPockets(em);
             CollectTubeDocks(em); // RoadMeshPresenter.TubeDocks.cs (#1179)
             CollectStopLooks(em); // RoadMeshPresenter.StreetStops.cs (#1550)
+            CollectDecks(em); // RoadMeshPresenter.Decks.cs (#1679)
             for (int i = 0; i < entities.Length; i++)
             {
                 View view = GetOrCreate(m_Segments, entities[i]);
@@ -449,6 +450,7 @@ namespace OpenSquare.Presentation.Roads
                 if (stops != null) pockets = unchecked(pockets * 31 + stops.Stamp);
                 pockets = unchecked(pockets * 31 + StopLooksStamp(entities[i])); // the drawn stops on it (#1550)
                 pockets = unchecked(pockets * 31 + PaintOf(em, entities[i])); // coloured stretches (#1406)
+                if (m_Decks.TryGetValue(entities[i], out OpenSquare.Core.Underground.DeckLayout decks)) pockets = unchecked(pockets * 31 + decks.Stamp); // #1679
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
                 {
                     continue;
@@ -495,6 +497,20 @@ namespace OpenSquare.Presentation.Roads
                     m_Builder.Pockets.Clear();
                     m_Builder.DeckGaps.Clear();
                     m_Builder.TubeDocks.Clear();
+                    Apply(view);
+                    view.Revision = math.max(1u, s.Revision);
+                    continue;
+                }
+
+                if (decks != null && decks.StripCount == section.Lanes.Count)
+                {
+                    // One carriageway over the other (#1679): each along its own line, as its lanes are.
+                    m_Builder.Pockets.Clear();
+                    m_Builder.DeckGaps.Clear();
+                    m_Builder.TubeDocks.Clear();
+                    m_Builder.TintSpans.Clear();
+                    m_Builder.StopShape = null;
+                    m_Builder.AddTunnelDecks(s.Curve, s.StartT, s.EndT, section, decks);
                     Apply(view);
                     view.Revision = math.max(1u, s.Revision);
                     continue;
@@ -687,6 +703,7 @@ namespace OpenSquare.Presentation.Roads
                 if (newLanes || view.Revision == 0 || view.Revision != nodes[i].Revision)
                 {
                     lanes = m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int junction) ? JunctionDrawStamp.Of(m_LanesFor, junction) : 0UL;
+                    if (DecksGoOn(entities[i])) lanes = ~lanes; // drawn or not (#1679)
                 }
 
                 if (view.Revision == nodes[i].Revision && view.Revision != 0 && view.Lanes == lanes)
@@ -698,9 +715,10 @@ namespace OpenSquare.Presentation.Roads
                 DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(entities[i], isReadOnly: true);
                 bool landmarkOnly = buffer.Length > 0;
                 for (int k = 0; k < buffer.Length && landmarkOnly; k++) landmarkOnly = RoadNetworkEditor.IsLandmarkDeck(em, buffer[k].Segment);
-                if (landmarkOnly)
+                if (landmarkOnly || DecksGoOn(entities[i]))
                 {
-                    // Between a landmark's own decks (#591): its model draws the deck.
+                    // Between a landmark's own decks (#591): its model draws the deck. Between two segments of a two-deck
+                    // tunnel (#1679) the decks themselves reach the node.
                     m_Builder.Clear();
                     Apply(view);
                     view.Revision = math.max(1u, nodes[i].Revision);

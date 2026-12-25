@@ -77,7 +77,7 @@ namespace OpenSquare.Core.Roads.Lanes
         static void AddPockets(NetworkInput input, int s, List<ArmInfo>[] sketch, List<NetLane> lanes, int firstLane)
         {
             NetworkInput.Segment seg = input.Segments[s];
-            if (seg.Start == seg.End || seg.Section.Class == RoadClass.Motorway || seg.Section.Network != TrackNetwork.Road)
+            if (seg.Start == seg.End || seg.Section.Class == RoadClass.Motorway || seg.Section.Network != TrackNetwork.Road || seg.Decks != null)
             {
                 return;
             }
