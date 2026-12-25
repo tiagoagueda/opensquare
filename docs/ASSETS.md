@@ -3910,11 +3910,12 @@ Unique landmarks of Italy, the Vatican, Greece and Turkey, 11 assets (heading = 
 
 ### `core.landmarks-central-europe`
 
-Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland, Serbia, Bulgaria and Switzerland, 15 assets (heading = where the model's front faces, clockwise from north).
+Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland, Serbia, Bulgaria and Switzerland, 26 assets (heading = where the model's front faces, clockwise from north). Prague Castle is one landmark in eight pieces, with its cathedral unfinished until 1929; the Avala Tower, the Chain Bridge and the Kapellbrücke have earlier stages too (1965; 1849 and 1915; 1898 and, burnt, 1993), and a stage without a row of its own here shares today's model.
 
 | Asset | What | Size | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `avala-tower` | Avala Tower: Belgrade's television tower on Avala hill, rebuilt in 2010 after the 1999 bombing destroyed the 1965 original (Uglješa Bogunovic): a reinforced concre | 22 × 19 m, 205 m | 44.6961778, 20.5144512 (way/656543148); 0.0° |
+| `avala-tower-1965` | Avala Tower (1965): the first tower, the same design with a shorter mast, destroyed on 29 April 1999 | 22 × 19 m, 203 m | 44.6961778, 20.5144512 (way/656543148); 0.0° |
 | `charles-bridge` | Charles Bridge: Prague's medieval stone bridge over the Vltava, begun by Charles IV in 1357 and finished about 1402 (Peter Parler): 516 m long and nearly 10 m wide on | 16 × 516 m, 47 m | 50.0865874, 14.4105344 (way/119016167); 103.0° |
 | `donauturm` | Donauturm: Vienna's Danube Tower in the Donaupark (Hannes Lintl, 1964): a concrete shaft 12 m across at its foot and 6 m at the head, a platform at 150 m, two re | 27 × 27 m, 252 m | 48.2402478, 16.4100567 (way/46965660); 0.0° |
 | `gliwice-radio-tower` | Gliwice Radio Tower: The tallest wooden structure in Europe, on the grounds of the old Gleiwitz radio station (Telefunken, 1935): a lattice of impregnated Siberian larch j | 8 × 8 m, 112 m | 50.3133397, 18.6887633 (way/89954086); 0.0° |
@@ -3922,11 +3923,21 @@ Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland, Serbia, Bulgari
 | `hungarian-parliament-building` | Hungarian Parliament Building: Imre Steindl's Gothic Revival parliament on the Pest bank of the Danube, finished in 1904: 268 m long, 96 m high under a sixteen-sided central dome, w | 267 × 119 m, 96 m | 47.5070732, 19.0459223 (relation/3199085); 96.0° |
 | `kamzik-tv-tower` | Kamzik TV Tower: Bratislava's television tower on the Kamzik hill in the Little Carpathians, opened in 1975: a reinforced concrete core 7 m across carries a head of pl | 23 × 23 m, 194 m | 48.1825739, 17.0947305 (way/230944086); 0.0° |
 | `kapellbruecke` | Kapellbrücke and Wasserturm: Lucerne's covered wooden footbridge across the Reuss where it leaves the lake, built about 1365: 204.7 m with its end roofs, bent twice on its way from the sout | 123 × 158 m, 35 m | 47.0516194, 8.3074098 (way/396669328); 0.0° |
+| `kapellbruecke-1993` | Kapellbrücke after the fire (1993): the two bridge heads, the Wasserturm and charred piles between them; a footpath on either bank | 123 × 158 m, 35 m | 47.0516194, 8.3074098 (way/396669328); 0.0° |
 | `most-snp` | Most SNP (Bridge of the Slovak National Uprising): Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzal | 25 × 431 m, 100 m | 48.1376527, 17.1045259 (way/378574918); 177.1° |
 | `palace-of-culture-and-science` | Palace of Culture and Science: Warsaw's tallest building, a gift of the Soviet Union built in 1952 to 1955 (Lev Rudnev): a stepped tower of 42 floors rising to a roof at 187.68 m an | 267 × 216 m, 237 m | 52.2317111, 21.0059392 (relation/1319250); 249.9° |
-| `prague-castle` | Prague Castle and St Vitus Cathedral: The largest ancient castle complex in the world, on the hill above the Vltava, seat of Czech rulers for a thousand years: a walled ring 558 m by 184 m | 191 × 565 m, 103 m | 50.0908732, 14.4016969 (way/1568419131); 70.8° |
+| `prague-castle` | New Royal Palace of Prague Castle, the main piece: the ranges round the honour court and the second court and along the south front, the Matthias Gate, the Spanish Hall, the chapel of the Holy Cross | 184 × 262 m, 29 m | 50.0904234, 14.3997719 (way/1568419131); 70.8° |
+| `prague-castle-golden-lane` | Golden Lane and its towers: the little houses under the wall walk, the White Tower, Daliborka, the Burgrave's House, the Black Tower | 72 × 143 m, 36 m | 50.0918773, 14.4041894 (way/1568419097); 70.8° |
+| `prague-castle-lobkowicz-palace` | Lobkowicz Palace, at the castle's east end | 36 × 73 m, 20 m | 50.0916022, 14.4048726 (relation/3367881); 70.8° |
+| `prague-castle-old-royal-palace` | Old Royal Palace: the Vladislav Hall, the Ludwig Wing, the Diet and the church of All Saints | 73 × 116 m, 32 m | 50.0906251, 14.4018929 (way/1568419129); 70.8° |
+| `prague-castle-powder-tower` | Powder Tower (Mihulka) and Vikarska Street, with the Chapter Deanery and the New Provost's House | 56 × 190 m, 35 m | 50.0912645, 14.4007865 (way/1568419103); 70.8° |
+| `prague-castle-rosenberg-palace` | Rosenberg Palace, the Institute of Noblewomen, round three courts | 62 × 159 m, 23 m | 50.0911481, 14.4034035 (relation/28649); 70.8° |
+| `prague-castle-st-george` | St George's Basilica, its red front and two white towers, and the convent | 75 × 150 m, 40 m | 50.0913646, 14.4023218 (way/1568419057); 70.8° |
+| `prague-castle-st-vitus` | St Vitus Cathedral as finished in 1929: the Gothic choir with its flying buttresses, the south tower (102.8 m), the west front, and the obelisk before it | 79 × 124 m, 103 m | 50.0907385, 14.4006542 (way/1568419039); 69.4° |
+| `prague-castle-st-vitus-1899` | St Vitus Cathedral, unfinished (1899): choir, south tower and west front complete, the nave and transept walls without vaults, tracery or roof | 59 × 124 m, 103 m | 50.0908401, 14.4005947 (way/1568419039); 69.4° |
 | `stephansdom` | St. Stephen's Cathedral: Vienna's Gothic cathedral on Stephansplatz, the seat of the archbishop: 107 m long under a roof 38 m high, its south tower rising 136.7 m, the unfinis | 72 × 109 m, 137 m | 48.2084653, 16.3731843 (way/212496461); 305.0° |
 | `szechenyi-chain-bridge` | Szechenyi Chain Bridge: Budapest's oldest bridge over the Danube, opened in 1849 (William Tierney Clark, Adam Clark): 375 m with a 202 m main span hung from iron chains betwe | 20 × 375 m, 48 m | 47.4987173, 19.0423323 (way/172699280); 73.9° |
+| `szechenyi-chain-bridge-1849` | Szechenyi Chain Bridge (1849): the first iron on the same pylons: lighter chains, a hanger every 1.8 m, a shallow deck between railings of crossed timbers | 20 × 375 m, 48 m | 47.4987173, 19.0423323 (way/172699280); 73.9° |
 | `vitosha-tv-tower` | Vitosha TV Tower (Kopitoto): Sofia's television tower on Kopitoto, a rock outcrop of Vitosha mountain above the city at 1,348 m, built in 1985 and 1986 to replace the old Sofia tower: a rei | 18 × 16 m, 186 m | 42.6368975, 23.2438504 (way/230625827); 0.6° |
 | `zizkov-television-tower` | Zizkov Television Tower: Prague's television tower on the Mahlerovy sady hill (Vaclav Aulik and Alois Bubak, 1992): three steel tubes with a double wall carry nine pods and a  | 28 × 28 m, 216 m | 50.0810184, 14.4510579 (node/2060618801); 0.0° |
 

@@ -64,7 +64,7 @@ FIGURES = {
     "kapellbruecke": ("1994-04", 9, None),
     "most-snp": ("1972-08", 130, None),
     "palace-of-culture-and-science": ("1955-07", 700, None),
-    "prague-castle": ("1775", 1500, None),
+    "prague-castle": ("1929-09", 1500, None),
     "stephansdom": ("1578", 450, None),
     "szechenyi-chain-bridge": ("1949-11", 120, None),
     "vitosha-tv-tower": ("1986", 24, None),
