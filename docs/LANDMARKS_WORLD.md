@@ -287,8 +287,8 @@ Every figure was read on 8 December 2026:
 
 | # | Structure | City | CC | Size | G | Opened | Networks |
 |---|---|---|---|---|---|---|---|
-| 307 | Kalyan Minaret ★ (done, `core.landmarks-central-asia`) | Bukhara | UZ | 46.5 m (OSM) | historic | 1127 | — |
-| 308 | Registan ★ (done, `core.landmarks-central-asia`; the three madrasas, not the square's paving) | Samarkand | UZ | ? | historic | 1417 (the first madrasa) | — |
+| 307 | Po-i-Kalyan: Kalyan Minaret ★ (done, `core.landmarks-central-asia`; with the Kalyan Mosque and the Mir-i-Arab Madrasa) | Bukhara | UZ | 46.5 m (OSM) | historic | 1127 | — |
+| 308 | Registan ★ (done, `core.landmarks-central-asia`; the three madrasas and the paving between them, before and after the dome of 1975) | Samarkand | UZ | ? | historic | 1417 (the first madrasa) | — |
 | 309 | Gur-e-Amir ★ (done, `core.landmarks-central-asia`) | Samarkand | UZ | 30 m | historic | 1404 | — |
 | 310 | Ark of Bukhara ★ (done, `core.landmarks-central-asia`) | Bukhara | UZ | 20 m (Wikidata, OSM) | historic | ? | — |
 | 311 | Tashkent Tower † | Tashkent | UZ | 375 m (OSM) | transmitter_tower | 1985 | — |

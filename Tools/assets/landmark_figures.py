@@ -49,10 +49,10 @@ FIGURES = {
     "ark-of-bukhara": ("1800", 70, None),
     "burana-tower": ("1100", 3, None),
     "gur-e-amir": ("1404", 40, None),
-    "kalyan-minaret": ("1127", 7, None),
+    "kalyan-minaret": ("1535", 102, None),
     "khoja-ahmed-yasawi-mausoleum": ("1405", 60, None),
     "minaret-of-jam": ("1194", 9, None),
-    "registan": ("1660", 160, None),
+    "registan": ("1975", 160, None),
     # Central Europe
     "avala-tower": ("2010-04", 24, None),
     "charles-bridge": ("1402", 110, None),
