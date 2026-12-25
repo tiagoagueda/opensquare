@@ -82,6 +82,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var busTracks = new Transit.BusTrack[input.Segments.Count][]; // #1558
             var raisedRoads = new Transit.RaisedRoad[input.Segments.Count][]; // #1562
             var tramStopsIn = new bool[input.Segments.Count]; // #1567
+            var tunnelMouths = new Underground.TunnelMouth[input.Segments.Count][]; // #1679
             List<ArmInfo>[] sketch = SketchArms(input);
 
             // Tracks trains may run against their way beyond a crossover (#1116, LaneNetworkBuilder.WrongLine.cs).
@@ -186,6 +187,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 busTracks[s] = seg.BusTracks != null && seg.BusTracks.Count > 0 ? seg.BusTracks.ToArray() : null; // #1558
                 raisedRoads[s] = seg.RaisedRoads != null && seg.RaisedRoads.Count > 0 ? seg.RaisedRoads.ToArray() : null; // #1562
                 tramStopsIn[s] = seg.Stops != null && seg.Stops.Count > 0; // #1567
+                tunnelMouths[s] = MouthsBetween(seg.Mouths, t0, t1); // #1679
             }
 
             segmentStart[input.Segments.Count] = lanes.Count;
@@ -398,7 +400,22 @@ namespace OpenSquare.Core.Roads.Lanes
                 BusTracks = busTracks, // #1558
                 RaisedRoads = raisedRoads, // #1562
                 TramStopsIn = tramStopsIn, // #1567
+                TunnelMouths = tunnelMouths, // #1679
             };
+        }
+
+        /// <summary>A segment's tunnel entrances (#1679) as shares of its lanes, which run between its trims.</summary>
+        static Underground.TunnelMouth[] MouthsBetween(List<Underground.TunnelMouth> mouths, float t0, float t1)
+        {
+            if (mouths == null || mouths.Count == 0) return null;
+            var on = new Underground.TunnelMouth[mouths.Count];
+            for (int i = 0; i < on.Length; i++)
+            {
+                Underground.TunnelMouth m = mouths[i];
+                on[i] = new Underground.TunnelMouth(math.saturate((m.At - t0) / math.max(1e-6f, t1 - t0)), m.Forward, m.Speed, m.Hood);
+            }
+
+            return on;
         }
 
         /// <summary>The shape of a segment round its tram stops (#1286), clear of its turn pockets at either end; null when it keeps its own.</summary>

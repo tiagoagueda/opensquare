@@ -299,7 +299,7 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>The speed trains are built to run at on this section, km/h; 0 for a road, whose mouth needs no hood.</summary>
-        static float SpeedOf(CrossSection section)
+        public static float SpeedOf(CrossSection section)
         {
             RailCrossSection rail = IsRailway(section) ? RailSections.RailOf(section) : null;
             return rail != null ? RailRules.Current.Kind(rail.Kind).DesignSpeed * 3.6f : 0f;

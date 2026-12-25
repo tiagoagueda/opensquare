@@ -52,7 +52,7 @@ namespace OpenSquare.Core.Underground
         E,
     }
 
-    /// <summary>What a fire in a road tunnel was (issue #235). Saved as a byte: append only.</summary>
+    /// <summary>What closed a tunnel: a fire (issue #235) or, since #1679, another incident. Saved as a byte: append only.</summary>
     public enum TunnelFireKind : byte
     {
         None,
@@ -65,6 +65,15 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>A major fire (a lorry's load, tens to hundreds of megawatts): the lining is damaged and the tunnel closed for repairs.</summary>
         Major,
+
+        /// <summary>A small fire on a train (#1679): people leave by the exits, closed for hours for checks.</summary>
+        Train,
+
+        /// <summary>A vacuum tube's section filled with air (#1679).</summary>
+        PressureLoss,
+
+        /// <summary>Worn-out equipment failed (#1679): closed for hours.</summary>
+        Breakdown,
     }
 
     /// <summary>
@@ -270,6 +279,8 @@ namespace OpenSquare.Core.Underground
             {
                 TunnelFireKind.Car => rules.CarFireClosureHours,
                 TunnelFireKind.Lorry => rules.LorryFireClosureHours,
+                TunnelFireKind.Train => (float)rules.Running.TrainFireHours,
+                TunnelFireKind.Breakdown => (float)rules.Running.BreakdownHours,
                 _ => 0f,
             };
         }
@@ -309,6 +320,12 @@ namespace OpenSquare.Core.Underground
             TunnelFireKind.Lorry => Translations.Mark("Lorry fire"),
             // TRANSLATORS: A name or label in the tunnel fires. Short text: keep the translation short too
             TunnelFireKind.Major => Translations.Mark("Major fire"),
+            // TRANSLATORS: A small fire on a train in a tunnel. Short text: keep the translation short too
+            TunnelFireKind.Train => Translations.Mark("Train fire"),
+            // TRANSLATORS: Air leaked into a vacuum tube, in which pods run without air. Short text: keep the translation short too
+            TunnelFireKind.PressureLoss => Translations.Mark("Air leak"),
+            // TRANSLATORS: A tunnel's old equipment (fans, pumps, signals) failed. Short text: keep the translation short too
+            TunnelFireKind.Breakdown => Translations.Mark("Equipment failure"),
             // TRANSLATORS: A name or label in the tunnel fires. Short text: keep the translation short too
             _ => Translations.Mark("No fire"),
         };

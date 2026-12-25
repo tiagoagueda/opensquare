@@ -196,6 +196,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             RoadWorksKind.TunnelMaintenance => Translations.Mark("Tunnel maintenance"),
             RoadWorksKind.TunnelFireRepair => Translations.Mark("Tunnel repairs after a fire"),
+            // TRANSLATORS: Works that replace a tunnel's worn-out lights, fans and signals. Short text: keep the translation short too
+            RoadWorksKind.TunnelRenewal => Translations.Mark("Tunnel equipment being renewed"),
             RoadWorksKind.DamageRepair => Translations.Mark("Damaged road being repaired"),
             RoadWorksKind.DebrisClearance => Translations.Mark("Blocked road being cleared"),
             // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too

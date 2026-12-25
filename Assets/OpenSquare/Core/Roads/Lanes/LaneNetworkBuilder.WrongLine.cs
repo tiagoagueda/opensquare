@@ -104,8 +104,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 int next = at[node][0] == segment ? at[node][1] : at[node][0];
                 NetworkInput.Segment n = input.Segments[next];
                 if (next == segment || n.Start == n.End || n.Section == null) return;
-                int k = TrackInLine(s.Section, lane, s.End == node, n.Section, n.Start == node);
-                if (k < 0 || n.Section.Lanes[k].Direction == LaneDirection.Both) return;
+                int k = TrackInLine(s.Built ?? s.Section, lane, s.End == node, n.Built ?? n.Section, n.Start == node); // as built: works close some tracks (#1679)
+                if (k < 0 || n.Section.Lanes[k].Direction == LaneDirection.Both || n.Section.Lanes[k].Type != LaneType.Rail) return;
                 // Run against its way beyond too: the train is still on the wrong line (else it is back on the right one).
                 bool againstHere = !RunsTowards(input, segment, lane, s.Start == node);
                 bool againstThere = RunsTowards(input, next, k, n.Start == node);

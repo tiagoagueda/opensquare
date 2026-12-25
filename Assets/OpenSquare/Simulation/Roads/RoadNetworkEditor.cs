@@ -2347,6 +2347,7 @@ namespace OpenSquare.Simulation.Roads
             List<Transport.TransportEditor.TakenStreetStop> streetStops = Transport.TransportEditor.TakeStreetStops(em, segment);   // #1401: drawn street stops too
             bool tunnelled = em.HasComponent<RoadTunnel>(segment);
             RoadTunnel tunnel = tunnelled ? em.GetComponentData<RoadTunnel>(segment) : default;
+            TunnelRunning running = em.HasComponent<TunnelRunning>(segment) ? em.GetComponentData<TunnelRunning>(segment) : default; // #1679
             bool underWorks = em.HasComponent<RoadWorks>(segment);
             RoadWorks works = underWorks ? em.GetComponentData<RoadWorks>(segment) : default;
             bool carried = em.HasComponent<SharedStructure>(segment);
@@ -2402,6 +2403,7 @@ namespace OpenSquare.Simulation.Roads
             if (tunnelled)
             {
                 SplitTunnel(em, tunnel, left.Length(), right.Length(), leftSegment, rightSegment);
+                running.Split(em, left.Length(), right.Length(), leftSegment, rightSegment); // #1679
             }
 
             CarrySharedStructure(em, segment, carried, share, leftSegment, rightSegment);   // #34

@@ -2254,6 +2254,8 @@ namespace OpenSquare.Scripting
             rules.LayByCents = Cents(K("lay_by"), rules.LayByCents);
             rules.PortalCents = Cents(K("portal"), rules.PortalCents);
             rules.HoodPerMetreCents = Cents(K("hood_per_metre"), rules.HoodPerMetreCents);
+            rules.ReliefDuctPerMetreCents = Cents(K("relief_duct_per_metre"), rules.ReliefDuctPerMetreCents);
+            rules.CoolingPerMetreCents = Cents(K("cooling_per_metre"), rules.CoolingPerMetreCents);
             rules.UpkeepPerMetreYearCents = Cents(K("upkeep_per_metre"), rules.UpkeepPerMetreYearCents);
             rules.LightingKwPerMetre = Kw(K("lighting_kw_per_metre"), rules.LightingKwPerMetre);
             rules.ThresholdZoneKw = Kw(K("threshold_zone_kw"), rules.ThresholdZoneKw);
@@ -2301,6 +2303,7 @@ namespace OpenSquare.Scripting
             rules.MaintenanceDaysPerKm = t.Fixed(K("maintenance_days_per_km"), 1000, (long)Math.Round(rules.MaintenanceDaysPerKm * 1000.0), 0, 365_000) / 1000f;
 
             ReadTunnelUses(t.Table(K("uses")), rules);
+            ReadTunnelRunning(t.Table(K("running")), rules.Running);
 
             foreach (var (key, _) in t.Entries())
             {
@@ -2311,6 +2314,21 @@ namespace OpenSquare.Scripting
             }
 
             return rules;
+        }
+
+        /// <summary>The <c>tunnels.running</c> table (#1679): every number of <see cref="Core.Underground.TunnelRunningRules"/> by its key; what is left out keeps the game's default.</summary>
+        static void ReadTunnelRunning(LuaTableReader t, Core.Underground.TunnelRunningRules rules)
+        {
+            if (t == null) return;
+            foreach (var (key, _) in t.Entries())
+            {
+                if (Core.Underground.TunnelRunningRules.IndexOf(key) < 0)
+                {
+                    throw t.Error($"unknown entry '{key}' (expected {string.Join(", ", Core.Underground.TunnelRunningRules.Keys)})");
+                }
+
+                rules.Set(key, t.Fixed(key, 1000, 0, 0, 1_000_000_000_000) / 1000.0);
+            }
         }
 
         /// <summary>What <c>tunnels.uses</c> calls each use (#1679). Roads take the table's own keys.</summary>

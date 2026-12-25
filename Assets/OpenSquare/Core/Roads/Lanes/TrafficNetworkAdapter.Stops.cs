@@ -133,6 +133,39 @@ namespace OpenSquare.Core.Roads.Lanes
             }
         }
 
+        /// <summary>
+        /// Trains slow down for a tunnel entrance without a long enough hood (#1679, <see cref="LaneNetwork.TunnelMouths"/>):
+        /// a stretch of lower speed from the front of its hood to just inside, on the tracks run into it, either way. It may
+        /// start before the lane does (the hood stands on the track before): <c>TrafficSim.TunnelMouths</c> looks that far on.
+        /// </summary>
+        static void SlowAtTunnelMouths(LaneNetwork lanes, TrafficNetwork network, int[] trafficLane, int[] reverseLane)
+        {
+            if (lanes.TunnelMouths == null) return;
+            for (int s = 0; s < lanes.TunnelMouths.Length; s++)
+            {
+                Underground.TunnelMouth[] mouths = lanes.TunnelMouths[s];
+                if (mouths == null) continue;
+                for (int i = lanes.SegmentLaneStart[s]; i < lanes.SegmentLaneStart[s + 1]; i++)
+                {
+                    if (lanes.Lanes[i].Type != LaneType.Rail || trafficLane[i] < 0) continue;
+                    bool forward = lanes.Lanes[i].Direction != LaneDirection.Backward;
+                    Slow(network.Lanes[trafficLane[i]], forward);
+                    if (reverseLane[i] >= 0) Slow(network.Lanes[reverseLane[i]], !forward);
+                }
+
+                void Slow(Lane lane, bool forward)
+                {
+                    List<SpeedStretch> slow = null;
+                    foreach (Underground.TunnelMouth m in mouths)
+                    {
+                        if (m.Forward == forward && m.Speed > 0f && m.Speed < lane.SpeedLimit) (slow ??= new List<SpeedStretch>()).Add(Underground.TunnelMouths.Stretch(m, lane.Length));
+                    }
+
+                    lane.Curves = WithCurves(lane.Curves, slow);
+                }
+            }
+        }
+
         static IReadOnlyList<SpeedStretch> WithCurves(IReadOnlyList<SpeedStretch> curves, List<SpeedStretch> tapers)
         {
             if (tapers == null) return curves;

@@ -74,6 +74,15 @@ namespace OpenSquare.Core.Roads.Lanes
 
             /// <summary>The road raised to kerbside tram stops on it, where cars and buses slow (#1562, C1); null for none.</summary>
             public List<Transit.RaisedRoad> RaisedRoads;
+
+            /// <summary>The tunnel entrances on it that trains slow down for (#1679), by shares of its length; null for none.</summary>
+            public List<Underground.TunnelMouth> Mouths;
+
+            /// <summary>
+            /// The section as built where works close some of its tracks (#1679), which <see cref="Section"/> then
+            /// lacks: trains on the wrong line still find their track straight on through the works. Null otherwise.
+            /// </summary>
+            public CrossSection Built;
         }
 
         public sealed class Node
@@ -214,6 +223,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The road raised to kerbside tram stops on each input segment (#1562), null for one without.</summary>
         public Transit.RaisedRoad[][] RaisedRoads;
+
+        /// <summary>The tunnel entrances trains slow down for on each input segment (#1679), by shares of its lanes' length, null for one without.</summary>
+        public Underground.TunnelMouth[][] TunnelMouths;
 
         /// <summary>Whether tram stops stand in or beside each input segment (<see cref="NetworkInput.Segment.Stops"/>): buses do not run on along its track (#1567).</summary>
         public bool[] TramStopsIn;

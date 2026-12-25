@@ -639,12 +639,12 @@ namespace OpenSquare.UI
                     fire |= em.GetComponentData<RoadTunnel>(e).ClosedByFire;
                     if (!em.HasComponent<RoadWorks>(e)) continue;
                     RoadWorks works = em.GetComponentData<RoadWorks>(e);
-                    if (works.Kind != RoadWorksKind.TunnelMaintenance && works.Kind != RoadWorksKind.TunnelFireRepair) continue;
+                    if (works.Kind != RoadWorksKind.TunnelMaintenance && works.Kind != RoadWorksKind.TunnelFireRepair && works.Kind != RoadWorksKind.TunnelRenewal) continue;
                     daysLeft = math.max(daysLeft, works.DaysLeft(nowMs));
                     phased |= works.Phased;
                 }
 
-                if (fire) view.Row(IconKind.Warning, Translations.T("Closed after a fire."), null, FactTone.Bad);
+                if (fire) view.Row(IconKind.Warning, tunnel.Built.Fire == TunnelFireKind.Breakdown ? Translations.T("Closed: its equipment failed.") : Translations.T("Closed after a fire."), null, FactTone.Bad);
                 if (daysLeft > 0)
                 {
                     view.Row(IconKind.Construction, phased
