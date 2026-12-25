@@ -2953,6 +2953,148 @@ def g_freight_dangerous(c):
     c.poly([(0.6, 6.8), (4.2, 1.8), (3.8, -2.6), (0.0, -4.6), (-3.8, -2.6), (-4.2, 1.0), (-2.2, 3.0), (-1.4, 1.4)], RIM)
 
 
+# --- the UN classes of dangerous goods: our own simple placards, a picture over the class's number ---
+
+# The figures 1 to 9 as strokes in a box one wide and two high, its foot at 0.
+HAZARD_FIGURES = {
+    "1": [[(0.1, 1.55), (0.55, 2.0), (0.55, 0.0)]],
+    "2": [[(0.0, 1.6), (0.25, 2.0), (0.75, 2.0), (1.0, 1.55), (0.0, 0.0), (1.0, 0.0)]],
+    "3": [[(0.0, 2.0), (1.0, 2.0), (0.45, 1.2), (0.95, 0.85), (0.9, 0.2), (0.5, 0.0), (0.0, 0.2)]],
+    "4": [[(0.75, 0.0), (0.75, 2.0), (0.0, 0.65), (1.05, 0.65)]],
+    "5": [[(0.95, 2.0), (0.1, 2.0), (0.05, 1.15), (0.65, 1.2), (1.0, 0.75), (0.75, 0.05), (0.0, 0.05)]],
+    "6": [[(0.8, 2.0), (0.15, 1.2), (0.0, 0.55), (0.3, 0.0), (0.75, 0.0), (1.0, 0.5), (0.75, 1.05), (0.2, 1.05)]],
+    "7": [[(0.0, 2.0), (1.0, 2.0), (0.35, 0.0)]],
+    "8": [[(0.5, 1.08), (0.1, 1.5), (0.5, 2.0), (0.9, 1.5), (0.5, 1.08), (0.0, 0.5), (0.5, 0.0), (1.0, 0.5), (0.5, 1.08)]],
+    "9": [[(0.2, 0.0), (0.85, 0.8), (1.0, 1.45), (0.7, 2.0), (0.25, 2.0), (0.0, 1.5), (0.25, 0.95), (0.8, 0.95)]],
+}
+
+
+def hazard_number(c, text, foot, size):
+    """A class or division ("3", "2.1") centred, its foot at `foot`, each figure `size` wide and twice as high."""
+    wide = size * (1.0 if len(text) == 1 else 3.0)
+    for i, ch in enumerate(text):
+        if ch == ".":
+            c.disc(0.0, foot + 0.1, size * 0.24, RIM)
+            continue
+        x = -wide / 2 if i == 0 else wide / 2 - size
+        for line in HAZARD_FIGURES[ch]:
+            c.stroke([(x + size * a, foot + size * b) for a, b in line], size * 0.42, RIM)
+
+
+def hazard_flame(c, y, s=1.0, colour=RIM):
+    c.poly([(0.5 * s, y + 4.6 * s), (3.0 * s, y + 0.8 * s), (2.8 * s, y - 2.0 * s), (0.0, y - 3.2 * s),
+            (-2.8 * s, y - 2.0 * s), (-3.0 * s, y + 0.6 * s), (-1.6 * s, y + 2.2 * s), (-1.0 * s, y + 0.9 * s)], colour)
+
+
+def hazard_burst(c):
+    # What explodes: a burst, bits of it flying off.
+    pts = []
+    for k in range(16):
+        r = 4.2 if k % 2 == 0 else 1.9
+        a = math.radians(90 + 22.5 * k)
+        pts.append((r * math.cos(a), 3.4 + r * math.sin(a)))
+    c.poly(pts, RIM)
+    for x, y in ((-5.2, 1.0), (5.2, 1.0)):
+        c.disc(x, y, 0.9, RIM)
+
+
+def hazard_skull(c):
+    c.disc(0.0, 4.6, 3.0, RIM)
+    c.rect(-1.6, 0.6, 1.6, 3.0, colour=RIM)
+    for s in (-1, 1):
+        c.disc(s * 1.25, 4.6, 0.85)
+        c.stroke([(s * 4.6, -0.6), (-s * 2.6, 1.2)], 1.0, RIM)
+
+
+def hazard_cylinder(c):
+    c.rect(-1.9, -0.2, 1.9, 6.2, radius=1.6, colour=RIM)
+    c.rect(-0.8, 6.0, 0.8, 7.6, colour=RIM)
+
+
+def hazard_over_ring(c):
+    # An oxidiser: a flame on a ring.
+    c.ring(0.0, 1.4, 1.9, 1.1, RIM)
+    hazard_flame(c, 5.4, 0.6)
+
+
+def hazard_wet(c):
+    # Burns when wet: a flame between two drops.
+    hazard_flame(c, 3.4, 0.9)
+    for s in (-1, 1):
+        c.poly(drop_points(s * 5.0, 0.6, 1.0), RIM)
+
+
+def hazard_infectious(c):
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        c.ring(2.3 * math.cos(a), 3.2 + 2.3 * math.sin(a), 2.0, 1.0, RIM)
+    c.disc(0.0, 3.2, 1.0, RIM)
+
+
+def hazard_trefoil(c):
+    for k in range(3):
+        a = 90 + 120 * k
+        c.poly([(1.6 * math.cos(math.radians(t)), 3.0 + 1.6 * math.sin(math.radians(t))) for t in (a - 30, a, a + 30)]
+               + [(4.8 * math.cos(math.radians(t)), 3.0 + 4.8 * math.sin(math.radians(t))) for t in range(a + 30, a - 31, -10)], RIM)
+    c.disc(0.0, 3.0, 0.95, RIM)
+
+
+def hazard_corrosive(c):
+    # Drops that eat into a bar.
+    for x in (-2.2, 2.2):
+        c.poly(drop_points(x, 4.2, 1.15), RIM)
+    c.poly([(-6.0, 1.8), (-3.4, 1.8), (-2.2, 0.8), (-1.0, 1.8), (1.0, 1.8), (2.2, 0.8), (3.4, 1.8), (6.0, 1.8), (6.0, -0.6), (-6.0, -0.6)], RIM)
+
+
+def hazard_stripes(c):
+    for x in (-4.8, -2.4, 0.0, 2.4, 4.8):
+        c.stroke([(x, 0.4), (x, 9.6 - abs(x))], 1.0, RIM)
+
+
+def hazard_solid(c):
+    # A flammable solid: a flame between stripes.
+    hazard_flame(c, 3.2, 0.85)
+    for s in (-1, 1):
+        for x, top in ((4.2, 5.4), (6.2, 3.2)):
+            c.stroke([(s * x, 0.2), (s * x, top)], 1.0, RIM)
+
+
+def hazard_hot(c):
+    # Burns by itself: a flame that rises from a filled ground.
+    hazard_flame(c, 3.8, 0.9)
+    c.rect(-7.4, -1.0, 7.4, 0.2, colour=RIM)
+
+
+def hazard_peroxide(c):
+    # A flame with a second one in it.
+    hazard_flame(c, 3.4, 1.05)
+    hazard_flame(c, 2.4, 0.5, INK)
+
+
+# The class as a placard writes it, its picture (None: the number alone, as 1.4 to 1.6 have it).
+HAZARD_CLASSES = {
+    "1.1": hazard_burst, "1.2": hazard_burst, "1.3": hazard_burst, "1.4": None, "1.5": None, "1.6": None,
+    "2.1": lambda c: hazard_flame(c, 3.4), "2.2": hazard_cylinder, "2.3": hazard_skull, "3": lambda c: hazard_flame(c, 3.4),
+    "4.1": hazard_solid, "4.2": hazard_hot, "4.3": hazard_wet, "5.1": hazard_over_ring, "5.2": hazard_peroxide,
+    "6.1": hazard_skull, "6.2": hazard_infectious, "7": hazard_trefoil, "8": hazard_corrosive, "9": hazard_stripes,
+}
+
+
+def _register_hazard(text, picture):
+    @glyph("os-hazard-" + text.replace(".", "-"))
+    def draw(c):
+        c.poly([(0.0, 11.8), (11.8, 0.0), (0.0, -11.8), (-11.8, 0.0)])
+        if picture is None:
+            hazard_number(c, text, -3.6, 3.6)
+        else:
+            picture(c)
+            hazard_number(c, text, -7.4 if len(text) == 1 else -6.4, 2.6 if len(text) == 1 else 2.2)
+
+
+for _text, _picture in HAZARD_CLASSES.items():
+    _register_hazard(_text, _picture)
+
+
 @glyph("os-freight-food")
 def g_freight_food(c):
     # A milk churn.

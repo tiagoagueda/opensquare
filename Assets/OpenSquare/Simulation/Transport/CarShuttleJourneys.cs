@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
@@ -61,6 +62,13 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>A coach: its line and its place in the line's runs.</summary>
         public int CoachLine, CoachRun;
+
+        /// <summary>
+        /// A lorry: its good and its own kilograms, for its card (#1363). A rolling road's has its good from the start, for the
+        /// vehicle it drives to the terminal as. Not saved: null and 0 in a loaded game.
+        /// </summary>
+        public GoodDef Good;
+        public long LoadKg;
     }
 
     /// <summary>A shipment's load that crossed by shuttle and was unloaded (for the freight carrier).</summary>
@@ -79,7 +87,7 @@ namespace OpenSquare.Simulation.Transport
     /// released. Agents follow road edits as the taxis' do: those the rebuilt traffic kept drive on,
     /// the others' legs end at once. Saved with the shuttles (<see cref="CarShuttleSaveSection"/>).
     /// </summary>
-    public sealed class CarShuttleJourneys
+    public sealed partial class CarShuttleJourneys
     {
         /// <summary>How far from a place the nearest lane may be, metres.</summary>
         const float MaxAccessMetres = 2000f;
@@ -169,6 +177,9 @@ namespace OpenSquare.Simulation.Transport
         static AgentProfile ProfileOf(ShuttleJourney j) =>
             j.Rider == ShuttleRider.Lorry ? TrafficFreightCarrier.ProfileOf(j.Vehicle) : AgentProfile.Car;
 
+        /// <summary>The good of a shipment under way, for a lorry that comes off a rolling road (#1363): asked only then, so that a loaded game gets the same answer.</summary>
+        public System.Func<long, GoodDef> GoodOf { get; set; } = TrafficFreightCarrier.GoodUnderWay;
+
         // ---------------------------------------------------------------- starting
 
         long NewTicket() => m_NextTicket++;
@@ -186,7 +197,7 @@ namespace OpenSquare.Simulation.Transport
             m_Journeys[j.Ticket] = j;
             if (!fromBeyond)
             {
-                int agent = Drive(from, gate, tick, ProfileOf(j));
+                int agent = Drive(from, gate, tick, j.Good != null ? TrafficFreightCarrier.ProfileOf(j.Good, j.Vehicle) : ProfileOf(j));
                 if (agent >= 0)
                 {
                     j.Leg = ShuttleLeg.ToTerminal;
@@ -233,12 +244,12 @@ namespace OpenSquare.Simulation.Transport
         /// A lorry's load by rolling road (#1363): out, from its firm to the terminal's gate and past the map edge, where its trip
         /// ends; or in, booked beyond the map, and from the gate to its firm.
         /// </summary>
-        public void StartRollingRoad(CarShuttles shuttles, long shipment, DeliveryVehicle vehicle, float handlingSeconds, in ShuttleQuote quote, float2 firm, float2 gate, bool import, ulong tick)
+        public void StartRollingRoad(CarShuttles shuttles, long shipment, GoodDef good, DeliveryVehicle vehicle, float handlingSeconds, in ShuttleQuote quote, float2 firm, float2 gate, bool import, ulong tick)
         {
             Start(new ShuttleJourney
             {
                 Rider = ShuttleRider.Lorry, Line = quote.Line, From = (byte)quote.From, Kind = ShuttleVehicle.Lorry, Count = 1,
-                To = import ? firm : gate, ToBeyond = !import, Shipment = shipment, Vehicle = vehicle, HandlingSeconds = handlingSeconds,
+                To = import ? firm : gate, ToBeyond = !import, Shipment = shipment, Vehicle = vehicle, HandlingSeconds = handlingSeconds, Good = good,
             }, shuttles, firm, gate, quote.DriveThereSeconds, import, tick);
         }
 
@@ -335,7 +346,7 @@ namespace OpenSquare.Simulation.Transport
 
                 j.Leg = ShuttleLeg.Onward;
                 float2? gate = gateOf?.Invoke(j.Line, off.End);
-                int agent = gate.HasValue ? Drive(gate.Value, j.To, tick, ProfileOf(j)) : -1;
+                int agent = gate.HasValue ? Drive(gate.Value, j.To, tick, RailFreight.IsFreightLine(j.Line) ? TrafficFreightCarrier.ProfileOf(GoodOf?.Invoke(j.Shipment), j.Vehicle) : ProfileOf(j)) : -1;
                 if (agent < 0)
                 {
                     // No road on from the terminal: it gets there by estimate (#1197 reports the time so far).

@@ -75,6 +75,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>The new deck's cross-section is not valid.</summary>
         BadSection,
+
+        /// <summary>A road's deck would come too near dangerous goods of a goods terminal (#1363).</summary>
+        NearDanger,
     }
 
     /// <summary>

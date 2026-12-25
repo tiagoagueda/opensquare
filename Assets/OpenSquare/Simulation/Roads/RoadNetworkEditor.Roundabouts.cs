@@ -335,6 +335,13 @@ namespace OpenSquare.Simulation.Roads
                     plan.PlatformRefusal = platform;
                 }
             }
+            // Nor over a goods terminal, or too near its dangerous goods (#1363).
+            if (plan.Valid && Freight.FreightZones.RingRefusal(em, plan) is string goods)
+            {
+                plan.Issue = RoundaboutPlan.Problem.Platform;
+                plan.PlatformRefusal = goods;
+            }
+
             float round = 2f * math.PI * rc;
             plan.Construction = RoadCosts.Build(ring, round);
             plan.UpkeepPerYearCents = RoadCosts.UpkeepPerYear(ring, round).Total;
