@@ -1752,7 +1752,11 @@ clusters, left to right:
    (politics), and **demand** for homes, shops, offices and industry as four thin bars (the zoning lens).
    The trends need a few days of play to show (`Core/Calendar/FigureTrend` for people, the treasury's
    saved days for money). In a game with neighbours' governments the bar follows the local player's own
-   municipality (#442); the money trend is the home city's only.
+   municipality (#442); the money trend is the home city's only. Short figures here, in the treasury and on
+   the vehicle cards are `DisplayUnits.ShortMoney` (840k, 1.2M, 18.0bn, 1.2tn: issue #1697), and on the
+   charts' axes `DisplayUnits.AxisNumber`; the step is chosen from the rounded number, so none reads 1000k.
+   Chinese, Japanese and Korean count in ten thousands and hundreds of millions instead, once both of those
+   texts are translated.
 3. **Clock**: the date and time (a click opens the calendar, below), the **four speed
    buttons** (pause, normal, fast, fastest; the lit one is the pace; past 4x the lit button carries the
    figure, amber with "~" when the city cannot keep up), the run-until button, the **weather** (a click opens
