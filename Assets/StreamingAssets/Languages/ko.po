@@ -46732,6 +46732,16 @@ msgstr "호텔"
 msgid "general aviation"
 msgstr "일반 항공"
 
+#. How to use the tool that draws an airport's rail hub, shown while it is picked.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Click the two ends of its front, then how deep it is."
+msgstr ""
+
+#. How to use the tool that draws an airport's support buildings (flight kitchen, hotel and others), shown while it is picked.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Click the two ends of its front, then how deep it is. The submenu sets which building it is."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
 msgid "Click the two ends of its front, then how deep it is. The submenu sets its levels."
 msgstr "정면의 양 끝을 클릭한 다음, 깊이를 클릭하세요. 하위 메뉴에서 층수를 정합니다."

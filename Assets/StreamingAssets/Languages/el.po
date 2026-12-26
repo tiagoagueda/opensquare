@@ -46875,6 +46875,16 @@ msgstr "ξενοδοχείο"
 msgid "general aviation"
 msgstr "γενική αεροπορία"
 
+#. How to use the tool that draws an airport's rail hub, shown while it is picked.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Click the two ends of its front, then how deep it is."
+msgstr ""
+
+#. How to use the tool that draws an airport's support buildings (flight kitchen, hotel and others), shown while it is picked.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Click the two ends of its front, then how deep it is. The submenu sets which building it is."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
 msgid "Click the two ends of its front, then how deep it is. The submenu sets its levels."
 msgstr "Κάντε κλικ στα δύο άκρα της πρόσοψής του και μετά στο βάθος του. Το υπομενού ορίζει τους ορόφους του."
