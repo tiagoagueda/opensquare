@@ -8,7 +8,7 @@ namespace OpenSquare.Core.Air
     /// #1415; docs/AVIATION.md "Parts"): the same pieces, stands and ground an
     /// old airport's fixed layout gives, worked out from the parts instead. Its
     /// runway in whole pieces (scaled to its width), each taxiway in pieces along
-    /// its centre line with a fillet at each turn and a holding position where it
+    /// its centre line and a holding position where it
     /// meets the runway (<see cref="TaxiNetwork"/>), the aprons in tiles, the
     /// stands sized from their letters, the passenger bridges at contact stands
     /// and the buildings where they stand. The flights' taxiway is the network's
@@ -206,15 +206,13 @@ namespace OpenSquare.Core.Air
                 }
             }
 
-            // The taxiways and their fillets.
+            // The taxiways' stretches. The view draws them and their junctions as one pavement (TaxiwayPaving, #1703), not with this model.
             foreach (AirportPart p in Plan.Of(AirportPartKind.Taxiway))
             {
                 if (!open(p) || p.Points.Count < 2) continue;
                 float scale = AirportPartCatalog.PavedWidthOf(p) / (TaxiwayHalfM * 2f);
                 AddAlong(AirportPieceKind.Taxiway, pack + "taxiway-section", p.Points, TaxiwayPieceM, scale, p.Id);
             }
-
-            foreach (List<(float x, float z)> fillet in Network.Fillets) AddAlong(AirportPieceKind.Taxiway, pack + "taxiway-section", fillet, 12f, 0.7f, 0);
 
             // The apron roads (#1417 follow-up): stretches of their width, the scale across them in metres (AirportPartCatalog.SlabOf).
             foreach (AirportPart p in Plan.Of(AirportPartKind.ServiceRoad))

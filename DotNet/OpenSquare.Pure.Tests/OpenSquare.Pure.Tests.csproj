@@ -612,6 +612,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AirportPartsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportGroundTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportCargoSite.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportHandlingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportCargoTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreighterFlightsTests.cs" />
