@@ -134,7 +134,9 @@ namespace OpenSquare.Simulation.Economy
 
             // The guests of the hotels on airport land pay the tourist tax (#1728): the draw that plans their days in town (TourismSystem).
             m_Seed = clock.WorldSeed;
-            world.Services.AirportRooms = m_AirportRooms ??= day => Core.Air.AirportHotels.Night(Transport.AirportEditor.Book(EntityManager), day, m_Seed);
+            // By the world, not its entity manager: the services outlive a world that is taken down.
+            World city = World;
+            world.Services.AirportRooms = m_AirportRooms ??= day => Core.Air.AirportHotels.Night(Transport.AirportSystem.Of(city)?.Book, day, m_Seed);
 
             world.Step(clock.CalendarMs);
 

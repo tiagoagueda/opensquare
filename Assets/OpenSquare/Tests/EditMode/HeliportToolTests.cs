@@ -481,6 +481,9 @@ namespace OpenSquare.Tests
             HeliPad town = PadOf(1).Value, third = new HeliPad { Id = 3, X = 30_000, Passengers = true };
             Assert.AreEqual(0, lines.Add("single", town, third, type, out reason));
             StringAssert.Contains("congested", reason);
+            Assert.AreEqual(reason, lines.Refusal("single", town, third, type), "the tool's preview says the same");
+            Assert.IsNull(lines.Refusal("single", b, third, type));
+            Assert.AreEqual(1, lines.Count, "asking opens nothing");
             Assert.AreEqual(0, lines.Add("other", town, b, type, out _), "nor another craft of one engine between its pads");
 
             // What else stops a line still does, and then it warns of nothing.

@@ -114,7 +114,18 @@ namespace OpenSquare.Core.Transit
         public int Add(string typeId, in HeliPad from, in HeliPad to, HelicopterServiceType type, out string reason, HeliRoute route = null,
             Func<string, HelicopterServiceType> typeOf = null)
         {
-            reason = m_Lines.Count >= MaxLines ? Translations.Mark("There are as many helicopter lines as a city can run.") : HeliShuttles.Refusal(from, to, type);
+            reason = Refusal(typeId, from, to, type, route, typeOf);
+            if (reason != null) return 0;
+            var line = new HeliLine { Number = m_NextNumber++, TypeId = typeId, FromPad = from.Id, ToPad = to.Id, Flying = true, Route = route };
+            m_Lines[line.Number] = line;
+            Version++;
+            return line.Number;
+        }
+
+        /// <summary>Why <see cref="Add"/> would refuse a line (untranslated), or null: what the line tool's preview says too.</summary>
+        public string Refusal(string typeId, in HeliPad from, in HeliPad to, HelicopterServiceType type, HeliRoute route = null, Func<string, HelicopterServiceType> typeOf = null)
+        {
+            string reason = m_Lines.Count >= MaxLines ? Translations.Mark("There are as many helicopter lines as a city can run.") : HeliShuttles.Refusal(from, to, type);
             if (reason == null && route != null && !route.Ok) reason = route.Refusal ?? Translations.Mark("No flight corridor goes round the dense town between these pads, and the rules forbid flying low over it.");
             if (reason == null && route != null && type != null && route.Km > type.RangeKm) reason = Translations.Mark("The pads are beyond the craft's range.");
             if (reason == null)
@@ -129,17 +140,8 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
-            if (reason == null)
-            {
-                // The pads' own rules (issue #1423): the craft's size, the class 1 rule, the busy hour's movements.
-                reason = PadRefusal(from, type, typeOf) ?? PadRefusal(to, type, typeOf);
-            }
-
-            if (reason != null) return 0;
-            var line = new HeliLine { Number = m_NextNumber++, TypeId = typeId, FromPad = from.Id, ToPad = to.Id, Flying = true, Route = route };
-            m_Lines[line.Number] = line;
-            Version++;
-            return line.Number;
+            // The pads' own rules (issue #1423): the craft's size, the class 1 rule, the busy hour's movements.
+            return reason ?? PadRefusal(from, type, typeOf) ?? PadRefusal(to, type, typeOf);
         }
 
         /// <summary>The first thing a pad's rules refuse about a new line of <paramref name="type"/> (<see cref="Air.HeliportReview.LineFindings"/>), or null; the busy hour counts the lines already flying from the pad (their types by <paramref name="typeOf"/>).</summary>

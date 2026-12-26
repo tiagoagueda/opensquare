@@ -6787,7 +6787,8 @@ timetable and are not drawn.
   the mean).
 - **The line tool's preview**: the way it would fly is drawn on the map
   (`PathToolSpec.Overlay`), and the quote says whether it goes round by a
-  corridor or over at a height, or why it is refused.
+  corridor or over at a height, or why it is refused, by the pads' own rules
+  too (`HeliLineSet.Refusal`, which the command asks as well).
 
 - **Corridors the player draws**: "Helicopter flight corridor" in the buses
   menu (click the line, Enter draws it; `AddHeliCorridorCommand`, permission

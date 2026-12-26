@@ -1065,7 +1065,7 @@ economy reads it every hour. How each tax's `base` is charged:
 | `income_tax_collected` | The state's income tax on residents' wages (wages times the profile's `state_income_tax`); paid by the state, not the worker | Monthly |
 | `taxable_profit` | Firms' monthly profit, when positive | Monthly |
 | `sale_price` | Shop and service sales to households, on top of the price | Each sale |
-| `room_price` | The tourist tax: hotel rooms let to guests from outside, on top of the price (the sales taxes are charged too) | Each night |
+| `room_price` | The tourist tax: hotel rooms let to guests from outside, on top of the price (at the city's hotels the sales taxes are charged too; at those on airport land only this one) | Each night |
 
 Property transfer taxes (`sale_price` with `transfer` or `mutation` in the
 id, or Portugal's `imt`: France's droits de mutation, the default ruleset's

@@ -218,7 +218,8 @@ dense cell of the town, which `AddHeliLineCommand` reads from the helicopters' a
 a craft that cannot fly performance class 1 (`HelicopterServiceType.Class1`, a twin or
 a multi-motor electric craft; `class1 = true` in `helicopters.toml`) is refused
 (`heliport.class1 = 2`), only warned (1) or not asked (0). The EU and the UK refuse; the
-US warns (see the region example below). A craft longer than the pad's D
+US warns (see the region example below). This is asked of a new line; one that is there flies
+on when the town grows round its pad ("Congested pads" below, #1728). A craft longer than the pad's D
 (`HelicopterServiceType.DiameterM`) is refused.
 
 **Movements** (AH3): a shuttle line is a take-off and a landing a headway at each end
