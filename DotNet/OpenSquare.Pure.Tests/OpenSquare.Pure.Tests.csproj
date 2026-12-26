@@ -867,6 +867,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\DeliveryWindowTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingStylesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerritorySetTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\DrivingSideEditsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourSetTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BoundaryChangeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourTradeTests.cs" />

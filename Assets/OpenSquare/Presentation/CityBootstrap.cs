@@ -129,6 +129,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<FreePathTool>(city); // a path drawn freehand (#701)
             AddIfMissing<AreaReplaceTool>(city); // one thing for another over a rectangle (#692)
             AddIfMissing<FillAreaTool>(city); // the fill cheat over a dragged rectangle (#879)
+            AddIfMissing<DrivingSideTool>(city); // painting the side of the road traffic keeps to (#1729)
             AddIfMissing<EvacuationTool>(city);   // drawing and ordering evacuation zones (#615)
             AddIfMissing<Buildings.BuildingPresenter>(city);
             AddIfMissing<Buildings.FieldPresenter>(city);   // farm fields and their crops (#310)

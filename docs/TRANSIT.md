@@ -1192,7 +1192,8 @@ ignored, and what the type does not climb on that way is the reason
 climbed (#1319).
 
 **Trams and their side.** Trams keep to the tram side of the game's
-traffic sides (right by default). Where it differs from the road side, each
+traffic sides (right by default), or to the street's own where it has one
+("Sides by place" in [ROADS.md](ROADS.md), #1729). Where it differs from the road side, each
 track of a street carries the other direction.
 
 **Trolleybuses off the wire.** A trolleybus keeps to wired lanes. Where its
