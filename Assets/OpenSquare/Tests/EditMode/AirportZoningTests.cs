@@ -13,6 +13,7 @@ using OpenSquare.Core.Zoning;
 using OpenSquare.Scripting;
 using OpenSquare.Simulation;
 using OpenSquare.Simulation.Transport;
+using OpenSquare.Simulation.Utilities;
 using OpenSquare.Simulation.Zoning;
 using Unity.Collections;
 using Unity.Entities;
@@ -139,6 +140,16 @@ namespace OpenSquare.Tests
 
             Assert.Fail("no free plot");
             return default;
+        }
+
+        [Test]
+        public void ADamsVillageIsNotPutThere()
+        {
+            EastOfTheMiddle(false);
+            var dam = new Dam(5);   // at the middle, full at 0 m: the ground is at 10
+            DamClearing.Current.Track(dam.Id);
+            Assert.That(DamClearing.ChooseVillage(Em, dam, new float2(100f, 0f)), Is.EqualTo(GrowableFit.Text(GrowableRefusal.AirportGround)), "its homes would never be built");
+            Assert.That(DamClearing.ChooseVillage(Em, dam, new float2(-100f, 0f)), Is.Null);
         }
 
         [Test]

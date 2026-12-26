@@ -94,9 +94,10 @@ namespace OpenSquare.Tests
 
         public AirportPart Yard() => AirportCargoPlacing.Yard(m_Airport.WholeLayout, 20, new[] { At(m_From + 60f, m_Near + Deep + 73f) });
 
-        /// <summary>A straight road of 80 m over a part, at least <paramref name="clear"/> metres from everything that stops roads (issue #1728); null where there is none.</summary>
+        /// <summary>A straight road of 80 m over a part, at least <paramref name="clear"/> metres from everything that stops roads (issue #1728) 10 more from fuel, and 25 m from the forecourt's road, which it would cross or crowd; null where there is none.</summary>
         public static ((float x, float z) from, (float x, float z) to)? RoadOver(Airport airport, AirportPart part, float clear = 9f)
         {
+            ((float x, float z) from, (float x, float z) to) street = new AirportCargoSite(airport).ForecourtRoad();
             foreach (TakenGround own in TakenGround.Of(airport.WholeLayout, part.Id))
             {
                 for (float z = own.MinZ + 3f; z < own.MaxZ; z += 6f)
@@ -110,7 +111,14 @@ namespace OpenSquare.Tests
                             bool free = true;
                             for (int i = -20; i <= 20 && free; i++)
                             {
-                                foreach (TakenGround g in airport.Taken) free &= !g.StopsRoads || !g.Reaches(x + dx * i / 20f, z + dz * i / 20f, clear);
+                                (float x, float z) q = (x + dx * i / 20f, z + dz * i / 20f);
+                                free = TaxiNetwork.Distance(q, street.from, street.to, out float _) > 25f;
+                                foreach (TakenGround g in airport.Taken)
+                                {
+                                    AirportPartKind? kind = airport.Plan?.Find(g.PartId)?.Kind;
+                                    bool fuel = kind == AirportPartKind.FuelFarm || kind == AirportPartKind.FuelRack || kind == AirportPartKind.BowserBay;
+                                    free &= !g.StopsRoads || !g.Reaches(q.x, q.z, fuel ? clear + 10f : clear);
+                                }
                             }
 
                             if (free) return ((x - dx, z - dz), (x + dx, z + dz));

@@ -1135,7 +1135,8 @@ plot partly inside counts. An old airport has its grounds too; heliports and
 seaplane bases standing alone have none. What stands there stays, and may be
 redeveloped as elsewhere. The land may still be zoned: the zoning tool
 outlines such free plots in red, and the card by the cursor says "Nothing new
-is built inside an airport's grounds."
+is built inside an airport's grounds." A dam's new village is refused there
+with the same words.
 
 A new airport needs its whole outline free. One that stands is asked only
 about what is added (`AirportEditor.CheckSite` with the airport itself): the

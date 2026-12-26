@@ -22,9 +22,9 @@ namespace OpenSquare.Core.Air
     /// <summary>
     /// A piece of ground an airport really uses (issue #1703, docs/AVIATION.md "What an airport takes"): its runways with
     /// their strips, taxiways, aprons, stands and buildings, landside ones and truck docks included. The rest inside the
-    /// airport's outline (<see cref="AirportLayout.Area"/>) is empty. A road may cross that, and what does not stop it (<see cref="StopsRoads"/>). What lies under the ground (rail
-    /// hubs, walkway tunnels, fuel pipes), what planes may roll over (windsocks, lights) and the kerb, which is the edge of
-    /// a road, take none.
+    /// airport's outline (<see cref="AirportLayout.Area"/>) is empty. A road may cross that, and what does not stop it
+    /// (<see cref="StopsRoads"/>). What lies under the ground (rail hubs, walkway tunnels, fuel pipes), what planes may roll
+    /// over (windsocks, lights) and the kerb, which is the edge of a road, take none.
     /// </summary>
     public readonly struct TakenGround
     {

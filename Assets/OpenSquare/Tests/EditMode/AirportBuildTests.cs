@@ -244,7 +244,7 @@ namespace OpenSquare.Tests
         [Test]
         public void ARoadMayCrossApronsStandsApronRoadsAndCarParks()
         {
-            // Issue #1728. Each kind at the first ready-made airport with room for a whole road over it.
+            // Issue #1728. Each kind at the first ready-made airport with room for a whole road over it, each in a city of its own.
             var left = new HashSet<AirportPartKind> { AirportPartKind.Apron, AirportPartKind.Stand, AirportPartKind.ServiceRoad, AirportPartKind.CarPark };
             foreach (AirportPreset p in AirportPresets.All)
             {
@@ -252,14 +252,21 @@ namespace OpenSquare.Tests
                 if (AirportCargoSite.Presets().All(q => q.preset != p.Id)) continue;
                 NewCity();
                 Airport a = Place(p.Id);
+                bool crossed = false;
                 foreach (AirportPart part in a.Plan.Parts.ToList())
                 {
                     if (!left.Contains(part.Kind) || AirportCargoSite.RoadOver(a, part) is not { } over) continue;
+                    if (crossed)
+                    {
+                        NewCity();   // without the last kind's road
+                        a = Place(p.Id);
+                    }
+
                     Assert.That(RoadNetworkEditor.Plan(Em, Line(over), null, RoadVerticalMode.FollowTerrain, TerraformContext.Game).Valid, Is.True, $"{p.Id}: {part.Kind}");
                     Assert.That(RoadNetworkEditor.AirportRefusal(Em, Line(over), 7f, false), Is.Null, $"{p.Id}: laid again over {part.Kind}");
                     Road(over, $"{p.Id}: {part.Kind}");
                     left.Remove(part.Kind);
-                    break;   // the next kind in a city without this road
+                    crossed = true;
                 }
             }
 

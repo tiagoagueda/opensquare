@@ -667,7 +667,8 @@ site, chooses it (`ChooseDamVillageCommand`, `utilities.build` or
 full level by 3 m, within 6 km of the wall, for as many homes as households
 live below the water (or, while the wall rises, below its full level within
 the reservoir's reach) plus those resettled still without a home; its reach
-is room for 600 m² a home (120 to 600 m round the site). Chosen again until
+is room for 600 m² a home (120 to 600 m round the site). A site inside an
+airport's grounds is refused, as nothing is built there (#1728). Chosen again until
 its homes are started. Then, as one project paid with the dam
 (`dams:resettlement` for the municipality's, the state's own otherwise):
 its land is planned residential and zoned for houses, a street is laid
