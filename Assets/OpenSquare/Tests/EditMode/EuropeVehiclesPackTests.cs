@@ -431,7 +431,7 @@ namespace OpenSquare.Tests
                 Assert.That(Count(Moving(id), PartMotion.Wheel), Is.EqualTo(wheels), $"{id}: every wheel turns");
             }
 
-            foreach ((string id, int doors) in new[] { ("city-bus", 2), ("articulated-bus", 3), ("trolleybus", 2), ("tram", 6), ("metro-car", 8), ("commuter-train-car", 4) })
+            foreach ((string id, int doors) in new[] { ("city-bus", 2), ("articulated-bus", 3), ("trolleybus", 2), ("tram", 10), ("metro-car", 8), ("commuter-train-car", 4) })
             {
                 Dictionary<PartMotion, int> parts = Moving(id);
                 Assert.That(Count(parts, PartMotion.DoorPlusZ), Is.EqualTo(doors), $"{id}: a leaf sliding forwards for each door");
