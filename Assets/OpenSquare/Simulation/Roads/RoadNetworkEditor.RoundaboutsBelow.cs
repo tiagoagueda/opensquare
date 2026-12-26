@@ -34,6 +34,9 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>How far from the depth asked for a tunnel or junction is still the one meant, metres.</summary>
         const float DepthReach = 8f;
 
+        /// <summary>Ground left between a ring's cavern and any other works, metres: it holds the cavern's roof and walls up.</summary>
+        const float GroundRoundCavern = 3f;
+
         enum RingLevelKind { Joins, Apart, InTheWay }
 
         static float GroundAt(float3 p) => MapSession.HasMap ? MapSession.Current.HeightAt(p.xz) : 0f;
@@ -213,25 +216,17 @@ namespace OpenSquare.Simulation.Roads
             float3 c = plan.Centre;
             List<UndergroundVolume> others = UndergroundIndex.CollectNear(em, new float4(c.x - r, c.z - r, c.x + r, c.z + r), RoundaboutSearchHalfWidth);
             others.RemoveAll(v => v.Kind == UndergroundKind.Tunnel && exempt.Contains(v.Owner.Id));
-            ClashResolution clash = ClashCheck.Resolve(volumes, others, null, 0f);
-            long moved = 0;
-            if (!clash.Clear)
+            List<UndergroundVolume> works = others.FindAll(v => v.Kind != UndergroundKind.UtilityLine);
+            List<Clash> tooClose = ClashCheck.Find(volumes, works, cavern.Chamber.Kind == ChamberKind.Cavern ? GroundRoundCavern : 0f);
+            if (tooClose.Count > 0)
             {
-                if (!clash.CanRelocate)
-                {
-                    plan.Issue = RoundaboutPlan.Problem.Cavern;
-                    foreach (Clash k in ClashCheck.Find(volumes, others))
-                    {
-                        if (k.Owner.Kind == UndergroundKind.UtilityLine) continue;
-                        plan.CavernRefusal = UndergroundTunnels.BlockedText(k.Owner.Kind);
-                        break;
-                    }
-
-                    return;
-                }
-
-                moved = clash.RelocateCents;
+                plan.Issue = RoundaboutPlan.Problem.Cavern;
+                plan.CavernRefusal = UndergroundTunnels.BlockedText(tooClose[0].Owner.Kind);
+                return;
             }
+
+            ClashResolution lines = ClashCheck.Resolve(volumes, others.FindAll(v => v.Kind == UndergroundKind.UtilityLine), null, 0f);
+            long moved = lines.Clear ? 0 : lines.RelocateCents;
 
             // Tunnels carried on to a smaller ring: that much more of the same cavern's digging.
             float more = 0f;

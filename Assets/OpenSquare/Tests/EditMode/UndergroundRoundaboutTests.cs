@@ -97,6 +97,19 @@ namespace OpenSquare.Tests
             v.Kind == UndergroundKind.Tunnel && TunnelJunctions.IsChamber(v.Owner.Detail, out _) && TunnelJunctions.IsRing(v.Owner.Detail);
 
         [Test]
+        public void ATunnelJoinedInItsMiddleStaysAtItsDepth()
+        {
+            Crossing();
+            using EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<RoadSegment> all = q.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+            Assert.That(all.Length, Is.EqualTo(4));
+            foreach (RoadSegment s in all)
+            {
+                for (int k = 0; k <= 10; k++) Assert.That(s.Curve.Position(k / 10f).y, Is.EqualTo(Surface - Depth).Within(0.01f));
+            }
+        }
+
+        [Test]
         public void WhereTunnelsCrossTheRingLiesAtTheirLevelInACavern()
         {
             Crossing();

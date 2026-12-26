@@ -633,6 +633,13 @@ namespace OpenSquare.Simulation.Roads
             {
                 AddSegmentsAt(em, startNode, exempt);
                 AddSegmentsAt(em, endNode, exempt);
+                // An end on a tunnel's middle joins that tunnel, which is split there as it is built (#1679).
+                foreach (Entity joined in new[] { startSplit, endSplit })
+                {
+                    if (joined == Entity.Null) continue;
+                    exempt.Add(UndergroundIndex.OwnerId(em, joined));
+                    UndergroundTunnels.ExemptRing(em, joined, exempt);
+                }
             }
             if (startNode != Entity.Null && startNode == endNode)
             {
@@ -2276,10 +2283,11 @@ namespace OpenSquare.Simulation.Roads
         static float RoadHeight(EntityManager em, Entity segment, in RoadSegment data, float t)
         {
             float3 p = data.Curve.Position(t);
-            return data.Vertical == RoadVerticalMode.FollowTerrain && MapSession.HasMap && !em.HasComponent<LandmarkDeck>(segment) && !MapSession.Current.IsWater(p.xz)
-                ? MapSession.Current.HeightAt(p.xz)
-                : p.y;
+            return LiesOnGround(em, segment, data, p) ? MapSession.Current.HeightAt(p.xz) : p.y;
         }
+
+        static bool LiesOnGround(EntityManager em, Entity segment, in RoadSegment data, float3 p) =>
+            data.Vertical == RoadVerticalMode.FollowTerrain && MapSession.HasMap && !em.HasComponent<LandmarkDeck>(segment) && !MapSession.Current.IsWater(p.xz);
 
         /// <summary>A curve between two nodes on the ground, its inner heights fitted to the ground between them (<see cref="SurfaceFit"/>).</summary>
         static Bezier3 FitToGround(in Bezier3 curve)
@@ -2346,8 +2354,9 @@ namespace OpenSquare.Simulation.Roads
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             data.Curve.Split(t, out Bezier3 left, out Bezier3 right);
             // The new node of a road on the ground stands on the ground, not at its curve's height metres off it (#1329).
+            // One in a tunnel or on a deck keeps its curve: a rounding error must not pull its pieces up to the ground (#1679).
             float onRoad = RoadHeight(em, segment, data, t);
-            if (onRoad != left.D.y)
+            if (onRoad != left.D.y && LiesOnGround(em, segment, data, left.D))
             {
                 left.D.y = right.A.y = onRoad;
                 left = FitToGround(left);
