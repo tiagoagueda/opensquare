@@ -424,5 +424,9 @@ namespace OpenSquare.Core.Freight
         public static readonly string NearOthers = Translations.Mark("Dangerous goods close to a building or a public road");
         // TRANSLATORS: why a place or tank for dangerous goods in a railway goods terminal cannot be built there: a building or a street is too near.
         public static readonly string TooNearOthers = Translations.Mark("Dangerous goods would be too close to a building or a public road");
+        // TRANSLATORS: warning while drawing a place or tank for dangerous goods in a railway goods terminal: a passenger platform is close to it.
+        public static readonly string NearPlatform = Translations.Mark("Dangerous goods close to a passenger platform");
+        // TRANSLATORS: why a place or tank for dangerous goods cannot be built there: a passenger platform is too near.
+        public static readonly string TooNearPlatform = Translations.Mark("Dangerous goods would be too close to a passenger platform");
     }
 }

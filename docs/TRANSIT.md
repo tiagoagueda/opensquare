@@ -5438,6 +5438,16 @@ rack never has one.
   imported street is refused under the limit, and so is a landmark put down or moved
   by hand or proposed at its real place; those a new game places are not asked. The
   ground a landmark levels stays as it is under a terminal's parts.
+- **Passenger platforms** (#1728) keep the same distances as buildings, whichever is
+  drawn second (`PlatformZone`, `FreightZones.PlatformJudgement`): a drawn platform,
+  an island's two faces, a platform reshaped and a ready-made station's are refused
+  under the limit and warned about under the better distance, and so is a dangerous
+  part drawn near a platform. One on a viaduct or under the ground follows the rule
+  of roads: it passes 4.5 m or more over or under the goods' ground. A platform or a
+  part reshaped may stay as near as it was. Landmarks' own platforms, those an old
+  station is converted to, a monorail's (its station counts as a building) and the
+  stops of trams and buses in the street are not asked. An undo that puts a part
+  back does not ask about platforms: an older city may have them nearer.
 - **From each other** places and stores keep what the segregation table asks for
   their classes, and food keeps away from poison. Only a rack and a tank of the same
   terminal and the same product may touch; two racks, two tanks or another

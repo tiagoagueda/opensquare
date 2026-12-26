@@ -222,6 +222,30 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>Why a station's building or street entrance may not stand there; null for its other parts.</summary>
         internal static string StationRefusal(EntityManager em, in StationPart p) => StandsAsBuilding(p) ? BuildingRefusal(em, GroundOf(p)) : null;
 
+        /// <summary>
+        /// How a passenger platform stands to dangerous goods (#1728): refused under the limit, warned about under the preferred
+        /// distance. On a viaduct or in a tunnel it passes over or under them, as a road does.
+        /// </summary>
+        /// <param name="platform">The platform reshaped, if any: it may stay as near as it is.</param>
+        internal static Judgement PlatformJudgement(EntityManager em, Entity segment, PlatformPlan plan, Entity platform = default)
+        {
+            Judgement worst = Judgement.Ok;
+            if (!HasDanger(em)) return worst;
+            List<PlatformZone.Piece> pieces = PlatformZone.Pieces(plan);
+            if (pieces.Count == 0) return worst;
+            bool separate = PlatformBuilds.LevelOf(em, segment, plan.From, plan.To) != StationLevel.Surface;
+            List<PlatformZone.Piece> old = platform == Entity.Null ? null : PlatformZone.Pieces(StationQueries.Plan(em, platform));
+            bool oldSeparate = old != null && StationPartPlacer.LevelOf(em, platform) != StationLevel.Surface;
+            foreach (HazardSite s in Dangerous(em, at: pieces[pieces.Count / 2].Ground.Centre))
+            {
+                Judgement j = PlatformZone.Judge(pieces, separate, s);
+                if (j.IsOk || (old != null && PlatformZone.Distance(pieces, separate, s) >= PlatformZone.Distance(old, oldSeparate, s) - 0.01f)) continue;
+                worst = Judgement.Worst(worst, j);
+            }
+
+            return worst;
+        }
+
         /// <summary>Whether a placed model is a building, which keeps its distance; street furniture, trees and vehicles are none.</summary>
         public static bool IsBuilding(AssetDefinition d) => d.Type != BuildingType.Prop && d.Type != BuildingType.Vehicle;
 

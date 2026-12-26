@@ -94,6 +94,7 @@ namespace OpenSquare.Simulation.Stations
                 offer = PlatformOffers.WithCutAlready(offer, before.CostCents, before.VolumeM3);
             }
 
+            offer.Danger = Freight.FreightZones.PlatformJudgement(em, segment, plan, platform);
             return offer;
         }
 

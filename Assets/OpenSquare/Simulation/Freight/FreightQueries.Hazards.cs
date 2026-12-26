@@ -311,7 +311,8 @@ namespace OpenSquare.Simulation.Freight
             AddParcels(em, sites);
             sites.AddRange(OtherHazards(em));
             if (now != null) sites.RemoveAll(s => now.Exists(n => HazardSources.TooNear(n, s)));
-            FreightSurroundings around = like.Classes != 0 ? FreightSurroundings.Of(em, ground, now) : null;
+            // Not platforms: one of an older city may have stood nearer, and cannot be told from a newer one (#1728).
+            FreightSurroundings around = like.Classes != 0 ? FreightSurroundings.Of(em, ground, now, platforms: false) : null;
             foreach (Rect2 r in ground)
             {
                 // A hand's breadth of grace, for its strip is measured in other pieces than when it was drawn.

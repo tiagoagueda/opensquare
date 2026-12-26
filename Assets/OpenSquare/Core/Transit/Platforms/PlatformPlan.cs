@@ -130,6 +130,8 @@ namespace OpenSquare.Core.Transit
         ClearWidth,
         /// <summary>What carries it cannot be built there (#1398, A12): a bridge deck that does not widen, a tunnel too shallow, a cutting too deep.</summary>
         Structure,
+        /// <summary>Near dangerous goods (#1728).</summary>
+        Danger,
     }
 
     /// <summary>One check's judgement over a stretch of the platform, metres along its segment (the whole platform for most).</summary>

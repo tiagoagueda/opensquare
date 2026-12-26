@@ -508,13 +508,97 @@ namespace OpenSquare.Tests
             var request = new LoadingPlaceRequest { Kind = LoadingPlaceKind.ParcelPlatform, Host = LoadingHost.Platform, From = 330f, To = 410f, Side = -1, Width = 6f };
             LoadingPlacePlan free = FreightQueries.CheckPlatform(Em, Track, request);
             Assert.That(free.Allowed, Is.True, free.Reason);
+            // A tank this near the platform is refused by now (#1728): one of an older city, put down before the platform was.
+            StationEditor.RemovePlatform(Em, StationQueries.Platforms(Em).Single());
             float back = LoadingPlaceChecks.StretchOf(StationQueries.Track(Em, Track), 0.6f, 0.65f, -1, 6f).Bounds().w;
             var tank = new PlaceFreightStorageCommand(new float2(370f, back + Hard - 2f + 7f), new float2(14f, 14f), 0f, FreightStorageKind.Tank, 1_000, TankProduct.Oil, PlaceFlags.None);
             tank.Apply(Em, 1);
             Assert.That(tank.Reason, Is.Null);
+            StationEditor.CreatePlatform(Em, Track, 300f, 450f, -1, 6f, PlatformKind.Heavy, default);
             LoadingPlacePlan near = FreightQueries.CheckPlatform(Em, Track, request);
             Assert.That(near.Allowed, Is.False);
             Assert.That(near.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+        }
+
+        // Where the back of a platform 6 m wide on the +z side is.
+        float PlatformBack() => StationQueries.Check(Em, Track, 300f, 450f, -1, 6f).BackPoints[0].z;
+
+        void Tank(float x, float z)
+        {
+            var tank = new PlaceFreightStorageCommand(new float2(x, z), new float2(14f, 14f), 0f, FreightStorageKind.Tank, 1_000, TankProduct.Oil, PlaceFlags.None);
+            tank.Apply(Em, 1);
+            Assert.That(tank.Reason, Is.Null);
+        }
+
+        [Test]
+        public void APassengerPlatformKeepsItsDistanceToATank()
+        {
+            float back = PlatformBack();
+            Tank(330f, back + Hard - 1f + 7f);
+            var near = new DrawPlatformCommand(new float3(370f, 0f, 0f), 300f, 450f, -1, 6f);
+            PlatformPlan plan = StationQueries.Check(Em, Track, 300f, 450f, -1, 6f);
+            PlatformOffers.Judge(plan, PlatformSites.Offer(Em, Track, plan));
+            Assert.That(plan.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger), "the tool");
+            near.Apply(Em, 1);
+            Assert.That(near.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger), "and the command");
+            Assert.That(StationQueries.Platforms(Em), Is.Empty);
+            var far = new DrawPlatformCommand(new float3(420f, 0f, 0f), 360f, 480f, -1, 6f);
+            far.Apply(Em, 1);
+            Assert.That(far.Reason, Is.Null, "further along the track");
+        }
+
+        [Test]
+        public void APassengerPlatformIsWarnedAboutUnderThePreferredDistance()
+        {
+            Tank(330f, PlatformBack() + (Hard + Preferred) * 0.5f + 7f);
+            PlatformPlan plan = StationQueries.Check(Em, Track, 300f, 450f, -1, 6f);
+            PlatformOffer offer = PlatformSites.Offer(Em, Track, plan);
+            Assert.That(offer.Danger.IsWarning, Is.True);
+            Assert.That(offer.Danger.Reason, Is.EqualTo(FreightPlaceRules.NearDanger));
+            PlatformOffers.Judge(plan, offer);
+            Assert.That(plan.Allowed, Is.True);
+        }
+
+        [Test]
+        public void ATankOrARackKeepsItsDistanceToAPassengerPlatform()
+        {
+            float back = PlatformBack();
+            Assert.That(StationEditor.CreatePlatform(Em, Track, 300f, 450f, -1, 6f, PlatformKind.Heavy, default), Is.Not.EqualTo(Entity.Null));
+            Assert.That(FreightQueries.CheckStorage(Em, TankAt(330f, back + Hard - 1f + 7f)).Reason, Is.EqualTo(FreightPlaceRules.TooNearPlatform));
+            FreightPartPlan warned = FreightQueries.CheckStorage(Em, TankAt(330f, back + Hard + 1f + 7f));
+            Assert.That(warned.Allowed, Is.True, warned.Reason);
+            Assert.That(warned.Reason, Is.EqualTo(FreightPlaceRules.NearPlatform));
+            Assert.That(FreightQueries.CheckStorage(Em, TankAt(330f, back + Preferred + 1f + 7f)).Reason, Is.Not.EqualTo(FreightPlaceRules.NearPlatform));
+            Assert.That(CheckRack(255f).Reason, Is.EqualTo(FreightPlaceRules.TooNearPlatform), "a rack that ends 5 m from it");
+            Assert.That(CheckRack(255f, TankProduct.Food).Allowed, Is.True);
+        }
+
+        [Test]
+        public void AStandingPlatformMayBeReshapedButNoNearer()
+        {
+            Tank(480f, PlatformBack() + 3f + 7f);   // its near edge at x 473
+            Entity platform = StationEditor.CreatePlatform(Em, Track, 300f, 470f, -1, 6f, PlatformKind.Heavy, default);   // as an older city has it
+            Judgement Danger(float from, float to)
+            {
+                PlatformPlan plan = StationQueries.Check(Em, Track, from, to, -1, 6f);
+                return PlatformSites.Offer(Em, Track, plan, platform).Danger;
+            }
+
+            Assert.That(Danger(300f, 470f).IsOk, Is.True, "as it stands");
+            Assert.That(Danger(200f, 470f).IsOk, Is.True, "longer the other way");
+            Assert.That(Danger(300f, 460f).IsRefused, Is.False, "shorter");
+            Assert.That(Danger(300f, 480f).IsRefused, Is.True, "nearer");
+        }
+
+        [Test]
+        public void WhatStoodByAPlatformComesBack()
+        {
+            Entity rack = Rack(255f);
+            StationEditor.CreatePlatform(Em, Track, 300f, 450f, -1, 6f, PlatformKind.Heavy, default);   // 5 m from it, as in an older city
+            LoadingPlace p = Em.GetComponentData<LoadingPlace>(rack);
+            Assert.That(FreightQueries.RestoreRefusal(Em, rack, p), Is.Null, "a resize undone");
+            LoadingPlacePlan longer = FreightQueries.CheckResize(Em, rack, p.From - 20f, p.To, p.Width);
+            Assert.That(longer.Allowed, Is.True, longer.Reason);
         }
 
         [Test]

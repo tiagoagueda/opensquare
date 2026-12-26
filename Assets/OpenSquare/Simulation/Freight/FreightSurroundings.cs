@@ -26,7 +26,7 @@ using Unity.Mathematics;
 namespace OpenSquare.Simulation.Freight
 {
     /// <summary>
-    /// The buildings and public roads near ground where dangerous goods would be loaded or stored (#1363): the other way
+    /// The buildings, public roads and passenger platforms near ground where dangerous goods would be loaded or stored (#1363): the other way
     /// round of <see cref="FreightZones"/>, with the same distances. Collected once for a drawing, judged stretch by stretch.
     /// </summary>
     sealed class FreightSurroundings
@@ -38,6 +38,13 @@ namespace OpenSquare.Simulation.Freight
             public float HalfWidth;
         }
 
+        struct PlatformThere
+        {
+            public List<PlatformZone.Piece> Pieces;
+            public bool Separate;
+        }
+
+        readonly List<PlatformThere> m_Platforms = new List<PlatformThere>();
         readonly List<Rect2> m_Buildings = new List<Rect2>();
         readonly List<Road> m_Roads = new List<Road>();
         readonly HazardSite[] m_Site = new HazardSite[1];
@@ -48,7 +55,8 @@ namespace OpenSquare.Simulation.Freight
         /// <param name="now">Where the place stands already (a resize): what is too near to that is not asked about again.</param>
         /// <param name="ownPlan">For an airport's fuel (#1728): its plan; its parts and the station in its terminal do not count.</param>
         /// <param name="own">That airport, where it stands.</param>
-        public static FreightSurroundings Of(EntityManager em, List<Rect2> ground, List<HazardSite> now, AirportPlan ownPlan = null, Airport own = null)
+        /// <param name="platforms">Whether passenger platforms count too (#1728).</param>
+        public static FreightSurroundings Of(EntityManager em, List<Rect2> ground, List<HazardSite> now, AirportPlan ownPlan = null, Airport own = null, bool platforms = true)
         {
             var s = new FreightSurroundings { m_OwnPlan = ownPlan, m_Own = own };
             if (ground.Count == 0) return s;
@@ -63,11 +71,13 @@ namespace OpenSquare.Simulation.Freight
             s.m_Near = new float4(all.xy - reach, all.zw + reach);
             s.AddBuildings(em);
             s.AddRoads(em);
+            if (platforms) s.AddPlatforms(em);
             if (now != null)
             {
                 now = now.ConvertAll(Dangerous);
                 s.m_Buildings.RemoveAll(b => HazardZones.Building(b, now).IsRefused);
                 s.m_Roads.RemoveAll(r => HazardZones.Road(r.Curve, r.Curve.A.y, r.Curve.D.y, r.Separate, r.HalfWidth, now).IsRefused);
+                s.m_Platforms.RemoveAll(p => now.Exists(n => PlatformZone.Judge(p.Pieces, p.Separate, n).IsRefused));
             }
 
             return s;
@@ -87,8 +97,12 @@ namespace OpenSquare.Simulation.Freight
             Judgement worst = Judgement.Ok;
             foreach (Rect2 b in m_Buildings) worst = Judgement.Worst(worst, HazardZones.Building(b, m_Site));
             foreach (Road r in m_Roads) worst = Judgement.Worst(worst, HazardZones.Road(r.Curve, r.Curve.A.y, r.Curve.D.y, r.Separate, r.HalfWidth, m_Site));
-            return worst.IsOk ? worst : new Judgement(worst.Verdict, worst.IsRefused ? FreightPlaceRules.TooNearOthers : FreightPlaceRules.NearOthers, worst.Value, worst.Bound);
+            Judgement platform = Judgement.Ok;
+            foreach (PlatformThere p in m_Platforms) platform = Judgement.Worst(platform, PlatformZone.Judge(p.Pieces, p.Separate, m_Site[0]));
+            return Judgement.Worst(Said(worst, FreightPlaceRules.TooNearOthers, FreightPlaceRules.NearOthers), Said(platform, FreightPlaceRules.TooNearPlatform, FreightPlaceRules.NearPlatform));
         }
+
+        static Judgement Said(in Judgement j, string refused, string warned) => j.IsOk ? j : new Judgement(j.Verdict, j.IsRefused ? refused : warned, j.Value, j.Bound);
 
         void Add(in Rect2 r)
         {
@@ -278,6 +292,22 @@ namespace OpenSquare.Simulation.Freight
                 }
 
                 if (d != null) Add(FreightQueries.GroundOf(a.Position, new float2((float)d.WidthMetres, (float)d.DepthMetres), a.Yaw));
+            }
+        }
+
+        // Not those on a monorail's beam: its station counts as a building.
+        void AddPlatforms(EntityManager em)
+        {
+            const float widest = 60f;
+            foreach (Entity e in StationQueries.Platforms(em))
+            {
+                Entity track = em.GetComponentData<Platform>(e).Segment;
+                if (track == Entity.Null || !em.Exists(track) || !em.HasComponent<RoadSegment>(track)) continue;
+                float4 b = em.GetComponentData<RoadSegment>(track).Curve.BoundsXZ();
+                if (b.z + widest < m_Near.x || b.x - widest > m_Near.z || b.w + widest < m_Near.y || b.y - widest > m_Near.w) continue;
+                List<PlatformZone.Piece> pieces = PlatformZone.Pieces(StationQueries.Plan(em, e));
+                if (pieces.Count == 0 || AirportEditor.InTerminal(m_OwnPlan, pieces[pieces.Count / 2].Ground.Centre)) continue;
+                m_Platforms.Add(new PlatformThere { Pieces = pieces, Separate = StationPartPlacer.LevelOf(em, e) != StationLevel.Surface });
             }
         }
 
