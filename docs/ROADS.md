@@ -1070,9 +1070,10 @@ masts: the landmark's model is the bridge).
   (`FindJoinableNode`, `FindJoinableSegment`, the road tool's preview alike):
   a street under the viaduct keeps its own end. A deck's free ends are
   joined at any height, as any road's.
-- **Bascules.** Tower Bridge's road deck runs over its `[movable]` span at
-  its level, so the movable-bridge machinery (`MovableBridgeSystem.LanesOn`)
-  bars its lanes while the bascules are raised, as for a road's own bascule.
+- **Bascules.** Tower Bridge's road deck and the Erasmusbrug's run over the
+  landmark's `[movable]` span at its level, so the movable-bridge machinery
+  (`MovableBridgeSystem.LanesOn`) bars the lanes while the bascules are raised,
+  as for a road's own bascule.
 - **Price and upkeep.** A deck costs nothing on top of the landmark (it is
   the landmark's), but it is road like any other for upkeep: its length and
   cross-section are in the roads' yearly upkeep (`RoadUpkeepSystem`, by
