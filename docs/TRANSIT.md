@@ -2998,7 +2998,10 @@ saved, it is built again at each transport rebuild):
 
 - **Nodes:** each platform (at its middle), each way in from the street (a
   street entrance, a stair head, an end ramp's foot, a unit entrance, and a
-  building, concourse or hall at street level), and the spaces inside
+  building, concourse or hall at street level; a preset's station building,
+  `unit_facade`, too, #1605, but it opens straight only onto platforms on the
+  ground: one in a tunnel or on a viaduct needs its own stairs, escalators or
+  lift, `StationPartChecks.OpensOnto`), and the spaces inside
   (footbridges, underpasses, concourses over the tracks).
 - **Ways**, timed by kind (`WalkTimes`, constants until tuned in play):
   walking 1.3 m/s on the level; stairs at 0.3 m/s up their rise plus 2.5 m at

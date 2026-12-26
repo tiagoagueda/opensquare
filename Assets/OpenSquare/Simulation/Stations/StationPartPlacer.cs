@@ -366,7 +366,9 @@ namespace OpenSquare.Simulation.Stations
                 if (sp.Platform != Entity.Null && nodes.TryGetValue(sp.Platform, out int onto) && WalksFrom(sp.Kind)) routes.Link(a, onto);
                 foreach (Entity l in StationEditor.LinksOf(em, part))
                 {
-                    if (nodes.TryGetValue(l, out int b)) routes.Link(a, b);
+                    if (!nodes.TryGetValue(l, out int b)) continue;
+                    if (routes.IsPlatform(b) && !StationPartChecks.OpensOnto(sp.Kind, routes.LevelOf(b))) continue; // #1605
+                    routes.Link(a, b);
                 }
             }
 
