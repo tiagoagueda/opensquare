@@ -3185,7 +3185,10 @@ The states are scripts in `Tools/hudrun/screens/`:
 your own: `Build\StandaloneWindows64\OpenSquare.exe`) and a GPU. No window
 opens (#908): each player runs with `-batchmode` and draws the city camera
 and the HUD into a texture, which it saves, so it also runs in a session with
-no desktop (a service, a CI runner nobody is signed in to). A first player,
+no desktop (a service, a CI runner nobody is signed in to). The camera is
+drawn at the end of LateUpdate (`OffscreenShots`), once every presenter has
+queued the frame's terrain and models; earlier, a picture has only sky and
+roads (#1703). A first player,
 started with `-osgraphicsprobe`, says which graphics device it got; with
 none, the script says so and takes no pictures. `-Window` plays the scripts
 in borderless windows instead, as before.
