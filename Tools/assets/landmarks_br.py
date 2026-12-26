@@ -46,8 +46,15 @@ snapping ordinary viaducts to the deck ends (issue #925).
   underside 63 m (the seamark). Estimated: the deck's width (26 m: the two carriageways 12.6 m apart), the lane width (3 m), the
   road's level elsewhere (66.5 m at the ends of the steel spans, 69 m over the side openings' middles, falling at 4.05 per cent
   to 22 m at chainage 5 600 m and to 12 m at the Caju end, and at 3.4 per cent to 8 m at the land; 8 m at both ends of the
-  channel stretch and 24 m over its openings), the girders' depth (9 m steel, 5 m concrete), the concrete spans (stylised:
-  about 80 m), the piers. Built in ten pieces joined end to end along the middle line, as the Oresund Bridge is in
+  channel stretch and 24 m over its openings), the girders' depth (9 m steel, 5 m concrete, 2.2 m on the shore at Rio), the
+  piers' sizes. The piers' places (read 26 December 2026): OSM maps each pier in the bay (ways with bridge:support, 1364417206
+  to 1364420460): every 80 m from chainage 1 865 m (the drawings' P39), then 90 and 115 m to the first steel pier, 111 and 91 m
+  after the last one and every 80 m again, and every 80 m over the Niterói channel. The drawings (Informes de la Construcción
+  304, 1978) agree: 80 m, and 61.70 m from P38 to the end of the "elevado da Av. Rio de Janeiro", the viaduct on the shore at
+  Rio, whose simply supported spans are 32 m (engenharia360.com; its joints show every 32 m on aerial pictures, from chainage
+  308 to 1 718 m). OSM has the port's avenue (way 879992084) under the middle of that viaduct, so its supports are drawn as two
+  columns under one crosshead; their sizes and the piers on land that OSM does not map are estimated. The same drawing has the
+  road level at 24.8 m from the viaduct to chainage 5 000 m, higher than here. Built in ten pieces joined end to end along the middle line, as the Oresund Bridge is in
   landmarks_north_europe.py (see "Bridges in pieces" there): the main piece is the three steel spans.
 - Ponte Hercílio Luz, Florianópolis (1926). Wikidata (Q1500721): 821 m, main span 340 m, 75 m high (taken as the towers' tops
   above the sea). The length used is OSM's (the road's line, 816 m, abutment to abutment), not Wikidata's 821 m; the main span is
@@ -350,19 +357,27 @@ RN_STEEL = (6698.0, 6898.0, 7198.0, 7398.0)    # piers of the steel spans: 200 +
 RN_DECK = 72.0                                  # the road at mid-span (Wikidata's height)
 RN_STEEL_DEPTH = 9.0                            # road to the girder's underside: 72 - 63 m (the seamark's clearance)
 RN_CONCRETE_DEPTH = 5.0                         # estimate
+RN_SHORE_DEPTH = 2.2                            # estimate: the beams of the 32 m spans on the shore at Rio
 RN_HALF = 13.0                                  # estimate: the carriageways 12.6 m apart
 RN_ROAD_A = [(0.0, 12.0), (5600.0, 22.0), (RN_STEEL[0], 66.5), (RN_STEEL[1], 71.5), ((RN_STEEL[1] + RN_STEEL[2]) / 2, RN_DECK),
              (RN_STEEL[2], 71.5), (RN_STEEL[3], 66.5), (RN_LINE_A.length, 8.0)]
-RN_ROAD_B = [(0.0, 8.0), (190.0, 24.0), (420.0, 24.0), (RN_LINE_B.length, 8.0)]
-RN_WEST_SPANS = 84                              # concrete spans from the Caju end to the steel spans (stylised)
-RN_EAST_SPANS = 21
-RN_B_SPANS = 18
-RN_WEST_CUTS = (0, 20, 25, 30, 36, 60, RN_WEST_SPANS)   # the Rio approach's pieces, in spans: short ones in the curve (at most 12.5 degrees of bend)
-RN_B_CUT = 13                                   # the channel stretch in two pieces, at the 13th pier
+RN_ROAD_B = [(0.0, 8.0), (182.8, 24.0), (422.2, 24.0), (RN_LINE_B.length, 8.0)]
+RN_COLUMN_X, RN_COLUMN = 7.5, 1.0               # estimate: the shore's columns, off the middle and half their side
+RN_SHORE_END = 1718.0                           # where the viaduct on the shore at Rio meets the first span of the bridge over the bay
 
 
-def rn_piers(t0, t1, n):
+def rn_row(t0, t1, n):
+    """n equal spans from t0 to t1: the piers' chainages."""
     return [t0 + (t1 - t0) * k / n for k in range(n + 1)]
+
+
+# The piers' chainages (see the docstring): the shore's every 32 m, P38, the bay's from P39 to P97, P98 and the first steel pier.
+RN_SHORE = [0.0] + rn_row(20.4, RN_SHORE_END, 53)
+RN_WEST = RN_SHORE + [1785.2] + rn_row(1865.1, 6491.4, 58) + [6581.1, RN_STEEL[0]]
+RN_EAST = [RN_STEEL[3], 7508.9] + rn_row(7600.4, 8957.5, 17) + [9037.3, RN_LINE_A.length]
+RN_CHANNEL = [0.0, 23.2, 103.0] + rn_row(182.8, 1219.9, 13) + [1299.7, 1379.5, RN_LINE_B.length]
+RN_WEST_CUTS = (0, 50, 58, 63, 69, 93, len(RN_WEST) - 1)   # the Rio approach's pieces, by pier: short ones in the curve (at most 12.5 degrees of bend)
+RN_B_CUT = 14                                   # the channel stretch in two pieces, at this pier
 
 
 def rn_girder(m, road, ta, tb, tm, depth, mat):
@@ -370,7 +385,9 @@ def rn_girder(m, road, ta, tb, tm, depth, mat):
     za, zb = ta - tm, tb - tm
     ya, yb = road(ta), road(tb)
     deckbox(m, "asphalt", -RN_HALF, RN_HALF, za, ya - 0.6, ya, zb, yb - 0.6, yb)
-    deckbox(m, mat, -6.5, 6.5, za, ya - depth, ya - 0.6, zb, yb - depth, yb - 0.6)
+    webs = [(x - 0.8, x + 0.8) for x in (-9.0, -3.0, 3.0, 9.0)] if depth == RN_SHORE_DEPTH else [(-6.5, 6.5)]
+    for x0, x1 in webs:
+        deckbox(m, mat, x0, x1, za, ya - depth, ya - 0.6, zb, yb - depth, yb - 0.6)
     deckbox(m, "concrete_light", -0.3, 0.3, za, ya, ya + 0.9, zb, yb, yb + 0.9)
     for s in (-1, 1):
         x0, x1 = sorted((s * (RN_HALF - 0.35), s * RN_HALF))
@@ -386,6 +403,15 @@ def rn_pier(m, road, t, tm, depth, half_x, half_z):
         m.box("concrete_dark", -half_x - 2.0, half_x + 2.0, -6.0, 2.5, z - half_z - 2.0, z + half_z + 2.0)   # the footing at the water
 
 
+def rn_shore_support(m, road, t, tm):
+    """A support of the viaduct on the shore: two columns under one crosshead, the port's avenue between them."""
+    z = t - tm
+    y1 = road(t) - RN_SHORE_DEPTH
+    for x in (-RN_COLUMN_X, RN_COLUMN_X):
+        m.box("concrete", x - RN_COLUMN, x + RN_COLUMN, -6.0, y1 - 1.5, z - RN_COLUMN, z + RN_COLUMN)
+    m.box("concrete_dark", -10.5, 10.5, y1 - 1.5, y1, z - RN_COLUMN - 0.2, z + RN_COLUMN + 0.2)
+
+
 def rn_lamp(m, pid, road, t, tm):
     z = t - tm
     y = road(t) + 0.9
@@ -394,18 +420,28 @@ def rn_lamp(m, pid, road, t, tm):
     lamp_light(pid, 0.0, y + 11.2, z)
 
 
+def rn_on_shore(line_road, t):
+    """Whether this support is one of the viaduct on the shore at Rio."""
+    return line_road is rn_road_a and t < RN_SHORE_END + 1.0
+
+
 def rn_build(pid, line_road, t0, t1, piers, lit):
     def build(m):
         tm = (t0 + t1) / 2
         for ta, tb in zip(piers, piers[1:]):
             steel = ta >= RN_STEEL[0] - 1.0 and tb <= RN_STEEL[3] + 1.0 and line_road is rn_road_a
-            rn_girder(m, line_road, ta, tb, tm, RN_STEEL_DEPTH if steel else RN_CONCRETE_DEPTH, "paint_grey" if steel else "concrete")
+            depth = RN_STEEL_DEPTH if steel else RN_SHORE_DEPTH if rn_on_shore(line_road, tb) else RN_CONCRETE_DEPTH
+            rn_girder(m, line_road, ta, tb, tm, depth, "paint_grey" if steel else "concrete")
         for t in piers:
+            if rn_on_shore(line_road, t):
+                rn_shore_support(m, line_road, t, tm)
+                continue
             big = line_road is rn_road_a and any(abs(t - p) < 1.0 for p in RN_STEEL)
             rn_pier(m, line_road, t, tm, RN_STEEL_DEPTH if big else RN_CONCRETE_DEPTH, 8.0 if big else 4.5, 4.0 if big else 1.6)
         if lit:
-            for ta, tb in zip(piers, piers[1:]):
-                rn_lamp(m, pid, line_road, (ta + tb) / 2, tm)
+            for k, (ta, tb) in enumerate(zip(piers, piers[1:])):
+                if k % 2 == 0 or not rn_on_shore(line_road, tb):      # on the shore's short spans every other one
+                    rn_lamp(m, pid, line_road, (ta + tb) / 2, tm)
     return build
 
 
@@ -421,6 +457,12 @@ def rn_tables(line_road, t0, t1, piers, at):
     tm = (t0 + t1) / 2
     solids, deck = [], []
     for t in piers:
+        if rn_on_shore(line_road, t):
+            depth = RN_SHORE_DEPTH if t < RN_SHORE_END - 1.0 else RN_CONCRETE_DEPTH      # the last one holds the bay's girder too
+            for x in (-RN_COLUMN_X, RN_COLUMN_X):
+                solids.append((x, t - tm, RN_COLUMN, RN_COLUMN, line_road(t) - RN_SHORE_DEPTH - 1.5))
+            deck.append((t - tm, line_road(t) - depth))
+            continue
         big = line_road is rn_road_a and any(abs(t - p) < 1.0 for p in RN_STEEL)
         depth = RN_STEEL_DEPTH if big else RN_CONCRETE_DEPTH
         solids.append((0.0, t - tm, 8.0 if big else 4.5, 4.0 if big else 1.6, line_road(t) - depth - 1.5))
@@ -436,16 +478,16 @@ def rn_tables(line_road, t0, t1, piers, at):
 
 
 def rn_register():
-    west = rn_piers(0.0, RN_STEEL[0], RN_WEST_SPANS)
-    east = rn_piers(RN_STEEL[3], RN_LINE_A.length, RN_EAST_SPANS)
-    chan = rn_piers(0.0, RN_LINE_B.length, RN_B_SPANS)
-    cuts = RN_WEST_CUTS
+    west, east, chan, cuts = RN_WEST, RN_EAST, RN_CHANNEL, RN_WEST_CUTS
     pieces = []
     for k in range(len(cuts) - 1):
         ps = west[cuts[k]:cuts[k + 1] + 1]
         osm = "way/1064954353" if k == 0 else "way/5082900"
         pieces.append((f"{RN_ID}-rio-{k + 1}", f"Rio-Niterói Bridge, Rio approach {k + 1}", RN_LINE_A, rn_road_a, ps, osm, True,
-                       f"a concrete viaduct of {ps[-1] - ps[0]:.0f} m on piers about 80 m apart"))
+                       f"a concrete viaduct of {ps[-1] - ps[0]:.0f} m " + (
+                           "along the port on the shore, on pairs of columns 32 m apart" if k == 0
+                           else "from the shore, on pairs of columns 32 m apart, out over the bay, on piers 80 m apart" if k == 1
+                           else "on piers 80 m apart")))
     pieces.append((RN_ID, "Rio-Niterói Bridge, navigation spans", RN_LINE_A, rn_road_a, list(RN_STEEL), "way/37312440", True,
                    "the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of "
                    "clearance under the main span"))

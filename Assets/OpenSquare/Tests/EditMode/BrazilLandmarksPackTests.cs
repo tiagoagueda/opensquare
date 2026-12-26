@@ -167,6 +167,45 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheRioNiteroiBridgeStandsOnItsRealPiers()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            // On the shore at Rio (#1705): pairs of columns every 32 m, the port's avenue between them (engenharia360.com; the
+            // joints on aerial pictures); the first span is the rest of the way from OSM's end of the bridge.
+            List<(double X, double Z, double HalfX, double HalfZ, double Top)> shore = a["ponte-rio-niteroi-rio-1"].Clearance.Solids
+                .Select(s => (s.X, s.Z, s.HalfX, s.HalfZ, s.Top)).OrderBy(s => Math.Round(s.Z, 1)).ToList();
+            Assert.That(shore.Count, Is.EqualTo(2 * 51));
+            for (int i = 0; i < shore.Count; i += 2)
+            {
+                Assert.That(Math.Abs(shore[i].X - shore[i + 1].X) - 2 * shore[i].HalfX, Is.EqualTo(13).Within(0.1), "room for the avenue");
+                if (i >= 4) Assert.That(shore[i].Z - shore[i - 2].Z, Is.EqualTo(32).Within(0.2), $"span {i / 2} of the viaduct on the shore");
+            }
+
+            // Over the bay every 80 m (OSM maps each pier), and 90 and 115 m before the steel spans.
+            foreach (string id in new[] { "ponte-rio-niteroi-rio-3", "ponte-rio-niteroi-rio-4", "ponte-rio-niteroi-rio-5", "ponte-rio-niteroi-rio-6" })
+            {
+                List<double> spans = Spans(a[id]);
+                if (id.EndsWith("6", StringComparison.Ordinal))
+                {
+                    Assert.That(spans[spans.Count - 2], Is.EqualTo(89.7).Within(0.5), id);
+                    Assert.That(spans[spans.Count - 1], Is.EqualTo(116.9).Within(0.5), id);
+                    spans.RemoveRange(spans.Count - 2, 2);
+                }
+
+                Assert.That(spans, Is.All.EqualTo(79.8).Within(2), id);
+            }
+
+            Assert.That(Spans(a[RioNiteroiMain]), Is.EqualTo(new[] { 200.0, 300, 200 }).Within(0.5), "the steel spans");
+        }
+
+        /// <summary>The distances between a bridge's piers, one solid each, along it.</summary>
+        static List<double> Spans(AssetDefinition piece)
+        {
+            List<(double X, double Z)> piers = piece.Clearance.Solids.Select(s => ((double)s.X, (double)s.Z)).OrderBy(p => p.Item2).ToList();
+            return piers.Zip(piers.Skip(1), (p, q) => Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Z - p.Z) * (q.Z - p.Z))).ToList();
+        }
+
+        [Test]
         public void TheHercilioLuzBridgeCarriesItsRoadAndTwoSharedPaths()
         {
             AssetDefinition a = Assets()[Hercilio];
