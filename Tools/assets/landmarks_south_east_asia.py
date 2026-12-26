@@ -3054,13 +3054,15 @@ def pb_mark(m, place, s0, s1, x, w=0.15):
     m.face("trim_white", [(q[0], y, q[1]) for q, y in p], (p[0][0][0], y0 - 5.0, p[0][0][1]))
 
 
-def pb_block(m, mat, place, s, along, x0, x1, y0, y1):
-    """A block across the line at s: x0 to x1, `along` metres long."""
+def pb_block(m, mat, place, s, along, x0, x1, y0, y1, side=0):
+    """A block across the line at s: x0 to x1, `along` metres long. side 1 or -1: only its half after s, or before it."""
     a, b = place(s, x0), place(s, x1)
     d = math.hypot(b[0] - a[0], b[1] - a[1])
     ux, uz = (b[0] - a[0]) / d, (b[1] - a[1]) / d
     vx, vz = -uz * along / 2, ux * along / 2
-    q = [(a[0] - vx, a[1] - vz), (b[0] - vx, b[1] - vz), (b[0] + vx, b[1] + vz), (a[0] + vx, a[1] + vz)]
+    v0, w0 = (0.0, 0.0) if side > 0 else (-vx, -vz)
+    v1, w1 = (0.0, 0.0) if side < 0 else (vx, vz)
+    q = [(a[0] + v0, a[1] + w0), (b[0] + v0, b[1] + w0), (b[0] + v1, b[1] + w1), (a[0] + v1, a[1] + w1)]
     p = [(x, y0, z) for x, z in q] + [(x, y1, z) for x, z in q]
     m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
@@ -3149,21 +3151,38 @@ def pb_lamps(m, pid, place, piers):
             lamp_light(pid, x, y + 9.9, z)
 
 
-def pb_pier(m, place, s, old=False):
-    """A viaduct's pier: a crosshead on four columns (three before the widening), on a pile cap at the water."""
+def pb_side(piers, s):
+    """Which part of the pier at s a piece draws: 0 the whole; where it meets the next piece there is one pier, and each draws the
+    half under its own deck (1 the half after s, -1 the half before it), as the Dona Ana and Great Seto bridges' pieces do."""
+    if s == piers[0] and s > 1.0:
+        return 1
+    return -1 if s == piers[-1] and s < PB_LEN - 1.0 else 0
+
+
+def pb_narrow(s, old, main):
+    """Whether the pier at s is a viaduct's of 1985; those at the main span's ends carry its wider deck too."""
+    return old and not main and min(abs(s - e) for e in PB_MAIN) > 1.0
+
+
+def pb_pier(m, place, s, old=False, side=0):
+    """A viaduct's pier: a crosshead on four columns (three before the widening), on a pile cap at the water; side: see pb_side."""
     y = pb_road(s) - PB_DEPTH
+
+    def block(mat, along, x0, x1, y0, y1):
+        pb_block(m, mat, place, s, along, x0, x1, y0, y1, side)
+
     if old:
-        pb_block(m, "concrete", place, s, 2.2, -9.2, 9.2, y - 1.5, y)
+        block("concrete", 2.2, -9.2, 9.2, y - 1.5, y)
         for x in (-6.4, 0.0, 6.4):
-            pb_block(m, "concrete", place, s, 1.5, x - 0.75, x + 0.75, 1.4, y - 1.5)
-        pb_block(m, "concrete_dark", place, s, 4.6, -9.4, 9.4, -0.6, 1.4)
-        pb_block(m, "concrete_dark", place, s, 3.2, -8.2, 8.2, -6.0, -0.6)
+            block("concrete", 1.5, x - 0.75, x + 0.75, 1.4, y - 1.5)
+        block("concrete_dark", 4.6, -9.4, 9.4, -0.6, 1.4)
+        block("concrete_dark", 3.2, -8.2, 8.2, -6.0, -0.6)
         return
-    pb_block(m, "concrete", place, s, 2.2, -12.2, 12.2, y - 1.5, y)
+    block("concrete", 2.2, -12.2, 12.2, y - 1.5, y)
     for x in (-9.6, -3.2, 3.2, 9.6):
-        pb_block(m, "concrete", place, s, 1.5, x - 0.75, x + 0.75, 1.4, y - 1.5)
-    pb_block(m, "concrete_dark", place, s, 4.6, -12.6, 12.6, -0.6, 1.4)
-    pb_block(m, "concrete_dark", place, s, 3.2, -11.4, 11.4, -6.0, -0.6)
+        block("concrete", 1.5, x - 0.75, x + 0.75, 1.4, y - 1.5)
+    block("concrete_dark", 4.6, -12.6, 12.6, -0.6, 1.4)
+    block("concrete_dark", 3.2, -11.4, 11.4, -6.0, -0.6)
 
 
 def pb_pylon(m, pid, place, s):
@@ -3204,8 +3223,10 @@ def pb_tables(place, piers, main, at, old=False):
                 x, z = at(*place(s, side * PB_LEG_X))
                 solids.append((x, z, 2.4, 3.2, PB_TOWER_H))
         else:
-            x, z = at(*place(s, 0.0))
-            solids.append((x, z, 9.4 if narrow else 12.6, 2.3, pb_road(s) - PB_DEPTH - 1.5))
+            side = pb_side(piers, s)
+            half = 1.15 if side else 2.3
+            x, z = at(*place(s + side * half, 0.0))
+            solids.append((x, z, 9.4 if pb_narrow(s, old, main) else 12.6, half, pb_road(s) - PB_DEPTH - 1.5))
     deck = []
     for s in mid:
         x, z = at(*place(s, 0.0))
@@ -3246,7 +3267,7 @@ def pb_register(pid, name, piers, osm, what, main=False, old=False):
             if s in PB_TOWERS:
                 pb_pylon(m, pid, place, s)
             else:
-                pb_pier(m, place, s, old and not main)
+                pb_pier(m, place, s, pb_narrow(s, old, main), pb_side(piers, s))
         finish(m, pid)
 
     lat, lon = origin_at(full, pid, mid[0], mid[1], heading)

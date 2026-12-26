@@ -201,7 +201,7 @@ namespace OpenSquare.Tests
             Assert.That(a[MasjidSultan].DepthMetres, Is.EqualTo(61.8).Within(1), "with the steps before its front");
             // The Penang Bridge's pylons, 101 m (OSM).
             Assert.That(a[PenangMain].HeightMetres, Is.EqualTo(101).Within(0.1));
-            Assert.That(a[PenangMain].DepthMetres, Is.EqualTo(445.2).Within(1), "spans of 107.5, 225 and 107.5 m and half a pier at each end");
+            Assert.That(a[PenangMain].DepthMetres, Is.EqualTo(440.5).Within(0.5), "spans of 107.5, 225 and 107.5 m");
         }
 
         [Test]
@@ -448,6 +448,22 @@ namespace OpenSquare.Tests
                     Assert.That(Math.Sqrt((end.X - start.X) * (end.X - start.X) + (end.Z - start.Z) * (end.Z - start.Z)), Is.LessThan(0.1), join);
                     Assert.That(end.Y, Is.EqualTo(start.Y).Within(0.02), join);
                 }
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ThePenangBridgesPiecesShareOnePierWhereTheyMeet(bool of1985)
+        {
+            // #1705: each piece draws the half of the pier under its own deck, so the two halves make one pier 4.6 m long.
+            Dictionary<string, AssetDefinition> a = Assets();
+            string[] pieces = of1985 ? Penang1985Pieces : PenangPieces;
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                var piers = a[pieces[i]].Clearance.Solids.Where(s => s.HalfX > 9).OrderBy(s => s.Z).ToList();
+                Assert.That(piers[0].HalfZ, Is.EqualTo(i == 0 ? 2.3 : 1.15).Within(0.01), $"{pieces[i]}: its first pier");
+                Assert.That(piers[piers.Count - 1].HalfZ, Is.EqualTo(i == pieces.Length - 1 ? 2.3 : 1.15).Within(0.01), $"{pieces[i]}: its last pier");
+                Assert.That(piers.Skip(1).Take(piers.Count - 2).All(s => Math.Abs(s.HalfZ - 2.3) < 0.01), Is.True, $"{pieces[i]}: whole piers between");
             }
         }
 
