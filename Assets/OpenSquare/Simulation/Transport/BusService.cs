@@ -465,7 +465,7 @@ namespace OpenSquare.Simulation.Transport
             public int TimetableHeadway;
 
             /// <summary>The round as it runs now (leg times are learnt from the buses), its layover and the buses its headways need.</summary>
-            public ServicePlan Plan => ServicePlan.Of(Def, LegSeconds, 0f, RunRoundSecondsOverRound);
+            public ServicePlan Plan => ServicePlan.Of(Def, LegSeconds, 0f, RunRoundSecondsOverRound, PlannedTerminusStop);
 
             /// <summary>The round as the vehicle cards and the console compare vehicles on it, the termini without a run-round loop too (#1698).</summary>
             public LineGeometry RoundGeometry
@@ -2717,7 +2717,7 @@ namespace OpenSquare.Simulation.Transport
             m_Alighted.Clear();
             m_Boarded.Clear();
             StopCall late = Boarding.Serve(line.TypeOf(run), run.Load, Queues, line.Number, run.At, tick, m_Alighted, m_Boarded);
-            RecordBoarding(line, run.At, tick, hour, late, m_Boarded, includeLeg: false, run: run);
+            RecordBoarding(line, run.At, tick, hour, late, m_Boarded, late: true, run: run);
             Book.Line(line.Number).Departures[hour]++;
         }
 
@@ -2839,7 +2839,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            RecordBoarding(line, index, tick, hour, call, m_Boarded, includeLeg: true, run: run);
+            RecordBoarding(line, index, tick, hour, call, m_Boarded, late: false, run: run);
             run.ArrivedTick = tick;
             run.DwellSeconds = call.DwellSeconds;
             // A vehicle close behind the one ahead waits a little, so they spread out (#718, BusService.Headway.cs); the wait is not counted in the dwell the leg times learn.
@@ -2911,7 +2911,7 @@ namespace OpenSquare.Simulation.Transport
             Stats.OutsideTurnedAway += Queues.RemoveWhere(line.Number, index, OutsideLinks.IsOutsideRider);
         }
 
-        void RecordBoarding(Line line, int index, ulong tick, int hour, in StopCall call, List<Rider> boarded, bool includeLeg, Run run = null)
+        void RecordBoarding(Line line, int index, ulong tick, int hour, in StopCall call, List<Rider> boarded, bool late, Run run = null)
         {
             float wait = 0f;
             foreach (Rider r in boarded)
@@ -2920,11 +2920,10 @@ namespace OpenSquare.Simulation.Transport
             }
 
             NoteRiders(line, boarded, wait); // punctuality and share for the operator's company (#1411)
-            float metres = includeLeg ? line.LegMetres[index] : 0f;
-            Book.RecordCall(line.Number, hour, call, wait, line.TypeOf(run).ComfortCapacity, line.TypeOf(run).Capacity, metres, late: !includeLeg);
+            Book.RecordCall(line.Number, hour, call, wait, line.TypeOf(run).ComfortCapacity, line.TypeOf(run).Capacity, line.LegMetres[index], late);
             if (!CoachLinks.IsEdgeKey(line.Round[index].Key)) Book.RecordStop(line.Round[index].Key, call.Boarded + call.Alighted); // riders a day at the stop (#1519)
             // The leg it sets off on, for the ridership map (#674); a late call adds to the call already counted.
-            Book.RecordLeg(line.Number, LegLayoutOf(line), line.Round.Count, index, call, line.TypeOf(run).ComfortCapacity, late: !includeLeg);
+            Book.RecordLeg(line.Number, LegLayoutOf(line), line.Round.Count, index, call, line.TypeOf(run).ComfortCapacity, late);
         }
 
         /// <summary>The key of a line's round of stops (<see cref="LegLayouts"/>), which its figures per leg are counted over (#674).</summary>

@@ -192,11 +192,18 @@ namespace OpenSquare.Core.Transit
         /// <summary>Seconds over the whole round a hauled train's locomotive spends running round its coaches at the termini, on top of the rests (<see cref="RunRound"/>); 0 for every other vehicle.</summary>
         public readonly int RunRoundSeconds;
 
+        /// <summary>
+        /// Seconds of the planned stop at each terminus where it rests, which the running seconds have: people get off and on
+        /// during the rest, so a vehicle stands for the longer of the two, not for both (#1707). 0 for freight trains, whose
+        /// stop is their work.
+        /// </summary>
+        public readonly float StopSeconds;
+
         public ServicePlan(TransitMode mode, float runningSeconds, int termini) : this(mode, runningSeconds, termini, 0)
         {
         }
 
-        public ServicePlan(TransitMode mode, float runningSeconds, int termini, int runRoundSeconds, bool leavesMap = false)
+        public ServicePlan(TransitMode mode, float runningSeconds, int termini, int runRoundSeconds, bool leavesMap = false, float stopSeconds = 0f)
         {
             Mode = mode;
             RunningSeconds = Math.Max(0f, runningSeconds);
@@ -205,10 +212,11 @@ namespace OpenSquare.Core.Transit
             int share = (int)(RunningSeconds * TransitModes.LayoverShareBp(mode) / 10_000f / Termini);
             LayoverSeconds = Math.Max(TransitModes.MinLayoverSeconds(mode), share);
             RunRoundSeconds = Math.Max(0, runRoundSeconds);
+            StopSeconds = TransitSystems.Of(mode).Freight ? 0f : Math.Max(0f, stopSeconds);
         }
 
         /// <summary>One whole round including the rests (and any running round): the time between a vehicle's departures from the first stop.</summary>
-        public float CycleSeconds => RunningSeconds + LayoverSeconds * Rests + RunRoundSeconds;
+        public float CycleSeconds => RunningSeconds + Math.Max(0f, LayoverSeconds * Rests + RunRoundSeconds - StopSeconds * Rests);
 
         /// <summary>Vehicles needed to leave the first stop every <paramref name="headwaySeconds"/>.</summary>
         public int VehiclesFor(int headwaySeconds) => headwaySeconds <= 0 ? 0 : (int)Math.Ceiling(CycleSeconds / headwaySeconds - 1e-4);
@@ -227,8 +235,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>Spare vehicles a fleet keeps for breakdowns and maintenance: one in ten, at least one.</summary>
         public static int Spares(int vehicles) => vehicles <= 0 ? 0 : Math.Max(1, (vehicles + 9) / 10);
 
-        /// <summary>The plan of a line from its legs' running seconds and a dwell per stop, and the seconds its locomotives spend running round over a round (<see cref="RunRound.OverRound"/>).</summary>
-        public static ServicePlan Of(TransitLine line, IReadOnlyList<float> legSeconds, float dwellSecondsPerStop, int runRoundSeconds = 0)
+        /// <summary>The plan of a line from its legs' running seconds and a dwell per stop, and the seconds its locomotives spend running round over a round (<see cref="RunRound.OverRound"/>); <paramref name="terminusStopSeconds"/>: the stop at a terminus that the legs' seconds have in them already (#1707).</summary>
+        public static ServicePlan Of(TransitLine line, IReadOnlyList<float> legSeconds, float dwellSecondsPerStop, int runRoundSeconds = 0, float terminusStopSeconds = 0f)
         {
             float total = 0f;
             foreach (float s in legSeconds)
@@ -237,7 +245,8 @@ namespace OpenSquare.Core.Transit
             }
 
             List<long> round = line.RoundStops();
-            return new ServicePlan(line.Mode, total + round.Count * dwellSecondsPerStop, line.TerminusIndices().Count, runRoundSeconds, round.Exists(CoachLinks.IsEdgeKey));
+            return new ServicePlan(line.Mode, total + round.Count * dwellSecondsPerStop, line.TerminusIndices().Count, runRoundSeconds, round.Exists(CoachLinks.IsEdgeKey),
+                dwellSecondsPerStop + terminusStopSeconds);
         }
     }
 }

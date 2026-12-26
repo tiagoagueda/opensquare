@@ -47,6 +47,24 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            /// <summary>The planned stop, seconds, the mean over the termini where its vehicles rest (not the map edge): part of that rest (<see cref="ServicePlan.StopSeconds"/>, #1707).</summary>
+            float PlannedTerminusStop
+            {
+                get
+                {
+                    float sum = 0f;
+                    int rests = 0;
+                    foreach (int t in Termini)
+                    {
+                        if (t == OutsideIndex || t >= PlannedDwells.Count) continue;
+                        sum += PlannedDwells[t];
+                        rests++;
+                    }
+
+                    return rests > 0 ? sum / rests : 0f;
+                }
+            }
+
             /// <summary>The types of its vehicles in service, one each (#1577); its own type when none runs.</summary>
             internal List<TransitVehicleType> VehicleTypes()
             {
