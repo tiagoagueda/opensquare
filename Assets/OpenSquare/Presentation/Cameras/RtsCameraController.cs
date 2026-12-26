@@ -930,8 +930,9 @@ namespace OpenSquare.Presentation.Cameras
             if (m_Target == null)
             {
                 bool was = m_Bore != null;
-                if (!was) TunnelCamera.Enters(N(m_TargetFocus), N(to), N(transform.position), m_TargetDistance, out m_Bore);
-                if (m_Bore != null) to = F(TunnelCamera.Move(ref m_Bore, N(m_TargetFocus), N(to)));
+                System.Numerics.Vector3 start = N(m_TargetFocus);
+                if (!was) TunnelCamera.Enters(start, N(to), N(transform.position), m_TargetDistance, out m_Bore, out start);
+                if (m_Bore != null) to = F(TunnelCamera.Move(ref m_Bore, start, N(to)));
                 if (was && m_Bore == null) to.y = MapSession.GroundHeight(to.x, to.z);
             }
 

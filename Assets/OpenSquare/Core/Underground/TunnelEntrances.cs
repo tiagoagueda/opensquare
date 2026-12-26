@@ -236,10 +236,22 @@ namespace OpenSquare.Core.Underground
                     TunnelPortalKind.Hood or TunnelPortalKind.VentedHood => -Math.Max(5f, site.Hood),
                     _ => -0.2f,
                 };
+                // The hill's foot may reach over the road a little before the mouth: open as far as it does.
+                while (from > -FootReach && FootOver(site, o, from)) from -= 0.25f;
                 cuts.Add(new EntranceCut { Opening = grown, From = from, To = to + 4f });
             }
 
             return cuts;
+        }
+
+        /// <summary>How far before a mouth the hill's foot is cut off the road, at most, metres.</summary>
+        const float FootReach = 6f;
+
+        /// <summary>Whether the ground lies over the road before the mouth: by its middle, for beside it a cutting's slope may well be higher.</summary>
+        static bool FootOver(EntranceSite site, in EntranceOpening o, float z)
+        {
+            float side = o.Outline.HalfWidth * 0.5f, over = o.Y + CutFloor;
+            return site.Ground(o.X, z) > over || site.Ground(o.X - side, z) > over || site.Ground(o.X + side, z) > over;
         }
 
         static bool Covered(EntranceSite site, in EntranceOpening o, float z)

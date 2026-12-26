@@ -19,6 +19,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>The free camera goes in, and stays in, only this close to what it looks at; zoomed out further it rises out of the ground.</summary>
         public const float FreeFrom = 40f;
 
+        /// <summary>The free camera goes in when it is no higher than this over what it looks at, a share of its distance (about 37 degrees down; its own angle at 40 m is 25).</summary>
+        const float SteepestIn = 0.6f;
+
         /// <summary>What the free camera looks at in a tunnel: this far above the road or rails, metres.</summary>
         public const float FocusHeight = 1.6f;
 
@@ -161,12 +164,14 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>
         /// Whether the free camera goes in when what it looks at moves from one place on the ground to another: through
-        /// an open mouth, inwards, on the level of the road there, and with the camera itself lower than the mouth's
-        /// roof and near. So it never drops in from the hill above, nor from high up.
+        /// an open mouth, inwards, on the level of the road there, with the camera near and not looking steeply down.
+        /// So it never drops in from the hill above, nor from high up.
         /// </summary>
-        public static bool Enters(Vector3 from, Vector3 to, Vector3 camera, float distance, out TunnelBore bore)
+        /// <param name="start">The place just within the mouth where it went in, to go on from with <see cref="Move(ref TunnelBore, Vector3, Vector3)"/>.</param>
+        public static bool Enters(Vector3 from, Vector3 to, Vector3 camera, float distance, out TunnelBore bore, out Vector3 start)
         {
             bore = null;
+            start = from;
             if (distance > FreeFrom || !TunnelBoreRegistry.NearMouth(to.X, to.Z)) return false;
             foreach (TunnelBore b in TunnelBoreRegistry.All)
             {
@@ -182,14 +187,18 @@ namespace OpenSquare.Core.Underground
                     float t = before / (before - after), x = from.X + (to.X - from.X) * t - mouth.X, z = from.Z + (to.Z - from.Z) * t - mouth.Z;
                     if (Math.Abs(x * inward.Y - z * inward.X) > b.Outline.HalfWidth) continue;
                     // The hill over the mouth is as much "before" it as the road is: the level tells them apart.
-                    if (Math.Abs(from.Y - mouth.Y) > 3f || camera.Y > mouth.Y + b.Outline.Roof || camera.Y < mouth.Y + b.Outline.Floor - 3f) continue;
+                    if (Math.Abs(from.Y - mouth.Y) > 3f || camera.Y > mouth.Y + Math.Max(b.Outline.Roof, FocusHeight + distance * SteepestIn) || camera.Y < mouth.Y + b.Outline.Floor - 3f) continue;
                     bore = b;
+                    // However far before the mouth the move began (a slow frame, a fast one): from there it would be out again at once.
+                    start = new Vector3(mouth.X + x + inward.X * 0.05f, mouth.Y, mouth.Z + z + inward.Y * 0.05f);
                     return true;
                 }
             }
 
             return false;
         }
+
+        public static bool Enters(Vector3 from, Vector3 to, Vector3 camera, float distance, out TunnelBore bore) => Enters(from, to, camera, distance, out bore, out _);
 
         /// <summary>
         /// Moves what the free camera looks at through the tunnels: along the bore it is in, never through a wall, on into the

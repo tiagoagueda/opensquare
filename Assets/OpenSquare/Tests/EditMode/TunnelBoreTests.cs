@@ -354,6 +354,34 @@ namespace OpenSquare.Tests
             Assert.IsFalse(TunnelCamera.Enters(before + new Vector3(8f, 0, 0), after + new Vector3(8f, 0, 0), new Vector3(8f, 2f, -10f), 10f, out _), "beside the mouth");
         }
 
+        [TestCase(0.3f, 10f, 3f)]
+        [TestCase(12f, 14f, 5f)]
+        [TestCase(30f, 38f, 18f)]
+        public void TheFreeCameraGoesInHoweverLongTheStepAndFromItsOwnAngle(float step, float distance, float height)
+        {
+            TunnelBore bore = Bore(0, 400);
+            Use(bore);
+            var from = new Vector3(0.5f, 0f, -step * 0.6f);
+            Vector3 to = from + new Vector3(0f, 0f, step);
+            Assert.IsTrue(TunnelCamera.Enters(from, to, new Vector3(0f, height, -distance), distance, out TunnelBore into, out Vector3 start));
+            Vector3 focus = TunnelCamera.Move(ref into, start, to);
+            Assert.AreSame(bore, into, "still in it after the step");
+            Assert.That(focus.Z, Is.EqualTo(to.Z).Within(0.01f));
+            Assert.That(focus.Y, Is.InRange(0.5f, 3f), "over the road, not on the hill");
+        }
+
+        [Test]
+        public void TheHillsFootIsCutOffTheRoadBeforeTheMouth()
+        {
+            TunnelBore bore = Bore(0f, 200f);
+            SharedEntrance e = SharedEntrance.Of(new List<TunnelBore> { bore })[0];
+            e.Site.Ground = (x, z) => z <= -2f ? 0f : Math.Min(20f, (z + 2f) * 3f);
+            Assert.IsTrue(e.Holes().Exists(h => h.Cuts(new Vector3(0f, 0.5f, -1.8f))));
+            Assert.IsFalse(e.Holes().Exists(h => h.Cuts(new Vector3(0f, 0.5f, -4f))));
+            e.Site.Ground = (x, z) => z <= 0f ? 0f : 20f;
+            Assert.IsFalse(e.Holes().Exists(h => h.Cuts(new Vector3(0f, 0.5f, -1.8f))), "nothing to cut on a level approach");
+        }
+
         [Test]
         public void TheFreeCameraGoesThroughAndOutAtTheOtherEnd()
         {
