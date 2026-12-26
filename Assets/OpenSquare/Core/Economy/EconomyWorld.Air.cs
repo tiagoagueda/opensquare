@@ -12,7 +12,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>Whether an airport's cargo sheds answer for a link.</summary>
         bool ByAirport(ExternalLink l) => l.View.Mode == TransportMode.Air && l.View.Airport != 0 && Services.Air != null;
 
-        /// <summary>Whether a link crosses a border: one to the country and the world beyond the neighbours.</summary>
+        /// <summary>Whether a link leads beyond the neighbours: to the country and the world together, so part of its trade crosses a border.</summary>
         bool Abroad(ExternalLink l) => m_Regions[l.View.RegionId].Kind == RegionKind.OutsideWorld;
 
         void StartAirTrade()
