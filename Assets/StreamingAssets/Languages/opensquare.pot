@@ -4928,7 +4928,7 @@ msgstr ""
 msgid "It is on a runway, a taxiway or an apron road."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Air/HeliportParts.cs Assets/OpenSquare/Core/Air/SeaplaneParts.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+#: Assets/OpenSquare/Core/Air/HeliportParts.cs Assets/OpenSquare/Core/Air/SeaplaneParts.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Something else stands here."
 msgstr ""
 
@@ -22991,7 +22991,7 @@ msgstr ""
 msgid "Locked: {0}."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Outside the map."
 msgstr ""
 
@@ -25305,6 +25305,11 @@ msgstr ""
 msgid "Too tall to fit under the bridge: {0} short of clearance."
 msgstr ""
 
+#. Why a road or railway cannot be built: it would run over a part of an airport.
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.Airports.cs
+msgid "An airport's runway, taxiway, apron or building is in the way."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.LayAgain.cs
 msgid "Something was built where the track lay."
 msgstr ""
@@ -25527,7 +25532,7 @@ msgstr ""
 msgid "The tide would rise and fall in the tunnel: join it to still water."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
+#: Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
 msgid "Buildings are in the way."
 msgstr ""
 
@@ -25827,7 +25832,7 @@ msgstr ""
 msgid "The airport company always handles here."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "An airport cannot stand in the water."
 msgstr ""
 
@@ -25850,13 +25855,13 @@ msgstr ""
 msgid "The ground is too steep here even to level it."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
+msgid "A road or railway runs through it."
+msgstr ""
+
 #. A check of the airport tool: the kerb, where cars drop passengers at the terminal, must run beside a road.
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 msgid "The kerb needs a road beside it."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
-msgid "A road or railway runs through it."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs

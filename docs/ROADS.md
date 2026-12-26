@@ -984,6 +984,20 @@ there; the landmark's pier positions are the thing to correct. The
 player's road through a landmark's pier is still refused, and so is an
 imported road through a road bridge's pier.
 
+### Airports
+
+A surface road or track is refused where it would run over what an airport
+takes (issue #1703; docs/AVIATION.md, "What an airport takes"): its runways
+with their strips, taxiways, aprons, stands and buildings, truck docks and
+lorry yards included. The empty ground inside the airport's outline may be
+crossed. The tool says "An airport's runway, taxiway, apron or building is in
+the way." before the click and the command checks it again
+(`RoadNetworkEditor.Airports.cs`). So are a roundabout (its island counts) and
+a road made wider, and a goods yard's tracks. A tunnel passes under all of it. A bridge is judged by the
+height limits, and is designed round the airport's buildings: the deck over
+their roofs, no pier on them. A city import builds its roads as mapped, and
+what stands already is never asked again.
+
 ### Landmark structures carry their own networks
 
 A landmark bridge or viaduct placed as an asset carries what it carries in

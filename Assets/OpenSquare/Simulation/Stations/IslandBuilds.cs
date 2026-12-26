@@ -529,7 +529,7 @@ namespace OpenSquare.Simulation.Stations
                         // The old stretch again, joining the cuts.
                         var again = new List<Entity>();
                         RoadNetworkEditor.WithEndpointSnap(CutReach,
-                            () => RoadNetworkEditor.BuildRoad(em, oldCurve, taken[0].Section, mode, context, out _, out _, null, TunnelLayout.Auto, default, again));
+                            () => RoadNetworkEditor.AsItStood(() => RoadNetworkEditor.BuildRoad(em, oldCurve, taken[0].Section, mode, context, out _, out _, null, TunnelLayout.Auto, default, again)));
                         TakenTrack.GiveTo(em, taken, again);
                         junctions.Laid(old, again);
                         junctions.GiveBack(em);
@@ -928,7 +928,7 @@ namespace OpenSquare.Simulation.Stations
                     TakenTrack t = taken[i];
                     var again = new List<Entity>();
                     RoadNetworkEditor.WithEndpointSnap(CutReach,
-                        () => RoadNetworkEditor.BuildRoad(em, t.Curve, t.Section, t.Mode, context, out _, out _, null, TunnelLayout.Auto, default, again));
+                        () => RoadNetworkEditor.AsItStood(() => RoadNetworkEditor.BuildRoad(em, t.Curve, t.Section, t.Mode, context, out _, out _, null, TunnelLayout.Auto, default, again)));
                     TakenTrack.GiveTo(em, new[] { t }, again);
                     junctions.Laid(pieces[i], again);
                 }

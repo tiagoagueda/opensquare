@@ -163,7 +163,8 @@ namespace OpenSquare.Simulation.Roads
                 // Nor through a goods terminal built there since, as any track laid (#1646).
                 bool separate = t.Vertical.Elevates() || t.Vertical.Tunnels();
                 if ((Freight.FreightGuard.CrossingRefusal(em, t.Curve, t.Curve.A.y, t.Curve.D.y, separate, t.Road, t.Takes, t.HalfWidth, stood) ??
-                     (t.Road ? Freight.FreightZones.RoadAgainRefusal(em, t.Curve, t.Curve.A.y, t.Curve.D.y, separate, t.HalfWidth, stood) : null)) is string goods) return goods;
+                     (t.Road ? Freight.FreightZones.RoadAgainRefusal(em, t.Curve, t.Curve.A.y, t.Curve.D.y, separate, t.HalfWidth, stood) : null) ??
+                     AirportRefusal(em, t.Curve, t.HalfWidth, separate)) is string goods) return goods;   // nor over an airport's ground (#1703)
             }
 
             var touched = new HashSet<Entity>();

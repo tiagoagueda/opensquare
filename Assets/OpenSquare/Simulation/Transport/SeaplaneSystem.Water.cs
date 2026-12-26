@@ -390,9 +390,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             long today = Today(em, out long ms);
-            part.OpensDay = editor || today == long.MinValue
-                ? long.MinValue
-                : today + Core.Setup.ConstructionSpeeds.Days(SeaplanePartCatalog.BuildDays(part), Core.Setup.GameSetup.Current.ConstructionSpeed);
+            part.OpensDay = Core.Setup.ConstructionSpeeds.OpensDay(today, SeaplanePartCatalog.BuildDays(part), editor);
             costCents = editor ? 0 : SeaplanePartCatalog.PriceCents(part);
             part.CostCents = costCents;
             partId = b.Plan.Add(part).Id;

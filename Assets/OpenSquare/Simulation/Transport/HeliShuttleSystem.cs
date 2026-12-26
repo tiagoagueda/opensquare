@@ -54,6 +54,7 @@ namespace OpenSquare.Simulation.Transport
         {
             SyncHeightLimits();
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            if (Core.Setup.GameSetup.Current.Has(Core.Setup.Cheats.InstantConstruction)) Heliports.OpenAll(clock.DayNumber);
             // Whether a pad stands in a congested area is asked once a day (#1444), with or without lines: the town grows round it.
             bool ask = clock.DayNumber != Heliports.CongestedDay;
             if (Lines.Count == 0 && !ask)

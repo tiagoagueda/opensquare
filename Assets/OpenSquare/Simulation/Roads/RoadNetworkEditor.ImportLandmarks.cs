@@ -14,7 +14,7 @@ namespace OpenSquare.Simulation.Roads
     public static partial class RoadNetworkEditor
     {
         /// <summary>Whether the road editor is building a city import's piece, mapped where it is (#1123, #1116).</summary>
-        static bool ImportsAsMapped => s_ImportCurve.HasValue || s_ImportRail.HasValue;
+        static bool ImportsAsMapped => s_ImportCurve.HasValue || (s_ImportRail.HasValue && s_ImportRail.Value.mapped);
 
         /// <summary>Whether a piece built since the last <see cref="TakeThroughLandmark"/> passes through a landmark's solid.</summary>
         static bool s_ThroughLandmark;

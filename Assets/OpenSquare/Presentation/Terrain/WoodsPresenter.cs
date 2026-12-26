@@ -12,11 +12,13 @@ using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Assets;
 using OpenSquare.Simulation.Services;
+using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Zoning;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
+using AirportBook = OpenSquare.Core.Air.AirportBook;
 
 namespace OpenSquare.Presentation.Terrain
 {
@@ -28,8 +30,8 @@ namespace OpenSquare.Presentation.Terrain
     /// (<see cref="TerrainMap.GeneratedCover"/>); on real maps the import's <c>cover</c> layer, or Natural and
     /// Protected land in the plan where an older map has none. Only natural and protected land is drawn, and open
     /// land not yet planned gets a lone tree now and then. Trees follow their stands (<see cref="ForestStands"/>):
-    /// young ones small, felled ones gone. Roads, buildings, services and placed things hide the trees where they
-    /// stand (<see cref="GroundClearing"/>); building does not fell the stand.
+    /// young ones small, felled ones gone. Roads, buildings, services, airports and placed things hide the trees where
+    /// they stand (<see cref="GroundClearing"/>); building does not fell the stand.
     /// The map is drawn in blocks of <see cref="BlockSize"/> metres, each two still model sets (one tree in three
     /// out to <see cref="WoodsLayout.FarDistance"/>, the rest to <see cref="WoodsLayout.NearShare"/> of it, both
     /// set by the graphics detail), filled a few at a time, nearest first, and filled again when what they show
@@ -69,7 +71,8 @@ namespace OpenSquare.Presentation.Terrain
         Biome m_Biome;
         int m_AssetCatalog = -1;
         uint m_Plan = uint.MaxValue, m_Ground = uint.MaxValue, m_Stands = uint.MaxValue;
-        uint m_Roads = uint.MaxValue, m_Buildings = uint.MaxValue, m_Services = uint.MaxValue, m_Placed = uint.MaxValue;
+        uint m_Roads = uint.MaxValue, m_Buildings = uint.MaxValue, m_Services = uint.MaxValue, m_Placed = uint.MaxValue, m_Airports = uint.MaxValue;
+        AirportBook m_AirportBook;
         readonly uint[][] m_Keys = new uint[6][];
 
         // The tint: one texel per TintCell metres, filled a few rows a frame.
@@ -125,7 +128,7 @@ namespace OpenSquare.Presentation.Terrain
             m_TintPixels = null;
             m_TintRow = -1;
             m_Plan = m_Ground = m_Stands = uint.MaxValue;
-            m_Roads = m_Buildings = m_Services = m_Placed = uint.MaxValue;
+            m_Roads = m_Buildings = m_Services = m_Placed = m_Airports = uint.MaxValue;
             Shader.SetGlobalFloat(s_CoverActive, 0f);
         }
 
@@ -163,8 +166,12 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             uint roads = RoadVersion(em), buildings = BuildingPlacement.Version(em), services = ServiceBuildings.Version(em), placed = PlacedAssets.Version(em);
-            if (roads != m_Roads || buildings != m_Buildings || services != m_Services || placed != m_Placed)
+            AirportBook book = AirportSystem.Of(em.World)?.Book;
+            uint airports = book?.Revision ?? 0u;
+            if (roads != m_Roads || buildings != m_Buildings || services != m_Services || placed != m_Placed || airports != m_Airports || book != m_AirportBook)
             {
+                m_Airports = airports;
+                m_AirportBook = book;
                 m_Roads = roads;
                 m_Buildings = buildings;
                 m_Services = services;
@@ -255,6 +262,10 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             foreach (PlacedAsset a in PlacedAssets.All(em)) ClearAsset(a.AssetKey, a.Position, a.Yaw, a.SizeFactor, 25f);
+
+            // Airports, from the day they are ordered (issue #1703).
+            if (m_AirportBook == null) return;
+            foreach (Core.Air.Airport a in m_AirportBook.All) Core.Air.AirportClearing.Add(a, m_Clearing);
         }
 
         /// <summary>Hides the trees under a model at a place: its width and depth, turned with it; none smaller than <paramref name="minArea"/> m² (a bench, a planted tree).</summary>
