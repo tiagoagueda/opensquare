@@ -10,8 +10,8 @@ using UnityEngine.UIElements;
 namespace OpenSquare.Tests
 {
     /// <summary>
-    /// The dock's options card (issue #1703): no button or read-out lies over another, and each stays inside its own
-    /// row, at the screen sizes where text and pixels round differently.
+    /// The dock's options card (issue #1703): no button, read-out or name lies over another, each stays inside its own
+    /// row, and a long name leaves room for the buttons, at the screen sizes where text and pixels round differently.
     /// </summary>
     [Category(TestCategories.Text)]
     public class DockCardLayoutTests
@@ -64,6 +64,7 @@ namespace OpenSquare.Tests
                     Figures(count),
                     Switch(),
                     Choice(count, "Terminal"),
+                    Valued(count),
                 };
                 body.Add(OptionsCard.Build(rows, Element, true, () => { }, out ScrollView scroll));
                 root.Add(body);
@@ -73,9 +74,24 @@ namespace OpenSquare.Tests
                 Assert.That(shown.Count, Is.EqualTo(rows.Count));
                 Assert.That(shown[0].worldBound.height, Is.GreaterThan(0f), "The offscreen panel must have laid out.");
                 var options = new List<VisualElement>();
-                foreach (VisualElement row in shown)
+                for (int i = 0; i < shown.Count; i++)
                 {
-                    foreach (VisualElement option in row.Query(className: "os-option").ToList())
+                    VisualElement row = shown[i];
+                    List<VisualElement> buttons = row.Query(className: "os-option").ToList();
+                    // A long name must not squeeze the buttons into a column.
+                    if (rows[i].Count > 1 && rows[i][0].Value == null)
+                    {
+                        int abreast = buttons.FindAll(b => Mathf.Abs(b.worldBound.yMin - buttons[0].worldBound.yMin) <= Tolerance).Count;
+                        if (abreast < Mathf.Min(3, count)) failures.Add($"{count} a row: only {abreast} abreast beside \"{rows[i][0].Name}\"");
+                    }
+
+                    foreach (VisualElement name in row.Query(className: "os-dock-option-name").ToList())
+                    {
+                        name.name = "name " + i;
+                        buttons.Add(name);
+                    }
+
+                    foreach (VisualElement option in buttons)
                     {
                         Rect o = option.worldBound, r = row.worldBound;
                         if (o.xMin < r.xMin - Tolerance || o.xMax > r.xMax + Tolerance || o.yMin < r.yMin - Tolerance || o.yMax > r.yMax + Tolerance)
@@ -110,6 +126,20 @@ namespace OpenSquare.Tests
             return row;
         }
 
+        /// <summary>Settings that show their value under the pictogram, none of them lit: the airport tools' rows, which overlapped.</summary>
+        static List<HudMenuOption> Valued(int count)
+        {
+            string[] values = { "right", "20 m", "ramp", "13 m", "heliport", "350 kW", "no cap", "check-in desk", "2" };
+            var row = new List<HudMenuOption>();
+            for (int i = 0; i < count; i++)
+            {
+                string value = values[i % values.Length];
+                row.Add(new HudMenuOption { Id = "valued." + i, Name = "Setting", IsSelected = () => false, Value = () => value, Select = () => { } });
+            }
+
+            return row;
+        }
+
         static List<HudMenuOption> Figures(int count)
         {
             var row = new List<HudMenuOption>();
@@ -129,6 +159,7 @@ namespace OpenSquare.Tests
                 e = new Button();
                 e.AddToClassList("os-tool");
                 e.AddToClassList("os-option");
+                e.EnableInClassList("os-option-valued", o.Value != null);
             }
             else
             {

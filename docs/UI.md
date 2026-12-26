@@ -328,9 +328,9 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   stepper (less, the value, more), a switch, buttons or a read-out. The key
   is read from the end of the option's name ("Smaller brush ([)"). The
   first three rows show; rarer ones fold under More. The card is 360 units
-  wide whatever it holds, and in a row with a name only the buttons wrap:
-  sized by their contents, rows overlapped at some screen sizes (#1703). An
-  option greyed by a lock, the state or another office says why on mouse-over.
+  wide whatever it holds; in a row with a name the buttons wrap beside it
+  and a long name wraps in its own part. Sized by their contents, rows
+  overlapped at some screen sizes (#1703). An option greyed by a lock, the state or another office says why on mouse-over.
 - **Taking a tool** in hand by its key, the search or the favourites bar
   opens the tray at its tab, unless the tab open shows it already.
 - **Greyed or hidden** (#602): a category or tab whose every tile the
