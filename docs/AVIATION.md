@@ -29,6 +29,7 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/TaxiNetwork.cs` | The taxiway network: lines split where they cross, fillets, holding positions, routing, rapid exits |
 | `Core/Air/AirportLayout.cs`, `AirportLayout.Plan.cs` | Where everything stands: the legacy layout, or one laid out from parts |
 | `Core/Air/TaxiwayPaving.cs`, `AirportCarPark.cs` | How the taxiways' pavement and the car parks are drawn, worked out without Unity (#1703) |
+| `Core/Air/AirportClearing.cs` | The ground of an airport no wild tree is drawn on (#1703) |
 | `Core/Air/AirportPresets.cs` | The presets' format, checks and layout, and converting an old airport to parts; the presets themselves are `core.transport/transport/airport-presets.toml` |
 | `Core/Air/AirportReview.cs` | The checks, the fire cover and the capacity of an airport of parts |
 | `Core/Air/Turnaround.cs` | The turnaround as a task graph (issue #1417) |
@@ -1144,6 +1145,12 @@ within its own runway range.
   then the paved runway, taxiways, aprons and stands, with a mobile crane,
   cabins and materials where each building rises. At an airport of parts
   each part follows its own works (`AirportWorks.StageOf(part, day)`).
+- **No wild trees on it** (`AirportClearing`, #1703): from the day it is
+  ordered, no tree, bush or rock is drawn on the runways with their strips,
+  the taxiways as wide as their letter's object clearance, the aprons,
+  stands, roads, yards, buildings and car parks, nor where the works stand.
+  They are hidden, not felled, as under roads (see [MAPS.md](MAPS.md)), and
+  are back when the part is removed or its order undone.
 - **Costs.** The recurring cost `transport.airports` is each open airport's
   upkeep the city pays plus its staff's wages (`AirportCharges.MonthlyCents`).
 - **Income.** Each landing at one of the city's airports

@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Terrain;
+
+namespace OpenSquare.Core.Air
+{
+    /// <summary>
+    /// The ground of an airport no wild tree, bush or rock stands on (issue #1703; docs/AVIATION.md "Drawn as a site"):
+    /// the runways with their strips, the taxiways as wide as their planes need free, the aprons, stands, roads and
+    /// buildings, and the places of the works. The same from the day it is ordered, so nothing grows back when it
+    /// opens. Only the drawing: the stands of trees are not felled, as under roads and buildings
+    /// (<see cref="GroundClearing"/>).
+    /// </summary>
+    public static class AirportClearing
+    {
+        /// <summary>Kept clear round buildings and pavement, metres.</summary>
+        public const float MarginM = 3f;
+
+        /// <summary>Half the ground of a building site's crane, cabins and materials round its piece, metres.</summary>
+        public const float SiteHalfM = 20f;
+
+        /// <summary>Clears the ground of every part of an airport, those being built too.</summary>
+        public static void Add(Airport airport, GroundClearing into)
+        {
+            AirportLayout layout = airport?.WholeLayout;
+            if (layout == null) return;
+            foreach (LaidRunway r in layout.Runways) Runway(layout, r, into);
+            foreach ((IReadOnlyList<(float x, float z)> points, CodeLetter letter, float _, float paved, AirportPart _) in TaxiwayPaving.Lines(layout))
+            {
+                Along(into, points, Math.Max(paved * 0.5f + MarginM, AerodromeCode.TaxiwayToObject(letter)));
+            }
+
+            if (layout.Network != null)
+            {
+                foreach (List<(float x, float z)> fillet in layout.Network.Fillets) Corner(into, fillet);
+            }
+
+            // The site cabins beside the runway (AirportView.AddEarthworks).
+            AirportRunway rw = layout.Runway;
+            rw.ToWorld(6.5f, layout.Side * (rw.WidthM + 30f), out float cx, out float cz);
+            into.AddRect(cx, cz, 15f, 8f, rw.DirX, rw.DirZ);
+
+            foreach (AirportPiece p in layout.Pieces)
+            {
+                if (p.Kind == AirportPieceKind.Apron) Rect(into, p.X, p.Z, p.YawDeg, 50f * p.ScaleX, 50f * p.ScaleZ);
+                else if (layout.Plan == null)
+                {
+                    (float w, float d) = OldSize(layout.Type, p.Kind);
+                    if (w > 0f) Rect(into, p.X, p.Z, p.YawDeg, w, d);
+                }
+
+                if (AirportWorks.IsSiteOf(AirportSiteStage.Building, p.Kind)) Rect(into, p.X, p.Z, p.YawDeg, SiteHalfM * 2f, SiteHalfM * 2f);
+            }
+
+            if (layout.Plan == null) return;
+            foreach (AirportPart p in layout.Plan.Parts) Part(p, into);
+        }
+
+        /// <summary>A runway with its strip, and at least the ground its earthworks bare.</summary>
+        static void Runway(AirportLayout layout, in LaidRunway r, GroundClearing into)
+        {
+            AirportRunway g = r.Geometry;
+            int code = AerodromeCode.NumberOfLength(g.LengthM);
+            float half = r.Part != null ? AerodromeCode.StripHalfWidth(code, r.BestApproach) : layout.Type.StripHalfWidthM;
+            float end = r.Part != null ? AerodromeCode.StripEnd(code, r.BestApproach) : AirportLayout.EndClearM;
+            into.AddRect(g.CentreX, g.CentreZ, g.LengthM * 0.5f + end, Math.Max(half, g.WidthM), g.DirX, g.DirZ);
+        }
+
+        static void Part(AirportPart p, GroundClearing into)
+        {
+            if (p.Points.Count == 0) return;
+            switch (p.Kind)
+            {
+                // Drawn by the runways, the taxiway lines and the apron's tiles above.
+                case AirportPartKind.Runway:
+                case AirportPartKind.Taxiway:
+                case AirportPartKind.Apron:
+                // Under the ground, or nothing at all.
+                case AirportPartKind.HydrantLine:
+                case AirportPartKind.FuelPipeline:
+                case AirportPartKind.RnavProcedure:
+                    return;
+                case AirportPartKind.ServiceRoad:
+                    Along(into, p.Points, AirportPartCatalog.ServiceRoadWidth(p) * 0.5f + MarginM);
+                    return;
+                case AirportPartKind.Pier:
+                    Along(into, p.Points, AirportTerminals.PierWidth(p) * 0.5f + MarginM);
+                    return;
+                case AirportPartKind.Connector:
+                    if (!p.Has(AirportPart.Tunnel)) Along(into, p.Points, 4f + MarginM);
+                    return;
+                case AirportPartKind.Kerb:
+                    Along(into, p.Points, 3f + MarginM);
+                    return;
+                case AirportPartKind.Stand:
+                {
+                    (float w, float d) = AirportPartCatalog.StandSize(p);
+                    Rect(into, p.At.x, p.At.z, p.HeadingDeg, w, d);
+                    return;
+                }
+
+                case AirportPartKind.ApproachLights:
+                {
+                    double h = p.HeadingDeg * Math.PI / 180;
+                    float length = AtcParts.LightsLengthM(p.Value);
+                    into.AddSegment(p.At.x, p.At.z, p.At.x - (float)Math.Sin(h) * length, p.At.z - (float)Math.Cos(h) * length, 15f);
+                    return;
+                }
+
+                default:
+                {
+                    (float w, float d) = AirportPartCatalog.Size(p);
+                    foreach ((float x, float z) in p.Points) Rect(into, x, z, p.HeadingDeg, w, d);
+                    return;
+                }
+            }
+        }
+
+        /// <summary>An old airport's models, metres across their front and deep (0: skipped, on ground cleared already).</summary>
+        static (float w, float d) OldSize(AirportType type, AirportPieceKind kind) => kind switch
+        {
+            AirportPieceKind.Stand => (AirportLayout.StandWidthM, AirportLayout.StandDepthM),
+            AirportPieceKind.Terminal => (type.TerminalWidthM, type.TerminalDepthM),
+            AirportPieceKind.JetBridge => (12f, 30f),
+            AirportPieceKind.ControlTower => (22f, 14f),
+            AirportPieceKind.FireStation => (48f, 34f),
+            AirportPieceKind.Hangar => (153f, 62f),
+            _ => (0f, 0f),
+        };
+
+        static void Rect(GroundClearing into, float x, float z, float yawDeg, float width, float depth)
+        {
+            double h = yawDeg * Math.PI / 180;
+            into.AddRect(x, z, depth * 0.5f + MarginM, width * 0.5f + MarginM, (float)Math.Sin(h), (float)Math.Cos(h));
+        }
+
+        static void Along(GroundClearing into, IReadOnlyList<(float x, float z)> line, float half)
+        {
+            for (int i = 0; i + 1 < line.Count; i++) into.AddSegment(line[i].x, line[i].z, line[i + 1].x, line[i + 1].z, half);
+        }
+
+        /// <summary>The paved corner inside a turn: the rectangle round the triangle of its two ends and its corner.</summary>
+        static void Corner(GroundClearing into, List<(float x, float z)> curve)
+        {
+            (float x, float z) a = curve[0], b = curve[curve.Count - 1], m = curve[curve.Count / 2];
+            float bx = (a.x + b.x) * 0.5f, bz = (a.z + b.z) * 0.5f;
+            // The curve's middle lies half way from the corner to the line between its ends.
+            float dx = (m.x - bx) * 2f, dz = (m.z - bz) * 2f, half = (float)Math.Sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)) * 0.5f;
+            into.AddRect(bx + dx * 0.5f, bz + dz * 0.5f, (float)Math.Sqrt(dx * dx + dz * dz) * 0.5f, half, dx, dz);
+        }
+    }
+}

@@ -3,10 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Air;
+using OpenSquare.Core.Terrain;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>How an airport is drawn (issue #1703): its taxiways as one pavement and its car parks.</summary>
+    /// <summary>How an airport is drawn (issue #1703): its taxiways as one pavement, its car parks, and the wild trees kept off its ground.</summary>
     public class AirportDrawingTests
     {
         static readonly string[] s_Presets = AirportPresets.All.Select(p => p.Id).ToArray();
@@ -225,6 +226,57 @@ namespace OpenSquare.Tests
             float half = AirportCarPark.Taken(a, 0.5f), full = AirportCarPark.Taken(a, 1f);
             Assert.That(half, Is.GreaterThan(0f));
             Assert.That(full, Is.GreaterThanOrEqualTo(half).And.LessThanOrEqualTo(1f));
+        }
+
+        // ---------------------------------------------------------------- the trees
+
+        [Test]
+        public void NoTreeStandsOnAnAirport([ValueSource(nameof(s_Presets))] string id)
+        {
+            foreach (int side in new[] { 1, -1 })
+            {
+                Airport a = Preset(id, 115f, side);
+                var clear = new GroundClearing();
+                AirportClearing.Add(a, clear);
+                AirportLayout layout = a.WholeLayout;
+                foreach (AirportPiece p in layout.Pieces) Assert.That(clear.Covers(p.X, p.Z), Is.True, $"{p.Kind} at {p.X}, {p.Z}");
+                foreach (TaxiwayPaving.Piece piece in TaxiwayPaving.Of(layout).Pieces)
+                {
+                    foreach ((double x, double z) in piece.Points) Assert.That(clear.Covers((float)x, (float)z), Is.True, $"{piece.Kind} at {x}, {z}");
+                }
+
+                foreach (AirportPart p in a.Plan.Parts)
+                {
+                    if (p.Kind != AirportPartKind.CarPark && !AirportTerminals.IsTerminalBuilding(p.Kind) && p.Kind != AirportPartKind.Stand && p.Kind != AirportPartKind.Hangar) continue;
+                    (float w, float d) = p.Kind == AirportPartKind.Stand ? AirportPartCatalog.StandSize(p) : AirportPartCatalog.Size(p);
+                    foreach (int sx in new[] { -1, 1 })
+                    {
+                        foreach (int sz in new[] { -1, 1 })
+                        {
+                            (float x, float z) = AirportTerminals.World(p, sx * w * 0.5f, sz * d * 0.5f);
+                            Assert.That(clear.Covers(x, z), Is.True, $"a corner of a {p.Kind}");
+                        }
+                    }
+                }
+
+                // The strip, and open land well away from everything.
+                (float ex, float ez) = layout.Point(a.Runway.LengthM * 0.5f + 25f, -25f);
+                Assert.That(clear.Covers(ex, ez), Is.True, "beyond the runway's end, in its strip");
+                (ex, ez) = layout.Point(0f, -600f);
+                Assert.That(clear.Covers(ex, ez), Is.False, "the woods across the runway stay");
+            }
+        }
+
+        [Test]
+        public void AnOldAirportsGroundIsClearedToo()
+        {
+            foreach (AirportType type in Airports.Types)
+            {
+                var a = new Airport { TypeId = type.Id, Runway = new AirportRunway(0f, 0f, 60f, 1_800f, 45f, 5f, 5f), Side = -1 };
+                var clear = new GroundClearing();
+                AirportClearing.Add(a, clear);
+                foreach (AirportPiece p in a.WholeLayout.Pieces) Assert.That(clear.Covers(p.X, p.Z), Is.True, $"{type.Id}: {p.Kind}");
+            }
         }
     }
 }
