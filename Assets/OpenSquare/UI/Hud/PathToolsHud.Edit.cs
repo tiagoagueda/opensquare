@@ -1,6 +1,7 @@
 using System;
 using OpenSquare.Commands;
 using OpenSquare.Core.Air;
+using OpenSquare.Core.Dock;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Farming;
 using OpenSquare.Core.Localization;
@@ -58,11 +59,33 @@ namespace OpenSquare.UI
             return steps[(i + 1) % steps.Length];
         }
 
+        /// <summary>A setting of the click tools, in the options card only while a tool that reads it is in hand: <see cref="WorksOptions"/> lists which do.</summary>
         static void WorksOption(string group, string row, int order, string id, [Localised] string name, IconKind icon, Func<string> value, Action select,
             Func<bool> selected = null) => HudRegistry.Register(new HudMenuOption
         {
-            Id = id, Group = group, Row = row, Order = order, Name = name, Icon = icon, Value = value, Select = select, IsSelected = selected,
+            Id = id, Group = group, Row = row, Order = order, Name = name, Icon = icon, Value = value, Select = select, IsSelected = selected, Shown = WhileRead(id),
         });
+
+        /// <summary>The tool every spec is on: what it has in hand decides which settings show.</summary>
+        static PathTool s_InHand;
+
+        /// <summary>
+        /// Whether a tool that reads the option is in hand (issue #1719); throws for an option <see cref="WorksOptions"/>
+        /// does not list. Asked every frame, so worked out again only when the tool changes.
+        /// </summary>
+        static Func<bool> WhileRead(string option)
+        {
+            WorksOptions.ToolsOf(option);
+            PathToolSpec asked = null;
+            bool reads = false;
+            return () =>
+            {
+                PathToolSpec spec = s_InHand != null ? s_InHand.Spec : null;
+                if (ReferenceEquals(spec, asked)) return reads;
+                asked = spec;
+                return reads = spec != null && WorksOptions.Reads(option, spec.Id);
+            };
+        }
 
         static void WaterworksOptions(string group)
         {

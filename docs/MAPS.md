@@ -1760,7 +1760,7 @@ console commands ([COMMANDS.md](COMMANDS.md)), and click tools in the
 a flood wall, a levee, a retaining wall, a quay, a navigation canal, a
 drainage channel, a mill race and a storm channel (#617); click the line, Enter builds, the length, height and price
 show as it is drawn (`WaterworksSession.PlanWall`, `PlanCanal`). The
-submenu's "sizes" row sets them within the commands' limits
+submenu's "sizes" row sets those the tool in hand reads, within the commands' limits
 (`WaterworksDesign`): the height of flood walls and levees over the ground (1
 to 10 m; a flood wall stops at 8), a quay's berth depth (3 to 25 m), which
 side a retaining wall holds the high ground on, a canal's width (2 to 40 m)

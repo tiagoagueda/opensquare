@@ -50,6 +50,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            s_InHand = tool;
             HudTool PathHudTool(PathToolSpec spec, string group, int order, [Localised] string name, IconKind icon, string feature, int firstYear = 0) => new HudTool
             {
                 Id = spec.Id, Group = group, Order = order, Name = name, Icon = icon, Feature = feature,
