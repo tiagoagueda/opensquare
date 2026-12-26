@@ -105,7 +105,7 @@ namespace OpenSquare.Tests
         public void TheCardShowsTheRebuildsWholePrice()
         {
             Bezier3 line = Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0));
-            var road = new BuildRoadCommand(line, TerraformContext.ScenarioEditor, RoadPresets.Get(RoadPresets.LocalStreet));
+            var road = new BuildRoadCommand(line, TerraformContext.ScenarioEditor, RoadPresets.Get(RoadPresets.LocalStreet)) { KeepWhole = true };   // in one piece over the hill (#1345)
             road.Apply(Em, 1);
             Entity segment = RoadNetworkEditor.FindSegment(Em, float3.zero, 5f, out _);
             CrossSection old = SegmentCrossSection.Read(Em, segment);
