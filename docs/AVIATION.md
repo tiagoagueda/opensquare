@@ -28,6 +28,8 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/AirportParts.cs`, `Core/Air/AirportPartCatalog.cs` | The parts, the plan that holds them and its save; prices, build days, upkeep and posts |
 | `Core/Air/TaxiNetwork.cs` | The taxiway network: lines split where they cross, fillets, holding positions, routing, rapid exits |
 | `Core/Air/AirportLayout.cs`, `AirportLayout.Plan.cs` | Where everything stands: the legacy layout, or one laid out from parts |
+| `Core/Air/TaxiwayPaving.cs`, `AirportCarPark.cs` | How the taxiways' pavement and the car parks are drawn, worked out without Unity (#1703) |
+| `Core/Air/AirportClearing.cs` | The ground of an airport no wild tree is drawn on (#1703) |
 | `Core/Air/AirportPresets.cs` | The presets' format, checks and layout, and converting an old airport to parts; the presets themselves are `core.transport/transport/airport-presets.toml` |
 | `Core/Air/AirportReview.cs` | The checks, the fire cover and the capacity of an airport of parts |
 | `Core/Air/Turnaround.cs` | The turnaround as a task graph (issue #1417) |
@@ -37,7 +39,7 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/AirportBook.cs` | The built airports, their save, and the money (`AirportCharges`) |
 | `Simulation/Transport/AirportSystem.cs` | Placing, converting, adding and removing parts (`AirportEditor`), upkeep, reporting, the save section |
 | `Commands/AirportCommands.cs` | The commands |
-| `Presentation/Transport/AirportView.cs` | Drawing, each part at its own construction stage |
+| `Presentation/Transport/AirportView.cs`, `AirportView.Paving.cs`, `AirportView.CarParks.cs` | Drawing, each part at its own construction stage; the taxiways' mesh; the car parks and the cars in them |
 | `Presentation/Transport/GroundVehicleView.cs` | Drawing the ground vehicles round the parked planes and in their yards, in their handlers' colours |
 | `UI/Inspect/AirportYardInspector.cs` | A vehicle yard's card: its handler, licences and colours (#1456) |
 | `UI/Hud/PathToolsHud.Airports.cs` | The airport tools; console `airport` (see [COMMANDS.md](COMMANDS.md)) |
@@ -380,6 +382,18 @@ on the code's turn-off radius (550 m, 275 m for code 1–2) and runs straight
 to where it was drawn to (`TaxiNetwork.RapidExit`). The planes taxi over the
 whole network (next section).
 
+**Drawn as one pavement** (`TaxiwayPaving`, #1703). The taxiways of an
+airport, an old one's too, are one mesh in the taxiway model's materials,
+not models laid over each other. Its edge lines and lights are the outline
+of all the taxiways together, so they stop where another taxiway or the
+runway begins; the shoulders lie only where no asphalt does. Every turn up
+to 155° that has room for a curve of 8 m or more gets one, paved on its
+inside, and one yellow line along it; the straight line runs through once
+where there is a way straight on, and stops at the curve where there is
+none. A turn onto a runway stub too short for the curve gets none, nor do two
+exits that cross on the runway. A
+taxiway still being built leaves no opening in the others' edges.
+
 ### Taxi routes (issues #1427 and #1446)
 
 At an airport of parts `TaxiRouter` (`Airfield.Router`, made once from the
@@ -470,7 +484,11 @@ four seats); they fly there ("Light aircraft" below).
 **Presets are package data.** They are the `airport-presets` catalogue of
 the transport files (docs/MODDING.md "Transport types"); the base game's are
 `core.transport/transport/airport-presets.toml`, and a mod adds a preset, or
-replaces one by its id, like any transport type. One table per preset, named
+replaces one by its id, like any transport type. Its tile in the dock is its
+own layout seen from above (`AirportPresetPicture`, #1703), unless the package
+ships `pictures/tool/transport.airport.preset.<id>.png`; heliports
+(`transport.heli.port.<id>`) and seaplane bases (`transport.sea.preset.<id>`)
+have theirs the same way. One table per preset, named
 by its id; the keys are `AirportPreset`'s fields in snake_case:
 
 | Key | What it is |
@@ -1094,6 +1112,26 @@ another airport's ground; without a road within 80 m of the terminal's
 forecourt; when the city cannot afford it. A preset takes the same checks,
 within its own runway range.
 
+### What an airport takes
+
+The ground an airport really uses is `Airport.Taken` (`Core/Air/TakenGround.cs`,
+issue #1703): each runway with its strip, the taxiways and apron roads at their
+paved width, the aprons, the stands, and every building with its footprint,
+landside ones, car parks, truck docks and lorry yards included. An old airport
+takes what the parts it would become take. What lies under the ground (rail
+hubs, walkway tunnels, fuel pipes), what planes may roll over (windsocks,
+landing aids, lights) and the kerb take none. The rest inside the outline
+(`AirportLayout.Area`) is empty, and roads may cross it (docs/ROADS.md,
+"Airports").
+
+A new airport needs its whole outline free. One that stands is asked only
+about what is added (`AirportEditor.CheckSite` with the airport itself): the
+new part's own ground must be free of water, protected land, surface roads,
+buildings, parts of goods terminals and the like, and a new terminal, kerb or truck dock needs its road.
+What stands already is not asked again: the outline grows with every part,
+over the road at the airport's own forecourt too, and a road taken up for a
+while stops no other works.
+
 ### For the other air systems
 
 - **Where they are**: `AirportSystem.Of(world).Book` (`AirportBook`): the
@@ -1115,7 +1153,11 @@ within its own runway range.
 - **Height limits (#119)**: each airport's runway is set on the map's
   `HeightLimits` (`SetAirport(number, kind, elevation, ends)`; a code 4
   precision runway as `AerodromeClass.International`, the rest as
-  `Regional`) and lifted when it closes.
+  `Regional`) and lifted when it closes. An airport is never held against its
+  own (issue #1703): a new part is judged by the limits of the other airports,
+  the heliports and the protected views, and the airport's own surfaces only
+  warn ("Checks" above). `HeightLimitSet.LimitAt`, `SourceAt` and `LowestOver`
+  take the airport to leave out.
 
 ### Money and construction (issue #570)
 
@@ -1125,13 +1167,26 @@ within its own runway range.
   routes, no staff and no upkeep, though its height limits already apply.
   `AirportBook.Advance(day)` changes `Revision` when an airport or a part
   opens. The scenario editor's airports and parts, and every airport of an
-  older save, are open at once.
+  older save, are open at once. With the instant-construction cheat so is
+  everything built (airports, their parts, cargo rooms and truck docks
+  included, heliports and seaplane bases), and what was under way when it is
+  turned on (`ConstructionSpeeds.OpensDay` is the one place that works out an
+  opening day, `OpenAll` of each book finishes the works).
+- **Opening ceremony** (issue #1703): a big airport, heliport or seaplane base
+  has it when it opens, not when it is ordered (`ChronicleSystem.AirportOpen`,
+  docs/UI.md); one taken down before that has none.
 - **Drawn as a site** (`AirportView`, `Core/Air/AirportWorks.cs`): until it
   opens, a fence 40 m outside the layout; for the first 40 % of the works
   bare earth along the runway with excavators, mixer lorries and cabins;
   then the paved runway, taxiways, aprons and stands, with a mobile crane,
   cabins and materials where each building rises. At an airport of parts
   each part follows its own works (`AirportWorks.StageOf(part, day)`).
+- **No wild trees on it** (`AirportClearing`, #1703): from the day it is
+  ordered, no tree, bush or rock is drawn on the runways with their strips,
+  the taxiways as wide as their letter's object clearance, the aprons,
+  stands, roads, yards, buildings and car parks, nor where the works stand.
+  They are hidden, not felled, as under roads (see [MAPS.md](MAPS.md)), and
+  are back when the part is removed or its order undone.
 - **Costs.** The recurring cost `transport.airports` is each open airport's
   upkeep the city pays plus its staff's wages (`AirportCharges.MonthlyCents`).
 - **Income.** Each landing at one of the city's airports
@@ -1397,6 +1452,15 @@ one (metro) 25 %, bus or coach stops within 150 m of the hall or kerb 8 %,
 together at most 70 % (`TransitShare`, `Airport.Access`, refreshed by the
 simulation, not saved). Tracks may run in tunnels under the airport, and a
 station in the hall or rail hub is the terminal's own, not in its way.
+
+**Car parks as drawn** (`AirportCarPark`, #1703). A car park with no model
+of its own is laid out in the footprint and levels it was drawn with: bays
+of 2.5 by 5 m either side of 6 m aisles; one level is asphalt with lamps,
+more are open decks on columns with parapets, ramps and stair towers. The
+cars in it follow its use: the spaces the passengers want on a full day
+(`AirportTerminals.SpacesWanted`) over those there are, times the share of
+stands with a plane, in tenths. At most about 800 cars a car park are
+drawn, up to 1 500 m away; they are only a picture, not traffic.
 
 **Money.** Each departing passenger (seats at the load factor) brings the
 shops' takings, `aerodrome_rules.terminals.retail_cents_per_pax` (€6) at

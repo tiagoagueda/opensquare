@@ -152,8 +152,8 @@ namespace OpenSquare.Simulation.Freight
         public static string AirportRefusal(EntityManager em, AirportLayout layout, Airport self)
         {
             if (layout == null || !FreightQueries.Any(em)) return null;
-            AirportLayout before = self?.WholeLayout;
-            if (PartRefusal(em, AirportEditor.Footprint(layout)) is string there && (before == null || PartRefusal(em, AirportEditor.Footprint(before)) == null)) return there;
+            // A new airport's whole outline; of one that stands, the ground of its new parts, as with the city's roads and buildings (#1703).
+            if (self == null ? PartRefusal(em, AirportEditor.Footprint(layout)) != null : AirportEditor.AddedOverGoods(em, layout, self)) return PartThere;
             if (layout.Plan == null) return null;
             foreach (AirportPart p in layout.Plan.Parts)
             {

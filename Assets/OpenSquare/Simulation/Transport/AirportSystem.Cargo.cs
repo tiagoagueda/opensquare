@@ -39,7 +39,7 @@ namespace OpenSquare.Simulation.Transport
             if (!AirportCargo.HasFootprint(added.Kind)) return null;
             Rect2 footprint = FootprintOf(added);
             float height = AirportCargo.HeightOf(added);
-            if (height > 0f && OverheadStructures.FootprintHeightLimitRefusal(footprint, height) is string tooTall) return tooTall;
+            if (height > 0f && OverheadStructures.FootprintHeightLimitRefusal(footprint, height, LimitIdOf(self)) is string tooTall) return tooTall;
             if (!AirportCargo.IsLandside(added.Kind)) return null;
 
             if (MapSession.HasMap)

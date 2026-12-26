@@ -355,11 +355,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Each part's opening day from <paramref name="today"/>: its build days at the game's construction speed (the scenario editor's at once), as an airport's.</summary>
         static void Schedule(IEnumerable<AirportPart> parts, long today, bool editor)
         {
-            foreach (AirportPart p in parts)
-            {
-                p.OpensDay = editor || today == long.MinValue ? long.MinValue
-                    : today + Core.Setup.ConstructionSpeeds.Days(AirportPartCatalog.BuildDays(p), Core.Setup.GameSetup.Current.ConstructionSpeed);
-            }
+            foreach (AirportPart p in parts) AirportEditor.Schedule(p, today, editor);
         }
 
         static void Changed(HeliShuttleSystem system, AirportBook airports, HeliportTarget target)

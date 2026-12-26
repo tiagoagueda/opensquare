@@ -302,7 +302,7 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   then the rest; the order is kept while the tab stays open.
 - **Tiles** show a picture and nothing else (#470): the asset's own picture
   for a prop, else the rendered picture of the tool (road and track presets,
-  zones; `PictureSources`), else its glyph until one is ready. The
+  zones, ready-made airports, heliports and seaplane bases; `PictureSources`), else its glyph until one is ready. The
   name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
   price). A tile something locks (an achievement or the scenario) carries a
   lock and the short reason (#828); the whole of it is on mouse-over.
@@ -327,8 +327,10 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   (#462, `DockTray.KindOf`): a choice (the one in use named beside it), a
   stepper (less, the value, more), a switch, buttons or a read-out. The key
   is read from the end of the option's name ("Smaller brush ([)"). The
-  first three rows show; rarer ones fold under More. An option greyed by a
-  lock, the state or another office says why on mouse-over.
+  first three rows show; rarer ones fold under More. The card is 360 units
+  wide whatever it holds; in a row with a name the buttons wrap beside it
+  and a long name wraps in its own part. Sized by their contents, rows
+  overlapped at some screen sizes (#1703). An option greyed by a lock, the state or another office says why on mouse-over.
 - **Taking a tool** in hand by its key, the search or the favourites bar
   opens the tray at its tab, unless the tab open shows it already.
 - **Greyed or hidden** (#602): a category or tab whose every tile the
@@ -1722,7 +1724,8 @@ school", with its place where it is known), and the celebration banner with
 its sound and camera glance ([ACHIEVEMENTS.md](ACHIEVEMENTS.md),
 "Celebration"; the same **Look at achievements** setting turns the glance
 off). Service buildings and transport facilities open at once, within a
-second of play. Roads and tracks (the `roads` and `transport` tags) open
+second of play. An airport, heliport or seaplane base opens when it takes its
+first flights (issue #1703), and at once where it is built at once. Roads and tracks (the `roads` and `transport` tags) open
 when the road works that started as they were paid for are done, and the
 tunnels dug with them too (`ChronicleSystem.StillBuilding`, `RoadTunnel`'s
 works), at a place on them; pulled down before
@@ -2166,6 +2169,7 @@ builds them; a menu asks with `PictureSources.Ask(id, ready, out picture)`):
 | `tool:road.straight`, `tool:road.curved` | the road tools | a street, straight or bending |
 | `tool:track.straight`, `tool:track.curved` | the track tools | tram track, straight or bending |
 | `tool:zoning.zone.<zone id>` | a zone to paint | a patch in the zone's map colour with a few blocks |
+| `tool:transport.airport.preset.<preset id>`, `tool:transport.heli.port.<preset id>`, `tool:transport.sea.preset.<preset id>` | a ready-made airport, heliport or seaplane base | its own layout seen from above (`AirportPresetPicture`), so a mod's preset has one too |
 | `dock:<category>`, `dock:<category>/<tab>`, `dock:<category>/<tab>/<section>` | the dock | shipped picture only |
 | `manager:<panel id>` | a manager's panel | shipped picture only |
 | `lens:<overlay id>` | a map mode | shipped picture, else a small map painted with the lens's colour ramp |
@@ -3184,7 +3188,10 @@ The states are scripts in `Tools/hudrun/screens/`:
 your own: `Build\StandaloneWindows64\OpenSquare.exe`) and a GPU. No window
 opens (#908): each player runs with `-batchmode` and draws the city camera
 and the HUD into a texture, which it saves, so it also runs in a session with
-no desktop (a service, a CI runner nobody is signed in to). A first player,
+no desktop (a service, a CI runner nobody is signed in to). The camera is
+drawn at the end of LateUpdate (`OffscreenShots`), once every presenter has
+queued the frame's terrain and models; earlier, a picture has only sky and
+roads (#1703). A first player,
 started with `-osgraphicsprobe`, says which graphics device it got; with
 none, the script says so and takes no pictures. `-Window` plays the scripts
 in borderless windows instead, as before.

@@ -120,6 +120,25 @@ namespace OpenSquare.Core.Air
             }
         }
 
+        AirportLayout m_TakenOf;
+        List<TakenGround> m_Taken;
+
+        /// <summary>The ground it really uses, parts still being built included (<see cref="TakenGround"/>): what roads keep off.</summary>
+        public IReadOnlyList<TakenGround> Taken
+        {
+            get
+            {
+                AirportLayout whole = WholeLayout;
+                if (m_Taken == null || m_TakenOf != whole)
+                {
+                    m_Taken = TakenGround.Of(whole);
+                    m_TakenOf = whole;
+                }
+
+                return m_Taken;
+            }
+        }
+
         /// <summary>Forgets the layout, after its plan was changed.</summary>
         public void Invalidate()
         {
@@ -398,6 +417,18 @@ namespace OpenSquare.Core.Air
 
             if (changed) Revision++;
             return changed;
+        }
+
+        /// <summary>Finishes every airport and part still being built today (the instant-construction cheat turned on mid-game).</summary>
+        public void OpenAll()
+        {
+            foreach (Airport a in m_Airports)
+            {
+                bool opened = !a.IsOpenOn(Day);
+                if (opened) a.OpensDay = long.MinValue;
+                if (a.Plan != null) opened |= a.Plan.OpenAll(Day);
+                if (opened) Touch(a);
+            }
         }
 
         // What the integrators were last asked for: nothing changes for them until one of these does.

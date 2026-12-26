@@ -53,6 +53,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            if (Core.Setup.GameSetup.Current.Has(Core.Setup.Cheats.InstantConstruction)) Book.OpenAll(clock.DayNumber);
             int residents = SystemAPI.TryGetSingleton(out Core.People.PopulationStats pop) ? pop.Residents : 0;
             long today = clock.DayNumber;
             SeaplaneLineSet lines = Lines;
@@ -187,9 +188,7 @@ namespace OpenSquare.Simulation.Transport
 
             foreach (AirportPart p in b.Plan.Parts)
             {
-                p.OpensDay = editor || today == long.MinValue
-                    ? long.MinValue
-                    : today + Core.Setup.ConstructionSpeeds.Days(SeaplanePartCatalog.BuildDays(p), Core.Setup.GameSetup.Current.ConstructionSpeed);
+                p.OpensDay = Core.Setup.ConstructionSpeeds.OpensDay(today, SeaplanePartCatalog.BuildDays(p), editor);
                 p.CostCents = editor ? 0 : SeaplanePartCatalog.PriceCents(p);
             }
 

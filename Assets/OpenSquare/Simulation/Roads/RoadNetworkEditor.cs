@@ -859,6 +859,12 @@ namespace OpenSquare.Simulation.Roads
                 CheckUnderLandmarks(em, plan, section.HalfWidth, RoadEngineering.MinClearance(section.Class));
             }
 
+            // On the ground not over what an airport uses (issue #1703).
+            if (plan.Valid)
+            {
+                CheckAirports(em, map, plan, section.HalfWidth);
+            }
+
             // A street across a standing station's platform on the level has no room for the train (issue #824).
             if (plan.Valid && !plan.Railway && context == TerraformContext.Game && Transport.TransportEditor.StreetAcrossStandingStation(em, Densified(plan), section.HalfWidth))
             {
@@ -1527,8 +1533,8 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
-            // Track under a drawn platform changes only as the platform allows (#1388, A8, X2).
-            if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section)) != null)
+            // Track under a drawn platform changes only as the platform allows (#1388, A8, X2); and none grows over an airport (#1703).
+            if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section) ?? AirportWideningRefusal(em, segment, section)) != null)
             {
                 return false;
             }
@@ -1590,7 +1596,7 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
-            if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section)) != null)
+            if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section) ?? AirportWideningRefusal(em, segment, section)) != null)
             {
                 return false;   // #1388: as SetCrossSection refuses it
             }
