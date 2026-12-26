@@ -621,14 +621,14 @@ namespace OpenSquare.Presentation.Transport
             options.Island = true;
             options.EndWidth = 0f;
             m_Island = IslandBuilds.CheckResize(em, m_IslandBase, from, to, m_Width, options);
+            (PlatformOffer nearOffer, PlatformOffer farOffer) = PlatformSites.OfferIsland(em, near.Segment, far.Segment, m_Island, m_IslandBase.Near, m_IslandBase.Far);   // #1609
             m_Plan = m_Island.Near ?? StationQueries.Check(em, near.Segment, near.From, near.To, near.Side, near.Width, options);
             bool relays = m_IslandBase.Relays || m_IslandBase.Split || m_Island.Spreads;
             m_Overlaps = !relays && m_Island.Near != null && m_Island.Far != null &&
                          (PlatformBuilds.Overlapping(em, near.Segment, m_Island.Near.Side, m_Island.Near.From, m_Island.Near.To, m_IslandBase.Near) != Entity.Null ||
                           PlatformBuilds.Overlapping(em, far.Segment, m_Island.Far.Side, m_Island.Far.From, m_Island.Far.To, m_IslandBase.Far) != Entity.Null);
             bool editor = Core.GameSession.IsScenarioEditor;
-            long price = (m_Island.Near != null ? PlatformBuilds.PriceCents(em, near.Segment, m_Island.Near, m_IslandBase.Near) : 0) +
-                         (m_Island.Far != null ? PlatformBuilds.PriceCents(em, far.Segment, m_Island.Far, m_IslandBase.Far) : 0);
+            long price = PlatformBuilds.PriceCents(m_Island.Near, nearOffer) + PlatformBuilds.PriceCents(m_Island.Far, farOffer);
             PriceCents = editor ? 0 : PlatformDrawing.ResizeCents(near.CostCents + far.CostCents, price) + m_Island.SpreadCents;
             m_UpkeepCents = 0;
         }
@@ -734,14 +734,14 @@ namespace OpenSquare.Presentation.Transport
             m_Asked = asked;
             var options = new PlatformOptions { HeightMm = height, Island = true };
             m_Island = IslandBuilds.Check(em, m_Segment, m_Far, from, to, m_Side, m_Width, options);
+            (PlatformOffer nearOffer, PlatformOffer farOffer) = PlatformSites.OfferIsland(em, m_Segment, m_Far, m_Island);   // #1609
             // With no track across, the near face is still shown where it would stand (red, with the reason).
             m_Plan = m_Island.Near ?? StationQueries.Check(em, m_Segment, from, to, m_Side, math.max(0.5f, m_Width * 0.5f), options);
             m_Overlaps = PlatformBuilds.Overlapping(em, m_Segment, m_Plan.Side, m_Plan.From, m_Plan.To) != Entity.Null ||
                          m_Island.Far != null && PlatformBuilds.Overlapping(em, m_Far, m_Island.Far.Side, m_Island.Far.From, m_Island.Far.To) != Entity.Null;
 
             bool editor = Core.GameSession.IsScenarioEditor;
-            long faces = (m_Island.Near != null ? PlatformBuilds.PriceCents(em, m_Segment, m_Island.Near) : 0) +
-                         (m_Island.Far != null ? PlatformBuilds.PriceCents(em, m_Far, m_Island.Far) : 0);
+            long faces = PlatformBuilds.PriceCents(m_Island.Near, nearOffer) + PlatformBuilds.PriceCents(m_Island.Far, farOffer);
             PriceCents = editor ? 0 : faces + m_Island.SpreadCents;
             m_UpkeepCents = editor ? 0 : StationPricing.PartUpkeepCentsPerYear(StationPartKeys.Platform, faces);
         }
