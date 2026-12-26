@@ -184,7 +184,9 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     the manifest declares. "Check" on an item loads the package against
     this build: its manifest (game range, plugin API, dependencies against
     what is installed), every file the manifest lists being there, road
-    presets parsing, every `assets/<id>/asset.toml` parsing with its model
+    and rail presets the game would take (built as `RoadPresetLoader` builds
+    them, #1681: one it would leave out fails the package, with the loader's
+    sentence), every `assets/<id>/asset.toml` parsing with its model
     present, and Lua plugins calling only `game.*` functions this game has
     (`ModVerification.LuaGameFunctions`, kept in step with
     `Scripting/LuaSandbox.cs`; comments and strings are ignored). The
