@@ -239,7 +239,7 @@ namespace OpenSquare.Tests
                 Assert.That(rail.SpeedKmh, Is.EqualTo(200), id);
                 Assert.That(piece.Clearance, Is.Not.Null, id);
                 Assert.That(piece.Clearance.Deck.Count, Is.GreaterThan(2), id);
-                Assert.That(piece.Clearance.Solids.Where(c => c.Top < 100).All(c => c.HalfX == 9 && c.HalfZ == 3), Is.True, $"{id}: piers 18 by 6 m at the sea bed (#1705)");
+                Assert.That(piece.Clearance.Solids.Where(c => c.Top < 100).All(c => c.HalfX == 9 && (c.HalfZ == 3 || c.HalfZ == 1.5)), Is.True, $"{id}: piers 18 by 6 m at the sea bed (#1705)");
                 Assert.That(piece.Location.Osm, Does.StartWith("way/"), id);
             }
 
@@ -255,6 +255,7 @@ namespace OpenSquare.Tests
                 StructureDeck from = a[OresundPieces[i]].Decks.First(d => d.Network == DeckNetwork.Road);
                 StructureDeck to = a[OresundPieces[i + 1]].Decks.First(d => d.Network == DeckNetwork.Road);
                 Assert.That(from.Line[from.Line.Count - 1].Y, Is.EqualTo(to.Line[0].Y).Within(0.1), $"{OresundPieces[i]} to {OresundPieces[i + 1]}");
+                AssertPierShared(a[OresundPieces[i]], a[OresundPieces[i + 1]], 1.5);
             }
         }
 
@@ -279,6 +280,18 @@ namespace OpenSquare.Tests
             Assert.That(main.HeightMetres, Is.EqualTo(254).Within(1));
             Assert.That(main.DepthMetres, Is.EqualTo(2694).Within(5), "anchorage to anchorage");
             Assert.That(main.Clearance.Solids.Max(s => s.Top), Is.EqualTo(254).Within(1));
+        }
+
+        /// <summary>The pier where two pieces meet: each draws the half under its own deck, up to its end (#1705).</summary>
+        static void AssertPierShared(AssetDefinition from, AssetDefinition to, double halfOfTheHalf)
+        {
+            var last = from.Clearance.Solids.OrderBy(s => s.Z).Last();
+            var first = to.Clearance.Solids.OrderBy(s => s.Z).First();
+            Assert.That(last.HalfZ, Is.EqualTo(halfOfTheHalf).Within(0.01), $"{from.Id}: half a pier at its end");
+            Assert.That(first.HalfZ, Is.EqualTo(halfOfTheHalf).Within(0.01), $"{to.Id}: half a pier at its start");
+            Assert.That(last.HalfX, Is.EqualTo(first.HalfX).Within(0.01), $"{from.Id} to {to.Id}");
+            Assert.That(last.Z + last.HalfZ, Is.EqualTo(from.DepthMetres / 2).Within(1.5), $"{from.Id}: no pier past its deck");
+            Assert.That(first.Z - first.HalfZ, Is.EqualTo(-to.DepthMetres / 2).Within(1.5), $"{to.Id}: no pier past its deck");
         }
 
         [Test]

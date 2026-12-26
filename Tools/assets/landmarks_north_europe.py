@@ -1322,6 +1322,23 @@ def ore_piers():
     return se, main, dk
 
 
+def pier_side(t, t0, t1, start, end):
+    """Which half of the pier at t a piece from t0 to t1 has: where two pieces meet each has the half under its own deck, 1 or -1 along z;
+    0, the whole pier, anywhere else and at the bridge's own ends."""
+    return 1 if abs(t - t0) < 0.5 < abs(t - start) else -1 if abs(t - t1) < 0.5 < abs(t - end) else 0
+
+
+def pier_span(z, hz, side):
+    """From where to where along z the pier at z, hz either way, or its half on one side."""
+    return (z - hz if side <= 0 else z), (z + hz if side >= 0 else z)
+
+
+def pier_solid(z, hx, hz, side, top):
+    """The box of a pier, or of its half, for the solids."""
+    a, b = pier_span(z, hz, side)
+    return (0.0, (a + b) / 2, hx, (b - a) / 2, top)
+
+
 ORE_TRACKS = (-2.25, 2.25)
 
 
@@ -1342,14 +1359,20 @@ def ore_deck_carriageways(m, t0, t1, tm, spacing):
             deckbox(m, "steel", x + r - 0.04, x + r + 0.04, za, ya - ORE_RAIL - 0.18, ya - ORE_RAIL, zb, yb - ORE_RAIL - 0.18, yb - ORE_RAIL)
 
 
-def ore_pier(m, t, tm):
-    """A pier: one hollow shaft 18 m across the bridge with pointed ends, hardly narrower at its top, and a bearing under each truss."""
+def ore_pier(m, t, tm, side=0):
+    """A pier: one hollow shaft 18 m across the bridge with pointed ends, hardly narrower at its top, and a bearing under each truss;
+    side 1 or -1 is the half of it on that side, where two pieces meet."""
     z, y1 = t - tm, max(1.0, ore_road(t) - ORE_DEPTH - 0.6)
-    ring = lambda hx, hz, y: [(-hx, y, z), (1.5 - hx, y, z - hz), (hx - 1.5, y, z - hz), (hx, y, z), (hx - 1.5, y, z + hz), (1.5 - hx, y, z + hz)]
-    m.solid("concrete", ring(*ORE_PIER, -6.0) + ring(8.7, 2.6, y1 - 2.0),
-            [tuple(range(6)), tuple(range(6, 12))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)])
+
+    def ring(hx, hz, y):
+        back, front = [(1.5 - hx, y, z - hz), (hx - 1.5, y, z - hz)], [(hx - 1.5, y, z + hz), (1.5 - hx, y, z + hz)]
+        return [(-hx, y, z)] + (back if side <= 0 else []) + [(hx, y, z)] + (front if side >= 0 else [])
+
+    low, high = ring(*ORE_PIER, -6.0), ring(8.7, 2.6, y1 - 2.0)
+    n = len(low)
+    m.solid("concrete", low + high, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
     for x in (-8.4, 5.8):
-        m.box("concrete", x, x + 2.6, y1 - 2.0, y1, z - 2.2, z + 2.2)
+        m.box("concrete", x, x + 2.6, y1 - 2.0, y1, *pier_span(z, 2.2, side))
 
 
 def ore_approach(m, piers, k0, k1):
@@ -1362,7 +1385,7 @@ def ore_approach(m, piers, k0, k1):
             trusses(m, s * (ORE_HALF - 0.4), s * ORE_CHORD, ta, tb, tm, ore_road, ORE_DEPTH, 4)
         ore_deck_carriageways(m, ta, tb, tm, spacing_for(t1 - t0))
     for k in range(k0, k1 + 1):
-        ore_pier(m, piers[k], tm)
+        ore_pier(m, piers[k], tm, pier_side(piers[k], t0, t1, 0.0, ORE_END))
 
 
 def ore_main(m):
@@ -1376,7 +1399,7 @@ def ore_main(m):
         ore_deck_carriageways(m, ta, tb, tm, spacing_for(t1 - t0))
     for t in main:
         if t not in ORE_PYLONS:
-            ore_pier(m, t, tm)
+            ore_pier(m, t, tm, pier_side(t, t0, t1, 0.0, ORE_END))
     top_y = 204.0
     for tp in ORE_PYLONS:
         z = tp - tm
@@ -1401,7 +1424,8 @@ def ore_main(m):
 
 def ore_tables(t0, t1, piers, pylons, at):
     tm = (t0 + t1) / 2
-    solids = [(0.0, t - tm, *ORE_PIER, max(1.0, ore_road(t) - ORE_DEPTH)) for t in piers if t0 - 1.0 <= t <= t1 + 1.0 and t not in pylons]
+    solids = [pier_solid(t - tm, *ORE_PIER, pier_side(t, t0, t1, 0.0, ORE_END), max(1.0, ore_road(t) - ORE_DEPTH))
+              for t in piers if t0 - 1.0 <= t <= t1 + 1.0 and t not in pylons]
     for tp in pylons:
         for s in (-1, 1):
             solids.append((s * 12.6, tp - tm, 2.7, 3.4, 204.0))
