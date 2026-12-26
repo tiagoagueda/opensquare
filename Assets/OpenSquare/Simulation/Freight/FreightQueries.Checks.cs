@@ -409,7 +409,7 @@ namespace OpenSquare.Simulation.Freight
             T Snapped() => RoadNetworkEditor.WithEndpointSnap(EndSnap, build);
             float least = FreightTrackRules.Current.Radius(role, RailKind.Heavy).Hard;
             float line = RailRules.Current.Kind(RailKind.Heavy).AbsoluteMinRadius;
-            return least > 0f && least < line && RailSections.MinRadius(curve, 32) < line * 1.05f ? RoadNetworkEditor.WithImportRailCurve(least, false, Snapped) : Snapped();
+            return least > 0f && least < line && RailSections.MinRadius(curve, 32) < line * 1.05f ? RoadNetworkEditor.WithYardCurve(least, Snapped) : Snapped();
         }
 
         const float EndSnap = 0.5f;

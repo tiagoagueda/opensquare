@@ -993,7 +993,7 @@ lorry yards included. The empty ground inside the airport's outline may be
 crossed. The tool says "An airport's runway, taxiway, apron or building is in
 the way." before the click and the command checks it again
 (`RoadNetworkEditor.Airports.cs`). So are a roundabout (its island counts) and
-a road made wider. A tunnel passes under all of it. A bridge is judged by the
+a road made wider, and a goods yard's tracks. A tunnel passes under all of it. A bridge is judged by the
 height limits, and is designed round the airport's buildings: the deck over
 their roofs, no pier on them. A city import builds its roads as mapped, and
 what stands already is never asked again.

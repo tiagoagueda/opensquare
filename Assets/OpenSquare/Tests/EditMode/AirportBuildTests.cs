@@ -9,9 +9,11 @@ using OpenSquare.Core.Chronicle;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Core.Undo;
 using OpenSquare.Simulation.Chronicle;
 using OpenSquare.Simulation.Roads;
@@ -72,7 +74,7 @@ namespace OpenSquare.Tests
         /// <summary>A flat, empty map and a rich city.</summary>
         void NewCity()
         {
-            m_World?.Dispose();
+            if (m_World is { IsCreated: true }) m_World.Dispose();   // the last test's is gone already
             m_World = new World("airport building");
             Entity clock = Em.CreateEntity(typeof(Core.SimClock));
             Em.SetComponentData(clock, Core.SimClock.Create(1, GameCalendar.DefaultStartMs));
@@ -111,7 +113,7 @@ namespace OpenSquare.Tests
             Assert.That(road.SegmentsCreated, Is.GreaterThan(0), $"{what}: {road.Reason}");
         }
 
-        /// <summary>A ready-made airport by its command, on open ground with a road at its forecourt; once open, its height limits on the map.</summary>
+        /// <summary>A ready-made airport by its command, on open ground with a road at its forecourt, and its height limits on the map.</summary>
         Airport Place(string preset, int length = 0, int side = 1, float heading = 90f)
         {
             AirportPreset p = AirportPresets.Find(preset);
@@ -123,7 +125,7 @@ namespace OpenSquare.Tests
             PlaceAirportPresetCommand place = Do(new PlaceAirportPresetCommand(preset, float2.zero, heading, length, side, false));
             Assert.That(place.Reason, Is.Null, $"{preset} {length} m side {side}");
             Airport a = AirportEditor.Book(Em).Find(place.Placed);
-            if (a.IsOpenOn(Today)) LimitsOnTheMap();
+            LimitsOnTheMap();
             return a;
         }
 
@@ -269,6 +271,39 @@ namespace OpenSquare.Tests
         {
             AirportEditor.Book(Em).Add(new Airport { TypeId = "airport.regional", Runway = new AirportRunway(0f, 0f, 90f, 2_500, 45f, Ground, Ground), Side = 1 });
             Assert.That(RoadRefusal(Line(0f, -300f, 0f, 300f)), Is.EqualTo(InTheWay));
+        }
+
+        [Test]
+        public void ARoadBesideAnAirportIsNotMadeWiderOnToIt([Values(RoadVerticalMode.FollowTerrain, RoadVerticalMode.ConstantSlopeElevated, RoadVerticalMode.ConstantSlopeTunnel)] RoadVerticalMode mode)
+        {
+            Airport a = Place("regional");
+            CrossSection narrow = RoadPresets.Get(RoadPresets.LocalStreet), wide = RoadPresets.Get(RoadPresets.Avenue);
+            Assert.That(wide.HalfWidth, Is.GreaterThan(narrow.HalfWidth + 1f));
+            // Along the strip, half a metre off it, on the side without buildings.
+            TakenGround strip = a.Taken.First(g => g.Use == GroundUse.Runway);
+            float z = AirportTerminals.MainBuilding(a.Plan).At.z < 0f ? strip.MaxZ + narrow.HalfWidth + 0.5f : strip.MinZ - narrow.HalfWidth - 0.5f;
+            var built = new List<Entity>();
+            RoadNetworkEditor.BuildRoad(Em, Line(-200f, z, 200f, z), narrow, mode, TerraformContext.Game, out _, out _, null, TunnelLayout.Auto, default, built);
+            Assert.That(built, Is.Not.Empty);
+            Assert.That(RoadNetworkEditor.AirportWideningRefusal(Em, built[0], wide), Is.EqualTo(InTheWay));
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, built[0], wide, TerraformContext.Game, out _), Is.False);
+        }
+
+        [Test]
+        public void AYardsTightTrackIsHeldToAnAirportAndAnImportedOneIsNot()
+        {
+            Place("regional");
+            RoadPlan Planned() => RoadNetworkEditor.Plan(Em, Line(0f, -300f, 0f, 60f), null, RoadVerticalMode.FollowTerrain, TerraformContext.Game);
+            Assert.That(RoadNetworkEditor.WithYardCurve(100f, Planned).PlatformReason, Is.EqualTo(InTheWay));
+            Assert.That(RoadNetworkEditor.WithImportRailCurve(100f, false, Planned).PlatformReason, Is.Null);
+        }
+
+        [Test]
+        public void AnAirportUnderConstructionAlreadyKeepsTheSkyOverItsRunwayClear()
+        {
+            Airport a = Place("regional");
+            Assert.That(a.IsOpenOn(Today), Is.False);
+            Assert.That(MapSession.Current.HeightLimits.LimitAt(0f, 0f), Is.LessThan(Ground + 1f));
         }
 
         [Test]

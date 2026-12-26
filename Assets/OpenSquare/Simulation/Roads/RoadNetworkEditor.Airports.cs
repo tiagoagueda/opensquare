@@ -133,14 +133,15 @@ namespace OpenSquare.Simulation.Roads
             return null;
         }
 
-        /// <summary>Why a road or track may not become another section: a wider one would run on to what an airport takes. One on a bridge or in a tunnel may.</summary>
+        /// <summary>Why a road or track may not become another section: a wider one would run on to what an airport takes. It may where it is on a bridge or in a tunnel.</summary>
         internal static string AirportWideningRefusal(EntityManager em, Entity segment, CrossSection to)
         {
             if (to == null || AirportEditor.Book(em).Count == 0 || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return null;
             float now = SegmentCrossSection.HalfWidth(em, segment);
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
-            if (to.HalfWidth <= now + 0.01f || Freight.FreightZones.IsSeparate(em, segment, s)) return null;
-            return AirportRefusal(em, s.Curve, to.HalfWidth, false, now);
+            if (to.HalfWidth <= now + 0.01f) return null;
+            // One drawn as a bridge or tunnel still lies on the ground where it is neither.
+            return AirportRefusal(em, s.Curve, to.HalfWidth, Freight.FreightZones.IsSeparate(em, segment, s), now);
         }
 
         /// <summary>Why a roundabout may not be built: its ring with its island, or a road carried on to it, would lie over what an airport takes.</summary>
@@ -168,7 +169,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>The airports' buildings under a bridge: their roofs keep the deck's clearance and no pier stands on them, as with the city's.</summary>
         static void AddAirports(EntityManager em, BridgePath path, bool[] inTunnel, float4 bounds, float reach, List<BridgeObstacle> obstacles)
         {
-            if (ImportsAsMapped) return;
+            if (ImportsAsMapped || s_AsItStood) return;
             foreach (TakenGround g in AirportGround(em, bounds + new float4(-reach, -reach, reach, reach)))
             {
                 if (g.Use != GroundUse.Building || g.HeightM <= 0f) continue;

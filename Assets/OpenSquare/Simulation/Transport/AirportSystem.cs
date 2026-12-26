@@ -789,7 +789,8 @@ namespace OpenSquare.Simulation.Transport
                 AerodromeClass kind = code >= 4 && precision ? AerodromeClass.International : AerodromeClass.Regional;
                 // Every runway's surfaces (issue #1419), the first one's first.
                 var runways = new List<(float x0, float z0, float x1, float z1)>();
-                AirportLayout layout = a.Plan != null ? a.Layout : null;
+                // From the day they are ordered: nothing is built in the way of a runway still under construction (#570, #1703).
+                AirportLayout layout = a.Plan != null ? a.WholeLayout : null;
                 if (layout != null)
                 {
                     foreach (LaidRunway lr in layout.Runways)

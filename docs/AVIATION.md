@@ -1109,7 +1109,7 @@ landing aids, lights) and the kerb take none. The rest inside the outline
 A new airport needs its whole outline free. One that stands is asked only
 about what is added (`AirportEditor.CheckSite` with the airport itself): the
 new part's own ground must be free of water, protected land, surface roads,
-buildings and the like, and a new terminal, kerb or truck dock needs its road.
+buildings, parts of goods terminals and the like, and a new terminal, kerb or truck dock needs its road.
 What stands already is not asked again: the outline grows with every part,
 over the road at the airport's own forecourt too, and a road taken up for a
 while stops no other works.

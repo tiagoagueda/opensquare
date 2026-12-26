@@ -92,6 +92,17 @@ namespace OpenSquare.Simulation.Transport
             return null;
         }
 
+        /// <summary>Whether the parts <paramref name="self"/> would get lie over a part of a goods terminal (#1363).</summary>
+        internal static bool AddedOverGoods(EntityManager em, AirportLayout layout, Airport self)
+        {
+            if (layout.Plan == null) return false;
+            List<TakenGround> added = AddedGround(layout, self);
+            if (added.Count == 0) return false;
+            var box = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+            foreach (TakenGround g in added) box = new float4(math.min(box.xy, new float2(g.MinX, g.MinZ)), math.max(box.zw, new float2(g.MaxX, g.MaxZ)));
+            return Freight.FreightQueries.PartOn(em, box, r => Over(added, r));
+        }
+
         /// <summary>Points over a piece of ground: its own, and a grid inside its bounds, closer on a small one.</summary>
         static IEnumerable<float2> Samples(TakenGround g)
         {
