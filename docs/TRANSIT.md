@@ -2787,9 +2787,13 @@ splits it (below).
   (#1546, `StationPartChecks.FromOtherFace`), so two never stand on each other.
 - **Removing and undo.** Removing either face removes the island (refused
   while lines call at either face). Each drag is one undo as a platform
-  (`UndoKind.Platform`): the island goes with its faces' price back; the
-  tracks stay where they were moved, and what moving them cost is not given
-  back.
+  (`UndoKind.Platform`): the island goes with its faces' price back and the
+  ground their cuttings dug put back (#1609); the tracks stay where they were
+  moved, and what moving them cost is not given back.
+- **What carries it (#1609).** Each face brings what a side platform does
+  there (`PlatformSites.BuildIsland`: a viaduct's deck widened, a box or a
+  cavern, a cutting), dug beside the track where it stands once moved. A
+  resize digs what is left, and what was dug before counts in its price.
 - **Saved** in the platform's block `platforms.island` ([SAVES.md](SAVES.md):
   the other face and whether its track was moved or split, version 2);
   a face whose other face did not load becomes a side platform.
