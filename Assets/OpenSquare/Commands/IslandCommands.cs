@@ -20,7 +20,8 @@ namespace OpenSquare.Commands
     /// <see cref="Side"/>, <see cref="Width"/> wide edge to edge, at <see cref="HeightMm"/> (0: the kind's). Checked with
     /// <see cref="IslandBuilds.Check"/> (the station tool's preview asks the same): each face with the island's widths,
     /// and where the tracks are too close they are moved apart with reverse curves (A11) first. Refused, with
-    /// <see cref="Reason"/>, when a check refuses, a platform stands on either face's side there, the curves do not fit,
+    /// <see cref="Reason"/>, when a check refuses, what would carry a face cannot be built (#1609,
+    /// <see cref="PlatformSites.OfferIsland"/>), a platform stands on either face's side there, the curves do not fit,
     /// or the city cannot afford it. The city pays both faces (<see cref="PlatformBuilds.PriceCents"/>) and the track
     /// relaid (<see cref="IslandPlan.SpreadCents"/>, with its earthworks); nothing in the scenario editor. Undone within
     /// the minute as a platform (<see cref="PlatformUndo"/>): the island goes, its faces' price and the ground their
@@ -104,6 +105,7 @@ namespace OpenSquare.Commands
 
             var options = new PlatformOptions { HeightMm = HeightMm, Island = true };
             IslandPlan plan = IslandBuilds.Check(em, near, far, From, To, Side, Width, options);
+            (PlatformOffer nearOffer, PlatformOffer farOffer) = PlatformSites.OfferIsland(em, near, far, plan);   // #1609: what carries each face, refused as a platform's
             if (!plan.Allowed)
             {
                 Reason = plan.Refusal;
@@ -120,7 +122,6 @@ namespace OpenSquare.Commands
             }
 
             bool free = Editor || Context == TerraformContext.ScenarioEditor;
-            PlatformOffer nearOffer = PlatformSites.Offer(em, near, plan.Near), farOffer = PlatformSites.Offer(em, far, plan.Far);   // #1609: what carries each face
             long faces = free ? 0 : PlatformBuilds.PriceCents(plan.Near, nearOffer) + PlatformBuilds.PriceCents(plan.Far, farOffer);
             long spread = free ? 0 : plan.SpreadCents;
             MunicipalBudget budget = EconomySession.Current?.Budget;
@@ -293,6 +294,7 @@ namespace OpenSquare.Commands
             options.Island = true;
             options.EndWidth = 0f;
             IslandPlan plan = IslandBuilds.CheckResize(em, b, From, To, Width, options);
+            (PlatformOffer nearOffer, PlatformOffer farOffer) = PlatformSites.OfferIsland(em, near.Segment, far.Segment, plan, b.Near, b.Far);   // #1609
             if (!plan.Allowed)
             {
                 Reason = plan.Refusal;
@@ -315,7 +317,6 @@ namespace OpenSquare.Commands
             }
 
             bool free = Editor || Context == TerraformContext.ScenarioEditor;
-            PlatformOffer nearOffer = PlatformSites.Offer(em, near.Segment, plan.Near, b.Near), farOffer = PlatformSites.Offer(em, far.Segment, plan.Far, b.Far);   // #1609
             long price = PlatformBuilds.PriceCents(plan.Near, nearOffer) + PlatformBuilds.PriceCents(plan.Far, farOffer);
             long faces = free ? 0 : PlatformDrawing.ResizeCents(near.CostCents + far.CostCents, price);
             long spread = free ? 0 : plan.SpreadCents;

@@ -65,10 +65,9 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>
         /// What a platform as <paramref name="plan"/> beside <paramref name="segment"/> costs, cents: its edge and deck and
         /// what carries it (#1398: the widened viaduct deck, the box or cavern, the ground cut from a slope, <see cref="PlatformSites.Offer"/>).
-        /// For a resize, <paramref name="platform"/> is the platform reshaped, whose cutting already dug counts.
         /// </summary>
-        public static long PriceCents(EntityManager em, Entity segment, PlatformPlan plan, Entity platform = default) =>
-            plan == null ? 0 : PriceCents(plan, PlatformSites.Offer(em, segment, plan, platform));
+        public static long PriceCents(EntityManager em, Entity segment, PlatformPlan plan) =>
+            plan == null ? 0 : PriceCents(plan, PlatformSites.Offer(em, segment, plan));
 
         /// <summary>A plan's price with its offer already worked out (#1398).</summary>
         public static long PriceCents(PlatformPlan plan, PlatformOffer offer) => plan == null ? 0 : PlatformOffers.PriceCents(plan, offer);

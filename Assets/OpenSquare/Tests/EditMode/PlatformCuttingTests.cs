@@ -92,6 +92,7 @@ namespace OpenSquare.Tests
         public void TearDown()
         {
             GameSession.IsScenarioEditor = m_Editor;
+            PlatformRules.Current = null;
             EconomySession.Reset();
             MapSession.Close();
             m_World.Dispose();
@@ -307,6 +308,65 @@ namespace OpenSquare.Tests
 
             Undo(draw);
             AssertSame(Ground(), before, "the ridge is back, the resize's part too");
+        }
+
+        /// <summary>Cuttings no deeper than 3 m, so the 5 m ridge between the tracks is past the limit.</summary>
+        static void ShallowCuttingsOnly()
+        {
+            PlatformRules rules = PlatformRules.Default();
+            rules.Structures.MaxCut = 3f;
+            PlatformRules.Current = rules;
+        }
+
+        /// <summary>#1609: refused where a platform is, before the ground, the tracks or the money are touched: between tracks as they lie, and where they would be moved apart for it (28 m).</summary>
+        [Test]
+        public void AnIslandInTooDeepACuttingIsRefusedAndNothingChanges([Values(8f, 28f)] float width)
+        {
+            RidgeAndTracks();
+            MunicipalBudget budget = Budget();
+            Entity near = PlatformBuilds.FindTrack(Em, OnTrack, RoadSpec.SnapRadius), far = PlatformBuilds.FindTrack(Em, OnTrack + new float3(0f, 0f, FarZ), RoadSpec.SnapRadius);
+            IslandPlan plan = IslandBuilds.Check(Em, near, far, From, To, Uphill, width, new PlatformOptions { Island = true });
+            Assert.That(plan.Refusal, Is.Null, "only the cutting is in its way");
+            Assert.That(plan.Spreads, Is.EqualTo(width > 20f));
+
+            ShallowCuttingsOnly();
+            float[] before = Ground();
+            long money = budget.BalanceCents;
+            var draw = new DrawIslandCommand(OnTrack, OnTrack + new float3(0f, 0f, FarZ), From, To, Uphill, width);
+            draw.Apply(Em, 1);
+            Assert.That(draw.Platform, Is.EqualTo(Entity.Null));
+            Assert.That(draw.Reason, Is.EqualTo(PlatformOffers.CuttingTooDeep), "the sentence a platform gets");
+            Assert.That(StationQueries.Any(Em), Is.False, "no island");
+            AssertSame(Ground(), before, "nothing dug");
+            Assert.That(budget.BalanceCents, Is.EqualTo(money), "nothing paid");
+            Assert.That(Em.Exists(near) && Em.Exists(far), Is.True, "no track moved");
+            Assert.That(PlatformBuilds.FindTrack(Em, OnTrack, 0.1f), Is.EqualTo(near));
+        }
+
+        /// <summary>#1609: an island is resized as a platform is: refused where that needs too deep a cutting, allowed within the ground already dug.</summary>
+        [Test]
+        public void AnIslandIsNotResizedIntoTooDeepACutting()
+        {
+            RidgeAndTracks();
+            MunicipalBudget budget = Budget();
+            DrawIslandCommand draw = DrawIsland();
+            ShallowCuttingsOnly();
+            float[] cut = Ground();
+            long money = budget.BalanceCents;
+            float3 middle = PlatformBuilds.DeckMiddle(Em, draw.Platform);
+            float width = Em.GetComponentData<Platform>(draw.Platform).Width * 2f;
+
+            var longer = new ResizeIslandCommand(middle, From, To + 30f, width);
+            longer.Apply(Em, 1);
+            Assert.That(longer.Platform, Is.EqualTo(Entity.Null));
+            Assert.That(longer.Reason, Is.EqualTo(PlatformOffers.CuttingTooDeep));
+            Assert.That(Em.GetComponentData<Platform>(draw.Platform).To, Is.EqualTo(To).Within(0.1f), "it stays as it was");
+            AssertSame(Ground(), cut, "nothing dug");
+            Assert.That(budget.BalanceCents, Is.EqualTo(money), "nothing paid");
+
+            var shorter = new ResizeIslandCommand(middle, From + 20f, To - 20f, width);
+            shorter.Apply(Em, 1);
+            Assert.That(shorter.Platform, Is.Not.EqualTo(Entity.Null), shorter.Reason);
         }
 
         /// <summary>Two platforms end to end on one side: the first one's cutting slopes up over the ground the second digs to the rails.</summary>
