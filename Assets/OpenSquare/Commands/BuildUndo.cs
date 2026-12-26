@@ -159,7 +159,7 @@ namespace OpenSquare.Commands
                     return Zoning(zone.Undo, builtMs, builtTick, now);
                 case ZoneAreaCommand area when area.Undo != null:
                     return Zoning(area.Undo, builtMs, builtTick, now);
-                case PlaceAssetsCommand props when props.Placed > 0 && props.FirstId > 0:
+                case PlaceAssetsCommand props when props.Placed > 0 && props.FirstId > 0 && !props.BuiltLandmark: // a real landmark is not undone (#1661)
                 {
                     // Copies take ids one after another as they are placed.
                     var ids = new int[props.Placed];

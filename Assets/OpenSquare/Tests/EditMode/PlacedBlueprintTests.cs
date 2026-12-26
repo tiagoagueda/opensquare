@@ -593,6 +593,25 @@ longitude = {Lon + 0.01}
         }
 
         [Test]
+        public void ALandmarkBuiltThroughOneOfItsPiecesIsNotUndone() // #1661
+        {
+            CitysSpans();
+            Hold(Prices);
+            City(10_000_000_00);
+            var piece = new PlaceAssetsCommand("test.spans/a", new float2(500f, 500f), 0f);
+            piece.Apply(Em, 1);
+            Assert.That(piece.Placed, Is.EqualTo(2), piece.Reason);
+            Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(Key), "the whole of it, at its real place");
+            Assert.That(piece.BuiltLandmark, Is.True);
+            Assert.That(BuildUndo.EntryFor(piece, 0, 1, 0), Is.Null);
+
+            var bench = new PlaceAssetsCommand("test.spans/bench", new float2(300f, 200f), 0f);
+            bench.Apply(Em, 2);
+            Assert.That(bench.BuiltLandmark, Is.False);
+            Assert.That(BuildUndo.EntryFor(bench, 0, 2, 0), Is.Not.Null);
+        }
+
+        [Test]
         public void NobodyMovesOrRemovesOneUnit()
         {
             Place();
