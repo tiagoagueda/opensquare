@@ -191,7 +191,7 @@ Every figure was read on 8 December 2026:
 | 182 | Angkor Wat ★ (done, `core.landmarks-south-east-asia`; the temple, not its moat and outer enclosure) | Siem Reap | KH | ? | church | 12th century (Wikidata: 1200) | — |
 | 183 | Wat Arun ★ (done, `core.landmarks-south-east-asia`) | Bangkok | TH | ? | church | 1656 | — |
 | 184 | Rama VIII Bridge (cable-stayed) † | Bangkok | TH | 475 m, pylon 160 m | bridge | 2002 | road: one-way carriageways each side of the pylon (lanes ?); a footway each side |
-| 185 | Long Biên Bridge ★ (done, `core.landmarks-south-east-asia`; its motorcycle-only roads wait for #926) | Hanoi | VN | 1 680 m, 13.5 m high | bridge | ? | rail: 1 track, 1000 mm, not electrified; road: a 1-lane one-way carriageway each side of it; a footway each side |
+| 185 | Long Biên Bridge ★ (done, `core.landmarks-south-east-asia`, as it stands since 1973, with a stage of 1902 before the war's damage) | Hanoi | VN | 1 680 m, 13.5 m high | bridge | ? | rail: 1 track, 1000 mm, not electrified; road: a 1-lane one-way carriageway each side of it; a footway each side |
 | 186 | Monas (National Monument) ★ † (done, `core.landmarks-south-east-asia`) | Jakarta | ID | 137 m | historic | 1975 | — |
 | 187 | Suramadu Bridge † | Surabaya–Madura | ID | 5 438 m, pylons 146 m | bridge | 2009 | road: 2 + 2 lanes (trunk), and a 1-lane one-way secondary road each side |
 | 188 | Borobudur ★ (done, `core.landmarks-south-east-asia`) | Magelang | ID | ? | church | about 800 | — |

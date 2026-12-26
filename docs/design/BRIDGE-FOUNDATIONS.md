@@ -7,7 +7,7 @@ Sizes are in metres: across the bridge, along it, and the depth below the ground
 water. *Published* figures are in the source; *derived* ones are worked out from published figures, as the data's notes say;
 *estimated* ones are ours, from the structure, the ground and the period.
 
-129 assets, 2592 foundations: 132 published, 1028 derived, 1432 estimated.
+130 assets, 2631 foundations: 132 published, 1046 derived, 1453 estimated.
 
 ## 25 de Abril Bridge
 
@@ -626,6 +626,19 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 ## Long Biên Bridge
 
 `long-bien-bridge`
+
+| Support | Number | Type | Across | Along | Depth | Basis | Source |
+|---|---:|---|---:|---:|---:|---|---|
+| river piers of 1902 | 18 | masonry pier on a steel pneumatic caisson | 12 | 6.5 | 25 | derived | [entreprises-coloniales.fr](<https://www.entreprises-coloniales.fr/inde-indochine/Dayde-Indo-Chine.pdf>) |
+| abutments | 2 | masonry abutment on the bank | 14 | 15 | 8 | estimated |  |
+| piers of the girder spans | 11 | concrete pier on piles | 19 | 6.4 | 25 | estimated | [znews.vn](<https://znews.vn/20-nam-cau-long-bien-chua-mot-lan-duoc-son-lai-post395498.html>) |
+| longer piers of the girder spans | 2 | concrete pier on piles | 19 | 8.6 | 25 | estimated | [znews.vn](<https://znews.vn/20-nam-cau-long-bien-chua-mot-lan-duoc-son-lai-post395498.html>) |
+| piers added under the trusses | 2 | concrete pier | 19 | 8.2 | 10 | estimated |  |
+| steel frames under the trusses | 4 | steel frame on footings | 14 | 6 | 3 | estimated |  |
+
+## Long Biên Bridge (1902)
+
+`long-bien-bridge-1902`
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
