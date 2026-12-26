@@ -2834,6 +2834,12 @@ msgstr "すべての道路の街灯は既に種類ごとの既定になってい
 msgid "{0} is the state's to build: ask the state for it."
 msgstr ""
 
+#. Why a landmark was not built (#1667): this is the state a fire or a war left it in, which nobody builds. {0} is its name
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+#, csharp-format
+msgid "{0} is what a loss left standing: nobody builds it."
+msgstr ""
+
 #. Why a landmark was not built (#1665): another package's landmark or asset takes its place. {0} is the landmark's name
 #: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
 #, csharp-format
@@ -71741,6 +71747,13 @@ msgstr "王立展示館"
 msgid "St Mary's Cathedral"
 msgstr "セント・メアリー大聖堂"
 
+#. name of the landmark core.landmarks-au/blueprints/st-marys-cathedral-sydney-1928, which stands as one in several pieces.
+#. name of the asset core.landmarks-au/st-marys-cathedral-sydney-1928.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/blueprints/st-marys-cathedral-sydney-1928.json
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/st-marys-cathedral-sydney-1928/asset.toml
+msgid "St Mary's Cathedral (1928)"
+msgstr ""
+
 #. name of the landmark core.landmarks-au/blueprints/story-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-au/story-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/blueprints/story-bridge.json
@@ -71777,6 +71790,11 @@ msgstr "メルボルンのカールトン庭園にある大展示館。1880年�
 msgid "Sydney's Catholic cathedral beside Hyde Park, on the site of the city's first Catholic church, designed by William Wardell in the English Gothic style and built from 1868 in honey-coloured sandstone: twin southern towers whose spires, 74.6 m high, were added only in 2000, a square central tower and the greatest length of any church in Australia."
 msgstr "ハイド・パークの隣に立つシドニーのカトリック大聖堂。市内最初のカトリック教会の跡地にあり、ウィリアム・ウォーデルがイギリス・ゴシック様式で設計し、1868年から蜂蜜色の砂岩で建てられました。南側に一対の塔があり、高さ74.6mの尖塔が加えられたのは2000年になってからです。中央には四角い塔があり、オーストラリアの教会の中で最も長い建物です。"
 
+#. description of the asset core.landmarks-au/st-marys-cathedral-sydney-1928.
+#: Assets/StreamingAssets/Packages/core.landmarks-au/assets/st-marys-cathedral-sydney-1928/asset.toml
+msgid "Sydney's Catholic cathedral beside Hyde Park as it stood from 1928, when its nave was finished, to 2000: built in honey-coloured sandstone to William Wardell's English Gothic design, but with its two southern towers cut off flat, as there was no money for their spires."
+msgstr ""
+
 #. description of the asset core.landmarks-au/story-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/story-bridge/asset.toml
 msgid "Brisbane's steel cantilever bridge over the river between Kangaroo Point and Fortitude Valley, opened in 1940: 444 m of trusses that sweep up to peaks 74 m high over the two main piers, with a main span of 282 m between them. It carries the Bradfield Highway, three lanes each way at 60 km/h, and a path for walking and cycling on either side. The approach viaducts are built from ordinary viaducts."
@@ -71806,6 +71824,13 @@ msgstr "コルコバードのキリスト像"
 msgid "Maracanã Stadium"
 msgstr "マラカナン・スタジアム"
 
+#. name of the landmark core.landmarks-br/blueprints/maracana-stadium-1950, which stands as one in several pieces.
+#. name of the asset core.landmarks-br/maracana-stadium-1950.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/blueprints/maracana-stadium-1950.json
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/maracana-stadium-1950/asset.toml
+msgid "Maracanã Stadium (1950)"
+msgstr ""
+
 #. name of the landmark core.landmarks-br/blueprints/ponte-hercilio-luz, which stands as one in several pieces.
 #. name of the asset core.landmarks-br/ponte-hercilio-luz.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/blueprints/ponte-hercilio-luz.json
@@ -71834,6 +71859,11 @@ msgstr "リオデジャネイロの標高710m、コルコバードの丘の頂�
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/maracana-stadium/asset.toml
 msgid "Rio de Janeiro's great football stadium, opened in 1950 for that year's World Cup, whose deciding match it held, and again the scene of the final in 2014 and of the ceremonies of the 2016 Olympic Games: an oval concrete bowl 319 by 284 m on a ring of ribs, 78 838 seats in blue, yellow and white, and since 2013 a light white ring roof over all of them, open above the pitch."
 msgstr "リオデジャネイロの大サッカースタジアム。1950年にその年のワールドカップのために開場し、優勝を決める試合の舞台となりました。2014年の決勝と2016年のオリンピックの式典も再びここで行われました。319×284mの楕円形のコンクリートのすり鉢がリブの環に支えられ、青、黄、白の78,838席があります。2013年からは軽やかな白いリング状の屋根が全席を覆い、ピッチの上は開いています。"
+
+#. description of the asset core.landmarks-br/maracana-stadium-1950.
+#: Assets/StreamingAssets/Packages/core.landmarks-br/assets/maracana-stadium-1950/asset.toml
+msgid "Rio de Janeiro's great football stadium as it opened in June 1950 for that year's World Cup: an oval concrete bowl 319 by 284 m on a ring of ribs, two rings of bare concrete stands, the high one hanging over the low one, and a flat concrete roof that reaches out nearly 30 m over the high ring alone."
+msgstr ""
 
 #. description of the asset core.landmarks-br/ponte-hercilio-luz.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-hercilio-luz/asset.toml
@@ -72017,13 +72047,73 @@ msgstr "サントドミンゴ大聖堂"
 
 #. description of the asset core.landmarks-caribbean/barbados-parliament-buildings.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/barbados-parliament-buildings/asset.toml
-msgid "The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls with rounded ends and pointed arcades on the court between them, and the clock tower of the west building."
-msgstr "1874年に完成したバルバドス国会のネオ・ゴシック様式の2棟の建物。珊瑚石の壁は端が丸く、間の中庭に面して尖頭アーチのアーケードが並び、西棟には時計塔があります。"
+msgid "The west building of the Parliament of Barbados, finished in 1872: coral stone walls with a rounded end, a pointed arcade on the court, and the clock tower, moved here from the east building in 1886."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/barbados-parliament-east-building.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/barbados-parliament-east-building/asset.toml
+msgid "Parliament Buildings, east building"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/barbados-parliament-east-building.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/barbados-parliament-east-building/asset.toml
+msgid "The east building of the Parliament of Barbados in Bridgetown, finished in 1873, where both its chambers sit: coral stone walls with a rounded end, a pointed arcade on the court and a gabled hall between pinnacles."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/brimstone-hill-barracks.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-barracks/asset.toml
+msgid "Barracks of Brimstone Hill"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/brimstone-hill-barracks.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-barracks/asset.toml
+msgid "The ruins of a barracks of Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts: broken walls of dark stone with round arches, open to the sky and the sea."
+msgstr ""
 
 #. description of the asset core.landmarks-caribbean/brimstone-hill-fortress.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-fortress/asset.toml
 msgid "Fort George, the citadel of the British hilltop fortress on Saint Kitts, a World Heritage Site: walls of black volcanic stone with pale limestone corners, cannons on the ramparts, and arcaded casemates round the parade inside. Open to visitors."
 msgstr "セントクリストファー島の丘の上にあるイギリスの要塞の中核、フォート・ジョージ。世界遺産です。淡い石灰岩の隅石を配した黒い火山岩の壁、城壁の上の大砲、内側の練兵場を囲むアーケード付きの砲郭があります。一般公開されています。"
+
+#. name of the asset core.landmarks-caribbean/brimstone-hill-lower-work.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-lower-work/asset.toml
+msgid "Lower Work of Brimstone Hill"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/brimstone-hill-lower-work.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-lower-work/asset.toml
+msgid "A long vaulted work of black volcanic stone on a ledge below the bastions of Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts, facing the sea."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/brimstone-hill-pavilions.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-pavilions/asset.toml
+msgid "Pavilions of Brimstone Hill"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/brimstone-hill-pavilions.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-pavilions/asset.toml
+msgid "The three houses at the head of the road below the citadel of Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts, for its visitors: stone walls, white verandas and grey hipped roofs."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/brimstone-hill-prince-of-wales-bastion.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-prince-of-wales-bastion/asset.toml
+msgid "Prince of Wales Bastion"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/brimstone-hill-prince-of-wales-bastion.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-prince-of-wales-bastion/asset.toml
+msgid "A bastion of Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts: a gun platform round a lawn on high walls of black volcanic stone, its cannons pointing out to sea, with two small stone houses at the back. The first part to be restored, reopened in 1973."
+msgstr ""
+
+#. name of the asset core.landmarks-caribbean/brimstone-hill-west-walls.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-west-walls/asset.toml
+msgid "West Walls of Brimstone Hill"
+msgstr ""
+
+#. description of the asset core.landmarks-caribbean/brimstone-hill-west-walls.
+#: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/brimstone-hill-west-walls/asset.toml
+msgid "The walls across the road that climbs to Brimstone Hill Fortress, the British hilltop fortress on Saint Kitts: black volcanic stone with loopholes, stepping down the slope beside the hairpin bends."
+msgstr ""
 
 #. description of the asset core.landmarks-caribbean/castillo-san-felipe-del-morro.
 #: Assets/StreamingAssets/Packages/core.landmarks-caribbean/assets/castillo-san-felipe-del-morro/asset.toml
@@ -72135,11 +72225,9 @@ msgid "Gur-e-Amir"
 msgstr "グーリ・アミール廟"
 
 #. name of the landmark core.landmarks-central-asia/blueprints/kalyan-minaret, which stands as one in several pieces.
-#. name of the asset core.landmarks-central-asia/kalyan-minaret.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/blueprints/kalyan-minaret.json
-#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-minaret/asset.toml
-msgid "Kalyan Minaret"
-msgstr "カラーン・ミナレット"
+msgid "Po-i-Kalyan"
+msgstr ""
 
 #. name of the landmark core.landmarks-central-asia/blueprints/khoja-ahmed-yasawi-mausoleum, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-asia/khoja-ahmed-yasawi-mausoleum.
@@ -72156,11 +72244,14 @@ msgid "Minaret of Jam"
 msgstr "ジャームのミナレット"
 
 #. name of the landmark core.landmarks-central-asia/blueprints/registan, which stands as one in several pieces.
-#. name of the asset core.landmarks-central-asia/registan.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/blueprints/registan.json
-#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan/asset.toml
 msgid "Registan"
 msgstr "レギスタン広場"
+
+#. name of the landmark core.landmarks-central-asia/blueprints/registan-1660, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/blueprints/registan-1660.json
+msgid "Registan without its blue dome (1660)"
+msgstr ""
 
 #. description of the asset core.landmarks-central-asia/ark-of-bukhara.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/ark-of-bukhara/asset.toml
@@ -72177,10 +72268,25 @@ msgstr "11世紀のミナレットの残存部で、トクモク近郊のバラ�
 msgid "The mausoleum of Timur in Samarkand, begun in 1403: a ribbed azure dome on a tall drum lettered in glazed tiles, 30 m high, two minarets, and a courtyard entered through a portal covered in blue mosaic."
 msgstr "1403年に着工したサマルカンドのティムールの霊廟。釉薬タイルで文字を記した高いドラムの上にリブ付きの紺碧のドームが載り、高さは30mです。2本のミナレットがあり、青いモザイクに覆われた門から中庭に入ります。"
 
+#. name of the asset core.landmarks-central-asia/kalyan-minaret.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-minaret/asset.toml
+msgid "Kalyan Minaret"
+msgstr "カラーン・ミナレット"
+
 #. description of the asset core.landmarks-central-asia/kalyan-minaret.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-minaret/asset.toml
 msgid "Bukhara's great minaret, built in 1127: a round brick tower 9 m across at the foot, tapering and banded with patterned brick, under an arcaded lantern; 46.5 m to the top."
 msgstr "1127年に建てられたブハラの大ミナレット。足元の直径9mの円形のれんが塔で、先細りになりながら模様れんがの帯で飾られ、アーケード付きのランタンを頂いています。頂部まで46.5mです。"
+
+#. name of the asset core.landmarks-central-asia/kalyan-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-mosque/asset.toml
+msgid "Kalyan Mosque"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/kalyan-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/kalyan-mosque/asset.toml
+msgid "The great Friday mosque of Bukhara, finished in 1515 beside the older minaret: galleries under hundreds of small brick domes round a courtyard with four iwans, and the blue dome, the Kok Gumbaz, over its sanctuary."
+msgstr ""
 
 #. description of the asset core.landmarks-central-asia/khoja-ahmed-yasawi-mausoleum.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/khoja-ahmed-yasawi-mausoleum/asset.toml
@@ -72192,10 +72298,55 @@ msgstr "トルキスタンにある14世紀末のホージャ・アフマド・�
 msgid "A brick minaret of 1194 at Jam in Afghanistan, standing alone: a round shaft 10.8 m across at the foot, tapering in stages divided by balconies, with a band of blue tiles; 65 m high."
 msgstr "アフガニスタンのジャームにぽつんと立つ1194年のれんが造のミナレット。足元の直径10.8mの円筒形の塔身がバルコニーで区切られた段ごとに細くなり、青いタイルの帯があります。高さは65mです。"
 
+#. name of the asset core.landmarks-central-asia/mir-i-arab-madrasa.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/mir-i-arab-madrasa/asset.toml
+msgid "Mir-i-Arab Madrasa"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/mir-i-arab-madrasa.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/mir-i-arab-madrasa/asset.toml
+msgid "A madrasa of about 1535 facing the Kalyan Mosque, still teaching: two storeys of arched loggias on either side of a tall portal, and two blue domes on lettered drums behind them. Its courtyard is closed to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/registan.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan/asset.toml
+msgid "Ulugh Beg Madrasa"
+msgstr ""
+
 #. description of the asset core.landmarks-central-asia/registan.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan/asset.toml
-msgid "Samarkand's old public square, framed on three sides by madrasas, the first begun in 1417: Ulugh Beg's to the west and Sher-Dor's facing it, each with a portal over 30 m high on the square, minarets and domes, and Tilla Kari's to the north, with the blue dome of its mosque."
-msgstr "三方をマドラサに囲まれたサマルカンドの古い公共広場。最初のマドラサは1417年に着工しました。西にウルグ・ベク、その向かいにシール・ドルがあり、それぞれ広場に面して高さ30mを超える正面玄関、ミナレット、ドームを持ちます。北にはモスクの青いドームを持つティラ・カリがあります。"
+msgid "The first of the Registan's three madrasas, built by Timur's grandson, the astronomer Ulugh Beg, from 1417 on the west side of the square: a portal 31.5 m high under a mosaic of stars, four minarets of 33 m and two storeys of cells round a courtyard, with the paving of the square."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/registan-sher-dor.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan-sher-dor/asset.toml
+msgid "Sher-Dor Madrasa"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/registan-sher-dor.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan-sher-dor/asset.toml
+msgid "The lion bearing madrasa, built from 1619 to 1636 on the east side of the Registan as a mirror of Ulugh Beg's: tigers with suns on their backs over the arch of its portal, two minarets and two ribbed blue domes."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/registan-tilla-kari.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan-tilla-kari/asset.toml
+msgid "Tilla Kari Madrasa"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/registan-tilla-kari.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan-tilla-kari/asset.toml
+msgid "The gold covered madrasa of 1646 to 1660 on the north side of the Registan, two storeys of arches on either side of its portal, and the city's Friday mosque in its courtyard, whose blue dome was finished only in the restoration of the 1970s."
+msgstr ""
+
+#. name of the asset core.landmarks-central-asia/registan-tilla-kari-1660.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan-tilla-kari-1660/asset.toml
+msgid "Tilla Kari Madrasa without its dome"
+msgstr ""
+
+#. description of the asset core.landmarks-central-asia/registan-tilla-kari-1660.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-asia/assets/registan-tilla-kari-1660/asset.toml
+msgid "The gold covered madrasa on the north side of the Registan as it stood for centuries: the drum of its mosque is open to the sky, for the great dome that should have crowned it was missing until the restoration of the 1970s."
+msgstr ""
 
 #. name of the landmark core.landmarks-central-europe/blueprints/avala-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-europe/avala-tower.
@@ -72203,6 +72354,13 @@ msgstr "三方をマドラサに囲まれたサマルカンドの古い公共広
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/avala-tower/asset.toml
 msgid "Avala Tower"
 msgstr "アヴァラ・タワー"
+
+#. name of the landmark core.landmarks-central-europe/blueprints/avala-tower-1965, which stands as one in several pieces.
+#. name of the asset core.landmarks-central-europe/avala-tower-1965.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/blueprints/avala-tower-1965.json
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/avala-tower-1965/asset.toml
+msgid "Avala Tower (1965)"
+msgstr ""
 
 #. name of the landmark core.landmarks-central-europe/blueprints/charles-bridge, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-europe/charles-bridge.
@@ -72253,6 +72411,18 @@ msgstr "カムジーク・テレビ塔"
 msgid "Kapellbrücke and Wasserturm"
 msgstr "カペル橋と水の塔"
 
+#. name of the landmark core.landmarks-central-europe/blueprints/kapellbruecke-1898, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/blueprints/kapellbruecke-1898.json
+msgid "Kapellbrücke before the fire (1898)"
+msgstr ""
+
+#. name of the landmark core.landmarks-central-europe/blueprints/kapellbruecke-1993, which stands as one in several pieces.
+#. name of the asset core.landmarks-central-europe/kapellbruecke-1993.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/blueprints/kapellbruecke-1993.json
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/kapellbruecke-1993/asset.toml
+msgid "Kapellbrücke after the fire (1993)"
+msgstr ""
+
 #. name of the landmark core.landmarks-central-europe/blueprints/most-snp, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-europe/most-snp.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/blueprints/most-snp.json
@@ -72268,11 +72438,14 @@ msgid "Palace of Culture and Science"
 msgstr "文化科学宮殿"
 
 #. name of the landmark core.landmarks-central-europe/blueprints/prague-castle, which stands as one in several pieces.
-#. name of the asset core.landmarks-central-europe/prague-castle.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/blueprints/prague-castle.json
-#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle/asset.toml
-msgid "Prague Castle and St Vitus Cathedral"
-msgstr "プラハ城と聖ヴィート大聖堂"
+msgid "Prague Castle"
+msgstr ""
+
+#. name of the landmark core.landmarks-central-europe/blueprints/prague-castle-1899, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/blueprints/prague-castle-1899.json
+msgid "Prague Castle (1899)"
+msgstr ""
 
 #. name of the landmark core.landmarks-central-europe/blueprints/stephansdom, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-europe/stephansdom.
@@ -72287,6 +72460,18 @@ msgstr "シュテファン大聖堂"
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/szechenyi-chain-bridge/asset.toml
 msgid "Szechenyi Chain Bridge"
 msgstr "セーチェーニ鎖橋"
+
+#. name of the landmark core.landmarks-central-europe/blueprints/szechenyi-chain-bridge-1849, which stands as one in several pieces.
+#. name of the asset core.landmarks-central-europe/szechenyi-chain-bridge-1849.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/blueprints/szechenyi-chain-bridge-1849.json
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/szechenyi-chain-bridge-1849/asset.toml
+msgid "Szechenyi Chain Bridge (1849)"
+msgstr ""
+
+#. name of the landmark core.landmarks-central-europe/blueprints/szechenyi-chain-bridge-1915, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/blueprints/szechenyi-chain-bridge-1915.json
+msgid "Szechenyi Chain Bridge (1915)"
+msgstr ""
 
 #. name of the landmark core.landmarks-central-europe/blueprints/vitosha-tv-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-central-europe/vitosha-tv-tower.
@@ -72306,6 +72491,11 @@ msgstr "ジシュコフ・テレビ塔"
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/avala-tower/asset.toml
 msgid "Belgrade's television tower on Avala hill, rebuilt in 2010 after the 1999 bombing destroyed the 1965 original (Uglješa Bogunovic): a reinforced concrete tripod and triangular shaft 136.65 m high, an enclosed viewing gallery between about 102 and 135 m, and a 68 m steel mast, 204.68 m in all. It carries Radio Belgrade and other FM stations and three DVB-T2 multiplexes."
 msgstr "アヴァラの丘に立つベオグラードのテレビ塔。1965年の初代の塔（ウグリェシャ・ボグノヴィッチ設計）が1999年の爆撃で破壊されたのち、2010年に再建されました。鉄筋コンクリートの三脚と高さ136.65mの三角形の塔身、高さ約102〜135mの屋内展望台、68mの鋼製マストからなり、全高は204.68mです。ラジオ・ベオグラードなどのFM局と3つのDVB-T2マルチプレックスを送信しています。"
+
+#. description of the asset core.landmarks-central-europe/avala-tower-1965.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/avala-tower-1965/asset.toml
+msgid "The first television tower on Avala hill above Belgrade, finished in 1965 after a design by Uglješa Bogunovic: a concrete shaft of triangular plan on three legs, a glazed viewing gallery between about 102 and 135 m and a steel mast, 202.87 m in all. It carried Belgrade's television until bombs brought it down on 29 April 1999."
+msgstr ""
 
 #. description of the asset core.landmarks-central-europe/charles-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/charles-bridge/asset.toml
@@ -72342,6 +72532,11 @@ msgstr "小カルパチア山脈のカムジークの丘に立つブラチスラ
 msgid "Lucerne's covered wooden footbridge across the Reuss where it leaves the lake, built about 1365: 204.7 m with its end roofs, bent twice on its way from the south bank to the Kapellplatz, with triangular paintings under its roof, most of them burnt in the fire of August 1993 after which the bridge was rebuilt in 1994. It passes the Wasserturm, an octagonal stone tower 35 m high standing in the river, older than the bridge, once a prison, treasury and archive."
 msgstr "ロイス川が湖から流れ出る所に架かるルツェルンの屋根付き木造歩道橋。1365年頃に建てられました。両端の屋根を含めて長さ204.7mで、南岸からカペル広場まで2回折れ曲がり、屋根の下に三角形の板絵があります。板絵の多くは1993年8月の火災で焼失し、橋は1994年に再建されました。橋は水の塔のそばを通ります。川の中に立つ高さ35mの八角形の石塔で、橋より古く、かつては牢獄、宝物庫、文書庫でした。"
 
+#. description of the asset core.landmarks-central-europe/kapellbruecke-1993.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/kapellbruecke-1993/asset.toml
+msgid "What the fire of the night of 17 to 18 August 1993 left of Lucerne's covered bridge: the two bridge heads under their roofs, the Wasserturm, and between them charred piles in the Reuss. Most of the painted panels were lost. The bridge was rebuilt at once and opened again on 14 April 1994."
+msgstr ""
+
 #. description of the asset core.landmarks-central-europe/most-snp.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/most-snp/asset.toml
 msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
@@ -72352,10 +72547,95 @@ msgstr "1972年に開通した、ドナウ川に架かるブラチスラヴァ�
 msgid "Warsaw's tallest building, a gift of the Soviet Union built in 1952 to 1955 (Lev Rudnev): a stepped tower of 42 floors rising to a roof at 187.68 m and a spire to 237 m, with four clock faces, on a podium of wings that holds theatres, cinemas, museums, offices and the Congress Hall. The model draws the OSM outline's footprint, the stepped tower and the corner pavilions; a terrace on the 30th floor at 114 m is open to visitors. Its front faces ul. Marszalkowska."
 msgstr "ソ連からの贈り物として1952年から1955年にかけて建てられたワルシャワで最も高い建物（レフ・ルドネフ）。42階建ての段状の塔で、屋上は187.68m、尖塔は237mに達し、4面の時計があり、劇場、映画館、博物館、オフィス、コングレスホールを収めた翼棟の基壇に載っています。このモデルはOSMの外形に基づく敷地形状、段状の塔、隅のパビリオンを描いています。30階の114mにあるテラスは一般公開されています。正面はマルシャウコフスカ通りに面しています。"
 
+#. name of the asset core.landmarks-central-europe/prague-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle/asset.toml
+msgid "New Royal Palace of Prague Castle"
+msgstr ""
+
 #. description of the asset core.landmarks-central-europe/prague-castle.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle/asset.toml
-msgid "The largest ancient castle complex in the world, on the hill above the Vltava, seat of Czech rulers for a thousand years: a walled ring 558 m by 184 m round three courtyards, the Gothic St Vitus Cathedral (124 m long, its Main Tower 102.8 m with the two west towers of about 82 m), the Old Royal Palace with the Vladislav Hall, St George's Basilica and the Theresian wings at the west gate. A stylised plan: the walls and towers are the OSM outline simplified; the other buildings are blocks in their places, not replicas."
-msgstr "ヴルタヴァ川を見下ろす丘の上にある世界最大の古城の複合体で、千年にわたりチェコの統治者の居城でした。3つの中庭を囲む558m×184mの城壁の輪、ゴシック様式の聖ヴィート大聖堂（長さ124m、大塔は102.8m、西の2つの塔は約82m）、ヴラジスラフ・ホールのある旧王宮、聖イジー教会、西門のテレジア様式の翼棟があります。様式化した配置で、城壁と塔はOSMの外形を簡略化したもの、その他の建物はそれぞれの位置に置いたブロックで、レプリカではありません。"
+msgid "The ranges that Maria Theresa's builders joined into one palace round the honour court and the second court of Prague Castle and along 200 m of its south front, today the seat of the Czech president. The Matthias Gate of 1614 stands in the west front, the Spanish Hall over the Deer Moat, and the chapel of the Holy Cross in the second court."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/prague-castle-golden-lane.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-golden-lane/asset.toml
+msgid "Golden Lane and its towers"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/prague-castle-golden-lane.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-golden-lane/asset.toml
+msgid "A row of tiny coloured houses built into the arches of the castle's north wall from the 16th century, between the White Tower and Daliborka, two round prison towers, with the Burgrave's House, the square Black Tower over the east gate and the houses along Jirska Street."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/prague-castle-lobkowicz-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-lobkowicz-palace/asset.toml
+msgid "Lobkowicz Palace"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/prague-castle-lobkowicz-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-lobkowicz-palace/asset.toml
+msgid "The easternmost palace of Prague Castle, rebuilt in the Baroque style in the 17th century round an arcaded court, and a museum of the Lobkowicz family's collections, beside the steps down from the east gate."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/prague-castle-old-royal-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-old-royal-palace/asset.toml
+msgid "Old Royal Palace"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/prague-castle-old-royal-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-old-royal-palace/asset.toml
+msgid "The palace of the kings of Bohemia, south-east of the cathedral: Benedikt Rejt's Vladislav Hall of about 1500 with its tall windows under a steep roof, the Ludwig Wing from whose window two governors were thrown in 1618, the Diet, the Riders' Staircase, and the church of All Saints."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/prague-castle-powder-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-powder-tower/asset.toml
+msgid "Powder Tower and Vikarska Street"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/prague-castle-powder-tower.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-powder-tower/asset.toml
+msgid "The largest of the round towers on the castle's north side, built about 1490 for its cannon and later a bell founder's and alchemist's workshop, also called Mihulka, with the houses of Vikarska Street, the Chapter Deanery and the New Provost's House behind the cathedral."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/prague-castle-rosenberg-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-rosenberg-palace/asset.toml
+msgid "Rosenberg Palace"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/prague-castle-rosenberg-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-rosenberg-palace/asset.toml
+msgid "The palace of the Rosenberg family on the castle's south side, made over from 1753 into the Institute of Noblewomen: three courts in a row between Jirska Street and the gardens."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/prague-castle-st-george.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-st-george/asset.toml
+msgid "St George's Basilica and Convent"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/prague-castle-st-george.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-st-george/asset.toml
+msgid "The oldest church standing in Prague Castle, founded about 920 and rebuilt after a fire in 1142: a Romanesque basilica with two white towers behind a red Baroque front, and the first convent in Bohemia round its garth."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/prague-castle-st-vitus.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-st-vitus/asset.toml
+msgid "St Vitus Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/prague-castle-st-vitus.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-st-vitus/asset.toml
+msgid "The cathedral of Prague, begun in 1344 by Matthias of Arras and Peter Parler and finished in 1929: the dark Gothic choir with its double flying buttresses and ring of chapels, the great south tower under its green Baroque helm, the Golden Gate with its mosaic, and the lighter nave and west front with two spires of 82 m that Josef Mocker and Kamil Hilbert added."
+msgstr ""
+
+#. name of the asset core.landmarks-central-europe/prague-castle-st-vitus-1899.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-st-vitus-1899/asset.toml
+msgid "St Vitus Cathedral, unfinished (1899)"
+msgstr ""
+
+#. description of the asset core.landmarks-central-europe/prague-castle-st-vitus-1899.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/prague-castle-st-vitus-1899/asset.toml
+msgid "St Vitus as it stood when its architect Josef Mocker died in January 1899: the Gothic choir and the great south tower of the 14th century, the west front with its two spires finished in 1892, and between them the walls of the new nave and transept, without vaults, tracery or buttresses, under the first trusses of an iron roof."
+msgstr ""
 
 #. description of the asset core.landmarks-central-europe/stephansdom.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/stephansdom/asset.toml
@@ -72366,6 +72646,11 @@ msgstr "シュテファン広場に立つウィーンのゴシック様式の大
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/szechenyi-chain-bridge/asset.toml
 msgid "Budapest's oldest bridge over the Danube, opened in 1849 (William Tierney Clark, Adam Clark): 375 m with a 202 m main span hung from iron chains between two stone gate pylons, joining Buda and Pest, with a stone lion at each corner. A two-lane road with a footway each side."
 msgstr "1849年に開通した、ドナウ川に架かるブダペスト最古の橋（ウィリアム・ティアニー・クラーク、アダム・クラーク）。長さ375mで、2基の石造りの門形の主塔の間に鉄の鎖から吊った202mの中央径間があり、ブダとペストを結び、四隅に石のライオン像があります。両側に歩道のある2車線の道路です。"
+
+#. description of the asset core.landmarks-central-europe/szechenyi-chain-bridge-1849.
+#: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/szechenyi-chain-bridge-1849/asset.toml
+msgid "The first permanent bridge between Buda and Pest as William Tierney Clark designed it and Adam Clark built it, opened on 20 November 1849: iron chains between two stone gate pylons, a hanger every 1.8 m, and a light deck paved with wood blocks and stiffened only by its railings of crossed timbers. All its iron was replaced in 1914 and 1915; the pylons and the lions stayed."
+msgstr ""
 
 #. description of the asset core.landmarks-central-europe/vitosha-tv-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/vitosha-tv-tower/asset.toml
@@ -72428,11 +72713,9 @@ msgid "N Seoul Tower"
 msgstr "Nソウルタワー"
 
 #. name of the landmark core.landmarks-east-asia/blueprints/nanjing-yangtze-river-bridge, which stands as one in several pieces.
-#. name of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/nanjing-yangtze-river-bridge.json
-#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge/asset.toml
-msgid "Nanjing Yangtze River Bridge, double deck"
-msgstr "南京長江大橋（2層部）"
+msgid "Nanjing Yangtze River Bridge"
+msgstr ""
 
 #. name of the landmark core.landmarks-east-asia/blueprints/oriental-pearl-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-asia/oriental-pearl-tower.
@@ -72448,6 +72731,23 @@ msgstr "東方明珠塔"
 msgid "Sungnyemun"
 msgstr "崇礼門"
 
+#. name of the landmark core.landmarks-east-asia/blueprints/sungnyemun-1398, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/sungnyemun-1398.json
+msgid "Sungnyemun and the City Wall (1398)"
+msgstr ""
+
+#. name of the landmark core.landmarks-east-asia/blueprints/sungnyemun-1907, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/sungnyemun-1907.json
+msgid "Sungnyemun without its Walls (1907)"
+msgstr ""
+
+#. name of the landmark core.landmarks-east-asia/blueprints/sungnyemun-2008, which stands as one in several pieces.
+#. name of the asset core.landmarks-east-asia/sungnyemun-2008.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/sungnyemun-2008.json
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun-2008/asset.toml
+msgid "Sungnyemun after the Fire (2008)"
+msgstr ""
+
 #. name of the landmark core.landmarks-east-asia/blueprints/tiananmen, which stands as one in several pieces.
 #. name of the asset core.landmarks-east-asia/tiananmen.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/tiananmen.json
@@ -72456,26 +72756,99 @@ msgid "Tiananmen"
 msgstr "天安門"
 
 #. name of the landmark core.landmarks-east-asia/blueprints/tsing-ma-bridge, which stands as one in several pieces.
-#. name of the asset core.landmarks-east-asia/tsing-ma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/blueprints/tsing-ma-bridge.json
-#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tsing-ma-bridge/asset.toml
-msgid "Tsing Ma Bridge"
-msgstr "青馬大橋"
+msgid "Lantau Link"
+msgstr ""
 
 #. description of the asset core.landmarks-east-asia/hall-of-prayer-for-good-harvests.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/hall-of-prayer-for-good-harvests/asset.toml
 msgid "The great round hall of the Temple of Heaven in Beijing, where the emperors prayed for a good harvest: first built in 1420 and rebuilt after a fire of 1889, 38 m high, three round roofs of deep blue tiles one above the other under a gilded ball, on a terrace of white marble in three tiers. Red columns and painted beams carry it; no nail holds the timber. Open to visitors."
 msgstr "皇帝が豊作を祈った、北京の天壇の大円殿。1420年に創建され、1889年の火災の後に再建されました。高さ38mで、3段の白大理石の基壇の上に、金色の宝珠を頂く濃い青の瓦の円形屋根が3層に重なります。赤い柱と彩色された梁が支え、木組みに釘は使われていません。一般公開されています。"
 
+#. name of the asset core.landmarks-east-asia/kap-shui-mun-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/kap-shui-mun-bridge/asset.toml
+msgid "Kap Shui Mun Bridge"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/kap-shui-mun-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/kap-shui-mun-bridge/asset.toml
+msgid "The western bridge of Hong Kong's Lantau Link, opened with it in May 1997: a cable-stayed bridge of 820 m from Lantau to the small island of Ma Wan, with a main span of 430 m between two concrete towers 150 m high and 176 stays. Three motorway lanes each way run on top, the airport railway's two tracks and a sheltered road of one lane each way inside."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/ma-wan-viaduct.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/ma-wan-viaduct/asset.toml
+msgid "Ma Wan Viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/ma-wan-viaduct.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/ma-wan-viaduct/asset.toml
+msgid "The viaduct of the Lantau Link across the island of Ma Wan, 503 m in six spans, opened in May 1997: it joins the Kap Shui Mun Bridge to the Tsing Ma Bridge and carries the same motorway, tracks and sheltered road on two levels."
+msgstr ""
+
 #. description of the asset core.landmarks-east-asia/n-seoul-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/n-seoul-tower/asset.toml
 msgid "Seoul's communication and observation tower on the summit of Namsan, opened to the public in 1980, 236.83 m: a slender concrete shaft with the observatory's glass drums 88 to 112 m up and a mast above, over a plaza building at its foot. KBS and SBS television and two FM stations broadcast from it. Open to visitors. The model is a stylised mass from the published overall dimensions, not a replica."
 msgstr "南山の山頂に立つソウルの電波塔兼展望塔。1980年に一般公開され、高さは236.83mです。細いコンクリートの塔身の88〜112mに展望台のガラスのドラムがあり、その上にマスト、足元に広場の建物があります。KBSとSBSのテレビと2つのFM局がここから送信しています。一般公開されています。このモデルは公表された全体寸法に基づいて様式化した形状で、レプリカではありません。"
 
+#. name of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge/asset.toml
+msgid "Nanjing Yangtze River Bridge, double deck"
+msgstr "南京長江大橋（2層部）"
+
 #. description of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge/asset.toml
-msgid "The double-deck heart of the Nanjing Yangtze River Bridge, 1968, the first bridge over the lower Yangtze built by China itself (1956 m): a steel truss of ten spans of 160 m over the river carries a road, two lanes each way with footways and lamps, on top, and the Beijing-Shanghai railway's two standard-gauge tracks, electrified at 25 kV 50 Hz, inside it. At both ends the road and the railway go on over approach viaducts of their own, which are not part of this model."
-msgstr "1968年に完成した南京長江大橋の中心となる2層部。長江下流に中国が初めて自力で架けた橋です（1,956m）。川の上に160mの10径間の鋼トラスが連なり、上段には片側2車線で歩道と街灯のある道路、トラス内には京滬線の標準軌の複線（交流25kV 50Hz電化）が通っています。両端では道路と鉄道がそれぞれ独自の取付高架橋に続きますが、それらはこのモデルに含まれません。"
+msgid "The double-deck heart of the Nanjing Yangtze River Bridge, 1968, the first bridge over the lower Yangtze built by China itself (1956 m): a steel truss of ten spans, nine of them 160 m, carries a road over the river, two lanes each way with footways and lamps, on top, and the Beijing-Shanghai railway's two standard-gauge tracks, electrified at 25 kV 50 Hz, inside it. On each bank a pair of cream towers 70 m high stands beside it under red flags of steel."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge-rail-north-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge-rail-north-1/asset.toml
+msgid "Nanjing Yangtze River Bridge, railway from Pukou, far part"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge-rail-north-1.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge-rail-north-1/asset.toml
+msgid "An approach of the Nanjing Yangtze River Bridge, 1968: the Beijing-Shanghai railway, two electrified standard-gauge tracks, on concrete girders of about 32 m between piers of two columns, from its northern bank half way to the river (1705 m)."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge-rail-north-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge-rail-north-2/asset.toml
+msgid "Nanjing Yangtze River Bridge, railway from Pukou, near part"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge-rail-north-2.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge-rail-north-2/asset.toml
+msgid "An approach of the Nanjing Yangtze River Bridge, 1968: the Beijing-Shanghai railway, two electrified standard-gauge tracks, on concrete girders of about 32 m between piers of two columns, on to the double deck (1705 m)."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge-rail-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge-rail-south/asset.toml
+msgid "Nanjing Yangtze River Bridge, railway to Nanjing"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge-rail-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge-rail-south/asset.toml
+msgid "An approach of the Nanjing Yangtze River Bridge, 1968: the Beijing-Shanghai railway, two electrified standard-gauge tracks, on concrete girders of about 32 m between piers of two columns, from the double deck to its southern bank (1442 m)."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge-road-north.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge-road-north/asset.toml
+msgid "Nanjing Yangtze River Bridge, road from Pukou"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge-road-north.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge-road-north/asset.toml
+msgid "An approach of the Nanjing Yangtze River Bridge, 1968: the road, two lanes each way with footways and lamps, leaves the railway below it in a curve and comes down to the bank on tall double-curved arches with open spandrels (1110 m)."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge-road-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge-road-south/asset.toml
+msgid "Nanjing Yangtze River Bridge, road to Nanjing"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/nanjing-yangtze-river-bridge-road-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/nanjing-yangtze-river-bridge-road-south/asset.toml
+msgid "An approach of the Nanjing Yangtze River Bridge, 1968: the road, two lanes each way with footways and lamps, leaves the railway below it in a curve and comes down to the bank on tall double-curved arches with open spandrels (1611 m)."
+msgstr ""
 
 #. description of the asset core.landmarks-east-asia/oriental-pearl-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/oriental-pearl-tower/asset.toml
@@ -72484,13 +72857,57 @@ msgstr "黄浦江に面する陸家嘴にある上海のテレビ塔で、高さ
 
 #. description of the asset core.landmarks-east-asia/sungnyemun.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun/asset.toml
-msgid "Seoul's great south gate, also called Namdaemun, built with the city wall in the 1390s, burnt in 2008 and restored in 2013: a granite base pierced by an arched passage and, on it, a timber pavilion of two storeys, five bays by two, painted red and green under two hipped roofs of grey tiles, 20 m high in all."
-msgstr "南大門とも呼ばれるソウルの大きな南門。1390年代に都城の城壁とともに建てられ、2008年に焼損し、2013年に復元されました。アーチ形の通路が貫く花崗岩の基壇の上に、赤と緑に彩色された5間×2間、2階建ての木造の楼閣が立ち、灰色の瓦の寄棟屋根が2重に重なります。全体の高さは20mです。"
+msgid "Seoul's great south gate, also called Namdaemun, built with the city wall in the 1390s: a granite base pierced by an arched passage and, on it, a timber pavilion of two storeys, five bays by two, painted red and green under two hipped roofs of grey tiles, 20 m high in all."
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/sungnyemun-2008.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun-2008/asset.toml
+msgid "The gate as the arson of 10 February 2008 left it: the granite base and most of the lower storey stand, scorched, the upper storey and its roof have fallen in, and a works fence and a cover on scaffolds stand round it until it is restored."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/sungnyemun-wall-east.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun-wall-east/asset.toml
+msgid "Sungnyemun, East Wall"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/sungnyemun-wall-east.
+#. description of the asset core.landmarks-east-asia/sungnyemun-wall-west.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun-wall-east/asset.toml
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun-wall-west/asset.toml
+msgid "The stretch of Seoul's city wall rebuilt beside Sungnyemun when the gate was restored in 2013: granite blocks under a parapet with loopholes, a bank of earth behind it."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/sungnyemun-wall-east-1398.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun-wall-east-1398/asset.toml
+msgid "Sungnyemun, East Wall (1398)"
+msgstr ""
+
+#. description of the asset core.landmarks-east-asia/sungnyemun-wall-east-1398.
+#. description of the asset core.landmarks-east-asia/sungnyemun-wall-west-1398.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun-wall-east-1398/asset.toml
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun-wall-west-1398/asset.toml
+msgid "A length of Seoul's old city wall as it ran up to Sungnyemun until 1907: granite blocks under a parapet with loopholes, a bank of earth behind it."
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/sungnyemun-wall-west.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun-wall-west/asset.toml
+msgid "Sungnyemun, West Wall"
+msgstr ""
+
+#. name of the asset core.landmarks-east-asia/sungnyemun-wall-west-1398.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/sungnyemun-wall-west-1398/asset.toml
+msgid "Sungnyemun, West Wall (1398)"
+msgstr ""
 
 #. description of the asset core.landmarks-east-asia/tiananmen.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tiananmen/asset.toml
 msgid "The Gate of Heavenly Peace, the south gate of Beijing's Imperial City, first built in 1420 and rebuilt in 1651 and 1970: a red platform 118 m long and 13 m high with five arched passages, and on it a gatehouse of nine bays by five under two tiers of yellow-tiled roofs, 32 m to the ridge. Open to visitors."
 msgstr "北京の皇城の南門。1420年に創建され、1651年と1970年に再建されました。長さ118m、高さ13mの赤い城台に5つのアーチ形の通路が開き、その上に黄色い瓦屋根を2層に重ねた9間×5間の楼閣が立ちます。棟までの高さは32mです。一般公開されています。"
+
+#. name of the asset core.landmarks-east-asia/tsing-ma-bridge.
+#: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tsing-ma-bridge/asset.toml
+msgid "Tsing Ma Bridge"
+msgstr "青馬大橋"
 
 #. description of the asset core.landmarks-east-asia/tsing-ma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-east-asia/assets/tsing-ma-bridge/asset.toml
@@ -72589,18 +73006,9 @@ msgid "Cairo Tower"
 msgstr "カイロ・タワー"
 
 #. name of the landmark core.landmarks-eg/blueprints/great-pyramid-of-giza, which stands as one in several pieces.
-#. name of the asset core.landmarks-eg/great-pyramid-of-giza.
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/blueprints/great-pyramid-of-giza.json
-#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-pyramid-of-giza/asset.toml
-msgid "Great Pyramid of Giza"
-msgstr "ギザの大ピラミッド"
-
-#. name of the landmark core.landmarks-eg/blueprints/great-sphinx-of-giza, which stands as one in several pieces.
-#. name of the asset core.landmarks-eg/great-sphinx-of-giza.
-#: Assets/StreamingAssets/Packages/core.landmarks-eg/blueprints/great-sphinx-of-giza.json
-#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-sphinx-of-giza/asset.toml
-msgid "Great Sphinx of Giza"
-msgstr "ギザの大スフィンクス"
+msgid "Pyramids of Giza"
+msgstr ""
 
 #. name of the landmark core.landmarks-eg/blueprints/mosque-of-ibn-tulun, which stands as one in several pieces.
 #. name of the asset core.landmarks-eg/mosque-of-ibn-tulun.
@@ -72621,15 +73029,55 @@ msgstr "ムハンマド・アリー・モスク"
 msgid "Cairo's concrete tower on Gezira island in the Nile, opened in 1961: a round lattice shaft of concrete rises to a head with a viewing deck near the top, 187 m high. The model is a stylised mass from the published overall dimensions, not a replica."
 msgstr "ナイル川のゲジラ島に立つカイロのコンクリート塔。1961年に開業しました。円形の格子状のコンクリートの塔身が頂部近くの展望台のある頭部まで伸び、高さは187mです。このモデルは公表された全体寸法に基づいて様式化した形状で、レプリカではありません。"
 
+#. name of the asset core.landmarks-eg/great-pyramid-of-giza.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-pyramid-of-giza/asset.toml
+msgid "Great Pyramid of Giza"
+msgstr "ギザの大ピラミッド"
+
 #. description of the asset core.landmarks-eg/great-pyramid-of-giza.
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-pyramid-of-giza/asset.toml
 msgid "The tomb of the pharaoh Khufu on the Giza plateau, built about 2560 BC: the oldest and largest of the three pyramids, a limestone mass on a base some 225 to 230 m a side, 146.7 m high when built and 137.5 m now that its top courses are gone."
 msgstr "紀元前2560年頃に建てられた、ギザ台地にあるファラオ、クフ王の墓。3つのピラミッドのうち最古かつ最大で、1辺約225〜230mの底面に載る石灰岩の塊です。建造時は高さ146.7mで、頂部の石段が失われた現在は137.5mです。"
 
+#. name of the asset core.landmarks-eg/great-sphinx-of-giza.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-sphinx-of-giza/asset.toml
+msgid "Great Sphinx of Giza"
+msgstr "ギザの大スフィンクス"
+
 #. description of the asset core.landmarks-eg/great-sphinx-of-giza.
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/great-sphinx-of-giza/asset.toml
 msgid "The limestone statue of a recumbent lion with a human head on the Giza plateau, carved from the bedrock about 2560 BC: 75 m long, 19 m wide and 20.2 m high, facing east below the pyramids."
 msgstr "紀元前2560年頃に岩盤から彫り出された、ギザ台地にある人の頭を持つ伏したライオンの石灰岩の像。長さ75m、幅19m、高さ20.2mで、ピラミッドの下で東を向いています。"
+
+#. name of the asset core.landmarks-eg/khafre-valley-temple.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/khafre-valley-temple/asset.toml
+msgid "Valley Temple of Khafre"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/khafre-valley-temple.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/khafre-valley-temple/asset.toml
+msgid "The temple at the lower end of the causeway to the Pyramid of Khafre, beside the Sphinx: walls of huge limestone blocks round halls on pillars of red granite, open to the sky. The ruined Temple of the Sphinx stands next to it, before the paws."
+msgstr ""
+
+#. name of the asset core.landmarks-eg/khufu-queens-pyramids.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/khufu-queens-pyramids/asset.toml
+msgid "Pyramids of Khufu's Queens"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/khufu-queens-pyramids.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/khufu-queens-pyramids/asset.toml
+msgid "The three small pyramids at the foot of the Great Pyramid's east side, built for the queens of the pharaoh Khufu; they stood 30 m high and are now ruins."
+msgstr ""
+
+#. name of the asset core.landmarks-eg/menkaure-queens-pyramids.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/menkaure-queens-pyramids/asset.toml
+msgid "Pyramids of Menkaure's Queens"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/menkaure-queens-pyramids.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/menkaure-queens-pyramids/asset.toml
+msgid "The three small pyramids south of the Pyramid of Menkaure: one with smooth sides, begun in granite, and two of four steps."
+msgstr ""
 
 #. description of the asset core.landmarks-eg/mosque-of-ibn-tulun.
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/mosque-of-ibn-tulun/asset.toml
@@ -72640,6 +73088,26 @@ msgstr "879年に建てられた、カイロのアフマド・イブン・トゥ
 #: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/muhammad-ali-mosque/asset.toml
 msgid "The mosque Muhammad Ali Pasha built on Cairo's Citadel in the Ottoman style, finished in 1848: a great dome among half domes, 52 m high, two pencil minarets of 82 m, and an arcaded courtyard with a fountain and an iron clock tower that came from France."
 msgstr "ムハンマド・アリー・パシャがカイロのシタデルに建てたオスマン様式のモスクで、1848年に完成しました。半ドームに囲まれた高さ52mの大ドーム、82mの鉛筆形のミナレット2本、泉亭とフランス製の鉄の時計塔のあるアーケード付きの中庭があります。"
+
+#. name of the asset core.landmarks-eg/pyramid-of-khafre.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/pyramid-of-khafre/asset.toml
+msgid "Pyramid of Khafre"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/pyramid-of-khafre.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/pyramid-of-khafre/asset.toml
+msgid "The second pyramid of Giza, built for the pharaoh Khafre about 2530 BC: 136 m high on a base of 215 m a side. Its top still has the smooth casing of white limestone that once covered all three."
+msgstr ""
+
+#. name of the asset core.landmarks-eg/pyramid-of-menkaure.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/pyramid-of-menkaure/asset.toml
+msgid "Pyramid of Menkaure"
+msgstr ""
+
+#. description of the asset core.landmarks-eg/pyramid-of-menkaure.
+#: Assets/StreamingAssets/Packages/core.landmarks-eg/assets/pyramid-of-menkaure/asset.toml
+msgid "The third and smallest of the great pyramids of Giza, built for the pharaoh Menkaure about 2510 BC: 61 m high, its foot cased in red granite, with the breach that was cut into its north face in the 12th century."
+msgstr ""
 
 #. name of the landmark core.landmarks-france/blueprints/arc-de-triomphe, which stands as one in several pieces.
 #. name of the asset core.landmarks-france/arc-de-triomphe.
@@ -72670,9 +73138,7 @@ msgid "Millau Viaduct"
 msgstr "ミヨー橋"
 
 #. name of the landmark core.landmarks-france/blueprints/mont-saint-michel, which stands as one in several pieces.
-#. name of the asset core.landmarks-france/mont-saint-michel.
 #: Assets/StreamingAssets/Packages/core.landmarks-france/blueprints/mont-saint-michel.json
-#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/mont-saint-michel/asset.toml
 msgid "Mont-Saint-Michel"
 msgstr "モン・サン＝ミシェル"
 
@@ -72682,6 +73148,20 @@ msgstr "モン・サン＝ミシェル"
 #: Assets/StreamingAssets/Packages/core.landmarks-france/assets/notre-dame-de-paris/asset.toml
 msgid "Notre-Dame de Paris"
 msgstr "ノートルダム大聖堂（パリ）"
+
+#. name of the landmark core.landmarks-france/blueprints/notre-dame-de-paris-1864, which stands as one in several pieces.
+#. name of the asset core.landmarks-france/notre-dame-de-paris-1864.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/blueprints/notre-dame-de-paris-1864.json
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/notre-dame-de-paris-1864/asset.toml
+msgid "Notre-Dame de Paris (1864)"
+msgstr ""
+
+#. name of the landmark core.landmarks-france/blueprints/notre-dame-de-paris-2019, which stands as one in several pieces.
+#. name of the asset core.landmarks-france/notre-dame-de-paris-2019.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/blueprints/notre-dame-de-paris-2019.json
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/notre-dame-de-paris-2019/asset.toml
+msgid "Notre-Dame de Paris (after the fire)"
+msgstr ""
 
 #. name of the landmark core.landmarks-france/blueprints/phare-de-cordouan, which stands as one in several pieces.
 #. name of the asset core.landmarks-france/phare-de-cordouan.
@@ -72724,15 +73204,40 @@ msgstr "中空の立方体の形をしたオフィスビル。112m×107m、高�
 msgid "The cable-stayed motorway viaduct of the A75 over the Tarn valley near Millau (2004, Michel Virlogeux and Norman Foster): 2,460 m long on seven piers up to 245 m high, each carrying an 87 m mast, the road deck 32 m wide with two lanes each way and rising 3 percent to the south, 270 m above the river at its highest. The tallest bridge in the world, 343 m at the mast tops. Drawn in one piece with the deck's gentle curve; heights are above the sea."
 msgstr "ミヨー近郊でタルン川の谷を越えるA75の斜張橋の高速道路高架橋（2004年、ミシェル・ヴィルロジューとノーマン・フォスター）。全長2,460mで、高さ最大245mの橋脚7基それぞれに87mの主塔が立ちます。道路の床版は幅32mで片側2車線、南へ向かって3%の上り勾配となり、最も高い所で川面から270mの高さにあります。主塔頂部で343mと、世界で最も高い橋です。床版の緩やかなカーブを含めて一体で作成しています。高さは海抜です。"
 
+#. name of the asset core.landmarks-france/mont-saint-michel.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/mont-saint-michel/asset.toml
+msgid "Abbey of Mont-Saint-Michel"
+msgstr ""
+
 #. description of the asset core.landmarks-france/mont-saint-michel.
 #: Assets/StreamingAssets/Packages/core.landmarks-france/assets/mont-saint-michel/asset.toml
-msgid "The tidal island of Mont-Saint-Michel in the bay between Normandy and Brittany, with its village, ramparts and abbey: a granite rock about 80 m high crowned by the Benedictine abbey, whose Romanesque nave and Gothic choir stand under a spire of 1897 and the gilded archangel, 156 m above the sea. The north face carries La Merveille, three storeys of Gothic halls. A World Heritage Site with over three million visitors a year."
-msgstr "ノルマンディーとブルターニュの間の湾に浮かぶ潮汐島モン・サン＝ミシェル。村、城壁、修道院があります。高さ約80mの花崗岩の岩山の頂にベネディクト会の修道院が建ち、ロマネスク様式の身廊とゴシック様式の内陣の上に1897年の尖塔と金色の大天使像がそびえ、海抜156mに達します。北面には3層のゴシック様式の広間「ラ・メルヴェイユ」があります。世界遺産で、年間300万人以上が訪れます。"
+msgid "The Benedictine abbey on the granite rock of Mont-Saint-Michel, about 80 m high, bare to the west and wooded to the north, in the bay between Normandy and Brittany: a Romanesque nave and a Gothic choir under a spire of 1897 and the gilded archangel, 156 m above the sea. The north face carries La Merveille, three storeys of Gothic halls. The village and its ramparts stand round its foot."
+msgstr ""
+
+#. name of the asset core.landmarks-france/mont-saint-michel-village.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/mont-saint-michel-village/asset.toml
+msgid "Village and ramparts of Mont-Saint-Michel"
+msgstr ""
+
+#. description of the asset core.landmarks-france/mont-saint-michel-village.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/mont-saint-michel-village/asset.toml
+msgid "The village on the slopes of Mont-Saint-Michel, its slate-roofed houses close along the Grande Rue on the south and east sides, and the ramparts round their foot with their towers and the Porte du Roy, the gate towards the mainland. Open day and night."
+msgstr ""
 
 #. description of the asset core.landmarks-france/notre-dame-de-paris.
 #: Assets/StreamingAssets/Packages/core.landmarks-france/assets/notre-dame-de-paris/asset.toml
 msgid "The Gothic cathedral on the Ile de la Cite in Paris, begun in 1163: 128 m long and 48 m across the transept, a west front 43.5 m wide with two towers of 69 m, a nave 33 m under its vault and 43 m to the ridge, flying buttresses and, since the reconstruction reopened in December 2024, Viollet-le-Duc's flèche rebuilt, 96 m to its cross. Free to enter. The statues and the stained glass are not drawn."
 msgstr "パリのシテ島に立つゴシック様式の大聖堂で、1163年に着工しました。全長128m、翼廊の幅48m、西正面は幅43.5mで高さ69mの塔が2本あり、身廊はヴォールトまで33m、棟まで43mです。フライング・バットレスを備え、2024年12月に再建を終えて再開して以来、ヴィオレ＝ル＝デュクの尖塔が十字架まで96mの高さで再建されています。入場無料です。彫像とステンドグラスは描いていません。"
+
+#. description of the asset core.landmarks-france/notre-dame-de-paris-1864.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/notre-dame-de-paris-1864/asset.toml
+msgid "The Gothic cathedral on the Ile de la Cite in Paris as Viollet-le-Duc's restoration left it in 1864, with his lead-covered flèche of 1859 over the crossing and its copper cock, green with age: 128 m long, two towers of 69 m, flying buttresses, a roof of oak from the 13th century. It stood so until the fire of April 2019. Free to enter."
+msgstr ""
+
+#. description of the asset core.landmarks-france/notre-dame-de-paris-2019.
+#: Assets/StreamingAssets/Packages/core.landmarks-france/assets/notre-dame-de-paris-2019/asset.toml
+msgid "Notre-Dame as the fire of 15 April 2019 left it: the lead roof and the flèche gone, the vaults black and open over the crossing, the gables standing alone, melted scaffolding where the flèche stood, timber under the flying buttresses and a crane beside the choir. The towers and the west front were saved. Closed until it reopened in December 2024."
+msgstr ""
 
 #. description of the asset core.landmarks-france/phare-de-cordouan.
 #: Assets/StreamingAssets/Packages/core.landmarks-france/assets/phare-de-cordouan/asset.toml
@@ -72925,8 +73430,28 @@ msgstr "タージ・マハル"
 
 #. description of the asset core.landmarks-in/chenab-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/chenab-bridge/asset.toml
-msgid "The steel arch that carries the Katra to Banihal railway over the Chenab gorge near Reasi, opened in 2025: the track runs 359 m above the river bed, the highest railway arch in the world, on a girder held by columns standing on the two ribs of the arch. One track of 1676 mm gauge, electrified at 25 kV. The model is a stylised mass from the published overall dimensions, not a replica."
-msgstr "レアシ近郊のチェナブ川の峡谷にカトラ〜バニハル線を通す鋼製アーチ橋で、2025年に開通しました。線路は川床から359mの高さにあり、世界で最も高い鉄道アーチ橋です。アーチの2本のリブに立つ柱が桁を支えています。軌間1676mmの単線で、25kVで電化されています。モデルは公表されている全体寸法に基づいて様式化した形で、複製ではありません。"
+msgid "The steel arch that carries the Katra to Banihal railway over the Chenab gorge near Reasi, opened in 2025: the track runs 359 m above the river bed, the highest railway arch in the world, on a girder held by columns standing on the two ribs of the arch, which spans 467 m. One track of 1676 mm gauge, electrified at 25 kV. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-in/chenab-bridge-bakkal.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/chenab-bridge-bakkal/asset.toml
+msgid "Chenab Bridge, Bakkal side"
+msgstr ""
+
+#. description of the asset core.landmarks-in/chenab-bridge-bakkal.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/chenab-bridge-bakkal/asset.toml
+msgid "The south-eastern end of the Chenab Bridge near Reasi (2025): the last three spans before the arch, of 55, 65 and 65 m, from the hillside at Bakkal out over the gorge. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-in/chenab-bridge-kauri.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/chenab-bridge-kauri/asset.toml
+msgid "Chenab Bridge, Kauri side"
+msgstr ""
+
+#. description of the asset core.landmarks-in/chenab-bridge-kauri.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/chenab-bridge-kauri/asset.toml
+msgid "The north-western end of the Chenab Bridge near Reasi (2025): two spans of 65 and 55 m beside the arch and the viaduct of 530 m after them, eleven spans on concrete piers that bend to the right on their way to Kauri. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
 
 #. description of the asset core.landmarks-in/gateway-of-india.
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/gateway-of-india/asset.toml
@@ -72952,6 +73477,46 @@ msgstr "デリーの最初のスルターンたちが建てた大ミナレット
 #: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal/asset.toml
 msgid "The white marble mausoleum on the Yamuna at Agra, finished in 1653: a chamfered square building with a great arched iwan on each side, a double dome 73 m to the top of its finial, four domed kiosks on its roof and a minaret on each corner of its plinth, 105 m across. A World Heritage Site and one of the most visited buildings in India."
 msgstr "アーグラのヤムナー川のほとりに立つ白大理石の霊廟で、1653年に完成しました。角を落とした正方形の建物で、各面に大きなアーチのイーワーンがあり、二重ドームは頂部の尖塔飾りまで73m、屋上に4つのドーム付きのチャトリ、幅105mの基壇の四隅にミナレットが立ちます。世界遺産で、インドで最も多くの人が訪れる建物の一つです。"
+
+#. name of the asset core.landmarks-in/taj-mahal-garden.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal-garden/asset.toml
+msgid "Gardens of the Taj Mahal"
+msgstr ""
+
+#. description of the asset core.landmarks-in/taj-mahal-garden.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal-garden/asset.toml
+msgid "The Mughal garden of the Taj Mahal, 300 m square: four quarters parted by long pools that mirror the tomb, a raised marble tank where they cross, rows of cypresses, and the red sandstone wall with its towers and pavilions round it all."
+msgstr ""
+
+#. name of the asset core.landmarks-in/taj-mahal-great-gate.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal-great-gate/asset.toml
+msgid "Great Gate of the Taj Mahal"
+msgstr ""
+
+#. description of the asset core.landmarks-in/taj-mahal-great-gate.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal-great-gate/asset.toml
+msgid "The Darwaza-i Rauza, the gate to the Taj Mahal's garden: red sandstone inlaid with white marble, a great arch framed in writing on each front under a row of eleven little domes, and a domed kiosk on each corner."
+msgstr ""
+
+#. name of the asset core.landmarks-in/taj-mahal-guest-house.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal-guest-house/asset.toml
+msgid "Taj Mahal Guest House"
+msgstr ""
+
+#. description of the asset core.landmarks-in/taj-mahal-guest-house.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal-guest-house/asset.toml
+msgid "The jawab, the \"answer\" to the mosque of the Taj Mahal: the same building of red sandstone and white marble on the east side of the tomb, built so that the whole is symmetrical, and used as a guest house."
+msgstr ""
+
+#. name of the asset core.landmarks-in/taj-mahal-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal-mosque/asset.toml
+msgid "Taj Mahal Mosque"
+msgstr ""
+
+#. description of the asset core.landmarks-in/taj-mahal-mosque.
+#: Assets/StreamingAssets/Packages/core.landmarks-in/assets/taj-mahal-mosque/asset.toml
+msgid "The mosque on the west side of the Taj Mahal, of red sandstone and white marble, with a tall arched iwan before its prayer hall and three marble domes. It faces the tomb across the terrace by the river."
+msgstr ""
 
 #. name of the landmark core.landmarks-ir/blueprints/azadi-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-ir/azadi-tower.
@@ -73026,6 +73591,18 @@ msgstr "東大寺大仏殿"
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-station-marunouchi/asset.toml
 msgid "Tokyo Station, Marunouchi Building"
 msgstr "東京駅丸の内駅舎"
+
+#. name of the landmark core.landmarks-jp/blueprints/tokyo-station-marunouchi-1914, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/tokyo-station-marunouchi-1914.json
+msgid "Tokyo Station, Marunouchi Building (1914)"
+msgstr ""
+
+#. name of the landmark core.landmarks-jp/blueprints/tokyo-station-marunouchi-1947, which stands as one in several pieces.
+#. name of the asset core.landmarks-jp/tokyo-station-marunouchi-1947.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/blueprints/tokyo-station-marunouchi-1947.json
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-station-marunouchi-1947/asset.toml
+msgid "Tokyo Station, Marunouchi Building (1947)"
+msgstr ""
 
 #. name of the landmark core.landmarks-jp/blueprints/tokyo-tower, which stands as one in several pieces.
 #. name of the asset core.landmarks-jp/tokyo-tower.
@@ -73156,8 +73733,68 @@ msgstr "本州と四国を結ぶ瀬戸大橋の一部で、1988年に開通し�
 
 #. description of the asset core.landmarks-jp/himeji-castle.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle/asset.toml
-msgid "The main keep of Himeji Castle, completed in 1609, the best preserved of Japan's castles and a World Heritage Site: a timber keep of six floors under five tiers of grey tiled roofs with white plastered walls, \"the white heron\", on a battered stone base, 46.4 m to the top of its roof on the castle hill. Open to visitors."
-msgstr "1609年に完成した姫路城の大天守。日本で最も保存状態の良い城で、世界遺産です。白漆喰の壁と灰色の瓦屋根が5重に重なる木造6階の天守で、「白鷺」と呼ばれ、勾配のある石垣の上に立ち、城山の上で屋根の頂部まで46.4mです。一般公開されています。"
+msgid "The keeps of Himeji Castle, the best preserved of Japan's castles and a World Heritage Site: the main keep, completed in 1609, a timber keep of six floors under five tiers of grey tiled roofs with white plastered walls, \"the white heron\", on a battered stone base, 46.4 m to the top of its roof, joined by covered ranges to three smaller keeps round a court. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/himeji-castle-bizen-maru.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-bizen-maru/asset.toml
+msgid "Himeji Castle, Bizen-maru"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/himeji-castle-bizen-maru.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-bizen-maru/asset.toml
+msgid "The terrace at the foot of Himeji Castle's keeps, where the lord's palace stood until a fire of 1882: an open court behind a high stone wall, with the Drum Turret below it."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/himeji-castle-chi-turret.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-chi-turret/asset.toml
+msgid "Himeji Castle, Nu Gate and Chi Turret"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/himeji-castle-chi-turret.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-chi-turret/asset.toml
+msgid "The Nu gate, clad in iron, and the row of turrets south of it, the Chi and the Ri, that watch over the court below Himeji Castle's keeps."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/himeji-castle-hishi-gate.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-hishi-gate/asset.toml
+msgid "Himeji Castle, Hishi Gate"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/himeji-castle-hishi-gate.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-hishi-gate/asset.toml
+msgid "The Hishi gate, the largest gate of Himeji Castle and the way in: a plastered storey with bell-shaped windows over the passage, and the white wall beside it."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/himeji-castle-ni-gate.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-ni-gate/asset.toml
+msgid "Himeji Castle, Ha and Ni Gates"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/himeji-castle-ni-gate.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-ni-gate/asset.toml
+msgid "Two of the gates on the winding way up to the keep of Himeji Castle, the Ha gate and the Ni gate, with the Ro turret at the northern corner and the white walls with loopholes between them."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/himeji-castle-north-turrets.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-north-turrets/asset.toml
+msgid "Himeji Castle, Northern Turrets"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/himeji-castle-north-turrets.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-north-turrets/asset.toml
+msgid "The line of turrets that closes Himeji Castle to the north behind the keeps: the I turret, the Ro range, the Shio range where salt was kept, and the range that bends round to the east, all white on stone bases."
+msgstr ""
+
+#. name of the asset core.landmarks-jp/himeji-castle-west-bailey.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-west-bailey/asset.toml
+msgid "Himeji Castle, West Bailey"
+msgstr ""
+
+#. description of the asset core.landmarks-jp/himeji-castle-west-bailey.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/himeji-castle-west-bailey/asset.toml
+msgid "The west bailey of Himeji Castle, laid out about 1618 for Princess Sen: a lawn behind high stone walls, with the Range of a Hundred Ken, a corridor of turrets some 240 m long, along its edge from the princess's Kesho turret to the Wa turret. Open with the keep."
+msgstr ""
 
 #. description of the asset core.landmarks-jp/to-ji-pagoda.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/to-ji-pagoda/asset.toml
@@ -73171,8 +73808,13 @@ msgstr "奈良の東大寺の大仏殿。752年に創建され1709年に再建�
 
 #. description of the asset core.landmarks-jp/tokyo-station-marunouchi.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-station-marunouchi/asset.toml
-msgid "The Marunouchi side of Tokyo Station, designed by Tatsuno Kingo and opened in 1914: more than 300 m of red brick banded in white stone under slate roofs, with a domed octagonal hall at each end, 36 m high, and the carriage entrance in the middle. Its domes, lost in 1945, were restored in 2012. Entrance halls, a hotel and a gallery; the platforms behind it are not part of it."
-msgstr "辰野金吾の設計で1914年に開業した東京駅の丸の内側の駅舎。300mを超える赤れんがの建物に白い石の帯が巡り、スレート屋根を載せ、両端には高さ36mのドームを頂く八角形のホール、中央には車寄せがあります。1945年に失われたドームは2012年に復元されました。入口ホール、ホテル、ギャラリーがあり、背後のホームは含まれません。"
+msgid "The Marunouchi side of Tokyo Station, designed by Tatsuno Kingo and opened in 1914: more than 300 m of red brick banded in white stone under slate roofs, with a domed octagonal hall at each end, 36 m high, and the carriage entrance in the middle. Entrance halls, a hotel and a gallery; the platforms behind it are not part of it."
+msgstr ""
+
+#. description of the asset core.landmarks-jp/tokyo-station-marunouchi-1947.
+#: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-station-marunouchi-1947/asset.toml
+msgid "The Marunouchi side of Tokyo Station as it was patched up after the air raid of 25 May 1945 burnt out its domes and roofs: the third storey taken off, plain slate roofs over the wings and a blunt eight-sided roof over each hall in its dome's place. Meant to last a few years, it stood for sixty."
+msgstr ""
 
 #. description of the asset core.landmarks-jp/tokyo-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/tokyo-tower/asset.toml
@@ -73235,11 +73877,9 @@ msgid "Colosseum"
 msgstr "コロッセオ"
 
 #. name of the landmark core.landmarks-mediterranean/blueprints/florence-cathedral, which stands as one in several pieces.
-#. name of the asset core.landmarks-mediterranean/florence-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/blueprints/florence-cathedral.json
-#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/florence-cathedral/asset.toml
-msgid "Florence Cathedral"
-msgstr "フィレンツェ大聖堂"
+msgid "Florence Cathedral, Campanile and Baptistery"
+msgstr ""
 
 #. name of the landmark core.landmarks-mediterranean/blueprints/hagia-sophia, which stands as one in several pieces.
 #. name of the asset core.landmarks-mediterranean/hagia-sophia.
@@ -73249,11 +73889,9 @@ msgid "Hagia Sophia"
 msgstr "アヤソフィア"
 
 #. name of the landmark core.landmarks-mediterranean/blueprints/leaning-tower-of-pisa, which stands as one in several pieces.
-#. name of the asset core.landmarks-mediterranean/leaning-tower-of-pisa.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/blueprints/leaning-tower-of-pisa.json
-#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/leaning-tower-of-pisa/asset.toml
-msgid "Leaning Tower of Pisa"
-msgstr "ピサの斜塔"
+msgid "Leaning Tower and Cathedral Square of Pisa"
+msgstr ""
 
 #. name of the landmark core.landmarks-mediterranean/blueprints/milan-cathedral, which stands as one in several pieces.
 #. name of the asset core.landmarks-mediterranean/milan-cathedral.
@@ -73263,9 +73901,7 @@ msgid "Milan Cathedral"
 msgstr "ミラノ大聖堂"
 
 #. name of the landmark core.landmarks-mediterranean/blueprints/parthenon-and-acropolis, which stands as one in several pieces.
-#. name of the asset core.landmarks-mediterranean/parthenon-and-acropolis.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/blueprints/parthenon-and-acropolis.json
-#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/parthenon-and-acropolis/asset.toml
 msgid "Parthenon and the Acropolis"
 msgstr "パルテノン神殿とアクロポリス"
 
@@ -73282,26 +73918,84 @@ msgid "Rion–Antirion Bridge"
 msgstr "リオン・アンティリオン橋"
 
 #. name of the landmark core.landmarks-mediterranean/blueprints/st-peters-basilica, which stands as one in several pieces.
-#. name of the asset core.landmarks-mediterranean/st-peters-basilica.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/blueprints/st-peters-basilica.json
-#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-basilica/asset.toml
-msgid "St Peter's Basilica"
-msgstr "サン・ピエトロ大聖堂"
+msgid "St Peter's Basilica and Square"
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/acropolis-walls.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/acropolis-walls/asset.toml
+msgid "Walls of the Acropolis"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/acropolis-walls.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/acropolis-walls/asset.toml
+msgid "The flat top of the rock of Athens, 320 m long, inside its ancient walls, with the Roman Beulé Gate at the foot of the way up and the tall pedestal of Agrippa beside it."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/camposanto-of-pisa.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/camposanto-of-pisa/asset.toml
+msgid "Camposanto of Pisa"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/camposanto-of-pisa.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/camposanto-of-pisa/asset.toml
+msgid "Pisa's monumental cemetery, begun in 1277 and finished in 1464, the last building of the cathedral square: a plain white marble wall 128 m long with forty-three blind arches, and inside it a cloister of traceried Gothic windows round three lawns. Its lead roof melted over the frescoes in the fire of July 1944 and was built again. Open to visitors."
+msgstr ""
 
 #. description of the asset core.landmarks-mediterranean/colosseum.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/colosseum/asset.toml
 msgid "The Flavian Amphitheatre of Rome, opened in AD 80: an ellipse 189 by 156 m with an outer wall 48 m high in three arcaded storeys (Doric, Ionic, Corinthian) under an attic, 80 arches a level, seating some 50,000 round an arena 83 by 48 m. As today, the outer wall stands in full on its north side and has fallen away on the south, where the inner ring shows. Open to visitors."
 msgstr "紀元80年に開場したローマのフラウィウス円形闘技場。189m×156mの楕円形で、外壁は高さ48m、アーケードの3層（ドーリア式、イオニア式、コリント式）の上にアッティカがあり、各層80のアーチが並びます。83m×48mのアリーナの周りに約5万人を収容しました。現在と同じく、外壁は北側では完全に残り、南側では崩れて内側の環が見えています。一般公開されています。"
 
+#. name of the asset core.landmarks-mediterranean/erechtheion.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/erechtheion/asset.toml
+msgid "Erechtheion"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/erechtheion.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/erechtheion/asset.toml
+msgid "The temple of Athena and Poseidon on the north side of the Acropolis (421 to 406 BC), with three porches of different shape: six Ionic columns to the east, the deep north porch, and to the south the six maidens who carry the roof, the Caryatids. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/florence-baptistery.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/florence-baptistery/asset.toml
+msgid "Florence Baptistery"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/florence-baptistery.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/florence-baptistery/asset.toml
+msgid "The Baptistery of St John in front of the cathedral, one of the oldest buildings of Florence, crowned with its lantern in 1150: an octagon of white and green marble under a white pyramid roof, with bronze doors on three sides. The gilded pair facing the cathedral is Ghiberti's, the Gates of Paradise. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/florence-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/florence-cathedral/asset.toml
+msgid "Florence Cathedral"
+msgstr "フィレンツェ大聖堂"
+
 #. description of the asset core.landmarks-mediterranean/florence-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/florence-cathedral/asset.toml
-msgid "The cathedral of Santa Maria del Fiore in Florence, begun in 1296: 153 m long and 90 m across the transept, a nave 38 m wide under a polychrome marble skin of white, pink and green, the neo-Gothic facade of 1887, three apsed tribunes and, over the octagonal crossing, Brunelleschi's dome, 44 m across, with its lantern, ball and cross at 114.5 m. Giotto's Campanile (about 85 m) and the Baptistery of St John stand where they do. Open to visitors."
-msgstr "フィレンツェのサンタ・マリア・デル・フィオーレ大聖堂で、1296年に着工しました。全長153m、翼廊の幅90m、身廊の幅38mで、白、ピンク、緑の多色大理石で覆われ、1887年のネオ・ゴシック様式のファサード、後陣を持つ3つのトリブーナがあり、八角形の交差部の上には直径44mのブルネレスキのドームが載り、頂塔と球と十字架は114.5mに達します。ジョットの鐘楼（約85m）とサン・ジョヴァンニ洗礼堂も実際の位置にあります。一般公開されています。"
+msgid "The cathedral of Santa Maria del Fiore in Florence, begun in 1296: 153 m long and 90 m across the transept, a nave 38 m wide under a polychrome marble skin of white, pink and green, the neo-Gothic facade of 1887, three apsed tribunes and, over the octagonal crossing, Brunelleschi's dome, 44 m across, with its lantern, ball and cross at 114.5 m. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/giottos-campanile.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/giottos-campanile/asset.toml
+msgid "Giotto's Campanile"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/giottos-campanile.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/giottos-campanile/asset.toml
+msgid "The bell tower of Florence Cathedral, begun by Giotto in 1334 and finished in 1359: a square shaft 85 m high and 14.5 m a side in white, pink and green marble, with an octagonal buttress at each corner, reliefs and statues below and three storeys of tall windows above. Visitors climb its 414 steps to the terrace."
+msgstr ""
 
 #. description of the asset core.landmarks-mediterranean/hagia-sophia.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/hagia-sophia/asset.toml
 msgid "The great church of Constantinople, built by Justinian in 532 to 537 and a mosque since 1453: a nave 70 m long under a dome 31 m across rising to 55 m on pendentives, held by two semi-domes and great buttresses, the narthex and the apse, and the four Ottoman minarets about 60 m high. The Ottoman tombs, the baptistery and the other buildings that crowd its north-east side are not modelled. Open to visitors."
 msgstr "コンスタンティノープルの大聖堂で、ユスティニアヌス帝が532年から537年に建て、1453年からはモスクです。長さ70mの身廊の上に、ペンデンティヴで支えられた直径31m、高さ55mのドームがあり、2つの半ドームと大きなバットレスが支えています。拝廊、後陣、高さ約60mのオスマン朝の4本のミナレットがあります。北東側に密集するオスマン朝の墓廟、洗礼堂などの建物は再現していません。一般公開されています。"
+
+#. name of the asset core.landmarks-mediterranean/leaning-tower-of-pisa.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/leaning-tower-of-pisa/asset.toml
+msgid "Leaning Tower of Pisa"
+msgstr "ピサの斜塔"
 
 #. description of the asset core.landmarks-mediterranean/leaning-tower-of-pisa.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/leaning-tower-of-pisa/asset.toml
@@ -73313,15 +74007,50 @@ msgstr "ピサ大聖堂の鐘楼で、1173年に着工し、軟弱な地盤が�
 msgid "The Duomo of Milan, begun in 1386 and finished in 1965: 158 m long and 92 m across the transept, five aisles in white marble, a facade of five bays between six buttresses, some 135 spires and pinnacles, and over the crossing the tiburio and the main spire carrying the gilded Madonnina at 108.5 m. Open to visitors, with the roof terraces."
 msgstr "1386年に着工し1965年に完成したミラノのドゥオーモ。全長158m、翼廊の幅92mで、白大理石の5廊、6本のバットレスの間に5つのベイが並ぶファサード、約135本の尖塔と小尖塔があり、交差部の上のティブーリオと主尖塔は108.5mの高さに金色のマドンニーナ像を戴きます。屋上テラスを含めて一般公開されています。"
 
+#. name of the asset core.landmarks-mediterranean/parthenon-and-acropolis.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/parthenon-and-acropolis/asset.toml
+msgid "Parthenon"
+msgstr ""
+
 #. description of the asset core.landmarks-mediterranean/parthenon-and-acropolis.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/parthenon-and-acropolis/asset.toml
-msgid "The Acropolis of Athens, the rock of the ancient city, with its monuments of the 5th century BC: the Parthenon (447 to 432 BC), 69.5 by 30.9 m on its stylobate with 8 by 17 Doric columns, shown as it stands today with the middle of its long sides fallen and no roof; the Propylaea gate, the small Ionic temple of Athena Nike and the Erechtheion with its Caryatids' porch, inside the rock's wall. The rock's own height (about 70 m above the city) is left to the map's terrain. A World Heritage site, open to visitors."
-msgstr "古代都市の岩山、アテネのアクロポリスと紀元前5世紀の建造物群。パルテノン神殿（紀元前447〜432年）は基壇上で69.5m×30.9m、ドーリア式円柱が8×17本並び、長辺の中央が崩れて屋根のない現在の姿で表現しています。ほかにプロピュライア（門）、イオニア式の小さなアテナ・ニケ神殿、カリアティードのポーチを持つエレクテイオンが岩山の城壁の内側にあります。岩山自体の高さ（市街から約70m）はマップの地形に任せています。世界遺産で、一般公開されています。"
+msgid "The temple of Athena on the Acropolis of Athens (447 to 432 BC): 69.5 by 30.9 m on its stylobate with 8 by 17 Doric columns, shown as it stands today, with the middle of its long sides fallen since the explosion of 1687 and no roof. A World Heritage site, open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/pisa-baptistery.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/pisa-baptistery/asset.toml
+msgid "Pisa Baptistery"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/pisa-baptistery.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/pisa-baptistery/asset.toml
+msgid "The Baptistery of San Giovanni, begun in 1152 and finished in 1363, the largest in Italy: 107 m round and 55 m high, Romanesque arches below, Gothic gables and pinnacles above, and a dome half in red tiles and half in lead, with the older cone standing out of it. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/pisa-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/pisa-cathedral/asset.toml
+msgid "Pisa Cathedral"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/pisa-cathedral.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/pisa-cathedral/asset.toml
+msgid "The cathedral of Santa Maria Assunta, begun in 1063 and consecrated in 1118, the model of the Pisan Romanesque: white marble banded with grey, blind arches all round, a nave and a transept with aisles, four galleries of small columns up the facade and an elliptical dome over the crossing. The Leaning Tower is its bell tower. Open to visitors."
+msgstr ""
 
 #. description of the asset core.landmarks-mediterranean/ponte-vecchio.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/ponte-vecchio/asset.toml
 msgid "Florence's medieval bridge over the Arno, rebuilt in stone in 1345: three segmental arches of 27, 30 and 27 m, 95 m long, lined on both sides with goldsmiths' shops, their backshops hanging out over the river on timber brackets, and the Vasari Corridor running above the shops on the upstream side. A footway, closed to traffic."
 msgstr "アルノ川に架かるフィレンツェの中世の橋で、1345年に石造で再建されました。27m、30m、27mの欠円アーチ3つで全長95m、両側に金細工の店が並び、奥の作業場が木製の腕木で川の上に張り出しています。上流側の店の上をヴァザーリの回廊が通ります。歩行者専用で、車は通れません。"
+
+#. name of the asset core.landmarks-mediterranean/propylaea.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/propylaea/asset.toml
+msgid "Propylaea"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/propylaea.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/propylaea/asset.toml
+msgid "The monumental gate of the Acropolis, built by Mnesikles from 437 to 432 BC and never finished: six Doric columns to the west, a hall with two rows of Ionic ones, five doors, and the picture gallery on the north side. Open to visitors."
+msgstr ""
 
 #. name of the asset core.landmarks-mediterranean/rion-antirion-bridge-antirrio.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/rion-antirion-bridge-antirrio/asset.toml
@@ -73353,10 +74082,55 @@ msgstr "リオン・アンティリオン橋・リオ側"
 msgid "The Rion-Antirion Bridge (Charilaos Trikoupis Bridge, 2004), which crosses the Gulf of Corinth's strait between the Peloponnese and the mainland: 2,883 m with its approaches, a cable-stayed deck of 2,252 m in five spans (286, 560, 560, 560 and 286 m) on four pylons 160 m above the sea with 368 stays, a deck 27.2 m wide carrying two lanes each way. This piece is the Rio (Peloponnese) end: the 392 m south approach viaduct rising at 6%, the first span of 286 m, the first pylon and half of the 560 m span after it. The three pieces join end to end."
 msgstr "コリント湾の海峡でペロポネソス半島と本土を結ぶリオン・アンティリオン橋（ハリラオス・トリクピス橋、2004年）。取付部を含めて2,883mで、斜張橋の床版は2,252m、5つの径間（286m、560m、560m、560m、286m）からなり、海面から160mの主塔4基と368本の斜張ケーブルで支えられています。床版の幅は27.2mで片側2車線です。この区間はリオ（ペロポネソス）側の端で、6%で上る392mの南側取付高架橋、最初の286m径間、1基目の主塔、その先の560m径間の半分です。3つの区間は端どうしで接続します。"
 
+#. name of the asset core.landmarks-mediterranean/st-peters-basilica.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-basilica/asset.toml
+msgid "St Peter's Basilica"
+msgstr "サン・ピエトロ大聖堂"
+
 #. description of the asset core.landmarks-mediterranean/st-peters-basilica.
 #: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-basilica/asset.toml
-msgid "The papal basilica of the Vatican, rebuilt from 1506 to 1626: 220 m long and 150 m across the transept, a facade 115 m wide and 45 m high with eight columns and thirteen statues, a nave of 60 m, and over the crossing Michelangelo's ribbed dome on a drum of 42 m, its lantern and cross at 136.6 m, the tallest dome in the world. St Peter's Square is not modelled. Open to visitors."
-msgstr "1506年から1626年にかけて再建されたバチカンの教皇大聖堂。全長220m、翼廊の幅150m、ファサードは幅115m、高さ45mで8本の円柱と13体の像があり、身廊は60m、交差部の上には直径42mのドラムの上にミケランジェロのリブ付きドームが載り、頂塔と十字架は136.6mに達する世界で最も高いドームです。サン・ピエトロ広場は再現していません。一般公開されています。"
+msgid "The papal basilica of the Vatican, rebuilt from 1506 to 1626: 220 m long and 150 m across the transept, a facade 115 m wide and 45 m high with eight columns and thirteen statues, and over the crossing Michelangelo's ribbed dome on a drum of paired columns, 41.5 m across inside, its lantern and cross at 136.6 m, the tallest dome in the world. Open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/st-peters-square.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-square/asset.toml
+msgid "St Peter's Square"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/st-peters-square.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-square/asset.toml
+msgid "The square in front of the basilica, laid out by Bernini from 1656 to 1667: a paved oval between the two colonnades and a second court up to the steps. In its middle stands the obelisk brought from Egypt to Rome in antiquity and set up here in 1586, 25.5 m of red granite and 41 m to its cross, between Maderno's fountain and Bernini's. Open to all."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/st-peters-square-north-colonnade.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-square-north-colonnade/asset.toml
+msgid "St Peter's Square, North Colonnade"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/st-peters-square-north-colonnade.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-square-north-colonnade/asset.toml
+msgid "The north colonnade of St Peter's Square, by Gian Lorenzo Bernini, 1656 to 1667: four rows of Tuscan columns 13 m high round half the oval, seventy saints on the balustrade, a temple front in the middle and at either end, and the closed corridor to the basilica's facade. The two arms have 284 columns and 88 pillars between them."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/st-peters-square-south-colonnade.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-square-south-colonnade/asset.toml
+msgid "St Peter's Square, South Colonnade"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/st-peters-square-south-colonnade.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/st-peters-square-south-colonnade/asset.toml
+msgid "The south colonnade of St Peter's Square, by Gian Lorenzo Bernini, 1656 to 1667: four rows of Tuscan columns 13 m high round half the oval, seventy saints on the balustrade, a temple front in the middle and at either end, and the closed corridor to the basilica's facade. The two arms have 284 columns and 88 pillars between them."
+msgstr ""
+
+#. name of the asset core.landmarks-mediterranean/temple-of-athena-nike.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/temple-of-athena-nike/asset.toml
+msgid "Temple of Athena Nike"
+msgstr ""
+
+#. description of the asset core.landmarks-mediterranean/temple-of-athena-nike.
+#: Assets/StreamingAssets/Packages/core.landmarks-mediterranean/assets/temple-of-athena-nike/asset.toml
+msgid "The small Ionic temple of about 420 BC on the bastion beside the gate of the Acropolis, with four columns in front and four behind. The Ottomans took it down for its stone; it has been put together again three times since 1835. Open to visitors."
+msgstr ""
 
 #. name of the landmark core.landmarks-middle-east/blueprints/burj-khalifa, which stands as one in several pieces.
 #. name of the asset core.landmarks-middle-east/burj-khalifa.
@@ -73458,8 +74232,18 @@ msgstr "モーリタニアのサハラ砂漠にある隊商の町、シンゲッ
 
 #. description of the asset core.landmarks-north-africa/pyramids-of-meroe.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/pyramids-of-meroe/asset.toml
-msgid "The royal pyramids of Meroë in Sudan, part of the World Heritage site of the Island of Meroë: some forty small, steep pyramids in the desert, the largest about 18 m a side."
-msgstr "スーダンのメロエの王家のピラミッド群で、世界遺産「メロエ島の考古遺跡」の一部です。砂漠に約40基の小さく急勾配のピラミッドが並び、最大のものは一辺約18mです。"
+msgid "The royal pyramids of Meroë in Sudan, part of the World Heritage site of the Island of Meroë: some forty small, steep pyramids in the desert, the largest about 18 m a side, with offering chapels on their east sides. Most lost their tops to a treasure hunter in 1834; a few have been put up again."
+msgstr ""
+
+#. name of the asset core.landmarks-north-africa/pyramids-of-meroe-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/pyramids-of-meroe-south/asset.toml
+msgid "South Cemetery of Meroë"
+msgstr ""
+
+#. description of the asset core.landmarks-north-africa/pyramids-of-meroe-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/pyramids-of-meroe-south/asset.toml
+msgid "The older royal cemetery of Meroë, across the valley from the northern one: a dozen small pyramids, the first kings' of the 3rd century BC among them, most of them ruined, beside graves under heaps of stones."
+msgstr ""
 
 #. description of the asset core.landmarks-north-africa/red-castle-of-tripoli.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-africa/assets/red-castle-of-tripoli/asset.toml
@@ -73508,10 +74292,44 @@ msgstr "メキシコシティ・メトロポリタン大聖堂"
 msgid "Quebec Bridge"
 msgstr "ケベック橋"
 
+#. name of the landmark core.landmarks-north-america/blueprints/quebec-bridge-1917, which stands as one in several pieces.
+#. name of the asset core.landmarks-north-america/quebec-bridge-1917.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/blueprints/quebec-bridge-1917.json
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/quebec-bridge-1917/asset.toml
+msgid "Quebec Bridge (1917)"
+msgstr ""
+
+#. name of the landmark core.landmarks-north-america/blueprints/quebec-bridge-1929, which stands as one in several pieces.
+#. name of the asset core.landmarks-north-america/quebec-bridge-1929.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/blueprints/quebec-bridge-1929.json
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/quebec-bridge-1929/asset.toml
+msgid "Quebec Bridge (1929)"
+msgstr ""
+
 #. description of the asset core.landmarks-north-america/bridge-of-the-americas.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/bridge-of-the-americas/asset.toml
 msgid "The steel bridge over the Pacific entrance of the Panama Canal at Balboa, opened in 1962 and for decades the only fixed road between the two continents: a main span of 344 m with a tied arch in its middle, 106 m high, on cantilever arms reaching out from the piers. It carries four lanes, with a footway on each side."
 msgstr "バルボアでパナマ運河の太平洋側の入口をまたぐ鋼橋。1962年に開通し、数十年にわたり2つの大陸を結ぶ唯一の固定道路でした。橋脚から張り出す片持ち腕の上に344mの主径間があり、その中央に高さ106mのタイドアーチがあります。4車線の道路を通し、両側に歩道があります。"
+
+#. name of the asset core.landmarks-north-america/bridge-of-the-americas-east.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/bridge-of-the-americas-east/asset.toml
+msgid "Bridge of the Americas, east approach"
+msgstr ""
+
+#. description of the asset core.landmarks-north-america/bridge-of-the-americas-east.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/bridge-of-the-americas-east/asset.toml
+msgid "The approach to the Bridge of the Americas from Panama City: five spans of steel deck trusses on concrete piers and a short one of girders, over the hill and the streets of Balboa. Its four lanes and two footways are the bridge's own; it joins the bridge end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-north-america/bridge-of-the-americas-west.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/bridge-of-the-americas-west/asset.toml
+msgid "Bridge of the Americas, west approach"
+msgstr ""
+
+#. description of the asset core.landmarks-north-america/bridge-of-the-americas-west.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/bridge-of-the-americas-west/asset.toml
+msgid "The approach to the Bridge of the Americas from the west bank of the canal: four spans of steel deck trusses on concrete piers and a short one of girders, over the road along the bank. Its four lanes and two footways are the bridge's own; it joins the bridge end to end."
+msgstr ""
 
 #. description of the asset core.landmarks-north-america/cn-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/cn-tower/asset.toml
@@ -73528,6 +74346,16 @@ msgstr "メキシコのチチェン・イッツァにあるククルカンの階
 msgid "Vancouver's green suspension bridge over the First Narrows of Burrard Inlet, from Stanley Park to the North Shore, opened in 1938: two steel towers 111 m high, the deck some 61 m above the water and two concrete lions at its south end. The road has three lanes, the middle one reversible, with a path for walking and cycling on each side."
 msgstr "スタンレー・パークからノース・ショアへ、バラード入江のファースト・ナローズに架かるバンクーバーの緑色の吊り橋。1938年に開通しました。高さ111mの鋼製の主塔が2基あり、床版は水面から約61mの高さで、南端には2頭のコンクリートのライオン像があります。道路は3車線で中央の1車線は方向を切り替えられ、両側に歩行者と自転車用の通路があります。"
 
+#. name of the asset core.landmarks-north-america/lions-gate-bridge-north-viaduct.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/lions-gate-bridge-north-viaduct/asset.toml
+msgid "Lions Gate Bridge, north viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-north-america/lions-gate-bridge-north-viaduct.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/lions-gate-bridge-north-viaduct/asset.toml
+msgid "The viaduct that brings the road down from the Lions Gate Bridge to the North Shore: 669 m of green plate girders in 25 spans on tall braced steel towers, over the railway and Welch Street, its deck renewed in steel in 1975. The bridge's three lanes, the middle one reversible, and its two paths carry on along it. Joins the bridge at the end of its north side span."
+msgstr ""
+
 #. description of the asset core.landmarks-north-america/mexico-city-metropolitan-cathedral.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/mexico-city-metropolitan-cathedral/asset.toml
 msgid "Mexico City's cathedral on the north side of the Zocalo, begun in 1570: a nave 128 m long between aisles of side chapels, a dome over the crossing 55 m up, and on the front two bell towers 67 m high. Open to visitors."
@@ -73537,6 +74365,16 @@ msgstr "ソカロの北側に立つメキシコシティの大聖堂で、1570�
 #: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/quebec-bridge/asset.toml
 msgid "The riveted steel bridge over the Saint Lawrence between Quebec City and Levis, opened in 1917 after two collapses while it was built: 987 m long, its main span of 549 m still the longest cantilever span in the world, with a suspended span between two arms and steel peaks 104 m high over the piers. It carries a railway track, a road of three lanes, the middle one reversible, and a footway."
 msgstr "ケベック市とレヴィの間でセントローレンス川を渡るリベット接合の鋼橋。建設中に2度崩落した後、1917年に開通しました。全長987mで、549mの主径間は今もカンチレバー橋として世界最長です。2本の腕の間に吊径間があり、橋脚の上には高さ104mの鋼製の頂点がそびえます。鉄道の単線、中央車線の方向を切り替えられる3車線の道路、歩道を通します。"
+
+#. description of the asset core.landmarks-north-america/quebec-bridge-1917.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/quebec-bridge-1917/asset.toml
+msgid "The riveted steel bridge over the Saint Lawrence between Quebec City and Levis as it opened for the railway in December 1917, after two collapses while it was built: two tracks between its trusses and no road, the river seen through the floor. 987 m long, with the longest cantilever span in the world, 549 m."
+msgstr ""
+
+#. description of the asset core.landmarks-north-america/quebec-bridge-1929.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-america/assets/quebec-bridge-1929/asset.toml
+msgid "The railway bridge over the Saint Lawrence between Quebec City and Levis with its first road: from September 1929 the cars, till then on the ferry, crossed it slowly on a narrow roadway of two lanes between the two tracks, for a toll. 987 m long, with the longest cantilever span in the world, 549 m."
+msgstr ""
 
 #. name of the landmark core.landmarks-north-europe/blueprints/erasmusbrug, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-europe/erasmusbrug.
@@ -73551,6 +74389,13 @@ msgstr "エラスムス橋"
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast/asset.toml
 msgid "Euromast"
 msgstr "ユーロマスト"
+
+#. name of the landmark core.landmarks-north-europe/blueprints/euromast-1960, which stands as one in several pieces.
+#. name of the asset core.landmarks-north-europe/euromast-1960.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/blueprints/euromast-1960.json
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast-1960/asset.toml
+msgid "Euromast (1960)"
+msgstr ""
 
 #. name of the landmark core.landmarks-north-europe/blueprints/gerbrandytoren, which stands as one in several pieces.
 #. name of the asset core.landmarks-north-europe/gerbrandytoren.
@@ -73627,6 +74472,11 @@ msgstr "ニューウェ・マース川に架かるロッテルダムの斜張橋
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast/asset.toml
 msgid "Rotterdam's observation tower on the Nieuwe Maas, 1960 by Hugh Maaskant, 185 m with its Space Tower: a concrete shaft 9 m inside with 30 cm walls, a viewing platform and restaurant 96 m up, the roof at 104 m, and above it the steel Space Tower added in 1970, with a revolving glass cabin, the Euroscoop, rising to the top. Open to visitors."
 msgstr "ニューウェ・マース川沿いに立つロッテルダムの展望塔で、1960年にヒュー・マースカントが設計しました。スペースタワーを含めて185mです。内径9m、壁厚30cmのコンクリートの塔身に、96mの展望台とレストラン、104mの屋上があり、その上に1970年に増設された鋼製のスペースタワーがあり、回転するガラスのキャビン「ユーロスコープ」が頂上まで上ります。一般公開されています。"
+
+#. description of the asset core.landmarks-north-europe/euromast-1960.
+#: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast-1960/asset.toml
+msgid "Rotterdam's observation tower on the Nieuwe Maas as Hugh Maaskant built it for the Floriade of 1960: a concrete shaft 9 m inside, a viewing platform and restaurant 96 m up, the roof at 104 m and a flagpole to 107 m. The Space Tower that carries it to 185 m came in 1970. Open to visitors."
+msgstr ""
 
 #. description of the asset core.landmarks-north-europe/gerbrandytoren.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/gerbrandytoren/asset.toml
@@ -73765,6 +74615,13 @@ msgstr "高さ190m、54階建てのねじれた住宅タワー。5フロアず�
 msgid "Auckland Harbour Bridge"
 msgstr "オークランド・ハーバーブリッジ"
 
+#. name of the landmark core.landmarks-oceania/blueprints/auckland-harbour-bridge-1959, which stands as one in several pieces.
+#. name of the asset core.landmarks-oceania/auckland-harbour-bridge-1959.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/blueprints/auckland-harbour-bridge-1959.json
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/auckland-harbour-bridge-1959/asset.toml
+msgid "Auckland Harbour Bridge (1959)"
+msgstr ""
+
 #. name of the landmark core.landmarks-oceania/blueprints/dunedin-railway-station, which stands as one in several pieces.
 #. name of the asset core.landmarks-oceania/dunedin-railway-station.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/blueprints/dunedin-railway-station.json
@@ -73804,6 +74661,11 @@ msgstr "スカイタワー"
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/auckland-harbour-bridge/asset.toml
 msgid "Auckland's cantilever truss bridge across the Waitemata Harbour between Westhaven and Northcote, opened in 1959: 1 101 m long in nine spans, the longest 242 m with 39 m of clearance above high water. It carries the Auckland Northern Motorway (SH 1) on three carriageways: four lanes in the middle, two of them reversible, and on each side two lanes added in 1969, northbound on the west and southbound on the east."
 msgstr "ウエストヘイブンとノースコートの間でワイテマタ湾を渡るオークランドのカンチレバートラス橋で、1959年に開通しました。長さ1,101mで9径間、最長の径間は242mで満潮時の桁下高は39mです。オークランド北部高速道路（SH 1）を3つの車道で通し、中央は4車線でうち2車線はリバーシブルレーン、両側に1969年に増設された各2車線があり、西側が北行き、東側が南行きです。"
+
+#. description of the asset core.landmarks-oceania/auckland-harbour-bridge-1959.
+#: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/auckland-harbour-bridge-1959/asset.toml
+msgid "Auckland's cantilever truss bridge across the Waitemata Harbour between Westhaven and Northcote as it opened in May 1959: 1 101 m long in nine spans, the longest 242 m with 39 m of clearance above high water, and only four lanes wide, without a footway, to save money. Ten years later four more lanes had to be hung on its sides."
+msgstr ""
 
 #. description of the asset core.landmarks-oceania/dunedin-railway-station.
 #: Assets/StreamingAssets/Packages/core.landmarks-oceania/assets/dunedin-railway-station/asset.toml
@@ -73894,9 +74756,7 @@ msgid "Monte da Virgem telecommunications tower"
 msgstr "モンテ・ダ・ヴィルジェン電波塔"
 
 #. name of the landmark core.landmarks-portugal/blueprints/mosteiro-dos-jeronimos, which stands as one in several pieces.
-#. name of the asset core.landmarks-portugal/mosteiro-dos-jeronimos.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/mosteiro-dos-jeronimos.json
-#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos/asset.toml
 msgid "Jerónimos Monastery"
 msgstr "ジェロニモス修道院"
 
@@ -73928,6 +74788,18 @@ msgstr "ポルトガル館"
 msgid "25 de Abril Bridge"
 msgstr "4月25日橋"
 
+#. name of the landmark core.landmarks-portugal/blueprints/ponte-25-de-abril-1966, which stands as one in several pieces.
+#. name of the asset core.landmarks-portugal/ponte-25-de-abril-1966.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-25-de-abril-1966.json
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-25-de-abril-1966/asset.toml
+msgid "25 de Abril Bridge (1966)"
+msgstr ""
+
+#. name of the landmark core.landmarks-portugal/blueprints/ponte-25-de-abril-1999, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-25-de-abril-1999.json
+msgid "25 de Abril Bridge (1999)"
+msgstr ""
+
 #. name of the landmark core.landmarks-portugal/blueprints/ponte-da-arrabida, which stands as one in several pieces.
 #. name of the asset core.landmarks-portugal/ponte-da-arrabida.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-da-arrabida.json
@@ -73956,6 +74828,13 @@ msgstr "インファンテ・ドン・エンリケ橋"
 msgid "Dom Luís I Bridge"
 msgstr "ドン・ルイス1世橋"
 
+#. name of the landmark core.landmarks-portugal/blueprints/ponte-luis-i-1886, which stands as one in several pieces.
+#. name of the asset core.landmarks-portugal/ponte-luis-i-1886.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-luis-i-1886.json
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-luis-i-1886/asset.toml
+msgid "Dom Luís I Bridge (1886)"
+msgstr ""
+
 #. name of the landmark core.landmarks-portugal/blueprints/ponte-vasco-da-gama, which stands as one in several pieces.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/ponte-vasco-da-gama.json
 msgid "Vasco da Gama Bridge"
@@ -73969,9 +74848,7 @@ msgid "Campo Pequeno Bullring"
 msgstr "カンポ・ペケーノ闘牛場"
 
 #. name of the landmark core.landmarks-portugal/blueprints/praca-do-comercio, which stands as one in several pieces.
-#. name of the asset core.landmarks-portugal/praca-do-comercio.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/praca-do-comercio.json
-#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio/asset.toml
 msgid "Praça do Comércio and Rua Augusta Arch"
 msgstr "コメルシオ広場とアウグスタ通りの凱旋門"
 
@@ -73995,6 +74872,13 @@ msgstr "クレリゴスの塔と教会"
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-vasco-da-gama/asset.toml
 msgid "Vasco da Gama Tower"
 msgstr "ヴァスコ・ダ・ガマ・タワー"
+
+#. name of the landmark core.landmarks-portugal/blueprints/torre-vasco-da-gama-1998, which stands as one in several pieces.
+#. name of the asset core.landmarks-portugal/torre-vasco-da-gama-1998.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/blueprints/torre-vasco-da-gama-1998.json
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-vasco-da-gama-1998/asset.toml
+msgid "Vasco da Gama Tower (1998)"
+msgstr ""
 
 #. description of the asset core.landmarks-portugal/aqueduto-das-aguas-livres.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/aqueduto-das-aguas-livres/asset.toml
@@ -74041,10 +74925,35 @@ msgstr "リスボンのモンサント森林公園にある送信塔。機器室
 msgid "The tallest structure in Portugal, on the Monte da Virgem hill in Gaia, across the Douro from Porto: a 126 m concrete shaft with a viewing room 104 m up, and a 51 m steel mast. It broadcasts digital TV and radio to the north of Portugal and carries mobile and microwave links."
 msgstr "ドウロ川を挟んでポルトの対岸、ガイアのモンテ・ダ・ヴィルジェンの丘に立つポルトガルで最も高い建造物。高さ126mのコンクリートの塔身に104mの展望室があり、その上に51mの鋼製マストが立ちます。ポルトガル北部に地上デジタルテレビとラジオを送信し、携帯電話とマイクロ波の回線も中継しています。"
 
+#. name of the asset core.landmarks-portugal/mosteiro-dos-jeronimos.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos/asset.toml
+msgid "Church of Santa Maria de Belém"
+msgstr ""
+
 #. description of the asset core.landmarks-portugal/mosteiro-dos-jeronimos.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos/asset.toml
-msgid "Lisbon's great Manueline monastery at Belém, begun in 1501 for King Manuel I and built of pale lioz limestone over a century: the 90 m church with its 32 m south portal and the tower at its corner, the two-storey 55 m cloister north of it, the monastery's west range and, along the south and west, the long 19th-century wing of the museums of Archaeology and of the Navy that closes the 300 m front on the Praça do Império. The front faces south-south-east, towards the Tagus."
-msgstr "ベレンにあるリスボンのマヌエル様式の大修道院。国王マヌエル1世のために1501年に着工し、1世紀をかけて淡色のリオズ石灰岩で建てられました。南門が32mある90mの聖堂と角の塔、その北の2層で55mの回廊、修道院の西棟、そして南と西に沿って、インペリオ広場に面した300mの正面を閉じる19世紀の考古学博物館と海軍博物館の長い翼部があります。正面は南南東のテージョ川を向いています。"
+msgid "The church of the Jerónimos Monastery, begun in 1501 for King Manuel I in pale lioz limestone: the south portal, 32 m of carved saints and pinnacles, the crested nave wall, the bell tower with its white dome and the plain chancel of 1571. Vasco da Gama and Luís de Camões lie inside."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/mosteiro-dos-jeronimos-ala-dos-museus.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos-ala-dos-museus/asset.toml
+msgid "Jerónimos Monastery, museum wing"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/mosteiro-dos-jeronimos-ala-dos-museus.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos-ala-dos-museus/asset.toml
+msgid "The long west wing of the Jerónimos Monastery, once the monks' dormitory: 22 bays of glazed arches with round-headed windows above, a taller middle and a pair of spired turrets at each end, rebuilt in the 19th century. The Navy Museum and the National Museum of Archaeology are here."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/mosteiro-dos-jeronimos-claustro.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos-claustro/asset.toml
+msgid "Jerónimos Monastery, cloister"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/mosteiro-dos-jeronimos-claustro.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/mosteiro-dos-jeronimos-claustro/asset.toml
+msgid "The cloister of the Jerónimos Monastery: two storeys of wide carved arches with slender columns in them, round a garden with its corners cut, the masterpiece of Portugal's Manueline style."
+msgstr ""
 
 #. description of the asset core.landmarks-portugal/oceanario-de-lisboa.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/oceanario-de-lisboa/asset.toml
@@ -74066,6 +74975,21 @@ msgstr "パルケ・ダス・ナソンエスにある、アルヴァロ・シザ
 msgid "Lisbon's suspension bridge over the Tagus, from Alcântara to Almada: a 1013 m main span between red towers 190 m high, 70 m above the river. The motorway runs on the upper deck, three lanes each way; the double-track electrified railway to the south bank runs on the lower deck inside the truss, carried since 1999 by a second pair of main cables, and goes straight into the Pragal tunnel in the Almada anchorage. Red bents at each river's edge turn the cables down into their anchorages; in Lisbon the deck ends on Pilar 7, where the north viaduct takes over."
 msgstr "アルカンタラからアルマダへテージョ川を渡るリスボンの吊り橋。高さ190mの赤い主塔の間に1013mの中央径間があり、川面から70mの高さです。上段の床版を片側3車線の高速道路が通り、下段のトラス内部を南岸へ向かう電化複線の鉄道が通ります。鉄道は1999年から2組目のメインケーブルで支えられ、アルマダ側アンカレイジ内のプラガル・トンネルへそのまま入ります。両岸の赤い橋脚フレームがケーブルをアンカレイジへ下ろし、リスボン側では床版がピラール7で終わり、そこから北側高架橋が続きます。"
 
+#. description of the asset core.landmarks-portugal/ponte-25-de-abril-1966.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-25-de-abril-1966/asset.toml
+msgid "Lisbon's suspension bridge as it opened on 6 August 1966, under the name Ponte Salazar: a 1013 m main span between red towers 190 m high, hung from one pair of main cables, with four lanes on the deck, two each way. The truss was made deep enough for a railway, but none was built until 1999."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/ponte-25-de-abril-pilar-7.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-25-de-abril-pilar-7/asset.toml
+msgid "Pilar 7 Bridge Experience"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-25-de-abril-pilar-7.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-25-de-abril-pilar-7/asset.toml
+msgid "The visitor centre of the 25 de Abril Bridge, open since September 2017 in Alcântara. The visit starts on Avenida da Índia, passes through the anchorage where the main cables are held, and takes a panoramic lift in a steel tower beside Pilar 7 to a viewpoint at the level of the road, about 70 m over the street, with a glass box whose floor and walls look down on the city, the Tagus and the traffic."
+msgstr ""
+
 #. name of the asset core.landmarks-portugal/ponte-25-de-abril-viaduto-norte.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-25-de-abril-viaduto-norte/asset.toml
 msgid "25 de Abril Bridge North Viaduct"
@@ -74075,6 +74999,16 @@ msgstr "4月25日橋北側高架橋"
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-25-de-abril-viaduto-norte/asset.toml
 msgid "The Lisbon approach to the 25 de Abril Bridge: nearly a kilometre from Pilar 7, where the bridge's deck ends, over Alcântara and up the side of the valley, curving to the north-east. The motorway runs on a concrete deck, three lanes each way; since 1999 the railway hangs beneath it in a red steel truss, carried between twin concrete columns up to 65 m tall. Placed with the bridge, it meets its deck at Pilar 7."
 msgstr "4月25日橋のリスボン側取付部。橋の床版が終わるピラール7から1km近く、アルカンタラの上を通って谷の斜面を上り、北東へカーブします。片側3車線の高速道路がコンクリートの床版を通り、1999年からはその下に赤い鋼製トラスで鉄道が吊られ、高さ最大65mの対になったコンクリート柱の間を通ります。橋と一緒に配置すると、ピラール7で橋の床版とつながります。"
+
+#. name of the asset core.landmarks-portugal/ponte-25-de-abril-viaduto-norte-1966.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-25-de-abril-viaduto-norte-1966/asset.toml
+msgid "25 de Abril Bridge North Viaduct (1966)"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/ponte-25-de-abril-viaduto-norte-1966.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-25-de-abril-viaduto-norte-1966/asset.toml
+msgid "The Lisbon approach to the bridge over the Tagus as it opened in 1966: nearly a kilometre of concrete deck over Alcântara and up the side of the valley, two lanes each way, on twin columns up to 65 m tall. The railway under it came in 1999."
+msgstr ""
 
 #. description of the asset core.landmarks-portugal/ponte-da-arrabida.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-da-arrabida/asset.toml
@@ -74095,6 +75029,11 @@ msgstr "ドン・ルイス1世橋とマリア・ピア橋の間に2003年に開�
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-luis-i/asset.toml
 msgid "Porto's two-deck iron arch bridge over the Douro to Vila Nova de Gaia, built 1881 to 1886 by Théophile Seyrig: a 172.5 m arch carrying the upper deck, about 60 m above the river, and the lower deck hung beneath, 385 m from end to end. The upper deck carries the Metro do Porto's line D, two light-rail tracks run at low speed, with a shared pedestrian and cycle path at the same level on each side; the lower deck is a two-way road with a sidewalk on each side. Its front faces Gaia to the south."
 msgstr "ポルトからヴィラ・ノヴァ・デ・ガイアへドウロ川を渡る2層の鉄製アーチ橋で、1881年から1886年にテオフィル・セイリグが建設しました。172.5mのアーチが川面から約60mの上段の床版を支え、下段の床版はその下に吊られ、端から端まで385mです。上段はポルト・メトロのD線で、ライトレールの線路2本を低速で走り、両側に同じ高さで歩行者と自転車の共用路があります。下段は対面通行の道路で、両側に歩道があります。正面は南のガイアを向いています。"
+
+#. description of the asset core.landmarks-portugal/ponte-luis-i-1886.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-luis-i-1886/asset.toml
+msgid "Porto's two-deck iron arch bridge over the Douro to Vila Nova de Gaia as it was until 2003, a road on both decks: a 172.5 m arch by Théophile Seyrig, opened on 31 October 1886, with a two-way street and its sidewalks about 60 m above the river, and another on the lower deck, hung beneath the arch. Trams shared the upper deck from 1908 to 1959, then trolleybuses; the metro took it over in 2005."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-ponte-principal/asset.toml
@@ -74181,10 +75120,65 @@ msgstr "ヴァスコ・ダ・ガマ橋の南側高架橋の南半分。アルコ
 msgid "Lisbon's neo-Mudéjar bullring of 1892: a round of red brick 80 m across, crowned with merlons and pierced by horseshoe-arched windows, four gate pavilions with domed round towers on its sides, the ring of seats round a sand arena inside. It seats 6,848 for a bullfight and is a concert hall, shops and museum as well. The front faces west, to the Avenida da República."
 msgstr "1892年に建てられたリスボンのネオ・ムデハル様式の闘牛場。直径80mの赤れんがの円形の建物で、頂部に狭間を巡らし、馬蹄形アーチの窓が開いています。側面にはドームを載せた円塔を持つ門棟が4つあり、内部では砂のアリーナを観客席が囲みます。闘牛では6,848席で、コンサートホール、店舗、博物館も兼ねています。正面は西のレプブリカ通りを向いています。"
 
+#. name of the asset core.landmarks-portugal/praca-do-comercio.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio/asset.toml
+msgid "Praça do Comércio"
+msgstr ""
+
 #. description of the asset core.landmarks-portugal/praca-do-comercio.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio/asset.toml
-msgid "Lisbon's great waterfront square, rebuilt after the 1755 earthquake: a U of ochre arcaded buildings round about 190 m of open ground, its open side on the Tagus, with the equestrian statue of King José I in the middle and, in the north wing, the 30 m triumphal Arco da Rua Augusta over the street that leads to the Rossio. The model is a ground piece and stands on the square."
-msgstr "1755年の大地震の後に再建されたリスボンの大きな水辺の広場。約190mの広場を黄土色のアーケードの建物がU字形に囲み、開いた側はテージョ川に面しています。中央に国王ジョゼ1世の騎馬像が立ち、北翼にはロシオへ続く通りの上に高さ30mのアウグスタ通りの凱旋門があります。モデルは地面に置く部品で、広場の上に立ちます。"
+msgid "Lisbon's great waterfront square, laid out after the earthquake of 1755 where the royal palace had stood: a paved field of lozenges open to the Tagus, with Machado de Castro's bronze statue of King José I on horseback in the middle, unveiled in 1775."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/praca-do-comercio-ala-nascente.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio-ala-nascente/asset.toml
+msgid "Praça do Comércio, east wing"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/praca-do-comercio-ala-nascente.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio-ala-nascente/asset.toml
+msgid "The long east wing of the square: 28 bays of stone arcade with cafes under it, two yellow floors above, and at the river end a square stone tower 28 m tall."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/praca-do-comercio-ala-norte-nascente.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio-ala-norte-nascente/asset.toml
+msgid "Praça do Comércio, north wing (east)"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/praca-do-comercio-ala-norte-nascente.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio-ala-norte-nascente/asset.toml
+msgid "The part of the square's north wing east of the Rua Augusta Arch: ten bays of stone arcade under two yellow floors with balconies, a balustrade and a tiled roof, home to ministries and cafes."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/praca-do-comercio-ala-norte-poente.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio-ala-norte-poente/asset.toml
+msgid "Praça do Comércio, north wing (west)"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/praca-do-comercio-ala-norte-poente.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio-ala-norte-poente/asset.toml
+msgid "The part of the square's north wing west of the Rua Augusta Arch: ten bays of stone arcade under two yellow floors with balconies, a balustrade and a tiled roof, home to ministries and cafes."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/praca-do-comercio-ala-poente.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio-ala-poente/asset.toml
+msgid "Praça do Comércio, west wing"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/praca-do-comercio-ala-poente.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio-ala-poente/asset.toml
+msgid "The long west wing of the square: 28 bays of stone arcade with cafes under it, two yellow floors above, and at the river end a square stone tower 28 m tall."
+msgstr ""
+
+#. name of the asset core.landmarks-portugal/praca-do-comercio-arco-da-rua-augusta.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio-arco-da-rua-augusta/asset.toml
+msgid "Rua Augusta Arch"
+msgstr ""
+
+#. description of the asset core.landmarks-portugal/praca-do-comercio-arco-da-rua-augusta.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/praca-do-comercio-arco-da-rua-augusta/asset.toml
+msgid "The triumphal arch between the Praça do Comércio and Rua Augusta, finished in 1873: six tall columns, the figures of Viriato, Vasco da Gama, Pombal and Nuno Álvares Pereira, the rivers Tagus and Douro at its sides and Glory on top, crowning Genius and Valour. A lift and a spiral stair lead to the viewpoint on its roof, open since 2013."
+msgstr ""
 
 #. description of the asset core.landmarks-portugal/torre-de-belem.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-de-belem/asset.toml
@@ -74200,6 +75194,11 @@ msgstr "ポルトの中心にあるナゾーニのバロック様式の教会と
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-vasco-da-gama/asset.toml
 msgid "The 145 m tower built for Expo 98 on the Tagus at Parque das Nações, the tallest in Lisbon: a slender concrete mast with a white tubular steel sail, shaped like a caravel's, a round crow's nest about 90 m up with a restaurant and a glass-domed roof terrace, and a flag mast on top. At its foot, the 78 m Myriad hotel runs out towards the river. Its front faces the river to the east."
 msgstr "万博98のためにパルケ・ダス・ナソンエスのテージョ川沿いに建てられた高さ145mの塔で、リスボンで最も高い建物です。細いコンクリートのマストにカラベル船の帆を思わせる白い鋼管の帆が付き、高さ約90mの丸い見張り台にはレストランとガラスのドームの屋上テラスがあり、頂部に旗竿があります。足元からは高さ78mのミリアド・ホテルが川へ向かって延びています。正面は東の川を向いています。"
+
+#. description of the asset core.landmarks-portugal/torre-vasco-da-gama-1998.
+#: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/torre-vasco-da-gama-1998/asset.toml
+msgid "The 145 m tower as it stood on the Tagus for Expo 98: a slender concrete mast with a white tubular steel sail, shaped like a caravel's, a round crow's nest about 90 m up with a restaurant and an open terrace round its white dome, and at its foot a glass building of three storeys on pillars in the river, the European Union's pavilion. The building was taken down in 2007 for the hotel that stands there now."
+msgstr ""
 
 #. name of the landmark core.landmarks-south-america/blueprints/basilica-del-voto-nacional, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-america/basilica-del-voto-nacional.
@@ -74366,6 +75365,11 @@ msgstr "独立記念塔（モナス）"
 msgid "Penang Bridge"
 msgstr "ペナン大橋"
 
+#. name of the landmark core.landmarks-south-east-asia/blueprints/penang-bridge-1985, which stands as one in several pieces.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/penang-bridge-1985.json
+msgid "Penang Bridge (1985)"
+msgstr ""
+
 #. name of the landmark core.landmarks-south-east-asia/blueprints/petronas-towers, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/petronas-towers.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/petronas-towers.json
@@ -74416,9 +75420,7 @@ msgid "Wat Arun"
 msgstr "ワット・アルン"
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/wat-phra-kaew, which stands as one in several pieces.
-#. name of the asset core.landmarks-south-east-asia/wat-phra-kaew.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/wat-phra-kaew.json
-#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew/asset.toml
 msgid "Wat Phra Kaew"
 msgstr "ワット・プラケオ"
 
@@ -74482,6 +75484,16 @@ msgstr "ペナン大橋・本土側高架橋1"
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 3154 to 3978 m from the island): a concrete viaduct of 824 m on piers about 39 m apart, coming down from the main span. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
 msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から3,154〜3,978m）。約39m間隔の橋脚に載る長さ824mのコンクリート高架橋で、中央径間から下ってきます。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
+#. name of the asset core.landmarks-south-east-asia/penang-bridge-east-1-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-1-1985/asset.toml
+msgid "Penang Bridge, mainland viaduct 1 (1985)"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/penang-bridge-east-1-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-1-1985/asset.toml
+msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 3154 to 3978 m from the island): a concrete viaduct of 824 m on piers about 39 m apart, coming down from the main span. Two lanes each way, before the widening of 2009; traffic keeps left. Joins its neighbours end to end."
+msgstr ""
+
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-2/asset.toml
 msgid "Penang Bridge, mainland viaduct 2"
@@ -74491,6 +75503,16 @@ msgstr "ペナン大橋・本土側高架橋2"
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-2/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 3978 to 5400 m from the island): a concrete viaduct of 1422 m on piers about 40 m apart, with the long bend. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
 msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から3,978〜5,400m）。約40m間隔の橋脚に載る長さ1,422mのコンクリート高架橋で、長いカーブがあります。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
+
+#. name of the asset core.landmarks-south-east-asia/penang-bridge-east-2-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-2-1985/asset.toml
+msgid "Penang Bridge, mainland viaduct 2 (1985)"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/penang-bridge-east-2-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-2-1985/asset.toml
+msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 3978 to 5400 m from the island): a concrete viaduct of 1422 m on piers about 40 m apart, with the long bend. Two lanes each way, before the widening of 2009; traffic keeps left. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-3/asset.toml
@@ -74502,6 +75524,16 @@ msgstr "ペナン大橋・本土側高架橋3"
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 5400 to 7400 m from the island): a concrete viaduct of 2000 m on piers about 40 m apart. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
 msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から5,400〜7,400m）。約40m間隔の橋脚に載る長さ2,000mのコンクリート高架橋です。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
+#. name of the asset core.landmarks-south-east-asia/penang-bridge-east-3-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-3-1985/asset.toml
+msgid "Penang Bridge, mainland viaduct 3 (1985)"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/penang-bridge-east-3-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-3-1985/asset.toml
+msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 5400 to 7400 m from the island): a concrete viaduct of 2000 m on piers about 40 m apart. Two lanes each way, before the widening of 2009; traffic keeps left. Joins its neighbours end to end."
+msgstr ""
+
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-4/asset.toml
 msgid "Penang Bridge, mainland viaduct 4"
@@ -74511,6 +75543,16 @@ msgstr "ペナン大橋・本土側高架橋4"
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-4/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 7400 to 7712 m from the island): a concrete viaduct of 312 m on piers about 39 m apart, turning north-east. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
 msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から7,400〜7,712m）。約39m間隔の橋脚に載る長さ312mのコンクリート高架橋で、北東へ曲がります。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
+
+#. name of the asset core.landmarks-south-east-asia/penang-bridge-east-4-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-4-1985/asset.toml
+msgid "Penang Bridge, mainland viaduct 4 (1985)"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/penang-bridge-east-4-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-4-1985/asset.toml
+msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 7400 to 7712 m from the island): a concrete viaduct of 312 m on piers about 39 m apart, turning north-east. Two lanes each way, before the widening of 2009; traffic keeps left. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-east-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-5/asset.toml
@@ -74522,6 +75564,26 @@ msgstr "ペナン大橋・本土側高架橋5"
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 7712 to 7985 m from the island): a concrete viaduct of 273 m on piers about 39 m apart, down to the shore of the mainland. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
 msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から7,712〜7,985m）。約39m間隔の橋脚に載る長さ273mのコンクリート高架橋で、本土の海岸へ下ります。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
+#. name of the asset core.landmarks-south-east-asia/penang-bridge-east-5-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-5-1985/asset.toml
+msgid "Penang Bridge, mainland viaduct 5 (1985)"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/penang-bridge-east-5-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-east-5-1985/asset.toml
+msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 7712 to 7985 m from the island): a concrete viaduct of 273 m on piers about 39 m apart, down to the shore of the mainland. Two lanes each way, before the widening of 2009; traffic keeps left. Joins its neighbours end to end."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/penang-bridge-main-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-main-1985/asset.toml
+msgid "Penang Bridge, main span (1985)"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/penang-bridge-main-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-main-1985/asset.toml
+msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 2714 to 3154 m from the island): the cable-stayed bridge over the shipping channel, spans of 107.5, 225 and 107.5 m, 33 m above the sea, hung from four free-standing concrete pylons 101 m high. Three lanes each way with a hard shoulder, before the widening of 2009; traffic keeps left. Joins its neighbours end to end."
+msgstr ""
+
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-west-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-1/asset.toml
 msgid "Penang Bridge, island viaduct 1"
@@ -74532,6 +75594,16 @@ msgstr "ペナン大橋・島側高架橋1"
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 0 to 1357 m from the island): a concrete viaduct of 1357 m on piers about 40 m apart. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
 msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から0〜1,357m）。約40m間隔の橋脚に載る長さ1,357mのコンクリート高架橋です。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
 
+#. name of the asset core.landmarks-south-east-asia/penang-bridge-west-1-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-1-1985/asset.toml
+msgid "Penang Bridge, island viaduct 1 (1985)"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/penang-bridge-west-1-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-1-1985/asset.toml
+msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 0 to 1357 m from the island): a concrete viaduct of 1357 m on piers about 40 m apart. Two lanes each way, before the widening of 2009; traffic keeps left. Joins its neighbours end to end."
+msgstr ""
+
 #. name of the asset core.landmarks-south-east-asia/penang-bridge-west-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-2/asset.toml
 msgid "Penang Bridge, island viaduct 2"
@@ -74541,6 +75613,16 @@ msgstr "ペナン大橋・島側高架橋2"
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-2/asset.toml
 msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 1357 to 2714 m from the island): a concrete viaduct of 1357 m on piers about 40 m apart, climbing to the main span. A motorway of three lanes each way, with a lane for motorcycles outside each carriageway; traffic keeps left. Joins its neighbours end to end."
 msgstr "ペナン島とマレーシア本土を結ぶペナン大橋（1985年、橋の全長8km）の一区間（島側起点から1,357〜2,714m）。約40m間隔の橋脚に載る長さ1,357mのコンクリート高架橋で、中央径間へ上ります。片側3車線の高速道路で、それぞれの車道の外側に二輪車用の車線があります。左側通行です。隣接する区間と端どうしで接続します。"
+
+#. name of the asset core.landmarks-south-east-asia/penang-bridge-west-2-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-2-1985/asset.toml
+msgid "Penang Bridge, island viaduct 2 (1985)"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/penang-bridge-west-2-1985.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/penang-bridge-west-2-1985/asset.toml
+msgid "A stretch of the Penang Bridge (1985) between Penang Island and the mainland of Malaysia, 8 km of bridge in all (chainage 1357 to 2714 m from the island): a concrete viaduct of 1357 m on piers about 40 m apart, climbing to the main span. Two lanes each way, before the widening of 2009; traffic keeps left. Joins its neighbours end to end."
+msgstr ""
 
 #. description of the asset core.landmarks-south-east-asia/petronas-towers.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/petronas-towers/asset.toml
@@ -74577,15 +75659,78 @@ msgstr "丘の上に立つヤンゴンの大仏塔で、高さ112mです。幅11
 msgid "The Temple of Dawn on the west bank of the Chao Phraya in Bangkok, founded in the 17th century: a central prang, a steep terraced tower in the Khmer style, on a square base 67 m across with four smaller prangs at its corners."
 msgstr "バンコクのチャオプラヤー川西岸にある暁の寺で、17世紀に創建されました。クメール様式の急勾配の段状の塔である中央のプラーンが、幅67mの四角い基壇の上に立ち、四隅に小さなプラーンが4つあります。"
 
+#. name of the asset core.landmarks-south-east-asia/wat-phra-kaew.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew/asset.toml
+msgid "Hall of the Emerald Buddha"
+msgstr ""
+
 #. description of the asset core.landmarks-south-east-asia/wat-phra-kaew.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew/asset.toml
-msgid "The Temple of the Emerald Buddha in the grounds of the Grand Palace in Bangkok, from 1785: the ordination hall of the Emerald Buddha under tiers of orange and green roofs, the golden Phra Si Rattana Chedi, the library's stepped spire, the royal pantheon and a row of eight prangs, within a painted gallery."
-msgstr "バンコクの王宮の敷地内にあるエメラルド寺院で、1785年に建てられました。オレンジと緑の屋根が重なるエメラルド仏の本堂、金色のプラ・シー・ラッタナ・チェーディー、経蔵の段状の尖塔、王室霊廟、8基のプラーンの列が、壁画の描かれた回廊の中にあります。"
+msgid "The ordination hall of the Temple of the Emerald Buddha in Bangkok, begun in 1783: walls of gilding and coloured glass behind forty-eight square columns, under three tiers of blue, yellow and orange roofs. The Emerald Buddha sits inside."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/wat-phra-kaew-chedi.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-chedi/asset.toml
+msgid "Phra Si Rattana Chedi"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/wat-phra-kaew-chedi.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-chedi/asset.toml
+msgid "The golden bell-shaped chedi of the Temple of the Emerald Buddha, built in 1855 and later covered in gold tiles, under a ringed spire."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/wat-phra-kaew-gallery.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-gallery/asset.toml
+msgid "Ramakien Gallery"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/wat-phra-kaew-gallery.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-gallery/asset.toml
+msgid "The gallery round the Temple of the Emerald Buddha, painted along its whole length with the story of the Ramakien, with its gates, its court, the raised marble terrace, the belfry and a small chapel in the corner."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/wat-phra-kaew-halls.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-halls/asset.toml
+msgid "Northern Halls of Wat Phra Kaew"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/wat-phra-kaew-halls.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-halls/asset.toml
+msgid "The three buildings along the north side of the Temple of the Emerald Buddha: the scripture hall, the Wihan Yot under its porcelain crown and the mausoleum Ho Phra Nak."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/wat-phra-kaew-mondop.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-mondop/asset.toml
+msgid "Phra Mondop"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/wat-phra-kaew-mondop.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-mondop/asset.toml
+msgid "The library of the Temple of the Emerald Buddha: a square hall of green glass and gold behind twenty columns, its roof in small tiers under a tapering spire."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/wat-phra-kaew-pantheon.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-pantheon/asset.toml
+msgid "Royal Pantheon"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/wat-phra-kaew-pantheon.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-pantheon/asset.toml
+msgid "Prasat Phra Thep Bidon, the royal pantheon of the Temple of the Emerald Buddha: four halls in blue tiles under green and orange roofs, crossed under a tall prang, with two golden chedis before them."
+msgstr ""
+
+#. name of the asset core.landmarks-south-east-asia/wat-phra-kaew-prangs.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-prangs/asset.toml
+msgid "Eight Prangs of Wat Phra Kaew"
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/wat-phra-kaew-prangs.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/wat-phra-kaew-prangs/asset.toml
+msgid "Eight slender towers in a row before the Temple of the Emerald Buddha, each in porcelain of its own colour."
+msgstr ""
 
 #. name of the landmark core.landmarks-spain/blueprints/alhambra, which stands as one in several pieces.
-#. name of the asset core.landmarks-spain/alhambra.
 #: Assets/StreamingAssets/Packages/core.landmarks-spain/blueprints/alhambra.json
-#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra/asset.toml
 msgid "Alhambra"
 msgstr "アルハンブラ宮殿"
 
@@ -74617,10 +75762,29 @@ msgstr "アラミーリョ橋"
 msgid "Sagrada Família"
 msgstr "サグラダ・ファミリア"
 
+#. name of the landmark core.landmarks-spain/blueprints/sagrada-familia-1930, which stands as one in several pieces.
+#. name of the asset core.landmarks-spain/sagrada-familia-1930.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/blueprints/sagrada-familia-1930.json
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/sagrada-familia-1930/asset.toml
+msgid "Sagrada Família (1930)"
+msgstr ""
+
+#. name of the landmark core.landmarks-spain/blueprints/sagrada-familia-1976, which stands as one in several pieces.
+#. name of the asset core.landmarks-spain/sagrada-familia-1976.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/blueprints/sagrada-familia-1976.json
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/sagrada-familia-1976/asset.toml
+msgid "Sagrada Família (1976)"
+msgstr ""
+
+#. name of the landmark core.landmarks-spain/blueprints/sagrada-familia-2010, which stands as one in several pieces.
+#. name of the asset core.landmarks-spain/sagrada-familia-2010.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/blueprints/sagrada-familia-2010.json
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/sagrada-familia-2010/asset.toml
+msgid "Sagrada Família (2010)"
+msgstr ""
+
 #. name of the landmark core.landmarks-spain/blueprints/seville-cathedral-giralda, which stands as one in several pieces.
-#. name of the asset core.landmarks-spain/seville-cathedral-giralda.
 #: Assets/StreamingAssets/Packages/core.landmarks-spain/blueprints/seville-cathedral-giralda.json
-#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/seville-cathedral-giralda/asset.toml
 msgid "Seville Cathedral and the Giralda"
 msgstr "セビリア大聖堂とヒラルダの塔"
 
@@ -74652,10 +75816,55 @@ msgstr "グロリアス・タワー"
 msgid "Torrespaña (El Pirulí)"
 msgstr "トレスパーニャ（エル・ピルリ）"
 
+#. name of the asset core.landmarks-spain/alhambra.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra/asset.toml
+msgid "Nasrid Palaces"
+msgstr ""
+
 #. description of the asset core.landmarks-spain/alhambra.
 #: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra/asset.toml
-msgid "The Alhambra of Granada, the Nasrid sultans' palace city on the Sabika hill: 740 m of walls and towers, the Alcazaba fortress at its west end with the Torre de la Vela, the Nasrid Palaces with the Court of the Myrtles, the Comares tower and the Palace of the Lions, and the Renaissance palace of Charles V with its round courtyard. The Generalife gardens beyond the ravine are not modelled. A World Heritage site, open to visitors."
-msgstr "サビーカの丘に立つナスル朝のスルタンの宮殿都市、グラナダのアルハンブラ。740mの城壁と塔、西端にベラの塔のあるアルカサバ（要塞）、アラヤネスの中庭、コマレスの塔、ライオンの宮殿を持つナスル朝宮殿、円形の中庭を持つルネサンス様式のカルロス5世宮殿があります。谷の向こうのヘネラリフェ庭園は再現していません。世界遺産で、一般公開されています。"
+msgid "The palaces of the Nasrid sultans in the Alhambra of Granada, of the 14th century: the Mexuar, the Court of the Myrtles with its pool, the Comares tower, 45 m high over the ravine, and the Palace of the Lions round its fountain. Open to visitors by the hour."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/alhambra-alcazaba.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra-alcazaba/asset.toml
+msgid "Alcazaba of the Alhambra"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/alhambra-alcazaba.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra-alcazaba/asset.toml
+msgid "The fortress at the west end of the Alhambra, its oldest part, of the 13th century: thick walls, the Torre del Homenaje, the Torre de la Vela with its view over Granada, and the foundations of the garrison's houses."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/alhambra-palace-of-charles-v.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra-palace-of-charles-v/asset.toml
+msgid "Palace of Charles V"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/alhambra-palace-of-charles-v.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra-palace-of-charles-v/asset.toml
+msgid "The emperor's Renaissance palace in the middle of the Alhambra, begun in 1527: a square block 63 m a side round a circular courtyard with two storeys of columns. It has the Museum of the Alhambra. Free to enter."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/alhambra-partal-and-upper-town.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra-partal-and-upper-town/asset.toml
+msgid "Partal and upper Alhambra"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/alhambra-partal-and-upper-town.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra-partal-and-upper-town/asset.toml
+msgid "The gardens and the old town between the palaces and the east walls of the Alhambra: the Partal, a portico of the early 14th century before its long pool, the church of Santa Maria, the convent of San Francisco, now a Parador, the Calle Real and gardens between clipped hedges."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/alhambra-walls.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra-walls/asset.toml
+msgid "Walls and towers of the Alhambra"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/alhambra-walls.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/alhambra-walls/asset.toml
+msgid "The walls round the Sabika hill in Granada with their towers, 740 m from end to end, that close the Nasrid sultans' palace city."
+msgstr ""
 
 #. description of the asset core.landmarks-spain/aqueduct-of-segovia.
 #: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/aqueduct-of-segovia/asset.toml
@@ -74677,10 +75886,40 @@ msgstr "サンティアゴ・カラトラバが万博92のために設計した�
 msgid "Barcelona's basilica by Antoni Gaudí, begun in 1882 and still under construction: the nave and transept in five and three aisles, the apse with the 138 m Tower of the Virgin Mary, the Nativity and Passion facades with their eight apostles' towers, the four Evangelists' towers (135 m) and, since February 2026, the Tower of Jesus Christ at 172.5 m, the tallest church in the world. The Glory facade and its four towers are not built yet. A basilica open to visitors."
 msgstr "アントニ・ガウディによるバルセロナのバシリカで、1882年に着工し、現在も建設中です。5廊の身廊と3廊の翼廊、高さ138mの聖母マリアの塔を持つ後陣、8本の使徒の塔を持つ生誕と受難のファサード、4本の福音書記者の塔（135m）があり、2026年2月からは高さ172.5mのイエス・キリストの塔が加わり、世界で最も高い教会となりました。栄光のファサードとその4本の塔はまだ建てられていません。一般公開されているバシリカです。"
 
+#. description of the asset core.landmarks-spain/sagrada-familia-1930.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/sagrada-familia-1930/asset.toml
+msgid "Gaudí's church in Barcelona as his followers had it four years after his death: the Nativity facade with its four bell towers, up to 107 m, and the walls of the apse over the crypt, open to the sky. The rest is a building yard, with the little school he built for the workers' children."
+msgstr ""
+
+#. description of the asset core.landmarks-spain/sagrada-familia-1976.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/sagrada-familia-1976/asset.toml
+msgid "Gaudí's church in Barcelona between two facades: the Nativity, and since 1976 the four towers of the Passion facing it across the plot, up to 112 m. Of the nave between them nothing stands yet."
+msgstr ""
+
+#. description of the asset core.landmarks-spain/sagrada-familia-2010.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/sagrada-familia-2010/asset.toml
+msgid "Barcelona's basilica when the pope consecrated it in November 2010: nave, transept and apse are roofed at last, and eight bell towers stand on the two facades. The six towers over the crossing and the apse are still to come, and the cranes with them."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/seville-cathedral-giralda.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/seville-cathedral-giralda/asset.toml
+msgid "Seville Cathedral"
+msgstr ""
+
 #. description of the asset core.landmarks-spain/seville-cathedral-giralda.
 #: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/seville-cathedral-giralda/asset.toml
-msgid "The cathedral of Seville, the largest Gothic cathedral in the world, built from 1401 on the site of the great mosque: five aisles and 80 chapels, a nave 36 m high, the Capilla Real at its east end and the Patio de los Naranjos, the mosque's court of oranges. Beside it stands the Giralda, the mosque's 12th-century minaret, raised in the 16th century with a Renaissance belfry to 104 m and crowned by the Giraldillo weathervane. A World Heritage site, open to visitors."
-msgstr "世界最大のゴシック様式の大聖堂であるセビリア大聖堂で、1401年から大モスクの跡地に建てられました。5廊と80の礼拝堂、高さ36mの身廊、東端の王室礼拝堂、モスクのオレンジの中庭パティオ・デ・ロス・ナランホスがあります。脇には12世紀のモスクのミナレットであるヒラルダの塔が立ち、16世紀にルネサンス様式の鐘楼が加えられて104mとなり、風見像ヒラルディーリョを頂きます。世界遺産で、一般公開されています。"
+msgid "The cathedral of Seville, the largest Gothic cathedral in the world, built from 1401 on the site of the great mosque: five aisles and 80 chapels, a nave 36 m high, the Capilla Real at its east end and the Patio de los Naranjos, the mosque's court of oranges. The Giralda stands at its north-east corner. A World Heritage site, open to visitors."
+msgstr ""
+
+#. name of the asset core.landmarks-spain/seville-giralda.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/seville-giralda/asset.toml
+msgid "Giralda"
+msgstr ""
+
+#. description of the asset core.landmarks-spain/seville-giralda.
+#: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/seville-giralda/asset.toml
+msgid "The bell tower of Seville's cathedral: the minaret of the great mosque, of the 12th century, raised in the 16th with a Renaissance belfry to 104 m and crowned by the Giraldillo weathervane. Ramps lead up inside it. The cathedral's ticket has it."
+msgstr ""
 
 #. description of the asset core.landmarks-spain/torre-de-collserola.
 #: Assets/StreamingAssets/Packages/core.landmarks-spain/assets/torre-de-collserola/asset.toml
@@ -74708,11 +75947,9 @@ msgid "Dona Ana Bridge"
 msgstr "ドナ・アナ橋"
 
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/fasil-ghebbi, which stands as one in several pieces.
-#. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/blueprints/fasil-ghebbi.json
-#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi/asset.toml
-msgid "Fasilides' Castle"
-msgstr "ファシリダス帝の城"
+msgid "Fasil Ghebbi"
+msgstr ""
 
 #. name of the landmark core.landmarks-sub-saharan-africa/blueprints/fortaleza-de-sao-miguel, which stands as one in several pieces.
 #. name of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel.
@@ -74770,6 +76007,13 @@ msgstr "マプト駅"
 msgid "Victoria Falls Bridge"
 msgstr "ヴィクトリアフォールズ橋"
 
+#. name of the landmark core.landmarks-sub-saharan-africa/blueprints/victoria-falls-bridge-1905, which stands as one in several pieces.
+#. name of the asset core.landmarks-sub-saharan-africa/victoria-falls-bridge-1905.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/blueprints/victoria-falls-bridge-1905.json
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/victoria-falls-bridge-1905/asset.toml
+msgid "Victoria Falls Bridge (1905)"
+msgstr ""
+
 #. name of the asset core.landmarks-sub-saharan-africa/dona-ana-bridge-mutarara.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/dona-ana-bridge-mutarara/asset.toml
 msgid "Dona Ana Bridge, Mutarara side"
@@ -74790,10 +76034,85 @@ msgstr "ドナ・アナ橋・セナ側"
 msgid "One of the two parts of the railway bridge over the lower Zambezi between Sena and Mutarara in Mozambique, finished in 1934 and 3.67 km long with its approach viaducts: seven spans of 50 m and fourteen of 80 m from the Sena bank, steel trusses with curved upper chords on concrete piers. One track of 1067 mm gauge, not electrified, and a walkway for people and bicycles. Joins the other part end to end."
 msgstr "モザンビークのセナとムタララの間でザンベジ川下流を渡る鉄道橋の2つの部分の1つ。橋は1934年に完成し、取付高架橋を含めて全長3.67kmです。セナ側の岸から50mの径間7連と80mの径間14連が続き、コンクリートの橋脚の上に、上弦が曲線を描く鋼製トラスが載ります。1067mm軌間の非電化の単線と、歩行者と自転車用の通路があります。もう一方の部分と端どうしで接続します。"
 
+#. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi/asset.toml
+msgid "Fasilides' Castle"
+msgstr "ファシリダス帝の城"
+
 #. description of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi/asset.toml
 msgid "The oldest and largest castle of Fasil Ghebbi, the royal enclosure of Gondar in Ethiopia, built for Emperor Fasilides in the 17th century: two storeys of brown basalt with round corner towers under egg-shaped domes, battlements and a square tower that rises over the roof, 32 m high in all. A World Heritage Site."
 msgstr "エチオピアのゴンダールの王宮群、ファジル・ゲビで最も古く最も大きい城。17世紀に皇帝ファシリダスのために建てられました。茶色の玄武岩の2階建てで、卵形のドームを頂く円形の隅塔、狭間胸壁、屋根の上にそびえる四角い塔があり、全体の高さは32mです。世界遺産です。"
+
+#. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-bakaffa-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-bakaffa-castle/asset.toml
+msgid "Bakaffa's Castle"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-bakaffa-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-bakaffa-castle/asset.toml
+msgid "The long banqueting hall of Emperor Bakaffa in the royal enclosure of Gondar, of the 1720s: a flat roof behind close battlements, a round tower with a dome, and the stables across the court."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-chancellery.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-chancellery/asset.toml
+msgid "Chancellery of Yohannes I"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-chancellery.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-chancellery/asset.toml
+msgid "The chancellery and archive of Emperor Yohannes I in the royal enclosure of Gondar, of about 1670: a small hall over two arches, now without its roof, with a slender square tower."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-dawit-hall.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-dawit-hall/asset.toml
+msgid "Dawit III's Hall"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-dawit-hall.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-dawit-hall/asset.toml
+msgid "The hall that Emperor Dawit III built for song and dance in the royal enclosure of Gondar, about 1720: a long hall with a round corner tower, now without its roof."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-iyasu-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-iyasu-palace/asset.toml
+msgid "Palace of Iyasu I"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-iyasu-palace.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-iyasu-palace/asset.toml
+msgid "The palace of Emperor Iyasu I in the royal enclosure of Gondar, of the end of the 17th century: a hall of two storeys, now roofless, with a tower under a barrel vault and a round one with a dome."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-library.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-library/asset.toml
+msgid "Library of Yohannes I"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-library.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-library/asset.toml
+msgid "The library of Emperor Yohannes I in the royal enclosure of Gondar, of about 1670: a square house of two storeys in ochre plaster under a pierced balustrade, with walled yards beside it."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-mentewab-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-mentewab-castle/asset.toml
+msgid "Mentewab's Castle"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-mentewab-castle.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-mentewab-castle/asset.toml
+msgid "The castle of Empress Mentewab in the royal enclosure of Gondar, of the second quarter of the 18th century: two storeys of brown stone with red dressings and Gondar's crosses, and a square tower over the front."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-walls.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-walls/asset.toml
+msgid "Walls of Fasil Ghebbi"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/fasil-ghebbi-walls.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fasil-ghebbi-walls/asset.toml
+msgid "The wall round the royal enclosure of Gondar, about 1 km long, and its gates."
+msgstr ""
 
 #. description of the asset core.landmarks-sub-saharan-africa/fortaleza-de-sao-miguel.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/fortaleza-de-sao-miguel/asset.toml
@@ -74822,8 +76141,28 @@ msgstr "ヨハネスブルグのヒルブロウにある電波塔で、1971年�
 
 #. description of the asset core.landmarks-sub-saharan-africa/maputo-katembe-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-katembe-bridge/asset.toml
-msgid "The suspension bridge over Maputo Bay between Maputo and Katembe, opened in 2018: a main span of 680 m between two towers 141 m high and side spans to the anchorages, 1 140 m in all, carrying the trunk road on two one-way carriageways. The approach viaducts on either side are not part of the model. The model is a stylised mass from the published overall dimensions, not a replica."
-msgstr "マプトとカテンベの間でマプト湾を渡る吊り橋で、2018年に開通しました。高さ141mの2基の主塔の間に680mの主径間、アンカレイジまでの側径間があり、全長1,140mで、2つの一方通行の車道で幹線道路を通します。両側の取付高架橋はモデルに含まれていません。モデルは公表されている全体寸法に基づいて様式化した形で、複製ではありません。"
+msgid "The suspension bridge over Maputo Bay between Maputo and Katembe, opened in 2018: a main span of 680 m, 60 m over the ships, between two pylons 141 m high, its cables carried down over the first spans of the viaducts to two round anchor blocks. It carries the trunk road on two carriageways. The viaducts on either side are pieces of their own. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/maputo-katembe-bridge-north.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-katembe-bridge-north/asset.toml
+msgid "Maputo-Katembe Bridge, north viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/maputo-katembe-bridge-north.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-katembe-bridge-north/asset.toml
+msgid "The viaduct that climbs from Maputo in a wide curve to the suspension bridge over the bay: eight short spans on beams and then spans of 119 m built out from their piers, 780 m of its 1.1 km. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
+
+#. name of the asset core.landmarks-sub-saharan-africa/maputo-katembe-bridge-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-katembe-bridge-south/asset.toml
+msgid "Maputo-Katembe Bridge, south viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/maputo-katembe-bridge-south.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-katembe-bridge-south/asset.toml
+msgid "The viaduct that comes down from the suspension bridge over the bay to Katembe: spans of 45 m and 30 m on beams, 870 m of its 1.2 km. The model is a stylised mass from the published overall dimensions, not a replica."
+msgstr ""
 
 #. description of the asset core.landmarks-sub-saharan-africa/maputo-railway-station.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/maputo-railway-station/asset.toml
@@ -74832,8 +76171,13 @@ msgstr "トラバリャドーレス広場に面したマプトの終着駅で、
 
 #. description of the asset core.landmarks-sub-saharan-africa/victoria-falls-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/victoria-falls-bridge/asset.toml
-msgid "The steel arch bridge over the Zambezi's gorge below the Victoria Falls, on the border between Zimbabwe and Zambia, opened in 1905 (Ralph Freeman): 202 m long, a single arch with its deck 128 m above the river, carrying the railway between the two countries (1067 mm gauge, not electrified) and one lane of road for both directions, with a viewpoint."
-msgstr "ジンバブエとザンビアの国境、ヴィクトリアの滝の下流でザンベジ川の峡谷を渡る鋼製アーチ橋で、1905年に開通しました（ラルフ・フリーマン設計）。長さ202mの単一アーチで、床版は川面から128mの高さにあり、両国を結ぶ鉄道（軌間1067mm、非電化）と対面通行の1車線の道路を通し、展望所があります。"
+msgid "The steel arch bridge over the Zambezi's gorge below the Victoria Falls, on the border between Zimbabwe and Zambia, designed by Ralph Freeman and opened in 1905: an arch of 152 m between its bearings, 202 m from end to end. Since its deck was raised and widened in 1930 it carries, 128 m above the river, a single railway track (1067 mm gauge, not electrified), one lane of road for both directions and a walkway on each side."
+msgstr ""
+
+#. description of the asset core.landmarks-sub-saharan-africa/victoria-falls-bridge-1905.
+#: Assets/StreamingAssets/Packages/core.landmarks-sub-saharan-africa/assets/victoria-falls-bridge-1905/asset.toml
+msgid "The steel arch bridge over the Zambezi's gorge below the Victoria Falls as it was opened in September 1905, for the railway alone: two tracks (1067 mm gauge, not electrified) on timber baulks over a narrow floor of planks, 1.4 m lower than today's deck. There is no road on it."
+msgstr ""
 
 #. name of the landmark core.landmarks-tn/blueprints/al-zaytuna-mosque, which stands as one in several pieces.
 #. name of the asset core.landmarks-tn/al-zaytuna-mosque.
@@ -75114,6 +76458,56 @@ msgstr "ゴールデン・ゲート海峡を渡るサンフランシスコの吊
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge/asset.toml
 msgid "New York's steel arch railway bridge over the Hell Gate, from Wards Island to Queens, opened in 1916: a deep red trussed arch of 310 m, its top 93 m above the water, between two stone towers, the floor hung from it 41 m up. The Northeast Corridor crosses it on two electrified tracks, with a freight track beside them."
 msgstr "ウォーズ島からクイーンズへ、ヘル・ゲートを渡るニューヨークの鋼製アーチ鉄道橋。1916年に開通しました。2基の石塔の間に架かる310mの深紅のトラスアーチで、頂部は水面から93m、吊られた床は41mの高さです。北東回廊が電化された2線で渡り、その脇に貨物線が1線あります。"
+
+#. name of the asset core.landmarks-us/hell-gate-bridge-bronx.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge-bronx/asset.toml
+msgid "Hell Gate Bridge, Bronx viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-us/hell-gate-bridge-bronx.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge-bronx/asset.toml
+msgid "The end of the Hell Gate Bridge's approaches in the Bronx: a viaduct of red plate girders over the streets of Port Morris, with the two electrified tracks of the Northeast Corridor."
+msgstr ""
+
+#. name of the asset core.landmarks-us/hell-gate-bridge-bronx-freight.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge-bronx-freight/asset.toml
+msgid "Hell Gate Bridge, Bronx freight viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-us/hell-gate-bridge-bronx-freight.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge-bronx-freight/asset.toml
+msgid "The end of the Hell Gate Bridge's approaches in the Bronx: the viaduct of red plate girders that takes the freight track down over the streets of Port Morris, beside that of the Northeast Corridor. Built for two tracks, it has one left."
+msgstr ""
+
+#. name of the asset core.landmarks-us/hell-gate-bridge-queens.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge-queens/asset.toml
+msgid "Hell Gate Bridge, Queens viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-us/hell-gate-bridge-queens.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge-queens/asset.toml
+msgid "The long viaduct that brings the railway down from the Hell Gate Bridge across Astoria, built with it: 1.8 km of red plate girders on tall arched piers of concrete, over some twenty streets, the elevated subway and the Grand Central Parkway, to the embankment beyond. The Northeast Corridor's two electrified tracks and the freight track carry on along it from the arch."
+msgstr ""
+
+#. name of the asset core.landmarks-us/hell-gate-bridge-randalls-island.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge-randalls-island/asset.toml
+msgid "Hell Gate Bridge, Randalls Island viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-us/hell-gate-bridge-randalls-island.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge-randalls-island/asset.toml
+msgid "The approach to the Hell Gate Bridge across Randalls Island, built with it: red plate girders on arched concrete piers, and the bridge over the Bronx Kill, two spans of through trusses between blocks of stone. On the Bronx shore the viaduct forks in two. The Northeast Corridor's two electrified tracks and the freight track carry on along it from the arch."
+msgstr ""
+
+#. name of the asset core.landmarks-us/hell-gate-bridge-wards-island.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge-wards-island/asset.toml
+msgid "Hell Gate Bridge, Wards Island viaduct"
+msgstr ""
+
+#. description of the asset core.landmarks-us/hell-gate-bridge-wards-island.
+#: Assets/StreamingAssets/Packages/core.landmarks-us/assets/hell-gate-bridge-wards-island/asset.toml
+msgid "The approach to the Hell Gate Bridge across Wards Island, built with it: thirty spans of red plate girders in a wide curve on arched concrete piers up to 36 m high, and the bridge over the Little Hell Gate, since filled in: four spans whose trusses hang under the floor like bows, on pairs of round piers between stone towers. The Northeast Corridor's two electrified tracks and the freight track carry on along it from the arch."
+msgstr ""
 
 #. description of the asset core.landmarks-us/iolani-palace.
 #: Assets/StreamingAssets/Packages/core.landmarks-us/assets/iolani-palace/asset.toml
@@ -93748,6 +95142,69 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls with rounded ends and pointed arcades on the court between them, and the clock tower of the west building."
+#~ msgstr "1874年に完成したバルバドス国会のネオ・ゴシック様式の2棟の建物。珊瑚石の壁は端が丸く、間の中庭に面して尖頭アーチのアーケードが並び、西棟には時計塔があります。"
+
+#~ msgid "Samarkand's old public square, framed on three sides by madrasas, the first begun in 1417: Ulugh Beg's to the west and Sher-Dor's facing it, each with a portal over 30 m high on the square, minarets and domes, and Tilla Kari's to the north, with the blue dome of its mosque."
+#~ msgstr "三方をマドラサに囲まれたサマルカンドの古い公共広場。最初のマドラサは1417年に着工しました。西にウルグ・ベク、その向かいにシール・ドルがあり、それぞれ広場に面して高さ30mを超える正面玄関、ミナレット、ドームを持ちます。北にはモスクの青いドームを持つティラ・カリがあります。"
+
+#~ msgid "Prague Castle and St Vitus Cathedral"
+#~ msgstr "プラハ城と聖ヴィート大聖堂"
+
+#~ msgid "The largest ancient castle complex in the world, on the hill above the Vltava, seat of Czech rulers for a thousand years: a walled ring 558 m by 184 m round three courtyards, the Gothic St Vitus Cathedral (124 m long, its Main Tower 102.8 m with the two west towers of about 82 m), the Old Royal Palace with the Vladislav Hall, St George's Basilica and the Theresian wings at the west gate. A stylised plan: the walls and towers are the OSM outline simplified; the other buildings are blocks in their places, not replicas."
+#~ msgstr "ヴルタヴァ川を見下ろす丘の上にある世界最大の古城の複合体で、千年にわたりチェコの統治者の居城でした。3つの中庭を囲む558m×184mの城壁の輪、ゴシック様式の聖ヴィート大聖堂（長さ124m、大塔は102.8m、西の2つの塔は約82m）、ヴラジスラフ・ホールのある旧王宮、聖イジー教会、西門のテレジア様式の翼棟があります。様式化した配置で、城壁と塔はOSMの外形を簡略化したもの、その他の建物はそれぞれの位置に置いたブロックで、レプリカではありません。"
+
+#~ msgid "The double-deck heart of the Nanjing Yangtze River Bridge, 1968, the first bridge over the lower Yangtze built by China itself (1956 m): a steel truss of ten spans of 160 m over the river carries a road, two lanes each way with footways and lamps, on top, and the Beijing-Shanghai railway's two standard-gauge tracks, electrified at 25 kV 50 Hz, inside it. At both ends the road and the railway go on over approach viaducts of their own, which are not part of this model."
+#~ msgstr "1968年に完成した南京長江大橋の中心となる2層部。長江下流に中国が初めて自力で架けた橋です（1,956m）。川の上に160mの10径間の鋼トラスが連なり、上段には片側2車線で歩道と街灯のある道路、トラス内には京滬線の標準軌の複線（交流25kV 50Hz電化）が通っています。両端では道路と鉄道がそれぞれ独自の取付高架橋に続きますが、それらはこのモデルに含まれません。"
+
+#~ msgid "Seoul's great south gate, also called Namdaemun, built with the city wall in the 1390s, burnt in 2008 and restored in 2013: a granite base pierced by an arched passage and, on it, a timber pavilion of two storeys, five bays by two, painted red and green under two hipped roofs of grey tiles, 20 m high in all."
+#~ msgstr "南大門とも呼ばれるソウルの大きな南門。1390年代に都城の城壁とともに建てられ、2008年に焼損し、2013年に復元されました。アーチ形の通路が貫く花崗岩の基壇の上に、赤と緑に彩色された5間×2間、2階建ての木造の楼閣が立ち、灰色の瓦の寄棟屋根が2重に重なります。全体の高さは20mです。"
+
+#~ msgid "The tidal island of Mont-Saint-Michel in the bay between Normandy and Brittany, with its village, ramparts and abbey: a granite rock about 80 m high crowned by the Benedictine abbey, whose Romanesque nave and Gothic choir stand under a spire of 1897 and the gilded archangel, 156 m above the sea. The north face carries La Merveille, three storeys of Gothic halls. A World Heritage Site with over three million visitors a year."
+#~ msgstr "ノルマンディーとブルターニュの間の湾に浮かぶ潮汐島モン・サン＝ミシェル。村、城壁、修道院があります。高さ約80mの花崗岩の岩山の頂にベネディクト会の修道院が建ち、ロマネスク様式の身廊とゴシック様式の内陣の上に1897年の尖塔と金色の大天使像がそびえ、海抜156mに達します。北面には3層のゴシック様式の広間「ラ・メルヴェイユ」があります。世界遺産で、年間300万人以上が訪れます。"
+
+#~ msgid "The steel arch that carries the Katra to Banihal railway over the Chenab gorge near Reasi, opened in 2025: the track runs 359 m above the river bed, the highest railway arch in the world, on a girder held by columns standing on the two ribs of the arch. One track of 1676 mm gauge, electrified at 25 kV. The model is a stylised mass from the published overall dimensions, not a replica."
+#~ msgstr "レアシ近郊のチェナブ川の峡谷にカトラ〜バニハル線を通す鋼製アーチ橋で、2025年に開通しました。線路は川床から359mの高さにあり、世界で最も高い鉄道アーチ橋です。アーチの2本のリブに立つ柱が桁を支えています。軌間1676mmの単線で、25kVで電化されています。モデルは公表されている全体寸法に基づいて様式化した形で、複製ではありません。"
+
+#~ msgid "The main keep of Himeji Castle, completed in 1609, the best preserved of Japan's castles and a World Heritage Site: a timber keep of six floors under five tiers of grey tiled roofs with white plastered walls, \"the white heron\", on a battered stone base, 46.4 m to the top of its roof on the castle hill. Open to visitors."
+#~ msgstr "1609年に完成した姫路城の大天守。日本で最も保存状態の良い城で、世界遺産です。白漆喰の壁と灰色の瓦屋根が5重に重なる木造6階の天守で、「白鷺」と呼ばれ、勾配のある石垣の上に立ち、城山の上で屋根の頂部まで46.4mです。一般公開されています。"
+
+#~ msgid "The Marunouchi side of Tokyo Station, designed by Tatsuno Kingo and opened in 1914: more than 300 m of red brick banded in white stone under slate roofs, with a domed octagonal hall at each end, 36 m high, and the carriage entrance in the middle. Its domes, lost in 1945, were restored in 2012. Entrance halls, a hotel and a gallery; the platforms behind it are not part of it."
+#~ msgstr "辰野金吾の設計で1914年に開業した東京駅の丸の内側の駅舎。300mを超える赤れんがの建物に白い石の帯が巡り、スレート屋根を載せ、両端には高さ36mのドームを頂く八角形のホール、中央には車寄せがあります。1945年に失われたドームは2012年に復元されました。入口ホール、ホテル、ギャラリーがあり、背後のホームは含まれません。"
+
+#~ msgid "The cathedral of Santa Maria del Fiore in Florence, begun in 1296: 153 m long and 90 m across the transept, a nave 38 m wide under a polychrome marble skin of white, pink and green, the neo-Gothic facade of 1887, three apsed tribunes and, over the octagonal crossing, Brunelleschi's dome, 44 m across, with its lantern, ball and cross at 114.5 m. Giotto's Campanile (about 85 m) and the Baptistery of St John stand where they do. Open to visitors."
+#~ msgstr "フィレンツェのサンタ・マリア・デル・フィオーレ大聖堂で、1296年に着工しました。全長153m、翼廊の幅90m、身廊の幅38mで、白、ピンク、緑の多色大理石で覆われ、1887年のネオ・ゴシック様式のファサード、後陣を持つ3つのトリブーナがあり、八角形の交差部の上には直径44mのブルネレスキのドームが載り、頂塔と球と十字架は114.5mに達します。ジョットの鐘楼（約85m）とサン・ジョヴァンニ洗礼堂も実際の位置にあります。一般公開されています。"
+
+#~ msgid "The Acropolis of Athens, the rock of the ancient city, with its monuments of the 5th century BC: the Parthenon (447 to 432 BC), 69.5 by 30.9 m on its stylobate with 8 by 17 Doric columns, shown as it stands today with the middle of its long sides fallen and no roof; the Propylaea gate, the small Ionic temple of Athena Nike and the Erechtheion with its Caryatids' porch, inside the rock's wall. The rock's own height (about 70 m above the city) is left to the map's terrain. A World Heritage site, open to visitors."
+#~ msgstr "古代都市の岩山、アテネのアクロポリスと紀元前5世紀の建造物群。パルテノン神殿（紀元前447〜432年）は基壇上で69.5m×30.9m、ドーリア式円柱が8×17本並び、長辺の中央が崩れて屋根のない現在の姿で表現しています。ほかにプロピュライア（門）、イオニア式の小さなアテナ・ニケ神殿、カリアティードのポーチを持つエレクテイオンが岩山の城壁の内側にあります。岩山自体の高さ（市街から約70m）はマップの地形に任せています。世界遺産で、一般公開されています。"
+
+#~ msgid "The papal basilica of the Vatican, rebuilt from 1506 to 1626: 220 m long and 150 m across the transept, a facade 115 m wide and 45 m high with eight columns and thirteen statues, a nave of 60 m, and over the crossing Michelangelo's ribbed dome on a drum of 42 m, its lantern and cross at 136.6 m, the tallest dome in the world. St Peter's Square is not modelled. Open to visitors."
+#~ msgstr "1506年から1626年にかけて再建されたバチカンの教皇大聖堂。全長220m、翼廊の幅150m、ファサードは幅115m、高さ45mで8本の円柱と13体の像があり、身廊は60m、交差部の上には直径42mのドラムの上にミケランジェロのリブ付きドームが載り、頂塔と十字架は136.6mに達する世界で最も高いドームです。サン・ピエトロ広場は再現していません。一般公開されています。"
+
+#~ msgid "The royal pyramids of Meroë in Sudan, part of the World Heritage site of the Island of Meroë: some forty small, steep pyramids in the desert, the largest about 18 m a side."
+#~ msgstr "スーダンのメロエの王家のピラミッド群で、世界遺産「メロエ島の考古遺跡」の一部です。砂漠に約40基の小さく急勾配のピラミッドが並び、最大のものは一辺約18mです。"
+
+#~ msgid "Lisbon's great Manueline monastery at Belém, begun in 1501 for King Manuel I and built of pale lioz limestone over a century: the 90 m church with its 32 m south portal and the tower at its corner, the two-storey 55 m cloister north of it, the monastery's west range and, along the south and west, the long 19th-century wing of the museums of Archaeology and of the Navy that closes the 300 m front on the Praça do Império. The front faces south-south-east, towards the Tagus."
+#~ msgstr "ベレンにあるリスボンのマヌエル様式の大修道院。国王マヌエル1世のために1501年に着工し、1世紀をかけて淡色のリオズ石灰岩で建てられました。南門が32mある90mの聖堂と角の塔、その北の2層で55mの回廊、修道院の西棟、そして南と西に沿って、インペリオ広場に面した300mの正面を閉じる19世紀の考古学博物館と海軍博物館の長い翼部があります。正面は南南東のテージョ川を向いています。"
+
+#~ msgid "Lisbon's great waterfront square, rebuilt after the 1755 earthquake: a U of ochre arcaded buildings round about 190 m of open ground, its open side on the Tagus, with the equestrian statue of King José I in the middle and, in the north wing, the 30 m triumphal Arco da Rua Augusta over the street that leads to the Rossio. The model is a ground piece and stands on the square."
+#~ msgstr "1755年の大地震の後に再建されたリスボンの大きな水辺の広場。約190mの広場を黄土色のアーケードの建物がU字形に囲み、開いた側はテージョ川に面しています。中央に国王ジョゼ1世の騎馬像が立ち、北翼にはロシオへ続く通りの上に高さ30mのアウグスタ通りの凱旋門があります。モデルは地面に置く部品で、広場の上に立ちます。"
+
+#~ msgid "The Temple of the Emerald Buddha in the grounds of the Grand Palace in Bangkok, from 1785: the ordination hall of the Emerald Buddha under tiers of orange and green roofs, the golden Phra Si Rattana Chedi, the library's stepped spire, the royal pantheon and a row of eight prangs, within a painted gallery."
+#~ msgstr "バンコクの王宮の敷地内にあるエメラルド寺院で、1785年に建てられました。オレンジと緑の屋根が重なるエメラルド仏の本堂、金色のプラ・シー・ラッタナ・チェーディー、経蔵の段状の尖塔、王室霊廟、8基のプラーンの列が、壁画の描かれた回廊の中にあります。"
+
+#~ msgid "The Alhambra of Granada, the Nasrid sultans' palace city on the Sabika hill: 740 m of walls and towers, the Alcazaba fortress at its west end with the Torre de la Vela, the Nasrid Palaces with the Court of the Myrtles, the Comares tower and the Palace of the Lions, and the Renaissance palace of Charles V with its round courtyard. The Generalife gardens beyond the ravine are not modelled. A World Heritage site, open to visitors."
+#~ msgstr "サビーカの丘に立つナスル朝のスルタンの宮殿都市、グラナダのアルハンブラ。740mの城壁と塔、西端にベラの塔のあるアルカサバ（要塞）、アラヤネスの中庭、コマレスの塔、ライオンの宮殿を持つナスル朝宮殿、円形の中庭を持つルネサンス様式のカルロス5世宮殿があります。谷の向こうのヘネラリフェ庭園は再現していません。世界遺産で、一般公開されています。"
+
+#~ msgid "The cathedral of Seville, the largest Gothic cathedral in the world, built from 1401 on the site of the great mosque: five aisles and 80 chapels, a nave 36 m high, the Capilla Real at its east end and the Patio de los Naranjos, the mosque's court of oranges. Beside it stands the Giralda, the mosque's 12th-century minaret, raised in the 16th century with a Renaissance belfry to 104 m and crowned by the Giraldillo weathervane. A World Heritage site, open to visitors."
+#~ msgstr "世界最大のゴシック様式の大聖堂であるセビリア大聖堂で、1401年から大モスクの跡地に建てられました。5廊と80の礼拝堂、高さ36mの身廊、東端の王室礼拝堂、モスクのオレンジの中庭パティオ・デ・ロス・ナランホスがあります。脇には12世紀のモスクのミナレットであるヒラルダの塔が立ち、16世紀にルネサンス様式の鐘楼が加えられて104mとなり、風見像ヒラルディーリョを頂きます。世界遺産で、一般公開されています。"
+
+#~ msgid "The suspension bridge over Maputo Bay between Maputo and Katembe, opened in 2018: a main span of 680 m between two towers 141 m high and side spans to the anchorages, 1 140 m in all, carrying the trunk road on two one-way carriageways. The approach viaducts on either side are not part of the model. The model is a stylised mass from the published overall dimensions, not a replica."
+#~ msgstr "マプトとカテンベの間でマプト湾を渡る吊り橋で、2018年に開通しました。高さ141mの2基の主塔の間に680mの主径間、アンカレイジまでの側径間があり、全長1,140mで、2つの一方通行の車道で幹線道路を通します。両側の取付高架橋はモデルに含まれていません。モデルは公表されている全体寸法に基づいて様式化した形で、複製ではありません。"
+
+#~ msgid "The steel arch bridge over the Zambezi's gorge below the Victoria Falls, on the border between Zimbabwe and Zambia, opened in 1905 (Ralph Freeman): 202 m long, a single arch with its deck 128 m above the river, carrying the railway between the two countries (1067 mm gauge, not electrified) and one lane of road for both directions, with a viewpoint."
+#~ msgstr "ジンバブエとザンビアの国境、ヴィクトリアの滝の下流でザンベジ川の峡谷を渡る鋼製アーチ橋で、1905年に開通しました（ラルフ・フリーマン設計）。長さ202mの単一アーチで、床版は川面から128mの高さにあり、両国を結ぶ鉄道（軌間1067mm、非電化）と対面通行の1車線の道路を通し、展望所があります。"
 
 #~ msgid "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, shows its terminal's capacity link by link, sets how many desks, lanes, belts or shops a terminal hall has, lists its staff by employer, draws the terminals open to show their inside, or closes the one there."
 #~ msgstr "空港の一覧を表示し、カメラの注視点を滑走路の中心として空港を建設し（方位は度、長さはメートル、ターミナルは方位の左か右）、パーツで構成された既製の空港を建設し、プリセットの一覧を表示し、そこにある空港のパーツを一覧表示または点検し、そこにある旧式の空港をパーツに変換し、運営者を設定し、パーツを撤去し、ハンドリング事業者と車両置き場の一覧を表示し、ハンドリング事業者を認可または取り消し、その色を設定し、車両置き場の担当事業者、電動化率、車両数を設定し、ターミナルの処理能力を工程ごとに表示し、ターミナルホールのカウンター、レーン、コンベヤー、店舗の数を設定し、職員を雇用主別に一覧表示し、ターミナルを開いた状態で内部を表示し、またはそこにある空港を閉鎖します。"
