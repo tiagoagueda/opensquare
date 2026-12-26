@@ -448,6 +448,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EachWayKeepsToTheSideOfTheAreaItRunsIn()
+        {
+            // Two areas, the one east of the map's centre keeping left (#1729).
+            const string extract = @"<osm version=""0.6"">
+  <node id=""1"" lat=""0.0"" lon=""-0.003""/>
+  <node id=""2"" lat=""0.0"" lon=""-0.001""/>
+  <node id=""3"" lat=""0.0"" lon=""0.001""/>
+  <node id=""4"" lat=""0.0"" lon=""0.003""/>
+  <way id=""7""><nd ref=""1""/><nd ref=""2""/><tag k=""highway"" v=""residential""/></way>
+  <way id=""8""><nd ref=""3""/><nd ref=""4""/><tag k=""highway"" v=""residential""/></way>
+</osm>";
+            OsmStreetNetwork n = OsmStreetNetwork.Read(Text(extract), 0, 0, new Vector2(-5000, -5000), new Vector2(5000, 5000), false, null, p => p.X > 0f);
+            Assert.That(n.Pieces.First(p => p.WayId == 7).Profile.ToString(), Is.EqualTo("Local 50: S2 D3< D3> S2"));
+            Assert.That(n.Pieces.First(p => p.WayId == 8).Profile.ToString(), Is.EqualTo("Local 50: S2 D3> D3< S2"));
+        }
+
+        [Test]
         public void MergedDownloadsKeepEachWayOnce()
         {
             string folder = Path.Combine(Path.GetTempPath(), "os-osm-streets-" + Guid.NewGuid().ToString("N"));

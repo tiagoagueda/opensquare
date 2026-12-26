@@ -84,9 +84,9 @@ namespace OpenSquare.Presentation.Tools
                 estimate += (long)math.round((grading.Cost + structures.Cost) * 100.0);
             }
 
-            CrossSection chosen = Section;
+            CrossSection chosen = Section, asked = RoadNetworkEditor.InHand(em, segment, next);   // #1729: laid out for the map, as the request keeps it
             StateAsks.Offer(this, LobbyKind.Works, next.Id, at.xz,
-                share => new LobbyForRebuildCommand(at, next, estimate, share),
+                share => new LobbyForRebuildCommand(at, asked, estimate, share),
                 () => this != null && m_Mode == Mode.Upgrade && ReferenceEquals(Section, chosen));
         }
     }

@@ -524,7 +524,7 @@ namespace OpenSquare.Presentation.Tools
             m_PlannedKey = m_GuideKey;
             m_Plans = m_Guide.Count == 0
                 ? new List<StrandPlan>()
-                : ParallelLayout.Plan(m_Guide, Template, ParallelStrandCatalog.Instance, BuildParallelCommand.LeftTraffic);
+                : ParallelLayout.Plan(m_Guide, Template, ParallelStrandCatalog.Instance, BuildParallelCommand.LeftTraffic(m_Guide));
         }
 
         void Click(EntityManager em, bool shift)
