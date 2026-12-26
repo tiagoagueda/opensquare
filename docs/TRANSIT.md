@@ -3540,14 +3540,26 @@ plant, so it costs about what the old one did). On the surface the tube
 station's hall opens straight onto its platform; the same preset on tube
 track in a tunnel gets two escalators and a lift from the hall at the
 street down to the platform instead (`PresetHallWays`, #1513), priced as
-parts, so it opens with its two separate ways out. Platforms
+parts, so it opens with its two separate ways out. The ordinary, main and
+high-speed stations do the same from their building, in a tunnel and on a
+viaduct (#1708). There their crossing moves too: the main station's
+underpass and the high-speed one's concourse become a concourse over the
+platforms inside the box, or one over the tracks of the viaduct, and each
+platform it joins has a lift to it and, in a tunnel, two stairs or
+escalators, so every platform is reached step-free and has two ways out.
+Refused is only what cannot be built: escalators too long to have one end
+at the platform and the other in the building (about 44 m deep or 36 m
+high for the ordinary station's 160 m platform, more for the longer ones),
+and a tunnel with no room for the concourse over its platforms. On the
+ground nothing changes. Platforms
 are side platforms (presets with islands, #1397, come later); a preset's
 pre-modelled units show once the parts are drawn.
 
 Tested by `StationPresetTests` (.NET: the format, fitting, pricing, copying
 and the shipped files), `StationPresetPlacingTests` (Unity: placing, undo,
-exemption and converting) and `StationCopyTests` (Unity: a drawn station
-copied and put down on another track).
+exemption and converting), `StationPresetWholeTests` (Unity: whole or not at
+all, what carries it, and its ways in a tunnel and on a viaduct) and
+`StationCopyTests` (Unity: a drawn station copied and put down on another track).
 
 Not yet: the generic presets (G1–G12), real landmark presets, depot
 presets, presets that bring their own track, and copying a station with

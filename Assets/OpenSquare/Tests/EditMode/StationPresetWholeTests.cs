@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using OpenSquare.Commands;
+using OpenSquare.Core.Blueprints;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Politics;
@@ -253,6 +255,76 @@ namespace OpenSquare.Tests
                 Assert.That(carriers, Is.GreaterThan(0));
                 Assert.That(place.CostCents, Is.EqualTo(platforms), "what it paid is what its platforms are worth");
             }
+        }
+
+        /// <summary>A shipped preset with a station building put down on the track at z = 600 (#1708).</summary>
+        PlacePresetCommand Shipped(string preset)
+        {
+            string file = Path.Combine(UnityEngine.Application.streamingAssetsPath, "Packages", StationPresetIds.Package, "presets", preset + Blueprint.Extension);
+            Blueprint b = Blueprint.Parse(File.ReadAllText(file), new List<string>());
+            Assert.That(b, Is.Not.Null, preset);
+            PresetPose pose = StationPresets.PoseAt(Em, b, new float2(0f, 600f), 90f, false);
+            return new PlacePresetCommand(string.Empty, null, null, StationPresets.Platforms(b, pose), StationPresets.Parts(b, pose), b.StationNames.ToArray(), exempt: false, editor: false);
+        }
+
+        [Test]
+        public void OffTheGroundAPresetBringsItsWaysPaidWithItAndTakenBackWithIt()
+        {
+            foreach (string preset in new[] { "ordinary", "main", "high-speed" })
+            foreach ((float y, RoadVerticalMode mode, StationLevel level) in new[]
+                     {
+                         (32f, RoadVerticalMode.ConstantSlopeElevated, StationLevel.Elevated),
+                         (2f, RoadVerticalMode.ConstantSlopeTunnel, StationLevel.Underground),
+                     })
+            {
+                TearDown(); // a city of its own for each
+                SetUp();
+                TrackAt(y, mode);
+                string what = preset + ", " + level;
+                PlacePresetCommand place = Shipped(preset);
+                place.Apply(Em, 1);
+                Assert.That(place.Reason, Is.Null, what);
+                List<Entity> platforms = StationQueries.Platforms(Em);
+                Entity station = StationQueries.StationOf(Em, platforms[0]);
+                Assert.That(StationPartPlacer.IsOpen(Em, station), Is.True, what);
+                StationWalk walk = StationWalks.Build(Em, station);
+                for (int p = 0; p < walk.PlatformCount; p++) Assert.That(walk.StepFreeRoute(p), Is.True, what + ", platform " + p);
+
+                long worth = 0;
+                foreach (Entity e in platforms)
+                {
+                    Assert.That(StationPartPlacer.LevelOf(Em, e), Is.EqualTo(level), what);
+                    worth += Em.GetComponentData<Simulation.Stations.Platform>(e).CostCents;
+                }
+
+                int escalators = 0;
+                foreach (Entity e in StationQueries.PartsOf(Em, station))
+                {
+                    StationPart part = Em.GetComponentData<StationPart>(e);
+                    if (StationPartKinds.IsEnvelope(part.Kind)) continue; // paid with its platforms
+                    worth += part.CostCents;
+                    if (part.Kind != StationPartKind.Escalator && part.Kind != StationPartKind.Stairs) continue;
+                    escalators++;
+                    Assert.That(math.abs(math.sin(part.Yaw)), Is.EqualTo(1f).Within(0.01f), what + ": along the track, which runs east");
+                }
+
+                Assert.That(escalators, Is.GreaterThanOrEqualTo(2), what);
+                Assert.That(place.CostCents, Is.EqualTo(worth), what + ": what it paid is what its platforms and parts are worth");
+
+                StationPresets.Remove(Em, place.Built.Platforms, place.Built.Parts); // what the preset's undo calls
+                Assert.That(StationQueries.Platforms(Em), Is.Empty, what);
+                Assert.That(Count<StationPart>(), Is.Zero, what + ": every way went with it");
+            }
+        }
+
+        [Test]
+        public void ABuildingItsEscalatorsCannotReachRefusesThePreset()
+        {
+            TrackAt(-32f, RoadVerticalMode.ConstantSlopeTunnel); // 52 m down: a cavern, and escalators about 100 m long for a 160 m platform
+            PlacePresetCommand place = Shipped("ordinary");
+            place.Apply(Em, 1);
+            Assert.That(place.Reason, Is.EqualTo(PresetHallWays.OutOfReach));
+            Assert.That(StationQueries.Platforms(Em), Is.Empty);
         }
 
         [Test]
