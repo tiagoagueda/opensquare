@@ -1112,11 +1112,19 @@ longitude = {Lon + 0.01}
 
             // Short of money the upgrade is refused whole: the spans that stand stay.
             budget.Pay("test:spent", 7_000_000_00);
+
+            // Refused, it is still told as the upgrade it is, with its price (#1702).
+            string why = PlaceBlueprintCommand.WhyNotProposed(Em, RailKey, out price, out upgrade);
+            Assert.That(Core.Economy.WaysOut.IsMoneyRefusal(why), Is.True, why);
+            Assert.That(upgrade, Is.True, "short of money it is an upgrade all the same");
+            Assert.That(price, Is.EqualTo(4_000_000_00));
+
             var poor = new PlaceBlueprintCommand(RailKey, true);
             poor.Apply(Em, 2);
             Assert.That(poor.Placed, Is.EqualTo(0));
             Assert.That(poor.Upgraded, Is.EqualTo(0));
             Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(Key));
+            Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(2), "both of its spans");
 
             // A new game's own placing, free, replaces as well; and the shipped spans are not built again.
             var free = new PlaceBlueprintCommand(RailKey);
