@@ -119,9 +119,13 @@ at the far town (`LineGeometry.FarRestSeconds`) is not driving, but is part of
 the round: the service's own plan and the estimates count it once, in place of
 a layover at that end (#1698), and the crew is paid for it. The panel and
 `bus vehicles` compare the vehicles on the same round (`BusService.Line.RoundGeometry`),
-the termini without a run-round loop included. On every line the estimates pay
-the crew's layover at the termini in town as well, which the accounts book no
-hours for.
+the termini without a run-round loop included.
+
+A year's cost is what the accounts book for the same timetable (#1698): the
+crew's hours are driving, the stops and, on a line that leaves the map, the time
+away with its rest at the far town. The layovers at the termini, and a
+locomotive running round its train there, are not paid in either. They do
+count in the vehicles a line needs, so in the fleet's price and fixed costs.
 
 ### How the modes compare (issue #429)
 

@@ -119,7 +119,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>Comfortable places an hour past a stop in one direction at the busiest headway.</summary>
         public int PeakPlacesPerHour;
 
-        /// <summary>A weekday's departures, vehicle-km and vehicle-hours (those its crew is paid for).</summary>
+        /// <summary>A weekday's departures, vehicle-km and vehicle-hours (those its crew is paid for: without the rests at the termini, as the accounts book them, #1698).</summary>
         public int WeekdayDepartures;
         public double WeekdayVehicleKm;
         public double WeekdayVehicleHours;
@@ -168,8 +168,9 @@ namespace OpenSquare.Core.Transit
             // The whole round, the rest at the far town too, as the service plans it (BusService.Line.Plan): what the headway takes in vehicles.
             var plan = new ServicePlan(line.Mode, (float)(line.DrivingSeconds + line.FarRestSeconds + line.Calls * dwell), line.Termini, runRound, line.LeavesMap);
             var e = new FleetEstimate { Type = type, CycleSeconds = plan.CycleSeconds };
-            // The crew's time: the rest at the far town is the one at that end, with no layover on top (#1650, #1698).
-            double crewSeconds = plan.CycleSeconds;
+            // The crew's hours are those the accounts book (BusService.Account): driving, stops and the time away beyond the map,
+            // not the rests and running round at the termini, which only take more vehicles (#1698).
+            double crewSeconds = plan.RunningSeconds;
             bool outsideRiders = line.LeavesMap && ShuttleTrain.Of(Core.Assets.AssetCatalog.Current, type) == null;
             if (outsideRiders) e.OutsideFareCents = OutsideLinks.FareCents(line.Mode, line.OutsideKm);
             int peak = timetable.PeakHeadwaySeconds;
