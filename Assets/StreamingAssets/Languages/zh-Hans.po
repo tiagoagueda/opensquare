@@ -75145,6 +75145,106 @@ msgstr "金合欢"
 msgid "A thorny acacia with a flat, umbrella crown, of the savanna and dry lands. About 9 m."
 msgstr "一株有刺的金合欢，树冠平展如伞，生长于稀树草原和干旱地区。高约 9 m。"
 
+#. name of the asset core.nature/wild-agave.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-agave/asset.toml
+msgid "Agave"
+msgstr ""
+
+#. description of the asset core.nature/wild-agave.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-agave/asset.toml
+msgid "A rosette of thick, blue-green, pointed leaves, of the dry highlands of Mexico, grown for fibre and spirits. About 1.5 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-araucaria.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-araucaria/asset.toml
+msgid "Araucaria"
+msgstr ""
+
+#. description of the asset core.nature/wild-araucaria.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-araucaria/asset.toml
+msgid "The Paraná pine of the southern highlands of Brazil: a tall, bare trunk that ends in a candelabra of upswept arms. About 32 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-aspen.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-aspen/asset.toml
+msgid "Quaking aspen"
+msgstr ""
+
+#. description of the asset core.nature/wild-aspen.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-aspen/asset.toml
+msgid "Slim, pale stems with dark scars from one root, their round leaves trembling in the least wind. About 18 m, in summer leaf."
+msgstr ""
+
+#. name of the asset core.nature/wild-aspen-autumn.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-aspen-autumn/asset.toml
+msgid "Quaking aspen in autumn"
+msgstr ""
+
+#. description of the asset core.nature/wild-aspen-autumn.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-aspen-autumn/asset.toml
+msgid "Slim, pale stems with dark scars from one root, their leaves turned bright gold. About 18 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-aspen-winter.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-aspen-winter/asset.toml
+msgid "Quaking aspen in winter"
+msgstr ""
+
+#. description of the asset core.nature/wild-aspen-winter.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-aspen-winter/asset.toml
+msgid "Slim, pale stems with dark scars from one root, bare in winter. About 16 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-azalea.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-azalea/asset.toml
+msgid "Clipped azalea"
+msgstr ""
+
+#. description of the asset core.nature/wild-azalea.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-azalea/asset.toml
+msgid "Azalea bushes clipped into low round cushions and covered in flowers, of gardens and temple slopes. About 1 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-bamboo.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-bamboo/asset.toml
+msgid "Bamboo"
+msgstr ""
+
+#. description of the asset core.nature/wild-bamboo.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-bamboo/asset.toml
+msgid "A clump of tall bamboo, its canes leaning out and nodding at the top under fine leaves, of warm wet lands. About 12 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-banana.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-banana/asset.toml
+msgid "Wild banana"
+msgstr ""
+
+#. description of the asset core.nature/wild-banana.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-banana/asset.toml
+msgid "A clump of wild banana with huge arching leaves, of the floor and edges of the rainforest. About 4 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-banksia.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-banksia/asset.toml
+msgid "Banksia"
+msgstr ""
+
+#. description of the asset core.nature/wild-banksia.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-banksia/asset.toml
+msgid "An Australian bush with stiff, grey-green leaves and upright golden flower spikes. About 3 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-banyan.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-banyan/asset.toml
+msgid "Banyan"
+msgstr ""
+
+#. description of the asset core.nature/wild-banyan.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-banyan/asset.toml
+msgid "A banyan, a very wide crown held up by the many aerial roots it lets down to the ground, of village squares and temples. About 17 m."
+msgstr ""
+
 #. name of the asset core.nature/wild-beech.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-beech/asset.toml
 msgid "Beech"
@@ -75174,6 +75274,16 @@ msgstr "冬季山毛榉"
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-beech-winter/asset.toml
 msgid "A tall beech on a smooth grey trunk, bare in winter. About 22 m."
 msgstr "一株高大的山毛榉，树干光滑呈灰色，冬季落叶。高约 22 m。"
+
+#. name of the asset core.nature/wild-bilberry.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-bilberry/asset.toml
+msgid "Bilberry"
+msgstr ""
+
+#. description of the asset core.nature/wild-bilberry.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-bilberry/asset.toml
+msgid "A low mat of bilberry bushes with dark blue fruit, on the floor of northern woods. About 0.5 m."
+msgstr ""
 
 #. name of the asset core.nature/wild-birch.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-birch/asset.toml
@@ -75205,6 +75315,26 @@ msgstr "冬季桦树"
 msgid "A slender white-barked birch, bare in winter. About 14 m."
 msgstr "一株纤细的白皮桦树，冬季落叶。高约 14 m。"
 
+#. name of the asset core.nature/wild-bottlebrush.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-bottlebrush/asset.toml
+msgid "Bottlebrush"
+msgstr ""
+
+#. description of the asset core.nature/wild-bottlebrush.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-bottlebrush/asset.toml
+msgid "An Australian bush with drooping twigs that end in bright red, brush-like flowers. About 3.5 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-bougainvillea.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-bougainvillea/asset.toml
+msgid "Bougainvillea"
+msgstr ""
+
+#. description of the asset core.nature/wild-bougainvillea.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-bougainvillea/asset.toml
+msgid "A sprawling, thorny bush smothered in magenta bracts, from Brazil, now in warm gardens everywhere. About 3 m."
+msgstr ""
+
 #. name of the asset core.nature/wild-boulder.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-boulder/asset.toml
 msgid "Boulder"
@@ -75214,6 +75344,26 @@ msgstr "巨石"
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-boulder/asset.toml
 msgid "A weathered boulder on bare rock and scree. About 1.6 m."
 msgstr "一块风化的巨石，位于裸岩和碎石坡上。高约 1.6 m。"
+
+#. name of the asset core.nature/wild-camphor.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-camphor/asset.toml
+msgid "Camphor tree"
+msgstr ""
+
+#. description of the asset core.nature/wild-camphor.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-camphor/asset.toml
+msgid "A great evergreen camphor tree, a wide billowing crown of glossy leaves on a stout forked trunk, often by shrines. About 19 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-candelabra-euphorbia.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-candelabra-euphorbia/asset.toml
+msgid "Candelabra euphorbia"
+msgstr ""
+
+#. description of the asset core.nature/wild-candelabra-euphorbia.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-candelabra-euphorbia/asset.toml
+msgid "A candelabra tree, a leafless euphorbia whose many fleshy green arms all curve upwards, of dry savanna and rocky hills. About 9 m."
+msgstr ""
 
 #. name of the asset core.nature/wild-desert-shrub.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-desert-shrub/asset.toml
@@ -75225,6 +75375,36 @@ msgstr "荒漠灌木"
 msgid "A low, grey saltbush of deserts and dry steppe. About 0.8 m."
 msgstr "一丛低矮的灰色滨藜，生长于荒漠和干草原。高约 0.8 m。"
 
+#. name of the asset core.nature/wild-desert-tussock.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-desert-tussock/asset.toml
+msgid "Desert grass"
+msgstr ""
+
+#. description of the asset core.nature/wild-desert-tussock.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-desert-tussock/asset.toml
+msgid "A tussock of stiff, sun-bleached grass of sands and dry steppe. About 0.9 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-dipterocarp.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-dipterocarp/asset.toml
+msgid "Dipterocarp"
+msgstr ""
+
+#. description of the asset core.nature/wild-dipterocarp.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-dipterocarp/asset.toml
+msgid "A giant of the lowland rainforest, a clear pale trunk rising above all others to a crown like a cauliflower. About 50 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-douglas-fir.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-douglas-fir/asset.toml
+msgid "Douglas fir"
+msgstr ""
+
+#. description of the asset core.nature/wild-douglas-fir.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-douglas-fir/asset.toml
+msgid "A giant conifer of the Pacific north-west, its long trunk bare below a deep, ragged crown. About 65 m."
+msgstr ""
+
 #. name of the asset core.nature/wild-eucalyptus.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-eucalyptus/asset.toml
 msgid "Eucalyptus"
@@ -75234,6 +75414,116 @@ msgstr "桉树"
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-eucalyptus/asset.toml
 msgid "A tall eucalyptus on a pale, peeling trunk, its thin grey-green crown high up. About 28 m."
 msgstr "一株高大的桉树，树干浅色、树皮剥落，稀疏的灰绿色树冠高高在上。高约 28 m。"
+
+#. name of the asset core.nature/wild-fever-tree.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-fever-tree/asset.toml
+msgid "Fever tree"
+msgstr ""
+
+#. description of the asset core.nature/wild-fever-tree.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-fever-tree/asset.toml
+msgid "A fever tree with smooth yellow-green bark and a thin, open crown, by swamps, lakes and rivers. About 16 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-frangipani.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-frangipani/asset.toml
+msgid "Frangipani"
+msgstr ""
+
+#. description of the asset core.nature/wild-frangipani.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-frangipani/asset.toml
+msgid "A frangipani, thick grey branches that fork again and again to tufts of leaves and scented white flowers. About 6 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-ghaf.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-ghaf/asset.toml
+msgid "Ghaf"
+msgstr ""
+
+#. description of the asset core.nature/wild-ghaf.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-ghaf/asset.toml
+msgid "A ghaf, a hardy tree of the sands with a grey-green crown whose thin boughs hang low. About 9 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-ghost-gum.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-ghost-gum/asset.toml
+msgid "Ghost gum"
+msgstr ""
+
+#. description of the asset core.nature/wild-ghost-gum.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-ghost-gum/asset.toml
+msgid "A eucalyptus of Australia's red centre, its smooth trunk and limbs a startling white. About 18 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-giant-sequoia.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-giant-sequoia/asset.toml
+msgid "Giant sequoia"
+msgstr ""
+
+#. description of the asset core.nature/wild-giant-sequoia.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-giant-sequoia/asset.toml
+msgid "The most massive of all trees, of the Sierra Nevada: a huge cinnamon-red trunk under a small, rounded crown. About 75 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-ginkgo.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-ginkgo/asset.toml
+msgid "Ginkgo"
+msgstr ""
+
+#. description of the asset core.nature/wild-ginkgo.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-ginkgo/asset.toml
+msgid "A ginkgo with steeply rising boughs and fan-shaped leaves, of temples, streets and hill woods. About 20 m, in summer leaf."
+msgstr ""
+
+#. name of the asset core.nature/wild-ginkgo-autumn.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-ginkgo-autumn/asset.toml
+msgid "Ginkgo in autumn"
+msgstr ""
+
+#. description of the asset core.nature/wild-ginkgo-autumn.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-ginkgo-autumn/asset.toml
+msgid "A ginkgo with steeply rising boughs. About 20 m, its leaves turned bright yellow."
+msgstr ""
+
+#. name of the asset core.nature/wild-ginkgo-winter.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-ginkgo-winter/asset.toml
+msgid "Ginkgo in winter"
+msgstr ""
+
+#. description of the asset core.nature/wild-ginkgo-winter.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-ginkgo-winter/asset.toml
+msgid "A ginkgo with steeply rising boughs, bare in winter. About 19 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-grass-tree.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-grass-tree/asset.toml
+msgid "Grass tree"
+msgstr ""
+
+#. description of the asset core.nature/wild-grass-tree.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-grass-tree/asset.toml
+msgid "A slow Australian plant with a blackened trunk, a great tuft of needle-thin leaves and a tall flower spear. About 4 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-gulmohar.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-gulmohar/asset.toml
+msgid "Flame tree"
+msgstr ""
+
+#. description of the asset core.nature/wild-gulmohar.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-gulmohar/asset.toml
+msgid "A gulmohar or flame tree, a wide umbrella of feathery leaves under a blaze of red flowers. About 10 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-hazel.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-hazel/asset.toml
+msgid "Hazel"
+msgstr ""
+
+#. description of the asset core.nature/wild-hazel.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-hazel/asset.toml
+msgid "A hazel bush of many stems rising from one root, in the light at the edge of the woods. About 4.5 m."
+msgstr ""
 
 #. name of the asset core.nature/wild-heath-shrub.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-heath-shrub/asset.toml
@@ -75245,6 +75535,16 @@ msgstr "石南与荆豆"
 msgid "Low heather and a gorse bush in yellow flower, of heath and moor. About 1 m."
 msgstr "低矮的石南和一丛开着黄花的荆豆，生长于石南荒原和沼泽高地。高约 1 m。"
 
+#. name of the asset core.nature/wild-hibiscus.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-hibiscus/asset.toml
+msgid "Hibiscus"
+msgstr ""
+
+#. description of the asset core.nature/wild-hibiscus.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-hibiscus/asset.toml
+msgid "A hibiscus bush with large red flowers and dark glossy leaves, of gardens and hedges. About 2.5 m."
+msgstr ""
+
 #. name of the asset core.nature/wild-holm-oak.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-holm-oak/asset.toml
 msgid "Holm oak"
@@ -75254,6 +75554,46 @@ msgstr "冬青栎"
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-holm-oak/asset.toml
 msgid "An evergreen oak with a dense, dark, rounded crown, of hot dry summers. About 12 m."
 msgstr "一株常绿栎树，树冠浓密、深色、浑圆，适应炎热干燥的夏季。高约 12 m。"
+
+#. name of the asset core.nature/wild-japanese-maple.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-japanese-maple/asset.toml
+msgid "Japanese maple"
+msgstr ""
+
+#. description of the asset core.nature/wild-japanese-maple.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-japanese-maple/asset.toml
+msgid "A small, spreading maple with fine leaves in flat layers, of gardens and hill woods. About 6 m, in summer leaf."
+msgstr ""
+
+#. name of the asset core.nature/wild-japanese-maple-autumn.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-japanese-maple-autumn/asset.toml
+msgid "Japanese maple in autumn"
+msgstr ""
+
+#. description of the asset core.nature/wild-japanese-maple-autumn.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-japanese-maple-autumn/asset.toml
+msgid "A small, spreading maple with leaves in flat layers. About 6 m, turned deep red."
+msgstr ""
+
+#. name of the asset core.nature/wild-japanese-maple-winter.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-japanese-maple-winter/asset.toml
+msgid "Japanese maple in winter"
+msgstr ""
+
+#. description of the asset core.nature/wild-japanese-maple-winter.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-japanese-maple-winter/asset.toml
+msgid "A small, spreading maple with a fine web of twigs, bare in winter. About 6 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-joshua-tree.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-joshua-tree/asset.toml
+msgid "Joshua tree"
+msgstr ""
+
+#. description of the asset core.nature/wild-joshua-tree.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-joshua-tree/asset.toml
+msgid "A tree yucca of the Mojave Desert, its shaggy, forking arms each ending in a ball of sharp leaves. About 8 m."
+msgstr ""
 
 #. name of the asset core.nature/wild-juniper.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-juniper/asset.toml
@@ -75265,6 +75605,46 @@ msgstr "刺柏"
 msgid "A low, dense juniper of dry hills and high ground. About 5 m."
 msgstr "一株低矮浓密的刺柏，生长于干燥丘陵和高地。高约 5 m。"
 
+#. name of the asset core.nature/wild-kapok.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-kapok/asset.toml
+msgid "Kapok"
+msgstr ""
+
+#. description of the asset core.nature/wild-kapok.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-kapok/asset.toml
+msgid "A giant ceiba of the rainforest, sacred to the Maya: a smooth grey column on tall buttresses, under a wide, flat crown. About 50 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-larch.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-larch/asset.toml
+msgid "Larch"
+msgstr ""
+
+#. description of the asset core.nature/wild-larch.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-larch/asset.toml
+msgid "A slender larch with airy tiers of soft, light green needles, of northern and mountain forests. About 26 m, in summer."
+msgstr ""
+
+#. name of the asset core.nature/wild-larch-autumn.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-larch-autumn/asset.toml
+msgid "Larch in autumn"
+msgstr ""
+
+#. description of the asset core.nature/wild-larch-autumn.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-larch-autumn/asset.toml
+msgid "A slender larch, its needles turned gold before they fall. About 26 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-larch-winter.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-larch-winter/asset.toml
+msgid "Larch in winter"
+msgstr ""
+
+#. description of the asset core.nature/wild-larch-winter.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-larch-winter/asset.toml
+msgid "A slender larch, a conifer that stands bare in winter. About 25 m."
+msgstr ""
+
 #. name of the asset core.nature/wild-laurel.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-laurel/asset.toml
 msgid "Laurel"
@@ -75274,6 +75654,56 @@ msgstr "月桂"
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-laurel/asset.toml
 msgid "An evergreen laurel of the warm, misty woods of subtropical islands and hills. About 14 m."
 msgstr "一株常绿月桂，生长于亚热带岛屿和山丘温暖多雾的森林中。高约 14 m。"
+
+#. name of the asset core.nature/wild-lebanon-cedar.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-lebanon-cedar/asset.toml
+msgid "Cedar of Lebanon"
+msgstr ""
+
+#. description of the asset core.nature/wild-lebanon-cedar.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-lebanon-cedar/asset.toml
+msgid "An old cedar of Lebanon, dark leaves in wide flat tiers on level boughs, of snowy mountain slopes. About 24 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-live-oak.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-live-oak/asset.toml
+msgid "Live oak"
+msgstr ""
+
+#. description of the asset core.nature/wild-live-oak.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-live-oak/asset.toml
+msgid "An evergreen oak of the American South, far wider than tall, its heavy limbs hung with grey moss. About 15 m high and 24 m wide."
+msgstr ""
+
+#. name of the asset core.nature/wild-mango.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-mango/asset.toml
+msgid "Mango tree"
+msgstr ""
+
+#. description of the asset core.nature/wild-mango.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-mango/asset.toml
+msgid "A mango tree with a dense, dark dome of leaves and hanging bunches of golden fruit, of orchards and villages. About 14 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-mangrove.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-mangrove/asset.toml
+msgid "Mangrove"
+msgstr ""
+
+#. description of the asset core.nature/wild-mangrove.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-mangrove/asset.toml
+msgid "A mangrove standing over the mud and the tide on arching stilt roots, of warm muddy coasts. About 9 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-neem.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-neem/asset.toml
+msgid "Neem"
+msgstr ""
+
+#. description of the asset core.nature/wild-neem.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-neem/asset.toml
+msgid "A neem with a rounded, feathery crown on a short dark trunk, the shade tree of dry plains and villages. About 15 m."
+msgstr ""
 
 #. name of the asset core.nature/wild-oak.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-oak/asset.toml
@@ -75305,6 +75735,16 @@ msgstr "冬季橡树"
 msgid "A broad oak, bare in winter. About 16 m."
 msgstr "一株宽阔的橡树，冬季落叶。高约 16 m。"
 
+#. name of the asset core.nature/wild-oleander.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-oleander/asset.toml
+msgid "Oleander"
+msgstr ""
+
+#. description of the asset core.nature/wild-oleander.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-oleander/asset.toml
+msgid "An oleander bush covered in pink flowers, of dry river beds and hot summers. About 3 m."
+msgstr ""
+
 #. name of the asset core.nature/wild-outcrop.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-outcrop/asset.toml
 msgid "Outcrop"
@@ -75325,6 +75765,16 @@ msgstr "野生棕榈"
 msgid "A slender wild palm with a curving trunk and a head of long fronds, of tropical coasts and forests. About 16 m."
 msgstr "一株纤细的野生棕榈，树干弯曲，顶端是一簇长长的羽叶，生长于热带海岸和森林。高约 16 m。"
 
+#. name of the asset core.nature/wild-papyrus.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-papyrus/asset.toml
+msgid "Papyrus"
+msgstr ""
+
+#. description of the asset core.nature/wild-papyrus.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-papyrus/asset.toml
+msgid "A clump of papyrus, tall bare green stems with mop heads of drooping rays, in the shallows of lakes and rivers. About 4 m."
+msgstr ""
+
 #. name of the asset core.nature/wild-pine.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-pine/asset.toml
 msgid "Scots pine"
@@ -75334,6 +75784,46 @@ msgstr "欧洲赤松"
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-pine/asset.toml
 msgid "A pine with a tall bare red-brown trunk and a flat, open crown, on poor and sandy ground. About 18 m."
 msgstr "一株松树，树干高而光秃、呈红褐色，树冠平展稀疏，生长于贫瘠的沙质土地上。高约 18 m。"
+
+#. name of the asset core.nature/wild-pomegranate.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-pomegranate/asset.toml
+msgid "Pomegranate"
+msgstr ""
+
+#. description of the asset core.nature/wild-pomegranate.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-pomegranate/asset.toml
+msgid "A pomegranate bush of many thin stems, hung with red fruit, of orchards and dry valleys. About 3.5 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-prickly-pear.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-prickly-pear/asset.toml
+msgid "Prickly pear"
+msgstr ""
+
+#. description of the asset core.nature/wild-prickly-pear.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-prickly-pear/asset.toml
+msgid "A cactus of flat, spiny pads growing one from the other, with red fruit along their edges. About 2 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-protea.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-protea/asset.toml
+msgid "Protea"
+msgstr ""
+
+#. description of the asset core.nature/wild-protea.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-protea/asset.toml
+msgid "A protea bush with leathery leaves and great pink flower heads like cups, of the southern heathlands. About 1.6 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-quiver-tree.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-quiver-tree/asset.toml
+msgid "Quiver tree"
+msgstr ""
+
+#. description of the asset core.nature/wild-quiver-tree.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-quiver-tree/asset.toml
+msgid "A quiver tree, a giant aloe with a stout golden trunk and forking branches tipped with stiff blue-green leaves, of southern deserts. About 6 m."
+msgstr ""
 
 #. name of the asset core.nature/wild-reeds.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-reeds/asset.toml
@@ -75355,6 +75845,26 @@ msgstr "岩板"
 msgid "A flat slab of rock breaking through thin soil. About 0.6 m high."
 msgstr "一块穿出薄层土壤的平坦岩板。高约 0.6 m。"
 
+#. name of the asset core.nature/wild-sagebrush.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sagebrush/asset.toml
+msgid "Sagebrush"
+msgstr ""
+
+#. description of the asset core.nature/wild-sagebrush.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sagebrush/asset.toml
+msgid "A silver-grey, scented shrub that covers the cold dry plains of the American West. About 1.3 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-saguaro.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-saguaro/asset.toml
+msgid "Saguaro"
+msgstr ""
+
+#. description of the asset core.nature/wild-saguaro.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-saguaro/asset.toml
+msgid "A giant ribbed cactus of the Sonoran Desert, lifting its arms after some seventy years. About 11 m."
+msgstr ""
+
 #. name of the asset core.nature/wild-scrub.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-scrub/asset.toml
 msgid "Scrub"
@@ -75364,6 +75874,16 @@ msgstr "灌丛"
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-scrub/asset.toml
 msgid "Dense evergreen scrub of hot dry hills: rockrose, mastic and kermes oak. About 2 m."
 msgstr "炎热干燥丘陵上浓密的常绿灌丛：岩蔷薇、乳香黄连木和胭脂虫栎。高约 2 m。"
+
+#. name of the asset core.nature/wild-silver-fir.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-silver-fir/asset.toml
+msgid "Silver fir"
+msgstr ""
+
+#. description of the asset core.nature/wild-silver-fir.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-silver-fir/asset.toml
+msgid "A tall, dense fir on a straight grey trunk, its old crown flattened at the top like a nest. About 40 m."
+msgstr ""
 
 #. name of the asset core.nature/wild-spruce.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-spruce/asset.toml
@@ -75375,6 +75895,96 @@ msgstr "云杉"
 msgid "A tall, dark, narrow spruce of the northern and mountain forests. About 20 m."
 msgstr "一株高大、深色、窄冠的云杉，生长于北方和山地森林。高约 20 m。"
 
+#. name of the asset core.nature/wild-sugar-maple.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sugar-maple/asset.toml
+msgid "Sugar maple"
+msgstr ""
+
+#. description of the asset core.nature/wild-sugar-maple.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sugar-maple/asset.toml
+msgid "A maple with a dense, oval crown, tapped for its syrup in the north-east of North America. About 24 m, in summer leaf."
+msgstr ""
+
+#. name of the asset core.nature/wild-sugar-maple-autumn.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sugar-maple-autumn/asset.toml
+msgid "Sugar maple in autumn"
+msgstr ""
+
+#. description of the asset core.nature/wild-sugar-maple-autumn.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sugar-maple-autumn/asset.toml
+msgid "A maple with a dense, oval crown, ablaze in red and orange. About 24 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-sugar-maple-winter.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sugar-maple-winter/asset.toml
+msgid "Sugar maple in winter"
+msgstr ""
+
+#. description of the asset core.nature/wild-sugar-maple-winter.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sugar-maple-winter/asset.toml
+msgid "A maple with steep, rising limbs, bare in winter. About 21 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-sugar-palm.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sugar-palm/asset.toml
+msgid "Sugar palm"
+msgstr ""
+
+#. description of the asset core.nature/wild-sugar-palm.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sugar-palm/asset.toml
+msgid "A sugar palm or palmyra, a round head of stiff fan leaves on a tall dark trunk, standing over rice fields. About 18 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-sugi.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sugi/asset.toml
+msgid "Japanese cedar"
+msgstr ""
+
+#. description of the asset core.nature/wild-sugi.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-sugi/asset.toml
+msgid "A sugi, a tall straight cedar with red-brown bark and billowing dark tufts, of mountain forests and shrine groves. About 32 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-tall-grass.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-tall-grass/asset.toml
+msgid "Tall grass"
+msgstr ""
+
+#. description of the asset core.nature/wild-tall-grass.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-tall-grass/asset.toml
+msgid "A clump of tall, arching grass with dry seed heads, of meadows and savannas. About 1.8 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-teak.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-teak/asset.toml
+msgid "Teak"
+msgstr ""
+
+#. description of the asset core.nature/wild-teak.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-teak/asset.toml
+msgid "A teak with a tall straight trunk, very large leaves and cream sprays of flowers, of monsoon forests and plantations. About 28 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-thorn-bush.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-thorn-bush/asset.toml
+msgid "Thorn bush"
+msgstr ""
+
+#. description of the asset core.nature/wild-thorn-bush.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-thorn-bush/asset.toml
+msgid "A dry thorn bush, a tangle of pale spiny branches with few leaves, of the savanna. About 2 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-tree-fern.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-tree-fern/asset.toml
+msgid "Tree fern"
+msgstr ""
+
+#. description of the asset core.nature/wild-tree-fern.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-tree-fern/asset.toml
+msgid "A fern on a dark, fibrous trunk, spreading an umbrella of long fronds in the wet gullies of Australia and New Zealand. About 6 m."
+msgstr ""
+
 #. name of the asset core.nature/wild-tropical-tree.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-tropical-tree/asset.toml
 msgid "Rainforest tree"
@@ -75384,6 +75994,26 @@ msgstr "雨林树木"
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-tropical-tree/asset.toml
 msgid "A tall tree of the rainforest on buttress roots, its broad crown above the canopy. About 32 m."
 msgstr "一株立在板根上的高大雨林树木，宽阔的树冠高出林冠层。高约 32 m。"
+
+#. name of the asset core.nature/wild-weeping-willow.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-weeping-willow/asset.toml
+msgid "Weeping willow"
+msgstr ""
+
+#. description of the asset core.nature/wild-weeping-willow.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-weeping-willow/asset.toml
+msgid "A weeping willow, its long thin boughs hanging to the ground like curtains, by ponds, canals and rivers. About 12 m."
+msgstr ""
+
+#. name of the asset core.nature/wild-yellow-ipe.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-yellow-ipe/asset.toml
+msgid "Yellow ipê"
+msgstr ""
+
+#. description of the asset core.nature/wild-yellow-ipe.
+#: Assets/StreamingAssets/Packages/core.nature/assets/wild-yellow-ipe/asset.toml
+msgid "A tree of Brazil's dry woods and avenues that drops its leaves and stands covered in golden flowers. About 16 m."
+msgstr ""
 
 #. name of the asset core.region-africa/af-acacia-tree.
 #: Assets/StreamingAssets/Packages/core.region-africa/assets/af-acacia-tree/asset.toml
@@ -92138,6 +92768,986 @@ msgstr "双层集装箱凹底平车"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "40 英尺凹底平车，可上下叠装两个集装箱，上层最长 45 英尺：只有北美的大型机车车辆限界才能容纳。"
+
+#. name of the asset core.wildlife/animal-african-elephant.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-african-elephant/asset.toml
+msgid "African elephant"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-african-elephant.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-african-elephant/asset.toml
+msgid "An African elephant with fan-wide ears, long tusks and a dipped back, 3.1 m at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-alligator.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-alligator/asset.toml
+msgid "Alligator"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-alligator.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-alligator/asset.toml
+msgid "An American alligator floating at the surface: nearly black, with a broad rounded snout, 3.9 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-asian-elephant.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-asian-elephant/asset.toml
+msgid "Asian elephant"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-asian-elephant.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-asian-elephant/asset.toml
+msgid "An Asian elephant with a domed head, small ears and an arched back, 2.7 m at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-bald-eagle.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-bald-eagle/asset.toml
+msgid "Bald eagle"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-bald-eagle.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-bald-eagle/asset.toml
+msgid "A bald eagle in flight, dark brown with a white head and tail and a heavy yellow bill. About 2.1 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-barn-owl.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-barn-owl/asset.toml
+msgid "Barn owl"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-barn-owl.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-barn-owl/asset.toml
+msgid "A barn owl in flight, golden above and white below, with a pale heart-shaped face. About 0.9 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-bat.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-bat/asset.toml
+msgid "Bat"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-bat.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-bat/asset.toml
+msgid "A small brown bat in flight, with thin skin wings and upright ears. About 0.36 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-beaver.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-beaver/asset.toml
+msgid "Beaver"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-beaver.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-beaver/asset.toml
+msgid "A beaver on the bank: a heavy, round-backed brown rodent with orange front teeth and a flat, dark, scaly tail, 1.2 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-beaver-swimming.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-beaver-swimming/asset.toml
+msgid "Beaver, swimming"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-beaver-swimming.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-beaver-swimming/asset.toml
+msgid "A beaver swimming with its head and back above the water and its flat tail behind, 1.2 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-bird-flock.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-bird-flock/asset.toml
+msgid "Flock of small birds"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-bird-flock.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-bird-flock/asset.toml
+msgid "Twelve small birds flying together, such as starlings or finches. About 5 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-bison.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-bison/asset.toml
+msgid "Bison"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-bison.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-bison/asset.toml
+msgid "An American bison: a great hump and dark shaggy forequarters, a low bearded head, 1.85 m at the hump."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-black-kite.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-black-kite/asset.toml
+msgid "Black kite"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-black-kite.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-black-kite/asset.toml
+msgid "A black kite soaring, dark brown with long angled wings and a shallow forked tail. About 1.5 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-brown-bear.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-brown-bear/asset.toml
+msgid "Brown bear"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-brown-bear.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-brown-bear/asset.toml
+msgid "A brown bear with the hump of muscle over its shoulders, 1.1 m at the shoulder and 2.1 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-capybara.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-capybara/asset.toml
+msgid "Capybara"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-capybara.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-capybara/asset.toml
+msgid "A capybara, the largest rodent: a barrel on short legs with a blunt muzzle and no tail, 55 cm at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-carp.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-carp/asset.toml
+msgid "Carp"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-carp.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-carp/asset.toml
+msgid "A common carp: a deep, golden-brown fish with a long fin on its back, 0.65 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-cockatoo.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-cockatoo/asset.toml
+msgid "Sulphur-crested cockatoo"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-cockatoo.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-cockatoo/asset.toml
+msgid "A sulphur-crested cockatoo in flight, white with a yellow crest, a yellow wash under the wings and a dark bill. About 1 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-cockatoo-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-cockatoo-standing/asset.toml
+msgid "Sulphur-crested cockatoo, standing"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-cockatoo-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-cockatoo-standing/asset.toml
+msgid "A sulphur-crested cockatoo standing, white with a yellow crest and a dark bill. About 0.42 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-condor.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-condor/asset.toml
+msgid "Andean condor"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-condor.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-condor/asset.toml
+msgid "An Andean condor soaring, black with white panels on its huge wings, a white ruff and a bare head. About 3 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-coyote.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-coyote/asset.toml
+msgid "Coyote"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-coyote.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-coyote/asset.toml
+msgid "A coyote, leaner than a wolf, with large ears and a black-tipped tail, 60 cm at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-crane.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-crane/asset.toml
+msgid "Red-crowned crane"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-crane.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-crane/asset.toml
+msgid "A red-crowned crane in flight, white with black inner wing feathers, a black neck and long black legs. About 2.4 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-crane-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-crane-standing/asset.toml
+msgid "Red-crowned crane, standing"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-crane-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-crane-standing/asset.toml
+msgid "A red-crowned crane standing, white with a black neck, a red crown and a black bustle over the tail. About 1.5 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-crow.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-crow/asset.toml
+msgid "Crow"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-crow.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-crow/asset.toml
+msgid "A crow in flight, all black with spread wing feathers and a rounded tail. About 0.95 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-crow-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-crow-standing/asset.toml
+msgid "Crow, standing"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-crow-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-crow-standing/asset.toml
+msgid "A crow standing with folded wings, all black. About 0.36 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-dolphin.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-dolphin/asset.toml
+msgid "Bottlenose dolphin"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-dolphin.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-dolphin/asset.toml
+msgid "A bottlenose dolphin at the surface: grey with a pale belly, a short beak and a curved fin on its back, 3 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-dromedary.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-dromedary/asset.toml
+msgid "Dromedary"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-dromedary.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-dromedary/asset.toml
+msgid "A dromedary, the one-humped camel, wandering the desert on long legs, 1.8 m at the shoulder and 2.2 m at the hump."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-emu.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-emu/asset.toml
+msgid "Emu"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-emu.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-emu/asset.toml
+msgid "An emu, a tall shaggy bird that cannot fly, with a bare bluish neck, 1.75 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-fish-eagle.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-fish-eagle/asset.toml
+msgid "African fish eagle"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-fish-eagle.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-fish-eagle/asset.toml
+msgid "An African fish eagle in flight, with a white head, breast and tail, chestnut shoulders and black wings. About 2.1 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-flamingo.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-flamingo/asset.toml
+msgid "Flamingo"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-flamingo.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-flamingo/asset.toml
+msgid "A flamingo standing in the shallows: pink, on very long legs, with a long curved neck and a bent, black-tipped bill, 1.3 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-frigatebird.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-frigatebird/asset.toml
+msgid "Frigatebird"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-frigatebird.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-frigatebird/asset.toml
+msgid "A frigatebird gliding over a warm sea, black with long narrow angled wings, a deeply forked tail and a red throat. About 2.2 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-fruit-bat.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-fruit-bat/asset.toml
+msgid "Fruit bat"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-fruit-bat.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-fruit-bat/asset.toml
+msgid "A fruit bat in flight, a big bat with black skin wings, a golden mantle and a fox-like face. About 1.2 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-gazelle.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-gazelle/asset.toml
+msgid "Gazelle"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-gazelle.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-gazelle/asset.toml
+msgid "A gazelle of the savanna with ringed horns, a white belly and a black band along the flank, 62 cm at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-giant-anteater.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-giant-anteater/asset.toml
+msgid "Giant anteater"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-giant-anteater.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-giant-anteater/asset.toml
+msgid "A giant anteater with a tube of a snout, a black shoulder stripe and a huge brush of a tail, 2.3 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-giant-panda.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-giant-panda/asset.toml
+msgid "Giant panda"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-giant-panda.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-giant-panda/asset.toml
+msgid "A giant panda: white with black legs, shoulders, ears and eye patches, 80 cm at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-giraffe.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-giraffe/asset.toml
+msgid "Giraffe"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-giraffe.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-giraffe/asset.toml
+msgid "A giraffe, the tallest animal, its coat a net of brown patches, 4.9 m to the top of the head."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-golden-eagle.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-golden-eagle/asset.toml
+msgid "Golden eagle"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-golden-eagle.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-golden-eagle/asset.toml
+msgid "A golden eagle soaring, dark brown with a golden neck and long spread wing feathers. About 2.1 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-goose.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-goose/asset.toml
+msgid "Wild goose"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-goose.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-goose/asset.toml
+msgid "A grey goose in flight, with its long neck held out, a white stern and an orange bill. About 1.65 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-grey-heron.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-grey-heron/asset.toml
+msgid "Grey heron"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-grey-heron.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-grey-heron/asset.toml
+msgid "A grey heron standing in the shallows on long thin legs, its neck in an S, with a dagger of a bill and a black crest, 1 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-grey-wolf.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-grey-wolf/asset.toml
+msgid "Grey wolf"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-grey-wolf.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-grey-wolf/asset.toml
+msgid "A grey wolf, deep-chested on long legs with its tail hanging, 80 cm at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-griffon-vulture.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-griffon-vulture/asset.toml
+msgid "Griffon vulture"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-griffon-vulture.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-griffon-vulture/asset.toml
+msgid "A griffon vulture soaring, sandy with dark flight feathers, a very broad wing, a short tail and a pale head. About 2.6 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-guanaco.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-guanaco/asset.toml
+msgid "Guanaco"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-guanaco.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-guanaco/asset.toml
+msgid "A guanaco, the wild llama of the Andes and Patagonia, its long neck held upright, 1.1 m at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-gull.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-gull/asset.toml
+msgid "Herring gull"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-gull.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-gull/asset.toml
+msgid "A herring gull in flight, white with grey wings and black wing tips. About 1.4 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-gull-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-gull-standing/asset.toml
+msgid "Herring gull, standing"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-gull-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-gull-standing/asset.toml
+msgid "A herring gull standing with folded wings. About 0.45 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-harbour-seal.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-harbour-seal/asset.toml
+msgid "Harbour seal"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-harbour-seal.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-harbour-seal/asset.toml
+msgid "A harbour seal lying on the shore, its head and hind flippers held up: spotted grey with a pale belly, 1.7 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-harbour-seal-swimming.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-harbour-seal-swimming/asset.toml
+msgid "Harbour seal, swimming"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-harbour-seal-swimming.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-harbour-seal-swimming/asset.toml
+msgid "A harbour seal swimming with its head above the water, driving itself with its hind flippers, 1.7 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-hare.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-hare/asset.toml
+msgid "Hare"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-hare.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-hare/asset.toml
+msgid "A hare on its long hind legs, with black-tipped ears, 50 cm long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-hippopotamus.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-hippopotamus/asset.toml
+msgid "Hippopotamus"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-hippopotamus.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-hippopotamus/asset.toml
+msgid "A hippopotamus standing half under water: a barrel of a body, a broad square muzzle and small ears, 3.6 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-hornbill.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-hornbill/asset.toml
+msgid "Great hornbill"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-hornbill.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-hornbill/asset.toml
+msgid "A great hornbill in flight, black with white wing bands, a cream neck and a huge yellow bill with a casque. About 1.6 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-humpback-whale.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-humpback-whale/asset.toml
+msgid "Humpback whale"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-humpback-whale.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-humpback-whale/asset.toml
+msgid "A humpback whale at the surface: nearly black, with a pale grooved throat and flippers a third as long as itself, 14 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-ibex.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-ibex/asset.toml
+msgid "Ibex"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-ibex.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-ibex/asset.toml
+msgid "A male ibex: a stocky mountain goat with a beard and long ridged horns swept back in an arc, 90 cm at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-ibis.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-ibis/asset.toml
+msgid "Australian white ibis"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-ibis.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-ibis/asset.toml
+msgid "An Australian white ibis standing, white with a bare black head, a long curved bill and black plumes over the tail. About 0.65 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-jaguar.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-jaguar/asset.toml
+msgid "Jaguar"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-jaguar.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-jaguar/asset.toml
+msgid "A jaguar, the stocky spotted cat of the rainforest and its rivers, 72 cm at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-jellyfish.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-jellyfish/asset.toml
+msgid "Jellyfish"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-jellyfish.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-jellyfish/asset.toml
+msgid "A compass jellyfish drifting under the surface: a pale bell with brown rays, four frilled arms and thin trailing tentacles, 0.35 m wide."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-kangaroo.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-kangaroo/asset.toml
+msgid "Kangaroo"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-kangaroo.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-kangaroo/asset.toml
+msgid "A red kangaroo upright on its long hind feet, propped on a heavy tail, 1.6 m to the ears."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-kestrel.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-kestrel/asset.toml
+msgid "Kestrel"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-kestrel.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-kestrel/asset.toml
+msgid "A kestrel in flight, a small falcon with pointed wings, a chestnut back and a long tail with a black band. About 0.75 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-koala.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-koala/asset.toml
+msgid "Koala"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-koala.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-koala/asset.toml
+msgid "A koala walking between trees: grey, tailless, with round fluffy ears and a large black nose, 65 cm long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-lion.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-lion/asset.toml
+msgid "Lion"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-lion.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-lion/asset.toml
+msgid "A male lion with a dark mane and a tufted tail, 1.1 m at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-macaque.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-macaque/asset.toml
+msgid "Macaque"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-macaque.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-macaque/asset.toml
+msgid "A macaque, a sandy brown monkey with a pink face, on all fours, 45 cm at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-macaw.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-macaw/asset.toml
+msgid "Scarlet macaw"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-macaw.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-macaw/asset.toml
+msgid "A scarlet macaw in flight, red with yellow and blue wings and a very long pointed tail. About 1 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-mallard.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-mallard/asset.toml
+msgid "Mallard"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-mallard.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-mallard/asset.toml
+msgid "A mallard drake on the water: a green head, a white collar, a brown breast and pale grey flanks, 0.5 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-manta-ray.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-manta-ray/asset.toml
+msgid "Manta ray"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-manta-ray.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-manta-ray/asset.toml
+msgid "A manta ray gliding under the surface on wide pointed wings: black above and white below, with two lobes at its mouth, 4.6 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-moose.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-moose/asset.toml
+msgid "Moose"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-moose.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-moose/asset.toml
+msgid "A bull moose, the largest deer: long pale legs, a drooping muzzle and broad palmed antlers, 2 m at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-mute-swan.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-mute-swan/asset.toml
+msgid "Mute swan"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-mute-swan.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-mute-swan/asset.toml
+msgid "A mute swan on the water: white, with its wings arched over its back, a long curved neck and an orange bill, 1.2 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-nile-crocodile.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-nile-crocodile/asset.toml
+msgid "Nile crocodile"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-nile-crocodile.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-nile-crocodile/asset.toml
+msgid "A Nile crocodile lying in wait at the surface: olive brown, with a long narrow snout and a keeled tail, 4.7 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-orca.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-orca/asset.toml
+msgid "Orca"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-orca.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-orca/asset.toml
+msgid "A male orca at the surface: black with a white belly and eye patch, a grey saddle and a tall upright fin, 7 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-oryx.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-oryx/asset.toml
+msgid "Oryx"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-oryx.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-oryx/asset.toml
+msgid "An Arabian oryx, a white antelope with dark legs and long straight horns, 1 m at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-otter.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-otter/asset.toml
+msgid "Otter"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-otter.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-otter/asset.toml
+msgid "A river otter on the bank: a long, low brown body with a pale throat, a flat head, short legs and a thick tail, 1.2 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-otter-swimming.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-otter-swimming/asset.toml
+msgid "Otter, swimming"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-otter-swimming.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-otter-swimming/asset.toml
+msgid "A river otter swimming at the surface, its head up and its thick tail trailing, 1.2 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-parakeet.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-parakeet/asset.toml
+msgid "Rose-ringed parakeet"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-parakeet.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-parakeet/asset.toml
+msgid "A green parakeet in flight, with a red bill, a dark ring round its neck and a long thin tail. About 0.46 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-peacock.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-peacock/asset.toml
+msgid "Peacock"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-peacock.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-peacock/asset.toml
+msgid "A peacock standing, blue-necked with a crest and a long green train of eyed feathers lying behind it. About 1.1 m tall and 2.2 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-pelican.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-pelican/asset.toml
+msgid "Pelican"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-pelican.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-pelican/asset.toml
+msgid "A white pelican on the water: a heavy white body with black wing ends and a very long bill over a yellow pouch, 1.5 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-penguin.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-penguin/asset.toml
+msgid "Penguin"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-penguin.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-penguin/asset.toml
+msgid "A banded penguin standing on the shore: black back, white front with a black band, and narrow flippers for wings, 0.65 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-pigeon.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-pigeon/asset.toml
+msgid "Feral pigeon"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-pigeon.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-pigeon/asset.toml
+msgid "A town pigeon in flight, grey with dark wing bars and a white rump. About 0.67 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-pigeon-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-pigeon-standing/asset.toml
+msgid "Feral pigeon, standing"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-pigeon-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-pigeon-standing/asset.toml
+msgid "A town pigeon standing with folded wings. About 0.24 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-platypus.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-platypus/asset.toml
+msgid "Platypus"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-platypus.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-platypus/asset.toml
+msgid "A platypus swimming: a flat brown body, a broad soft bill, webbed front feet and a paddle of a tail, 0.5 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-polar-bear.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-polar-bear/asset.toml
+msgid "Polar bear"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-polar-bear.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-polar-bear/asset.toml
+msgid "A polar bear walking on the ice: ivory white, with a long neck, a small flat head and broad paws, 2.8 m long and 1.4 m at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-raccoon.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-raccoon/asset.toml
+msgid "Raccoon"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-raccoon.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-raccoon/asset.toml
+msgid "A raccoon with its black mask and ringed tail, 85 cm long with the tail."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-red-deer-hind.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-red-deer-hind/asset.toml
+msgid "Red deer hind"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-red-deer-hind.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-red-deer-hind/asset.toml
+msgid "A grown red deer hind, slender and without antlers, 1.1 m at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-red-deer-stag.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-red-deer-stag/asset.toml
+msgid "Red deer stag"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-red-deer-stag.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-red-deer-stag/asset.toml
+msgid "A grown red deer stag with a maned neck and branching antlers, 1.2 m at the shoulder and 2.2 m to the antlers' tips."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-red-fox.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-red-fox/asset.toml
+msgid "Red fox"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-red-fox.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-red-fox/asset.toml
+msgid "A red fox with black stockings and a bushy tail tipped white, 38 cm at the shoulder and 1.2 m long with the tail."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-reindeer.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-reindeer/asset.toml
+msgid "Reindeer"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-reindeer.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-reindeer/asset.toml
+msgid "A reindeer, the caribou of North America, with a pale maned neck and long curved antlers, 1.1 m at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-rhinoceros.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-rhinoceros/asset.toml
+msgid "Rhinoceros"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-rhinoceros.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-rhinoceros/asset.toml
+msgid "A white rhinoceros, its square-lipped head carried low, with a hump at the nape and two horns, 1.75 m at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-river-dolphin.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-river-dolphin/asset.toml
+msgid "Pink river dolphin"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-river-dolphin.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-river-dolphin/asset.toml
+msgid "An Amazon river dolphin at the surface: pink, with a long thin beak, a bulging forehead, a low ridge for a back fin and broad flippers, 2.4 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-river-fish-school.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-river-fish-school/asset.toml
+msgid "School of small river fish"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-river-fish-school.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-river-fish-school/asset.toml
+msgid "Eight roach swimming together: small silver fish with dark green backs and red fins, 0.2 m long each, 1 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-roe-deer.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-roe-deer/asset.toml
+msgid "Roe deer"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-roe-deer.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-roe-deer/asset.toml
+msgid "A roebuck: a small deer with short forked antlers and a white rump, 70 cm at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-salmon.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-salmon/asset.toml
+msgid "Salmon"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-salmon.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-salmon/asset.toml
+msgid "An Atlantic salmon: a slender silver fish with a blue-grey back, which lives in the sea and climbs rivers to spawn, 0.9 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-sardine-school.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-sardine-school/asset.toml
+msgid "School of sardines"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-sardine-school.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-sardine-school/asset.toml
+msgid "Nine sardines swimming together: slim silver fish with blue-green backs, 0.2 m long each, 1.2 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-sea-lion.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-sea-lion/asset.toml
+msgid "Sea lion"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-sea-lion.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-sea-lion/asset.toml
+msgid "A sea lion sitting up on its long front flippers on the shore: sleek and dark brown, with small ears, 1.8 m long and 1.2 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-sea-turtle.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-sea-turtle/asset.toml
+msgid "Sea turtle"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-sea-turtle.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-sea-turtle/asset.toml
+msgid "A green sea turtle at the surface: a smooth oval shell and long front flippers with which it flies through the water, 1.3 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-shark.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-shark/asset.toml
+msgid "Shark"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-shark.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-shark/asset.toml
+msgid "A great white shark cruising just under the surface, its back fin cutting the water: grey above and white below, 4.4 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-sperm-whale.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-sperm-whale/asset.toml
+msgid "Sperm whale"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-sperm-whale.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-sperm-whale/asset.toml
+msgid "A sperm whale at the surface: grey-brown, with a huge square head, a thin lower jaw and a low hump far back, 16 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-stork.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-stork/asset.toml
+msgid "White stork"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-stork.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-stork/asset.toml
+msgid "A white stork in flight, white with black flight feathers, its red bill and long red legs held out. About 2 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-stork-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-stork-standing/asset.toml
+msgid "White stork, standing"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-stork-standing.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-stork-standing/asset.toml
+msgid "A white stork standing on long red legs, its black flight feathers folded over the tail. About 1.05 m tall."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-swallow.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-swallow/asset.toml
+msgid "Swallow"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-swallow.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-swallow/asset.toml
+msgid "A swallow in flight, blue-black above and cream below, with a red throat and long tail streamers. About 0.33 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-tiger.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-tiger/asset.toml
+msgid "Tiger"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-tiger.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-tiger/asset.toml
+msgid "A tiger, orange with black stripes and a ringed tail, 95 cm at the shoulder and 2.7 m long with the tail."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-toucan.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-toucan/asset.toml
+msgid "Toucan"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-toucan.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-toucan/asset.toml
+msgid "A toco toucan in flight, black with a white throat and a huge orange bill. About 0.6 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-tuna.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-tuna/asset.toml
+msgid "Tuna"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-tuna.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-tuna/asset.toml
+msgid "A bluefin tuna: a heavy, spindle-shaped fish, dark blue above and silver below, with yellow finlets and a sickle tail, 2.2 m long."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-turkey-vulture.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-turkey-vulture/asset.toml
+msgid "Turkey vulture"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-turkey-vulture.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-turkey-vulture/asset.toml
+msgid "A turkey vulture soaring, black in front and silvery behind when seen from below, with a small red head. About 1.75 m across."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-wild-boar.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-wild-boar/asset.toml
+msgid "Wild boar"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-wild-boar.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-wild-boar/asset.toml
+msgid "A grown wild boar with high bristly shoulders, a long wedge of a head and short tusks, 85 cm at the shoulder."
+msgstr ""
+
+#. name of the asset core.wildlife/animal-zebra.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
+msgid "Zebra"
+msgstr ""
+
+#. description of the asset core.wildlife/animal-zebra.
+#: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
+msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
+msgstr ""
 
 #~ msgid "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, shows its terminal's capacity link by link, sets how many desks, lanes, belts or shops a terminal hall has, lists its staff by employer, draws the terminals open to show their inside, or closes the one there."
 #~ msgstr "列出机场；在镜头所看位置建造一座机场并以该处为跑道中点（方位以度为单位，长度以米为单位，航站楼位于方位的左侧或右侧）；建造一座现成的组件式机场；列出预设；列出或检查该处机场的组件；将该处的旧机场转换为组件；设置由谁运营；移除一个组件；列出其地勤服务商和车辆场；发放或撤销地勤许可，或设置其颜色；设置车辆场的地勤服务商、电动比例和车队规模；逐环节显示其航站楼的容量；设置航站楼大厅的柜台、通道、转盘或商店数量；按雇主列出其员工；以剖开方式显示航站楼内部；或关闭该处的机场。"
