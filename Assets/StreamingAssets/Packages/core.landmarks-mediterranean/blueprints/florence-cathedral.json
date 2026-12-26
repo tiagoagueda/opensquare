@@ -1,15 +1,18 @@
 {
   "format": 3,
   "requires": ["landmark", "units", "ground"],
-  "name": "Florence Cathedral",
+  "name": "Florence Cathedral, Campanile and Baptistery",
   "author": "OpenSquare",
+  "description": "The cathedral square of Florence in white, green and pink marble: the cathedral under Brunelleschi's dome, Giotto's Campanile beside its facade and the octagonal Baptistery with the Gates of Paradise in front of it.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Cattedrale di Santa Maria del Fiore", "unique": true, "location": {"latitude": 43.7731215, "longitude": 11.2561821, "osm": "way/43768260"}, "since": "1436", "build_price_eur": 900000000, "rebuild_price_eur": 900000000},
+  "landmark": {"real_name": "Cattedrale di Santa Maria del Fiore", "unique": true, "location": {"latitude": 43.7731168, "longitude": 11.2565561, "osm": "way/43768260"}, "since": "1436", "build_price_eur": 900000000, "rebuild_price_eur": 900000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[117.57, -53.46], [119.36, 49.32], [-117.57, 53.46], [-119.36, -49.32]], "blend_m": 8.6}
+    {"id": "pad", "mode": "level", "outline": [[87.54, -52.94], [89.33, 49.85], [-151.42, 54.05], [-153.21, -48.73]], "blend_m": 8.6}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-mediterranean/florence-cathedral", "at": {"latitude": 43.7731215, "longitude": 11.2561821, "heading_deg": 271.0}}
+    {"id": "florence-cathedral", "asset": "core.landmarks-mediterranean/florence-cathedral", "at": {"latitude": 43.7731168, "longitude": 11.2565561, "heading_deg": 271.0}},
+    {"id": "giottos-campanile", "asset": "core.landmarks-mediterranean/giottos-campanile", "at": {"latitude": 43.7728498, "longitude": 11.2556964, "heading_deg": 271.0}},
+    {"id": "florence-baptistery", "asset": "core.landmarks-mediterranean/florence-baptistery", "at": {"latitude": 43.7731482, "longitude": 11.2550095, "heading_deg": 91.0}}
   ]
 }

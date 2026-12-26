@@ -118,8 +118,9 @@ Case studies the format was checked against: a player's copy, station presets, a
 - **`since`, `until`**: the date the real thing was built and, for one that no longer stands (the Twin Towers), the date it was destroyed, written as asset dates are (`"1998"`, `"1998-03"`). They win over its units' `available`. Before the date it was built a landmark is absent, from the map and from the props dock; when the date comes it is offered to its keeper, who proposes it (section 8.2). A new game dated after it was destroyed does not have it. What happens to one standing when that date comes in play is open (section 18).
 - **`build_price_eur`, `rebuild_price_eur`**: what building it costs and what rebuilding the whole after damage costs, euros, from 0 to 10^12. The build price is what a proposed landmark is paid for (section 8.2); the rebuild price is for its repair (section 8.8). These two are a landmark's own figures and not worked out by the game (section 6). The shipped landmarks give them in euros of 2025, from `Tools/assets/landmark_figures.py` (#1669).
 - **`upgrade_price_eur`** (#1677), optional: what turning the standing landmark it stands in for into this one costs, euros. It is the price when the landmark is built over the one that stands (section 8.2). Without it, the upgrade costs the whole `build_price_eur`.
+- **`loss`** (#1667), optional: this is the state a fire or a war left the real thing in (Notre-Dame without its roof, 2019 to 2024). A new game dated then has it. Nobody proposes it, so it has no build price, and a city whose own landmark was spared is not offered the burnt one. The card of the next stage is offered from that one's date.
 - **Every real landmark with units holds** `build_price_eur`, `since` and `rebuild_price_eur`. A file without them is said to lack them (`Blueprint.LandmarkGaps`; the shipped packages are tested for it), and a landmark without a build price cannot be proposed.
-- **`attraction`** is the visitor data of the whole. Its units' own visitor data is ignored while they are part of it. Upkeep and damage stay per unit (section 8.8).
+- **`attraction`** is the visitor data of the whole. Until the game reads it, the units speak for the whole (`AssetAttraction.OfWhole`, #1682): a landmark is one attraction, with the terms of the unit open to visitors that draws the most, the places of all those units together and the average of their tickets by places. A unit that says nothing of visitors (`[attraction]`) counts only when none does. Upkeep and damage stay per unit (section 8.8).
 - **`hold_from_release`**: the hold stays on each unit's asset, which is the file that must not ship. A blueprint is held when any of its units is; the key here holds a whole whose units are free.
 - **A real landmark is never put down by hand** (decided 24 Dec 2026; before, this held only for one with a ground patch of mode `shape`). One with a `location` stands only at its real place, on a real map that holds it: a new game places it there, or the player proposes it there (section 8.2). It is never moved (section 8.7). On a map that does not hold its place it is absent, except in the scenario editor and god mode. This holds for a landmark of one unit as for one of many.
 - Real names follow [TRADEMARKS.md](../../TRADEMARKS.md).
@@ -627,8 +628,13 @@ Nothing that stands changes by itself. The card offers its keeper "update to the
 ### 8.6 Dated pieces
 
 - A blueprint is put down as it was in the current year. Pieces with a later `since` are left out.
-- When a later stage's year comes, the card offers it with its price. For a real landmark that changed over time (the 25 de Abril bridge, built without its railway deck and given one later), each stage has its own model and its own date; a stage with a price is proposed and funded as the first build is (section 8.2). Not built yet.
-- The year stage is part of the placed record.
+- **A real landmark that changed over time is one blueprint a stage** (#1667), each with its own model or pieces and its own date. The 25 de Abril bridge is `ponte-25-de-abril-1966`, without its railway, `ponte-25-de-abril-1999`, with it, and `ponte-25-de-abril`, with the viewpoint of 2017 in its pillar 7. Each stage names **every** stage before it under `stands_in_for`, in order, and gives its `upgrade_price_eur`. The rules of section 4.1 do the rest: a new game has the stage of its date, and from a later stage's date the props dock offers that one, built over the one that stands for its upgrade price. Stages may share pieces.
+- A stage another follows has no `until`: the later one takes its place from its own date. `until` is for a stage that was destroyed with nothing after it for a time: the Avala tower fell in 1999 and was built again in 2010. A new game of 2005 has no tower. In a city that has the first one still standing, the second is built over it from 2010.
+- What a fire or a war left has `loss` (section 4.1): it stands in new games of its time and is offered to nobody.
+- The name of today's stage is the landmark's own (`ponte-25-de-abril`), so that saved games keep it; an earlier one's ends in its year or in what it was.
+- The shipped ones are written by `Tools/assets/landmark_blueprints.py` from `STAGES` in the generators, and the works of several buildings (the Acropolis, the Registan) from `SITES`.
+- The year stage is part of the placed record: the record holds the stage's own key.
+- Dated pieces inside one blueprint (`since` on a piece) are not built yet.
 
 ### 8.7 Moving and copying
 
@@ -835,6 +841,9 @@ All by Tiago, 23 December 2026, on #1590, unless the row says otherwise.
 | 61 | A landmark stands in for another only while its own dates say it stands: a package's version dated 2030 takes the shipped one's place from 2030, in new games, in the dock and in what is proposed |
 | 62 | Where the one it stands in for already stands, it is proposed as an upgrade and built over it in place by its owner; nothing is replaced by itself when the date comes |
 | 63 | The upgrade costs the file's own `upgrade_price_eur`; without it, the whole build price |
+| 70 | A landmark that changed over time is one blueprint a stage; each names all the stages before it under `stands_in_for` and gives its upgrade price (#1667) |
+| 71 | The state a fire or a war left (`loss`) stands in new games of its time and is offered to nobody |
+| 72 | One that still stands in a city past the date it was destroyed is built over by the next stage from that one's date |
 
 ## 18. Open points
 

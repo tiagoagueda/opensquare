@@ -1,0 +1,21 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Penang Bridge (1985)",
+  "author": "OpenSquare",
+  "description": "The bridge between Penang Island and the mainland as it opened in 1985: six lanes on the main span and four on the viaducts on either side, which were widened in 2009.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Penang Bridge", "unique": true, "location": {"latitude": 5.353987, "longitude": 100.3464456, "osm": "way/601267471"}, "since": "1985-08", "build_price_eur": 580000000, "rebuild_price_eur": 580000000},
+  "units": [
+    {"id": "west-1-1985", "asset": "core.landmarks-south-east-asia/penang-bridge-west-1-1985", "at": {"latitude": 5.357091, "longitude": 100.3263156, "heading_deg": 98.74}},
+    {"id": "west-2-1985", "asset": "core.landmarks-south-east-asia/penang-bridge-west-2-1985", "at": {"latitude": 5.3552328, "longitude": 100.3384278, "heading_deg": 98.82}},
+    {"id": "main-1985", "asset": "core.landmarks-south-east-asia/penang-bridge-main-1985", "at": {"latitude": 5.353987, "longitude": 100.3464456, "heading_deg": 98.84}},
+    {"id": "east-1-1985", "asset": "core.landmarks-south-east-asia/penang-bridge-east-1-1985", "at": {"latitude": 5.3531335, "longitude": 100.3520898, "heading_deg": 98.57}},
+    {"id": "east-2-1985", "asset": "core.landmarks-south-east-asia/penang-bridge-east-2-1985", "at": {"latitude": 5.3517595, "longitude": 100.3621304, "heading_deg": 95.54}},
+    {"id": "east-3-1985", "asset": "core.landmarks-south-east-asia/penang-bridge-east-3-1985", "at": {"latitude": 5.3522271, "longitude": 100.3775095, "heading_deg": 84.39}},
+    {"id": "east-4-1985", "asset": "core.landmarks-south-east-asia/penang-bridge-east-4-1985", "at": {"latitude": 5.3533326, "longitude": 100.3878866, "heading_deg": 78.41}},
+    {"id": "east-5-1985", "asset": "core.landmarks-south-east-asia/penang-bridge-east-5-1985", "at": {"latitude": 5.3542784, "longitude": 100.3903049, "heading_deg": 57.31}}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sungnyemun without its Walls (1907)",
+  "author": "OpenSquare",
+  "description": "Seoul's great south gate alone, as it stood through the 20th century: the city wall on both sides was pulled down in 1907 for streets and the tramway.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Sungnyemun", "unique": true, "location": {"latitude": 37.5599887, "longitude": 126.9753596, "osm": "relation/10647050"}, "stands_in_for": ["core.landmarks-east-asia/blueprints/sungnyemun-1398"], "since": "1907", "build_price_eur": 20000000, "rebuild_price_eur": 20000000, "upgrade_price_eur": 1000000},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[28.18, -3.25], [-5.79, 27.77], [-28.18, 3.25], [5.79, -27.77]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-east-asia/sungnyemun", "at": {"latitude": 37.5599887, "longitude": 126.9753596, "heading_deg": 222.4}}
+  ]
+}

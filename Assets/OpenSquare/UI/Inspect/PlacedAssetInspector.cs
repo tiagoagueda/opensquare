@@ -98,7 +98,7 @@ namespace OpenSquare.UI
 
             // A unit of a landmark placed as one blueprint shows the whole's name, and its visitors where they are counted (#1623).
             PlacedBlueprints.Record whole = PlacedBlueprints.OfAsset(em, placed.Id);
-            AssetDefinition visited = def;
+            AttractionSpec spec = AssetAttraction.Of(def);
             int visitedId = placed.Id;
             if (whole != null)
             {
@@ -108,13 +108,8 @@ namespace OpenSquare.UI
                 if (!whole.OnePiece) view.Row(IconKind.Notable, Translations.T("{0}, one of its {1} pieces", Translations.T(def.Name), DisplayUnits.Number(whole.Units.Count)),
                     Translations.T("Its pieces stand as one: none is moved or removed alone."));
                 List<PlacedAsset> all = PlacedAssets.All(em);
-                int lead = TourismSystem.LeadUnit(AssetCatalog.Current, whole, all);
-                foreach (PlacedAsset a in all)
-                {
-                    if (a.Id != lead) continue;
-                    visitedId = lead;
-                    visited = AssetCatalog.Current?.Find(a.AssetKey)?.Definition ?? def;
-                }
+                spec = TourismSystem.WholeSpec(AssetCatalog.Current, whole, all, out int lead);
+                if (lead != 0) visitedId = lead;
             }
             else
             {
@@ -147,7 +142,6 @@ namespace OpenSquare.UI
                 }
             }
 
-            AttractionSpec spec = AssetAttraction.Of(visited);
             if (spec != null)
             {
                 // TRANSLATORS: A text in the placed asset inspector, beside the ticket icon. Short text: keep the translation short too

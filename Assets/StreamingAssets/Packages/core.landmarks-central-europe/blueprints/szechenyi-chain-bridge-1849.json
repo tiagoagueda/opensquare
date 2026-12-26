@@ -1,0 +1,12 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Szechenyi Chain Bridge (1849)",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Szechenyi lanchid", "unique": true, "location": {"latitude": 47.4987173, "longitude": 19.0423323, "osm": "way/172699280"}, "since": "1849-11", "build_price_eur": 110000000, "rebuild_price_eur": 110000000},
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-central-europe/szechenyi-chain-bridge-1849", "at": {"latitude": 47.4987173, "longitude": 19.0423323, "heading_deg": 73.9}}
+  ]
+}

@@ -246,7 +246,7 @@ Sources (read 9 December 2026):
 | 66 | Torre de Belém ★ (done, `core.landmarks-portugal`) | Lisbon | PT | 30 m | historic |
 | 67 | Castelo de São Jorge ★ (done, `core.landmarks-portugal`) | Lisbon | PT | | historic |
 | 68 | Palácio da Pena ★ (done, `core.landmarks-portugal`) | Sintra | PT | | historic |
-| 104 | Arco da Rua Augusta and the Praça do Comércio ★ (done, `core.landmarks-portugal`) | Lisbon | PT | arch 30 m; square about 175 × 175 m with its arcades | historic |
+| 104 | Arco da Rua Augusta and the Praça do Comércio ★ (done, `core.landmarks-portugal`) | Lisbon | PT | arch 31 m to its terrace, 39 m to the figures; square 134 × 141 m, with the four wings round it (six pieces, #1682) | historic |
 | 105 | Praça de Touros do Campo Pequeno (neo-Mudéjar bullring) ★ (done, `core.landmarks-portugal`) | Lisbon | PT | | historic |
 | 69 | Alhambra ★ (done, `core.landmarks-spain`) | Granada | ES | | historic |
 | 70 | Colosseum (done, `core.landmarks-mediterranean`) | Rome | IT | 48 m | historic |

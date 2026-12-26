@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Cathédrale Notre-Dame de Paris", "unique": true, "location": {"latitude": 48.8528979, "longitude": 2.3498345, "osm": "way/201611261"}, "since": "1345", "build_price_eur": 850000000, "rebuild_price_eur": 850000000},
+  "landmark": {"real_name": "Cathédrale Notre-Dame de Paris", "unique": true, "location": {"latitude": 48.8528979, "longitude": 2.3498345, "osm": "way/201611261"}, "stands_in_for": ["core.landmarks-france/blueprints/notre-dame-de-paris-1864", "core.landmarks-france/blueprints/notre-dame-de-paris-2019"], "since": "2024-12", "build_price_eur": 850000000, "rebuild_price_eur": 850000000, "upgrade_price_eur": 710000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[50.01, -58.82], [77.05, -4.81], [-50.01, 58.82], [-77.05, 4.81]], "blend_m": 6.0}
   ],

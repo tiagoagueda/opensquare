@@ -3,11 +3,14 @@
   "requires": ["landmark", "units"],
   "name": "Maputo-Katembe Bridge",
   "author": "OpenSquare",
+  "description": "The suspension bridge over Maputo Bay as one landmark, with the viaducts that bring the road up to it from Maputo and Katembe.",
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Maputo-Katembe Bridge", "unique": true, "location": {"latitude": -25.9728483, "longitude": 32.5575426, "osm": "way/378386159"}, "since": "2018-11", "build_price_eur": 830000000, "rebuild_price_eur": 830000000},
+  "landmark": {"real_name": "Maputo-Katembe Bridge", "unique": true, "location": {"latitude": -25.9728534, "longitude": 32.5575448, "osm": "way/378386159"}, "since": "2018-11", "build_price_eur": 830000000, "rebuild_price_eur": 830000000},
   "units": [
-    {"id": "whole", "asset": "core.landmarks-sub-saharan-africa/maputo-katembe-bridge", "at": {"latitude": -25.9728483, "longitude": 32.5575426, "heading_deg": 196.17}}
+    {"id": "north", "asset": "core.landmarks-sub-saharan-africa/maputo-katembe-bridge-north", "at": {"latitude": -25.9639066, "longitude": 32.5603797, "heading_deg": 182.74}},
+    {"id": "main", "asset": "core.landmarks-sub-saharan-africa/maputo-katembe-bridge", "at": {"latitude": -25.9728534, "longitude": 32.5575448, "heading_deg": 196.17}},
+    {"id": "south", "asset": "core.landmarks-sub-saharan-africa/maputo-katembe-bridge-south", "at": {"latitude": -25.9823473, "longitude": 32.5541124, "heading_deg": 198.28}}
   ]
 }

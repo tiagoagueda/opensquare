@@ -76,6 +76,10 @@ outlines) and Wikidata the heights; where Wikidata has no height OSM's is kept, 
   north-east. (Wikidata's 1838 is the first church on the site.) The cathedral's own site (quoted the same way) gives the central tower 46.3 m, the
   nave 24.3 m wide and its ceiling 22.5 m, all used. Estimated: the walls (21 m) and ridge (29 m) of the high roofs, the aisles (11 m), the nave's 11.2 m between its
   arcades, the front towers' shafts (45 m), the porches and the sacristies. Stylised: windows, buttresses, pinnacles, the steps.
+  Two stages (#1682). The nave was finished in 1928, without the southern spires for want of money; they were built in June 2000 with
+  a government grant for the millennium (the cathedral's own site, stmaryscathedral.org.au, "History of the Cathedral"; Wikipedia,
+  "St Mary's Cathedral, Sydney"; the City of Sydney's archives have August 2000). So the earlier one is today's model with the two front
+  towers cut off flat at the top of their shafts, under a plain parapet (stylised). Estimated: both prices and the spires' cost.
 """
 
 import argparse
@@ -1122,7 +1126,7 @@ def smc_window(m, side, at, c, w, y0, y1):
     slab(m, STONE_TRIM, side, at, c - 0.1, c + 0.1, y0, y1 - 0.3, 0.26)
 
 
-def smc_front_tower(m, s):
+def smc_front_tower(m, s, spires=True):
     x, z, h = s * SMC_SPIRE_X, SMC_SPIRE_Z, SMC_SPIRE_H
     top = 45.0
     m.cbox(STONE, x, z, 2 * h, 2 * h, -0.8, 31.0)
@@ -1133,7 +1137,8 @@ def smc_front_tower(m, s):
         for sz in (-1, 1):
             m.cbox(STONE, x + sx * (h - 0.4), z + sz * (h - 0.4), 1.7, 1.7, -0.8, 30.8)
             m.cbox(STONE, x + sx * (h - 0.6), z + sz * (h - 0.6), 1.4, 1.4, 30.8, top)
-            pinnacle(m, STONE, x + sx * (h - 0.6), z + sz * (h - 0.6), 0.6, top, top + 3.2, top + 8.4)
+            if spires:
+                pinnacle(m, STONE, x + sx * (h - 0.6), z + sz * (h - 0.6), 0.6, top, top + 3.2, top + 8.4)
     for side, at, c in (("+z", z + h, x), ("-z", z - h, x), ("+x", x + h, z), ("-x", x - h, z)):
         inner = (side == "+x" and s < 0) or (side == "-x" and s > 0) or side == "-z"
         up = at - (0.3 if side[0] == "+" else -0.3)
@@ -1147,7 +1152,18 @@ def smc_front_tower(m, s):
                 opening(m, side, at, c + d, 1.3, 23.6, 29.6, True, trim=STONE_TRIM, edge=0.25)
         for d in (-1.35, 1.35):                                    # the belfry
             opening(m, side, up, c + d, 1.7, 33.0, 43.0, True, trim=STONE_TRIM, edge=0.3)
-        gable_wall(m, STONE_TRIM, side, up, c, 4.6, top - 0.2, top + 4.2, 0.2, 0.6)
+        if spires:
+            gable_wall(m, STONE_TRIM, side, up, c, 4.6, top - 0.2, top + 4.2, 0.2, 0.6)
+    if not spires:                                                 # 1928 to 2000: a low parapet round a flat roof
+        m.cbox("slate", x, z, 2 * h - 1.0, 2 * h - 1.0, top, top + 0.12)
+        for e in (-1, 1):
+            z0, z1 = sorted((z + e * (h - 0.75), z + e * (h - 0.3)))
+            m.box(STONE, x - h + 0.3, x + h - 0.3, top - 0.2, top + 1.0, z0, z1)
+            x0, x1 = sorted((x + e * (h - 0.75), x + e * (h - 0.3)))
+            m.box(STONE, x0, x1, top - 0.2, top + 1.0, z - h + 0.75, z + h - 0.75)
+            for f in (-1, 1):
+                m.cbox(STONE, x + e * (h - 0.6), z + f * (h - 0.6), 1.3, 1.3, top, top + 1.5)
+        return
     y1 = SMC_TOP - 1.6
     m.frustum(STONE, x, z, 4.1, 0.18, top - 0.1, y1, seg=8)
     for f in (0.34, 0.6, 0.8):
@@ -1203,7 +1219,7 @@ def smc_aisle(m, side, s, z0, z1, x_in, x_out):
         m.box(STONE, x0, x1, SMC_AISLE + 2.0, SMC_WALL, zc - 0.35, zc + 0.35)
 
 
-def smc_real(m):
+def smc_real(m, spires=True):
     n, w, cz, ch = SMC_NAVE, SMC_HALF, SMC_CROSS, SMC_CROSS_HALF
     ends = (18.25, 19.25)                                          # OSM: the transepts reach 18.25 m east (left) and 19.25 m west
     smc_arm(m, "z", cz + 5.0, SMC_FRONT - 1.0, 0.0, (1,))
@@ -1261,7 +1277,7 @@ def smc_real(m):
         c, d = 2.9 * math.cos(math.pi * k / 6), 2.9 * math.sin(math.pi * k / 6)
         m.beam(STONE_TRIM, (-c, 17.2 - d, f + 0.27), (c, 17.2 + d, f + 0.27), 0.2)
     for s in (-1, 1):
-        smc_front_tower(m, s)
+        smc_front_tower(m, s, spires)
     m.box("paving", -w - 0.4, w + 0.4, -0.8, 1.6, SMC_FRONT - 9.0, SMC_FRONT + 1.6)
     for k in range(8):
         m.box("paving", -w - 0.4, w + 0.4, -0.8, 1.6 * (7 - k) / 8, SMC_FRONT + 1.6 + 0.5 * k - 0.05, SMC_FRONT + 1.6 + 0.5 * (k + 1))
@@ -1314,6 +1330,34 @@ def st_marys_cathedral(m):
 
 attraction(SMC_ID, "landmark", 3000, None, None, "daily", 0, 45,
            note="No hours in OSM; the capacity and the stay are estimates.")
+
+SMC_1928 = SMC_ID + "-1928"
+
+
+def smc_1928_build(m):
+    smc_real(m, spires=False)
+    finish(m, SMC_1928)
+
+
+SMC_LAT3, SMC_LON3 = origin_at(smc_1928_build, SMC_1928, SMC_LAT, SMC_LON, SMC_HEADING)
+
+
+@landmark(
+    SMC_1928, "St Mary's Cathedral (1928)",
+    "Sydney's Catholic cathedral beside Hyde Park as it stood from 1928, when its nave was finished, to 2000: built in "
+    "honey-coloured sandstone to William Wardell's English Gothic design, but with its two southern towers cut off flat, as there was "
+    "no money for their spires.",
+    "St Mary's Cathedral",
+    dict(latitude=SMC_LAT3, longitude=SMC_LON3, heading_deg=SMC_HEADING, osm="way/16749128"),
+    storeys=1, jobs=40, basement_levels=1, depth_m=6.0)
+def st_marys_cathedral_1928(m):
+    smc_1928_build(m)
+
+
+attraction(SMC_1928, "landmark", 3000, None, None, "daily", 0, 45,
+           note="No hours in OSM; the capacity and the stay are estimates.")
+
+PACK["stages"] = {SMC_ID: {"upgrade": 12, "earlier": [{"id": SMC_1928, "pieces": [SMC_1928], "since": "1928", "price": 248}]}}
 
 
 # =============================================================================
