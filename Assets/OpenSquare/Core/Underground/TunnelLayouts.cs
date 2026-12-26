@@ -274,9 +274,10 @@ namespace OpenSquare.Core.Underground
             float dx = b.At.X - a.At.X, dz = b.At.Z - a.At.Z;
             float along = Math.Abs(dx * a.Inward.X + dz * a.Inward.Y), across = Math.Abs(dx * a.Inward.Y - dz * a.Inward.X);
             float gap = across - a.Bore.Outline.HalfWidth - a.Bore.Lining - b.Bore.Outline.HalfWidth - b.Bore.Lining;
-            // One bore over the other is no neighbour.
-            if (gap < -1.5f) return false;
             bool own = a.Bore.Tunnel != 0 && a.Bore.Tunnel == b.Bore.Tunnel;
+            // One bore over the other is no neighbour. A tunnel's own bores are drawn round its lanes with a thin wall
+            // between them, thinner than two linings: they are side by side as long as their insides do not meet.
+            if (own ? gap + a.Bore.Lining + b.Bore.Lining < -0.05f : gap < -1.5f) return false;
             return own ? along < 3f && gap < 40f : along < 6f && gap < 4f;
         }
 

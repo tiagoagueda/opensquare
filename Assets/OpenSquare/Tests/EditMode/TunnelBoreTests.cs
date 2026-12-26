@@ -560,6 +560,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void BoresWithAThinWallBetweenThemAndThickLiningsShareOneEntrance()
+        {
+            // #1679: a street with tram tracks in a box with wire room: two cells 6.6 m wide, a 0.3 m wall between them, linings of 1.2 m.
+            // Counted apart, each entrance's wall stood across the other's mouth.
+            TunnelBore a = Bore(0f, 400f, x: -3.45f), b = Bore(0f, 400f, x: 3.45f);
+            a.Outline = b.Outline = BoreOutline.Box(6.6f, 6f, -0.2f);
+            a.Lining = b.Lining = 1.2f;
+            a.Tunnel = b.Tunnel = 9;
+            List<SharedEntrance> found = SharedEntrance.Of(new List<TunnelBore> { a, b });
+            Assert.AreEqual(2, found.Count, "one at each end");
+            foreach (SharedEntrance e in found) Assert.AreEqual(2, e.Site.Openings.Count);
+
+            // Another tunnel's bore right over one of them is still no neighbour.
+            TunnelBore over = Bore(0f, 400f, x: -3.45f);
+            over.Tunnel = 10;
+            Assert.AreEqual(4, SharedEntrance.Of(new List<TunnelBore> { a, b, over }).Count);
+        }
+
+        [Test]
         public void HolesFollowABendAndLeaveTheGroundOutsideTheBore()
         {
             var bore = new TunnelBore
