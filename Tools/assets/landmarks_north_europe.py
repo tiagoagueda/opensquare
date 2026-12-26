@@ -88,8 +88,12 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   4360591, 4360602, 652134635 and 652134636 have two lanes each way and maxspeed 110, read 8 December 2026). OSM: way 378889740 (Zealand's approach, 2 517 m), way 378892120
   ("Oestbroen", the suspension bridge, 2 691.5 m, bearing 77 degrees) and way 379382570 (Sprogoe's approach, 1 555 m), the alignment through
   their middle lines (see "Bridges in pieces" below); four pieces, heading about 257 from Zealand towards Sprogoe. Estimated: the deck level
-  (72 m at the pylons, 52 m at the anchorages, 22 m at the ends), the girder's depth (4.4 m), the cable's sag (about 1:10), the anchor
-  blocks (52 by 60 m), the box girder (5.6 m deep) and the piers.
+  (72 m at the pylons, 52 m at the anchorages, 22 m at the ends), the girder's depth (4.4 m), the cable's sag (about 1:10) and the box
+  girder (5.6 m deep). The anchor blocks stand on caissons of 121.5 by 54.5 m (Gimsing); above the water OSM maps them 106 to 110 m long and
+  39 to 50 m wide (ways 378892119 and 379382569): from the joint of the decks, 535 m from the pylon, 27 m towards it and 81 m back, so the
+  suspension bridge's piece has their front legs and the approaches' pieces the long legs behind. Their shape, an open A on each side of the
+  deck, the pylons' cross beams (none under the deck: Gimsing), the pylons' base (47 by 16 m: OSM ways 378892121 and 389375714) and the approach
+  piers, about 16 m wide and 5 m thick, are from photographs.
 - Maeslantkering, Hook of Holland (1997; Wikipedia, rijkswaterstaat.nl): two gates 210 m long and 22 m high, two steel truss arms 237 m
   long and about 20 m high, ball joints 10 m across (680 t), the Nieuwe Waterweg 360 m wide. The OSM relation 279919 has two dock outlines
   245 m along the waterway by 211 m across, their centres 577 m apart along a line bearing 39.5 degrees, so the waterway runs at 129.5
@@ -1488,6 +1492,10 @@ GB_PYLON_TOP = 254.0
 GB_DECK_MAIN = 72.0                           # 65 m of clearance + the girder's depth (estimate)
 GB_ROAD = [(0.0, 22.0), (GB_T_S0, 52.0), (GB_PYLONS[0], GB_DECK_MAIN), (GB_PYLONS[1], GB_DECK_MAIN), (GB_T_S1, 52.0), (GB_END, 22.0)]
 GB_HALF = 15.5                                # 31 m wide
+GB_PIER = (8.0, 2.4)                          # half of an approach pier's width across the bridge and its length along it (photographs)
+GB_BLOCK_FRONT, GB_BLOCK_BACK = 27.0, 81.0    # an anchor block above water reaches 27 m from the joint of the decks to the pylon and 81 m back (OSM)
+GB_BLOCK_HALF = 25.0                          # and is 50 m wide there; its caisson under water is 121.5 by 54.5 m
+GB_BLOCK_BASE, GB_BLOCK_TOP = 9.0, 6.0        # its base's top above the sea, its head's above the road (photographs)
 
 
 def gb_road(t):
@@ -1504,13 +1512,35 @@ def gb_box_span(m, ta, tb, tm, step=64.0):
         deckbox(m, "concrete", -7.5, 7.5, t0 - tm, ya - 5.6, ya - 0.9, t1 - tm, yb - 5.6, yb - 0.9)
 
 
-def gb_piers(m, ts, tm):
+def gb_piers(m, ts, t0, t1):
+    """The approach's piers: a wide thin shaft each, broader at the water, with a bearing under each web of the girder; where two pieces
+    meet, the half on this side."""
+    hx, hz = GB_PIER
     for t in ts:
-        z = t - tm
-        y1 = gb_road(t) - 5.6
-        m.box("concrete", -4.0, 4.0, -6.0, y1, z - 2.0, z + 2.0)
-        m.box("concrete_dark", -7.0, 7.0, y1 - 1.2, y1, z - 3.0, z + 3.0)
-        m.box("concrete_dark", -9.0, 9.0, -6.0, 3.0, z - 5.0, z + 5.0)
+        z, y1, side = t - (t0 + t1) / 2, gb_road(t) - 5.6, pier_side(t, t0, t1, 0.0, GB_END)
+        shaft = pier_span(z, hz, side)
+        m.taper("concrete", 2 * hx + 1.6, 2 * hx, -6.0, 6.0, *pier_span(z, hz + 0.4, side), *shaft)
+        m.box("concrete", -hx, hx, 6.0, y1 - 1.2, *shaft)
+        for x in (-hx + 0.3, hx - 3.0):
+            m.box("concrete_dark", x, x + 2.7, y1 - 1.2, y1, *pier_span(z, hz - 0.3, side))
+
+
+def gb_block(m, z, d, road, back):
+    """An anchor block's part in one piece: an open concrete A over the water on each side of the deck, its head at the joint z of the
+    decks, where the main cable goes in. The suspension bridge has the steep front leg (back False), the approach the long sloping
+    back leg that the cable is anchored down; d is the direction from the joint, +1 or -1 along z."""
+    reach, inner = (GB_BLOCK_BACK, 50.0) if back else (GB_BLOCK_FRONT, 14.0)
+    head, top = (13.0 if back else 5.0), road + GB_BLOCK_TOP
+    span = lambda u, v: sorted((z + d * u, z + d * v))
+    m.box("concrete", -GB_BLOCK_HALF, GB_BLOCK_HALF, -8.0, GB_BLOCK_BASE, *span(0.0, reach))
+    for s in (-1, 1):
+        m.taper("concrete", 13.0, 5.0, GB_BLOCK_BASE, top, *span(inner, reach), *span(0.0, head), cx=s * 18.5, cx1=s * (GB_HALF + 2.6))
+    m.box("concrete", -18.0, 18.0, road - 12.0, road - 5.6, *span(0.0, 5.0))        # the beam the two decks end on
+
+
+def gb_pier_places(t0, t1, n):
+    """The approach's piers, by number from its end t0: an anchor block stands in for the one at the suspension bridge."""
+    return [k for k in range(n + 1) if not (k == 0 and t0 == GB_T_S1) and not (k == n and t1 == GB_T_S0)]
 
 
 def gb_approach(m, t0, t1, span):
@@ -1518,7 +1548,10 @@ def gb_approach(m, t0, t1, span):
     n = int(round((t1 - t0) / span))
     for k in range(n):
         gb_box_span(m, t0 + k * span, t0 + (k + 1) * span, tm)
-    gb_piers(m, [t0 + k * span for k in range(n + 1)], tm)
+    gb_piers(m, [t0 + k * span for k in gb_pier_places(t0, t1, n)], t0, t1)
+    for t, d in ((t0, 1), (t1, -1)):
+        if t in (GB_T_S0, GB_T_S1):
+            gb_block(m, t - tm, d, gb_road(t), True)
     for s in (-1, 1):                                       # the railings
         nn = int(round((t1 - t0) / 64.0))
         for k in range(nn):
@@ -1556,9 +1589,9 @@ def gb_suspension(m):
             deckbox(m, "concrete_light", x0, x1, a - tm, ya, ya + 1.0, b - tm, yb, yb + 1.0)
     # the main cables (two planes) and the hangers every 24 m
     cx = GB_HALF + 0.6
-    ts = sorted(set([t0 + 20.0, GB_PYLONS[0]] + [GB_PYLONS[0] - GB_SIDE * k / 6.0 for k in range(1, 6)]
+    ts = sorted(set([t0 + 2.0, GB_PYLONS[0]] + [GB_PYLONS[0] - GB_SIDE * k / 6.0 for k in range(1, 6)]
                     + [GB_PYLONS[0] + GB_MAIN * k / 24.0 for k in range(1, 24)] + [GB_PYLONS[1]]
-                    + [GB_PYLONS[1] + GB_SIDE * k / 6.0 for k in range(1, 6)] + [t1 - 20.0]))
+                    + [GB_PYLONS[1] + GB_SIDE * k / 6.0 for k in range(1, 6)] + [t1 - 2.0]))
     for s in (-1, 1):
         for a, b in zip(ts, ts[1:]):
             m.tube("steel", (s * cx, gb_cable(a), a - tm), (s * cx, gb_cable(b), b - tm), 0.55, 0.55, seg=5)
@@ -1567,19 +1600,28 @@ def gb_suspension(m):
             if abs(t - GB_PYLONS[0]) > 30.0 and abs(t - GB_PYLONS[1]) > 30.0:
                 m.beam("steel", (s * cx, gb_cable(t), t - tm), (s * cx, gb_road(t) + 0.5, t - tm), 0.22)
             t += 24.0
-    # the pylons: two legs with three cross beams, tapering to 254 m; the anchor blocks at the ends
+    # the pylons: two legs on a base in the water, with a cross beam half way up from the deck and one at the top, 254 m, and none
+    # under the deck; the front of the anchor blocks at the ends
     for tp in GB_PYLONS:
         z = tp - tm
         for s in (-1, 1):
-            m.taper("concrete", 7.0, 4.0, -8.0, GB_PYLON_TOP, z - 4.5, z + 4.5, z - 2.6, z + 2.6, cx=s * cx)
-        for yb, h in ((GB_DECK_MAIN - 12.0, 5.0), (150.0, 5.0), (225.0, 6.0)):
-            m.box("concrete", -cx, cx, yb, yb + h, z - 2.8, z + 2.8)
+            m.taper("concrete", 9.0, 5.0, -8.0, GB_PYLON_TOP, z - 8.2, z + 8.2, z - 3.4, z + 3.4, cx=s * 19.0, cx1=s * cx)
+        m.taper("concrete", 38.0, 37.0, -8.0, 16.0, z - 7.6, z + 7.6, z - 7.2, z + 7.2)
+        for yb, h, hz in ((124.0, 13.0, 4.8), (GB_PYLON_TOP - 14.0, 14.0, 3.0)):
+            m.box("concrete", -cx, cx, yb, yb + h, z - hz, z + hz)
         beacon(GB_ID, m, cx, GB_PYLON_TOP - 1.0, z)
         beacon(GB_ID, m, -cx, GB_PYLON_TOP - 1.0, z)
-    for ta, sign in ((t0, 1), (t1, -1)):
-        zc = ta + sign * 30.0 - tm
-        m.box("concrete", -26.0, 26.0, -8.0, gb_road(ta) + 2.0, zc - 30.0, zc + 30.0)
-        m.box("concrete_dark", -26.0, 26.0, gb_road(ta) + 2.0, gb_road(ta) + 3.0, zc - 30.0, zc + 30.0)
+    for ta, d in ((t0, 1), (t1, -1)):
+        gb_block(m, ta - tm, d, gb_road(ta), False)
+
+
+def gb_block_solids(z, d, road, back):
+    """gb_block's boxes: its base, then the legs, the sloping ones in two steps."""
+    top = road + GB_BLOCK_TOP
+    steps = [(0.0, 40.0, top), (40.0, GB_BLOCK_BACK, 38.0)] if back else [(0.0, GB_BLOCK_FRONT, top)]
+    reach = GB_BLOCK_BACK if back else GB_BLOCK_FRONT
+    return ([(0.0, z + d * reach / 2, GB_BLOCK_HALF, reach / 2, GB_BLOCK_BASE)]
+            + [(s * 18.5, z + d * (u + v) / 2, 6.5, (v - u) / 2, y) for u, v, y in steps for s in (-1, 1)])
 
 
 def gb_tables(t0, t1, suspension, span, at):
@@ -1588,14 +1630,18 @@ def gb_tables(t0, t1, suspension, span, at):
     if suspension:
         for tp in GB_PYLONS:
             for s in (-1, 1):
-                solids.append((s * (GB_HALF + 0.6), tp - tm, 3.6, 4.5, GB_PYLON_TOP))
-        for ta, sign in ((t0, 1), (t1, -1)):
-            solids.append((0.0, ta + sign * 30.0 - tm, 26.0, 30.0, gb_road(ta) + 3.0))
+                solids.append((s * 18.8, tp - tm, 4.7, 8.2, GB_PYLON_TOP))
+        for ta, d in ((t0, 1), (t1, -1)):
+            solids += gb_block_solids(ta - tm, d, gb_road(ta), False)
         ts = [t0 + k * (t1 - t0) / 42 for k in range(43)]
         depth = 4.4
     else:
         n = int(round((t1 - t0) / span))
-        solids = [(0.0, t0 + k * span - tm, 4.0, 2.0, gb_road(t0 + k * span) - 5.6) for k in range(n + 1)]
+        solids = [pier_solid(t - tm, *GB_PIER, pier_side(t, t0, t1, 0.0, GB_END), gb_road(t) - 5.6)
+                  for t in (t0 + k * span for k in gb_pier_places(t0, t1, n))]
+        for t, d in ((t0, 1), (t1, -1)):
+            if t in (GB_T_S0, GB_T_S1):
+                solids += gb_block_solids(t - tm, d, gb_road(t), True)
         ts = [t0 + k * span for k in range(n + 1)]
         depth = 5.6
     deck = [(t - tm, gb_road(t) - depth) for t in ts]

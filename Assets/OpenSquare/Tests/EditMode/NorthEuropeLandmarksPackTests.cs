@@ -280,6 +280,19 @@ namespace OpenSquare.Tests
             Assert.That(main.HeightMetres, Is.EqualTo(254).Within(1));
             Assert.That(main.DepthMetres, Is.EqualTo(2694).Within(5), "anchorage to anchorage");
             Assert.That(main.Clearance.Solids.Max(s => s.Top), Is.EqualTo(254).Within(1));
+
+            // Each anchor block (caisson 121.5 by 54.5 m) is shared at the joint: 27 m of its base with the front legs on the
+            // suspension bridge, 81 m with the long back legs on the approach (OSM way/378892119, way/379382569). #1705
+            Assert.That(main.Clearance.Solids.Count(s => Math.Abs(s.HalfZ - 13.5) < 0.1 && Math.Abs(s.HalfX - 25) < 0.1),
+                Is.EqualTo(2), "a front base at each end");
+            foreach (string id in new[] { "great-belt-east-bridge-zealand-2", "great-belt-east-bridge-sprogoe" })
+            {
+                double end = a[id].DepthMetres / 2;
+                Assert.That(a[id].Clearance.Solids.Count(s => Math.Abs(s.HalfZ - 40.5) < 0.1 && Math.Abs(s.HalfX - 25) < 0.1
+                    && Math.Abs(Math.Abs(s.Z) + s.HalfZ - end) < 0.5), Is.EqualTo(1), $"{id}: a back base at the joint");
+            }
+
+            AssertPierShared(a["great-belt-east-bridge-zealand-1"], a["great-belt-east-bridge-zealand-2"], 1.2);
         }
 
         /// <summary>The pier where two pieces meet: each draws the half under its own deck, up to its end (#1705).</summary>
