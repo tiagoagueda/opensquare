@@ -184,6 +184,8 @@ namespace OpenSquare.Presentation.Traffic
                     // A package model of the right kind; a box while none fits or it loads.
                     var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed));
                     pose = WithRoadLoad(pose, agent); // a lorry with a visible load, as full as it is (#943)
+                    // The track under a train of several cars, whole (#1345): TrafficPresenter.TrainWays.cs.
+                    System.Func<float, (float3 at, float3 dir)> behind = agent.Profile.Cars > 1 ? TrainBehind(sim, agent, position, tube) : null;
                     // Pantographs (#919): each car's, kept by its run; a vehicle of no run has them where they should be.
                     TrainPantographs pans = null;
                     // Body tilt on curves (#932): each car's lean, kept by its run.
@@ -192,26 +194,20 @@ namespace OpenSquare.Presentation.Traffic
                     if (m_PantographRuns.TryGetValue(agent.Id, out pansKey) && HasPantographs(agent.Profile))
                     {
                         float3 back = position - math.normalizesafe(direction) * agent.Profile.Length;
-                        if (agent.Profile.Cars > 1)
-                        {
-                            sim.GetDrawPoseBehind(agent, agent.Profile.Length, out float3 b, out float3 _);
-                            back = b;
-                        }
+                        if (behind != null) back = behind(agent.Profile.Length).at;
 
                         pans = Pantographs(pansKey, agent.Profile.Cars, position, back, UnderWire(sim.Network, agent.CurrentStep.Traversable), sim.Tick);
                     }
 
                     // Cab mirrors (#941): out on the leading cab, kept by its run.
                     TrainMirrors mirrors = null;
-                    if (agent.Profile.Cars > 1 && m_PantographRuns.TryGetValue(agent.Id, out long mirrorsKey))
+                    if (behind != null && m_PantographRuns.TryGetValue(agent.Id, out long mirrorsKey))
                     {
-                        sim.GetDrawPoseBehind(agent, agent.Profile.Length, out float3 mirrorsBack, out float3 _);
-                        mirrors = Mirrors(mirrorsKey, agent.Profile.Cars, position, mirrorsBack, sim.Tick);
+                        mirrors = Mirrors(mirrorsKey, agent.Profile.Cars, position, behind(agent.Profile.Length).at, sim.Tick);
                     }
 
-                    if (agent.Profile.Cars > 1)
+                    if (behind != null)
                     {
-                        TrafficAgent train = agent;
                         long pushKey = m_PushingRuns.TryGetValue(agent.Id, out long runKey) ? runKey : (1L << 40) + agent.Id;
                         // A freight train's wagons as full as the goods aboard (#939).
                         float[] loads = m_FreightRuns.TryGetValue(agent.Id, out var freight)
@@ -219,12 +215,7 @@ namespace OpenSquare.Presentation.Traffic
                             : null;
                         // A passenger train's vehicle carriers as full as it is (#1196).
                         float carrierShare = m_PassengerRuns.TryGetValue(agent.Id, out var passenger) ? PassengerShare(passenger.line, passenger.run) : float.NaN;
-                        if (DrawConsist(agent.Profile, pushKey, back =>
-                        {
-                            sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir, out int traversable);
-                            float3 at = OnGround(p, sim.Network.OnSurface(traversable));
-                            return (tube ? Lifted(at) : at, dir);
-                        }, pose, pans, agent.Speed, tilt, mirrors, loads, carrierShare)) continue;
+                        if (DrawConsist(agent.Profile, pushKey, behind, pose, pans, agent.Speed, tilt, mirrors, loads, carrierShare)) continue;
                     }
 
                     if (pans != null)
@@ -437,22 +428,19 @@ namespace OpenSquare.Presentation.Traffic
                     // A passenger train's vehicles driven off and on its carriers through the stop (#1196); waiting short of it, they stay aboard.
                     float carrierShare = PassengerShare(line, i);
                     float carrierStop = run.ShortLeg || run.WaitingForBay ? float.NaN : Core.Transit.CarrierLoads.StopProgress(sim.Tick, run.ArrivedTick, run.ReadyTick);
+                    // The track under a train of several cars, whole where its lane begins under it (#1345): TrafficPresenter.TrainWays.cs.
+                    System.Func<float, (float3 at, float3 dir)> behind = profile.Cars > 1 ? TrainBehind(RunKey(line.Number, i), lanes[run.Lane], d, profile.Length, tube) : null;
                     // A hauled train's locomotive running round its coaches at a terminus (TrafficPresenter.RunRound.cs).
-                    if (DrawRunningRound(line, run, path, lanes[run.Lane].OnSurface, d, side, doors, sim.Tick, loads, carrierShare, carrierStop)) continue;
+                    if (DrawRunningRound(line, run, behind, side, doors, sim.Tick, loads, carrierShare, carrierStop)) continue;
                     var pose = new ModelPose(0, doors, doorSide: side);
                     TrainPantographs pans = HasPantographs(profile)
-                        ? Pantographs(RunKey(line.Number, i), profile.Cars, front, path.PointAt(math.clamp(d - profile.Length, 0f, path.Length)), lanes[run.Lane].Wired, sim.Tick)
+                        ? Pantographs(RunKey(line.Number, i), profile.Cars, front, behind != null ? behind(profile.Length).at : path.PointAt(math.clamp(d - profile.Length, 0f, path.Length)),
+                            lanes[run.Lane].Wired, sim.Tick)
                         : null;
-                    if (profile.Cars > 1)
+                    if (behind != null)
                     {
-                        TrainMirrors mirrors = Mirrors(RunKey(line.Number, i), profile.Cars, front,
-                            path.PointAt(math.clamp(d - profile.Length, 0f, path.Length)), sim.Tick);
-                        DrawConsist(profile, RunKey(line.Number, i), back =>
-                        {
-                            float b = math.clamp(d - back, 0f, path.Length);
-                            float3 at = OnGround(path.PointAt(b), lanes[run.Lane].OnSurface);
-                            return (tube ? Lifted(at) : at, path.DirectionAt(b));
-                        }, pose, pans, mirrors: mirrors, loads: loads, carrierShare: carrierShare, carrierStop: carrierStop);
+                        TrainMirrors mirrors = Mirrors(RunKey(line.Number, i), profile.Cars, front, behind(profile.Length).at, sim.Tick);
+                        DrawConsist(profile, RunKey(line.Number, i), behind, pose, pans, mirrors: mirrors, loads: loads, carrierShare: carrierShare, carrierStop: carrierStop);
                         continue;
                     }
 
@@ -812,6 +800,7 @@ namespace OpenSquare.Presentation.Traffic
             m_PassengerRuns.Clear();
             ForgetOldTrains();
             ForgetOldTails();
+            ForgetOldTrainWays();
             Simulation.Transport.BusService buses = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses;
             if (buses == null) return;
             foreach (Simulation.Transport.BusService.Line line in buses.Lines)

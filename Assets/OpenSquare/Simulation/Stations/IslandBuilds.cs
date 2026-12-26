@@ -895,7 +895,7 @@ namespace OpenSquare.Simulation.Stations
         /// Lays <paramref name="chain"/> (the pieces of an earlier move, checked by the caller) again as one segment along
         /// <paramref name="line"/> with <paramref name="section"/>, joining the chain's outer nodes; the new segment, or null
         /// with <paramref name="refusal"/> (the chain is then laid again as it was). This is the one place the game joins
-        /// segments (#1553): the other platforms and the drawn street stops on the pieces go onto the new segment, and so
+        /// segments with things on them (#1553; <see cref="RoadNetworkEditor.JoinAgain"/> joins bare ones): the other platforms and the drawn street stops on the pieces go onto the new segment, and so
         /// does what the player set on them (#1545, <see cref="TakenTrack"/>) and at the junctions at the chain's ends (#1653,
         /// <see cref="RelaidJunctions"/>). <paramref name="was"/>, when given, gets the
         /// pieces, to sign each stretch as it was once the track is cut again (<see cref="TakenTrack.SignAgain"/>).

@@ -265,6 +265,107 @@ namespace OpenSquare.Core.Setup
             return currency.Wrap(number, IsNegative(value, number), Translations.Culture.NumberFormat.NegativeSign);
         }
 
+        /// <summary>Money as the status bar, the chips and the cards write it: "€840k", "€1.2M" (<see cref="ShortNumber"/>).</summary>
+        public static string ShortMoney(double amount) => ShortMoney(amount, ShortNumber);
+
+        /// <summary>One step of the short numbers: from <see cref="From"/> on, a number is written in units of <see cref="Unit"/>.</summary>
+        readonly struct ShortStep
+        {
+            public readonly double From, Unit;
+            public readonly string Text, Format; // Text: the English around the number, null for the bare number
+            public readonly int Decimals;
+
+            public ShortStep(double from, double unit, string text, string format, int decimals)
+            {
+                From = from;
+                Unit = unit;
+                Text = text;
+                Format = format;
+                Decimals = decimals;
+            }
+        }
+
+        // Tight, for the status bar, chips and cards (issue #1697).
+        static readonly ShortStep[] s_ShortSteps =
+        {
+            new ShortStep(0, 1, null, "0", 0),
+            // TRANSLATORS: A short number: {0} is a number of thousands (1,000). "840k" is 840,000. Shown in small places: use your language's shortest form
+            new ShortStep(1e3, 1e3, Translations.Mark("{0}k"), "0", 0),
+            // TRANSLATORS: A short number: {0} is a number of millions (1,000,000). "1.2M" is 1,200,000. Shown in small places: use your language's shortest form
+            new ShortStep(1e6, 1e6, Translations.Mark("{0}M"), "0.0", 1),
+            // TRANSLATORS: A short number: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2bn" is 1,200,000,000. Shown in small places: use your language's shortest form
+            new ShortStep(1e9, 1e9, Translations.Mark("{0}bn"), "0.0", 1),
+            // TRANSLATORS: A short number: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2tn" is 1,200,000,000,000; not tonnes. Shown in small places: use your language's shortest form
+            new ShortStep(1e12, 1e12, Translations.Mark("{0}tn"), "#,0.0", 1),
+        };
+
+        // With a space and no empty decimals, for a chart's axis; thousands only from ten thousand on.
+        static readonly ShortStep[] s_AxisSteps =
+        {
+            new ShortStep(0, 1, null, "#,0.##", 2),
+            // TRANSLATORS: A short number on a chart's axis: {0} is a number of thousands (1,000). "12 k" is 12,000
+            new ShortStep(1e4, 1e3, Translations.Mark("{0} k"), "0.#", 1),
+            // TRANSLATORS: A short number on a chart's axis: {0} is a number of millions (1,000,000). "3.5 M" is 3,500,000
+            new ShortStep(1e6, 1e6, Translations.Mark("{0} M"), "0.#", 1),
+            // TRANSLATORS: A short number on a chart's axis: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2 bn" is 1,200,000,000
+            new ShortStep(1e9, 1e9, Translations.Mark("{0} bn"), "0.#", 1),
+            // TRANSLATORS: A short number on a chart's axis: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2 tn" is 1,200,000,000,000; not tonnes
+            new ShortStep(1e12, 1e12, Translations.Mark("{0} tn"), "#,0.#", 1),
+        };
+
+        // Chinese, Japanese and Korean count in ten thousands: these stand in for the steps below a million millions.
+        static readonly ShortStep[] s_TenThousandSteps =
+        {
+            // TRANSLATORS: Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of ten thousands (10,000). "12.5 ten thousand" is 125,000. Shown in small places: use the shortest form
+            new ShortStep(1e4, 1e4, Translations.Mark("{0} ten thousand"), "0.#", 1),
+            // TRANSLATORS: Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of hundreds of millions (100,000,000, eight zeros). "1.2 hundred million" is 120,000,000. Shown in small places: use the shortest form
+            new ShortStep(1e8, 1e8, Translations.Mark("{0} hundred million"), "0.#", 1),
+        };
+
+        /// <summary>A number kept short for a small place: "840", "840k", "1.2M", "18.0bn", "1.2tn".</summary>
+        public static string ShortNumber(double value) => Shorten(value, s_ShortSteps);
+
+        /// <summary>A number kept short for a chart's axis: "9,500", "12 k", "3.5 M", "1.2 bn", "1.2 tn".</summary>
+        public static string AxisNumber(double value) => Shorten(value, s_AxisSteps);
+
+        static string Shorten(double value, ShortStep[] steps)
+        {
+            bool tenThousands = CountsInTenThousands();
+            ShortStep step = steps[0], last = steps[steps.Length - 1];
+            int count = tenThousands ? s_TenThousandSteps.Length + 2 : steps.Length; // the bare number and the last step stay
+            for (int i = 1; i < count; i++)
+            {
+                ShortStep next = i == count - 1 ? last : tenThousands ? s_TenThousandSteps[i - 1] : steps[i];
+                // The number as it will be written decides: 999,950 is 1.0M, never 1000k.
+                if (Rounded(Math.Abs(value), step) * step.Unit < next.From) break;
+                step = next;
+            }
+
+            string number = Number(Rounded(value, step), step.Format);
+            return step.Text == null ? number : Translations.T(step.Text, number);
+        }
+
+        static double Rounded(double value, in ShortStep step) =>
+            Math.Round(value / step.Unit, step.Decimals, MidpointRounding.AwayFromZero);
+
+        // Only once both texts are translated: until then such a language keeps its thousands and millions.
+        static bool CountsInTenThousands()
+        {
+            string language = Translations.Language;
+            if (!language.StartsWith("zh", StringComparison.Ordinal) && !language.StartsWith("ja", StringComparison.Ordinal) &&
+                !language.StartsWith("ko", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            foreach (ShortStep step in s_TenThousandSteps)
+            {
+                if (Translations.T(step.Text) == step.Text) return false;
+            }
+
+            return true;
+        }
+
         // An amount that rounds away to nothing has no sign.
         static bool IsNegative(double value, string written) => value < 0 && written.IndexOfAny(s_Digits) >= 0;
 

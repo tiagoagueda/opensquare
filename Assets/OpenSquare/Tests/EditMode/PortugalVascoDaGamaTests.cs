@@ -22,14 +22,14 @@ namespace OpenSquare.Tests
         // the bridge's OSM outline (way 917157032), the heading of its chord.
         static readonly (string Id, double W, double D, double H, double Lat, double Lon, double Heading)[] Pieces =
         {
-            ("viaduto-norte", 33.82, 494.76, 42.60, 38.7862279, -9.1032992, 83.34),
-            ("viaduto-expo", 61.62, 676.99, 46.81, 38.7865661, -9.096651, 90.77),
-            ("ponte-principal", 46.02, 832.01, 150.00, 38.7858457, -9.0880926, 98.33),
-            ("viaduto-central-1", 236.04, 2114.13, 39.77, 38.7816475, -9.0721634, 118.33),
-            ("viaduto-central-2", 30.84, 2235.93, 15.00, 38.7694412, -9.0527763, 133.65),
-            ("viaduto-central-3", 30.94, 2155.32, 31.00, 38.7558615, -9.0345273, 133.68),
-            ("viaduto-sul-1", 30.25, 1894.06, 15.00, 38.7433326, -9.0177017, 133.65),
-            ("viaduto-sul-2", 98.21, 1935.88, 13.64, 38.7324439, -9.0007739, 123.44),
+            ("viaduto-norte", 33.82, 494.76, 43.81, 38.7862279, -9.1032992, 83.34),
+            ("viaduto-expo", 61.62, 676.99, 51.58, 38.7865661, -9.096651, 90.77),
+            ("ponte-principal", 81.02, 836.01, 147.45, 38.7858457, -9.0880926, 98.33),
+            ("viaduto-central-1", 236.04, 2117.00, 51.58, 38.7816475, -9.0721634, 118.33),
+            ("viaduto-central-2", 30.84, 2237.93, 15.00, 38.7694412, -9.0527763, 133.65),
+            ("viaduto-central-3", 30.94, 2157.33, 31.00, 38.7558615, -9.0345273, 133.68),
+            ("viaduto-sul-1", 30.25, 1892.67, 15.00, 38.7433326, -9.0177017, 133.65),
+            ("viaduto-sul-2", 98.21, 1935.11, 13.64, 38.7324439, -9.0007739, 123.44),
         };
 
         static string PackageFolder(string id)
@@ -228,10 +228,14 @@ namespace OpenSquare.Tests
             Dictionary<string, AssetDefinition> a = Assets();
             double Peak(string id) => a[Prefix + id].Decks[0].Line.Max(p => p.Y);
             double Foot(string id) => a[Prefix + id].Decks[0].Line.Min(p => p.Y);
-            // 47 m over the Cala do Norte in the middle of the main span.
-            Assert.That(Peak("ponte-principal"), Is.EqualTo(47).Within(0.5));
+            // The builders' levels (#1705): 52.16 m at the pylons, 50.57 m at the main bridge's end, the crest between.
+            Assert.That(Peak("ponte-principal"), Is.EqualTo(52.7).Within(0.1));
+            Assert.That(Foot("ponte-principal"), Is.EqualTo(50.57).Within(0.05));
+            Assert.That(RoadAt(a[Prefix + "ponte-principal"].Decks[0], 210), Is.EqualTo(52.16).Within(0.05));
+            Assert.That(RoadAt(a[Prefix + "ponte-principal"].Decks[0], 210 + 72), Is.EqualTo(51.72).Within(0.05));
+            Assert.That(RoadAt(a[Prefix + "ponte-principal"].Decks[0], 210 + 142.6), Is.EqualTo(51.16).Within(0.05));
             // The north abutment stands on the Sacavem hill, 40 m up where the Tejo map's ground is (#991), not buried
-            // in it; from there the viaducts rise gently to the main span, about 26 m over Linha do Norte (t 462 to 478 m).
+            // in it; from there the viaducts rise gently to the main span, about 28 m over Linha do Norte (t 462 to 478 m).
             StructureDeck north = a[Prefix + "viaduto-norte"].Decks[0];
             StructureDeck expo = a[Prefix + "viaduto-expo"].Decks[0];
             Assert.That(north.Line[0].Y, Is.EqualTo(40).Within(0.1));
@@ -239,14 +243,62 @@ namespace OpenSquare.Tests
             Assert.That(expo.Line[0].Y, Is.EqualTo(north.Line[north.Line.Count - 1].Y).Within(0.1), "they meet");
             Assert.That(expo.Line[expo.Line.Count - 1].Y, Is.GreaterThan(expo.Line[0].Y + 3));
             Assert.That(north.Line.Min(p => p.Y), Is.GreaterThan(14.8 + 25), "over Linha do Norte");
-            // Under 14 m above the water for most of the Central viaduct, 30 m over the Barcas and Samora channels.
-            Assert.That(Peak("viaduto-central-1"), Is.GreaterThanOrEqualTo(38), "it comes down from the main bridge");
-            Assert.That(a[Prefix + "viaduto-central-1"].Decks[0].Line.Any(p => Math.Abs(p.Y - 30) < 0.1), Is.True, "Barcas");
+            // From the main bridge down over the Barcas channel, 494 m on, to the 14 m the Central viaduct keeps for most of
+            // its length; up to 30 m over the Samora channel.
+            StructureDeck central = a[Prefix + "viaduto-central-1"].Decks[0];
+            Assert.That(central.Line[0].Y, Is.EqualTo(50.57).Within(0.05), "it comes down from the main bridge");
+            Assert.That(central.Line.Zip(central.Line.Skip(1), (p, q) => q.Y - p.Y).All(rise => rise < 0.01), Is.True, "all the way");
+            double barcas = RoadAt(central, central.Line[0].Z + 485);
+            Assert.That(barcas, Is.EqualTo(42.4).Within(1), "over the Barcas channel");
+            Assert.That(central.Line[central.Line.Count - 1].Y, Is.EqualTo(14).Within(0.01));
             Assert.That(Peak("viaduto-central-2"), Is.EqualTo(14).Within(0.1));
             Assert.That(Foot("viaduto-central-2"), Is.EqualTo(14).Within(0.1));
             Assert.That(Peak("viaduto-central-3"), Is.EqualTo(30).Within(0.1), "Samora");
             Assert.That(a[Prefix + "viaduto-central-3"].Decks[0].Line[a[Prefix + "viaduto-central-3"].Decks[0].Line.Count - 1].Y, Is.EqualTo(14).Within(0.1));
             Assert.That(Foot("viaduto-sul-2"), Is.EqualTo(9).Within(0.1));
+        }
+
+        /// <summary>The road's level at z along a piece's deck.</summary>
+        static double RoadAt(StructureDeck deck, double z)
+        {
+            for (int i = 1; i < deck.Line.Count; i++)
+            {
+                (double X, double Y, double Z) p = deck.Line[i - 1], q = deck.Line[i];
+                if (z <= q.Z)
+                {
+                    return p.Y + (q.Y - p.Y) * (z - p.Z) / (q.Z - p.Z);
+                }
+            }
+
+            return deck.Line[deck.Line.Count - 1].Y;
+        }
+
+        [Test]
+        public void TheRoadIsLevelAndInLineOverEveryJoinAndNowhereTooSteep()
+        {
+            // One profile for the whole bridge (#1705): at a join the two pieces share the level and, their first and last
+            // stretches being chords of one curve, the grade within what that curve turns in 50 m.
+            Dictionary<string, AssetDefinition> a = Assets();
+            double Grade((double X, double Y, double Z) p, (double X, double Y, double Z) q)
+                => (q.Y - p.Y) / Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Z - p.Z) * (q.Z - p.Z));
+            List<(double X, double Y, double Z)> before = null;
+            foreach (var p in Pieces)
+            {
+                List<(double X, double Y, double Z)> line = a[Prefix + p.Id].Decks[0].Line;
+                for (int i = 1; i < line.Count; i++)
+                {
+                    Assert.That(Math.Abs(Grade(line[i - 1], line[i])), Is.LessThan(0.035), $"{p.Id} at {line[i].Z}");
+                }
+
+                if (before != null)
+                {
+                    int n = before.Count;
+                    Assert.That(line[0].Y, Is.EqualTo(before[n - 1].Y).Within(0.01), p.Id);
+                    Assert.That(Grade(line[0], line[1]), Is.EqualTo(Grade(before[n - 2], before[n - 1])).Within(0.002), p.Id);
+                }
+
+                before = line;
+            }
         }
 
         [Test]
@@ -275,13 +327,48 @@ namespace OpenSquare.Tests
         public void TheMainBridgeKeepsClearOfItsPylonsAndUnderItsDeck()
         {
             ClearanceSpec c = Assets()[Prefix + "ponte-principal"].Clearance;
-            // Two H-shaped pylons of two legs each, 150 m high and 420 m apart (the main span).
-            var legs = c.Solids.Where(s => s.Top > 149).ToList();
+            // Two H-shaped pylons of two legs each, 147.45 m high and 420 m apart (the main span), the legs splayed out to
+            // feet 30 m from the axis on a wall 79 m long (#1705), clear of the 30 m wide deck.
+            var legs = c.Solids.Where(s => s.Top > 140).ToList();
             Assert.That(legs.Count, Is.EqualTo(4));
+            Assert.That(legs.All(s => Math.Abs(s.Top - 147.45) < 0.01), Is.True);
+            Assert.That(legs.All(s => Math.Abs(s.X) - s.HalfX > 15 && Math.Abs(Math.Abs(s.X) + s.HalfX - 30) < 1), Is.True);
+            Assert.That(c.Solids.Count(s => Math.Abs(s.Top - 8.5) < 0.01 && Math.Abs(s.HalfX - 39.5) < 0.5), Is.EqualTo(2), "their walls");
             double north = legs.Where(s => s.Z < 0).Average(s => s.Z), south = legs.Where(s => s.Z > 0).Average(s => s.Z);
             Assert.That(south - north, Is.EqualTo(420).Within(1));
-            // The deck over the channel: 47 m up, its underside 2.6 m under the road.
-            Assert.That(c.Deck.Max(p => p.Underside), Is.EqualTo(47 - 2.6).Within(0.5));
+            // Over the channel the underside, 2.6 m under the road, leaves 47 m at high water (3.3 m).
+            Assert.That(c.Deck.Max(p => p.Underside) - 3.3, Is.EqualTo(47).Within(0.3));
+        }
+
+        [Test]
+        public void EachSideSpanStandsOnThreePierLines()
+        {
+            // 72 and 70.6 m out from each pylon and then the end (#1705): two shafts in each line, on one low pile cap.
+            ClearanceSpec c = Assets()[Prefix + "ponte-principal"].Clearance;
+            var shafts = c.Solids.Where(s => s.Top > 30 && s.Top < 140).ToList();
+            Assert.That(shafts.Count, Is.EqualTo(12));
+            Assert.That(shafts.All(s => s.HalfX < 2.6 && s.HalfZ < 2.6), Is.True, "a shaft's box, not the whole line's");
+            double[] lines = shafts.Select(s => Math.Abs(s.Z) - 210).OrderBy(z => z).ToArray();
+            double[] real = { 72, 142.6, 203 };
+            for (int i = 0; i < lines.Length; i++)
+            {
+                Assert.That(lines[i], Is.EqualTo(real[i / 4]).Within(0.1));
+            }
+
+            Assert.That(c.Solids.Count(s => s.Top < 3.5 && s.HalfZ < 6), Is.EqualTo(6), "their pile caps");
+        }
+
+        [Test]
+        public void TheSouthViaductStandsOnRowsOfFourRoundColumns()
+        {
+            // Four columns in every line, 2.0 m across in the river's fifteen lines and 1.8 m beyond (#1705), each box its own.
+            Dictionary<string, AssetDefinition> a = Assets();
+            var first = a[Prefix + "viaduto-sul-1"].Clearance.Solids;
+            var second = a[Prefix + "viaduto-sul-2"].Clearance.Solids;
+            Assert.That(first.Count, Is.EqualTo(43 * 4));
+            Assert.That(second.Count, Is.EqualTo(44 * 4));
+            Assert.That(first.Count(s => Math.Abs(s.HalfX - 1.0) < 0.001 && Math.Abs(s.HalfZ - 1.0) < 0.001), Is.EqualTo(60));
+            Assert.That(first.Skip(60).Concat(second).All(s => Math.Abs(s.HalfX - 0.9) < 0.001 && Math.Abs(s.HalfZ - 0.9) < 0.001), Is.True);
         }
     }
 }

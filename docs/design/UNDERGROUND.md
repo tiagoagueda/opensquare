@@ -161,18 +161,37 @@ moved, and the length and price of the lines that can):
   under it to the lowest less its depth. What stays out: props (a tree's
   roots stop no tunnel), vehicles, transport buildings (a station
   building stands over its own tracks and its own station below ground),
-  and the structures that carry a road or a railway (a bridge's outline
-  is its whole deck; only its piers reach the ground, and the file does
-  not say where yet). Two may still pass:
+  and a structure that carries a road or a railway and does not list its
+  foundations (a bridge's outline is its whole deck; only its piers reach
+  the ground). Two may still pass:
   the scenario editor and god mode (the underground view and the
   `underground` console command show the volume all the same), and a real map's
   import, whose streets and lines are built as mapped under a landmark
   placed before them. Nothing built is taken away by the rule: it is
   asked of new works only, so a mapped metro line under a real landmark
   stays, and placing a landmark over a tunnel is not refused by it.
+- **Bridges (issue #1686, 26 December 2026).** A bridge keeps the ground
+  under its piers, towers, anchorages and abutments clear, and a tunnel may
+  pass between two of them or below. New works that run into one are told
+  "Runs into the foundations of a bridge." The rest is as for placed
+  landmarks: asked of new works below ground only, so a bridge is not
+  refused over a tunnel, widening one is not either, nothing built is taken
+  away, and the scenario editor, god mode and a real map's import may
+  pierce it. In water a foundation starts at the bed. The underground view
+  and `underground` show them.
+  - *Placed bridges* list theirs in the file, one box each
+    (`[underground] foundations`, [ASSETS.md](../ASSETS.md)). Those of the
+    shipped bridges are the real ones ([the table](BRIDGE-FOUNDATIONS.md)).
+  - *Bridges and viaducts built with the road and rail tools* get theirs
+    from the spans kept on the segment (`BuiltBridgeFoundations`, source
+    `46 bridge foundations`), by the rules below.
+  - What ends at a bridge is not refused by the foundation it ends at (on it
+    or within 5 m): the portal of a road that joins it there, a street's
+    buried line, a gallery. Nor is a railway through a station box
+    refused by a pier over the station.
 - **A general registry.** `UndergroundIndex` collects from registered
   sources, run in ordinal key order (`10 road modules`, `20 buried lines`,
-  `30 car parks`, `40 foundations`, `45 placed assets`, `50 road tunnels`, ...), each source's
+  `30 car parks`, `40 foundations`, `45 placed assets`, `46 bridge foundations`, `50 road tunnels`, ...), each source's
   works in persistent-id order, and every volume names its owner by that
   id (`UndergroundIndex.OwnerId`), never by entity index, so every machine
   and every load lists and judges them the same way (#1077). New kinds of
@@ -186,6 +205,58 @@ moved, and the length and price of the lines that can):
   basement levels (and less underground parking) instead of not at all;
   a line could be offered a deeper route under a shallow obstacle; the
   car park tool's hint shows the price without the diversions.
+
+### Foundations of the bridges players build (issue #1686, 26 December 2026)
+
+`BridgeFoundations` (Core, pure) sizes them. W is the width of all decks side
+by side on the structure, S the longer of the two spans at the support (the
+main span for a tower, an anchorage and a springing), H the deck's height
+over the ground, all in metres. Depth is below the ground or the bed, to the
+toe of the piles where there are any.
+
+| Support | Across the deck | Along it | Depth |
+|---|---|---|---|
+| Small road pier: road only, dry, W x S up to 360 m², H up to 15 | 0.6 W + 2 | 2 + 0.1 S | 2.5 (a spread footing) |
+| Any other pier, a tied arch's too | the larger of 0.6 W + 2 and 1.5 x its length | 2 + 0.1 S | 18 + 0.1 S, from 20 to 45; in water 5 more |
+| Pier at each end of a bascule, swing or lift span | W + 4 | 0.15 S, at least 10 | as a pier |
+| Tower, cable-stayed or suspension | the larger of W + 10 and 1.2 x its length | 10 + 0.03 S | 20 + 0.02 S, from 25 to 60 |
+| Suspension anchorage | the larger of W + 10 and 0.8 x its length | 30 + 0.025 S | 15 + 0.02 S, from 20 to 55 |
+| Springing of an arch under the deck | W + 4 + 0.05 S | 4 + 0.05 S | 4 + 0.03 S, from 5 to 20; in water 5 more |
+| Abutment | W | 0.5 H, at least 3 | 2.5 beside a small road pier, else 0.6 x (18 + 0.1 S, from 20 to 45) |
+| Monorail pier (not listed yet: the monorail tool plans its own) | 4.5 | 4.5 | 15; in water 20 |
+
+A structure that carries rails, a tram's too, or a second level is never a
+small road pier. A run of spans that ends in the air ends on a pier. An
+anchorage stands where the cables come down at the end of the bridge, and
+runs away from it; where the side span is longer than 0.35 of the main span
+they come down at the deck, over open ground, and none is listed. A swing
+bridge has no pier under the middle of its span, and none is listed.
+
+So a metro 15 to 30 m down passes under an ordinary two-lane road viaduct
+anywhere (8 x 5 m, 2.5 m deep), and between the piers of a wide one, of a
+railway's or of a tram's (21 m deep, about 25 m free between two), as in real
+cities.
+
+**How good the rules are.** They take the ground to be the same everywhere: a
+few metres of soft soil over firm, and dense gravel, stiff clay or rock at
+about 20 to 25 m. Against some fifty real bridges the sizes in plan come out
+within about a third. Depths cannot: the same type of bridge stands 8 m deep
+on chalk and over 80 m deep in a delta, so the rules aim at the middle (mean
+miss about 14 m for piers, 13 m for anchorages, 23 m for towers). A few of
+those they were checked against:
+
+| Bridge | Real: across x along x deep | Rule |
+|---|---|---|
+| [FHWA steel girder example](https://www.fhwa.dot.gov/bridge/lrfd/us_dsp.cfm), W 14.3, S 36.6 | cap 7 x 3.7, toe about 11 deep | 11 x 6 x 22 |
+| [Dordogne viaduct](https://afgc.asso.fr/app/uploads/2014/06/03-Viaduc-Dordogne.pdf), high-speed rail, S 100 in the river | caps 16 x 11 to 25 x 13; piles 20 to 32, some 47 | 18 x 12 x 33 |
+| [Altwies viaduct](https://travaux.public.lu/dam-assets/fr/publications/v/viaduc-altwies/viaduc-altwies.pdf), W 12.8, S 75 | 8 piles 8 m long, into marl | 14 x 10 x 26 |
+| [Chaban-Delmas lift bridge](https://www.afgc.asso.fr/app/uploads/2016/10/01-Pont-levant-Jacques-Chaban-Delmas.pdf), W 45, S about 110 | 44 x 18, piles 18 to 20 | 49 x 17 x 34 |
+| [Çanakkale](https://www.issmge.org/uploads/publications/1/141/556.pdf), tower, main span 2,023 | 83 x 74, piles 41 to 47 deep | 85 x 71 x 60 |
+| [Jiangyin](https://www.frontiersin.org/journals/earth-science/articles/10.3389/feart.2022.1056695/full), anchorage, main span 1,385 | 51 x 69 x 58 | 52 x 65 x 43 |
+| [Almonte arch](https://hormigonyacero.com/index.php/ache/article/download/2057/156), W 14, S 384 | about 42 x 18 and 35 x 28 | 37 x 23 x 16 |
+
+The 360 m² of the small road pier, the short arches' depths and the
+monorail's are estimates.
 
 ### Utility galleries (issue #229, 28 November 2026)
 

@@ -15,7 +15,7 @@ and 900 mm sizes), unchanged, so its own pack's bytes do not move.
 
 import math
 
-from europe_signs import (CLEARANCE, DISC, TRIANGLE, R, Face, bar, circle, clamps, disc_sign, mirrored, mount, octagon,  # noqa: F401
+from europe_signs import (CLEARANCE, DISC, TRIANGLE, R, Face, bar, circle, clamps, disc_sign, mount, octagon,  # noqa: F401
                           rect, rotate, shift, triangle, triangle_sign, walker)
 
 SIGNS = []
@@ -57,10 +57,8 @@ KANJI = {
 
 
 def kanji(f, mat, chars, size, layer, x=0.0, y=0.0, stroke=None, gap=0.12, vertical=False):
-    """Characters centred on (x, y), size high and wide, from their strokes. They are drawn
-    mirrored in glTF X, since the game mirrors it (AssetModels.cs), so they read the right
-    way round on the road: x here is to the reader's right."""
-    f = mirrored(f)
+    """Characters centred on (x, y), size high and wide, from their strokes, x to the reader's
+    right: drawn as they read, as every face is (europe_signs.py, "2D shapes")."""
     t = stroke or size * 0.11
     step = size * (1 + gap)
     n = len(chars)
@@ -127,8 +125,7 @@ def jp_speed_limit(limit):
         f.plate("sign_red", circle(R), 1)
         f.plate("sign_white", circle(R * 0.80), 2)
         digits = str(limit)
-        # Mirrored in glTF X like the characters (kanji below), so the figures read the right way in the game.
-        mirrored(f).text("sign_blue", digits, 0.24 if len(digits) < 3 else 0.2, 3, stroke=0.04 if len(digits) < 3 else 0.034,
+        f.text("sign_blue", digits, 0.24 if len(digits) < 3 else 0.2, 3, stroke=0.04 if len(digits) < 3 else 0.034,
                gap=0.32 if len(digits) < 3 else 0.22)
     return build
 
@@ -173,7 +170,6 @@ def jp_warning_crossroads(m):
 @sign("jp-warning-bend", "Bend ahead (Japan)", "A yellow diamond with a black arrow bending to the right: a bend ahead.", ["JP"])
 def jp_warning_bend(m):
     f = diamond_face(m)
-    f = mirrored(f)   # drawn mirrored in glTF X: the game mirrors it, so the bend turns right on the road
     f.plate("sign_black", rect(-0.08, -0.17, -0.03, -0.02), 3)
     f.ring("sign_black", 0.115, 0.065, 3, a0=90.0, a1=180.0, seg=24, cx=0.035, cy=-0.02)
     f.arrow("sign_black", 0.03, 0.07, 0.15, 0.07, 0.05, 0.08, 3)
@@ -217,7 +213,6 @@ def cn_warning_crossroads(m):
 @sign("cn-warning-bend", "Bend ahead (China)", "A yellow triangle with a black arrow bending to the right: a bend ahead.", ["CN", "TW"])
 def cn_warning_bend(m):
     f = yellow_triangle(m)
-    f = mirrored(f)   # drawn mirrored in glTF X: the game mirrors it, so the bend turns right on the road
     f.plate("sign_black", rect(-0.07, -0.17, -0.02, -0.02), 3)
     f.ring("sign_black", 0.115, 0.065, 3, a0=90.0, a1=180.0, seg=24, cx=0.045, cy=-0.02)
     f.arrow("sign_black", 0.04, 0.07, 0.15, 0.07, 0.05, 0.08, 3)
