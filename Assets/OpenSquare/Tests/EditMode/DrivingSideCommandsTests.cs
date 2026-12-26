@@ -183,7 +183,7 @@ namespace OpenSquare.Tests
             Assert.That(found, Is.EquivalentTo(new[] { street }));
             Assert.That(kept, Is.EqualTo(0));
             PaintDrivingSideCommand.Find(Em, float2.zero, 100f, DrivingSide.Default, found, out _);
-            Assert.That(found, Is.Empty, "it keeps the map's side already");
+            Assert.That(found, Is.Empty, "it keeps the default side already");
         }
 
         [Test]
@@ -200,7 +200,7 @@ namespace OpenSquare.Tests
 
             var again = new PaintDrivingSideCommand(float2.zero, 100f, DrivingSide.Reverse);
             again.Apply(Em, 6);
-            Assert.That(again.Changed, Is.EqualTo(0), "the other side than the map's, not than its own");
+            Assert.That(again.Changed, Is.EqualTo(0), "the other side than the area's, not than its own");
             Assert.That(BuildUndo.EntryOf(again, 0, 6, 0.0), Is.Null);
 
             UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(paint, 0, 5, 0.0);

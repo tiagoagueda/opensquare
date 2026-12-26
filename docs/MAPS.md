@@ -2235,17 +2235,15 @@ neighbours. Code: `Core/Territory` (`TerritorySet`, `Municipality`,
   two areas whose sides differ for it is cut there; stretches between two
   boundaries shorter than 48 m, and ends shorter than 8 m, keep their
   neighbour's side (`Core/Roads/SideRuns.cs`). Flags changed in a game are
-  in its save (`core.area-sides`). See [ROADS.md](ROADS.md).
+  in its save (`core.area-sides`). They are set in the Territory tab or with
+  `territory sides`, only in the scenario editor and in god mode. See "Sides
+  by place" in [ROADS.md](ROADS.md).
 - **Drawing it**: the scenario editor may redraw the boundary
   (`PaintTerritoryCommand`, console `territory paint`); in a game it
   changes only through politics, by annexation or merger
   (`AnnexTerritoryCommand`, `MergeNeighbourCommand`, issue #337; see
   "Annexation and merger" in [POLITICS.md](POLITICS.md)). The changes are
   layer overrides, saved in `core.map` like the land-use plan's.
-- **Sides of the road**: a municipality can ask for a side of the road and
-  track of its own for what is built in it (`Municipality.Sides`, issue
-  #1729; "Sides by place" in [ROADS.md](ROADS.md)). Set in the Territory tab
-  or with `territory sides`, only in the scenario editor and in god mode.
 - **Where it applies**: outside the scenario editor, zoning
   (`PaintZoneCommand`), changes to the land-use plan (`LandUsePlanning`,
   a proposal included) and districts (`DistrictLayer.Paint`, also in the

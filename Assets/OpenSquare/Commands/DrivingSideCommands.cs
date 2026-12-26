@@ -111,7 +111,6 @@ namespace OpenSquare.Commands
         {
             segments.Clear();
             kept = 0;
-            TrafficSides painted = DrivingSides.All(side).Over(SegmentSides.OfMap);
             using EntityQuery query = em.CreateEntityQuery(typeof(RoadSegment));
             using Unity.Collections.NativeArray<Entity> entities = query.ToEntityArray(Unity.Collections.Allocator.Temp);
             foreach (Entity segment in entities)
@@ -146,7 +145,7 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                if (Differ(section, SegmentSides.Of(em, segment), painted)) segments.Add(segment);
+                if (Differ(section, SegmentSides.Of(em, segment), RoadNetworkEditor.SidesAsked(em, segment, side))) segments.Add(segment);
             }
         }
 
@@ -313,12 +312,8 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            // Back to the map's sides, to the right and to the left: each lot laid out again at once.
-            var lots = new Dictionary<DrivingSide, List<Entity>>
-            {
-                { DrivingSide.Default, new List<Entity>() }, { DrivingSide.Right, new List<Entity>() }, { DrivingSide.Left, new List<Entity>() },
-            };
-            var back = new List<(Entity segment, TrafficSides sides)>();
+            // By the sides they had, in the order first met: each lot laid out again at once.
+            var lots = new List<(byte Was, List<Entity> Segments)>();
             var seen = new HashSet<Entity>();
             RoadNetworkEditor.WithSpatialIndex(entityManager, () =>
             {
@@ -326,28 +321,21 @@ namespace OpenSquare.Commands
                 {
                     Entity segment = RoadNetworkEditor.FindSegment(entityManager, Points[i], Reach, out _);
                     if (segment == Entity.Null || !SegmentSides.Of(entityManager, segment).Equals(SidesOf(Became[i])) || !seen.Add(segment)) continue;
-                    TrafficSides was = SidesOf(Was[i]);
-                    DrivingSide side = was.Equals(SegmentSides.OfMap) ? DrivingSide.Default
-                        : SegmentSides.LaidFor(SegmentCrossSection.Read(entityManager, segment), was) == TrafficSide.Left ? DrivingSide.Left : DrivingSide.Right;
-                    lots[side].Add(segment);
-                    back.Add((segment, was));
+                    byte was = Was[i];
+                    int lot = lots.FindIndex(l => l.Was == was);
+                    if (lot < 0)
+                    {
+                        lot = lots.Count;
+                        lots.Add((was, new List<Entity>()));
+                    }
+
+                    lots[lot].Segments.Add(segment);
                 }
 
                 return true;
             });
 
-            foreach (DrivingSide side in new[] { DrivingSide.Default, DrivingSide.Right, DrivingSide.Left })
-            {
-                if (lots[side].Count > 0) RoadNetworkEditor.SetSides(entityManager, lots[side], side);
-            }
-
-            // The brush sets a street's trams with its road; one that had them on different sides gets both back. Its layout is the road's already.
-            foreach ((Entity segment, TrafficSides sides) in back)
-            {
-                if (!entityManager.Exists(segment)) continue;
-                if (!SegmentSides.Of(entityManager, segment).Equals(sides)) SegmentSides.Set(entityManager, segment, sides);
-                Undone++;
-            }
+            foreach ((byte was, List<Entity> segments) in lots) Undone += RoadNetworkEditor.SetSides(entityManager, segments, SidesOf(was));
 
             if (Undone == 0) Reason = Translations.Mark("Nothing of it is left to undo.");
         }

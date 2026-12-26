@@ -22,14 +22,22 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Has traffic keep to a side on standing roads and tracks: the brush of god mode and the scenario editor. A street's
-        /// trams go with its road; a railway changes its own kind. The default is the map's side, whatever the area asks for;
-        /// a landmark's deck keeps its own. The segments stay the same entities. Returns how many changed.
+        /// trams go with its road; a railway changes its own kind. The default is the side of the area the segment lies in, and
+        /// reverse the other one (<see cref="SidesAsked"/>); a landmark's deck keeps its own. The segments stay the same
+        /// entities. Returns how many changed.
         /// </summary>
         public static int SetSides(EntityManager em, IReadOnlyList<Entity> segments, DrivingSide side)
         {
-            TrafficSides map = SegmentSides.OfMap, asked = DrivingSides.All(side).Over(map);
-            return PutSides(em, segments, e => SideRuns.For(SegmentCrossSection.Read(em, e), map, asked));
+            TrafficSides map = SegmentSides.OfMap;
+            return PutSides(em, segments, e => SideRuns.For(SegmentCrossSection.Read(em, e), map, SidesAsked(em, e, side)));
         }
+
+        /// <summary>
+        /// What a side painted on a standing segment comes to: the default is what the road would be built with now where its
+        /// middle lies, its area's side or else the map's (<see cref="TerritoryLayer.SidesAt"/>), and reverse the other one.
+        /// </summary>
+        public static TrafficSides SidesAsked(EntityManager em, Entity segment, DrivingSide side) =>
+            DrivingSides.All(side).Over(TerritoryLayer.SidesAt(MapSession.Current, em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f).xz));
 
         /// <summary>As <see cref="SetSides(EntityManager, IReadOnlyList{Entity}, DrivingSide)"/>, to exactly these sides: for undo, where a street's trams may have kept to another side than its road.</summary>
         public static int SetSides(EntityManager em, IReadOnlyList<Entity> segments, TrafficSides sides) => PutSides(em, segments, _ => sides);

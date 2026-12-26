@@ -611,9 +611,11 @@ on. The brush below turns those.
 
 **Across a boundary.** A road or track drawn from one area into another
 whose side differs for its kind of network is cut at the boundary, so there
-is a node for the traffic to change over at. No piece is made shorter than
-`RoadSpec.MinSegmentLength`: where one would be, the longer part's side
-holds for the whole.
+is a node for the traffic to change over at; a one-way road too, for its
+kerbs, signs and lamps change sides. Footpaths are not cut. A stretch between
+two boundaries shorter than 48 m, and an end shorter than
+`RoadSpec.MinSegmentLength`, keep their neighbour's side (`SideRuns`), so a
+road along a boundary does not change at each of its steps.
 
 **Where two sides meet**, traffic changes over at the node:
 
@@ -630,12 +632,14 @@ hand from one-way roads or single tracks.
 only in the scenario editor and in a game with god mode
 (`Cheats.GodModeGovernment`), and leaves the menu in any other game. Hold
 the left button, and every road and track the round brush takes keeps to
-the side chosen: left, right, the reverse of the map's default, or the
-default. It takes what the speed zone brush would (`SpeedZones.Covers`:
+the side chosen: left, right, the default of the place, or its reverse. It
+takes what the speed zone brush would (`SpeedZones.Covers`:
 whole stretches between nodes), and `[` and `]` size it the same way (16 to
 500 m). On a street it sets the road and the trams in it together, on a
-railway that railway's kind. "Reverse" is worked out against the map's
-default as it is painted, and the stretch keeps the outcome. Footpaths have
+railway that railway's kind. The default is the side a road built there now
+would get, its area's or else the map's (`RoadNetworkEditor.SidesAsked`, at
+the stretch's middle). "Reverse" is the other one, worked out as it is
+painted: the stretch keeps the outcome. Footpaths have
 no side, and the deck of a landmark keeps the one it was built for. A dab
 can be undone for a minute like a build (`UndoDrivingSidesCommand`).
 

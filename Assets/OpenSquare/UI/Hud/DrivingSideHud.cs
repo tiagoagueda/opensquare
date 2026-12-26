@@ -38,10 +38,10 @@ namespace OpenSquare.UI
             DrivingSide.Left => Translations.Mark("Keep left"),
             // TRANSLATORS: Mouse-over of a picture button: traffic drives on the right. Short text: keep the translation short too
             DrivingSide.Right => Translations.Mark("Keep right"),
-            // TRANSLATORS: Mouse-over of a picture button: traffic drives on the other side than on the rest of the map. Short text: keep the translation short too
-            DrivingSide.Reverse => Translations.Mark("The other side than the map's"),
-            // TRANSLATORS: Mouse-over of a picture button: traffic drives on the side the map was set up with. Short text: keep the translation short too
-            _ => Translations.Mark("The map's side"),
+            // TRANSLATORS: Mouse-over of a picture button: traffic drives on the other side than is usual in the area (municipality) the road is in. Short text: keep the translation short too
+            DrivingSide.Reverse => Translations.Mark("The other side than the area's"),
+            // TRANSLATORS: Mouse-over of a picture button: traffic drives on the side that is usual in the area (municipality) the road is in. Short text: keep the translation short too
+            _ => Translations.Mark("The area's side"),
         };
 
         static string Name(SideNetwork network) => network switch

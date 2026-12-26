@@ -163,7 +163,7 @@ namespace OpenSquare.Tests
             Assert.That(SegmentSides.Of(Em, street).HeavyRail, Is.EqualTo(SegmentSides.OfMap.HeavyRail));
             Assert.That(Leftmost(street), Is.EqualTo(LaneDirection.Forward));
 
-            // Reverse is the other side than the map's, not than the road's: a second stroke changes nothing.
+            // Reverse is the other side than the area's, not than the road's: a second stroke changes nothing.
             Assert.That(RoadNetworkEditor.SetSides(Em, new[] { street }, DrivingSide.Reverse), Is.EqualTo(0));
 
             Assert.That(RoadNetworkEditor.SetSides(Em, new[] { street }, SegmentSides.OfMap), Is.EqualTo(1));
@@ -179,6 +179,25 @@ namespace OpenSquare.Tests
             Assert.That(SegmentSides.Of(Em, street), Is.EqualTo(apart));
             Assert.That(Leftmost(street), Is.EqualTo(LaneDirection.Backward), "laid out as its road");
             Assert.That(RoadNetworkEditor.GetVersion(Em), Is.Not.EqualTo(version), "drawn again");
+        }
+
+        [Test]
+        public void TheDefaultAndItsReverseGoByTheAreaTheRoadIsIn()
+        {
+            Build(P(-300f), P(-100f));
+            Build(P(100f), P(300f));
+            Entity west = At(-200f), east = At(200f);
+            EastKeepsLeft();
+            Assert.That(RoadSide(east), Is.EqualTo(TrafficSide.Right), "what stands stays");
+
+            var both = new[] { west, east };
+            Assert.That(RoadNetworkEditor.SetSides(Em, both, DrivingSide.Default), Is.EqualTo(1));
+            Assert.That(RoadSide(west), Is.EqualTo(TrafficSide.Right));
+            Assert.That(RoadSide(east), Is.EqualTo(TrafficSide.Left), "its area's, not the map's");
+
+            Assert.That(RoadNetworkEditor.SetSides(Em, both, DrivingSide.Reverse), Is.EqualTo(2));
+            Assert.That(RoadSide(west), Is.EqualTo(TrafficSide.Left));
+            Assert.That(RoadSide(east), Is.EqualTo(TrafficSide.Right));
         }
 
         [Test]
