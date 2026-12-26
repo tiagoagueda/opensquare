@@ -21,7 +21,7 @@ namespace OpenSquare.Simulation.Transport
         const float KerbsideLaneReach = 1.5f;
 
         /// <summary>How far behind the tram's tail the traffic stops, metres.</summary>
-        public const float KerbsideHoldBack = 2f;
+        public const float KerbsideHoldBack = TrafficSim.StopHoldRoom;
 
         /// <summary>The stops where traffic waits, by key: the middle of each lane that waits, beside the stop, on the ground plane.</summary>
         readonly Dictionary<long, float2[]> m_KerbsideStops = new Dictionary<long, float2[]>();
@@ -151,7 +151,7 @@ namespace OpenSquare.Simulation.Transport
 
                         Polyline track = sim.Network.Lanes[run.Lane].Path;
                         float length = line.ProfileFor(run)?.Length ?? 0f;
-                        float stands = run.Distance - (BerthsOf(line.Round[run.At].Key).OneRow ? StandBack(line, run) : 0f); // behind a bus in the berth ahead (#1568)
+                        float stands = run.Distance - (BerthsOf(line.Round[run.At].Key).OneRow ? StandBack(line, run) : 0f); // behind the one in the berth ahead (#1568); the lanes are held behind the last (#1611)
                         float2 front = track.PointAt(math.clamp(stands, 0f, track.Length)).xz;
                         float2 tail = track.PointAt(math.clamp(stands - length, 0f, track.Length)).xz;
                         foreach (int lane in lanes)
