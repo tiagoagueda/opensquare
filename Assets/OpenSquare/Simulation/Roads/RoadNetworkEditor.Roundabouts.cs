@@ -336,7 +336,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
             // Nor over a goods terminal, or too near its dangerous goods (#1363).
-            if (plan.Valid && Freight.FreightZones.RingRefusal(em, plan) is string goods)
+            if (plan.Valid && (Freight.FreightZones.RingRefusal(em, plan) ?? AirportRingRefusal(em, plan)) is string goods)   // nor over what an airport uses (#1703)
             {
                 plan.Issue = RoundaboutPlan.Problem.Platform;
                 plan.PlatformRefusal = goods;

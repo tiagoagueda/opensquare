@@ -1094,6 +1094,26 @@ another airport's ground; without a road within 80 m of the terminal's
 forecourt; when the city cannot afford it. A preset takes the same checks,
 within its own runway range.
 
+### What an airport takes
+
+The ground an airport really uses is `Airport.Taken` (`Core/Air/TakenGround.cs`,
+issue #1703): each runway with its strip, the taxiways and apron roads at their
+paved width, the aprons, the stands, and every building with its footprint,
+landside ones, car parks, truck docks and lorry yards included. An old airport
+takes what the parts it would become take. What lies under the ground (rail
+hubs, walkway tunnels, fuel pipes), what planes may roll over (windsocks,
+landing aids, lights) and the kerb take none. The rest inside the outline
+(`AirportLayout.Area`) is empty, and roads may cross it (docs/ROADS.md,
+"Airports").
+
+A new airport needs its whole outline free. One that stands is asked only
+about what is added (`AirportEditor.CheckSite` with the airport itself): the
+new part's own ground must be free of water, protected land, surface roads,
+buildings and the like, and a new terminal, kerb or truck dock needs its road.
+What stands already is not asked again: the outline grows with every part,
+over the road at the airport's own forecourt too, and a road taken up for a
+while stops no other works.
+
 ### For the other air systems
 
 - **Where they are**: `AirportSystem.Of(world).Book` (`AirportBook`): the
@@ -1115,7 +1135,11 @@ within its own runway range.
 - **Height limits (#119)**: each airport's runway is set on the map's
   `HeightLimits` (`SetAirport(number, kind, elevation, ends)`; a code 4
   precision runway as `AerodromeClass.International`, the rest as
-  `Regional`) and lifted when it closes.
+  `Regional`) and lifted when it closes. An airport is never held against its
+  own (issue #1703): a new part is judged by the limits of the other airports,
+  the heliports and the protected views, and the airport's own surfaces only
+  warn ("Checks" above). `HeightLimitSet.LimitAt`, `SourceAt` and `LowestOver`
+  take the airport to leave out.
 
 ### Money and construction (issue #570)
 

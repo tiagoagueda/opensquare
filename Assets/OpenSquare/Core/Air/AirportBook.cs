@@ -120,6 +120,25 @@ namespace OpenSquare.Core.Air
             }
         }
 
+        AirportLayout m_TakenOf;
+        List<TakenGround> m_Taken;
+
+        /// <summary>The ground it really uses, parts still being built included (<see cref="TakenGround"/>): what roads keep off.</summary>
+        public IReadOnlyList<TakenGround> Taken
+        {
+            get
+            {
+                AirportLayout whole = WholeLayout;
+                if (m_Taken == null || m_TakenOf != whole)
+                {
+                    m_Taken = TakenGround.Of(whole);
+                    m_TakenOf = whole;
+                }
+
+                return m_Taken;
+            }
+        }
+
         /// <summary>Forgets the layout, after its plan was changed.</summary>
         public void Invalidate()
         {

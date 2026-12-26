@@ -46,7 +46,7 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>The far end of a part's ground for the airport's area: approach lights' outer end (their threshold is <see cref="AirportPart.At"/>); null for others.</summary>
-        static (float x, float z)? AtcFarPoint(AirportPart p)
+        internal static (float x, float z)? AtcFarPoint(AirportPart p)
         {
             if (p.Kind != AirportPartKind.ApproachLights || p.Points.Count == 0) return null;
             double h = p.HeadingDeg * Math.PI / 180;
