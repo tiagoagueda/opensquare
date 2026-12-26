@@ -742,7 +742,7 @@ bogies; Porto's seven-module Eurotram stands on eight axles (Wikipedia,
 "Siemens Combino", "CAF Urbos", "Socimi Eurotram"). So `axles` in some
 files was corrected to two for each bogie drawn: 6 for `es-tram`, `uk-tram` and
 `cn-tram` (were 10), 8 for `ch-tram` (was 14), 4 for `us-streetcar`
-(was 6) and 2 for `pt-lisbon-two-axle-tram` (was 4). The semi-trailer's
+(was 6), 2 for `pt-lisbon-two-axle-tram` (was 4) and 4 for `tram` (was 6, #1341). The semi-trailer's
 kingpin follows Directive 96/53/EC: at most 12.00 m from it to the
 trailer's rear and 2.04 m from it to any point of the trailer's front.
 
@@ -976,7 +976,9 @@ sewage, heating, fibre, gas, storm, copper and coax; the rating is the
 line's (`UndergroundModule.Rating`: pipes in millimetres, power in units of
 100 V, so 150 is 15 kV). At most 16 decks, 256 points a line, points at
 least 1 m apart across the ground; a wrong key or value refuses the asset,
-and a deck whose preset the game does not have is left out when placed.
+and a deck whose preset the game does not have is left out when placed
+(`ossign check` and the game's verification warn of one that is neither the
+package's, the game's nor a dependency's, #1681).
 A road deck's preset may be tram track of its own (`core.tram-track`) or a
 road with trolleybus wires or tram track (`core.trolleybus-avenue`); a deck
 with `network = "utility"` is a pipe or cable bridge of its own, one line
@@ -1977,7 +1979,8 @@ writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the 
 | Services | Primary and secondary schools, clinic, base hospital, police, fire, two churches, produce market, town hall |
 | Farm and street | Woolshed, homestead, lamp, utility pole, bus shelter, bins, stall, hydrant marker, rainwater tank, windmill, wildlife sign, jacaranda and pohutukawa |
 
-Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic, white centre
+Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic (right-hand
+in Vanuatu, Palau, Micronesia and the Marshall Islands: `traffic_exceptions` of the Pacific kit), white centre
 lines, a currency, the building tradition `Oceania`, a picture, and a `[models]` table that swaps the street
 lamp and distribution pole for the pack's own. Three cultures of names (`names/au.toml`, `nz.toml`,
 `pacific.toml`) and `services/oceania.lua` (ten service types in the existing categories) go with them. The
@@ -2047,7 +2050,8 @@ operator or brand.
   machines, recycling bins, a bench, a food stall and a hydrant.
 - **Road signs:** Japan's speed limits (blue figures, 20 to 120 km/h), 止まれ, 徐行, the
   pedestrian crossing and three diamond warnings; China's 停 octagon, 让, four warning
-  triangles, no horn and the crossing. The characters are drawn from strokes.
+  triangles, no horn and the crossing. The characters are drawn from strokes, as they read
+  from the front: a sign's face is never mirrored for the game's negated X (#1504).
 - **Vehicles (55):** a 25 kV 60 Hz high-speed train, intercity, tilting, commuter and private
   railway EMUs, a DMU, a third-rail metro, a light metro, electric and diesel freight
   locomotives, a 1520 mm diesel for Mongolia, a shunter and three wagon types; a classic tram,

@@ -72,6 +72,12 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public readonly Dictionary<long, (float y, bool offGround)> Levels = new Dictionary<long, (float, bool)>();
 
+        /// <summary>
+        /// Trams call at a street stop on railway track within reach of it too, not only on the street's tram track it stands
+        /// beside (#1345): set by <see cref="BusService.Rebuild"/> for a line laid out so before, which cannot run otherwise.
+        /// </summary>
+        public bool EitherTrack;
+
         /// <summary>For each of <see cref="Stops"/>, the stop across the street from it (#1321), where the line may call on its way back; null for none.</summary>
         public readonly List<(long key, float2 at)?> Across = new List<(long, float2)?>();
 
@@ -341,6 +347,9 @@ namespace OpenSquare.Simulation.Transport
 
             /// <summary>The player turned headway holding off (#718): its vehicles are not held to spread out.</summary>
             public bool HoldingOff;
+
+            /// <summary>Its trams call at street stops on railway track too (<see cref="BusLineInput.EitherTrack"/>).</summary>
+            public bool EitherTrack;
 
             /// <summary>The line's mode, from its vehicle: bus, trolleybus or tram.</summary>
             public TransitMode Mode => Type.Mode;
@@ -747,7 +756,16 @@ namespace OpenSquare.Simulation.Transport
                 Pathfinder ways = null; // for the stops each way (#1321, BusService.WayBack.cs)
                 foreach (BusLineInput input in inputs)
                 {
+                    input.EitherTrack = false;
                     bool served = ChooseCalls(sim, locator, input, ref ways);
+                    if (!served && CallsInTheStreet(input) && !Reachable(sim, input, out _, out _))
+                    {
+                        // A line of an older game may count on the railway beside a street stop (#1345): it keeps running so.
+                        input.EitherTrack = true;
+                        served = ChooseCalls(sim, locator, input, ref ways);
+                        if (!served && !Reachable(sim, input, out _, out _)) input.EitherTrack = false;
+                    }
+
                     Line line = Build(locator, input);
                     PlanDwellsByFare(line); // #1556: BusService.Fares.cs
                     line.Powered = input.Powered || !NeedsFeed(line.Type);
@@ -1324,6 +1342,7 @@ namespace OpenSquare.Simulation.Transport
                 Termini = def.TerminusIndices(),
                 TopSpeedKmh = input.TopSpeedKmh,
                 HoldingOff = input.HoldingOff, // #718
+                EitherTrack = input.EitherTrack, // #1345
                 Service = input.Service, // #1363
             };
             TakeFare(line, input); // fare checks (#1549): BusService.Fares.cs
@@ -1551,6 +1570,10 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>How far above or below a stop a lane may be and still be the one it stands beside, metres.</summary>
         const float StopLaneLevel = 4f;
 
+        /// <summary>Whether a line is a tram's with stops in the street (those with a level; drawn stations have platforms).</summary>
+        static bool CallsInTheStreet(BusLineInput input) =>
+            input.Levels.Count > 0 && TransitVehicleCatalog.Type(input.VehicleType) is TransitVehicleType type && TransitSystems.Of(type.Mode).StreetTrack;
+
         static Point Locate(LaneLocator locator, Line line, long key, float2 at, float reach, float? level = null)
         {
             var p = new Point { Key = key, Position = at, Lane = -1, Candidates = new List<(int, float)>() };
@@ -1562,6 +1585,13 @@ namespace OpenSquare.Simulation.Transport
                 var same = near.FindAll(n => CanStopOn(line, locator.Network.Lanes[n.lane]) &&
                                              math.abs(locator.Network.Lanes[n.lane].Path.PointAt(n.along).y - y) <= StopLaneLevel);
                 if (same.Count > 0) near = same;
+
+                // A street stop stands beside tram track: trams call at it there, not on a railway that also runs within reach (#1345); on that where there is no other track.
+                if (line.Travel == TravelMode.Tram && !line.EitherTrack)
+                {
+                    var street = near.FindAll(n => locator.Network.Lanes[n.lane].Kind == LaneKind.Tram && CanStopOn(line, locator.Network.Lanes[n.lane]));
+                    if (street.Count > 0) near = street;
+                }
             }
 
             for (int i = 0; i < near.Count && p.Candidates.Count < 4; i++)
@@ -2447,6 +2477,7 @@ namespace OpenSquare.Simulation.Transport
             KeepCrossings();
             KeepRoutes();
             KeepKerbsideHolds(tick); // traffic waits behind trams at kerbside stops and capes (#1262): BusService.Kerbside.cs
+            KeepRows(tick); // those that call there draw up behind the last one standing (#1611): BusService.Row.cs
 
             if (tick % (ulong)SimConstants.TicksPerSecond == 0)
             {
@@ -2469,7 +2500,7 @@ namespace OpenSquare.Simulation.Transport
                         continue;
                     }
 
-                    if (!line.Suspended && WaitsBehind(run, tick)) continue; // for a bus or tram ahead in the row (#1568)
+                    if (!line.Suspended && WaitsBehind(line, run, tick)) continue; // for a bus or tram ahead in the row (#1568)
 
                     Depart(line, run, tick, hour);
                 }
@@ -2592,6 +2623,7 @@ namespace OpenSquare.Simulation.Transport
 
                 Point from = line.Round[run.At];
                 bool fromThere = run.Lane >= 0 && MaySetOffFrom(line, run.Lane); // not from track buses use no more (#1558): BusService.TramStops.cs
+                if (fromThere && BerthsOf(from.Key).OneRow) run.Distance = math.max(0f, run.Distance - StandBack(line, run)); // from where it stands in the row (#1611)
                 fromLane = fromThere ? run.Lane : from.Lane;
                 fromDistance = fromThere ? run.Distance : from.Distance;
                 to = line.Round[(run.At + 1) % line.Round.Count];
@@ -2889,7 +2921,7 @@ namespace OpenSquare.Simulation.Transport
 
             NoteRiders(line, boarded, wait); // punctuality and share for the operator's company (#1411)
             float metres = includeLeg ? line.LegMetres[index] : 0f;
-            Book.RecordCall(line.Number, hour, call, wait, line.TypeOf(run).ComfortCapacity, line.TypeOf(run).Capacity, metres);
+            Book.RecordCall(line.Number, hour, call, wait, line.TypeOf(run).ComfortCapacity, line.TypeOf(run).Capacity, metres, late: !includeLeg);
             if (!CoachLinks.IsEdgeKey(line.Round[index].Key)) Book.RecordStop(line.Round[index].Key, call.Boarded + call.Alighted); // riders a day at the stop (#1519)
             // The leg it sets off on, for the ridership map (#674); a late call adds to the call already counted.
             Book.RecordLeg(line.Number, LegLayoutOf(line), line.Round.Count, index, call, line.TypeOf(run).ComfortCapacity, late: !includeLeg);

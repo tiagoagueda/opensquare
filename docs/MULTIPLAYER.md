@@ -978,9 +978,13 @@ built themselves (commands applied with their number as issuer), and undoes
 only that; nobody undoes another player's work. The command names what to
 take back by where it is and when it was built, never by entity ids:
 
-- roads by points on their segments and the calendar millisecond they were
-  built (`RoadBuilt`, saved): a segment built at another time stays, even
-  under the same point;
+- roads by four points on each segment, which give its whole line back, and
+  the calendar millisecond they were built (`RoadBuilt`, saved): every
+  segment with that stamp lying along such a line goes, whole or in pieces
+  (`RoadNetworkEditor.PiecesOf`); one built at another time stays, and so
+  does one that only crosses the line, which has the same stamp when both
+  were built in one pause (#1604). It also names the points where the build
+  split an older road, to be joined again there;
 - zoning by cells, what each was and what was painted: a cell zoned again
   since stays;
 - props and service buildings by their ids, which every machine gives alike;

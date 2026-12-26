@@ -231,7 +231,8 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                CommandQueue.Enqueue(new PlaceBlueprintCommand(s.Entry.Key, TerraformContext.ScenarioEditor)); // its ground is free: it lies so in reality
+                // Its ground is free: it lies so in reality. The game's own doing, not the player's: nobody undoes it (#1661).
+                CommandQueue.EnqueueFromRules(new PlaceBlueprintCommand(s.Entry.Key, TerraformContext.ScenarioEditor));
                 count++;
             }
 

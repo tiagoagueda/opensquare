@@ -846,15 +846,8 @@ namespace OpenSquare.UI
             return row;
         }
 
-        /// <summary>Money in thousands or millions, for small cards: 840k, 1.2M.</summary>
-        static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened); // the game's currency (#772)
-
-        static string Shortened(double amount) =>
-            // TRANSLATORS: A text in the lines panel. {0} is a number
-            amount >= 1_000_000 ? Translations.T("{0}M", DisplayUnits.Number(amount / 1_000_000, "0.0"))
-            // TRANSLATORS: A text in the lines panel. {0} is a number
-            : amount >= 1_000 ? Translations.T("{0}k", DisplayUnits.Number(amount / 1_000, "0"))
-            : DisplayUnits.Number(amount, "0");
+        /// <summary>Money kept short, for small cards: 840k, 1.2M.</summary>
+        static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0); // the game's currency (#772)
 
         // ---------- Timetable ----------
 

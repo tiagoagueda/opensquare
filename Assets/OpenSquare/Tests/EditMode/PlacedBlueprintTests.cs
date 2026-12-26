@@ -562,6 +562,56 @@ longitude = {Lon + 0.01}
         }
 
         [Test]
+        public void WhatANewGamePlacesIsNotThePlayersToUndo() // #1661
+        {
+            On(2020, 1);
+            World before = World.DefaultGameObjectInjectionWorld;
+            World.DefaultGameObjectInjectionWorld = m_World;
+            CommandQueue.Clear();
+            BuildUndo.Listen();
+            BuildUndo.Clear();
+            try
+            {
+                var apply = m_World.CreateSystemManaged<ApplyCommandsSystem>();
+                Assert.That(PlaceAssetsCommand.EnqueueRealWorld(), Is.EqualTo(2)); // the blueprint, and the tower by itself
+                apply.Update();
+                Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(3));
+                Assert.That(CommandQueue.History.Select(e => e.Issuer), Is.EqualTo(new[] { Core.Politics.GovernanceActors.Rules, Core.Politics.GovernanceActors.Rules }));
+                Assert.That(BuildUndo.CanUndo, Is.False);
+
+                // What the player puts down afterwards is theirs to undo.
+                CommandQueue.Enqueue(new PlaceAssetsCommand("test.spans/bench", new float2(300f, 200f), 0f));
+                apply.Update();
+                Assert.That(BuildUndo.CanUndo, Is.True);
+            }
+            finally
+            {
+                BuildUndo.Clear();
+                CommandQueue.Clear();
+                World.DefaultGameObjectInjectionWorld = before;
+            }
+        }
+
+        [Test]
+        public void ALandmarkBuiltThroughOneOfItsPiecesIsNotUndone() // #1661
+        {
+            CitysSpans();
+            Hold(Prices);
+            City(10_000_000_00);
+            var piece = new PlaceAssetsCommand("test.spans/a", new float2(500f, 500f), 0f);
+            piece.Apply(Em, 1);
+            Assert.That(piece.Placed, Is.EqualTo(2), piece.Reason);
+            Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(Key), "the whole of it, at its real place");
+            Assert.That(piece.BuiltLandmark, Is.True);
+            Assert.That(BuildUndo.EntryFor(piece, 0, 1, 0), Is.Null);
+
+            var bench = new PlaceAssetsCommand("test.spans/bench", new float2(300f, 200f), 0f);
+            bench.Apply(Em, 2);
+            Assert.That(bench.BuiltLandmark, Is.False);
+            Assert.That(BuildUndo.EntryFor(bench, 0, 2, 0), Is.Not.Null);
+        }
+
+        [Test]
         public void NobodyMovesOrRemovesOneUnit()
         {
             Place();

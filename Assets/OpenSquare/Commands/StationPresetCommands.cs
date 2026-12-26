@@ -389,8 +389,8 @@ namespace OpenSquare.Commands
             }
 
             /// <summary>
-            /// Takes away what the undo of the preset's roads left of them: it finds a road by three points along it, so a short
-            /// piece between two of the preset's own crossings may have none. A piece of a road that stood before stays.
+            /// Takes away what the undo of the preset's roads left of them, if anything: it finds every piece along their lines
+            /// (#1604). A piece of a road that stood before stays.
             /// </summary>
             public void RemoveNewRoads(EntityManager em)
             {

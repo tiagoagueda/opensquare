@@ -46,26 +46,21 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>
         /// Draws a standing train whose locomotive is running round (or has run
         /// round) its coaches at this terminus. False when it is not one: the
-        /// caller draws the train as usual. A freight train's wagons show their
+        /// caller draws the train as usual. <paramref name="behind"/> gives the track so far behind its front. A freight train's wagons show their
         /// <paramref name="loads"/>, by car (#939); with none given, vehicle carriers among
         /// the coaches show the passenger train <paramref name="carrierShare"/> full,
         /// <paramref name="carrierStop"/> of the way through its stop (#1196, <see cref="CarrierCarLoads"/>).
         /// </summary>
-        bool DrawRunningRound(Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, Polyline path, bool onSurface, float d, sbyte doorSide, float doors, ulong tick,
+        bool DrawRunningRound(Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, System.Func<float, (float3 at, float3 dir)> behind, sbyte doorSide, float doors, ulong tick,
             float[] loads = null, float carrierShare = float.NaN, float carrierStop = float.NaN)
         {
             AgentProfile profile = line.ProfileFor(run);
-            if (profile == null || profile.Cars < 2 || profile.EndCars != 1 || run.ShortLeg || run.At < 0 || !line.RunsRoundAt(run.At, run)) return false;
+            if (behind == null || profile == null || profile.Cars < 2 || profile.EndCars != 1 || run.ShortLeg || run.At < 0 || !line.RunsRoundAt(run.At, run)) return false;
             if (Core.Transit.TransitVehicleCatalog.CarsPerUnit(profile.AssetKey, profile.Cars) != profile.Cars) return false;
             if (profile.AssetKey == null || AssetCatalog.Current.Find(profile.AssetKey) is not CatalogAsset loco) return false;
             if (AssetCatalog.Current.Find(profile.MiddleAssetKey ?? profile.AssetKey) is not CatalogAsset coach) return false;
 
             float car = profile.Length / profile.Cars;
-            (float3 at, float3 dir) Behind(float back)
-            {
-                float b = math.clamp(d - back, 0f, path.Length);
-                return (OnGround(path.PointAt(b), onSurface), path.DirectionAt(b));
-            }
 
             // The coaches stand where they pulled in, behind the place the locomotive left; vehicle carriers among them unload and load (#1196).
             if (loads == null && !float.IsNaN(carrierShare))
@@ -79,17 +74,17 @@ namespace OpenSquare.Presentation.Traffic
             var pose = new ModelPose(0, doors, doorSide: doorSide);
             for (int k = 1; k < profile.Cars; k++)
             {
-                (float3 at, float3 dir) = Behind(k * car);
+                (float3 at, float3 dir) = behind(k * car);
                 float3 f = math.normalizesafe(new float3(dir.x, 0f, dir.z), new float3(0f, 0f, 1f));
                 float3 c = at - f * (float)(coach.Definition.DepthMetres * 0.5);
-                DrawCar(coach, Behind, k * car, car, false, false, c, f, WithCarLoad(pose, loads, k));
+                DrawCar(coach, behind, k * car, car, false, false, c, f, WithCarLoad(pose, loads, k));
             }
 
             // The locomotive, so far through its run-round since the train pulled in.
             float span = RunRound.Seconds * (float)SimConstants.TicksPerSecond;
             float phase = tick <= run.ArrivedTick ? 0f : (float)(tick - run.ArrivedTick) / span;
             RunRound.LocoPlace(phase, profile.Cars, car, out float along, out float aside, out bool turned);
-            (float3 lat, float3 ldir) = Behind(turned ? along + car : along);
+            (float3 lat, float3 ldir) = behind(turned ? along + car : along);
             float3 track = math.normalizesafe(new float3(ldir.x, 0f, ldir.z), new float3(0f, 0f, 1f));
             float3 facing = turned ? -track : track;
             // The loop is on the side away from the platform (the right of the track when the platform is on both or neither).
@@ -97,7 +92,7 @@ namespace OpenSquare.Presentation.Traffic
             float loopSide = doorSide != 0 ? -doorSide : 1f;
             float3 centre = lat - facing * (float)(loco.Definition.DepthMetres * 0.5) + right * (loopSide * RunRoundLoopMetres * aside);
             centre.y = lat.y;
-            DrawCar(loco, Behind, along, car, turned, false, centre, facing, new ModelPose(0, 0f));
+            DrawCar(loco, behind, along, car, turned, false, centre, facing, new ModelPose(0, 0f));
             return true;
         }
     }
