@@ -422,7 +422,6 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
 | 190 | Taj Mahal | height | 68 m | 73 m | Wikidata |
 | 191 | Howrah Bridge | length | 663 m | 655.7 m | OSM |
 | 196 | Chenab Rail Bridge | length | 493 m (the arch's way), 1 315 m (all three ways) | 1 315 m | both |
-| 203 | Padma Bridge | length | 5 980 m | 6 150 m | OSM |
 | 213 | Azadi Tower | height | 62 m | 45 m | Wikidata |
 | 213 | Azadi Tower | length | 68.9 × 40 m (outline) | 63 m | OSM for the plinth |
 | 214 | Si-o-se-pol | length × width | 295.6 × 13.5 m | 297.76 × 13.75 m | OSM |
