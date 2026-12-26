@@ -474,6 +474,8 @@ namespace OpenSquare.Presentation.Roads
                 float trimmedLength = math.max(0.01f, s.Length - s.StartTrim - s.EndTrim);
                 bool elevated = s.Vertical.Elevates();
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
+                // No grass without daylight (#1679): a tunnel stretch's grass track and planted strips are a slab.
+                if (OpenSquare.Simulation.Underground.UndergroundTunnels.IsStretch(em, entities[i])) section = section.InTunnel();
                 TintsTo(m_Builder, em, entities[i], s, section);
                 int carriageway = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(section));
                 view.Carriageway = carriageway;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using NUnit.Framework;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Underground;
 
 namespace OpenSquare.Tests
@@ -557,6 +558,26 @@ namespace OpenSquare.Tests
             Assert.AreEqual(2, found.FindAll(e => e.Mouths.Count == 2).Count, "the other end's too, seen the other way round");
             Vector3 p = twin.World(1f, 2f, 3f);
             Assert.That(Vector3.Distance(p, new Vector3(1f, 2f, 3f)), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void InATunnelGrassTrackAndPlantedStripsLieOnASlab()
+        {
+            var grass = RoadPresets.Get(RoadPresets.TramTrack);
+            Assert.That(grass.Lanes.Exists(l => l.Surface == Surface.Grass), Is.True);
+            var below = grass.InTunnel();
+            Assert.That(below, Is.Not.SameAs(grass));
+            Assert.That(below.Lanes.Count, Is.EqualTo(grass.Lanes.Count));
+            for (int i = 0; i < grass.Lanes.Count; i++)
+            {
+                var above = grass.Lanes[i].Surface;
+                Assert.That(below.Lanes[i].Surface, Is.EqualTo(above == Surface.Grass ? Surface.Concrete : above), $"strip {i}");
+                Assert.That(below.Lanes[i].Type, Is.EqualTo(grass.Lanes[i].Type), $"strip {i}");
+                Assert.That(below.Lanes[i].Width, Is.EqualTo(grass.Lanes[i].Width), $"strip {i}");
+            }
+
+            Assert.That(grass.Lanes.Exists(l => l.Surface == Surface.Grass), Is.True, "the section above ground keeps its grass");
+            Assert.That(below.InTunnel(), Is.SameAs(below), "nothing to change without grass");
         }
 
         [Test]
