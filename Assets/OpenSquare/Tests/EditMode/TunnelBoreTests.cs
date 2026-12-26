@@ -290,6 +290,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheFreeCameraGoesIntoTheNearerOfTwoBoresFromTheMiddleOfTheirRoad()
+        {
+            // A bore for each direction, 3 m of wall between them: along the road's middle the way in meets that wall.
+            TunnelBore left = Bore(0f, 400f, x: -6.5f), right = Bore(0f, 400f, x: 6.5f);
+            Use(left, right);
+            Vector3 before = new Vector3(0.4f, 0f, -2f), after = new Vector3(0.4f, 0f, 2f), camera = new Vector3(0.4f, 2f, -10f);
+            Assert.IsTrue(TunnelCamera.Enters(before, after, camera, 10f, out TunnelBore into, out Vector3 start));
+            Assert.AreSame(right, into, "the nearer one");
+            Assert.That(start.X, Is.InRange(1.5f, 11.5f), "inside it");
+            Assert.That(start.Z, Is.InRange(0f, 0.2f));
+            TunnelBore now = into;
+            Vector3 on = TunnelCamera.Move(ref now, start, start + new Vector3(0f, 0f, 30f));
+            Assert.AreSame(right, now);
+            Assert.That(on.Z, Is.GreaterThan(25f));
+
+            // Straight at a mouth it is that bore, however near the other is; well beside both, neither.
+            Assert.IsTrue(TunnelCamera.Enters(before + new Vector3(-6f, 0f, 0f), after + new Vector3(-6f, 0f, 0f), camera + new Vector3(-6f, 0f, 0f), 10f, out into, out start));
+            Assert.AreSame(left, into);
+            Assert.That(start.X, Is.EqualTo(-5.6f).Within(0.01f));
+            Assert.IsFalse(TunnelCamera.Enters(before + new Vector3(15f, 0f, 0f), after + new Vector3(15f, 0f, 0f), camera + new Vector3(15f, 0f, 0f), 10f, out _));
+        }
+
+        [Test]
         public void LampsAreFixedToTheLiningAndShineFromWhereTheyHang()
         {
             // A two-lane road: one row under the crown. A wide road: a row over each side. By a track: on the right-hand wall.

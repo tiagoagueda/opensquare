@@ -25,6 +25,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>What the free camera looks at in a tunnel: this far above the road or rails, metres.</summary>
         public const float FocusHeight = 1.6f;
 
+        /// <summary>How far beside a mouth the way in may still meet its plane, metres: half the wall between the two bores of a road with a bore for each direction.</summary>
+        const float BesideMouth = 2.5f;
+
         /// <summary>The camera's height above the ground outside while it looks into a tunnel, at least.</summary>
         const float OutsideClearance = 0.5f;
 
@@ -173,6 +176,7 @@ namespace OpenSquare.Core.Underground
             bore = null;
             start = from;
             if (distance > FreeFrom || !TunnelBoreRegistry.NearMouth(to.X, to.Z)) return false;
+            float least = float.MaxValue;
             foreach (TunnelBore b in TunnelBoreRegistry.All)
             {
                 for (int i = 0; i < 2; i++)
@@ -185,17 +189,21 @@ namespace OpenSquare.Core.Underground
                     float after = (to.X - mouth.X) * inward.X + (to.Z - mouth.Z) * inward.Y;
                     if (before > 0f || after <= 0f || after - before > 200f) continue;
                     float t = before / (before - after), x = from.X + (to.X - from.X) * t - mouth.X, z = from.Z + (to.Z - from.Z) * t - mouth.Z;
-                    if (Math.Abs(x * inward.Y - z * inward.X) > b.Outline.HalfWidth) continue;
+                    // Along the middle of a road with a bore for each direction it meets the wall between them: the nearer bore takes it.
+                    float across = x * inward.Y - z * inward.X, beside = Math.Abs(across) - b.Outline.HalfWidth;
+                    if (beside > BesideMouth || beside >= least) continue;
                     // The hill over the mouth is as much "before" it as the road is: the level tells them apart.
                     if (Math.Abs(from.Y - mouth.Y) > 3f || camera.Y > mouth.Y + Math.Max(b.Outline.Roof, FocusHeight + distance * SteepestIn) || camera.Y < mouth.Y + b.Outline.Floor - 3f) continue;
                     bore = b;
+                    least = Math.Max(0f, beside);
+                    if (beside > 0f) across = Math.Sign(across) * Math.Max(0f, b.Outline.HalfWidth - 1f);
                     // However far before the mouth the move began (a slow frame, a fast one): from there it would be out again at once.
-                    start = new Vector3(mouth.X + x + inward.X * 0.05f, mouth.Y, mouth.Z + z + inward.Y * 0.05f);
-                    return true;
+                    start = new Vector3(mouth.X + inward.Y * across + inward.X * 0.05f, mouth.Y, mouth.Z - inward.X * across + inward.Y * 0.05f);
+                    if (least <= 0f) return true;
                 }
             }
 
-            return false;
+            return bore != null;
         }
 
         public static bool Enters(Vector3 from, Vector3 to, Vector3 camera, float distance, out TunnelBore bore) => Enters(from, to, camera, distance, out bore, out _);
