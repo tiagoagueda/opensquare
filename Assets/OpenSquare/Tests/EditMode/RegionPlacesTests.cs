@@ -260,12 +260,11 @@ namespace OpenSquare.Tests
 
             RegionPlaces places = Shipped();
             string[] left = DrivesLeft.Split(' ');
-            string[] silent = { "GB", "GG", "IM", "JE" }; // the British kit names no side: a new game keeps the one chosen
             var wrong = new List<string>();
             foreach (string country in WorldRegions.Ids.SelectMany(places.CountriesOf).Distinct())
             {
                 bool keepsLeft = kits.TrafficFor(country) == OpenSquare.Core.Setup.TrafficSide.Left;
-                if (keepsLeft != left.Contains(country) && !silent.Contains(country)) wrong.Add(country + (keepsLeft ? " keeps left" : " keeps right"));
+                if (keepsLeft != left.Contains(country)) wrong.Add(country + (keepsLeft ? " keeps left" : " keeps right"));
             }
 
             Assert.That(wrong, Is.Empty, string.Join(", ", wrong));

@@ -1759,8 +1759,7 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
   drive on the other side in `traffic_exceptions` (#1503): the Pacific kit keeps left, and Vanuatu,
   Palau, Micronesia and the Marshall Islands keep right. A country in no kit keeps right, so every one that
   drives on the left is in one (#1713): `europe-left` in `core.europe-signs` says it for Ireland, Malta and
-  Cyprus and says nothing else, and the `africa` kit for those of its countries with no kit of their own. The
-  United Kingdom's kit names no side yet: a new game there keeps the one chosen.
+  Cyprus and says nothing else, and the `africa` kit for those of its countries with no kit of their own.
 - **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
   names no countries, or those that have no kit of their own and need something said (`africa`, `latin-america`).
 - **Not in a kit yet:** rail gauges. Which assets show is the asset's
