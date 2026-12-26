@@ -1296,11 +1296,16 @@ go, so they lose the same wait as in view; those past the place already run
 on.
 
 At a cape buses call at too (#1558) the lanes are held in the same way behind a
-bus (#1611), for as long as it stands there. The bus is in the cars' own lane,
-so when it sets off it goes back into it ahead of those waiting behind it: it
-needs no more room than it stands on, and one of them that has already asked
-for its turn at the junction asks again from behind it
+bus (#1611), for as long as it stands there; with several vehicles standing one
+behind the other, behind the last of them, until it too has gone. The bus is in
+the cars' own lane, so when it sets off it goes back into it ahead of those
+waiting behind it: it needs no more room than it stands on, and one of them that
+has already asked for its turn at the junction asks again from behind it
 (`TrafficSim.SetsOffFromCape`). At other stops a bus holds nobody.
+
+A bus or tram that calls at the cape does not wait there while a berth is free:
+it passes the held place, draws up behind the last one standing and opens its
+doors ("One row of berths" below).
 
 Drawn: the kerbside stop as its own model on the pavement (shelter, totem,
 a sign for the traffic and the yellow kerb line,
@@ -3420,11 +3425,12 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   lane beside the island until there is room again. A bus standing on the track then sets off from that lane; one moving
   on it is taken off with its riders, as by any road edit that leaves no way on.
 - **One row of berths** (#1568, `StopBerths.Shared`): buses stand from the stop's far end, as trams do there, and both
-  share the stop's berths at an island and at a cape alike, whichever lane they came by. Each berth is its share of the
-  stop's length. A vehicle takes the berth behind the last one standing, as it cannot pass it, or waits for one, doors
-  shut, and leaves after those ahead of it, also one still looking for a gap to pull out into (but it waits for none more
-  than 2 minutes after that one's doors shut). At a cape
-  a bus coming up behind a standing tram or bus waits behind its tail with the cars, and takes its berth when that one has gone.
+  share the stop's berths at an island and at a cape alike, whichever lane they came by. Trams alone at a cape do the same.
+  A vehicle takes the berth behind the last one standing, as it cannot pass it: it draws up 2 m behind that one's tail
+  (#1611, `BusService.Row.cs`), if a berth is free and it fits on what is left of the stop's length. Else it waits, doors
+  shut. It leaves after those ahead of it, also one still looking for a gap to pull out into (but it waits for none more
+  than 2 minutes after that one's doors shut). At a cape a bus with no berth for it waits behind the last one's tail with
+  the cars, and one with cars waiting ahead of it does not jump over them: it waits its turn, though a berth is free.
 - **Only trams have a tram's priority** (#1568): where trams have right of way at a junction without signals, road users
   do not give way to a bus coming along an island's track as to a tram, and signals detect it as near as any bus.
 - **Step-free**: the platform keeps the tram's height (one height for both); a bus boards it by a bus's rules

@@ -49,16 +49,19 @@ namespace OpenSquare.Core.Transport
         }
 
         /// <summary>
-        /// The length, metres, of the one row a tram island's or cape's berths make where trams and buses both call (#1568),
-        /// 0 for any other stop. Whatever lane each came by they stand on one path there, one behind the other: a vehicle
-        /// takes the berth behind the last one standing, and leaves after those ahead of it.
+        /// The length, metres, of the one row the berths of a tram island or cape make where trams and buses both call (#1568),
+        /// and of any cape trams call at (#1611); 0 for any other stop. Whatever lane each came by they stand on one path
+        /// there, one behind the other: a vehicle takes the berth behind the last one standing, and leaves after those ahead of it.
         /// </summary>
         public readonly float RowLength;
 
-        /// <summary>Whether trams and buses share one row of berths (#1568).</summary>
+        /// <summary>Whether its vehicles stand in one row of berths (#1568).</summary>
         public bool OneRow => RowLength > 0f;
 
-        /// <summary>The berths of a drawn tram island or cape buses call at too (#1568): <paramref name="berths"/> in one row along its <paramref name="length"/> metres.</summary>
+        /// <summary>Whether a vehicle <paramref name="length"/> metres long stands within the row with its front <paramref name="back"/> metres behind the row's, up to <paramref name="slack"/> metres over its end (#1611).</summary>
+        public bool HasRoom(float back, float length, float slack = 0f) => back + length <= RowLength + slack;
+
+        /// <summary>The berths of a drawn tram island or cape buses call at too (#1568), or of a cape of trams alone: <paramref name="berths"/> in one row along its <paramref name="length"/> metres.</summary>
         public static StopBerths Shared(int berths, float length, Transit.StopBoarding boarding = default) => new StopBerths(Math.Max(1, berths), false, boarding, true, Math.Max(1f, length));
 
         /// <summary>The berths of a drawn street stop (#1401, C8): <paramref name="berths"/> at the kerb or platform (at least one), for buses and trams.</summary>
@@ -141,7 +144,8 @@ namespace OpenSquare.Core.Transport
 
         /// <summary>
         /// As <see cref="StandBack(int, int, int, float)"/> at this stop: in one row (#1568), where long and short vehicles
-        /// stand one behind the other, each berth is its share of the stop, whatever stands in it.
+        /// stand one behind the other, each berth is its share of the stop, whatever stands in it. (Vehicles draw up close
+        /// behind each other there since #1611; this is for those of an older game, and the queue behind.)
         /// </summary>
         public float BackOf(int bay, int queued, float length)
         {

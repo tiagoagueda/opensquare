@@ -2477,6 +2477,7 @@ namespace OpenSquare.Simulation.Transport
             KeepCrossings();
             KeepRoutes();
             KeepKerbsideHolds(tick); // traffic waits behind trams at kerbside stops and capes (#1262): BusService.Kerbside.cs
+            KeepRows(tick); // those that call there draw up behind the last one standing (#1611): BusService.Row.cs
 
             if (tick % (ulong)SimConstants.TicksPerSecond == 0)
             {
@@ -2499,7 +2500,7 @@ namespace OpenSquare.Simulation.Transport
                         continue;
                     }
 
-                    if (!line.Suspended && WaitsBehind(run, tick)) continue; // for a bus or tram ahead in the row (#1568)
+                    if (!line.Suspended && WaitsBehind(line, run, tick)) continue; // for a bus or tram ahead in the row (#1568)
 
                     Depart(line, run, tick, hour);
                 }
@@ -2622,6 +2623,7 @@ namespace OpenSquare.Simulation.Transport
 
                 Point from = line.Round[run.At];
                 bool fromThere = run.Lane >= 0 && MaySetOffFrom(line, run.Lane); // not from track buses use no more (#1558): BusService.TramStops.cs
+                if (fromThere && BerthsOf(from.Key).OneRow) run.Distance = math.max(0f, run.Distance - StandBack(line, run)); // from where it stands in the row (#1611)
                 fromLane = fromThere ? run.Lane : from.Lane;
                 fromDistance = fromThere ? run.Distance : from.Distance;
                 to = line.Round[(run.At + 1) % line.Round.Count];

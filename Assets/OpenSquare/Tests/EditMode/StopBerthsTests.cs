@@ -77,6 +77,9 @@ namespace OpenSquare.Tests
             Assert.That(shared.BackOf(1, 0, 12f), Is.EqualTo(25f).Within(0.001f), "a berth is its share of the stop, for a bus");
             Assert.That(shared.BackOf(1, 0, 22f), Is.EqualTo(25f).Within(0.001f), "and for a tram");
             Assert.That(shared.BackOf(-1, 1, 12f), Is.EqualTo(100f).Within(0.001f), "a queue stands behind the row");
+            Assert.That(shared.HasRoom(32f, 43f), Is.True, "up to the row's end behind the one ahead (#1611)");
+            Assert.That(shared.HasRoom(33f, 43f), Is.False, "not over it");
+            Assert.That(shared.HasRoom(33f, 43f, 1f), Is.True, "but for the slack given");
 
             StopBerths apart = StopBerths.Drawn(3);
             Assert.That(apart.OneRow, Is.False, "a stop of trams or of buses alone");
