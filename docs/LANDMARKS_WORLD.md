@@ -545,7 +545,11 @@ power or coverage could be sourced for either, and none is estimated
   channel and 13 m at the last end. At the Rio end it comes down to 22 m,
   where the ramps of the Caju interchange (elevated on OSM) meet it: a
   city that joined the end at the 12 m it had before has to lay those
-  roads again.
+  roads again. Over the bay each pier is a pair of hollow shafts, one
+  under each box girder and as wide (6.86 m), on one block, longer
+  towards its foot: the steel spans' as in the section's drawing, the
+  others' scaled from photographs on Wikimedia Commons. On land the piers
+  are taken as the same pairs.
 - **157 (Great Seto Bridge)**: nine pieces, as the Ponte Vasco da Gama is
   in eight: the six bridges and the viaducts on Hitsuishijima, Iwakurojima
   and Yoshima that link their decks. The approach viaducts at the two

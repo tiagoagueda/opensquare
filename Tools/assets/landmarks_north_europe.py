@@ -166,7 +166,6 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import _cross, _norm, _sub  # noqa: E402
 from landmark_kit import GAME_SCALE, Kit, coord, game_origin, lerp_table, move, poly_prism, rows, stretch  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402

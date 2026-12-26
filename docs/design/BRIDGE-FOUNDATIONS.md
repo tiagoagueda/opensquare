@@ -1062,18 +1062,17 @@ Nothing is below ground: it floats.
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
 | steel span piers | 1 | cap on 40 piles of 1.80 m | 28.7 | 17.9 | 29 | published | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 33 m into the bed, 3 rows | 3 | cap on piles of 1.80 m | 17.9 | 10.7 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 31 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 31 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 34 m into the bed, 3 rows | 3 | cap on piles of 1.80 m | 17.9 | 10.7 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 36 m into the bed, 3 rows | 2 | cap on piles of 1.80 m | 17.9 | 10.7 | 36 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 37 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 37 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 38 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 38 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 39 m into the bed, 3 rows | 2 | cap on piles of 1.80 m | 17.9 | 10.7 | 39 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 27 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 27 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 33 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 14 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 6 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 6 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| piers on the shore or an island | 2 | footings on rock or residual soil | 12 | 6 | 5 | estimated |  |
+| bay piers, piles 33 m into the bed | 5 | cap on piles of 1.80 m | 25 | 10.7 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 31 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 31 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 34 m into the bed | 3 | cap on piles of 1.80 m | 25 | 10.7 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 36 m into the bed | 2 | cap on piles of 1.80 m | 25 | 10.7 | 36 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 37 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 37 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 38 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 38 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 39 m into the bed | 2 | cap on piles of 1.80 m | 25 | 10.7 | 39 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 27 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 27 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 14 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 6 m into the bed | 2 | cap on piles of 1.80 m | 25 | 10.7 | 6 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| piers on the shore or an island | 2 | footings on rock or residual soil | 23 | 7 | 5 | estimated |  |
 
 ## Rio-Niterói Bridge, Niterói channel 1
 
@@ -1081,15 +1080,15 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| piers on the shore or an island | 3 | footings on rock or residual soil | 12 | 6 | 5 | estimated |  |
-| bay piers, piles 9 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 9 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 11 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 11 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 14 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 16 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 16 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 17 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 17 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 15 m into the bed, 2 rows | 3 | cap on piles of 1.80 m | 17.9 | 7.1 | 15 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 18 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 18 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 12 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 12 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| piers on the shore or an island | 3 | footings on rock or residual soil | 23 | 7 | 5 | estimated |  |
+| bay piers, piles 9 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 9 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 11 m into the bed | 2 | cap on piles of 1.80 m | 25 | 10.7 | 11 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 14 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 16 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 16 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 17 m into the bed | 2 | cap on piles of 1.80 m | 25 | 10.7 | 17 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 15 m into the bed | 3 | cap on piles of 1.80 m | 25 | 10.7 | 15 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 18 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 18 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 12 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 12 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 
 ## Rio-Niterói Bridge, Niterói channel 2
 
@@ -1097,11 +1096,11 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| bay piers, piles 12 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 12 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 15 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 15 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 14 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 8 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 8 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| piers on the shore or an island | 2 | footings on rock or residual soil | 12 | 6 | 5 | estimated |  |
+| bay piers, piles 12 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 12 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 15 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 15 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 14 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 8 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 8 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| piers on the shore or an island | 2 | footings on rock or residual soil | 23 | 7 | 5 | estimated |  |
 
 ## Rio-Niterói Bridge, Rio approach 1
 
@@ -1118,8 +1117,8 @@ Nothing is below ground: it floats.
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
 | columns of the viaduct on the Rio shore | 10 | steel piles or Franki piles under a cap | 5 | 5 | 15 | estimated | [engenharia360.com](<https://engenharia360.com/conheca-os-aspectos-tecnicos-da-ponte-rio-niteroi-um-marco-na-engenharia-nacional/>) |
-| pier P38 on the Rio shore | 1 | steel piles or Franki piles under a cap | 12 | 6 | 15 | estimated | [engenharia360.com](<https://engenharia360.com/conheca-os-aspectos-tecnicos-da-ponte-rio-niteroi-um-marco-na-engenharia-nacional/>) |
-| bay piers, piles 16 m into the bed, 2 rows | 3 | cap on piles of 1.80 m | 17.9 | 7.1 | 16 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| pier P38 on the Rio shore | 1 | steel piles or Franki piles under a cap | 23 | 7 | 15 | estimated | [engenharia360.com](<https://engenharia360.com/conheca-os-aspectos-tecnicos-da-ponte-rio-niteroi-um-marco-na-engenharia-nacional/>) |
+| bay piers, piles 16 m into the bed | 3 | cap on piles of 1.80 m | 25 | 10.7 | 16 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 
 ## Rio-Niterói Bridge, Rio approach 3
 
@@ -1127,8 +1126,8 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| bay piers, piles 16 m into the bed, 2 rows | 5 | cap on piles of 1.80 m | 17.9 | 7.1 | 16 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 18 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 18 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 16 m into the bed | 5 | cap on piles of 1.80 m | 25 | 10.7 | 16 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 18 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 18 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 
 ## Rio-Niterói Bridge, Rio approach 4
 
@@ -1136,12 +1135,12 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| bay piers, piles 18 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 18 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 17 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 17 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 22 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 22 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 19 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 19 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 23 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 23 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 26 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 26 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 18 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 18 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 17 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 17 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 22 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 22 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 19 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 19 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 23 m into the bed | 2 | cap on piles of 1.80 m | 25 | 10.7 | 23 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 26 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 26 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 
 ## Rio-Niterói Bridge, Rio approach 5
 
@@ -1149,18 +1148,18 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| bay piers, piles 23 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 23 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 20 m into the bed, 2 rows | 3 | cap on piles of 1.80 m | 17.9 | 7.1 | 20 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 18 m into the bed, 2 rows | 4 | cap on piles of 1.80 m | 17.9 | 7.1 | 18 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 16 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 16 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 15 m into the bed, 2 rows | 4 | cap on piles of 1.80 m | 17.9 | 7.1 | 15 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 10 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 10 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 17 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 17 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 12 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 12 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 21 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 21 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 19 m into the bed, 2 rows | 5 | cap on piles of 1.80 m | 17.9 | 7.1 | 19 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 14 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 13 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 13 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 23 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 23 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 20 m into the bed | 3 | cap on piles of 1.80 m | 25 | 10.7 | 20 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 18 m into the bed | 4 | cap on piles of 1.80 m | 25 | 10.7 | 18 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 16 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 16 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 15 m into the bed | 4 | cap on piles of 1.80 m | 25 | 10.7 | 15 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 10 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 10 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 17 m into the bed | 2 | cap on piles of 1.80 m | 25 | 10.7 | 17 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 12 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 12 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 21 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 21 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 19 m into the bed | 5 | cap on piles of 1.80 m | 25 | 10.7 | 19 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 14 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 13 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 13 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 
 ## Rio-Niterói Bridge, Rio approach 6
 
@@ -1168,19 +1167,18 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| bay piers, piles 19 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 19 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 14 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 17 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 17 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 20 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 20 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 25 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 25 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 34 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 30 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 30 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 37 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 37 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 33 m into the bed, 3 rows | 7 | cap on piles of 1.80 m | 17.9 | 10.7 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 34 m into the bed, 3 rows | 4 | cap on piles of 1.80 m | 17.9 | 10.7 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 35 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 35 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 32 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 32 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 31 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 31 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 19 m into the bed | 2 | cap on piles of 1.80 m | 25 | 10.7 | 19 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 14 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 17 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 17 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 20 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 20 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 25 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 25 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 34 m into the bed | 5 | cap on piles of 1.80 m | 25 | 10.7 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 30 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 30 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 37 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 37 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 33 m into the bed | 7 | cap on piles of 1.80 m | 25 | 10.7 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 35 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 35 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 32 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 32 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 31 m into the bed | 1 | cap on piles of 1.80 m | 25 | 10.7 | 31 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | steel span piers | 1 | cap on 40 piles of 1.80 m | 28.7 | 17.9 | 29 | published | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 
 ## Rio-Niterói Bridge, navigation spans
