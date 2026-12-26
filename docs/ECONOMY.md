@@ -624,6 +624,13 @@ Each morning, after prices and hiring (`RunHotelNight`):
    ruleset's **tourist tax** (`base = "room_price"`; the default ruleset's
    `tourist` 3 %, France's `taxe_sejour`, Portugal's `taxa_turistica`, none
    until the assembleia creates it), through the ruleset's `tax_due` hook.
+   The guests of **hotels on airport land** (#1728, `AirportHotels.Night`,
+   `EconomyServices.AirportRooms`) pay the tourist tax with them, at the same
+   rate and on the same budget line: a room a party at the world price of a
+   night, for each night they sleep there. Those hotels are no firms, so
+   nothing else of theirs is in the economy; their stays are drawn again from
+   the seed and the day and asked for once, here, so a loaded game neither
+   pays a night twice nor misses one. `LastHotelNight` counts their rooms.
 3. **Tomorrow's arrivals book.** Business parties: 30 a day per 10 000 jobs
    in town arriving Sunday to Wednesday, 15 on Thursday, 3 to 4 at
    weekends; one guest, one to three nights, paying up to 1.3 to 1.9 times
@@ -817,7 +824,8 @@ nothing:
   each with its size, passengers, those ashore, its hours and Go to; those
   turned away; calls, passengers, fees and turned away so far.
 - **Hotels:** last night's rooms taken, occupancy, guests, what the rooms and
-  the tourist tax took, bookings and parties turned away; the eight largest
+  the tourist tax took (hotels on airport land included), bookings and parties
+  turned away; the eight largest
   hotels with tonight's rooms and guests, each with Go to.
 - **Attractions:** the extra holiday guests they bring together, and the 15
   most visited with visitors and tickets so far and Go to.

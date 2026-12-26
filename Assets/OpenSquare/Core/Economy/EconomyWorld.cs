@@ -30,6 +30,8 @@ namespace OpenSquare.Core.Economy
         public Freight.IFirmSidings Sidings;
         /// <summary>Null: airports trade by their runways alone (#1421; the simulation sets the trade of those with a cargo shed).</summary>
         public Transit.IAirTrade Air;
+        /// <summary>What the hotels on airport land let the night that starts on a day (#1728; the simulation asks the airports). Null: there are none.</summary>
+        public Func<int, RoomsLet> AirportRooms;
     }
 
     /// <summary>Something the player should hear about, turned into a notification by the simulation layer.</summary>

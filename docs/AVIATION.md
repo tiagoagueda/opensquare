@@ -1545,7 +1545,10 @@ airport's land, as many as 85 % of the rooms take, and spend their days in
 town as the city's hotel guests do (`AirportHotels`, `Tourism.PlanDays`):
 sights, meals, shops and events, counted among the tourists. They come and leave by
 plane. The parties are drawn again from the seed and the day, so nothing is
-saved. Their room price is the hotel firm's and pays the city no tax yet.
+saved. They pay the city's tourist tax as the guests of its other hotels do
+(#1728, [ECONOMY.md](ECONOMY.md) "Hotels and tourism"): each night they sleep there,
+a room a party at the world price of a night, which a city hotel opens with; these
+hotels are no firms with a price of their own. What the rooms earn is the hotel's.
 
 **Staff by employer** (#1452). `airport staff` and a row of the submenu, there
 with any airport tool in hand as the inside view's is, show the posts of the airport in view by employer, with an icon and
