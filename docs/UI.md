@@ -628,7 +628,8 @@ older city stays.
   building in hand, and not those that paint speed limits, lorry routes or
   low-traffic neighbourhoods, `HudTool.PutsUpBuildings`), lines on the ground run round
   the sites of dangerous goods: amber at the distance to keep, red at the least
-  one, one line round zones that meet. Round the part in hand run its own. With a
+  one, one line round zones that meet. Round the part in hand run its own, and round
+  each part of a ready-made terminal that can hold dangerous goods. With a
   part in hand the lines round the others are at the distances to that part: more
   than usual where their classes keep apart, one red line where the least is also
   the one to keep, none between a rack and a tank for one product in one terminal.

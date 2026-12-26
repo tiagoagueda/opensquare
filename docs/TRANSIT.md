@@ -5367,9 +5367,13 @@ what it holds of each kind, its trains and wagons, its posts and its bill.
 `FreightQueries.CheckPreset`). The same two yards at true size (`preset` in
 their type), put down in one go: every part is checked and priced as if drawn,
 and one that is refused refuses the whole. Parts of a kind the ruleset does not
-enable are left out. Its racks and tanks have their zones (below), also towards each
-other; none of its parts is marked for dangerous goods, which the player asks for by
-drawing one. It is a terminal of its own even beside another, and
+enable are left out. Every part that can have a mark has it, that for dangerous goods
+too (#1728, `PresetMarks`), and keeps the distances of a marked part drawn by hand
+(below), also towards the others: the tool shows the lines round them and the refusal
+before the click. With the goods of the base game all parts have the mark. Where a mod
+adds packaged dangerous goods, a part that would then stand too near its own neighbours
+goes without: the sheds beside their docks and, at the goods shed, the container pad
+across the track. Terminals that stand already keep the marks they have. It is a terminal of its own even beside another, and
 one undo takes it all back at its full price. The way to the line is not part of
 it or of its price: the player joins its tracks and pays for the points
 (`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
@@ -5438,6 +5442,16 @@ rack never has one.
   imported street is refused under the limit, and so is a landmark put down or moved
   by hand or proposed at its real place; those a new game places are not asked. The
   ground a landmark levels stays as it is under a terminal's parts.
+- **Passenger platforms** (#1728) keep the same distances as buildings, whichever is
+  drawn second (`PlatformZone`, `FreightZones.PlatformJudgement`): a drawn platform,
+  an island's two faces, a platform reshaped and a ready-made station's are refused
+  under the limit and warned about under the better distance, and so is a dangerous
+  part drawn near a platform. One on a viaduct or under the ground follows the rule
+  of roads: it passes 4.5 m or more over or under the goods' ground. A platform or a
+  part reshaped may stay as near as it was. Landmarks' own platforms, those an old
+  station is converted to, a monorail's (its station counts as a building) and the
+  stops of trams and buses in the street are not asked. An undo that puts a part
+  back does not ask about platforms: an older city may have them nearer.
 - **From each other** places and stores keep what the segregation table asks for
   their classes, and food keeps away from poison. Only a rack and a tank of the same
   terminal and the same product may touch; two racks, two tanks or another
@@ -5445,13 +5459,19 @@ rack never has one.
   (`FreightQueries.CheckPlatform`).
 - **Others' dangerous sites** count for a part being drawn, whoever owns them: the
   tank farms and jetties of ports and the fuel farms and fuel racks of airports. A
-  new one of these near a goods terminal is refused too. Among themselves, and
-  towards buildings and roads, ports and airports have only their own rules.
+  new one of these near a goods terminal is refused too. Among themselves ports and
+  airports have only their own rules, and ports also towards buildings and roads.
+- **Airport fuel** (#1728). A fuel farm or fuel rack keeps the 7.6 m to the city's
+  buildings and public roads as a terminal's tank does, whichever comes second
+  (`FreightZones.FuelRefusal`, `FreightQueries.AirportFuel`). Its own airport's
+  buildings and apron roads do not count, nor does the station in its terminal. An
+  older city may have them nearer: they stay, and an undo, a road put back as it was
+  and a city import are not asked about airport fuel at all.
 - **What stands is not asked again.** A converted yard's parts are spared among
   themselves and keep what stands beside them, but have a zone towards what comes. A
-  house whose plot reaches inside the limit is not pulled down for a bigger one, which
-  might not be allowed there; one already coming down may be rebuilt as near as it
-  stood. A road no wider stays, and
+  house near them is pulled down for a bigger one only if that has room no nearer than
+  the old one stood, or outside the limit (`RedevelopmentSystem.Room`, `BuildingRoom`;
+  docs/design/LAND.md). A road no wider stays, and
   a part resized is judged only against what it was not too near to already. An undo
   asks only for the limit, and only of what is not a converted yard's, whether it
   puts back a part, a road or a building (`FreightZones.PuttingBack`).

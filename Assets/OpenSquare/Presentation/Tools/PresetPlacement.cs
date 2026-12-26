@@ -68,6 +68,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 string what = piece.Offer.What;
                 if (what.Length > 0 && !carriers.Contains(what)) carriers.Add(what);
+                if (!exempt && piece.Offer.Danger.IsWarning && !carriers.Contains(piece.Offer.Danger.Reason)) carriers.Add(piece.Offer.Danger.Reason);
             }
 
             long cents = plan.Cents;

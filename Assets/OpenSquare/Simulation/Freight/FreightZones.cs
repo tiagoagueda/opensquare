@@ -19,9 +19,9 @@ namespace OpenSquare.Simulation.Freight
 {
     /// <summary>
     /// What freight terminals keep free (#1363), asked for every building and road about to be built: their own ground, and
-    /// the distance places and stores with dangerous goods keep from others (<see cref="HazardZones"/>). Only those of
-    /// freight terminals: ports and airports have rules of their own. What stands is never asked again, and a city without
-    /// terminals pays for one empty query.
+    /// the distance places and stores with dangerous goods, and the fuel farms and racks of airports (#1728), keep from
+    /// others (<see cref="HazardZones"/>). Ports have rules of their own. What stands is never asked again, and a city
+    /// without terminals and airports pays for one empty query.
     /// </summary>
     public static class FreightZones
     {
@@ -33,10 +33,11 @@ namespace OpenSquare.Simulation.Freight
         /// parts themselves: <see cref="FreightQueries.SiteRefusal"/> looks at each other's.
         /// </summary>
         /// <param name="replaces">The building it takes the place of: it may stand as near as that did.</param>
-        public static string BuildingRefusal(EntityManager em, in Rect2 footprint, Rect2? replaces = null)
+        /// <param name="own">The airport it is a part of, whose own fuel does not count.</param>
+        public static string BuildingRefusal(EntityManager em, in Rect2 footprint, Rect2? replaces = null, Airport own = null)
         {
             if (PartRefusal(em, footprint) is string there) return there;
-            foreach (HazardSite s in Dangerous(em, !PuttingBack))
+            foreach (HazardSite s in Dangerous(em, !PuttingBack, own, footprint.Centre))
             {
                 if (!HazardZones.Building(footprint, Only(s)).IsRefused) continue;
                 if (replaces.HasValue && HazardZones.Distance(footprint, s.Footprint) >= HazardZones.Distance(replaces.Value, s.Footprint) - 0.01f) continue;
@@ -55,10 +56,14 @@ namespace OpenSquare.Simulation.Freight
         // ---------------------------------------------------------------- roads
 
         /// <summary>Why a public road may not run there: too near dangerous goods. On a bridge or in a tunnel it may pass over or under them. Not for tracks, which may.</summary>
-        public static string RoadRefusal(EntityManager em, in Bezier3 curve, float startY, float endY, bool mayPassOverOrUnder, float halfWidth) =>
-            HazardZones.Road(curve, startY, endY, mayPassOverOrUnder, halfWidth, Dangerous(em)).IsRefused ? FreightPlaceRules.TooNearDanger : null;
+        /// <param name="asItStood">It goes back where it was, or comes from a map: airport fuel, which an older city may have nearer, does not count.</param>
+        public static string RoadRefusal(EntityManager em, in Bezier3 curve, float startY, float endY, bool mayPassOverOrUnder, float halfWidth, bool asItStood = false) =>
+            HazardZones.Road(curve, startY, endY, mayPassOverOrUnder, halfWidth, Dangerous(em, fuel: !asItStood)).IsRefused ? FreightPlaceRules.TooNearDanger : null;
 
-        /// <summary>The same for one laid again by an undo (#1646): only what was built since counts, and never a converted yard, which keeps no distance to what stood by it.</summary>
+        /// <summary>
+        /// The same for one laid again by an undo (#1646): only what was built since counts, and never a converted yard, which
+        /// keeps no distance to what stood by it, nor airport fuel, which an older city may have nearer (#1728).
+        /// </summary>
         internal static string RoadAgainRefusal(EntityManager em, in Bezier3 curve, float startY, float endY, bool mayPassOverOrUnder, float halfWidth, FreightStood stood)
         {
             if (!FreightQueries.Any(em)) return null;
@@ -71,24 +76,19 @@ namespace OpenSquare.Simulation.Freight
             return null;
         }
 
-        /// <summary>Set while an undo gives roads the sections they had, or puts buildings back: a converted yard's parts, which stood nearer, do not count against them.</summary>
+        /// <summary>Set while an undo gives roads the sections they had, or puts buildings back: a converted yard's parts and airport fuel, which may have stood nearer, do not count against them.</summary>
         internal static bool PuttingBack;
 
         /// <summary>Why a road or track may not become another section: it would be a wider road, too near dangerous goods. One no wider may stay as near as it is.</summary>
         internal static string WideningRefusal(EntityManager em, Entity segment, CrossSection to)
         {
-            if (to == null || to.Network != TrackNetwork.Road || !FreightQueries.Any(em) || !em.HasComponent<RoadSegment>(segment)) return null;
+            if (to == null || to.Network != TrackNetwork.Road || !HasDanger(em) || !em.HasComponent<RoadSegment>(segment)) return null;
             CrossSection now = SegmentCrossSection.Read(em, segment);
             if (now.Network == TrackNetwork.Road && to.HalfWidth <= now.HalfWidth + 0.001f) return null;
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             bool separate = IsSeparate(em, segment, s);
-            foreach (FreightQueries.HazardPart p in FreightQueries.FreightHazards(em))
-            {
-                if (p.Site.Classes == 0 || (PuttingBack && p.Converted)) continue;
-                if (HazardZones.Road(s.Curve, s.Curve.A.y, s.Curve.D.y, separate, math.max(0f, to.HalfWidth - (PuttingBack ? Grace : 0f)), Only(p.Site)).IsRefused) return FreightPlaceRules.TooNearDanger;
-            }
-
-            return null;
+            float half = math.max(0f, to.HalfWidth - (PuttingBack ? Grace : 0f));
+            return HazardZones.Road(s.Curve, s.Curve.A.y, s.Curve.D.y, separate, half, Dangerous(em, !PuttingBack)).IsRefused ? FreightPlaceRules.TooNearDanger : null;
         }
 
         /// <summary>Whether a road is on a bridge or in a tunnel, so that its height counts.</summary>
@@ -100,7 +100,7 @@ namespace OpenSquare.Simulation.Freight
         /// </summary>
         internal static string RingRefusal(EntityManager em, RoundaboutPlan plan)
         {
-            if (plan?.Ring == null || !FreightQueries.Any(em)) return null;
+            if (plan?.Ring == null || !HasDanger(em)) return null;
             float y = plan.Centre.y, radius = plan.Spec.CentreRadius;
             for (int i = 0; i < 4; i++)
             {
@@ -146,24 +146,50 @@ namespace OpenSquare.Simulation.Freight
             FreightQueries.Any(em) && FreightQueries.PortSite(definition, position, yawDegrees, EconomySession.Catalog?.Goods, out HazardSite site) ? SiteRefusal(em, site) : null;
 
         /// <summary>
-        /// Why an airport may not be laid out so: a new one over a part of a goods terminal, or a new building or fuel farm on
-        /// or too near one. What <paramref name="self"/> has already is not asked again.
+        /// Why an airport may not be laid out so: a new one over a part of a goods terminal, a new building or fuel farm on
+        /// or too near one, or new fuel too near the city's buildings and public roads (#1728). What <paramref name="self"/>
+        /// has already is not asked again.
         /// </summary>
-        public static string AirportRefusal(EntityManager em, AirportLayout layout, Airport self)
+        public static string AirportRefusal(EntityManager em, AirportLayout layout, Airport self) =>
+            layout == null ? null : TerminalsRefusal(em, layout, self) ?? FuelRefusal(em, layout.Plan, self);
+
+        // Its new or changed parts against the goods terminals, and its buildings against other airports' fuel.
+        static string TerminalsRefusal(EntityManager em, AirportLayout layout, Airport self)
         {
-            if (layout == null || !FreightQueries.Any(em)) return null;
+            if (!HasDanger(em)) return null;
             // A new airport's whole outline; of one that stands, the ground of its new parts, as with the city's roads and buildings (#1703).
             if (self == null ? PartRefusal(em, AirportEditor.Footprint(layout)) != null : AirportEditor.AddedOverGoods(em, layout, self)) return PartThere;
             if (layout.Plan == null) return null;
             foreach (AirportPart p in layout.Plan.Parts)
             {
-                AirportPart was = self?.Plan?.Find(p.Id);
-                if (was != null && was.Kind == p.Kind && was.At == p.At && was.HeadingDeg == p.HeadingDeg && AirportPartCatalog.Size(was) == AirportPartCatalog.Size(p)) continue;
-                bool fuel = p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.FuelRack;
-                if (fuel && SiteRefusal(em, FreightQueries.FuelSite(p)) is string near) return near;
-                if (StandsAsBuilding(p) && BuildingRefusal(em, AirportEditor.FootprintOf(p)) is string refusal) return refusal;
+                if (Unchanged(p, self)) continue;
+                if (FreightQueries.IsFuel(p) && SiteRefusal(em, FreightQueries.FuelSite(p)) is string near) return near;
+                if (StandsAsBuilding(p) && BuildingRefusal(em, AirportEditor.FootprintOf(p), null, self) is string refusal) return refusal;
                 // A lorry yard is open ground outside the fence (#1421): it keeps no distance, but it does not lie over a terminal's part.
                 if (!StandsAsBuilding(p) && AirportCargo.IsLandside(p.Kind) && PartRefusal(em, AirportEditor.FootprintOf(p)) is string over) return over;
+            }
+
+            return null;
+        }
+
+        static bool Unchanged(AirportPart p, Airport self)
+        {
+            AirportPart was = self?.Plan?.Find(p.Id);
+            return was != null && was.Kind == p.Kind && was.At == p.At && was.HeadingDeg == p.HeadingDeg && AirportPartCatalog.Size(was) == AirportPartCatalog.Size(p);
+        }
+
+        // Its new or larger fuel farms and racks against the city's buildings and public roads, not the airport's own. What stood too near the smaller farm already is not asked about.
+        static string FuelRefusal(EntityManager em, AirportPlan plan, Airport self)
+        {
+            if (plan == null) return null;
+            foreach (AirportPart p in plan.Parts)
+            {
+                if (!FreightQueries.IsFuel(p) || Unchanged(p, self)) continue;
+                AirportPart was = self?.Plan?.Find(p.Id);
+                List<HazardSite> now = was != null && FreightQueries.IsFuel(was) ? new List<HazardSite> { FreightQueries.FuelSite(was) } : null;
+                Rect2 ground = AirportEditor.FootprintOf(p);
+                Judgement others = FreightSurroundings.Of(em, new List<Rect2> { ground }, now, plan, self).Judge(ground);
+                if (others.IsRefused) return others.Reason;
             }
 
             return null;
@@ -196,6 +222,30 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>Why a station's building or street entrance may not stand there; null for its other parts.</summary>
         internal static string StationRefusal(EntityManager em, in StationPart p) => StandsAsBuilding(p) ? BuildingRefusal(em, GroundOf(p)) : null;
 
+        /// <summary>
+        /// How a passenger platform stands to dangerous goods (#1728): refused under the limit, warned about under the preferred
+        /// distance. On a viaduct or in a tunnel it passes over or under them, as a road does.
+        /// </summary>
+        /// <param name="platform">The platform reshaped, if any: it may stay as near as it is.</param>
+        internal static Judgement PlatformJudgement(EntityManager em, Entity segment, PlatformPlan plan, Entity platform = default)
+        {
+            Judgement worst = Judgement.Ok;
+            if (!HasDanger(em)) return worst;
+            List<PlatformZone.Piece> pieces = PlatformZone.Pieces(plan);
+            if (pieces.Count == 0) return worst;
+            bool separate = PlatformBuilds.LevelOf(em, segment, plan.From, plan.To) != StationLevel.Surface;
+            List<PlatformZone.Piece> old = platform == Entity.Null ? null : PlatformZone.Pieces(StationQueries.Plan(em, platform));
+            bool oldSeparate = old != null && StationPartPlacer.LevelOf(em, platform) != StationLevel.Surface;
+            foreach (HazardSite s in Dangerous(em, at: pieces[pieces.Count / 2].Ground.Centre))
+            {
+                Judgement j = PlatformZone.Judge(pieces, separate, s);
+                if (j.IsOk || (old != null && PlatformZone.Distance(pieces, separate, s) >= PlatformZone.Distance(old, oldSeparate, s) - 0.01f)) continue;
+                worst = Judgement.Worst(worst, j);
+            }
+
+            return worst;
+        }
+
         /// <summary>Whether a placed model is a building, which keeps its distance; street furniture, trees and vehicles are none.</summary>
         public static bool IsBuilding(AssetDefinition d) => d.Type != BuildingType.Prop && d.Type != BuildingType.Vehicle;
 
@@ -211,14 +261,26 @@ namespace OpenSquare.Simulation.Freight
 
         static readonly List<HazardSite> s_Dangerous = new List<HazardSite>();
 
-        // The terminals' places and stores with dangerous goods.
-        static List<HazardSite> Dangerous(EntityManager em, bool converted = true)
+        /// <summary>Whether there is anything at all to keep a distance to.</summary>
+        internal static bool HasDanger(EntityManager em) => FreightQueries.Any(em) || FreightQueries.AirportFuel(em).Count > 0;
+
+        // The terminals' places and stores with dangerous goods, and the airports' fuel, but not that of the airport a part is
+        // of or whose terminal has the station (at) in it. An undo asks about no airport fuel: what stood nearer cannot be told.
+        static List<HazardSite> Dangerous(EntityManager em, bool converted = true, Airport own = null, float2? at = null, bool fuel = true)
         {
             s_Dangerous.Clear();
-            if (!FreightQueries.Any(em)) return s_Dangerous;
-            foreach (FreightQueries.HazardPart p in FreightQueries.FreightHazards(em))
+            if (FreightQueries.Any(em))
             {
-                if (p.Site.Classes != 0 && (converted || !p.Converted)) s_Dangerous.Add(p.Site);
+                foreach (FreightQueries.HazardPart p in FreightQueries.FreightHazards(em))
+                {
+                    if (p.Site.Classes != 0 && (converted || !p.Converted)) s_Dangerous.Add(p.Site);
+                }
+            }
+
+            if (!fuel || PuttingBack) return s_Dangerous;
+            foreach ((Airport airport, HazardSite site) in FreightQueries.AirportFuel(em))
+            {
+                if (airport != own && !(at.HasValue && AirportEditor.InTerminal(airport.Plan, at.Value))) s_Dangerous.Add(site);
             }
 
             return s_Dangerous;

@@ -210,14 +210,17 @@ namespace OpenSquare.Tests
             }
         }
 
-        [Test]
-        public void AHouseByAnOilTankIsNotPulledDown()
+        /// <summary>#1728: until then it stayed, for its whole plot was measured. The tank stands so far behind the plot, or that far in it.</summary>
+        [TestCase(3f)]
+        [TestCase(-4f)]
+        public void AHouseByAnOilTankMakesWayForOneNoNearer(float behindPlot)
         {
             using var world = new World("Redevelopment test");
             EntityManager em = world.EntityManager;
             Entity e = OldHouse(em, out EntityQuery clockQuery, 4);
             SimClock clock = clockQuery.GetSingleton<SimClock>();
-            Rect2 plot = em.GetComponentData<Building>(e).Plot;
+            Building old = em.GetComponentData<Building>(e);
+            Rect2 plot = old.Plot;
             ZoneCatalog.Set(new[] { Houses(30f, 2.5f, 0.5f) }, new ConstructionRules());
             RedevelopmentSystem.ChanceScale = 1e6f;
             FreightFixtures.ResetRules();
@@ -225,15 +228,54 @@ namespace OpenSquare.Tests
             EconomySession.Prepare(FreightFixtures.Goods, null);
             try
             {
-                // Of a converted yard, 3 m behind the plot.
+                // Of a converted yard.
                 Entity terminal = em.CreateEntity(typeof(FreightTerminal)), tank = em.CreateEntity(typeof(FreightStorage));
                 em.SetComponentData(tank, new FreightStorage
                 {
                     Kind = FreightStorageKind.Tank, Product = TankProduct.Oil, Flags = PlaceFlags.Exempt | PlaceFlags.Legacy, Terminal = terminal, Step = 1_000,
-                    Centre = plot.Centre - plot.Forward * (plot.HalfSize.y + 10f), Size = new float2(14f, 14f), Yaw = math.degrees(math.atan2(plot.Forward.x, plot.Forward.y)),
+                    Centre = plot.Centre - plot.Forward * (plot.HalfSize.y + behindPlot + 7f), Size = new float2(14f, 14f), Yaw = math.degrees(math.atan2(plot.Forward.x, plot.Forward.y)),
                 });
                 Assert.That(FreightZones.BuildingRefusal(em, plot), Is.EqualTo(FreightPlaceRules.TooNearDanger));
-                Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), MapSession.Current), Is.Zero, "the bigger one could be refused, and the plot stay empty");
+                Rect2 danger = FreightQueries.FreightHazards(em)[0].Site.Footprint;
+                Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), MapSession.Current), Is.EqualTo(1));
+                clock.CalendarMs = em.GetComponentData<UnderDemolition>(e).EndMs;
+                ConstructionSystem.Run(em, clock, MapSession.Current);
+                using EntityQuery buildings = em.CreateEntityQuery(typeof(Building));
+                using NativeArray<Building> all = buildings.ToComponentDataArray<Building>(Allocator.Temp);
+                Assert.That(all.Length, Is.EqualTo(1), "the plot does not stay empty");
+                Assert.That(all[0].FloorArea, Is.GreaterThan(old.FloorArea), "bigger");
+                float least = math.min(FreightPlaceRules.Current.DangerousZone.Hard, HazardZones.Distance(old.Footprint, danger));
+                Assert.That(HazardZones.Distance(all[0].Footprint, danger), Is.GreaterThanOrEqualTo(least - 0.05f), "no nearer than before, or outside the limit");
+            }
+            finally
+            {
+                EconomySession.Reset();
+            }
+        }
+
+        [Test]
+        public void AHouseThatLeavesNoRoomByAnOilTankStays()
+        {
+            using var world = new World("Redevelopment test");
+            EntityManager em = world.EntityManager;
+            Entity e = OldHouse(em, out EntityQuery clockQuery, 4);
+            SimClock clock = clockQuery.GetSingleton<SimClock>();
+            Rect2 house = em.GetComponentData<Building>(e).Footprint;
+            ZoneCatalog.Set(new[] { Houses(30f, 2.5f, 0.5f) }, new ConstructionRules());
+            RedevelopmentSystem.ChanceScale = 1e6f;
+            FreightFixtures.ResetRules();
+            EconomySession.Reset();
+            EconomySession.Prepare(FreightFixtures.Goods, null);
+            try
+            {
+                // An older city's, on the very ground: nothing new may stand there.
+                Entity terminal = em.CreateEntity(typeof(FreightTerminal)), tank = em.CreateEntity(typeof(FreightStorage));
+                em.SetComponentData(tank, new FreightStorage
+                {
+                    Kind = FreightStorageKind.Tank, Product = TankProduct.Oil, Flags = PlaceFlags.Exempt | PlaceFlags.Legacy, Terminal = terminal, Step = 1_000,
+                    Centre = house.Centre, Size = new float2(4f, 4f),
+                });
+                Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), MapSession.Current), Is.Zero, "the plot would stay empty");
                 Assert.That(em.HasComponent<UnderDemolition>(e), Is.False);
                 em.DestroyEntity(tank);
                 Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), MapSession.Current), Is.EqualTo(1), "without it, it goes like any other");

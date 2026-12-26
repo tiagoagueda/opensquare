@@ -44,6 +44,8 @@ namespace OpenSquare.Simulation.Freight
         static readonly List<HazardPart> s_Freight = new List<HazardPart>();
         static readonly List<Entity> s_Parcels = new List<Entity>();
         static readonly List<HazardSite> s_Others = new List<HazardSite>();
+        static (ulong world, AirportBook airports, int airportVersion, TerrainMap map, uint ground) s_FuelKey;
+        static readonly List<(Airport airport, HazardSite site)> s_Fuel = new List<(Airport, HazardSite)>();
 
         /// <summary>
         /// Every place and store of the freight terminals, by persistent id, then the port tank farms and jetties and the
@@ -178,17 +180,33 @@ namespace OpenSquare.Simulation.Freight
             s_OtherKey = key;
             s_Others.Clear();
             if (catalog != null && goods != null) AddPorts(em, catalog, goods);
+            foreach ((Airport _, HazardSite site) in AirportFuel(em)) s_Others.Add(site);
+            return s_Others;
+        }
+
+        /// <summary>The fuel farms and fuel racks of the airports as sites, each with its airport (#1728).</summary>
+        internal static List<(Airport airport, HazardSite site)> AirportFuel(EntityManager em)
+        {
+            AirportBook airports = AirportEditor.Book(em);
+            TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
+            var key = (em.World.SequenceNumber, airports, airports.Version, map, map?.DeltaRevision ?? 0u);
+            if (key.Equals(s_FuelKey)) return s_Fuel;
+            s_FuelKey = key;
+            s_Fuel.Clear();
             foreach (Airport a in airports.All)
             {
                 if (a.Plan == null) continue;
                 foreach (AirportPart p in a.Plan.Parts)
                 {
-                    if (p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.FuelRack) s_Others.Add(FuelSite(p));
+                    if (IsFuel(p)) s_Fuel.Add((a, FuelSite(p)));
                 }
             }
 
-            return s_Others;
+            return s_Fuel;
         }
+
+        /// <summary>Whether an airport's part holds fuel.</summary>
+        internal static bool IsFuel(AirportPart p) => p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.FuelRack;
 
         /// <summary>An airport's fuel farm or fuel rack as a site.</summary>
         internal static HazardSite FuelSite(AirportPart part) => OtherSite(AirportEditor.FootprintOf(part), HazardSources.JetFuel, false);
@@ -293,7 +311,8 @@ namespace OpenSquare.Simulation.Freight
             AddParcels(em, sites);
             sites.AddRange(OtherHazards(em));
             if (now != null) sites.RemoveAll(s => now.Exists(n => HazardSources.TooNear(n, s)));
-            FreightSurroundings around = like.Classes != 0 ? FreightSurroundings.Of(em, ground, now) : null;
+            // Not platforms: one of an older city may have stood nearer, and cannot be told from a newer one (#1728).
+            FreightSurroundings around = like.Classes != 0 ? FreightSurroundings.Of(em, ground, now, platforms: false) : null;
             foreach (Rect2 r in ground)
             {
                 // A hand's breadth of grace, for its strip is measured in other pieces than when it was drawn.
@@ -313,8 +332,5 @@ namespace OpenSquare.Simulation.Freight
 
             return null;
         }
-
-        /// <summary>The flags a part of a ready-made terminal has: all but dangerous goods, whose zone the player asks for by drawing.</summary>
-        internal static PlaceFlags ReadyMade(PlaceFlags flags) => flags & ~PlaceFlags.DangerousGoods;
     }
 }

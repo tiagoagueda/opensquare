@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -97,6 +98,26 @@ namespace OpenSquare.Tests
             Assert.That(plan.Refusal?.Check, Is.EqualTo(PlatformCheck.Structure));
             Assert.That(plan.Reason, Is.EqualTo(PlatformOffers.FixedDeck));
             Assert.That(plan.Judgements.Single(j => j.Check == PlatformCheck.Structure).From, Is.EqualTo(plan.From));
+        }
+
+        [Test]
+        public void DangerousGoodsWarnOrRefuseThePlan()
+        {
+            PlatformPlan plan = Plan();
+            int before = plan.Judgements.Count;
+            PlatformOffer offer = PlatformOffers.For(plan, default, Eu);
+            PlatformOffers.Judge(plan, offer);
+            Assert.That(plan.Judgements.Count, Is.EqualTo(before), "nothing dangerous near");
+
+            offer.Danger = new Judgement(LimitVerdict.Warn, FreightPlaceRules.NearDanger, 10f, 15f);
+            PlatformOffers.Judge(plan, offer);
+            Assert.That(plan.Allowed, Is.True);
+            Assert.That(plan.Judgements.Single(j => j.Check == PlatformCheck.Danger).Judgement.Reason, Is.EqualTo(FreightPlaceRules.NearDanger));
+
+            offer.Danger = new Judgement(LimitVerdict.Refuse, FreightPlaceRules.TooNearDanger, 5f, 7.6f);
+            PlatformOffers.Judge(plan, offer);
+            Assert.That(plan.Refusal?.Check, Is.EqualTo(PlatformCheck.Danger));
+            Assert.That(plan.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
         }
 
         [Test]
