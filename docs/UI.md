@@ -1722,7 +1722,8 @@ school", with its place where it is known), and the celebration banner with
 its sound and camera glance ([ACHIEVEMENTS.md](ACHIEVEMENTS.md),
 "Celebration"; the same **Look at achievements** setting turns the glance
 off). Service buildings and transport facilities open at once, within a
-second of play. Roads and tracks (the `roads` and `transport` tags) open
+second of play. An airport, heliport or seaplane base opens when it takes its
+first flights (issue #1703), and at once where it is built at once. Roads and tracks (the `roads` and `transport` tags) open
 when the road works that started as they were paid for are done, and the
 tunnels dug with them too (`ChronicleSystem.StillBuilding`, `RoadTunnel`'s
 works), at a place on them; pulled down before
