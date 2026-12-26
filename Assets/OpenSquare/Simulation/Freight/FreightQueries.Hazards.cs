@@ -332,8 +332,5 @@ namespace OpenSquare.Simulation.Freight
 
             return null;
         }
-
-        /// <summary>The flags a part of a ready-made terminal has: all but dangerous goods, whose zone the player asks for by drawing.</summary>
-        internal static PlaceFlags ReadyMade(PlaceFlags flags) => flags & ~PlaceFlags.DangerousGoods;
     }
 }

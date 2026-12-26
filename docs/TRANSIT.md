@@ -5367,9 +5367,13 @@ what it holds of each kind, its trains and wagons, its posts and its bill.
 `FreightQueries.CheckPreset`). The same two yards at true size (`preset` in
 their type), put down in one go: every part is checked and priced as if drawn,
 and one that is refused refuses the whole. Parts of a kind the ruleset does not
-enable are left out. Its racks and tanks have their zones (below), also towards each
-other; none of its parts is marked for dangerous goods, which the player asks for by
-drawing one. It is a terminal of its own even beside another, and
+enable are left out. Every part that can have a mark has it, that for dangerous goods
+too (#1728, `PresetMarks`), and keeps the distances of a marked part drawn by hand
+(below), also towards the others: the tool shows the lines round them and the refusal
+before the click. With the goods of the base game all parts have the mark. Where a mod
+adds packaged dangerous goods, a part that would then stand too near its own neighbours
+goes without: the sheds beside their docks and, at the goods shed, the container pad
+across the track. Terminals that stand already keep the marks they have. It is a terminal of its own even beside another, and
 one undo takes it all back at its full price. The way to the line is not part of
 it or of its price: the player joins its tracks and pays for the points
 (`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
