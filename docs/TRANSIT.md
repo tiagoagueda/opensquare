@@ -1259,7 +1259,7 @@ keep working.
 |---|---|---|---|
 | On the pavement, traffic lanes between it and the track | **Kerbside stop**: the tram stops at its track, people cross the lanes between | trams and buses | the lanes between wait behind the tram while its doors are open |
 | On the pavement, nothing that drives between (track on its own right of way, a buffer) | plain stop at the kerb | trams and buses | - |
-| Over the traffic lanes beyond an island's width of the track, or anywhere beside the track where an island would leave less than a 2.75 m lane | **Boarding cape**: the pavement raised and brought out to the track, taking the lanes between | trams only | the lanes it takes run over the track past it, and wait behind the tram until it sets off (#1286) |
+| Over the traffic lanes beyond an island's width of the track, or anywhere beside the track where an island would leave less than a 2.75 m lane | **Boarding cape**: the pavement raised and brought out to the track, taking the lanes between | trams only | the lanes it takes run over the track past it, and wait behind the tram, or the bus where buses call too (#1611), until it sets off (#1286) |
 | Within 2.5 m of the outer track | **Side island**, part of the street's layout: it takes the buffer beside the track, then narrows the next lane (none below 2.75 m), or takes it whole and the lane beyond carries on | trams only | - |
 | Between two tracks with nothing that drives between them | **Central platform**: on the median when it is at least 2 m wide; else 3 m wide with the tracks spread 1.5 m round it, taking the buffers and narrowing the lanes beside them (each no narrower than 2.75 m) | trams only | - |
 
@@ -1288,6 +1288,13 @@ from every player's view, wait too (#1287): on a held lane their free run
 ends at the held place, and starts again from there when the lane is let
 go, so they lose the same wait as in view; those past the place already run
 on.
+
+At a cape buses call at too (#1558) the lanes are held in the same way behind a
+bus (#1611), for as long as it stands there. The bus is in the cars' own lane,
+so when it sets off it goes back into it ahead of those waiting behind it: it
+needs no more room than it stands on, and one of them that has already asked
+for its turn at the junction asks again from behind it
+(`TrafficSim.SetsOffFromCape`). At other stops a bus holds nobody.
 
 Drawn: the kerbside stop as its own model on the pavement (shelter, totem,
 a sign for the traffic and the yellow kerb line,
@@ -1331,7 +1338,7 @@ at its start a tram about to arrive goes first, else the nearer, so two streams
 zip together. Nobody changes lanes there. Vehicles in shared stretches, and
 coming to them, are left to the managed step as held ones are; those moved by
 events, out of every view, keep to their own lane's queue and only wait behind
-the standing tram. At a cape the lanes are held until the tram sets off, for at
+the standing tram or bus. At a cape the lanes are held until it sets off, for at
 most two minutes after its doors shut, so one laying over there does not close
 the street.
 
@@ -3347,7 +3354,7 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   beside the track is broken for the stop), with no solid line on its side towards the track. Elsewhere the tool refuses
   with the reason (a kerbside tram stop: buses have their own stop at the kerb; track used both ways; no lane; a solid line).
 - **At a cape** the lanes it takes already run over the track beside it (#1286): a bus stops in its own lane there, on
-  the track's path. (Cars do not wait behind a bus standing there yet, only behind a tram.)
+  the track's path. Cars wait behind it there as behind a tram (#1611, *Traffic at kerbside stops and capes*).
 - **At an island** the track takes buses along its street (`Lane.TakesBuses`, from `LaneNetwork.BusTracks`, filled by
   `TransportEditor.BusTracksBySegment`): it becomes the neighbour of the lane beyond the island, buses change into it
   before the boarding and out after it (never along the boarding, `TrafficNetwork.ChangeOpenAt`; never by choice, only
@@ -3378,7 +3385,7 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   stop's length. A vehicle takes the berth behind the last one standing, as it cannot pass it, or waits for one, doors
   shut, and leaves after those ahead of it, also one still looking for a gap to pull out into (but it waits for none more
   than 2 minutes after that one's doors shut). At a cape
-  a bus coming up behind a standing tram waits behind its tail with the cars, and takes its berth when the tram has gone.
+  a bus coming up behind a standing tram or bus waits behind its tail with the cars, and takes its berth when that one has gone.
 - **Only trams have a tram's priority** (#1568): where trams have right of way at a junction without signals, road users
   do not give way to a bus coming along an island's track as to a tram, and signals detect it as near as any bus.
 - **Step-free**: the platform keeps the tram's height (one height for both); a bus boards it by a bus's rules

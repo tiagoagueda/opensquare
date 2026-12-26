@@ -93,8 +93,8 @@ namespace OpenSquare.Tests
             Assert.That(sim.Stats.Arrived, Is.EqualTo(40));
         }
 
-        /// <summary>Trams calling at the cape, and cars in both lanes beside it.</summary>
-        static (TrafficSim sim, BusService trams) TramsAndCars()
+        /// <summary>Trams (or buses) calling at the cape, and cars in both lanes beside it.</summary>
+        static (TrafficSim sim, BusService trams) TramsAndCars(bool buses = false)
         {
             var sim = new TrafficSim(Street(RoadPresets.TramAvenue, TrafficSide.Right, 8f));
             foreach (int lane in sim.Network.SharedStretches[0].Lanes)
@@ -103,14 +103,15 @@ namespace OpenSquare.Tests
                 for (int i = 0; i < 60; i++) sim.AddTrip(TravelMode.Car, lane, 22f, lane, sim.Network.Lanes[lane].Length - 8f, (ulong)(i * 10 * SimConstants.TicksPerSecond));
             }
 
-            return (sim, TramsOn(sim));
+            return (sim, TramsOn(sim, buses));
         }
 
-        static BusService TramsOn(TrafficSim sim)
+        static BusService TramsOn(TrafficSim sim, bool buses = false)
         {
             var trams = new BusService();
             trams.SetKerbsideStops(new Dictionary<long, float2[]> { [4] = new[] { new float2(Stop, -5.425f), new float2(Stop, -8.675f), new float2(Stop, -1.6f) } }, new long[] { 4 });
-            var line = new BusLineInput { Number = 1, Shape = LineShape.Loop, Timetable = Timetable.Every(120), VehicleType = "tram.lowfloor", Depot = (1, new float2(-290, 14.3f)), Buses = 2 };
+            var line = new BusLineInput { Number = 1, Shape = LineShape.Loop, Timetable = Timetable.Every(120), Depot = (1, new float2(-290, 14.3f)), Buses = 2 };
+            if (!buses) line.VehicleType = "tram.lowfloor";
             line.Stops.AddRange(new List<(long, float2)> { (5, new float2(-200, -14.3f)), (4, new float2(Stop, -8f)), (3, new float2(200, 14.3f)), (2, new float2(-200, 14.3f)) });
             trams.Rebuild(sim, new[] { line }, 0);
             return trams;
@@ -155,6 +156,74 @@ namespace OpenSquare.Tests
             Assert.That(stood, Is.GreaterThan(10 * SimConstants.TicksPerSecond), "trams called there");
             Assert.That(sim.Stats.StuckRemovals, Is.EqualTo(0));
             Assert.That(sim.Stats.Arrived, Is.GreaterThanOrEqualTo(110), "and the cars got past");
+        }
+
+        [Test]
+        public void CarsWaitBehindABusStandingAtACapeUntilItSetsOff([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail)
+        {
+            // #1611: the bus stands in the cars' own lane there, and goes back into it ahead of those waiting behind it.
+            (TrafficSim sim, BusService buses) = TramsAndCars(buses: true);
+            sim.SetDetail(detail, default);
+            SharedStretch shared = sim.Network.SharedStretches[0];
+            BusService.Line line = buses.Lines[0];
+            Assert.That(line.Travel, Is.EqualTo(TravelMode.Bus));
+            int stood = 0, settingOff = 0;
+            for (int i = 0; i < 15 * 60 * SimConstants.TicksPerSecond; i++)
+            {
+                sim.Step(sim.Tick + 1);
+                buses.Update(sim.Tick, Noon);
+                bool waits = false;
+                foreach (BusService.Run run in line.Runs)
+                {
+                    if (run.At < 0 || line.Round[run.At].Key != 4) continue;
+                    waits |= run.Agent >= 0 && !sim.Agents[run.Agent].Spawned && !sim.Agents[run.Agent].Finished;
+                    if (run.Agent >= 0) continue;
+                    stood++;
+                    Assert.That(System.Array.IndexOf(shared.Lanes, run.Lane), Is.GreaterThanOrEqualTo(0), "in a lane the cape takes");
+                    float front = sim.Network.Lanes[run.Lane].Path.PointAt(run.Distance).x, tail = front - line.ProfileFor(run).Length;
+                    foreach (int lane in buses.KerbsideLanesOf(4))
+                    {
+                        Assert.That(sim.TryStopHold(lane, out _), Is.True, "held for as long as it stands");
+                        if (detail != DetailMode.Everything) continue;
+                        foreach (int id in sim.QueueOf(lane))
+                        {
+                            TrafficAgent car = sim.Agents[id];
+                            float x = sim.Network.Lanes[lane].Path.PointAt(car.Distance).x;
+                            bool onTrack = car.Distance > shared.From[System.Array.IndexOf(shared.Lanes, lane)] + 1f;
+                            Assert.That(!onTrack || x <= tail + 0.1f || x - car.Profile.Length >= front - 0.1f, Is.True, $"car {id} at {x} with the bus from {tail} to {front}, tick {sim.Tick}");
+                        }
+                    }
+                }
+
+                settingOff = waits ? settingOff + 1 : 0;
+                Assert.That(settingOff, Is.LessThan(10 * SimConstants.TicksPerSecond), "the bus goes before those waiting behind it, tick " + sim.Tick);
+            }
+
+            Assert.That(stood, Is.GreaterThan(10 * SimConstants.TicksPerSecond), "buses called there");
+            Assert.That(sim.Stats.StuckRemovals, Is.EqualTo(0));
+            Assert.That(buses.Stats.Lost, Is.EqualTo(0));
+            Assert.That(sim.Stats.Arrived, Is.GreaterThanOrEqualTo(110), "and the cars got past");
+        }
+
+        [Test]
+        public void ABusGoesOnFromACapeWithTheCarsCloseBehindIt()
+        {
+            // They stand 2 m behind its tail, less than the room a vehicle appearing elsewhere needs behind it.
+            var sim = new TrafficSim(Street(RoadPresets.TramAvenue, TrafficSide.Right, 8f));
+            SharedStretch shared = sim.Network.SharedStretches[0];
+            int lane = System.Array.Find(shared.Lanes, l => TrafficNetwork.Allows(sim.Network.Lanes[l], TravelMode.Bus) && TrafficNetwork.Allows(sim.Network.Lanes[l], TravelMode.Car));
+            float front = (shared.From[System.Array.IndexOf(shared.Lanes, lane)] + shared.To[System.Array.IndexOf(shared.Lanes, lane)]) * 0.5f, end = sim.Network.Lanes[lane].Length - 8f;
+            int bus = sim.AddTrip(TravelMode.Bus, lane, front, lane, end, (ulong)(60 * SimConstants.TicksPerSecond));
+            float held = front - sim.Agents[bus].Profile.Length - BusService.KerbsideHoldBack;
+            sim.SetStopHold(lane, held);
+            for (int i = 0; i < 12; i++) sim.AddTrip(TravelMode.Car, lane, 22f, lane, end, (ulong)(i * 3 * SimConstants.TicksPerSecond));
+            for (int i = 0; i < 59 * SimConstants.TicksPerSecond; i++) sim.Step(sim.Tick + 1);
+            Assert.That(sim.Agents[sim.QueueOf(lane)[0]].Distance, Is.EqualTo(held).Within(1f), "the first car waits at the place held");
+            for (int i = 0; i < 3 * SimConstants.TicksPerSecond; i++) sim.Step(sim.Tick + 1);
+            Assert.That(sim.Agents[bus].Spawned, Is.True, "the bus sets off");
+            Assert.That(sim.QueueOf(lane)[0], Is.EqualTo(bus), "ahead of them");
+            sim.ReleaseStopHold(lane);
+            RunToTheEnd(sim, 120);
         }
 
         static byte[] State(TrafficSim sim)

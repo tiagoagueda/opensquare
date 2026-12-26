@@ -287,7 +287,7 @@ namespace OpenSquare.Simulation.Transport
             var lines = new List<BusLineInput>();
             var lineVehicles = new List<(BusLineInput input, List<BoardingVehicle> vehicles)>(); // for assisted boarding at drawn platforms (#1391)
             var vehiclesAt = new Dictionary<Entity, List<BoardingVehicle>>(); // the vehicles calling at each drawn platform, for its access mark (#1391)
-            var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262)
+            var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262); below, those buses call at too
             List<(long id, float x, float z)> edgeEnds = null, railEnds = null;
             TransportEditor.StreetStops street = null; // for the stops of each way (#1321)
             Dictionary<Entity, Entity> oldStations = null; // old stations by facility, for the fare checks (#1549)
@@ -438,6 +438,7 @@ namespace OpenSquare.Simulation.Transport
                     if (TransportEditor.IsDrawnStreetStop(em, e))
                     {
                         StreetStop drawn = em.GetComponentData<StreetStop>(e);
+                        if (StreetStopBuses.Both(drawn.Serves)) tramStops.Add(e); // the traffic waits behind the buses at a cape too (#1611), with or without a tram line
                         berths[key] = StreetStopBuses.Both(drawn.Serves) ? StopBerths.Shared(drawn.Berths, drawn.Length, berths[key].Boarding) : StopBerths.Drawn(drawn.Berths, berths[key].Boarding);
                     }
 
@@ -447,7 +448,7 @@ namespace OpenSquare.Simulation.Transport
 
             Buses.SetBerths(berths);
 
-            // Kerbside stops and capes trams call at (#1262): the middle of each lane whose traffic waits while a tram's doors are open there.
+            // Kerbside stops and capes (#1262): the middle of each lane whose traffic waits while a tram's doors are open there, or a bus stands at a cape.
             var kerbside = new Dictionary<long, float2[]>();
             var capes = new HashSet<long>();
             foreach (Entity stop in tramStops)
