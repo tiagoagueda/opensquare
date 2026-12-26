@@ -604,6 +604,22 @@ A grade is the rise over the distance on the map, not along the slope (#1293,
 `GradeRun.Limit`): tram track over ground that falls at just its 12 % is laid
 at 12 % and accepted, with 0.05 % of slack for rounded heights; 12.5 % is not.
 
+**Long roads over hills are built in pieces** (#1345). A segment's centre line
+is one cubic, with room for a hill and a dip at most, so on a long road over
+more of them it ran metres over or under the road, and with it all that goes by
+it: overhead wires and their poles, the slope a tram must climb, the height a
+bridge over the road clears. A new road or track that
+follows the terrain is therefore cut, once it is graded and paid for, wherever
+that is needed to keep its line within 2 m of the ground
+(`CrestSplits.Pieces`, `RoadNetworkEditor.CutAtCrests`): into as few pieces as
+do, none shorter than 60 m or steeper than the ground (nor, on track, than its
+own limit), meeting at one slope. On ground too steep for that it comes as
+near as it can (4 m, 8 m), if that is nearer than one curve. The ground, the price and the undo are the
+whole road's. A joint is that of a road drawn in two clicks: no lights, signs or
+crossing. Left whole: roads with retaining walls, a street grid's streets (their
+crossings cut them), the pieces of blueprints and presets, imported roads, and
+roads in older saves.
+
 All earthworks are priced like terraforming (free in the scenario editor).
 "Through layer 1" also means through the detail layer at 2 m (issue #129,
 `Terraformer.GradeRoadBed`): layer 1 holds the coarse outline, the detail the

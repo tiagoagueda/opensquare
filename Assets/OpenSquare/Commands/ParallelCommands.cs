@@ -333,6 +333,7 @@ namespace OpenSquare.Commands
 
                 RoadCharges.PayGrading(owner, g.Cost);
                 RoadCharges.PayStructures(owner, s.Cost, section, RoadCharges.SiteAt((curve.A + curve.D) * 0.5f));
+                RoadSegments += RoadNetworkEditor.CutAtCrests(em, created);   // #1345, as BuildRoadCommand
             }
         }
 
