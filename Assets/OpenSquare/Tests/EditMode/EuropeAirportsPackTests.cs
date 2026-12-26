@@ -19,7 +19,7 @@ namespace OpenSquare.Tests
     {
         const string Airports = "core.europe-airports";
 
-        static string PackageFolder(string id = Airports)
+        internal static string PackageFolder(string id = Airports)
         {
             foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
             {

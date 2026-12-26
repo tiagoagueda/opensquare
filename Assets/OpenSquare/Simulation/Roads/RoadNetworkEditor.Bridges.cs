@@ -253,6 +253,8 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            AddAirports(em, path, inTunnel, bounds, reach, obstacles);   // #1703
+
             // Landmark structures that declare their parts ([clearance], issue #571): a new bridge keeps clear of
             // their towers and piers, and over their deck where it passes above it. One passing under their deck is
             // not held here (its clearance under a landmark deck is not checked yet; see docs/ROADS.md). A deck below

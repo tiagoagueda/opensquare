@@ -106,6 +106,20 @@ namespace OpenSquare.Core.Air
             return true;
         }
 
+        /// <summary>Finishes everything still being built on day <paramref name="today"/> (the instant-construction cheat turned on mid-game).</summary>
+        public void OpenAll(long today)
+        {
+            bool changed = false;
+            foreach (Heliport h in m_Heliports.Values)
+            {
+                if (!h.Plan.OpenAll(today)) continue;
+                h.OpensDay = h.Plan.LastOpensDay;
+                changed = true;
+            }
+
+            if (changed) Revision++;
+        }
+
         /// <summary>Marks a heliport changed (a part added or removed).</summary>
         public void Touch() => Revision++;
 

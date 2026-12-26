@@ -625,6 +625,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnAirportThatStandsIsAskedOnlyAboutTheGroundOfItsNewParts()
+        {
+            float2 at = GroundOf(Rack()).Centre;
+            Airport a = AirportAt(-4_000f, new float2(0f, -3_000f));
+            string With(float x)
+            {
+                AirportPlan plan = a.Plan.Clone();
+                plan.Add(new AirportPart { Kind = AirportPartKind.Apron, Points = { (x - 60f, at.y - 100f), (x + 60f, at.y - 100f), (x + 60f, at.y + 100f), (x - 60f, at.y + 100f) } });
+                var layout = new AirportLayout(a.Type, a.Runway, plan);
+                Assert.That(layout.Area.Contains(at.x, at.y, 0f), Is.True, "the outline grows over the terminal");
+                return FreightZones.AirportRefusal(Em, layout, a);
+            }
+
+            Assert.That(With(at.x + 600f), Is.Null, "an apron well beside it");
+            Assert.That(With(at.x), Is.EqualTo("A part of a goods terminal stands there"));
+        }
+
+        [Test]
         public void ATerminalsPartDoesNotLieOnAnAirportOrItsLorryYard()
         {
             m_World.CreateSystemManaged<AirportSystem>();
