@@ -627,8 +627,8 @@ namespace OpenSquare.Presentation.Transport
                          (PlatformBuilds.Overlapping(em, near.Segment, m_Island.Near.Side, m_Island.Near.From, m_Island.Near.To, m_IslandBase.Near) != Entity.Null ||
                           PlatformBuilds.Overlapping(em, far.Segment, m_Island.Far.Side, m_Island.Far.From, m_Island.Far.To, m_IslandBase.Far) != Entity.Null);
             bool editor = Core.GameSession.IsScenarioEditor;
-            long price = (m_Island.Near != null ? PlatformBuilds.PriceCents(em, near.Segment, m_Island.Near) : 0) +
-                         (m_Island.Far != null ? PlatformBuilds.PriceCents(em, far.Segment, m_Island.Far) : 0);
+            long price = (m_Island.Near != null ? PlatformBuilds.PriceCents(em, near.Segment, m_Island.Near, m_IslandBase.Near) : 0) +
+                         (m_Island.Far != null ? PlatformBuilds.PriceCents(em, far.Segment, m_Island.Far, m_IslandBase.Far) : 0);
             PriceCents = editor ? 0 : PlatformDrawing.ResizeCents(near.CostCents + far.CostCents, price) + m_Island.SpreadCents;
             m_UpkeepCents = 0;
         }

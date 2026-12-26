@@ -2793,9 +2793,13 @@ splits it (below).
   (#1546, `StationPartChecks.FromOtherFace`), so two never stand on each other.
 - **Removing and undo.** Removing either face removes the island (refused
   while lines call at either face). Each drag is one undo as a platform
-  (`UndoKind.Platform`): the island goes with its faces' price back; the
-  tracks stay where they were moved, and what moving them cost is not given
-  back.
+  (`UndoKind.Platform`): the island goes with its faces' price back and the
+  ground their cuttings dug put back (#1609); the tracks stay where they were
+  moved, and what moving them cost is not given back.
+- **What carries it (#1609).** Each face brings what a side platform does
+  there (`PlatformSites.BuildIsland`: a viaduct's deck widened, a box or a
+  cavern, a cutting), dug beside the track where it stands once moved. A
+  resize digs what is left, and what was dug before counts in its price.
 - **Saved** in the platform's block `platforms.island` ([SAVES.md](SAVES.md):
   the other face and whether its track was moved or split, version 2);
   a face whose other face did not load becomes a side platform.
@@ -3000,7 +3004,10 @@ saved, it is built again at each transport rebuild):
 
 - **Nodes:** each platform (at its middle), each way in from the street (a
   street entrance, a stair head, an end ramp's foot, a unit entrance, and a
-  building, concourse or hall at street level), and the spaces inside
+  building, concourse or hall at street level; a preset's station building,
+  `unit_facade`, too, #1605, but it opens straight only onto platforms on the
+  ground: one in a tunnel or on a viaduct needs its own stairs, escalators or
+  lift, `StationPartChecks.OpensOnto`), and the spaces inside
   (footbridges, underpasses, concourses over the tracks).
 - **Ways**, timed by kind (`WalkTimes`, constants until tuned in play):
   walking 1.3 m/s on the level; stairs at 0.3 m/s up their rise plus 2.5 m at
@@ -3188,7 +3195,8 @@ in the Buses tab and one in the Trams tab, C5): press on a street and drag along
 A drawn stop is still a bus stop `TransportFacility` (lines, fleets, the way back and kerbside holds work as before),
 with a `StreetStop` component (`Simulation/Transport/TransportEditor.DrawnStops.cs`): the road segment, the stretch along
 it, the strip, the side, the way vehicles run, the layout, who calls, the berths, the place across and the waiting
-room's width. The stretch follows its road when the road is split (as drawn platforms do); a road removed takes the
+room's width. The stretch follows its road when the road is split (as drawn platforms do), or cut for a roundabout
+whose ring does not reach it (#1608); a road removed takes the
 drawing away and the stop is an old street stop again where it stood. `DrawStreetStopCommand` builds it, refused where
 another drawn stop is in its way, checked as a placed stop for a new one, and undone within the minute
 (`UndoKind.StreetStop`; the undo of an old stop drawn again carries where it stood and what it was, so it applies only with

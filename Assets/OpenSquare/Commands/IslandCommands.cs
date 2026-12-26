@@ -23,8 +23,8 @@ namespace OpenSquare.Commands
     /// <see cref="Reason"/>, when a check refuses, a platform stands on either face's side there, the curves do not fit,
     /// or the city cannot afford it. The city pays both faces (<see cref="PlatformBuilds.PriceCents"/>) and the track
     /// relaid (<see cref="IslandPlan.SpreadCents"/>, with its earthworks); nothing in the scenario editor. Undone within
-    /// the minute as a platform (<see cref="PlatformUndo"/>): the island goes and its faces' price comes back, the track
-    /// stays where it was moved.
+    /// the minute as a platform (<see cref="PlatformUndo"/>): the island goes, its faces' price and the ground their
+    /// cuttings dug (#1609) come back, the track stays where it was moved.
     /// </summary>
     public sealed class DrawIslandCommand : ISimCommand, IValidatedCommand
     {
@@ -120,7 +120,8 @@ namespace OpenSquare.Commands
             }
 
             bool free = Editor || Context == TerraformContext.ScenarioEditor;
-            long faces = free ? 0 : PlatformBuilds.PriceCents(em, near, plan.Near) + PlatformBuilds.PriceCents(em, far, plan.Far);
+            PlatformOffer nearOffer = PlatformSites.Offer(em, near, plan.Near), farOffer = PlatformSites.Offer(em, far, plan.Far);   // #1609: what carries each face
+            long faces = free ? 0 : PlatformBuilds.PriceCents(plan.Near, nearOffer) + PlatformBuilds.PriceCents(plan.Far, farOffer);
             long spread = free ? 0 : plan.SpreadCents;
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (faces + spread > 0 && budget != null && !budget.CanAfford(faces + spread))
@@ -146,11 +147,15 @@ namespace OpenSquare.Commands
             Platform = StationEditor.CreateIsland(em, nearFace.segment, nearFace.from, nearFace.to, nearFace.side,
                 farFace.segment, farFace.from, farFace.to, farFace.side, plan.FaceWidth, plan.Near.Kind, options, budget != null ? faces : 0);
             MarkMade(em, Platform, split ? (byte)(IslandFaces.Moved | IslandFaces.Split) : plan.NearSpread != null ? IslandFaces.Moved : (byte)0);
-            MarkMade(em, IslandFaces.Other(em, Platform), split ? (byte)(IslandFaces.Moved | IslandFaces.Split) : plan.FarSpread != null ? IslandFaces.Moved : (byte)0);
+            Entity other = IslandFaces.Other(em, Platform);
+            MarkMade(em, other, split ? (byte)(IslandFaces.Moved | IslandFaces.Split) : plan.FarSpread != null ? IslandFaces.Moved : (byte)0);
+            if (budget != null && !free) CostCents = faces;
+            Core.Networks.NetworkBuilt.Stamp(em, Platform, CostCents); // its build day and the faces' price, for undo
+            Core.Networks.NetworkBuilt.Stamp(em, other, 0); // so the ground its cutting digs is kept too (#1609); the near face has the price
+            PlatformSites.BuildIsland(em, Platform, nearOffer, other, farOffer);
             float3 middle = PlatformBuilds.DeckMiddle(em, Platform);
             if (budget != null && !free)
             {
-                CostCents = faces;
                 SpreadCents = spread;
                 if (faces + spread > 0)
                 {
@@ -163,7 +168,6 @@ namespace OpenSquare.Commands
                 RoadCharges.PayStructures(TransportOwner.Municipal, structures);
             }
 
-            Core.Networks.NetworkBuilt.Stamp(em, Platform, CostCents); // its build day and the faces' price, for undo
             UndoPoints = new[] { middle };
         }
 
@@ -311,7 +315,8 @@ namespace OpenSquare.Commands
             }
 
             bool free = Editor || Context == TerraformContext.ScenarioEditor;
-            long price = PlatformBuilds.PriceCents(em, near.Segment, plan.Near) + PlatformBuilds.PriceCents(em, far.Segment, plan.Far);
+            PlatformOffer nearOffer = PlatformSites.Offer(em, near.Segment, plan.Near, b.Near), farOffer = PlatformSites.Offer(em, far.Segment, plan.Far, b.Far);   // #1609
+            long price = PlatformBuilds.PriceCents(plan.Near, nearOffer) + PlatformBuilds.PriceCents(plan.Far, farOffer);
             long faces = free ? 0 : PlatformDrawing.ResizeCents(near.CostCents + far.CostCents, price);
             long spread = free ? 0 : plan.SpreadCents;
             MunicipalBudget budget = EconomySession.Current?.Budget;
@@ -381,6 +386,7 @@ namespace OpenSquare.Commands
                 StationEditor.PlaceFace(em, b.Far, farFace.segment, farFace.from, farFace.to, farFace.side, plan.FaceWidth, farMade);
             }
 
+            PlatformSites.BuildIsland(em, b.Near, nearOffer, b.Far, farOffer);   // #1609
             Platform = b.Near;
             if (budget != null && !free)
             {

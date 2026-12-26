@@ -352,11 +352,11 @@ namespace OpenSquare.Core.Transit
         public static bool IsStreetEntrance(StationPartKind kind) =>
             kind == StationPartKind.StreetEntrance || kind == StationPartKind.StreetEntranceStairs || kind == StationPartKind.UnitEntrance || kind == StationPartKind.EndRamp;
 
-        /// <summary>Spaces people walk across (a node of their own), and so a way in when at street level (a hall, a concourse at the street).</summary>
+        /// <summary>Spaces people walk across (a node of their own), and so a way in when at street level (a hall, a concourse at the street, a preset's station building: its facade, #1605).</summary>
         public static bool IsSpace(StationPartKind kind) =>
             kind == StationPartKind.Footbridge || kind == StationPartKind.Underpass || kind == StationPartKind.Concourse ||
             kind == StationPartKind.ConcourseOverTracks || kind == StationPartKind.Building || kind == StationPartKind.UnitConcourseHall ||
-            kind == StationPartKind.UnitTrainShed;
+            kind == StationPartKind.UnitFacade || kind == StationPartKind.UnitTrainShed;
 
         /// <summary>Parts that climb from what they join to the next: stairs, escalators, lifts and ramps.</summary>
         public static bool IsClimb(StationPartKind kind) =>

@@ -86,6 +86,37 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>
+        /// Takes the drawn stops off a street a roundabout is about to cut (#1608), but only those whose whole stretch lies
+        /// clear of the ring, <paramref name="radius"/> metres round <paramref name="centre"/>: they still fit on a piece left
+        /// outside it. One the ring reaches is left on the street, and is an old street stop once that goes.
+        /// </summary>
+        public static List<TakenStreetStop> TakeStreetStopsClearOf(EntityManager em, Entity segment, float3 centre, float radius)
+        {
+            var clear = new List<TakenStreetStop>();
+            List<Entity> stops = StreetStopsOn(em, segment);
+            if (stops.Count == 0) return clear;
+            Bezier3 curve = em.GetComponentData<RoadSegment>(segment).Curve;
+            var arc = new ArcLength(curve);
+            foreach (Entity e in stops)
+            {
+                StreetStop s = em.GetComponentData<StreetStop>(e);
+                int steps = math.max(1, (int)math.ceil(s.Length));   // a metre at a time
+                bool reached = false;
+                for (int k = 0; k <= steps && !reached; k++)
+                {
+                    reached = Bezier3.DistanceSqXZ(curve.Position(arc.TAt(math.lerp(s.From, s.To, k / (float)steps))), centre) < radius * radius;
+                }
+
+                if (reached) continue;
+                clear.Add(new TakenStreetStop { Stop = e, From = s.From, To = s.To });
+                s.Segment = Entity.Null;
+                em.SetComponentData(e, s);
+            }
+
+            return clear;
+        }
+
+        /// <summary>
         /// The strip of <paramref name="now"/> that was <paramref name="strip"/> of <paramref name="was"/>: the same place in a
         /// section with as many strips (counted from the other side where it runs the other way), else the first of its type;
         /// −1 for none.

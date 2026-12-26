@@ -133,6 +133,17 @@ namespace OpenSquare.Simulation.Stations
             StationBoxes.Fit(em, platform);
         }
 
+        /// <summary>
+        /// Builds the offers of an island's two faces (#1609) once they stand, as <see cref="Build"/> does a platform's: each
+        /// face's cutting is dug beside the track it stands at now, which may have been moved apart since its offer was priced.
+        /// Both faces must have their build day (<c>NetworkBuilt</c>) by then, or the ground kept for the undo is forgotten.
+        /// </summary>
+        public static void BuildIsland(EntityManager em, Entity near, PlatformOffer nearOffer, Entity far, PlatformOffer farOffer)
+        {
+            Build(em, near, StationQueries.Plan(em, near), nearOffer);
+            Build(em, far, StationQueries.Plan(em, far), farOffer);
+        }
+
         /// <summary>The carrier a built platform was given, or null for one built before #1398 (carried as before).</summary>
         public static PlatformCarrier? CarrierOf(EntityManager em, Entity platform) =>
             platform != Entity.Null && em.Exists(platform) && em.HasComponent<PlatformStructure>(platform) ? em.GetComponentData<PlatformStructure>(platform).Carrier : (PlatformCarrier?)null;
