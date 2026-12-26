@@ -1174,7 +1174,8 @@ def turning_torso(m):
 # bends inside the piece (up to 23 m from the chord in a 1.9 km piece) the model is drawn straight along its centre line and then
 # sheared sideways, x -> x + f(z), f being the line's lateral distance from the chord: everything about the piece (the deck, the
 # decks' lines, [clearance] and [lights]) moves with it. A piece is therefore asymmetric: drawn in real-world axes (+X a right angle
-# clockwise from +Z) and mirrored for the game by finish(), like the Aqueduct of Segovia.
+# clockwise from +Z) and mirrored for the game by finish(), like the Aqueduct of Segovia. The Oresund Bridge's pieces, which meet in
+# curves, also have their cross sections turned square to the line (register_piece(square=True)); the Great Belt's joins are straight.
 
 class Alignment:
     """A line of latitude and longitude points with the distance s along it."""
@@ -1214,25 +1215,38 @@ class Alignment:
             table.append((e * fw[0] + n * fw[1], e * rt[0] + n * rt[1]))
         return mid, heading, length, table
 
+    def turn(self, s, heading, reach=40.0):
+        """How far the line at s, taken over this reach to both sides, bears to the right of a heading, in radians."""
+        d = bearing(self.at(s - reach), self.at(s + reach)) - heading
+        return math.radians((d + 180.0) % 360.0 - 180.0)
 
-def bend(m, f, light_id):
-    """Shears a model sideways: x -> x + f(z), its lights with it."""
+
+def bend(m, f, light_id, turn=None):
+    """Shears a model sideways: x -> x + f(z), its lights with it. With turn(z), its cross sections also stand square to the line."""
+    def moved(x, z, digits):
+        if turn is None:
+            return round(x + f(z), digits), z
+        a = turn(z)
+        return round(x * math.cos(a) + f(z), digits), round(z - x * math.sin(a), 4)
+
     for pos, _, _ in m.parts.values():
-        pos[:] = [(round(x + f(z), 4), y, z) for x, y, z in pos]
+        pos[:] = [(nx, y, nz) for (nx, nz), y in ((moved(x, z, 4), y) for x, y, z in pos)]
     pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(x + f(z), 2) + 0.0, y, z) for k, x, y, z in pts]
+    pts[:] = [(k, nx + 0.0, y, nz) for k, (nx, nz), y in ((k, moved(x, z, 2), y) for k, x, y, z in pts)]
 
 
-def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_real, tables, structure):
-    """One piece of a bridge: drawn about the chord's middle by build_real(m), bent, mirrored and recentred."""
+def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_real, tables, structure, square=False):
+    """One piece of a bridge: drawn about the chord's middle by build_real(m), bent, mirrored and recentred. square: its cross
+    sections stand square to the line, not to the chord, so that two pieces that meet in a curve leave no gap between them."""
     mid, heading, length, table = align.frame(s0, s1)
+    turn = (lambda z: align.turn((s0 + s1) / 2 + z, heading)) if square else None
     # drawn as long as the line is, from s0 to s1, and stood between the two ends of its chord: on a bend the chord is shorter
     chord = length / (s1 - s0)
     f = lambda z: lerp_table(table, z * chord) * GAME_SCALE
 
     def full(m):
         build_real(m)
-        bend(m, f, pid)
+        bend(m, f, pid, turn)
         stretch(m, LIGHTS.get(pid, []), chord * GAME_SCALE)
         finish(m, pid)
 
@@ -1240,7 +1254,8 @@ def register_piece(pid, name, description, real_name, osm, align, s0, s1, build_
     sx, sz = SHIFTS[pid]
 
     def at(x, z):
-        return (-(x + f(z)) - sx + 0.0, z * chord * GAME_SCALE - sz)
+        a = turn(z) if square else 0.0
+        return (-(x * math.cos(a) + f(z)) - sx + 0.0, (z - x * math.sin(a)) * chord * GAME_SCALE - sz)
 
     EXTRA[pid] = tables(at)
     PACK["assets"].append(dict(
@@ -1477,7 +1492,7 @@ def ore_register():
             "the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end.",
             "Oresundsbron", "way/370256014" if t1 <= ORE_T_MAIN0 + 1.0 else ("way/912575184" if t0 >= ORE_T_MAIN1 - 1.0 else "way/370256014"),
             ORE_LINE, t0, t1, build, lambda at, t0=t0, t1=t1, piers=piers, pylons=pylons: ore_tables(t0, t1, piers, pylons, at),
-            dict(road_speed_kmh=110, rail_speed_kmh=200, datum="sea"))
+            dict(road_speed_kmh=110, rail_speed_kmh=200, datum="sea"), square=True)
 
 
 ore_register()
