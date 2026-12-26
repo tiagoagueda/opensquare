@@ -268,6 +268,19 @@ namespace OpenSquare.Core.Setup
         /// <summary>Money as the status bar, the chips and the cards write it: "€840k", "€1.2M" (<see cref="ShortNumber"/>).</summary>
         public static string ShortMoney(double amount) => ShortMoney(amount, ShortNumber);
 
+        /// <summary>The longest full figure the status bar holds: a balance of under a thousand million with a sign and a short symbol.</summary>
+        public const int LongestMoney = 13;
+
+        /// <summary>
+        /// Money in full where it fits (<see cref="LongestMoney"/> characters, symbol and sign included), else short
+        /// (issue #1710): "€12,345,678", but "Rp900.0bn" where prices are in the tens of thousands.
+        /// </summary>
+        public static string MoneyToFit(double amount)
+        {
+            string full = Money(amount);
+            return full.Length <= LongestMoney ? full : ShortMoney(amount);
+        }
+
         /// <summary>One step of the short numbers: from <see cref="From"/> on, a number is written in units of <see cref="Unit"/>.</summary>
         readonly struct ShortStep
         {
@@ -313,6 +326,19 @@ namespace OpenSquare.Core.Setup
             new ShortStep(1e12, 1e12, Translations.Mark("{0} tn"), "#,0.#", 1),
         };
 
+        /// <summary>Languages that count large numbers their own way, and the steps they use in place of the usual ones.</summary>
+        sealed class Counting
+        {
+            public string[] Languages; // without a region: "zh" is every Chinese
+            public ShortStep[] Steps;
+            public int Below, Above; // how many of the usual steps stay, at the start and at the end
+
+            public ShortStep Step(int i, ShortStep[] usual) =>
+                i < Below ? usual[i] : i < Below + Steps.Length ? Steps[i - Below] : usual[usual.Length + i - Count];
+
+            public int Count => Below + Steps.Length + Above;
+        }
+
         // Chinese, Japanese and Korean count in ten thousands: these stand in for the steps below a million millions.
         static readonly ShortStep[] s_TenThousandSteps =
         {
@@ -320,6 +346,24 @@ namespace OpenSquare.Core.Setup
             new ShortStep(1e4, 1e4, Translations.Mark("{0} ten thousand"), "0.#", 1),
             // TRANSLATORS: Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of hundreds of millions (100,000,000, eight zeros). "1.2 hundred million" is 120,000,000. Shown in small places: use the shortest form
             new ShortStep(1e8, 1e8, Translations.Mark("{0} hundred million"), "0.#", 1),
+        };
+
+        // South Asia counts in lakhs and crores (issue #1710): these come after the thousands.
+        static readonly ShortStep[] s_LakhSteps =
+        {
+            // TRANSLATORS: Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of lakhs (1,00,000, five zeros). "8.4 lakh" is 8,40,000. Shown in small places: use the shortest form
+            new ShortStep(1e5, 1e5, Translations.Mark("{0} lakh"), "0.#", 1),
+            // TRANSLATORS: Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of crores (1,00,00,000, seven zeros). "1.2 crore" is 1,20,00,000. Shown in small places: use the shortest form
+            new ShortStep(1e7, 1e7, Translations.Mark("{0} crore"), "#,0.#", 1),
+            // TRANSLATORS: Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of lakhs of crores (twelve zeros). "1.2 lakh crore" is 1,20,000 crore. Shown in small places: use the shortest form
+            new ShortStep(1e12, 1e12, Translations.Mark("{0} lakh crore"), "#,0.#", 1),
+        };
+
+        static readonly Counting[] s_Countings =
+        {
+            new Counting { Languages = new[] { "zh", "ja", "ko" }, Steps = s_TenThousandSteps, Below = 1, Above = 1 },
+            // Of these the game ships Hindi and Bengali; the others are for a translation someone adds.
+            new Counting { Languages = new[] { "hi", "bn", "gu", "kn", "ml", "mr", "ne", "pa", "si", "ta", "te", "ur" }, Steps = s_LakhSteps, Below = 2 },
         };
 
         /// <summary>A number kept short for a small place: "840", "840k", "1.2M", "18.0bn", "1.2tn".</summary>
@@ -330,12 +374,12 @@ namespace OpenSquare.Core.Setup
 
         static string Shorten(double value, ShortStep[] steps)
         {
-            bool tenThousands = CountsInTenThousands();
-            ShortStep step = steps[0], last = steps[steps.Length - 1];
-            int count = tenThousands ? s_TenThousandSteps.Length + 2 : steps.Length; // the bare number and the last step stay
+            Counting own = OwnCounting();
+            ShortStep step = steps[0];
+            int count = own?.Count ?? steps.Length;
             for (int i = 1; i < count; i++)
             {
-                ShortStep next = i == count - 1 ? last : tenThousands ? s_TenThousandSteps[i - 1] : steps[i];
+                ShortStep next = own?.Step(i, steps) ?? steps[i];
                 // The number as it will be written decides: 999,950 is 1.0M, never 1000k.
                 if (Rounded(Math.Abs(value), step) * step.Unit < next.From) break;
                 step = next;
@@ -348,22 +392,25 @@ namespace OpenSquare.Core.Setup
         static double Rounded(double value, in ShortStep step) =>
             Math.Round(value / step.Unit, step.Decimals, MidpointRounding.AwayFromZero);
 
-        // Only once both texts are translated: until then such a language keeps its thousands and millions.
-        static bool CountsInTenThousands()
+        // The language's own way to count, or null for the usual one. Only once all its texts are translated: until then
+        // such a language keeps its thousands and millions.
+        static Counting OwnCounting()
         {
             string language = Translations.Language;
-            if (!language.StartsWith("zh", StringComparison.Ordinal) && !language.StartsWith("ja", StringComparison.Ordinal) &&
-                !language.StartsWith("ko", StringComparison.Ordinal))
+            int region = language.IndexOf('-');
+            if (region > 0) language = language.Substring(0, region);
+            foreach (Counting counting in s_Countings)
             {
-                return false;
+                if (Array.IndexOf(counting.Languages, language) < 0) continue;
+                foreach (ShortStep step in counting.Steps)
+                {
+                    if (Translations.T(step.Text) == step.Text) return null;
+                }
+
+                return counting;
             }
 
-            foreach (ShortStep step in s_TenThousandSteps)
-            {
-                if (Translations.T(step.Text) == step.Text) return false;
-            }
-
-            return true;
+            return null;
         }
 
         // An amount that rounds away to nothing has no sign.

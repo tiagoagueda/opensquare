@@ -127,6 +127,51 @@ namespace OpenSquare.Tests
             Assert.That(DisplayUnits.AxisNumber(2_000_000_000_000), Is.EqualTo("2 Z"));
         }
 
+        [TestCase("hi")]
+        [TestCase("bn")]
+        [TestCase("ne-NP")]
+        public void SomeLanguagesCountInLakhsAndCrores(string language)
+        {
+            Translations.Use(language, new Dictionary<string, string>
+            {
+                ["{0}k"] = "{0}H", ["{0} k"] = "{0} H", ["{0} lakh"] = "{0}L", ["{0} crore"] = "{0}C", ["{0} lakh crore"] = "{0}LC",
+            });
+            Assert.That(DisplayUnits.ShortNumber(840), Is.EqualTo("840"));
+            Assert.That(DisplayUnits.ShortNumber(84_000), Is.EqualTo("84H"), "thousands stay");
+            Assert.That(DisplayUnits.ShortNumber(99_600), Is.EqualTo("1L"), "never 100 thousands");
+            Assert.That(DisplayUnits.ShortNumber(840_000), Is.EqualTo(N(8.4, "0.0") + "L"));
+            Assert.That(DisplayUnits.ShortNumber(9_996_000), Is.EqualTo("1C"), "never 100 lakhs");
+            Assert.That(DisplayUnits.ShortNumber(12_000_000), Is.EqualTo(N(1.2, "0.0") + "C"));
+            Assert.That(DisplayUnits.ShortNumber(180_000_000_000), Is.EqualTo("18,000C"));
+            Assert.That(DisplayUnits.ShortNumber(1_200_000_000_000), Is.EqualTo(N(1.2, "0.0") + "LC"));
+            Assert.That(DisplayUnits.AxisNumber(20_000), Is.EqualTo("20 H"));
+            Assert.That(DisplayUnits.AxisNumber(2_000_000), Is.EqualTo("20L"));
+        }
+
+        [TestCase("hi")]
+        [TestCase("bn")]
+        public void LakhsAndCroresAreGroupedByTwoDigits(string language)
+        {
+            Translations.Use(language, new Dictionary<string, string>());
+            Assert.That(DisplayUnits.Number(123_456_789), Is.EqualTo("12,34,56,789"));
+        }
+
+        [Test]
+        public void ABalanceTooLongForTheStatusBarIsShort()
+        {
+            Translations.Use(Translations.English, null);
+            Currency.Current = Currency.Create("EUR", "€");
+            Assert.That(DisplayUnits.MoneyToFit(12_345_678), Is.EqualTo("€12,345,678"));
+            Assert.That(DisplayUnits.MoneyToFit(-999_999_999), Is.EqualTo(Minus + "€999,999,999"), "the longest that stays whole");
+            Assert.That(DisplayUnits.MoneyToFit(1_234_567_890), Is.EqualTo("€1.2bn"));
+            Currency.Current = Currency.Create("IDR", "Rp", "{symbol}{amount}", 18_000);
+            Assert.That(DisplayUnits.MoneyToFit(50_000_000), Is.EqualTo("Rp900.0bn"));
+            Assert.That(DisplayUnits.MoneyToFit(-50_000_000), Is.EqualTo(Minus + "Rp900.0bn"));
+            Assert.That(DisplayUnits.MoneyToFit(100), Is.EqualTo("Rp1,800,000"), "a small one stays whole");
+        }
+
+        [TestCase("hi", "{0} lakh", "{0} crore", TestName = "UntilAllThreeTextsAreTranslatedMillionsStay")]
+        [TestCase("fa", "{0} lakh", "{0} crore", "{0} lakh crore", TestName = "OtherLanguagesNeverCountInLakhs")]
         [TestCase("ja", "{0} ten thousand", TestName = "UntilBothTextsAreTranslatedThousandsStay")]
         [TestCase("de", "{0} ten thousand", "{0} hundred million", TestName = "OtherLanguagesNeverCountInTenThousands")]
         public void ThousandsStay(string language, params string[] translated)
