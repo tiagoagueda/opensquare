@@ -25,7 +25,9 @@ Conventions
   size for a grown tree (the game scales it down while young).
 - Seasonal looks are separate models (wild-oak, wild-oak-autumn,
   wild-oak-winter), variants of the summer one; evergreens have one look.
-- Universal: nothing here belongs to one country.
+- Universal here: the plants of the Americas, Oceania and the cold north are in
+  nature_west.py, those of Asia, the Middle East and Africa in nature_east.py
+  (#964). A species of one region carries regions=[...].
 
 Writes Assets/StreamingAssets/Packages/core.nature/ like the other
 generators: true 1:1 metric scale, sizes measured from the model, the same
@@ -44,6 +46,9 @@ import lowpoly  # noqa: E402
 from lowpoly import Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, write_metas  # noqa: E402
 from europe_city import asset_toml  # noqa: E402
+from nature_parts import plant, limbs, blobs, Rand  # noqa: E402
+import nature_east  # noqa: E402
+import nature_west  # noqa: E402
 
 lowpoly.MATERIALS.update({
     # Wild leaves and needles, real colours seen from a distance.
@@ -89,50 +94,9 @@ VERSION = "1.0.0"
 SCRIPT = "Tools/assets/nature.py"
 
 
-def prop(id, name, description, icon, depth_m=0.5, footing=None, season=None, variant_of=None):
-    """Registers a builder fn(m) for a wild plant or rock."""
-    def wrap(fn):
-        a = dict(id=id, name=name, description=description, type="prop", zones=[], storeys=1,
-                 households=0, jobs=0, visitors=0, basement_levels=0, depth_m=depth_m,
-                 footing=footing, centred=True, icon=icon, build=fn)
-        if variant_of:
-            a.update(season=season, variant_of=variant_of)
-        PACK["assets"].append(a)
-        return fn
-    return wrap
-
-
-class Rand:
-    """A small deterministic generator, so every run draws the same plants."""
-
-    def __init__(self, seed):
-        self.x = (seed * 2654435761) & 0x7FFFFFFF or 1
-
-    def next(self):
-        self.x = (self.x * 1103515245 + 12345) & 0x7FFFFFFF
-        return self.x / 0x80000000
-
-    def range(self, lo, hi):
-        return lo + (hi - lo) * self.next()
-
-
-def limbs(m, bark, base, count, length, rise, radius, seed, twigs=0):
-    """Bare limbs from a point on the trunk, for winter looks (and twigs off their ends)."""
-    r = Rand(seed)
-    for i in range(count):
-        a = 2 * math.pi * i / count + r.range(-0.3, 0.3)
-        tip = (base[0] + math.cos(a) * length, base[1] + rise * r.range(0.8, 1.2), base[2] + math.sin(a) * length)
-        m.tube(bark, base, tip, radius, radius * 0.5, seg=4)
-        for k in range(twigs):
-            b = a + r.range(-0.7, 0.7)
-            end = (tip[0] + math.cos(b) * length * 0.4, tip[1] + rise * 0.35, tip[2] + math.sin(b) * length * 0.4)
-            m.beam(bark, tip, end, max(0.04, radius * 0.35))
-
-
-def blobs(m, mat, spots, seg=6, rings=3):
-    """Leaf masses: [(x, y, z, rx, ry, rz)]."""
-    for x, y, z, rx, ry, rz in spots:
-        m.ellipsoid(mat, x, y, z, rx, ry, rz, seg=seg, rings=rings)
+def prop(*args, **kwargs):
+    """Registers a builder fn(m) for a wild plant or rock of this pack (nature_parts.plant)."""
+    return plant(PACK["assets"], *args, **kwargs)
 
 
 # ---------------------------------------------------------------- conifers
@@ -363,6 +327,16 @@ BIOMES = [
      full("wild-juniper"), full("wild-acacia"), full("wild-acacia"),
      full("wild-desert-shrub"), full("wild-reeds"), ROCKS),
 ]
+
+
+# The plants of the other modules: their models join the pack, and their BIOMES name what each climate gains.
+ROLES = ("conifers", "broadleaves", "lone", "shrubs", "reeds", "rocks")
+for module in (nature_west, nature_east):
+    PACK["assets"].extend(module.ASSETS)
+    for biome_id, roles in module.BIOMES.items():
+        entry = next(b for b in BIOMES if b[0] == biome_id)
+        for role, ids in roles.items():
+            entry[5 + ROLES.index(role)].extend(full(*ids))
 
 
 def num(x):

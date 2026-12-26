@@ -176,6 +176,25 @@ namespace OpenSquare.Tests
             Assert.That(errors.Single(), Does.Contain("test.props/b"));
         }
 
+        /// <summary>Wild animals live on the map by themselves (#1690): the catalogue finds them by id, and the props menu, whose list this is, does not offer them.</summary>
+        [Test]
+        public void AnimalsAreInTheCatalogueButNotAmongTheProps()
+        {
+            var files = new Dictionary<string, string>();
+            foreach (string id in new[] { "animal-fox", "animal-gull-standing", "bench" })
+            {
+                files[$"assets/{id}/asset.toml"] = Prop(id, string.Empty);
+                files[$"assets/{id}/model.glb"] = "x";
+            }
+
+            using ModPackage p = ModPackage.FromMemory("id = \"test.wild\"\nname = \"t\"\nversion = \"1.0.0\"\n", files);
+            var errors = new List<string>();
+            AssetCatalog c = AssetCatalog.Build(new[] { p }, errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That(c.Props.Select(x => x.FullId), Is.EqualTo(new[] { "test.wild/bench" }));
+            Assert.That(c.Find("test.wild/animal-fox"), Is.Not.Null, "found by its id, to be drawn");
+        }
+
         static string Prop(string id, string dates) =>
             $"id = \"{id}\"\ntype = \"prop\"\nmodel = \"model.glb\"\nwidth_m = 1\ndepth_m = 1\nheight_m = 1\n{dates}";
 
