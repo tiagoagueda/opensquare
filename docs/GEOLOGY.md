@@ -728,6 +728,11 @@ their own power (`TunnelPower`); no console command.
   down. See "Landslide risk" in [design/LAYERS.md](design/LAYERS.md).
 - Underground car parks: `TransportEditor.GroundFactorBp` prices the ground
   from the column at the site.
+- Foundations of bridges, viaducts and monorails built with the tools (issue
+  #1716, `PileDepths`): the column at each support says whether it stands on a
+  footing or on piles, and how deep, so where a tunnel passes under it. See
+  "Depth by the soil and rock" in
+  [design/UNDERGROUND.md](design/UNDERGROUND.md).
 - Foundations and basements of buildings (issue #232, `Groundworks`, used
   by `BuildingPlacement.Place`). The column under the footprint's centre,
   read before the pad is graded, picks the foundation
