@@ -484,7 +484,11 @@ four seats); they fly there ("Light aircraft" below).
 **Presets are package data.** They are the `airport-presets` catalogue of
 the transport files (docs/MODDING.md "Transport types"); the base game's are
 `core.transport/transport/airport-presets.toml`, and a mod adds a preset, or
-replaces one by its id, like any transport type. One table per preset, named
+replaces one by its id, like any transport type. Its tile in the dock is its
+own layout seen from above (`AirportPresetPicture`, #1703), unless the package
+ships `pictures/tool/transport.airport.preset.<id>.png`; heliports
+(`transport.heli.port.<id>`) and seaplane bases (`transport.sea.preset.<id>`)
+have theirs the same way. One table per preset, named
 by its id; the keys are `AirportPreset`'s fields in snake_case:
 
 | Key | What it is |
