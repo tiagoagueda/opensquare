@@ -6950,7 +6950,9 @@ and a station where the beam turns stands on its own arc over its length,
 as tight as the monorail platforms' radius allows (#1400, A16: the old
 15 degrees went; below). Stations are at least the type's spacing apart along the beam and at
 most 6 km (`MonorailLayout.Plan`). A pier stands at every station and
-evenly between them, no further apart than a beam may span. Each pier is
+evenly between them, no further apart than a beam may span; a tunnel may
+pass between two but not through a pier's foundation (#1716,
+[design/UNDERGROUND.md](design/UNDERGROUND.md)). Each pier is
 tall enough for the beam to keep its height over the highest ground (or
 water) of the half spans either side; then, raising only, no span may be
 steeper than the type's grade, and wherever the straight beam between two

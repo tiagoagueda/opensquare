@@ -60,6 +60,7 @@ namespace OpenSquare.Simulation.Underground
             Register("40 foundations", AddFoundations, UndergroundKind.Foundation);
             Register("45 placed assets", PlacedUnderground.AddVolumes, UndergroundKind.Foundation);   // #1684
             Register("46 bridge foundations", BuiltBridgeFoundations.AddVolumes, UndergroundKind.Foundation);   // #1686
+            Register("47 monorail foundations", MonorailFoundations.AddVolumes, UndergroundKind.Foundation);   // #1716
             Register("50 road tunnels", UndergroundTunnels.AddVolumes, UndergroundKind.Tunnel);
             Register("55 tunnel works", UndergroundTunnels.AddWorkVolumes, UndergroundKind.Tunnel);
             Register("60 utility galleries", UtilityGalleryEditor.AddVolumes, UndergroundKind.Gallery);
@@ -91,7 +92,7 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Every volume below ground, in a fixed order (roads, lines, car parks,
-        /// buildings, placed landmarks and buildings, bridge foundations, tunnels, then what else is registered; each by persistent id).
+        /// buildings, placed landmarks and buildings, bridge and monorail foundations, tunnels, then what else is registered; each by persistent id).
         /// <see cref="UndergroundOwner.Id"/> is the owning entity's <see cref="OwnerId"/>,
         /// the same on every machine (#1077); for a line under a road
         /// <see cref="UndergroundOwner.Detail"/> is its <see cref="UtilityKind"/> plus one.
@@ -195,10 +196,12 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Why works cannot go where <paramref name="owner"/>'s volume is in the way (English, marked for translation):
-        /// a placed landmark says so (#1684), and a bridge, placed or built (#1686); everything else by its kind.
+        /// a placed landmark says so (#1684), a bridge, placed or built (#1686), and a monorail (#1716); everything else by its kind.
         /// </summary>
         public static string BlockedText(UndergroundOwner owner) => AssetUnderground.IsLandmark(owner)
             ? Translations.Mark("Runs into what a landmark keeps below ground.")
+            : BridgeUnderground.IsMonorail(owner)
+                ? Translations.Mark("Runs into the foundations of a monorail.")
             : AssetUnderground.IsBridge(owner)
                 ? Translations.Mark("Runs into the foundations of a bridge.")
                 : BlockedText(owner.Kind);

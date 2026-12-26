@@ -95,7 +95,7 @@ namespace OpenSquare.UI
                 count[(int)UndergroundKind.UtilityLine], count[(int)UndergroundKind.Foundation], count[(int)UndergroundKind.CarPark],
                 count[(int)UndergroundKind.Tunnel], DisplayUnits.Length(deepest)));
             // TRANSLATORS: Console output in the underground console commands. {0} is the count
-            sb.AppendLine(Translations.T("Foundations of bridges: {0}.", bridges));
+            sb.AppendLine(Translations.T("Foundations of bridges and monorails: {0}.", bridges));
             sb.Append(GroundModel.HasGeology
                 ? Translations.T("Ground from the map's geology.")
                 : Translations.T("No geology yet: soil to 8 m, soft rock to 25 m, hard rock below, water table at sea level."));

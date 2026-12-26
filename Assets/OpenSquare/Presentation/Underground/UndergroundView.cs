@@ -606,6 +606,8 @@ namespace OpenSquare.Presentation.Underground
                     _ => Translations.T("Utility line"),
                 },
                 // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
+                UndergroundKind.Foundation when BridgeUnderground.IsMonorail(v.Owner) => Translations.T("Foundations of a monorail"),
+                // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                 UndergroundKind.Foundation when AssetUnderground.IsBridge(v.Owner) => Translations.T("Foundations of a bridge"),
                 UndergroundKind.Foundation => Translations.T("Basement and foundations"),
                 UndergroundKind.CarPark => Translations.T("Underground car park"),
