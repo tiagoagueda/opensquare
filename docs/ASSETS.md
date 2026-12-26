@@ -121,7 +121,8 @@ the glTF preview, packing). Check those on the first runner or machine.
    is 1:1.
 4. **Describe it** with the pictograms on the right: building type, the zones
    it may grow in, storeys, capacity (households, jobs, visitors or places),
-   basement levels, depth below ground, and the underground footprint.
+   basement levels, depth below ground, and the underground footprint, or
+   the foundations of a structure on piers (one a line).
    - **Landmarks** (any asset that is not a vehicle): unique (not for
      buildings that grow on zoned land), its own real name, and where it
      stands in the real world. Type or paste the latitude and longitude as
@@ -152,7 +153,8 @@ the glTF preview, packing). Check those on the first runner or machine.
    The rules for these edits live in `Core/Assets/AssetEditing.cs`, tested
    in `AssetEditorTests`.
 5. **Look underground** (layers icon): the footprint is drawn at ground level,
-   at every basement floor and at the bottom.
+   at every basement floor and at the bottom; a structure's foundations as a
+   box each.
 6. **Pack** (package icon): saves, checks, and writes
    `<id>-<version>.osmod` to `Documents/OpenSquare Assets/Packed`. The
    play icon then copies it into the game's content folder (`Mods` on
@@ -231,6 +233,7 @@ footprint = [[-6.0, -9.0], [6.0, -9.0], [6.0, 9.0], [-6.0, 9.0]]
 | `basement_levels` | Levels below ground (default 1). Every building takes at least its foundations |
 | `depth_m` | How deep it goes, foundations included (default: 3.5 m a level plus 1.5 m) |
 | `footprint` | Outline of what is underground, `[x, z]` corners, for clash checks with tunnels, pipes and cables ([UNDERGROUND.md](design/UNDERGROUND.md)). Defaults to the building's rectangle. A landmark or a building placed by hand keeps the box around it, down to `depth_m`, clear of new tunnels, stations, galleries, car parks and buried lines (#1684): for a landmark below ground (catacombs, a crypt), give the outline and depth of its rooms. Not for props, transport buildings, nor a structure with decks |
+| `foundations` | For a structure on piers (a bridge, a viaduct): the box below each foundation, which new works below ground may not enter and may pass between ([below](#foundations-of-a-structure-on-piers)). It takes the place of `footprint` |
 
 ### Vehicles
 
@@ -855,6 +858,54 @@ columns, issue #1112). Where no surveyed pier places exist, the generator
 keeps the piers clear of the streets that really pass under the structure:
 the north viaduct spans Rua Primeiro de Maio and Rua Leão de Oliveira whole,
 between two piers (`VIADUCT_UNDERPASSES` in `Tools/assets/landmarks_portugal.py`).
+
+### Foundations of a structure on piers
+
+A bridge stands on its piers, towers, anchorages and abutments, not on its
+whole deck, so it lists what is below ground under each (issue #1686,
+`AssetFoundation`):
+
+```toml
+[underground]
+basement_levels = 0
+depth_m = 8.0
+# [x, z, half_x, half_z, depth_m], and a heading in degrees when it is turned
+foundations = [[0.0, -39.65, 15.25, 10.65, 8.0], [0.0, 39.65, 15.25, 10.65, 8.0, 12.0]]
+```
+
+- `x`, `z` are its middle and `half_x`, `half_z` half its size, in metres in
+  the model's axes, as `[clearance] solids` has them (glTF's: the game
+  mirrors x, and a turned one's heading with it).
+- `depth_m` is how deep it goes below the ground at that place, or below the
+  river or sea bed: **not** below the water.
+- The **heading** turns it about its middle from the file's `+z` towards its
+  `+x`: clockwise on a plan of the file with x to the right and z up. At 90
+  its long side `half_z` lies along x. It is given in the file's own axes,
+  before the game mirrors x.
+- **No `foundations`:** not said. A structure with decks then keeps nothing
+  clear below ground, and anything else goes by its `footprint`.
+  **`foundations = []`:** nothing is below ground (a floating bridge).
+- With a list, `footprint` is not needed: leave it out.
+- One may lie past the asset's own box (an anchorage behind the end of the
+  deck) and two may overlap, also those of two pieces of a bridge where they
+  meet: foundations never stand in each other's way.
+- At most 256. The asset checks refuse one with no size or depth, over 250 m
+  a side or 150 m deep, and warn past 60 m beyond the asset's box.
+
+New tunnels, stations, galleries, car parks and buried lines are refused in
+the boxes and pass between or below them
+([UNDERGROUND.md](design/UNDERGROUND.md)). A placed asset's size scales them.
+
+The shipped bridges' lists come from `Tools/assets/bridge_foundations.json`:
+the real size and depth of every foundation, where it is from, and whether
+it is published, derived or estimated ([the table](design/BRIDGE-FOUNDATIONS.md)).
+`europe_city.write_pack` puts them into each `asset.toml` it writes, from the
+asset's own solids, so a generator does nothing for them.
+`Tools/foundations/bridge_foundations_tool.py` does the rest: `join` takes
+research files into the data, `check` compares it with the shipped bridges
+(CI runs it), `apply` rewrites the shipped `asset.toml` files without
+building the models, `table` writes the table. After a bridge's piers move,
+its entry must follow: the solids are named by their place in the list.
 
 ### Decks a structure carries
 
@@ -1715,6 +1766,7 @@ to pack with errors, and the game can run it when loading packages.
 | `zones` | A growable type with no zone, or an unknown zone | |
 | `underground` | Under 1 m deep (0.3 m for a prop's footing or roots), too shallow for its basement levels, or shallower than the model reaches below ground | |
 | `footprint` | Fewer than 3 corners, or no area (under 1 m², or 0.05 m² for props and utilities such as poles) | Covers under half the building (not judged for props and utilities, which spread wider than their footing), or reaches over 20 m beyond it |
+| `foundations` | A size, depth or heading that cannot be, more than 256, or any on a prop | Reaches over 60 m beyond the asset |
 | `name_units` | | The name writes a figure with a unit the game cannot read (knots, tonnes, areas, acres...). Lengths (m, km, cm, mm, in, ft, yd, mi) are written in the player's units, and speeds stay as written (a sign's face); see "Units in names" below |
 | `extension` | The model needs a glTF extension the game cannot load (Draco, Basis, meshopt compression) | |
 | `files` | A `.gltf` refers to a file that is not next to it | |

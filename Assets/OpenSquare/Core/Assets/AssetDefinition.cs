@@ -117,6 +117,11 @@ namespace OpenSquare.Core.Assets
         public double UndergroundDepthMetres = LevelDepthMetres + FoundationMetres;
         /// <summary>Outline of what is underground, for clash checks with tunnels and pipes (x, z).</summary>
         public List<(double X, double Z)> UndergroundFootprint = new List<(double, double)>();
+        /// <summary>
+        /// What of it is below ground, foundation by foundation, for a structure on piers (#1686). Null: not said, so
+        /// <see cref="UndergroundFootprint"/> counts (nothing, for a structure with decks). Empty: nothing is below ground.
+        /// </summary>
+        public List<AssetFoundation> Foundations;
 
         /// <summary>Vehicles only: what it moves on.</summary>
         public VehicleMode Mode = VehicleMode.Road;
@@ -395,6 +400,11 @@ namespace OpenSquare.Core.Assets
             WidthMetres = Round(metres.Width);
             DepthMetres = Round(metres.Depth);
             HeightMetres = Round(HeightAboveGround(metres));
+            if (Foundations != null && UndergroundFootprint.Count == 0)
+            {
+                return; // it says what is below ground foundation by foundation (#1686)
+            }
+
             UndergroundFootprint = new List<(double, double)>
             {
                 (Round(metres.MinX), Round(metres.MinZ)),
@@ -475,7 +485,8 @@ namespace OpenSquare.Core.Assets
             w.Table("underground");
             w.Set("basement_levels", BasementLevels);
             w.Set("depth_m", Round(UndergroundDepthMetres));
-            w.Set("footprint", UndergroundFootprint.Select(p => (Round(p.X), Round(p.Z))));
+            if (Foundations == null || UndergroundFootprint.Count > 0) w.Set("footprint", UndergroundFootprint.Select(p => (Round(p.X), Round(p.Z))));
+            if (Foundations != null) w.Set(AssetFoundation.Key, Foundations.Select(f => f.ToRow()));
             if (HasTransport)
             {
                 w.Table("transport");
@@ -818,6 +829,7 @@ namespace OpenSquare.Core.Assets
             Dictionary<string, object> under = Table(a.Id, t, "underground");
             a.BasementLevels = (int)Num(a.Id, under, "basement_levels", vehicle ? 0 : 1);
             a.UndergroundDepthMetres = Num(a.Id, under, "depth_m", vehicle ? 0 : DepthFor(a.BasementLevels));
+            a.Foundations = vehicle ? null : AssetFoundation.Read(a.Id, under); // #1686
             a.UndergroundFootprint = new List<(double, double)>();
             if (under.TryGetValue("footprint", out object fp))
             {
@@ -836,7 +848,7 @@ namespace OpenSquare.Core.Assets
                     a.UndergroundFootprint.Add((ToDouble(pair[0]), ToDouble(pair[1])));
                 }
             }
-            else
+            else if (a.Foundations == null)
             {
                 // No outline given: the building's own rectangle, centred.
                 double hw = a.WidthMetres / 2, hd = a.DepthMetres / 2;
