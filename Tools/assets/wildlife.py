@@ -42,12 +42,13 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import Mesh, write_glb  # noqa: E402
+from lowpoly import write_glb  # noqa: E402
 from europe_starter import REPO, write_metas  # noqa: E402
 from europe_city import asset_toml  # noqa: E402
 import wildlife_air  # noqa: E402
 import wildlife_land  # noqa: E402
 import wildlife_water  # noqa: E402
+from wildlife_parts import AnimalMesh  # noqa: E402
 
 PACK_ID = "core.wildlife"
 SCRIPT = "Tools/assets/wildlife.py"
@@ -130,7 +131,7 @@ def write_pack(out, listing):
     with open(os.path.join(out, "manifest.toml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(MANIFEST)
     for a in animals:
-        m = Mesh()
+        m = AnimalMesh()
         a["build"](m)
         lo, hi = m.bounds()
         if "land" in a["fauna"]["habitats"] and lo[1] < -0.01:

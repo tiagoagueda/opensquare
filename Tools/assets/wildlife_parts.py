@@ -1,11 +1,33 @@
 """What the animals of core.wildlife are registered with: shared by wildlife_land.py, wildlife_water.py and
 wildlife_air.py (issue #1690). Not a generator: it has no main and writes nothing."""
 
+from lowpoly import Mesh
+
 CLIMATES = ("boreal", "temperate", "mediterranean", "subtropical", "tropical", "savanna", "desert")
 HABITATS = ("land", "fresh-water", "salt-water", "air")
 COVERS = ("woods", "heath", "open", "marsh", "rock", "shore", "river", "lake", "sea", "city")
 REGIONS = ("europe", "north-america", "latin-america", "africa", "middle-east", "south-asia", "south-east-asia",
            "east-asia", "oceania")
+
+
+def _settled(p):
+    return tuple(round(c, 12) for c in p)
+
+
+class AnimalMesh(Mesh):
+    """A mesh whose corners lose the last-bit noise of sin and cos before anything is worked out from them.
+
+    The sizes of the animals are typed by hand, so a corner often lies exactly halfway between two of the 0.1 mm
+    steps the writer rounds to (the giraffe's flank patches, at 0.11385 m). That bit then decided which way it went,
+    and Windows and Linux wrote different files."""
+
+    def child(self, name, origin, rotation=None):
+        made = super().child(name, origin, rotation)
+        made.__class__ = AnimalMesh
+        return made
+
+    def face(self, mat, points, centre):
+        super().face(mat, [_settled(p) for p in points], _settled(centre))
 
 
 def animal(assets, id, name, description, habitats, climates, covers, group, speed, regions=None, pose_of=None):
