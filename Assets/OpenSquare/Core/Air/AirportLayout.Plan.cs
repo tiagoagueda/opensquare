@@ -430,21 +430,16 @@ namespace OpenSquare.Core.Air
                         if (AtcParts.Remote(p)) continue;
                         (float x, float z)? far = AtcFarPoint(p);
                         if (far.HasValue) Take(far.Value.x, far.Value.z, 10f);
+                        // Its own corners (#1421): a circle round a wide building would take the ground of what stands before it, the
+                        // docks of a shed or the forecourt and the road of a terminal hall, which then could not be built anywhere.
                         (float sx, float sz) = AirportPartCatalog.Size(p);
-                        if (AirportCargo.HasFootprint(p.Kind))
+                        for (int corner = 0; corner < 4; corner++)
                         {
-                            // Its own corners (#1421): a circle round a wide shed would take the ground of its docks and their road.
-                            for (int corner = 0; corner < 4; corner++)
-                            {
-                                (float qx, float qz) = AirportTerminals.World(p, corner % 2 == 0 ? -sx * 0.5f : sx * 0.5f, corner < 2 ? -sz * 0.5f : sz * 0.5f);
-                                Take(qx, qz, 0f);
-                            }
-
-                            continue;
+                            (float qx, float qz) = AirportTerminals.World(p, corner % 2 == 0 ? -sx * 0.5f : sx * 0.5f, corner < 2 ? -sz * 0.5f : sz * 0.5f);
+                            Take(qx, qz, 0f);
                         }
 
-                        margin = Math.Max(sx, sz) * 0.5f;
-                        break;
+                        continue;
                     }
                 }
 
