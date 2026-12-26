@@ -20,7 +20,9 @@ namespace OpenSquare.Tests
         sealed class Vm
         {
             public readonly LuaState State;
-            public readonly LuaBudget Budget = new LuaBudget();
+
+            // No watchdog: a slow machine must not fail a test that is not about time (#1685); those that are set their own limit.
+            public readonly LuaBudget Budget = new LuaBudget { WallClockMs = 0 };
 
             readonly bool m_Safe;
 
