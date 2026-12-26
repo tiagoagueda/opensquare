@@ -61,10 +61,18 @@ label); the native-script names wait for the assets' translations (#821).
   one-lane one-way road each side of it (eastbound on the north side from chainage 0, westbound on the south side over the whole
   length: traffic keeps left on the bridge) and a footway outside each road. The outline widens at five places (chainage 279 to
   314, 440 to 478, 642 to 677, 839 to 877 and 1 019 to 1 032 m, to 7.0 to 8.7 m from the rails): drawn as platforms beside the
-  deck over piers; what they are is not in the sources. Straight; drawn in real-world axes (+X a right angle clockwise from +Z,
-  the bearing 67.23) and mirrored for the game, the north side being on the model's left. Estimated or stylised: the 20 spans
-  (piers at the five widenings and evenly between them: spans of 81 to 100 m), the trusses (two planes 2.3 m either side of the
-  track, the top chord 5 m above the rails at the piers rising to 9 m at mid-span), the roads' and footways' widths (2.5 m and
+  deck; what they are is not in the sources.
+  The spans (#1705): 19 on 18 piers and two abutments, 1 682 m (thesaigontimes.vn: 1 682 m, 20 supports; the Genie civil of 1909:
+  1 680 m "d'ouverture"; Structurae: 19 cantilever spans, 20 supports; vnexpress.net: steel trusses 1 691 m long, 19 spans, the
+  shortest 51.2 m). Their lengths are worked out from aerial pictures (Esri World Imagery): the joints of the trusses still standing
+  (chainage 46, 228, 357, 407, 540, 590, 720, 1 081 and 1 495) fit, within 1.5 m, arms of 27.5 m on either side of spans of 75 m
+  with 51.2 m hung between, 106.2 m from pier to pier and 78.7 m at the ends: 2 x 78.7 + 9 x 75 + 8 x 106.2 = 1 682.0 m from an
+  abutment at chainage -5.1. Every street under the bridge (OSM: chainage -20, 21, 49, 817, 1 552, 1 626 and 1 651) then runs clear of
+  the piers. This is the bridge of 1902, whose date the landmark has. The bombs of 1967 and 1972 brought down the spans
+  between chainage 720 and 1 495 but for one stretch; they are low girders on more and other piers since 1973, which is not drawn. Straight; drawn in real-world axes (+X a right angle clockwise from +Z,
+  the bearing 67.23) and mirrored for the game, the north side being on the model's left. Estimated or stylised:
+  the trusses (two planes 2.3 m either side of the track, the top chord 9 m above the rails over the piers and 5 m along the hung
+  trusses, their shape after photographs), the western street span's girders, the abutments, the roads' and footways' widths (2.5 m and
   0.95 m, inside the outline's 12 m) and their level (that of the rails), the piers (7 by 4 m), the lamps every 50 m (OSM: lit).
   The two roads are for motorcycles, bicycles and people on foot only (OSM: motorcar=no, hgv=no, motorcycle=yes): one-lane
   one-way streets whose lane is for motorcycles and bicycles (lane_users, #926).
@@ -654,25 +662,30 @@ LB_ROAD = (2.55, 5.05)                       # each road's inner and outer edge 
 LB_EDGE = 6.0                                # the outline's half-width
 LB_ROAD_X = (LB_ROAD[0] + LB_ROAD[1]) / 2
 LB_PATH_X = (LB_ROAD[1] + LB_EDGE) / 2
-# Piers: at the five widenings of the outline, and evenly between them and the abutments.
 LB_WIDE = [(279.1, 314.3, 7.3), (439.7, 477.9, 8.6), (642.0, 677.2, 7.3), (838.8, 877.0, 8.6), (1019.1, 1032.1, 7.0)]
+# The cantilever spans (#1705): 27.5 m arms on either side of spans of 75 m, and 51.2 m trusses hung between the arms: 19 spans on
+# 18 piers and two abutments, 1 682 m.
+LB_ANCHOR, LB_ARM, LB_HUNG = 75.0, 27.5, 51.2
+LB_SPANS = [LB_HUNG + LB_ARM] + [LB_ANCHOR, 2 * LB_ARM + LB_HUNG] * 8 + [LB_ANCHOR, LB_ARM + LB_HUNG]
+LB_WEST = -5.1                               # the western abutment (measured on aerial pictures by the trusses' joints)
+LB_PIERS = [round(LB_WEST + math.fsum(LB_SPANS[:k]), 2) for k in range(len(LB_SPANS) + 1)]
+LB_EAST = LB_PIERS[-1]
+# The top chord above the rails by the distance from the nearest pier: flat over the pier, down the arm to the hung truss, and
+# down to the middle of the 75 m span.
+LB_TOP = 9.0
+LB_ARM_TOP = [(3.5, LB_TOP), (11.5, 7.2), (19.5, 5.9), (27.5, 5.0)]
+LB_ANCHOR_TOP = [(3.5, LB_TOP), (12.0, 7.4), (20.5, 6.5), (29.0, 6.1), (37.5, 6.0)]
 
 
-def lb_piers():
-    fixed = [LB_T0] + [(a + b) / 2 for a, b, _ in LB_WIDE] + [LB_T1]
-    counts = [4, 2, 2, 2, 2, 8]
-    out = [LB_T0]
-    for (a, b), n in zip(zip(fixed, fixed[1:]), counts):
-        out += [a + (b - a) * k / n for k in range(1, n + 1)]
+def lb_nodes():
+    """The trusses' panel points (chainage, top chord above the rails), from abutment to abutment."""
+    out = [(LB_WEST + LB_HUNG * k / 6, 5.0) for k in range(6)]
+    for i, t in enumerate(LB_PIERS[1:-1]):
+        west, east = (LB_ARM_TOP, LB_ANCHOR_TOP) if i % 2 == 0 else (LB_ANCHOR_TOP, LB_ARM_TOP)
+        out += [(t - d, h) for d, h in reversed(west if west is LB_ARM_TOP else west[:-1])] + [(t + d, h) for d, h in east]
+        if east is LB_ARM_TOP:                    # the truss hung from this arm
+            out += [(t + LB_ARM + LB_HUNG * k / 6, 5.0) for k in range(1, 7 if i == len(LB_PIERS) - 3 else 6)]
     return out
-
-
-LB_PIERS = lb_piers()
-
-
-def lb_top(t, ta, tb):
-    """The trusses' top chord over a span: 5 m above the rails at the piers, 9 m at mid-span (stylised)."""
-    return LB_RAIL + 5.0 + 4.0 * math.sin(math.pi * (t - ta) / (tb - ta))
 
 
 def lb_real(m):
@@ -708,32 +721,38 @@ def lb_real(m):
             m.box("paving", a, b, LB_FLOOR + 0.6, LB_RAIL + 0.15, z(ta), z(tb))
             a, b = sorted((s * (w - 0.08), s * w))
             m.box("iron", a, b, LB_RAIL + 0.15, LB_RAIL + 1.2, z(ta), z(tb))
-    # the trusses: two planes either side of the track, a camelback over each span, with cross ties at the top
-    for ta, tb in zip(LB_PIERS, LB_PIERS[1:]):
-        panels = max(4, int(round((tb - ta) / 10.0)))
-        ts = [ta + (tb - ta) * k / panels for k in range(panels + 1)]
-        for s in (-1, 1):
-            x = s * LB_TRUSS_X
-            for i, (t0, t1) in enumerate(zip(ts, ts[1:])):
-                m.beam("bridge_grey", (x, LB_FLOOR + 0.3, z(t0)), (x, LB_FLOOR + 0.3, z(t1)), 0.6)
-                m.beam("bridge_grey", (x, lb_top(t0, ta, tb), z(t0)), (x, lb_top(t1, ta, tb), z(t1)), 0.6)
-                if i < panels // 2:
-                    m.beam("bridge_grey", (x, LB_FLOOR + 0.3, z(t0)), (x, lb_top(t1, ta, tb), z(t1)), 0.35)
-                else:
-                    m.beam("bridge_grey", (x, lb_top(t0, ta, tb), z(t0)), (x, LB_FLOOR + 0.3, z(t1)), 0.35)
-            for t in ts:
-                m.beam("bridge_grey", (x, LB_FLOOR + 0.3, z(t)), (x, lb_top(t, ta, tb), z(t)), 0.4)
-        for t in ts[1:-1:2]:
-            y = lb_top(t, ta, tb)
-            m.beam("bridge_grey", (-LB_TRUSS_X, y, z(t)), (LB_TRUSS_X, y, z(t)), 0.35)
-    # the piers: stone, with a cap, down into the river; the abutments at the ends
-    for t in LB_PIERS:
-        if t in (LB_T0, LB_T1):
-            x0 = -1.6 if t == LB_T0 else -LB_EDGE
-            m.box("concrete_dark", x0, LB_EDGE, -2.0, LB_FLOOR, z(t) + (0.0 if t == LB_T0 else -6.0), z(t) + (6.0 if t == LB_T0 else 0.0))
-        else:
-            m.box("stone_cream", -3.5, 3.5, -6.0, LB_FLOOR - 0.6, z(t) - 2.0, z(t) + 2.0)
-            m.box("concrete_dark", -4.0, 4.0, LB_FLOOR - 0.6, LB_FLOOR, z(t) - 2.4, z(t) + 2.4)
+    # west of the trusses the track runs between two low girders over the riverside street
+    for s in (-1, 1):
+        a, b = sorted((s * 1.8, s * 2.3))
+        m.box("bridge_grey", a, b, LB_FLOOR + 0.6, LB_RAIL + 1.0, z(LB_T0), z(LB_WEST))
+    # the trusses: two planes either side of the track, highest over the piers, with cross ties at the top
+    nodes = lb_nodes()
+    low = LB_FLOOR + 0.3
+    for s in (-1, 1):
+        x = s * LB_TRUSS_X
+        for i, ((t0, h0), (t1, h1)) in enumerate(zip(nodes, nodes[1:])):
+            y0, y1 = LB_RAIL + h0, LB_RAIL + h1
+            m.beam("bridge_grey", (x, low, z(t0)), (x, low, z(t1)), 0.6)
+            m.beam("bridge_grey", (x, y0, z(t0)), (x, y1, z(t1)), 0.6)
+            if h0 == h1 == LB_TOP:                             # over a pier: two struts from its bearing
+                for t, y in ((t0, y0), (t1, y1)):
+                    m.beam("bridge_grey", (x, low, z((t0 + t1) / 2)), (x, y, z(t)), 0.5)
+            elif h0 > h1 or (h0 == h1 and i % 2 == 0):         # the diagonals fall away from the piers
+                m.beam("bridge_grey", (x, y0, z(t0)), (x, low, z(t1)), 0.35)
+            else:
+                m.beam("bridge_grey", (x, low, z(t0)), (x, y1, z(t1)), 0.35)
+        for t, h in nodes:
+            m.beam("bridge_grey", (x, low, z(t)), (x, LB_RAIL + h, z(t)), 0.4)
+    for i, (t, h) in enumerate(nodes):
+        if i % 2 == 1 or h == LB_TOP:
+            m.beam("bridge_grey", (-LB_TRUSS_X, LB_RAIL + h, z(t)), (LB_TRUSS_X, LB_RAIL + h, z(t)), 0.35)
+    # the piers: stone, with a cap, down into the river; the abutments, and the wall at the end of the street span
+    for t in LB_PIERS[1:-1]:
+        m.box("stone_cream", -3.5, 3.5, -6.0, LB_FLOOR - 0.6, z(t) - 2.0, z(t) + 2.0)
+        m.box("concrete_dark", -4.0, 4.0, LB_FLOOR - 0.6, LB_FLOOR, z(t) - 2.4, z(t) + 2.4)
+    m.box("stone_cream", -LB_EDGE, LB_EDGE, -2.0, LB_FLOOR, z(LB_WEST) - 3.0, z(LB_WEST) + 3.0)
+    m.box("stone_cream", -LB_EDGE, LB_EDGE, -2.0, LB_FLOOR, z(LB_EAST), z(LB_T1))
+    m.box("concrete_dark", -1.6, LB_EDGE, -2.0, LB_FLOOR, z(LB_T0), z(LB_T0) + 6.0)
 
 
 def lb_build(m):
@@ -747,7 +766,8 @@ LB_LAT, LB_LON = origin_at(lb_build, LB_ID, LB_MID[0], LB_MID[1], LB_HEADING)
 
 @landmark(
     LB_ID, "Long Biên Bridge",
-    "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs "
+    "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long, as it was built: 19 spans, "
+    "long and short by turns, their trusses highest over the piers. A metre-gauge railway runs "
     "through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where "
     "traffic keeps to the left, and a footway on the outside of each road.",
     "Long Biên Bridge",
@@ -761,9 +781,10 @@ def long_bien(m):
 def lb_tables():
     g = lambda x, y, t: game_point(LB_ID, x, y, t - LB_TM)
     solids = []
-    for t in LB_PIERS[1:-1]:
+    for t, half_across, half_along in ([(LB_WEST, LB_EDGE, 3.0)] + [(t, 4.0, 2.4) for t in LB_PIERS[1:-1]]
+                                       + [((LB_EAST + LB_T1) / 2, LB_EDGE, (LB_T1 - LB_EAST) / 2)]):
         gx, _, gz = g(0.0, 0.0, t)
-        solids.append((gx, gz, 4.0, 2.4, LB_FLOOR))
+        solids.append((gx, gz, half_across, half_along, LB_FLOOR))
     deck = []
     for t in (LB_T0, LB_TM, LB_T1):
         _, _, gz = g(0.0, 0.0, t)

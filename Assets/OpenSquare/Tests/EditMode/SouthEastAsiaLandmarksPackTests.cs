@@ -309,8 +309,28 @@ namespace OpenSquare.Tests
             Assert.That(paths.All(d => Math.Abs(d.Line[0].X) > Math.Abs(east.Line[0].X)), Is.True, "outside the roads");
 
             Assert.That(b.Clearance, Is.Not.Null);
-            Assert.That(b.Clearance.Solids.Count, Is.EqualTo(19), "the piers of 20 spans");
+            Assert.That(b.Clearance.Solids.Count, Is.EqualTo(20), "the abutments and the piers of 19 spans");
             Assert.That(b.Lights.Count(l => l.Kind == AssetLightKind.Warm), Is.GreaterThan(60), "lit (OSM): lamps every 50 m each side");
+        }
+
+        [Test]
+        public void TheLongBienHasNineteenSpansLongAndShortByTurns()
+        {
+            // #1705: 19 spans on 20 supports, 1 682 m in all.
+            var supports = Assets()[LongBien].Clearance.Solids.OrderBy(s => s.Z).ToList();
+            var spans = new List<double>();
+            for (int i = 1; i < supports.Count; i++)
+            {
+                spans.Add(supports[i].Z - supports[i - 1].Z);
+            }
+
+            Assert.That(spans.Count, Is.EqualTo(19));
+            for (int i = 1; i < 18; i++)
+            {
+                Assert.That(spans[i], Is.EqualTo(i % 2 == 1 ? 75.0 : 106.2).Within(0.1), $"span {i + 1}");
+            }
+
+            Assert.That(supports[19].Z - supports[19].HalfZ - supports[0].Z, Is.EqualTo(1682).Within(0.1), "to the eastern abutment's face");
         }
 
         [Test]
