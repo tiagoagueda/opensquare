@@ -1160,25 +1160,24 @@ def register_vehicles(cv):
         def build(m):
             L, W, low, high = 34.0, 2.9, 0.27, 1.15
             hl = L / 2
-            for z in (-hl + 2.0, 0.0, hl - 2.0):
-                cv.truck(m, z, gauge, 2, 0.42, 1.8)
-            for s in (-1, 1):
+            front, rear = cv.twin_wagon(m, hl - 2.0, gauge, 0.42)                   # each pocket turns over the middle bogie (#1341)
+            for s, body in ((1, front), (-1, rear)):
                 a, b = sorted((s * (hl - 0.62), s * (hl - 1.1)))
-                m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, high - 0.02, a, b)
+                body.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, high - 0.02, a, b)
                 a, b = sorted((s * (hl - 0.64), s * (hl - 3.2)))
-                m.box("paint_grey", -1.1, 1.1, 0.95, high, a, b)                    # the platform over the end bogie
-                a, b = sorted((s * 0.05, s * 1.5))
-                m.box("paint_grey", -1.1, 1.1, 0.95, high, a, b)
+                body.box("paint_grey", -1.1, 1.1, 0.95, high, a, b)                 # the platform over the end bogie
+                a, b = sorted((s * 0.1, s * 1.5))
+                body.box("paint_grey", -1.1, 1.1, 0.95, high, a, b)
                 a, b = sorted((s * 1.5, s * (hl - 3.2)))                            # a pocket: its floor and its sides
-                m.box("paint_black", -W / 2 + 0.12, W / 2 - 0.12, low - 0.09, low, a, b)
+                body.box("paint_black", -W / 2 + 0.12, W / 2 - 0.12, low - 0.09, low, a, b)
                 for sx in (-1, 1):
-                    m.box("red_paint", *sorted((sx * W / 2, sx * (W / 2 - 0.12))), low - 0.09, high, a, b)
+                    body.box("red_paint", *sorted((sx * W / 2, sx * (W / 2 - 0.12))), low - 0.09, high, a, b)
                 for zz in (a, b - 0.12):
-                    m.box("red_paint", -W / 2, W / 2, low, high, zz, zz + 0.12)
-                m.box("paint_black", -0.5, 0.5, high, high + 0.12, *sorted((s * (hl - 3.0), s * (hl - 2.4))))  # the kingpin's stand
-            cv.ends_gear(m, L, couplings(cv, gauge))
-            for share, s, mat in ((25, 1, "blue_paint"), (75, -1, "livery_green")):
-                node = m.child(f"load-{share}", (0.0, 0.0, 0.0))
+                    body.box("red_paint", -W / 2, W / 2, low, high, zz, zz + 0.12)
+                body.box("paint_black", -0.5, 0.5, high, high + 0.12, *sorted((s * (hl - 3.0), s * (hl - 2.4))))  # the kingpin's stand
+                cv.ends_gear(body, L, couplings(cv, gauge), (s,))
+            for share, s, body, mat in ((25, 1, front, "blue_paint"), (75, -1, rear, "livery_green")):
+                node = body.child(f"load-{share}", (0.0, 0.0, 0.0))
                 semi_trailer(node, mat, low + 0.005, s * 8.55, legs=False, W=2.5, facing=s)     # each front over its kingpin's stand
         return build
 
