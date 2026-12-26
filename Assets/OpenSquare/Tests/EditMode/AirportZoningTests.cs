@@ -149,7 +149,8 @@ namespace OpenSquare.Tests
             var dam = new Dam(5);   // at the middle, full at 0 m: the ground is at 10
             DamClearing.Current.Track(dam.Id);
             Assert.That(DamClearing.ChooseVillage(Em, dam, new float2(100f, 0f)), Is.EqualTo(GrowableFit.Text(GrowableRefusal.AirportGround)), "its homes would never be built");
-            Assert.That(DamClearing.ChooseVillage(Em, dam, new float2(-100f, 0f)), Is.Null);
+            Assert.That(DamClearing.ChooseVillage(Em, dam, new float2(-DamVillageRules.MinRadiusM + 20f, 0f)), Is.EqualTo(GrowableFit.Text(GrowableRefusal.AirportGround)), "its middle is outside, but its land reaches in");
+            Assert.That(DamClearing.ChooseVillage(Em, dam, new float2(-600f, 0f)), Is.Null);
         }
 
         [Test]

@@ -263,8 +263,6 @@ namespace OpenSquare.Simulation.Utilities
             float ground = map.HeightAt(site);
             string refusal = DamVillageRules.Refusal(ground, d.FullLevel, math.distance(site, new float2(d.BedX, d.BedZ)), owner != 0);
             if (refusal != null) return refusal;
-            // Its homes would never go up inside an airport's grounds (#1728).
-            if (AirportEditor.GroundsHold(em, new Rect2(site, new float2(0f, 1f), new float2(0.5f)))) return GrowableFit.Text(GrowableRefusal.AirportGround);
 
             int households = d.BodyId != 0 ? Losses(em, d).Households : 0;
             float cell = map.Definition.CellSize;
@@ -283,7 +281,11 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             int homes = math.max(1, households);
-            e.Village = new DamVillage { X = site.x, Z = site.y, RadiusM = DamVillageRules.RadiusFor(homes), HomesWanted = homes };
+            float radius = DamVillageRules.RadiusFor(homes);
+            // Homes on the part of its land inside an airport's grounds would never go up (#1728).
+            if (AirportEditor.GroundsHold(em, new Rect2(site, new float2(0f, 1f), new float2(radius)))) return GrowableFit.Text(GrowableRefusal.AirportGround);
+
+            e.Village = new DamVillage { X = site.x, Z = site.y, RadiusM = radius, HomesWanted = homes };
             return null;
         }
 
