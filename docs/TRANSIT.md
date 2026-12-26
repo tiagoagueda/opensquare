@@ -687,7 +687,7 @@ service and acts only through commands:
 | Network diagram (the network button, #675) | Opens the lines as a metro map (see "Network diagram") |
 | Line | Number badge; colour (each click the next of the palette); loop or there and back; operator (municipal company, gross or net concession); close |
 | Name and colour | The line's name (Rename; empty takes it off), the palette's colours, and any colour typed as #RRGGBB or #RGB (Set colour). Monorails, ferries, cable cars, funiculars and helicopter shuttles have the same row |
-| Other lines (issues #613, #828) | Ferry, cable car (and ski lift), funicular and helicopter shuttle lines have a chip each: type, colour, show it on the map, close it, and its figures, refreshed each second (ferry: piers, vessels, how often they sail now, riders, cars and fares; cable car: stations, towers, capacity, riders, fares, whether a ski lift runs; funicular: track, climb, capacity, yesterday's riders, fares and costs; helicopter: the last day's flights, passengers, fares and costs, and its totals). A ferry also has the timetable editor (periods 5 minutes or more apart) and "Back to the standard timetable" (`UI/Hud/LinesPanel.Others.cs`) |
+| Other lines (issues #613, #828) | Ferry, cable car (and ski lift), funicular and helicopter shuttle lines have a chip each: type, colour, show it on the map, close it, and its figures, refreshed each second (ferry: piers, vessels, how often they sail now, riders, cars and fares; cable car: stations, towers, capacity, riders, fares, whether a ski lift runs; funicular: track, climb, capacity, yesterday's riders, fares and costs; helicopter: the last day's flights, passengers, fares and costs, its totals, and a warning when the town has grown round its pad). A ferry also has the timetable editor (periods 5 minutes or more apart) and "Back to the standard timetable" (`UI/Hud/LinesPanel.Others.cs`) |
 | Fleet (the bus button; again for the lines) | The municipal company's vehicles (for a concessionaire's player their company's, with a button per fleet when they run several, issue #1412) by type: owned, in service and idle (spares, workshop, age, condition, past their life and worth in the tooltip); buy one, sell an idle one, sell the oldest (a line that loses one buys a new one), sell all past their service life; what replaces each type's worn vehicles (see "Replacing worn vehicles"); and the other types on sale, to buy ahead, with the builds for the gauges of the lines you have (a 1,450 mm low-floor tram where a line has that track, marked with its gauge, #1344) (`UI/Hud/LinesPanel.Fleet.cs`, `UI/Hud/LinesPanel.Builds.cs`, `Core/Transit/FleetSummary.cs`) |
 | Vehicle | A card per vehicle of the line's mode: length, electric, places, fleet needed, yearly cost, CO₂ (tonnes a year), and a battery figure when the range needs more vehicles. The chosen one is lit |
 | Buses | Fewer, the number running, more; what the timetable needs at peak (a warning when fewer run); the round in minutes |
@@ -6752,7 +6752,8 @@ timetable and are not drawn.
   is refused where a pad's rules say so: a craft longer than the pad (`diameter_m` of
   the type against the pad's D, 13 m for the old pads), a craft that cannot fly
   performance class 1 (`class1 = false`) at a rooftop or congested pad where the
-  region's rule refuses it, and a pad's busy hour past 12 movements (6 warns). A type
+  region's rule refuses it (a line that was there before the town grew round its
+  pad flies on, with a warning, #1728), and a pad's busy hour past 12 movements (6 warns). A type
   that gives no `diameter_m` fits any pad; the old pads and the base game's types
   are unchanged. Heliports and vertiports can also be built from parts.
 
@@ -6806,7 +6807,8 @@ timetable and are not drawn.
   the mean).
 - **The line tool's preview**: the way it would fly is drawn on the map
   (`PathToolSpec.Overlay`), and the quote says whether it goes round by a
-  corridor or over at a height, or why it is refused.
+  corridor or over at a height, or why it is refused, by the pads' own rules
+  too (`HeliLineSet.Refusal`, which the command asks as well).
 
 - **Corridors the player draws**: "Helicopter flight corridor" in the buses
   menu (click the line, Enter draws it; `AddHeliCorridorCommand`, permission

@@ -258,10 +258,10 @@ kilograms a day (none when its sheds are shut or gone), and
   goods come off where the plane is; those of a plane that is lost wait again.
   What no plane took in 3 days, and in the time two planes that take it should
   have come, goes by road to or from another airport (a road feeder service),
-  through the shed and with its fee; the panel tells it apart from what flew. Goods of an airport that is
+  through the shed but without its fee (#1728); the panel tells it apart from what flew. Goods of an airport that is
   removed are handed on at once; those in a room that is removed still fly.
 - **Money.** `tariff:airport_cargo`: each hour the handling fee on the goods
-  that went through (`fee_eur_t`), and each day the rent of the cargo buildings
+  that flew in or out (`fee_eur_t`), and each day the rent of the cargo buildings
   that work (`rent_eur_m2_year`, 365 days adding up to the year to the cent). At
   a concession the city gets only its fee on them, `tariff:airport_concession`.
 - **Saved** in `freight.air`. An older save has none: its goods by air arrive by
@@ -624,6 +624,13 @@ Each morning, after prices and hiring (`RunHotelNight`):
    ruleset's **tourist tax** (`base = "room_price"`; the default ruleset's
    `tourist` 3 %, France's `taxe_sejour`, Portugal's `taxa_turistica`, none
    until the assembleia creates it), through the ruleset's `tax_due` hook.
+   The guests of **hotels on airport land** (#1728, `AirportHotels.Night`,
+   `EconomyServices.AirportRooms`) pay the tourist tax with them, at the same
+   rate and on the same budget line: a room a party at the world price of a
+   night, for each night they sleep there. Those hotels are no firms, so
+   nothing else of theirs is in the economy; their stays are drawn again from
+   the seed and the day and asked for once, here, so a loaded game neither
+   pays a night twice nor misses one. `LastHotelNight` counts their rooms.
 3. **Tomorrow's arrivals book.** Business parties: 30 a day per 10 000 jobs
    in town arriving Sunday to Wednesday, 15 on Thursday, 3 to 4 at
    weekends; one guest, one to three nights, paying up to 1.3 to 1.9 times
@@ -817,7 +824,8 @@ nothing:
   each with its size, passengers, those ashore, its hours and Go to; those
   turned away; calls, passengers, fees and turned away so far.
 - **Hotels:** last night's rooms taken, occupancy, guests, what the rooms and
-  the tourist tax took, bookings and parties turned away; the eight largest
+  the tourist tax took (hotels on airport land included), bookings and parties
+  turned away; the eight largest
   hotels with tonight's rooms and guests, each with Go to.
 - **Attractions:** the extra holiday guests they bring together, and the 15
   most visited with visitors and tickets so far and Go to.
@@ -1057,7 +1065,7 @@ economy reads it every hour. How each tax's `base` is charged:
 | `income_tax_collected` | The state's income tax on residents' wages (wages times the profile's `state_income_tax`); paid by the state, not the worker | Monthly |
 | `taxable_profit` | Firms' monthly profit, when positive | Monthly |
 | `sale_price` | Shop and service sales to households, on top of the price | Each sale |
-| `room_price` | The tourist tax: hotel rooms let to guests from outside, on top of the price (the sales taxes are charged too) | Each night |
+| `room_price` | The tourist tax: hotel rooms let to guests from outside, on top of the price (at the city's hotels the sales taxes are charged too; at those on airport land only this one) | Each night |
 
 Property transfer taxes (`sale_price` with `transfer` or `mutation` in the
 id, or Portugal's `imt`: France's droits de mutation, the default ruleset's
