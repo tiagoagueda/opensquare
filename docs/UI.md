@@ -327,8 +327,10 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   (#462, `DockTray.KindOf`): a choice (the one in use named beside it), a
   stepper (less, the value, more), a switch, buttons or a read-out. The key
   is read from the end of the option's name ("Smaller brush ([)"). The
-  first three rows show; rarer ones fold under More. An option greyed by a
-  lock, the state or another office says why on mouse-over.
+  first three rows show; rarer ones fold under More. The card is 360 units
+  wide whatever it holds, and in a row with a name only the buttons wrap:
+  sized by their contents, rows overlapped at some screen sizes (#1703). An
+  option greyed by a lock, the state or another office says why on mouse-over.
 - **Taking a tool** in hand by its key, the search or the favourites bar
   opens the tray at its tab, unless the tab open shows it already.
 - **Greyed or hidden** (#602): a category or tab whose every tile the
@@ -2166,9 +2168,9 @@ builds them; a menu asks with `PictureSources.Ask(id, ready, out picture)`):
 | `tool:road.straight`, `tool:road.curved` | the road tools | a street, straight or bending |
 | `tool:track.straight`, `tool:track.curved` | the track tools | tram track, straight or bending |
 | `tool:zoning.zone.<zone id>` | a zone to paint | a patch in the zone's map colour with a few blocks |
+| `tool:transport.airport.preset.<preset id>`, `tool:transport.heli.port.<preset id>`, `tool:transport.sea.preset.<preset id>` | a ready-made airport, heliport or seaplane base | its own layout seen from above (`AirportPresetPicture`), so a mod's preset has one too |
 | `dock:<category>`, `dock:<category>/<tab>`, `dock:<category>/<tab>/<section>` | the dock | shipped picture only |
 | `manager:<panel id>` | a manager's panel | shipped picture only |
-| `tool:transport.airport.preset.<preset id>`, `tool:transport.heli.port.<preset id>`, `tool:transport.sea.preset.<preset id>` | a ready-made airport, heliport or seaplane base | its own layout seen from above (`AirportPresetPicture`), so a mod's preset has one too |
 | `lens:<overlay id>` | a map mode | shipped picture, else a small map painted with the lens's colour ramp |
 | `advisor:<area>` | an advisor (the notification area, lower case) | shipped picture only |
 
