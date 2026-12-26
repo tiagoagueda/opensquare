@@ -184,7 +184,7 @@ namespace OpenSquare.Tests
             // down as far as the ground falls under each of them, so that none hangs over the hillside.
             (string id, double width, double depth, double under)[] works =
             {
-                (Bastion, 29.5, 62.4, 14), (LowerWork, 48.9, 10.1, 7), (WestWalls, 44.2, 102.8, 18), (Barracks, 29.2, 14.4, 5),
+                (Bastion, 29.5, 62.4, 14), (LowerWork, 48.9, 10.1, 7), (WestWalls, 44.2, 102.8, 26), (Barracks, 29.2, 14.4, 5),
                 (Pavilions, 43.8, 33.4, 6),
             };
             foreach ((string id, double width, double depth, double under) in works)
