@@ -621,9 +621,9 @@ road along a boundary does not change at each of its steps.
 
 - on a **road**, a junction with traffic lights by itself: the two ways
   cross each other in turns. One-way roads and footpaths just go on;
-- on **double track** (railway or tram), through switches: the tracks
-  cross at grade, and a train waits for the other way's. Single track needs
-  nothing.
+- on **double track** (railway or tram), each track crosses to the other side
+  at grade, on curves as wide as the line's switches (26 m for trams), and a
+  train waits for the other way's. Single track needs nothing.
 
 A change without waiting, one way over the other on a flyover, is built by
 hand from one-way roads or single tracks.

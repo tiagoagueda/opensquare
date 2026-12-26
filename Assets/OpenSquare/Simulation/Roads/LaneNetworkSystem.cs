@@ -420,6 +420,7 @@ namespace OpenSquare.Simulation.Roads
                     Curve = data.Curve,
                     StartTrim = data.StartTrim,
                     EndTrim = data.EndTrim,
+                    Sides = em.HasComponent<SegmentSides>(segment) ? em.GetComponentData<SegmentSides>(segment).Sides : (TrafficSides?)null, // #1729
                     Section = closed.TryGetValue(segment, out bool[] strips) ? ClosedForWorks(section, strips) : section,
                     // A tunnelled road: traffic keeps its lane and longer gaps (TunnelRules), the whole segment for now.
                     Tunnel = data.Vertical.Tunnels(),

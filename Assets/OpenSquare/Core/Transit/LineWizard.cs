@@ -13,6 +13,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Whether vehicles call at it from either way: a central platform, a station, bays off the street.</summary>
         public bool EitherSide;
+
+        /// <summary>Whether vehicles keep to the other side in its street than on the map (#1729): their doors open on that one there.</summary>
+        public bool OtherSide;
     }
 
     /// <summary>One stop of a proposed line (issue #715): one that stands (<see cref="Key"/> above 0) or a new one.</summary>
@@ -165,7 +168,7 @@ namespace OpenSquare.Core.Transit
                 if (away > (reuseOnly ? OnWayMetres * 2f : NearWayMetres)) continue;
                 var stop = new WizardStop { Key = place.Key, At = place.At, Cursor = place.At, Along = along };
                 if (away > (reuseOnly ? OnWayMetres * 2f : OnWayMetres)) near.Add((stop, away));
-                else if (place.EitherSide || reuseOnly || RightSide(side, leftHand)) on.Add(stop);
+                else if (place.EitherSide || reuseOnly || RightSide(side, leftHand != place.OtherSide)) on.Add(stop);
             }
 
             on.Sort(ByAlong);
@@ -216,7 +219,7 @@ namespace OpenSquare.Core.Transit
             {
                 if (IsDropped(edits?.DroppedBack, place.At.xz)) continue;
                 float along = back.Project(place.At.xz, out float away, out float side);
-                if (away <= OnWayMetres && (place.EitherSide || RightSide(side, leftHand))) on.Add(new WizardStop { Key = place.Key, At = place.At, Cursor = place.At, Along = along });
+                if (away <= OnWayMetres && (place.EitherSide || RightSide(side, leftHand != place.OtherSide))) on.Add(new WizardStop { Key = place.Key, At = place.At, Cursor = place.At, Along = along });
             }
 
             on.Sort(ByAlong);

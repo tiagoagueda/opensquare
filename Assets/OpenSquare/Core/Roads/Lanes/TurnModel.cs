@@ -271,6 +271,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Track only (#1147): the turn takes the switch's diverging road, not its straight one.</summary>
         public bool Diverging;
+
+        /// <summary>Track only (#1729): the track crosses the one run the other way, as the two segments keep to different sides.</summary>
+        public bool ChangesOver;
     }
 
     /// <summary>

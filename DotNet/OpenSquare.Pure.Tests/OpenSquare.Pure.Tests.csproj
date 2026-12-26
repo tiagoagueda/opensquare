@@ -1008,6 +1008,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\LaneJointLinkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PathfinderHierarchyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetLiftLinkTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TrackChangeOverTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopTurnTests.cs" />
     <Compile Include="JunctionFixtures\*.cs" />
     <None Include="Fixtures\Osm\*.osm" CopyToOutputDirectory="PreserveNewest" />
     <!-- Height fixtures (#1254): an OSM clip and the surface model under it (Tools/osm/height_clips.tsv). -->

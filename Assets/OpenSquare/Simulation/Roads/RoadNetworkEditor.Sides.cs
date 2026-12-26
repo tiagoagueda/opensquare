@@ -50,13 +50,12 @@ namespace OpenSquare.Simulation.Roads
         static partial void TurnRings(EntityManager em, List<(Entity Segment, TrafficSides Sides)> rings, ref int changed);
 
         /// <summary>
-        /// CALL POINT of lane rail (#1729). What stops the roads whose sides are about to change have, in
-        /// <paramref name="stops"/>, for <see cref="MoveStops"/> after they changed. Until it has a body, the drawn stops are
-        /// refitted as after any rebuild.
+        /// What stops the roads whose sides are about to change have, in <paramref name="stops"/>, for
+        /// <see cref="MoveStops"/> after they changed (RoadNetworkEditor.SideStops.cs).
         /// </summary>
         static partial void TakeStops(EntityManager em, List<Entity> segments, ref object stops);
 
-        /// <summary>CALL POINT of lane rail (#1729): takes the stops of <see cref="TakeStops"/> over to their traffic's new side.</summary>
+        /// <summary>Takes the stops of <see cref="TakeStops"/> over to their traffic's new side.</summary>
         static partial void MoveStops(EntityManager em, object stops);
 
         static int PutSides(EntityManager em, IReadOnlyList<Entity> segments, Func<Entity, TrafficSides> sidesOf)
