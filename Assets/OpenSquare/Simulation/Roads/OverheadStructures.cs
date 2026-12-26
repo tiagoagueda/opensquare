@@ -228,22 +228,23 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// The lowest height limit over a footprint (world Y; issue #119,
         /// <see cref="Core.Terrain.Layers.HeightLimitSet.LowestOver"/>), or
-        /// positive infinity with none there or no map.
+        /// positive infinity with none there or no map. The surfaces of
+        /// <paramref name="exceptAirport"/> do not count (an airport's own part, issue #1703).
         /// </summary>
-        public static float HeightLimitOver(Core.Terrain.TerrainMap map, in Rect2 footprint)
+        public static float HeightLimitOver(Core.Terrain.TerrainMap map, in Rect2 footprint, ulong exceptAirport = 0)
         {
             if (map == null) return float.PositiveInfinity;
             Core.Terrain.Layers.HeightLimitSet limits = map.HeightLimits;
             if (limits.IsEmpty) return float.PositiveInfinity;
-            return limits.LowestOver(footprint.Centre.x, footprint.Centre.y, footprint.Forward.x, footprint.Forward.y, footprint.HalfSize.x, footprint.HalfSize.y);
+            return limits.LowestOver(footprint.Centre.x, footprint.Centre.y, footprint.Forward.x, footprint.Forward.y, footprint.HalfSize.x, footprint.HalfSize.y, exceptAirport);
         }
 
         /// <summary>Why something that tall may not stand on a footprint under the height limits (issue #119), or null when it fits.</summary>
-        public static string HeightLimitRefusal(Core.Terrain.TerrainMap map, in Rect2 footprint, float baseHeight, float height)
+        public static string HeightLimitRefusal(Core.Terrain.TerrainMap map, in Rect2 footprint, float baseHeight, float height, ulong exceptAirport = 0)
         {
-            float limit = HeightLimitOver(map, footprint);
+            float limit = HeightLimitOver(map, footprint, exceptAirport);
             if (Core.Terrain.Layers.HeightLimits.Fits(limit, baseHeight, height)) return null;
-            Core.Terrain.Layers.HeightLimitSource source = map.HeightLimits.SourceAt(footprint.Centre.x, footprint.Centre.y);
+            Core.Terrain.Layers.HeightLimitSource source = map.HeightLimits.SourceAt(footprint.Centre.x, footprint.Centre.y, exceptAirport);
             return Core.Terrain.Layers.HeightLimits.Refusal(limit, baseHeight, height, source);
         }
 
@@ -254,14 +255,14 @@ namespace OpenSquare.Simulation.Roads
         /// stations and other buildings transport editors place, so a command
         /// from any source is checked the same); null with no map.
         /// </summary>
-        public static string FootprintHeightLimitRefusal(in Rect2 footprint, float height)
+        public static string FootprintHeightLimitRefusal(in Rect2 footprint, float height, ulong exceptAirport = 0)
         {
             if (!Core.Terrain.MapSession.HasMap) return null;
             float low = Core.Terrain.MapSession.GroundHeight(footprint.Centre.x, footprint.Centre.y);
             System.Span<float2> corners = stackalloc float2[4];
             footprint.Corners(corners);
             foreach (float2 c in corners) low = math.min(low, Core.Terrain.MapSession.GroundHeight(c.x, c.y));
-            return HeightLimitRefusal(Core.Terrain.MapSession.Current, footprint, low, height);
+            return HeightLimitRefusal(Core.Terrain.MapSession.Current, footprint, low, height, exceptAirport);
         }
 
         /// <summary>

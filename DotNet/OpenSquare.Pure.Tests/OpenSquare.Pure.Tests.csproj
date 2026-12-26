@@ -24,6 +24,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PropSpaceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetPicturesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MenuPicturesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportPresetPictureTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CorePicturesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BeforeAfterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AccidentBlackspotTests.cs" />
@@ -611,6 +612,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\FunicularTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportPartsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportGroundTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportCargoSite.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirportDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportHandlingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportCargoTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreighterFlightsTests.cs" />

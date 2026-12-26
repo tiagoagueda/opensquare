@@ -98,6 +98,7 @@ namespace OpenSquare.Simulation.Roads
             /// <summary>
             /// It would put a junction, a switch or a crossing at a drawn platform, or change track under an exempt one
             /// (#1388, A7, A8, X2): <see cref="PlatformReason"/> says which. The player removes the platform first.
+            /// Also over a goods terminal (#1363) or the ground an airport uses (#1703).
             /// </summary>
             Platform,
         }
