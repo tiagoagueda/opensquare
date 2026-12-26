@@ -127,14 +127,14 @@ namespace OpenSquare.Tests
             Assert.That(a[Vitosha].HeightMetres, Is.EqualTo(186).Within(0.1));
             Assert.That(a[Kapell].HeightMetres, Is.EqualTo(35).Within(0.1), "the Wasserturm");
             Assert.That(a[Dixence].HeightMetres, Is.EqualTo(285).Within(1.5));
-            // Lengths: the Parliament's long side (OSM 265.8 m), the Chain Bridge (375 m), Charles Bridge (516 m), Most SNP (430.8 m),
+            // Lengths: the Parliament's long side (OSM 265.8 m), the Chain Bridge (375 m), Charles Bridge (516 m), Most SNP (54 + 303 + 74.8 m),
             // St Vitus' 124 m, St Stephen's 107 m (OSM 109 m with the Roman towers), the palace's podium 216 by 267 m.
             Assert.That(a[Parliament].WidthMetres, Is.EqualTo(267).Within(3));
             Assert.That(a[Parliament].DepthMetres, Is.EqualTo(118.7).Within(2));
             Assert.That(a[Chain].DepthMetres, Is.EqualTo(375).Within(1));
             Assert.That(a[Charles].DepthMetres, Is.EqualTo(516).Within(1));
-            Assert.That(a[Snp].DepthMetres, Is.EqualTo(430.8).Within(1));
-            Assert.That(a[Snp].WidthMetres, Is.EqualTo(21).Within(6), "a deck 21 m wide");
+            Assert.That(a[Snp].DepthMetres, Is.EqualTo(431.8).Within(0.1));
+            Assert.That(a[Snp].WidthMetres, Is.EqualTo(35.2).Within(1), "the pylon's base, its legs outside a deck 21 m wide");
             Assert.That(a[Chain1849].DepthMetres, Is.EqualTo(375).Within(1));
             Assert.That(a[Chain1849].HeightMetres, Is.EqualTo(a[Chain].HeightMetres).Within(0.01), "the pylons stayed");
             // Prague Castle's pieces: the palace along the west and the south (OSM relation 3367557), the cathedral with the obelisk
@@ -175,7 +175,7 @@ namespace OpenSquare.Tests
             {
                 (Parliament, 47.5071, 19.0459), (Castle, 50.0904, 14.3998), (Charles, 50.0866, 14.4105),
                 (Stephansdom, 48.2085, 16.3732), (Chain, 47.4987, 19.0423), (Palace, 52.2317, 21.0059),
-                (Zizkov, 50.0810, 14.4511), (Donauturm, 48.2402, 16.4101), (Snp, 48.1377, 17.1045),
+                (Zizkov, 50.0810, 14.4511), (Donauturm, 48.2402, 16.4101), (Snp, 48.1381, 17.1045),
                 (Kamzik, 48.1826, 17.0947), (Avala, 44.6962, 20.5145), (Gliwice, 50.3133, 18.6888),
                 (Vitosha, 42.6369, 23.2439), (Kapell, 47.0516, 8.3074), (Dixence, 46.0812, 7.4028),
                 (Vitus, 50.0907, 14.4007), (Vitus1899, 50.0908, 14.4006), (OldPalace, 50.0906, 14.4019), (George, 50.0914, 14.4023),
@@ -200,7 +200,7 @@ namespace OpenSquare.Tests
             Assert.That(a[Stephansdom].Location.HeadingDegrees, Is.EqualTo(305).Within(0.5), "the west front");
             Assert.That(a[Chain].Location.HeadingDegrees, Is.EqualTo(73.9).Within(0.5), "Buda to Pest");
             Assert.That(a[Palace].Location.HeadingDegrees, Is.EqualTo(249.9).Within(0.5), "ul. Marszalkowska");
-            Assert.That(a[Snp].Location.HeadingDegrees, Is.EqualTo(177.1).Within(0.5), "to Petrzalka");
+            Assert.That(a[Snp].Location.HeadingDegrees, Is.EqualTo(178.1).Within(0.5), "to Petrzalka");
             Assert.That(a[Parliament].Location.Osm, Is.EqualTo("relation/3199085"));
             Assert.That(a[Castle].Location.Osm, Is.EqualTo("way/1568419131"));
             Assert.That(a[Vitus].Location.Osm, Is.EqualTo("way/1568419039"));
@@ -256,13 +256,19 @@ namespace OpenSquare.Tests
             Assert.That(charles.Decks[0].Network, Is.EqualTo(DeckNetwork.Path));
             Assert.That(charles.Decks[0].Preset, Is.EqualTo("core.footpath"));
             Assert.That(charles.Clearance.Solids.Count, Is.EqualTo(15 + 3));
-            // Most SNP: four road lanes over 430.8 m, one pylon with the UFO, and its aviation light.
+            // Most SNP: four road lanes over 431.8 m, one pylon with the UFO, and its aviation light.
             AssetDefinition snp = a[Snp];
             Assert.That(snp.Decks.Count, Is.EqualTo(1));
             Assert.That(snp.Decks[0].Network, Is.EqualTo(DeckNetwork.Road));
             Assert.That(snp.Decks[0].Preset, Is.EqualTo("core.avenue"));
-            Assert.That(snp.Decks[0].Line[snp.Decks[0].Line.Count - 1].Z - snp.Decks[0].Line[0].Z, Is.EqualTo(430.8).Within(0.5));
+            Assert.That(snp.Decks[0].Line[snp.Decks[0].Line.Count - 1].Z - snp.Decks[0].Line[0].Z, Is.EqualTo(431.8).Within(0.1));
             Assert.That(snp.Clearance.Solids.Max(s => s.Top), Is.EqualTo(95).Within(0.1), "the pylon, 95 m above the river");
+            // Its spans, one side span at each end (#1705): 54 m to the quay's pier, 303 m to the pylon, 74.8 m to the anchor block.
+            double north = snp.Decks[0].Line[0].Z, south = snp.Decks[0].Line[snp.Decks[0].Line.Count - 1].Z;
+            double pylon = snp.Clearance.Solids.Single(s => s.HalfX > 15).Z, quay = snp.Clearance.Solids.First(s => s.Z > north + 10 && s.Z < 0).Z;
+            Assert.That(quay - north, Is.EqualTo(54).Within(0.1));
+            Assert.That(pylon - quay, Is.EqualTo(303).Within(0.1));
+            Assert.That(south - pylon, Is.EqualTo(74.8).Within(0.1), "the pylon stands on the Petrzalka side");
             Assert.That(snp.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(1));
             // Kapellbruecke: a footpath along the footway's five points, bent twice, about 200 m from bank to bank.
             AssetDefinition kapell = a[Kapell];

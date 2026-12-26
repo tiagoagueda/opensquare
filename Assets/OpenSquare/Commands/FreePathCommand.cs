@@ -42,6 +42,9 @@ namespace OpenSquare.Commands
         /// <summary>Points on each new segment, for undo (issue #484).</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>Where it split an older road, for undo to join it again (#1604).</summary>
+        public float3[] UndoSplits { get; private set; } = System.Array.Empty<float3>();
+
         public string Permission => RoadCosts.PermissionFor(Section ?? Footpath, Permissions.RoadsBuild);
 
         static CrossSection Footpath => RoadPresets.Get(RoadPresets.Footpath);
@@ -95,6 +98,7 @@ namespace OpenSquare.Commands
             }
 
             var points = new List<float3>();
+            var splits = new List<float3>();
             string first = null;
             foreach (Bezier3 piece in Pieces)
             {
@@ -103,12 +107,14 @@ namespace OpenSquare.Commands
                 SegmentsCreated += road.SegmentsCreated;
                 CostCents += road.CostCents;
                 points.AddRange(road.UndoPoints);
+                splits.AddRange(road.UndoSplits);
                 if (road.SegmentsCreated > 0) continue;
                 PiecesRefused++;
                 first ??= road.Reason;
             }
 
             UndoPoints = points.ToArray();
+            UndoSplits = splits.ToArray();
             if (PiecesRefused > 0) Reason = SegmentsCreated == 0 && first != null ? first : Translations.Mark("Part of the path could not be built.");
         }
     }

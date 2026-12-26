@@ -86,7 +86,7 @@ namespace OpenSquare.Commands
         /// <summary>Units of the landmark it stood in for that went as it was built over it, an upgrade (#1677); 0 when it was built new.</summary>
         public int Upgraded { get; private set; }
 
-        /// <summary>The placed landmarks it is built over, as <see cref="Check"/> found them.</summary>
+        /// <summary>The placed landmarks it is built over, as <see cref="Check"/> found them, or would be built over when it is refused (#1702).</summary>
         List<PlacedBlueprints.Record> m_Over;
 
         public PlaceBlueprintCommand(string key)
@@ -231,7 +231,8 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                CommandQueue.Enqueue(new PlaceBlueprintCommand(s.Entry.Key, TerraformContext.ScenarioEditor)); // its ground is free: it lies so in reality
+                // Its ground is free: it lies so in reality. The game's own doing, not the player's: nobody undoes it (#1661).
+                CommandQueue.EnqueueFromRules(new PlaceBlueprintCommand(s.Entry.Key, TerraformContext.ScenarioEditor));
                 count++;
             }
 
@@ -348,6 +349,8 @@ namespace OpenSquare.Commands
             // Where what it stands in for already stands, it is built over it: an upgrade, for its upgrade price (#1677).
             List<PlacedBlueprints.Record> over = Replaces(entityManager, entry);
             HashSet<int> going = UnitsOf(over);
+            // Known before anything below refuses (#1702): short of money too, the player reads that it is an upgrade.
+            m_Over = over;
             if (paid) cents = PriceCents(blueprint.Landmark, over.Count > 0);
 
             // At its real place it stands once, whether or not its landmark is unique.
@@ -415,7 +418,6 @@ namespace OpenSquare.Commands
                 return Translations.Mark("The city cannot afford it.");
             }
 
-            m_Over = over;
             return null;
         }
 

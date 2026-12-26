@@ -204,7 +204,7 @@ Sources (read 9 December 2026):
 | 103 | Aqueduto das Águas Livres (stone arches over the Alcântara valley) ★ (done, `core.landmarks-portugal`) | Lisbon | PT | 941 m over the valley, tallest arch 65 m | bridge |
 | 35 | Puente del Alamillo (cable-stayed) ★ (done, `core.landmarks-spain`) | Seville | ES | pylon 142 m | bridge |
 | 36 | Aqueduct of Segovia ★ (done, `core.landmarks-spain`) | Segovia | ES | 28 m high | bridge |
-| 37 | Tower Bridge (bascule, #40) (done, `core.landmarks-uk`) | London | UK | 244 m, towers 65 m | bridge |
+| 37 | Tower Bridge (bascule, #40) (done, `core.landmarks-uk`) | London | UK | 286.5 m, towers 65 m | bridge |
 | 38 | Forth Bridge (cantilever) (done, `core.landmarks-uk`) | Queensferry | UK | 2 528 m | bridge |
 | 39 | Humber Bridge (done, `core.landmarks-uk`) | Hull | UK | 2 220 m | bridge |
 | 40 | Øresund Bridge (done, `core.landmarks-north-europe`) | Copenhagen–Malmö | DK/SE | 7.8 km, pylons 204 m | bridge |
@@ -215,7 +215,7 @@ Sources (read 9 December 2026):
 | 45 | Charles Bridge (done, `core.landmarks-central-europe`) | Prague | CZ | 516 m | bridge |
 | 46 | Ponte Vecchio (done, `core.landmarks-mediterranean`) | Florence | IT | 95 m | bridge |
 | 47 | Széchenyi Chain Bridge (done, `core.landmarks-central-europe`) | Budapest | HU | 375 m | bridge |
-| 48 | Most SNP, with its "UFO" restaurant (done, `core.landmarks-central-europe`) | Bratislava | SK | 431 m, pylon 85 m | bridge |
+| 48 | Most SNP, with its "UFO" restaurant (done, `core.landmarks-central-europe`) | Bratislava | SK | 432 m, pylon 85 m | bridge |
 | 49 | Rion–Antirion Bridge (done, `core.landmarks-mediterranean`) | Patras | GR | 2 880 m | bridge |
 | 50 | Kapellbrücke and Wasserturm (done, `core.landmarks-central-europe`, with its footpath deck) | Lucerne | CH | 204 m | bridge |
 
@@ -422,7 +422,9 @@ Every landmark that carries traffic was checked against the OSM ways on it
   preset's standard gauge; 600 V DC overhead, which a road deck cannot
   declare, as `power` and `gauge_mm` are for rail decks). One deck has one
   limit, so the trams' 60 km/h is not declared (lane speeds: #923). Its
-  footways match.
+  footways match. Since #1705 its pylon stands near the south bank, as the real
+  one, the city end bends to the north as the street does, and the bascule
+  between the pylon and the Kop van Zuid opens for ships.
 - **Kapellbrücke:** a footpath deck along its bent line (new).
 
 No landmark carries a mixed-gauge railway, so none needs the dual-gauge

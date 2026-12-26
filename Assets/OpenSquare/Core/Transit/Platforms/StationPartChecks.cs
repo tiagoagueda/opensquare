@@ -237,8 +237,16 @@ namespace OpenSquare.Core.Transit
         public static bool ReachesStreet(StationPartKind kind) =>
             kind == StationPartKind.Building || kind == StationPartKind.StreetEntrance || kind == StationPartKind.StreetEntranceStairs || kind == StationPartKind.UnitEntrance;
 
-        /// <summary>As <see cref="ReachesStreet(StationPartKind)"/>, for a part at <paramref name="level"/>: a preset's hall standing at the street's level (0) has its doors on the street too, as in the walk graph (#1513).</summary>
-        public static bool ReachesStreet(StationPartKind kind, int level) => ReachesStreet(kind) || (kind == StationPartKind.UnitConcourseHall && level == 0);
+        /// <summary>As <see cref="ReachesStreet(StationPartKind)"/>, for a part at <paramref name="level"/>: a preset's hall (#1513) or station building (its facade, #1605) standing at the street's level (0) has its doors on the street too, as in the walk graph.</summary>
+        public static bool ReachesStreet(StationPartKind kind, int level) =>
+            ReachesStreet(kind) || ((kind == StationPartKind.UnitConcourseHall || kind == StationPartKind.UnitFacade) && level == 0);
+
+        /// <summary>
+        /// Whether people walk straight from a part of <paramref name="kind"/> onto a platform it links, at
+        /// <paramref name="platform"/>'s level: a station building (a preset's facade) only onto one on the ground, for it
+        /// has no stairs of its own to a platform in a tunnel or up on a viaduct (#1605). Any other part does.
+        /// </summary>
+        public static bool OpensOnto(StationPartKind kind, StationLevel platform) => kind != StationPartKind.UnitFacade || platform == StationLevel.Surface;
 
         /// <summary>A part a wheelchair passes: not stairs, an escalator or a stair head (B2: lifts and ramps are the step-free routes).</summary>
         public static bool IsStepFree(StationPartKind kind) =>

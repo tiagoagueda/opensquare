@@ -64,6 +64,8 @@ namespace OpenSquare.Commands
             if (PartsUse(em, platform) || PartsUse(em, IslandFaces.Other(em, platform))) return UndoOutcome.Refused(Translations.Mark("Parts stand on it now: remove them first."));
             if (LinePlatforms.RemovalRefusal(em, platform) is string lines) return UndoOutcome.Refused(lines);
             NetworkUndo.BuiltThen(em, platform, undo, out NetworkBuilt built);
+            Entity otherFace = IslandFaces.Other(em, platform);
+            if (otherFace != Entity.Null) PlatformCuttings.PutBack(em, otherFace, 0);   // #1609: an island's other face dug after this one
             PlatformCuttings.PutBack(em, platform, 0);   // #1536: before the platform goes, which keeps what it dug
             StationEditor.RemovePlatform(em, platform);
             return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport"));

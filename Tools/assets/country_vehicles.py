@@ -460,14 +460,15 @@ def locomotive(m, L, W, H, liv, gauge, electric=True, axles=4, nose=0.0, wheel_r
 
 
 def bus(m, L, liv, side=-1, double=False, articulated=False, W=2.54, H=None, n_doors=3):
-    """A low-floor bus, doors on the kerb side (side -1: right, +1: left), single or double deck."""
+    """A low-floor bus, doors on the kerb side (side -1: right, +1: left), single or double deck. An articulated one has
+    three doors, or four with the last behind its rear axle, which then stands further forward (#1341)."""
     H = H or (4.3 if double else 3.05)
     hl = L / 2
     floor = 0.35
     if articulated:
         joint = hl - 11.6
         parts = [(joint + 0.35, hl), (-hl, joint - 0.35)]
-        axles = [(hl - 2.6, joint + 1.6), (-hl + 2.2,)]
+        axles = [(hl - 2.6, joint + 1.6), (-hl + (3.4 if n_doors >= 4 else 2.2),)]
         bodies = split(m, [joint], axles)  # the rear body trails behind the hinge on its own axle (#1330)
         bellows(m, 1, joint, 0.7, W / 2 - 0.1, floor + 0.1, H - 0.2, rings=7)
     else:
@@ -491,7 +492,7 @@ def bus(m, L, liv, side=-1, double=False, articulated=False, W=2.54, H=None, n_d
         rear.box("red_paint", sx * (W / 2 - 0.25) - 0.1, sx * (W / 2 - 0.25) + 0.1, 0.6, 0.85, -hl - 0.02, -hl + 0.02)
     door_zs = [hl - 1.4]
     if articulated:
-        door_zs += [hl - 5.4, joint - 1.9]
+        door_zs += [hl - 5.4, joint - 1.65, -hl + 1.3] if n_doors >= 4 else [hl - 5.4, joint - 1.9]
     elif double:
         door_zs += [hl - 5.8]
     else:
@@ -2021,7 +2022,7 @@ rer_unit(FR, "fr-rer-ng", "Double-deck RER unit",
 city_bus(FR, "fr-city-bus", "City bus, France", "A 12 m low-floor city bus with three double doors.",
          liv=dict(body="paint_white", lower="paint_teal"), available="1996")
 city_bus(FR, "fr-articulated-bus", "Battery articulated bus, France", "An 18 m battery-electric articulated bus for high-level bus lines, with four doors.",
-         liv=dict(body="paint_white", lower="livery_purple"), L=18.0, articulated=True, available="2019")
+         liv=dict(body="paint_white", lower="livery_purple"), L=18.0, articulated=True, doors=4, available="2019")
 
 # --- The Paris metro, 1900 to today (#1189) -----------------------------------
 # Every kind of train the Paris metro has run with passengers, each drawn car
@@ -2789,7 +2790,7 @@ hauled(IT, "it-intercity-loco", "Electric locomotive, 3 kV DC", "A four-axle 3 k
 metro(IT, "it-metro-car", "Metro car, Italy", "One 17 m car of a six-car metro train, 1.5 kV DC from overhead wires.",
       cars=6, speed=90, gauge=STANDARD, power=[DC15], third_rail=False, L=17.5, W=2.85, liv=dict(body="paint_silver", band="livery_green", front="paint_white"),
       available="2000")
-tram(IT, "it-tram", "Articulated tram, Italy", "A 35 m low-floor tram at 600 V for the standard-gauge city networks.",
+tram(IT, "it-tram", "Articulated tram, Italy", "A 31 m low-floor tram at 600 V for the standard-gauge city networks.",
      sections=[7.5, 4.0, 8.0, 4.0, 7.5], speed=70, gauge=STANDARD, power=("600V DC",), liv=dict(body="livery_orange", lower="paint_white", front="livery_orange"),
      available="2000")
 
@@ -2838,7 +2839,7 @@ hauled(CH, "ch-rack-loco", "Rack locomotive, pushing", "A diesel rack-only locom
 metro(CH, "ch-rubber-metro", "Automated rubber-tyred metro", "A two-car driverless rubber-tyred metro unit for steep city lines, 750 V from a third rail.",
       cars=2, speed=60, gauge=STANDARD, power=[DC750], tyres=True, L=15.3, W=2.45, H=3.4, doors=3, crew=0,
       liv=dict(body="paint_white", band="livery_red", front="livery_red"), grade=12.0, acc=1.3, available="2008")
-tram(CH, "ch-tram", "Metre-gauge tram, Switzerland", "A 42 m low-floor tram for metre-gauge city networks, 600 V.",
+tram(CH, "ch-tram", "Metre-gauge tram, Switzerland", "A 44.5 m low-floor tram for metre-gauge city networks, 600 V.",
      sections=[8.0, 4.5, 7.5, 4.5, 7.5, 4.5, 8.0], W=2.4, speed=70, gauge=METRE, power=("600V DC",), seats=90, standing=180,
      liv=dict(body="livery_cream", lower="livery_dark_green", front="livery_dark_green"), grade=8.0, available="2009")
 
@@ -2957,7 +2958,7 @@ metro(CN, "cn-metro-car", "Metro car, China", "One 22 m wide-bodied car of a six
 maglev(CN, "cn-maglev", "Airport maglev, China", "A car of a five-car high-speed maglev, 430 km/h on its own guideway, wrapped round it on its levitation frames.",
        cars=5, speed=430, liv=dict(body="paint_white", band="blue_paint", front="paint_white", lower="paint_grey"), L=25.0, W=3.7, H=4.7,
        floor=MAGLEV_FLOOR, seats=88, available="2004")
-tram(CN, "cn-tram", "Low-floor tram, China", "A 35 m five-section low-floor tram, 750 V.",
+tram(CN, "cn-tram", "Low-floor tram, China", "A 34 m five-section low-floor tram, 750 V.",
      sections=[8.0, 4.5, 9.0, 4.5, 8.0], speed=70, gauge=STANDARD, liv=dict(body="paint_white", lower="livery_light_blue", front="livery_light_blue"),
      available="2010")
 

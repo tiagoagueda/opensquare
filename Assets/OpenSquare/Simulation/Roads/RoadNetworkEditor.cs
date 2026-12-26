@@ -681,7 +681,7 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
                         if (plan.Valid && PierBlocks(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                                startY, endY, mode, section.HalfWidth))
+                                startY, endY, mode, section))
                         {
                             plan.Issue = RoadPlan.Problem.Pier;
                         }
@@ -727,6 +727,11 @@ namespace OpenSquare.Simulation.Roads
             else if (tunnels)
             {
                 underground = UndergroundIndex.Collect(em);
+            }
+
+            if (tunnels)
+            {
+                BuiltBridgeFoundations.LeaveOut(em, underground, startNode, start, endNode, end, section.Network == TrackNetwork.Rail); // #1686
             }
 
             // Under water a tunnelled road dives to tunnel depth at its grade and climbs back out:

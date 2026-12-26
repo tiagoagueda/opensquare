@@ -113,6 +113,9 @@ namespace OpenSquare.Commands
         /// <summary>Points on each new segment, for undo (issue #484, <see cref="UndoCapture.PointsOn"/>); empty when nothing was built.</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>Where it split an older road, for undo to join it again (#1604).</summary>
+        public float3[] UndoSplits { get; private set; } = System.Array.Empty<float3>();
+
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
         /// <summary>Built by the state for a request it granted (issue #829, a street grid): the state pays, whoever owns the road. Never sent.</summary>
@@ -219,12 +222,14 @@ namespace OpenSquare.Commands
             }
 
             long switchCents = free ? 0 : RoadNetworkEditor.TrackSwitchCents(entityManager, Curve, section, Vertical, Shape); // #1147, before the build joins it
+            ulong firstId = Core.Saving.PersistentIds.PeekNext(entityManager);
             var created = new List<Entity>();
             SegmentsCreated = RoadNetworkEditor.BuildRoad(entityManager, Curve, Section?.WithMappedTracks(false) /* a copied imported street's track is the player's, #1319 */, Vertical, Context,
                 out TerraformResult grading, out RoadGrading.StructureResult structures, Dig, Layout, Shape, created);
             Grading = grading;
             Structures = structures;
-            UndoPoints = UndoCapture.PointsOn(entityManager, created);
+            UndoPoints = UndoCapture.LinesOn(entityManager, created);
+            UndoSplits = UndoCapture.SplitsOn(entityManager, created, firstId);
             if (SegmentsCreated == 0)
             {
                 // The sentence the road tool shows for the problem, with the way's own noun (#1181; #632).
@@ -1032,6 +1037,9 @@ namespace OpenSquare.Commands
         /// <summary>Points on each new segment of its streets, for undo (issue #484); empty for the free test city.</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
+        /// <summary>Where it split an older road, for undo to join it again (#1604).</summary>
+        public float3[] UndoSplits { get; private set; } = System.Array.Empty<float3>();
+
         public BuildRoadGridCommand(float3 centre, int blocks, float blockSize)
         {
             Centre = centre;
@@ -1109,6 +1117,7 @@ namespace OpenSquare.Commands
             }
 
             var undoPoints = new List<float3>();
+            var undoSplits = new List<float3>();
             foreach (StreetGrid.Street street in streets)
             {
                 var road = new BuildRoadCommand(CurveOf(street), Context, street.Edge ? outer : inner) { Issuer = Issuer, StatePays = StatePays };
@@ -1116,10 +1125,12 @@ namespace OpenSquare.Commands
                 SegmentsCreated += road.SegmentsCreated;
                 CostCents += road.CostCents;
                 undoPoints.AddRange(road.UndoPoints);
+                undoSplits.AddRange(road.UndoSplits);
                 if (road.SegmentsCreated == 0) StreetsRefused++;
             }
 
             UndoPoints = undoPoints.ToArray();
+            UndoSplits = undoSplits.ToArray();
 
             if (StreetsRefused > 0)
             {

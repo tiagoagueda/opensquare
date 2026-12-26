@@ -6,8 +6,9 @@ using OpenSquare.Core.Transit;
 namespace OpenSquare.Tests
 {
     /// <summary>
-    /// What a year of a line that leaves the map costs with each vehicle, as the lines panel, the console and the line
-    /// wizard show it (#1650): the run beyond the map, the rest at the far town and the tickets its riders pay.
+    /// What a year of a line costs with each vehicle, as the lines panel, the console and the line wizard show it: the
+    /// same as the accounts book (#1698), and for a line that leaves the map the run beyond it, the rest at the far town
+    /// and the tickets its riders pay (#1650).
     /// </summary>
     public class OutsideLineCostsTests
     {
@@ -17,13 +18,13 @@ namespace OpenSquare.Tests
         const int OutsideIndex = 2;
         static readonly float[] LegMetres = { 1_500f, 2_500f, 2_500f, 1_500f };
 
-        /// <summary>The legs' seconds as a line just built has them (BusService): the run, the planned stop, and the time away on the leg from the edge.</summary>
+        /// <summary>The legs' seconds as a line just built has them (BusService): the run, the planned stop, and the time away on the leg from the edge (<paramref name="outsideKm"/> 0: it stays on the map).</summary>
         static float[] LegSeconds(TransitVehicleType type, int outsideKm)
         {
             var seconds = new float[LegMetres.Length];
             for (int i = 0; i < seconds.Length; i++)
             {
-                seconds[i] = LegMetres[i] / 10f + DwellModel.PlannedSeconds(type) + (i == OutsideIndex ? OutsideLinks.OutsideSeconds(type.Mode, outsideKm) : 0);
+                seconds[i] = LegMetres[i] / 10f + DwellModel.PlannedSeconds(type) + (outsideKm > 0 && i == OutsideIndex ? OutsideLinks.OutsideSeconds(type.Mode, outsideKm) : 0);
             }
 
             return seconds;
@@ -39,35 +40,53 @@ namespace OpenSquare.Tests
             return sum;
         }
 
+        /// <summary>A year of a line's operating costs, leg by leg as BusService.Account books them, over every departure of its timetable; <paramref name="outsideKm"/> 0 for a line that stays on the map.</summary>
+        static long BookedYear(TransitVehicleType type, float[] legSeconds, int outsideKm, Timetable timetable, int fleet, out double vehicleKm)
+        {
+            var year = new LineMonth { Fleet = fleet * 12 };
+            double departures = 0;
+            for (int d = 0; d < 3; d++) departures += (double)timetable.DepartureMinutes((ServiceDay)d).Count * FleetEstimate.DaysPerYear[d];
+            Assert.That(departures, Is.GreaterThan(0));
+            for (int i = 0; i < LegMetres.Length; i++)
+            {
+                bool leavesHere = outsideKm > 0 && i == OutsideIndex;
+                year.VehicleKm += departures * OutsideLinks.LegMetres(LegMetres[i], leavesHere, leavesHere ? OutsideLinks.OutsideMetres(type.Mode, outsideKm) : 0f) / 1000.0;
+                year.VehicleHours += departures * legSeconds[i] / 3600.0;
+            }
+
+            vehicleKm = year.VehicleKm;
+            return TransitAccounting.Settle(TransitRules.Default().Operator(TransitOperator.MunicipalId), type, year).OperatingCostCents;
+        }
+
         [Test]
         public void ALineThatLeavesTheMapCostsAYearWhatItsAccountsBook([ValueSource(nameof(Modes))] TransitMode mode)
         {
             TransitVehicleType type = TransitVehicleCatalog.DefaultFor(mode);
             int away = OutsideLinks.DefaultDistanceKm(mode);
             Timetable timetable = LineKinds.DefaultTimetable(mode);
-            float[] seconds = LegSeconds(type, away);
             FleetEstimate e = FleetEstimate.For(type, Geometry(type, away), timetable);
+            long booked = BookedYear(type, LegSeconds(type, away), away, timetable, e.Fleet, out double vehicleKm);
+            Assert.That(e.YearlyCents, Is.EqualTo(booked).Within(400), "to the cent of each day's rounding");
+            Assert.That(e.YearlyCo2Tonnes, Is.EqualTo(vehicleKm * type.Co2GramsPerKm / 1_000_000.0).Within(1e-2));
+        }
 
-            // Leg by leg as BusService.Account books them, over every departure of a year.
-            var year = new LineMonth { Fleet = e.Fleet * 12 };
-            double departures = 0;
-            for (int d = 0; d < 3; d++) departures += (double)timetable.DepartureMinutes((ServiceDay)d).Count * FleetEstimate.DaysPerYear[d];
-            for (int i = 0; i < LegMetres.Length; i++)
-            {
-                year.VehicleKm += departures * OutsideLinks.LegMetres(LegMetres[i], i == OutsideIndex, OutsideLinks.OutsideMetres(mode, away)) / 1000.0;
-                year.VehicleHours += departures * seconds[i] / 3600.0;
-            }
+        /// <summary>The accounts book no hours for the rests at the termini, so the cards leave them out too (#1698); the vehicles they take still count.</summary>
+        [Test]
+        public void ALineInTownCostsAYearWhatItsAccountsBook([Values("bus.city", "tram.lowfloor", "metro.4car", "commuter.emu4", "intercity.loco")] string id)
+        {
+            TransitVehicleType type = TransitVehicleCatalog.Type(id);
+            float dwell = DwellModel.PlannedSeconds(type);
+            float[] seconds = LegSeconds(type, 0);
+            // One terminus has no loop: a train hauled by a locomotive rests longer there, which costs no hours either.
+            LineGeometry g = LineGeometry.FromLegs(type.Mode, LegMetres, seconds, dwell, 2, 1);
+            Timetable timetable = Timetable.UrbanDefault();
+            FleetEstimate e = FleetEstimate.For(type, g, timetable);
+            Assert.That(e.YearlyCents, Is.EqualTo(BookedYear(type, seconds, 0, timetable, e.Fleet, out _)).Within(400), "to the cent of each day's rounding");
 
-            TransitOperator own = TransitRules.Default().Operator(TransitOperator.MunicipalId);
-            long booked = TransitAccounting.Settle(own, type, year).OperatingCostCents;
-
-            // On top, as on every line, the crew's rest at the terminus in town, which the accounts book no hours for.
-            var plan = new ServicePlan(mode, (float)Sum(seconds), 2);
-            double rest = plan.LayoverSeconds + RunRound.AtTerminus(type, hasLoop: true);
-            double expected = booked + departures * rest / 3600.0 * type.HourCostCents;
-            Assert.That(departures, Is.GreaterThan(0));
-            Assert.That(e.YearlyCents, Is.EqualTo(expected).Within(400), "to the cent of each day's rounding");
-            Assert.That(e.YearlyCo2Tonnes, Is.EqualTo(year.VehicleKm * type.Co2GramsPerKm / 1_000_000.0).Within(1e-2));
+            var plan = new ServicePlan(type.Mode, (float)Sum(seconds), 2, RunRound.OverRound(type, 2, 1));
+            Assert.That(plan.CycleSeconds, Is.GreaterThan(plan.RunningSeconds));
+            Assert.That(e.CycleSeconds, Is.EqualTo(plan.CycleSeconds).Within(0.1), "the rests are part of the round");
+            Assert.That(e.PeakVehicles, Is.EqualTo(plan.VehiclesFor(timetable.PeakHeadwaySeconds)), "and take vehicles");
         }
 
         [Test]
@@ -90,9 +109,32 @@ namespace OpenSquare.Tests
             FleetEstimate e = FleetEstimate.For(type, Geometry(type, away), timetable);
 
             // The service's own plan: every leg with the time away, and no running round at the far town.
-            var plan = new ServicePlan(mode, (float)Sum(LegSeconds(type, away)), 2, RunRound.AtTerminus(type, hasLoop: true));
+            var plan = new ServicePlan(mode, (float)Sum(LegSeconds(type, away)), 2, RunRound.AtTerminus(type, hasLoop: true), leavesMap: true);
             Assert.That(e.CycleSeconds, Is.EqualTo(plan.CycleSeconds).Within(0.1));
             Assert.That(e.PeakVehicles, Is.EqualTo(plan.VehiclesFor(timetable.PeakHeadwaySeconds)));
+        }
+
+        /// <summary>The vehicles rest at the far town in the time away: a layover at the map edge on top would count that rest twice (#1698).</summary>
+        [Test]
+        public void TheRestAtTheFarTownCountsOnceInTheRound([ValueSource(nameof(Modes))] TransitMode mode)
+        {
+            TransitVehicleType type = TransitVehicleCatalog.DefaultFor(mode);
+            int away = OutsideLinks.DefaultDistanceKm(mode);
+            var line = new TransitLine { Id = 1, Mode = mode };
+            line.Outbound.AddRange(new long[] { 10, 11 });
+            CoachLinks.LeaveFrom(line, CoachLinks.EdgeKey(1));
+            float[] seconds = LegSeconds(type, away);
+
+            ServicePlan plan = ServicePlan.Of(line, seconds, 0f);
+            Assert.That(plan.LayoverSeconds, Is.EqualTo(new ServicePlan(mode, (float)Sum(seconds), 2).LayoverSeconds), "the rest in town is as long as it was");
+            Assert.That(plan.CycleSeconds, Is.EqualTo(Sum(seconds) + plan.LayoverSeconds).Within(0.1), "the legs, the time away in them, and the rest in town");
+
+            // A round of just that length is run by one vehicle; the layover counted twice asked for a second.
+            int headway = (int)Math.Ceiling(plan.CycleSeconds);
+            Assert.That(plan.VehiclesFor(headway), Is.EqualTo(1));
+            Assert.That(plan.HeadwayWith(1, 60), Is.EqualTo(headway));
+            FleetEstimate e = FleetEstimate.For(type, Geometry(type, away), Timetable.Every(headway + RunRound.AtTerminus(type, hasLoop: true) + 1));
+            Assert.That(e.PeakVehicles, Is.EqualTo(1), "and on its card");
         }
 
         [Test]
@@ -135,7 +177,7 @@ namespace OpenSquare.Tests
             var plan = new ServicePlan(TransitMode.Coach, 800f + 4 * dwell, 2);
             int departures = timetable.DepartureMinutes(ServiceDay.Weekday).Count;
             Assert.That(e.CycleSeconds, Is.EqualTo(plan.CycleSeconds).Within(1e-2));
-            Assert.That(e.WeekdayVehicleHours, Is.EqualTo(departures * e.CycleSeconds / 3600.0).Within(1e-6), "both termini's rests are paid");
+            Assert.That(e.WeekdayVehicleHours, Is.EqualTo(departures * plan.RunningSeconds / 3600.0).Within(1e-3), "driving and stops: the rests at the termini are not paid (#1698)");
             Assert.That(e.YearlyOutsideRiders, Is.Zero);
             Assert.That(LineDayReport.BreakEvenRidersPerWeekday(e, 200), Is.EqualTo(((e.YearlyCents + Days - 1) / Days + 199) / 200));
         }

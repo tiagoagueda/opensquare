@@ -20,11 +20,12 @@ namespace OpenSquare.Commands
     /// <see cref="Side"/>, <see cref="Width"/> wide edge to edge, at <see cref="HeightMm"/> (0: the kind's). Checked with
     /// <see cref="IslandBuilds.Check"/> (the station tool's preview asks the same): each face with the island's widths,
     /// and where the tracks are too close they are moved apart with reverse curves (A11) first. Refused, with
-    /// <see cref="Reason"/>, when a check refuses, a platform stands on either face's side there, the curves do not fit,
+    /// <see cref="Reason"/>, when a check refuses, what would carry a face cannot be built (#1609,
+    /// <see cref="PlatformSites.OfferIsland"/>), a platform stands on either face's side there, the curves do not fit,
     /// or the city cannot afford it. The city pays both faces (<see cref="PlatformBuilds.PriceCents"/>) and the track
     /// relaid (<see cref="IslandPlan.SpreadCents"/>, with its earthworks); nothing in the scenario editor. Undone within
-    /// the minute as a platform (<see cref="PlatformUndo"/>): the island goes and its faces' price comes back, the track
-    /// stays where it was moved.
+    /// the minute as a platform (<see cref="PlatformUndo"/>): the island goes, its faces' price and the ground their
+    /// cuttings dug (#1609) come back, the track stays where it was moved.
     /// </summary>
     public sealed class DrawIslandCommand : ISimCommand, IValidatedCommand
     {
@@ -104,6 +105,7 @@ namespace OpenSquare.Commands
 
             var options = new PlatformOptions { HeightMm = HeightMm, Island = true };
             IslandPlan plan = IslandBuilds.Check(em, near, far, From, To, Side, Width, options);
+            (PlatformOffer nearOffer, PlatformOffer farOffer) = PlatformSites.OfferIsland(em, near, far, plan);   // #1609: what carries each face, refused as a platform's
             if (!plan.Allowed)
             {
                 Reason = plan.Refusal;
@@ -120,7 +122,7 @@ namespace OpenSquare.Commands
             }
 
             bool free = Editor || Context == TerraformContext.ScenarioEditor;
-            long faces = free ? 0 : PlatformBuilds.PriceCents(em, near, plan.Near) + PlatformBuilds.PriceCents(em, far, plan.Far);
+            long faces = free ? 0 : PlatformBuilds.PriceCents(plan.Near, nearOffer) + PlatformBuilds.PriceCents(plan.Far, farOffer);
             long spread = free ? 0 : plan.SpreadCents;
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (faces + spread > 0 && budget != null && !budget.CanAfford(faces + spread))
@@ -146,11 +148,15 @@ namespace OpenSquare.Commands
             Platform = StationEditor.CreateIsland(em, nearFace.segment, nearFace.from, nearFace.to, nearFace.side,
                 farFace.segment, farFace.from, farFace.to, farFace.side, plan.FaceWidth, plan.Near.Kind, options, budget != null ? faces : 0);
             MarkMade(em, Platform, split ? (byte)(IslandFaces.Moved | IslandFaces.Split) : plan.NearSpread != null ? IslandFaces.Moved : (byte)0);
-            MarkMade(em, IslandFaces.Other(em, Platform), split ? (byte)(IslandFaces.Moved | IslandFaces.Split) : plan.FarSpread != null ? IslandFaces.Moved : (byte)0);
+            Entity other = IslandFaces.Other(em, Platform);
+            MarkMade(em, other, split ? (byte)(IslandFaces.Moved | IslandFaces.Split) : plan.FarSpread != null ? IslandFaces.Moved : (byte)0);
+            if (budget != null && !free) CostCents = faces;
+            Core.Networks.NetworkBuilt.Stamp(em, Platform, CostCents); // its build day and the faces' price, for undo
+            Core.Networks.NetworkBuilt.Stamp(em, other, 0); // so the ground its cutting digs is kept too (#1609); the near face has the price
+            PlatformSites.BuildIsland(em, Platform, nearOffer, other, farOffer);
             float3 middle = PlatformBuilds.DeckMiddle(em, Platform);
             if (budget != null && !free)
             {
-                CostCents = faces;
                 SpreadCents = spread;
                 if (faces + spread > 0)
                 {
@@ -163,7 +169,6 @@ namespace OpenSquare.Commands
                 RoadCharges.PayStructures(TransportOwner.Municipal, structures);
             }
 
-            Core.Networks.NetworkBuilt.Stamp(em, Platform, CostCents); // its build day and the faces' price, for undo
             UndoPoints = new[] { middle };
         }
 
@@ -289,6 +294,7 @@ namespace OpenSquare.Commands
             options.Island = true;
             options.EndWidth = 0f;
             IslandPlan plan = IslandBuilds.CheckResize(em, b, From, To, Width, options);
+            (PlatformOffer nearOffer, PlatformOffer farOffer) = PlatformSites.OfferIsland(em, near.Segment, far.Segment, plan, b.Near, b.Far);   // #1609
             if (!plan.Allowed)
             {
                 Reason = plan.Refusal;
@@ -311,7 +317,7 @@ namespace OpenSquare.Commands
             }
 
             bool free = Editor || Context == TerraformContext.ScenarioEditor;
-            long price = PlatformBuilds.PriceCents(em, near.Segment, plan.Near) + PlatformBuilds.PriceCents(em, far.Segment, plan.Far);
+            long price = PlatformBuilds.PriceCents(plan.Near, nearOffer) + PlatformBuilds.PriceCents(plan.Far, farOffer);
             long faces = free ? 0 : PlatformDrawing.ResizeCents(near.CostCents + far.CostCents, price);
             long spread = free ? 0 : plan.SpreadCents;
             MunicipalBudget budget = EconomySession.Current?.Budget;
@@ -381,6 +387,7 @@ namespace OpenSquare.Commands
                 StationEditor.PlaceFace(em, b.Far, farFace.segment, farFace.from, farFace.to, farFace.side, plan.FaceWidth, farMade);
             }
 
+            PlatformSites.BuildIsland(em, b.Near, nearOffer, b.Far, farOffer);   // #1609
             Platform = b.Near;
             if (budget != null && !free)
             {

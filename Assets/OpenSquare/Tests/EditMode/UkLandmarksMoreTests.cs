@@ -91,7 +91,7 @@ namespace OpenSquare.Tests
                 }
 
                 Assert.That(asset.Description, Is.Not.Empty);
-                Assert.That(model.Triangles, Is.InRange(380, 20000), $"{asset.Id} triangles"); // the Forth Bridge's rail decks carry sleepers (#988)
+                Assert.That(model.Triangles, Is.InRange(380, 22000), $"{asset.Id} triangles"); // the Forth Bridge: 7,800 of them sleepers (#988)
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -118,9 +118,9 @@ namespace OpenSquare.Tests
             Assert.That(a[Blackpool].HeightMetres, Is.EqualTo(158.3).Within(1));
             // Emley Moor: 330 m.
             Assert.That(a[Emley].HeightMetres, Is.EqualTo(330.4).Within(1));
-            // Forth Bridge: 2,361 m between the OSM bridge's ends, towers 110 m above high water (3 m above the sea).
-            Assert.That(a[Forth].DepthMetres, Is.EqualTo(2364).Within(10));
-            Assert.That(a[Forth].HeightMetres, Is.EqualTo(113.8).Within(1));
+            // Forth Bridge: 8,295 ft 10 in (2,528.5 m) from arch to arch, towers 110 m above high water (3 m above the sea).
+            Assert.That(a[Forth].DepthMetres, Is.EqualTo(2528.5).Within(1));
+            Assert.That(a[Forth].HeightMetres, Is.EqualTo(113.0).Within(0.5));
             // Humber Bridge: 2,220 m and the anchorages, towers 155.5 m above their foundations.
             Assert.That(a[Humber].DepthMetres, Is.EqualTo(2330).Within(15));
             Assert.That(a[Humber].HeightMetres, Is.GreaterThan(155.5).And.LessThan(162));
@@ -184,14 +184,33 @@ namespace OpenSquare.Tests
             Assert.That(rail.Tracks, Is.EqualTo(2));
             Assert.That(rail.Electrification, Is.EqualTo("none"));
             Assert.That(rail.GaugeMm, Is.EqualTo(1435));
-            Assert.That(rail.Line[rail.Line.Count - 1].Z - rail.Line[0].Z, Is.EqualTo(2360).Within(1), "shore to shore");
-            Assert.That(rail.Line[0].Y, Is.EqualTo(48.72).Within(0.01), "150 ft above high water, 3 m above the sea");
-            // Three towers, 110 m above high water, and a deck 46 m up.
+            Assert.That(rail.Line[rail.Line.Count - 1].Z - rail.Line[0].Z, Is.EqualTo(2528.5).Within(1), "from the end of the southern arches to that of the northern ones");
+            Assert.That(rail.Line[0].Y, Is.EqualTo(50.85).Within(0.01), "157 ft above high water, 3 m above the sea");
             Assert.That(b.Clearance, Is.Not.Null);
-            Assert.That(b.Clearance.Solids.Count, Is.EqualTo(3));
             Assert.That(b.Clearance.Solids.Max(s => s.Top), Is.EqualTo(113.0).Within(0.1));
             Assert.That(b.Clearance.HasDeck, Is.True);
-            Assert.That(b.Clearance.Deck.Min(p => p.Underside), Is.EqualTo(46.3).Within(0.2));
+            Assert.That(b.Clearance.Deck.Max(p => p.Underside), Is.EqualTo(49.0).Within(0.1), "151 ft of headway in the main spans");
+            Assert.That(b.Clearance.Deck.Min(p => p.Underside), Is.EqualTo(42.8).Within(0.1), "the approach viaducts' girders");
+        }
+
+        [Test]
+        public void TheForthBridgeStandsOnTheRealPiers()
+        {
+            // Westhofen, 1890: 1,710 ft is the span between the columns of two towers, whose middles are 583 m apart (#1705).
+            AssetDefinition b = Assets()[Forth];
+            var piers = b.Clearance.Solids.Where(s => s.Top > 110).ToList();
+            Assert.That(piers.Count, Is.EqualTo(12), "four round piers under each of three towers");
+            double[] z = piers.Select(s => s.Z).Distinct().OrderBy(v => v).ToArray();
+            Assert.That(z.Length, Is.EqualTo(6));
+            Assert.That(z[1] - z[0], Is.EqualTo(47.2).Within(0.1), "Queensferry");
+            Assert.That(z[2] - z[1], Is.EqualTo(1700 * 0.3048).Within(0.1), "the piers stand 5 ft outside the columns");
+            Assert.That(z[3] - z[2], Is.EqualTo(82.3).Within(0.1), "Inchgarvie");
+            Assert.That(z[4] - z[3], Is.EqualTo(1700 * 0.3048).Within(0.1));
+            Assert.That(z[5] - z[4], Is.EqualTo(47.2).Within(0.1), "Fife");
+            Assert.That(piers.Max(s => s.X) - piers.Min(s => s.X), Is.EqualTo(36.6).Within(0.1));
+            double[] ends = b.Clearance.Solids.Where(s => s.Top > 60 && s.Top < 70).Select(s => s.Z).OrderBy(v => v).ToArray();
+            Assert.That(ends[1] - ends[0], Is.EqualTo(1630.5).Within(0.1), "5,349.5 ft between the cantilever end piers");
+            Assert.That(b.Clearance.Solids.Count(s => s.Top > 42 && s.Top < 43), Is.EqualTo(13), "nine viaduct piers in the south, four in the north");
         }
 
         [Test]

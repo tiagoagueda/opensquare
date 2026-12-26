@@ -7,6 +7,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Core.Modding
@@ -55,8 +57,10 @@ namespace OpenSquare.Core.Modding
     /// manifest, checks it against this build. It loads what Core can load
     /// without Unity: the manifest against this game version and plugin
     /// API, the dependencies (when the installed packages are given), every
-    /// listed file being there, road presets and every <c>asset.toml</c>
-    /// parsing (with its model present), Lua plugins calling only
+    /// listed file being there, road presets the game would take
+    /// (<see cref="RoadPresetLoader.Check"/>), every <c>asset.toml</c>
+    /// parsing (with its model present, and a warning for a deck whose
+    /// preset the game will not have), Lua plugins calling only
     /// <c>game.*</c> functions that exist (<see cref="LuaGameFunctions"/>),
     /// and its texts being English with sound language files
     /// (<see cref="PackageTranslations"/>).
@@ -179,14 +183,15 @@ namespace OpenSquare.Core.Modding
                 files = new List<string>();
             }
 
-            // Road presets: TOML.
-            var broken = new List<string>();
-            ModOverlaps.RoadPresetIds(package, broken);
-            r.Failures.AddRange(broken);
+            // Road and rail presets, built as the game builds them: one it would leave out fails the package (#1681).
+            var refusedByRules = new List<string>();
+            RoadPresetLoader.Check(package, r.Failures, refusedByRules);
+            r.Log.AddRange(refusedByRules.Select(w => $"warning: {w} (by the railway rules in force; another ruleset may allow it)"));
             if (package.Manifest.Roads.Count > 0) r.Log.Add($"roads: {package.Manifest.Roads.Count} preset files read");
 
             // Every asset definition parses and has its model.
             int assets = 0;
+            var decks = new DeckPresets(package, installed);
             foreach (string path in files.Where(IsAssetDefinition))
             {
                 assets++;
@@ -204,6 +209,8 @@ namespace OpenSquare.Core.Modding
                     {
                         r.Log.Add($"warning: {package.Id}: {path}: \"{unit}\" in its name or description is a unit the game cannot read; it shows as written in every unit system (lengths in m, km, cm, mm, in, ft, yd and mi are converted)");
                     }
+
+                    foreach (StructureDeck deck in a.Decks) decks.Check(path, deck, r.Log);
                 }
                 catch (ModException e)
                 {
@@ -295,6 +302,66 @@ namespace OpenSquare.Core.Modding
             r.Failures = r.Failures.Distinct().Take(MaxLines).ToList();
             r.Log = r.Log.Take(MaxLines).ToList();
             r.Passed = r.Failures.Count == 0;
+        }
+
+        /// <summary>
+        /// Whether the preset a deck names is one the game will have: the package's own, the game's, or one of a
+        /// package it depends on, directly or through others. A deck with any other is left out when its asset is
+        /// placed, so the author is told (issue #1681): a warning, as the rest of the asset still works.
+        /// </summary>
+        sealed class DeckPresets
+        {
+            readonly ModPackage m_Package;
+            readonly IReadOnlyCollection<ModPackage> m_Installed;
+            readonly HashSet<string> m_Known = new HashSet<string>(StringComparer.Ordinal);
+            bool m_Read, m_AllDependenciesRead = true;
+
+            public DeckPresets(ModPackage package, IReadOnlyCollection<ModPackage> installed)
+            {
+                m_Package = package;
+                m_Installed = installed;
+            }
+
+            public void Check(string path, StructureDeck deck, List<string> log)
+            {
+                if (deck.Preset.Length == 0) return; // a railway composed by the rules, or no road at all
+                // The game's railways follow the ruleset in force, so their ids are not looked up here.
+                if (deck.Network == DeckNetwork.Rail && deck.Preset.StartsWith(RailPresets.Prefix, StringComparison.Ordinal)) return;
+                Read();
+                if (m_Known.Contains(deck.Preset)) return;
+                string what = $"{m_Package.Id}: {path}: deck \"{deck.Name}\" names the preset \"{deck.Preset}\", which is neither this package's nor the game's";
+                log.Add(m_AllDependenciesRead
+                    ? $"warning: {what}, nor in a package it depends on; the deck is left out when the asset is placed"
+                    : $"not checked: {what}; it must come from a package it depends on");
+            }
+
+            void Read()
+            {
+                if (m_Read) return;
+                m_Read = true;
+                foreach (CrossSection section in RoadPresets.BuiltIn()) m_Known.Add(section.Id);
+                m_Known.UnionWith(ModOverlaps.RoadPresetIds(m_Package, null)); // one the game refuses is a failure already
+                var seen = new HashSet<string>(StringComparer.Ordinal) { m_Package.Id };
+                var next = new Queue<ModPackage>();
+                next.Enqueue(m_Package);
+                while (next.Count > 0)
+                {
+                    foreach (string id in next.Dequeue().Manifest.Dependencies.Keys)
+                    {
+                        if (!seen.Add(id)) continue;
+                        bool found = false;
+                        foreach (ModPackage dependency in (m_Installed ?? Array.Empty<ModPackage>()).Where(p => p.Id == id))
+                        {
+                            found = true;
+                            m_Known.UnionWith(ModOverlaps.RoadPresetIds(dependency, null));
+                            next.Enqueue(dependency);
+                        }
+
+                        // The game's own packages bring no presets but the built-in ones.
+                        if (!found && !id.StartsWith("core.", StringComparison.Ordinal)) m_AllDependenciesRead = false;
+                    }
+                }
+            }
         }
 
         static bool SafeExists(ModPackage package, string path)

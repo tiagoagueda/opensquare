@@ -133,6 +133,32 @@ namespace OpenSquare.Simulation.Stations
             StationBoxes.Fit(em, platform);
         }
 
+        /// <summary>
+        /// The offers of an island's two faces (#1609), each refused where a platform's is
+        /// (<see cref="PlatformOffers.Judge"/>: the plan is then refused with it). The station tool's preview and the draw
+        /// and resize commands all ask this, before anything is changed or paid. For a resize, <paramref name="near"/> and
+        /// <paramref name="far"/> are the faces reshaped, as in <see cref="Offer"/>.
+        /// </summary>
+        public static (PlatformOffer near, PlatformOffer far) OfferIsland(EntityManager em, Entity nearSegment, Entity farSegment, IslandPlan plan,
+            Entity near = default, Entity far = default)
+        {
+            PlatformOffer nearOffer = Offer(em, nearSegment, plan.Near, near), farOffer = Offer(em, farSegment, plan.Far, far);
+            PlatformOffers.Judge(plan.Near, nearOffer);
+            PlatformOffers.Judge(plan.Far, farOffer);
+            return (nearOffer, farOffer);
+        }
+
+        /// <summary>
+        /// Builds the offers of an island's two faces (#1609) once they stand, as <see cref="Build"/> does a platform's: each
+        /// face's cutting is dug beside the track it stands at now, which may have been moved apart since its offer was priced.
+        /// Both faces must have their build day (<c>NetworkBuilt</c>) by then, or the ground kept for the undo is forgotten.
+        /// </summary>
+        public static void BuildIsland(EntityManager em, Entity near, PlatformOffer nearOffer, Entity far, PlatformOffer farOffer)
+        {
+            Build(em, near, StationQueries.Plan(em, near), nearOffer);
+            Build(em, far, StationQueries.Plan(em, far), farOffer);
+        }
+
         /// <summary>The carrier a built platform was given, or null for one built before #1398 (carried as before).</summary>
         public static PlatformCarrier? CarrierOf(EntityManager em, Entity platform) =>
             platform != Entity.Null && em.Exists(platform) && em.HasComponent<PlatformStructure>(platform) ? em.GetComponentData<PlatformStructure>(platform).Carrier : (PlatformCarrier?)null;

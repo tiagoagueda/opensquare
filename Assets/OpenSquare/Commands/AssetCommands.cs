@@ -99,6 +99,9 @@ namespace OpenSquare.Commands
         /// <summary>Why a copy was left out: on a carriageway, a track, a junction, a building or a facility (issue #841), under a bridge or viaduct (issue #35), or a port facility off the shore or over shallow water (issue #213); null when none was. Marked for translation.</summary>
         public string Reason { get; private set; }
 
+        /// <summary>It built the whole real landmark its asset is a piece of, at its real place: nobody undoes that (#1661; docs/design/BLUEPRINTS.md section 8.8).</summary>
+        public bool BuiltLandmark { get; private set; }
+
         /// <summary>How many copies were left out for a reason (<see cref="Reason"/> is the last one's); points off the map are not counted.</summary>
         public int Skipped { get; private set; }
 
@@ -178,7 +181,7 @@ namespace OpenSquare.Commands
                 // Drawn and built through the map's projection at its place, so pieces of a long structure meet (#951).
                 PlacementFrame frame = asset.Definition.Location.MapFrame(d.CentreLatitude, d.CentreLongitude, place.Yaws[0]);
                 if (!frame.IsIdentity && frame.IsPlausible) place.Frames = new[] { frame.Dxx, frame.Dxz, frame.Dzx, frame.Dzz };
-                CommandQueue.Enqueue(place);
+                CommandQueue.EnqueueFromRules(place); // the game's own doing, not the player's: nobody undoes it (#1661)
                 count++;
             }
 
@@ -202,6 +205,7 @@ namespace OpenSquare.Commands
             {
                 whole.Apply(entityManager, tick);
                 (Placed, FirstId, Reason, Earth) = (whole.Placed, whole.FirstId, whole.Reason, whole.Earth);
+                BuiltLandmark = Placed > 0;
                 Skipped = Placed == 0 ? 1 : 0;
                 return;
             }

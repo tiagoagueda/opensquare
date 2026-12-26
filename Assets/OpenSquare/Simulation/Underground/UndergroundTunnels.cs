@@ -1118,7 +1118,7 @@ namespace OpenSquare.Simulation.Underground
                         }
 
                         run.Deeper = clash.Deeper;
-                        run.Problem = AssetUnderground.IsLandmark(blocker) ? UndergroundIndex.BlockedText(blocker) : BlockedText(run.BlockedBy); // a landmark says so (#1684)
+                        run.Problem = AssetUnderground.IsNamed(blocker) ? UndergroundIndex.BlockedText(blocker) : BlockedText(run.BlockedBy); // a landmark says so (#1684), and a bridge (#1686)
                     }
                 }
 
@@ -1321,9 +1321,9 @@ namespace OpenSquare.Simulation.Underground
             };
         }
 
-        /// <summary>What is in the way, a landmark named as one (#1684).</summary>
+        /// <summary>What is in the way, a landmark named as one (#1684), and a bridge (#1686).</summary>
         internal static string BlockedText(UndergroundOwner owner) =>
-            AssetUnderground.IsLandmark(owner) ? UndergroundIndex.BlockedText(owner) : BlockedText(owner.Kind);
+            AssetUnderground.IsNamed(owner) ? UndergroundIndex.BlockedText(owner) : BlockedText(owner.Kind);
 
         internal static string BlockedText(UndergroundKind? kind) => kind switch
         {
