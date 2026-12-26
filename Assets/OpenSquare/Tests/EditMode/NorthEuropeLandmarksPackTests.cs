@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Services;
 
 namespace OpenSquare.Tests
@@ -113,9 +115,9 @@ namespace OpenSquare.Tests
             Assert.That(a[Euromast].HeightMetres, Is.EqualTo(185).Within(0.1));
             Assert.That(a[Euromast1960].HeightMetres, Is.EqualTo(107).Within(0.1), "with its flagpole, before the Space Tower");
             Assert.That(a[Torso].HeightMetres, Is.EqualTo(190).Within(0.1));
-            // The Erasmusbrug is 802 m long and 33.8 m wide; the Euromast's base is the OSM ring, 26.4 m across.
-            Assert.That(a[Erasmus].DepthMetres, Is.EqualTo(802).Within(1));
-            Assert.That(a[Erasmus].WidthMetres, Is.EqualTo(33.8).Within(0.5));
+            // The Erasmusbrug's 720 m between its abutments, 45 degrees round at the city end; the Euromast's base is the OSM ring, 26.4 m across.
+            Assert.That(a[Erasmus].DepthMetres, Is.EqualTo(708).Within(2));
+            Assert.That(a[Erasmus].WidthMetres, Is.EqualTo(119).Within(2));
             Assert.That(a[Euromast].WidthMetres, Is.EqualTo(26.4).Within(1));
             Assert.That(a[Euromast1960].WidthMetres, Is.EqualTo(a[Euromast].WidthMetres), "the same tower");
             // The Atomium's lower spheres: a footprint of about 84 by 94 m.
@@ -124,7 +126,7 @@ namespace OpenSquare.Tests
 
             (string id, double lat, double lon)[] places =
             {
-                (Erasmus, 51.9093, 4.4860), (Euromast, 51.9054, 4.4666), (Euromast1960, 51.9054, 4.4666),
+                (Erasmus, 51.9096, 4.4862), (Euromast, 51.9054, 4.4666), (Euromast1960, 51.9054, 4.4666),
                 (Maeslant, 51.9547, 4.1634), (OresundMain, 55.5751, 12.8269), (BeltMain, 55.3419, 11.0357),
                 (Hallgrim, 64.1417, -21.9266), (Opera, 59.9075, 10.7526),
             };
@@ -171,10 +173,45 @@ namespace OpenSquare.Tests
             // OSM: the trams' maxspeed 60 on the road's 50 (issue #923).
             Assert.That(road.LaneSpeeds.Single(), Is.EqualTo((Core.Roads.Lanes.LaneType.LightRail, 60)));
             Assert.That(a.Structure.RoadSpeedKmh, Is.EqualTo(50));
-            Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(802).Within(0.5), "abutment to abutment");
+            double length = 0;
+            for (int i = 1; i < road.Line.Count; i++)
+            {
+                length += Math.Sqrt(Math.Pow(road.Line[i].X - road.Line[i - 1].X, 2) + Math.Pow(road.Line[i].Z - road.Line[i - 1].Z, 2));
+            }
+
+            Assert.That(length, Is.EqualTo(720).Within(3), "abutment to abutment; the published 802 m count the ramps");
             Assert.That(a.Decks.Count(d => d.Preset == "core.footpath"), Is.EqualTo(2));
             Assert.That(a.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(1));
             Assert.That(a.Clearance, Is.Not.Null);
+        }
+
+        [Test]
+        public void TheErasmusbrugsPylonStandsNearTheSouthBankWithItsBasculeBehindIt()
+        {
+            // Issue #1705: the pylon stood at the city end, the wrong way round. +Z runs from the city bank to the Kop van Zuid.
+            AssetDefinition a = Assets()[Erasmus];
+            var solids = a.Clearance.Solids.OrderBy(s => s.Z).ToList();
+            // The ramp's three blocks, pier 1, pier 2, the pylon's pier (its lowest box), the bascule cellar, pier 5, the south abutment.
+            double pier1 = solids[3].Z, pier2 = solids[4].Z;
+            double pylon = solids.Where(s => s.HalfX > 25).Min(s => s.Z);
+            double tower = solids.Single(s => s.Top > 130).Z;
+            double cellar = solids[solids.Count - 3].Z, pier5 = solids[solids.Count - 2].Z;
+            Assert.That(pier2 - pier1, Is.EqualTo(51.5).Within(0.1), "published");
+            Assert.That(pylon - pier2, Is.EqualTo(284).Within(2), "the main span, on the city side of the pylon");
+            Assert.That(tower, Is.GreaterThan(pylon), "it leans away from the main span, to the south");
+            Assert.That(cellar - pylon, Is.EqualTo(100).Within(5), "the back stays reach the bascule cellar");
+            Assert.That(pier5, Is.GreaterThan(cellar + 50), "the bascule opens between the cellar and pier 5");
+
+            MovableSpec m = a.Movable;
+            Assert.That(m, Is.Not.Null);
+            Assert.That(m.Kind, Is.EqualTo(MovableKind.Bascule));
+            Assert.That(m.SpanMetres, Is.EqualTo(55).Within(3), "the leaf, published");
+            Assert.That(m.CentreZ, Is.InRange(cellar, pier5));
+            Assert.That(float.IsPositiveInfinity(m.OpenClearance), Is.True, "nothing over the opening");
+            Assert.That(a.Animation.Parts.Select(p => p.Node), Is.EqualTo(new[] { "bascule+z" }));
+            using ModPackage package = ModPackage.Open(PackageFolder(Pack));
+            GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+            Assert.That(model.NodeNames, Has.Member("bascule+z"));
         }
 
         [Test]

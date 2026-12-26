@@ -422,7 +422,9 @@ Every landmark that carries traffic was checked against the OSM ways on it
   preset's standard gauge; 600 V DC overhead, which a road deck cannot
   declare, as `power` and `gauge_mm` are for rail decks). One deck has one
   limit, so the trams' 60 km/h is not declared (lane speeds: #923). Its
-  footways match.
+  footways match. Since #1705 its pylon stands near the south bank, as the real
+  one, the city end bends to the north as the street does, and the bascule
+  between the pylon and the Kop van Zuid opens for ships.
 - **Kapellbrücke:** a footpath deck along its bent line (new).
 
 No landmark carries a mixed-gauge railway, so none needs the dual-gauge

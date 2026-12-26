@@ -28,17 +28,24 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   RIGHTS: the Atomium is a work of 1958 whose image is protected (Sabam in Belgium); the model is the nine spheres and 20 tubes the
   published overall dimensions give, plain grey, with no cladding, lighting or interior detail, not a replica; the owner must do the
   rights check before release.
-- Erasmusbrug, Rotterdam (Ben van Berkel, 1996; Wikipedia): 802 m long, 33.8 m wide, four spans (the longest 285 m), a steel pylon 139 m
-  tall, asymmetric and leaning back, pale blue, 16 pairs of front stays and two sets of back stays fixed at the level of the third front
-  stay, two box spines (2.25 m high, 1.25 m wide) joined every 4.9 m by transverse sections that carry the cycle tracks and footways on
-  6.7 m cantilevers, four traffic lanes and two tram tracks between the spines, 12.5 m of clearance for at least 200 m, an 89 m bascule
-  span at the south end. OSM: way 315069701 (the bridge's outline, 719 m along its axis, curving at the north end) and way 45664765 (its
-  road line): the straight part of the road, over 510 m, bears 122.73 degrees; the origin is the middle of the outline projected on that line,
-  and +Z runs along it from the north bank to the south bank. Estimated: where along the 802 m the pylon stands (251 m from the
-  north end, at the start of the straight part), the span layout (120/150 m back span, 285 m main span, two 139 m spans, the 89 m
-  bascule: the sources give four spans and the 285 m and 89 m only), the road's level (15.3 m over the main span: the clearance of
-  12.5 m plus the girder; 8 m at the ends) and its fall; the pylon's section and its bend (to 30 m back at the top); the stays' spacing.
-  The model is straight; the real approach curves at the north end. Symmetric about its axis, no mirror. The game's road deck is
+- Erasmusbrug, Rotterdam (Ben van Berkel, 1996; Wikipedia): 802 m long, 33.8 m wide, a steel pylon 139 m tall, asymmetric and leaning
+  back, pale blue, 16 pairs of front stays and two sets of back stays, two box spines (2.25 m high, 1.25 m wide) joined every 4.9 m by
+  transverse sections that carry the cycle tracks and footways on 6.7 m cantilevers, four traffic lanes and two tram tracks between the
+  spines, a main span of 284 m with 12.5 m of clearance, an 89 m bascule bridge between the pylon and the Kop van Zuid.
+  Layout (#1705; the first model had the pylon at the city end, turned the wrong way round): Cement's article of 1994
+  (cementonline.nl, "De Erasmusbrug in Rotterdam") numbers the piers from the city bank: pier 1 where the bridge bends, pier 2 51.5 m on,
+  the pylon's pier, the bascule cellar that anchors the back stays, pier 5, the left bank; a leaf of 55 by 33 m. OpenStreetMap has the
+  river piers from the building register (ways 931083211, 448910879, 448910880, 448910881): along the axis pier 2 stands at -182.5 m,
+  the pylon's pier at 100.5 (283 m of main span), the skewed cellar at 178 to 223 and pier 5 at 254 to 282, 105 m of cellar and leaf.
+  The outline (way 315069701) ends at 349 m in the south and after the 45 degree bend at the city end, 720 m of deck in all; the rest
+  of the 802 m are the ramps, streets on the ground. The straight part of the road (way 45664765) bears 122.73 degrees; the deck's
+  middle is 8 m to its left. Levels, the pylon's lean (its legs from beside the deck at 98 m to the kink above 124 m, the top above 129)
+  and the back stays' line are measured on the AHN's surface model (0.5 m, PDOK, read 26 December 2026): the road at 7.6 m at the city
+  end, 16.7 m over the river, 9.9 m at the bascule and 5 m at the south end; the kink's height (80 m) on side photographs (Commons).
+  Estimated: pier 1's and pier 2's legs, the ramp and the building under the city end (way 255338443) as one block, the stays' spacing
+  (three crossbeams, 14.7 m), the side girders' depth, the leaf's girders, angle and times; the leaf's hinge is drawn square to the
+  road, the real one follows the skewed cellar. The leaf is a moving part (`bascule+z`, [movable], #39). The model is drawn in real
+  axes and mirrored by finish(). The game's road deck is
   the avenue with tram (core.tram-avenue): two traffic lanes each way and the two tram tracks between them, as OSM maps the bridge
   (way 45662401, read 8 December 2026: railway=tram, gauge 1435, 600 V DC overhead, maxspeed 60; the road 2+2 at 50 km/h). The
   preset's track is standard gauge; a road deck takes no gauge_mm or power (those keys are for rail decks), and the game does not
@@ -412,114 +419,248 @@ EXTRA[ATOMIUM_ID] = "\n".join([
 # =============================================================================
 # Erasmusbrug, Rotterdam
 # =============================================================================
+#
+# Drawn in real axes about a point of its straight part, +Z along it from the city (north) bank to the Kop van Zuid (122.73 degrees), and
+# mirrored and recentred by finish(): at the city end it bends 45 degrees to the north. The piers and the deck's middle line come from
+# OpenStreetMap, the levels from the AHN's surface model (see the notes at the top).
 
 ERASMUS_ID = "erasmusbrug"
-ER_LEN = 802.0
-ER_Z0, ER_Z1 = -ER_LEN / 2, ER_LEN / 2      # north bank to south bank, +Z south
-ER_PYLON_Z = -251.0                          # the pylon's foot (estimate): 150 m of back span north of it
-ER_MAIN = 285.0
+ER_HEADING = 122.73
+# The middle of the deck on the line z = 0: 8.0 m to the left of the southbound carriageway's line (OSM way 45664765).
+ER_LAT, ER_LON = move(51.9093228, 4.4859616, -8.0 * math.cos(math.radians(ER_HEADING)), 8.0 * math.sin(math.radians(ER_HEADING)))
+ER_PIER1, ER_PIER2 = -234.0, -182.5          # pier 1, where the bend begins, and pier 2 at the city quay, 51.5 m on
+ER_PYLON_Z = 100.5                           # the pylon's pier: 283 m of main span between it and pier 2 (published: 284)
+ER_HINGE, ER_TIP = 206.5, 263.5              # the bascule leaf, from the cellar to pier 5 (published: a leaf 55 m long)
+ER_ABUTMENT = 333.0                          # the south abutment's face; the deck ends at 349
 ER_PYLON_H = 139.0
-ER_BASCULE = 89.0
-ER_ROAD = [(ER_Z0, 8.0), (ER_PYLON_Z, 15.3), (ER_PYLON_Z + ER_MAIN, 15.3), (ER_Z1 - ER_BASCULE - 40.0, 8.5), (ER_Z1, 8.0)]
+# The deck's middle line, city end to south end: x, the road's level, z. The game carries the road on the smooth curve through these
+# points (StructureDeck.Pieces), within 0.1 m of the surveyed surface, and the model is drawn along that same curve.
+ER_LINE = [(-74.2, 7.6, -346.2), (-37.6, 9.36, -309.2), (-7.1, 11.24, -263.4), (0.0, 12.74, -215.0), (0.0, 13.85, ER_PIER2),
+           (0.0, 16.03, -110.0), (0.0, 16.74, -35.0), (0.0, 15.81, 35.0), (0.0, 13.7, ER_PYLON_Z), (0.0, 10.9, 175.0),
+           (0.0, 9.85, ER_HINGE), (0.0, 7.74, ER_TIP), (0.0, 5.0, 349.0)]
+ER_STRAIGHT = 4                              # from this point of the line on (pier 2) the deck is straight
 ER_HALF = 16.9                               # deck 33.8 m wide
 ER_SPINE = 10.2                              # outer face of each box spine
-ER_HEADING = 122.73
-ER_LAT, ER_LON = 51.9093228, 4.4859616
+ER_UNDER = 2.6                               # the deck's depth, road to the spines' underside
+# The river piers' outlines (OSM ways 931083211, 448910879, 448910880 and 448910881, from the building register), x from the deck's middle.
+ER_PIER2_RING = [(-13.5, -182.6), (-11.5, -185.3), (-4.0, -186.7), (4.0, -186.5), (12.0, -185.0), (13.8, -182.8), (12.0, -179.9), (0.0, -178.2),
+                 (-8.0, -179.0)]
+ER_PYLON_RING = [(-28.1, 93.7), (-21.7, 91.3), (21.5, 91.0), (29.6, 93.8), (22.7, 110.1), (-21.6, 110.1)]
+ER_CELLAR_RING = [(-25.5, 185.8), (21.8, 177.7), (26.8, 191.0), (33.6, 194.8), (31.6, 198.2), (-31.5, 223.1), (-39.5, 222.6), (-38.1, 218.7),
+                  (-33.3, 214.7)]
+ER_PIER5_RING = [(21.0, 255.2), (30.2, 253.8), (29.3, 258.0), (25.7, 261.4), (21.0, 264.3), (-21.4, 281.3), (-29.0, 282.3), (-31.6, 280.4),
+                 (-22.7, 272.7)]
+# The pylon: (y, x of one leg's middle, z, half across, half along). Two legs outside the deck lean south and together up to the kink at
+# 80 m; from there they stand upright, joined from about 95 m on.
+ER_PYLON = [(3.5, 21.0, 98.0, 1.8, 6.6), (80.0, 4.6, 124.5, 2.4, 4.8), (96.0, 2.9, 126.3, 2.9, 4.8), (118.0, 2.1, 128.0, 2.1, 4.2),
+            (133.0, 1.6, 129.0, 1.6, 3.0)]
+
+
+def curve_pieces(points):
+    """The cubic Bezier pieces the game draws a deck's line with (StructureDeck.Pieces in AssetLandmark.cs), as control points."""
+    n = len(points)
+    h = [math.hypot(b[0] - a[0], b[2] - a[2]) for a, b in zip(points, points[1:])]
+    tangent = []
+    for i in range(n):
+        j = min(max(i - 1, 0), n - 3)
+        a, b = h[j], h[j + 1]
+        if i == j:
+            c = (-(2 * a + b) / (a * (a + b)), (a + b) / (a * b), -a / (b * (a + b)))
+        elif i == j + 1:
+            c = (-b / (a * (a + b)), (b - a) / (a * b), a / (b * (a + b)))
+        else:
+            c = (b / (a * (a + b)), -(a + b) / (a * b), (a + 2 * b) / (b * (a + b)))
+        tangent.append([math.fsum(c[k] * points[j + k][q] for k in range(3)) for q in range(3)])
+    return [(points[i], [points[i][q] + tangent[i][q] * h[i] / 3 for q in range(3)],
+             [points[i + 1][q] - tangent[i + 1][q] * h[i] / 3 for q in range(3)], points[i + 1]) for i in range(n - 1)]
+
+
+ER_PIECES = curve_pieces(ER_LINE)
+
+
+def er_at(s):
+    """A cross section of the deck at s, the line's point number and the way to the next (4.5: half way from pier 2 to the next point):
+    x, the road's level and z of its middle, and the unit vector to its right."""
+    i = min(int(s), len(ER_PIECES) - 1)
+    t, b = s - i, ER_PIECES[i]
+    u = 1.0 - t
+    x, y, z = (u * u * u * b[0][q] + 3 * u * u * t * b[1][q] + 3 * u * t * t * b[2][q] + t * t * t * b[3][q] for q in range(3))
+    dx, dz = (3 * u * u * (b[1][q] - b[0][q]) + 6 * u * t * (b[2][q] - b[1][q]) + 3 * t * t * (b[3][q] - b[2][q]) for q in (0, 2))
+    d = math.hypot(dx, dz)
+    return x, y, z, dz / d, -dx / d
+
+
+def er_s(z):
+    """The section at z on the straight part, where z runs evenly from point to point."""
+    i = ER_STRAIGHT
+    while i < len(ER_LINE) - 2 and z > ER_LINE[i + 1][2]:
+        i += 1
+    a, b = ER_LINE[i][2], ER_LINE[i + 1][2]
+    return i + (z - a) / (b - a)
 
 
 def er_road(z):
-    return lerp_table(ER_ROAD, z)
+    return er_at(er_s(z))[1]
+
+
+def er_corner(c, u, y):
+    """The point u to the right of a cross section's middle, at height y."""
+    return tuple(round(v, 12) for v in (c[0] + u * c[3], y, c[2] + u * c[4]))
+
+
+def er_band(m, mat, a, b, u0, u1, lo, hi, origin=(0.0, 0.0, 0.0), foot=None):
+    """A piece of the deck between cross sections a and b, from u0 to u1 right of its middle and from lo to hi above the road; foot: its
+    underside's own height instead (a wall down to the ground)."""
+    p = []
+    for k, level in enumerate((lo, hi)):
+        for c, us in ((a, (u0, u1)), (b, (u1, u0))):
+            for u in us:
+                q = er_corner(c, u, foot if foot is not None and k == 0 else c[1] + level)
+                p.append(tuple(q[i] - origin[i] for i in range(3)))
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def er_deck(m, a, b, origin=(0.0, 0.0, 0.0), spines=True):
+    """One length of the deck: two box spines, the road and tram floor between them, the cantilevers and the red cycle tracks on them."""
+    for s in (-1, 1):
+        if spines:
+            er_band(m, "paint_silver", a, b, *sorted((s * (ER_SPINE - 1.25), s * ER_SPINE)), -2.5, -0.2, origin)
+        er_band(m, "concrete_light", a, b, *sorted((s * ER_SPINE, s * ER_HALF)), -1.0, 0.0, origin)
+        er_band(m, "brick_red", a, b, *sorted((s * (ER_SPINE + 0.4), s * (ER_SPINE + 3.4))), 0.0, 0.1, origin)
+    er_band(m, "asphalt", a, b, -(ER_SPINE - 1.25), ER_SPINE - 1.25, -0.7, 0.0, origin)
 
 
 def er_pylon(y):
-    """The pylon's axis z at height y: upright to 55 m, then bent back (north) 30 m by the top."""
-    if y <= 55.0:
-        return ER_PYLON_Z
-    return ER_PYLON_Z - 30.0 * ((y - 55.0) / (ER_PYLON_H - 55.0)) ** 1.3
+    """One leg of the pylon at height y: x of its middle, z, half its width across the bridge and along it."""
+    for (y0, *a), (y1, *b) in zip(ER_PYLON, ER_PYLON[1:]):
+        if y <= y1:
+            break
+    f = (y - y0) / (y1 - y0)
+    return [p + (q - p) * f for p, q in zip(a, b)]
 
 
-@landmark(
-    ERASMUS_ID, "Erasmus Bridge",
-    "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m "
-    "tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic "
-    "lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south "
-    "end opens for tall ships. \"The Swan\".",
-    "Erasmusbrug",
-    dict(latitude=ER_LAT, longitude=ER_LON, heading_deg=ER_HEADING, osm="way/315069701"),
-    structure=dict(road_speed_kmh=50, datum="sea"),
-    jobs=0, basement_levels=0, depth_m=10.0)
-def erasmus(m):
-    # The deck: two box spines, the transverse floor between them and the cantilevers, in pieces along the grade.
-    zs = [ER_Z0 + k * 20.05 for k in range(41)]
-    for za, zb in zip(zs, zs[1:]):
-        ya, yb = er_road(za), er_road(zb)
-        for s in (-1, 1):
-            x0, x1 = sorted((s * (ER_SPINE - 1.25), s * ER_SPINE))
-            deckbox(m, "paint_silver", x0, x1, za, ya - 2.5, ya - 0.2, zb, yb - 2.5, yb - 0.2)
-            c0, c1 = sorted((s * ER_SPINE, s * ER_HALF))
-            deckbox(m, "concrete_light", c0, c1, za, ya - 1.0, ya, zb, yb - 1.0, yb)
-        deckbox(m, "asphalt", -(ER_SPINE - 1.25), ER_SPINE - 1.25, za, ya - 0.7, ya, zb, yb - 0.7, yb)
-    # Cycle tracks in red and footways, on the cantilevers; crossbeams under them every 4.9 m (here every 20 m).
-    for za, zb in zip(zs, zs[1:]):
-        ya, yb = er_road(za), er_road(zb)
-        for s in (-1, 1):
-            x0, x1 = sorted((s * (ER_SPINE + 0.4), s * (ER_SPINE + 3.4)))
-            deckbox(m, "brick_red", x0, x1, za, ya, ya + 0.1, zb, yb, yb + 0.1)
-    # Piers: the pylon's pedestal, the back-span pier, the south piers and the bascule's.
-    for z, w in ((ER_Z0 + 12.0, 12.0), (ER_PYLON_Z, 14.0), (ER_PYLON_Z + ER_MAIN, 14.0), (ER_PYLON_Z + ER_MAIN + 130.0, 12.0),
-                 (ER_Z1 - ER_BASCULE - 40.0, 12.0)):
-        m.box("concrete", -w / 2 - 6.0, w / 2 + 6.0, -4.0, er_road(z) - 2.6, z - 3.0, z + 3.0)
-    # The bascule leaf's counterweight under the south end.
-    m.box("concrete_dark", -ER_SPINE, ER_SPINE, 2.0, er_road(ER_Z1) - 1.2, ER_Z1 - 14.0, ER_Z1)
-    m.box("paint_grey", -ER_HALF, ER_HALF, er_road(ER_Z1 - ER_BASCULE) - 0.2, er_road(ER_Z1 - ER_BASCULE) + 0.3, ER_Z1 - ER_BASCULE, ER_Z1)
-    # The pylon: a broad base across the deck, an upright shaft, then the part bent back; a steel box tapering to the top.
-    d0 = er_road(ER_PYLON_Z)
-    m.box("glass", -ER_SPINE, ER_SPINE, d0 - 6.0, d0 - 1.0, ER_PYLON_Z - 3.0, ER_PYLON_Z + 3.0)
-    ys = [d0 - 1.0, 40.0, 70.0, 100.0, 120.0, ER_PYLON_H]
-    for ya, yb in zip(ys, ys[1:]):
-        wa = 5.0 - 3.0 * (ya - ys[0]) / (ER_PYLON_H - ys[0])
-        wb = 5.0 - 3.0 * (yb - ys[0]) / (ER_PYLON_H - ys[0])
-        a = (0.0, ya, er_pylon(ya))
-        b = (0.0, yb, er_pylon(yb))
-        n = _norm(_sub(b, a))
-        # a box whose cross section is wa (x) by (1.6 wa) (in the plane of the axis)
-        u = (1.0, 0.0, 0.0)
-        v = _norm(_cross(n, u))
-        pts = []
-        for end, w in ((a, wa), (b, wb)):
-            for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                pts.append(tuple(end[i] + su * w / 2 * u[i] + sv * w * 0.8 * v[i] for i in range(3)))
-        m.solid("glass", pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-    beacon(ERASMUS_ID, m, 0.0, ER_PYLON_H - 1.0, er_pylon(ER_PYLON_H - 1.0))
-    # 16 front stays to the deck along the main span, 2 sets of back stays to the north.
+def erasmus_real(m):
+    # The deck: 8 m lengths round the bend, about 20 m on the straight; the bascule's opening is left to its leaf.
+    stations = [k / 6.0 for k in range(6 * ER_STRAIGHT)]
+    for i in range(ER_STRAIGHT, len(ER_LINE) - 1):
+        n = max(1, int(round((ER_LINE[i + 1][2] - ER_LINE[i][2]) / 20.0)))
+        stations += [i + k / n for k in range(n)]
+    stations.append(len(ER_LINE) - 1.0)
+    hinge = float([p[2] for p in ER_LINE].index(ER_HINGE))
+    for sa, sb in zip(stations, stations[1:]):
+        if not hinge <= sa < hinge + 1.0:
+            er_deck(m, er_at(sa), er_at(sb))
+    # The city end: a ramp between walls, then the building under the bridge; open to the quay from there to pier 1.
     for k in range(16):
-        ya = 100.0 + 2.0 * k
-        zk = ER_PYLON_Z + 28.0 + k * 16.0
-        m.beam("steel", (0.0, ya, er_pylon(ya)), (0.0, er_road(zk) - 0.1, zk), 0.35)
-    for k, ya in enumerate((126.0, 134.0)):
-        zk = ER_PYLON_Z - 100.0 - 22.0 * k
-        m.beam("steel", (0.0, ya, er_pylon(ya)), (0.0, er_road(zk) - 0.1, zk), 0.6)
-    # Lamps along both edges every 40 m.
-    for z in [ER_Z0 + 20.0 + 40.0 * k for k in range(19)]:
-        for x in (-(ER_HALF - 0.4), ER_HALF - 0.4):
-            y = er_road(z)
+        er_band(m, "concrete", er_at(k * 2.2 / 16.0), er_at((k + 1) * 2.2 / 16.0), -ER_HALF + 1.5, ER_HALF - 1.5, 0.0, -0.9, foot=-1.0)
+    # Pier 1 on the quay and pier 2 at its edge: two slanting legs each under the spines, pier 2's on its base in the river.
+    poly_prism(m, "concrete_dark", ER_PIER2_RING, -6.0, 3.0)
+    for zp, c, foot in ((ER_PIER1, er_at(2.0 + (ER_PIER1 - ER_LINE[2][2]) / (ER_LINE[3][2] - ER_LINE[2][2])), 0.0),
+                        (ER_PIER2, er_at(float(ER_STRAIGHT)), 3.0)):
+        for s in (-1, 1):
+            m.taper("concrete", 5.0, 6.5, foot, c[1] - 2.5, zp - 1.6, zp + 1.6, zp - 1.6, zp + 1.6, cx=c[0] + s * 4.8, cx1=c[0] + s * 8.6)
+    # The pylon's pier, the bascule cellar, pier 5 beyond the opening and the south abutment.
+    poly_prism(m, "concrete", ER_PYLON_RING, -6.0, 4.2)
+    outline_prism(m, "concrete", ER_CELLAR_RING, -6.0, 8.0)
+    outline_prism(m, "concrete", ER_PIER5_RING, -6.0, er_road(275.0) - 2.4)
+    er_band(m, "concrete", er_at(er_s(ER_ABUTMENT)), er_at(er_s(349.0)), -ER_HALF + 1.5, ER_HALF - 1.5, 0.0, -0.9, foot=-1.0)
+    # The deep side girders from the pylon's legs back to the cellar, where the back stays pull on them.
+    for s in (-1, 1):
+        x0, x1 = sorted((s * 16.9, s * 19.4))
+        for za, ya, zb, yb in ((98.0, 4.0, 113.0, 6.4), (113.0, 6.4, 187.0, 8.0)):
+            deckbox(m, "glass", x0, x1, za, ya, er_road(za) + 0.3, zb, yb, er_road(zb) + 0.3)
+    # The pylon: its two legs and the shaft they join in, split at the tip.
+    for s in (-1, 1):
+        for (ya, xa, za, wa, da), (yb, xb, zb, wb, db) in zip(ER_PYLON, ER_PYLON[1:]):
+            m.taper("glass", 2 * wa, 2 * wb, ya, yb, za - da, za + da, zb - db, zb + db, cx=s * xa, cx1=s * xb)
+        y, x, z, w, d = ER_PYLON[-1]
+        ring = [(s * (x - w), y, z - d), (s * (x + w), y, z - d), (s * (x + w), y, z + d), (s * (x - w), y, z + d)]
+        m.solid("glass", ring + [(s * 0.3, y + 1.5, z), (s * 2.4, ER_PYLON_H, z - 1.2), (s * 2.4, ER_PYLON_H, z + 1.2)],
+                [(0, 1, 2, 3), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 4, 6), (3, 0, 4), (4, 5, 6)])
+    beacon(ERASMUS_ID, m, 0.0, ER_PYLON[-1][0] + 1.0, ER_PYLON[-1][2])
+    # 16 pairs of front stays over the main span, one every 14.7 m (three crossbeams), and the back stays to the cellar.
+    for k in range(16):
+        ya, zk = 72.0 + 3.7 * k, 82.5 - 14.7 * k
+        x, z, w, d = er_pylon(ya)
+        for s in (-1, 1):
+            m.beam("steel", (s * x, ya, z - d + 0.3), (s * 9.6, er_road(zk) - 0.1, zk), 0.35)
+    for s in (-1, 1):
+        m.beam("steel", (s * 1.6, 114.0, 131.2), (s * 18.2, 9.8, 186.0), 0.9)
+    # Lamps along both edges every 40 m, none on the bascule's leaf.
+    lamps = [k / 2.0 for k in range(1, 2 * ER_STRAIGHT)] + [er_s(-160.0 + 40.0 * k) for k in range(10)] + [er_s(z) for z in (275.0, 310.0, 342.0)]
+    for c in map(er_at, lamps):
+        for u in (-(ER_HALF - 0.4), ER_HALF - 0.4):
+            x, y, z = er_corner(c, u, c[1])
             m.box("steel", x - 0.1, x + 0.1, y, y + 8.0, z - 0.1, z + 0.1)
             m.box("light_warm", x - 0.3, x + 0.3, y + 8.0, y + 8.4, z - 0.3, z + 0.3)
             lamp_light(ERASMUS_ID, x, y + 8.2, z)
 
 
+def er_leaf(m):
+    """The bascule's leaf, drawn about its hinge at the cellar: the deck to pier 5, two girders and the ribs under it, and its
+    counterweight, which goes down into the cellar as the leaf rises. Symmetric about its axis, so no mirror."""
+    o = (0.0, er_road(ER_HINGE), ER_HINGE)
+    reach = ER_TIP - 0.1 - ER_HINGE
+    deep = lambda z: -3.0 + 1.4 * (z - ER_HINGE) / reach
+    for k in range(5):
+        a, b = er_at(er_s(ER_HINGE + reach * k / 5)), er_at(er_s(ER_HINGE + reach * (k + 1) / 5))
+        er_deck(m, a, b, o, spines=False)
+        for s in (-1, 1):
+            u0, u1 = sorted((s * (ER_SPINE - 1.25), s * ER_SPINE))
+            deckbox(m, "paint_silver", u0, u1, a[2] - o[2], a[1] - o[1] + deep(a[2]), a[1] - o[1] - 0.2,
+                    b[2] - o[2], b[1] - o[1] + deep(b[2]), b[1] - o[1] - 0.2)
+    for k in range(1, 10):
+        c = er_at(er_s(ER_HINGE + reach * k / 10))
+        m.box("paint_silver", -ER_HALF + 0.4, ER_HALF - 0.4, c[1] - o[1] - 1.5, c[1] - o[1] - 0.7, c[2] - o[2] - 0.2, c[2] - o[2] + 0.2)
+    m.box("concrete_dark", -ER_SPINE + 1.4, ER_SPINE - 1.4, -2.4, -0.8, -9.0, -0.5)
+
+
+def erasmus_build(m):
+    erasmus_real(m)
+    finish(m, ERASMUS_ID)
+    sx, sz = SHIFTS[ERASMUS_ID]
+    er_leaf(m.child("bascule+z", (-sx, er_road(ER_HINGE), ER_HINGE - sz)))
+
+
 def er_tables():
-    under = 2.6
-    solids = [(0.0, ER_PYLON_Z, 7.0, 3.5, 22.0), (0.0, ER_PYLON_Z + ER_MAIN, 7.0, 3.0, er_road(ER_PYLON_Z + ER_MAIN) - under)]
-    deck = [(z, er_road(z) - under) for z in (ER_Z0, ER_PYLON_Z, ER_PYLON_Z + ER_MAIN, ER_Z1 - ER_BASCULE - 40.0, ER_Z1)]
-    road = [(0.0, er_road(z), z) for z in (ER_Z0, ER_PYLON_Z, ER_PYLON_Z + ER_MAIN, ER_Z1 - ER_BASCULE - 40.0, ER_Z1)]
+    """[clearance], [movable] and the decks, in the finished model's axes: mirrored, then moved as finish() moved the model."""
+    sx, sz = SHIFTS[ERASMUS_ID]
+    at = lambda x, z: (round(-x - sx, 2) + 0.0, round(z - sz, 2) + 0.0)
+    # (x, z, half across, half along, top): the ramp and the building at the city end in three boxes along the bend, piers 1 and 2,
+    # the pylon's pier, its two legs to 42 m and the pylon above that, the bascule cellar, pier 5 and the south abutment.
+    solids = [(-61.0, -334.0, 13.0, 12.0, 8.0), (-39.0, -311.0, 13.0, 12.0, 9.2), (-14.0, -276.0, 16.0, 22.0, 10.6),
+              (-1.0, ER_PIER1, 11.9, 1.6, 9.6), (0.0, ER_PIER2, 13.7, 4.2, 11.3), (0.0, ER_PYLON_Z, 28.0, 9.5, 4.2),
+              (-17.1, 104.5, 5.7, 13.1, 42.0), (17.1, 104.5, 5.7, 13.1, 42.0), (0.0, 124.5, 11.5, 11.0, ER_PYLON_H),
+              (0.0, 200.4, 32.0, 17.5, 8.0), (0.0, 268.0, 26.0, 8.5, 5.0), (0.0, 341.0, 15.4, 8.0, 4.4)]
+    # the deck's underside; the back span's side girders hang lower, down to 6.4 m by the pylon and 8 m at the cellar
+    under = [(c[0], c[2], c[1] - ER_UNDER) for c in [er_at(k / 2.0) for k in range(2 * ER_STRAIGHT)]
+             + [er_at(float(k)) for k in range(ER_STRAIGHT, len(ER_LINE))]]
+    under = sorted([p for p in under if p[1] != 175.0] + [(0.0, 107.0, 5.4), (0.0, 113.0, 6.4)], key=lambda p: p[1])
+    middle = (ER_HINGE + ER_TIP) / 2
     out = [
         "[clearance]",
-        f"solids = {rows(solids)}",
-        f"deck = {rows(deck)}",
+        f"solids = {rows([(*at(x, z), hx, hz, top) for x, z, hx, hz, top in solids])}",
+        f"deck = {rows([(*at(x, z), round(y, 2)) for x, z, y in under])}",
         f"deck_half_width_m = {num(ER_HALF)}",
         "deck_x = 0.0",
-        f"deck_depth_m = {num(under + 8.0)}",
+        "deck_depth_m = 17.0",
+        "",
+        # Its leaf opens for ships that do not pass under the main span, 57 m from its hinge to pier 5 on the axis. The headroom shut
+        # is under the leaf's middle, above mean high water (NAP + 1.2 m); the angle and the times are estimates.
+        "[movable]",
+        'kind = "bascule"',
+        f"span_m = {num(ER_TIP - ER_HINGE)}",
+        f"width_m = {num(2 * ER_HALF)}",
+        f"closed_clearance_m = {num(round(er_road(middle) - 2.3 - 1.2, 1))}",
+        "open_clearance_m = 0.0",
+        "motion = 80.0",
+        "warning_s = 120",
+        "raise_s = 90",
+        "lower_s = 90",
+        f"centre = {rows([(at(0.0, 0.0)[0], round(er_road(middle), 2), at(0.0, middle)[1])])[1:-1]}",
+        "",
+        "[animation]",
+        'parts = ["bascule+z:bridge"]',
         "",
         "[deck-road]",
         'network = "road"',
@@ -527,17 +668,35 @@ def er_tables():
         "lanes = [2, 2]",
         "lane_width_m = 3.3",
         'lane_speed_kmh = ["light-rail 60"]',
-        f"line = {rows(road)}",
+        f"line = {rows([(at(x, z)[0], y, at(x, z)[1]) for x, y, z in ER_LINE])}",
         "",
     ]
-    for name, x in (("path-west", -13.6), ("path-east", 13.6)):
+    for name, u in (("path-west", 13.6), ("path-east", -13.6)):          # the real west side is at +x, the model's at -x
+        pts = [er_corner(c, u, c[1] + 0.1) for c in map(er_at, map(float, range(len(ER_LINE))))]
         out += [f"[deck-{name}]", 'network = "path"', 'preset = "core.footpath"',
-                f"line = {rows([(x, y + 0.1, z) for _, y, z in road])}", ""]
+                f"line = {rows([(at(x, z)[0], round(y, 2), at(x, z)[1]) for x, y, z in pts])}", ""]
     return "\n".join(out)
 
 
-EXTRA[ERASMUS_ID] = er_tables()
+ER_PLACE = origin_at(erasmus_build, ERASMUS_ID, ER_LAT, ER_LON, ER_HEADING)
 
+
+@landmark(
+    ERASMUS_ID, "Erasmus Bridge",
+    "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long with its ramps and 33.8 m wide: near the south bank a single "
+    "pale blue steel pylon 139 m tall leans back from the river on two legs, kinks upright half way and holds the 284 m main span to the "
+    "city quay with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and "
+    "footways on cantilevers either side. Behind the pylon the back stays are held at the cellar of an 89 m bascule bridge, whose leaf "
+    "opens for tall ships. \"The Swan\".",
+    "Erasmusbrug",
+    dict(latitude=ER_PLACE[0], longitude=ER_PLACE[1], heading_deg=ER_HEADING, osm="way/315069701"),
+    structure=dict(road_speed_kmh=50, datum="sea"),
+    jobs=0, basement_levels=0, depth_m=10.0)
+def erasmus(m):
+    erasmus_build(m)
+
+
+EXTRA[ERASMUS_ID] = er_tables()
 
 # =============================================================================
 # Euromast, Rotterdam
