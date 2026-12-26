@@ -2413,6 +2413,11 @@ is paused: a minute is a minute. What undo covers:
   (#715). A stop another line calls at since stays. The vehicles bought stay
   in the fleet, idle. A line that politics approved is not undone.
 
+What the game itself places as a new game opens is not the player's to undo:
+the real landmarks, the outside road, an imported city (#1661). Those
+commands are issued by the rules (`CommandQueue.EnqueueFromRules`), and undo
+keeps only the player's own. A landmark is removed as any other is.
+
 Each utility line and building, stop, depot and car park keeps the day it
 was built and what the city paid (`NetworkBuilt`, saved with them; issue
 #902), as roads keep theirs. Those in a game saved before that keep no
