@@ -474,6 +474,9 @@ namespace OpenSquare.Simulation.Roads
                 uint street = StreetEditor.StreetOf(em, cut.Segment); // #627: and its street
                 RoadModalFilter filter = em.HasComponent<RoadModalFilter>(cut.Segment) ? em.GetComponentData<RoadModalFilter>(cut.Segment) : default;
                 List<LaneControlEntry> controls = LaneControlEditor.Get(em, cut.Segment);
+                Bezier3 whole = em.GetComponentData<RoadSegment>(cut.Segment).Curve; // as its stops were drawn on it: cut.Data's may be carried on (#737)
+                List<Transport.TransportEditor.TakenStreetStop> streetStops = Transport.TransportEditor.TakeStreetStopsClearOf(em, cut.Segment, c, spec.OuterRadius); // #1608
+                var pieces = new List<Entity>();
                 Entity firstPiece = Entity.Null, lastPiece = Entity.Null; // the pieces at the road's own ends, which keep its filters there (#737)
 
                 // None of the tunnel is inside the ring, so the pieces kept share all its upkeep and load.
@@ -501,6 +504,7 @@ namespace OpenSquare.Simulation.Roads
                     if (t0 <= 0f || (cut.StartOnRing && firstPiece == Entity.Null)) firstPiece = kept;
                     if (t1 >= 1f || cut.EndOnRing) lastPiece = kept;
                     StreetNameEditor.Carry(em, name, street, kept);
+                    pieces.Add(kept);
 
                     // As old as the road it came from, or cutting a road would renew its demolition refund.
                     if (dated) em.SetComponentData(kept, built);
@@ -521,6 +525,7 @@ namespace OpenSquare.Simulation.Roads
                     touched.Add(end);
                 }
 
+                Transport.TransportEditor.CarryOverStreetStops(em, streetStops, whole, cut.Section, pieces); // #1608: they stay where they stand
                 KeepEndFilters(em, filter, firstPiece, lastPiece);
                 JunctionEditor.CarryOverSplit(em, cut.Segment, cut.Data, cut.Section, controls, firstPiece, lastPiece); // #1626: the junctions at its far ends keep what was set there
                 if (cut.StartOnRing) entries.Add(EntryAt(em, cut, cut.Data.Start, firstPiece, atStart: true, armNode));

@@ -321,6 +321,33 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void LateBoardersAtATerminusBelongToTheCallAlreadyCounted()
+        {
+            // #1345: a vehicle calls at the terminus, rests there and takes on those who came meanwhile as it leaves.
+            var book = new TransitStatsBook();
+            book.Roll(100);
+            LineDayStats s = book.Line(1);
+            void Call(int before, int late)
+            {
+                book.RecordCall(1, 8, new StopCall { Boarded = before, Load = before }, 0f, 70, 90, 1000f);
+                book.RecordLeg(1, 5, 2, 0, new StopCall { Boarded = before, Load = before }, 70);
+                book.RecordCall(1, 8, new StopCall { Boarded = late, Load = before + late }, 0f, 70, 90, 0f, late: true);
+                book.RecordLeg(1, 5, 2, 0, new StopCall { Boarded = late, Load = before + late }, 70, late: true);
+            }
+
+            Call(20, 10);
+            Assert.That(s.Calls[8], Is.EqualTo(1), "one call, not two");
+            Assert.That(s.TotalBoardings, Is.EqualTo(30), "with all its riders");
+            Assert.That(s.CrowdedCalls[8], Is.EqualTo(0));
+
+            Call(60, 20);
+            Assert.That((s.Calls[8], s.CrowdedCalls[8], s.LegCrowded[0]), Is.EqualTo((2, 1, 1)), "the late boarders fill it above comfort");
+            Call(75, 5);
+            Assert.That((s.Calls[8], s.CrowdedCalls[8], s.LegCrowded[0]), Is.EqualTo((3, 2, 2)), "crowded before them: counted once");
+            Assert.That(s.LegCalls[0], Is.EqualTo(3));
+        }
+
+        [Test]
         public void StatisticsShowLoadsPeaksAndModeShares()
         {
             var book = new TransitStatsBook();

@@ -1308,7 +1308,7 @@ same money.
 
 | In | Out |
 | --- | --- |
-| Fares it keeps (a net-cost concession's; the town's own company's are shown, though the town keeps them) | Staff: crews per hour in service |
+| Fares it keeps (a net-cost concession's; the town's own company's are shown, though the town keeps them) | Staff: crews per hour in service: driving, stops and the time away beyond the map, not the rests at the termini, as in a line's estimates (#1698, [TRANSIT.md](TRANSIT.md)) |
 | Contract: the town's price per vehicle-km, a project concession's fee, what the town pays to end a concession early | Energy: energy and wear per vehicle-km |
 | Billing: a utility concessionaire's customers' bills, a telecom operator's subscriptions | Fleet: maintenance and insurance, a twelfth of the year's each month |
 | Sales: vehicles sold | Vehicles bought, repairs after breakdowns |

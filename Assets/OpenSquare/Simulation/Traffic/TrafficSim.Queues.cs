@@ -208,6 +208,17 @@ namespace OpenSquare.Simulation.Traffic
             MoveAside(agent, ref position, direction); // a motorcycle between two queues (#935): TrafficSim.Filtering.cs
         }
 
+        /// <summary>
+        /// How far behind an agent's front its route goes back, metres (<see cref="GetDrawPoseBehind(TrafficAgent, float, out float3, out float3)"/>
+        /// stands still beyond that), looked at up to <paramref name="enough"/>: a train that has just set off is longer than it (#1345).
+        /// </summary>
+        public float WayBehind(TrafficAgent agent, float enough)
+        {
+            float way = DrawDistance(agent);
+            for (int step = agent.Step - 1; step >= 0 && way < enough; step--) way += m_Network.PathOf(agent.Route.Steps[step].Traversable).Length;
+            return way;
+        }
+
         /// <summary><see cref="GetPoseBehind"/> for drawing (<see cref="DrawDistance"/>): the cars of a train.</summary>
         public void GetDrawPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction)
         {

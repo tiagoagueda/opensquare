@@ -624,6 +624,44 @@ namespace OpenSquare.Tests
             Assert.That(StationPartChecks.ReachesStreet(StationPartKind.Concourse, 0), Is.False);
         }
 
+        /// <summary>#1605: the station building of the ordinary, main and high-speed presets (a facade unit) is their way in from the street.</summary>
+        [TestCase("ordinary")]
+        [TestCase("main")]
+        [TestCase("high-speed")]
+        public void AStationBuildingLetsPeopleInFromTheStreet(string preset)
+        {
+            Blueprint b = Blueprint.Parse(File.ReadAllText(Path.Combine(Presets(), preset + ".json")), new List<string>());
+            StationRoutes routes = RoutesOf(b, StationLevel.Surface);
+            foreach (int p in routes.Platforms()) Assert.That(routes.HasWayOut(p, stepFree: true), Is.True, "routes, platform " + p);
+
+            var platforms = new List<WalkPlatform>();
+            foreach (Blueprint.Platform _ in b.Platforms) platforms.Add(new WalkPlatform { Kind = PlatformKind.Heavy, HeightMm = 760 });
+            var parts = new List<WalkPart>();
+            foreach (Blueprint.Part part in b.Parts)
+            {
+                parts.Add(new WalkPart { Kind = part.Kind, Level = part.Level, Rise = part.Rise, Platforms = new List<int>(part.LinkPlatforms).ToArray(), Parts = new List<int>(part.LinkParts).ToArray() });
+            }
+
+            StationWalk walk = StationWalk.Build(platforms, parts, PlatformRules.Default());
+            Assert.That(walk.Entrances.Count, Is.EqualTo(1), "the building alone");
+            for (int p = 0; p < walk.PlatformCount; p++) Assert.That(walk.StepFreeRoute(p), Is.True, "walk, platform " + p);
+        }
+
+        /// <summary>#1605: a building below or above the street is no way in, and none opens straight onto a platform in a tunnel or on a viaduct.</summary>
+        [Test]
+        public void AStationBuildingOffTheStreetIsNoWayIn()
+        {
+            Assert.That(StationPartChecks.ReachesStreet(StationPartKind.UnitFacade, 0), Is.True);
+            Assert.That(StationPartChecks.ReachesStreet(StationPartKind.UnitFacade, 1), Is.False);
+            var raised = new[] { new WalkPart { Kind = StationPartKind.UnitFacade, Level = 1, Platforms = new[] { 0 } } };
+            Assert.That(StationWalk.Build(new[] { new WalkPlatform { Kind = PlatformKind.Heavy, HeightMm = 760 } }, raised, PlatformRules.Default()).Reachable(0), Is.False);
+
+            Assert.That(StationPartChecks.OpensOnto(StationPartKind.UnitFacade, StationLevel.Surface), Is.True);
+            Assert.That(StationPartChecks.OpensOnto(StationPartKind.UnitFacade, StationLevel.Underground), Is.False);
+            Assert.That(StationPartChecks.OpensOnto(StationPartKind.UnitFacade, StationLevel.Elevated), Is.False);
+            Assert.That(StationPartChecks.OpensOnto(StationPartKind.Lift, StationLevel.Underground), Is.True);
+        }
+
         [Test]
         public void AnythingButTheFiveConvertsToNoPreset()
         {
