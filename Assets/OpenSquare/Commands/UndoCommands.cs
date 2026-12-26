@@ -50,13 +50,17 @@ namespace OpenSquare.Commands
         /// <summary>The most road points, zone cells and ids one undo carries.</summary>
         public const int MaxPoints = 1 << 16, MaxCells = 1 << 20, MaxIds = PlaceAssetsCommand.MaxCopies;
 
-        /// <summary>How near a road point a segment is looked for, metres: the points lie on the road's centre line.</summary>
+        /// <summary>How near a line a road is taken to lie on it, metres.</summary>
         public const float SearchRadius = 0.5f;
+
+        /// <summary>How near a noted split a junction is that split, metres.</summary>
+        const float SplitRadius = 0.1f;
 
         /// <summary>The limits a peer's copy must keep to (issue #500).</summary>
         public string Validate() => CommandLimits.First(
             Kind <= UndoKind.ServiceBuilding || UndoKinds.Knows(Kind) ? null : $"Kind {(int)Kind} is not one the game knows",
             CommandLimits.Count("Points", Points, MaxPoints),
+            CommandLimits.Count("Splits", Splits, MaxPoints),
             CommandLimits.Count("Cells", Cells, MaxCells),
             CommandLimits.Count("Before", Before, MaxCells),
             CommandLimits.Count("Ids", Ids, MaxIds),
@@ -70,8 +74,11 @@ namespace OpenSquare.Commands
         /// <summary>The simulation tick the build applied (<see cref="MaxTicks"/>).</summary>
         public readonly ulong BuiltTick;
 
-        /// <summary>Roads and grids: points on every segment built.</summary>
+        /// <summary>Roads and grids: four points on every segment built (<see cref="UndoCapture.LinesOn"/>).</summary>
         public readonly float3[] Points;
+
+        /// <summary>Roads and grids: where they split an older road, to be joined again unless something needs the junction by then (#1604).</summary>
+        public readonly float3[] Splits;
 
         /// <summary>Zoning: the cells changed (level 0), what each was before, and the value painted.</summary>
         public readonly int2[] Cells;
@@ -97,12 +104,13 @@ namespace OpenSquare.Commands
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
         UndoBuildCommand(UndoKind kind, long builtMs, ulong builtTick, float3[] points = null, int2[] cells = null, byte[] before = null, byte after = 0,
-            int[] ids = null)
+            int[] ids = null, float3[] splits = null)
         {
             Kind = kind;
             BuiltMs = builtMs;
             BuiltTick = builtTick;
             Points = points ?? System.Array.Empty<float3>();
+            Splits = splits ?? System.Array.Empty<float3>();
             Cells = cells ?? System.Array.Empty<int2>();
             Before = before ?? System.Array.Empty<byte>();
             After = after;
@@ -110,9 +118,12 @@ namespace OpenSquare.Commands
             Editor = GameSession.IsScenarioEditor;
         }
 
-        /// <summary>Undoes a road or a street grid: the segments built at <paramref name="builtMs"/> under <paramref name="points"/>.</summary>
-        public static UndoBuildCommand ForRoads(UndoKind kind, long builtMs, ulong builtTick, float3[] points) =>
-            new UndoBuildCommand(kind == UndoKind.StreetGrid ? UndoKind.StreetGrid : UndoKind.Road, builtMs, builtTick, points: points);
+        /// <summary>
+        /// Undoes a road or a street grid: the segments built at <paramref name="builtMs"/> along the lines of <paramref name="points"/>
+        /// (<see cref="UndoCapture.LinesOn"/>); the older roads it split at <paramref name="splits"/> are joined again.
+        /// </summary>
+        public static UndoBuildCommand ForRoads(UndoKind kind, long builtMs, ulong builtTick, float3[] points, float3[] splits = null) =>
+            new UndoBuildCommand(kind == UndoKind.StreetGrid ? UndoKind.StreetGrid : UndoKind.Road, builtMs, builtTick, points: points, splits: splits);
 
         /// <summary>Undoes zoning: the cells back to what they were, where they still hold <paramref name="after"/>.</summary>
         public static UndoBuildCommand ForZoning(long builtMs, ulong builtTick, int2[] cells, byte[] before, byte after) =>
@@ -166,9 +177,10 @@ namespace OpenSquare.Commands
                 {
                     // As a bulldozer there: the state's roads need the state's permission.
                     var seen = new HashSet<string>();
-                    foreach (float3 p in Points ?? System.Array.Empty<float3>())
+                    foreach (Entity piece in Pieces(em))
                     {
-                        string permission = RoadCharges.PermissionAt(em, p, SearchRadius, Permissions.RoadsDemolish);
+                        var section = SegmentCrossSection.Read(em, piece);
+                        string permission = RoadCosts.IsState(section) ? RoadCosts.StatePermission(section) : Permissions.RoadsDemolish;
                         if (seen.Add(permission)) yield return permission;
                     }
 
@@ -208,6 +220,7 @@ namespace OpenSquare.Commands
                 case UndoKind.Road:
                 case UndoKind.StreetGrid:
                     foreach (float3 p in Points ?? System.Array.Empty<float3>()) places.Add(p.xz);
+                    foreach (Entity piece in Pieces(em)) places.Add(em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f).xz);
                     break;
                 case UndoKind.Zoning:
                     if (MapSession.HasMap && Cells != null && Cells.Length > 0)
@@ -297,54 +310,69 @@ namespace OpenSquare.Commands
             }
         }
 
+        /// <summary>The segments it takes back as they are now: every piece of the roads built then, and no other road (#1604).</summary>
+        List<Entity> Pieces(EntityManager em) => RoadNetworkEditor.PiecesOf(em, UndoCapture.Lines(Points), BuiltMs);
+
         void UndoRoads(EntityManager em)
         {
-            foreach (float3 p in Points ?? System.Array.Empty<float3>())
+            var ends = new List<Entity>();
+            foreach (Entity segment in Pieces(em))
             {
-                // A point may lie on several pieces of the road once another road split it: take each built then.
-                for (int tries = 0; tries < 4; tries++)
+                if (!em.Exists(segment)) continue;
+
+                // As the bulldozer refuses: a landmark's deck (#591), a road over another level's line (#818).
+                if (RoadNetworkEditor.IsLandmarkDeck(em, segment))
                 {
-                    Entity segment = RoadNetworkEditor.FindSegment(em, p, SearchRadius, out _);
-                    if (segment == Entity.Null || !em.HasComponent<RoadBuilt>(segment) || em.GetComponentData<RoadBuilt>(segment).CalendarMs != BuiltMs)
-                    {
-                        break;
-                    }
-
-                    // As the bulldozer refuses: a landmark's deck (#591), a road over another level's line (#818).
-                    if (RoadNetworkEditor.IsLandmarkDeck(em, segment))
-                    {
-                        // TRANSLATORS: A text in the undo build command. {0} is the landmark name of
-                        Reason ??= Translations.T("Part of {0}: remove the landmark to remove its road.", RoadNetworkEditor.LandmarkNameOf(em, segment));
-                        break;
-                    }
-
-                    var section = SegmentCrossSection.Read(em, segment);
-                    if (!Editor && Simulation.Utilities.UtilityEditor.RoadRemovalRefusal(section) is string states)
-                    {
-                        Reason ??= states;
-                        break;
-                    }
-
-                    // A platform drawn beside it since (#1388): remove the platform first.
-                    if ((Simulation.Stations.PlatformGuard.RemovalRefusal(em, segment) ?? Simulation.Freight.FreightGuard.RemovalRefusal(em, segment)) is string platform)
-                    {
-                        Reason ??= platform;
-                        break;
-                    }
-
-                    // What its owner paid comes back in full (issue #543: nothing for a road built free), not the demolition rules;
-                    // nothing when it is not known (issue #1070: never the list price of a road nobody paid for).
-                    long paid = BuildRecords.Refund(RoadCharges.PaidCents(em, segment), Editor);
-                    if (!RoadNetworkEditor.Bulldoze(em, segment))
-                    {
-                        break;
-                    }
-
-                    Undone++;
-                    RefundCents += paid;
-                    RoadCharges.Pay(RoadCosts.OwnerOf(section), -paid);
+                    // TRANSLATORS: A text in the undo build command. {0} is the landmark name of
+                    Reason ??= Translations.T("Part of {0}: remove the landmark to remove its road.", RoadNetworkEditor.LandmarkNameOf(em, segment));
+                    continue;
                 }
+
+                var section = SegmentCrossSection.Read(em, segment);
+                if (!Editor && Simulation.Utilities.UtilityEditor.RoadRemovalRefusal(section) is string states)
+                {
+                    Reason ??= states;
+                    continue;
+                }
+
+                // A platform drawn beside it since (#1388): remove the platform first.
+                if ((Simulation.Stations.PlatformGuard.RemovalRefusal(em, segment) ?? Simulation.Freight.FreightGuard.RemovalRefusal(em, segment)) is string platform)
+                {
+                    Reason ??= platform;
+                    continue;
+                }
+
+                // What its owner paid comes back in full (issue #543: nothing for a road built free), not the demolition rules;
+                // nothing when it is not known (issue #1070: never the list price of a road nobody paid for).
+                long paid = BuildRecords.Refund(RoadCharges.PaidCents(em, segment), Editor);
+                RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+                if (!RoadNetworkEditor.Bulldoze(em, segment))
+                {
+                    continue;
+                }
+
+                if (!ends.Contains(data.Start)) ends.Add(data.Start);
+                if (!ends.Contains(data.End)) ends.Add(data.End);
+                Undone++;
+                RefundCents += paid;
+                RoadCharges.Pay(RoadCosts.OwnerOf(section), -paid);
             }
+
+            // The roads it split are whole again, where nothing else needs the junction by now (#1604).
+            foreach (Entity node in ends)
+            {
+                if (em.Exists(node) && WasSplitAt(em.GetComponentData<RoadNode>(node).Position)) RoadNetworkEditor.JoinAgain(em, node);
+            }
+        }
+
+        bool WasSplitAt(float3 p)
+        {
+            foreach (float3 split in Splits ?? System.Array.Empty<float3>())
+            {
+                if (Bezier3.DistanceSqXZ(split, p) <= SplitRadius * SplitRadius) return true;
+            }
+
+            return false;
         }
 
         static bool TryCalendar(EntityManager em, out long calendarMs)
@@ -466,7 +494,61 @@ namespace OpenSquare.Commands
     /// <summary>What the build commands note for undo (issue #484), while they apply.</summary>
     public static class UndoCapture
     {
-        /// <summary>Points a quarter, half and three quarters along each segment: one lies on every piece, even after another road splits it.</summary>
+        /// <summary>
+        /// Four points on each segment, an eighth, three, five and seven eighths along: enough to have its whole line back
+        /// (<see cref="Lines"/>), so that every piece of it is found however others cut it since (#1604).
+        /// </summary>
+        public static float3[] LinesOn(EntityManager em, IReadOnlyList<Entity> segments)
+        {
+            var points = new List<float3>();
+            foreach (Entity s in segments ?? System.Array.Empty<Entity>())
+            {
+                if (!em.Exists(s) || !em.HasComponent<RoadSegment>(s)) continue;
+                Bezier3 curve = em.GetComponentData<RoadSegment>(s).Curve;
+                for (int i = 1; i < 8; i += 2) points.Add(curve.Position(i / 8f));
+            }
+
+            return points.ToArray();
+        }
+
+        /// <summary>The lines noted by <see cref="LinesOn"/>.</summary>
+        public static List<Bezier3> Lines(float3[] points)
+        {
+            var lines = new List<Bezier3>();
+            for (int i = 0; i + 3 < (points?.Length ?? 0); i += 4) lines.Add(Bezier3.Through(points[i], points[i + 1], points[i + 2], points[i + 3]));
+            return lines;
+        }
+
+        /// <summary>
+        /// Where the roads just built (<paramref name="created"/>) split an older one (#1604): their junctions made since
+        /// <paramref name="firstId"/>, the next persistent id before the build, at which two other pieces of road meet.
+        /// </summary>
+        public static float3[] SplitsOn(EntityManager em, IReadOnlyList<Entity> created, ulong firstId)
+        {
+            var splits = new List<float3>();
+            var own = new HashSet<Entity>(created);
+            var seen = new HashSet<Entity>();
+            foreach (Entity s in created)
+            {
+                if (!em.Exists(s) || !em.HasComponent<RoadSegment>(s)) continue;
+                RoadSegment data = em.GetComponentData<RoadSegment>(s);
+                foreach (Entity node in new[] { data.Start, data.End })
+                {
+                    if (!seen.Add(node) || Core.Saving.PersistentIds.Of(em, node) < firstId) continue;
+                    int others = 0;
+                    foreach (NodeSegment arm in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
+                    {
+                        if (!own.Contains(arm.Segment)) others++;
+                    }
+
+                    if (others == 2) splits.Add(em.GetComponentData<RoadNode>(node).Position);
+                }
+            }
+
+            return splits.ToArray();
+        }
+
+        /// <summary>Points a quarter, half and three quarters along each segment, where the tracks of a yard are looked for.</summary>
         public static float3[] PointsOn(EntityManager em, IReadOnlyList<Entity> segments)
         {
             if (segments == null || segments.Count == 0)

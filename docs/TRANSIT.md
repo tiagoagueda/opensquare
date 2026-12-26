@@ -2408,10 +2408,12 @@ Not yet: converting old stations,
 presets (the rest of #1346's
 phase 2); a platform along more than one segment.
 
-**Joins** (#1553). The game joins segments in one place: resizing an island
-lays the pieces of its earlier move back as one segment (`IslandBuilds.Restore`).
-Removing a road does not merge the node it leaves, and neither the import nor any
-tool joins two segments already built. The join keeps the other drawn platforms,
+**Joins** (#1553). The game joins segments in two places. Undoing a road joins
+the older one it split (#1604, `RoadNetworkEditor.JoinAgain`), but never where a
+platform, loading place or drawn street stop stands on either piece. Resizing an
+island lays the pieces of its earlier move back as one segment
+(`IslandBuilds.Restore`). Bulldozing a road does not merge the node it leaves, and
+neither the import nor any tool joins two segments already built. The island's join keeps the other drawn platforms,
 the parts along them and the drawn street stops on the pieces where they stand
 (`TakenTrack`, `StationEditor.CarryOverTo`, `TransportEditor.CarryOverStreetStops`),
 their stretch and side seen from the new segment (`PlatformSpans.Onto`), and the
