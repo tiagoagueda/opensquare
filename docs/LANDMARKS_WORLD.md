@@ -458,7 +458,7 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
 | 157 | Great Seto Bridge | length | 9 398 m (the bridges and the island viaducts) | 13 100 m (with the approaches at the coasts) | OSM |
 | 157 | Shimotsui-Seto Bridge | length | 1 475 m | 1 447 m | OSM |
 | 157 | Shimotsui-Seto Bridge | main span | 941 m (tower centres) | 940 m | OSM |
-| 157 | Kita Bisan-Seto Bridge | main span | 966 m (tower centres) | 990 m | OSM |
+| 157 | Kita Bisan-Seto Bridge | main span | 990 m | 990 m (OSM has the southern tower 24 m too far north) | the owner's drawings |
 | 157 | Minami Bisan-Seto Bridge | length | 1 720 m | 1 723 m | OSM |
 | 159 | Tōdai-ji | plan | 73.7 × 65.6 m (the terrace) | 57 × 50.5 m (the hall) | both |
 | 232 | Sidi M'Cid Bridge | length | 159.1 m | 164 m | OSM |
@@ -544,6 +544,10 @@ power or coverage could be sourced for either, and none is estimated
   and Yoshima that link their decks. The approach viaducts at the two
   coasts are not built (#925). The pieces are laid out in the game's own
   metres (111 320 to a degree), so they meet within 2 cm on the map.
+  The piers stand where the owner's general drawings have them (Honshi
+  Technical Report 25, 31, 33, 41 and 129): 30 under the Hitsuishijima
+  Viaduct and 10 under the Yoshima Viaduct. The Shimotsui-Seto Bridge has
+  no anchorage block on Honshu: its cables go into two tunnels in the hill.
 - **165 (Nanjing)**: built with its approaches (25 December 2026), the
   railway's to their embankments and the road's down to the banks; the
   ramp at Huilongqiao is not built.

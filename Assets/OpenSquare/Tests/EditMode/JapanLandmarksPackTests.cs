@@ -152,7 +152,7 @@ namespace OpenSquare.Tests
             Assert.That(a[StationOf1947].WidthMetres, Is.EqualTo(a[Station].WidthMetres).Within(0.1));
             Assert.That(a[StationOf1947].DepthMetres, Is.EqualTo(a[Station].DepthMetres).Within(0.1));
             Assert.That(a[StationOf1947].Storeys, Is.EqualTo(2));
-            // The Great Seto Bridge's pieces: towers of 149, 184 and 194 m (Wikidata), 152 and 161 m (ja.wikipedia), lengths from OSM.
+            // The Great Seto Bridge's pieces: the higher towers of 149, 184 and 194 m (Wikidata), 152 and 161 m (ja.wikipedia), lengths from OSM.
             foreach ((string id, _, _, double length, double height) in SetoPieces)
             {
                 Assert.That(a[id].HeightMetres, Is.EqualTo(height).Within(0.1), id);
@@ -172,7 +172,7 @@ namespace OpenSquare.Tests
                 ("great-seto-bridge-shimotsui-seto", 34.4310, 133.8060), ("great-seto-bridge-hitsuishijima-viaduct", 34.4186, 133.8047),
                 ("great-seto-bridge-hitsuishijima", 34.4095, 133.8072), ("great-seto-bridge-iwakurojima-viaduct", 34.4056, 133.8082),
                 ("great-seto-bridge-iwakurojima", 34.4016, 133.8092), ("great-seto-bridge-yoshima", 34.3947, 133.8121),
-                ("great-seto-bridge-yoshima-viaduct", 34.3887, 133.8167), ("great-seto-bridge-kita-bisan-seto", 34.3787, 133.8205),
+                ("great-seto-bridge-yoshima-viaduct", 34.3887, 133.8166), ("great-seto-bridge-kita-bisan-seto", 34.3787, 133.8205),
                 ("great-seto-bridge-minami-bisan-seto", 34.3642, 133.8253),
             };
             foreach ((string id, double lat, double lon) in places)
@@ -294,8 +294,10 @@ namespace OpenSquare.Tests
             }
 
             // What stands in the water or on the islands: four legs and two anchorages or end piers; the truss's five piers; the
-            // viaducts' pairs of columns, 24, 1 and 16. Aviation lights on the towers alone.
-            int[] solids = { 6, 48, 6, 2, 6, 5, 32, 6, 6 };
+            // viaducts' pairs of columns, 30, 1 and 11 with an abutment; at Shimotsui-Seto four legs, the anchorage on Hitsuishijima,
+            // the abutment on Honshu between the mouths of its two anchor tunnels, and six pairs of columns. Aviation lights on the
+            // towers alone.
+            int[] solids = { 20, 60, 6, 2, 6, 5, 23, 6, 6 };
             int[] beacons = { 4, 0, 4, 0, 4, 0, 0, 4, 4 };
             for (int i = 0; i < SetoPieces.Length; i++)
             {
@@ -304,6 +306,35 @@ namespace OpenSquare.Tests
                 Assert.That(piece.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(beacons[i]), piece.Id);
                 if (beacons[i] > 0) Assert.That(piece.Clearance.Solids.Max(s => s.Top), Is.EqualTo(SetoPieces[i].Height).Within(0.1), piece.Id);
             }
+        }
+
+        [Test]
+        public void TheGreatSetoBridgesPiersStandWhereTheOwnersDrawingsHaveThem()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            // The middles of the pairs of legs or columns, and how far each is from the one before it.
+            List<double> Spans(string id, int pairs)
+            {
+                List<(double X, double Z, double HalfX, double HalfZ, double Top)> s = a[id].Clearance.Solids.Take(2 * pairs).ToList();
+                List<(double X, double Z)> at = Enumerable.Range(0, pairs).Select(i => ((s[2 * i].X + s[2 * i + 1].X) / 2.0, (s[2 * i].Z + s[2 * i + 1].Z) / 2.0)).ToList();
+                return at.Skip(1).Select((p, i) => Math.Sqrt((p.X - at[i].X) * (p.X - at[i].X) + (p.Z - at[i].Z) * (p.Z - at[i].Z))).ToList();
+            }
+
+            void Same(List<double> spans, IEnumerable<double> real, string what)
+            {
+                List<double> r = real.ToList();
+                Assert.That(spans.Count, Is.EqualTo(r.Count), what);
+                for (int i = 0; i < r.Count; i++) Assert.That(spans[i], Is.EqualTo(r[i]).Within(0.005 * r[i]), $"{what}, span {i + 1}");
+            }
+
+            // Honshi Technical Report 41 (1P to 30P) and 25 (1P to 10P, the fourth two pairs of legs).
+            Same(Spans("great-seto-bridge-hitsuishijima-viaduct", 30),
+                Enumerable.Repeat(35.0, 15).Concat(new[] { 52.0, 68, 68, 52 }).Concat(Enumerable.Repeat(40.0, 10)), "Hitsuishijima Viaduct");
+            Same(Spans("great-seto-bridge-yoshima-viaduct", 11), new[] { 62.5, 62.5, 65.7, 20, 65.8, 62.5, 62.5, 62.5, 62.5, 62.5 }, "Yoshima Viaduct");
+            // The suspension bridges' main spans.
+            Same(Spans("great-seto-bridge-shimotsui-seto", 2), new[] { 940.0 }, "Shimotsui-Seto Bridge");
+            Same(Spans("great-seto-bridge-kita-bisan-seto", 2), new[] { 990.0 }, "Kita Bisan-Seto Bridge");
+            Same(Spans("great-seto-bridge-minami-bisan-seto", 2), new[] { 1100.0 }, "Minami Bisan-Seto Bridge");
         }
 
         [Test]
