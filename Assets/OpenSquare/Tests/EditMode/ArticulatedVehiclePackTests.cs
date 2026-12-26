@@ -123,12 +123,12 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(model.Sections[1].MaxY, Is.LessThan(3.5), $"{id}: only the equipment on the front body's roof");
         }
 
-        /// <summary>A description that gives the vehicle's length gives the model's, to the metre (#1341).</summary>
+        /// <summary>A description that gives the vehicle's length gives the model's, to the metre (#1341), as the two trams' of #1712.</summary>
         [Test]
         public void TheTextsGiveTheModelsLengths()
         {
             var wrong = new List<string>();
-            foreach ((string id, int _, int _) in Articulated)
+            foreach (string id in Articulated.Select(v => v.id).Concat(new[] { "core.region-africa/af-low-floor-tram", "core.region-south-east-asia/sea-tram" }))
             {
                 AssetDefinition a = Asset(id);
                 System.Text.RegularExpressions.Match said = System.Text.RegularExpressions.Regex.Match(a.Description, @"^An? (\d+(?:\.\d+)?) m ");

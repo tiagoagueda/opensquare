@@ -2311,11 +2311,114 @@ category = "vehicles"
 """
 
 
+# --- Doorways (#1712) ---------------------------------------------------------
+# Window bands, skirts and livery stripes run along the whole side, level with a door's leaves or proud of them:
+# drawn straight through, they hid the doors and hung in the doorway when the leaves slid open.
+
+DOORWAY_MARGIN = 0.05   # of a panel, left clear beside a door leaf, metres
+DOORWAY_DEPTH = 0.04    # how far behind the leaf a body or a stripe across the vehicle ends: behind the dark doorway
+PANEL_LEAST = 0.06      # what is left of a panel beside, under or over a door is not drawn when shorter than this
+
+
+def open_doorways(m):
+    """Interrupts what is drawn on a vehicle's sides at each of its sliding doors, so the doors show and nothing is left
+    in the doorway when they open: a panel on the side leaves a gap, a box across the whole vehicle ends behind the
+    doorway. Only upright boxes are cut; check_doorways refuses anything else over a door. Run by check_doors, before
+    the ends of body sections are rounded."""
+    for s, face, y0, y1, z0, z1 in _door_leaves(m):
+        for mat, part in list(m.parts.items()):
+            m.parts[mat] = _boxes_cut(mat, part, s, face, y0, y1, z0, z1)
+            if not m.parts[mat][0]:
+                del m.parts[mat]
+
+
+def _door_leaves(m):
+    """The closed door leaves on the sides of `m` itself: (side, how far out its outer face is, y0, y1, z0, z1)."""
+    for name, origin, c in m.children:
+        if not name.startswith(("door+z", "door-z")) or c.rotation is not None or not c.parts:
+            continue
+        lo, hi = c.bounds()
+        if hi[0] - lo[0] > hi[2] - lo[2]:
+            continue  # in an end wall
+        lo, hi = [a + b for a, b in zip(lo, origin)], [a + b for a, b in zip(hi, origin)]
+        s = 1 if lo[0] + hi[0] > 0 else -1
+        yield s, max(s * lo[0], s * hi[0]), lo[1], hi[1], lo[2], hi[2]
+
+
+def _boxes_cut(mat, part, s, face, y0, y1, z0, z1):
+    """The triangles of one material with its boxes cut away round a door leaf."""
+    pos, nor, idx = part
+    faces = []  # the polygons Mesh.face() added: (first point, points, first index, indices)
+    k = 0
+    while k < len(idx):
+        base, n = idx[k], 1
+        while k + 3 * n < len(idx) and idx[k + 3 * n] == base:
+            n += 1
+        faces.append((base, n + 2, k, 3 * n))
+        k += 3 * n
+    out, cut, i = Mesh(), False, 0
+    new = out.parts.setdefault(mat, ([], [], []))
+    while i < len(faces):
+        six = faces[i:i + 6]
+        if len(six) == 6 and all(f[1] == 4 for f in six) and six[5][0] == six[0][0] + 20:
+            corners = pos[six[0][0]:six[0][0] + 24]
+            lo, hi = [min(p[a] for p in corners) for a in range(3)], [max(p[a] for p in corners) for a in range(3)]
+            near, far = sorted((s * lo[0], s * hi[0]))
+            if (len(set(corners)) == 8 and all(p[a] in (lo[a], hi[a]) for p in corners for a in range(3))
+                    and near < face and face - 1e-3 < far
+                    and min(hi[1], y1) - max(lo[1], y0) > 5e-3 and min(hi[2], z1) - max(lo[2], z0) > 5e-3):
+                across = near < 0
+                margin, least = (0.0, 1e-3) if across else (DOORWAY_MARGIN, PANEL_LEAST)
+                a, b = max(z0 - margin, lo[2]), min(z1 + margin, hi[2])
+                for q0, q1 in ((lo[2], a), (b, hi[2])):  # behind the door and ahead of it
+                    if q1 - q0 >= least:
+                        out.box(mat, lo[0], hi[0], lo[1], hi[1], q0, q1)
+                for p0, p1 in ((lo[1], y0), (y1, hi[1])):  # under it and over it
+                    if p1 - p0 >= least:
+                        out.box(mat, lo[0], hi[0], p0, p1, a, b)
+                if across:
+                    x0, x1 = sorted((s * near, s * (face - DOORWAY_DEPTH)))
+                    out.box(mat, x0, x1, max(lo[1], y0), min(hi[1], y1), a, b)
+                cut, i = True, i + 6
+                continue
+        first, points, start, count = faces[i]
+        shift = len(new[0]) - first
+        new[0].extend(pos[first:first + points])
+        new[1].extend(nor[first:first + points])
+        new[2].extend(j + shift for j in idx[start:start + count])
+        i += 1
+    return new if cut else part
+
+
+def check_doorways(vid, m):
+    """Refuses a model with something fixed drawn over a door leaf, which would hide it (#1712), that open_doorways could
+    not cut. Looked at over a grid of points of the leaf, but for its lowest 15 %, where a bus's sides, which lean in
+    towards the roof, come out as far as it."""
+    for s, face, y0, y1, z0, z1 in _door_leaves(m):
+        grid = [(y0 + (y1 - y0) * (0.15 + 0.85 * (i + 0.5) / 8), z0 + (z1 - z0) * (j + 0.5) / 4) for i in range(8) for j in range(4)]
+        for mat, (pos, _, idx) in m.parts.items():
+            for k in range(0, len(idx), 3):
+                a, b, c = (pos[idx[k + j]] for j in range(3))
+                if not face - 5e-4 < max(s * a[0], s * b[0], s * c[0]):
+                    continue
+                d = (b[2] - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (b[1] - a[1])
+                if abs(d) < 1e-9:
+                    continue
+                for y, z in grid:
+                    u = ((z - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (y - a[1])) / d
+                    v = ((b[2] - a[2]) * (y - a[1]) - (z - a[2]) * (b[1] - a[1])) / d
+                    if u >= 0 and v >= 0 and u + v <= 1 and face - 5e-4 < s * (a[0] + u * (b[0] - a[0]) + v * (c[0] - a[0])) < face + 0.35:
+                        sys.exit(f"{vid}: {mat} is drawn over the door at z {(z0 + z1) / 2:.2f}, y {y:.2f}")
+
+
 def check_doors(vid, m):
     """Refuses a model whose door leaves, slid fully open, would leave the
     body (the game slides each leaf its own depth along Z); in a vehicle of
-    sections, its own section (check_sections)."""
+    sections, its own section (check_sections). Opens the panels on its sides at
+    its doors first (open_doorways)."""
     check_sections(vid, m)
+    open_doorways(m)
+    check_doorways(vid, m)
     lo, hi = m.bounds()
     for name, origin, c in m.children:
         if name not in ("door+z", "door-z"):

@@ -757,6 +757,19 @@ reach its joints or is carried outside its body, or a door outside its own
 section. `ArticulatedVehiclePackTests`
 checks the table, the model's nodes and the axles of each.
 
+### Nothing over a vehicle's doors (#1712)
+
+Panels along a vehicle's side (a glass band, a stripe, a skirt) stop at each
+door and go on after it: one drawn across a door leaf hides it, and the
+vehicle has no doors to see, shut or open. In the generators draw the panel
+whole; `open_doorways` in `Tools/assets/europe_vehicles.py`, which every
+generator's `check_doors` runs before the model is written, cuts it 5 cm
+clear of each leaf, and draws one that runs from side to side 4 cm behind
+it, so an open doorway is dark glass and not a hole. A leaf goes a little
+proud of the body, or the two flicker. `check_doorways` then stops the
+generator at anything still over a leaf, and `ShippedDoorsTests` looks at
+the doors of every shipped vehicle, however its model was made.
+
 ### Car parks, depots and stops
 
 Car parks, bus and tram depots and stops add a `[transport]` table with what they
