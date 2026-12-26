@@ -308,8 +308,7 @@ namespace OpenSquare.UI
 
             if (info.Running != null && info.Running.LegMetres.Count > 0)
             {
-                info.Geometry = LineGeometry.FromLegs(info.Mode, info.Running.LegMetres, info.Running.LegSeconds, info.Running.PlannedDwell, info.Running.Termini.Count, info.Running.TerminiWithoutLoop.Count,
-                    info.Running.OutsideIndex, info.Running.OutsideKm);
+                info.Geometry = info.Running.RoundGeometry;
             }
             else
             {

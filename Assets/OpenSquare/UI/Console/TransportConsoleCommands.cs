@@ -521,9 +521,7 @@ namespace OpenSquare.UI
                 return Translations.T("There is no such line running.");
             }
 
-            LineGeometry g = LineGeometry.FromLegs(line.Type.Mode, line.LegMetres, line.LegSeconds, line.PlannedDwell, line.Termini.Count,
-                outsideIndex: line.OutsideIndex, outsideKm: line.OutsideKm);
-            g.Fare = line.Fare; // #1556
+            LineGeometry g = line.RoundGeometry; // as the lines panel compares them (#1698)
             var sb = new StringBuilder();
             // TRANSLATORS: Console output in the transport console commands. {0} is the number; {1} is the round km
             sb.Append(Translations.T("Line {0}: round {1:0.0} km", number, g.RoundKm)).Append('\n');

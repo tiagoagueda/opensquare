@@ -90,9 +90,32 @@ namespace OpenSquare.Tests
             FleetEstimate e = FleetEstimate.For(type, Geometry(type, away), timetable);
 
             // The service's own plan: every leg with the time away, and no running round at the far town.
-            var plan = new ServicePlan(mode, (float)Sum(LegSeconds(type, away)), 2, RunRound.AtTerminus(type, hasLoop: true));
+            var plan = new ServicePlan(mode, (float)Sum(LegSeconds(type, away)), 2, RunRound.AtTerminus(type, hasLoop: true), leavesMap: true);
             Assert.That(e.CycleSeconds, Is.EqualTo(plan.CycleSeconds).Within(0.1));
             Assert.That(e.PeakVehicles, Is.EqualTo(plan.VehiclesFor(timetable.PeakHeadwaySeconds)));
+        }
+
+        /// <summary>The vehicles rest at the far town in the time away: a layover at the map edge on top would count that rest twice (#1698).</summary>
+        [Test]
+        public void TheRestAtTheFarTownCountsOnceInTheRound([ValueSource(nameof(Modes))] TransitMode mode)
+        {
+            TransitVehicleType type = TransitVehicleCatalog.DefaultFor(mode);
+            int away = OutsideLinks.DefaultDistanceKm(mode);
+            var line = new TransitLine { Id = 1, Mode = mode };
+            line.Outbound.AddRange(new long[] { 10, 11 });
+            CoachLinks.LeaveFrom(line, CoachLinks.EdgeKey(1));
+            float[] seconds = LegSeconds(type, away);
+
+            ServicePlan plan = ServicePlan.Of(line, seconds, 0f);
+            Assert.That(plan.LayoverSeconds, Is.EqualTo(new ServicePlan(mode, (float)Sum(seconds), 2).LayoverSeconds), "the rest in town is as long as it was");
+            Assert.That(plan.CycleSeconds, Is.EqualTo(Sum(seconds) + plan.LayoverSeconds).Within(0.1), "the legs, the time away in them, and the rest in town");
+
+            // A round of just that length is run by one vehicle; the layover counted twice asked for a second.
+            int headway = (int)Math.Ceiling(plan.CycleSeconds);
+            Assert.That(plan.VehiclesFor(headway), Is.EqualTo(1));
+            Assert.That(plan.HeadwayWith(1, 60), Is.EqualTo(headway));
+            FleetEstimate e = FleetEstimate.For(type, Geometry(type, away), Timetable.Every(headway + RunRound.AtTerminus(type, hasLoop: true) + 1));
+            Assert.That(e.PeakVehicles, Is.EqualTo(1), "and on its card");
         }
 
         [Test]

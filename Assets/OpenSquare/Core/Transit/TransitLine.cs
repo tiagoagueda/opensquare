@@ -181,6 +181,12 @@ namespace OpenSquare.Core.Transit
         public readonly int LayoverSeconds;
         public readonly int Termini;
 
+        /// <summary>
+        /// The termini where the plan adds that rest: all of them, but not the map edge of a line that leaves the map,
+        /// whose vehicles rest at the far town in the time away, which the running seconds have (#1698).
+        /// </summary>
+        public readonly int Rests;
+
         public readonly TransitMode Mode;
 
         /// <summary>Seconds over the whole round a hauled train's locomotive spends running round its coaches at the termini, on top of the rests (<see cref="RunRound"/>); 0 for every other vehicle.</summary>
@@ -190,18 +196,19 @@ namespace OpenSquare.Core.Transit
         {
         }
 
-        public ServicePlan(TransitMode mode, float runningSeconds, int termini, int runRoundSeconds)
+        public ServicePlan(TransitMode mode, float runningSeconds, int termini, int runRoundSeconds, bool leavesMap = false)
         {
             Mode = mode;
             RunningSeconds = Math.Max(0f, runningSeconds);
             Termini = Math.Max(1, termini);
+            Rests = leavesMap ? Math.Max(1, Termini - 1) : Termini;
             int share = (int)(RunningSeconds * TransitModes.LayoverShareBp(mode) / 10_000f / Termini);
             LayoverSeconds = Math.Max(TransitModes.MinLayoverSeconds(mode), share);
             RunRoundSeconds = Math.Max(0, runRoundSeconds);
         }
 
         /// <summary>One whole round including the rests (and any running round): the time between a vehicle's departures from the first stop.</summary>
-        public float CycleSeconds => RunningSeconds + LayoverSeconds * Termini + RunRoundSeconds;
+        public float CycleSeconds => RunningSeconds + LayoverSeconds * Rests + RunRoundSeconds;
 
         /// <summary>Vehicles needed to leave the first stop every <paramref name="headwaySeconds"/>.</summary>
         public int VehiclesFor(int headwaySeconds) => headwaySeconds <= 0 ? 0 : (int)Math.Ceiling(CycleSeconds / headwaySeconds - 1e-4);
@@ -229,8 +236,8 @@ namespace OpenSquare.Core.Transit
                 total += s;
             }
 
-            int stops = line.RoundStops().Count;
-            return new ServicePlan(line.Mode, total + stops * dwellSecondsPerStop, line.TerminusIndices().Count, runRoundSeconds);
+            List<long> round = line.RoundStops();
+            return new ServicePlan(line.Mode, total + round.Count * dwellSecondsPerStop, line.TerminusIndices().Count, runRoundSeconds, round.Exists(CoachLinks.IsEdgeKey));
         }
     }
 }

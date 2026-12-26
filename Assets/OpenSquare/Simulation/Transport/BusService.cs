@@ -458,6 +458,17 @@ namespace OpenSquare.Simulation.Transport
             /// <summary>The round as it runs now (leg times are learnt from the buses), its layover and the buses its headways need.</summary>
             public ServicePlan Plan => ServicePlan.Of(Def, LegSeconds, 0f, RunRoundSecondsOverRound);
 
+            /// <summary>The round as the vehicle cards and the console compare vehicles on it, the termini without a run-round loop too (#1698).</summary>
+            public LineGeometry RoundGeometry
+            {
+                get
+                {
+                    LineGeometry g = LineGeometry.FromLegs(Type.Mode, LegMetres, LegSeconds, PlannedDwell, Termini.Count, TerminiWithoutLoop.Count, OutsideIndex, OutsideKm);
+                    g.Fare = Fare; // its planned stops by its fare check (#1556)
+                    return g;
+                }
+            }
+
             public bool IsTerminus(int index) => Termini.Contains(index);
 
             /// <summary>Departures from its termini, stop calls and metres run since the game was opened (not saved, kept over road edits): the day's figures start again at midnight, which a fast calendar has every half minute (#1332).</summary>

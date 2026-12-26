@@ -166,10 +166,10 @@ namespace OpenSquare.Core.Transit
             // Not at the far town, whose own loop is in the time away.
             int runRound = line.LeavesMap ? RunRound.AtTerminus(type, line.TerminiWithoutLoop == 0) : RunRound.OverRound(type, line.Termini, line.TerminiWithoutLoop);
             // The whole round, the rest at the far town too, as the service plans it (BusService.Line.Plan): what the headway takes in vehicles.
-            var plan = new ServicePlan(line.Mode, (float)(line.DrivingSeconds + line.FarRestSeconds + line.Calls * dwell), line.Termini, runRound);
+            var plan = new ServicePlan(line.Mode, (float)(line.DrivingSeconds + line.FarRestSeconds + line.Calls * dwell), line.Termini, runRound, line.LeavesMap);
             var e = new FleetEstimate { Type = type, CycleSeconds = plan.CycleSeconds };
-            // The crew's time: the rest at the far town is the one at that end, so the plan's layover there is not paid on top (#1650).
-            double crewSeconds = line.LeavesMap ? plan.CycleSeconds - plan.LayoverSeconds : plan.CycleSeconds;
+            // The crew's time: the rest at the far town is the one at that end, with no layover on top (#1650, #1698).
+            double crewSeconds = plan.CycleSeconds;
             bool outsideRiders = line.LeavesMap && ShuttleTrain.Of(Core.Assets.AssetCatalog.Current, type) == null;
             if (outsideRiders) e.OutsideFareCents = OutsideLinks.FareCents(line.Mode, line.OutsideKm);
             int peak = timetable.PeakHeadwaySeconds;

@@ -266,11 +266,9 @@ namespace OpenSquare.Tests
             var trains = new BusService();
             trains.Rebuild(sim, new[] { line }, 0);
             BusService.Line running = trains.Lines[0];
-            LineGeometry Geometry() => LineGeometry.FromLegs(running.Type.Mode, running.LegMetres, running.LegSeconds, running.PlannedDwell, running.Termini.Count,
-                running.TerminiWithoutLoop.Count, running.OutsideIndex, running.OutsideKm);
-            double roundKm = Geometry().RoundKm;
+            double roundKm = running.RoundGeometry.RoundKm;
             Assert.That(roundKm, Is.GreaterThan(2 * running.OutsideKm));
-            Assert.That(FleetEstimate.For(running.Type, Geometry(), Timetable.Every(120)).CycleSeconds, Is.EqualTo(running.Plan.CycleSeconds).Within(1.0), "the service's own round");
+            Assert.That(FleetEstimate.For(running.Type, running.RoundGeometry, Timetable.Every(120)).CycleSeconds, Is.EqualTo(running.Plan.CycleSeconds).Within(1.0), "the service's own round");
 
             LineDayStats booked = trains.Book.Line(1);
             ulong tick = 0;
@@ -282,6 +280,30 @@ namespace OpenSquare.Tests
 
             Assert.That(trains.Stats.NoRoute, Is.Zero);
             Assert.That(booked.VehicleKm, Is.EqualTo(roundKm * trains.TimeScale).Within(0.01));
+        }
+
+        /// <summary>The vehicle cards and the console's comparison go by the same round, the termini where a locomotive has no loop to run round on too (#1698).</summary>
+        [Test]
+        public void TheRoundVehiclesAreComparedOnHasTheTerminiWithoutALoop()
+        {
+            var line = new BusLineInput
+            {
+                Number = 1, Shape = LineShape.TwoWay, Timetable = Timetable.Every(1_800), VehicleType = "intercity.loco",
+                Depot = (1, new float2(-280, 6)), Buses = 1, Powered = true,
+            };
+            line.Stops.Add((2, new float2(-150, 6)));
+            line.Stops.Add((3, new float2(250, 6)));
+            var trains = new BusService();
+            trains.Rebuild(new TrafficSim(StraightRailway()), new[] { line }, 0);
+            BusService.Line running = trains.Lines[0];
+
+            running.TerminiWithoutLoop.Clear();
+            double withLoops = FleetEstimate.For(running.Type, running.RoundGeometry, Timetable.Every(1_800)).CycleSeconds;
+            running.TerminiWithoutLoop.Add(running.Termini[1]);
+            Assert.That(running.RoundGeometry.TerminiWithoutLoop, Is.EqualTo(1));
+            double oneWithout = FleetEstimate.For(running.Type, running.RoundGeometry, Timetable.Every(1_800)).CycleSeconds;
+            Assert.That(oneWithout - withLoops, Is.EqualTo(RunRound.NoLoopSeconds - RunRound.Seconds).Within(1e-3), "a shunting engine has to come there");
+            Assert.That(oneWithout, Is.EqualTo(running.Plan.CycleSeconds).Within(1.0), "the service's own round");
         }
 
         [Test]
