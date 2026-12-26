@@ -18216,6 +18216,11 @@ msgstr ""
 msgid "A suspended monorail turns on a loop beyond its end stations: those stay above ground."
 msgstr ""
 
+#. Why a monorail cannot run between two stations of which one or both lie below ground: one lies too far below the other.
+#: Assets/OpenSquare/Core/Transit/MonorailTunnels.cs
+msgid "Too steep for the trains between these stations: one lies too far below the other."
+msgstr ""
+
 #. Why a monorail cannot go into a tunnel between two of its stations.
 #: Assets/OpenSquare/Core/Transit/MonorailTunnels.cs
 msgid "The stations are too close together to get down into a tunnel between them."
@@ -19582,11 +19587,11 @@ msgid "Too deep to dig from the surface."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs
-msgid "Too little ground above for a boring machine."
+msgid "Too little ground under the water for a boring machine."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs
-msgid "Too little ground under the water for a boring machine."
+msgid "Too little ground above for a boring machine."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs

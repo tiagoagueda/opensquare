@@ -229,8 +229,11 @@ namespace OpenSquare.Core.Transit
                 }
                 else if ((station || depth > 0f) && dive.Problem == null)
                 {
-                    // TRANSLATORS: Why a monorail cannot go into a tunnel between two of its stations.
-                    dive.Problem = Translations.Mark("The stations are too close together to get down into a tunnel between them.");
+                    dive.Problem = station
+                        // TRANSLATORS: Why a monorail cannot run between two stations of which one or both lie below ground: one lies too far below the other.
+                        ? Translations.Mark("Too steep for the trains between these stations: one lies too far below the other.")
+                        // TRANSLATORS: Why a monorail cannot go into a tunnel between two of its stations.
+                        : Translations.Mark("The stations are too close together to get down into a tunnel between them.");
                     dive.ProblemSection = k;
                 }
             }

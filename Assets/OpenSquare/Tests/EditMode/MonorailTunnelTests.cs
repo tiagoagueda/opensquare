@@ -178,6 +178,20 @@ namespace OpenSquare.Tests
             MonorailLayout layout = Plan(Types[0], Flat, new[] { 20f }, S(0f), S(400f));
             Assert.That(layout.Ok, Is.False);
             Assert.That(layout.ProblemSection, Is.EqualTo(0));
+            Assert.That(layout.Problem, Is.EqualTo("The stations are too close together to get down into a tunnel between them."));
+        }
+
+        [Test]
+        public void StationsBelowGroundOnAHillsideTooSteepBetweenThemSaySo()
+        {
+            // Both 20 m under a hillside that climbs 100 m in the 800 m between them: no way down to dig, a slope the trains cannot climb.
+            var points = new List<MonorailWaypoint> { S(0f), S(800f) };
+            MonorailLayout layout = MonorailLayout.Plan(Types[0], points, (x, z) => z * 0.125f, null, new[] { 20f, 20f });
+            Assert.That(layout.Ok, Is.False);
+            Assert.That(layout.ProblemSection, Is.EqualTo(0));
+            Assert.That(layout.Problem, Is.EqualTo("Too steep for the trains between these stations: one lies too far below the other."));
+            MonorailLayout level = MonorailLayout.Plan(Types[0], points, Flat, null, new[] { 20f, 20f });
+            Assert.That(level.Ok, Is.True, level.Problem);
         }
 
         [Test]
