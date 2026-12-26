@@ -141,9 +141,11 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   touches the bridge. Drawn in real axes (+X east, +Z north, heading 0) from those outlines measured from 47.0515 N 8.3073 E,
   then mirrored (to_game_axes) and moved so the middle of its bounds is on the origin (finish, origin_at). Estimates: the
   walkway 4.0 m above the Reuss (the bridge's end is 12 steps above the Kapellplatz, OSM way 265741899), the roof 4.6 m wide
-  (the outline's width) with its eaves 2.3 m and its ridge 3.6 m above the walkway, the side walls and posts, the pile yokes
-  every 8 m with three piles each, the triangular panels at each yoke (not 111), the tower's 23 m of wall under its 12 m
-  roof, its plinth and windows. It carries a footpath (core.footpath) along the footway's line, with its two bends. Its
+  (the outline's width) with its eaves 2.3 m and its ridge 3.6 m above the walkway, the side walls and posts, a triangular
+  panel every 8 m (not 111), the tower's 23 m of wall under its 12 m
+  roof, its plinth and windows. It stands on 27 yokes in the river (the city of Lucerne's notices on their upkeep, 2021, and the
+  Luzerner Zeitung; English Wikipedia: 27 spans, 20 supports of wood and 8 of stone), drawn where photographs show them (KAP_STONE,
+  KAP_TIMBER), and the same ones before the fire of 1993 and after it. It carries a footpath (core.footpath) along the footway's line, with its two bends. Its
   [clearance] keeps the Wasserturm solid (the box round its outline, 35 m) and the river under the deck open: the deck's
   underside follows the bent walkway ([x, z, underside] points, issue #591) at 2.85 m above the water (the yokes' cross beams,
   an estimate), 4.6 m wide, 4.75 m deep to the ridge; the pile yokes are not solids. [attraction]: free and always open, capacity and stay
@@ -2435,7 +2437,15 @@ KAP_WALK = 1.5                    # half the walkway: OSM width=3
 KAP_HALF = 2.3                    # half the roof: the OSM outline is about 4.6 m wide
 KAP_EAVE = 2.3                    # the eaves above the walkway (estimate; OSM gives the building height=2.5)
 KAP_RIDGE = 3.6                   # the ridge above the walkway (estimate)
-KAP_YOKE = 8.0                    # the pile yokes' spacing along the bridge (estimate)
+KAP_BAY = 8.0                     # the spacing of the roof's posts and painted panels drawn (estimate)
+# The 27 yokes in the river (the city of Lucerne), by the stretch of the path and the metres along it: 8 on pairs of stone posts, from
+# the first bend to the third, and 19 of oak piles, before and after them. The places are read from photographs (estimates to about a
+# metre): 3 timber ones by the south bank, the stone ones 11 m apart, then a timber one every 6.9 m but for the boats' passage, 10 m
+# clear between two pairs. The bridge's north end rests on the quay.
+KAP_STONE = [(0, 14.5), (1, 11.1), (1, 22.2), (1, 33.3), (1, 44.4), (2, 0.0), (2, 11.45), (3, 0.0)]
+KAP_TIMBER = [(0, 3.6), (0, 7.4), (0, 11.0)] + [(3, t) for t in (6.9, 13.8, 20.7, 27.6, 34.4, 41.2, 48.1, 54.9, 61.7, 67.9, 69.7, 79.6, 81.4,
+                                                                 88.2, 94.6, 101.0)]
+KAP_BURNT_FROM, KAP_BURNT_TO = (1, 22.2), (3, 79.6)       # the yokes the bridge heads that the fire of 1993 spared end on
 
 
 def along(m, mat, a, b, section, ext=0.0):
@@ -2460,36 +2470,47 @@ def kapell_point(k, t):
     return ax + (bx - ax) * f, az + (bz - az) * f
 
 
-# What the fire of 1993 left of the walkway: from the south bank to 22 m past the first bend, and the last 34 m to the
+# What the fire of 1993 left of the walkway: from the south bank to 22 m past the first bend, and the last 27 m to the
 # Kapellplatz (the sources say the two bridge heads; the lengths are estimates).
-KAP_SOUTH_END = kapell_point(1, 22.0)
-KAP_NORTH_END = kapell_point(3, -34.0)
+KAP_SOUTH_END = kapell_point(*KAP_BURNT_FROM)
+KAP_NORTH_END = kapell_point(*KAP_BURNT_TO)
+
+
+def kapell_yokes(burnt):
+    """The yokes of the burnt middle, or of the rest, in order: (number, x, z, the path's direction there, stone or not)."""
+    out = []
+    for i, (k, t) in enumerate(sorted(KAP_STONE + KAP_TIMBER)):
+        if burnt != (KAP_BURNT_FROM < (k, t) < KAP_BURNT_TO):
+            continue
+        (ax, az), (bx, bz) = KAP_PATH[k], KAP_PATH[k + 1]
+        ln = math.hypot(bx - ax, bz - az)
+        out.append((i, *kapell_point(k, t), (bx - ax) / ln, (bz - az) / ln, (k, t) in KAP_STONE))
+    return out
+
+
+def kapell_yoke(m, x, z, fx, fz, stone, mat, tops, cap):
+    """One yoke: a pair of stone posts or three piles up to the heights tops, and the cross beam under the deck if it has one."""
+    rx, rz = fz, -fx
+    if stone:
+        for u in (-1.3, 1.3):
+            along(m, "concrete", (x - fx * 0.35, z - fz * 0.35), (x + fx * 0.35, z + fz * 0.35),
+                  [(u - 0.5, 0.0), (u + 0.5, 0.0), (u + 0.35, KAP_DECK - 1.0), (u - 0.35, KAP_DECK - 1.0)])
+    else:
+        for u, top in zip((-1.2, 0.0, 1.2), tops):
+            m.beam(mat, (x + rx * u, 0.0, z + rz * u), (x + rx * u, top, z + rz * u), 0.35)
+    if cap:
+        m.beam(mat, (x - rx * 1.7, KAP_DECK - 1.0, z - rz * 1.7), (x + rx * 1.7, KAP_DECK - 1.0, z + rz * 1.7), 0.3)
 
 
 def kapell_ruin(m):
-    """The burnt middle: charred pile yokes in the river, their cross beams, and what is left of the deck and the posts on some."""
+    """The burnt middle: the yokes in the river, the timber ones charred, their cross beams, and what is left of the deck on some."""
     d, char = KAP_DECK, "paint_black"
-    run = [KAP_SOUTH_END, KAP_PATH[2], KAP_PATH[3], KAP_NORTH_END]
-    i = 0
-    for a, b in zip(run, run[1:]):
-        ln = math.hypot(b[0] - a[0], b[1] - a[1])
-        fx, fz = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
-        rx, rz = fz, -fx
-        n = max(1, round(ln / KAP_YOKE))
-        for k in range(1, n + 1):
-            i += 1
-            t = ln * k / n
-            if b == KAP_NORTH_END and k == n:
-                break
-            cx, cz = a[0] + fx * t, a[1] + fz * t
-            for j, u in enumerate((-1.2, 0.0, 1.2)):
-                m.beam(char, (cx + rx * u, 0.0, cz + rz * u), (cx + rx * u, d - 0.6 - 0.35 * ((i * 5 + j * 3) % 4), cz + rz * u), 0.33)
-            if i % 3:
-                m.beam(char, (cx - rx * 1.5, d - 1.7, cz - rz * 1.5), (cx + rx * 1.5, d - 1.7, cz + rz * 1.5), 0.3)
-            if i % 4 == 1:                                    # a stretch of the deck's beams, down in the water at one end
-                tt = min(ln, t + 6.5)
-                for u in (-0.9, 0.7):
-                    m.beam(char, (cx + rx * u, d - 1.4, cz + rz * u), (a[0] + fx * tt + rx * u, 0.2, a[1] + fz * tt + rz * u), 0.28)
+    for i, x, z, fx, fz, stone in kapell_yokes(True):
+        kapell_yoke(m, x, z, fx, fz, stone, char, [d - 0.6 - 0.35 * ((i * 5 + j * 3) % 4) for j in range(3)], i % 3)
+        if i % 4 == 1:                                        # a stretch of the deck's beams, down in the water at one end
+            rx, rz = fz, -fx
+            for u in (-0.9, 0.7):
+                m.beam(char, (x + rx * u, d - 1.1, z + rz * u), (x + fx * 6.5 + rx * u, 0.2, z + fz * 6.5 + rz * u), 0.28)
     # The two raw ends: charred deck beams, wall plates and ridge sticking out of the standing roofs.
     for (x, z), k, s in ((KAP_SOUTH_END, 1, 1.0), (KAP_NORTH_END, 3, -1.0)):
         (ax, az), (bx, bz) = KAP_PATH[k], KAP_PATH[k + 1]
@@ -2499,9 +2520,6 @@ def kapell_ruin(m):
         for u, y, out in ((-w, d - 0.3, 2.4), (0.0, d - 0.3, 1.6), (w, d - 0.3, 2.9), (-w, d + KAP_EAVE - 0.15, 1.3), (w, d + KAP_EAVE - 0.15, 2.0),
                           (0.0, d + KAP_RIDGE - 0.3, 1.5)):
             m.beam(char, (x - fx * 0.5 + fz * u, y, z - fz * 0.5 - fx * u), (x + fx * out + fz * u, y - 0.12 * out, z + fz * out - fx * u), 0.24)
-        for u in (-w, w):                                     # the yoke under the end
-            m.beam(char, (x + fz * u * 0.7, 0.0, z - fx * u * 0.7), (x + fz * u * 0.7, d - 0.5, z - fx * u * 0.7), 0.35)
-        m.beam(char, (x + fz * w, d - 0.75, z - fx * w), (x - fz * w, d - 0.75, z + fx * w), 0.3)
 
 
 def kapell_real(m, burnt=False):
@@ -2511,6 +2529,8 @@ def kapell_real(m, burnt=False):
     if burnt:
         stretches = [stretches[0], (KAP_PATH[1], KAP_SOUTH_END), (KAP_NORTH_END, KAP_PATH[4])]
         kapell_ruin(m)
+    for _, x, z, fx, fz, stone in kapell_yokes(False) + ([] if burnt else kapell_yokes(True)):
+        kapell_yoke(m, x, z, fx, fz, stone, "timber_dark", [d - 0.6] * 3, True)
     for a, b in stretches:
         ext = KAP_HALF * 0.5
         # The deck, the walkway's planks, the side walls (a solid parapet with open bays above) and the roof.
@@ -2521,21 +2541,17 @@ def kapell_real(m, burnt=False):
             along(m, "timber", a, b, [(u0, d), (u1, d), (u1, d + 1.0), (u0, d + 1.0)], ext)
             along(m, "timber_dark", a, b, [(u0, d + KAP_EAVE - 0.3), (u1, d + KAP_EAVE - 0.3), (u1, d + KAP_EAVE), (u0, d + KAP_EAVE)], ext)
         along(m, "roof_red", a, b, [(-KAP_HALF, d + KAP_EAVE), (KAP_HALF, d + KAP_EAVE), (0.0, d + KAP_RIDGE)], ext)
-        # Posts carrying the roof, the pile yokes under the deck, and the triangular panels in the roof trusses.
+        # Posts carrying the roof, and the triangular panels in the roof trusses.
         dx, dz = b[0] - a[0], b[1] - a[1]
         ln = math.hypot(dx, dz)
         fx, fz, rx, rz = dx / ln, dz / ln, dz / ln, -dx / ln
-        n = max(1, int(ln / KAP_YOKE))
+        n = max(1, int(ln / KAP_BAY))
         for k in range(n + 1):
             t = ln * k / n
             cx, cz = a[0] + fx * t, a[1] + fz * t
             for s in (-1, 1):
                 px, pz = cx + rx * s * (KAP_HALF - 0.38), cz + rz * s * (KAP_HALF - 0.38)
                 m.beam("timber", (px, d + 1.0, pz), (px, d + KAP_EAVE - 0.3, pz), 0.18)
-            if 0 < k < n or len(KAP_PATH) == 2:
-                for u in (-1.2, 0.0, 1.2):
-                    m.beam("timber_dark", (cx + rx * u, 0.0, cz + rz * u), (cx + rx * u, d - 0.6, cz + rz * u), 0.35)
-                m.beam("timber_dark", (cx - rx * 1.5, d - 1.0, cz - rz * 1.5), (cx + rx * 1.5, d - 1.0, cz + rz * 1.5), 0.3)
             p0 = (cx - rx * (KAP_HALF - 0.6), d + KAP_EAVE - 0.1, cz - rz * (KAP_HALF - 0.6))
             p1 = (cx + rx * (KAP_HALF - 0.6), d + KAP_EAVE - 0.1, cz + rz * (KAP_HALF - 0.6))
             p2 = (cx, d + KAP_RIDGE - 0.35, cz)
