@@ -239,6 +239,7 @@ namespace OpenSquare.Tests
                 Assert.That(rail.SpeedKmh, Is.EqualTo(200), id);
                 Assert.That(piece.Clearance, Is.Not.Null, id);
                 Assert.That(piece.Clearance.Deck.Count, Is.GreaterThan(2), id);
+                Assert.That(piece.Clearance.Solids.Where(c => c.Top < 100).All(c => c.HalfX == 9 && c.HalfZ == 3), Is.True, $"{id}: piers 18 by 6 m at the sea bed (#1705)");
                 Assert.That(piece.Location.Osm, Does.StartWith("way/"), id);
             }
 

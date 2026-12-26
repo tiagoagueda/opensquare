@@ -79,8 +79,9 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   407577904, 148503045, 370256010 and 342936562 on the bridge, read 8 December 2026): Oresundsbanan, double track, gauge 1435, 25 kV
   50 Hz, 200 km/h, all the way across; the Danish system meets Sweden's 15 kV 16.7 Hz at a neutral section on land at Lernacken
   (way 806232321, frequency 0, about 600 m east of the Swedish abutment), so every piece carries 25 kV 50 Hz. The E20 (ways 148500437,
-  370255940, 23283662, 304383858): two lanes each way, maxspeed 110. The piers are 6 m wide and 3.2 m thick (estimates), the spans of the model 138.6 m
-  (Swedish) and 137 m (Danish): the outlines' length over the sources' 27 and 22 spans.
+  370255940, 23283662, 304383858): two lanes each way, maxspeed 110. Each pier is one hollow shaft with pointed ends, about 18 m across the bridge and 6 m along it at the sea bed
+  (Kirkegaard, Hebsgaard and Jensen, Coastal Engineering 1998; OSM maps the piers 18 m across, such as way 370255945); how little it narrows,
+  its two bearings and the lower chords 16 m apart are from photographs. The spans of the model are 138.6 m (Swedish) and 137 m (Danish): the outlines' length over the sources' 27 and 22 spans.
 - Great Belt East Bridge (Storebaelt, 1998; Wikipedia): 6 790 m, a suspension bridge with a main span of 1 624 m (side spans of 535 m: memory),
   pylons 254 m above the sea, 65 m of clearance, 31 m wide, four lanes of E20, 19 pillars 193 m apart outside the main span (12 in Zealand's
   approach, 7 by Sprogoe: 13 and 8 spans of 193 m); the rail goes through a tunnel (no railway is mapped on the bridge; the E20's ways
@@ -1261,31 +1262,21 @@ def bridge_tables(at, solids, deck, half_width, depth, decks):
     return "\n".join(out)
 
 
-def trusses(m, x, ta, tb, tm, road, depth, panels, t_chord=1.3):
-    """One side's Warren truss over the span ta..tb: top and bottom chords, diagonals and the end posts. Chainage t at
-    model z = t - tm; the road's level road(t); the chords run depth below it."""
-    za, zb = ta - tm, tb - tm
-    top = lambda t: road(t) - 0.9
-    bot = lambda t: road(t) - depth
-    m.beam("steel", (x, top(ta), za), (x, top(tb), zb), t_chord)
-    m.beam("steel", (x, bot(ta), za), (x, bot(tb), zb), t_chord)
+def trusses(m, x, xb, ta, tb, tm, road, depth, panels, t_chord=1.3):
+    """One side's Warren truss over the span ta..tb: top and bottom chords, diagonals and the end posts. The top chord runs at x, the
+    bottom one at xb. Chainage t at model z = t - tm; the road's level road(t); the chords run depth below it."""
+    top = lambda t: (x, road(t) - 0.9, t - tm)
+    bot = lambda t: (xb, road(t) - depth, t - tm)
+    m.beam("steel", top(ta), top(tb), t_chord)
+    m.beam("steel", bot(ta), bot(tb), t_chord)
     step = (tb - ta) / panels
     for j in range(panels):
         t0, t1 = ta + j * step, ta + (j + 1) * step
         tc = (t0 + t1) / 2
-        m.beam("steel", (x, bot(t0), t0 - tm), (x, top(tc), tc - tm), 0.9)
-        m.beam("steel", (x, top(tc), tc - tm), (x, bot(t1), t1 - tm), 0.9)
+        m.beam("steel", bot(t0), top(tc), 0.9)
+        m.beam("steel", top(tc), bot(t1), 0.9)
     for t in (ta, tb):
-        m.beam("steel", (x, bot(t), t - tm), (x, top(t), t - tm), 1.0)
-
-
-def pier_at(m, t, tm, road, depth, half_x, half_z, head_half_x):
-    z = t - tm
-    y1 = max(1.0, road(t) - depth)
-    m.box("concrete", -half_x, half_x, -6.0, y1, z - half_z, z + half_z)
-    m.box("concrete_dark", -head_half_x, head_half_x, y1 - 1.8, y1, z - half_z - 0.6, z + half_z + 0.6)
-    if y1 > 8.0:
-        m.box("concrete_dark", -half_x - 3.0, half_x + 3.0, -6.0, 3.0, z - half_z - 3.0, z + half_z + 3.0)   # the foundation block at the water
+        m.beam("steel", bot(t), top(t), 1.0)
 
 
 # ---- Oresund Bridge (1999/2000): Lernacken (Sweden) to Peberholm (Denmark), 7 845 m ------------------------------------
@@ -1314,6 +1305,8 @@ ORE_ROAD = [(0.0, ORE_DECK - ORE_GRADE * ORE_T_MAIN0), (ORE_T_MAIN0, ORE_DECK), 
 ORE_DEPTH = 10.0                                             # road to the lower chord (estimate)
 ORE_RAIL = 8.5                                               # road to the top of the rails (estimate)
 ORE_HALF = 11.75                                             # 23.5 m wide
+ORE_CHORD = 8.0                                              # the lower chords, from the middle: over the ends of the piers (photographs)
+ORE_PIER = (9.0, 3.0)                                        # half of a pier's 18 m across the bridge and 6 m along it at the sea bed
 ORE_SCALE = (ORE_T_MAIN1 - ORE_T_MAIN0) / 1092.0             # the main bridge's spans, from the sources' 1 092 m to the outline's gap
 ORE_PYLONS = (ORE_T_MAIN0 + (141.0 + 160.0) * ORE_SCALE, ORE_T_MAIN0 + (141.0 + 160.0 + 490.0) * ORE_SCALE)
 
@@ -1341,12 +1334,22 @@ def ore_deck_carriageways(m, t0, t1, tm, spacing):
         deckbox(m, "concrete_light", min(s * (ORE_HALF - 0.4), s * ORE_HALF), max(s * (ORE_HALF - 0.4), s * ORE_HALF),
                 za, ya, ya + 1.0, zb, yb, yb + 1.0)
     # the railway's floor inside the truss, with its two tracks' ballast, sleepers and rails (#988), the rails' top at ORE_RAIL
-    deckbox(m, "concrete_dark", -ORE_HALF + 1.0, ORE_HALF - 1.0, za, ya - ORE_RAIL - 0.9, ya - ORE_RAIL - 0.3, zb, yb - ORE_RAIL - 0.9, yb - ORE_RAIL - 0.3)
+    deckbox(m, "concrete_dark", -ORE_CHORD, ORE_CHORD, za, ya - ORE_RAIL - 0.9, ya - ORE_RAIL - 0.3, zb, yb - ORE_RAIL - 0.9, yb - ORE_RAIL - 0.3)
     deckbox(m, "gravel", -4.8, 4.8, za, ya - ORE_RAIL - 0.3, ya - ORE_RAIL - 0.2, zb, yb - ORE_RAIL - 0.3, yb - ORE_RAIL - 0.2)
     for x in ORE_TRACKS:
         sleepers(m, lambda t, a, x=x: (x + a, ya + (yb - ya) * (t - t0) / (t1 - t0) - ORE_RAIL - 0.18, t - tm), t0, t1, spacing)
         for r in (-0.7525, 0.7525):
             deckbox(m, "steel", x + r - 0.04, x + r + 0.04, za, ya - ORE_RAIL - 0.18, ya - ORE_RAIL, zb, yb - ORE_RAIL - 0.18, yb - ORE_RAIL)
+
+
+def ore_pier(m, t, tm):
+    """A pier: one hollow shaft 18 m across the bridge with pointed ends, hardly narrower at its top, and a bearing under each truss."""
+    z, y1 = t - tm, max(1.0, ore_road(t) - ORE_DEPTH - 0.6)
+    ring = lambda hx, hz, y: [(-hx, y, z), (1.5 - hx, y, z - hz), (hx - 1.5, y, z - hz), (hx, y, z), (hx - 1.5, y, z + hz), (1.5 - hx, y, z + hz)]
+    m.solid("concrete", ring(*ORE_PIER, -6.0) + ring(8.7, 2.6, y1 - 2.0),
+            [tuple(range(6)), tuple(range(6, 12))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)])
+    for x in (-8.4, 5.8):
+        m.box("concrete", x, x + 2.6, y1 - 2.0, y1, z - 2.2, z + 2.2)
 
 
 def ore_approach(m, piers, k0, k1):
@@ -1355,11 +1358,11 @@ def ore_approach(m, piers, k0, k1):
     tm = (t0 + t1) / 2
     for k in range(k0, k1):
         ta, tb = piers[k], piers[k + 1]
-        for x in (-ORE_HALF + 0.4, ORE_HALF - 0.4):
-            trusses(m, x, ta, tb, tm, ore_road, ORE_DEPTH, 4)
+        for s in (-1, 1):
+            trusses(m, s * (ORE_HALF - 0.4), s * ORE_CHORD, ta, tb, tm, ore_road, ORE_DEPTH, 4)
         ore_deck_carriageways(m, ta, tb, tm, spacing_for(t1 - t0))
     for k in range(k0, k1 + 1):
-        pier_at(m, piers[k], tm, ore_road, ORE_DEPTH, 3.0, 1.6, ORE_HALF - 1.0)
+        ore_pier(m, piers[k], tm)
 
 
 def ore_main(m):
@@ -1368,12 +1371,12 @@ def ore_main(m):
     tm = (t0 + t1) / 2
     for ta, tb in zip(main, main[1:]):
         panels = max(2, int(round((tb - ta) / 35.0)))
-        for x in (-ORE_HALF + 0.4, ORE_HALF - 0.4):
-            trusses(m, x, ta, tb, tm, ore_road, ORE_DEPTH, panels)
+        for s in (-1, 1):
+            trusses(m, s * (ORE_HALF - 0.4), s * ORE_CHORD, ta, tb, tm, ore_road, ORE_DEPTH, panels)
         ore_deck_carriageways(m, ta, tb, tm, spacing_for(t1 - t0))
     for t in main:
         if t not in ORE_PYLONS:
-            pier_at(m, t, tm, ore_road, ORE_DEPTH, 3.0, 1.6, ORE_HALF - 1.0)
+            ore_pier(m, t, tm)
     top_y = 204.0
     for tp in ORE_PYLONS:
         z = tp - tm
@@ -1398,7 +1401,7 @@ def ore_main(m):
 
 def ore_tables(t0, t1, piers, pylons, at):
     tm = (t0 + t1) / 2
-    solids = [(0.0, t - tm, 3.0, 1.6, max(1.0, ore_road(t) - ORE_DEPTH)) for t in piers if t0 - 1.0 <= t <= t1 + 1.0 and t not in pylons]
+    solids = [(0.0, t - tm, *ORE_PIER, max(1.0, ore_road(t) - ORE_DEPTH)) for t in piers if t0 - 1.0 <= t <= t1 + 1.0 and t not in pylons]
     for tp in pylons:
         for s in (-1, 1):
             solids.append((s * 12.6, tp - tm, 2.7, 3.4, 204.0))
