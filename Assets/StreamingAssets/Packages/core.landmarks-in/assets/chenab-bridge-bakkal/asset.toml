@@ -22,7 +22,7 @@ visitors = 0
 [underground]
 basement_levels = 0
 depth_m = 8.0
-footprint = [[-6.75, -86.09], [6.75, -86.09], [6.75, 86.09], [-6.75, 86.09]]
+foundations = [[0.0, -31.03, 9.0, 7.5, 6.0], [0.0, 34.04, 9.0, 7.5, 6.0], [0.0, -81.09, 7.5, 6.0, 5.0]]
 
 [landmark]
 unique = true
