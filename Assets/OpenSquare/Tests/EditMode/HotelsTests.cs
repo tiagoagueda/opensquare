@@ -306,6 +306,7 @@ namespace OpenSquare.Tests
             EconomyWorld original = World(catalog);
             Connect(original, AirportHotel());
             RunDays(original, 3);
+            long before = TouristTax(original);
             var saves = new List<byte[]>();
             for (int h = 0; h < 24; h++)
             {
@@ -313,9 +314,8 @@ namespace OpenSquare.Tests
                 original.Step(original.NowMs + Hour);
             }
 
-            RunDays(original, 2);
-            byte[] end = Save(original);
-            Assert.That(TouristTax(original), Is.GreaterThan(0));
+            byte[] end = Save(original); // a day on: saved before the morning or after it, the night is paid once
+            Assert.That(TouristTax(original), Is.GreaterThan(before), "the morning is among those hours");
             for (int h = 0; h < 24; h++)
             {
                 var rules = new FixedFiscalRules();
@@ -325,9 +325,8 @@ namespace OpenSquare.Tests
                 Connect(loaded, AirportHotel());
                 loaded.Step(loaded.NowMs); // the first tick after the load, in the hour it was saved in
                 for (int s = h; s < 24; s++) loaded.Step(loaded.NowMs + Hour);
-                RunDays(loaded, 2);
                 Assert.That(TouristTax(loaded), Is.EqualTo(TouristTax(original)), $"loaded at hour {h}");
-                Assert.That(Save(loaded), Is.EqualTo(end), $"loaded at hour {h}");
+                Assert.That(Save(loaded).SequenceEqual(end), $"the same game, loaded at hour {h}");
             }
         }
 
