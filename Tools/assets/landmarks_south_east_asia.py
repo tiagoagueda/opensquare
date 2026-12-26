@@ -90,7 +90,7 @@ label); the native-script names wait for the assets' translations (#821).
   the scale. From the underside of the bottom chord to the top of the upper one they give 16.6 and 17.5 to 18.4 m over a pier, where the
   chord comes to a point on one post, 12.8 and 13.1 to 13.6 m a panel (15 m) on, 11.8 and 12.5 m in the middle of a 75 m span, 9.0 and
   8.9 m in the middle of an arm, 6.0 and 6.3 m at the joint and 5.8 m along the hung trusses: drawn 17, 13.3, 12.2, 9.1 and 6.6 m (the
-  last is 0.4 m more than measured, for the trains under its ties). The web is a Warren truss with a hanger from every upper panel
+  last is 0.8 m more than measured, for the trains under its ties). The web is a Warren truss with a hanger from every upper panel
   point. The piers: a shaft 4.1 m thick and about 9 m across the bridge, on a base 5.4 by 12 m at its rim, both with rounded ends, the
   top of the base sloping up to the shaft. Thickness and levels from the photographs (shaft 4.1 m, rim 5.4 to 5.6 m); the base's 12 m
   from three aerial pictures (April 2025, June 2022, December 2026: the ends show 6.7 and 2.8 m beyond the deck in the two taken aslant
