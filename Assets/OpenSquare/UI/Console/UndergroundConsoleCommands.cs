@@ -72,7 +72,12 @@ namespace OpenSquare.UI
                 return Translations.T("No city is open.");
             }
 
-            List<UndergroundVolume> volumes = UndergroundIndex.Collect(em);
+            List<UndergroundVolume> volumes;
+            using (PlacedUnderground.Shown()) // listed even where god mode may pierce them (#1684)
+            {
+                volumes = UndergroundIndex.Collect(em);
+            }
+
             var count = new int[(int)UndergroundKind.Gallery + 1];
             float deepest = 0f;
             foreach (UndergroundVolume v in volumes)
