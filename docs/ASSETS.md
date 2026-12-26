@@ -714,7 +714,7 @@ instead of turning with the track at its front.
 
 ### The shipped vehicles in sections (#1330)
 
-Every articulated tram, bus and lorry of the base packages is built in
+Every articulated tram, bus, lorry and wagon of the base packages is built in
 sections, and every tram has the table, the one-piece ones with one section.
 
 | Vehicles | Sections | Carried by |
@@ -732,6 +732,7 @@ sections, and every tram has the table, the one-piece ones with one section.
 | `fr-articulated-bus` | 2 | road |
 | `tram-train` | 3 | four bogies, the two middle ones shared under the joints |
 | Translohr STE3, STE4, STE5, STE6 | 7, 9, 11, 13 | one guided axle under each cab and each axle module, the passenger modules hung |
+| Articulated wagons (#1341): `trailer-wagon` and its `-1520`, `-1668` and `-1676`, `at-`, `de-`, `es-`, `fr-` and `pt-car-carrier`, `ct-car-carrier`, `ct-megafret` | 2 | three bogies, the middle one shared under the joint; the car carriers' gangway is their only bellows |
 | the heritage tram, hill tram and streetcar, `pt-lisbon-two-axle-tram`, `hk-double-deck-tram`, `au-w-class-tram` | 1 | both axles or both bogies |
 
 The joints and bogies are where the drawing has them; where a real type's
@@ -747,7 +748,9 @@ kingpin follows Directive 96/53/EC: at most 12.00 m from it to the
 trailer's rear and 2.04 m from it to any point of the trailer's front.
 
 In the generators, `europe_vehicles.split(m, joints, carried)` makes the
-section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them;
+section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them
+(`twin_wagon` in `country_vehicles.py` makes both bodies and the three bogies
+of an articulated wagon, whose ends stay square);
 `vehicle_toml(..., sections=m.sections)` writes the table. `check_sections`
 stops the generator at a part outside the sections, a section that does not
 reach its joints or is carried outside its body, or a door outside its own

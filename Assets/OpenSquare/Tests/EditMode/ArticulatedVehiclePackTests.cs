@@ -33,6 +33,13 @@ namespace OpenSquare.Tests.EditMode
             ("core.vehicles-trams/tram-train", 3, 4), ("core.vehicles-trams/ca-toronto-streetcar", 5, 3),
             ("core.vehicles-guided-trams/translohr-ste3", 7, 4), ("core.vehicles-guided-trams/translohr-ste4", 9, 5),
             ("core.vehicles-guided-trams/translohr-ste5", 11, 6), ("core.vehicles-guided-trams/translohr-ste6", 13, 7),
+            // Articulated wagons: two bodies on three bogies, the middle one shared (#1341).
+            ("core.freight-parts/trailer-wagon", 2, 3), ("core.freight-parts/trailer-wagon-1520", 2, 3),
+            ("core.freight-parts/trailer-wagon-1668", 2, 3), ("core.freight-parts/trailer-wagon-1676", 2, 3),
+            ("core.vehicles-austria/at-car-carrier", 2, 3), ("core.vehicles-france/fr-car-carrier", 2, 3),
+            ("core.vehicles-germany/de-car-carrier", 2, 3), ("core.vehicles-portugal/pt-car-carrier", 2, 3),
+            ("core.vehicles-spain/es-car-carrier", 2, 3), ("core.vehicles-channel-tunnel/ct-car-carrier", 2, 3),
+            ("core.vehicles-channel-tunnel/ct-megafret", 2, 3),
         };
 
         static string PackagesFolder()

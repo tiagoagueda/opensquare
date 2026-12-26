@@ -3033,9 +3033,21 @@ def truck(m, z, gauge_mm, axles=2, r=0.46, spacing=1.8, frame="paint_black"):
             spin_wheel(m, "steel", sx * g / 2, r, z + dz, r, 0.14)
 
 
-def ends_gear(m, L, coupling):
-    """Side buffers (UIC and British stock) or a centre coupler (North America, China, Japan) at both ends."""
-    for zs in (-1, 1):
+def twin_wagon(m, z_bogie, gauge_mm, r=0.46, spacing=1.8):
+    """The two bodies of an articulated wagon on three bogies (#1341), front first: one bogie under each outer end, at
+    z_bogie and -z_bogie, and the middle one under the joint, in the bellows-1 node, where it turns half-way between the
+    bodies as a real one does. The bodies' ends stay square: on a wagon's curves a gap of 0.3 m is enough."""
+    front, rear = split(m, [0.0], [[z_bogie, 0.0], [0.0, -z_bogie]], cut=0)
+    truck(front, z_bogie, gauge_mm, 2, r, spacing)
+    truck(rear, -z_bogie, gauge_mm, 2, r, spacing)
+    truck(m.child("bellows-1", (0, 0, 0)).child("bogie", (0, 0, 0)), 0.0, gauge_mm, 2, r, spacing)
+    return front, rear
+
+
+def ends_gear(m, L, coupling, ends=(-1, 1)):
+    """Side buffers (UIC and British stock) or a centre coupler (North America, China, Japan) at both ends, or at the
+    one a body section has (-1 the back, 1 the front)."""
+    for zs in ends:
         a, b = sorted((zs * (L / 2 - 0.62), zs * L / 2))
         if coupling == BUFFERS:
             for sx in (-1, 1):
@@ -3302,7 +3314,8 @@ def stanchion_wagon(L, W, deck, post, load_len, gauge, coupling, liv, pairs=8, s
 
 def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, spacing=1.8):
     """An open-sided car carrier of `levels` decks: a rail and posts along each side with the cars showing between them,
-    each car a load node (#944), the lower deck filling first, the front of each unit first; `units` 2 is an articulated pair on three bogies."""
+    each car a load node (#944), the lower deck filling first, the front of each unit first; `units` 2 is an articulated pair on three
+    bogies, a body section each (#1341), with a gangway between them that the cars are driven through."""
     def build(m):
         hl = L / 2
         bw = W - 0.04
@@ -3312,42 +3325,44 @@ def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, 
         for _ in range(units):
             bodies.append((z - seg, z))
             z -= seg + 0.3
+        sections = [m] if units == 1 else twin_wagon(m, hl - 2.2, gauge, r, spacing)
         tier = (H - 0.5 - deck) / levels
-        slots = []  # (deck level, z of its middle) of every place for a car, in the order they fill
+        slots = []  # (section, deck level, z of its middle) of every place for a car, in the order they fill
         for k in range(levels):
-            for a, b in bodies:
+            for s, (a, b) in zip(sections, bodies):
                 n = max(1, int((b - a - 0.9) // 4.6))
                 pitch = (b - a - 0.9) / n
                 for j in range(n):
-                    slots.append((k, b - 0.45 - (j + 0.5) * pitch))
+                    slots.append((s, k, b - 0.45 - (j + 0.5) * pitch))
         shares = slot_shares(len(slots))
-        for a, b in bodies:
-            m.box("paint_black", -bw / 2 + 0.1, bw / 2 - 0.1, deck - 0.3, deck, a, b)
-            m.taper(liv.get("roof", liv["body"]), bw, bw - 0.6, H - 0.3, H, a + 0.05, b - 0.05, a + 0.15, b - 0.15)
+        for s, (a, b) in zip(sections, bodies):
+            s.box("paint_black", -bw / 2 + 0.1, bw / 2 - 0.1, deck - 0.3, deck, a, b)
+            s.taper(liv.get("roof", liv["body"]), bw, bw - 0.6, H - 0.3, H, a + 0.05, b - 0.05, a + 0.15, b - 0.15)
             for sz in (a + 0.05, b - 0.08):  # the end walls
-                m.box(liv["body"], -bw / 2, bw / 2, deck, H - 0.3, sz, sz + 0.03)
+                s.box(liv["body"], -bw / 2, bw / 2, deck, H - 0.3, sz, sz + 0.03)
             for k in range(levels):
                 y0 = deck + k * tier  # this deck's floor
-                m.box("paint_grey", -bw / 2 + 0.05, bw / 2 - 0.05, y0, y0 + 0.1, a + 0.08, b - 0.08)
+                s.box("paint_grey", -bw / 2 + 0.05, bw / 2 - 0.05, y0, y0 + 0.1, a + 0.08, b - 0.08)
                 top = y0 + tier if k < levels - 1 else H - 0.3
-                side_boxes(m, liv["body"], W, y0, y0 + 0.4, a + 0.05, b - 0.05, proud=0.012)  # the rail below the openings
-                side_boxes(m, liv["body"], W, top - 0.25, top, a + 0.05, b - 0.05, proud=0.012)  # and above them
+                side_boxes(s, liv["body"], W, y0, y0 + 0.4, a + 0.05, b - 0.05, proud=0.012)  # the rail below the openings
+                side_boxes(s, liv["body"], W, top - 0.25, top, a + 0.05, b - 0.05, proud=0.012)  # and above them
                 for j in range(int((b - a) / 1.6) + 1):  # posts between the openings
                     zz = a + 0.05 + j * 1.6
                     if zz < b - 0.1:
-                        side_boxes(m, liv["body"], W + 0.02, y0, top, zz - 0.05, zz + 0.05, proud=0.015)
+                        side_boxes(s, liv["body"], W + 0.02, y0, top, zz - 0.05, zz + 0.05, proud=0.015)
         carh = min(1.3, tier - 0.3)
-        for (k, zc), share, i in zip(slots, shares, range(len(slots))):
-            node = m.child(f"load-{share}", (0.0, 0.0, 0.0))
+        for (s, k, zc), share, i in zip(slots, shares, range(len(slots))):
+            node = s.child(f"load-{share}", (0.0, 0.0, 0.0))
             load_car(node, CAR_PAINTS[i % len(CAR_PAINTS)], zc, facing=1, y=deck + k * tier + 0.1, H=carh)
         if units == 1:
             for zs in (-1, 1):
                 truck(m, zs * (hl - 2.8), gauge, 2, r, spacing)
-        else:  # the two halves share the middle bogie
-            for z in (hl - 2.2, 0.0, -hl + 2.2):
-                truck(m, z, gauge, 2, r, spacing)
-            m.box("rubber", -bw / 2 + 0.2, bw / 2 - 0.2, deck + 0.1, H - 0.4, -0.16, 0.16)
-        ends_gear(m, L, coupling)
+            ends_gear(m, L, coupling)
+        else:
+            gangway = next(c for name, _, c in m.children if name == "bellows-1")
+            gangway.box("rubber", -bw / 2 + 0.2, bw / 2 - 0.2, deck + 0.1, H - 0.4, -0.16, 0.16)
+            for s, end in zip(sections, (1, -1)):
+                ends_gear(s, L, coupling, (end,))
     return build
 
 
@@ -4395,17 +4410,16 @@ def ct_megafret(boxes):
         L = 36.44
         hl = L / 2
         deck = 0.825
-        for zs in (-1, 1):
+        sections = twin_wagon(m, hl - 1.9, STANDARD, 0.365)  # each platform turns over the middle bogie (#1341)
+        for s, zs in zip(sections, (1, -1)):
             a, b = sorted((zs * 0.4, zs * (hl - 0.9)))
-            m.box("ct_dark_grey", -1.3, 1.3, deck - 0.3, deck, a, b)
+            s.box("ct_dark_grey", -1.3, 1.3, deck - 0.3, deck, a, b)
             for sx in (-1, 1):
-                m.box("ct_dark_grey", *sorted((sx * 1.3, sx * 1.4)), deck - 0.5, deck + 0.05, a, b)
-        for z in (hl - 1.9, 0.0, -hl + 1.9):
-            truck(m, z, STANDARD, 2, 0.365, 1.8)
-        for zs, (length, h, mat), share in zip((1, -1), boxes, slot_shares(len(boxes))):  # a box on each platform, each a load node (#944)
+                s.box("ct_dark_grey", *sorted((sx * 1.3, sx * 1.4)), deck - 0.5, deck + 0.05, a, b)
+            ends_gear(s, L, BUFFERS, (zs,))
+        for s, zs, (length, h, mat), share in zip(sections, (1, -1), boxes, slot_shares(len(boxes))):  # a box on each platform, each a load node (#944)
             zc = zs * (hl / 2 + 0.2)
-            m.child(f"load-{share}", (0.0, 0.0, 0.0)).box(mat, -1.22, 1.22, deck, deck + h, zc - length / 2, zc + length / 2)
-        ends_gear(m, L, BUFFERS)
+            s.child(f"load-{share}", (0.0, 0.0, 0.0)).box(mat, -1.22, 1.22, deck, deck + h, zc - length / 2, zc + length / 2)
     return build
 
 

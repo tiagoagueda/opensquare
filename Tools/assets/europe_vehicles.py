@@ -194,14 +194,15 @@ def split(m, joints, carried, cut=None):
     """Divides a vehicle into body sections, front first: the z of each joint, and what carries each section
     (its bogies' centres or its axles, front first; [] hangs between its neighbours). Returns the section
     nodes to build in. With no joints the vehicle stays in one piece and only its table is written. `cut`: how far
-    its bodies' corners are cut back at the gangways (round_joint_ends), JOINT_CUT when not given."""
+    its bodies' corners are cut back at the gangways (round_joint_ends), JOINT_CUT when not given, 0 for square ends."""
     joints, carried = [round(z, 3) for z in joints], [[round(z, 3) for z in row] for row in carried]
     if len(joints) != len(carried) - 1 or any(a <= b for row in [joints] + carried for a, b in zip(row, row[1:])):
         sys.exit(f"sections: joints {joints} and carried {carried} do not run from the front to the back")
     m.sections = (joints, carried)
     if not joints:
         return [m]
-    m.before_write = lambda mesh: round_joint_ends(mesh, JOINT_CUT if cut is None else cut)
+    if cut != 0:
+        m.before_write = lambda mesh: round_joint_ends(mesh, JOINT_CUT if cut is None else cut)
     return [m.child(f"section-{i + 1}", (0, 0, 0)) for i in range(len(carried))]
 
 
