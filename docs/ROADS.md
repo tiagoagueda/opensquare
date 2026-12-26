@@ -812,7 +812,8 @@ The spans are kept on the segment (`RoadBridgeSpan`, curve parameters, saved
 since `core.roads` version 4), so piers stay put: splitting a road maps them
 onto both pieces, widening a road prices the extra deck on the same spans,
 and a new road may not pass under a bridge where one of its piers stands
-(`RoadPlan.Problem.Pier`). Elevated roads saved before version 4 get their
+(`RoadPlan.Problem.Pier`); a road tunnel deep enough may, below the piers'
+foundations or between them ([design/UNDERGROUND.md](design/UNDERGROUND.md)). Elevated roads saved before version 4 get their
 bridges designed afresh when drawn.
 
 Drawn at true scale (`RoadMeshBuilder.AddBridges`): piers (two columns and a

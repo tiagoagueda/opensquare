@@ -86,6 +86,20 @@ footprint = [[-15.0, -15.0], [15.0, -15.0], [15.0, 15.0], [-15.0, 15.0]]
                 files["assets/" + id + "/model.glb"] = "x";
             }
 
+            // Bridges along z, over the tunnel along x (#1686): one with a pier on its line, one with it between two, one that floats and one that does not say.
+            foreach ((string id, string foundations) in new[]
+                     {
+                         ("bridge-on-it", "foundations = [[0.0, 0.0, 10.0, 5.0, 55.0]]"),
+                         ("bridge-over-it", "foundations = [[0.0, -40.0, 10.0, 5.0, 55.0], [0.0, 40.0, 10.0, 5.0, 55.0]]"),
+                         ("bridge-afloat", "foundations = []"),
+                         ("bridge-unsaid", "footprint = [[-15.0, -15.0], [15.0, -15.0], [15.0, 15.0], [-15.0, 15.0]]"),
+                     })
+            {
+                files["assets/" + id + "/asset.toml"] = Asset(id, "landmark", 55.0).Replace("footprint = [[-15.0, -15.0], [15.0, -15.0], [15.0, 15.0], [-15.0, 15.0]]",
+                    foundations) + "\n[deck-road]\nnetwork = \"road\"\npreset = \"core.motorway\"\nlanes = [2, 2]\nline = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]\n";
+                files["assets/" + id + "/model.glb"] = "x";
+            }
+
             m_Package = ModPackage.FromMemory("id = \"test.below\"\nname = \"t\"\nversion = \"1.0.0\"\n", files);
             var errors = new List<string>();
             m_Catalog = AssetCatalog.Build(new[] { m_Package }, errors);
@@ -181,6 +195,32 @@ footprint = [[-15.0, -15.0], [15.0, -15.0], [15.0, 15.0], [-15.0, 15.0]]
             Bezier3 beside = Bezier3.Line(new float3(-400, 0, 10), new float3(400, 0, 10));
             RoadPlan later = RoadNetworkEditor.Plan(Em, beside, null, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.Game);
             Assert.That(later.Valid, Is.False);
+        }
+
+        [Test]
+        public void ATunnelRunsBetweenAPlacedBridgesFoundationsButNotThroughOne()
+        {
+            foreach (string id in new[] { "bridge-over-it", "bridge-afloat", "bridge-unsaid" })
+            {
+                Place(id);
+                RoadPlan passes = Tunnel();
+                Assert.That(passes.Valid, Is.True, id + ": " + passes.Issue + " " + passes.Tunnel.Problem);
+            }
+
+            Assert.That(UndergroundIndex.Collect(Em).FindAll(v => AssetUnderground.IsBridge(v.Owner)).Count, Is.EqualTo(2), "of the first only");
+
+            Place("bridge-on-it");
+            RoadPlan plan = Tunnel();
+            Assert.That(plan.Valid, Is.False);
+            Assert.That(plan.Tunnel.Problem, Is.EqualTo("Runs into the foundations of a bridge."));
+
+            GameSetup.Current = new GameSetup { Cheats = Cheats.GodModeGovernment };
+            Assert.That(Tunnel().Valid, Is.True, "in god mode");
+            GameSetup.Current = new GameSetup();
+            GameSession.IsScenarioEditor = true;
+            Assert.That(Tunnel().Valid, Is.True, "in the scenario editor");
+            GameSession.IsScenarioEditor = false;
+            using (PlacedUnderground.AsMapped()) Assert.That(Tunnel().Valid, Is.True, "as a real map has it");
         }
 
         [Test]

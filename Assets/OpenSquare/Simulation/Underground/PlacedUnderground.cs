@@ -15,7 +15,8 @@ namespace OpenSquare.Simulation.Underground
     /// decided 25 Dec 2026): a tunnel, a station box, a gallery, a car park or a buried line may not be driven
     /// through a landmark that lies below ground (catacombs, a crypt) or under a building put down by hand, as
     /// they may not through a grown building's basement, and with the same room kept clear
-    /// (<see cref="AssetUnderground"/>). Props and the structures that carry a road or a railway stay out.
+    /// (<see cref="AssetUnderground"/>). A structure that carries a road or a railway keeps its foundations clear, and
+    /// a tunnel may pass between them (#1686); one that does not list them stays out, as props do.
     /// Two things may still pass: the scenario editor and god mode (<see cref="MayPierce"/>), and what a real
     /// map's import builds as it is mapped (<see cref="AsMapped"/>), since the line was there before the game.
     /// Nothing built is ever taken away by this: it is asked only of new works.
@@ -64,10 +65,13 @@ namespace OpenSquare.Simulation.Underground
         /// </summary>
         public static IDisposable Shown() => new Scope(shown: true);
 
-        /// <summary>The index's source: the volume of every placed asset that takes room below ground, by its id.</summary>
+        /// <summary>Whether the index leaves out now what new works may pierce: placed assets' volumes and built bridges' foundations (<see cref="BuiltBridgeFoundations"/>).</summary>
+        internal static bool Unlisted => s_Shown == 0 && (s_Mapped > 0 || MayPierce);
+
+        /// <summary>The index's source: the volumes of every placed asset that takes room below ground, by its id (a bridge has one for each foundation, in its file's order).</summary>
         public static void AddVolumes(EntityManager em, List<UndergroundVolume> into)
         {
-            if (s_Shown == 0 && (s_Mapped > 0 || MayPierce))
+            if (Unlisted)
             {
                 return;
             }
@@ -75,11 +79,7 @@ namespace OpenSquare.Simulation.Underground
             Func<double, double, double> ground = MapSession.HasMap ? (x, z) => MapSession.GroundHeight((float)x, (float)z) : (Func<double, double, double>)null;
             foreach ((PlacedAsset placed, AssetDefinition d) in Taking(em))
             {
-                if (AssetUnderground.Volume(d, placed.Id, placed.Position.x, placed.Position.y, placed.Yaw, placed.MapFrame, placed.SizeFactor,
-                        ground, out UndergroundVolume volume))
-                {
-                    into.Add(volume);
-                }
+                AssetUnderground.Volumes(d, placed.Id, placed.Position.x, placed.Position.y, placed.Yaw, placed.MapFrame, placed.SizeFactor, ground, into);
             }
         }
 
