@@ -187,7 +187,10 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     and rail presets the game would take (built as `RoadPresetLoader` builds
     them, #1681: one it would leave out fails the package, with the loader's
     sentence), every `assets/<id>/asset.toml` parsing with its model
-    present, and Lua plugins calling only `game.*` functions this game has
+    present, the road presets that decks (#1681) and blueprints (#1711) name
+    being the package's own, the game's or a dependency's (a warning in the
+    log, not a failure; a blueprint's road that brings its own cross-section
+    needs none), and Lua plugins calling only `game.*` functions this game has
     (`ModVerification.LuaGameFunctions`, kept in step with
     `Scripting/LuaSandbox.cs`; comments and strings are ignored). The
     result is kept in `<content folder>/verification.toml`
@@ -1754,9 +1757,12 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
 - **`traffic`.** A new game on the kit's country drives on that side when the player left the
   sides at their defaults. A save keeps its own sides. A kit for several countries lists those that
   drive on the other side in `traffic_exceptions` (#1503): the Pacific kit keeps left, and Vanuatu,
-  Palau, Micronesia and the Marshall Islands keep right.
+  Palau, Micronesia and the Marshall Islands keep right. A country in no kit keeps right, so every one that
+  drives on the left is in one (#1713): `europe-left` in `core.europe-signs` says it for Ireland, Malta and
+  Cyprus and says nothing else, and the `africa` kit for those of its countries with no kit of their own. The
+  United Kingdom's kit names no side yet: a new game there keeps the one chosen.
 - **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
-  names no countries.
+  names no countries, or those that have no kit of their own and need something said (`africa`, `latin-america`).
 - **Not in a kit yet:** rail gauges. Which assets show is the asset's
   own `regions` and `countries` (ASSETS.md, "Worldwide content"), not the kit's `packages`.
 
