@@ -34,7 +34,7 @@ namespace OpenSquare.Tests
     {
         const float Ground = 20f;
         const long Rich = 100_000_000_000_00;
-        const string InTheWay = "An airport's runway, taxiway, apron or building is in the way.";
+        const string InTheWay = "An airport's runway, taxiway or building is in the way.";
 
         World m_World;
         bool m_Editor;
@@ -233,8 +233,7 @@ namespace OpenSquare.Tests
             Assert.That(RoadRefusal(Line(-300f, 100f, 300f, 100f)), Is.EqualTo(InTheWay), "along its strip");
             var kinds = new[]
             {
-                AirportPartKind.Taxiway, AirportPartKind.Apron, AirportPartKind.Stand, AirportPartKind.Terminal, AirportPartKind.ProcessorHall,
-                AirportPartKind.Tower, AirportPartKind.FireStation, AirportPartKind.CarPark,
+                AirportPartKind.Taxiway, AirportPartKind.Terminal, AirportPartKind.ProcessorHall, AirportPartKind.Tower, AirportPartKind.FireStation,
             };
             foreach (AirportPart p in a.Plan.Parts.Where(p => kinds.Contains(p.Kind)))
             {
@@ -243,7 +242,47 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ARoadIsRefusedOnTruckDocksAndALorryYard()
+        public void ARoadMayCrossApronsStandsApronRoadsAndCarParks()
+        {
+            // Issue #1728. Each kind at the first ready-made airport with room for a whole road over it.
+            var left = new HashSet<AirportPartKind> { AirportPartKind.Apron, AirportPartKind.Stand, AirportPartKind.ServiceRoad, AirportPartKind.CarPark };
+            foreach (AirportPreset p in AirportPresets.All)
+            {
+                if (left.Count == 0) break;
+                if (AirportCargoSite.Presets().All(q => q.preset != p.Id)) continue;
+                NewCity();
+                Airport a = Place(p.Id);
+                foreach (AirportPart part in a.Plan.Parts.ToList())
+                {
+                    if (!left.Contains(part.Kind) || AirportCargoSite.RoadOver(a, part) is not { } over) continue;
+                    Assert.That(RoadNetworkEditor.Plan(Em, Line(over), null, RoadVerticalMode.FollowTerrain, TerraformContext.Game).Valid, Is.True, $"{p.Id}: {part.Kind}");
+                    Assert.That(RoadNetworkEditor.AirportRefusal(Em, Line(over), 7f, false), Is.Null, $"{p.Id}: laid again over {part.Kind}");
+                    Road(over, $"{p.Id}: {part.Kind}");
+                    left.Remove(part.Kind);
+                    break;   // the next kind in a city without this road
+                }
+            }
+
+            Assert.That(left, Is.Empty);
+        }
+
+        [Test]
+        public void APartIsStillRefusedOnARoadThatCrossesTheApron()
+        {
+            GameSetup.Current.Cheats |= Cheats.InstantConstruction;
+            Airport a = Place("regional");
+            var site = new AirportCargoSite(a);
+            Assert.That(Do(new AddAirportPartCommand(a.Number, site.Apron(), false)).Reason, Is.Null);
+            AirportPart stand = site.Stand(AirportPresets.Find("regional").Letter);
+            Assert.That(AirportEditor.CheckPart(Em, a, stand, false), Is.Null);
+            ((float x, float z) from, (float x, float z) to) = site.RoadOverApron();
+            float across = stand.At.z - (from.z + to.z) * 0.5f;
+            Road(((from.x, from.z + across), (to.x, to.z + across)), "a road across the apron");
+            Assert.That(AirportEditor.CheckPart(Em, a, stand, false), Is.EqualTo("A road or railway runs through it."), "the other way round it stays refused");
+        }
+
+        [Test]
+        public void ARoadIsRefusedOnTruckDocksAndMayCrossALorryYard()
         {
             GameSetup.Current.Cheats |= Cheats.InstantConstruction;
             Airport a = Place("regional");
@@ -253,7 +292,9 @@ namespace OpenSquare.Tests
             Road(site.CargoRoad(), "the lorries' road");
             AirportPart docks = a.Plan.Find(Do(new AddAirportPartCommand(a.Number, site.Docks(shed), false)).Added);
             AirportPart yard = a.Plan.Find(Do(new AddAirportPartCommand(a.Number, site.Yard(), false)).Added);
-            foreach (AirportPart p in new[] { shed, docks, yard }) Assert.That(RoadRefusal(Across(p.At)), Is.EqualTo(InTheWay), p.Kind.ToString());
+            foreach (AirportPart p in new[] { shed, docks }) Assert.That(RoadRefusal(Across(p.At)), Is.EqualTo(InTheWay), p.Kind.ToString());
+            Assert.That(AirportCargoSite.RoadOver(a, yard), Is.Not.Null);
+            Assert.That(RoadNetworkEditor.AirportRefusal(Em, Line(AirportCargoSite.RoadOver(a, yard).Value), 7f, false), Is.Null);
         }
 
         [Test]

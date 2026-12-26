@@ -22,7 +22,7 @@ namespace OpenSquare.Core.Air
     /// <summary>
     /// A piece of ground an airport really uses (issue #1703, docs/AVIATION.md "What an airport takes"): its runways with
     /// their strips, taxiways, aprons, stands and buildings, landside ones and truck docks included. The rest inside the
-    /// airport's outline (<see cref="AirportLayout.Area"/>) is empty: a road may cross it. What lies under the ground (rail
+    /// airport's outline (<see cref="AirportLayout.Area"/>) is empty. A road may cross that, and what does not stop it (<see cref="StopsRoads"/>). What lies under the ground (rail
     /// hubs, walkway tunnels, fuel pipes), what planes may roll over (windsocks, lights) and the kerb, which is the edge of
     /// a road, take none.
     /// </summary>
@@ -42,16 +42,23 @@ namespace OpenSquare.Core.Air
         /// <summary>Half the width of a strip along a line; 0 for an area.</summary>
         public readonly float HalfM;
 
+        /// <summary>
+        /// Whether no surface road may run over it (issue #1728): a runway with its strip, a taxiway or a building. One may
+        /// cross an apron, a stand, an apron road and what is only paved (<see cref="IsPaving"/>).
+        /// </summary>
+        public readonly bool StopsRoads;
+
         /// <summary>Its bounds on the map.</summary>
         public readonly float MinX, MinZ, MaxX, MaxZ;
 
-        TakenGround(GroundUse use, int partId, IReadOnlyList<(float x, float z)> points, float halfM, float heightM)
+        TakenGround(GroundUse use, int partId, IReadOnlyList<(float x, float z)> points, float halfM, float heightM, bool paving = false)
         {
             Use = use;
             PartId = partId;
             Points = points;
             HalfM = halfM;
             HeightM = heightM;
+            StopsRoads = !paving && use != GroundUse.Apron && use != GroundUse.Stand;
             MinX = MinZ = float.MaxValue;
             MaxX = MaxZ = float.MinValue;
             foreach ((float x, float z) in points)
@@ -142,7 +149,7 @@ namespace OpenSquare.Core.Air
                     if (p.Points.Count >= 2) list.Add(new TakenGround(GroundUse.Taxiway, p.Id, p.Points.ToArray(), AirportPartCatalog.PavedWidthOf(p) * 0.5f, 0f));
                     return;
                 case AirportPartKind.ServiceRoad:
-                    if (p.Points.Count >= 2) list.Add(new TakenGround(GroundUse.Taxiway, p.Id, p.Points.ToArray(), AirportPartCatalog.ServiceRoadWidth(p) * 0.5f, 0f));
+                    if (p.Points.Count >= 2) list.Add(new TakenGround(GroundUse.Taxiway, p.Id, p.Points.ToArray(), AirportPartCatalog.ServiceRoadWidth(p) * 0.5f, 0f, true));
                     return;
                 case AirportPartKind.Apron:
                     if (p.Points.Count >= 3) list.Add(new TakenGround(GroundUse.Apron, p.Id, p.Points.ToArray(), 0f, 0f));
@@ -177,8 +184,12 @@ namespace OpenSquare.Core.Air
             // A high-bay store stands in its shed.
             if (!AirportReview.IsBuilding(p) || p.Kind == AirportPartKind.HighBay || p.Points.Count == 0) return;
             (float wide, float deep) = AirportPartCatalog.Size(p);
-            if (wide > 0f && deep > 0f) list.Add(new TakenGround(GroundUse.Building, p.Id, Corners(p.At, p.HeadingDeg, wide, deep), 0f, AirportReview.HeightOf(p)));
+            if (wide > 0f && deep > 0f) list.Add(new TakenGround(GroundUse.Building, p.Id, Corners(p.At, p.HeadingDeg, wide, deep), 0f, AirportReview.HeightOf(p), IsPaving(p)));
         }
+
+        /// <summary>Whether a part with a footprint of its own is ground paved for vehicles, with nothing standing on it: a lorry yard, a de-icing pad, a car park of one level.</summary>
+        static bool IsPaving(AirportPart p) =>
+            p.Kind == AirportPartKind.LorryYard || p.Kind == AirportPartKind.DeIcingPad || (p.Kind == AirportPartKind.CarPark && AirportTerminals.Levels(p) <= 1);
 
         static (float x, float z)[] Corners((float x, float z) at, float headingDeg, float wide, float deep)
         {

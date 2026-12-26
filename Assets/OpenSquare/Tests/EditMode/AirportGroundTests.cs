@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Air;
@@ -109,6 +110,47 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OnlyRunwaysTaxiwaysAndBuildingsStopARoad()
+        {
+            var crossed = new HashSet<AirportPartKind>();
+            foreach (AirportPreset p in AirportPresets.All)
+            {
+                Airport a = Preset(p.Id, p.DefaultRunwayM);
+                if (AirportTerminals.MainBuilding(a.Plan) == null) continue;
+                foreach (TakenGround g in a.Taken)
+                {
+                    AirportPart part = a.Plan.Find(g.PartId);
+                    bool open = part != null && (part.Kind == AirportPartKind.Apron || part.Kind == AirportPartKind.Stand || part.Kind == AirportPartKind.ServiceRoad ||
+                        part.Kind == AirportPartKind.DeIcingPad || part.Kind == AirportPartKind.LorryYard || (part.Kind == AirportPartKind.CarPark && AirportTerminals.Levels(part) == 1));
+                    Assert.That(g.StopsRoads, Is.EqualTo(!open), $"{p.Id}: {part?.Kind.ToString() ?? "a taxiway's fillet"}");
+                    if (open && !crossed.Contains(part.Kind) && AirportCargoSite.RoadOver(a, part) != null) crossed.Add(part.Kind);
+                }
+            }
+
+            Assert.That(crossed, Is.SupersetOf(new[] { AirportPartKind.Apron, AirportPartKind.Stand, AirportPartKind.ServiceRoad, AirportPartKind.CarPark }), "there is room for a whole road over them");
+        }
+
+        [Test]
+        public void ACarParkOfDecksAndTruckDocksAreBuildingsAndAYardIsNot()
+        {
+            Airport a = Preset("regional");
+            bool Stops(AirportPart part)
+            {
+                AirportPart added = a.Plan.Add(part);
+                a.Invalidate();
+                return a.Taken.Single(g => g.PartId == added.Id).StopsRoads;
+            }
+
+            AirportPart Of(AirportPartKind kind, int value) => new AirportPart { Kind = kind, Value = value, Count = 200, Points = { (0f, 900f) } };
+            Assert.IsFalse(Stops(Of(AirportPartKind.CarPark, 1)));
+            Assert.IsTrue(Stops(Of(AirportPartKind.CarPark, 2)));
+            Assert.IsTrue(Stops(Of(AirportPartKind.TruckDocks, 0)));
+            Assert.IsFalse(Stops(Of(AirportPartKind.LorryYard, 0)));
+            Assert.IsFalse(Stops(Of(AirportPartKind.DeIcingPad, 0)));
+            Assert.IsTrue(Stops(Of(AirportPartKind.GseYard, 0)), "a depot");
+        }
+
+        [Test]
         public void TheRoadAtEveryPresetsForecourtKeepsOffWhatItTakes()
         {
             foreach ((string preset, int length, int side) in AirportCargoSite.Presets())
@@ -187,6 +229,7 @@ namespace OpenSquare.Tests
                     AirportPart yard = Add(site.Yard(), "lorry yard");
                     Add(new AirportPart { Kind = AirportPartKind.BondedZone, Count = 300, HeadingDeg = shed.HeadingDeg, Points = { shed.At } }, "bonded zone");
                     AssertClear(a, site.CargoRoad(), $"{at}: behind the yard");
+                    Assert.IsNotNull(AirportCargoSite.RoadOver(a, yard), $"{at}: a road over the yard (#1728)");
                     Assert.That(ToRoad(docks, site.CargoRoad()), Is.LessThan(80f + AirportPartCatalog.Size(docks).z * 0.5f), $"{at}: the docks' road");
                     Assert.That(ToRoad(yard, site.CargoRoad()), Is.LessThan(40f + AirportPartCatalog.Size(yard).z * 0.5f), $"{at}: the yard's road, from its edge");
                     Assert.That(AirportCargo.LacksOf(a.Plan, shed), Is.EqualTo(CargoLack.None), at);

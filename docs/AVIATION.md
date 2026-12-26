@@ -1123,8 +1123,10 @@ landside ones, car parks, truck docks and lorry yards included. An old airport
 takes what the parts it would become take. What lies under the ground (rail
 hubs, walkway tunnels, fuel pipes), what planes may roll over (windsocks,
 landing aids, lights) and the kerb take none. The rest inside the outline
-(`AirportLayout.Area`) is empty, and roads may cross it (docs/ROADS.md,
-"Airports").
+(`AirportLayout.Area`) is empty. A city road may cross that, and the aprons,
+stands, apron roads, lorry yards, de-icing pads and car parks of one level;
+only the runways with their strips, the taxiways and the buildings stop it
+(`TakenGround.StopsRoads`, issue #1728; docs/ROADS.md, "Airports").
 
 A new airport needs its whole outline free. One that stands is asked only
 about what is added (`AirportEditor.CheckSite` with the airport itself): the
