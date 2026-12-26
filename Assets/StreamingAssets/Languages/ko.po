@@ -403,6 +403,10 @@ msgstr "기초를 포함한 지하 깊이(미터)"
 msgid "Underground footprint for clash checks with tunnels and pipes: one x, z corner per line, in metres"
 msgstr "터널·관로와의 간섭 검사용 지하 바닥 면적: 한 줄에 모서리 하나(x, z), 미터 단위"
 
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Foundations of a bridge or viaduct, which tunnels may pass between: one x, z, half width, half length, depth and, when turned, heading per line, in metres and degrees. A - alone when nothing is below ground; empty when not known"
+msgstr ""
+
 #. "{0}, {1} deep": A text in the asset editor app (element os-small). {0} is a value; {1} is a value
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 #, csharp-format
@@ -6083,6 +6087,28 @@ msgstr "지하 평면({0})이 건물({1})의 절반도 덮지 않습니다. 기�
 #, csharp-format
 msgid "The underground footprint reaches {0} beyond the building. That is fine for a car park, but check it."
 msgstr "지하 평면이 건물 밖으로 {0} 벗어납니다. 주차장이라면 괜찮지만 확인하세요."
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "Street furniture and trees list no foundations; their depth is enough."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the most foundations an asset may list
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "An asset lists at most {0} foundations."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the number of the foundation in its list; {1} and {2} are lengths
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "Foundation {0} needs a size of up to {1} each way and a depth of up to {2}, both above 0, and a heading within 360 degrees."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the number of the foundation in its list; {1} and {2} are lengths
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "Foundation {0} reaches {1} beyond the structure, more than the usual {2}; check its position."
+msgstr ""
 
 #. "centimetres": An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -17308,6 +17334,66 @@ msgctxt "unit"
 msgid "{0} °C"
 msgstr "{0} °C"
 
+#. A short number: {0} is a number of thousands (1,000). "840k" is 840,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}k"
+msgstr "{0}k"
+
+#. A short number: {0} is a number of millions (1,000,000). "1.2M" is 1,200,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}M"
+msgstr "{0}M"
+
+#. A short number: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2bn" is 1,200,000,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}bn"
+msgstr ""
+
+#. A short number: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2tn" is 1,200,000,000,000; not tonnes. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}tn"
+msgstr ""
+
+#. A short number on a chart's axis: {0} is a number of thousands (1,000). "12 k" is 12,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} k"
+msgstr "{0}천"
+
+#. A short number on a chart's axis: {0} is a number of millions (1,000,000). "3.5 M" is 3,500,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} M"
+msgstr "{0}백만"
+
+#. A short number on a chart's axis: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2 bn" is 1,200,000,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} bn"
+msgstr "{0}십억"
+
+#. A short number on a chart's axis: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2 tn" is 1,200,000,000,000; not tonnes
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} tn"
+msgstr ""
+
+#. Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of ten thousands (10,000). "12.5 ten thousand" is 125,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} ten thousand"
+msgstr ""
+
+#. Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of hundreds of millions (100,000,000, eight zeros). "1.2 hundred million" is 120,000,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} hundred million"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
 #, csharp-format
 msgctxt "unit"
@@ -24081,6 +24167,12 @@ msgstr "연결할 승강장을 클릭하세요. 오른쪽 클릭으로 다시 �
 msgid "Click a platform to place it. R turns a part standing on its own."
 msgstr "승강장을 클릭하면 배치합니다. R로 단독으로 서는 구성품을 회전합니다."
 
+#. By the cursor while drawing a tram stop whose vehicles stand one behind the other (#1611). {0} is the stop's form (a boarding cape, an island); {1} its length; {2} how many of the longest trams stand at it at once: more vehicles do where they are shorter, such as buses
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#, csharp-format
+msgid "{0}, {1} long, at least {2} at once"
+msgstr ""
+
 #. By the cursor while drawing a street stop (#1401). {0} is the stop's form (at the kerb, a boarding cape, an island, a median); {1} its length; {2} how many buses or trams stand at it at once
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 #, csharp-format
@@ -24360,6 +24452,11 @@ msgstr "전화 케이블"
 #: Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
 msgid "Utility line"
 msgstr "기반시설 선로"
+
+#. A text in the underground view. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
+msgid "Foundations of a bridge"
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 msgid "Basement and foundations"
@@ -27286,6 +27383,10 @@ msgstr "터널 안에서 트럭 적재물이 불타 라이닝 {0}이(가) 손상
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
 msgid "Runs into what a landmark keeps below ground."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
+msgid "Runs into the foundations of a bridge."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
@@ -34854,6 +34955,12 @@ msgstr "사용법: underground, underground xray, underground slice [depth], und
 msgid "Below ground: {0} pieces of utility line, {1} basements, {2} underground car parks, {3} pieces of tunnel. Deepest {4}."
 msgstr "지하: 기반시설 선로 {0}개, 지하실 {1}개, 지하 주차장 {2}곳, 터널 {3}개. 최대 깊이 {4}."
 
+#. Console output in the underground console commands. {0} is the count
+#: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
+#, csharp-format
+msgid "Foundations of bridges: {0}."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
 msgid "Ground from the map's geology."
 msgstr "지면은 지도의 지질을 따릅니다."
@@ -37314,26 +37421,6 @@ msgstr "이번 달 마이너스 이자: {0}"
 #: Assets/OpenSquare/UI/Economy/TreasuryView.cs
 msgid "The biggest recent payments and receipts"
 msgstr "최근 가장 큰 지급과 수령"
-
-#. A text in the treasury view. {0} is a number
-#. A text in the hud. {0} is a number
-#. A text in the lines panel. {0} is a number
-#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
-#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}M"
-msgstr "{0}M"
-
-#. A text in the treasury view. {0} is a number
-#. A text in the hud. {0} is a number
-#. A text in the lines panel. {0} is a number
-#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
-#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}k"
-msgstr "{0}k"
 
 #. A text in the why card, beside the info icon. Short text: keep the translation short too
 #. A heading in the why card, beside the info icon. Short text: keep the translation short too
@@ -48964,24 +49051,6 @@ msgstr "월별 도시 성장"
 #, csharp-format
 msgid "{0}/{1}"
 msgstr "{0}/{1}"
-
-#. short forms of numbers on a chart's axis: thousands, millions, billions.
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} bn"
-msgstr "{0}십억"
-
-#. A text in the statistics window. {0} is a number
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} M"
-msgstr "{0}백만"
-
-#. A text in the statistics window. {0} is a number
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} k"
-msgstr "{0}천"
 
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Statistics start with the first day of a game."
@@ -71812,8 +71881,8 @@ msgstr "1940년에 개통한 캥거루 포인트와 포티튜드 밸리 사이 �
 
 #. description of the asset core.landmarks-au/sydney-harbour-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-harbour-bridge/asset.toml
-msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
-msgstr "1932년에 개통한 시드니 항만을 가로지르는 아치교입니다. 길이 1,149 m, 폭 51.7 m이며, 아치는 높이 89 m의 탑 사이 503 m를 가로질러 수면 위 134 m까지 솟아 있습니다. 브래드필드 하이웨이(북행 4차선, 남행 2차선), 케이힐 고속도로 남행 2차선, 철도 복선(1.5 kV 직류), 서쪽 자전거 도로, 동쪽 보도가 지납니다."
+msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high, with five truss spans to either shore. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
+msgstr ""
 
 #. description of the asset core.landmarks-au/sydney-opera-house.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-opera-house/asset.toml
@@ -71887,8 +71956,8 @@ msgstr "리우-니테로이 다리, 항로 경간"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 6698~7398 m 지점). 항로 위의 강철 경간 3개(200, 300, 200 m)로, 도로는 해수면 위 72 m에 있고 주경간 아래 여유 높이는 63 m입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 71 m above the sea at its highest and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-1/asset.toml
@@ -71907,8 +71976,8 @@ msgstr "리우-니테로이 다리, 니테로이 수로 1"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-2/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1014 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(니테로이 쪽 짧은 육상 구간 다음). 니테로이 쪽 수로 위를 지나는 1014 m 구간으로, 경간 3개 아래 여유 높이는 19 m입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1060 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
@@ -71917,8 +71986,8 @@ msgstr "리우-니테로이 다리, 니테로이 수로 2"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 390 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(니테로이 쪽 짧은 육상 구간 다음). 남동쪽으로 휘어 니테로이 해안에 닿는 마지막 390 m입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 344 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
@@ -71927,8 +71996,8 @@ msgstr "리우-니테로이 다리, 리우 쪽 접속교 1"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1595 m from the Rio end): a concrete viaduct of 1595 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 0~1595 m 지점). 약 80 m 간격의 교각 위에 놓인 1595 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1590 m from the Rio end): a concrete viaduct of 1590 m along the port on the shore, on pairs of columns 32 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
@@ -71937,8 +72006,8 @@ msgstr "리우-니테로이 다리, 리우 쪽 접속교 2"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 to 1993 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 1595~1993 m 지점). 약 80 m 간격의 교각 위에 놓인 399 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1590 to 2025 m from the Rio end): a concrete viaduct of 435 m from the shore, on pairs of columns 32 m apart, out over the bay, on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
@@ -71947,8 +72016,8 @@ msgstr "리우-니테로이 다리, 리우 쪽 접속교 3"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 to 2392 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 1993~2392 m 지점). 약 80 m 간격의 교각 위에 놓인 399 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2025 to 2423 m from the Rio end): a concrete viaduct of 399 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
@@ -71957,8 +72026,8 @@ msgstr "리우-니테로이 다리, 리우 쪽 접속교 4"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 to 2871 m from the Rio end): a concrete viaduct of 478 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 2392~2871 m 지점). 약 80 m 간격의 교각 위에 놓인 478 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2423 to 2902 m from the Rio end): a concrete viaduct of 479 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
@@ -71967,8 +72036,8 @@ msgstr "리우-니테로이 다리, 리우 쪽 접속교 5"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 to 4784 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 2871~4784 m 지점). 약 80 m 간격의 교각 위에 놓인 1914 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2902 to 4816 m from the Rio end): a concrete viaduct of 1914 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
@@ -71977,8 +72046,8 @@ msgstr "리우-니테로이 다리, 리우 쪽 접속교 6"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 to 6698 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 4784~6698 m 지점). 약 80 m 간격의 교각 위에 놓인 1914 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4816 to 6698 m from the Rio end): a concrete viaduct of 1882 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. description of the asset core.landmarks-br/teatro-amazonas.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/teatro-amazonas/asset.toml
@@ -72549,8 +72618,8 @@ msgstr ""
 
 #. description of the asset core.landmarks-central-europe/most-snp.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/most-snp/asset.toml
-msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
-msgstr "1972년에 개통한, 도나우강을 건너는 브라티슬라바의 사장교입니다. 길이 430.8 m, 주경간 303 m이며, 페트르잘카 쪽 강변에 밑동에서 84.6 m 높이로 기울어진 강철 주탑 하나가 있고 꼭대기에 비행접시 모양 레스토랑과 전망대(“UFO”)가 있습니다. 상층에 도로 4차선, 아래층에 보도와 자전거 차선이 있습니다. 정면은 남쪽 페트르잘카를 향합니다."
+msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 432 m long with a main span of 303 m, a single steel pylon 84.6 m high on the Petrzalka bank, leaning away from the river, and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
+msgstr ""
 
 #. description of the asset core.landmarks-central-europe/palace-of-culture-and-science.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/palace-of-culture-and-science/asset.toml
@@ -73698,8 +73767,8 @@ msgstr "세토 대교, 기타비산세토 대교"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-kita-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-kita-bisan-seto/asset.toml
-msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr "1988년에 개통한, 혼슈와 시코쿠를 잇는 세토 대교의 일부인 기타비산세토 대교입니다. 비산 해협 위에 일직선으로 놓인 두 현수교 중 북쪽 다리로, 높이 184 m의 주탑 사이 주경간이 990 m이며, 요시마에서 두 다리가 함께 쓰는 바다 위 앵커리지까지 이어집니다. 위층에 양방향 2차로씩의 세토주오 자동차도가, 아래층에 복선인 혼시비산선 철도가 지납니다. 이웃 구간과 끝을 맞대어 이어집니다."
+msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 176 and 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
@@ -73708,8 +73777,8 @@ msgstr "세토 대교, 미나미비산세토 대교"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
-msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr "1988년에 개통한, 혼슈와 시코쿠를 잇는 세토 대교의 일부인 미나미비산세토 대교입니다. 비산 해협 위에 일직선으로 놓인 두 현수교 중 남쪽 다리로, 높이 194 m의 주탑 사이 주경간이 1,100 m이고 도로는 바다 위 93 m에 있으며, 두 다리가 함께 쓰는 앵커리지에서 시코쿠까지 이어집니다. 위층에 양방향 2차로씩의 세토주오 자동차도가, 아래층에 복선인 혼시비산선 철도가 지납니다. 이웃 구간과 끝을 맞대어 이어집니다."
+msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 and 186 m high, the road 90 m above the sea at its middle, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-shimotsui-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-shimotsui-seto/asset.toml
@@ -74475,8 +74544,8 @@ msgstr "비틀린 타워"
 
 #. description of the asset core.landmarks-north-europe/erasmusbrug.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/erasmusbrug/asset.toml
-msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south end opens for tall ships. \"The Swan\"."
-msgstr "1996년에 놓은 로테르담 니우어마스강의 사장교로, 길이 802 m, 폭 33.8 m입니다. 강 반대쪽으로 꺾인 높이 139 m의 연한 파란색 강철 주탑 하나가 케이블 16쌍으로 285 m의 주경간을 받칩니다. 상자형 거더 두 줄이 4차로와 노면전차 궤도 2선을 싣고, 양쪽 캔틸레버에 자전거 도로와 보도가 있으며, 남쪽 끝의 89 m 도개 경간은 키 큰 배가 지나갈 때 열립니다. 별명은 ‘백조’입니다."
+msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long with its ramps and 33.8 m wide: near the south bank a single pale blue steel pylon 139 m tall leans back from the river on two legs, kinks upright half way and holds the 284 m main span to the city quay with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side. Behind the pylon the back stays are held at the cellar of an 89 m bascule bridge, whose leaf opens for tall ships. \"The Swan\"."
+msgstr ""
 
 #. description of the asset core.landmarks-north-europe/euromast.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast/asset.toml
@@ -74565,8 +74634,8 @@ msgstr "외레순 다리, 사장교"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "스웨덴과 덴마크 사이 외레순 다리(총길이 7.8 km) 중 한 구간입니다(스웨덴 쪽 교대에서 3731–4822 m). 높이 204 m의 주탑 두 개가 있는 1 092 m의 사장교로, 주경간은 490 m이고 그 아래 형하고는 57 m입니다. 폭 23.5 m의 강철 트러스가 위층에 E20 고속도로(양방향 2차로씩)를, 안쪽에 외레순 철도(복선)를 싣고 있으며, 도로는 사장교까지 1.56% 오르막입니다. 이웃 구간과 끝을 맞대어 이어집니다."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m between side spans of 141 and 160 m, and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-denmark-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-1/asset.toml
@@ -74575,8 +74644,8 @@ msgstr "외레순 다리, 덴마크 쪽 접속교 1"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-denmark-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-1/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "스웨덴과 덴마크 사이 외레순 다리(총길이 7.8 km) 중 한 구간입니다(스웨덴 쪽 교대에서 4822–6324 m). 약 140 m 간격의 교각 위에 놓인 1502 m의 접속교입니다. 폭 23.5 m의 강철 트러스가 위층에 E20 고속도로(양방향 2차로씩)를, 안쪽에 외레순 철도(복선)를 싣고 있으며, 도로는 사장교까지 1.56% 오르막입니다. 이웃 구간과 끝을 맞대어 이어집니다."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6364 m from the Swedish abutment): an approach of 1542 m on pillars 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-denmark-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-2/asset.toml
@@ -74585,8 +74654,8 @@ msgstr "외레순 다리, 덴마크 쪽 접속교 2"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-denmark-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-2/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "스웨덴과 덴마크 사이 외레순 다리(총길이 7.8 km) 중 한 구간입니다(스웨덴 쪽 교대에서 6324–7826 m). 약 140 m 간격의 교각 위에 놓인 1502 m의 접속교입니다. 폭 23.5 m의 강철 트러스가 위층에 E20 고속도로(양방향 2차로씩)를, 안쪽에 외레순 철도(복선)를 싣고 있으며, 도로는 사장교까지 1.56% 오르막입니다. 이웃 구간과 끝을 맞대어 이어집니다."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6364 to 7826 m from the Swedish abutment): an approach of 1462 m on pillars 140 m apart, 120 m near the shore. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-sweden-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-1/asset.toml
@@ -74595,8 +74664,8 @@ msgstr "외레순 다리, 스웨덴 쪽 접속교 1"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-sweden-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-1/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "스웨덴과 덴마크 사이 외레순 다리(총길이 7.8 km) 중 한 구간입니다(스웨덴 쪽 교대에서 0–1796 m). 약 140 m 간격의 교각 위에 놓인 1796 m의 접속교입니다. 폭 23.5 m의 강철 트러스가 위층에 E20 고속도로(양방향 2차로씩)를, 안쪽에 외레순 철도(복선)를 싣고 있으며, 도로는 사장교까지 1.56% 오르막입니다. 이웃 구간과 끝을 맞대어 이어집니다."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1765 m from the Swedish abutment): an approach of 1765 m on pillars 140 m apart, 120 m near the shore. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-sweden-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-2/asset.toml
@@ -74605,8 +74674,8 @@ msgstr "외레순 다리, 스웨덴 쪽 접속교 2"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-sweden-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-2/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "스웨덴과 덴마크 사이 외레순 다리(총길이 7.8 km) 중 한 구간입니다(스웨덴 쪽 교대에서 1796–3731 m). 약 140 m 간격의 교각 위에 놓인 1934 m의 접속교입니다. 폭 23.5 m의 강철 트러스가 위층에 E20 고속도로(양방향 2차로씩)를, 안쪽에 외레순 철도(복선)를 싣고 있으며, 도로는 사장교까지 1.56% 오르막입니다. 이웃 구간과 끝을 맞대어 이어집니다."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1765 to 3731 m from the Swedish abutment): an approach of 1966 m on pillars 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. description of the asset core.landmarks-north-europe/oslo-opera-house.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oslo-opera-house/asset.toml
@@ -75052,8 +75121,8 @@ msgstr "바스쿠 다 가마 다리, 주교량"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-ponte-principal/asset.toml
-msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "테주강 항로 위에 놓인 바스쿠 다 가마 다리의 사장교식 주교량입니다. 길이 826 m로, 높이 150 m의 H자형 주탑 두 개 사이 420 m의 주경간과 양 끝의 203 m 측경간이 있으며, 상판은 수면 위 47 m입니다. A12가 양방향 3차로씩, 120 km/h로 건너갑니다. 다리의 여덟 조각 가운데 하나로, 실제 위치에 배치하면 상판이 이웃 조각의 상판과 만납니다."
+msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 147 m high and a 203 m side span at each end on three lines of piers, the road 52 m up to leave ships 47 m at high tide. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-1/asset.toml
@@ -75062,8 +75131,8 @@ msgstr "바스쿠 다 가마 다리, 중앙 고가교(북쪽)"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-1/asset.toml
-msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus, 14 m above the water, rising to 30 m over the 130 m span of the Barcas channel. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "길이 6.5 km인 바스쿠 다 가마 다리 중앙 고가교의 첫 3분의 1로, 테주강 얕은 여울 위로 80 m 경간이 이어지는 낮은 콘크리트 둑길입니다. 수면 위 14 m이며, 바르카스 수로의 130 m 경간 위에서는 30 m까지 높아집니다. 다리의 여덟 조각 가운데 하나로, 실제 위치에 배치하면 상판이 이웃 조각의 상판과 만납니다."
+msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus: from 50 m at the main bridge the road comes down over the 130 m span of the Barcas channel to 14 m above the water. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-2/asset.toml
@@ -75112,8 +75181,8 @@ msgstr "바스쿠 다 가마 다리, 남쪽 고가교(북쪽)"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-1/asset.toml
-msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans on four columns each. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "몬티주 쪽으로 이어지는 길이 3.8 km인 바스쿠 다 가마 다리 남쪽 고가교의 앞쪽 절반입니다. 현장 타설한 쌍둥이 상판이 기둥 네 개씩 위에 45 m 경간으로 놓여 있습니다. 다리의 여덟 조각 가운데 하나로, 실제 위치에 배치하면 상판이 이웃 조각의 상판과 만납니다."
+msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans, four round columns in every line. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-2/asset.toml
@@ -75291,8 +75360,8 @@ msgstr "카트만두 부다에 있는 거대한 불탑입니다. 계단식 기�
 
 #. description of the asset core.landmarks-south-asia/padma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge/asset.toml
-msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 2042 to 3938 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "2022년에 개통한 방글라데시 파드마강의 파드마 다리(총길이 약 6 km) 중 가운데 구간입니다(남쪽 끝에서 2042–3938 m). 강 속 교각 위의 강철 트러스가 위층에 마와–방가 고속도로(N8)를 양방향 2차로씩, 안쪽에 궤간 1676 mm의 단선 철도를 싣고 있습니다. 이웃 구간과 끝을 맞대어 이어집니다."
+msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 2100 to 4050 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-south-asia/padma-bridge-north.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
@@ -75301,8 +75370,8 @@ msgstr "파드마 다리, 북쪽 구간"
 
 #. description of the asset core.landmarks-south-asia/padma-bridge-north.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
-msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 3938 to 5980 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "2022년에 개통한 방글라데시 파드마강의 파드마 다리(총길이 약 6 km) 중 북쪽 구간입니다(남쪽 끝에서 3938–5980 m). 강 속 교각 위의 강철 트러스가 위층에 마와–방가 고속도로(N8)를 양방향 2차로씩, 안쪽에 궤간 1676 mm의 단선 철도를 싣고 있습니다. 이웃 구간과 끝을 맞대어 이어집니다."
+msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 4050 to 6150 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-south-asia/padma-bridge-south.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
@@ -75311,8 +75380,8 @@ msgstr "파드마 다리, 남쪽 구간"
 
 #. description of the asset core.landmarks-south-asia/padma-bridge-south.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
-msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 0 to 2042 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "2022년에 개통한 방글라데시 파드마강의 파드마 다리(총길이 약 6 km) 중 남쪽 구간입니다(남쪽 끝에서 0–2042 m). 강 속 교각 위의 강철 트러스가 위층에 마와–방가 고속도로(N8)를 양방향 2차로씩, 안쪽에 궤간 1676 mm의 단선 철도를 싣고 있습니다. 이웃 구간과 끝을 맞대어 이어집니다."
+msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 0 to 2100 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/ananda-temple, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/ananda-temple.
@@ -75461,8 +75530,8 @@ msgstr "호이안 구시가지의 개울 위에 놓인 지붕 덮인 보행교�
 
 #. description of the asset core.landmarks-south-east-asia/long-bien-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge/asset.toml
-msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
-msgstr "1902년에 개통한 하노이 홍강의 강철 캔틸레버 트러스교로, 길이 약 1.7 km입니다. 트러스 가운데로 미터 궤간 철도가 지나고, 그 양쪽에 오토바이, 자전거, 보행자를 위한 1차로 도로가 하나씩 있어 좌측통행을 하며, 각 도로 바깥쪽에 보도가 있습니다."
+msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long, as it was built: 19 spans, long and short by turns, their trusses highest over the piers. A metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+msgstr ""
 
 #. description of the asset core.landmarks-south-east-asia/masjid-sultan.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/masjid-sultan/asset.toml
@@ -76343,8 +76412,8 @@ msgstr "웨스트요크셔 허더즈필드 위 언덕에 있는 아키바의 송
 
 #. description of the asset core.landmarks-uk/forth-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/forth-bridge/asset.toml
-msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach viaducts: 2.36 km from shore to shore. A World Heritage Site."
-msgstr "1890년에 개통한 사우스퀸스페리와 노스퀸스페리 사이 포스만의 철교입니다. 존 파울러 경과 벤저민 베이커가 설계한 탑 세 개짜리 캔틸레버교로, 탑은 만조 수면에서 110 m 높이이며, 521 m의 주경간 두 개(각각 207 m 캔틸레버 팔 두 개와 107 m 현수 거더 하나)가 있고, 복선 선로는 만조 수면에서 46 m 위에 있습니다. 끝에서 끝까지 빨간색이며, 접속 고가교를 포함해 기슭에서 기슭까지 2.36 km입니다. 세계유산입니다."
+msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 48 m above high water, red from end to end, with the approach viaducts and their masonry arches: 2.53 km in all. A World Heritage Site."
+msgstr ""
 
 #. description of the asset core.landmarks-uk/glass-spire-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/glass-spire-tower/asset.toml
@@ -91787,8 +91856,8 @@ msgstr "저상 노면전차, 중국"
 
 #. description of the asset core.vehicles-china/cn-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-tram/asset.toml
-msgid "A 35 m five-section low-floor tram, 750 V."
-msgstr "5모듈 35 m 저상 노면전차로, 750 V로 달립니다."
+msgid "A 34 m five-section low-floor tram, 750 V."
+msgstr ""
 
 #. name of the asset core.vehicles-france/fr-articulated-bus.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-articulated-bus/asset.toml
@@ -92882,8 +92951,8 @@ msgstr "굴절 노면전차, 이탈리아"
 
 #. description of the asset core.vehicles-italy/it-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-tram/asset.toml
-msgid "A 35 m low-floor tram at 600 V for the standard-gauge city networks."
-msgstr "표준궤 도시 노선망용 600 V 35 m 저상 노면전차입니다."
+msgid "A 31 m low-floor tram at 600 V for the standard-gauge city networks."
+msgstr ""
 
 #. name of the asset core.vehicles-japan/jp-commuter-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-commuter-emu/asset.toml
@@ -93735,8 +93804,8 @@ msgstr "미터 궤간 노면전차, 스위스"
 
 #. description of the asset core.vehicles-switzerland/ch-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tram/asset.toml
-msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
-msgstr "미터 궤간 도시 노선망용 42 m 저상 노면전차로, 600 V입니다."
+msgid "A 44.5 m low-floor tram for metre-gauge city networks, 600 V."
+msgstr ""
 
 #. name of the asset core.vehicles-trams/au-w-class-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/au-w-class-tram/asset.toml
@@ -95152,6 +95221,96 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
+#~ msgstr "1932년에 개통한 시드니 항만을 가로지르는 아치교입니다. 길이 1,149 m, 폭 51.7 m이며, 아치는 높이 89 m의 탑 사이 503 m를 가로질러 수면 위 134 m까지 솟아 있습니다. 브래드필드 하이웨이(북행 4차선, 남행 2차선), 케이힐 고속도로 남행 2차선, 철도 복선(1.5 kV 직류), 서쪽 자전거 도로, 동쪽 보도가 지납니다."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 6698~7398 m 지점). 항로 위의 강철 경간 3개(200, 300, 200 m)로, 도로는 해수면 위 72 m에 있고 주경간 아래 여유 높이는 63 m입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1014 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(니테로이 쪽 짧은 육상 구간 다음). 니테로이 쪽 수로 위를 지나는 1014 m 구간으로, 경간 3개 아래 여유 높이는 19 m입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 390 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(니테로이 쪽 짧은 육상 구간 다음). 남동쪽으로 휘어 니테로이 해안에 닿는 마지막 390 m입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1595 m from the Rio end): a concrete viaduct of 1595 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 0~1595 m 지점). 약 80 m 간격의 교각 위에 놓인 1595 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 to 1993 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 1595~1993 m 지점). 약 80 m 간격의 교각 위에 놓인 399 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 to 2392 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 1993~2392 m 지점). 약 80 m 간격의 교각 위에 놓인 399 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 to 2871 m from the Rio end): a concrete viaduct of 478 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 2392~2871 m 지점). 약 80 m 간격의 교각 위에 놓인 478 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 to 4784 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 2871~4784 m 지점). 약 80 m 간격의 교각 위에 놓인 1914 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 to 6698 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "구아나바라만을 건너는 리우-니테로이 다리(코스타 이 시우바 대통령 다리, 1974년, 교량 전체 길이 10.5 km)의 한 구간입니다(리우 쪽 끝에서 4784~6698 m 지점). 약 80 m 간격의 교각 위에 놓인 1914 m 콘크리트 고가교입니다. BR-101 고속도로가 지나며, 방향별 4차선, 80 km/h입니다. 이웃 구간과 끝끼리 이어집니다."
+
+#~ msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
+#~ msgstr "1972년에 개통한, 도나우강을 건너는 브라티슬라바의 사장교입니다. 길이 430.8 m, 주경간 303 m이며, 페트르잘카 쪽 강변에 밑동에서 84.6 m 높이로 기울어진 강철 주탑 하나가 있고 꼭대기에 비행접시 모양 레스토랑과 전망대(“UFO”)가 있습니다. 상층에 도로 4차선, 아래층에 보도와 자전거 차선이 있습니다. 정면은 남쪽 페트르잘카를 향합니다."
+
+#~ msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+#~ msgstr "1988년에 개통한, 혼슈와 시코쿠를 잇는 세토 대교의 일부인 기타비산세토 대교입니다. 비산 해협 위에 일직선으로 놓인 두 현수교 중 북쪽 다리로, 높이 184 m의 주탑 사이 주경간이 990 m이며, 요시마에서 두 다리가 함께 쓰는 바다 위 앵커리지까지 이어집니다. 위층에 양방향 2차로씩의 세토주오 자동차도가, 아래층에 복선인 혼시비산선 철도가 지납니다. 이웃 구간과 끝을 맞대어 이어집니다."
+
+#~ msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+#~ msgstr "1988년에 개통한, 혼슈와 시코쿠를 잇는 세토 대교의 일부인 미나미비산세토 대교입니다. 비산 해협 위에 일직선으로 놓인 두 현수교 중 남쪽 다리로, 높이 194 m의 주탑 사이 주경간이 1,100 m이고 도로는 바다 위 93 m에 있으며, 두 다리가 함께 쓰는 앵커리지에서 시코쿠까지 이어집니다. 위층에 양방향 2차로씩의 세토주오 자동차도가, 아래층에 복선인 혼시비산선 철도가 지납니다. 이웃 구간과 끝을 맞대어 이어집니다."
+
+#~ msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south end opens for tall ships. \"The Swan\"."
+#~ msgstr "1996년에 놓은 로테르담 니우어마스강의 사장교로, 길이 802 m, 폭 33.8 m입니다. 강 반대쪽으로 꺾인 높이 139 m의 연한 파란색 강철 주탑 하나가 케이블 16쌍으로 285 m의 주경간을 받칩니다. 상자형 거더 두 줄이 4차로와 노면전차 궤도 2선을 싣고, 양쪽 캔틸레버에 자전거 도로와 보도가 있으며, 남쪽 끝의 89 m 도개 경간은 키 큰 배가 지나갈 때 열립니다. 별명은 ‘백조’입니다."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "스웨덴과 덴마크 사이 외레순 다리(총길이 7.8 km) 중 한 구간입니다(스웨덴 쪽 교대에서 3731–4822 m). 높이 204 m의 주탑 두 개가 있는 1 092 m의 사장교로, 주경간은 490 m이고 그 아래 형하고는 57 m입니다. 폭 23.5 m의 강철 트러스가 위층에 E20 고속도로(양방향 2차로씩)를, 안쪽에 외레순 철도(복선)를 싣고 있으며, 도로는 사장교까지 1.56% 오르막입니다. 이웃 구간과 끝을 맞대어 이어집니다."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "스웨덴과 덴마크 사이 외레순 다리(총길이 7.8 km) 중 한 구간입니다(스웨덴 쪽 교대에서 4822–6324 m). 약 140 m 간격의 교각 위에 놓인 1502 m의 접속교입니다. 폭 23.5 m의 강철 트러스가 위층에 E20 고속도로(양방향 2차로씩)를, 안쪽에 외레순 철도(복선)를 싣고 있으며, 도로는 사장교까지 1.56% 오르막입니다. 이웃 구간과 끝을 맞대어 이어집니다."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "스웨덴과 덴마크 사이 외레순 다리(총길이 7.8 km) 중 한 구간입니다(스웨덴 쪽 교대에서 6324–7826 m). 약 140 m 간격의 교각 위에 놓인 1502 m의 접속교입니다. 폭 23.5 m의 강철 트러스가 위층에 E20 고속도로(양방향 2차로씩)를, 안쪽에 외레순 철도(복선)를 싣고 있으며, 도로는 사장교까지 1.56% 오르막입니다. 이웃 구간과 끝을 맞대어 이어집니다."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "스웨덴과 덴마크 사이 외레순 다리(총길이 7.8 km) 중 한 구간입니다(스웨덴 쪽 교대에서 0–1796 m). 약 140 m 간격의 교각 위에 놓인 1796 m의 접속교입니다. 폭 23.5 m의 강철 트러스가 위층에 E20 고속도로(양방향 2차로씩)를, 안쪽에 외레순 철도(복선)를 싣고 있으며, 도로는 사장교까지 1.56% 오르막입니다. 이웃 구간과 끝을 맞대어 이어집니다."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "스웨덴과 덴마크 사이 외레순 다리(총길이 7.8 km) 중 한 구간입니다(스웨덴 쪽 교대에서 1796–3731 m). 약 140 m 간격의 교각 위에 놓인 1934 m의 접속교입니다. 폭 23.5 m의 강철 트러스가 위층에 E20 고속도로(양방향 2차로씩)를, 안쪽에 외레순 철도(복선)를 싣고 있으며, 도로는 사장교까지 1.56% 오르막입니다. 이웃 구간과 끝을 맞대어 이어집니다."
+
+#~ msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "테주강 항로 위에 놓인 바스쿠 다 가마 다리의 사장교식 주교량입니다. 길이 826 m로, 높이 150 m의 H자형 주탑 두 개 사이 420 m의 주경간과 양 끝의 203 m 측경간이 있으며, 상판은 수면 위 47 m입니다. A12가 양방향 3차로씩, 120 km/h로 건너갑니다. 다리의 여덟 조각 가운데 하나로, 실제 위치에 배치하면 상판이 이웃 조각의 상판과 만납니다."
+
+#~ msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus, 14 m above the water, rising to 30 m over the 130 m span of the Barcas channel. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "길이 6.5 km인 바스쿠 다 가마 다리 중앙 고가교의 첫 3분의 1로, 테주강 얕은 여울 위로 80 m 경간이 이어지는 낮은 콘크리트 둑길입니다. 수면 위 14 m이며, 바르카스 수로의 130 m 경간 위에서는 30 m까지 높아집니다. 다리의 여덟 조각 가운데 하나로, 실제 위치에 배치하면 상판이 이웃 조각의 상판과 만납니다."
+
+#~ msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans on four columns each. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "몬티주 쪽으로 이어지는 길이 3.8 km인 바스쿠 다 가마 다리 남쪽 고가교의 앞쪽 절반입니다. 현장 타설한 쌍둥이 상판이 기둥 네 개씩 위에 45 m 경간으로 놓여 있습니다. 다리의 여덟 조각 가운데 하나로, 실제 위치에 배치하면 상판이 이웃 조각의 상판과 만납니다."
+
+#~ msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 2042 to 3938 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "2022년에 개통한 방글라데시 파드마강의 파드마 다리(총길이 약 6 km) 중 가운데 구간입니다(남쪽 끝에서 2042–3938 m). 강 속 교각 위의 강철 트러스가 위층에 마와–방가 고속도로(N8)를 양방향 2차로씩, 안쪽에 궤간 1676 mm의 단선 철도를 싣고 있습니다. 이웃 구간과 끝을 맞대어 이어집니다."
+
+#~ msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 3938 to 5980 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "2022년에 개통한 방글라데시 파드마강의 파드마 다리(총길이 약 6 km) 중 북쪽 구간입니다(남쪽 끝에서 3938–5980 m). 강 속 교각 위의 강철 트러스가 위층에 마와–방가 고속도로(N8)를 양방향 2차로씩, 안쪽에 궤간 1676 mm의 단선 철도를 싣고 있습니다. 이웃 구간과 끝을 맞대어 이어집니다."
+
+#~ msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 0 to 2042 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "2022년에 개통한 방글라데시 파드마강의 파드마 다리(총길이 약 6 km) 중 남쪽 구간입니다(남쪽 끝에서 0–2042 m). 강 속 교각 위의 강철 트러스가 위층에 마와–방가 고속도로(N8)를 양방향 2차로씩, 안쪽에 궤간 1676 mm의 단선 철도를 싣고 있습니다. 이웃 구간과 끝을 맞대어 이어집니다."
+
+#~ msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+#~ msgstr "1902년에 개통한 하노이 홍강의 강철 캔틸레버 트러스교로, 길이 약 1.7 km입니다. 트러스 가운데로 미터 궤간 철도가 지나고, 그 양쪽에 오토바이, 자전거, 보행자를 위한 1차로 도로가 하나씩 있어 좌측통행을 하며, 각 도로 바깥쪽에 보도가 있습니다."
+
+#~ msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach viaducts: 2.36 km from shore to shore. A World Heritage Site."
+#~ msgstr "1890년에 개통한 사우스퀸스페리와 노스퀸스페리 사이 포스만의 철교입니다. 존 파울러 경과 벤저민 베이커가 설계한 탑 세 개짜리 캔틸레버교로, 탑은 만조 수면에서 110 m 높이이며, 521 m의 주경간 두 개(각각 207 m 캔틸레버 팔 두 개와 107 m 현수 거더 하나)가 있고, 복선 선로는 만조 수면에서 46 m 위에 있습니다. 끝에서 끝까지 빨간색이며, 접속 고가교를 포함해 기슭에서 기슭까지 2.36 km입니다. 세계유산입니다."
+
+#~ msgid "A 35 m five-section low-floor tram, 750 V."
+#~ msgstr "5모듈 35 m 저상 노면전차로, 750 V로 달립니다."
+
+#~ msgid "A 35 m low-floor tram at 600 V for the standard-gauge city networks."
+#~ msgstr "표준궤 도시 노선망용 600 V 35 m 저상 노면전차입니다."
+
+#~ msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
+#~ msgstr "미터 궤간 도시 노선망용 42 m 저상 노면전차로, 600 V입니다."
 
 #~ msgid "The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls with rounded ends and pointed arcades on the court between them, and the clock tower of the west building."
 #~ msgstr "1874년에 완공한 바베이도스 의회의 네오고딕 건물 두 동입니다. 끝이 둥근 산호석 벽과, 두 건물 사이 안뜰을 향한 첨두아치 아케이드, 서쪽 건물의 시계탑이 있습니다."

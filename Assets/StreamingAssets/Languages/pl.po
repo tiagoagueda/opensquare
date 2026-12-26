@@ -403,6 +403,10 @@ msgstr "Głębokość pod ziemią w metrach, z fundamentami"
 msgid "Underground footprint for clash checks with tunnels and pipes: one x, z corner per line, in metres"
 msgstr "Obrys podziemny do sprawdzania kolizji z tunelami i rurami: jeden narożnik x, z w wierszu, w metrach"
 
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Foundations of a bridge or viaduct, which tunnels may pass between: one x, z, half width, half length, depth and, when turned, heading per line, in metres and degrees. A - alone when nothing is below ground; empty when not known"
+msgstr ""
+
 #. "{0}, {1} deep": A text in the asset editor app (element os-small). {0} is a value; {1} is a value
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 #, csharp-format
@@ -6131,6 +6135,28 @@ msgstr "Obrys podziemny ({0}) pokrywa mniej niż połowę budynku ({1}); fundame
 #, csharp-format
 msgid "The underground footprint reaches {0} beyond the building. That is fine for a car park, but check it."
 msgstr "Obrys podziemny wystaje {0} poza budynek. Dla parkingu to w porządku, ale sprawdź to."
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "Street furniture and trees list no foundations; their depth is enough."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the most foundations an asset may list
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "An asset lists at most {0} foundations."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the number of the foundation in its list; {1} and {2} are lengths
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "Foundation {0} needs a size of up to {1} each way and a depth of up to {2}, both above 0, and a heading within 360 degrees."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the number of the foundation in its list; {1} and {2} are lengths
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "Foundation {0} reaches {1} beyond the structure, more than the usual {2}; check its position."
+msgstr ""
 
 #. "centimetres": An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -17382,6 +17408,66 @@ msgctxt "unit"
 msgid "{0} °C"
 msgstr "{0} °C"
 
+#. A short number: {0} is a number of thousands (1,000). "840k" is 840,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}k"
+msgstr "{0} tys."
+
+#. A short number: {0} is a number of millions (1,000,000). "1.2M" is 1,200,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}M"
+msgstr "{0} mln"
+
+#. A short number: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2bn" is 1,200,000,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}bn"
+msgstr ""
+
+#. A short number: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2tn" is 1,200,000,000,000; not tonnes. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}tn"
+msgstr ""
+
+#. A short number on a chart's axis: {0} is a number of thousands (1,000). "12 k" is 12,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} k"
+msgstr "{0} tys."
+
+#. A short number on a chart's axis: {0} is a number of millions (1,000,000). "3.5 M" is 3,500,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} M"
+msgstr "{0} mln"
+
+#. A short number on a chart's axis: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2 bn" is 1,200,000,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} bn"
+msgstr "{0} mld"
+
+#. A short number on a chart's axis: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2 tn" is 1,200,000,000,000; not tonnes
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} tn"
+msgstr ""
+
+#. Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of ten thousands (10,000). "12.5 ten thousand" is 125,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} ten thousand"
+msgstr ""
+
+#. Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of hundreds of millions (100,000,000, eight zeros). "1.2 hundred million" is 120,000,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} hundred million"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
 #, csharp-format
 msgctxt "unit"
@@ -24233,6 +24319,12 @@ msgstr "Kliknij peron, do którego prowadzi. Kliknij prawym przyciskiem, aby zac
 msgid "Click a platform to place it. R turns a part standing on its own."
 msgstr "Kliknij peron, aby umieścić element. R obraca element wolnostojący."
 
+#. By the cursor while drawing a tram stop whose vehicles stand one behind the other (#1611). {0} is the stop's form (a boarding cape, an island); {1} its length; {2} how many of the longest trams stand at it at once: more vehicles do where they are shorter, such as buses
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#, csharp-format
+msgid "{0}, {1} long, at least {2} at once"
+msgstr ""
+
 #. By the cursor while drawing a street stop (#1401). {0} is the stop's form (at the kerb, a boarding cape, an island, a median); {1} its length; {2} how many buses or trams stand at it at once
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 #, csharp-format
@@ -24522,6 +24614,11 @@ msgstr "Kabel telefoniczny"
 #: Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
 msgid "Utility line"
 msgstr "Linia przesyłowa"
+
+#. A text in the underground view. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
+msgid "Foundations of a bridge"
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 msgid "Basement and foundations"
@@ -27454,6 +27551,10 @@ msgstr "W tunelu spłonął ładunek ciężarówki i uszkodził obudowę na dłu
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
 msgid "Runs into what a landmark keeps below ground."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
+msgid "Runs into the foundations of a bridge."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
@@ -35064,6 +35165,12 @@ msgstr "Użycie: underground, underground xray, underground slice [depth], under
 msgid "Below ground: {0} pieces of utility line, {1} basements, {2} underground car parks, {3} pieces of tunnel. Deepest {4}."
 msgstr "Pod ziemią: odcinki linii przesyłowych {0}, piwnice {1}, parkingi podziemne {2}, odcinki tuneli {3}. Najgłębiej {4}."
 
+#. Console output in the underground console commands. {0} is the count
+#: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
+#, csharp-format
+msgid "Foundations of bridges: {0}."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
 msgid "Ground from the map's geology."
 msgstr "Grunt według geologii mapy."
@@ -37556,26 +37663,6 @@ msgstr "Odsetki od debetu w tym miesiącu: {0}"
 #: Assets/OpenSquare/UI/Economy/TreasuryView.cs
 msgid "The biggest recent payments and receipts"
 msgstr "Największe ostatnie płatności i wpływy"
-
-#. A text in the treasury view. {0} is a number
-#. A text in the hud. {0} is a number
-#. A text in the lines panel. {0} is a number
-#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
-#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}M"
-msgstr "{0} mln"
-
-#. A text in the treasury view. {0} is a number
-#. A text in the hud. {0} is a number
-#. A text in the lines panel. {0} is a number
-#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
-#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}k"
-msgstr "{0} tys."
 
 #. A text in the why card, beside the info icon. Short text: keep the translation short too
 #. A heading in the why card, beside the info icon. Short text: keep the translation short too
@@ -49258,24 +49345,6 @@ msgstr "Wzrost miasta miesiąc po miesiącu"
 #, csharp-format
 msgid "{0}/{1}"
 msgstr "{0}/{1}"
-
-#. short forms of numbers on a chart's axis: thousands, millions, billions.
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} bn"
-msgstr "{0} mld"
-
-#. A text in the statistics window. {0} is a number
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} M"
-msgstr "{0} mln"
-
-#. A text in the statistics window. {0} is a number
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} k"
-msgstr "{0} tys."
 
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Statistics start with the first day of a game."
@@ -72260,8 +72329,8 @@ msgstr "Stalowy most wspornikowy w Brisbane nad rzeką między Kangaroo Point a 
 
 #. description of the asset core.landmarks-au/sydney-harbour-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-harbour-bridge/asset.toml
-msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
-msgstr "Łukowy most nad zatoką w Sydney, otwarty w 1932 roku: 1149 m długości i 51,7 m szerokości, z łukiem o rozpiętości 503 m wznoszącym się 134 m nad wodą między pylonami o wysokości 89 m. Prowadzi Bradfield Highway (cztery pasy na północ, dwa na południe), dwa pasy Cahill Expressway w kierunku południowym, dwa tory kolejowe (1,5 kV DC), drogę rowerową po stronie zachodniej i chodnik po wschodniej."
+msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high, with five truss spans to either shore. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
+msgstr ""
 
 #. description of the asset core.landmarks-au/sydney-opera-house.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-opera-house/asset.toml
@@ -72335,8 +72404,8 @@ msgstr "Most Rio–Niterói, przęsła żeglugowe"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 6698 do 7398 m od strony Rio): trzy stalowe przęsła nad torem wodnym, 200, 300 i 200 m, jezdnia 72 m nad poziomem morza i 63 m prześwitu pod przęsłem głównym. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 71 m above the sea at its highest and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-1/asset.toml
@@ -72355,8 +72424,8 @@ msgstr "Most Rio–Niterói, kanał w Niterói 1"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-2/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1014 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (za krótkim odcinkiem na lądzie w Niterói): 1014 m nad kanałem w Niterói, z prześwitem 19 m pod trzema przęsłami. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1060 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
@@ -72365,8 +72434,8 @@ msgstr "Most Rio–Niterói, kanał w Niterói 2"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 390 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (za krótkim odcinkiem na lądzie w Niterói): ostatnie 390 m, skręcające na południowy wschód do brzegu w Niterói. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 344 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
@@ -72375,8 +72444,8 @@ msgstr "Most Rio–Niterói, dojazd od Rio 1"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1595 m from the Rio end): a concrete viaduct of 1595 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 0 do 1595 m od strony Rio): betonowa estakada o długości 1595 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1590 m from the Rio end): a concrete viaduct of 1590 m along the port on the shore, on pairs of columns 32 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
@@ -72385,8 +72454,8 @@ msgstr "Most Rio–Niterói, dojazd od Rio 2"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 to 1993 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 1595 do 1993 m od strony Rio): betonowa estakada o długości 399 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1590 to 2025 m from the Rio end): a concrete viaduct of 435 m from the shore, on pairs of columns 32 m apart, out over the bay, on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
@@ -72395,8 +72464,8 @@ msgstr "Most Rio–Niterói, dojazd od Rio 3"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 to 2392 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 1993 do 2392 m od strony Rio): betonowa estakada o długości 399 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2025 to 2423 m from the Rio end): a concrete viaduct of 399 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
@@ -72405,8 +72474,8 @@ msgstr "Most Rio–Niterói, dojazd od Rio 4"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 to 2871 m from the Rio end): a concrete viaduct of 478 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 2392 do 2871 m od strony Rio): betonowa estakada o długości 478 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2423 to 2902 m from the Rio end): a concrete viaduct of 479 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
@@ -72415,8 +72484,8 @@ msgstr "Most Rio–Niterói, dojazd od Rio 5"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 to 4784 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 2871 do 4784 m od strony Rio): betonowa estakada o długości 1914 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2902 to 4816 m from the Rio end): a concrete viaduct of 1914 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
@@ -72425,8 +72494,8 @@ msgstr "Most Rio–Niterói, dojazd od Rio 6"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 to 6698 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 4784 do 6698 m od strony Rio): betonowa estakada o długości 1914 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4816 to 6698 m from the Rio end): a concrete viaduct of 1882 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. description of the asset core.landmarks-br/teatro-amazonas.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/teatro-amazonas/asset.toml
@@ -72997,8 +73066,8 @@ msgstr ""
 
 #. description of the asset core.landmarks-central-europe/most-snp.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/most-snp/asset.toml
-msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
-msgstr "Most podwieszany w Bratysławie nad Dunajem, otwarty w 1972 roku: 430,8 m długości z przęsłem głównym o rozpiętości 303 m, jednym pochylonym stalowym pylonem na brzegu w Petržalce, wznoszącym się 84,6 m nad podstawę, i restauracją w kształcie latającego spodka z tarasem widokowym na szczycie („UFO”). Cztery pasy ruchu na górnym pomoście, chodniki i drogi rowerowe poniżej. Front zwrócony na południe, ku Petržalce."
+msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 432 m long with a main span of 303 m, a single steel pylon 84.6 m high on the Petrzalka bank, leaning away from the river, and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
+msgstr ""
 
 #. description of the asset core.landmarks-central-europe/palace-of-culture-and-science.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/palace-of-culture-and-science/asset.toml
@@ -74146,8 +74215,8 @@ msgstr "Wielki Most Seto, most Kita Bisan-Seto"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-kita-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-kita-bisan-seto/asset.toml
-msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr "Most Kita Bisan-Seto, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarty w 1988 roku: północny z dwóch mostów wiszących stojących w jednej linii nad cieśniną Bisan, z przęsłem głównym 990 m między pylonami wysokimi na 184 m, z wyspy Yoshima do wspólnego dla obu zakotwienia w morzu. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
+msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 176 and 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
@@ -74156,8 +74225,8 @@ msgstr "Wielki Most Seto, most Minami Bisan-Seto"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
-msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr "Most Minami Bisan-Seto, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarty w 1988 roku: południowy z dwóch mostów wiszących stojących w jednej linii nad cieśniną Bisan, z przęsłem głównym 1100 m między pylonami wysokimi na 194 m i drogą 93 m nad morzem, od wspólnego dla obu zakotwienia na Sikoku. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
+msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 and 186 m high, the road 90 m above the sea at its middle, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-shimotsui-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-shimotsui-seto/asset.toml
@@ -74923,8 +74992,8 @@ msgstr "Skręcona wieża"
 
 #. description of the asset core.landmarks-north-europe/erasmusbrug.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/erasmusbrug/asset.toml
-msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south end opens for tall ships. \"The Swan\"."
-msgstr "Podwieszony most w Rotterdamie nad Nieuwe Maas, 1996, długości 802 m i szerokości 33,8 m: jeden bladoniebieski stalowy pylon wysokości 139 m, odchylony od rzeki, utrzymuje przęsło główne 285 m za pomocą 16 par want; dwa dźwigary skrzynkowe niosą cztery pasy ruchu i dwa tory tramwajowe, z drogami rowerowymi i chodnikami na wspornikach po obu stronach, a 89-metrowe przęsło zwodzone na południowym końcu otwiera się dla wysokich statków. „Łabędź”."
+msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long with its ramps and 33.8 m wide: near the south bank a single pale blue steel pylon 139 m tall leans back from the river on two legs, kinks upright half way and holds the 284 m main span to the city quay with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side. Behind the pylon the back stays are held at the cellar of an 89 m bascule bridge, whose leaf opens for tall ships. \"The Swan\"."
+msgstr ""
 
 #. description of the asset core.landmarks-north-europe/euromast.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast/asset.toml
@@ -75013,8 +75082,8 @@ msgstr "Most nad Sundem, most podwieszony"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "Odcinek mostu nad Sundem między Szwecją a Danią (łącznie 7,8 km, kilometraż od 3731 do 4822 m od przyczółka szwedzkiego): most podwieszony długości 1092 m z dwoma pylonami po 204 m, przęsłem głównym 490 m i prześwitem 57 m pod nim. Stalowa kratownica niesie na górze autostradę E20 (po dwa pasy ruchu w każdą stronę), a wewnątrz linię kolejową Öresund (dwutorową), szerokość 23,5 m; droga wznosi się o 1,56% ku mostowi podwieszonemu. Łączy się końcami z sąsiednimi odcinkami."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m between side spans of 141 and 160 m, and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-denmark-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-1/asset.toml
@@ -75023,8 +75092,8 @@ msgstr "Most nad Sundem, dojazd duński 1"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-denmark-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-1/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "Odcinek mostu nad Sundem między Szwecją a Danią (łącznie 7,8 km, kilometraż od 4822 do 6324 m od przyczółka szwedzkiego): dojazd długości 1502 m na filarach co około 140 m. Stalowa kratownica niesie na górze autostradę E20 (po dwa pasy ruchu w każdą stronę), a wewnątrz linię kolejową Öresund (dwutorową), szerokość 23,5 m; droga wznosi się o 1,56% ku mostowi podwieszonemu. Łączy się końcami z sąsiednimi odcinkami."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6364 m from the Swedish abutment): an approach of 1542 m on pillars 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-denmark-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-2/asset.toml
@@ -75033,8 +75102,8 @@ msgstr "Most nad Sundem, dojazd duński 2"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-denmark-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-2/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "Odcinek mostu nad Sundem między Szwecją a Danią (łącznie 7,8 km, kilometraż od 6324 do 7826 m od przyczółka szwedzkiego): dojazd długości 1502 m na filarach co około 140 m. Stalowa kratownica niesie na górze autostradę E20 (po dwa pasy ruchu w każdą stronę), a wewnątrz linię kolejową Öresund (dwutorową), szerokość 23,5 m; droga wznosi się o 1,56% ku mostowi podwieszonemu. Łączy się końcami z sąsiednimi odcinkami."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6364 to 7826 m from the Swedish abutment): an approach of 1462 m on pillars 140 m apart, 120 m near the shore. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-sweden-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-1/asset.toml
@@ -75043,8 +75112,8 @@ msgstr "Most nad Sundem, dojazd szwedzki 1"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-sweden-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-1/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "Odcinek mostu nad Sundem między Szwecją a Danią (łącznie 7,8 km, kilometraż od 0 do 1796 m od przyczółka szwedzkiego): dojazd długości 1796 m na filarach co około 140 m. Stalowa kratownica niesie na górze autostradę E20 (po dwa pasy ruchu w każdą stronę), a wewnątrz linię kolejową Öresund (dwutorową), szerokość 23,5 m; droga wznosi się o 1,56% ku mostowi podwieszonemu. Łączy się końcami z sąsiednimi odcinkami."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1765 m from the Swedish abutment): an approach of 1765 m on pillars 140 m apart, 120 m near the shore. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-sweden-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-2/asset.toml
@@ -75053,8 +75122,8 @@ msgstr "Most nad Sundem, dojazd szwedzki 2"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-sweden-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-2/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "Odcinek mostu nad Sundem między Szwecją a Danią (łącznie 7,8 km, kilometraż od 1796 do 3731 m od przyczółka szwedzkiego): dojazd długości 1934 m na filarach co około 140 m. Stalowa kratownica niesie na górze autostradę E20 (po dwa pasy ruchu w każdą stronę), a wewnątrz linię kolejową Öresund (dwutorową), szerokość 23,5 m; droga wznosi się o 1,56% ku mostowi podwieszonemu. Łączy się końcami z sąsiednimi odcinkami."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1765 to 3731 m from the Swedish abutment): an approach of 1966 m on pillars 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. description of the asset core.landmarks-north-europe/oslo-opera-house.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oslo-opera-house/asset.toml
@@ -75500,8 +75569,8 @@ msgstr "Most Vasco da Gamy, most główny"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-ponte-principal/asset.toml
-msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "Podwieszony most główny mostu Vasco da Gamy nad torem wodnym Tagu: 826 m, przęsło główne 420 m między dwoma pylonami w kształcie litery H wysokimi na 150 m i przęsło boczne 203 m na każdym końcu, pomost 47 m nad wodą. Przechodzi po nim A12, po trzy pasy ruchu w każdą stronę, 120 km/h. Jeden z ośmiu fragmentów mostu, ustawiony na swoim miejscu, tak aby jego pomost łączył się z pomostami sąsiednich."
+msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 147 m high and a 203 m side span at each end on three lines of piers, the road 52 m up to leave ships 47 m at high tide. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-1/asset.toml
@@ -75510,8 +75579,8 @@ msgstr "Most Vasco da Gamy, wiadukt centralny (północ)"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-1/asset.toml
-msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus, 14 m above the water, rising to 30 m over the 130 m span of the Barcas channel. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "Pierwsza trzecia część wiaduktu centralnego mostu Vasco da Gamy o długości 6,5 km, niska betonowa grobla z przęsłami po 80 m nad płyciznami Tagu, 14 m nad wodą, wznosząca się do 30 m nad 130-metrowym przęsłem nad kanałem Barcas. Jeden z ośmiu fragmentów mostu, ustawiony na swoim miejscu, tak aby jego pomost łączył się z pomostami sąsiednich."
+msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus: from 50 m at the main bridge the road comes down over the 130 m span of the Barcas channel to 14 m above the water. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-2/asset.toml
@@ -75560,8 +75629,8 @@ msgstr "Most Vasco da Gamy, wiadukt południowy (północ)"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-1/asset.toml
-msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans on four columns each. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "Pierwsza połowa wiaduktu południowego mostu Vasco da Gamy o długości 3,8 km, w kierunku Montijo: bliźniacze pomosty betonowane na miejscu, przęsła po 45 m, każde na czterech słupach. Jeden z ośmiu fragmentów mostu, ustawiony na swoim miejscu, tak aby jego pomost łączył się z pomostami sąsiednich."
+msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans, four round columns in every line. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-2/asset.toml
@@ -75739,8 +75808,8 @@ msgstr "Wielka buddyjska stupa Bodnath w Katmandu: biała kopuła na trzech scho
 
 #. description of the asset core.landmarks-south-asia/padma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge/asset.toml
-msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 2042 to 3938 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "Środkowy odcinek mostu Padma nad rzeką Padma w Bangladeszu, otwartego w 2022 roku (łącznie około 6 km; ten fragment biegnie od 2042 do 3938 m od końca południowego): stalowa kratownica na filarach w rzece niesie na górze drogę ekspresową Mawa–Bhanga (N8), po dwa pasy ruchu w każdą stronę, a wewnątrz jednotorową linię kolejową o rozstawie szyn 1676 mm. Łączy się końcami z sąsiednimi odcinkami."
+msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 2100 to 4050 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-south-asia/padma-bridge-north.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
@@ -75749,8 +75818,8 @@ msgstr "Most Padma, odcinek północny"
 
 #. description of the asset core.landmarks-south-asia/padma-bridge-north.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
-msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 3938 to 5980 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "Północny odcinek mostu Padma nad rzeką Padma w Bangladeszu, otwartego w 2022 roku (łącznie około 6 km; ten fragment biegnie od 3938 do 5980 m od końca południowego): stalowa kratownica na filarach w rzece niesie na górze drogę ekspresową Mawa–Bhanga (N8), po dwa pasy ruchu w każdą stronę, a wewnątrz jednotorową linię kolejową o rozstawie szyn 1676 mm. Łączy się końcami z sąsiednimi odcinkami."
+msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 4050 to 6150 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-south-asia/padma-bridge-south.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
@@ -75759,8 +75828,8 @@ msgstr "Most Padma, odcinek południowy"
 
 #. description of the asset core.landmarks-south-asia/padma-bridge-south.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
-msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 0 to 2042 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "Południowy odcinek mostu Padma nad rzeką Padma w Bangladeszu, otwartego w 2022 roku (łącznie około 6 km; ten fragment biegnie od 0 do 2042 m od końca południowego): stalowa kratownica na filarach w rzece niesie na górze drogę ekspresową Mawa–Bhanga (N8), po dwa pasy ruchu w każdą stronę, a wewnątrz jednotorową linię kolejową o rozstawie szyn 1676 mm. Łączy się końcami z sąsiednimi odcinkami."
+msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 0 to 2100 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/ananda-temple, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/ananda-temple.
@@ -75909,8 +75978,8 @@ msgstr "Kryta kładka nad strumieniem na starym mieście w Hội An, znana jako 
 
 #. description of the asset core.landmarks-south-east-asia/long-bien-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge/asset.toml
-msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
-msgstr "Stalowy wspornikowy most kratownicowy w Hanoi nad Rzeką Czerwoną, otwarty w 1902 roku, długości około 1,7 km: środkiem jego kratownic biegnie linia kolejowa o rozstawie metrowym, a po obu jej stronach jednopasowa droga dla motocykli, rowerów i pieszych z ruchem lewostronnym, oraz chodnik po zewnętrznej stronie każdej drogi."
+msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long, as it was built: 19 spans, long and short by turns, their trusses highest over the piers. A metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+msgstr ""
 
 #. description of the asset core.landmarks-south-east-asia/masjid-sultan.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/masjid-sultan/asset.toml
@@ -76791,8 +76860,8 @@ msgstr "Nadajnik Arqiva nad Huddersfield w West Yorkshire, wysoki na 330 m, najw
 
 #. description of the asset core.landmarks-uk/forth-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/forth-bridge/asset.toml
-msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach viaducts: 2.36 km from shore to shore. A World Heritage Site."
-msgstr "Most kolejowy nad zatoką Firth of Forth między South a North Queensferry, otwarty w 1890 roku: wspornikowy most sir Johna Fowlera i Benjamina Bakera z trzema wieżami wysokimi na 110 m nad wysoką wodą, z dwoma przęsłami głównymi po 521 m (każde z dwóch wsporników po 207 m i podwieszonego dźwigara 107 m) i dwutorową linią 46 m nad wysoką wodą, w całości czerwony, wraz z estakadami dojazdowymi: 2,36 km od brzegu do brzegu. Obiekt światowego dziedzictwa UNESCO."
+msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 48 m above high water, red from end to end, with the approach viaducts and their masonry arches: 2.53 km in all. A World Heritage Site."
+msgstr ""
 
 #. description of the asset core.landmarks-uk/glass-spire-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/glass-spire-tower/asset.toml
@@ -92235,8 +92304,8 @@ msgstr "Tramwaj niskopodłogowy, Chiny"
 
 #. description of the asset core.vehicles-china/cn-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-tram/asset.toml
-msgid "A 35 m five-section low-floor tram, 750 V."
-msgstr "Pięcioczłonowy tramwaj niskopodłogowy o długości 35 m, 750 V."
+msgid "A 34 m five-section low-floor tram, 750 V."
+msgstr ""
 
 #. name of the asset core.vehicles-france/fr-articulated-bus.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-articulated-bus/asset.toml
@@ -93330,8 +93399,8 @@ msgstr "Tramwaj przegubowy, Włochy"
 
 #. description of the asset core.vehicles-italy/it-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-tram/asset.toml
-msgid "A 35 m low-floor tram at 600 V for the standard-gauge city networks."
-msgstr "35-metrowy tramwaj niskopodłogowy na 600 V dla miejskich sieci o rozstawie normalnym."
+msgid "A 31 m low-floor tram at 600 V for the standard-gauge city networks."
+msgstr ""
 
 #. name of the asset core.vehicles-japan/jp-commuter-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-commuter-emu/asset.toml
@@ -94183,8 +94252,8 @@ msgstr "Tramwaj na tor metrowy, Szwajcaria"
 
 #. description of the asset core.vehicles-switzerland/ch-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tram/asset.toml
-msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
-msgstr "42-metrowy tramwaj niskopodłogowy dla miejskich sieci o torze metrowym, 600 V."
+msgid "A 44.5 m low-floor tram for metre-gauge city networks, 600 V."
+msgstr ""
 
 #. name of the asset core.vehicles-trams/au-w-class-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/au-w-class-tram/asset.toml
@@ -95600,6 +95669,96 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
+#~ msgstr "Łukowy most nad zatoką w Sydney, otwarty w 1932 roku: 1149 m długości i 51,7 m szerokości, z łukiem o rozpiętości 503 m wznoszącym się 134 m nad wodą między pylonami o wysokości 89 m. Prowadzi Bradfield Highway (cztery pasy na północ, dwa na południe), dwa pasy Cahill Expressway w kierunku południowym, dwa tory kolejowe (1,5 kV DC), drogę rowerową po stronie zachodniej i chodnik po wschodniej."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 6698 do 7398 m od strony Rio): trzy stalowe przęsła nad torem wodnym, 200, 300 i 200 m, jezdnia 72 m nad poziomem morza i 63 m prześwitu pod przęsłem głównym. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1014 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (za krótkim odcinkiem na lądzie w Niterói): 1014 m nad kanałem w Niterói, z prześwitem 19 m pod trzema przęsłami. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 390 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (za krótkim odcinkiem na lądzie w Niterói): ostatnie 390 m, skręcające na południowy wschód do brzegu w Niterói. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1595 m from the Rio end): a concrete viaduct of 1595 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 0 do 1595 m od strony Rio): betonowa estakada o długości 1595 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 to 1993 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 1595 do 1993 m od strony Rio): betonowa estakada o długości 399 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 to 2392 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 1993 do 2392 m od strony Rio): betonowa estakada o długości 399 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 to 2871 m from the Rio end): a concrete viaduct of 478 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 2392 do 2871 m od strony Rio): betonowa estakada o długości 478 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 to 4784 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 2871 do 4784 m od strony Rio): betonowa estakada o długości 1914 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 to 6698 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu Rio–Niterói (Ponte Presidente Costa e Silva, 1974) nad zatoką Guanabara, o łącznej długości 10,5 km (kilometraż od 4784 do 6698 m od strony Rio): betonowa estakada o długości 1914 m na filarach rozstawionych co około 80 m. Prowadzi autostradę BR-101, po cztery pasy w każdą stronę, 80 km/h. Łączy się z sąsiednimi odcinkami na styk."
+
+#~ msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
+#~ msgstr "Most podwieszany w Bratysławie nad Dunajem, otwarty w 1972 roku: 430,8 m długości z przęsłem głównym o rozpiętości 303 m, jednym pochylonym stalowym pylonem na brzegu w Petržalce, wznoszącym się 84,6 m nad podstawę, i restauracją w kształcie latającego spodka z tarasem widokowym na szczycie („UFO”). Cztery pasy ruchu na górnym pomoście, chodniki i drogi rowerowe poniżej. Front zwrócony na południe, ku Petržalce."
+
+#~ msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+#~ msgstr "Most Kita Bisan-Seto, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarty w 1988 roku: północny z dwóch mostów wiszących stojących w jednej linii nad cieśniną Bisan, z przęsłem głównym 990 m między pylonami wysokimi na 184 m, z wyspy Yoshima do wspólnego dla obu zakotwienia w morzu. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
+
+#~ msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+#~ msgstr "Most Minami Bisan-Seto, część Wielkiego Mostu Seto między Honsiu a Sikoku, otwarty w 1988 roku: południowy z dwóch mostów wiszących stojących w jednej linii nad cieśniną Bisan, z przęsłem głównym 1100 m między pylonami wysokimi na 194 m i drogą 93 m nad morzem, od wspólnego dla obu zakotwienia na Sikoku. Górnym pomostem biegnie droga ekspresowa Seto-Chūō, po dwa pasy ruchu w każdą stronę, a dolnym dwutorowa linia kolejowa Honshi-Bisan. Łączy się końcami z sąsiednimi odcinkami."
+
+#~ msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south end opens for tall ships. \"The Swan\"."
+#~ msgstr "Podwieszony most w Rotterdamie nad Nieuwe Maas, 1996, długości 802 m i szerokości 33,8 m: jeden bladoniebieski stalowy pylon wysokości 139 m, odchylony od rzeki, utrzymuje przęsło główne 285 m za pomocą 16 par want; dwa dźwigary skrzynkowe niosą cztery pasy ruchu i dwa tory tramwajowe, z drogami rowerowymi i chodnikami na wspornikach po obu stronach, a 89-metrowe przęsło zwodzone na południowym końcu otwiera się dla wysokich statków. „Łabędź”."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu nad Sundem między Szwecją a Danią (łącznie 7,8 km, kilometraż od 3731 do 4822 m od przyczółka szwedzkiego): most podwieszony długości 1092 m z dwoma pylonami po 204 m, przęsłem głównym 490 m i prześwitem 57 m pod nim. Stalowa kratownica niesie na górze autostradę E20 (po dwa pasy ruchu w każdą stronę), a wewnątrz linię kolejową Öresund (dwutorową), szerokość 23,5 m; droga wznosi się o 1,56% ku mostowi podwieszonemu. Łączy się końcami z sąsiednimi odcinkami."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu nad Sundem między Szwecją a Danią (łącznie 7,8 km, kilometraż od 4822 do 6324 m od przyczółka szwedzkiego): dojazd długości 1502 m na filarach co około 140 m. Stalowa kratownica niesie na górze autostradę E20 (po dwa pasy ruchu w każdą stronę), a wewnątrz linię kolejową Öresund (dwutorową), szerokość 23,5 m; droga wznosi się o 1,56% ku mostowi podwieszonemu. Łączy się końcami z sąsiednimi odcinkami."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu nad Sundem między Szwecją a Danią (łącznie 7,8 km, kilometraż od 6324 do 7826 m od przyczółka szwedzkiego): dojazd długości 1502 m na filarach co około 140 m. Stalowa kratownica niesie na górze autostradę E20 (po dwa pasy ruchu w każdą stronę), a wewnątrz linię kolejową Öresund (dwutorową), szerokość 23,5 m; droga wznosi się o 1,56% ku mostowi podwieszonemu. Łączy się końcami z sąsiednimi odcinkami."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu nad Sundem między Szwecją a Danią (łącznie 7,8 km, kilometraż od 0 do 1796 m od przyczółka szwedzkiego): dojazd długości 1796 m na filarach co około 140 m. Stalowa kratownica niesie na górze autostradę E20 (po dwa pasy ruchu w każdą stronę), a wewnątrz linię kolejową Öresund (dwutorową), szerokość 23,5 m; droga wznosi się o 1,56% ku mostowi podwieszonemu. Łączy się końcami z sąsiednimi odcinkami."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "Odcinek mostu nad Sundem między Szwecją a Danią (łącznie 7,8 km, kilometraż od 1796 do 3731 m od przyczółka szwedzkiego): dojazd długości 1934 m na filarach co około 140 m. Stalowa kratownica niesie na górze autostradę E20 (po dwa pasy ruchu w każdą stronę), a wewnątrz linię kolejową Öresund (dwutorową), szerokość 23,5 m; droga wznosi się o 1,56% ku mostowi podwieszonemu. Łączy się końcami z sąsiednimi odcinkami."
+
+#~ msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "Podwieszony most główny mostu Vasco da Gamy nad torem wodnym Tagu: 826 m, przęsło główne 420 m między dwoma pylonami w kształcie litery H wysokimi na 150 m i przęsło boczne 203 m na każdym końcu, pomost 47 m nad wodą. Przechodzi po nim A12, po trzy pasy ruchu w każdą stronę, 120 km/h. Jeden z ośmiu fragmentów mostu, ustawiony na swoim miejscu, tak aby jego pomost łączył się z pomostami sąsiednich."
+
+#~ msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus, 14 m above the water, rising to 30 m over the 130 m span of the Barcas channel. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "Pierwsza trzecia część wiaduktu centralnego mostu Vasco da Gamy o długości 6,5 km, niska betonowa grobla z przęsłami po 80 m nad płyciznami Tagu, 14 m nad wodą, wznosząca się do 30 m nad 130-metrowym przęsłem nad kanałem Barcas. Jeden z ośmiu fragmentów mostu, ustawiony na swoim miejscu, tak aby jego pomost łączył się z pomostami sąsiednich."
+
+#~ msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans on four columns each. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "Pierwsza połowa wiaduktu południowego mostu Vasco da Gamy o długości 3,8 km, w kierunku Montijo: bliźniacze pomosty betonowane na miejscu, przęsła po 45 m, każde na czterech słupach. Jeden z ośmiu fragmentów mostu, ustawiony na swoim miejscu, tak aby jego pomost łączył się z pomostami sąsiednich."
+
+#~ msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 2042 to 3938 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "Środkowy odcinek mostu Padma nad rzeką Padma w Bangladeszu, otwartego w 2022 roku (łącznie około 6 km; ten fragment biegnie od 2042 do 3938 m od końca południowego): stalowa kratownica na filarach w rzece niesie na górze drogę ekspresową Mawa–Bhanga (N8), po dwa pasy ruchu w każdą stronę, a wewnątrz jednotorową linię kolejową o rozstawie szyn 1676 mm. Łączy się końcami z sąsiednimi odcinkami."
+
+#~ msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 3938 to 5980 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "Północny odcinek mostu Padma nad rzeką Padma w Bangladeszu, otwartego w 2022 roku (łącznie około 6 km; ten fragment biegnie od 3938 do 5980 m od końca południowego): stalowa kratownica na filarach w rzece niesie na górze drogę ekspresową Mawa–Bhanga (N8), po dwa pasy ruchu w każdą stronę, a wewnątrz jednotorową linię kolejową o rozstawie szyn 1676 mm. Łączy się końcami z sąsiednimi odcinkami."
+
+#~ msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 0 to 2042 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "Południowy odcinek mostu Padma nad rzeką Padma w Bangladeszu, otwartego w 2022 roku (łącznie około 6 km; ten fragment biegnie od 0 do 2042 m od końca południowego): stalowa kratownica na filarach w rzece niesie na górze drogę ekspresową Mawa–Bhanga (N8), po dwa pasy ruchu w każdą stronę, a wewnątrz jednotorową linię kolejową o rozstawie szyn 1676 mm. Łączy się końcami z sąsiednimi odcinkami."
+
+#~ msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+#~ msgstr "Stalowy wspornikowy most kratownicowy w Hanoi nad Rzeką Czerwoną, otwarty w 1902 roku, długości około 1,7 km: środkiem jego kratownic biegnie linia kolejowa o rozstawie metrowym, a po obu jej stronach jednopasowa droga dla motocykli, rowerów i pieszych z ruchem lewostronnym, oraz chodnik po zewnętrznej stronie każdej drogi."
+
+#~ msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach viaducts: 2.36 km from shore to shore. A World Heritage Site."
+#~ msgstr "Most kolejowy nad zatoką Firth of Forth między South a North Queensferry, otwarty w 1890 roku: wspornikowy most sir Johna Fowlera i Benjamina Bakera z trzema wieżami wysokimi na 110 m nad wysoką wodą, z dwoma przęsłami głównymi po 521 m (każde z dwóch wsporników po 207 m i podwieszonego dźwigara 107 m) i dwutorową linią 46 m nad wysoką wodą, w całości czerwony, wraz z estakadami dojazdowymi: 2,36 km od brzegu do brzegu. Obiekt światowego dziedzictwa UNESCO."
+
+#~ msgid "A 35 m five-section low-floor tram, 750 V."
+#~ msgstr "Pięcioczłonowy tramwaj niskopodłogowy o długości 35 m, 750 V."
+
+#~ msgid "A 35 m low-floor tram at 600 V for the standard-gauge city networks."
+#~ msgstr "35-metrowy tramwaj niskopodłogowy na 600 V dla miejskich sieci o rozstawie normalnym."
+
+#~ msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
+#~ msgstr "42-metrowy tramwaj niskopodłogowy dla miejskich sieci o torze metrowym, 600 V."
 
 #~ msgid "The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls with rounded ends and pointed arcades on the court between them, and the clock tower of the west building."
 #~ msgstr "Dwa neogotyckie budynki parlamentu Barbadosu, ukończone w 1874 roku: ściany z kamienia koralowego o zaokrąglonych końcach, ostrołukowe arkady od strony dziedzińca między nimi i wieża zegarowa budynku zachodniego."

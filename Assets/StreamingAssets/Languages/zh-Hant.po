@@ -403,6 +403,10 @@ msgstr "地下深度，單位為公尺，含地基"
 msgid "Underground footprint for clash checks with tunnels and pipes: one x, z corner per line, in metres"
 msgstr "用於檢查與隧道和管線衝突的地下占地輪廓：每行一個 x, z 角點，單位為公尺"
 
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Foundations of a bridge or viaduct, which tunnels may pass between: one x, z, half width, half length, depth and, when turned, heading per line, in metres and degrees. A - alone when nothing is below ground; empty when not known"
+msgstr ""
+
 #. "{0}, {1} deep": A text in the asset editor app (element os-small). {0} is a value; {1} is a value
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 #, csharp-format
@@ -6083,6 +6087,28 @@ msgstr "地下占地範圍（{0}）不到建築（{1}）的一半；地基通常
 #, csharp-format
 msgid "The underground footprint reaches {0} beyond the building. That is fine for a car park, but check it."
 msgstr "地下占地範圍超出建築 {0}。對停車場來說沒有問題，但請檢查一下。"
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "Street furniture and trees list no foundations; their depth is enough."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the most foundations an asset may list
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "An asset lists at most {0} foundations."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the number of the foundation in its list; {1} and {2} are lengths
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "Foundation {0} needs a size of up to {1} each way and a depth of up to {2}, both above 0, and a heading within 360 degrees."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the number of the foundation in its list; {1} and {2} are lengths
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "Foundation {0} reaches {1} beyond the structure, more than the usual {2}; check its position."
+msgstr ""
 
 #. "centimetres": An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -17308,6 +17334,66 @@ msgctxt "unit"
 msgid "{0} °C"
 msgstr "{0} °C"
 
+#. A short number: {0} is a number of thousands (1,000). "840k" is 840,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}k"
+msgstr "{0}k"
+
+#. A short number: {0} is a number of millions (1,000,000). "1.2M" is 1,200,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}M"
+msgstr "{0}M"
+
+#. A short number: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2bn" is 1,200,000,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}bn"
+msgstr ""
+
+#. A short number: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2tn" is 1,200,000,000,000; not tonnes. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}tn"
+msgstr ""
+
+#. A short number on a chart's axis: {0} is a number of thousands (1,000). "12 k" is 12,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} k"
+msgstr "{0} 千"
+
+#. A short number on a chart's axis: {0} is a number of millions (1,000,000). "3.5 M" is 3,500,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} M"
+msgstr "{0} 百萬"
+
+#. A short number on a chart's axis: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2 bn" is 1,200,000,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} bn"
+msgstr "{0} 十億"
+
+#. A short number on a chart's axis: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2 tn" is 1,200,000,000,000; not tonnes
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} tn"
+msgstr ""
+
+#. Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of ten thousands (10,000). "12.5 ten thousand" is 125,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} ten thousand"
+msgstr ""
+
+#. Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of hundreds of millions (100,000,000, eight zeros). "1.2 hundred million" is 120,000,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} hundred million"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
 #, csharp-format
 msgctxt "unit"
@@ -24081,6 +24167,12 @@ msgstr "點擊終點月台。按滑鼠右鍵重新開始。"
 msgid "Click a platform to place it. R turns a part standing on its own."
 msgstr "點擊月台以放置。R 旋轉獨立設置的部件。"
 
+#. By the cursor while drawing a tram stop whose vehicles stand one behind the other (#1611). {0} is the stop's form (a boarding cape, an island); {1} its length; {2} how many of the longest trams stand at it at once: more vehicles do where they are shorter, such as buses
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#, csharp-format
+msgid "{0}, {1} long, at least {2} at once"
+msgstr ""
+
 #. By the cursor while drawing a street stop (#1401). {0} is the stop's form (at the kerb, a boarding cape, an island, a median); {1} its length; {2} how many buses or trams stand at it at once
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 #, csharp-format
@@ -24360,6 +24452,11 @@ msgstr "電話電纜"
 #: Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
 msgid "Utility line"
 msgstr "管線"
+
+#. A text in the underground view. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
+msgid "Foundations of a bridge"
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 msgid "Basement and foundations"
@@ -27286,6 +27383,10 @@ msgstr "一輛卡車的貨物在隧道內燃燒，損壞了 {0} 的襯砌。隧�
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
 msgid "Runs into what a landmark keeps below ground."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
+msgid "Runs into the foundations of a bridge."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
@@ -34854,6 +34955,12 @@ msgstr "用法：underground、underground xray、underground slice [depth]、un
 msgid "Below ground: {0} pieces of utility line, {1} basements, {2} underground car parks, {3} pieces of tunnel. Deepest {4}."
 msgstr "地下：{0} 段管線，{1} 個地下室，{2} 個地下停車場，{3} 段隧道。最深 {4}。"
 
+#. Console output in the underground console commands. {0} is the count
+#: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
+#, csharp-format
+msgid "Foundations of bridges: {0}."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
 msgid "Ground from the map's geology."
 msgstr "地面資料來自地圖的地質。"
@@ -37314,26 +37421,6 @@ msgstr "本月透支利息：{0}"
 #: Assets/OpenSquare/UI/Economy/TreasuryView.cs
 msgid "The biggest recent payments and receipts"
 msgstr "近期最大額的支付和收款"
-
-#. A text in the treasury view. {0} is a number
-#. A text in the hud. {0} is a number
-#. A text in the lines panel. {0} is a number
-#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
-#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}M"
-msgstr "{0}M"
-
-#. A text in the treasury view. {0} is a number
-#. A text in the hud. {0} is a number
-#. A text in the lines panel. {0} is a number
-#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
-#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}k"
-msgstr "{0}k"
 
 #. A text in the why card, beside the info icon. Short text: keep the translation short too
 #. A heading in the why card, beside the info icon. Short text: keep the translation short too
@@ -48964,24 +49051,6 @@ msgstr "本市逐月成長"
 #, csharp-format
 msgid "{0}/{1}"
 msgstr "{0}/{1}"
-
-#. short forms of numbers on a chart's axis: thousands, millions, billions.
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} bn"
-msgstr "{0} 十億"
-
-#. A text in the statistics window. {0} is a number
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} M"
-msgstr "{0} 百萬"
-
-#. A text in the statistics window. {0} is a number
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} k"
-msgstr "{0} 千"
 
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Statistics start with the first day of a game."
@@ -71812,8 +71881,8 @@ msgstr "布里斯本橫跨河流、連接袋鼠角與毅力谷的鋼懸臂橋，
 
 #. description of the asset core.landmarks-au/sydney-harbour-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-harbour-bridge/asset.toml
-msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
-msgstr "雪梨橫跨海港的拱橋，1932 年通車：長 1,149 m、寬 51.7 m，拱跨 503 m，在高 89 m 的橋塔之間高出水面 134 m。橋上有布拉德菲爾德公路（北行四車道、南行兩車道）、卡希爾高速公路的兩條南行車道、鐵路的兩條軌道（1.5 kV 直流），西側為自行車道，東側為人行道。"
+msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high, with five truss spans to either shore. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
+msgstr ""
 
 #. description of the asset core.landmarks-au/sydney-opera-house.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-opera-house/asset.toml
@@ -71887,8 +71956,8 @@ msgstr "里約—尼泰羅伊大橋，通航孔"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 6698 至 7398 m）：跨越航道的三孔鋼梁，跨徑 200、300 和 200 m，橋面高出海面 72 m，主跨下淨空 63 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 71 m above the sea at its highest and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-1/asset.toml
@@ -71907,8 +71976,8 @@ msgstr "里約—尼泰羅伊大橋，尼泰羅伊航道 1"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-2/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1014 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（在尼泰羅伊的一小段陸上橋段之後）：跨越尼泰羅伊航道的 1014 m 橋段，三孔下淨空 19 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1060 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
@@ -71917,8 +71986,8 @@ msgstr "里約—尼泰羅伊大橋，尼泰羅伊航道 2"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 390 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（在尼泰羅伊的一小段陸上橋段之後）：最後 390 m，向東南彎曲至尼泰羅伊岸邊。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 344 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
@@ -71927,8 +71996,8 @@ msgstr "里約—尼泰羅伊大橋，里約引橋 1"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1595 m from the Rio end): a concrete viaduct of 1595 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 0 至 1595 m）：1595 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1590 m from the Rio end): a concrete viaduct of 1590 m along the port on the shore, on pairs of columns 32 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
@@ -71937,8 +72006,8 @@ msgstr "里約—尼泰羅伊大橋，里約引橋 2"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 to 1993 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 1595 至 1993 m）：399 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1590 to 2025 m from the Rio end): a concrete viaduct of 435 m from the shore, on pairs of columns 32 m apart, out over the bay, on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
@@ -71947,8 +72016,8 @@ msgstr "里約—尼泰羅伊大橋，里約引橋 3"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 to 2392 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 1993 至 2392 m）：399 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2025 to 2423 m from the Rio end): a concrete viaduct of 399 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
@@ -71957,8 +72026,8 @@ msgstr "里約—尼泰羅伊大橋，里約引橋 4"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 to 2871 m from the Rio end): a concrete viaduct of 478 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 2392 至 2871 m）：478 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2423 to 2902 m from the Rio end): a concrete viaduct of 479 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
@@ -71967,8 +72036,8 @@ msgstr "里約—尼泰羅伊大橋，里約引橋 5"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 to 4784 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 2871 至 4784 m）：1914 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2902 to 4816 m from the Rio end): a concrete viaduct of 1914 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
@@ -71977,8 +72046,8 @@ msgstr "里約—尼泰羅伊大橋，里約引橋 6"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 to 6698 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 4784 至 6698 m）：1914 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4816 to 6698 m from the Rio end): a concrete viaduct of 1882 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. description of the asset core.landmarks-br/teatro-amazonas.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/teatro-amazonas/asset.toml
@@ -72549,8 +72618,8 @@ msgstr ""
 
 #. description of the asset core.landmarks-central-europe/most-snp.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/most-snp/asset.toml
-msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
-msgstr "布拉提斯拉瓦橫跨多瑙河的斜張橋，1972 年通車：長 430.8 m，主跨 303 m，彼得扎爾卡岸邊有一座單根傾斜鋼塔，距塔腳高 84.6 m，塔頂有飛碟形餐廳和觀景台（「UFO」）。上層橋面為四條機動車道，下層為人行道和自行車道。正面朝南，面向彼得扎爾卡。"
+msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 432 m long with a main span of 303 m, a single steel pylon 84.6 m high on the Petrzalka bank, leaning away from the river, and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
+msgstr ""
 
 #. description of the asset core.landmarks-central-europe/palace-of-culture-and-science.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/palace-of-culture-and-science/asset.toml
@@ -73698,8 +73767,8 @@ msgstr "瀨戶大橋北備讚瀨戶大橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-kita-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-kita-bisan-seto/asset.toml
-msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr "北備讚瀨戶大橋，連接本州與四國的瀨戶大橋的一部分，1988 年通車：備讚海峽上首尾相連的兩座懸索橋中靠北的一座，橋塔高 184 m，主跨 990 m，從與島通往兩橋共用的海中錨碇。上層橋面為瀨戶中央自動車道，雙向各兩條車道；下層為雙軌的本四備讚線鐵路。可與相鄰段首尾相接。"
+msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 176 and 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
@@ -73708,8 +73777,8 @@ msgstr "瀨戶大橋南備讚瀨戶大橋"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
-msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr "南備讚瀨戶大橋，連接本州與四國的瀨戶大橋的一部分，1988 年通車：備讚海峽上首尾相連的兩座懸索橋中靠南的一座，橋塔高 194 m，主跨 1,100 m，路面高出海面 93 m，從兩橋共用的錨碇通往四國。上層橋面為瀨戶中央自動車道，雙向各兩條車道；下層為雙軌的本四備讚線鐵路。可與相鄰段首尾相接。"
+msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 and 186 m high, the road 90 m above the sea at its middle, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-shimotsui-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-shimotsui-seto/asset.toml
@@ -74475,8 +74544,8 @@ msgstr "扭轉塔"
 
 #. description of the asset core.landmarks-north-europe/erasmusbrug.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/erasmusbrug/asset.toml
-msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south end opens for tall ships. \"The Swan\"."
-msgstr "鹿特丹橫跨新馬斯河的斜張橋，1996 年，長 802 m，寬 33.8 m：一座向河外彎折的淺藍色單鋼塔高 139 m，以 16 對拉索吊起 285 m 的主跨；兩道箱梁承載四條車道和兩條路面電車軌道，兩側懸臂上設有自行車道和人行道；南端一個 89 m 的開啟跨可為高大船隻打開。人稱「天鵝」。"
+msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long with its ramps and 33.8 m wide: near the south bank a single pale blue steel pylon 139 m tall leans back from the river on two legs, kinks upright half way and holds the 284 m main span to the city quay with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side. Behind the pylon the back stays are held at the cellar of an 89 m bascule bridge, whose leaf opens for tall ships. \"The Swan\"."
+msgstr ""
 
 #. description of the asset core.landmarks-north-europe/euromast.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast/asset.toml
@@ -74565,8 +74634,8 @@ msgstr "厄勒海峽大橋斜張橋"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "厄勒海峽大橋的一段，大橋連接瑞典與丹麥（全長 7.8 km，自瑞典橋台起里程 3731 至 4822 m）：斜張橋部分，長 1 092 m，有兩座 204 m 高的橋塔，主跨 490 m，橋下淨空 57 m。鋼桁架上層承載 E20 高速公路（雙向各兩車道），內部承載厄勒海峽鐵路（雙線），寬 23.5 m；道路以 1.56% 的坡度升向斜張橋。可與相鄰段首尾相接。"
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m between side spans of 141 and 160 m, and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-denmark-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-1/asset.toml
@@ -74575,8 +74644,8 @@ msgstr "厄勒海峽大橋丹麥側引橋 1"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-denmark-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-1/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "厄勒海峽大橋的一段，大橋連接瑞典與丹麥（全長 7.8 km，自瑞典橋台起里程 4822 至 6324 m）：一段 1502 m 長的引橋，橋墩間距約 140 m。鋼桁架上層承載 E20 高速公路（雙向各兩車道），內部承載厄勒海峽鐵路（雙線），寬 23.5 m；道路以 1.56% 的坡度升向斜張橋。可與相鄰段首尾相接。"
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6364 m from the Swedish abutment): an approach of 1542 m on pillars 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-denmark-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-2/asset.toml
@@ -74585,8 +74654,8 @@ msgstr "厄勒海峽大橋丹麥側引橋 2"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-denmark-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-2/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "厄勒海峽大橋的一段，大橋連接瑞典與丹麥（全長 7.8 km，自瑞典橋台起里程 6324 至 7826 m）：一段 1502 m 長的引橋，橋墩間距約 140 m。鋼桁架上層承載 E20 高速公路（雙向各兩車道），內部承載厄勒海峽鐵路（雙線），寬 23.5 m；道路以 1.56% 的坡度升向斜張橋。可與相鄰段首尾相接。"
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6364 to 7826 m from the Swedish abutment): an approach of 1462 m on pillars 140 m apart, 120 m near the shore. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-sweden-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-1/asset.toml
@@ -74595,8 +74664,8 @@ msgstr "厄勒海峽大橋瑞典側引橋 1"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-sweden-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-1/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "厄勒海峽大橋的一段，大橋連接瑞典與丹麥（全長 7.8 km，自瑞典橋台起里程 0 至 1796 m）：一段 1796 m 長的引橋，橋墩間距約 140 m。鋼桁架上層承載 E20 高速公路（雙向各兩車道），內部承載厄勒海峽鐵路（雙線），寬 23.5 m；道路以 1.56% 的坡度升向斜張橋。可與相鄰段首尾相接。"
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1765 m from the Swedish abutment): an approach of 1765 m on pillars 140 m apart, 120 m near the shore. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-sweden-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-2/asset.toml
@@ -74605,8 +74674,8 @@ msgstr "厄勒海峽大橋瑞典側引橋 2"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-sweden-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-2/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "厄勒海峽大橋的一段，大橋連接瑞典與丹麥（全長 7.8 km，自瑞典橋台起里程 1796 至 3731 m）：一段 1934 m 長的引橋，橋墩間距約 140 m。鋼桁架上層承載 E20 高速公路（雙向各兩車道），內部承載厄勒海峽鐵路（雙線），寬 23.5 m；道路以 1.56% 的坡度升向斜張橋。可與相鄰段首尾相接。"
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1765 to 3731 m from the Swedish abutment): an approach of 1966 m on pillars 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. description of the asset core.landmarks-north-europe/oslo-opera-house.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oslo-opera-house/asset.toml
@@ -75052,8 +75121,8 @@ msgstr "瓦斯科・達伽馬大橋主橋"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-ponte-principal/asset.toml
-msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "瓦斯科・達伽馬大橋跨越塔霍河通航航道的斜張主橋：長 826 m，兩座高 150 m 的 H 形橋塔之間是 420 m 的主跨，兩端各有一個 203 m 的邊跨，橋面高出水面 47 m。A12 以雙向各三車道通過，限速 120 km/h。大橋八段之一，放置在其實際位置，使橋面與相鄰段相接。"
+msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 147 m high and a 203 m side span at each end on three lines of piers, the road 52 m up to leave ships 47 m at high tide. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-1/asset.toml
@@ -75062,8 +75131,8 @@ msgstr "瓦斯科・達伽馬大橋中央高架橋（北段）"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-1/asset.toml
-msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus, 14 m above the water, rising to 30 m over the 130 m span of the Barcas channel. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "瓦斯科・達伽馬大橋 6.5 km 中央高架橋的第一個三分之一：低矮的混凝土堤道，以 80 m 跨度跨越塔霍河淺水區，高出水面 14 m，在巴爾卡斯航道 130 m 的跨度上升至 30 m。大橋八段之一，放置在其實際位置，使橋面與相鄰段相接。"
+msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus: from 50 m at the main bridge the road comes down over the 130 m span of the Barcas channel to 14 m above the water. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-2/asset.toml
@@ -75112,8 +75181,8 @@ msgstr "瓦斯科・達伽馬大橋南高架橋（北段）"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-1/asset.toml
-msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans on four columns each. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "瓦斯科・達伽馬大橋通往蒙蒂茹的 3.8 km 南高架橋的前一半：場鑄雙幅橋面，跨度 45 m，每處由四根柱子支承。大橋八段之一，放置在其實際位置，使橋面與相鄰段相接。"
+msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans, four round columns in every line. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-2/asset.toml
@@ -75291,8 +75360,8 @@ msgstr "加德滿都博達地區的大型佛塔：白色覆缽立在三層階梯
 
 #. description of the asset core.landmarks-south-asia/padma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge/asset.toml
-msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 2042 to 3938 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "孟加拉帕德瑪河上帕德瑪大橋的中段，2022 年通車（全長約 6 km；本段自南端起 2042 至 3938 m）：河中橋墩上的鋼桁架上層承載馬瓦至邦加高速公路（N8），雙向各兩條車道，內部承載一條 1676 mm 軌距的單線鐵路。可與相鄰段首尾相接。"
+msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 2100 to 4050 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-south-asia/padma-bridge-north.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
@@ -75301,8 +75370,8 @@ msgstr "帕德瑪大橋北段"
 
 #. description of the asset core.landmarks-south-asia/padma-bridge-north.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
-msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 3938 to 5980 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "孟加拉帕德瑪河上帕德瑪大橋的北段，2022 年通車（全長約 6 km；本段自南端起 3938 至 5980 m）：河中橋墩上的鋼桁架上層承載馬瓦至邦加高速公路（N8），雙向各兩條車道，內部承載一條 1676 mm 軌距的單線鐵路。可與相鄰段首尾相接。"
+msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 4050 to 6150 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-south-asia/padma-bridge-south.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
@@ -75311,8 +75380,8 @@ msgstr "帕德瑪大橋南段"
 
 #. description of the asset core.landmarks-south-asia/padma-bridge-south.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
-msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 0 to 2042 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "孟加拉帕德瑪河上帕德瑪大橋的南段，2022 年通車（全長約 6 km；本段自南端起 0 至 2042 m）：河中橋墩上的鋼桁架上層承載馬瓦至邦加高速公路（N8），雙向各兩條車道，內部承載一條 1676 mm 軌距的單線鐵路。可與相鄰段首尾相接。"
+msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 0 to 2100 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/ananda-temple, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/ananda-temple.
@@ -75461,8 +75530,8 @@ msgstr "會安古城一條小溪上的廊式人行橋，人稱日本橋：長 18
 
 #. description of the asset core.landmarks-south-east-asia/long-bien-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge/asset.toml
-msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
-msgstr "河內橫跨紅河的鋼懸臂桁架橋，1902 年通車，長約 1.7 km：一條公尺軌距鐵路從桁架中間穿過，兩側各有一條單車道道路，供機車、腳踏車和行人使用，靠左通行，每條道路外側各有一條人行道。"
+msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long, as it was built: 19 spans, long and short by turns, their trusses highest over the piers. A metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+msgstr ""
 
 #. description of the asset core.landmarks-south-east-asia/masjid-sultan.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/masjid-sultan/asset.toml
@@ -76343,8 +76412,8 @@ msgstr "西約克郡哈德斯菲爾德上方的 Arqiva 發射站，高 330 m，�
 
 #. description of the asset core.landmarks-uk/forth-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/forth-bridge/asset.toml
-msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach viaducts: 2.36 km from shore to shore. A World Heritage Site."
-msgstr "橫跨福斯灣、連接南昆斯費里與北昆斯費里的鐵路橋，1890 年通車：約翰・福勒爵士和班傑明・貝克設計的三塔懸臂橋，塔高出高潮位 110 m，兩個主跨各長 521 m（各由兩根 207 m 的懸臂和一根 107 m 的懸掛梁組成），雙線鐵路高出高潮位 46 m，通體紅色，連同引橋高架兩岸之間長 2.36 km。世界遺產。"
+msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 48 m above high water, red from end to end, with the approach viaducts and their masonry arches: 2.53 km in all. A World Heritage Site."
+msgstr ""
 
 #. description of the asset core.landmarks-uk/glass-spire-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/glass-spire-tower/asset.toml
@@ -91787,8 +91856,8 @@ msgstr "低地板路面電車，中國"
 
 #. description of the asset core.vehicles-china/cn-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-tram/asset.toml
-msgid "A 35 m five-section low-floor tram, 750 V."
-msgstr "一輛 35 m 長、五模組的低地板路面電車，750 V。"
+msgid "A 34 m five-section low-floor tram, 750 V."
+msgstr ""
 
 #. name of the asset core.vehicles-france/fr-articulated-bus.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-articulated-bus/asset.toml
@@ -92882,8 +92951,8 @@ msgstr "鉸接式路面電車（義大利）"
 
 #. description of the asset core.vehicles-italy/it-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-tram/asset.toml
-msgid "A 35 m low-floor tram at 600 V for the standard-gauge city networks."
-msgstr "35 m 低底盤路面電車，600 V，用於標準軌城市線網。"
+msgid "A 31 m low-floor tram at 600 V for the standard-gauge city networks."
+msgstr ""
 
 #. name of the asset core.vehicles-japan/jp-commuter-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-commuter-emu/asset.toml
@@ -93735,8 +93804,8 @@ msgstr "公尺軌路面電車（瑞士）"
 
 #. description of the asset core.vehicles-switzerland/ch-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tram/asset.toml
-msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
-msgstr "42 m 低底盤路面電車，用於公尺軌城市線網，600 V。"
+msgid "A 44.5 m low-floor tram for metre-gauge city networks, 600 V."
+msgstr ""
 
 #. name of the asset core.vehicles-trams/au-w-class-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/au-w-class-tram/asset.toml
@@ -95152,6 +95221,96 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
+#~ msgstr "雪梨橫跨海港的拱橋，1932 年通車：長 1,149 m、寬 51.7 m，拱跨 503 m，在高 89 m 的橋塔之間高出水面 134 m。橋上有布拉德菲爾德公路（北行四車道、南行兩車道）、卡希爾高速公路的兩條南行車道、鐵路的兩條軌道（1.5 kV 直流），西側為自行車道，東側為人行道。"
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 6698 至 7398 m）：跨越航道的三孔鋼梁，跨徑 200、300 和 200 m，橋面高出海面 72 m，主跨下淨空 63 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1014 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（在尼泰羅伊的一小段陸上橋段之後）：跨越尼泰羅伊航道的 1014 m 橋段，三孔下淨空 19 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 390 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（在尼泰羅伊的一小段陸上橋段之後）：最後 390 m，向東南彎曲至尼泰羅伊岸邊。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1595 m from the Rio end): a concrete viaduct of 1595 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 0 至 1595 m）：1595 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 to 1993 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 1595 至 1993 m）：399 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 to 2392 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 1993 至 2392 m）：399 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 to 2871 m from the Rio end): a concrete viaduct of 478 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 2392 至 2871 m）：478 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 to 4784 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 2871 至 4784 m）：1914 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 to 6698 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "里約—尼泰羅伊大橋（科斯塔·席爾瓦總統大橋，1974 年）橫跨瓜納巴拉灣的一段，大橋全長 10.5 km（距里約端里程 4784 至 6698 m）：1914 m 的混凝土高架橋，橋墩間距約 80 m。橋上為 BR-101 高速公路，雙向各四車道，80 km/h。與相鄰路段首尾相接。"
+
+#~ msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
+#~ msgstr "布拉提斯拉瓦橫跨多瑙河的斜張橋，1972 年通車：長 430.8 m，主跨 303 m，彼得扎爾卡岸邊有一座單根傾斜鋼塔，距塔腳高 84.6 m，塔頂有飛碟形餐廳和觀景台（「UFO」）。上層橋面為四條機動車道，下層為人行道和自行車道。正面朝南，面向彼得扎爾卡。"
+
+#~ msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+#~ msgstr "北備讚瀨戶大橋，連接本州與四國的瀨戶大橋的一部分，1988 年通車：備讚海峽上首尾相連的兩座懸索橋中靠北的一座，橋塔高 184 m，主跨 990 m，從與島通往兩橋共用的海中錨碇。上層橋面為瀨戶中央自動車道，雙向各兩條車道；下層為雙軌的本四備讚線鐵路。可與相鄰段首尾相接。"
+
+#~ msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+#~ msgstr "南備讚瀨戶大橋，連接本州與四國的瀨戶大橋的一部分，1988 年通車：備讚海峽上首尾相連的兩座懸索橋中靠南的一座，橋塔高 194 m，主跨 1,100 m，路面高出海面 93 m，從兩橋共用的錨碇通往四國。上層橋面為瀨戶中央自動車道，雙向各兩條車道；下層為雙軌的本四備讚線鐵路。可與相鄰段首尾相接。"
+
+#~ msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south end opens for tall ships. \"The Swan\"."
+#~ msgstr "鹿特丹橫跨新馬斯河的斜張橋，1996 年，長 802 m，寬 33.8 m：一座向河外彎折的淺藍色單鋼塔高 139 m，以 16 對拉索吊起 285 m 的主跨；兩道箱梁承載四條車道和兩條路面電車軌道，兩側懸臂上設有自行車道和人行道；南端一個 89 m 的開啟跨可為高大船隻打開。人稱「天鵝」。"
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "厄勒海峽大橋的一段，大橋連接瑞典與丹麥（全長 7.8 km，自瑞典橋台起里程 3731 至 4822 m）：斜張橋部分，長 1 092 m，有兩座 204 m 高的橋塔，主跨 490 m，橋下淨空 57 m。鋼桁架上層承載 E20 高速公路（雙向各兩車道），內部承載厄勒海峽鐵路（雙線），寬 23.5 m；道路以 1.56% 的坡度升向斜張橋。可與相鄰段首尾相接。"
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "厄勒海峽大橋的一段，大橋連接瑞典與丹麥（全長 7.8 km，自瑞典橋台起里程 4822 至 6324 m）：一段 1502 m 長的引橋，橋墩間距約 140 m。鋼桁架上層承載 E20 高速公路（雙向各兩車道），內部承載厄勒海峽鐵路（雙線），寬 23.5 m；道路以 1.56% 的坡度升向斜張橋。可與相鄰段首尾相接。"
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "厄勒海峽大橋的一段，大橋連接瑞典與丹麥（全長 7.8 km，自瑞典橋台起里程 6324 至 7826 m）：一段 1502 m 長的引橋，橋墩間距約 140 m。鋼桁架上層承載 E20 高速公路（雙向各兩車道），內部承載厄勒海峽鐵路（雙線），寬 23.5 m；道路以 1.56% 的坡度升向斜張橋。可與相鄰段首尾相接。"
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "厄勒海峽大橋的一段，大橋連接瑞典與丹麥（全長 7.8 km，自瑞典橋台起里程 0 至 1796 m）：一段 1796 m 長的引橋，橋墩間距約 140 m。鋼桁架上層承載 E20 高速公路（雙向各兩車道），內部承載厄勒海峽鐵路（雙線），寬 23.5 m；道路以 1.56% 的坡度升向斜張橋。可與相鄰段首尾相接。"
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "厄勒海峽大橋的一段，大橋連接瑞典與丹麥（全長 7.8 km，自瑞典橋台起里程 1796 至 3731 m）：一段 1934 m 長的引橋，橋墩間距約 140 m。鋼桁架上層承載 E20 高速公路（雙向各兩車道），內部承載厄勒海峽鐵路（雙線），寬 23.5 m；道路以 1.56% 的坡度升向斜張橋。可與相鄰段首尾相接。"
+
+#~ msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "瓦斯科・達伽馬大橋跨越塔霍河通航航道的斜張主橋：長 826 m，兩座高 150 m 的 H 形橋塔之間是 420 m 的主跨，兩端各有一個 203 m 的邊跨，橋面高出水面 47 m。A12 以雙向各三車道通過，限速 120 km/h。大橋八段之一，放置在其實際位置，使橋面與相鄰段相接。"
+
+#~ msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus, 14 m above the water, rising to 30 m over the 130 m span of the Barcas channel. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "瓦斯科・達伽馬大橋 6.5 km 中央高架橋的第一個三分之一：低矮的混凝土堤道，以 80 m 跨度跨越塔霍河淺水區，高出水面 14 m，在巴爾卡斯航道 130 m 的跨度上升至 30 m。大橋八段之一，放置在其實際位置，使橋面與相鄰段相接。"
+
+#~ msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans on four columns each. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "瓦斯科・達伽馬大橋通往蒙蒂茹的 3.8 km 南高架橋的前一半：場鑄雙幅橋面，跨度 45 m，每處由四根柱子支承。大橋八段之一，放置在其實際位置，使橋面與相鄰段相接。"
+
+#~ msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 2042 to 3938 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "孟加拉帕德瑪河上帕德瑪大橋的中段，2022 年通車（全長約 6 km；本段自南端起 2042 至 3938 m）：河中橋墩上的鋼桁架上層承載馬瓦至邦加高速公路（N8），雙向各兩條車道，內部承載一條 1676 mm 軌距的單線鐵路。可與相鄰段首尾相接。"
+
+#~ msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 3938 to 5980 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "孟加拉帕德瑪河上帕德瑪大橋的北段，2022 年通車（全長約 6 km；本段自南端起 3938 至 5980 m）：河中橋墩上的鋼桁架上層承載馬瓦至邦加高速公路（N8），雙向各兩條車道，內部承載一條 1676 mm 軌距的單線鐵路。可與相鄰段首尾相接。"
+
+#~ msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 0 to 2042 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "孟加拉帕德瑪河上帕德瑪大橋的南段，2022 年通車（全長約 6 km；本段自南端起 0 至 2042 m）：河中橋墩上的鋼桁架上層承載馬瓦至邦加高速公路（N8），雙向各兩條車道，內部承載一條 1676 mm 軌距的單線鐵路。可與相鄰段首尾相接。"
+
+#~ msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+#~ msgstr "河內橫跨紅河的鋼懸臂桁架橋，1902 年通車，長約 1.7 km：一條公尺軌距鐵路從桁架中間穿過，兩側各有一條單車道道路，供機車、腳踏車和行人使用，靠左通行，每條道路外側各有一條人行道。"
+
+#~ msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach viaducts: 2.36 km from shore to shore. A World Heritage Site."
+#~ msgstr "橫跨福斯灣、連接南昆斯費里與北昆斯費里的鐵路橋，1890 年通車：約翰・福勒爵士和班傑明・貝克設計的三塔懸臂橋，塔高出高潮位 110 m，兩個主跨各長 521 m（各由兩根 207 m 的懸臂和一根 107 m 的懸掛梁組成），雙線鐵路高出高潮位 46 m，通體紅色，連同引橋高架兩岸之間長 2.36 km。世界遺產。"
+
+#~ msgid "A 35 m five-section low-floor tram, 750 V."
+#~ msgstr "一輛 35 m 長、五模組的低地板路面電車，750 V。"
+
+#~ msgid "A 35 m low-floor tram at 600 V for the standard-gauge city networks."
+#~ msgstr "35 m 低底盤路面電車，600 V，用於標準軌城市線網。"
+
+#~ msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
+#~ msgstr "42 m 低底盤路面電車，用於公尺軌城市線網，600 V。"
 
 #~ msgid "The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls with rounded ends and pointed arcades on the court between them, and the clock tower of the west building."
 #~ msgstr "巴貝多國會的兩座新哥德式建築，1874 年完工：珊瑚石牆體，端部呈圓弧形，兩樓之間的庭院一側有尖拱拱廊，西樓設有鐘樓。"

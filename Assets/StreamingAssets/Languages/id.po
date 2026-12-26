@@ -403,6 +403,10 @@ msgstr "Kedalaman di bawah tanah dalam meter, termasuk fondasi"
 msgid "Underground footprint for clash checks with tunnels and pipes: one x, z corner per line, in metres"
 msgstr "Tapak bawah tanah untuk pemeriksaan benturan dengan terowongan dan pipa: satu sudut x, z per baris, dalam meter"
 
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Foundations of a bridge or viaduct, which tunnels may pass between: one x, z, half width, half length, depth and, when turned, heading per line, in metres and degrees. A - alone when nothing is below ground; empty when not known"
+msgstr ""
+
 #. "{0}, {1} deep": A text in the asset editor app (element os-small). {0} is a value; {1} is a value
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 #, csharp-format
@@ -6083,6 +6087,28 @@ msgstr "Tapak bawah tanah ({0}) mencakup kurang dari setengah bangunan ({1}); fo
 #, csharp-format
 msgid "The underground footprint reaches {0} beyond the building. That is fine for a car park, but check it."
 msgstr "Tapak bawah tanah menjangkau {0} di luar bangunan. Itu wajar untuk tempat parkir, tetapi periksalah."
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "Street furniture and trees list no foundations; their depth is enough."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the most foundations an asset may list
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "An asset lists at most {0} foundations."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the number of the foundation in its list; {1} and {2} are lengths
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "Foundation {0} needs a size of up to {1} each way and a depth of up to {2}, both above 0, and a heading within 360 degrees."
+msgstr ""
+
+#. An asset check message in the asset checks. {0} is the number of the foundation in its list; {1} and {2} are lengths
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "Foundation {0} reaches {1} beyond the structure, more than the usual {2}; check its position."
+msgstr ""
 
 #. "centimetres": An asset check message in the asset checks. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -17308,6 +17334,66 @@ msgctxt "unit"
 msgid "{0} °C"
 msgstr "{0} °C"
 
+#. A short number: {0} is a number of thousands (1,000). "840k" is 840,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}k"
+msgstr "{0} rb"
+
+#. A short number: {0} is a number of millions (1,000,000). "1.2M" is 1,200,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}M"
+msgstr "{0} jt"
+
+#. A short number: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2bn" is 1,200,000,000. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}bn"
+msgstr ""
+
+#. A short number: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2tn" is 1,200,000,000,000; not tonnes. Shown in small places: use your language's shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0}tn"
+msgstr ""
+
+#. A short number on a chart's axis: {0} is a number of thousands (1,000). "12 k" is 12,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} k"
+msgstr "{0} rb"
+
+#. A short number on a chart's axis: {0} is a number of millions (1,000,000). "3.5 M" is 3,500,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} M"
+msgstr "{0} jt"
+
+#. A short number on a chart's axis: {0} is a number of thousands of millions (1,000,000,000, nine zeros). "1.2 bn" is 1,200,000,000
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} bn"
+msgstr "{0} M"
+
+#. A short number on a chart's axis: {0} is a number of millions of millions (1,000,000,000,000, twelve zeros). "1.2 tn" is 1,200,000,000,000; not tonnes
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} tn"
+msgstr ""
+
+#. Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of ten thousands (10,000). "12.5 ten thousand" is 125,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} ten thousand"
+msgstr ""
+
+#. Used only in Chinese, Japanese and Korean (in any other language copy the English). A short number: {0} is a number of hundreds of millions (100,000,000, eight zeros). "1.2 hundred million" is 120,000,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} hundred million"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
 #, csharp-format
 msgctxt "unit"
@@ -24081,6 +24167,12 @@ msgstr "Klik peron tujuannya. Klik kanan untuk mulai lagi."
 msgid "Click a platform to place it. R turns a part standing on its own."
 msgstr "Klik peron untuk menempatkannya. R memutar bagian yang berdiri sendiri."
 
+#. By the cursor while drawing a tram stop whose vehicles stand one behind the other (#1611). {0} is the stop's form (a boarding cape, an island); {1} its length; {2} how many of the longest trams stand at it at once: more vehicles do where they are shorter, such as buses
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#, csharp-format
+msgid "{0}, {1} long, at least {2} at once"
+msgstr ""
+
 #. By the cursor while drawing a street stop (#1401). {0} is the stop's form (at the kerb, a boarding cape, an island, a median); {1} its length; {2} how many buses or trams stand at it at once
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 #, csharp-format
@@ -24360,6 +24452,11 @@ msgstr "Kabel telepon"
 #: Assets/OpenSquare/UI/Inspect/NetworkPieceCard.cs
 msgid "Utility line"
 msgstr "Saluran utilitas"
+
+#. A text in the underground view. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
+msgid "Foundations of a bridge"
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 msgid "Basement and foundations"
@@ -27286,6 +27383,10 @@ msgstr "Muatan truk terbakar di terowongan dan merusak {0} lapisannya. Terowonga
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
 msgid "Runs into what a landmark keeps below ground."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
+msgid "Runs into the foundations of a bridge."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
@@ -34854,6 +34955,12 @@ msgstr "Penggunaan: underground, underground xray, underground slice [depth], un
 msgid "Below ground: {0} pieces of utility line, {1} basements, {2} underground car parks, {3} pieces of tunnel. Deepest {4}."
 msgstr "Di bawah tanah: {0} potongan saluran utilitas, {1} basemen, {2} parkir bawah tanah, {3} potongan terowongan. Terdalam {4}."
 
+#. Console output in the underground console commands. {0} is the count
+#: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
+#, csharp-format
+msgid "Foundations of bridges: {0}."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
 msgid "Ground from the map's geology."
 msgstr "Tanah dari geologi peta."
@@ -37314,26 +37421,6 @@ msgstr "Bunga cerukan bulan ini: {0}"
 #: Assets/OpenSquare/UI/Economy/TreasuryView.cs
 msgid "The biggest recent payments and receipts"
 msgstr "Pembayaran dan penerimaan terbesar belakangan ini"
-
-#. A text in the treasury view. {0} is a number
-#. A text in the hud. {0} is a number
-#. A text in the lines panel. {0} is a number
-#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
-#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}M"
-msgstr "{0} jt"
-
-#. A text in the treasury view. {0} is a number
-#. A text in the hud. {0} is a number
-#. A text in the lines panel. {0} is a number
-#: Assets/OpenSquare/UI/Economy/TreasuryView.cs
-#: Assets/OpenSquare/UI/Hud/Hud.StatusBar.cs
-#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
-#, csharp-format
-msgid "{0}k"
-msgstr "{0} rb"
 
 #. A text in the why card, beside the info icon. Short text: keep the translation short too
 #. A heading in the why card, beside the info icon. Short text: keep the translation short too
@@ -48964,24 +49051,6 @@ msgstr "Pertumbuhan kota, bulan demi bulan"
 #, csharp-format
 msgid "{0}/{1}"
 msgstr "{0}/{1}"
-
-#. short forms of numbers on a chart's axis: thousands, millions, billions.
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} bn"
-msgstr "{0} M"
-
-#. A text in the statistics window. {0} is a number
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} M"
-msgstr "{0} jt"
-
-#. A text in the statistics window. {0} is a number
-#: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-#, csharp-format
-msgid "{0} k"
-msgstr "{0} rb"
 
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Statistics start with the first day of a game."
@@ -71812,8 +71881,8 @@ msgstr "Jembatan kantilever baja Brisbane di atas sungai antara Kangaroo Point d
 
 #. description of the asset core.landmarks-au/sydney-harbour-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-harbour-bridge/asset.toml
-msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
-msgstr "Jembatan lengkung Sydney yang melintasi pelabuhan, dibuka pada 1932: panjang 1.149 m dan lebar 51,7 m, lengkungnya membentang 503 m dan menjulang 134 m di atas air di antara pilon setinggi 89 m. Jembatan ini membawa Bradfield Highway (empat lajur ke utara, dua ke selatan), dua lajur arah selatan Cahill Expressway, dua jalur rel kereta (1,5 kV DC), jalur sepeda di sisi baratnya, dan jalur pejalan kaki di sisi timurnya."
+msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high, with five truss spans to either shore. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
+msgstr ""
 
 #. description of the asset core.landmarks-au/sydney-opera-house.
 #: Assets/StreamingAssets/Packages/core.landmarks-au/assets/sydney-opera-house/asset.toml
@@ -71887,8 +71956,8 @@ msgstr "Jembatan Rio-Niterói, bentang navigasi"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 6.698 hingga 7.398 m dari ujung Rio): tiga bentang baja di atas alur pelayaran, 200, 300, dan 200 m, jalan 72 m di atas laut dan ruang bebas 63 m di bawah bentang utama. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 71 m above the sea at its highest and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-1/asset.toml
@@ -71907,8 +71976,8 @@ msgstr "Jembatan Rio-Niterói, alur Niterói 1"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-2/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1014 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (setelah bagian pendek di darat di Niterói): 1.014 m di atas alur di Niterói, dengan ruang bebas 19 m di bawah tiga bentang. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1060 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
@@ -71917,8 +71986,8 @@ msgstr "Jembatan Rio-Niterói, alur Niterói 2"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-niteroi-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-niteroi-3/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 390 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (setelah bagian pendek di darat di Niterói): 390 m terakhir, melengkung ke tenggara menuju pantai di Niterói. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 344 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
@@ -71927,8 +71996,8 @@ msgstr "Jembatan Rio-Niterói, pendekat Rio 1"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-1/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1595 m from the Rio end): a concrete viaduct of 1595 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 0 hingga 1.595 m dari ujung Rio): viaduk beton 1.595 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1590 m from the Rio end): a concrete viaduct of 1590 m along the port on the shore, on pairs of columns 32 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
@@ -71937,8 +72006,8 @@ msgstr "Jembatan Rio-Niterói, pendekat Rio 2"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-2/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 to 1993 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 1.595 hingga 1.993 m dari ujung Rio): viaduk beton 399 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1590 to 2025 m from the Rio end): a concrete viaduct of 435 m from the shore, on pairs of columns 32 m apart, out over the bay, on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
@@ -71947,8 +72016,8 @@ msgstr "Jembatan Rio-Niterói, pendekat Rio 3"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-3.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-3/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 to 2392 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 1.993 hingga 2.392 m dari ujung Rio): viaduk beton 399 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2025 to 2423 m from the Rio end): a concrete viaduct of 399 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
@@ -71957,8 +72026,8 @@ msgstr "Jembatan Rio-Niterói, pendekat Rio 4"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-4.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-4/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 to 2871 m from the Rio end): a concrete viaduct of 478 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 2.392 hingga 2.871 m dari ujung Rio): viaduk beton 478 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2423 to 2902 m from the Rio end): a concrete viaduct of 479 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
@@ -71967,8 +72036,8 @@ msgstr "Jembatan Rio-Niterói, pendekat Rio 5"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-5.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-5/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 to 4784 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 2.871 hingga 4.784 m dari ujung Rio): viaduk beton 1.914 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2902 to 4816 m from the Rio end): a concrete viaduct of 1914 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
@@ -71977,8 +72046,8 @@ msgstr "Jembatan Rio-Niterói, pendekat Rio 6"
 
 #. description of the asset core.landmarks-br/ponte-rio-niteroi-rio-6.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/ponte-rio-niteroi-rio-6/asset.toml
-msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 to 6698 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
-msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 4.784 hingga 6.698 m dari ujung Rio): viaduk beton 1.914 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4816 to 6698 m from the Rio end): a concrete viaduct of 1882 m on piers 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+msgstr ""
 
 #. description of the asset core.landmarks-br/teatro-amazonas.
 #: Assets/StreamingAssets/Packages/core.landmarks-br/assets/teatro-amazonas/asset.toml
@@ -72549,8 +72618,8 @@ msgstr ""
 
 #. description of the asset core.landmarks-central-europe/most-snp.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/most-snp/asset.toml
-msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
-msgstr "Jembatan kabel Bratislava di atas Sungai Donau, dibuka pada 1972: panjang 430,8 m dengan bentang utama 303 m, satu pilon baja miring di tepi Petrzalka setinggi 84,6 m dari kakinya, serta restoran berbentuk piring terbang dan dek pandang di puncaknya (“UFO”). Empat lajur jalan di dek atas, jalur pejalan kaki dan lajur sepeda di bawah. Bagian depannya menghadap selatan, ke Petrzalka."
+msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 432 m long with a main span of 303 m, a single steel pylon 84.6 m high on the Petrzalka bank, leaning away from the river, and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
+msgstr ""
 
 #. description of the asset core.landmarks-central-europe/palace-of-culture-and-science.
 #: Assets/StreamingAssets/Packages/core.landmarks-central-europe/assets/palace-of-culture-and-science/asset.toml
@@ -73698,8 +73767,8 @@ msgstr "Jembatan Seto Raya, Jembatan Kita Bisan-Seto"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-kita-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-kita-bisan-seto/asset.toml
-msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr "Jembatan Kita Bisan-Seto, bagian dari Jembatan Seto Raya antara Honshu dan Shikoku, dibuka tahun 1988: yang utara dari dua jembatan gantung yang segaris di atas Selat Bisan, bentang utama 990 m di antara menara setinggi 184 m, dari Yoshima ke angkur di laut yang dipakai bersama oleh keduanya. Jalan Ekspres Seto-Chuo melintas di dek atasnya, dua lajur per arah, dan jalur kereta api Honshi-Bisan, jalur ganda, di dek bawahnya. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 176 and 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
@@ -73708,8 +73777,8 @@ msgstr "Jembatan Seto Raya, Jembatan Minami Bisan-Seto"
 
 #. description of the asset core.landmarks-jp/great-seto-bridge-minami-bisan-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-minami-bisan-seto/asset.toml
-msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
-msgstr "Jembatan Minami Bisan-Seto, bagian dari Jembatan Seto Raya antara Honshu dan Shikoku, dibuka tahun 1988: yang selatan dari dua jembatan gantung yang segaris di atas Selat Bisan, bentang utama 1.100 m di antara menara setinggi 194 m, jalannya 93 m di atas laut, dari angkur yang dipakai bersama oleh keduanya ke Shikoku. Jalan Ekspres Seto-Chuo melintas di dek atasnya, dua lajur per arah, dan jalur kereta api Honshi-Bisan, jalur ganda, di dek bawahnya. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 and 186 m high, the road 90 m above the sea at its middle, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-jp/great-seto-bridge-shimotsui-seto.
 #: Assets/StreamingAssets/Packages/core.landmarks-jp/assets/great-seto-bridge-shimotsui-seto/asset.toml
@@ -74475,8 +74544,8 @@ msgstr "Menara Berpilin"
 
 #. description of the asset core.landmarks-north-europe/erasmusbrug.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/erasmusbrug/asset.toml
-msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south end opens for tall ships. \"The Swan\"."
-msgstr "Jembatan cable-stayed Rotterdam di atas Nieuwe Maas, 1996, panjang 802 m dan lebar 33,8 m: satu pilon baja biru pucat setinggi 139 m, ditekuk menjauhi sungai, menahan bentang utama 285 m dengan 16 pasang kabel; dua gelagar kotak membawa empat lajur lalu lintas dan dua rel trem, dengan jalur sepeda terpisah dan jalur pejalan kaki di kantilever di kedua sisinya, dan bentang bascule 89 m di ujung selatan terbuka untuk kapal tinggi. “Sang Angsa”."
+msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long with its ramps and 33.8 m wide: near the south bank a single pale blue steel pylon 139 m tall leans back from the river on two legs, kinks upright half way and holds the 284 m main span to the city quay with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side. Behind the pylon the back stays are held at the cellar of an 89 m bascule bridge, whose leaf opens for tall ships. \"The Swan\"."
+msgstr ""
 
 #. description of the asset core.landmarks-north-europe/euromast.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/euromast/asset.toml
@@ -74565,8 +74634,8 @@ msgstr "Jembatan Øresund, jembatan cable-stayed"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "Ruas Jembatan Øresund antara Swedia dan Denmark (total 7,8 km, stasioning 3731 hingga 4822 m dari pangkal Swedia): jembatan cable-stayed, 1.092 m dengan dua pilon setinggi 204 m, bentang utama 490 m dan ruang bebas 57 m di bawahnya. Rangka baja membawa jalan bebas hambatan E20 (dua lajur per arah) di atas dan jalur kereta api Øresund (jalur ganda) di dalamnya, lebar 23,5 m; jalan menanjak 1,56% menuju jembatan cable-stayed. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m between side spans of 141 and 160 m, and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-denmark-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-1/asset.toml
@@ -74575,8 +74644,8 @@ msgstr "Jembatan Øresund, pendekat Denmark 1"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-denmark-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-1/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "Ruas Jembatan Øresund antara Swedia dan Denmark (total 7,8 km, stasioning 4822 hingga 6324 m dari pangkal Swedia): jalan pendekat 1502 m di atas pilar berjarak sekitar 140 m. Rangka baja membawa jalan bebas hambatan E20 (dua lajur per arah) di atas dan jalur kereta api Øresund (jalur ganda) di dalamnya, lebar 23,5 m; jalan menanjak 1,56% menuju jembatan cable-stayed. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6364 m from the Swedish abutment): an approach of 1542 m on pillars 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-denmark-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-2/asset.toml
@@ -74585,8 +74654,8 @@ msgstr "Jembatan Øresund, pendekat Denmark 2"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-denmark-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-denmark-2/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "Ruas Jembatan Øresund antara Swedia dan Denmark (total 7,8 km, stasioning 6324 hingga 7826 m dari pangkal Swedia): jalan pendekat 1502 m di atas pilar berjarak sekitar 140 m. Rangka baja membawa jalan bebas hambatan E20 (dua lajur per arah) di atas dan jalur kereta api Øresund (jalur ganda) di dalamnya, lebar 23,5 m; jalan menanjak 1,56% menuju jembatan cable-stayed. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6364 to 7826 m from the Swedish abutment): an approach of 1462 m on pillars 140 m apart, 120 m near the shore. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-sweden-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-1/asset.toml
@@ -74595,8 +74664,8 @@ msgstr "Jembatan Øresund, pendekat Swedia 1"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-sweden-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-1/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "Ruas Jembatan Øresund antara Swedia dan Denmark (total 7,8 km, stasioning 0 hingga 1796 m dari pangkal Swedia): jalan pendekat 1796 m di atas pilar berjarak sekitar 140 m. Rangka baja membawa jalan bebas hambatan E20 (dua lajur per arah) di atas dan jalur kereta api Øresund (jalur ganda) di dalamnya, lebar 23,5 m; jalan menanjak 1,56% menuju jembatan cable-stayed. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1765 m from the Swedish abutment): an approach of 1765 m on pillars 140 m apart, 120 m near the shore. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-north-europe/oresund-bridge-sweden-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-2/asset.toml
@@ -74605,8 +74674,8 @@ msgstr "Jembatan Øresund, pendekat Swedia 2"
 
 #. description of the asset core.landmarks-north-europe/oresund-bridge-sweden-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oresund-bridge-sweden-2/asset.toml
-msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
-msgstr "Ruas Jembatan Øresund antara Swedia dan Denmark (total 7,8 km, stasioning 1796 hingga 3731 m dari pangkal Swedia): jalan pendekat 1934 m di atas pilar berjarak sekitar 140 m. Rangka baja membawa jalan bebas hambatan E20 (dua lajur per arah) di atas dan jalur kereta api Øresund (jalur ganda) di dalamnya, lebar 23,5 m; jalan menanjak 1,56% menuju jembatan cable-stayed. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1765 to 3731 m from the Swedish abutment): an approach of 1966 m on pillars 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+msgstr ""
 
 #. description of the asset core.landmarks-north-europe/oslo-opera-house.
 #: Assets/StreamingAssets/Packages/core.landmarks-north-europe/assets/oslo-opera-house/asset.toml
@@ -75052,8 +75121,8 @@ msgstr "Jembatan Vasco da Gama, Jembatan Utama"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-ponte-principal/asset.toml
-msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "Jembatan utama cable-stayed Jembatan Vasco da Gama di atas alur pelayaran Sungai Tejo: 826 m, bentang utama 420 m di antara dua pilon berbentuk H setinggi 150 m dan bentang samping 203 m di tiap ujungnya, dek 47 m di atas air. A12 melintasinya dengan tiga lajur per arah, 120 km/jam. Satu dari delapan bagian jembatan, ditempatkan di posisi aslinya sehingga deknya bertemu dek bagian di sebelahnya."
+msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 147 m high and a 203 m side span at each end on three lines of piers, the road 52 m up to leave ships 47 m at high tide. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-1/asset.toml
@@ -75062,8 +75131,8 @@ msgstr "Jembatan Vasco da Gama, Viaduk Tengah (utara)"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-1/asset.toml
-msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus, 14 m above the water, rising to 30 m over the 130 m span of the Barcas channel. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "Sepertiga pertama viaduk Tengah sepanjang 6,5 km dari Jembatan Vasco da Gama, jalan layang beton rendah dengan bentang 80 m di atas perairan dangkal Sungai Tejo, 14 m di atas air, naik hingga 30 m di atas bentang 130 m alur Barcas. Satu dari delapan bagian jembatan, ditempatkan di posisi aslinya sehingga deknya bertemu dek bagian di sebelahnya."
+msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus: from 50 m at the main bridge the road comes down over the 130 m span of the Barcas channel to 14 m above the water. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-central-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-central-2/asset.toml
@@ -75112,8 +75181,8 @@ msgstr "Jembatan Vasco da Gama, Viaduk Selatan (utara)"
 
 #. description of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-1.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-1/asset.toml
-msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans on four columns each. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
-msgstr "Separuh pertama viaduk Selatan sepanjang 3,8 km dari Jembatan Vasco da Gama ke arah Montijo: dek kembar yang dicor di tempat, bentang 45 m masing-masing di atas empat kolom. Satu dari delapan bagian jembatan, ditempatkan di posisi aslinya sehingga deknya bertemu dek bagian di sebelahnya."
+msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans, four round columns in every line. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+msgstr ""
 
 #. name of the asset core.landmarks-portugal/ponte-vasco-da-gama-viaduto-sul-2.
 #: Assets/StreamingAssets/Packages/core.landmarks-portugal/assets/ponte-vasco-da-gama-viaduto-sul-2/asset.toml
@@ -75291,8 +75360,8 @@ msgstr "Stupa Buddha besar di Boudha, Kathmandu: kubah putih di atas tiga teras 
 
 #. description of the asset core.landmarks-south-asia/padma-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge/asset.toml
-msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 2042 to 3938 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "Ruas tengah Jembatan Padma di atas Sungai Padma di Bangladesh, dibuka tahun 2022 (total sekitar 6 km; bagian ini membentang 2042 hingga 3938 m dari ujung selatan): rangka baja di atas pilar di sungai membawa jalan ekspres Mawa–Bhanga (N8) di atas, dua lajur per arah, dan jalur kereta api lebar sepur 1676 mm di dalamnya, satu rel. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 2100 to 4050 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-south-asia/padma-bridge-north.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
@@ -75301,8 +75370,8 @@ msgstr "Jembatan Padma, ruas utara"
 
 #. description of the asset core.landmarks-south-asia/padma-bridge-north.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-north/asset.toml
-msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 3938 to 5980 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "Ruas utara Jembatan Padma di atas Sungai Padma di Bangladesh, dibuka tahun 2022 (total sekitar 6 km; bagian ini membentang 3938 hingga 5980 m dari ujung selatan): rangka baja di atas pilar di sungai membawa jalan ekspres Mawa–Bhanga (N8) di atas, dua lajur per arah, dan jalur kereta api lebar sepur 1676 mm di dalamnya, satu rel. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 4050 to 6150 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the asset core.landmarks-south-asia/padma-bridge-south.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
@@ -75311,8 +75380,8 @@ msgstr "Jembatan Padma, ruas selatan"
 
 #. description of the asset core.landmarks-south-asia/padma-bridge-south.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-asia/assets/padma-bridge-south/asset.toml
-msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 0 to 2042 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
-msgstr "Ruas selatan Jembatan Padma di atas Sungai Padma di Bangladesh, dibuka tahun 2022 (total sekitar 6 km; bagian ini membentang 0 hingga 2042 m dari ujung selatan): rangka baja di atas pilar di sungai membawa jalan ekspres Mawa–Bhanga (N8) di atas, dua lajur per arah, dan jalur kereta api lebar sepur 1676 mm di dalamnya, satu rel. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (6.15 km in all; this piece runs 0 to 2100 m from the southern end): a steel truss of 150 m spans on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+msgstr ""
 
 #. name of the landmark core.landmarks-south-east-asia/blueprints/ananda-temple, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/ananda-temple.
@@ -75461,8 +75530,8 @@ msgstr "Jembatan penyeberangan beratap di atas sungai kecil di kota tua Hội An
 
 #. description of the asset core.landmarks-south-east-asia/long-bien-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge/asset.toml
-msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
-msgstr "Jembatan rangka kantilever baja Hanoi di atas Sungai Merah, dibuka tahun 1902, panjang sekitar 1,7 km: jalur kereta api lebar sepur satu meter melintas di tengah rangkanya, dengan jalan satu lajur di tiap sisinya untuk sepeda motor, sepeda, dan pejalan kaki, tempat lalu lintas berjalan di kiri, serta jalur pejalan kaki di sisi luar tiap jalan."
+msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long, as it was built: 19 spans, long and short by turns, their trusses highest over the piers. A metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+msgstr ""
 
 #. description of the asset core.landmarks-south-east-asia/masjid-sultan.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/masjid-sultan/asset.toml
@@ -76343,8 +76412,8 @@ msgstr "Pemancar Arqiva di atas Huddersfield di West Yorkshire, setinggi 330 m d
 
 #. description of the asset core.landmarks-uk/forth-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/forth-bridge/asset.toml
-msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach viaducts: 2.36 km from shore to shore. A World Heritage Site."
-msgstr "Jembatan kereta api di atas Firth of Forth antara South dan North Queensferry, dibuka tahun 1890: jembatan kantilever tiga menara karya Sir John Fowler dan Benjamin Baker, 110 m di atas air pasang, dengan dua bentang utama 521 m (masing-masing dua lengan kantilever 207 m dan gelagar gantung 107 m) dan jalur ganda 46 m di atas air pasang, merah dari ujung ke ujung, dengan viaduk pendekatnya: 2,36 km dari tepi ke tepi. Situs Warisan Dunia."
+msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 48 m above high water, red from end to end, with the approach viaducts and their masonry arches: 2.53 km in all. A World Heritage Site."
+msgstr ""
 
 #. description of the asset core.landmarks-uk/glass-spire-tower.
 #: Assets/StreamingAssets/Packages/core.landmarks-uk/assets/glass-spire-tower/asset.toml
@@ -91787,8 +91856,8 @@ msgstr "Trem lantai rendah, Tiongkok"
 
 #. description of the asset core.vehicles-china/cn-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-tram/asset.toml
-msgid "A 35 m five-section low-floor tram, 750 V."
-msgstr "Trem lantai rendah lima seksi sepanjang 35 m, 750 V."
+msgid "A 34 m five-section low-floor tram, 750 V."
+msgstr ""
 
 #. name of the asset core.vehicles-france/fr-articulated-bus.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-articulated-bus/asset.toml
@@ -92882,8 +92951,8 @@ msgstr "Trem artikulasi, Italia"
 
 #. description of the asset core.vehicles-italy/it-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-tram/asset.toml
-msgid "A 35 m low-floor tram at 600 V for the standard-gauge city networks."
-msgstr "Trem lantai rendah 35 m dengan 600 V untuk jaringan kota sepur standar."
+msgid "A 31 m low-floor tram at 600 V for the standard-gauge city networks."
+msgstr ""
 
 #. name of the asset core.vehicles-japan/jp-commuter-emu.
 #: Assets/StreamingAssets/Packages/core.vehicles-japan/assets/jp-commuter-emu/asset.toml
@@ -93735,8 +93804,8 @@ msgstr "Trem sepur meter, Swiss"
 
 #. description of the asset core.vehicles-switzerland/ch-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tram/asset.toml
-msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
-msgstr "Trem lantai rendah 42 m untuk jaringan kota sepur meter, 600 V."
+msgid "A 44.5 m low-floor tram for metre-gauge city networks, 600 V."
+msgstr ""
 
 #. name of the asset core.vehicles-trams/au-w-class-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/au-w-class-tram/asset.toml
@@ -95152,6 +95221,96 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
+#~ msgstr "Jembatan lengkung Sydney yang melintasi pelabuhan, dibuka pada 1932: panjang 1.149 m dan lebar 51,7 m, lengkungnya membentang 503 m dan menjulang 134 m di atas air di antara pilon setinggi 89 m. Jembatan ini membawa Bradfield Highway (empat lajur ke utara, dua ke selatan), dua lajur arah selatan Cahill Expressway, dua jalur rel kereta (1,5 kV DC), jalur sepeda di sisi baratnya, dan jalur pejalan kaki di sisi timurnya."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 6698 to 7398 m from the Rio end): the three steel spans over the shipping channel, 200, 300 and 200 m, the road 72 m above the sea and 63 m of clearance under the main span. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 6.698 hingga 7.398 m dari ujung Rio): tiga bentang baja di atas alur pelayaran, 200, 300, dan 200 m, jalan 72 m di atas laut dan ruang bebas 63 m di bawah bentang utama. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): 1014 m over the channel at Niterói, with 19 m of clearance under three spans. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (setelah bagian pendek di darat di Niterói): 1.014 m di atas alur di Niterói, dengan ruang bebas 19 m di bawah tiga bentang. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (after a short stretch on land at Niterói): the last 390 m, curving south-east to the shore at Niterói. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (setelah bagian pendek di darat di Niterói): 390 m terakhir, melengkung ke tenggara menuju pantai di Niterói. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 0 to 1595 m from the Rio end): a concrete viaduct of 1595 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 0 hingga 1.595 m dari ujung Rio): viaduk beton 1.595 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1595 to 1993 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 1.595 hingga 1.993 m dari ujung Rio): viaduk beton 399 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 1993 to 2392 m from the Rio end): a concrete viaduct of 399 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 1.993 hingga 2.392 m dari ujung Rio): viaduk beton 399 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2392 to 2871 m from the Rio end): a concrete viaduct of 478 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 2.392 hingga 2.871 m dari ujung Rio): viaduk beton 478 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 2871 to 4784 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 2.871 hingga 4.784 m dari ujung Rio): viaduk beton 1.914 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+
+#~ msgid "A stretch of the Rio-Niterói Bridge (Ponte Presidente Costa e Silva, 1974) over Guanabara Bay, 10.5 km of bridge in all (chainage 4784 to 6698 m from the Rio end): a concrete viaduct of 1914 m on piers about 80 m apart. It carries the BR-101 motorway, four lanes each way, 80 km/h. Joins its neighbours end to end."
+#~ msgstr "Bagian Jembatan Rio-Niterói (Ponte Presidente Costa e Silva, 1974) di atas Teluk Guanabara, total 10,5 km jembatan (jarak 4.784 hingga 6.698 m dari ujung Rio): viaduk beton 1.914 m di atas pilar berjarak sekitar 80 m. Jembatan ini membawa jalan bebas hambatan BR-101, empat lajur tiap arah, 80 km/jam. Tersambung dengan bagian di sebelahnya dari ujung ke ujung."
+
+#~ msgid "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka."
+#~ msgstr "Jembatan kabel Bratislava di atas Sungai Donau, dibuka pada 1972: panjang 430,8 m dengan bentang utama 303 m, satu pilon baja miring di tepi Petrzalka setinggi 84,6 m dari kakinya, serta restoran berbentuk piring terbang dan dek pandang di puncaknya (“UFO”). Empat lajur jalan di dek atas, jalur pejalan kaki dan lajur sepeda di bawah. Bagian depannya menghadap selatan, ke Petrzalka."
+
+#~ msgid "The Kita Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the northern of two suspension bridges in line over the Bisan strait, a main span of 990 m between towers 184 m high, from Yoshima to the anchorage in the sea that the two share. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+#~ msgstr "Jembatan Kita Bisan-Seto, bagian dari Jembatan Seto Raya antara Honshu dan Shikoku, dibuka tahun 1988: yang utara dari dua jembatan gantung yang segaris di atas Selat Bisan, bentang utama 990 m di antara menara setinggi 184 m, dari Yoshima ke angkur di laut yang dipakai bersama oleh keduanya. Jalan Ekspres Seto-Chuo melintas di dek atasnya, dua lajur per arah, dan jalur kereta api Honshi-Bisan, jalur ganda, di dek bawahnya. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+
+#~ msgid "The Minami Bisan-Seto Bridge, a part of the Great Seto Bridge between Honshu and Shikoku, opened in 1988: the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 m high, the road 93 m above the sea, from the anchorage the two share to Shikoku. The Seto-Chuo Expressway runs on its upper deck, two lanes each way, and the Honshi-Bisan railway line, double track, on the lower one. Joins its neighbours end to end."
+#~ msgstr "Jembatan Minami Bisan-Seto, bagian dari Jembatan Seto Raya antara Honshu dan Shikoku, dibuka tahun 1988: yang selatan dari dua jembatan gantung yang segaris di atas Selat Bisan, bentang utama 1.100 m di antara menara setinggi 194 m, jalannya 93 m di atas laut, dari angkur yang dipakai bersama oleh keduanya ke Shikoku. Jalan Ekspres Seto-Chuo melintas di dek atasnya, dua lajur per arah, dan jalur kereta api Honshi-Bisan, jalur ganda, di dek bawahnya. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+
+#~ msgid "Rotterdam's cable-stayed bridge over the Nieuwe Maas, 1996, 802 m long and 33.8 m wide: a single pale blue steel pylon 139 m tall, bent back from the river, holds the 285 m main span with 16 pairs of cables; two box-girder spines carry four traffic lanes and two tram tracks, with cycle tracks and footways on cantilevers either side, and an 89 m bascule span at the south end opens for tall ships. \"The Swan\"."
+#~ msgstr "Jembatan cable-stayed Rotterdam di atas Nieuwe Maas, 1996, panjang 802 m dan lebar 33,8 m: satu pilon baja biru pucat setinggi 139 m, ditekuk menjauhi sungai, menahan bentang utama 285 m dengan 16 pasang kabel; dua gelagar kotak membawa empat lajur lalu lintas dan dua rel trem, dengan jalur sepeda terpisah dan jalur pejalan kaki di kantilever di kedua sisinya, dan bentang bascule 89 m di ujung selatan terbuka untuk kapal tinggi. “Sang Angsa”."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 3731 to 4822 m from the Swedish abutment): the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m and 57 m of clearance under it. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "Ruas Jembatan Øresund antara Swedia dan Denmark (total 7,8 km, stasioning 3731 hingga 4822 m dari pangkal Swedia): jembatan cable-stayed, 1.092 m dengan dua pilon setinggi 204 m, bentang utama 490 m dan ruang bebas 57 m di bawahnya. Rangka baja membawa jalan bebas hambatan E20 (dua lajur per arah) di atas dan jalur kereta api Øresund (jalur ganda) di dalamnya, lebar 23,5 m; jalan menanjak 1,56% menuju jembatan cable-stayed. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 4822 to 6324 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "Ruas Jembatan Øresund antara Swedia dan Denmark (total 7,8 km, stasioning 4822 hingga 6324 m dari pangkal Swedia): jalan pendekat 1502 m di atas pilar berjarak sekitar 140 m. Rangka baja membawa jalan bebas hambatan E20 (dua lajur per arah) di atas dan jalur kereta api Øresund (jalur ganda) di dalamnya, lebar 23,5 m; jalan menanjak 1,56% menuju jembatan cable-stayed. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 6324 to 7826 m from the Swedish abutment): an approach of 1502 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "Ruas Jembatan Øresund antara Swedia dan Denmark (total 7,8 km, stasioning 6324 hingga 7826 m dari pangkal Swedia): jalan pendekat 1502 m di atas pilar berjarak sekitar 140 m. Rangka baja membawa jalan bebas hambatan E20 (dua lajur per arah) di atas dan jalur kereta api Øresund (jalur ganda) di dalamnya, lebar 23,5 m; jalan menanjak 1,56% menuju jembatan cable-stayed. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 0 to 1796 m from the Swedish abutment): an approach of 1796 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "Ruas Jembatan Øresund antara Swedia dan Denmark (total 7,8 km, stasioning 0 hingga 1796 m dari pangkal Swedia): jalan pendekat 1796 m di atas pilar berjarak sekitar 140 m. Rangka baja membawa jalan bebas hambatan E20 (dua lajur per arah) di atas dan jalur kereta api Øresund (jalur ganda) di dalamnya, lebar 23,5 m; jalan menanjak 1,56% menuju jembatan cable-stayed. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+
+#~ msgid "A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage 1796 to 3731 m from the Swedish abutment): an approach of 1934 m on pillars about 140 m apart. A steel truss carries the E20 motorway (two lanes each way) on top and the Oresund railway (double track) inside, 23.5 m wide; the road climbs at 1.56 per cent to the cable-stayed bridge. Joins its neighbours end to end."
+#~ msgstr "Ruas Jembatan Øresund antara Swedia dan Denmark (total 7,8 km, stasioning 1796 hingga 3731 m dari pangkal Swedia): jalan pendekat 1934 m di atas pilar berjarak sekitar 140 m. Rangka baja membawa jalan bebas hambatan E20 (dua lajur per arah) di atas dan jalur kereta api Øresund (jalur ganda) di dalamnya, lebar 23,5 m; jalan menanjak 1,56% menuju jembatan cable-stayed. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+
+#~ msgid "The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes each way, 120 km/h. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "Jembatan utama cable-stayed Jembatan Vasco da Gama di atas alur pelayaran Sungai Tejo: 826 m, bentang utama 420 m di antara dua pilon berbentuk H setinggi 150 m dan bentang samping 203 m di tiap ujungnya, dek 47 m di atas air. A12 melintasinya dengan tiga lajur per arah, 120 km/jam. Satu dari delapan bagian jembatan, ditempatkan di posisi aslinya sehingga deknya bertemu dek bagian di sebelahnya."
+
+#~ msgid "The first third of the 6.5 km Central viaduct of the Vasco da Gama Bridge, a low concrete causeway of 80 m spans over the shallows of the Tagus, 14 m above the water, rising to 30 m over the 130 m span of the Barcas channel. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "Sepertiga pertama viaduk Tengah sepanjang 6,5 km dari Jembatan Vasco da Gama, jalan layang beton rendah dengan bentang 80 m di atas perairan dangkal Sungai Tejo, 14 m di atas air, naik hingga 30 m di atas bentang 130 m alur Barcas. Satu dari delapan bagian jembatan, ditempatkan di posisi aslinya sehingga deknya bertemu dek bagian di sebelahnya."
+
+#~ msgid "The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, 45 m spans on four columns each. One piece of the bridge's eight, placed where it stands so that its deck meets its neighbours'."
+#~ msgstr "Separuh pertama viaduk Selatan sepanjang 3,8 km dari Jembatan Vasco da Gama ke arah Montijo: dek kembar yang dicor di tempat, bentang 45 m masing-masing di atas empat kolom. Satu dari delapan bagian jembatan, ditempatkan di posisi aslinya sehingga deknya bertemu dek bagian di sebelahnya."
+
+#~ msgid "The middle stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 2042 to 3938 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "Ruas tengah Jembatan Padma di atas Sungai Padma di Bangladesh, dibuka tahun 2022 (total sekitar 6 km; bagian ini membentang 2042 hingga 3938 m dari ujung selatan): rangka baja di atas pilar di sungai membawa jalan ekspres Mawa–Bhanga (N8) di atas, dua lajur per arah, dan jalur kereta api lebar sepur 1676 mm di dalamnya, satu rel. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+
+#~ msgid "The northern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 3938 to 5980 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "Ruas utara Jembatan Padma di atas Sungai Padma di Bangladesh, dibuka tahun 2022 (total sekitar 6 km; bagian ini membentang 3938 hingga 5980 m dari ujung selatan): rangka baja di atas pilar di sungai membawa jalan ekspres Mawa–Bhanga (N8) di atas, dua lajur per arah, dan jalur kereta api lebar sepur 1676 mm di dalamnya, satu rel. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+
+#~ msgid "The southern stretch of the Padma Bridge over the Padma in Bangladesh, opened in 2022 (about 6 km in all; this piece runs 0 to 2042 m from the southern end): a steel truss on piers in the river carries the Mawa to Bhanga expressway (N8) on top, two lanes each way, and a railway of 1676 mm gauge inside it, one track. Joins its neighbours end to end."
+#~ msgstr "Ruas selatan Jembatan Padma di atas Sungai Padma di Bangladesh, dibuka tahun 2022 (total sekitar 6 km; bagian ini membentang 0 hingga 2042 m dari ujung selatan): rangka baja di atas pilar di sungai membawa jalan ekspres Mawa–Bhanga (N8) di atas, dua lajur per arah, dan jalur kereta api lebar sepur 1676 mm di dalamnya, satu rel. Tersambung ujung ke ujung dengan bagian di sebelahnya."
+
+#~ msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long: a metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+#~ msgstr "Jembatan rangka kantilever baja Hanoi di atas Sungai Merah, dibuka tahun 1902, panjang sekitar 1,7 km: jalur kereta api lebar sepur satu meter melintas di tengah rangkanya, dengan jalan satu lajur di tiap sisinya untuk sepeda motor, sepeda, dan pejalan kaki, tempat lalu lintas berjalan di kiri, serta jalur pejalan kaki di sisi luar tiap jalan."
+
+#~ msgid "The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge of three towers, 110 m above high water, with two main spans of 521 m (two 207 m cantilever arms and a 107 m suspended girder each) and the double track 46 m above high water, red from end to end, with the approach viaducts: 2.36 km from shore to shore. A World Heritage Site."
+#~ msgstr "Jembatan kereta api di atas Firth of Forth antara South dan North Queensferry, dibuka tahun 1890: jembatan kantilever tiga menara karya Sir John Fowler dan Benjamin Baker, 110 m di atas air pasang, dengan dua bentang utama 521 m (masing-masing dua lengan kantilever 207 m dan gelagar gantung 107 m) dan jalur ganda 46 m di atas air pasang, merah dari ujung ke ujung, dengan viaduk pendekatnya: 2,36 km dari tepi ke tepi. Situs Warisan Dunia."
+
+#~ msgid "A 35 m five-section low-floor tram, 750 V."
+#~ msgstr "Trem lantai rendah lima seksi sepanjang 35 m, 750 V."
+
+#~ msgid "A 35 m low-floor tram at 600 V for the standard-gauge city networks."
+#~ msgstr "Trem lantai rendah 35 m dengan 600 V untuk jaringan kota sepur standar."
+
+#~ msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
+#~ msgstr "Trem lantai rendah 42 m untuk jaringan kota sepur meter, 600 V."
 
 #~ msgid "The two neo-Gothic buildings of the Parliament of Barbados, finished in 1874: coral stone walls with rounded ends and pointed arcades on the court between them, and the clock tower of the west building."
 #~ msgstr "Dua bangunan neo-Gotik Parlemen Barbados, selesai tahun 1874: dinding batu karang dengan ujung membulat dan arkade berlengkung runcing di sisi halaman di antara keduanya, serta menara jam bangunan barat."
