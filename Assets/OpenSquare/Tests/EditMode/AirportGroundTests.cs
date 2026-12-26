@@ -1,8 +1,13 @@
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Air;
+using OpenSquare.Core.Freight;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Core.Zoning;
+using Unity.Mathematics;
 
 namespace OpenSquare.Tests
 {
@@ -123,6 +128,39 @@ namespace OpenSquare.Tests
                     Assert.That(TaxiNetwork.Distance(((k0.x + k1.x) * 0.5f, (k0.z + k1.z) * 0.5f), road.from, road.to, out float _), Is.LessThan(80f), $"{preset} {length} m: the kerb's road");
                 }
             }
+        }
+
+        [Test]
+        public void EveryPresetsFuelKeepsItsDistanceToTheRoadAtItsForecourt()
+        {
+            int farms = 0;
+            float half = RoadPresets.Get(RoadPresets.LocalStreet).HalfWidth;
+            foreach (AirportPreset p in AirportPresets.All)
+            {
+                foreach (int length in new[] { p.MinRunwayM, p.DefaultRunwayM, p.MaxRunwayM })
+                {
+                    foreach (int side in new[] { 1, -1 })
+                    {
+                        Airport a = Preset(p.Id, length, side);
+                        var road = new AirportCargoSite(a).ForecourtRoad();
+                        Bezier3 curve = Bezier3.Line(new float3(road.from.x, 20f, road.from.z), new float3(road.to.x, 20f, road.to.z));
+                        foreach (AirportPart fuel in a.Plan.Parts.Where(x => x.Kind == AirportPartKind.FuelFarm || x.Kind == AirportPartKind.FuelRack))
+                        {
+                            (float w, float d) = AirportPartCatalog.Size(fuel);
+                            float h = math.radians(fuel.HeadingDeg);
+                            var site = new HazardSite
+                            {
+                                Kind = HazardSiteKind.Other, GroundY = 20f, Classes = HazardSources.JetFuel,
+                                Footprint = new Rect2(new float2(fuel.At.x, fuel.At.z), new float2(math.sin(h), math.cos(h)), new float2(w, d) * 0.5f),
+                            };
+                            Assert.That(HazardZones.Road(curve, 20f, 20f, false, half, new[] { site }).IsRefused, Is.False, $"{p.Id} {length} m side {side}: {fuel.Kind}");
+                            farms++;
+                        }
+                    }
+                }
+            }
+
+            Assert.That(farms, Is.GreaterThan(0));
         }
 
         [Test]

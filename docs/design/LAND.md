@@ -307,8 +307,12 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   meanwhile it is left free for ordinary development. `growth off` stops
   redevelopment too. An abandoned building (below) counts as old enough.
   Protected heritage (listed, or in a heritage area; see "Heritage
-  protection" below) is never redeveloped, nor a building whose plot is too near
-  the dangerous goods of a goods terminal (#1363).
+  protection" below) is never redeveloped. Where the plot reaches too near the
+  dangerous goods of a goods terminal or an airport (#1363, #1728), the new building
+  gets only the part of it that is no nearer than the old one stood, or outside the
+  limit: the old one's ground, let out on each side in quarters of the way to the
+  setback (`Core/Zoning/BuildingRoom.cs`). The biggest building is worked out for that
+  part; with less than 5 m either way the old one stays.
   **Later:** ruleset-tunable thresholds and demand from the demand model
   (#258).
 - **Ageing, renovation, dereliction and abandonment** (issue #269,

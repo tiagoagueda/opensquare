@@ -5445,13 +5445,19 @@ rack never has one.
   (`FreightQueries.CheckPlatform`).
 - **Others' dangerous sites** count for a part being drawn, whoever owns them: the
   tank farms and jetties of ports and the fuel farms and fuel racks of airports. A
-  new one of these near a goods terminal is refused too. Among themselves, and
-  towards buildings and roads, ports and airports have only their own rules.
+  new one of these near a goods terminal is refused too. Among themselves ports and
+  airports have only their own rules, and ports also towards buildings and roads.
+- **Airport fuel** (#1728). A fuel farm or fuel rack keeps the 7.6 m to the city's
+  buildings and public roads as a terminal's tank does, whichever comes second
+  (`FreightZones.FuelRefusal`, `FreightQueries.AirportFuel`). Its own airport's
+  buildings and apron roads do not count, nor does the station in its terminal. An
+  older city may have them nearer: they stay, and an undo, a road put back as it was
+  and a city import are not asked about airport fuel at all.
 - **What stands is not asked again.** A converted yard's parts are spared among
   themselves and keep what stands beside them, but have a zone towards what comes. A
-  house whose plot reaches inside the limit is not pulled down for a bigger one, which
-  might not be allowed there; one already coming down may be rebuilt as near as it
-  stood. A road no wider stays, and
+  house near them is pulled down for a bigger one only if that has room no nearer than
+  the old one stood, or outside the limit (`RedevelopmentSystem.Room`, `BuildingRoom`;
+  docs/design/LAND.md). A road no wider stays, and
   a part resized is judged only against what it was not too near to already. An undo
   asks only for the limit, and only of what is not a converted yard's, whether it
   puts back a part, a road or a building (`FreightZones.PuttingBack`).

@@ -616,6 +616,104 @@ namespace OpenSquare.Tests
             return new Airport { Number = 1, TypeId = "airport.regional", Runway = new AirportRunway(0f, runwayZ, 90f, 3_000, 45f, 20f, 20f), Side = 1, Plan = plan };
         }
 
+        // ---- airport fuel (#1728) ---------------------------------------------------------------
+
+        /// <summary>That airport with a fuel farm, away from its runway and from the track.</summary>
+        static Airport AirportWithFuel(out Rect2 farm, AirportPartKind kind = AirportPartKind.FuelFarm)
+        {
+            Airport a = AirportAt(-4_000f, new float2(0f, -3_000f));
+            AirportPart p = a.Plan.Add(new AirportPart { Kind = kind, Value = 500, Points = { (300f, 600f) } });
+            farm = AirportEditor.FootprintOf(p);
+            return a;
+        }
+
+        AirportBook Airports()
+        {
+            m_World.CreateSystemManaged<AirportSystem>();
+            return AirportEditor.Book(Em);
+        }
+
+        static Rect2 HouseNorthOf(Rect2 of, float metres) => House(of.Centre.x, of.Bounds().w + metres + 8f);
+
+        [TestCase(AirportPartKind.FuelFarm)]
+        [TestCase(AirportPartKind.FuelRack)]
+        public void NewAirportFuelKeepsItsDistanceToHousesAndStreets(AirportPartKind kind)
+        {
+            Airport a = AirportWithFuel(out Rect2 farm, kind);
+            Assert.That(FreightZones.AirportRefusal(Em, a.WholeLayout, null), Is.Null, "on empty ground");
+            PutHouse(HouseNorthOf(farm, Hard + 0.5f));
+            Build(Along(farm.Bounds().y - Hard - 0.5f - Street.HalfWidth, 100f, 500f), Street);
+            Assert.That(FreightZones.AirportRefusal(Em, a.WholeLayout, null), Is.Null, "just outside the limit");
+            PutHouse(HouseNorthOf(farm, Hard - 0.5f));
+            Assert.That(FreightZones.AirportRefusal(Em, a.WholeLayout, null), Is.EqualTo(FreightPlaceRules.TooNearOthers), "a house");
+            using (EntityQuery houses = Em.CreateEntityQuery(typeof(Building))) Em.DestroyEntity(houses);
+            Build(Along(farm.Bounds().w + Hard - 0.5f + Street.HalfWidth, 100f, 500f), Street);
+            Assert.That(FreightZones.AirportRefusal(Em, a.WholeLayout, null), Is.EqualTo(FreightPlaceRules.TooNearOthers), "a street");
+        }
+
+        [Test]
+        public void NewHousesAndStreetsKeepTheirDistanceToAirportFuel()
+        {
+            Airport a = Airports().Add(AirportWithFuel(out Rect2 farm));
+            Rect2 near = HouseNorthOf(farm, Hard - 0.5f), far = HouseNorthOf(farm, Hard + 0.5f);
+            Assert.That(FreightZones.BuildingRefusal(Em, near), Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            Assert.That(FreightZones.BuildingRefusal(Em, far), Is.Null);
+            Assert.That(FreightZones.BuildingRefusal(Em, near, near), Is.Null, "in the place of one as near");
+            Assert.That(FreightZones.BuildingRefusal(Em, near, null, a), Is.Null, "the airport's own building");
+
+            float edge = farm.Bounds().w + Street.HalfWidth;
+            Assert.That(Plan(Along(edge + Hard - 0.5f, 100f, 500f), Street).PlatformReason, Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            Assert.That(Plan(Along(edge + Hard + 0.5f, 100f, 500f), Street).Valid, Is.True);
+            Assert.That(Plan(Along(edge + Hard - 0.5f, 100f, 500f), Rail()).PlatformReason, Is.Null, "a track may");
+        }
+
+        [Test]
+        public void WhatStoodByAirportFuelComesBackAndIsNotAskedAgain()
+        {
+            Airport a = AirportWithFuel(out Rect2 farm);
+            Rect2 house = HouseNorthOf(farm, 2f);
+            float street = farm.Bounds().y - 3f - Street.HalfWidth;
+            PutHouse(house);
+            Build(Along(street, 100f, 500f), Street);
+            Entity road = RoadNetworkEditor.FindSegment(Em, new float3(300f, 0f, street), RoadSpec.SnapRadius, out _);
+            Airports().Add(a);   // as an older city has it
+
+            AirportPlan more = a.Plan.Clone();
+            more.Add(new AirportPart { Kind = AirportPartKind.LorryYard, Count = 12, Points = { (0f, -2_500f) } });
+            Assert.That(FreightZones.AirportRefusal(Em, new AirportLayout(a.Type, a.Runway, more), a), Is.Null, "a part added elsewhere");
+            AirportPlan larger = a.Plan.Clone();
+            larger.First(AirportPartKind.FuelFarm).Count = 6;
+            Assert.That(FreightZones.AirportRefusal(Em, new AirportLayout(a.Type, a.Runway, larger), a), Is.Null, "the farm made larger: they were too near before");
+
+            Assert.That(FreightZones.WideningRefusal(Em, road, RoadPresets.Get(RoadPresets.Avenue)), Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            Assert.That(FreightZones.RoadRefusal(Em, Along(street), 0f, 0f, false, Street.HalfWidth, asItStood: true), Is.Null);
+            Assert.That(FreightZones.RoadAgainRefusal(Em, Along(street), 0f, 0f, false, Street.HalfWidth, null), Is.Null);
+            FreightZones.PuttingBack = true;
+            try
+            {
+                Assert.That(FreightZones.BuildingRefusal(Em, house), Is.Null, "an undo");
+                Assert.That(FreightZones.WideningRefusal(Em, road, RoadPresets.Get(RoadPresets.Avenue)), Is.Null);
+            }
+            finally
+            {
+                FreightZones.PuttingBack = false;
+            }
+        }
+
+        [Test]
+        public void TheStationInTheTerminalIsTheAirportsOwn()
+        {
+            Airport a = AirportWithFuel(out Rect2 farm);
+            Rect2 station = HouseNorthOf(farm, 3f);
+            Assert.That(FreightZones.BuildingRefusal(Em, station), Is.Null);
+            AirportBook airports = Airports();
+            airports.Add(a);
+            Assert.That(FreightZones.BuildingRefusal(Em, station), Is.EqualTo(FreightPlaceRules.TooNearDanger));
+            a.Plan.Add(new AirportPart { Kind = AirportPartKind.RailHub, Points = { (station.Centre.x, station.Centre.y) } });
+            airports.Touch(a);
+            Assert.That(FreightZones.BuildingRefusal(Em, station), Is.Null);
+        }
+
         [Test]
         public void AnAirportsLorryYardDoesNotLieOverATerminalsPart()
         {

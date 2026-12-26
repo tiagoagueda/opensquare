@@ -305,8 +305,10 @@ namespace OpenSquare.Simulation.Zoning
             // A package model that fits the plot first; a generated building when none does.
             // Only models the calendar offers today grow (docs/ASSETS.md "Dates"); what stands already stays.
             IReadOnlyList<Core.Assets.CatalogAsset> growables = Core.Assets.AssetAvailability.FilterCached(Core.Assets.AssetCatalog.Current.Growables, clock.CalendarMs);
-            // A redevelopment (issue #259) builds bigger than what it replaces: RedevelopmentSystem.Bigger.
+            // A redevelopment (issue #259) builds bigger than what it replaces: RedevelopmentSystem.Bigger. Beside dangerous goods it comes no nearer (#1728).
             Building building = default;
+            Rect2? within = null;
+            if (replaces.HasValue && !RedevelopmentSystem.Room(em, plot, zone, replaces.Value, out within)) return Entity.Null;
             if (chosen != null)
             {
                 refusal = Core.Assets.AssetAvailability.IsAvailable(chosen, clock.CalendarMs)
@@ -317,7 +319,7 @@ namespace OpenSquare.Simulation.Zoning
                 refusal = GrowableRefusal.NoRoom; // it fits the plot: only the ground, or what is above and below, can stop it now
             }
             else if (replacesFloorArea > 0f
-                    ? !RedevelopmentSystem.Bigger(plot, zone, growables, replacesFloorArea, ref random, out building)
+                    ? !RedevelopmentSystem.Bigger(plot, zone, growables, replacesFloorArea, ref random, out building, within)
                     : !PackBuildings.TryPick(plot, zone, ZoneCatalog.Construction, growables, ref random, out building) &&
                       !BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref random, out building))
             {
@@ -325,8 +327,11 @@ namespace OpenSquare.Simulation.Zoning
             }
 
             // Not every building is a rectangle (issue #263): an L, or a block round a courtyard.
+            Building plain = building;
             FootprintOutline outline = BuildingGenerator.Shape(ref building, plot, zone, ZoneCatalog.Construction,
                 replacesFloorArea > 0f ? replacesFloorArea * Redevelopment.MinGain : 0f);
+            // A block round a courtyard reaches back further than the rectangle did.
+            if (outline != null && within.HasValue && !BuildingRoom.Holds(within.Value, building.Footprint)) (building, outline) = (plain, null);
 
             // Slopes (docs/design/LAND.md "Slopes"): too steep a plot for this kind of building grows nothing;
             // otherwise the entrance meets the street, a pad is graded into the plot (layer 1) and a plinth takes the rest.

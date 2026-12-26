@@ -42,11 +42,15 @@ namespace OpenSquare.Simulation.Freight
         readonly List<Road> m_Roads = new List<Road>();
         readonly HazardSite[] m_Site = new HazardSite[1];
         float4 m_Near;
+        AirportPlan m_OwnPlan;
+        Airport m_Own;
 
         /// <param name="now">Where the place stands already (a resize): what is too near to that is not asked about again.</param>
-        public static FreightSurroundings Of(EntityManager em, List<Rect2> ground, List<HazardSite> now)
+        /// <param name="ownPlan">For an airport's fuel (#1728): its plan; its parts and the station in its terminal do not count.</param>
+        /// <param name="own">That airport, where it stands.</param>
+        public static FreightSurroundings Of(EntityManager em, List<Rect2> ground, List<HazardSite> now, AirportPlan ownPlan = null, Airport own = null)
         {
-            var s = new FreightSurroundings();
+            var s = new FreightSurroundings { m_OwnPlan = ownPlan, m_Own = own };
             if (ground.Count == 0) return s;
             float4 all = ground[0].Bounds();
             foreach (Rect2 r in ground)
@@ -121,7 +125,7 @@ namespace OpenSquare.Simulation.Freight
             foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
-                if (type == null || type.IsUnderground || type.IsUndergroundStation || converted.Contains(e)) continue;
+                if (type == null || type.IsUnderground || type.IsUndergroundStation || converted.Contains(e) || AirportEditor.InTerminal(m_OwnPlan, f.Position.xz)) continue;
                 Add(f.Footprint(type));
             }
 
@@ -131,12 +135,13 @@ namespace OpenSquare.Simulation.Freight
             {
                 foreach (StationPart p in all)
                 {
-                    if (FreightZones.StandsAsBuilding(p)) Add(FreightZones.GroundOf(p));
+                    if (FreightZones.StandsAsBuilding(p) && !AirportEditor.InTerminal(m_OwnPlan, p.Position.xz)) Add(FreightZones.GroundOf(p));
                 }
             }
 
             foreach (Airport a in AirportEditor.Book(em).All)
             {
+                if (a == m_Own) continue;
                 if (a.IsLegacy) AddPieces(a.WholeLayout);
                 else AddParts(a.Plan);
             }

@@ -966,7 +966,11 @@ and `fuel.public_distance_m` (100 m; the US asks 30.5 m) from the terminal
 (warns). `AirportFuelSurroundings.Check` looks at the map round the farm (issue
 #1442): homes, and public places (shops, service buildings, stations), within
 `fuel.public_distance_m`, and surface roads and railways within
-`fuel.road_distance_m`. It warns, naming the nearest of each: in the tool before the
+`fuel.road_distance_m`. Both only warn; the limit is the 7.6 m (`dangerous_zone` in `freight_places`) that
+dangerous goods keep everywhere (#1728, docs/TRANSIT.md "Dangerous goods"): a new fuel farm or rack is refused
+nearer to a building or a public road than that, and so is a building or a road nearer to it, but not the
+airport's own buildings, its apron roads and the station in its terminal. What stands is not asked again. The
+check of the surroundings warns, naming the nearest of each: in the tool before the
 farm is built and in `airport check`.
 
 **The farm drawn** — the farm's model (three tanks, pump house and tanker
