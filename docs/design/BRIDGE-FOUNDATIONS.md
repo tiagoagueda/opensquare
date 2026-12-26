@@ -7,7 +7,7 @@ Sizes are in metres: across the bridge, along it, and the depth below the ground
 water. *Published* figures are in the source; *derived* ones are worked out from published figures, as the data's notes say;
 *estimated* ones are ours, from the structure, the ground and the period.
 
-129 assets, 2463 foundations: 132 published, 1030 derived, 1301 estimated.
+129 assets, 2461 foundations: 132 published, 1028 derived, 1301 estimated.
 
 ## 25 de Abril Bridge
 
@@ -846,7 +846,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| river piers | 14 | six or seven raking steel tube piles of 3 m | 33.7 | 29.6 | 106 | derived | [slideshare.net](<https://www.slideshare.net/slideshow/construction-of-steel-driven-pile-for-pmbppdf/254432060>) |
+| river piers | 13 | six or seven raking steel tube piles of 3 m | 33.7 | 29.6 | 106 | derived | [slideshare.net](<https://www.slideshare.net/slideshow/construction-of-steel-driven-pile-for-pmbppdf/254432060>) |
 | transition pier P1 (Mawa) | 1 | 16 bored piles of 3 m | 29 | 29 | 80 | estimated | [e-mosty.cz](<https://e-mosty.cz/wp-content/uploads/e-mosty-Dec22-Padma-Multipurpose-Bridge.pdf>) |
 
 ## Padma Bridge, southern stretch
@@ -856,7 +856,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
 | transition pier P42 (Janjira) | 1 | 16 bored piles of 3 m | 29 | 29 | 80 | estimated | [e-mosty.cz](<https://e-mosty.cz/wp-content/uploads/e-mosty-Dec22-Padma-Multipurpose-Bridge.pdf>) |
-| river piers | 14 | six or seven raking steel tube piles of 3 m | 33.7 | 29.6 | 106 | derived | [slideshare.net](<https://www.slideshare.net/slideshow/construction-of-steel-driven-pile-for-pmbppdf/254432060>) |
+| river piers | 13 | six or seven raking steel tube piles of 3 m | 33.7 | 29.6 | 106 | derived | [slideshare.net](<https://www.slideshare.net/slideshow/construction-of-steel-driven-pile-for-pmbppdf/254432060>) |
 
 ## Penang Bridge, island viaduct 1
 
