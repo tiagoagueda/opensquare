@@ -1106,17 +1106,19 @@ namespace OpenSquare.Simulation.Underground
                     else if (run.Problem == null)
                     {
                         List<Clash> clashes = ClashCheck.Find(volumes, against);
+                        UndergroundOwner blocker = default;
                         foreach (Clash c in clashes)
                         {
                             if (c.Owner.Kind != UndergroundKind.UtilityLine)
                             {
                                 run.BlockedBy = c.Owner.Kind;
+                                blocker = c.Owner;
                                 break;
                             }
                         }
 
                         run.Deeper = clash.Deeper;
-                        run.Problem = BlockedText(run.BlockedBy);
+                        run.Problem = AssetUnderground.IsLandmark(blocker) ? UndergroundIndex.BlockedText(blocker) : BlockedText(run.BlockedBy); // a landmark says so (#1684)
                     }
                 }
 
@@ -1318,6 +1320,10 @@ namespace OpenSquare.Simulation.Underground
                 Reach = System.Array.Empty<float>(),
             };
         }
+
+        /// <summary>What is in the way, a landmark named as one (#1684).</summary>
+        internal static string BlockedText(UndergroundOwner owner) =>
+            AssetUnderground.IsLandmark(owner) ? UndergroundIndex.BlockedText(owner) : BlockedText(owner.Kind);
 
         internal static string BlockedText(UndergroundKind? kind) => kind switch
         {

@@ -95,8 +95,9 @@ game's prices are in.
 | `price_scale` | Optional, default 1, above 0 and at most 1 000 000 (to 4 decimals): how many units of this currency are shown for one of the base money, as 160 for a yen ruleset. Prices keep their real-world proportions; only the numbers shown change |
 
 The thousands and decimal separators are the player's language's. Portugal and
-France show euros, the North American ruleset US dollars; the default ruleset declares no currency and shows bare
-numbers. Policies' charges ("€/h" in their definition) show in the currency
+France show euros, the North American ruleset US dollars; the default ruleset declares no currency. A game whose
+ruleset declares none shows its region kit's `[currency]` ([MODDING.md](MODDING.md), "Region kits and names
+per culture"), and bare numbers when the kit has none either (#1629). Policies' charges ("€/h" in their definition) show in the currency
 too. Not scaled: the scenario editor's money fields, the console's arguments,
 and amounts written into content texts (an achievement's "25 million euros").
 
@@ -425,7 +426,7 @@ Canada kit's `ruleset` key.
 services = {
   health = "state",
   police = { owner = "state", municipal_option = true },   -- the town may add its own
-  education_primary = { owner = "shared", municipal_cost_share = 0.4 },
+  ["education.primary"] = { owner = "shared", municipal_cost_share = 0.4 },
 },
 networks = {
   power = { transmission = "state", high = "state", medium = "state", low = "municipality" },
@@ -442,8 +443,8 @@ private service in god mode (permission `state.services`; the others need
 the owner of the entry with its id, see "Services by who runs them" in
 [GOVERNANCE.md](GOVERNANCE.md)). Services and network
 parts the ruleset leaves out are the municipality's. The service ids the
-game uses: `police`, `fire`, `health` (clinics), `hospitals` (hospitals and their ambulances), `education_primary`,
-`education_secondary`, `higher_education`, `garbage`, `parks`,
+game uses: `police`, `fire`, `health` (clinics), `hospitals` (hospitals and their ambulances), `education.primary`,
+`education.secondary`, `education.higher` (in Lua, a key with a dot is written `["education.primary"]`), `garbage`, `parks`,
 `deathcare`, `civil_protection`, `social_housing`, `post`, `courts`,
 `prisons` (`social_housing`'s owner and `municipal_cost_share` decide whether the player takes buildings into social housing and the city's share of its costs; see "Social housing" in [PEOPLE.md](PEOPLE.md)). Network parts: `power` (`generation`, `transmission`, `high`,
 `medium`, `low`), `gas` (`transmission`: city gate stations and high-pressure pipelines,
@@ -1653,7 +1654,10 @@ votes: placing services, utility works and dams, expropriating, and listing
 or delisting heritage skip contested-project consent and the other approvals
 altogether. Rulesets need nothing extra
 for this; the game reads it through `Rules.GodMode`, `PlayerBuilds`,
-`PlayerControlsNetwork` and `PlayerApprovalFor`.
+`PlayerControlsNetwork` and `PlayerApprovalFor`. It follows the setup of the
+game being played (`GovernmentGodMode`, issue #1676): a save keeps it, a game
+from a scenario's starting city has the new game's choice, not the city
+author's, and it ends when the game is left.
 
 **What god mode does not lift** (decided for issue #616, and said on the
 new-game screen):
@@ -1699,7 +1703,7 @@ return {
   unlocks = {
     { feature = "service.fire", at_least = { population = 1000 }, message = "A fire station can now be built." },
     { feature = "transport.bus", at_least = { population = 3000, road_length_m = 20000 } },
-    { feature = "service.education_secondary", at_least = { population = 4000 }, after = { "service.fire" } },
+    { feature = "service.education.secondary", at_least = { population = 4000 }, after = { "service.fire" } },
     { feature = "zone.industria_pesada", at_least = { jobs = 1500 }, date = { year = 2028 } },
     { feature = "service.parks", condition = "population >= 500 or households >= 200" },
     { feature = "service.deathcare", when = function() return game.stat("households") >= 800 end },
@@ -1987,11 +1991,19 @@ draft with `ScenarioLuaWriter`.
 ### Features
 
 Feature ids name what a scenario can lock: `service.<service id>`
-(`service.police`), `transport.<mode>` (`transport.bus`, `transport.tram`,
+(`service.police`, `service.education.primary`), `transport.<mode>` (`transport.bus`, `transport.tram`,
 `transport.metro`, `transport.monorail`, `transport.airport`, `transport.ferry`, `transport.cable_car`, `transport.port` and `transport.parking` for car parks), `utility.<network>` (`utility.electricity`,
 `utility.water`, `utility.sewage`), `zone.<land-use class id>`,
 `policy.<id>` and `tool.<id>` (`tool.terraform`). Systems check them with
 `RulesStateAccess.IsUnlocked`.
+
+**Old names of schools and universities** (#1583). `education_primary`,
+`education_secondary` and `higher_education` are other names for
+`education.primary`, `education.secondary` and `education.higher`, in a
+ruleset's `services` and, after `service.`, wherever a feature id is written
+(scenarios, career tables, achievements, `game.is_unlocked`). Before #1583 they
+were read but nothing followed them. When a file has both, today's name counts
+in a ruleset. `Core/Services/ServiceIds.cs` holds the list. Use today's names in new content.
 
 `tool.bridge` (#652) is roads, streets and tracks over water: locked, no
 line may cross water (see "The shipped scenarios' towns" above).

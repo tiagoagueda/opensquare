@@ -128,7 +128,7 @@ namespace OpenSquare.Simulation.Underground
             foreach (Clash c in ClashCheck.Find(volumes, there))
             {
                 if (c.Owner.Kind == UndergroundKind.UtilityLine) continue;
-                plan.Problem = UndergroundIndex.BlockedText(c.Owner.Kind);
+                plan.Problem = UndergroundIndex.BlockedText(c.Owner);
                 break;
             }
 

@@ -19,10 +19,10 @@ in neither source; "stylised" is the model's simplification):
 
 - Pyramids of Meroë, Begrawiya, Sudan. Wikidata Q456939 gives no height, size or date (nor does OSM: the date is left
   out). OSM way 313649889 (historic=archaeological_site, tourism=attraction, UNESCO site 1336) is the
-  site's outline, about 683 by 463 m; inside it OSM maps 40 small square buildings, ten of them tagged
-  historic=tomb, tomb=pyramid, the others building=yes of the same shape among them: the model draws all 40 from their
+  site's outline, about 683 by 463 m; inside it OSM maps 38 small square buildings, ten of them tagged
+  historic=tomb, tomb=pyramid, the others building=yes of the same shape among them: the model draws all 38 from their
   OSM footprints (4.8 to 18.3 m a side, each set at its own angle), in their places. Heights: no pyramid's own height
-  is sourced. No footprint carries a ruins, ruins:* or height tag (all 40 read with the OSM
+  is sourced. No footprint carries a ruins, ruins:* or height tag (all 38 read with the OSM
   API); Wikidata has items for two of them (Q71990802, Pyramid XI, and Q71990805, Pyramid XIX) without a height, and
   OSM does not say which footprint is which (only way 391101936 carries a name, name:pl "Król Natakamani", no number).
   Surveys sought on 8 December 2026, none with a height per pyramid that could be read: F. W. Hinkel, "The Royal
@@ -34,13 +34,21 @@ in neither source; "stylised" is the model's simplification):
   Heritage site (whc.unesco.org/en/list/1336/documents): the nomination text (document 168998) says that most of the
   pyramids stand to half their original height, their summits demolished; the State Party's state of conservation
   report of 2019 (document 219108) says their inclinations are about 70 degrees and that they measured up to 30 m
-  high. So per pyramid: OSM ways 193240932 to 193240939, 391101936, 391101937 and 477145568 to 477145595 (40),
-  Begrawiya numbers not matched; each is drawn as the whole pyramid its footprint would carry at 70 degrees, cut at
+  high. So per pyramid: OSM ways 193240932 to 193240939, 391101936, 391101937 and 477145568 to 477145595 (38),
+  Begrawiya numbers not matched; each is drawn as the whole pyramid its footprint would carry at 70 degrees, most cut at
   half that height (the group's sourced figures; each pyramid's own height is derived from them, not surveyed): the
-  largest, 18.3 m a side, stands 12.5 m. The origin is the middle of the drawn pyramids' bounds, +Z north (heading 0); the
-  layout is not symmetric, so the model is drawn in real axes and mirrored. Stylised: smooth faces, the same cut for
-  every pyramid, no offering chapels on their east sides, no ground; one footprint just outside the site's outline
+  largest, 18.3 m a side, stands 12.5 m. Since #1682 they have their stepped courses and, but for the ruins, their offering
+  chapels with pylons on the east sides (de.wikipedia, "Pyramiden von Meroe": stepped faces, chapels of one or two rooms behind a
+  pylon; Ferlini took the tops off in 1834; F. W. Hinkel put some up again), and are not all alike. Estimated: which twelve are
+  mounds (36 % of the height), which five stand to 78 % and which five are restored, plastered and nearly whole; the chapels' size. The origin is the middle of the drawn pyramids' bounds, +Z north (heading 0); the
+  layout is not symmetric, so the model is drawn in real axes and mirrored. Stylised: some 0.85 m a course, no reliefs, no ground; one footprint just outside the site's outline
   (way 477145565) is left out. The attraction (outdoor, its ticket, hours and capacity) is estimated.
+- South Cemetery of Meroë (#1682), the second piece of that site, some 400 m to the south. OSM does not map its pyramids: the
+  places of the twelve drawn and of six mounds are read off an aerial photograph, a few metres' estimate, and so are their turn
+  (14 degrees) and states. The sides, 6.5 to 10.45 m, are the range published for its numbered pyramids (de.wikipedia, "Pyramiden
+  von Meroe"; which pyramid has which is estimated from the photograph); it was a burial ground from about 580 BC and the kings' from
+  about 280 to 250 BC (same). At least 24 pyramids are counted there, most of them no more than a trace.
+  Left out: the west cemetery, 500 m away, some 80 graves of the nobility, now rubble.
 - Arch of Septimius Severus, Leptis Magna, Libya (about AD 203: Wikipedia; put together again from its fallen stones in
   the 20th century). Wikidata Q3621792 gives no height, size or date. OSM way 893077486 (building=roof,
   historic=monument) is its outline, 11.8 by 11.1 m, the sides at bearings 51 and 141 degrees; the arch stands over the
@@ -80,12 +88,20 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lowpoly  # noqa: E402
 from landmark_kit import Kit, coord, poly_prism  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 SCRIPT = "landmarks_north_africa.py"
+
+lowpoly.MATERIALS.update({
+    "nubian_sandstone": (0.66, 0.47, 0.31, 0.0, 0.9),  # Meroe's pyramids: a warm brown stone, in two tones for its courses
+    "nubian_dark": (0.55, 0.38, 0.25, 0.0, 0.9),
+    "nubian_plaster": (0.86, 0.75, 0.58, 0.0, 0.9),    # the few put up again
+    "nubian_shade": (0.24, 0.17, 0.12, 0.0, 0.95),     # a chapel's doorway
+})
 
 PACK_ID = "core.landmarks-north-africa"
 PACK = dict(
@@ -293,21 +309,162 @@ MEROE_PYRAMIDS = [
 ]
 
 
+# How each pyramid stands, by its place in the list above: "half" (cut at half its height, as most are), "ruin" (crumbled to a
+# mound), "tall" (its courses to four fifths), "restored" (put up again and plastered). Which are which is estimated.
+MEROE_STATE = {0: "ruin", 7: "ruin", 8: "ruin", 9: "ruin", 10: "ruin", 13: "ruin", 16: "ruin", 20: "ruin", 28: "ruin", 29: "ruin",
+               36: "ruin", 37: "ruin",
+               14: "tall", 18: "tall", 24: "tall", 26: "tall", 30: "tall",
+               15: "restored", 19: "restored", 21: "restored", 23: "restored", 27: "restored"}
+MEROE_LAYERS = ("nubian_sandstone", "nubian_dark")
+MEROE_NO_CHAPEL = {8, 36}      # the two that stand apart in the north-east
+
+
+def scaled(quad, f, dx=0.0, dz=0.0):
+    cx, cz = math.fsum(p[0] for p in quad) / 4, math.fsum(p[1] for p in quad) / 4
+    return [(cx + dx + (x - cx) * f, cz + dz + (z - cz) * f) for x, z in quad]
+
+
+def frustum_of(m, mat, low, high, y0, y1):
+    pts = [(x, y0, z) for x, z in low] + [(x, y1, z) for x, z in high]
+    m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
 def meroe_height(quad):
     """The apex's height a whole pyramid on this footprint would reach: half its mean side at the faces' slope."""
-    side = sum(math.dist(quad[i], quad[(i + 1) % 4]) for i in range(4)) / 4
+    side = math.fsum(math.dist(quad[i], quad[(i + 1) % 4]) for i in range(4)) / 4
     return side / 2 * math.tan(math.radians(MEROE_SLOPE))
 
 
+def east_side(quad):
+    """The middle of the footprint's most eastern side, the unit vector out of it, one along it, and its length."""
+    cx, cz = math.fsum(p[0] for p in quad) / 4, math.fsum(p[1] for p in quad) / 4
+    best = None
+    for i in range(4):
+        a, b = quad[i], quad[(i + 1) % 4]
+        ln = math.dist(a, b)
+        mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        ux, uz = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+        ox, oz = uz, -ux
+        if ox * (mx - cx) + oz * (mz - cz) < 0:
+            ox, oz = -ox, -oz
+        if best is None or ox > best[2]:
+            best = (mx, mz, ox, oz, ux, uz, ln)
+    return best
+
+
+def chapel_foot(quad):
+    """The ground a chapel and its pylon take: its four corners."""
+    mx, mz, ox, oz, ux, uz, s = east_side(quad)
+    return [(mx + ux * a * s + ox * d * s, mz + uz * a * s + oz * d * s) for a, d in ((-0.31, 0.0), (0.31, 0.0), (0.31, 0.6), (-0.31, 0.6))]
+
+
+def apart(p, q):
+    """Whether two convex outlines have a line between them."""
+    for ring in (p, q):
+        for i in range(len(ring)):
+            a, b = ring[i], ring[(i + 1) % len(ring)]
+            nx, nz = b[1] - a[1], a[0] - b[0]
+            u, v = [x * nx + z * nz for x, z in p], [x * nx + z * nz for x, z in q]
+            if max(u) <= min(v) or max(v) <= min(u):
+                return True
+    return False
+
+
+def meroe_chapel(m, quad, mat, whole):
+    """The offering chapel on the east side: a small room against the pyramid behind a pylon of two towers and a door."""
+    mx, mz, ox, oz, ux, uz, s = east_side(quad)
+
+    def part(material, a0, a1, d0, d1, y0, y1, lean=0.0):
+        low = [(a0, d0), (a1, d0), (a1, d1), (a0, d1)]
+        high = [(a0 + lean, d0), (a1 - lean, d0), (a1 - lean, d1 - lean), (a0 + lean, d1 - lean)]
+        at = [[(mx + ux * a * s + ox * d * s, mz + uz * a * s + oz * d * s) for a, d in ring] for ring in (low, high)]
+        frustum_of(m, material, at[0], at[1], y0, y1)
+
+    h = 0.30 * s if whole else 0.20 * s
+    part(mat, -0.19, 0.19, -0.12, 0.44, 0.0, h)                           # the room, its back inside the pyramid's foot
+    if not whole:                                                         # walls only: the pylon's stumps
+        part(mat, -0.31, -0.08, 0.44, 0.58, 0.0, 0.16 * s)
+        part(mat, 0.08, 0.31, 0.44, 0.58, 0.0, 0.24 * s)
+        part("nubian_shade", -0.08, 0.08, 0.40, 0.46, 0.0, 0.15 * s)
+        return
+    for a0, a1 in ((-0.31, -0.08), (0.08, 0.31)):
+        part(mat, a0, a1, 0.44, 0.58, 0.0, 0.42 * s, 0.02)
+    part("nubian_shade", -0.08, 0.08, 0.42, 0.47, 0.0, 0.24 * s)
+    part(mat, -0.08, 0.08, 0.44, 0.55, 0.24 * s, 0.31 * s)                # the lintel
+
+
+def meroe_pyramid(m, quad, state, turn):
+    """One pyramid on its footprint."""
+    full = meroe_height(quad)
+    if state == "restored":                                               # plastered smooth on a plinth, up to its small platform
+        plinth = round(0.05 * full, 2)
+        frustum_of(m, "render_ochre", quad, quad, 0.0, plinth)
+        low, f = scaled(quad, 0.96), 0.86
+        y1 = round(plinth + (full - plinth) * f, 2)
+        frustum_of(m, "nubian_plaster", low, scaled(low, 1.0 - f), plinth, y1)
+        return
+    share = {"half": MEROE_LEFT, "tall": 0.78, "ruin": 0.36}[state]
+    top = round(full * share, 2)
+    n = max(3, int(round(top / 0.85)))
+    for k in range(n):
+        y0, y1 = top * k / n, top * (k + 1) / n
+        f = 1.0 - y0 / full
+        dx = dz = 0.0
+        if state == "ruin" and k >= n - 2:                                # its last courses broken away to one side
+            f *= 0.80 if k == n - 2 else 0.55
+            a = math.radians(90.0 * turn + 35.0)
+            dx, dz = 0.09 * full * share * math.cos(a), 0.09 * full * share * math.sin(a)
+        q = scaled(quad, f, dx, dz)
+        frustum_of(m, MEROE_LAYERS[(k + turn) % 2], q, q, y0, y1)
+    if state == "ruin":                                                   # and lying at its foot
+        cx, cz = math.fsum(p[0] for p in quad) / 4, math.fsum(p[1] for p in quad) / 4
+        r = 0.17 * full
+        a, b = quad[(turn + 1) % 4], quad[(turn + 2) % 4]
+        x, z = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        m.frustum(MEROE_LAYERS[turn % 2], x + (cx - x) * 0.12, z + (cz - z) * 0.12, r, r * 0.3, 0.0, r * 0.6, seg=7)
+
+
+def meroe_cemetery(m, quads, states, bare=()):
+    for k, quad in enumerate(quads):
+        state = states.get(k, "half")
+        meroe_pyramid(m, quad, state, k)
+        foot = chapel_foot(quad)
+        if state == "ruin" or k in bare or not all(apart(foot, q) for j, q in enumerate(quads) if j != k):
+            continue
+        if not all(apart(foot, chapel_foot(q)) for j, q in enumerate(quads) if j < k):
+            continue
+        meroe_chapel(m, quad, "render_ochre" if state == "restored" else "nubian_dark", state != "half" or k % 3 == 0)
+
+
 def meroe_real(m):
-    for k, quad in enumerate(MEROE_PYRAMIDS):
-        cx = sum(p[0] for p in quad) / 4
-        cz = sum(p[1] for p in quad) / 4
-        mat = "brick_brown" if k % 3 else "render_ochre"
-        top = round(meroe_height(quad) * MEROE_LEFT, 2)
-        cut = [(cx + (x - cx) * (1 - MEROE_LEFT), cz + (z - cz) * (1 - MEROE_LEFT)) for x, z in quad]
-        pts = [(x, 0.0, z) for x, z in quad] + [(x, top, z) for x, z in cut]
-        m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    meroe_cemetery(m, MEROE_PYRAMIDS, MEROE_STATE, MEROE_NO_CHAPEL)
+
+
+# The south cemetery, some 400 m to the south across the wadi, older and more ruined. OSM does not map its pyramids: places (metres
+# east and north of MEROE_SOUTH) read off an aerial photograph, a few metres' estimate; sides 6.5 to 10.5 m as published.
+MEROE_SOUTH_ID = "pyramids-of-meroe-south"
+MEROE_SOUTH = (16.93455, 33.75105)
+MEROE_SOUTH_AT = [                     # east, north, side, state
+    (14.0, 15.0, 10.45, "half"), (30.0, 17.0, 9.0, "half"), (8.0, -15.0, 7.65, "tall"), (-10.0, -3.0, 7.5, "restored"),
+    (42.0, 8.0, 6.6, "ruin"), (47.0, 31.0, 6.65, "tall"), (57.0, 43.0, 6.5, "half"), (66.0, 30.0, 7.5, "ruin"),
+    (70.0, 46.0, 7.5, "half"), (81.0, 53.0, 6.6, "ruin"), (-28.0, -46.0, 7.5, "half"), (-28.0, -83.0, 6.6, "ruin")]
+MEROE_SOUTH_TURN = 14.0                # degrees: about how they are turned, their chapels to the east-south-east
+MEROE_MOUNDS = [(-76.0, 82.0, 4.4), (-66.0, 74.0, 4.0), (-61.0, 62.0, 3.6), (-42.0, 77.0, 3.8), (-10.0, 88.0, 3.4), (24.0, 52.0, 3.2)]
+
+
+def meroe_south_real(m):
+    a = math.radians(MEROE_SOUTH_TURN)
+    c, s = math.cos(a), math.sin(a)
+    quads = [[(x + (u * c + v * s) * d / 2, z + (v * c - u * s) * d / 2) for u, v in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+             for x, z, d, _ in MEROE_SOUTH_AT]
+    meroe_cemetery(m, quads, {k: p[3] for k, p in enumerate(MEROE_SOUTH_AT)})
+    for k, (x, z, r) in enumerate(MEROE_MOUNDS):                          # graves under heaps of stones
+        m.frustum(MEROE_LAYERS[k % 2], x, z, r, r * 0.45, 0.0, r * 0.32, seg=9)
+
+
+def meroe_south_build(m):
+    meroe_south_real(m)
+    finish(m, MEROE_SOUTH_ID)
 
 
 def meroe_build(m):
@@ -321,7 +478,8 @@ MEROE_LAT2, MEROE_LON2 = origin_at(meroe_build, MEROE_ID, MEROE_LAT, MEROE_LON, 
 @landmark(
     MEROE_ID, "Pyramids of Meroë",
     "The royal pyramids of Meroë in Sudan, part of the World Heritage site of the Island of Meroë: some forty small, "
-    "steep pyramids in the desert, the largest about 18 m a side.",
+    "steep pyramids in the desert, the largest about 18 m a side, with offering chapels on their east sides. Most lost their "
+    "tops to a treasure hunter in 1834; a few have been put up again.",
     "Pyramids of Meroë",
     dict(latitude=MEROE_LAT2, longitude=MEROE_LON2, heading_deg=0.0, osm="way/313649889"),
     storeys=1, jobs=10, basement_levels=0, depth_m=3.0)
@@ -329,9 +487,34 @@ def pyramids_of_meroe(m):
     meroe_build(m)
 
 
-EXTRA[MEROE_ID] = attraction([
-    'kind = "landmark"', 'points = "auto"', "capacity = 1000", "open = 7", "close = 18", 'days = "daily"',
+EXTRA[MEROE_ID] = attraction([                     # the site is one attraction, on the terms of the piece with the most points
+    'kind = "landmark"', "points = 235", "capacity = 1000", "open = 7", "close = 18", 'days = "daily"',
     "ticket = 10", "stay = 90", "outdoor = true"])
+
+MEROE_SOUTH_LAT2, MEROE_SOUTH_LON2 = origin_at(meroe_south_build, MEROE_SOUTH_ID, *MEROE_SOUTH, 0.0)
+
+
+@landmark(
+    MEROE_SOUTH_ID, "South Cemetery of Meroë",
+    "The older royal cemetery of Meroë, across the valley from the northern one: a dozen small pyramids, the first kings' of "
+    "the 3rd century BC among them, most of them ruined, beside graves under heaps of stones.",
+    "South Cemetery of Meroe",
+    dict(latitude=MEROE_SOUTH_LAT2, longitude=MEROE_SOUTH_LON2, heading_deg=0.0, osm="way/313649889"),
+    storeys=1, jobs=0, basement_levels=0, depth_m=3.0)
+def pyramids_of_meroe_south(m):
+    meroe_south_build(m)
+
+
+EXTRA[MEROE_SOUTH_ID] = attraction([
+    'kind = "landmark"', 'points = "auto"', "capacity = 150", "open = 7", "close = 18", 'days = "daily"',
+    "ticket = 10", "stay = 30", "outdoor = true"])
+
+PACK["sites"] = {
+    MEROE_ID: {
+        "name": "Pyramids of Meroë", "real_name": "Pyramids of Meroë", "main": MEROE_ID,
+        "description": "The royal cemeteries of Meroë in Sudan as one landmark: some forty steep little pyramids on the northern ridge and the older, more ruined ones on the southern.",
+        "pieces": [MEROE_ID, MEROE_SOUTH_ID],
+        "ground": "pads"}}
 
 
 # =============================================================================

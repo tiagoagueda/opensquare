@@ -352,7 +352,7 @@ namespace OpenSquare.Simulation.Underground
             var volumes = new List<UndergroundVolume>();
             Volumes(-1, site.Plan.Shape, site.Way, site.Stairs, volumes);
             ClashVerdict verdict = ClashCheck.Judge(volumes, existing, UndergroundKind.Station);
-            if (verdict.Blocked) site.Problem = UndergroundIndex.BlockedText(verdict.BlockedBy.Kind);
+            if (verdict.Blocked) site.Problem = UndergroundIndex.BlockedText(verdict.BlockedBy);
             else site.RelocateCents = verdict.RelocateCents;
         }
 

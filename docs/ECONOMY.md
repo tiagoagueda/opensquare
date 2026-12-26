@@ -238,8 +238,9 @@ kilograms a day (none when its sheds are shut or gone), and
   Outsize goods and those for cargo aircraft only need a freighter: they take no
   more a day than the freighter stands lift, or, before the first freighter
   stand opens, one narrow freighter in and out where a stand is large enough for
-  it. Every air route goes abroad, so while `needs_bonded` holds a shed with no
-  bonded zone trades nothing. Goods booked in a day fill that day's floors, and
+  it. The country and the world are one region to the economy, so while
+  `needs_bonded` holds a shed with no bonded zone takes only `domestic_share` of
+  a trade, the country's own; the rest goes another way. Goods booked in a day fill that day's floors, and
   the sheds hold at most 2 days' work for flights out, or as many days as lie
   between two drawn planes where that is more (a fast calendar,
   `AirFreightBook.StandsFor`); as much again may wait beyond the map for flights in.
@@ -1642,8 +1643,8 @@ loops to Burst jobs is the path if cities of hundreds of thousands need it.
   #214, check those for the ships themselves); an airport's routes do not yet
   depend on the airlines or destinations it has.
 - Air cargo (#1421): every air route leads to the country and the world
-  together, so a flight inside the country needs the bonded zone too; goods do
-  not change planes at an airport, and the road feeder's other airport is not
+  together, with a fixed share for the country (`domestic_share`), so a flight
+  has no destination of its own; goods do not change planes at an airport, and the road feeder's other airport is not
   drawn.
 - Commuting out: out-commuters use no road capacity at the edge (in-commuters
   fill the morning peak inward, they go the other way); a city post is filled

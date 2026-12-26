@@ -40,7 +40,7 @@ namespace OpenSquare.Core.Regions
         /// <summary>The units the region reads measures in.</summary>
         public UnitSystem Units { get; private set; } = UnitSystem.Metric;
 
-        /// <summary>The money the region shows; null: the ruleset's, or none.</summary>
+        /// <summary>The money the region shows where the ruleset names none (<see cref="Setup.Currency.Choose"/>); null: none.</summary>
         public Currency Currency { get; private set; }
 
         /// <summary>The speed signs of the region, written in the kit itself (<c>[signs]</c>); null: those of <see cref="Convention"/>.</summary>
@@ -866,7 +866,7 @@ namespace OpenSquare.Core.Regions
         /// <summary>The driving side of maps in a country: its kit's <c>traffic</c>; null when no kit says.</summary>
         public Setup.TrafficSide? TrafficFor(string country) => ForCountry(country)?.Traffic;
 
-        /// <summary>The kit whose <c>[models]</c>, signs, markings and rail boards the running game shows (<see cref="Choose"/>); null: the game's own.</summary>
+        /// <summary>The kit whose <c>[models]</c>, signs, markings, rail boards and currency the running game shows (<see cref="Choose"/>); null: the game's own.</summary>
         public static RegionKit InForce { get; private set; }
 
         /// <summary>Whether the running game is on a map of a real place (<see cref="Choose"/>), which signs its roads its own way whether a kit describes it or not.</summary>

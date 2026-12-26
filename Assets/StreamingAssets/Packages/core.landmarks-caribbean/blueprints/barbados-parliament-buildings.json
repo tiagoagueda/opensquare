@@ -3,13 +3,15 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Parliament Buildings, Bridgetown",
   "author": "OpenSquare",
+  "description": "The two neo-Gothic buildings of the Parliament of Barbados round their court, finished in 1874: coral stone walls, pointed arcades and the clock tower of the west building.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Parliament Buildings", "unique": true, "location": {"latitude": 13.0972934, "longitude": -59.6140979, "osm": "way/385175774"}, "since": "1874", "build_price_eur": 25000000, "rebuild_price_eur": 25000000},
+  "landmark": {"real_name": "Parliament Buildings", "unique": true, "location": {"latitude": 13.0972098, "longitude": -59.6141629, "osm": "way/385175773"}, "since": "1886", "build_price_eur": 25000000, "rebuild_price_eur": 25000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[43.87, 50.88], [-48.79, 46.19], [-43.87, -50.88], [48.79, -46.19]], "blend_m": 7.7}
+    {"id": "pad", "mode": "level", "outline": [[52.51, 62.7], [-42.07, 57.91], [-37.02, -41.8], [57.56, -37.01]], "blend_m": 7.9}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-caribbean/barbados-parliament-buildings", "at": {"latitude": 13.0972934, "longitude": -59.6140979, "heading_deg": 177.1}}
+    {"id": "buildings", "asset": "core.landmarks-caribbean/barbados-parliament-buildings", "at": {"latitude": 13.0972098, "longitude": -59.6141629, "heading_deg": 177.1}},
+    {"id": "east-building", "asset": "core.landmarks-caribbean/barbados-parliament-east-building", "at": {"latitude": 13.0973366, "longitude": -59.6139647, "heading_deg": 157.9}}
   ]
 }

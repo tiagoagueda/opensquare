@@ -23,6 +23,7 @@ namespace OpenSquare.Tests
         RenderTexture target;
 
         [Category(TestCategories.Slow)]
+        [Timeout(TestTimeouts.Slow)] // the first to run, it pays for the UI's first start: 65 to 108 s on pegasus, over 180 s when that is busy
         [UnityTest] public IEnumerator English100() => Check(1f, "en-GB");
         [Category(TestCategories.Slow)]
         [UnityTest] public IEnumerator English160() => Check(1.6f, "en-GB");

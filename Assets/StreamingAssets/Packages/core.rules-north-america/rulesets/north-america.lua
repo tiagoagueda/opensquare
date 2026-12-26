@@ -276,7 +276,7 @@ return {
   -- the rest need services.build and services.level (docs/GOVERNANCE.md).
   services = {
     police = "municipality", fire = "municipality", health = "municipality", hospitals = "municipality",
-    education_primary = "municipality", education_secondary = "municipality",
+    ["education.primary"] = "municipality", ["education.secondary"] = "municipality",
     garbage = "municipality", parks = "municipality", deathcare = "municipality",
     post = "municipality", social_housing = "municipality", courts = "state", prisons = "state",
   },

@@ -421,7 +421,7 @@ namespace OpenSquare.Tests
             Assert.IsTrue(Of(AirTreatment.Pharma).Ordered, "its cold room is there");
         }
 
-        /// <summary>Every air route crosses the border: a shed without a bonded zone ends the airport's cargo, which is said before and after.</summary>
+        /// <summary>Without a bonded zone a shed's goods stay inside the country, which is said before and after.</summary>
         [Test]
         public void AShedWithoutABondedZoneIsWarnedOfAndThePanelSaysTheBorderIsShut()
         {

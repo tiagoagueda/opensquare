@@ -3,8 +3,9 @@ using System;
 namespace OpenSquare.Core.Setup
 {
     /// <summary>
-    /// The money the ruleset in force shows (issue #772, the <c>currency</c>
-    /// table, docs/RULESETS.md "Currency"): its symbol, where the symbol goes
+    /// The money the running game shows (issue #772, docs/RULESETS.md
+    /// "Currency"), from the <c>currency</c> table of its ruleset or else of
+    /// its region kit (issue #1629): its symbol, where the symbol goes
     /// and how many of it one unit of the simulation's money is. Display only:
     /// every amount the simulation, the saves, the content files and the
     /// console's arguments hold stays in the base unit (the euro the game's
@@ -18,11 +19,23 @@ namespace OpenSquare.Core.Setup
         public const int MaxFormatChars = 32;
         public const double MaxPriceScale = 1_000_000;
 
-        /// <summary>What a ruleset without a <c>currency</c> table shows: bare amounts, as they are.</summary>
+        /// <summary>What a game shows when neither its ruleset nor its region kit has a <c>currency</c> table, and the menu: bare amounts, as they are.</summary>
         public static readonly Currency None = new Currency(string.Empty, string.Empty, AmountSlot, 1);
 
-        /// <summary>The currency of the ruleset in force.</summary>
+        /// <summary>The currency the running game shows; <see cref="Choose"/> picks it.</summary>
         public static Currency Current { get; set; } = None;
+
+        /// <summary>The currency the ruleset in force names, or <see cref="None"/>. Nothing shows it before <see cref="Choose"/>.</summary>
+        public static Currency OfRuleset { get; set; } = None;
+
+        /// <summary>
+        /// Picks what a game shows as it starts or loads (issue #1629): its ruleset's currency
+        /// (<see cref="OfRuleset"/>), else its region kit's (<paramref name="ofKit"/>, null for none), else none.
+        /// </summary>
+        public static void Choose(Currency ofKit) => Current = OfRuleset != None ? OfRuleset : ofKit ?? None;
+
+        /// <summary>No currency (a game ends): the menu shows bare amounts.</summary>
+        public static void ChooseNone() => Current = None;
 
         /// <summary>The ISO 4217 code ("EUR"), or empty.</summary>
         public string Code { get; }
@@ -43,7 +56,7 @@ namespace OpenSquare.Core.Setup
             PriceScale = priceScale;
         }
 
-        /// <summary>A currency from a ruleset's values. Throws <see cref="ArgumentException"/> with the reason when they are not sound.</summary>
+        /// <summary>A currency from a ruleset's or a region kit's values. Throws <see cref="ArgumentException"/> with the reason when they are not sound.</summary>
         public static Currency Create(string code, string symbol, string format = null, double priceScale = 1)
         {
             code ??= string.Empty;

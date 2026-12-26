@@ -58,6 +58,7 @@ namespace OpenSquare.Simulation.Underground
             Register("20 buried lines", AddBuriedLines, UndergroundKind.UtilityLine);
             Register("30 car parks", AddCarParks, UndergroundKind.CarPark);
             Register("40 foundations", AddFoundations, UndergroundKind.Foundation);
+            Register("45 placed assets", PlacedUnderground.AddVolumes, UndergroundKind.Foundation);   // #1684
             Register("50 road tunnels", UndergroundTunnels.AddVolumes, UndergroundKind.Tunnel);
             Register("55 tunnel works", UndergroundTunnels.AddWorkVolumes, UndergroundKind.Tunnel);
             Register("60 utility galleries", UtilityGalleryEditor.AddVolumes, UndergroundKind.Gallery);
@@ -90,7 +91,7 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Every volume below ground, in a fixed order (roads, lines, car parks,
-        /// buildings, tunnels, then what else is registered; each by persistent id).
+        /// buildings, placed landmarks and buildings, tunnels, then what else is registered; each by persistent id).
         /// <see cref="UndergroundOwner.Id"/> is the owning entity's <see cref="OwnerId"/>,
         /// the same on every machine (#1077); for a line under a road
         /// <see cref="UndergroundOwner.Detail"/> is its <see cref="UtilityKind"/> plus one.
@@ -192,6 +193,14 @@ namespace OpenSquare.Simulation.Underground
             return ClashCheck.Judge(candidate, existing, works);
         }
 
+        /// <summary>
+        /// Why works cannot go where <paramref name="owner"/>'s volume is in the way (English, marked for translation):
+        /// a placed landmark says so (#1684), everything else by its kind.
+        /// </summary>
+        public static string BlockedText(UndergroundOwner owner) => AssetUnderground.IsLandmark(owner)
+            ? Translations.Mark("Runs into what a landmark keeps below ground.")
+            : BlockedText(owner.Kind);
+
         /// <summary>Why works cannot go where <paramref name="kind"/> is in the way (English, marked for translation).</summary>
         public static string BlockedText(UndergroundKind kind) => kind switch
         {
@@ -219,7 +228,7 @@ namespace OpenSquare.Simulation.Underground
             var candidate = new List<UndergroundVolume>();
             BuriedLine(new UndergroundOwner(UndergroundKind.UtilityLine, -1, (int)type.Kind + 1), type.Kind, a, b, candidate);
             ClashVerdict verdict = Judge(em, candidate, UndergroundKind.UtilityLine);
-            return verdict.Blocked ? BlockedText(verdict.BlockedBy.Kind) : null;
+            return verdict.Blocked ? BlockedText(verdict.BlockedBy) : null;
         }
 
         /// <summary>
@@ -238,7 +247,7 @@ namespace OpenSquare.Simulation.Underground
             ClashVerdict verdict = Judge(em, new[] { CarPark(-1, type, position, forward, levels) }, UndergroundKind.CarPark);
             if (verdict.Blocked)
             {
-                return BlockedText(verdict.BlockedBy.Kind);
+                return BlockedText(verdict.BlockedBy);
             }
 
             relocateCents = verdict.RelocateCents;

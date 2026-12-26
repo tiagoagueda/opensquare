@@ -110,6 +110,13 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>
+        /// A single ticket for the usual ride on a line whose round is <paramref name="roundMetres"/> on the map, before
+        /// discounts: people ride about a third of the way out, a usual figure for lines in town. The riders a line needs
+        /// to pay its way go by it, in the line wizard and on the lines panel's vehicle cards (#1650).
+        /// </summary>
+        public long TypicalSingle(double roundMetres) => SingleFor((float)(roundMetres / 6.0));
+
+        /// <summary>
         /// What a person pays for a journey, cents: one ticket for the whole
         /// journey with an integrated fare (when it fits the transfer window),
         /// else one per leg; less their discount. Commuters with a pass pay

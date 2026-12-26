@@ -769,14 +769,43 @@ namespace OpenSquare.Core.Terrain
             return natural;
         }
 
-        /// <summary>The cover at a point, given what <see cref="LandCover"/> alone would say; <paramref name="ground"/> above no datum but the map's.</summary>
-        public LandCoverKind CoverAt(float x, float z, float ground, float grade, float waterDistance, LandCoverKind natural)
+        /// <summary>Whether any of the map's landforms can leave the ground bare (<see cref="BareAt"/>); once <see cref="Finish"/> has run.</summary>
+        public bool HasBareGround =>
+            m_DuneMask != null || m_LavaMask != null || Cones.Count > 0 || m_Salt != null && m_Drainage?.SinkOf != null && m_Drainage.SinkFloors.Count > 0;
+
+        /// <summary>The bare cover of the landforms at a point of dry land: salt on a pan, sand on dunes, rock on fresh lava; null elsewhere.</summary>
+        public LandCoverKind? BareAt(float x, float z, float ground)
         {
-            if (natural == LandCoverKind.Water) return natural;
             if (m_Salt != null && IsPan(x, z, ground)) return LandCoverKind.Salt;
             if (DunesAt(x, z) > 0.35f) return LandCoverKind.Sand;
             // Lava bears nothing until soil has formed on it: sooner in the wet than in the dry.
             if (LavaAt(x, z) > Mix(0.35f, 0.85f, Saturate(Set.Rain / 1500f)) && Noise(0x1A7Bu, x, z, 300f) > 0.25f + 0.3f * Saturate(Set.Rain / 1500f)) return LandCoverKind.Rock;
+            return null;
+        }
+
+        /// <summary>
+        /// The cover cell the simulation's trees read at a point of dry land (issue #1651, <see cref="LandCover.TreePlan"/>):
+        /// the bare ground of the landforms, <see cref="LandCover.Treeless"/>; 0 elsewhere, and everywhere on a map
+        /// made before (<see cref="LandformSet.TreelessGround"/>).
+        /// </summary>
+        public byte BareCell(float x, float z, float ground) =>
+            Set.TreelessGround && BareAt(x, z, ground) is LandCoverKind bare ? LandCover.TreelessCell(bare) : (byte)0;
+
+        /// <summary>The cover at a point, given what <see cref="LandCover"/> alone would say; <paramref name="ground"/> above no datum but the map's.</summary>
+        public LandCoverKind CoverAt(float x, float z, float ground, float grade, float waterDistance, LandCoverKind natural) =>
+            CoverAt(x, z, ground, grade, waterDistance, natural, out _);
+
+        /// <summary>As the other, and the <see cref="BareCell"/> there, worked out once for both; 0 on water.</summary>
+        public LandCoverKind CoverAt(float x, float z, float ground, float grade, float waterDistance, LandCoverKind natural, out byte bareCell)
+        {
+            bareCell = 0;
+            if (natural == LandCoverKind.Water) return natural;
+            if (BareAt(x, z, ground) is LandCoverKind bare)
+            {
+                if (Set.TreelessGround) bareCell = LandCover.TreelessCell(bare);
+                return bare;
+            }
+
             if (m_Swamps != null && grade < 0.025f && waterDistance < m_Swamps.Size && ground - Sea < Math.Max(m_Swamps.Height, 1f)
                 && Noise(0x54A9u, x, z, 900f) < m_Swamps.Share * (1f - 0.5f * waterDistance / Math.Max(m_Swamps.Size, 1f))) return LandCoverKind.Wetland;
             return natural;

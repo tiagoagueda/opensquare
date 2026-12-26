@@ -235,7 +235,7 @@ namespace OpenSquare.Core.Politics.Policies
             }
 
             // A charge is held in cents; its unit starts with the base money's "€" ("€/h"), shown as the
-            // ruleset's currency shows money (issue #772), with what the charge is per after it.
+            // game's currency shows money (issue #772), with what the charge is per after it.
             if (Mechanism == PolicyMechanism.ParkingCharge || Mechanism == PolicyMechanism.RideHailLevy || Mechanism == PolicyMechanism.CarShareLicence)
             {
                 string per = (Value.Unit ?? string.Empty).TrimStart('€');

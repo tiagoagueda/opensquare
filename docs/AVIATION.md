@@ -1656,9 +1656,10 @@ shows no limits, use or kinds of goods, for none decides anything yet. The card 
 (on mouse-over) and `airport cargo` say what the first shed and the first
 freighter stand change for good, before they are ordered.
 
-**The bonded zone matters most.** Every air route goes abroad, so while
-`needs_bonded` holds, an airport whose shed opens without one trades nothing by
-air. The tool, `airport check`, the panel and `airport cargo` warn of it.
+**The bonded zone matters most.** While `needs_bonded` holds, an airport whose
+shed opens without one trades only inside the country: `domestic_share` of each
+trade flies, and the rest goes another way (#1693). The tool, `airport check`, the
+panel and `airport cargo` say that nothing goes over the border.
 
 **The rules** are the sub-table `aerodrome_rules.cargo` (and a region's
 `cargo`). Its defaults are in `AirCargoRules` and, the same, in the default ruleset. Values
@@ -1679,6 +1680,7 @@ from the research unless marked [E] an estimate or [G] the game's own.
 | `sort_hours_day`, `kg_per_parcel` | 5 [G], 4 | hours of sorting a day; a parcel |
 | `movements_share_night`, `integrator_leave_days` | 0.5, 90 [G] | an express firm's share of movements at night; the days it stays without what it needs |
 | `needs_bonded` | true | goods over a border need a bonded zone |
+| `domestic_share` | 0.25 [G] | the share of the air trade beyond the neighbouring regions that stays inside the country; it needs no bonded zone |
 | `rail_fuel_rack_m` | 500 [G] | a tank rack for trains to the fuel farm it fills |
 | `shed_manual_eur_m2`, `shed_standard_eur_m2`, `shed_automated_eur_m2`, `high_bay_premium_pct` | 1 500, 1 500, 3 200, 30 [G] | prices |
 | `cold_room_eur_m2`, `dangerous_room_eur_m2`, `animal_centre_eur_m2`, `vault_eur_m2`, `bonded_zone_eur_m2` | 2 500, 2 500, 2 000, 4 000, 500 [G] | prices |

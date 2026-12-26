@@ -3,13 +3,19 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Praça do Comércio and Rua Augusta Arch",
   "author": "OpenSquare",
+  "description": "Lisbon's great waterfront square, rebuilt after the earthquake of 1755: the paved square with the statue of King José I, the Rua Augusta Arch with its viewpoint, and the yellow arcaded wings on three sides, the two long ones ending in stone towers on the Tagus. Streets and trams run between the square and its wings.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Praça do Comércio e Arco da Rua Augusta", "unique": true, "location": {"latitude": 38.7076523, "longitude": -9.1365039, "osm": "way/677181958"}, "since": "1875", "build_price_eur": 260000000, "rebuild_price_eur": 260000000},
+  "landmark": {"real_name": "Praça do Comércio e Arco da Rua Augusta", "unique": true, "location": {"latitude": 38.7075295, "longitude": -9.1364552, "osm": "way/677181958"}, "since": "1875", "build_price_eur": 260000000, "rebuild_price_eur": 260000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[87.81, 152.59], [-158.66, 76.3], [-87.81, -152.59], [158.66, -76.3]], "blend_m": 20.0}
+    {"id": "pad", "mode": "level", "outline": [[81.82, 186.67], [-172.97, 107.8], [-100.63, -125.89], [154.15, -47.02]], "blend_m": 20.0}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-portugal/praca-do-comercio", "at": {"latitude": 38.7076523, "longitude": -9.1365039, "heading_deg": 162.8}}
+    {"id": "main", "asset": "core.landmarks-portugal/praca-do-comercio", "at": {"latitude": 38.7075295, "longitude": -9.1364552, "heading_deg": 162.8}},
+    {"id": "arco-da-rua-augusta", "asset": "core.landmarks-portugal/praca-do-comercio-arco-da-rua-augusta", "at": {"latitude": 38.7085213, "longitude": -9.1368487, "heading_deg": 162.8}},
+    {"id": "ala-norte-poente", "asset": "core.landmarks-portugal/praca-do-comercio-ala-norte-poente", "at": {"latitude": 38.7084071, "longitude": -9.137304, "heading_deg": 162.8}},
+    {"id": "ala-norte-nascente", "asset": "core.landmarks-portugal/praca-do-comercio-ala-norte-nascente", "at": {"latitude": 38.7086278, "longitude": -9.1363903, "heading_deg": 162.8}},
+    {"id": "ala-poente", "asset": "core.landmarks-portugal/praca-do-comercio-ala-poente", "at": {"latitude": 38.7073628, "longitude": -9.1375367, "heading_deg": 162.8}},
+    {"id": "ala-nascente", "asset": "core.landmarks-portugal/praca-do-comercio-ala-nascente", "at": {"latitude": 38.7078688, "longitude": -9.1354422, "heading_deg": 162.8}}
   ]
 }

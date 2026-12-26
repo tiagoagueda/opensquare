@@ -11,8 +11,8 @@ scale of the figures below, never traced from drawings or photographs.
 
 Figures and where they come from (Wikidata through its query service and OpenStreetMap through its API, read on 8 December 2026;
 everything "stylised" or "estimated" is in no source). Geometry (lengths, outlines, positions) is OpenStreetMap's and heights are
-Wikidata's; where Wikidata has no height, OSM's is kept and said to be. Approaches are not built: they are to be made in the game by
-snapping ordinary viaducts to the deck ends (#925).
+Wikidata's; where Wikidata has no height, OSM's is kept and said to be. The Howrah Bridge's approaches are not built: they are to be
+made in the game by snapping ordinary viaducts to the deck ends (#925).
 
 - Taj Mahal, Agra (1653; Wikidata Q9141: 73 m high). OSM way 375257537 (historic=tomb) is the marble plinth with the bases of the four
   minarets: 105.0 by 105.2 m, its sides north-south and east-west; the centre of that rectangle is the origin. The Yamuna is behind it to
@@ -25,8 +25,18 @@ snapping ordinary viaducts to the deck ends (#925).
   a roof at 36.5 m and a dome from 36.6 to 41 m). OSM's finial stops at 68 m and Wikidata gives 73 m: the model's finial reaches 73 m.
   Stylised: the minarets are octagons that narrow a little (3.2 to 2.9 m radius), the onion domes are stacks of rings, the iwans are
   shallow recesses, the chamfer of the main building (7.3 m) is the OSM outline's; the small offsets of OSM's parts from the plinth's
-  centre (1 to 3 m) are taken as drawing error and the model is four-fold symmetric. The mosque and the jawab either side
-  (ways 376367510 and 376367511) are not part of this asset. Estimated: the attraction's hours, ticket, capacity and jobs.
+  centre (1 to 3 m) are taken as drawing error and the model is four-fold symmetric. Estimated: the attraction's hours, ticket, capacity and jobs.
+  The complex round it (#1682), four pieces more. OSM: the mosque (way 376367510, 55.8 by 23.1 m) and the jawab or guest house (376367511), 137.9 m
+  west and 139.9 m east of the tomb, with their domes (ways 915319745 to 915319756: 17.9 m and twice 13.8 m across, 17.1 m apart); the great
+  gate, Darwaza-i Rauza (59156688, 40.7 by 31.5 m, 369.8 m south); the garden's pools (59220397, 1128521747, 242854370, 242854373),
+  its raised tank (242854381, 23.2 m) and lawns; the riverfront terrace (435831216, 308.6 by 120.6 m) with its two tanks; the towers
+  (435831218 to 435831221, 59267923, 59267925, 14.8 m octagons) and the pavilions in the side walls (346806298, 435831217). OSM has the pools and the
+  gate 8 to 10 m east of the tomb's axis and the walls, towers and mosques 1 to 5 m: the complex is symmetrical, so all of it is drawn on the
+  tomb's axis. Heights: Ebba Koch's survey as quoted in Wikipedia's drafts (User:Joopercoopers, "Origins and architecture of the Taj
+  Mahal", Statistics): the gate 23.07 m, taken as its walls, the mosque 20.3 m, taken as its great iwan. Estimated: the domes of the mosque
+  (28.6 and 24.2 m), the gate's fronts (26.5 m), the kiosks, the walls (6 m), the towers and pavilions. Stylised: the arches as flat
+  pointed bays in white frames, the inlay and the writing as bands, the trees. The terrace, 1 to 2 m above the garden in reality, lies level with
+  it, as the tomb's model stands on the same ground. Not drawn: the forecourt (jilaukhana) and its gates.
 - Howrah Bridge (Rabindra Setu), Kolkata (1943; Wikidata Q739641: 85 m high, and 655.7 m long, which is not used: the length is
   OSM's). OSM way 325369042 (man_made=bridge, bridge=cantilever) is the outline, 663 by 27.4 m, its long axis bearing 284.8 degrees; its centre is the origin and the road (way
   204283631, highway=primary, two-way, maxspeed 40, lanes not tagged) bears 284.87 degrees from the Kolkata bank to the Howrah bank,
@@ -45,21 +55,26 @@ snapping ordinary viaducts to the deck ends (#925).
   (ways 434893310 and 434893329). Stylised: the central arch's opening (8.5 m wide, 16.5 m high to its point: estimated, Wikidata's
   "width 15 m" is not taken as the opening), the wings' arches as recesses, the colour (OSM building:colour #d4ab88). Free and
   always open (an estimate).
-- Chenab Bridge (arch), Reasi (2025; Wikidata Q4855911: 1 315 m long with its approach; rights: no designer recorded, recent). OSM way
-  973116007 (bridge:structure=arch, ref B44) is the arch bridge, 493.0 m on a straight line bearing 304.57 degrees from its south-east
-  end to its north-west end, the heading; its middle is the origin and the Chenab's water (OSM way 27780999) lies under it from 173 to
-  318 m along it, about its middle. Its description tag: "359m from river bed to deck", the running surface's height above the model's
-  base (the river bed: the default ground datum). The railway on it and on the viaducts either side (ways 973116006, ref B45, 649 m,
-  and 1370424940, ref B43, 1 092 m) is one track, 1676 mm, 25 kV 50 Hz overhead (electrified=contact_line, voltage=25000,
-  frequency=50, gauge=1676) along their whole length. Only the arch bridge is built: the approach viaducts B43 and B45 are left
-  to be snapped to its ends in the game (#925). Wikidata's 1 315 m includes the north-western viaduct (B44 and B45 are 1 142 m in
-  OSM); the model's 493 m is OSM's. Wikidata gives no height: the 359 m is OSM's. Estimated: the arch's span (453 m between springings 20 m in from the ends), the springings' level (105 m above the river bed),
-  the ribs' depth (18 m at the springings, 10 m at the crown) and their spread (from 40 m apart at the springings to 14 m at the
-  crown), the deck girder (13 m wide, 5.5 m deep), the spandrel columns every 37.75 m, the end piers, and the overhead line's masts
-  every 50 m. The foundations under the springings and the end piers are drawn down to the river bed so that the model stands on
-  its base; on a real map they are inside the gorge's slopes. Asymmetric (the masts stand on one side): drawn in real axes and
-  mirrored for the game. RIGHTS: a recent bridge whose designer is not recorded; the model is two plain grey ribs, a girder and
-  columns within the published overall dimensions, not a replica; the owner must do the rights check before release.
+- Chenab Bridge, Reasi (opened 6 June 2025; Wikidata Q4855911: 1 315 m long; rights: no designer recorded, recent), in three pieces. OSM
+  way 973116007 (bridge:structure=arch, ref B44) is the arch, 493.0 m on a straight line bearing 304.57 degrees from its south-east
+  end to its north-west end, the heading; its middle is the origin and the Chenab's water (OSM way 27780999) lies under it. Its
+  description tag: "359m from river bed to deck", the running surface's height above the river bed. The railway on it and on the
+  viaducts either side (ways 973116006, ref B45, 649 m, and 1370424940, ref B43, 1 092 m) is one track, 1676 mm, 25 kV 50 Hz
+  overhead (electrified=contact_line, voltage=25000, frequency=50, gauge=1676) along their whole length.
+  The spans are published (Konkan Railway, "Brief description", 2026; Wikipedia, "Chenab Rail Bridge"): from the Bakkal side, south-east,
+  55, 65 and 65 m, the arch's 467 m, 65 and 55 m, then the viaduct of 530 m: 40, nine of 50, and 40 m. Laid out from the middle of OSM's arch
+  they end 172 m before B44 and 12 m short of the end of B45, 1 315 m apart: so the bridge is the piece at Bakkal (172 m), the arch and
+  the piece at Kauri (649 m, with the abutment). The rest of B43 is another bridge and is not built: the railway's own viaduct
+  snaps on there (#925). The Kauri viaduct bends to the right on a radius of 636 m from 446.2 m along B45 (OSM).
+  Heights are above the sea, so that the three pieces meet whatever the ground does: the track at 860 m, level, an ESTIMATE from the ground at the two
+  abutments (Copernicus GLO-30: about 850 m at both, 513 m at the water), which puts the river bed at 501 m. The arch's feet lie 131 m below
+  the girder: the tallest steel pier, which stands on them, is 131 m (Konkan Railway; Wikipedia: 133.7 m). Deck 13.5 m wide
+  (Wikipedia). Until #1682 the arch was drawn 453 m wide on feet 105 m above the river, twice as high as the real one. Estimated: the ribs'
+  depth (18 m at the feet, 10 m at the crown) and their spread (from 40 m apart to 14 m), the girders' depth (5.5 m, 3.4 m on the
+  viaduct), the piers on the arch every 38.9 m, the concrete piers' section, their feet and the foundations (from the same ground
+  heights, some 15 to 25 m below it), the overhead line's masts every 50 m. Asymmetric: drawn in real axes and mirrored for the
+  game. RIGHTS: a recent bridge whose designer is not recorded; the model is plain grey ribs, a girder and columns within the
+  published overall dimensions, not a replica; the owner must do the rights check before release.
 - Qutb Minar, Delhi (begun about 1199; Wikidata Q187635: 72.5 m high, 14 m wide). OSM way 369140381 (height 72.5, the same) is a
   circle 14.1 m across, its middle the origin. UNESCO's World Heritage listing (whc.unesco.org/en/list/233): 14.32 m across at the
   foot, 2.75 m at the top, alternating angular and rounded flutings; the foot is OSM's, the top UNESCO's. Five storeys: the first
@@ -88,10 +103,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly  # noqa: E402
-from landmark_kit import Kit, coord, lerp_table, poly_prism, rows  # noqa: E402
+from landmark_kit import GAME_SCALE, Kit, coord, game_origin, lerp_table, move, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
-from track_sleepers import sleepers_z  # noqa: E402
+from track_sleepers import sleepers  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 SCRIPT = "Tools/assets/landmarks_in.py"
@@ -104,6 +119,8 @@ PACK = dict(
     category='"buildings"',
     assets=[],
 )
+SITES = {}                    # the places of several pieces, for landmark_blueprints.py
+PACK["sites"] = SITES
 
 # Colours of this pack (stylised: OSM gives only material=sandstone for the India Gate).
 lowpoly.MATERIALS.update({
@@ -306,13 +323,362 @@ TAJ_LAT2, TAJ_LON2 = origin_at(taj_build, TAJ_ID, TAJ_LAT, TAJ_LON, TAJ_HEADING)
     "plinth, 105 m across. A World Heritage Site and one of the most visited buildings in India.",
     "Taj Mahal",
     dict(latitude=TAJ_LAT2, longitude=TAJ_LON2, heading_deg=TAJ_HEADING, osm="way/375257537"),
-    storeys=2, jobs=150)
+    storeys=2, jobs=100)
 def taj_mahal(m):
     taj_build(m)
 
 
-# Open to visitors; the hours, the ticket, the capacity and the stay are estimates.
-EXTRA[TAJ_ID] = attraction(capacity=6000, open_h=6, close_h=18, ticket=12, stay=120, outdoor=True)
+# Open to visitors; the hours, the ticket, the capacity and the stay are estimates. The one ticket is for the whole complex.
+EXTRA[TAJ_ID] = attraction(capacity=4000, open_h=6, close_h=18, ticket=12, stay=120, outdoor=True)
+
+
+# ---- the rest of the complex: the mosque, the guest house, the great gate and the garden ----------------------------
+
+RED, RED_CARVED, BUFF, MARBLE, SHADOW = "in_sandstone_red", "in_sandstone_carved", "in_sandstone_buff", "trim_white", "in_shadow"
+TJ_MOSQUE_X = 138.9                          # the mosque and its answer: OSM's 137.9 m west and 139.9 m east of the tomb
+TJ_MOSQUE_L, TJ_MOSQUE_D = 55.8, 23.1        # OSM (Koch: 56.6 by 23.38 m)
+TJ_GATE_Z = 369.8                            # the great gate's middle, south of the tomb's (OSM)
+TJ_GATE_W, TJ_GATE_D = 40.7, 31.5            # OSM (Koch: 41.2 by 34 m)
+TJ_TERRACE = (-59.1, 61.5)                   # the riverfront terrace, north and south edges (OSM way 435831216)
+TJ_HALF = 152.0                              # the enclosure's half width
+TJ_CROSS = 205.7                             # the garden's middle: the raised marble tank
+TJ_WALL_Z = 366.0                            # the garden's south wall
+
+
+def tj_frame(cx, cz, deg=0.0):
+    """(u across, y, v out) in a frame turned deg degrees clockwise about (cx, cz) to the model's (x, y, z)."""
+    a = math.radians(deg)
+    s, c = round(math.sin(a), 9), round(math.cos(a), 9)
+    return lambda u, y, v: (cx + u * c + v * s, y, cz - u * s + v * c)
+
+
+def tj_box(m, mat, P, u0, u1, y0, y1, v0, v1):
+    p = [P(u, y, v) for y in (y0, y1) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def tj_arch(m, mat, P, u, hw, y0, y1, v):
+    """A flat pointed Mughal arch facing out of a wall at v: half width hw, from y0 to its point at y1."""
+    rise = min(hw * 1.15, (y1 - y0) * 0.6)
+    s = y1 - rise
+    pts = [(-hw, y0), (hw, y0), (hw, s), (hw * 0.86, s + rise * 0.45), (hw * 0.5, s + rise * 0.8), (0.0, y1),
+           (-hw * 0.5, s + rise * 0.8), (-hw * 0.86, s + rise * 0.45), (-hw, s)]
+    m.face(mat, [P(u + a, y, v) for a, y in pts], P(u, (y0 + y1) / 2, v - 1.0))
+
+
+def tj_bay(m, P, u, hw, y0, y1, v, frame=0.35, deep=SHADOW):
+    """An arched bay in a white frame: the frame, the spandrels in carved stone and the dark of the arch."""
+    tj_box(m, MARBLE, P, u - hw - frame, u + hw + frame, y0, y1 + 0.9 + frame, v - 0.1, v + 0.06)
+    tj_box(m, RED_CARVED, P, u - hw, u + hw, y0, y1 + 0.9, v, v + 0.1)
+    tj_arch(m, MARBLE, P, u, hw - 0.05, y0, y1 + 0.25, v + 0.13)
+    tj_arch(m, deep, P, u, hw - 0.4, y0, y1, v + 0.16)
+
+
+def tj_merlons(m, P, u0, u1, y, v, step=1.3, h=0.9):
+    """A parapet of small pointed merlons along a wall."""
+    n = max(1, int(round((u1 - u0) / step)))
+    w = (u1 - u0) / n
+    tj_box(m, RED, P, u0, u1, y, y + 0.35, v - 0.45, v)
+    for k in range(n):
+        a = u0 + w * (k + 0.12)
+        b = u0 + w * (k + 0.88)
+        p = [P(q, yy, d) for d in (v - 0.4, v - 0.08) for q, yy in ((a, y + 0.3), (b, y + 0.3), (b, y + h * 0.7), ((a + b) / 2, y + h + 0.2), (a, y + h * 0.7))]
+        m.solid(RED, p, [(0, 1, 2, 3, 4), (5, 6, 7, 8, 9)] + [(i, (i + 1) % 5, 5 + (i + 1) % 5, 5 + i) for i in range(1, 5)])
+
+
+def tj_kiosk(m, cx, cz, y0, r, posts, dome, seg=8, base=MARBLE, post=MARBLE):
+    """A domed kiosk (chhatri): its posts, its broad eaves, a white onion dome and a gilt finial."""
+    m.frustum(base, cx, cz, r, r, y0, y0 + 0.4, seg=8)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        m.cbox(post, cx + r * 0.84 * math.cos(a), cz + r * 0.84 * math.sin(a), r * 0.17, r * 0.17, y0 + 0.4, y0 + posts)
+    m.frustum(MARBLE, cx, cz, r * 1.28, r * 1.02, y0 + posts, y0 + posts + 0.4, seg=8)
+    m.frustum(MARBLE, cx, cz, r * 0.86, r * 0.86, y0 + posts + 0.4, y0 + posts + 0.9, seg=seg)
+    top = y0 + posts + 0.9 + dome
+    lathe(m, MARBLE, cx, cz, onion(y0 + posts + 0.9, top, r * 0.92), seg=seg)
+    m.frustum("brick_yellow", cx, cz, r * 0.07, 0.0, top - dome * 0.06, top + r * 0.5, seg=4)
+
+
+def tj_tower(m, cx, cz, r, y1, bands, kiosk_r, posts, dome):
+    """An octagonal tower of red sandstone with white bands and a kiosk on its top."""
+    m.frustum(RED, cx, cz, r, r, 0.0, y1, seg=8)
+    for y in bands:
+        m.frustum(MARBLE, cx, cz, r + 0.18, r + 0.18, y, y + 0.35, seg=8)
+    m.frustum(RED_CARVED, cx, cz, r + 0.1, r + 0.55, y1 - 0.9, y1, seg=8)
+    m.frustum(RED, cx, cz, r + 0.55, r + 0.55, y1, y1 + 0.7, seg=8)
+    tj_kiosk(m, cx, cz, y1 + 0.6, kiosk_r, posts, dome)
+
+
+def tj_dome(m, x, z, y0, y1, y2, r, seg=20):
+    """A white marble dome: its drum from y0 to y1, the onion up to y2, and the finial on it."""
+    m.frustum(RED, x, z, r * 0.95, r * 0.95, y0, y1 - 1.0, seg=seg)
+    m.frustum(MARBLE, x, z, r * 0.98, r * 0.98, y1 - 1.0, y1, seg=seg)
+    lathe(m, MARBLE, x, z, onion(y1, y2, r), seg=seg)
+    lathe(m, "brick_yellow", x, z, [(y2 - 0.6, r * 0.1), (y2 + 0.5, r * 0.1), (y2 + 0.9, r * 0.04), (y2 + 1.4, r * 0.08), (y2 + 3.0, 0.0)], seg=6)
+
+
+def taj_mosque_real(m, mihrab):
+    """The mosque, or the guest house that answers it: one building with its front to +Z. mihrab: the mosque's prayer niche, which
+    shows on its back wall as a shallow bay."""
+    w, d = TJ_MOSQUE_L / 2, TJ_MOSQUE_D / 2
+    wall, top = 13.0, 20.3
+    F = tj_frame(0.0, 0.0)
+    tj_box(m, BUFF, F, -w + 1.2, w - 1.2, 0.0, 0.9, -d + 1.0, d + 3.4)                       # the platform and its step
+    tj_box(m, BUFF, F, -w + 1.2, w - 1.2, 0.0, 0.45, d + 3.3, d + 4.0)
+    tj_box(m, RED, F, -w + 1.6, w - 1.6, 0.9, wall, -d + 1.6, d - 1.6)
+    for y in (0.9, wall - 1.5):
+        tj_box(m, MARBLE, F, -w + 1.45, w - 1.45, y, y + 0.3, -d + 1.45, d - 1.45)
+    # the front: the great iwan in the middle and two arched bays on either side
+    tj_box(m, RED, F, -9.6, 9.6, 0.9, top, d - 7.0, d - 0.4)
+    tj_bay(m, F, 0.0, 6.9, 0.9, 17.0, d - 0.4, 0.6)
+    tj_arch(m, RED_CARVED, F, 0.0, 3.6, 0.9, 10.5, d - 0.2)                                  # the inner arch in the depth of the iwan
+    tj_arch(m, SHADOW, F, 0.0, 2.9, 0.9, 9.8, d - 0.17)
+    for s in (-1, 1):
+        tj_box(m, MARBLE, F, s * 9.0 - 0.18, s * 9.0 + 0.18, 0.9, top - 0.4, d - 0.5, d - 0.3)
+        for u in (13.4, 20.6):
+            tj_bay(m, F, s * u, 2.9, 0.9, 9.4, d - 1.6)
+        m.frustum(MARBLE, s * 9.6, d - 0.6, 0.42, 0.34, 0.9, top + 2.6, seg=8)               # the slim shafts at the iwan's corners
+        lathe(m, MARBLE, s * 9.6, d - 0.6, onion(top + 2.6, top + 4.4, 0.7), seg=6)
+    tj_merlons(m, F, -9.2, 9.2, top, d - 0.4)
+    for deg, half, out in ((180.0, w - 3.4, d - 1.6), (90.0, d - 3.4, w - 1.6), (270.0, d - 3.4, w - 1.6)):
+        B = tj_frame(0.0, 0.0, deg)
+        n = 7 if half > 15 else 3
+        for k in range(n):
+            tj_bay(m, B, (k - (n - 1) / 2) * 2 * half / n, half / n - 0.9, 0.9, 8.6, out, 0.25, RED_CARVED)
+        tj_merlons(m, B, -half, half, wall, out)
+    if mihrab:
+        tj_box(m, RED, tj_frame(0.0, 0.0, 180.0), -4.2, 4.2, 0.9, wall + 1.6, d - 1.7, d - 0.7)
+        tj_bay(m, tj_frame(0.0, 0.0, 180.0), 0.0, 2.8, 0.9, 10.6, d - 0.7)
+    for s in (-1, 1):
+        tj_merlons(m, F, *sorted((s * 10.0, s * (w - 4.6))), wall, d - 1.6)
+        for e in (-1, 1):
+            tj_tower(m, s * (w - 2.45), e * (d - 2.45), 2.45, 15.6, (4.6, 9.2, wall), 2.2, 2.9, 2.9)
+    # the three domes, OSM's 17.9 m and 13.8 m across, 17.1 m apart
+    tj_dome(m, 0.0, -1.2, wall - 0.3, 17.6, 28.6, 8.9)
+    for s in (-1, 1):
+        tj_dome(m, s * 17.1, -1.2, wall - 0.3, 15.8, 24.2, 6.9)
+
+
+def taj_gate_real(m):
+    """The great gate, alike to the garden and to the forecourt: +Z looks out of the garden, to the south."""
+    w, d = TJ_GATE_W / 2, TJ_GATE_D / 2
+    wall, top = 23.07, 26.5
+    F = tj_frame(0.0, 0.0)
+    tj_box(m, BUFF, F, -w, w, 0.0, 0.8, -d, d)
+    tj_box(m, RED, F, -w + 1.6, w - 1.6, 0.8, wall, -d + 2.0, d - 2.0)
+    for deg in (0.0, 180.0):
+        B = tj_frame(0.0, 0.0, deg)
+        tj_box(m, RED, B, -9.5, 9.5, 0.8, top, d - 9.0, d - 0.6)
+        tj_box(m, MARBLE, B, -9.2, 9.2, 0.8, top - 1.0, d - 0.7, d - 0.5)                      # the band of black writing on white marble
+        tj_box(m, "render_grey", B, -8.7, 8.7, 0.8, top - 1.5, d - 0.6, d - 0.45)
+        tj_box(m, MARBLE, B, -7.9, 7.9, 0.8, top - 2.4, d - 0.6, d - 0.4)
+        tj_box(m, RED, B, -7.5, 7.5, 0.8, top - 2.8, d - 0.6, d - 0.35)
+        tj_arch(m, MARBLE, B, 0.0, 6.9, 0.8, 21.4, d - 0.3)
+        tj_arch(m, RED_CARVED, B, 0.0, 6.3, 0.8, 20.7, d - 0.25)
+        tj_arch(m, MARBLE, B, 0.0, 3.1, 0.8, 10.6, d - 0.2)
+        tj_arch(m, SHADOW, B, 0.0, 2.6, 0.8, 9.9, d - 0.15)
+        tj_merlons(m, B, -9.5, 9.5, top, d - 0.6)
+        for k in range(11):                                                                    # the eleven small kiosks over each front
+            x, _, z = B((k - 5) * 1.72, 0.0, d - 2.2)
+            m.cbox(MARBLE, x, z, 1.1, 1.1, top, top + 1.6)
+            m.cbox(MARBLE, x, z, 1.55, 1.55, top + 1.6, top + 1.8)
+            lathe(m, MARBLE, x, z, onion(top + 1.8, top + 3.5, 0.68), seg=6)
+        for s in (-1, 1):
+            m.frustum(MARBLE, *B(s * 9.5, 0.0, d - 0.8)[::2], 0.45, 0.36, 0.8, top + 3.6, seg=8)
+            lathe(m, MARBLE, *B(s * 9.5, 0.0, d - 0.8)[::2], onion(top + 3.6, top + 5.4, 0.75), seg=6)
+            for y0, y1 in ((0.8, 9.4), (12.0, 19.6)):                                          # the two storeys of niches beside it
+                tj_bay(m, B, s * 12.6, 2.2, y0, y1, d - 2.0, 0.3)
+            tj_merlons(m, B, *sorted((s * 9.8, s * (w - 5.0))), wall, d - 2.0)
+    for deg in (90.0, 270.0):
+        B = tj_frame(0.0, 0.0, deg)
+        for u in (-6.6, 0.0, 6.6):
+            for y0, y1 in ((0.8, 9.4), (12.0, 19.6)):
+                tj_bay(m, B, u, 2.3, y0, y1, w - 1.6, 0.3, RED_CARVED)
+        tj_merlons(m, B, -d + 5.0, d - 5.0, wall, w - 1.6)
+    for s in (-1, 1):
+        for e in (-1, 1):
+            tj_tower(m, s * (w - 2.95), e * (d - 2.95), 2.95, wall + 1.2, (5.8, 11.0, 16.6, 22.0), 2.7, 3.4, 3.4)
+
+
+def tj_cypress(m, x, z, h):
+    m.frustum("bark", x, z, 0.14, 0.14, 0.0, 0.7, seg=4)
+    m.frustum("leaf_dark", x, z, 0.75, 0.6, 0.6, h * 0.45, seg=5)
+    m.frustum("leaf_dark", x, z, 0.6, 0.0, h * 0.45, h, seg=5)
+
+
+def tj_tree(m, x, z, r, h, mat):
+    m.frustum("bark", x, z, 0.3, 0.22, 0.0, h - r, seg=5)
+    m.ellipsoid(mat, x, h - r * 0.8, z, r, r * 0.95, r, seg=6, rings=4)
+
+
+def tj_corner_tower(m, x, z):
+    """An octagonal tower of the enclosure, 14.8 m across (OSM): two storeys, a gallery and a domed kiosk of white marble."""
+    r = 14.8 / 2 / math.cos(math.pi / 8)
+    m.frustum(RED, x, z, r, r, 0.0, 12.4, seg=8)
+    for y in (5.7, 11.4):
+        m.frustum(MARBLE, x, z, r + 0.15, r + 0.15, y, y + 0.35, seg=8)
+    for k in range(8):
+        P = tj_frame(x, z, 45.0 * k)
+        for y0, y1 in ((0.5, 4.6), (6.6, 10.4)):
+            tj_bay(m, P, 0.0, 1.7, y0, y1, 7.4, 0.2, SHADOW)
+    m.frustum(RED, x, z, r + 0.5, r + 0.5, 12.4, 13.4, seg=8)
+    m.frustum(RED, x, z, 5.0, 5.0, 13.4, 14.4, seg=8)
+    tj_kiosk(m, x, z, 14.4, 4.2, 4.2, 4.6, seg=12, post=RED)
+
+
+def tj_side_pavilion(m, s):
+    """The pavilion in the middle of the garden's side wall (OSM: 28.5 m long), where the musicians played."""
+    P = tj_frame(s * 147.4, TJ_CROSS, 270.0 if s > 0 else 90.0)      # its front to the garden
+    tj_box(m, RED, P, -14.2, 14.2, 0.0, 11.0, -5.6, 5.6)
+    tj_box(m, MARBLE, P, -14.35, 14.35, 5.3, 5.6, -5.75, 5.75)
+    tj_box(m, BUFF, P, -14.9, 14.9, 11.0, 11.35, -6.3, 6.3)
+    for y0, y1 in ((0.4, 4.0), (6.3, 9.2)):
+        tj_bay(m, P, 0.0, 2.6, y0, y1, 5.6, 0.25)
+        for e in (-1, 1):
+            for u in (6.2, 11.0):
+                tj_bay(m, P, e * u, 1.6, y0, y1 - 0.3, 5.6, 0.2)
+    tj_merlons(m, P, -14.2, 14.2, 11.35, 5.6)
+    for e in (-1, 1):
+        x, _, z = P(e * 11.4, 0.0, 0.0)
+        tj_kiosk(m, x, z, 11.35, 2.3, 2.6, 2.7)
+
+
+def taj_garden_real(m):
+    """The riverfront terrace, the garden in four quarters about its pools, and the wall round it with its towers."""
+    z0, z1 = TJ_TERRACE
+    flat = lambda mat, x0, x1, za, zb, y: m.box(mat, x0, x1, -0.3, y, za, zb)
+    # the terrace: red sandstone with bands of buff stone, a parapet and, towards the river, its retaining wall
+    flat(RED, -TJ_HALF, TJ_HALF, z0, z1, 0.30)
+    for x in (56.0, 98.0, 116.5):
+        for s in (-1, 1):
+            flat(BUFF, *sorted((s * x, s * (x + 1.6))), z0 + 1.0, z1 - 1.0, 0.36)
+    for z in (-56.6, 55.0):
+        flat(BUFF, -114.0, 114.0, z, z + 1.6, 0.36)
+    for s in (-1, 1):                                                          # the tanks before the mosque and the guest house (OSM)
+        x = s * 78.2
+        m.box(MARBLE, x - 5.2, x + 5.2, -0.3, 0.7, -6.3, 6.3)
+        m.box("water", x - 4.35, x + 4.35, 0.6, 0.75, -5.35, 5.35)
+    m.box(RED_CARVED, -TJ_HALF, TJ_HALF, -7.0, 0.35, z0 - 0.8, z0)
+    m.box(RED, -TJ_HALF, TJ_HALF, 0.3, 1.3, z0 - 0.3, z0 + 0.3)
+    for s in (-1, 1):
+        m.box(RED, *sorted((s * 9.0, s * 130.0)), 0.3, 1.0, z1 - 0.35, z1)
+    # the garden: sandstone walks, sixteen lawns, the long pools in line with the tomb and across it
+    flat("in_sandstone_trim", -TJ_HALF, TJ_HALF, z1, TJ_WALL_Z, 0.12)
+    c = TJ_CROSS
+    lawns = ((16.0, 76.0), (84.0, 143.0))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            for a, b in lawns:
+                for u, v in ((17.5, 75.0), (83.0, 141.0)):
+                    x0, x1 = sorted((sx * a, sx * b))
+                    za, zb = sorted((c + sz * u, c + sz * v))
+                    flat("grass", x0, x1, max(za, z1 + 2.5), min(zb, 347.0), 0.24)
+            za, zb = sorted((c + sz * 21.0, c + sz * 128.0))
+            for s in (sx,):
+                flat("grass", *sorted((s * 3.6, s * 8.2)), max(za, z1 + 4.0), zb, 0.22)
+                x0, x1 = sorted((s * 21.0, s * 128.0))
+                flat("grass", x0, x1, *sorted((c + sz * 4.2, c + sz * 8.8)), 0.22)
+    for sz in (-1, 1):
+        za, zb = sorted((c + sz * 18.0, c + sz * 128.0))
+        za = max(za, z1 + 4.0)
+        m.box(MARBLE, -2.7, 2.7, -0.3, 0.42, za - 0.5, zb + 0.5)
+        m.box("water", -2.2, 2.2, 0.3, 0.46, za, zb)
+        n = 12
+        for k in range(n):                                                     # the fountains' jets, as marble spouts
+            m.cbox(MARBLE, 0.0, za + (zb - za) * (k + 0.5) / n, 0.3, 0.3, 0.4, 0.95)
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * 18.0, sx * 128.0))
+        m.box(MARBLE, x0 - 0.5, x1 + 0.5, -0.3, 0.42, c - 3.0, c + 3.0)
+        m.box("water", x0, x1, 0.3, 0.46, c - 2.5, c + 2.5)
+    # the raised tank of white marble where they meet, with steps on its four sides
+    m.box(MARBLE, -11.6, 11.6, -0.3, 1.5, c - 11.6, c + 11.6)
+    m.box("in_marble", -6.7, 6.7, 1.4, 1.85, c - 6.7, c + 6.7)
+    m.box("water", -6.1, 6.1, 1.6, 1.9, c - 6.1, c + 6.1)
+    for deg in (0.0, 90.0, 180.0, 270.0):
+        P = tj_frame(0.0, c, deg)
+        for k in range(3):
+            tj_box(m, MARBLE, P, -2.6, 2.6, -0.3, 1.5 - 0.4 * (k + 1), 11.5, 12.3 + 0.7 * k)
+    # the cypresses along the long pool and the taller trees of the lawns
+    for sz in (-1, 1):
+        for k in range(17):
+            z = c + sz * (25.0 + 6.3 * k)
+            if z > z1 + 5.0:
+                for s in (-1, 1):
+                    tj_cypress(m, s * 5.9, z, 4.2 + 0.5 * (k % 2))
+        for k in range(10):
+            for s in (-1, 1):
+                tj_cypress(m, s * (30.0 + 10.4 * k), c + sz * 6.5, 4.0)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            for i, (u, v) in enumerate(((68.0, 30.0), (69.0, 48.0), (67.0, 92.0), (68.0, 118.0), (92.0, 26.0), (95.0, 64.0), (112.0, 44.0), (134.0, 30.0),
+                                        (133.0, 62.0), (92.0, 90.0), (110.0, 108.0), (96.0, 126.0), (134.0, 92.0), (132.0, 118.0), (115.0, 128.0), (118.0, 72.0))):
+                r = 3.2 + 0.4 * ((i * 5) % 4)
+                tj_tree(m, sx * u, c + sz * v, r, 8.0 + 0.9 * ((i * 3) % 5), ("leaf_green", "leaf_dark", "leaf_olive")[i % 3])
+    # the wall: its sides, and the south side with an arcade towards the garden on either hand of the great gate
+    for s in (-1, 1):
+        for za, zb in ((z1 - 1.0, c - 14.0), (c + 14.0, 351.0)):
+            x0, x1 = sorted((s * (TJ_HALF - 0.6), s * (TJ_HALF + 0.6)))
+            m.box(RED, x0, x1, -0.3, 6.0, za, zb)
+            m.box(BUFF, x0 - 0.15, x1 + 0.15, 6.0, 6.35, za, zb)
+            P = tj_frame(s * (TJ_HALF - 0.6), (za + zb) / 2, 270.0 if s > 0 else 90.0)
+            n = int((zb - za) // 7.0)
+            for k in range(n):
+                u = (k - (n - 1) / 2) * (zb - za) / n
+                tj_arch(m, RED_CARVED, P, u, 2.2, 0.5, 4.9, 0.05)
+        x0, x1 = sorted((s * (TJ_GATE_W / 2 - 0.4), s * 141.5))
+        m.box(RED, x0, x1, -0.3, 6.4, TJ_WALL_Z - 8.6, TJ_WALL_Z)
+        m.box(BUFF, x0, x1, 6.4, 6.75, TJ_WALL_Z - 9.6, TJ_WALL_Z + 0.2)
+        P = tj_frame((x0 + x1) / 2, TJ_WALL_Z - 8.6, 180.0)
+        n = 23
+        for k in range(n):
+            u = (k - (n - 1) / 2) * (x1 - x0) / n
+            tj_arch(m, BUFF, P, u, 2.15, 0.2, 5.4, 0.05)
+            tj_arch(m, SHADOW, P, u, 1.9, 0.2, 5.1, 0.1)
+        for z in (-51.0, 53.4):
+            tj_corner_tower(m, s * 146.2, z)
+        tj_corner_tower(m, s * 147.5, 358.5)
+        tj_side_pavilion(m, s)
+
+
+def tj_piece(pid, name, description, real_name, x, z, heading, osm, real, jobs, storeys=1):
+    """A piece of the complex: drawn about its own middle, x to the west and z to the south of the tomb's."""
+    lat, lon = move(TAJ_LAT, TAJ_LON, -x, -z)
+
+    def full(m):
+        real(m)
+        finish(m, pid)
+
+    lat2, lon2 = origin_at(full, pid, lat, lon, heading)
+    landmark(pid, name, description, real_name, dict(latitude=lat2, longitude=lon2, heading_deg=heading, osm=osm), storeys=storeys, jobs=jobs)(full)
+
+
+tj_piece("taj-mahal-mosque", "Taj Mahal Mosque",
+         "The mosque on the west side of the Taj Mahal, of red sandstone and white marble, with a tall arched iwan before its prayer "
+         "hall and three marble domes. It faces the tomb across the terrace by the river.",
+         "Taj Mahal Masjid", TJ_MOSQUE_X, -1.0, 90.0, "way/376367510", lambda m: taj_mosque_real(m, True), 10)
+tj_piece("taj-mahal-guest-house", "Taj Mahal Guest House",
+         "The jawab, the \"answer\" to the mosque of the Taj Mahal: the same building of red sandstone and white marble on the east side "
+         "of the tomb, built so that the whole is symmetrical, and used as a guest house.",
+         "Mihman Khana", -TJ_MOSQUE_X, -1.0, 270.0, "way/376367511", lambda m: taj_mosque_real(m, False), 5)
+tj_piece("taj-mahal-great-gate", "Great Gate of the Taj Mahal",
+         "The Darwaza-i Rauza, the gate to the Taj Mahal's garden: red sandstone inlaid with white marble, a great arch framed in "
+         "writing on each front under a row of eleven little domes, and a domed kiosk on each corner.",
+         "Darwaza-i Rauza", 0.0, TJ_GATE_Z, 180.0, "way/59156688", taj_gate_real, 15, storeys=2)
+tj_piece("taj-mahal-garden", "Gardens of the Taj Mahal",
+         "The Mughal garden of the Taj Mahal, 300 m square: four quarters parted by long pools that mirror the tomb, a raised marble tank "
+         "where they cross, rows of cypresses, and the red sandstone wall with its towers and pavilions round it all.",
+         "Taj Mahal Mughal Garden", 0.0, 0.0, 180.0, "way/27044943", taj_garden_real, 30)
+
+EXTRA["taj-mahal-mosque"] = sight(300, 20).replace("outdoor = true", "outdoor = false")
+EXTRA["taj-mahal-guest-house"] = sight(300, 15).replace("outdoor = true", "outdoor = false")
+EXTRA["taj-mahal-great-gate"] = sight(400, 15)
+EXTRA["taj-mahal-garden"] = sight(1500, 60)
+
+SITES[TAJ_ID] = {
+    "name": "Taj Mahal", "real_name": "Taj Mahal", "main": TAJ_ID,
+    "description": "The mausoleum Shah Jahan built for Mumtaz Mahal at Agra with everything that belongs to it: the mosque and the guest "
+                   "house either side of it on the terrace by the Yamuna, the garden with its long pools, and the great gate.",
+    "pieces": ["taj-mahal-garden", TAJ_ID, "taj-mahal-mosque", "taj-mahal-guest-house", "taj-mahal-great-gate"], "ground": "pad"}
 
 
 # =============================================================================
@@ -531,15 +897,25 @@ CH_SE, CH_NW = (33.1497188, 74.8848521), (33.1522345, 74.8804914)   # the ends o
 CH_LEN = distance(CH_SE, CH_NW)                                     # 493.0 m
 CH_HEADING = round(bearing(CH_SE, CH_NW), 2)                       # 304.57: south-east to north-west
 CH_LAT, CH_LON = (CH_SE[0] + CH_NW[0]) / 2, (CH_SE[1] + CH_NW[1]) / 2
-CH_RAIL = 359.0                       # OSM: "359m from river bed to deck"
+CH_BED = 501.0                        # the river bed above the sea (estimate, from the ground at the bridge's two ends)
+CH_RAIL = CH_BED + 359.0              # OSM: "359m from river bed to deck"
 CH_GIRDER_TOP = CH_RAIL - 0.7
 CH_GIRDER_BOT = CH_GIRDER_TOP - 5.5   # the deck girder (estimate)
-CH_HALF = 6.5                         # 13 m wide (estimate)
-CH_SPRING_Z = CH_LEN / 2 - 20.0       # the springings, 20 m in from the ends (estimate)
-CH_SPRING_Y = 105.0                   # their level above the river bed (estimate)
+CH_HALF = 6.75                        # 13.5 m wide (Wikipedia)
+CH_SPRING_Z = 467.0 / 2               # the arch's published span
+CH_SPRING_Y = CH_GIRDER_BOT - 131.0   # its feet: the tallest steel pier, which stands on them, is 131 m high (Konkan Railway)
 CH_CROWN_TOP = CH_GIRDER_BOT - 0.8
 CH_CROWN_DEPTH, CH_SPRING_DEPTH = 10.0, 18.0
-CH_PIER_Z = CH_LEN / 2 - 7.0          # the end piers
+CH_FOOT_X = 20.0                      # the ribs' distance from the axis at their feet (estimate)
+# The whole bridge, in metres along the track from the arch's middle, positive to the north-west: 55 + 65 + 65 + 467 + 65 + 55 m and the
+# viaduct of 40 + 9 x 50 + 40 m (Konkan Railway). OSM's viaduct (B45) ends at 895.5 m, 12 m past the last span: its abutment.
+CH_START, CH_END = -418.5, CH_LEN / 2 + 649.0
+CH_ENDS = CH_LEN / 2                  # where the arch's model meets its approaches (OSM's B44)
+CH_PIERS_SE = [(-363.5, 778.0), (-298.5, 730.0)]                     # the piers: chainage and foot, set some 20 m into the slope
+CH_PIERS_NW = [(298.5, 770.0), (353.5, 800.0), (393.5, 812.0), (443.5, 810.0), (493.5, 804.0), (543.5, 802.0), (593.5, 798.0),
+               (643.5, 800.0), (693.5, 790.0), (743.5, 786.0), (793.5, 788.0), (843.5, 794.0)]
+CH_VIADUCT = 353.5                    # from here on the viaduct's shallower girder
+CH_BEND, CH_RADIUS = CH_LEN / 2 + 446.2, 636.0                       # OSM: the curve to the right begins here; its radius
 
 
 def ch_f(z):
@@ -557,65 +933,176 @@ def ch_bot(z):
 
 def ch_rib_x(z):
     """The ribs' distance from the axis: 7 m at the crown, 20 m at the springings."""
-    return 7.0 + 13.0 * (z / CH_SPRING_Z) ** 2
+    return 7.0 + (CH_FOOT_X - 7.0) * (z / CH_SPRING_Z) ** 2
+
+
+def ch_line(s):
+    """The track's place at the chainage s, in metres to the right and ahead of the arch's middle, and its bend to the right (radians)."""
+    if s <= CH_BEND:
+        return 0.0, s, 0.0
+    a = (s - CH_BEND) / CH_RADIUS
+    return CH_RADIUS * (1.0 - math.cos(a)), CH_BEND + CH_RADIUS * math.sin(a), a
+
+
+def ch_frame(s0, s1):
+    """The chord of a stretch: its middle (latitude, longitude), its bearing, and (s, x) to its real axes, in the game's metres."""
+    (ax, az, _), (bx, bz, _) = ch_line(s0), ch_line(s1)
+    turn = round(math.degrees(math.atan2(bx - ax, bz - az)), 2)
+    mx, mz = (ax + bx) / 2, (az + bz) / 2
+    h, t = math.radians(CH_HEADING), math.radians(turn)
+    mid = move(CH_LAT, CH_LON, mx * math.cos(h) + mz * math.sin(h), mz * math.cos(h) - mx * math.sin(h))
+
+    def place(s, x):
+        px, pz, a = ch_line(s)
+        u, v = (px - mx) * GAME_SCALE + x * math.cos(a), (pz - mz) * GAME_SCALE - x * math.sin(a)
+        return u * math.cos(t) - v * math.sin(t), u * math.sin(t) + v * math.cos(t)
+    return mid, round((CH_HEADING + turn) % 360.0, 2), place
+
+
+def ch_bar(m, mat, place, stations, x0, x1, y0, y1):
+    """A bar along the track from x0 to x1 and y0 to y1, closed at its two ends only."""
+    rings = [[(*place(s, x0), y0), (*place(s, x1), y0), (*place(s, x1), y1), (*place(s, x0), y1)] for s in stations]
+    rings = [[(x, y, z) for x, z, y in r] for r in rings]
+    for a, b in zip(rings, rings[1:]):
+        c = tuple(math.fsum(p[i] for p in a + b) / 8 for i in range(3))
+        for i in range(4):
+            j = (i + 1) % 4
+            m.face(mat, [a[i], a[j], b[j], b[i]], c)
+    for ring, other in ((rings[0], rings[1]), (rings[-1], rings[-2])):
+        m.face(mat, ring, tuple(math.fsum(p[i] for p in other) / 4 for i in range(3)))
+
+
+def ch_block(m, mat, place, s, x0, x1, along, y0, y1, x2=None, x3=None, along1=None):
+    """A block across the track at s, x0 to x1 and `along` metres long; x2, x3 and along1: its top's, when it tapers."""
+    p = []
+    for a, b, w, y in ((x0, x1, along, y0), (x0 if x2 is None else x2, x1 if x3 is None else x3, along if along1 is None else along1, y1)):
+        for x, d in ((a, -w / 2), (b, -w / 2), (b, w / 2), (a, w / 2)):
+            (qx, qz), (rx, rz) = place(s, x), place(s, x + 1.0)
+            p.append((qx - (rz - qz) * d, y, qz + (rx - qx) * d))
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def ch_deck(m, place, s0, s1, stations):
+    """The girder's concrete deck, the ballast, the track, the parapets with their railings, and the overhead line."""
+    ch_bar(m, "concrete_light", place, stations, -CH_HALF, CH_HALF, CH_GIRDER_TOP - 0.6, CH_GIRDER_TOP)
+    ch_bar(m, "gravel", place, stations, -2.6, 2.6, CH_GIRDER_TOP, CH_GIRDER_TOP + 0.5)
+    sleepers(m, lambda s, x: (place(s, x)[0], CH_RAIL - 0.18, place(s, x)[1]), s0, s1)          # sleepers and 1676 mm rails (#988)
+    for r in (-0.878, 0.878):
+        ch_bar(m, "steel", place, stations, r - 0.04, r + 0.04, CH_RAIL - 0.18, CH_RAIL)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * (CH_HALF - 0.3), s * CH_HALF))
+        ch_bar(m, "paint_grey", place, stations, x0, x1, CH_GIRDER_TOP, CH_GIRDER_TOP + 1.2)
+    # the overhead line's masts on the right-hand side, every 50 m from one piece to the next, and the contact wire
+    for k in range(-8, 18):
+        s = -25.0 + k * 50.0
+        if s0 + 2.0 < s < s1 - 2.0:
+            ch_block(m, "steel", place, s, 4.8, 5.3, 0.5, CH_GIRDER_TOP, CH_RAIL + 7.5)
+            ch_block(m, "steel", place, s, 0.0, 5.3, 0.2, CH_RAIL + 6.6, CH_RAIL + 6.9)
+    ch_bar(m, "iron", place, stations, -0.05, 0.05, CH_RAIL + 5.4, CH_RAIL + 5.5)
+
+
+def ch_trestle(m, place, s, x0, y0, thick):
+    """Two steel legs from (x0, y0) either side leaning in to the girder at x = 5, with ties and crossed bracing between them."""
+    y1 = CH_GIRDER_BOT
+    n = max(1, int(round((y1 - y0) / 24.0)))
+    at = lambda k, e: (*place(s, e * (x0 + (5.0 - x0) * k / n)), y0 + (y1 - y0) * k / n)
+    P = lambda k, e: (lambda q: (q[0], q[2], q[1]))(at(k, e))
+    for e in (-1, 1):
+        m.beam("paint_grey", P(0, e), P(n, e), thick)
+    for k in range(1, n + 1):
+        if k < n:
+            m.beam("paint_grey", P(k, -1), P(k, 1), thick * 0.55)
+        if n > 1:
+            m.beam("paint_grey", P(k - 1, -1), P(k, 1), thick * 0.35)
+            m.beam("paint_grey", P(k - 1, 1), P(k, -1), thick * 0.35)
+    ch_block(m, "paint_grey", place, s, -5.0 - thick / 2, 5.0 + thick / 2, thick, y1 - 1.6, y1)
 
 
 def chenab_real(m):
+    mid, heading, place = ch_frame(-CH_ENDS, CH_ENDS)
+    zz = lambda z: z * GAME_SCALE
     n = 24
     zs = [-CH_SPRING_Z + 2 * CH_SPRING_Z * k / n for k in range(n + 1)]
     for s in (-1, 1):
         for k, (za, zb) in enumerate(zip(zs, zs[1:])):
             xa, xb = s * ch_rib_x(za), s * ch_rib_x(zb)
-            m.beam("paint_grey", (xa, ch_top(za), za), (xb, ch_top(zb), zb), 2.2)
-            m.beam("paint_grey", (xa, ch_bot(za), za), (xb, ch_bot(zb), zb), 2.2)
-            if k % 2 == 0:
-                m.beam("paint_grey", (xa, ch_bot(za), za), (xb, ch_top(zb), zb), 1.2)
+            m.beam("paint_grey", (xa, ch_top(za), zz(za)), (xb, ch_top(zb), zz(zb)), 2.6)
+            m.beam("paint_grey", (xa, ch_bot(za), zz(za)), (xb, ch_bot(zb), zz(zb)), 2.6)
+            if (k % 2 == 0) == (k < n // 2):
+                m.beam("paint_grey", (xa, ch_bot(za), zz(za)), (xb, ch_top(zb), zz(zb)), 1.3)
             else:
-                m.beam("paint_grey", (xa, ch_top(za), za), (xb, ch_bot(zb), zb), 1.2)
-        for z in zs:
+                m.beam("paint_grey", (xa, ch_top(za), zz(za)), (xb, ch_bot(zb), zz(zb)), 1.3)
+        for z in zs[1:-1]:
             x = s * ch_rib_x(z)
-            m.beam("paint_grey", (x, ch_bot(z), z), (x, ch_top(z), z), 1.0)
-    for k, z in enumerate(zs):                    # the bracing between the ribs
-        if k % 2 == 0:
-            x = ch_rib_x(z)
-            m.beam("paint_grey", (-x, ch_top(z), z), (x, ch_top(z), z), 1.2)
-            m.beam("paint_grey", (-x, ch_bot(z), z), (x, ch_top(z), z), 0.8)
-    # the foundations under the springings, drawn down to the river bed
+            m.beam("paint_grey", (x, ch_bot(z), zz(z)), (x, ch_top(z), zz(z)), 1.0)
+    for k, z in enumerate(zs[1:-1]):              # the bracing between the ribs
+        x, w = ch_rib_x(z), ch_rib_x(zs[k + 2])
+        m.beam("paint_grey", (-x, ch_top(z), zz(z)), (x, ch_top(z), zz(z)), 1.0)
+        m.beam("paint_grey", (-x, ch_bot(z), zz(z)), (x, ch_bot(z), zz(z)), 1.0)
+        if k < n - 2:
+            for e in (-1, 1):
+                m.beam("paint_grey", (-e * x, ch_top(z), zz(z)), (e * w, ch_top(zs[k + 2]), zz(zs[k + 2])), 0.6)
+    # the foundations on the gorge's sides: a block under each rib's foot and the tallest pier between them, well into the rock
     for s in (-1, 1):
-        z = s * CH_SPRING_Z
-        m.box("concrete", -24.0, 24.0, 0.0, CH_SPRING_Y, z - 8.0, z + 8.0)
-    # the spandrel columns from the ribs to the girder, every 37.75 m
-    for k in range(-6, 7):
+        ch_block(m, "concrete", place, s * (CH_SPRING_Z + 3.0), -26.0, 26.0, 20.0, CH_SPRING_Y - 62.0, CH_SPRING_Y)
+        for e in (-1, 1):
+            x0, x1 = sorted((e * (CH_FOOT_X - 4.5), e * (CH_FOOT_X + 4.5)))
+            ch_block(m, "concrete", place, s * (CH_SPRING_Z + 5.0), x0, x1, 15.0, CH_SPRING_Y, CH_SPRING_Y + CH_SPRING_DEPTH + 2.0)
+        ch_trestle(m, place, s * CH_SPRING_Z, 12.0, CH_SPRING_Y, 2.8)
+    # the piers on the ribs, six to a side
+    for k in range(-5, 6):
         z = k * CH_SPRING_Z / 6
         if CH_GIRDER_BOT - ch_top(z) < 4.0:
             continue
-        x = ch_rib_x(z)
-        m.box("paint_grey", -x, x, ch_top(z) - 1.0, ch_top(z) + 0.6, z - 1.0, z + 1.0)      # the crossbeam it stands on
-        for s in (-1, 1):
-            x = s * 5.0
-            m.box("paint_grey", x - 1.25, x + 1.25, ch_top(z) - 1.0, CH_GIRDER_BOT, z - 1.25, z + 1.25)
-        m.box("paint_grey", -5.0, 5.0, CH_GIRDER_BOT - 2.0, CH_GIRDER_BOT, z - 0.8, z + 0.8)
-    # the end piers, from the river bed to the girder
-    for s in (-1, 1):
-        z = s * CH_PIER_Z
-        m.taper("concrete", 12.0, 8.0, 0.0, CH_GIRDER_BOT, z - 5.0, z + 5.0, z - 3.0, z + 3.0)
-    # the girder, the track bed and the parapets
-    z0, z1 = -CH_LEN / 2, CH_LEN / 2
-    m.box("paint_grey", -CH_HALF + 0.5, CH_HALF - 0.5, CH_GIRDER_BOT, CH_GIRDER_TOP - 0.6, z0, z1)
-    m.box("concrete_light", -CH_HALF, CH_HALF, CH_GIRDER_TOP - 0.6, CH_GIRDER_TOP, z0, z1)
-    m.box("gravel", -2.6, 2.6, CH_GIRDER_TOP, CH_GIRDER_TOP + 0.5, z0, z1)
-    sleepers_z(m, 0.0, CH_RAIL - 0.18, z0, z1)                               # the track: sleepers and 1676 mm rails (#988)
-    for r in (-0.878, 0.878):
-        m.box("steel", r - 0.04, r + 0.04, CH_RAIL - 0.18, CH_RAIL, z0, z1)
-    for s in (-1, 1):
-        x0, x1 = sorted((s * (CH_HALF - 0.3), s * CH_HALF))
-        m.box("paint_grey", x0, x1, CH_GIRDER_TOP, CH_GIRDER_TOP + 1.2, z0, z1)
-    # the overhead line's masts on the right-hand side, every 50 m, and the contact wire
-    for k in range(10):
-        z = z0 + 21.5 + k * 50.0
-        m.box("steel", 4.8, 5.3, CH_GIRDER_TOP, CH_RAIL + 7.5, z - 0.25, z + 0.25)
-        m.box("steel", 0.0, 5.3, CH_RAIL + 6.6, CH_RAIL + 6.9, z - 0.1, z + 0.1)
-    m.box("iron", -0.05, 0.05, CH_RAIL + 5.4, CH_RAIL + 5.5, z0, z1)
+        ch_trestle(m, place, z, ch_rib_x(z), ch_top(z), 2.2)
+    stations = [-CH_ENDS, CH_ENDS]
+    ch_bar(m, "paint_grey", place, stations, -CH_HALF + 0.75, CH_HALF - 0.75, CH_GIRDER_BOT, CH_GIRDER_TOP - 0.6)
+    ch_deck(m, place, -CH_ENDS, CH_ENDS, stations)
+
+
+def ch_stations(s0, s1):
+    """The cuts of a piece: its ends, its girders' change and, round the bend, every 12.5 m."""
+    out = [s0] + [CH_VIADUCT] * (s0 < CH_VIADUCT < s1)
+    if s1 > CH_BEND:
+        n = 16
+        out += [CH_BEND + (s1 - CH_BEND) * k / n for k in range(n)]
+    return out + [s1]
+
+
+def ch_approach_real(m, s0, s1, piers):
+    """The approach on one side: its girder on tapering concrete piers, and the abutment at the bridge's end."""
+    mid, heading, place = ch_frame(s0, s1)
+    stations = ch_stations(s0, s1)
+    deep = [s for s in stations if s <= CH_VIADUCT]
+    ch_bar(m, "paint_grey", place, deep, -CH_HALF + 0.75, CH_HALF - 0.75, CH_GIRDER_BOT, CH_GIRDER_TOP - 0.6)
+    if s1 > CH_VIADUCT:                            # the viaduct's two plate girders and their cross frames
+        rest = [s for s in stations if s >= CH_VIADUCT]
+        for e in (-1, 1):
+            x0, x1 = sorted((e * 2.6, e * 4.0))
+            ch_bar(m, "paint_grey", place, rest, x0, x1, ch_under(s1), CH_GIRDER_TOP - 0.6)
+        n = int((s1 - CH_VIADUCT) // 10.0)
+        for k in range(1, n):
+            ch_block(m, "paint_grey", place, CH_VIADUCT + (s1 - CH_VIADUCT) * k / n, -2.6, 2.6, 0.4, ch_under(s1) + 0.8, CH_GIRDER_TOP - 1.4)
+    ch_deck(m, place, s0, s1, stations)
+    for s, foot in piers:
+        top = ch_under(s) if s != CH_VIADUCT else CH_GIRDER_BOT
+        w = 3.4 + (top - foot) * 0.02
+        ch_block(m, "concrete", place, s, -w, w, 3.2 + (top - foot) * 0.035, foot, top - 1.8, -3.4, 3.4, 3.2)
+        ch_block(m, "concrete", place, s, -5.2, 5.2, 3.8, top - 1.8, top)
+        if s == CH_VIADUCT:                        # the shallower girder's seat
+            ch_block(m, "concrete", place, s + 1.1, -4.4, 4.4, 1.6, top, ch_under(s + 1.0))
+    a, inward = (s1, -1) if s0 > 0 else (s0, 1)     # the abutment, a block in the hillside
+    under = ch_under(a)
+    ch_block(m, "concrete", place, a + inward * 5.0, -CH_HALF, CH_HALF, 10.0, under - 24.0, under)
+    for e in (-1, 1):
+        x0, x1 = sorted((e * (CH_HALF - 0.6), e * (CH_HALF - 0.05)))
+        ch_block(m, "concrete", place, a + inward * 4.0, x0, x1, 8.0, under, CH_GIRDER_TOP - 0.6)
+    ch_block(m, "concrete", place, a + inward * 0.4, -CH_HALF + 0.6, CH_HALF - 0.6, 0.6, under, CH_GIRDER_TOP - 0.6)
+
+
+def ch_under(s):
+    """The girder's underside: 5.5 m deep to the end of the arch's part, 3.4 m on the viaduct."""
+    return CH_GIRDER_BOT if s <= CH_VIADUCT else CH_GIRDER_TOP - 4.0
 
 
 def chenab_build(m):
@@ -623,43 +1110,40 @@ def chenab_build(m):
     finish(m, CHENAB_ID)
 
 
-CH_LAT2, CH_LON2 = origin_at(chenab_build, CHENAB_ID, CH_LAT, CH_LON, CH_HEADING)
+CH_LAT2, CH_LON2 = game_origin((CH_LAT, CH_LON), origin_at(chenab_build, CHENAB_ID, CH_LAT, CH_LON, CH_HEADING))
 
 
 @landmark(
     CHENAB_ID, "Chenab Bridge",
     "The steel arch that carries the Katra to Banihal railway over the Chenab gorge near Reasi, opened in 2025: the track runs "
     "359 m above the river bed, the highest railway arch in the world, on a girder held by columns standing on the two ribs of "
-    "the arch. One track of 1676 mm gauge, electrified at 25 kV. The model is a stylised mass from the published overall "
+    "the arch, which spans 467 m. One track of 1676 mm gauge, electrified at 25 kV. The model is a stylised mass from the published overall "
     "dimensions, not a replica.",
     "Chenab Bridge",
-    dict(latitude=CH_LAT2, longitude=CH_LON2, heading_deg=CH_HEADING, osm="way/973116007"))
+    dict(latitude=CH_LAT2, longitude=CH_LON2, heading_deg=CH_HEADING, osm="way/973116007"),
+    structure=dict(datum="sea"))
 def chenab_bridge(m):
     chenab_build(m)
 
 
-def chenab_tables():
-    at = lambda x, z: game_xz(CHENAB_ID, x, z)
-    solids = []
-    for s in (-1, 1):
-        gx, gz = at(0.0, s * CH_PIER_Z)
-        solids.append((gx, gz, 6.0, 5.0, CH_GIRDER_BOT))
-        gx, gz = at(0.0, s * CH_SPRING_Z)
-        solids.append((gx, gz, 24.0, 8.0, CH_SPRING_Y + CH_SPRING_DEPTH))
-    for k in range(12):                           # the arch, in twelve boxes
-        za = -CH_SPRING_Z + 2 * CH_SPRING_Z * k / 12
-        zb = za + 2 * CH_SPRING_Z / 12
-        zm = (za + zb) / 2
-        gx, gz = at(0.0, zm)
-        solids.append((gx, gz, max(ch_rib_x(za), ch_rib_x(zb)) + 1.5, (zb - za) / 2, max(ch_top(za), ch_top(zb))))
-    deck = [(at(0.0, z)[1], CH_GIRDER_BOT) for z in (-CH_LEN / 2, CH_LEN / 2)]
-    rail = [(at(0.0, z)[0], CH_RAIL, at(0.0, z)[1]) for z in (-CH_LEN / 2, CH_LEN / 2)]
+def ch_tables(light_id, s0, s1, solids):
+    """The clearance and the track of a piece. solids: (chainage, x, half across, half along, top)."""
+    place = ch_frame(s0, s1)[2]
+    at = lambda s, x: game_xz(light_id, *place(s, x))
+    boxes = []
+    for s, x, hw, hd, top in solids:
+        gx, gz = at(s, x)
+        boxes.append((gx, gz, hw, hd, top))
+    stations = ch_stations(s0, s1)
+    deck = [(*at(s, 0.0), CH_GIRDER_BOT) for s in stations]
+    rail = [(at(s, 0.0)[0], CH_RAIL, at(s, 0.0)[1]) for s in stations]
+    straight = s1 <= CH_BEND
     return "\n".join([
         "[clearance]",
-        f"solids = {rows(solids)}",
-        f"deck = {rows(deck)}",
+        f"solids = {rows(boxes)}",
+        f"deck = {rows([(z, y) for _, z, y in deck] if straight else deck)}",
         f"deck_half_width_m = {num(CH_HALF)}",
-        f"deck_x = {num(at(0.0, 0.0)[0])}",
+        f"deck_x = {num(at(0.0, 0.0)[0]) if straight else '0.0'}",
         f"deck_depth_m = {num(CH_RAIL + 7.5 - CH_GIRDER_BOT)}",
         "",
         # OSM, along B43, B44 and B45: one track, 1676 mm, 25 kV 50 Hz overhead.
@@ -675,7 +1159,48 @@ def chenab_tables():
     ])
 
 
-EXTRA[CHENAB_ID] = chenab_tables()
+def chenab_solids():
+    solids = []
+    for s in (-1, 1):
+        solids.append((s * CH_SPRING_Z, 0.0, 13.5, 2.0, CH_GIRDER_BOT))
+        solids.append((s * (CH_SPRING_Z + 3.0), 0.0, 26.0, 10.0, CH_SPRING_Y + CH_SPRING_DEPTH))
+    for k in range(12):                           # the arch, in twelve boxes
+        za = -CH_SPRING_Z + 2 * CH_SPRING_Z * k / 12
+        zb = za + 2 * CH_SPRING_Z / 12
+        solids.append(((za + zb) / 2, 0.0, max(ch_rib_x(za), ch_rib_x(zb)) + 1.5, (zb - za) / 2, max(ch_top(za), ch_top(zb))))
+    return solids
+
+
+EXTRA[CHENAB_ID] = ch_tables(CHENAB_ID, -CH_ENDS, CH_ENDS, chenab_solids())
+
+
+def ch_approach(pid, name, description, s0, s1, piers, osm):
+    mid, heading, _ = ch_frame(s0, s1)
+
+    def full(m):
+        ch_approach_real(m, s0, s1, piers)
+        finish(m, pid)
+
+    lat, lon = game_origin(mid, origin_at(full, pid, mid[0], mid[1], heading))
+    end = s1 - 5.0 if s0 > 0 else s0 + 5.0
+    EXTRA[pid] = ch_tables(pid, s0, s1, [(s, 0.0, 5.2, 3.0, ch_under(s)) for s, _ in piers] + [(end, 0.0, CH_HALF, 5.0, ch_under(end))])
+    landmark(pid, name, description + " The model is a stylised mass from the published overall dimensions, not a replica.",
+             "Chenab Bridge", dict(latitude=lat, longitude=lon, heading_deg=heading, osm=osm), structure=dict(datum="sea"))(full)
+
+
+ch_approach(f"{CHENAB_ID}-bakkal", "Chenab Bridge, Bakkal side",
+            "The south-eastern end of the Chenab Bridge near Reasi (2025): the last three spans before the arch, of 55, 65 and 65 m, "
+            "from the hillside at Bakkal out over the gorge.", CH_START, -CH_ENDS, CH_PIERS_SE, "way/1370424940")
+ch_approach(f"{CHENAB_ID}-kauri", "Chenab Bridge, Kauri side",
+            "The north-western end of the Chenab Bridge near Reasi (2025): two spans of 65 and 55 m beside the arch and the viaduct of "
+            "530 m after them, eleven spans on concrete piers that bend to the right on their way to Kauri.",
+            CH_ENDS, CH_END, CH_PIERS_NW, "way/973116006")
+
+SITES[CHENAB_ID] = {
+    "name": "Chenab Bridge", "real_name": "Chenab Bridge", "main": CHENAB_ID,
+    "description": "The highest railway arch in the world, over the Chenab gorge in Jammu and Kashmir, as one landmark: the steel arch "
+                   "and the viaducts that bring the track to it, 1,315 m from end to end.",
+    "pieces": [f"{CHENAB_ID}-bakkal", CHENAB_ID, f"{CHENAB_ID}-kauri"], "ground": None}
 
 
 # =============================================================================

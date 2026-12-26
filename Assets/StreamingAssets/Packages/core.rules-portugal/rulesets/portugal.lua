@@ -264,9 +264,9 @@ return {
     fire = "municipality",                                   -- municipal and volunteer firefighters, funded locally
     health = "state",                                        -- SNS; the player lobbies for health centres and hospitals
     hospitals = "state",                                     -- SNS hospitals (EPE) and INEM's ambulances
-    education_primary = "shared",                            -- buildings and non-teaching staff local, teachers national (Decreto-Lei 21/2019)
-    education_secondary = "shared",
-    higher_education = "state",
+    ["education.primary"] = "shared",                        -- buildings and non-teaching staff local, teachers national (Decreto-Lei 21/2019)
+    ["education.secondary"] = "shared",
+    ["education.higher"] = "state",
     garbage = "municipality",                                -- collection; treatment is intermunicipal (networks.waste)
     parks = "municipality",
     deathcare = "municipality",                              -- cemeteries

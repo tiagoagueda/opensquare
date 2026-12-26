@@ -3,13 +3,16 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Registan",
   "author": "OpenSquare",
+  "description": "Samarkand's old public square, framed on three sides by madrasas: Ulugh Beg's of 1417 to the west, Sher-Dor's facing it, each with a portal over 30 m high on the square, and Tilla Kari's to the north, with the blue dome of its mosque.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Registan", "unique": true, "location": {"latitude": 39.655183, "longitude": 66.9755606, "osm": "relation/17141748"}, "since": "1660", "build_price_eur": 160000000, "rebuild_price_eur": 160000000},
+  "landmark": {"real_name": "Registan", "unique": true, "location": {"latitude": 39.654794, "longitude": 66.9752292, "osm": "relation/2437665"}, "stands_in_for": ["core.landmarks-central-asia/blueprints/registan-1660"], "since": "1975", "build_price_eur": 160000000, "rebuild_price_eur": 160000000, "upgrade_price_eur": 8000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[105.93, 115.25], [-141.39, 67.18], [-105.93, -115.25], [141.39, -67.18]], "blend_m": 15.5}
+    {"id": "pad", "mode": "level", "outline": [[-113.67, 110.6], [-78.04, -72.7], [170.19, -24.45], [134.56, 158.85]], "blend_m": 15.6}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-central-asia/registan", "at": {"latitude": 39.655183, "longitude": 66.9755606, "heading_deg": 169.0}}
+    {"id": "main", "asset": "core.landmarks-central-asia/registan", "at": {"latitude": 39.654794, "longitude": 66.9752292, "heading_deg": 79.0}},
+    {"id": "sher-dor", "asset": "core.landmarks-central-asia/registan-sher-dor", "at": {"latitude": 39.6549195, "longitude": 66.9765167, "heading_deg": 259.0}},
+    {"id": "tilla-kari", "asset": "core.landmarks-central-asia/registan-tilla-kari", "at": {"latitude": 39.6555476, "longitude": 66.9755274, "heading_deg": 169.0}}
   ]
 }

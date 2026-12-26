@@ -3,13 +3,16 @@
   "requires": ["landmark", "units", "ground"],
   "name": "Jerónimos Monastery",
   "author": "OpenSquare",
+  "description": "Lisbon's great Manueline monastery at Belém, begun in 1501 for King Manuel I and built of pale lioz limestone over a century: the church of Santa Maria de Belém with its south portal and domed tower, the two-storey cloister behind it and the long west wing of the museums, which make a front of 300 m on the Praça do Império.",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Mosteiro dos Jerónimos", "unique": true, "location": {"latitude": 38.6978358, "longitude": -9.2066452, "osm": "relation/3258300"}, "since": "1601", "build_price_eur": 450000000, "rebuild_price_eur": 450000000},
+  "landmark": {"real_name": "Mosteiro dos Jerónimos", "unique": true, "location": {"latitude": 38.697729, "longitude": -9.2054456, "osm": "relation/11318402"}, "since": "1601", "build_price_eur": 450000000, "rebuild_price_eur": 450000000},
   "ground": [
-    {"id": "pad", "mode": "level", "outline": [[129.62, 122.89], [-177.1, 23.23], [-129.62, -122.89], [177.1, -23.23]], "blend_m": 12.8}
+    {"id": "pad", "mode": "level", "outline": [[24.05, 137.17], [-281.83, 37.79], [-232.88, -112.85], [72.99, -13.47]], "blend_m": 13.2}
   ],
   "units": [
-    {"id": "whole", "asset": "core.landmarks-portugal/mosteiro-dos-jeronimos", "at": {"latitude": 38.6978358, "longitude": -9.2066452, "heading_deg": 162.0}}
+    {"id": "main", "asset": "core.landmarks-portugal/mosteiro-dos-jeronimos", "at": {"latitude": 38.697729, "longitude": -9.2054456, "heading_deg": 162.0}},
+    {"id": "claustro", "asset": "core.landmarks-portugal/mosteiro-dos-jeronimos-claustro", "at": {"latitude": 38.6981102, "longitude": -9.205752, "heading_deg": 162.0}},
+    {"id": "ala-dos-museus", "asset": "core.landmarks-portugal/mosteiro-dos-jeronimos-ala-dos-museus", "at": {"latitude": 38.6977542, "longitude": -9.2072431, "heading_deg": 162.0}}
   ]
 }

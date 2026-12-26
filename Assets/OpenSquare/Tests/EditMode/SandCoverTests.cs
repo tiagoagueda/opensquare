@@ -9,7 +9,7 @@ using OpenSquare.Core.Terrain.Layers;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>Beaches and dunes of real maps are sand, not woods (issue #1628), Unity-free.</summary>
+    /// <summary>Beaches and dunes of real maps are sand (issue #1628), or pebbles (issue #1652), not woods, Unity-free.</summary>
     public class SandCoverTests
     {
         const byte Residential = 1, Natural = 6, Protected = 7, SandCell = (byte)LandCoverKind.Sand + 1;
@@ -38,14 +38,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void OtherBeachesAndRocksAreNot()
+        public void BeachesOfPebblesAreBareRockWithoutTrees()
         {
             foreach (string surface in new[] { "pebbles", "pebblestone", "shingle", "gravel", "rock" })
             {
                 Dictionary<string, string> beach = Tags("natural", "beach", "surface", surface);
-                Assert.That(LandUseFeatures.ClassifyCover(beach), Is.Null, surface);
+                Assert.That(LandUseFeatures.ClassifyCover(beach), Is.EqualTo(LandCoverKind.Rock), surface);
                 Assert.That(GeologyHints.Classify(beach), Is.Null, surface);
+                byte cell = LandUseFeatures.CoverCell(beach);
+                Assert.That(LandCover.KindOf(cell), Is.EqualTo(LandCoverKind.Rock), surface + ": drawn as rock");
+                Assert.That(LandCover.TreePlan(Natural, cell), Is.EqualTo(0), surface + ": no trees");
+                Assert.That(LandCover.TreePlan(Protected, cell), Is.EqualTo(0), surface);
+                Assert.That(LandCover.TreePlan(Residential, cell), Is.EqualTo(Residential), surface);
             }
+
+            // Rock and scree keep the stands they had: games run on maps imported with them.
+            foreach (string rock in new[] { "bare_rock", "scree" })
+            {
+                byte cell = LandUseFeatures.CoverCell(Tags("natural", rock, "surface", "gravel"));
+                Assert.That(cell, Is.EqualTo((byte)LandCoverKind.Rock + 1), rock);
+                Assert.That(LandCover.TreePlan(Natural, cell), Is.EqualTo(Natural), rock);
+            }
+
+            Assert.That(LandUseFeatures.CoverCell(Tags("natural", "beach")), Is.EqualTo(SandCell), "a beach that does not say");
+            Assert.That(LandUseFeatures.CoverCell(Tags("natural", "beach", "surface", "pebbles", "landuse", "forest")), Is.EqualTo((byte)LandCoverKind.Woods + 1));
+            Assert.That(LandUseFeatures.CoverCell(Tags("landuse", "residential")), Is.EqualTo(0));
 
             Assert.That(LandUseFeatures.ClassifyCover(Tags("natural", "bare_rock", "surface", "sand")), Is.EqualTo(LandCoverKind.Rock));
             Assert.That(LandUseFeatures.ClassifyCover(Tags("surface", "sand")), Is.Null, "a sandy pitch or path");
@@ -61,7 +78,7 @@ namespace OpenSquare.Tests
         [Test]
         public void EveryNaturalValueKeepsItsCoverButTheSand()
         {
-            // The whole table: only sand, dune and beach changed with issue #1628.
+            // The whole table: only sand, dune and beach changed with issue #1628 (a beach of pebbles with #1652, above).
             var covers = new Dictionary<string, LandCoverKind?>
             {
                 { "wood", LandCoverKind.Woods }, { "scrub", LandCoverKind.Heath }, { "heath", LandCoverKind.Heath }, { "wetland", LandCoverKind.Wetland },
@@ -88,10 +105,12 @@ namespace OpenSquare.Tests
             Assert.That(LandUseFeatures.CoverTieRank(LandCoverKind.Open), Is.LessThan(sand));
             foreach (LandCoverKind kind in new[] { LandCoverKind.Woods, LandCoverKind.Heath, LandCoverKind.Wetland, LandCoverKind.Rock })
                 Assert.That(LandUseFeatures.CoverTieRank(kind), Is.GreaterThan(sand), kind.ToString());
+            Assert.That(LandUseFeatures.CoverTieRank(LandCover.TreelessCell(LandCoverKind.Rock)), Is.EqualTo(sand), "a beach of pebbles as one of sand");
+            Assert.That(LandUseFeatures.CoverTieRank((byte)((byte)LandCoverKind.Woods + 1)), Is.GreaterThan(sand));
         }
 
         [Test]
-        public void SandMappedAsRelationsIsAskedFor()
+        public void SandAndRockMappedAsRelationsAreAskedFor()
         {
             string query = LandUseFeatures.OverpassQuery(-9.2, 38.6, -9.0, 38.8);
             Assert.That(query, Does.Contain("(38.6,-9.2,38.8,-9);"), "south, west, north, east");
@@ -101,7 +120,7 @@ namespace OpenSquare.Tests
                 Assert.That(at, Is.GreaterThan(0), element);
                 string values = query.Substring(at, query.IndexOf(')', at) - at);
                 values = values.Substring(values.IndexOf('(') + 1);
-                foreach (string value in new[] { "wood", "beach", "sand", "dune" })
+                foreach (string value in new[] { "wood", "beach", "sand", "dune", "bare_rock", "scree" })
                     Assert.That(values.Split('|'), Has.Member(value), element);
             }
         }
@@ -109,8 +128,8 @@ namespace OpenSquare.Tests
         [Test]
         public void LandUseDownloadedBeforeIsNotReadAgain()
         {
-            // It was "landuse_-9.2000_38.6000_-9.0000_38.8000.osm", without the relations.
-            Assert.That(LandUseFeatures.CacheFileName(-9.2, 38.6, -9.0, 38.8), Is.EqualTo("landuse2_-9.2000_38.6000_-9.0000_38.8000.osm"));
+            // It was "landuse_-9.2000_38.6000_-9.0000_38.8000.osm", without the relations, then "landuse2_", without those of rock and scree.
+            Assert.That(LandUseFeatures.CacheFileName(-9.2, 38.6, -9.0, 38.8), Is.EqualTo("landuse3_-9.2000_38.6000_-9.0000_38.8000.osm"));
         }
 
         [Test]

@@ -221,7 +221,7 @@ namespace OpenSquare.Simulation.Roads
             if (tooClose.Count > 0)
             {
                 plan.Issue = RoundaboutPlan.Problem.Cavern;
-                plan.CavernRefusal = UndergroundTunnels.BlockedText(tooClose[0].Owner.Kind);
+                plan.CavernRefusal = UndergroundTunnels.BlockedText(tooClose[0].Owner);
                 return;
             }
 

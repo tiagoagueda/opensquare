@@ -119,6 +119,8 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             if (!MapSession.HasMap) return;
+            // A mapped line's tunnel lies where it is mapped, under a landmark placed before it or not (#1684).
+            using System.IDisposable mapped = Simulation.Underground.PlacedUnderground.AsMapped();
             float2 min = MapSession.Current.Definition.Min, max = MapSession.Current.Definition.Max;
             EntityManager em = entityManager;
             Plan = RealLines.PlanPlaces(Lines, new NVector2(min.x + 1f, min.y + 1f), new NVector2(max.x - 1f, max.y - 1f), (place, mode) => Snap(em, place, mode));

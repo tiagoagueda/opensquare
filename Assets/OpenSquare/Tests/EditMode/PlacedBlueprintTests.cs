@@ -1061,6 +1061,34 @@ longitude = {Lon + 0.01}
             Assert.That(price, Is.EqualTo(4_000_000_00));
         }
 
+        [Test]
+        public void ASpanStandingPastTheDateItWasDestroyedIsBuiltOverByTheNextAndWhatALossLeftByNobody()
+        {
+            // #1667: destroyed in 1999 in reality, spared in this city; the one of 2030 names it.
+            CitysSpans();
+            Hold(@"""since"": ""1965"", ""until"": ""1999-04"", ""build_price_eur"": 2500000, ""rebuild_price_eur"": 2500000");
+            City(10_000_000_00);
+            On(1990, 1);
+            Assert.That(Propose().Placed, Is.EqualTo(2));
+            OwnVersion(RailPrices);
+            On(2005, 1);
+            Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(Key), "nothing takes it down by itself");
+            Assert.That(PlaceBlueprintCommand.Replaces(Em, BlueprintCatalog.Current.Find(RailKey)), Is.Empty);
+            On(2030, 1);
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, RailKey, out long price, out bool upgrade), Is.Null);
+            Assert.That(upgrade, Is.True);
+            Assert.That(price, Is.EqualTo(900_000_00));
+            var over = new PlaceBlueprintCommand(RailKey, true);
+            over.Apply(Em, 5);
+            Assert.That(over.Upgraded, Is.EqualTo(2), over.Reason);
+            Assert.That(PlacedBlueprints.All(Em).Single().Key, Is.EqualTo(RailKey));
+            Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(2));
+
+            new RemoveBlueprintCommand(PlacedBlueprints.All(Em).Single().Id).Apply(Em, 6);
+            OwnVersion(@"""since"": ""2030"", ""loss"": true, ""rebuild_price_eur"": 4000000");
+            Assert.That(PlaceBlueprintCommand.WhyNotProposed(Em, RailKey, out _), Does.Contain("nobody builds it"));
+        }
+
         int Segments()
         {
             using EntityQuery q = Em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());

@@ -281,7 +281,7 @@ namespace OpenSquare.Presentation.Terrain
             LandCoverKind kind;
             GeneratedLandUseSource generated = map.GeneratedCover;
             if (generated != null) kind = generated.CoverAt(x, z);
-            else if (coverLayer != null && coverLayer.At(p) is byte value && value > 0) kind = (LandCoverKind)(value - 1);
+            else if (coverLayer != null && coverLayer.At(p) is byte value && value > 0) kind = LandCover.KindOf(value);
             else kind = natural ? LandCoverKind.Woods : LandCoverKind.Open;
             if (natural) return kind == LandCoverKind.Open || kind == LandCoverKind.Water ? LandCoverKind.Woods : kind;
             return kind == LandCoverKind.Open ? LandCoverKind.Open : LandCoverKind.Water;

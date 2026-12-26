@@ -6,16 +6,24 @@ using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>Money as the ruleset's currency shows it (issue #772, docs/RULESETS.md "Currency"). Pure: runs in .NET too.</summary>
+    /// <summary>Money as the game's currency shows it (issue #772, docs/RULESETS.md "Currency"). Pure: runs in .NET too.</summary>
     public class CurrencyTests
     {
-        Currency m_Before;
+        Currency m_Before, m_OfRuleset;
 
         [SetUp]
-        public void SetUp() => m_Before = Currency.Current;
+        public void SetUp()
+        {
+            m_Before = Currency.Current;
+            m_OfRuleset = Currency.OfRuleset;
+        }
 
         [TearDown]
-        public void TearDown() => Currency.Current = m_Before;
+        public void TearDown()
+        {
+            Currency.Current = m_Before;
+            Currency.OfRuleset = m_OfRuleset;
+        }
 
         // The number as the language in use writes it, so the test does not depend on it.
         static string N(double value, string format = "#,0") => value.ToString(format, Translations.Culture);
@@ -48,6 +56,29 @@ namespace OpenSquare.Tests
             Currency.Current = Currency.Create("JPY", "¥", "{symbol}{amount}", 160);
             Assert.That(DisplayUnits.Money(10), Is.EqualTo("¥" + N(1600)));
             Assert.That(DisplayUnits.ShortMoney(-10_000, v => N(v / 1000) + "k"), Is.EqualTo(Minus + "¥" + N(1600) + "k"));
+        }
+
+        [Test]
+        public void TheRulesetsCurrencyWinsOverTheKits()
+        {
+            Currency euro = Currency.Create("EUR", "€"), yen = Currency.Create("JPY", "¥", null, 160);
+            Currency.OfRuleset = euro;
+            Currency.Choose(yen);
+            Assert.That(Currency.Current, Is.SameAs(euro));
+            Currency.OfRuleset = Currency.None;
+            Currency.Choose(yen);
+            Assert.That(Currency.Current, Is.SameAs(yen), "the kit's counts when the ruleset names none (#1629)");
+            Currency.Choose(null);
+            Assert.That(Currency.Current, Is.SameAs(Currency.None), "neither names one");
+        }
+
+        [Test]
+        public void LeavingTheGameShowsNone()
+        {
+            Currency.OfRuleset = Currency.Create("EUR", "€");
+            Currency.Choose(null);
+            Currency.ChooseNone();
+            Assert.That(Currency.Current, Is.SameAs(Currency.None));
         }
 
         [TestCase("EUR", "", "{amount}", 1)]

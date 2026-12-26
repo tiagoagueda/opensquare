@@ -183,7 +183,7 @@ namespace OpenSquare.Simulation.Roads
             others.RemoveAll(v => v.Kind == UndergroundKind.Tunnel && exempt.Contains(v.Owner.Id));
             foreach (Clash clash in ClashCheck.Find(volumes, others))
             {
-                return UndergroundTunnels.BlockedText(clash.Owner.Kind);
+                return UndergroundTunnels.BlockedText(clash.Owner);
             }
 
             return null;

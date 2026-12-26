@@ -40,7 +40,7 @@ namespace OpenSquare.Commands
             locked.Clear();
             foreach (string id in LockedFeatures)
             {
-                locked.Add(new LockedFeature { Id = new FixedString64Bytes(id) });
+                locked.Add(new LockedFeature { Id = Features.Key(id) });
             }
         }
     }
@@ -70,7 +70,7 @@ namespace OpenSquare.Commands
             }
 
             long now = RulesCommandUtil.CalendarMs(em);
-            em.GetBuffer<UnlockedFeature>(e).Add(new UnlockedFeature { Id = new FixedString64Bytes(FeatureId), CalendarMs = now });
+            em.GetBuffer<UnlockedFeature>(e).Add(new UnlockedFeature { Id = Features.Key(FeatureId), CalendarMs = now });
             // TRANSLATORS: A text in the unlock feature command. {0} is the feature id
             NotificationFeed.Post(now, NotificationArea.General, Importance.Notable, Message ?? Translations.T("Unlocked: {0}", FeatureId), source: "scenario");
         }

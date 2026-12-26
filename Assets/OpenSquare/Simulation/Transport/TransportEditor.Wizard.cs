@@ -407,8 +407,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             int calls = stops.Out.Count + (stops.Back.Count > 0 ? stops.Back.Count : stops.Out.Count - 2);
-            // People ride about a third of the way out, a usual figure for lines in town.
-            long fare = FareState.Effective(em, TransitRules.Current.Fares).SingleFor((float)(way.Metres / 6.0));
+            long fare = FareState.Effective(em, TransitRules.Current.Fares).TypicalSingle(way.Metres);
             plan.Figures = WizardFigures.Of(plan.Vehicle, way.Metres, way.Seconds, calls, LineKinds.DefaultTimetable(plan.Mode), plan.FreeBays, request.Vehicles,
                 IdleVehicles(em, plan.Vehicle, plan.Mode), cents, fare);
             return plan;

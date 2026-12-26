@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using OpenSquare.Core.Achievements;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Core.Rules
@@ -535,7 +536,7 @@ namespace OpenSquare.Core.Rules
             int n = i.ReadInt32();
             for (int k = 0; k < n; k++)
             {
-                d.Unlocks.Add(new ScenarioDraftUnlock { Feature = i.ReadString(), Message = i.ReadString(), Condition = ReadCondition(i) });
+                d.Unlocks.Add(new ScenarioDraftUnlock { Feature = ServiceIds.Canonical(i.ReadString()), Message = i.ReadString(), Condition = ReadCondition(i) });
             }
 
             n = i.ReadInt32();
@@ -589,7 +590,7 @@ namespace OpenSquare.Core.Rules
         {
             var c = new ScenarioDraftCondition { Stats = i.ReadString() };
             int n = i.ReadInt32();
-            for (int k = 0; k < n; k++) c.After.Add(i.ReadString());
+            for (int k = 0; k < n; k++) c.After.Add(ServiceIds.Canonical(i.ReadString()));
             c.From = ReadDay(i);
             c.HadLuaFunction = i.ReadBoolean();
             return c;

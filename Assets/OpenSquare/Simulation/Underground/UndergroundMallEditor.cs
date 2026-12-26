@@ -277,7 +277,7 @@ namespace OpenSquare.Simulation.Underground
             ClashVerdict verdict = UndergroundIndex.Judge(em, candidate, UndergroundKind.Station);
             if (verdict.Blocked)
             {
-                return UndergroundIndex.BlockedText(verdict.BlockedBy.Kind);
+                return UndergroundIndex.BlockedText(verdict.BlockedBy);
             }
 
             relocateCents = verdict.RelocateCents;

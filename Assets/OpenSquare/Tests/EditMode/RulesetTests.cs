@@ -8,6 +8,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Rules;
+using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
 using OpenSquare.Scripting;
 using Unity.Entities;
@@ -545,7 +546,8 @@ namespace OpenSquare.Tests
             Assert.That(pt.Service("police").PlayerBuilds, Is.True, "a municipal police is optional");
             Assert.That(pt.Service("police").MunicipalCostShareBp, Is.EqualTo(0));
             Assert.That(pt.Service("fire").Owner, Is.EqualTo(GovernmentLevel.Municipality));
-            Assert.That(pt.Service("education_primary").Owner, Is.EqualTo(GovernmentLevel.Shared));
+            Assert.That(pt.Service("education.primary").Owner, Is.EqualTo(GovernmentLevel.Shared));
+            Assert.That(pt.Service("education_primary").Owner, Is.EqualTo(GovernmentLevel.Shared), "by its old name");
             Assert.That(pt.Service("something_new").Owner, Is.EqualTo(GovernmentLevel.Municipality));
 
             Assert.That(pt.NetworkOwner("power", "transmission"), Is.EqualTo(GovernmentLevel.State));
@@ -554,6 +556,58 @@ namespace OpenSquare.Tests
             Assert.That(pt.NetworkOwner("rail", "heavy"), Is.EqualTo(GovernmentLevel.State));
             Assert.That(pt.NetworkOwner("waste", "treatment"), Is.EqualTo(GovernmentLevel.Intermunicipal));
             Assert.That(pt.NetworkOwner("teleporters", "any"), Is.EqualTo(GovernmentLevel.Municipality));
+        }
+
+        // ---- who runs the schools (issue #1583) ----
+
+        [TestCase("core.rules", "education.primary", ServiceOwner.Municipality, 10_000)]
+        [TestCase("core.rules", "education.secondary", ServiceOwner.Municipality, 10_000)]
+        [TestCase("core.rules", "education.higher", ServiceOwner.Municipality, 10_000)]
+        [TestCase("core.rules-north-america", "education.primary", ServiceOwner.Municipality, 10_000)]
+        [TestCase("core.rules-north-america", "education.secondary", ServiceOwner.Municipality, 10_000)]
+        [TestCase("core.rules-portugal", "education.primary", ServiceOwner.Shared, 5_000)]
+        [TestCase("core.rules-portugal", "education.secondary", ServiceOwner.Shared, 5_000)]
+        [TestCase("core.rules-portugal", "education.higher", ServiceOwner.State, 0)]
+        [TestCase("core.rules-france", "education.primary", ServiceOwner.Shared, 5_000)]
+        [TestCase("core.rules-france", "education.secondary", ServiceOwner.Intermunicipal, 5_000)]
+        [TestCase("core.rules-france", "education.higher", ServiceOwner.State, 0)]
+        public void SchoolsAreRunAndPaidForAsTheShippedRulesetSays(string package, string category, ServiceOwner owner, int cityShareBp)
+        {
+            using Ruleset r = LoadShipped(package);
+            ServiceOwnership ownership = Rules.ServiceOwnershipOf(r);
+            Assert.That(ownership.OwnerOf(category), Is.EqualTo(owner));
+            Assert.That(ownership.MunicipalShareBp(category), Is.EqualTo(cityShareBp));
+            Assert.That(ownership.IsStateRun(category), Is.EqualTo(owner == ServiceOwner.State), "the town builds every school; it asks the state for a university");
+        }
+
+        [Test]
+        public void ARulesetWithTheOldNamesOfSchoolsStillSaysWhoRunsThem()
+        {
+            const string source = "return { id = 'x', services = { education_primary = 'state', higher_education = { owner = 'shared', municipal_cost_share = 0.4 },"
+                                  + " education_secondary = 'state', ['education.secondary'] = 'municipality' } }";
+            using Ruleset mod = Ruleset.FromSource("a.mod", source, "r.lua", Clock());
+            ServiceOwnership ownership = Rules.ServiceOwnershipOf(mod);
+            Assert.That(ownership.OwnerOf("education.primary"), Is.EqualTo(ServiceOwner.State));
+            Assert.That(ownership.MunicipalShareBp("education.higher"), Is.EqualTo(4_000));
+            Assert.That(ownership.OwnerOf("education.secondary"), Is.EqualTo(ServiceOwner.Municipality), "today's name wins over the old one");
+            Assert.That(mod.Services.Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void AScenarioWithTheOldNamesOfSchoolsLocksThem()
+        {
+            const string source = "return { id = 'x', name = 'X', ruleset = 'core.rules/default', unlocks = {"
+                                  + " { feature = 'service.education_primary', at_least = { population = 100 } },"
+                                  + " { feature = 'service.education.primary', at_least = { population = 200 } },"
+                                  + " { feature = 'service.fire', after = { 'service.education_primary' } } } }";
+            using Scenario s = Scenario.FromSource("a.mod", source, "s.lua", Clock());
+            Assert.That(s.LockedFeatures, Is.EqualTo(new[] { "service.education.primary", "service.fire" }), "both names are one feature");
+
+            RuleStats.Register("population", () => 0);
+            RulesQueries.IsUnlocked = _ => false;
+            Assert.That(s.Evaluate(DayStart(2026, 2, 1), _ => null).OfType<UnlockFeatureCommand>(), Is.Empty, "the school is locked, and so is what comes after it");
+            RulesQueries.IsUnlocked = id => id == "service.education.primary";
+            Assert.That(s.Evaluate(DayStart(2026, 2, 2), _ => null).OfType<UnlockFeatureCommand>().Select(c => c.FeatureId), Is.EqualTo(new[] { "service.fire" }), "after the school, by its old name");
         }
 
         [Test]
@@ -733,7 +787,7 @@ namespace OpenSquare.Tests
             using Ruleset d = LoadShipped("core.rules");
             Assert.That(d.Taxes, Is.Not.Empty);
             Assert.That(d.Taxes.All(t => t.MunicipalitySetsRate && t.MunicipalShareBp == 10_000), Is.True);
-            foreach (string s in new[] { "police", "fire", "health", "education_primary", "garbage", "parks" })
+            foreach (string s in new[] { "police", "fire", "health", "education.primary", "garbage", "parks" })
             {
                 Assert.That(d.Service(s).Owner, Is.EqualTo(GovernmentLevel.Municipality), s);
             }
@@ -813,7 +867,7 @@ namespace OpenSquare.Tests
             population = 2_600;
             Assert.That(Evaluate(DayStart(2026, 2, 4)), Is.EquivalentTo(new[] { "service.fire", "service.police", "service.deathcare" }));
             population = 5_000;
-            Assert.That(Evaluate(DayStart(2026, 2, 5)), Is.EqualTo(new[] { "service.education_secondary" }), "after the fire service");
+            Assert.That(Evaluate(DayStart(2026, 2, 5)), Is.EqualTo(new[] { "service.education.secondary" }), "after the fire service");
             Assert.That(unlocked, Does.Not.Contain("transport.bus"), "needs 20 km of streets too, and nothing provides that yet");
 
             RuleStats.Register("road_length_m", () => 25_000);
