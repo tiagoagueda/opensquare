@@ -99,7 +99,8 @@ namespace OpenSquare.Core.Underground
             if (site.Openings.Count == 0) return;
             float half = Half(site), crown = Crown(site);
             float behind = Math.Max(site.Ground(0f, 6f), Math.Max(site.Ground(-half, 6f), site.Ground(half, 6f)));
-            float top = Math.Max(crown + Parapet, Math.Min(behind + 0.5f, crown + 6f));
+            // The wall holds back the ground behind it, as far up as the opening is high and no more than 6 m: a foot tunnel's stays small.
+            float top = Math.Max(crown + Parapet, Math.Min(behind + 0.5f, crown + Math.Min(6f, Math.Max(2f, crown))));
             switch (site.Kind)
             {
                 case TunnelPortalKind.Sloped:

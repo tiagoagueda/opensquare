@@ -206,6 +206,9 @@ namespace OpenSquare.Presentation.Terrain
         /// <summary>Metres of ground over a tunnel's road from which trees stand over it (estimate: the bore, two metres of cover and their roots).</summary>
         const float WoodsOverTunnel = 12f;
 
+        /// <summary>Metres of clearing to each side for each metre a tunnelled road lies under the ground before its mouth (estimate: a cutting's slope).</summary>
+        const float CuttingSlope = 1.5f;
+
         void Clear(TerrainMap map, EntityManager em)
         {
             m_Clearing.Clear();
@@ -223,8 +226,11 @@ namespace OpenSquare.Presentation.Terrain
                     {
                         float3 to = s.Curve.Position(p / (float)pieces);
                         // Woods grow on over a tunnel with a hill above it (#1679).
-                        bool deep = s.Vertical.Tunnels() && map.HeightAt(from.xz) - from.y > WoodsOverTunnel && map.HeightAt(to.xz) - to.y > WoodsOverTunnel;
-                        if (!deep) m_Clearing.AddSegment(from.x, from.z, to.x, to.z, half);
+                        float overFrom = map.HeightAt(from.xz) - from.y, overTo = map.HeightAt(to.xz) - to.y;
+                        bool deep = s.Vertical.Tunnels() && overFrom > WoodsOverTunnel && overTo > WoodsOverTunnel;
+                        // Towards a mouth the road lies in a cutting, between walls or under an entrance: no tree stands on its slopes.
+                        float cutting = s.Vertical.Tunnels() ? (math.clamp(overFrom, 0f, WoodsOverTunnel) + math.clamp(overTo, 0f, WoodsOverTunnel)) * 0.5f * CuttingSlope : 0f;
+                        if (!deep) m_Clearing.AddSegment(from.x, from.z, to.x, to.z, half + cutting);
                         from = to;
                     }
                 }
