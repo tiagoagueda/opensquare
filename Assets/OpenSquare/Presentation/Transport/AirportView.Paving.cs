@@ -37,6 +37,7 @@ namespace OpenSquare.Presentation.Transport
         readonly List<Matrix4x4> m_EdgeLights = new List<Matrix4x4>();
         readonly PropMesh m_PavingMesh = new PropMesh(3);
         readonly Material[] m_PavingLooks = new Material[4];
+        AssetModel m_PavingModel;
 
         void OnDestroy()
         {
@@ -114,13 +115,19 @@ namespace OpenSquare.Presentation.Transport
         void DrawPaving()
         {
             if (m_Paved.Count == 0) return;
-            for (int i = 0; i < m_PavingLooks.Length; i++) m_PavingLooks[i] = null;
-            if (AssetModels.TryGet(Key(TaxiwayModel), out AssetModel model))
+            // Looked up once: a material's name is a new string each time.
+            AssetModels.TryGet(Key(TaxiwayModel), out AssetModel model);
+            if (model != m_PavingModel)
             {
-                foreach (AssetModel.Part part in model.Parts)
+                m_PavingModel = model;
+                System.Array.Clear(m_PavingLooks, 0, m_PavingLooks.Length);
+                if (model != null)
                 {
-                    int at = part.Material != null ? System.Array.IndexOf(s_PavingMaterials, part.Material.name) : -1;
-                    if (at >= 0) m_PavingLooks[at] = part.Material;
+                    foreach (AssetModel.Part part in model.Parts)
+                    {
+                        int at = part.Material != null ? System.Array.IndexOf(s_PavingMaterials, part.Material.name) : -1;
+                        if (at >= 0) m_PavingLooks[at] = part.Material;
+                    }
                 }
             }
 

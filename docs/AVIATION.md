@@ -390,7 +390,8 @@ runway begins; the shoulders lie only where no asphalt does. Every turn up
 to 155° that has room for a curve of 8 m or more gets one, paved on its
 inside, and one yellow line along it; the straight line runs through once
 where there is a way straight on, and stops at the curve where there is
-none. A turn onto a runway stub too short for the curve gets none. A
+none. A turn onto a runway stub too short for the curve gets none, nor do two
+exits that cross on the runway. A
 taxiway still being built leaves no opening in the others' edges.
 
 ### Taxi routes (issues #1427 and #1446)
@@ -1423,8 +1424,8 @@ of 2.5 by 5 m either side of 6 m aisles; one level is asphalt with lamps,
 more are open decks on columns with parapets, ramps and stair towers. The
 cars in it follow its use: the spaces the passengers want on a full day
 (`AirportTerminals.SpacesWanted`) over those there are, times the share of
-stands with a plane, in tenths. At most 800 cars an airport are drawn, up
-to 1 500 m away; they are only a picture, not traffic.
+stands with a plane, in tenths. At most about 800 cars a car park are
+drawn, up to 1 500 m away; they are only a picture, not traffic.
 
 **Money.** Each departing passenger (seats at the load factor) brings the
 shops' takings, `aerodrome_rules.terminals.retail_cents_per_pax` (€6) at

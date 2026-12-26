@@ -96,6 +96,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NoPieceIsTooWideToFollowTheGroundUnderTheLines([ValueSource(nameof(s_Presets))] string id)
+        {
+            foreach (TaxiwayPaving.Piece piece in TaxiwayPaving.Of(Preset(id).WholeLayout).Pieces)
+            {
+                foreach ((double x, double z) a in piece.Points)
+                {
+                    foreach ((double x, double z) b in piece.Points)
+                    {
+                        Assert.That(Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)), Is.LessThan(TaxiwayPaving.PieceM * 1.42), $"{piece.Kind}");
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void ATaxiwayMeetingAnotherOpensItsEdgeAndTurnsBothWays()
         {
             AirportLayout layout = Field(new[] { (-500f, 200f), (500f, 200f) }, new[] { (0f, 200f), (0f, 500f) });
@@ -133,6 +148,53 @@ namespace OpenSquare.Tests
             double through = 1_800, straight = exit.Zip(exit.Skip(1), (a, b) => Math.Sqrt((a.along - b.along) * (a.along - b.along) + (a.across - b.across) * (a.across - b.across))).Sum();
             Assert.That(lines.Sum(s => s.Length), Is.GreaterThan(through + straight).And.LessThan(through + straight + 120));
             Assert.That(paving.EdgeLines.Count, Is.LessThan(120), "no scraps of line");
+        }
+
+        [Test]
+        public void TheEdgeLinesRunRoundEachCurveWithoutGaps()
+        {
+            AirportLayout layout = Field(new[] { (-500f, 200f), (500f, 200f) }, new[] { (0f, 200f), (0f, 500f) });
+            TaxiwayPaving paving = TaxiwayPaving.Of(layout);
+            float half = AirportPartCatalog.WidthOf(layout.Plan.Of(AirportPartKind.Taxiway).First()) * 0.5f;
+            // And no more than that: the ways' own lines end where the curves begin.
+            double Arc(double inset) => Math.PI * 0.5 * (30 - half + inset);
+            Assert.That(paving.EdgeLines.Sum(s => s.Length), Is.EqualTo(2 * (1_000 + 940 + 2 * 270) + 2 * Arc(TaxiwayPaving.EdgeLineM) + 2 * Arc(TaxiwayPaving.SecondEdgeLineM)).Within(0.5));
+            foreach (double inset in new[] { TaxiwayPaving.EdgeLineM, TaxiwayPaving.SecondEdgeLineM })
+            {
+                // From 10 m before the curve, round it (its middle 30 m from both centre lines), to 10 m after.
+                double r = 30 - half + inset;
+                for (double s = -10; s <= Math.PI * 0.5 * r + 10; s += 0.05)
+                {
+                    double angle = Math.Max(0, Math.Min(Math.PI * 0.5, s / r)), over = s - angle * r;
+                    double x = 30 - r * Math.Sin(angle), across = 230 - r * Math.Cos(angle);
+                    if (over < 0) x -= over;
+                    else across += over;
+                    double nearest = paving.EdgeLines.Min(q =>
+                    {
+                        double dx = q.X1 - q.X0, dz = q.Z1 - q.Z0, t = Math.Max(0, Math.Min(1, ((x - q.X0) * dx + (-across - q.Z0) * dz) / (dx * dx + dz * dz)));
+                        return Math.Sqrt(Math.Pow(q.X0 + dx * t - x, 2) + Math.Pow(q.Z0 + dz * t + across, 2));
+                    });
+                    Assert.That(nearest, Is.LessThan(0.08), $"{inset} m in, {s:0.00} m along");
+                }
+            }
+        }
+
+        [Test]
+        public void ATurnReachesPastAJunctionCloseBy()
+        {
+            // Two side taxiways 15 m apart, one either side: both turns onto each have their curve.
+            TaxiwayPaving paving = TaxiwayPaving.Of(Field(new[] { (-500f, 300f), (500f, 300f) }, new[] { (0f, 300f), (0f, 600f) }, new[] { (15f, 300f), (15f, 150f) }));
+            Assert.That(paving.CentreLines.Sum(s => s.Length), Is.EqualTo(1_000 + 270 + 120 + 4 * Math.PI * 15).Within(1.5));
+        }
+
+        [Test]
+        public void ExitsThatCrossOnTheRunwayHaveNoTurnBetweenThem()
+        {
+            TaxiwayPaving paving = TaxiwayPaving.Of(Field(new[] { (-100f, 0f), (200f, 60f) }, new[] { (100f, 0f), (-200f, 60f) }));
+            // They cross at 0, 20. Close by, only the two lines.
+            var near = paving.CentreLines.Where(s => Math.Abs((s.X0 + s.X1) * 0.5) < 5 && Math.Abs((s.Z0 + s.Z1) * 0.5 + 20) < 5).ToList();
+            Assert.That(near, Is.Empty, "no short strokes of a curve");
+            Assert.That(paving.CentreLines.Count(s => Math.Abs((s.X1 - s.X0) * (-20 - s.Z0) - (s.Z1 - s.Z0) * (0 - s.X0)) / s.Length < 0.05), Is.EqualTo(4), "both run through the crossing");
         }
 
         [Test]
@@ -222,10 +284,12 @@ namespace OpenSquare.Tests
         public void CarParksFillWithTheStands()
         {
             Airport a = Preset("low-cost");
-            Assert.That(AirportCarPark.Taken(a, 0f), Is.Zero);
-            float half = AirportCarPark.Taken(a, 0.5f), full = AirportCarPark.Taken(a, 1f);
-            Assert.That(half, Is.GreaterThan(0f));
-            Assert.That(full, Is.GreaterThanOrEqualTo(half).And.LessThanOrEqualTo(1f));
+            float wanted = AirportCarPark.WantedPerSpace(a);
+            Assert.That(wanted, Is.GreaterThan(0f));
+            Assert.That(AirportCarPark.Taken(wanted, 0f), Is.Zero);
+            Assert.That(AirportCarPark.Taken(0.8f, 0.5f), Is.EqualTo(0.4f).Within(1e-4f));
+            Assert.That(AirportCarPark.Taken(3f, 0.5f), Is.EqualTo(1f), "no more than there are");
+            Assert.That(AirportCarPark.WantedPerSpace(Preset("ga-airfield")), Is.GreaterThanOrEqualTo(0f));
         }
 
         // ---------------------------------------------------------------- the trees
@@ -264,6 +328,44 @@ namespace OpenSquare.Tests
                 Assert.That(clear.Covers(ex, ez), Is.True, "beyond the runway's end, in its strip");
                 (ex, ez) = layout.Point(0f, -600f);
                 Assert.That(clear.Covers(ex, ez), Is.False, "the woods across the runway stay");
+            }
+        }
+
+        [Test]
+        public void AnApronOfAnyShapeIsClearedWhole()
+        {
+            // A narrow triangle and an L: no 50 m tile fits most of either.
+            foreach ((float x, float z)[] shape in new[]
+            {
+                new[] { (0f, 400f), (300f, 430f), (20f, 520f) },
+                new[] { (0f, 400f), (200f, 400f), (200f, 420f), (30f, 420f), (30f, 600f), (0f, 600f) },
+            })
+            {
+                Airport a = Preset("low-cost");
+                var apron = new AirportPart { Kind = AirportPartKind.Apron };
+                foreach ((float x, float z) in shape) apron.Points.Add((x + 4_000f, z));
+                a.Plan.Add(apron);
+                a.Invalidate();
+                var clear = new GroundClearing();
+                AirportClearing.Add(a, clear);
+                int inside = 0;
+                for (float x = 1f; x < 300f; x += 3f)
+                {
+                    for (float z = 401f; z < 600f; z += 3f)
+                    {
+                        bool within = false;
+                        for (int i = 0, j = shape.Length - 1; i < shape.Length; j = i++)
+                        {
+                            if (shape[i].z > z != shape[j].z > z && x < (shape[j].x - shape[i].x) * (z - shape[i].z) / (shape[j].z - shape[i].z) + shape[i].x) within = !within;
+                        }
+
+                        if (!within) continue;
+                        inside++;
+                        Assert.That(clear.Covers(x + 4_000f, z), Is.True, $"{x}, {z}");
+                    }
+                }
+
+                Assert.That(inside, Is.GreaterThan(500));
             }
         }
 

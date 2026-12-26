@@ -206,20 +206,22 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>
-        /// The share of an airport's car park spaces taken: what its passengers want of them on a full day
-        /// (<see cref="AirportTerminals.SpacesWanted"/>, as the parking fees), by how full its stands are
-        /// (<paramref name="busy"/>, 0 to 1). None before it has a car park or passengers.
+        /// How many cars an airport's passengers want to park on a full day for each space it has
+        /// (<see cref="AirportTerminals.SpacesWanted"/>, as the parking fees). None before it has a car park or passengers.
         /// </summary>
-        public static float Taken(Airport airport, float busy)
+        public static float WantedPerSpace(Airport airport)
         {
-            if (airport?.Plan == null || !(busy > 0f)) return 0f;
+            if (airport?.Plan == null) return 0f;
             double spaces = 0;
             foreach (AirportPart p in airport.Plan.Of(AirportPartKind.CarPark))
             {
                 if (p.IsOpenOn(airport.Today)) spaces += Math.Max(0, p.Count);
             }
 
-            return spaces > 0 ? (float)Math.Min(1.0, AirportTerminals.SpacesWanted(airport.Capacity) / spaces * Math.Min(1f, busy)) : 0f;
+            return spaces > 0 ? (float)(AirportTerminals.SpacesWanted(airport.Capacity) / spaces) : 0f;
         }
+
+        /// <summary>The share of the spaces taken: the day's demand (<see cref="WantedPerSpace"/>) by how full the stands are (<paramref name="busy"/>, 0 to 1).</summary>
+        public static float Taken(float wantedPerSpace, float busy) => busy > 0f ? Math.Max(0f, Math.Min(1f, wantedPerSpace * Math.Min(1f, busy))) : 0f;
     }
 }

@@ -71,14 +71,17 @@ namespace OpenSquare.Core.Air
             if (p.Points.Count == 0) return;
             switch (p.Kind)
             {
-                // Drawn by the runways, the taxiway lines and the apron's tiles above.
+                // Cleared with the runways and the taxiway lines above.
                 case AirportPartKind.Runway:
                 case AirportPartKind.Taxiway:
-                case AirportPartKind.Apron:
                 // Under the ground, or nothing at all.
                 case AirportPartKind.HydrantLine:
                 case AirportPartKind.FuelPipeline:
                 case AirportPartKind.RnavProcedure:
+                    return;
+                // As drawn, beside its tiles: those lie only where the middle of a whole one is inside.
+                case AirportPartKind.Apron:
+                    Polygon(into, p.Points);
                     return;
                 case AirportPartKind.ServiceRoad:
                     Along(into, p.Points, AirportPartCatalog.ServiceRoadWidth(p) * 0.5f + MarginM);
@@ -137,6 +140,35 @@ namespace OpenSquare.Core.Air
         static void Along(GroundClearing into, IReadOnlyList<(float x, float z)> line, float half)
         {
             for (int i = 0; i + 1 < line.Count; i++) into.AddSegment(line[i].x, line[i].z, line[i + 1].x, line[i + 1].z, half);
+        }
+
+        /// <summary>A polygon: strips across it, and one along each edge as wide as what they can miss there.</summary>
+        static void Polygon(GroundClearing into, IReadOnlyList<(float x, float z)> points)
+        {
+            const float step = MarginM * 2f;
+            int n = points.Count;
+            float low = float.MaxValue, high = float.MinValue;
+            for (int i = 0; i < n; i++)
+            {
+                (float x, float z) a = points[i], b = points[(i + 1) % n];
+                into.AddSegment(a.x, a.z, b.x, b.z, MarginM);
+                low = Math.Min(low, a.z);
+                high = Math.Max(high, a.z);
+            }
+
+            var at = new List<float>();
+            for (float z = low + step * 0.5f; z < high; z += step)
+            {
+                at.Clear();
+                for (int i = 0; i < n; i++)
+                {
+                    (float x, float z) a = points[i], b = points[(i + 1) % n];
+                    if (a.z > z != b.z > z) at.Add(a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z));
+                }
+
+                at.Sort();
+                for (int i = 0; i + 1 < at.Count; i += 2) into.AddRect((at[i] + at[i + 1]) * 0.5f, z, (at[i + 1] - at[i]) * 0.5f, step * 0.5f, 1f, 0f);
+            }
         }
 
         /// <summary>The paved corner inside a turn: the rectangle round the triangle of its two ends and its corner.</summary>

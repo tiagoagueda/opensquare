@@ -83,6 +83,15 @@ namespace OpenSquare.Core.Air
             /// <summary>A straight (<see cref="Ribbon"/>): its first and third edges are its long sides.</summary>
             public bool Leg;
 
+            /// <summary>A slice of a turn's paved corner: its point in the corner and in how many rings round it the whole corner is laid, so slices side by side share their points (0: none).</summary>
+            public (double x, double z) Apex;
+            public int Rings;
+
+            /// <summary>Which turn the slice is of (0: none), and its curve: the circle's middle and radius, and the ways out from it to the slice's two ends.</summary>
+            public int Turn;
+            public (double x, double z) Middle, From, To;
+            public double Radius;
+
             public Shape((double x, double z)[] points, bool[] outer)
             {
                 double area = 0;
@@ -172,6 +181,7 @@ namespace OpenSquare.Core.Air
             public CodeLetter Letter;
         }
 
+        int m_Turns;
         readonly List<Shape> m_Asphalt = new List<Shape>(), m_Paved = new List<Shape>();
         readonly List<(Shape asphalt, Shape paved, AirportRunway geometry)> m_Runways = new List<(Shape asphalt, Shape paved, AirportRunway geometry)>();
         readonly List<Piece> m_Pieces = new List<Piece>();
@@ -372,17 +382,30 @@ namespace OpenSquare.Core.Air
             {
                 for (int j = i + 1; j < ways.Count; j++)
                 {
-                    Way p = ways[i], q = ways[j];
-                    if (p.Runway && q.Runway) continue;
-                    double between = Math.Acos(Math.Max(-1, Math.Min(1, p.X * q.X + p.Z * q.Z)));
-                    double turn = (Math.PI - between) * 180 / Math.PI;
-                    if (turn < TaxiNetwork.FilletMinDeg)
-                    {
-                        through[i] = through[j] = true;
-                        continue;
-                    }
+                    if (TurnDeg(ways[i], ways[j]) < TaxiNetwork.FilletMinDeg) through[i] = through[j] = true;
+                }
+            }
 
-                    if (turn > MaxTurnDeg) continue;
+            // A line that runs through is not cut for a curve, so the curve may reach past the next junction on it.
+            for (int i = 0; i < ways.Count; i++)
+            {
+                if (!through[i]) continue;
+                Way w = ways[i];
+                w.Length = Straight(network, node, w);
+                ways[i] = w;
+            }
+
+            // Two exits that cross on a runway: planes turn from one to the other nowhere there.
+            bool onRunway = false;
+            foreach ((Shape asphalt, Shape _, AirportRunway _) in m_Runways) onRunway |= asphalt.Holds(c.x, c.z);
+            for (int i = 0; i < ways.Count; i++)
+            {
+                for (int j = i + 1; j < ways.Count; j++)
+                {
+                    Way p = ways[i], q = ways[j];
+                    if (p.Runway && q.Runway || (onRunway && !p.Runway && !q.Runway)) continue;
+                    double turn = TurnDeg(p, q), between = Math.PI - turn * Math.PI / 180;
+                    if (turn < TaxiNetwork.FilletMinDeg || turn > MaxTurnDeg) continue;
                     double wanted = AerodromeCode.TurnRadius(p.Runway ? q.Letter : q.Runway ? p.Letter : (CodeLetter)Math.Max((int)p.Letter, (int)q.Letter));
                     double tan = Math.Tan(between / 2), tangent = Math.Min(wanted / tan, Math.Min(p.Length, q.Length) * 0.5), radius = tangent * tan;
                     // Nor onto the short end of a runway behind a link: planes line up the other way.
@@ -400,6 +423,40 @@ namespace OpenSquare.Core.Air
                 if (through[i] || trim[i] == double.MaxValue) continue;
                 trims[ways[i].Edge, network.EdgeEnds(ways[i].Edge).a == node ? 0 : 1] = trim[i];
             }
+        }
+
+        /// <summary>How far one turns from one way in to the other out, degrees: 0 is straight on.</summary>
+        static double TurnDeg(in Way p, in Way q) => 180 - Math.Acos(Math.Max(-1, Math.Min(1, p.X * q.X + p.Z * q.Z))) * 180 / Math.PI;
+
+        /// <summary>How far a way runs on in a straight line, over the junctions on it, metres.</summary>
+        static double Straight(TaxiNetwork network, int node, in Way way)
+        {
+            const double same = 0.99999;   // 0.25 degrees
+            double length = way.Length;
+            int edge = way.Edge, at = node;
+            for (int steps = 0; steps < network.EdgeCount; steps++)
+            {
+                (int a, int b) = network.EdgeEnds(edge);
+                at = a == at ? b : a;
+                (float x, float z) c = network.Nodes[at];
+                int next = -1;
+                foreach (int e in network.EdgesAt(at))
+                {
+                    if (e == edge || network.TaxiwayOf(e) < 0 != way.Runway) continue;
+                    (int i, int j) = network.EdgeEnds(e);
+                    (float x, float z) o = network.Nodes[i == at ? j : i];
+                    double dx = o.x - c.x, dz = o.z - c.z, l = Math.Sqrt(dx * dx + dz * dz);
+                    if (l < 1e-3 || (dx * way.X + dz * way.Z) / l < same) continue;
+                    next = e;
+                    length += l;
+                    break;
+                }
+
+                if (next < 0) break;
+                edge = next;
+            }
+
+            return length;
         }
 
         void Turn((double x, double z) c, Way p, Way q, double between, double tangent, double radius, double half, double paved)
@@ -427,20 +484,31 @@ namespace OpenSquare.Core.Air
             }
 
             // Paved from the corner to the curve's inner edge: no island of grass between the two ways and the curve.
+            m_Turns++;
             void Fan(List<Shape> into, double r)
             {
-                void Triangle((double x, double z) a, (double x, double z) b, bool outer)
+                if (!(r > 0)) return;
+                (double x, double z) end = At(r, 0);
+                double longest = Math.Sqrt((end.x - c.x) * (end.x - c.x) + (end.z - c.z) * (end.z - c.z));
+                int rings = Math.Max(1, (int)Math.Ceiling(longest / PieceM - 1e-6));
+                void Slice((double x, double z) a, (double x, double z) b, bool outer)
                 {
-                    if (Math.Abs((a.x - c.x) * (b.z - c.z) - (a.z - c.z) * (b.x - c.x)) * 0.5 > LeastArea) into.Add(new Shape(new[] { c, a, b }, new[] { false, outer, false }));
+                    if (Math.Abs((a.x - c.x) * (b.z - c.z) - (a.z - c.z) * (b.x - c.x)) * 0.5 <= LeastArea) return;
+                    into.Add(new Shape(new[] { c, a, b }, new[] { false, outer, false })
+                    {
+                        Apex = c, Rings = rings, Turn = m_Turns, Middle = (ox, oz), Radius = r,
+                        From = ((a.x - ox) / r, (a.z - oz) / r), To = ((b.x - ox) / r, (b.z - oz) / r),
+                    });
                 }
 
-                Triangle((c.x + p.X * tangent, c.z + p.Z * tangent), At(r, 0), false);
-                for (int k = 0; k < steps && r > 0; k++) Triangle(At(r, k), At(r, k + 1), true);
-                Triangle(At(r, steps), (c.x + q.X * tangent, c.z + q.Z * tangent), false);
+                // The first and last end square to their ways, so the ways' edge lines stop where the curve's begin.
+                Slice((c.x + p.X * tangent, c.z + p.Z * tangent), end, false);
+                for (int k = 0; k < steps; k++) Slice(At(r, k), At(r, k + 1), true);
+                Slice(At(r, steps), (c.x + q.X * tangent, c.z + q.Z * tangent), false);
             }
 
-            Fan(m_Asphalt, Math.Max(0, radius - half));
-            Fan(m_Paved, Math.Max(0, radius - paved));
+            Fan(m_Asphalt, radius - half);
+            Fan(m_Paved, radius - paved);
         }
 
         // ---------------------------------------------------------------- the outline
@@ -465,13 +533,23 @@ namespace OpenSquare.Core.Air
                     // Longer than the edge at first: drawn out, a round shape's edges grow.
                     double ex = -s.Nz[e] * more, ez = s.Nx[e] * more;
                     double x0 = p.x - s.Nx[e] * inset - ex, z0 = p.z - s.Nz[e] * inset - ez, x1 = q.x - s.Nx[e] * inset + ex, z1 = q.z - s.Nz[e] * inset + ez;
-                    if (!s.Clip(x0, z0, x1, z1, inset, 0, e, out double t0, out double t1)) continue;
+                    double t0 = 0, t1 = 1;
+                    if (s.Turn > 0)
+                    {
+                        // A turn's edge is its curve drawn in, whole: its slices are not square to it.
+                        double r = s.Radius + inset;
+                        if (r <= 0) continue;
+                        (x0, z0) = (s.Middle.x + s.From.x * r, s.Middle.z + s.From.z * r);
+                        (x1, z1) = (s.Middle.x + s.To.x * r, s.Middle.z + s.To.z * r);
+                    }
+                    else if (!s.Clip(x0, z0, x1, z1, inset, 0, e, out t0, out t1)) continue;
+
                     double dx = x1 - x0, dz = z1 - z0, l = Math.Sqrt(dx * dx + dz * dz);
                     cuts.Clear();
                     for (int j = 0; j < m_Asphalt.Count; j++)
                     {
                         // Where two shapes share an edge, the first one's is kept.
-                        if (j != i && m_Asphalt[j].Near(x0, z0, x1, z1, reach) && m_Asphalt[j].Clip(x0, z0, x1, z1, inset, j < i ? tie : -tie, -1, out double u0, out double u1)) cuts.Add((u0, u1));
+                        if (j != i && (s.Turn == 0 || m_Asphalt[j].Turn != s.Turn) && m_Asphalt[j].Near(x0, z0, x1, z1, reach) && m_Asphalt[j].Clip(x0, z0, x1, z1, inset, j < i ? tie : -tie, -1, out double u0, out double u1)) cuts.Add((u0, u1));
                     }
 
                     foreach ((Shape asphalt, Shape paved, AirportRunway _) in m_Runways)
@@ -546,28 +624,74 @@ namespace OpenSquare.Core.Air
             foreach ((double x, double z)[] part in Stretches(Ribbon(s.X0, s.Z0, s.X1, s.Z1, LineWidthM * 0.5))) m_Pieces.Add(new Piece(PavingKind.Line, part));
         }
 
-        /// <summary>A straight in stretches of at most <see cref="PieceM"/>; another shape as it is.</summary>
+        /// <summary>
+        /// A shape in pieces of at most about <see cref="PieceM"/> both ways, so wide pavement follows the ground as
+        /// closely as the lines on it and never covers them: a straight in stretches and strips, another shape halved
+        /// across its longest way until it is small.
+        /// </summary>
         static IEnumerable<(double x, double z)[]> Stretches(Shape s)
         {
-            if (!s.Leg)
+            if (s.Rings > 0)
             {
-                yield return s.P;
+                int at = Array.IndexOf(s.P, s.Apex);
+                (double x, double z) p = s.P[(at + 1) % 3], q = s.P[(at + 2) % 3];
+                (double x, double z) Out((double x, double z) to, int ring) =>
+                    (s.Apex.x + (to.x - s.Apex.x) * ring / s.Rings, s.Apex.z + (to.z - s.Apex.z) * ring / s.Rings);
+                yield return new[] { s.Apex, Out(p, 1), Out(q, 1) };
+                for (int k = 1; k < s.Rings; k++) yield return new[] { Out(p, k), Out(p, k + 1), Out(q, k + 1), Out(q, k) };
                 yield break;
             }
 
-            (double x, double z) a = s.P[0], b = s.P[1], c = s.P[2], d = s.P[3];
-            double l = Math.Sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z));
-            int n = Math.Max(1, (int)Math.Ceiling(l / PieceM - 1e-6));
+            if (!s.Leg)
+            {
+                var halves = new Stack<(double x, double z)[]>();
+                halves.Push(s.P);
+                while (halves.Count > 0)
+                {
+                    (double x, double z)[] p = halves.Pop();
+                    double most = 0, dx = 0, dz = 0, mx = 0, mz = 0;
+                    for (int i = 0; i < p.Length; i++)
+                    {
+                        for (int k = i + 1; k < p.Length; k++)
+                        {
+                            double x = p[k].x - p[i].x, z = p[k].z - p[i].z, d = x * x + z * z;
+                            if (d <= most) continue;
+                            most = d;
+                            (dx, dz, mx, mz) = (x, z, (p[i].x + p[k].x) * 0.5, (p[i].z + p[k].z) * 0.5);
+                        }
+                    }
+
+                    if (most <= 2 * PieceM * PieceM)
+                    {
+                        yield return p;
+                        continue;
+                    }
+
+                    double l = Math.Sqrt(most);
+                    Split(p, dx / l, dz / l, (dx * mx + dz * mz) / l, out (double x, double z)[] one, out (double x, double z)[] other);
+                    if (one != null) halves.Push(one);
+                    if (other != null) halves.Push(other);
+                }
+
+                yield break;
+            }
+
+            (double x, double z) a = s.P[0], b = s.P[1], e = s.P[3];
+            int n = PiecesOf(a, b), strips = PiecesOf(a, e);
+            (double x, double z) At(double t, double u) => (a.x + (b.x - a.x) * t + (e.x - a.x) * u, a.z + (b.z - a.z) * t + (e.z - a.z) * u);
             for (int k = 0; k < n; k++)
             {
-                double t = (double)k / n, u = (double)(k + 1) / n;
-                yield return new[]
+                double t = (double)k / n, t1 = (double)(k + 1) / n;
+                for (int i = 0; i < strips; i++)
                 {
-                    (a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t), (a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u),
-                    (d.x + (c.x - d.x) * u, d.z + (c.z - d.z) * u), (d.x + (c.x - d.x) * t, d.z + (c.z - d.z) * t),
-                };
+                    double u = (double)i / strips, u1 = (double)(i + 1) / strips;
+                    yield return new[] { At(t, u), At(t1, u), At(t1, u1), At(t, u1) };
+                }
             }
         }
+
+        static int PiecesOf((double x, double z) p, (double x, double z) q) =>
+            Math.Max(1, (int)Math.Ceiling(Math.Sqrt((q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z)) / PieceM - 1e-6));
 
         /// <summary>Adds what is left of a convex polygon outside every one of <paramref name="holes"/>, in convex pieces.</summary>
         void Cut(PavingKind kind, (double x, double z)[] polygon, List<Shape> holes)

@@ -34,6 +34,10 @@ namespace OpenSquare.Presentation.Transport
             public Vector3 At;
             public float YawDeg, Reach;
             public int Tenths = -1;
+
+            /// <summary><see cref="AirportCarPark.WantedPerSpace"/> on <see cref="WantedDay"/>: the airport's capacity takes milliseconds to work out.</summary>
+            public float Wanted;
+            public long? WantedDay;
             public readonly ModelSet Cars = new ModelSet();
         }
 
@@ -41,7 +45,7 @@ namespace OpenSquare.Presentation.Transport
         readonly List<Matrix4x4>[] m_CarParkBlocks = { new(), new(), new(), new(), new() };
         readonly Dictionary<int, int> m_AtStand = new Dictionary<int, int>();
         CatalogAsset[] m_CarModels = Array.Empty<CatalogAsset>();
-        int m_CarModelsFor = -1;
+        int m_CarModelsFor = -1, m_CarModelsRegions = -1;
         float m_CountAt;
 
         void AddCarPark(Airport a, AirportPart part, float ground)
@@ -71,8 +75,9 @@ namespace OpenSquare.Presentation.Transport
             if (m_CarParks.Count == 0) return;
             for (int i = 0; i < m_CarParkBlocks.Length; i++) Render(m_CarParkBlocks[i], s_CarParkColors[i]);
 
-            if (m_CarModelsFor != AssetCatalog.Generation)
+            if (m_CarModelsFor != AssetCatalog.Generation || m_CarModelsRegions != Core.Regions.ActiveRegions.Version)
             {
+                m_CarModelsRegions = Core.Regions.ActiveRegions.Version;
                 m_CarModelsFor = AssetCatalog.Generation;
                 m_CarModels = TrafficPresenter.ModelsFor(AgentProfile.Car);
                 foreach (DrawnCarPark p in m_CarParks) p.Tenths = -1;
@@ -114,7 +119,13 @@ namespace OpenSquare.Presentation.Transport
                     last = p.Airport;
                     m_AtStand.TryGetValue(last.Number, out int planes);
                     int stands = last.Layout?.Stands.Count ?? 0;
-                    taken = stands > 0 && planes > 0 ? AirportCarPark.Taken(last, (float)planes / stands) : 0f;
+                    if (p.WantedDay != last.Today)
+                    {
+                        p.WantedDay = last.Today;
+                        p.Wanted = AirportCarPark.WantedPerSpace(last);
+                    }
+
+                    taken = stands > 0 ? AirportCarPark.Taken(p.Wanted, (float)planes / stands) : 0f;
                 }
 
                 int tenths = Mathf.CeilToInt(taken * 10f);
