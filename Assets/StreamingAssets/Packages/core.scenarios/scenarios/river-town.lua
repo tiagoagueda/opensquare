@@ -31,7 +31,7 @@ return {
       message = "A fire station can now be built." },
     { feature = "service.police", at_least = { population = 2500 },
       message = "The town may now set up a municipal police." },
-    { feature = "service.education_secondary", at_least = { population = 4000 }, after = { "service.fire" } },
+    { feature = "service.education.secondary", at_least = { population = 4000 }, after = { "service.fire" } },
     { feature = "transport.bus", at_least = { population = 3000, road_length_m = 20000 },
       message = "Enough people and streets for a bus line." },
     { feature = "zone.industria_pesada", at_least = { jobs = 1500 }, date = { year = 2028 } },

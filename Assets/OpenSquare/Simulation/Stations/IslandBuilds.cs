@@ -502,6 +502,7 @@ namespace OpenSquare.Simulation.Stations
 
             if (start != road.Start) moved.Before = RoadNetworkEditor.SegmentBetween(em, road.Start, start);
             if (end != road.End) moved.After = RoadNetworkEditor.SegmentBetween(em, end, road.End);
+            RelaidJunctions junctions = RelaidJunctions.Of(em, new[] { old });   // #1653
             var taken = new[] { TakenTrack.TakeUp(em, old) };
             for (int k = 0; k < spreads.Count; k++)
             {
@@ -530,6 +531,8 @@ namespace OpenSquare.Simulation.Stations
                         RoadNetworkEditor.WithEndpointSnap(CutReach,
                             () => RoadNetworkEditor.BuildRoad(em, oldCurve, taken[0].Section, mode, context, out _, out _, null, TunnelLayout.Auto, default, again));
                         TakenTrack.GiveTo(em, taken, again);
+                        junctions.Laid(old, again);
+                        junctions.GiveBack(em);
                         moved.Segments.Clear();
                         moved.Alongs.Clear();
                         return moved;
@@ -543,6 +546,8 @@ namespace OpenSquare.Simulation.Stations
             }
 
             TakenTrack.GiveTo(em, taken, moved.Segments);
+            junctions.Laid(old, moved.Segments);
+            junctions.GiveBack(em);
             return moved;
         }
 
@@ -891,17 +896,22 @@ namespace OpenSquare.Simulation.Stations
         /// <paramref name="line"/> with <paramref name="section"/>, joining the chain's outer nodes; the new segment, or null
         /// with <paramref name="refusal"/> (the chain is then laid again as it was). This is the one place the game joins
         /// segments (#1553): the other platforms and the drawn street stops on the pieces go onto the new segment, and so
-        /// does what the player set on them (#1545, <see cref="TakenTrack"/>). <paramref name="was"/>, when given, gets the
+        /// does what the player set on them (#1545, <see cref="TakenTrack"/>) and at the junctions at the chain's ends (#1653,
+        /// <see cref="RelaidJunctions"/>). <paramref name="was"/>, when given, gets the
         /// pieces, to sign each stretch as it was once the track is cut again (<see cref="TakenTrack.SignAgain"/>).
         /// </summary>
         public static Entity Restore(EntityManager em, IReadOnlyList<Entity> chain, in Bezier3 line, CrossSection section, RoadVerticalMode mode,
             TerraformContext context, ref TerraformResult grading, ref RoadGrading.StructureResult structures, out string refusal, List<TakenTrack> was = null)
         {
             refusal = null;
+            RelaidJunctions junctions = RelaidJunctions.Of(em, chain);
             var taken = new List<TakenTrack>();
+            var pieces = new List<Entity>();
             foreach (Entity e in chain)
             {
-                if (em.Exists(e) && em.HasComponent<RoadSegment>(e)) taken.Add(TakenTrack.TakeUp(em, e));
+                if (!em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
+                taken.Add(TakenTrack.TakeUp(em, e));
+                pieces.Add(e);
             }
 
             var created = new List<Entity>();
@@ -913,18 +923,23 @@ namespace OpenSquare.Simulation.Stations
             if (built == 0 || created.Count == 0)
             {
                 refusal = RoadNetworkEditor.LastRefusedPlan != null ? RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section) : TrackSpread.NoRoom;
-                foreach (TakenTrack t in taken)
+                for (int i = 0; i < taken.Count; i++)
                 {
+                    TakenTrack t = taken[i];
                     var again = new List<Entity>();
                     RoadNetworkEditor.WithEndpointSnap(CutReach,
                         () => RoadNetworkEditor.BuildRoad(em, t.Curve, t.Section, t.Mode, context, out _, out _, null, TunnelLayout.Auto, default, again));
                     TakenTrack.GiveTo(em, new[] { t }, again);
+                    junctions.Laid(pieces[i], again);
                 }
 
+                junctions.GiveBack(em);
                 return Entity.Null;
             }
 
             TakenTrack.GiveTo(em, taken, created);
+            foreach (Entity e in pieces) junctions.Laid(e, created);
+            junctions.GiveBack(em);
             was?.AddRange(taken);
 
             grading = new TerraformResult { Volume = grading.Volume + g.Volume, Cost = grading.Cost + g.Cost };

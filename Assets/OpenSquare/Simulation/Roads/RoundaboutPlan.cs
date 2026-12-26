@@ -115,5 +115,11 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>The ring's segments once built (<see cref="RoadNetworkEditor.BuildRoundabout"/>), so the build can note what was paid for each (issue #543).</summary>
         public readonly List<Entity> RingSegments = new List<Entity>();
+
+        /// <summary>
+        /// Built in the place of another ring, some of what the player had set at that one's junctions did not fit and was
+        /// dropped (#1653): the player is told. Set by <see cref="RoadNetworkEditor.BuildRoundabout"/>.
+        /// </summary>
+        public bool SettingsDropped;
     }
 }

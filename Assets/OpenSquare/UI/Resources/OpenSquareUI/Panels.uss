@@ -568,9 +568,12 @@
 .os-input-narrow { width: 70px; }
 
 /* Modal sizes (pause menu pages) */
-.os-modal.os-modal-narrow { width: 360px; }
+.os-modal.os-modal-narrow { width: 360px; margin: 8px 0; }
 .os-modal.os-modal-medium { width: 480px; }
 .os-modal.os-modal-wide { width: 760px; height: 80%; }
+/* A page higher than the screen scrolls under its title, rather than have its buttons squashed (#1654). */
+.os-modal > .os-h2 { flex-shrink: 0; }
+.os-modal-scroll { flex-shrink: 1; min-height: 0; }
 
 /* Tooltips (Tooltips.cs sets only where it shows) */
 .os-tooltip {

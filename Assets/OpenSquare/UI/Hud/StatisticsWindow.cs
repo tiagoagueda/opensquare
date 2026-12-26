@@ -353,7 +353,7 @@ namespace OpenSquare.UI
             return DisplayUnits.Number(value, "#,0.##");
         }
 
-        static string ShortMoney(double cents) => DisplayUnits.ShortMoney(cents / 100.0, Short); // the ruleset's currency (#772)
+        static string ShortMoney(double cents) => DisplayUnits.ShortMoney(cents / 100.0, Short); // the game's currency (#772)
 
         static string Percent(double value) => DisplayUnits.Permille((int)Math.Round(value * 10));
 

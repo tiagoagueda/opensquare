@@ -181,6 +181,16 @@ pre-flight has a document of its own (95), the lobby one at 50, and the
 new-game screen's map building and the join refusal sit on top of their
 screen's own document.
 
+The panel is always 1080 units high divided by the interface size, whatever the
+window (`Ui.ApplyScale`), so a large interface size, not a small window, takes a
+dialog's room away: at 160 % it is 675 units. No smallest window is set. The
+pause menu is about 924 units high. At 1920x1080 and 100 % that is 2 units clear
+of the toolbar; at other window sizes text is rounded up to whole pixels, and the
+menu may lie a few units over the toolbar, which its backdrop covers anyway. From
+about 115 % it no longer fits: it stays 8 units inside the screen and its buttons
+scroll under the title (`.os-modal-scroll`, issue #1654). A dialog that can grow
+that high needs the same, or the layout squashes its buttons.
+
 In the slots:
 
 - `Selected`: the selected card (with the junction and lane pages, #483),
@@ -2844,6 +2854,15 @@ containers may have zero size. Deliberately broken controls verify overlap,
 padding containment, clipping and zero-size detection; hidden trees are ignored.
 Failures name the screen, language, scale, elements and rectangles.
 
+`TutorialExitLayoutTests` (play mode) opens the pause menu and the prompt before
+leaving in a tutorial, at 1920×1080 and 1366×768, and at 1366×768 with the largest
+interface size (160%). It draws the game's own panel (`Ui.Panel`) into a texture of
+that size, in English with the default appearance, so neither the machine's window
+nor its settings count, and puts them back afterwards. Each dialog must be centred,
+whole and over the toolbar's clicks, with buttons as high as at 1920×1080; the pause
+menu must scroll to its last button. The prompt must be clear of the toolbar at every
+size, the pause menu at 1920×1080. Failures name the dialog, size and rectangles.
+
 In the test, the menu sidebar is built without starting network update checks and tested
 with no save and with a fixed long saved-city description and error. It scrolls
 when navigation exceeds the available height, including at 160% scale.
@@ -3414,7 +3433,8 @@ policies panel says "Opens at Town: 3 000 residents" on mouse-over
 (`FeatureGate.CareerReason`, through `GameAchievements.WhyLocked`). Once a day `CareerSystem` reads the residents and
 queues a `CareerMilestoneCommand` (carrying the step's id) for each milestone reached, which opens its
 features, books the grant as `grant:career_<id>` and posts one notice. Nothing is saved but the rules state, so
-an old career save keeps what it had open and shows the new policy groups as open. Career
+an old career save keeps what it had open and shows the new policy groups as open (and
+schools, which were not really locked before #1583). Career
 has no objectives, so it cannot be won or lost, and bankruptcy does not end it.
 Scripts read the steps with `game.query("career")` ([PLUGINS.md](PLUGINS.md)).
 Not covered here: the progress row and the celebration banner on the goal

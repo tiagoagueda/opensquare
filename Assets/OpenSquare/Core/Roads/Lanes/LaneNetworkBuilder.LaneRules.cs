@@ -358,6 +358,39 @@ namespace OpenSquare.Core.Roads.Lanes
             return banned && LaneConnections.Refuses(problem) ? null : next; // lifting a ban is never refused
         }
 
+        /// <summary>
+        /// The lane rules that fit the node as it is now, for a junction that was built again (#1653): without
+        /// those naming lanes no longer there, and where the rest would strand, merge or cross lanes, or join
+        /// ones that cannot be, each in order only as long as it does not.
+        /// </summary>
+        public static List<LaneRule> FittingLaneRules(NetworkInput input, int node, IReadOnlyList<LaneRule> rules)
+        {
+            List<LaneRule> known = LaneConnections.Prune(rules, PossibleConnectionsAt(input, node));
+            List<LaneLink> game = ConnectionsAt(input, node, null, out _);
+            bool Fits(List<LaneRule> tried)
+            {
+                List<LaneLink> after = ConnectionsAt(input, node, tried, out LaneConnectionProblem problem);
+                return problem == LaneConnectionProblem.None && TurnBans.Check(game, after) == LaneConnectionProblem.None;
+            }
+
+            if (known.Count == 0 || Fits(known))
+            {
+                return known;
+            }
+
+            var fitting = new List<LaneRule>();
+            foreach (LaneRule rule in known)
+            {
+                fitting.Add(rule);
+                if (!Fits(fitting))
+                {
+                    fitting.RemoveAt(fitting.Count - 1);
+                }
+            }
+
+            return fitting;
+        }
+
         /// <summary>Every connection the lane connector can make at the node: each one the lanes allow.</summary>
         public static List<LaneLink> PossibleConnectionsAt(NetworkInput input, int node) =>
             ConnectionsAt(input, node, new[] { LaneRule.Connect(LaneRule.Any, LaneRule.Any, LaneRule.Any, LaneRule.Any) }, out _);

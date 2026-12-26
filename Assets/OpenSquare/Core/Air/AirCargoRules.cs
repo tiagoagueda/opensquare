@@ -64,6 +64,9 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether goods over a border need a bonded zone in a shed.</summary>
         public bool NeedsBonded = true;
 
+        /// <summary>The share of the trade by air beyond the neighbouring regions that stays inside the country, and so needs no bonded zone (#1693) [G]. The economy knows the country and the world beyond as one.</summary>
+        public double DomesticShare = 0.25;
+
         /// <summary>How far a tank rack for trains may be from the fuel farm it fills, metres [G].</summary>
         public double RailFuelRackM = 500;
 
@@ -152,6 +155,7 @@ namespace OpenSquare.Core.Air
             new RuleField("movements_share_night", 0, 1, r => r.MovementsShareNight, (r, v) => r.MovementsShareNight = v),
             new RuleField("integrator_leave_days", 0, 10_000, r => r.IntegratorLeaveDays, (r, v) => r.IntegratorLeaveDays = v),
             new RuleField("needs_bonded", 0, 1, r => r.NeedsBonded ? 1 : 0, (r, v) => r.NeedsBonded = v != 0, true),
+            new RuleField("domestic_share", 0, 1, r => r.DomesticShare, (r, v) => r.DomesticShare = v),
             new RuleField("rail_fuel_rack_m", 0, 20_000, r => r.RailFuelRackM, (r, v) => r.RailFuelRackM = v),
             new RuleField("shed_manual_eur_m2", 0, 100_000, r => r.ShedManualEur, (r, v) => r.ShedManualEur = v),
             new RuleField("shed_standard_eur_m2", 0, 100_000, r => r.ShedStandardEur, (r, v) => r.ShedStandardEur = v),

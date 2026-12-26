@@ -267,7 +267,7 @@ namespace OpenSquare.Core.Routing
                 foreach (NodeDistance street in near)
                 {
                     float seconds = street.Metres * walkPerMetre;
-                    g.AddEdge(new RouteEdge(street.Node, node[e], RouteEdgeKind.Walk, seconds + w.GateSeconds, street.Metres)); // the ticket gates, on the way in (#1520)
+                    g.AddEdge(new RouteEdge(street.Node, node[e], RouteEdgeKind.Walk, seconds + StationWalk.GateSecondsInto(w, withinHub: false), street.Metres)); // the ticket gates, on the way in (#1520)
                     g.AddEdge(new RouteEdge(node[e], street.Node, RouteEdgeKind.Walk, seconds, street.Metres));
                 }
             }
@@ -345,7 +345,7 @@ namespace OpenSquare.Core.Routing
                         if (a == b) continue;
                         float dx = a.X - b.X, dz = a.Z - b.Z;
                         float metres = (float)Math.Sqrt(dx * dx + dz * dz);
-                        float seconds = metres / TravelSearch.WalkSpeed + a.InsideSeconds + b.InsideSeconds;
+                        float seconds = metres / TravelSearch.WalkSpeed + a.InsideSeconds + b.InsideSeconds + StationWalk.GateSecondsInto(b.Walk, withinHub: true);
                         g.AddEdge(new RouteEdge(transfer[a.Key], transfer[b.Key], RouteEdgeKind.Walk, seconds, metres));
                     }
                 }

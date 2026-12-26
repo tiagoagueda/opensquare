@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using Unity.Collections;
 using Unity.Entities;
@@ -259,6 +260,149 @@ namespace OpenSquare.Simulation.Roads
 
             if (first != Entity.Null) ModalFilterEditor.Write(em, first, new RoadModalFilter { AtStart = filter.AtStart });
             if (last != Entity.Null) ModalFilterEditor.Write(em, last, new RoadModalFilter { AtEnd = filter.AtEnd });
+        }
+
+        /// <summary>A junction of a ring about to be replaced where the player set something (#1653), and its roads: the entries, and the ring's own into it and out of it.</summary>
+        sealed class RingJunction
+        {
+            public Entity Node, Into, OutOf;
+            public CrossSection IntoSection, OutOfSection;
+            public readonly List<Entity> Roads = new List<Entity>();
+            public JunctionCopy Copy;
+        }
+
+        /// <summary>A road that met the old ring: at which junction, and the piece of it that meets the new one and where; null when it does not.</summary>
+        struct RingEntry
+        {
+            public Entity Road, Old, Piece, New;
+        }
+
+        static List<RingJunction> RingJunctions(EntityManager em, StandingRing old)
+        {
+            var junctions = new List<RingJunction>();
+            if (old == null) return junctions;
+            var nodes = new List<Entity>(old.Nodes);
+            nodes.Sort((a, b) => CompareOrder(em, a, b));
+            foreach (Entity node in nodes)
+            {
+                var junction = new RingJunction { Node = node, Copy = JunctionCopy.Of(em, node) };
+                if (!junction.Copy.Any) continue;
+                foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
+                {
+                    junction.Roads.Add(s.Segment);
+                    if (!old.Segments.Contains(s.Segment)) continue;
+
+                    // One way round, so one comes in and one goes out.
+                    if (em.GetComponentData<RoadSegment>(s.Segment).End == node)
+                    {
+                        junction.Into = s.Segment;
+                        junction.IntoSection = SegmentCrossSection.Read(em, s.Segment);
+                    }
+                    else
+                    {
+                        junction.OutOf = s.Segment;
+                        junction.OutOfSection = SegmentCrossSection.Read(em, s.Segment);
+                    }
+                }
+
+                junctions.Add(junction);
+            }
+
+            return junctions;
+        }
+
+        static RingEntry EntryAt(EntityManager em, RoundaboutCut cut, Entity old, Entity piece, bool atStart, Entity[] armNode)
+        {
+            var entry = new RingEntry { Road = cut.Segment, Old = old };
+            if (piece == Entity.Null || cut.Arms.Count == 0) return entry;
+            RoadSegment data = em.GetComponentData<RoadSegment>(piece);
+            Entity node = atStart ? data.Start : data.End;
+            if (node != armNode[cut.Arms[atStart ? 0 : cut.Arms.Count - 1]]) return entry;
+            entry.Piece = piece;
+            entry.New = node;
+            return entry;
+        }
+
+        /// <summary>
+        /// Hands what the player set at the old ring's junctions (#1653) to the new ring's where the same road joins it: the
+        /// road keeps its lanes, and the ring's roads into and out of the junction stand for the old ring's, their lanes
+        /// counted from the outer kerb. True when some of it has no place on the new ring: its road or lane is gone, or no
+        /// road joined there. <paramref name="carried"/> gets the new junctions given settings.
+        /// </summary>
+        static bool CarryRingSettings(EntityManager em, List<RingJunction> junctions, List<RingEntry> entries, List<Entity> ring, out List<Entity> carried)
+        {
+            carried = new List<Entity>();
+            bool dropped = false;
+            bool outerRight = GameSetup.Current.TrafficSides.Road == TrafficSide.Right;
+            foreach (RingJunction junction in junctions)
+            {
+                JunctionCopy.Kept kept = junction.Copy.Keeping();
+                foreach (RingEntry entry in entries)
+                {
+                    if (entry.Old != junction.Node || entry.New == Entity.Null || carried.Contains(entry.New)) continue;
+                    var relaid = new List<RelaidRoad>();
+                    foreach (Entity road in junction.Roads)
+                    {
+                        var place = new RelaidRoad { Road = road };
+                        if (road == entry.Road) place.Piece = entry.Piece;
+                        else if (road == junction.Into || road == junction.OutOf)
+                        {
+                            bool into = road == junction.Into;
+                            foreach (Entity s in ring)
+                            {
+                                RoadSegment data = em.GetComponentData<RoadSegment>(s);
+                                if ((into ? data.End : data.Start) == entry.New) place.Piece = s;
+                            }
+
+                            if (place.Piece != Entity.Null)
+                            {
+                                place.Lanes = JunctionCarryOver.LanesOnto(into ? junction.IntoSection : junction.OutOfSection,
+                                    SegmentCrossSection.Read(em, place.Piece), turned: false, fromRight: outerRight);
+                            }
+                        }
+
+                        relaid.Add(place);
+                    }
+
+                    junction.Copy.Onto(relaid, kept).PutOn(em, entry.New);
+                    carried.Add(entry.New);
+                }
+
+                dropped |= !kept.All;
+            }
+
+            return dropped;
+        }
+
+        /// <summary>
+        /// Drops the lane connections and turn bans that do not fit the junctions of a new ring (#1653), once those have
+        /// their shape: ones the lane connector would not let the player make there. True when there were any.
+        /// </summary>
+        static bool DropUnfitLaneRules(EntityManager em, List<Entity> nodes)
+        {
+            nodes.RemoveAll(node => !LaneConnectionEditor.HasRules(em, node));
+            if (nodes.Count == 0) return false;
+            NetworkInput input = LaneNetworkSystem.ReadInput(em, out Entity[] segments, out Entity[] inputNodes);
+            var changed = new HashSet<Entity>();
+            foreach (Entity node in nodes)
+            {
+                int n = System.Array.IndexOf(inputNodes, node);
+                List<LaneRule> rules = n < 0 ? null : input.Nodes[n].Junction?.LaneRules;
+                if (rules == null) continue;
+                List<LaneRule> fitting = LaneNetworkBuilder.FittingLaneRules(input, n, rules);
+                if (fitting.Count == rules.Count) continue;
+                LaneConnectionEditor.Remove(em, node);
+                if (fitting.Count > 0)
+                {
+                    DynamicBuffer<JunctionLaneRule> buffer = em.AddBuffer<JunctionLaneRule>(node);
+                    foreach (LaneRule rule in fitting) buffer.Add(LaneConnectionEditor.ToElement(rule, segments));
+                }
+
+                changed.Add(node);
+            }
+
+            if (changed.Count > 0) Commit(em, changed);
+            return changed.Count > 0;
         }
 
         /// <summary>Takes the ring a new design replaces away, its nodes with it.</summary>

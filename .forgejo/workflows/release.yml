@@ -482,7 +482,9 @@ jobs:
   # the page never gets a build they do not have. Needs the secret BUTLER_API_KEY (an itch.io API key, made
   # on the account's page for API keys) and the variable ITCH_TARGET (user/game, the page's address, such as
   # the account name and the game's slug). With either missing it says so and ends green: uploading by hand
-  # (docs/ITCH.md) still works. Butler pushes the zip as the "windows" channel, versioned as the release.
+  # (docs/ITCH.md) still works. Butler pushes the Windows zip as the "windows" channel and the Linux build as
+  # the "linux" channel, both versioned as the release. It takes a folder or a zip, not a tar.gz, so the
+  # Linux archive is unpacked first; the files keep their permission to run.
   itch:
     name: Upload to itch.io
     needs: [plan, publish]
@@ -496,6 +498,10 @@ jobs:
         with:
           name: release-windows-x64
           path: release
+      - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
+        with:
+          name: release-linux-x64
+          path: release-linux
       - name: Push with butler
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
@@ -514,4 +520,7 @@ jobs:
           curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
           unzip -q butler.zip -d butler
           chmod +x butler/butler
+          mkdir linux
+          tar -xzf "release-linux/OpenSquare-$VERSION-linux-x64.tar.gz" -C linux
           butler/butler push "release/$ZIP" "$ITCH_TARGET:windows" --userversion "$VERSION"
+          butler/butler push linux "$ITCH_TARGET:linux" --userversion "$VERSION"

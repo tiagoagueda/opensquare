@@ -114,7 +114,7 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public interface IAirTrade
     {
-        /// <summary>Whether it takes any of a good. <paramref name="abroad"/>: over a border, which may need a bonded zone.</summary>
+        /// <summary>Whether it takes any of a good. <paramref name="abroad"/>: beyond the neighbouring regions, where all but the country's own share may need a bonded zone (<see cref="Air.AirCargoRules.DomesticShare"/>).</summary>
         bool Carries(int airport, GoodDef good, bool abroad);
 
         /// <summary>

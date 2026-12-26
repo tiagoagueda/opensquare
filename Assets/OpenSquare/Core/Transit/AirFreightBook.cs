@@ -474,7 +474,14 @@ namespace OpenSquare.Core.Transit
         readonly long[] m_Taken = new long[AirCargoCapacity.Pools];
 
         bool Open(int airport, bool abroad, out Desk d) =>
-            m_Desks.TryGetValue(airport, out d) && d.Capacity.KgPerDay > 0 && (!abroad || d.Capacity.Bonded || !AerodromeRules.Current.Cargo.NeedsBonded);
+            m_Desks.TryGetValue(airport, out d) && d.Capacity.KgPerDay > 0 && MayGo(d, abroad) > 0;
+
+        /// <summary>The share of a trade that customs let go by an airport: all of it, or without a working bonded zone only what stays inside the country (#1693).</summary>
+        static double MayGo(Desk d, bool abroad)
+        {
+            AirCargoRules rules = AerodromeRules.Current.Cargo;
+            return !abroad || d.Capacity.Bonded || !rules.NeedsBonded ? 1 : rules.DomesticShare;
+        }
 
         public bool Carries(int airport, GoodDef good, bool abroad)
         {
@@ -493,7 +500,10 @@ namespace OpenSquare.Core.Transit
         long Ask(int airport, GoodDef good, bool abroad, bool import, long wantedKg, bool sharesOnly, out Desk d)
         {
             m_Quotes.Clear();
-            if (!Open(airport, abroad, out d) || wantedKg <= 0) return 0;
+            if (!Open(airport, abroad, out d)) return 0;
+            double mayGo = MayGo(d, abroad);
+            if (mayGo < 1) wantedKg = (long)(wantedKg * mayGo);
+            if (wantedKg <= 0) return 0;
             AirCargoCapacity c = d.Capacity;
             long left = Math.Min(c.KgPerDay - d.UsedKg, d.StoreKg - (import ? d.StoredInKg : d.StoredOutKg));
             long freighter = d.FreighterRoomKg - d.UsedFreighterKg, rest = wantedKg, sum = 0;

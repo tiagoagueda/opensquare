@@ -265,12 +265,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void AShedWithoutABondedZoneTradesNothingBeyondTheBorder()
+        public void AShedWithoutABondedZoneTradesOnlyInsideTheCountry()
         {
-            var town = new Town(Chips, true, Airports());
-            town.Hours(24);
-            Assert.AreEqual(0, town.Kg(TransportMode.Air));
-            Assert.Greater(town.Kg(TransportMode.Road), 0);
+            var bonded = new Town(Chips, true, Airports(AirportPartKind.BondedZone), road: false);
+            bonded.FirstTrade();
+            var town = new Town(Chips, true, Airports(), road: false);
+            town.FirstTrade();
+            Assert.That(town.Kg(TransportMode.Air), Is.EqualTo(bonded.Kg(TransportMode.Air) / 4).Within(2), "the country's own quarter (#1693)");
+
+            var strict = new Core.Air.AerodromeRules();
+            strict.Cargo.DomesticShare = 0;
+            Core.Air.AerodromeRules.Set(strict, null);
+            try
+            {
+                var shut = new Town(Chips, true, Airports());
+                shut.Hours(24);
+                Assert.AreEqual(0, shut.Kg(TransportMode.Air));
+                Assert.Greater(shut.Kg(TransportMode.Road), 0);
+            }
+            finally
+            {
+                Core.Air.AerodromeRules.Set(null, null);
+            }
         }
 
         [Test]

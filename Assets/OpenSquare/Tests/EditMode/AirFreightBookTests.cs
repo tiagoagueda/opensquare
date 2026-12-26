@@ -105,12 +105,20 @@ namespace OpenSquare.Tests
         // ---------------------------------------------------------------- what the sheds take
 
         [Test]
-        public void EachTreatmentNeedsItsRoomAndEveryAirRouteTheBondedZone()
+        public void EachTreatmentNeedsItsRoomAndTradeAbroadTheBondedZone()
         {
             var book = new AirFreightBook();
             AirportBook bare = City(out _);
             book.Refresh(bare, null, Day);
-            Assert.IsFalse(book.Carries(1, Good("electronics"), true), "no bonded zone");
+            Assert.IsTrue(book.Carries(1, Good("electronics"), true), "no bonded zone: the country's own share flies");
+            Assert.AreEqual(245, book.RoomKg(1, Good("electronics"), true, false, 1_000, false), "a quarter, all but its valuables");
+            Assert.AreEqual(245, book.RoomKg(1, Good("electronics"), true, true, 1_000, false), "and as much in");
+            var strict = new AerodromeRules();
+            strict.Cargo.DomesticShare = 0;
+            AerodromeRules.Set(strict, null);
+            Assert.IsFalse(book.Carries(1, Good("electronics"), true), "a country without air trade of its own");
+            Assert.AreEqual(0, book.RoomKg(1, Good("electronics"), true, false, 1_000, false));
+            AerodromeRules.Set(null, null);
             Assert.IsTrue(book.Carries(1, Good("electronics"), false), "not over a border");
             Assert.IsFalse(book.Carries(1, Good("fish"), false));
             Assert.IsFalse(book.Carries(2, Good("electronics"), false), "no such airport");

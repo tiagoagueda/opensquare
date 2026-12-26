@@ -32,7 +32,7 @@ namespace OpenSquare.Tests
             {
                 new ScenarioDraftUnlock { Feature = "service.fire", Condition = { Stats = "population >= 1000" }, Message = "A fire station can now be built." },
                 new ScenarioDraftUnlock { Feature = "transport.bus", Condition = { Stats = "population >= 3000 and road_length_m >= 20000" } },
-                new ScenarioDraftUnlock { Feature = "service.education_secondary", Condition = { Stats = "population >= 4000", After = { "service.fire" } } },
+                new ScenarioDraftUnlock { Feature = "service.education.secondary", Condition = { Stats = "population >= 4000", After = { "service.fire" } } },
                 new ScenarioDraftUnlock { Feature = "zone.industria_pesada", Condition = { Stats = "jobs >= 1500", From = new ScenarioDay(2028) } },
                 new ScenarioDraftUnlock { Feature = "service.deathcare", Condition = { Stats = "population >= 2000 or jobs > 800" } },
             },

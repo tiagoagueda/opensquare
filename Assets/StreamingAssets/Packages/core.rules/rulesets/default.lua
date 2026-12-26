@@ -253,7 +253,7 @@ return {
   -- the rest need services.build and services.level (docs/GOVERNANCE.md).
   services = {
     police = "municipality", fire = "municipality", health = "municipality", hospitals = "municipality",
-    education_primary = "municipality", education_secondary = "municipality",
+    ["education.primary"] = "municipality", ["education.secondary"] = "municipality",
     garbage = "municipality", parks = "municipality", deathcare = "municipality",
     post = "municipality", social_housing = "municipality", courts = "state", prisons = "state",
   },
@@ -1070,7 +1070,8 @@ return {
       stand_to_shed_max_m = 60,                                       -- a contact freighter stand
       sort_hub_parcels_hour_small = 20000, sort_hub_parcels_hour_medium = 60000, sort_hub_parcels_hour_large = 150000,
       sort_hours_day = 5, kg_per_parcel = 4, movements_share_night = 0.5, integrator_leave_days = 90,
-      needs_bonded = true, rail_fuel_rack_m = 500,
+      needs_bonded = true, domestic_share = 0.25,                     -- without a bonded zone only this share of the trade flies: the country's own
+      rail_fuel_rack_m = 500,
       -- Euros: a m2, or each.
       shed_manual_eur_m2 = 1500, shed_standard_eur_m2 = 1500, shed_automated_eur_m2 = 3200, high_bay_premium_pct = 30,
       cold_room_eur_m2 = 2500, dangerous_room_eur_m2 = 2500, animal_centre_eur_m2 = 2000, vault_eur_m2 = 4000, bonded_zone_eur_m2 = 500,

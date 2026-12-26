@@ -176,6 +176,7 @@ namespace OpenSquare.Core.Saving
             for (int k = 0; k < mods.Length; k++) mods[k] = i.ReadString();
             s.EnabledMods = mods;
             GameSetup.Current = s;
+            GovernmentGodMode.Follow(s); // before the first tick sets up politics and the government (issue #1676)
 
             GameSession.IsScenarioEditor = i.ReadBoolean();
             GameSession.TerraformSpent = i.ReadDouble();
@@ -230,6 +231,13 @@ namespace OpenSquare.Core.Saving
 
             // Version 9: a console tool was used (#894), which turns off achievements. Older games have not.
             s.UsedConsoleTools = r.Version >= 9 && i.ReadBoolean();
+        }
+
+        /// <summary>A save without a setup plays with the defaults, not with the setup and cheats of the game before it (issue #1676).</summary>
+        public override void ReadMissing(SaveReader r)
+        {
+            GameSetup.Current = new GameSetup();
+            GovernmentGodMode.Follow(GameSetup.Current);
         }
     }
 

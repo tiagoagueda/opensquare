@@ -457,6 +457,9 @@ namespace OpenSquare.Simulation.Roads
                 foreach ((Bezier3 curve, float halfWidth) in plan.Extensions) GradeExtension(MapSession.Current, curve, halfWidth, context, ref grading, apply: true);
             }
 
+            List<RingJunction> ringJunctions = RingJunctions(em, plan.Replaces); // #1653: what the player set round the old ring
+            var entries = new List<RingEntry>();
+
             // The roads, cut back to the ring. New pieces first, so their outer nodes are kept.
             foreach (RoundaboutCut cut in cuts)
             {
@@ -520,6 +523,8 @@ namespace OpenSquare.Simulation.Roads
 
                 KeepEndFilters(em, filter, firstPiece, lastPiece);
                 JunctionEditor.CarryOverSplit(em, cut.Segment, cut.Data, cut.Section, controls, firstPiece, lastPiece); // #1626: the junctions at its far ends keep what was set there
+                if (cut.StartOnRing) entries.Add(EntryAt(em, cut, cut.Data.Start, firstPiece, atStart: true, armNode));
+                if (cut.EndOnRing) entries.Add(EntryAt(em, cut, cut.Data.End, lastPiece, atStart: false, armNode));
             }
 
             foreach (RoundaboutCut cut in cuts)
@@ -547,7 +552,9 @@ namespace OpenSquare.Simulation.Roads
                 GradeSegment(em, segment, ring.HalfWidth, ring.HalfWidth * 2f, context, ref grading, ref structures);
             }
 
+            plan.SettingsDropped = CarryRingSettings(em, ringJunctions, entries, plan.RingSegments, out List<Entity> carried);
             Commit(em, touched);
+            plan.SettingsDropped |= DropUnfitLaneRules(em, carried);
             return true;
         }
 
