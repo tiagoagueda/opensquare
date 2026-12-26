@@ -1128,6 +1128,15 @@ stands, apron roads, lorry yards, de-icing pads and car parks of one level;
 only the runways with their strips, the taxiways and the buildings stop it
 (`TakenGround.StopsRoads`, issue #1728; docs/ROADS.md, "Airports").
 
+Nothing new grows on zoned land inside an airport's grounds, from the day it
+is ordered (issue #1728): the outline, and the footprints of what stands
+outside it (car parks, hotels, truck docks, radars), `Airport.GroundsMeet`. A
+plot partly inside counts. An old airport has its grounds too; heliports and
+seaplane bases standing alone have none. What stands there stays, and may be
+redeveloped as elsewhere. The land may still be zoned: the zoning tool
+outlines such free plots in red, and the card by the cursor says "Nothing new
+is built inside an airport's grounds."
+
 A new airport needs its whole outline free. One that stands is asked only
 about what is added (`AirportEditor.CheckSite` with the airport itself): the
 new part's own ground must be free of water, protected land, surface roads,

@@ -749,7 +749,8 @@ namespace OpenSquare.Commands
             SimClock clock = query.GetSingleton<SimClock>();
             if (AssetId == null)
             {
-                Placed = BuildingPlacement.Place(entityManager, layout.Plots[index], clock, map);
+                Placed = BuildingPlacement.Place(entityManager, layout.Plots[index], clock, map, out GrowableRefusal why);
+                if (why == GrowableRefusal.AirportGround) Reason = GrowableFit.Text(why);   // as the tool's card says (#1728)
                 return;
             }
 

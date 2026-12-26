@@ -150,6 +150,67 @@ namespace OpenSquare.Tests
             Assert.IsTrue(Stops(Of(AirportPartKind.GseYard, 0)), "a depot");
         }
 
+        // ---------------------------------------------------------------- its grounds, where nothing new grows (#1728)
+
+        static AirportArea Plot((float x, float z) at) => new AirportArea(at.x, at.z, 0f, 1f, 8f, 15f);
+
+        [Test]
+        public void AnAirportsGroundsAreItsOutlineAndWhatStandsOutsideIt()
+        {
+            foreach ((string preset, int length, int side) in AirportCargoSite.Presets())
+            {
+                foreach (float heading in new[] { 90f, 137f })
+                {
+                    Airport a = Preset(preset, length, side, heading);
+                    string at = $"{preset} {length} m side {side} heading {heading}";
+                    a.OpensDay = 1_000;
+                    foreach (AirportPart p in a.Plan.Parts) p.OpensDay = 1_000;
+                    a.Today = 1;
+                    AirportArea area = a.WholeLayout.Area;
+                    Assert.IsTrue(a.GroundsMeet(Plot((area.CentreX, area.CentreZ))), $"{at}: from the day it is ordered");
+                    foreach ((float x, float z) in area.Corners()) Assert.IsTrue(a.GroundsMeet(Plot((x, z))), $"{at}: partly inside");
+                    foreach (TakenGround g in a.Taken.Where(g => g.Use == GroundUse.Building))
+                    {
+                        Assert.IsTrue(a.GroundsMeet(Plot(((g.Points[0].x + g.Points[2].x) * 0.5f, (g.Points[0].z + g.Points[2].z) * 0.5f))), $"{at}: {a.Plan.Find(g.PartId)?.Kind}");
+                    }
+
+                    // Across the road at its forecourt the town may grow.
+                    var site = new AirportCargoSite(a);
+                    ((float x, float z) from, (float x, float z) to) = site.ForecourtRoad();
+                    (float x, float z) middle = ((from.x + to.x) * 0.5f, (from.z + to.z) * 0.5f);
+                    float dx = middle.x - area.CentreX, dz = middle.z - area.CentreZ, out1 = dx * area.RightX + dz * area.RightZ > 0f ? 24f : -24f;
+                    Assert.IsFalse(a.GroundsMeet(Plot((middle.x + area.RightX * out1, middle.z + area.RightZ * out1))), $"{at}: across the road");
+                }
+            }
+        }
+
+        [Test]
+        public void APlotAlongTheOutlineIsBesideIt()
+        {
+            Airport a = Preset("regional");
+            AirportArea g = a.WholeLayout.Area;
+            AirportArea Beside(float gap) => new AirportArea(g.CentreX + g.ForwardX * (g.HalfLength + 10f + gap), g.CentreZ + g.ForwardZ * (g.HalfLength + 10f + gap), g.ForwardX, g.ForwardZ, 8f, 10f);
+            Assert.IsFalse(a.GroundsMeet(Beside(0f)));
+            Assert.IsTrue(a.GroundsMeet(Beside(-1f)));
+        }
+
+        [Test]
+        public void APartAddedOutsideTheOutlineIsOfTheGroundsAtOnceAndAnOldAirportHasGroundsToo()
+        {
+            Airport a = Preset("regional");
+            AirportArea far = Plot((0f, 3_000f));
+            Assert.IsFalse(a.GroundsMeet(far));
+            a.Plan.Add(new AirportPart { Kind = AirportPartKind.SurveillanceRadar, Points = { (0f, 3_000f) } });
+            a.Invalidate();
+            Assert.IsFalse(a.WholeLayout.Area.Contains(0f, 3_000f), "far out: it does not stretch the outline");
+            Assert.IsTrue(a.GroundsMeet(far));
+            Assert.IsFalse(a.GroundsMeet(Plot((0f, 2_500f))), "the ground between is not the airport's");
+
+            var old = new Airport { Number = 1, TypeId = "airport.regional", Runway = Runway(2_500), Side = 1 };
+            Assert.IsTrue(old.GroundsMeet(Plot((0f, 0f))));
+            Assert.IsFalse(old.GroundsMeet(Plot((0f, 3_000f))));
+        }
+
         [Test]
         public void TheRoadAtEveryPresetsForecourtKeepsOffWhatItTakes()
         {

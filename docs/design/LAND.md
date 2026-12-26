@@ -641,6 +641,10 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
 
 - **Density** (issue #1170). A zone made for blocks grows blocks: where a package model uses at least 65 % of the floor area the zone allows on its plot, models that use less (one-home terraces in a dense zone) are left out, both when plots are cut to model widths and when one is picked. A plot cut to a model may be up to twice the zone's widest frontage. Generated buildings build at least 75 % of the storeys the rules allow. A 100 m row of plots held about 45 homes in the default apartment zone, 16 in France's UB and 16 in Portugal's "habitacional" before, and about 69, 31 and 28 now (`ConstructionDensityTests`).
 
+- **Airports** (issue #1728). Nothing new grows on a plot inside an airport's
+  grounds, wholly or in part ([AVIATION.md](../AVIATION.md) "What an airport
+  takes"); the zoning tool outlines such free plots in red and says so on
+  hover. What stands there stays and may be redeveloped.
 - **Slopes** (issue #262, `Core.Zoning.SlopedSite`). Each kind of building
   takes plots up to a steepest slope, by its main use: homes 60 %, offices
   30 %, shops 25 %, farm buildings 20 %, industry 15 % (rise over run

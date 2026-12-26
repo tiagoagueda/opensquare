@@ -72,6 +72,9 @@ namespace OpenSquare.Presentation.Tools
         float m_HoverSlope, m_HoverMaxSlope;
         BuildingUse m_HoverUse;
         bool m_HoverTooSteep;
+
+        // Nothing grows at the pointer: it is inside an airport's grounds (issue #1728).
+        bool m_HoverAirport;
         readonly RoadMeshBuilder m_Ring = new RoadMeshBuilder();
         readonly List<Vector3> m_Vertices = new List<Vector3>();
         readonly List<int> m_Lines = new List<int>();
@@ -209,6 +212,7 @@ namespace OpenSquare.Presentation.Tools
                         ? Translations.T("Hold the left button to remove zoning. Buildings stay.")
                         : Translations.T("Remove zoning (buildings stay).") + " " + AreaHint();
                 case Mode.Place:
+                    if (HoverPlot.HasValue && m_HoverAirport) return Translations.T(GrowableFit.Text(GrowableRefusal.AirportGround));
                     if (HoverPlot.HasValue && m_ModelRefusal != null) return Translations.T(m_ModelRefusal) + SteepNote();
                     return (HoverPlot.HasValue
                         ? Translations.T("Click to start a building on this plot.")   // its size is on the card by the cursor (#463)
@@ -289,6 +293,7 @@ namespace OpenSquare.Presentation.Tools
             HasHover = false;
             HoverPlot = null;
             m_HoverTooSteep = false;
+            m_HoverAirport = false;
             if (CurrentMode == Mode.None || !MapSession.HasMap) return;
             if (!ZoningShown) ShowZoning(true);
 
@@ -330,8 +335,11 @@ namespace OpenSquare.Presentation.Tools
                 if (index >= 0 && free) m_HoverTooSteep = TooSteep(MapSession.Current, layout.Plots[index], out m_HoverSlope, out m_HoverMaxSlope, out m_HoverUse);
             }
 
+            // Inside an airport's grounds nothing grows (#1728), so the noise does not matter there.
+            m_HoverAirport = OnAirport(layout, hit.xz);
+            if (m_HoverAirport) CostPreview.Show(new CostQuote { Refusal = Translations.T(GrowableFit.Text(GrowableRefusal.AirportGround)) }, Time.frameCount);
             // Homes under aircraft noise (#1435): the zone in hand, or the free plot's a building would start on.
-            if (CurrentMode == Mode.Paint) ShowAircraftNoise(ZoneCatalog.Find(ZoneId), hit.xz);
+            else if (CurrentMode == Mode.Paint) ShowAircraftNoise(ZoneCatalog.Find(ZoneId), hit.xz);
             else if (CurrentMode == Mode.Place && HoverPlot.HasValue) ShowAircraftNoise(ZoneCatalog.FromValue(HoverPlot.Value.Zone), HoverPlot.Value.Area.Centre);
 
             switch (CurrentMode)
@@ -403,9 +411,9 @@ namespace OpenSquare.Presentation.Tools
                 Plot p = plots[i];
                 if (math.distancesq(p.Area.Centre, Hover.xz) > OutlineRange * OutlineRange) continue;
                 bool hovered = HoverPlot.HasValue && HoverPlot.Value.Key == p.Key;
-                // Free plots too steep for what their zone grows are marked (issue #1170): nothing will grow there.
-                bool steep = !hovered && i >= occupied && TooSteep(map, p, out _, out _, out _);
-                bool unfit = hovered && CurrentMode == Mode.Place && m_ModelRefusal != null; // the chosen building does not go here (#707)
+                // Free plots too steep for what their zone grows (issue #1170), or inside an airport's grounds (#1728), are marked: nothing will grow there.
+                bool steep = !hovered && i >= occupied && (TooSteep(map, p, out _, out _, out _) || HeldByAirport(p.Area));
+                bool unfit = hovered && CurrentMode == Mode.Place && (m_ModelRefusal != null || m_HoverAirport); // the chosen building does not go here (#707)
                 AddOutline(map, p.Area, unfit || steep ? m_Steep : hovered ? m_Hovered : m_Lines);
             }
 

@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Air;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
@@ -14,6 +15,7 @@ using OpenSquare.Core.Zoning;
 using OpenSquare.Scripting;
 using OpenSquare.Simulation;
 using OpenSquare.Simulation.Freight;
+using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Zoning;
 using Unity.Collections;
 using Unity.Entities;
@@ -155,6 +157,28 @@ namespace OpenSquare.Tests
             Assert.That(all[0].PlotKey, Is.EqualTo(old.PlotKey), "on the same plot");
             Assert.That(all[0].FloorArea, Is.GreaterThan(old.FloorArea * Redevelopment.MinGain - 1f), "bigger");
             Assert.That(em.HasComponent<UnderConstruction>(entities[0]), Is.True, "a new building site");
+        }
+
+        [Test]
+        public void AHouseInsideAnAirportsGroundsStaysAndIsReplacedLikeAnyOther()
+        {
+            // Issue #1728: only new building stops there.
+            using var world = new World("Redevelopment test");
+            EntityManager em = world.EntityManager;
+            Entity e = OldHouse(em, out EntityQuery clockQuery, 4);
+            SimClock clock = clockQuery.GetSingleton<SimClock>();
+            Building old = em.GetComponentData<Building>(e);
+            world.CreateSystemManaged<AirportSystem>().Book.Add(new Airport { TypeId = "airport.regional", Runway = new AirportRunway(0f, 0f, 90f, 2_500, 45f, 10f, 10f), Side = 1 });
+            Assert.That(AirportEditor.GroundsHold(em, old.Plot), Is.True);
+
+            ZoneCatalog.Set(new[] { Houses(30f, 2.5f, 0.5f) }, new ConstructionRules());
+            RedevelopmentSystem.ChanceScale = 1e6f;
+            Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), MapSession.Current), Is.EqualTo(1));
+            clock.CalendarMs = em.GetComponentData<UnderDemolition>(e).EndMs;
+            ConstructionSystem.Run(em, clock, MapSession.Current);
+            using EntityQuery buildings = em.CreateEntityQuery(typeof(Building));
+            Assert.That(buildings.CalculateEntityCount(), Is.EqualTo(1));
+            Assert.That(buildings.GetSingleton<Building>().PlotKey, Is.EqualTo(old.PlotKey), "the bigger one stands on its plot");
         }
 
         [Test]

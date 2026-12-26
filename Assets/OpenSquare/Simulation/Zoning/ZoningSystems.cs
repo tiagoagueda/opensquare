@@ -241,6 +241,10 @@ namespace OpenSquare.Simulation.Zoning
         public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false, Rect2? replaces = null) =>
             Place(em, plot, clock, map, replacesFloorArea, weighGround, null, out _, replaces);
 
+        /// <summary>Grows a building on a free plot, as the other does, and says why not.</summary>
+        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, out GrowableRefusal refusal) =>
+            Place(em, plot, clock, map, 0f, false, null, out refusal);
+
         /// <summary>
         /// Puts the package model a player chose on a free plot (issue #707). It keeps every rule a building that grows
         /// there keeps (<see cref="PackBuildings.Choose"/>, the calendar and the regions, height limits, slopes, what lies
@@ -255,7 +259,8 @@ namespace OpenSquare.Simulation.Zoning
 
         /// <summary>
         /// Whether <see cref="PlaceChosen"/> would find the model to fit the plot, by the zone's rules alone, for lighting
-        /// the plot under the cursor: the ground, decks and height limits are checked when it is placed.
+        /// the plot under the cursor: the ground, decks and height limits are checked when it is placed, and the tool asks
+        /// itself whether an airport holds the plot (<see cref="Transport.AirportEditor.GroundsHold"/>).
         /// </summary>
         public static GrowableRefusal FitsPlot(in Plot plot, long calendarMs, TerrainMap map, Core.Assets.CatalogAsset chosen)
         {
@@ -281,6 +286,13 @@ namespace OpenSquare.Simulation.Zoning
         static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea, bool weighGround,
             Core.Assets.CatalogAsset chosen, out GrowableRefusal refusal, Rect2? replaces = null)
         {
+            // Nothing new grows inside an airport's grounds (#1728); what stands there may be redeveloped.
+            if (replacesFloorArea <= 0f && Transport.AirportEditor.GroundsHold(em, plot.Area))
+            {
+                refusal = GrowableRefusal.AirportGround;
+                return Entity.Null;
+            }
+
             refusal = GrowableRefusal.NoRoom; // unless told otherwise below
             ZoneRules zone = QuietZone(plot, map, out bool loud);
             if (loud && zone == null)
