@@ -2830,13 +2830,16 @@ splits it (below).
 - **What carries it (#1609).** Each face brings what a side platform does
   there (`PlatformSites.BuildIsland`: a viaduct's deck widened, a box or a
   cavern, a cutting), dug beside the track where it stands once moved. A
-  resize digs what is left, and what was dug before counts in its price. An
-  island is refused where a side platform is, with the same reason (a cutting
-  too deep, a bridge that does not widen or a shared deck, a box too shallow
-  or too deep): `PlatformSites.OfferIsland` judges both faces for the preview,
-  the drawing and the resize, before anything is moved, dug or paid. An island
-  already standing past a limit stays; its resize is judged as a side
-  platform's.
+  resize digs what is left, and what was dug before counts in its price. The
+  near face is dug first and the far one's volume and price are what is left
+  then (`Terraformer.MeasureCorridorAfter`), so the slope both would cut is
+  counted once (#1709). The card names what carries the faces and their upkeep
+  a year, as a side platform's does. An island is refused where a side
+  platform is, with the same reason (a cutting too deep, a bridge that does
+  not widen or a shared deck, a box too shallow or too deep):
+  `PlatformSites.OfferIsland` judges both faces for the preview, the drawing
+  and the resize, before anything is moved, dug or paid. An island already
+  standing past a limit stays; its resize is judged as a side platform's.
 - **Saved** in the platform's block `platforms.island` ([SAVES.md](SAVES.md):
   the other face and whether its track was moved or split, version 2);
   a face whose other face did not load becomes a side platform.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using Unity.Mathematics;
@@ -254,6 +255,14 @@ namespace OpenSquare.Core.Transit
             PlatformCarrier.Cavern => BringsCavern,
             _ => string.Empty,
         };
+
+        /// <summary>What carries an island's two faces, for its card (#1709): each carrier once, none on the ground. A side platform's offer has no <paramref name="far"/>.</summary>
+        public static IEnumerable<string> WhatOf(PlatformOffer near, PlatformOffer far)
+        {
+            string first = near?.What ?? string.Empty, second = far?.What ?? string.Empty;
+            if (first.Length > 0) yield return first;
+            if (second.Length > 0 && second != first) yield return second;
+        }
 
         // ---- texts (English, marked for translation; shown with Translations.T) -------------------------------
 
