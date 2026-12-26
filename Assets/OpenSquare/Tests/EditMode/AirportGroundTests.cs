@@ -131,7 +131,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void EveryPresetsFuelKeepsItsDistanceToTheRoadAtItsForecourt()
+        public void EveryPresetsFuelKeepsItsDistanceToTheRoadsAtItsForecourtAndItsCargo()
         {
             int farms = 0;
             float half = RoadPresets.Get(RoadPresets.LocalStreet).HalfWidth;
@@ -142,8 +142,9 @@ namespace OpenSquare.Tests
                     foreach (int side in new[] { 1, -1 })
                     {
                         Airport a = Preset(p.Id, length, side);
-                        var road = new AirportCargoSite(a).ForecourtRoad();
-                        Bezier3 curve = Bezier3.Line(new float3(road.from.x, 20f, road.from.z), new float3(road.to.x, 20f, road.to.z));
+                        var place = new AirportCargoSite(a);
+                        Bezier3[] roads = new[] { place.ForecourtRoad(), place.CargoRoad() }
+                            .Select(r => Bezier3.Line(new float3(r.from.x, 20f, r.from.z), new float3(r.to.x, 20f, r.to.z))).ToArray();
                         foreach (AirportPart fuel in a.Plan.Parts.Where(x => x.Kind == AirportPartKind.FuelFarm || x.Kind == AirportPartKind.FuelRack))
                         {
                             (float w, float d) = AirportPartCatalog.Size(fuel);
@@ -153,7 +154,7 @@ namespace OpenSquare.Tests
                                 Kind = HazardSiteKind.Other, GroundY = 20f, Classes = HazardSources.JetFuel,
                                 Footprint = new Rect2(new float2(fuel.At.x, fuel.At.z), new float2(math.sin(h), math.cos(h)), new float2(w, d) * 0.5f),
                             };
-                            Assert.That(HazardZones.Road(curve, 20f, 20f, false, half, new[] { site }).IsRefused, Is.False, $"{p.Id} {length} m side {side}: {fuel.Kind}");
+                            foreach (Bezier3 curve in roads) Assert.That(HazardZones.Road(curve, 20f, 20f, false, half, new[] { site }).IsRefused, Is.False, $"{p.Id} {length} m side {side}: {fuel.Kind}");
                             farms++;
                         }
                     }

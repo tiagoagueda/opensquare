@@ -752,6 +752,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThePropToolShowsWhatAirportFuelRefuses()
+        {
+            using ModPackage package = Hall(out AssetCatalog catalog);
+            AssetCatalog.Use(catalog);
+            try
+            {
+                AssetDefinition hall = catalog.Find("test.town/hall").Definition, bench = catalog.Find("test.town/bench").Definition;
+                Airports().Add(AirportWithFuel(out Rect2 farm));   // and no goods terminal in the city
+                float2 near = new float2(farm.Centre.x, farm.Bounds().w + 2f + 4f), far = new float2(farm.Centre.x, farm.Bounds().w + 60f);
+                string[] shown = PropSiting.Previewed(Em, hall, new[] { near, far }, new[] { 0f, 0f });
+                Assert.That(PropSiting.First(shown), Is.EqualTo(FreightPlaceRules.TooNearDanger));
+                Assert.That(shown[1], Is.Null);
+                Assert.That(PropSiting.First(PropSiting.Previewed(Em, bench, new[] { near }, new[] { 0f })), Is.Null, "a bench may stand there");
+                var place = new PlaceAssetsCommand("test.town/hall", near, 0f);
+                place.Apply(Em, 1);
+                Assert.That(place.Placed, Is.Zero);
+                Assert.That(place.Reason, Is.EqualTo(FreightPlaceRules.TooNearDanger), "the command says the same");
+            }
+            finally
+            {
+                AssetCatalog.Use(null);
+            }
+        }
+
+        [Test]
         public void WhatStoodByAirportFuelComesBackAndIsNotAskedAgain()
         {
             Airport a = AirportWithFuel(out Rect2 farm);

@@ -999,6 +999,10 @@ height limits, and is designed round the airport's buildings: the deck over
 their roofs, no pier on them. A city import builds its roads as mapped, and
 what stands already is never asked again.
 
+A public road, a wider one or a roundabout also keeps 7.6 m from an airport's fuel
+farms and tanker racks, as from a goods terminal's tanks (#1728; docs/TRANSIT.md,
+"Dangerous goods"); on a bridge or in a tunnel it may pass over or under them.
+
 ### Landmark structures carry their own networks
 
 A landmark bridge or viaduct placed as an asset carries what it carries in

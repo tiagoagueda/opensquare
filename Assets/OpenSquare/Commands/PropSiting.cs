@@ -74,13 +74,13 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>
-        /// What the tool's ghost shows: <see cref="Refusals"/>, and what goods terminals keep free of it (#1363), which the
-        /// commands ask copy by copy.
+        /// What the tool's ghost shows: <see cref="Refusals"/>, and what goods terminals (#1363) and airport fuel (#1728) keep
+        /// free of it, which the commands ask copy by copy.
         /// </summary>
         public static string[] Previewed(EntityManager em, AssetDefinition d, IReadOnlyList<float2> points, IReadOnlyList<float> yaws, int exceptPlacedId = 0)
         {
             string[] refused = Refusals(em, d, points, yaws, exceptPlacedId);
-            if (d == null || points == null || d.Unique || d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0 || !Simulation.Freight.FreightQueries.Any(em)) return refused;
+            if (d == null || points == null || d.Unique || d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0 || !Simulation.Freight.FreightZones.HasDanger(em)) return refused;
             float2 half = new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f;
             bool building = Simulation.Freight.FreightZones.IsBuilding(d);
             for (int i = 0; i < points.Count; i++)

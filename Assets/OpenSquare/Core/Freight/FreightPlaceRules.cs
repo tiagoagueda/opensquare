@@ -422,7 +422,7 @@ namespace OpenSquare.Core.Freight
         public static readonly string TooNearDanger = Translations.Mark("Too close to dangerous goods");
         // TRANSLATORS: warning while drawing a place or tank for dangerous goods in a railway goods terminal: a building or a street stands close to it.
         public static readonly string NearOthers = Translations.Mark("Dangerous goods close to a building or a public road");
-        // TRANSLATORS: why a place or tank for dangerous goods in a railway goods terminal cannot be built there: a building or a street is too near.
+        // TRANSLATORS: why a place or tank for dangerous goods in a railway goods terminal, or an airport's fuel tanks, cannot be built there: a building or a street is too near.
         public static readonly string TooNearOthers = Translations.Mark("Dangerous goods would be too close to a building or a public road");
         // TRANSLATORS: warning while drawing a place or tank for dangerous goods in a railway goods terminal: a passenger platform is close to it.
         public static readonly string NearPlatform = Translations.Mark("Dangerous goods close to a passenger platform");
