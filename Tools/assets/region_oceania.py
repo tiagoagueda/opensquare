@@ -1618,11 +1618,12 @@ KITS = {
                     culture="pacific", picture="pacific-fale", code="FJD", symbol="$", scale=2.4,
                     note="The Pacific islands: metric units, one money (the Fiji dollar) for them all, Pacific buildings, vehicles and names."),
 }
-# Left-hand traffic in the countries of each kit (Vanuatu, Palau, Micronesia and the Marshalls keep right: their kit keys are the one sides left below).
-LEFT = {"au": "left", "nz": "left", "pacific": "left"}
+# Every kit keeps left; these of its countries keep right (#1503): Vanuatu, Palau, Micronesia and the Marshall Islands.
+RIGHT = {"pacific": ["VU", "PW", "FM", "MH"]}
 
 
 def kit_text(kid, k):
+    right = "traffic_exceptions = [" + ", ".join(quote(c) for c in RIGHT[kid]) + "]   # these keep right\n" if kid in RIGHT else ""
     models = ("[models]\n"
               f'lamp = "{PACK_ID}/street-lamp-bracket"\n'
               f'distribution_pole = "{PACK_ID}/power-pole-transformer"\n')
@@ -1635,7 +1636,7 @@ def kit_text(kid, k):
             'buildings = "Oceania"\n'
             'region = "oceania"\n'
             f'picture = "{PACK_ID}/{k["picture"]}"\n'
-            f'traffic = "{LEFT[kid]}"\n'
+            'traffic = "left"\n' + right +
             f'packages = ["{PACK_ID}", "core.europe-signs", "core.vehicles-trams"]\n'
             "\n[markings]\n"
             'centre_colour = "white"\n'

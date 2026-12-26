@@ -1925,7 +1925,8 @@ writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the 
 | Services | Primary and secondary schools, clinic, base hospital, police, fire, two churches, produce market, town hall |
 | Farm and street | Woolshed, homestead, lamp, utility pole, bus shelter, bins, stall, hydrant marker, rainwater tank, windmill, wildlife sign, jacaranda and pohutukawa |
 
-Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic, white centre
+Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic (right-hand
+in Vanuatu, Palau, Micronesia and the Marshall Islands: `traffic_exceptions` of the Pacific kit), white centre
 lines, a currency, the building tradition `Oceania`, a picture, and a `[models]` table that swaps the street
 lamp and distribution pole for the pack's own. Three cultures of names (`names/au.toml`, `nz.toml`,
 `pacific.toml`) and `services/oceania.lua` (ten service types in the existing categories) go with them. The
