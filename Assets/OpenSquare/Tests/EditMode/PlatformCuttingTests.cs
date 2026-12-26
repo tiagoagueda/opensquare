@@ -263,7 +263,12 @@ namespace OpenSquare.Tests
             }
         }
 
-        static float RidgeAt(float x) => MapSession.Current.HeightAt(new float2(x, FarZ * 0.5f));
+        static float RidgeAt(float x) => GroundAt(x, FarZ * 0.5f);
+
+        static float GroundAt(float x, float z) => MapSession.Current.HeightAt(new float2(x, z));
+
+        /// <summary>The height of the track laid at <paramref name="z"/> (level along its length).</summary>
+        float RailsAt(float z) => Em.GetComponentData<RoadSegment>(PlatformBuilds.FindTrack(Em, OnTrack + new float3(0f, 0f, z), RoadSpec.SnapRadius)).Curve.A.y;
 
         [Test]
         public void AnIslandInACuttingIsDugAndUndoingItPutsTheGroundBack()
@@ -276,7 +281,11 @@ namespace OpenSquare.Tests
 
             DrawIslandCommand draw = DrawIsland();
             float[] cut = Ground();
-            Assert.That(RidgeAt(360f), Is.EqualTo(20f).Within(0.1f), "dug to the rails");   // #1609: only paid for before
+            // #1609: only paid for before. Each side to its own track: the far one follows the ground and lies 0.4 m higher.
+            float nearRails = RailsAt(0f), farRails = RailsAt(FarZ);
+            Assert.That(GroundAt(360f, 10f), Is.EqualTo(nearRails).Within(0.1f), "dug to the near rails");
+            Assert.That(GroundAt(360f, FarZ - 10f), Is.EqualTo(farRails).Within(0.1f), "dug to the far rails");
+            Assert.That(RidgeAt(360f), Is.InRange(math.min(nearRails, farRails) - 0.1f, math.max(nearRails, farRails) + 0.1f), "nothing left standing between them");
             Assert.That(draw.SpreadCents, Is.Zero, "the tracks stay");
 
             Undo(draw);
