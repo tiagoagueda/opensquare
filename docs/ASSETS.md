@@ -925,7 +925,9 @@ sewage, heating, fibre, gas, storm, copper and coax; the rating is the
 line's (`UndergroundModule.Rating`: pipes in millimetres, power in units of
 100 V, so 150 is 15 kV). At most 16 decks, 256 points a line, points at
 least 1 m apart across the ground; a wrong key or value refuses the asset,
-and a deck whose preset the game does not have is left out when placed.
+and a deck whose preset the game does not have is left out when placed
+(`ossign check` and the game's verification warn of one that is neither the
+package's, the game's nor a dependency's, #1681).
 A road deck's preset may be tram track of its own (`core.tram-track`) or a
 road with trolleybus wires or tram track (`core.trolleybus-avenue`); a deck
 with `network = "utility"` is a pipe or cable bridge of its own, one line
