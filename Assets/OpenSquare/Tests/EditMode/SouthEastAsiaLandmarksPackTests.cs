@@ -137,7 +137,8 @@ namespace OpenSquare.Tests
             Assert.That(a[Shwedagon].HeightMetres, Is.EqualTo(112).Within(0.1));
             Assert.That(a[Monas].HeightMetres, Is.EqualTo(137).Within(0.1));
             Assert.That(a[WatArun].HeightMetres, Is.EqualTo(72).Within(0.1));
-            Assert.That(a[LongBien].HeightMetres, Is.EqualTo(22.8).Within(0.5));
+            Assert.That(a[LongBien].HeightMetres, Is.EqualTo(29.0).Within(0.5), "the trusses' points 17 m above their bottom chord (#1715)");
+            Assert.That(a[LongBien1902].HeightMetres, Is.EqualTo(29.0).Within(0.5));
             // Plans from the OSM outlines: the towers 164.9 by 83.8 m, the stupa's plinth 115.3 by 113.3 m (with its stairways),
             // Monas 91.8 m square, Wat Arun's base 66.9 m (with its stairs), the bridge 1 730.7 m end to end.
             Assert.That(a[Petronas].WidthMetres, Is.EqualTo(165).Within(2));
@@ -366,6 +367,21 @@ namespace OpenSquare.Tests
             Assert.That(spans, Is.EqualTo(new[] { 7, 10 }), "17 girders, as the railway counts them");
             Assert.That(a[LongBien].Foundations.Count, Is.EqualTo(39), "one under each support");
             Assert.That(a[LongBien1902].Foundations.Count, Is.EqualTo(20));
+        }
+
+        [TestCase(LongBien)]
+        [TestCase(LongBien1902)]
+        public void TheLongBiensStonePiersAreTwelveMetresAcrossOnWiderFoundations(string stage)
+        {
+            // #1715: 12 by 5.4 m at the rim of the base, on aerial pictures and photographs; they were drawn 8 by 4.8 m.
+            AssetDefinition b = Assets()[stage];
+            var piers = b.Clearance.Solids.Skip(1).Take(18).ToList();
+            Assert.That(piers.All(p => Math.Abs(p.HalfX - 6.0) < 0.01 && Math.Abs(p.HalfZ - 2.7) < 0.01), Is.True);
+            foreach (var pier in piers)
+            {
+                Assert.That(b.Foundations.Any(f => Math.Abs(f.Z - pier.Z) < 0.1 && f.HalfX > pier.HalfX && f.HalfZ > pier.HalfZ),
+                    Is.True, "at " + pier.Z);
+            }
         }
 
         [Test]
