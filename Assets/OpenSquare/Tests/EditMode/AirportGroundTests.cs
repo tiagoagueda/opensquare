@@ -1,0 +1,246 @@
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Core.Air;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain.Layers;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>What an airport takes of the ground, its own height limits, cargo at every ready-made airport, and what opens at once (issue #1703).</summary>
+    public class AirportGroundTests
+    {
+        GameSetup m_Setup;
+
+        [SetUp]
+        public void SetUp()
+        {
+            AerodromeRules.Set(null, null);
+            m_Setup = GameSetup.Current;
+            GameSetup.Current = new GameSetup();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            AerodromeRules.Set(null, null);
+            GameSetup.Current = m_Setup;
+        }
+
+        static AirportRunway Runway(int length, float heading = 90f) => new AirportRunway(0f, 0f, heading, length, 45f, 20f, 20f);
+
+        static Airport Preset(string id, int length = 0, int side = 1, float heading = 90f)
+        {
+            AirportPreset p = AirportPresets.Find(id);
+            AirportRunway rw = Runway(AirportPresets.ClampRunway(p, length), heading);
+            return new Airport { Number = 1, TypeId = p.TypeId, Runway = rw, Side = side, Plan = AirportPresets.Build(p, rw, side) };
+        }
+
+        static bool Taken(Airport a, (float x, float z) p, GroundUse use) => a.Taken.Any(g => g.Use == use && g.Reaches(p.x, p.z, 0.05f));
+
+        // ---------------------------------------------------------------- the ground
+
+        [Test]
+        public void AnAirportTakesItsRunwayStripTaxiwaysApronsStandsAndBuildings()
+        {
+            Airport a = Preset("regional");
+            Assert.IsTrue(Taken(a, (0f, 0f), GroundUse.Runway));
+            Assert.IsTrue(Taken(a, (0f, 100f), GroundUse.Runway), "its strip, on the side without buildings too");
+            foreach (AirportPart p in a.Plan.Parts)
+            {
+                switch (p.Kind)
+                {
+                    case AirportPartKind.Taxiway: Assert.IsTrue(Taken(a, p.At, GroundUse.Taxiway)); break;
+                    case AirportPartKind.Apron: Assert.IsTrue(Taken(a, p.At, GroundUse.Apron)); break;
+                    case AirportPartKind.Stand: Assert.IsTrue(Taken(a, p.At, GroundUse.Stand)); break;
+                    case AirportPartKind.Terminal:
+                    case AirportPartKind.Tower:
+                    case AirportPartKind.FireStation:
+                    case AirportPartKind.Hangar: Assert.IsTrue(Taken(a, p.At, GroundUse.Building), p.Kind.ToString()); break;
+                }
+            }
+        }
+
+        [Test]
+        public void EmptyGroundInsideTheOutlineIsFree()
+        {
+            Airport a = Preset("regional", 3_000);
+            // Level with the terminal, at the runway's end: inside the outline, nothing on it.
+            AirportPart hall = AirportTerminals.MainBuilding(a.Plan);
+            (float x, float z) = (-a.Runway.LengthM * 0.5f + 20f, hall.At.z);
+            Assert.IsTrue(a.WholeLayout.Area.Contains(x, z, 0f));
+            Assert.IsFalse(a.Taken.Any(g => g.Reaches(x, z, 5f)));
+        }
+
+        [Test]
+        public void AnOldAirportTakesWhatItsPartsWould()
+        {
+            var old = new Airport { Number = 1, TypeId = "airport.regional", Runway = Runway(2_500), Side = 1 };
+            Assert.IsTrue(old.IsLegacy);
+            // Its stands are paved to the taxiway: it has no apron of its own.
+            foreach (GroundUse use in new[] { GroundUse.Runway, GroundUse.Taxiway, GroundUse.Stand, GroundUse.Building })
+            {
+                Assert.IsTrue(old.Taken.Any(g => g.Use == use), use.ToString());
+            }
+        }
+
+        [Test]
+        public void TheKerbTheAidsAndWhatLiesUndergroundTakeNone()
+        {
+            var kinds = new[]
+            {
+                AirportPartKind.Kerb, AirportPartKind.Windsock, AirportPartKind.HydrantLine, AirportPartKind.FuelPipeline, AirportPartKind.RailHub,
+                AirportPartKind.Ils, AirportPartKind.ApproachLights,
+            };
+            foreach (AirportPreset p in AirportPresets.All)
+            {
+                Airport a = Preset(p.Id);
+                foreach (AirportPart part in a.Plan.Parts.Where(x => kinds.Contains(x.Kind))) Assert.IsFalse(a.Taken.Any(g => g.PartId == part.Id), $"{p.Id}: {part.Kind}");
+            }
+        }
+
+        [Test]
+        public void APartAddedTakesItsGroundAtOnce()
+        {
+            Airport a = Preset("regional");
+            int before = a.Taken.Count;
+            a.Plan.Add(new AirportPart { Kind = AirportPartKind.Hangar, HeadingDeg = 0f, Points = { (0f, 900f) } });
+            a.Invalidate();
+            Assert.That(a.Taken.Count, Is.EqualTo(before + 1));
+        }
+
+        [Test]
+        public void TheRoadAtEveryPresetsForecourtKeepsOffWhatItTakes()
+        {
+            foreach ((string preset, int length, int side) in AirportCargoSite.Presets())
+            {
+                Airport a = Preset(preset, length, side);
+                var road = new AirportCargoSite(a).ForecourtRoad();
+                AssertClear(a, road, $"{preset} {length} m");
+                Assert.That(TaxiNetwork.Distance(a.WholeLayout.Forecourt, road.from, road.to, out float _), Is.LessThan(80f), $"{preset} {length} m: the forecourt's road");
+                foreach (AirportPart kerb in a.Plan.Of(AirportPartKind.Kerb))
+                {
+                    ((float x, float z) k0, (float x, float z) k1) = (kerb.Points[0], kerb.Points[kerb.Points.Count - 1]);
+                    Assert.That(TaxiNetwork.Distance(((k0.x + k1.x) * 0.5f, (k0.z + k1.z) * 0.5f), road.from, road.to, out float _), Is.LessThan(80f), $"{preset} {length} m: the kerb's road");
+                }
+            }
+        }
+
+        static void AssertClear(Airport a, ((float x, float z) from, (float x, float z) to) road, string what)
+        {
+            for (int i = 0; i <= 200; i++)
+            {
+                float t = i / 200f, x = road.from.x + (road.to.x - road.from.x) * t, z = road.from.z + (road.to.z - road.from.z) * t;
+                foreach (TakenGround g in a.Taken) Assert.IsFalse(g.Reaches(x, z, 11f), $"{what}: the road meets a {g.Use}, part {a.Plan.Find(g.PartId)?.Kind}");
+            }
+        }
+
+        // ---------------------------------------------------------------- cargo at every ready-made airport
+
+        [Test]
+        public void EveryPresetTakesAWholeCargoAreaByTheAirportsOwnChecks()
+        {
+            foreach ((string preset, int length, int side) in AirportCargoSite.Presets())
+            {
+                foreach (float heading in new[] { 90f, 137f })
+                {
+                    Airport a = Preset(preset, length, side, heading);
+                    string at = $"{preset} {length} m side {side} heading {heading}";
+                    var site = new AirportCargoSite(a);
+                    AirportPart Add(AirportPart part, string what)
+                    {
+                        Assert.IsNotNull(part, $"{at}: {what}");
+                        Assert.IsNull(AirportPartLimits.ShapeRefusal(part), $"{at}: {what}");
+                        AirportPart added = a.Plan.Add(part.Clone());
+                        a.Invalidate();
+                        foreach (AirportFinding f in AirportReview.Check(a.WholeLayout))
+                        {
+                            Assert.IsFalse(f.Level == FindingLevel.Refuse && f.PartId == added.Id, $"{at}: {what}: {f.English}");
+                        }
+
+                        Assert.IsNull(AirportCargoPlacing.FenceRefusal(a.WholeLayout, added), $"{at}: {what}");
+                        Assert.IsNull(HeliportParts.OverRefusal(a.Plan, added), $"{at}: {what}");
+                        return added;
+                    }
+
+                    Add(site.Apron(), "apron");
+                    AirportPart shed = Add(site.Shed(), "shed");
+                    Assert.That(AirportCargo.AirsideFaceM(a.Plan, shed), Is.GreaterThan(0), $"{at}: the shed's front is on the apron");
+                    Add(site.Stand(AirportPresets.Find(preset).Letter), "freighter stand");
+                    AirportPart docks = Add(site.Docks(shed), "truck docks");
+                    AirportPart yard = Add(site.Yard(), "lorry yard");
+                    Add(new AirportPart { Kind = AirportPartKind.BondedZone, Count = 300, HeadingDeg = shed.HeadingDeg, Points = { shed.At } }, "bonded zone");
+                    AssertClear(a, site.CargoRoad(), $"{at}: behind the yard");
+                    Assert.That(ToRoad(docks, site.CargoRoad()), Is.LessThan(80f + AirportPartCatalog.Size(docks).z * 0.5f), $"{at}: the docks' road");
+                    Assert.That(ToRoad(yard, site.CargoRoad()), Is.LessThan(40f + AirportPartCatalog.Size(yard).z * 0.5f), $"{at}: the yard's road, from its edge");
+                    Assert.That(AirportCargo.LacksOf(a.Plan, shed), Is.EqualTo(CargoLack.None), at);
+                }
+            }
+        }
+
+        static float ToRoad(AirportPart p, ((float x, float z) from, (float x, float z) to) road) => TaxiNetwork.Distance(p.At, road.from, road.to, out float _);
+
+        // ---------------------------------------------------------------- height limits
+
+        [Test]
+        public void AnAirportsOwnSurfacesCanBeLeftOutAndNobodyElses()
+        {
+            var limits = new HeightLimitSet(null);
+            limits.SetRunway(1, 0, AerodromeClass.International, 20f, -1500f, 0f, 1500f, 0f);
+            float own = limits.LimitAt(0f, 200f);
+            Assert.That(own, Is.LessThan(20f + 45f), "beside the strip");
+            Assert.That(limits.LimitAt(0f, 200f, 1), Is.EqualTo(float.PositiveInfinity), "not against itself");
+            Assert.That(limits.LimitAt(0f, 200f, 2), Is.EqualTo(own), "another airport is held to it");
+            limits.SetRunway(2, 0, AerodromeClass.International, 20f, -1500f, 3000f, 1500f, 3000f);
+            Assert.That(limits.LimitAt(0f, 200f, 1), Is.EqualTo(20f + 45f).Within(1e-3f), "the neighbour's inner horizontal surface still counts");
+            Assert.That(limits.SourceAt(0f, 200f, 1), Is.EqualTo(HeightLimitSource.Airport));
+            limits.AddView("castle", 0f, -500f, 30f, 0f, 1000f, 30f, 50f, 50f);
+            Assert.That(limits.LimitAt(0f, 200f, 1), Is.EqualTo(30f).Within(1e-3f), "and so does a protected view");
+        }
+
+        // ---------------------------------------------------------------- open at once
+
+        [Test]
+        public void InstantConstructionOpensAtOnceAndTheRestTakesItsDays()
+        {
+            Assert.That(ConstructionSpeeds.OpensDay(1_000, 180, false), Is.EqualTo(1_000 + ConstructionSpeeds.Days(180, GameSetup.Current.ConstructionSpeed)));
+            Assert.That(ConstructionSpeeds.OpensDay(1_000, 180, true), Is.EqualTo(long.MinValue), "the scenario editor");
+            Assert.That(ConstructionSpeeds.OpensDay(long.MinValue, 180, false), Is.EqualTo(long.MinValue), "no clock yet");
+            GameSetup.Current.Cheats |= Cheats.InstantConstruction;
+            Assert.That(ConstructionSpeeds.OpensDay(1_000, 180, false), Is.EqualTo(long.MinValue));
+        }
+
+        [Test]
+        public void TheCheatTurnedOnFinishesWhatIsUnderWay()
+        {
+            var airports = new AirportBook();
+            airports.Advance(1_000);
+            Airport a = Preset("regional");
+            foreach (AirportPart p in a.Plan.Parts) p.OpensDay = 1_200;
+            a.OpensDay = 1_200;
+            airports.Add(a);
+            Assert.IsFalse(a.IsOpenOn(1_000));
+            uint revision = airports.Revision;
+            airports.OpenAll();
+            Assert.IsTrue(a.IsOpenOn(1_000));
+            Assert.IsTrue(a.Plan.Parts.All(p => p.IsOpenOn(1_000)));
+            Assert.That(airports.Revision, Is.Not.EqualTo(revision));
+            revision = airports.Revision;
+            airports.OpenAll();
+            Assert.That(airports.Revision, Is.EqualTo(revision), "nothing left to finish");
+
+            var heliports = new HeliportBook();
+            var pad = new Heliport { OpensDay = 1_100 };
+            pad.Plan.Add(new AirportPart { Kind = AirportPartKind.HeliPad, OpensDay = 1_100, Points = { (0f, 0f) } });
+            heliports.Add(pad);
+            heliports.OpenAll(1_000);
+            Assert.That((pad.OpensDay, pad.Plan.Parts[0].OpensDay), Is.EqualTo((long.MinValue, long.MinValue)));
+
+            var seaplanes = new SeaplaneBook();
+            var water = new SeaplaneBase();
+            water.Plan.Add(new AirportPart { Kind = AirportPartKind.Waterlane, OpensDay = 1_100, Points = { (0f, 0f), (1_000f, 0f) } });
+            seaplanes.Add(water, out _);
+            seaplanes.OpenAll(1_000);
+            Assert.IsTrue(water.IsOpenOn(1_000));
+        }
+    }
+}
