@@ -1610,11 +1610,12 @@ def write_pack(out, listing):
 
 
 KITS = {
-    "au": dict(name="Australia", countries=["AU"], culture="au", picture="queenslander", code="AUD", symbol="$", scale=1.65,
+    "au": dict(name="Australia", countries=["AU", "NF"],  # Norfolk Island is Australia's and uses its money (#1713)
+               culture="au", picture="queenslander", code="AUD", symbol="$", scale=1.65,
                note="Australia: metric units, left-hand traffic, white centre lines, Australian buildings, vehicles and names."),
     "nz": dict(name="New Zealand", countries=["NZ"], culture="nz", picture="weatherboard-bungalow", code="NZD", symbol="$", scale=1.85,
                note="New Zealand: metric units, left-hand traffic, white centre lines, weatherboard and villa buildings, and New Zealand names."),
-    "pacific": dict(name="Pacific islands", countries=["FJ", "PG", "WS", "TO", "SB", "KI", "TV", "NR", "VU", "CK", "NU", "PW", "FM", "MH"],
+    "pacific": dict(name="Pacific islands", countries=["FJ", "PG", "WS", "TO", "SB", "KI", "TV", "NR", "VU", "CK", "NU", "PW", "FM", "MH", "TK", "PN"],
                     culture="pacific", picture="pacific-fale", code="FJD", symbol="$", scale=2.4,
                     note="The Pacific islands: metric units, one money (the Fiji dollar) for them all, Pacific buildings, vehicles and names."),
 }

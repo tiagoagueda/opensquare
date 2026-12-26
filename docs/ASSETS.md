@@ -1980,7 +1980,7 @@ writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the 
 | Farm and street | Woolshed, homestead, lamp, utility pole, bus shelter, bins, stall, hydrant marker, rainwater tank, windmill, wildlife sign, jacaranda and pohutukawa |
 
 Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic (right-hand
-in Vanuatu, Palau, Micronesia and the Marshall Islands: `traffic_exceptions` of the Pacific kit), white centre
+in Vanuatu, Palau, Micronesia and the Marshall Islands: `traffic_exceptions` of the Pacific kit; Norfolk Island is in the Australian kit, Tokelau and Pitcairn in the Pacific one, #1713), white centre
 lines, a currency, the building tradition `Oceania`, a picture, and a `[models]` table that swaps the street
 lamp and distribution pole for the pack's own. Three cultures of names (`names/au.toml`, `nz.toml`,
 `pacific.toml`) and `services/oceania.lua` (ten service types in the existing categories) go with them. The
@@ -2011,7 +2011,8 @@ where the region is active; a few carry `countries` as well (the mud-brick mosqu
   stand 79 to 197 m, above what today's zones allow (residential 60 m, commercial 25 m). The generator skips the fit check for them;
   they grow once the high-rise zones of #962 exist. Every other growing model is checked against the default plots by the
   generator, which refuses one that fits none.
-- **Kits.** `regions/africa.toml` is the region's own kit; `za`, `ng`, `ke`, `gh`, `et`, `tz`, `ug` and `sn` give each country its
+- **Kits.** `regions/africa.toml` is the region's own kit, and lists the countries with no kit of their own that drive on the
+  left (#1713: Botswana, Eswatini, Lesotho, Malawi, Mauritius, Mozambique, Namibia, Saint Helena, Seychelles, Zambia, Zimbabwe); `za`, `ng`, `ke`, `gh`, `et`, `tz`, `ug` and `sn` give each country its
   currency, its name culture and its driving side (`traffic`: left in South Africa, Kenya, Tanzania and Uganda). Each kit's `[models]`
   replaces the game's street light and distribution pole with the pack's solar light and transformer pole.
 - **Names.** `names/` holds invented Yoruba, Swahili, Zulu, Akan and Amharic cultures in Latin letters.
@@ -2194,8 +2195,9 @@ real building copied), every one tagged `regions = ["latin-america"]`. It is wri
 - **Gauges and loading gauges.** 1676 mm stock fits the Indian loading gauge, 1600 mm stock the
   Irish one, and the heights count a raised pantograph. 1435 mm stock fits the standard gauge.
 - **Kits.** `regions/` holds a kit for Mexico, Brazil, Argentina, Colombia, Chile and Peru, one for
-  the rest of the mainland and Cuba (`latin-america`), and one for the Caribbean and Guianas that
-  drive on the left (`caribbean-left`, `traffic = "left"`). Each names `region = "latin-america"`,
+  the rest of the mainland and Cuba (`latin-america`, with the Falkland Islands, which keep left:
+  `traffic_exceptions`), and one for the Caribbean and Guianas that
+  drive on the left (`caribbean-left`, `traffic = "left"`; Bermuda too, #1713). Each names `region = "latin-america"`,
   the building tradition `LatinAmerica`, its culture of names and the `[models]` the game places
   by itself (lamp and distribution pole; stop signs, give-way signs and the signal box stay the
   base's). They use the base's metric signs: the regional sign sets are wave 13's.

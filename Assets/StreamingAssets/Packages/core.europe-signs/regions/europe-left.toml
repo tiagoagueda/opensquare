@@ -1,0 +1,9 @@
+# The countries of Europe that drive on the left, beside the United Kingdom's own kit (#1713). It says
+# only that: the signs, markings, street furniture and money stay what they are where Europe has no kit.
+id = "europe-left"
+name = "Ireland, Malta and Cyprus"
+countries = ["IE", "MT", "CY"]
+units = "metric"
+region = "europe"
+traffic = "left"
+packages = ["core.europe-signs"]

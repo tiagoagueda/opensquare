@@ -86,6 +86,7 @@ namespace OpenSquare.Tests
             var ids = new HashSet<string>(ReadAssets(package).Select(a => $"{PackId}/{a.Id}"));
             var errors = new List<string>();
             int kits = 0;
+            var countries = new List<string>();
             foreach (string path in package.ListFiles().Where(f => f.StartsWith("regions/", System.StringComparison.Ordinal) && f.EndsWith(".toml", System.StringComparison.Ordinal)))
             {
                 RegionKit kit = RegionKit.Parse($"{PackId}: {path}", package.ReadText(path), errors);
@@ -97,12 +98,14 @@ namespace OpenSquare.Tests
                     Assert.That(kit.TrafficIn(country), Is.EqualTo(right.Contains(country) ? TrafficSide.Right : TrafficSide.Left), country);
                 }
 
+                countries.AddRange(kit.Countries);
                 Assert.That(ids, Has.Member(kit.Picture), path);
                 foreach (KeyValuePair<string, string> m in kit.Models) Assert.That(ids, Has.Member(m.Value), $"{path} [{m.Key}]");
                 kits++;
             }
 
             Assert.That(kits, Is.EqualTo(3), "Australia, New Zealand and the Pacific islands");
+            Assert.That(new[] { "TK", "NF", "PN" }, Is.SubsetOf(countries), "Tokelau, Norfolk Island and Pitcairn too (#1713)");
         }
 
         [Test]
