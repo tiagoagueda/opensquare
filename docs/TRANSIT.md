@@ -3186,7 +3186,8 @@ in the Buses tab and one in the Trams tab, C5): press on a street and drag along
 A drawn stop is still a bus stop `TransportFacility` (lines, fleets, the way back and kerbside holds work as before),
 with a `StreetStop` component (`Simulation/Transport/TransportEditor.DrawnStops.cs`): the road segment, the stretch along
 it, the strip, the side, the way vehicles run, the layout, who calls, the berths, the place across and the waiting
-room's width. The stretch follows its road when the road is split (as drawn platforms do); a road removed takes the
+room's width. The stretch follows its road when the road is split (as drawn platforms do), or cut for a roundabout
+whose ring does not reach it (#1608); a road removed takes the
 drawing away and the stop is an old street stop again where it stood. `DrawStreetStopCommand` builds it, refused where
 another drawn stop is in its way, checked as a placed stop for a new one, and undone within the minute
 (`UndoKind.StreetStop`; the undo of an old stop drawn again carries where it stood and what it was, so it applies only with
