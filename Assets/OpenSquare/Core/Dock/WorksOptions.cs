@@ -90,6 +90,9 @@ namespace OpenSquare.Core.Dock
         /// <summary>The options listed.</summary>
         public static IReadOnlyCollection<string> All => s_Tools.Keys;
 
+        /// <summary>Whether an option is one of these.</summary>
+        public static bool Lists(string option) => option != null && s_Tools.ContainsKey(option);
+
         /// <summary>The tools that read an option; an option not listed is refused, so that a new row says whose it is.</summary>
         public static IReadOnlyList<string> ToolsOf(string option) => s_Tools.TryGetValue(option ?? string.Empty, out string[] tools)
             ? tools

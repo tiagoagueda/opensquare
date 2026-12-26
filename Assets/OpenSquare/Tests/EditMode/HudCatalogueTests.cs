@@ -125,6 +125,7 @@ namespace OpenSquare.Tests
                     {
                         bool shown = o.Shown();
                         Assert.That(shown, Is.EqualTo(WorksOptions.Reads(o.Id, tool.Id)), o.Id + " with " + tool.Id);
+                        Assert.That(ToolSearchBox.Offers(o), Is.EqualTo(shown && o.Select != null), "the search: " + o.Id + " with " + tool.Id);
                         if (shown) seen.Add(o.Id);
                     }
                 }

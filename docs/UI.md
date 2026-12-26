@@ -439,7 +439,9 @@ side of the runway with a ready-made airport, the number of approach paths
 with the pad tool. Which tool reads which is one table, `WorksOptions`
 (Core/Dock, Unity-free, `WorksOptionsTests`); `PathToolsHud.WorksOption`
 refuses an option the table does not list. What only shows something of an
-airport (its terminals' inside, its staff) is there with every airport tool. A
+airport (its terminals' inside, its staff) is there with every airport tool.
+The tool search leaves out a setting that no tool in hand reads
+(`ToolSearchBox.Offers`); one pinned to the favourites bar stays there. A
 script takes the tool in hand first (`tool transport.airport.stand`, then
 `option transport.airport.option.letter`).
 
