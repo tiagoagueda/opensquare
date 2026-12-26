@@ -198,7 +198,7 @@ namespace OpenSquare.Tests
             Assert.That(shore.Count, Is.EqualTo(2 * 51));
             for (int i = 0; i < shore.Count; i += 2)
             {
-                Assert.That(Math.Abs(shore[i].X - shore[i + 1].X) - 2 * shore[i].HalfX, Is.EqualTo(13).Within(0.1), "room for the avenue");
+                Assert.That(Math.Sqrt((shore[i].X - shore[i + 1].X) * (shore[i].X - shore[i + 1].X) + (shore[i].Z - shore[i + 1].Z) * (shore[i].Z - shore[i + 1].Z)) - 2 * shore[i].HalfX, Is.EqualTo(13).Within(0.1), "room for the avenue");
                 if (i >= 4) Assert.That(shore[i].Z - shore[i - 2].Z, Is.EqualTo(32).Within(0.2), $"span {i / 2} of the viaduct on the shore");
             }
 
@@ -217,12 +217,39 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(Spans(a[RioNiteroiMain]), Is.EqualTo(new[] { 200.0, 300, 200 }).Within(0.5), "the steel spans");
+
+            // Each pier over the bay is a pair of shafts, one as wide as each box girder, 6.86 m, with 6.34 m between them, and longer at its
+            // foot than the 3.2 m of its head (Informes de la Construccion 304, drawing of the main piers: 6.9 m, heads at 56.44 m).
+            foreach (string id in RioNiteroiPieces.Where(p => p != "ponte-rio-niteroi-rio-1" && p != "ponte-rio-niteroi-rio-2"))
+            {
+                foreach (var (one, other) in Pairs(a[id]))
+                {
+                    Assert.That(one.HalfX, Is.EqualTo(3.43).Within(0.01), id);
+                    Assert.That(other.HalfX, Is.EqualTo(3.43).Within(0.01), id);
+                    Assert.That(Math.Sqrt((one.X - other.X) * (one.X - other.X) + (one.Z - other.Z) * (one.Z - other.Z)), Is.EqualTo(6.86 + 6.34).Within(0.03), id);
+                    Assert.That(one.HalfZ, Is.GreaterThan(1.7).And.LessThan(3.7), id);
+                    Assert.That(other.Top, Is.EqualTo(one.Top), id);
+                }
+            }
+
+            foreach (var (one, _) in Pairs(a[RioNiteroiMain]).Skip(1).Take(2))
+            {
+                Assert.That(one.Top, Is.EqualTo(56.44).Within(0.02), "the drawing's shafts");
+                Assert.That(2 * one.HalfZ, Is.EqualTo(6.9).Within(0.02), "the drawing's shafts at their foot");
+            }
         }
 
-        /// <summary>The distances between a bridge's piers, one solid each, along it.</summary>
+        /// <summary>A bridge's piers over the water, the two shafts of each.</summary>
+        static List<((double X, double Z, double HalfX, double HalfZ, double Top) One, (double X, double Z, double HalfX, double HalfZ, double Top) Other)> Pairs(AssetDefinition piece)
+        {
+            Assert.That(piece.Clearance.Solids.Count % 2, Is.EqualTo(0), piece.Id);
+            return Enumerable.Range(0, piece.Clearance.Solids.Count / 2).Select(i => (piece.Clearance.Solids[2 * i], piece.Clearance.Solids[2 * i + 1])).ToList();
+        }
+
+        /// <summary>The distances between a bridge's piers, two shafts each, along it.</summary>
         static List<double> Spans(AssetDefinition piece)
         {
-            List<(double X, double Z)> piers = piece.Clearance.Solids.Select(s => ((double)s.X, (double)s.Z)).OrderBy(p => p.Item2).ToList();
+            List<(double X, double Z)> piers = Pairs(piece).Select(p => ((p.One.X + p.Other.X) / 2.0, (p.One.Z + p.Other.Z) / 2.0)).OrderBy(p => p.Item2).ToList();
             return piers.Zip(piers.Skip(1), (p, q) => Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Z - p.Z) * (q.Z - p.Z))).ToList();
         }
 
