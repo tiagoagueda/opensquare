@@ -143,7 +143,7 @@ namespace OpenSquare.Core.Transit
             /// <summary>The whole days goods wait for a plane before they go by road.</summary>
             public int WaitDays(bool freighterOnly) => Math.Max(RoadFeederDays, (int)Math.Ceiling(2 * (freighterOnly ? FreighterDays : FlightDays) - 1e-9));
 
-            /// <summary>Handled goods whose fee is not charged yet.</summary>
+            /// <summary>Goods that flew and whose fee is not charged yet.</summary>
             public long FeeKg;
         }
 
@@ -421,7 +421,7 @@ namespace OpenSquare.Core.Transit
                 {
                     Stats.KgByRoad += g.MassKg;
                     d.RoadToday += g.MassKg;
-                    Handled(d, g);
+                    Handled(d, g, flew: false);
                 }
                 else
                 {
@@ -446,11 +446,11 @@ namespace OpenSquare.Core.Transit
 
         static int AirportOf(in Consignment c) => (int)(c.IsImport ? c.AlightKey : c.BoardKey);
 
-        /// <summary>Goods an airport has dealt with: off at the docks for the buyer, or sold beyond the map; its fee and its day's count.</summary>
-        void Handled(Desk d, AirGoods g)
+        /// <summary>Goods an airport has dealt with: off at the docks for the buyer, or sold beyond the map; its day's count, and its fee on what flew (issue #1728).</summary>
+        void Handled(Desk d, AirGoods g, bool flew = true)
         {
             (g.IsImport ? d.InToday : d.OutToday)[g.Treatment] += g.MassKg;
-            d.FeeKg += g.MassKg;
+            if (flew) d.FeeKg += g.MassKg;
             m_Off.Add(new AirGoodsOff { Goods = g, Tick = Now, Docks = d.Docks });
         }
 

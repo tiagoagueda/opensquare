@@ -1769,9 +1769,10 @@ places come from `AirportCargo.LoadingPlaces`, in the freight terminals' terms
 **The trade** (`AirFreightBook`, set by the traffic as the city runs) is in
 [ECONOMY.md](ECONOMY.md), "Air cargo": which goods fly, what each room takes, the
 lorries to the truck docks and what happens to goods whose plane, room or airport
-goes. A day in `UseOf` counts what went through the sheds, the little that left by
-road after 3 days without a plane with it. The airport earns `AirCargoCharges`:
-rent and handling, `tariff:airport_cargo`, or the concession's fee on them.
+goes. A day in `UseOf` counts what went through the sheds, since that is what fills
+them: the little that left by road after 3 days without a plane is in it, and by
+itself in `ByRoadKg`; `FlownKgPerDay` is without it. The airport earns `AirCargoCharges`:
+rent, and handling on what flew (#1728), `tariff:airport_cargo`, or the concession's fee on them.
 
 ### Noise, curfews and zoning (issue #1422)
 

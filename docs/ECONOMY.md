@@ -258,10 +258,10 @@ kilograms a day (none when its sheds are shut or gone), and
   goods come off where the plane is; those of a plane that is lost wait again.
   What no plane took in 3 days, and in the time two planes that take it should
   have come, goes by road to or from another airport (a road feeder service),
-  through the shed and with its fee; the panel tells it apart from what flew. Goods of an airport that is
+  through the shed but without its fee (#1728); the panel tells it apart from what flew. Goods of an airport that is
   removed are handed on at once; those in a room that is removed still fly.
 - **Money.** `tariff:airport_cargo`: each hour the handling fee on the goods
-  that went through (`fee_eur_t`), and each day the rent of the cargo buildings
+  that flew in or out (`fee_eur_t`), and each day the rent of the cargo buildings
   that work (`rent_eur_m2_year`, 365 days adding up to the year to the cent). At
   a concession the city gets only its fee on them, `tariff:airport_concession`.
 - **Saved** in `freight.air`. An older save has none: its goods by air arrive by
