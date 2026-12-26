@@ -320,7 +320,8 @@ namespace OpenSquare.Presentation.Underground
                     Path = Beside(profile, first, last, d.Offset), Use = use, Outline = d.Outline, Lining = d.Lining, Start = a, End = b, Tunnel = id,
                     FloorLevel = d.Service ? d.Outline.Floor + 0.6f : road || foot ? -0.15f : -0.3f,
                     WalkwayLeft = d.WalkwayLeft && !foot, WalkwayRight = d.WalkwayRight && !foot, WalkwayWidth = 0.7f, WalkwayHeight = road ? 0.2f : 0.35f,
-                    Lit = TunnelPower.IsPowered(e), LampSpacing = foot ? FootLamps : road ? RoadLamps : RailLamps, RingLength = how.Method == DigMethod.TunnelBoring ? Ring : 0f,
+                    // Dark without power, and where the player turned the road's lamps off.
+                    Lit = TunnelPower.IsPowered(e) && !cross.Unlit, LampSpacing = foot ? FootLamps : road ? RoadLamps : RailLamps, RingLength = how.Method == DigMethod.TunnelBoring ? Ring : 0f,
                     DeckUnder = deckTo > 0f ? d.DeckUnder : 0f, DeckTop = deckTo > 0f ? d.DeckTop : 0f, DeckFrom = d.DeckTop > 0f ? deckFrom : 0f, DeckTo = d.DeckTop > 0f ? deckTo : 0f,
                     Gaps = gaps.Count > 0 ? gaps.ToArray() : null, Ramps = d.DeckTop > 0f ? Ramps(e, cross, length, d.Offset) : null,
                 };

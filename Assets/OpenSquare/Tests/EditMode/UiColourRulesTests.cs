@@ -206,7 +206,6 @@ namespace OpenSquare.Tests
             }),
             ["Sky/StreetLampPresenter.cs"] = ("street lamp poles, heads and pools of light", new[]
             {
-                @"m_FixtureMaterial = CityMaterials.Unlit(new Color(1f, 0.93f, 0.8f));",
                 @"m_PoleMaterial = CityMaterials.Lit(new Color(0.24f, 0.25f, 0.27f), 0.3f);",
                 @"m_PoolMaterial.SetColor(""_Color"", new Color(1f, 0.78f, 0.52f));",
                 @"m_HeadMaterial.SetColor(""_Color"", new Color(1f, 0.86f, 0.66f));",

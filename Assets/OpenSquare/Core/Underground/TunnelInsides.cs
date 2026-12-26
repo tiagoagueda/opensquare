@@ -40,6 +40,9 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Metres to the nearest daylight, metres along the bore, how bright its lamps are (0: they do not burn, 1 a road tunnel's), and metres between them.</summary>
         public Vector4 Light;
+
+        /// <summary>Where it is in the bore's cross-section (x to the right, y over the running surface), and where the lamps hang there (<see cref="TunnelInsides.LampPlace"/>).</summary>
+        public Vector4 Place;
     }
 
     /// <summary>
@@ -51,6 +54,10 @@ namespace OpenSquare.Core.Underground
         public Vector4 A, B;
         public Vector2 NormalA, NormalB;
         public float HalfWidth, HalfWidthB, Floor, Roof, Lamps;
+
+        /// <summary>Metres along the bore at both ends, metres between its lamps, and where they hang in its cross-section (<see cref="TunnelInsides.LampPlace"/>); no spacing where their light is even.</summary>
+        public float AlongA, AlongB, Spacing;
+        public Vector2 Lamp;
     }
 
     /// <summary>The inside of bores, section by section, so only those near the camera are ever built (#1679). Unity-free.</summary>
@@ -84,6 +91,7 @@ namespace OpenSquare.Core.Underground
             public Vector3 Right;
             public float Along, Daylight;
             public BoreOutline Outline;
+            public Vector2 Lamp;
         }
 
         /// <summary>The cross-sections between two places, at every bend and not further apart than <see cref="Station"/>. The bends' are square to the mean direction.</summary>
@@ -130,7 +138,7 @@ namespace OpenSquare.Core.Underground
                 bore.At(bore.Closed && d > bore.Length - 0.05f ? 0f : Math.Min(bore.Length, d + 0.05f), out Vector2 after);
                 Vector2 way = before + after;
                 way = way.LengthSquared() > 1e-4f ? Vector2.Normalize(way) : after;
-                rings.Add(new Ring { At = p, Right = new Vector3(way.Y, 0f, -way.X), Along = d, Daylight = TunnelBoreRegistry.ToDaylight(bore, d), Outline = bore.OutlineAt(d) });
+                rings.Add(new Ring { At = p, Right = new Vector3(way.Y, 0f, -way.X), Along = d, Daylight = TunnelBoreRegistry.ToDaylight(bore, d), Outline = bore.OutlineAt(d), Lamp = LampPlace(bore, d) });
             }
 
             return rings;
@@ -329,6 +337,7 @@ namespace OpenSquare.Core.Underground
             Normal = r.Right * normal.X + new Vector3(0f, normal.Y, 0f),
             Colour = colour,
             Light = new Vector4(Math.Min(r.Daylight, 1e5f), r.Along, LampsOf(bore), Math.Max(1f, bore.LampSpacing)),
+            Place = new Vector4(p.X, p.Y, r.Lamp.X, r.Lamp.Y),
         };
 
         static float LampsOf(TunnelBore bore) => bore.Lit && bore.LampSpacing > 0f ? TunnelLight.Lamps(bore.Use) : 0f;
@@ -438,17 +447,54 @@ namespace OpenSquare.Core.Underground
             }
         }
 
-        /// <summary>Half the length, half the width and the height of a lamp, metres.</summary>
-        static readonly Vector3 s_LampSize = new Vector3(0.14f, 0.12f, 0.7f);
+        /// <summary>Half the width, the height and half the length of a lamp under a roof, metres; and of one on a wall, which stands out less and is higher.</summary>
+        static readonly Vector3 s_LampSize = new Vector3(0.2f, 0.1f, 0.8f), s_WallLamp = new Vector3(0.07f, 0.28f, 0.6f);
 
         /// <summary>A row of lamps in a room for each this many metres of its width.</summary>
         const float RowWidth = 7f;
 
-        /// <summary>The lamps: along the crown over a road or a path, high on the right-hand wall by a track. Spaced from the bore's start, so sections agree.</summary>
+        /// <summary>From this half width a road's bore has two rows of lamps, one over each side, and how far out they hang, as a share of it.</summary>
+        const float TwoRowsFrom = 6f, RowOut = 0.45f;
+
+        /// <summary>
+        /// Where a lamp hangs in a bore's cross-section, fixed to the lining: under the crown over a road, a path or a
+        /// canal, in two rows where a road's bore is wide (<paramref name="both"/>: one as far to the left), high on the
+        /// right-hand wall by a track. <paramref name="top"/> is its top, <paramref name="size"/> its measures.
+        /// </summary>
+        static void Row(TunnelBore bore, in BoreOutline o, out float x, out float top, out bool both, out Vector3 size)
+        {
+            both = false;
+            size = s_LampSize;
+            if (TunnelUses.IsRoad(bore.Use) || bore.Use == TunnelUse.FootCycle || bore.Use == TunnelUse.Canal)
+            {
+                both = TunnelUses.IsRoad(bore.Use) && o.HalfWidth >= TwoRowsFrom;
+                x = both ? o.HalfWidth * RowOut : 0f;
+                // An arch is lower on the lamp's outer side: there it touches.
+                top = o.TopAt(Math.Min(o.HalfWidth, x + s_LampSize.X)) - 0.02f;
+                return;
+            }
+
+            size = s_WallLamp;
+            top = Math.Min(o.SpringTop + o.RoofRise * 0.35f, 3.2f);
+            x = o.HalfWidthAt(top) - size.X - 0.02f;
+        }
+
+        /// <summary>
+        /// Where the lamps hang in a bore's cross-section there, for their light: x to the right and y over the running
+        /// surface; x below 0 for two rows, one as far to each side. Zero where the light is even: no lamps, a room with
+        /// its rows of them, a bore with two decks.
+        /// </summary>
+        public static Vector2 LampPlace(TunnelBore bore, float along)
+        {
+            if (!(bore.LampSpacing > 0.5f) || bore.Room || (bore.DeckTop > bore.DeckUnder && bore.DeckUnder > 0f)) return Vector2.Zero;
+            Row(bore, bore.OutlineAt(along), out float x, out float top, out bool both, out Vector3 size);
+            return new Vector2(both ? -x : x, top - size.Y);
+        }
+
+        /// <summary>The lamps, fixed to the lining (<see cref="Row"/>), and under a second deck. Spaced from the bore's start, so sections agree.</summary>
         static void Lamps(TunnelBore bore, float from, float to, List<InsideVertex> into)
         {
             if (!(bore.LampSpacing > 0.5f)) return;
-            bool crown = TunnelUses.IsRoad(bore.Use) || bore.Use == TunnelUse.FootCycle || bore.Use == TunnelUse.Canal;
             Vector4 colour = bore.Lit ? s_Lamp : s_LampOff;
             for (int k = (int)Math.Ceiling((from - bore.LampSpacing * 0.5f) / bore.LampSpacing); ; k++)
             {
@@ -463,22 +509,24 @@ namespace OpenSquare.Core.Underground
                     {
                         // Under the roof as high as it is there, an arch being lower at its sides.
                         float at = ((i + 0.5f) / rows * 2f - 1f) * o.HalfWidth, reach = Math.Abs(at) + s_LampSize.X;
-                        Lamp(bore, d, at, Math.Min(o.TopAt(Math.Min(reach, o.HalfWidth)), o.TopAt(at)) - 0.06f, colour, into);
+                        Lamp(bore, d, at, Math.Min(o.TopAt(Math.Min(reach, o.HalfWidth)), o.TopAt(at)) - 0.02f, s_LampSize, colour, into);
                     }
 
                     continue;
                 }
 
-                float y = crown ? o.Roof - 0.18f : Math.Min(o.SpringTop + o.RoofRise * 0.35f, 3.2f);
-                Lamp(bore, d, crown ? 0f : o.HalfWidthAt(y) - 0.2f, y, colour, into);
-                if (bore.HasDeckAt(d)) Lamp(bore, d, 0f, bore.DeckUnder - 0.05f, colour, into);
+                Row(bore, o, out float x, out float top, out bool both, out Vector3 size);
+                Lamp(bore, d, x, top, size, colour, into);
+                if (both) Lamp(bore, d, -x, top, size, colour, into);
+                if (bore.HasDeckAt(d)) Lamp(bore, d, 0f, bore.DeckUnder - 0.02f, s_LampSize, colour, into);
             }
         }
 
-        static void Lamp(TunnelBore bore, float along, float x, float y, Vector4 colour, List<InsideVertex> into)
+        /// <summary>A lamp <paramref name="x"/> to the right, its top at <paramref name="y"/>: its underside, sides and ends.</summary>
+        static void Lamp(TunnelBore bore, float along, float x, float y, Vector3 size, Vector4 colour, List<InsideVertex> into)
         {
-            Ring a = RingAt(bore, along - s_LampSize.Z), b = RingAt(bore, along + s_LampSize.Z);
-            Vector2 lo = new Vector2(x - s_LampSize.X, y - s_LampSize.Y), hi = new Vector2(x + s_LampSize.X, y);
+            Ring a = RingAt(bore, along - size.Z), b = RingAt(bore, along + size.Z);
+            Vector2 lo = new Vector2(x - size.X, y - size.Y), hi = new Vector2(x + size.X, y);
             Quad(bore, a, b, lo, new Vector2(hi.X, lo.Y), -Vector2.UnitY, colour, into);
             Quad(bore, a, b, lo, new Vector2(lo.X, hi.Y), -Vector2.UnitX, colour, into);
             Quad(bore, a, b, new Vector2(hi.X, lo.Y), hi, Vector2.UnitX, colour, into);
@@ -500,7 +548,7 @@ namespace OpenSquare.Core.Underground
         {
             along = Math.Max(0f, Math.Min(bore.Length, along));
             Vector3 p = bore.At(along, out Vector2 way);
-            return new Ring { At = p, Right = new Vector3(way.Y, 0f, -way.X), Along = along, Daylight = TunnelBoreRegistry.ToDaylight(bore, along), Outline = bore.OutlineAt(along) };
+            return new Ring { At = p, Right = new Vector3(way.Y, 0f, -way.X), Along = along, Daylight = TunnelBoreRegistry.ToDaylight(bore, along), Outline = bore.OutlineAt(along), Lamp = LampPlace(bore, along) };
         }
 
         /// <summary>The cells that darken what is inside a stretch of bore: they meet at the bends' planes, so no place is in two of them.</summary>
@@ -518,6 +566,7 @@ namespace OpenSquare.Core.Underground
                         NormalA = new Vector2(-p.Right.Z, p.Right.X), NormalB = new Vector2(-q.Right.Z, q.Right.X),
                         HalfWidth = p.Outline.HalfWidth + 0.1f, HalfWidthB = q.Outline.HalfWidth + 0.1f, Floor = Math.Min(bore.FloorLevel, Math.Min(p.Outline.Floor, q.Outline.Floor)) - 0.3f,
                         Roof = Math.Max(p.Outline.Roof, q.Outline.Roof) + 0.1f, Lamps = LampsOf(bore),
+                        AlongA = p.Along, AlongB = q.Along, Spacing = p.Lamp.Y > 0f && q.Lamp.Y > 0f ? bore.LampSpacing : 0f, Lamp = (p.Lamp + q.Lamp) * 0.5f,
                     });
                 }
             }

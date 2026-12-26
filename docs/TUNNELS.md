@@ -687,6 +687,15 @@ and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when 
 - **Inside** (`TunnelInsides`, `TunnelInsideDrawer`, `TunnelInside.shader`): lining, floor, walkways, lamps, a second
   deck, in sections of 120 m, built when first seen. From outside the first 260 m of open bores; with the camera in a
   tunnel 1.3 km along the bores and through their joints.
+- **Lamps** (`TunnelInsides.Row`, `LampPlace`; `OsTunnelPools` in `TunnelLight.hlsl`): each lamp is fixed to the
+  lining. Over a road, a path or a canal it hangs under the crown; a road's bore 12 m wide or more has two rows, one
+  over each side; by a track the lamps are on the right-hand wall, 3.2 m up at most. They are 12 m apart over a road,
+  5 m over a path, 20 m by a track. Each one lights what is near it: the lining beside it, the floor and the road
+  under it, the roofs of vehicles passing below, so pools of light follow one another along the bore, lighter under a
+  lamp and darker between two. 35 % of the lamps' level is there everywhere (light thrown back by the lining); the rest
+  falls with the square of the way to the three nearest lamps of each row. Beyond 320 m from the camera the pools are
+  evened out. Rooms (stations, junction chambers) and bores with two decks have rows of lamps and an even light. A
+  tunnel without power, or of a road whose lamps the player turned off, is dark.
 - **Darkness** (`TunnelDark.shader`): what stands in a bore (road, vehicles, wires) is drawn in the light of the open
   sky, then multiplied by the light there over the light outside. Daylight falls to 37 % over 18 m from a mouth; a lit
   tunnel keeps a level of its own, day and night. Lamp and headlight glows are drawn after it. It needs the camera's

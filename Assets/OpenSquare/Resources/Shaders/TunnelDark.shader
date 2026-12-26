@@ -1,7 +1,7 @@
 // Darkens what stands in a tunnel (#1679): road, tracks, vehicles, wires, which are drawn with the light of the open
 // sky. Each straight piece of bore is a block with its figures in its vertices (TunnelInsides.Dark), drawn from the
 // inside faces whatever is in front, as the lamps' pools are (LampPool.shader): the pixels whose surface the scene depth
-// puts in the bore are multiplied by the light there over the light outside. So nothing else need know of tunnels, and
+// puts in the bore are multiplied by the light there over the light outside, each lamp's pool of light with it. So nothing else need know of tunnels, and
 // lamps and headlight glows, drawn after it, keep shining. Needs the camera's depth texture (SceneDepth.Use).
 // Lives under Resources so player builds always include it.
 Shader "OpenSquare/TunnelDark"
@@ -39,8 +39,10 @@ Shader "OpenSquare/TunnelDark"
                 float4 planes : TEXCOORD2;
                 // Half width at a, floor, roof, how bright the lamps are (0 dark, 1 a road tunnel's).
                 float4 size : TEXCOORD3;
-                // x: half width at b.
-                float2 more : TEXCOORD4;
+                // Half width at b, metres along the bore at a and at b, metres between the lamps (0: their light is even).
+                float4 more : TEXCOORD4;
+                // Where the lamps hang in the cross-section: x to the right (below 0: two rows), y over the running surface.
+                float2 lamp : TEXCOORD5;
             };
 
             struct Varyings
@@ -50,7 +52,8 @@ Shader "OpenSquare/TunnelDark"
                 nointerpolation float4 b : TEXCOORD1;
                 nointerpolation float4 planes : TEXCOORD2;
                 nointerpolation float4 size : TEXCOORD3;
-                nointerpolation float2 more : TEXCOORD4;
+                nointerpolation float4 more : TEXCOORD4;
+                nointerpolation float2 lamp : TEXCOORD5;
             };
 
             Varyings Vert(Attributes input)
@@ -62,6 +65,7 @@ Shader "OpenSquare/TunnelDark"
                 output.planes = input.planes;
                 output.size = input.size;
                 output.more = input.more;
+                output.lamp = input.lamp;
                 return output;
             }
 
@@ -83,14 +87,23 @@ Shader "OpenSquare/TunnelDark"
                 float runLength = max(length(run), 0.01);
                 float2 way = run / runLength;
                 float t = saturate(dot(fromA, way) / runLength);
-                clip(lerp(input.size.x, input.more.x, t) - abs(fromA.x * way.y - fromA.y * way.x));
+                float right = fromA.x * way.y - fromA.y * way.x;
+                clip(lerp(input.size.x, input.more.x, t) - abs(right));
                 float up = surface.y - lerp(input.a.y, input.b.y, t);
                 clip(up - input.size.y);
                 clip(input.size.z - up);
 
                 float metres = lerp(input.a.w, input.b.w, t);
                 half outside = max(Luminance(SampleSH(half3(0.0, 1.0, 0.0))), 0.004);
-                half inside = max(outside * OsTunnelDaylight(metres), OsTunnelLamps(metres, input.size.w));
+                half lamps = OsTunnelLamps(metres, input.size.w);
+                if (input.size.w > 0.0 && input.more.w > 0.5 && input.lamp.y > 0.1)
+                {
+                    // What stands here is taken as lying flat: a road, a roof.
+                    half pools = OsTunnelPools(lerp(input.more.y, input.more.z, t), input.more.w, float2(right, up), input.lamp, float2(0.0, 1.0));
+                    lamps = OsTunnelPooled(lamps, pools, distance(surface, _WorldSpaceCameraPos));
+                }
+
+                half inside = max(outside * OsTunnelDaylight(metres), lamps);
                 half factor = clamp(inside / outside, 0.01, 8.0);
                 return half4(factor, factor, factor, 1.0);
             }

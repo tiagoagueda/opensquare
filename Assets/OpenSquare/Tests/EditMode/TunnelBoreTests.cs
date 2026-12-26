@@ -290,6 +290,61 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void LampsAreFixedToTheLiningAndShineFromWhereTheyHang()
+        {
+            // A two-lane road: one row under the crown. A wide road: a row over each side. By a track: on the right-hand wall.
+            TunnelBore narrow = Bore(0f, 200f), wide = Bore(0f, 200f, x: 100f), rail = Bore(0f, 200f, x: 200f);
+            wide.Outline = BoreOutline.Arched(18f, 8f, -0.4f, 4f);
+            rail.Use = TunnelUse.MainLine;
+            rail.Outline = BoreOutline.Arched(9f, 7f, -0.4f, 4.5f);
+            rail.LampSpacing = 20f;
+            Use(narrow, wide, rail);
+            foreach ((TunnelBore bore, float x) in new[] { (narrow, 0f), (wide, 100f), (rail, 200f) })
+            {
+                BoreOutline o = bore.Outline;
+                List<InsideVertex> lamps = Inside(bore).FindAll(v => v.Colour.W > 0.5f);
+                Assert.That(lamps.Count, Is.GreaterThan(50));
+                float nearest = float.MaxValue;
+                foreach (InsideVertex v in lamps)
+                {
+                    float across = v.Position.X - x, up = v.Position.Y;
+                    float gap = Math.Min(o.TopAt(across) - up, o.HalfWidthAt(up) - Math.Abs(across));
+                    Assert.That(gap, Is.InRange(-0.001f, 0.45f), "inside the bore, and none hangs in the air");
+                    nearest = Math.Min(nearest, gap);
+                    if (bore == narrow) Assert.That(Math.Abs(across), Is.LessThan(0.25f));
+                    if (bore == wide) Assert.That(Math.Abs(across), Is.InRange(3f, 5f));
+                    if (bore == rail) Assert.That(across, Is.GreaterThan(3f));
+                }
+
+                Assert.That(nearest, Is.LessThan(0.03f), "it touches the lining");
+                if (bore == wide) Assert.IsTrue(lamps.Exists(v => v.Position.X < x) && lamps.Exists(v => v.Position.X > x), "a row on each side");
+
+                // The light knows where they hang, and where each piece of lining is.
+                Vector2 place = TunnelInsides.LampPlace(bore, 100f);
+                Assert.That(place.Y, Is.InRange(o.Roof * 0.3f, o.Roof));
+                if (bore == narrow) Assert.That(place.X, Is.EqualTo(0f));
+                if (bore == wide) Assert.That(place.X, Is.LessThan(-3f), "two rows");
+                if (bore == rail) Assert.That(place.X, Is.GreaterThan(3f));
+                InsideVertex floor = Inside(bore).Find(v => v.Normal.Y > 0.99f && v.Position.Z > 90f && v.Colour.W <= 0.5f);
+                Assert.That(floor.Place.X, Is.EqualTo(floor.Position.X - x).Within(0.01f));
+                Assert.That(floor.Place.Y, Is.EqualTo(floor.Position.Y).Within(0.01f));
+                Assert.That(new Vector2(floor.Place.Z, floor.Place.W), Is.EqualTo(place));
+
+                var dark = new List<DarkCell>();
+                TunnelInsides.Dark(bore, 0f, 200f, dark);
+                DarkCell cell = dark.Find(c => c.Spacing > 0f);
+                Assert.That(cell.Spacing, Is.EqualTo(bore.LampSpacing));
+                Assert.That(cell.Lamp, Is.EqualTo(place));
+                Assert.That(cell.AlongB, Is.GreaterThan(cell.AlongA));
+            }
+
+            // A room has its own rows of lamps: its light is even.
+            TunnelBore room = Bore(0f, 60f);
+            room.Room = true;
+            Assert.That(TunnelInsides.LampPlace(room, 30f), Is.EqualTo(Vector2.Zero));
+        }
+
+        [Test]
         public void AGapHasNoLiningAndNoDarkness()
         {
             TunnelBore bore = Bore(0, 100);

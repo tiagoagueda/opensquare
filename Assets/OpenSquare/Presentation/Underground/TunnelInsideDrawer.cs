@@ -43,8 +43,8 @@ namespace OpenSquare.Presentation.Underground
         readonly List<InsideVertex> m_Build = new List<InsideVertex>();
         readonly List<DarkCell> m_Cells = new List<DarkCell>();
         readonly List<Vector3> m_Vertices = new List<Vector3>(), m_Normals = new List<Vector3>();
-        readonly List<Vector4> m_A = new List<Vector4>(), m_B = new List<Vector4>(), m_C = new List<Vector4>(), m_D = new List<Vector4>();
-        readonly List<Vector2> m_E = new List<Vector2>();
+        readonly List<Vector4> m_A = new List<Vector4>(), m_B = new List<Vector4>(), m_C = new List<Vector4>(), m_D = new List<Vector4>(), m_E = new List<Vector4>();
+        readonly List<Vector2> m_F = new List<Vector2>();
         readonly List<int> m_Indices = new List<int>();
         readonly Stopwatch m_Watch = new Stopwatch();
         uint m_For = uint.MaxValue;
@@ -218,12 +218,14 @@ namespace OpenSquare.Presentation.Underground
                 m_Normals.Add(new Vector3(v.Normal.X, v.Normal.Y, v.Normal.Z));
                 m_A.Add(new Vector4(v.Light.X, v.Light.Y, v.Light.Z, v.Light.W));
                 m_B.Add(new Vector4(v.Colour.X, v.Colour.Y, v.Colour.Z, v.Colour.W));
+                m_C.Add(new Vector4(v.Place.X, v.Place.Y, v.Place.Z, v.Place.W));
             }
 
             s.Walls.SetVertices(m_Vertices);
             s.Walls.SetNormals(m_Normals);
             s.Walls.SetUVs(0, m_A);
             s.Walls.SetUVs(1, m_B);
+            s.Walls.SetUVs(2, m_C);
             s.Walls.SetTriangles(m_Indices, 0, calculateBounds: true);
 
             m_Cells.Clear();
@@ -236,6 +238,7 @@ namespace OpenSquare.Presentation.Underground
             s.Dark.SetUVs(2, m_C);
             s.Dark.SetUVs(3, m_D);
             s.Dark.SetUVs(4, m_E);
+            s.Dark.SetUVs(5, m_F);
             s.Dark.SetTriangles(m_Indices, 0, calculateBounds: true);
 
             if (bore.Room)
@@ -256,6 +259,7 @@ namespace OpenSquare.Presentation.Underground
             m_C.Clear();
             m_D.Clear();
             m_E.Clear();
+            m_F.Clear();
             m_Indices.Clear();
         }
 
@@ -277,7 +281,8 @@ namespace OpenSquare.Presentation.Underground
                 m_B.Add(new Vector4(c.B.X, c.B.Y, c.B.Z, c.B.W));
                 m_C.Add(new Vector4(c.NormalA.X, c.NormalA.Y, c.NormalB.X, c.NormalB.Y));
                 m_D.Add(new Vector4(c.HalfWidth, c.Floor, c.Roof, c.Lamps));
-                m_E.Add(new Vector2(c.HalfWidthB, 0f));
+                m_E.Add(new Vector4(c.HalfWidthB, c.AlongA, c.AlongB, c.Spacing));
+                m_F.Add(new Vector2(c.Lamp.X, c.Lamp.Y));
             }
 
             foreach (int i in s_Block) m_Indices.Add(first + i);
