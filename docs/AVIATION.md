@@ -1025,7 +1025,9 @@ taxiway" (click along its centre line from the runway or another taxiway,
 Enter finishes); "draw an apron" (its corners, Enter closes it); "place a
 stand" (its middle, then the way the nose points; the submenu's rows set
 its kind and code letter, which taxiways drawn take too); "convert to
-parts"; and the old types' tools and "Close an airport" as before.
+parts"; and the old types' tools and "Close an airport" as before. The
+submenu shows only the rows the tool in hand reads (issue #1719,
+`WorksOptions`).
 
 **The buildings** (issue #1428, `AirportPlacing`; the tools in
 `PathToolsHud.AirportBuildings`) each have a tile with their model's
@@ -1545,8 +1547,8 @@ sights, meals, shops and events, counted among the tourists. They come and leave
 plane. The parties are drawn again from the seed and the day, so nothing is
 saved. Their room price is the hotel firm's and pays the city no tax yet.
 
-**Staff by employer** (#1452). `airport staff` and a row of the airport
-submenu show the posts of the airport in view by employer, with an icon and
+**Staff by employer** (#1452). `airport staff` and a row of the submenu, there
+with any airport tool in hand as the inside view's is, show the posts of the airport in view by employer, with an icon and
 a name for each (`AirportEmployers`), the firms on airport land and the border and customs
 officers among them.
 
