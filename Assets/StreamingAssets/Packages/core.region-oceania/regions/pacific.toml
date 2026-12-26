@@ -8,6 +8,7 @@ buildings = "Oceania"
 region = "oceania"
 picture = "core.region-oceania/pacific-fale"
 traffic = "left"
+traffic_exceptions = ["VU", "PW", "FM", "MH"]   # these keep right
 packages = ["core.region-oceania", "core.europe-signs", "core.vehicles-trams"]
 
 [markings]

@@ -91,10 +91,46 @@ namespace OpenSquare.Tests.EditMode
             foreach ((string id, int _, int carriers) in Articulated)
             {
                 AssetDefinition a = Asset(id);
-                if (a.Mode != VehicleMode.Rail || id == "core.europe-vehicles/tram") continue;
-                int each = a.Spec.RunningGear == RunningGear.CentralRail ? 1 : 2;
+                if (a.Mode != VehicleMode.Rail) continue;
+                int each = a.Spec.RunningGear == RunningGear.CentralRail || id == "core.europe-vehicles/tram" ? 1 : 2;
                 Assert.That(a.Spec.Axles, Is.EqualTo(carriers * each), id);
             }
+        }
+
+        /// <summary>The doors a side that are drawn are those the file counts, which the time at a stop follows (#1341).</summary>
+        [TestCase("core.europe-vehicles/tram", 2)]
+        [TestCase("core.vehicles-france/fr-articulated-bus", 1)]
+        public void TheDrawnDoorsAreTheCountedOnes(string id, int sides)
+        {
+            int drawn = Model(id).NodeNames.Count(n => n.StartsWith("door-z", StringComparison.Ordinal));
+            Assert.That(drawn, Is.EqualTo(Asset(id).Spec.Doors * sides), id);
+        }
+
+        /// <summary>A bendy trolleybus's poles stand on its rear body and turn with it, instead of sweeping over it from the front one (#1341).</summary>
+        [TestCase("core.europe-vehicles/articulated-trolleybus")]
+        [TestCase("core.europe-vehicles/articulated-trolleybus-lh")]
+        public void TheTrolleyPolesTurnWithTheRearBody(string id)
+        {
+            GltfInfo model = Model(id);
+            Assert.That(model.Sections[2].MaxY, Is.GreaterThan(3.8), $"{id}: the poles");
+            Assert.That(model.Sections[1].MaxY, Is.LessThan(3.5), $"{id}: only the equipment on the front body's roof");
+        }
+
+        /// <summary>A description that gives the vehicle's length gives the model's, to the metre (#1341).</summary>
+        [Test]
+        public void TheTextsGiveTheModelsLengths()
+        {
+            var wrong = new List<string>();
+            foreach ((string id, int _, int _) in Articulated)
+            {
+                AssetDefinition a = Asset(id);
+                System.Text.RegularExpressions.Match said = System.Text.RegularExpressions.Regex.Match(a.Description, @"^An? (\d+(?:\.\d+)?) m ");
+                if (!said.Success) continue;
+                double metres = double.Parse(said.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                if (Math.Abs(metres - a.DepthMetres) >= 1.0) wrong.Add($"{id}: {metres} m in the text, {a.DepthMetres} m drawn");
+            }
+
+            Assert.That(wrong, Is.Empty, string.Join("\n", wrong));
         }
 
         [Test]

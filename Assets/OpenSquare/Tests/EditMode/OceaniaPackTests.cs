@@ -91,7 +91,12 @@ namespace OpenSquare.Tests
                 RegionKit kit = RegionKit.Parse($"{PackId}: {path}", package.ReadText(path), errors);
                 Assert.That(errors, Is.Empty, string.Join("\n", errors));
                 Assert.That(kit.Region, Is.EqualTo("oceania"), path);
-                Assert.That(kit.Traffic, Is.EqualTo(TrafficSide.Left), path);
+                string[] right = { "VU", "PW", "FM", "MH" }; // the islands that keep right (#1503)
+                foreach (string country in kit.Countries)
+                {
+                    Assert.That(kit.TrafficIn(country), Is.EqualTo(right.Contains(country) ? TrafficSide.Right : TrafficSide.Left), country);
+                }
+
                 Assert.That(ids, Has.Member(kit.Picture), path);
                 foreach (KeyValuePair<string, string> m in kit.Models) Assert.That(ids, Has.Member(m.Value), $"{path} [{m.Key}]");
                 kits++;

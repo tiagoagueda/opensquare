@@ -1663,6 +1663,7 @@ packages = ["core.europe-signs", "core.vehicles-united-states"]   # packages the
 region = "north-america"         # optional (#962): the world region the kit is of; left out, the region of its countries
 picture = "core.kit-us/strip-mall"   # optional (an example id): an asset whose picture stands for the region on the new-game page
 traffic = "right"                # optional: "left" or "right", the side a new game on the kit's country drives on
+# traffic_exceptions = ["VU"]    # optional (#1503): those of the kit's countries that drive on the other side
 calendar = "core.festive/north-america"   # optional (#761, #785): its festive lights and city events, "Region calendars" below
 
 [signs]                          # speed limit signs of its own (SpeedSignStyle); or, above the first table,
@@ -1751,7 +1752,9 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
   game saved before its kit had a currency shows it once loaded. Only how money is written changes, never an
   amount. The keys are the ruleset's ([RULESETS.md](RULESETS.md#currency)).
 - **`traffic`.** A new game on the kit's country drives on that side when the player left the
-  sides at their defaults. A save keeps its own sides.
+  sides at their defaults. A save keeps its own sides. A kit for several countries lists those that
+  drive on the other side in `traffic_exceptions` (#1503): the Pacific kit keeps left, and Vanuatu,
+  Palau, Micronesia and the Marshall Islands keep right.
 - **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
   names no countries.
 - **Not in a kit yet:** rail gauges. Which assets show is the asset's
