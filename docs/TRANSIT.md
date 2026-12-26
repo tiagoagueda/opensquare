@@ -2830,13 +2830,16 @@ splits it (below).
 - **What carries it (#1609).** Each face brings what a side platform does
   there (`PlatformSites.BuildIsland`: a viaduct's deck widened, a box or a
   cavern, a cutting), dug beside the track where it stands once moved. A
-  resize digs what is left, and what was dug before counts in its price. An
-  island is refused where a side platform is, with the same reason (a cutting
-  too deep, a bridge that does not widen or a shared deck, a box too shallow
-  or too deep): `PlatformSites.OfferIsland` judges both faces for the preview,
-  the drawing and the resize, before anything is moved, dug or paid. An island
-  already standing past a limit stays; its resize is judged as a side
-  platform's.
+  resize digs what is left, and what was dug before counts in its price. The
+  near face is dug first and the far one's volume and price are what is left
+  then (`Terraformer.MeasureCorridorAfter`), so the slope both would cut is
+  counted once (#1709). The card names what carries the faces and their upkeep
+  a year, as a side platform's does. An island is refused where a side
+  platform is, with the same reason (a cutting too deep, a bridge that does
+  not widen or a shared deck, a box too shallow or too deep):
+  `PlatformSites.OfferIsland` judges both faces for the preview, the drawing
+  and the resize, before anything is moved, dug or paid. An island already
+  standing past a limit stays; its resize is judged as a side platform's.
 - **Saved** in the platform's block `platforms.island` ([SAVES.md](SAVES.md):
   the other face and whether its track was moved or split, version 2);
   a face whose other face did not load becomes a side platform.
@@ -3537,14 +3540,26 @@ plant, so it costs about what the old one did). On the surface the tube
 station's hall opens straight onto its platform; the same preset on tube
 track in a tunnel gets two escalators and a lift from the hall at the
 street down to the platform instead (`PresetHallWays`, #1513), priced as
-parts, so it opens with its two separate ways out. Platforms
+parts, so it opens with its two separate ways out. The ordinary, main and
+high-speed stations do the same from their building, in a tunnel and on a
+viaduct (#1708). There their crossing moves too: the main station's
+underpass and the high-speed one's concourse become a concourse over the
+platforms inside the box, or one over the tracks of the viaduct, and each
+platform it joins has a lift to it and, in a tunnel, two stairs or
+escalators, so every platform is reached step-free and has two ways out.
+Refused is only what cannot be built: escalators too long to have one end
+at the platform and the other in the building (about 44 m deep or 36 m
+high for the ordinary station's 160 m platform, more for the longer ones),
+and a tunnel with no room for the concourse over its platforms. On the
+ground nothing changes. Platforms
 are side platforms (presets with islands, #1397, come later); a preset's
 pre-modelled units show once the parts are drawn.
 
 Tested by `StationPresetTests` (.NET: the format, fitting, pricing, copying
 and the shipped files), `StationPresetPlacingTests` (Unity: placing, undo,
-exemption and converting) and `StationCopyTests` (Unity: a drawn station
-copied and put down on another track).
+exemption and converting), `StationPresetWholeTests` (Unity: whole or not at
+all, what carries it, and its ways in a tunnel and on a viaduct) and
+`StationCopyTests` (Unity: a drawn station copied and put down on another track).
 
 Not yet: the generic presets (G1–G12), real landmark presets, depot
 presets, presets that bring their own track, and copying a station with
