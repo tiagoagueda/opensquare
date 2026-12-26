@@ -90,6 +90,13 @@ def rows(entry, solids):
     return out
 
 
+def is_frame(places):
+    """Whether supports stand round a middle, as the four legs of a frame do, and not in one line."""
+    (ax, az), (bx, bz) = places[0], places[-1]
+    long = math.hypot(bx - ax, bz - az)
+    return long > 0 and max(abs((bx - ax) * (z - az) - (bz - az) * (x - ax)) / long for x, z in places) > 3.0
+
+
 def misturned(entry, solids):
     """The turned foundations that do not lie as their piers do: the long side of one under several boxes runs along the
     line that joins them; under a single box the bridge runs along its own z axis, so another support lies that way."""
@@ -104,6 +111,9 @@ def misturned(entry, solids):
             ways, own = [(ends[-1][0] - ends[0][0], ends[-1][1] - ends[0][1])], heading if g["length_m"] > g["width_m"] else heading + 90
             if max(g["width_m"], g["length_m"]) < 1.25 * min(g["width_m"], g["length_m"]):
                 ways += [(-ways[0][1], ways[0][0])]  # near enough square: either side may be the long one
+            if is_frame(ends):  # legs at its corners: the outermost two are a diagonal, so go by its sides
+                sides = [min(((b[0] - c[0], b[1] - c[1]) for c in ends if c != b), key=lambda w: math.hypot(*w)) for b in ends]
+                ways = sides + [(-dz, dx) for dx, dz in sides]
         else:
             ways, own = [(b - x, c - z) for _, _, b, c in found if (b, c) != (x, z)], heading
             ways = sorted(ways, key=lambda w: math.hypot(*w))[:6]

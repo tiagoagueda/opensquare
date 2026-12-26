@@ -70,6 +70,13 @@ class Foundations(unittest.TestCase):
             self.assertEqual(len(bf.misturned(one, single)), wrong, heading)
             self.assertEqual(len(bf.misturned(two, pairs)), wrong, heading)
 
+    def test_a_frame_goes_by_its_sides(self):
+        # Four legs 25 m apart across and 20 m along, turned 4 degrees: Great Seto's pier 4P. Its diagonal says 39.
+        legs = [[35.16, -93.94, 1.9, 1.9, 73.0], [10.21, -92.24, 1.9, 1.9, 73.0], [36.44, -73.76, 1.9, 1.9, 73.0], [11.47, -72.46, 1.9, 1.9, 73.0]]
+        for heading, wrong in ((5, 0), (-5, 0), (25, 1), (-20, 1), (39, 1)):
+            entry = {"groups": [{"name": "frame", "solids": [[0, 1, 2, 3]], "per": "pier", "width_m": 34, "length_m": 36, "depth_m": 10, "heading_deg": heading}]}
+            self.assertEqual(len(bf.misturned(entry, legs)), wrong, heading)
+
     def test_join_replaces_and_keeps(self):
         data = bf.DATA
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):

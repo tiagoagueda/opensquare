@@ -7,7 +7,7 @@ Sizes are in metres: across the bridge, along it, and the depth below the ground
 water. *Published* figures are in the source; *derived* ones are worked out from published figures, as the data's notes say;
 *estimated* ones are ours, from the structure, the ground and the period.
 
-129 assets, 2461 foundations: 132 published, 1028 derived, 1301 estimated.
+129 assets, 2592 foundations: 132 published, 1028 derived, 1432 estimated.
 
 ## 25 de Abril Bridge
 
@@ -141,8 +141,13 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 |---|---:|---|---:|---:|---:|---|---|
 | Brooklyn tower | 1 | pneumatic timber caisson on sand and gravel | 51.2 | 31.1 | 16.1 | derived | [myegian.sites.northeastern.edu](<https://myegian.sites.northeastern.edu/files/2022/10/Seismic-Soil-Foundation-Investigation-of-the-Brooklyn-Bridge.pdf>) |
 | Manhattan tower | 1 | pneumatic timber caisson on hardpan over gneiss | 52.4 | 31.1 | 12.5 | derived | [archive.org](<https://archive.org/details/pneumatictowerfo00roeb>) |
-| Brooklyn anchorage | 1 | masonry block on a timber grillage | 36.4 | 93.1 | 4 | derived | [myegian.sites.northeastern.edu](<https://myegian.sites.northeastern.edu/files/2022/10/Seismic-Soil-Foundation-Investigation-of-the-Brooklyn-Bridge.pdf>) |
-| Manhattan anchorage | 1 | masonry block on a timber grillage | 36.4 | 64.3 | 4 | derived | [myegian.sites.northeastern.edu](<https://myegian.sites.northeastern.edu/files/2022/10/Seismic-Soil-Foundation-Investigation-of-the-Brooklyn-Bridge.pdf>) |
+| Brooklyn anchorage | 1 | masonry block on a timber grillage | 36.4 | 40.2 | 4 | derived | [myegian.sites.northeastern.edu](<https://myegian.sites.northeastern.edu/files/2022/10/Seismic-Soil-Foundation-Investigation-of-the-Brooklyn-Bridge.pdf>) |
+| Manhattan anchorage | 1 | masonry block on a timber grillage | 36.4 | 40.2 | 4 | derived | [myegian.sites.northeastern.edu](<https://myegian.sites.northeastern.edu/files/2022/10/Seismic-Soil-Foundation-Investigation-of-the-Brooklyn-Bridge.pdf>) |
+| Brooklyn approach's masonry behind the anchorage | 1 | masonry walls on spread footings | 10.2 | 22 | 4 | estimated | [openstreetmap.org](<https://www.openstreetmap.org/way/888759002>) |
+| Brooklyn approach's masonry behind the anchorage | 1 | masonry walls on spread footings | 10 | 32.4 | 4 | estimated | [openstreetmap.org](<https://www.openstreetmap.org/way/888759002>) |
+| Brooklyn approach's masonry behind the anchorage | 1 | masonry walls on spread footings | 10.2 | 42.5 | 4 | estimated | [openstreetmap.org](<https://www.openstreetmap.org/way/888759002>) |
+| Manhattan approach's masonry behind the anchorage | 1 | masonry walls on spread footings | 15.2 | 19.5 | 4 | estimated | [openstreetmap.org](<https://www.openstreetmap.org/way/888759002>) |
+| Manhattan approach's masonry behind the anchorage | 1 | masonry walls on spread footings | 15.2 | 13.5 | 4 | estimated | [openstreetmap.org](<https://www.openstreetmap.org/way/888759002>) |
 
 ## Charles Bridge
 
@@ -260,8 +265,8 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 | south pylons S1 and S2 | 4 | footings on rock | 9.8 | 11 | 5 | estimated | [archive.org](<https://archive.org/details/goldengatebridge1970gold>) |
 | north pylons N1 and N2 | 4 | footings on sandstone | 9.8 | 11 | 5 | estimated | [archive.org](<https://archive.org/details/goldengatebridge1970gold>) |
 | Marin anchorage | 1 | two gravity blocks in rock | 45.7 | 45.7 | 15 | estimated | [archive.org](<https://archive.org/details/goldengatebridge1970gold>) |
-| at x -13.7, z -1174.4 | 1 | gravity block in serpentine | 18.3 | 45.7 | 36.7 | derived | [archive.org](<https://archive.org/details/goldengatebridge1970gold>) ; [epqs.nationalmap.gov](<https://epqs.nationalmap.gov/v1/json>) |
-| at x 13.7, z -1174.4 | 1 | gravity block in serpentine | 18.3 | 45.7 | 18.7 | derived | [archive.org](<https://archive.org/details/goldengatebridge1970gold>) ; [epqs.nationalmap.gov](<https://epqs.nationalmap.gov/v1/json>) |
+| San Francisco anchorage, east block | 1 | gravity block in serpentine | 18.3 | 45.7 | 36.7 | derived | [archive.org](<https://archive.org/details/goldengatebridge1970gold>) ; [epqs.nationalmap.gov](<https://epqs.nationalmap.gov/v1/json>) |
+| San Francisco anchorage, west block | 1 | gravity block in serpentine | 18.3 | 45.7 | 18.7 | derived | [archive.org](<https://archive.org/details/goldengatebridge1970gold>) ; [epqs.nationalmap.gov](<https://epqs.nationalmap.gov/v1/json>) |
 
 ## Great Belt East Bridge, Sprogoe approach
 
@@ -269,7 +274,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| end pier, on the anchor block | 1 | shares the suspension bridge's anchor block caisson | 54.5 | 61.5 | 12 | derived | [scribd.com](<https://www.scribd.com/document/150340934/04-N-J-Gimsing>) |
+| anchor block, the part under the approach | 1 | gravity caisson on two wedges of compacted stone | 54.5 | 87.75 | 12 | derived | [scribd.com](<https://www.scribd.com/document/150340934/04-N-J-Gimsing>) |
 | approach piers | 7 | gravity caisson on a crushed stone bed | 24 | 18 | 4 | estimated | [trid.trb.org](<https://trid.trb.org/view/375866>) |
 | shore end | 1 | abutment, spread footing | 32 | 12 | 5 | estimated |  |
 
@@ -280,7 +285,8 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
 | shore end | 1 | abutment, spread footing | 32 | 12 | 5 | estimated |  |
-| approach piers | 7 | gravity caisson on a crushed stone bed | 24 | 18 | 4 | estimated | [trid.trb.org](<https://trid.trb.org/view/375866>) |
+| approach piers | 6 | gravity caisson on a crushed stone bed | 24 | 18 | 4 | estimated | [trid.trb.org](<https://trid.trb.org/view/375866>) |
+| joint pier (half) | 1 | gravity caisson on a crushed stone bed | 24 | 9 | 4 | estimated | [trid.trb.org](<https://trid.trb.org/view/375866>) |
 
 ## Great Belt East Bridge, Zealand approach 2
 
@@ -288,8 +294,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| approach piers | 6 | gravity caisson on a crushed stone bed | 24 | 18 | 4 | estimated | [trid.trb.org](<https://trid.trb.org/view/375866>) |
-| end pier, on the anchor block | 1 | shares the suspension bridge's anchor block caisson | 54.5 | 61.5 | 12 | derived | [scribd.com](<https://www.scribd.com/document/150340934/04-N-J-Gimsing>) |
+| approach piers | 5 | gravity caisson on a crushed stone bed | 24 | 18 | 4 | estimated | [trid.trb.org](<https://trid.trb.org/view/375866>) |
+| joint pier (half) | 1 | gravity caisson on a crushed stone bed | 24 | 9 | 4 | estimated | [trid.trb.org](<https://trid.trb.org/view/375866>) |
+| anchor block, the part under the approach | 1 | gravity caisson on two wedges of compacted stone | 54.5 | 87.75 | 12 | derived | [scribd.com](<https://www.scribd.com/document/150340934/04-N-J-Gimsing>) |
 
 ## Great Belt East Bridge, suspension bridge
 
@@ -298,7 +305,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
 | pylons | 2 | cellular gravity caisson on a crushed stone bed | 78 | 35 | 10 | derived | [wowessays.com](<https://www.wowessays.com/free-samples/good-the-great-belt-east-bridge-term-paper-example/>) |
-| anchor blocks | 2 | gravity caisson on two wedges of compacted stone | 54.5 | 121.5 | 12 | derived | [scribd.com](<https://www.scribd.com/document/150340934/04-N-J-Gimsing>) |
+| anchor blocks, the part under the suspension bridge | 2 | gravity caisson on two wedges of compacted stone | 54.5 | 33.75 | 12 | derived | [scribd.com](<https://www.scribd.com/document/150340934/04-N-J-Gimsing>) |
 
 ## Great Seto Bridge, Hitsuishijima Bridge
 
@@ -567,24 +574,33 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
 | Wasserturm | 1 | masonry on a timber pile grid | 15.4 | 15.3 | 6 | estimated |  |
-| at x 51.74, z -57.67 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x 44.27, z -52.21 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x 36.8, z -46.76 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x 29.33, z -41.3 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x 21.86, z -35.85 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x 7.64, z -21.16 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -3.74, z -5.1 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -8.35, z 1.72 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -12.96, z 8.54 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -17.57, z 15.36 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -22.19, z 22.18 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -26.8, z 29 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -31.41, z 35.81 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -36.02, z 42.63 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -40.64, z 49.45 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -45.25, z 56.27 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -49.86, z 63.09 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
-| at x -54.47, z 69.91 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 57.82, z -73.96 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 58.3, z -70.19 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 58.76, z -66.62 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 59.2, z -63.15 | 1 | yoke of two stone posts | 4 | 1.4 | 3 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 50.24, z -56.58 | 1 | yoke of two stone posts | 4 | 1.4 | 3 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 41.28, z -50.03 | 1 | yoke of two stone posts | 4 | 1.4 | 3 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 32.32, z -43.48 | 1 | yoke of two stone posts | 4 | 1.4 | 3 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 23.35, z -36.94 | 1 | yoke of two stone posts | 4 | 1.4 | 3 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 14.4, z -30.39 | 1 | yoke of two stone posts | 4 | 1.4 | 3 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 7.64, z -21.15 | 1 | yoke of two stone posts | 4 | 1.4 | 3 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x 0.88, z -11.91 | 1 | yoke of two stone posts | 4 | 1.4 | 3 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -2.99, z -6.2 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -6.86, z -0.48 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -10.72, z 5.23 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -14.59, z 10.95 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -18.4, z 16.58 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -22.21, z 22.21 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -26.07, z 27.93 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -29.88, z 33.56 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -33.69, z 39.19 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -37.17, z 44.33 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -38.18, z 45.82 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -43.72, z 54.02 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -44.73, z 55.51 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -48.54, z 61.14 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -52.13, z 66.44 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
+| at x -55.71, z 71.74 | 1 | yoke of driven oak piles | 3.6 | 1.2 | 5 | estimated | [luzernerzeitung.ch](<https://www.luzernerzeitung.ch/zentralschweiz/luzern/luzern-drei-joche-der-kapellbruecke-werden-erneuert-fuer-170000-franken-ld.2230665>) |
 
 ## Lions Gate Bridge
 
@@ -613,7 +629,8 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| river piers | 19 | masonry pier on a steel pneumatic caisson | 12 | 6.5 | 25 | derived | [entreprises-coloniales.fr](<https://www.entreprises-coloniales.fr/inde-indochine/Dayde-Indo-Chine.pdf>) |
+| river piers | 18 | masonry pier on a steel pneumatic caisson | 12 | 6.5 | 25 | derived | [entreprises-coloniales.fr](<https://www.entreprises-coloniales.fr/inde-indochine/Dayde-Indo-Chine.pdf>) |
+| abutments | 2 | masonry abutment on the bank | 14 | 15 | 8 | estimated |  |
 
 ## Ma Wan Viaduct
 
@@ -633,8 +650,10 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 | south pylon | 1 | 24 bored piles of 2.2 m | 45 | 20 | 110 | published | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
 | north anchorage | 1 | round shaft in diaphragm walls, gravity anchor block | 50 | 50 | 56 | published | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
 | south anchorage, with the viaduct pier on it | 1 | round shaft in diaphragm walls, gravity anchor block | 50 | 50 | 56 | published | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
-| north cantilever piers N15 to N13 | 3 | about 12 bored piles of 2.0 m, joined by a cap | 18 | 13 | 60 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
-| south viaduct piers | 7 | about 5 bored piles, joined by a cap | 14 | 8 | 65 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
+| north cantilever piers N15 and N14 | 2 | about 12 bored piles of 2.0 m, joined by a cap | 18 | 13 | 60 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
+| joint pier N13 (half) | 1 | about 12 bored piles of 2.0 m, joined by a cap | 18 | 10.5 | 60 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
+| south viaduct piers S1 to S6 | 6 | about 5 bored piles, joined by a cap | 14 | 8 | 65 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
+| joint pier S8 (half) | 1 | about 5 bored piles, joined by a cap | 14 | 6.55 | 65 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
 
 ## Maputo-Katembe Bridge, north viaduct
 
@@ -642,7 +661,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| cantilever pier N13 | 1 | about 12 bored piles of 2.0 m, joined by a cap | 18 | 13 | 60 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
+| cantilever pier N13, joint (half) | 1 | about 12 bored piles of 2.0 m, joined by a cap | 18 | 10.5 | 60 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
 | cantilever pier N12 | 1 | about 12 bored piles of 2.0 m, joined by a cap | 18 | 13 | 60 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
 | cantilever pier N11 | 1 | about 12 bored piles of 2.0 m, joined by a cap | 18 | 13 | 60 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
 | cantilever pier N10 | 1 | about 12 bored piles of 2.0 m, joined by a cap | 18 | 13 | 60 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
@@ -663,7 +682,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| pier of the 45 m spans S8 | 1 | about 5 bored piles, joined by a cap | 14 | 8 | 65 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
+| pier of the 45 m spans S8, joint (half) | 1 | about 5 bored piles, joined by a cap | 14 | 6.55 | 65 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
 | pier of the 45 m spans S9 | 1 | about 5 bored piles, joined by a cap | 14 | 8 | 65 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
 | pier of the 45 m spans S10 | 1 | about 5 bored piles, joined by a cap | 14 | 8 | 65 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
 | pier of the 45 m spans S11 | 1 | about 5 bored piles, joined by a cap | 14 | 8 | 65 | derived | [tu-dresden.de](<https://tu-dresden.de/bu/bauingenieurwesen/imb/ressourcen/dateien/veranstaltungen/dbbs/29_dbbs/DBBS2019_03-Seitz-Pohl.pdf>) |
@@ -791,8 +810,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| anchor and side span piers | 1 | concrete caisson in a pit in the limestone | 24 | 22 | 7 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
-| approach piers | 11 | concrete caisson in a pit in the limestone | 24 | 20 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| joint pier (half) | 1 | concrete caisson in a pit in the limestone | 24 | 11 | 7 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| approach piers | 10 | concrete caisson in a pit in the limestone | 24 | 20 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| joint pier (half) | 1 | concrete caisson in a pit in the limestone | 24 | 10 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
 
 ## Oresund Bridge, Danish approach 2
 
@@ -800,7 +820,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| approach piers | 1 | concrete caisson in a pit in the limestone | 24 | 20 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| joint pier (half) | 1 | concrete caisson in a pit in the limestone | 24 | 10 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
 | approach piers | 10 | concrete caisson in a pit in the limestone | 20 | 18 | 7 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
 | shore end | 1 | abutment, spread footing | 26 | 12 | 5 | estimated |  |
 
@@ -812,7 +832,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 |---|---:|---|---:|---:|---:|---|---|
 | shore end | 1 | abutment, spread footing | 26 | 12 | 5 | estimated |  |
 | approach piers | 12 | concrete caisson in a pit in the limestone | 20 | 18 | 7 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
-| approach piers | 1 | concrete caisson in a pit in the limestone | 24 | 20 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| joint pier (half) | 1 | concrete caisson in a pit in the limestone | 24 | 10 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
 
 ## Oresund Bridge, Swedish approach 2
 
@@ -820,8 +840,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| approach piers | 14 | concrete caisson in a pit in the limestone | 24 | 20 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
-| anchor and side span piers | 1 | concrete caisson in a pit in the limestone | 24 | 22 | 7 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| approach piers | 13 | concrete caisson in a pit in the limestone | 24 | 20 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| joint pier (half) | 1 | concrete caisson in a pit in the limestone | 24 | 10 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| joint pier (half) | 1 | concrete caisson in a pit in the limestone | 24 | 11 | 7 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
 
 ## Oresund Bridge, cable-stayed bridge
 
@@ -830,7 +851,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
 | pylons | 2 | concrete caisson in a pit in the limestone | 37.2 | 35 | 8 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
-| anchor and side span piers | 4 | concrete caisson in a pit in the limestone | 24 | 22 | 7 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| anchor and side span piers | 2 | concrete caisson in a pit in the limestone | 24 | 22 | 7 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| joint pier (half) | 1 | concrete caisson in a pit in the limestone | 24 | 11 | 7 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
+| joint pier (half) | 1 | concrete caisson in a pit in the limestone | 24 | 11 | 7 | derived | [hencherassociates.com](<https://www.hencherassociates.com/app/download/5810024336/Hencher>),+2009,+TECHNICAL_TRENDS_FOR_LONG_SPAN_BRIDGE_FOUNDATIONS.pdf |
 
 ## Padma Bridge
 
@@ -864,7 +887,8 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 35 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| viaduct piers | 34 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 8.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
 
 ## Penang Bridge, island viaduct 1 (1985)
 
@@ -872,7 +896,8 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 35 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| viaduct piers | 34 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 8.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
 
 ## Penang Bridge, island viaduct 2
 
@@ -880,7 +905,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 35 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| viaduct piers | 33 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 8.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier with the main span (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 9.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
 
 ## Penang Bridge, island viaduct 2 (1985)
 
@@ -888,7 +915,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 35 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| viaduct piers | 33 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 8.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier with the main span (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 28 | 9.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
 
 ## Penang Bridge, main span
 
@@ -897,7 +926,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
 | pylon piers | 2 | pile group, one foundation under the pair of pylons | 42 | 18 | 55 | estimated |  |
-| side span end piers | 2 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 28 | 12 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| side span end piers (half) | 2 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 28 | 9.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
 
 ## Penang Bridge, mainland viaduct 1
 
@@ -905,7 +934,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 22 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| viaduct piers | 20 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier with the main span (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 9.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 8.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
 
 ## Penang Bridge, mainland viaduct 1 (1985)
 
@@ -913,7 +944,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 22 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| viaduct piers | 20 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier with the main span (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 28 | 9.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 8.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
 
 ## Penang Bridge, mainland viaduct 2
 
@@ -921,7 +954,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 37 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| viaduct piers | 35 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 8.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 8.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
 
 ## Penang Bridge, mainland viaduct 2 (1985)
 
@@ -929,7 +964,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 37 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| viaduct piers | 35 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 8.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 8.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
 
 ## Penang Bridge, mainland viaduct 3
 
@@ -937,7 +974,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 51 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| viaduct piers | 49 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 8.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 8.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
 
 ## Penang Bridge, mainland viaduct 3 (1985)
 
@@ -945,7 +984,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 51 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| viaduct piers | 49 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 8.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 8.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
 
 ## Penang Bridge, mainland viaduct 4
 
@@ -953,7 +994,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 9 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| viaduct piers | 7 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 8.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 8.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
 
 ## Penang Bridge, mainland viaduct 4 (1985)
 
@@ -961,7 +1004,9 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 9 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| viaduct piers | 7 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 8.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 8.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
 
 ## Penang Bridge, mainland viaduct 5
 
@@ -969,7 +1014,8 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 8 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| viaduct piers | 7 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 11 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles; bored piles outside them since 2009 | 32 | 8.7 | 50 | estimated | [hssgroup.com.my](<https://www.hssgroup.com.my/?p=11794>) |
 
 ## Penang Bridge, mainland viaduct 5 (1985)
 
@@ -977,7 +1023,8 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct piers | 8 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| viaduct piers | 7 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 11 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
+| joint pier (half) | 1 | group of raked prestressed spun concrete piles, up to 1 m, friction piles | 24 | 8.7 | 50 | estimated | [core.ac.uk](<https://core.ac.uk/download/326241277.pdf>) |
 
 ## Ponte Vecchio
 
@@ -1015,16 +1062,15 @@ Nothing is below ground: it floats.
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
 | steel span piers | 1 | cap on 40 piles of 1.80 m | 28.7 | 17.9 | 29 | published | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 33 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 33 m into the bed, 3 rows | 3 | cap on piles of 1.80 m | 17.9 | 10.7 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 31 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 31 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 34 m into the bed, 3 rows | 2 | cap on piles of 1.80 m | 17.9 | 10.7 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 34 m into the bed, 3 rows | 3 | cap on piles of 1.80 m | 17.9 | 10.7 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 36 m into the bed, 3 rows | 2 | cap on piles of 1.80 m | 17.9 | 10.7 | 36 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 37 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 37 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 38 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 38 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 39 m into the bed, 3 rows | 2 | cap on piles of 1.80 m | 17.9 | 10.7 | 39 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 33 m into the bed, 2 rows | 4 | cap on piles of 1.80 m | 17.9 | 7.1 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 34 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 27 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 27 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 27 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 27 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 33 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 14 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 6 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 6 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | piers on the shore or an island | 2 | footings on rock or residual soil | 12 | 6 | 5 | estimated |  |
@@ -1035,7 +1081,7 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| piers on the shore or an island | 2 | footings on rock or residual soil | 12 | 6 | 5 | estimated |  |
+| piers on the shore or an island | 3 | footings on rock or residual soil | 12 | 6 | 5 | estimated |  |
 | bay piers, piles 9 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 9 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 11 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 11 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 14 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
@@ -1054,8 +1100,8 @@ Nothing is below ground: it floats.
 | bay piers, piles 12 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 12 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 15 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 15 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 14 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 8 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 8 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| piers on the shore or an island | 1 | footings on rock or residual soil | 12 | 6 | 5 | estimated |  |
+| bay piers, piles 8 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 8 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| piers on the shore or an island | 2 | footings on rock or residual soil | 12 | 6 | 5 | estimated |  |
 
 ## Rio-Niterói Bridge, Rio approach 1
 
@@ -1063,7 +1109,7 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct on the Rio shore | 21 | piles | 12 | 6 | 15 | estimated |  |
+| columns of the viaduct on the Rio shore | 102 | steel piles or Franki piles under a cap | 5 | 5 | 15 | estimated | [engenharia360.com](<https://engenharia360.com/conheca-os-aspectos-tecnicos-da-ponte-rio-niteroi-um-marco-na-engenharia-nacional/>) |
 
 ## Rio-Niterói Bridge, Rio approach 2
 
@@ -1071,8 +1117,9 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| viaduct on the Rio shore | 2 | piles | 12 | 6 | 15 | estimated |  |
-| bay piers, piles 16 m into the bed, 2 rows | 4 | cap on piles of 1.80 m | 17.9 | 7.1 | 16 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| columns of the viaduct on the Rio shore | 10 | steel piles or Franki piles under a cap | 5 | 5 | 15 | estimated | [engenharia360.com](<https://engenharia360.com/conheca-os-aspectos-tecnicos-da-ponte-rio-niteroi-um-marco-na-engenharia-nacional/>) |
+| pier P38 on the Rio shore | 1 | steel piles or Franki piles under a cap | 12 | 6 | 15 | estimated | [engenharia360.com](<https://engenharia360.com/conheca-os-aspectos-tecnicos-da-ponte-rio-niteroi-um-marco-na-engenharia-nacional/>) |
+| bay piers, piles 16 m into the bed, 2 rows | 3 | cap on piles of 1.80 m | 17.9 | 7.1 | 16 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 
 ## Rio-Niterói Bridge, Rio approach 3
 
@@ -1121,21 +1168,20 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| steel span piers | 1 | cap on 40 piles of 1.80 m | 28.7 | 17.9 | 29 | published | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 19 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 19 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 14 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 14 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 17 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 17 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 20 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 20 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 25 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 25 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 34 m into the bed, 2 rows | 2 | cap on piles of 1.80 m | 17.9 | 7.1 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 34 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 30 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 30 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 37 m into the bed, 2 rows | 1 | cap on piles of 1.80 m | 17.9 | 7.1 | 37 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 33 m into the bed, 2 rows | 5 | cap on piles of 1.80 m | 17.9 | 7.1 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 33 m into the bed, 3 rows | 3 | cap on piles of 1.80 m | 17.9 | 10.7 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 33 m into the bed, 3 rows | 7 | cap on piles of 1.80 m | 17.9 | 10.7 | 33 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| bay piers, piles 34 m into the bed, 3 rows | 4 | cap on piles of 1.80 m | 17.9 | 10.7 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 35 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 35 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
-| bay piers, piles 34 m into the bed, 3 rows | 3 | cap on piles of 1.80 m | 17.9 | 10.7 | 34 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 32 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 32 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 | bay piers, piles 31 m into the bed, 3 rows | 1 | cap on piles of 1.80 m | 17.9 | 10.7 | 31 | derived | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
+| steel span piers | 1 | cap on 40 piles of 1.80 m | 28.7 | 17.9 | 29 | published | [informesdelaconstruccion.revistas.csic.es](<https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/2545/2857/3298>) |
 
 ## Rio-Niterói Bridge, navigation spans
 
@@ -1208,8 +1254,14 @@ Nothing is below ground: it floats.
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
 | abutment towers and pylons | 2 | mass concrete on solid sandstone | 70.1 | 48.8 | 5 | derived | [railwaywondersoftheworld.com](<https://railwaywondersoftheworld.com/sydney-harbour.html>) |
-| south approach piers | 4 | concrete piers carried down to solid rock | 42 | 10 | 5 | estimated | [railwaywondersoftheworld.com](<https://railwaywondersoftheworld.com/sydney-harbour.html>) |
-| south end abutment | 1 | footing on rock | 51.7 | 8 | 4 | estimated |  |
+| south approach piers | 8 | concrete piers carried down to solid rock | 10 | 8 | 5 | estimated | [railwaywondersoftheworld.com](<https://railwaywondersoftheworld.com/sydney-harbour.html>) |
+| north approach piers, pair 1 | 2 | concrete piers carried down to solid rock | 10 | 8 | 5 | estimated | [railwaywondersoftheworld.com](<https://railwaywondersoftheworld.com/sydney-harbour.html>) |
+| north approach piers, pair 2 | 2 | concrete piers carried down to solid rock | 10 | 8 | 5 | estimated | [railwaywondersoftheworld.com](<https://railwaywondersoftheworld.com/sydney-harbour.html>) |
+| north approach piers, pair 3 | 2 | concrete piers carried down to solid rock | 10 | 8 | 5 | estimated | [railwaywondersoftheworld.com](<https://railwaywondersoftheworld.com/sydney-harbour.html>) |
+| north approach piers, pair 4 | 2 | concrete piers carried down to solid rock | 10 | 8 | 5 | estimated | [railwaywondersoftheworld.com](<https://railwaywondersoftheworld.com/sydney-harbour.html>) |
+| south walls beyond Argyle Street | 1 | retaining walls on rock | 41 | 19.9 | 2 | estimated |  |
+| south walls and abutment | 1 | retaining walls on rock | 41 | 216.6 | 2 | estimated |  |
+| north abutment | 1 | footing on rock | 52 | 8 | 4 | estimated |  |
 | skewback south west | 1 | arch skewback, concrete in a pit cut in sandstone | 12.2 | 27.4 | 12.2 | published | [railwaywondersoftheworld.com](<https://railwaywondersoftheworld.com/sydney-harbour.html>) |
 | skewback south east | 1 | arch skewback, concrete in a pit cut in sandstone | 12.2 | 27.4 | 12.2 | published | [railwaywondersoftheworld.com](<https://railwaywondersoftheworld.com/sydney-harbour.html>) |
 | skewback north west | 1 | arch skewback, concrete in a pit cut in sandstone | 12.2 | 27.4 | 12.2 | published | [railwaywondersoftheworld.com](<https://railwaywondersoftheworld.com/sydney-harbour.html>) |
@@ -1334,8 +1386,8 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| pylons | 2 | pile cap on 44 bored piles of 2.2 m | 46 | 24 | 80 | derived | [mfcr.cz](<https://www.mfcr.cz/assets/en/media/Dossier-the-Vasco-da-Gama-Bridge-project.pdf>) |
-| side span end piers | 2 | pile cap on bored piles of 2.2 m | 28 | 12 | 60 | derived | [trevispa.com](<https://trevispa.com/DownloadFile.aspx?id=1763>) |
+| pylons | 2 | pile cap on 44 bored piles of 2.2 m | 81 | 20 | 80 | derived | [mfcr.cz](<https://www.mfcr.cz/assets/en/media/Dossier-the-Vasco-da-Gama-Bridge-project.pdf>) |
+| side span piers | 6 | pile cap on bored piles of 2.2 m | 28 | 12 | 60 | derived | [trevispa.com](<https://trevispa.com/DownloadFile.aspx?id=1763>) |
 
 ## Vasco da Gama Bridge, North Viaduct
 
@@ -1351,7 +1403,8 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| columns | 172 | one bored pile of 1.8 or 2.0 m under each column | 3.8 | 2 | 65 | derived | [teixeiraduarteconstrucao.com](<https://teixeiraduarteconstrucao.com/en/projects/vasco-da-gama-bridge/>) |
+| columns in the river | 60 | one bored pile of 2.0 m under each column | 2 | 2 | 65 | derived | [teixeiraduarteconstrucao.com](<https://teixeiraduarteconstrucao.com/en/projects/vasco-da-gama-bridge/>) |
+| columns | 112 | one bored pile of 1.8 m under each column | 1.8 | 1.8 | 65 | derived | [teixeiraduarteconstrucao.com](<https://teixeiraduarteconstrucao.com/en/projects/vasco-da-gama-bridge/>) |
 
 ## Vasco da Gama Bridge, South Viaduct (south)
 
@@ -1359,7 +1412,7 @@ Nothing is below ground: it floats.
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| columns | 176 | one bored pile of 1.8 or 2.0 m under each column | 3.8 | 2 | 65 | derived | [teixeiraduarteconstrucao.com](<https://teixeiraduarteconstrucao.com/en/projects/vasco-da-gama-bridge/>) |
+| columns | 176 | one bored pile of 1.8 m under each column | 1.8 | 1.8 | 65 | derived | [teixeiraduarteconstrucao.com](<https://teixeiraduarteconstrucao.com/en/projects/vasco-da-gama-bridge/>) |
 
 ## Victoria Falls Bridge
 
