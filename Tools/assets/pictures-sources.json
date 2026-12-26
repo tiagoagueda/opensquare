@@ -1411,6 +1411,9 @@
   "glyph/os-bridge-viaduct": {
    "models": {}
   },
+  "glyph/os-driving-sides": {
+   "models": {}
+  },
   "glyph/os-freight-bulk-grab": {
    "models": {}
   },
@@ -1631,6 +1634,15 @@
    "models": {}
   },
   "glyph/os-road-height": {
+   "models": {}
+  },
+  "glyph/os-side-default": {
+   "models": {}
+  },
+  "glyph/os-side-left": {
+   "models": {}
+  },
+  "glyph/os-side-right": {
    "models": {}
   },
   "glyph/os-track-gauntlet": {

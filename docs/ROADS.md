@@ -128,7 +128,8 @@ each join (`FreePaths`, plain .NET); a release builds them all with one
 road drawn by hand, and one undo takes them back. A stroke is at most 1 km.
 
 **Presets** (`RoadPresets`) are written for right-hand traffic and mirrored for
-left-hand traffic (`CrossSection.Mirrored`, strip order reversed). Built in:
+left-hand traffic (`CrossSection.Mirrored`, strip order reversed); which side
+that is may differ from place to place ("Sides by place" below). Built in:
 local street (12 m, the original road), local street with parking, one-way
 street, collector, avenue, rural road, country lane, motorway, pedestrian
 street, narrow street (9 m, setts, 30 km/h), serviced street (local street
@@ -587,6 +588,72 @@ that several kits share.
 
 Not yet: the end of a zone sign, traffic calming, and a zone that streets built later inside it
 join.
+
+## Sides by place
+
+A map has a side of the road for each kind of network (roads, heavy rail,
+light rail, trams, metro), chosen when the game is set up
+(`GameSetup.TrafficSides`). Since issue #1729 that is the map's **default**,
+and places on it may keep to another, as at a border between two countries:
+
+- **An administrative area** (a municipality of the map's territory;
+  [MAPS.md](MAPS.md)) can ask for sides of its own, per kind of network:
+  the default, right, left, or the reverse of the default
+  (`Municipality.Sides`, `DrivingSides`). What is built in the area is laid
+  out for them, by its players too (`TerritoryLayer.SidesAt`).
+- **A stretch** of road or track has its own sides (`SegmentSides`), fixed
+  when it is built. A stretch without any has the map's, so a map with no
+  such area and no painted road works exactly as one always has.
+
+**What stands stays.** Changing an area's sides, or annexing land from an
+area with others, turns no road that stands: only what is built from then
+on. The brush below turns those.
+
+**Across a boundary.** A road or track drawn from one area into another
+whose side differs for its kind of network is cut at the boundary, so there
+is a node for the traffic to change over at. No piece is made shorter than
+`RoadSpec.MinSegmentLength`: where one would be, the longer part's side
+holds for the whole.
+
+**Where two sides meet**, traffic changes over at the node:
+
+- on a **road**, a junction with traffic lights by itself: the two ways
+  cross each other in turns. One-way roads and footpaths just go on;
+- on **double track** (railway or tram), through switches: the tracks
+  cross at grade, and a train waits for the other way's. Single track needs
+  nothing.
+
+A change without waiting, one way over the other on a flyover, is built by
+hand from one-way roads or single tracks.
+
+**The brush** (roads menu, the two crossing arrows; `DrivingSideTool`) is
+only in the scenario editor and in a game with god mode
+(`Cheats.GodModeGovernment`), and leaves the menu in any other game. Hold
+the left button, and every road and track the round brush takes keeps to
+the side chosen: left, right, the reverse of the map's default, or the
+default. It takes what the speed zone brush would (`SpeedZones.Covers`:
+whole stretches between nodes), and `[` and `]` size it the same way (16 to
+500 m). On a street it sets the road and the trams in it together, on a
+railway that railway's kind. "Reverse" is worked out against the map's
+default as it is painted, and the stretch keeps the outcome. Footpaths have
+no side, and the deck of a landmark keeps the one it was built for. A dab
+can be undone for a minute like a build (`UndoDrivingSidesCommand`).
+
+While the brush is open, arrows lie on the roads and tracks in view, each in
+the half its traffic keeps to: a pair on a two-way road, one on a one-way
+road. Those off the map's default are in another colour as well. They grow
+with the height they are seen from, one pair to a patch of ground
+(`DrivingSideArrows`), so a whole city shows no more of them than a street.
+
+**An area's sides** are in the Places manager's Territory tab, under each
+municipality: a button for each kind of network with the picture of its
+choice; a click goes to the next. There too only in the scenario editor and
+in god mode.
+
+Both go through commands that check this themselves
+(`PaintDrivingSideCommand`, `SetAreaSidesCommand`), so neither the console
+(`drivingside`, `territory sides`), a replay nor another player gets round
+it.
 
 ## Heights and slopes
 

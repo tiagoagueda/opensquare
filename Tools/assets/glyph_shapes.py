@@ -2499,6 +2499,42 @@ def g_turn_u(c):
     arrow_head(c, (-5.0, -9.4), -90, 8.0)
 
 
+# The side of the road traffic keeps to (#1729): the brush that sets it and an area's choice, seen from above,
+# our way up the big arrow. The other choice, the reverse, is arrow-left-right.
+def driving_side(c, side):
+    dashes(c, [(0, -10.6), (0, 10.6)], 4.2, 4.2, 1.8)
+    arrow(c, (6.4 * side, -10.4), (6.4 * side, 10.8), 3.8, 6.4)
+    arrow(c, (-6.6 * side, 6.4), (-6.6 * side, -7.6), 2.2, 4.6)
+
+
+@glyph("os-side-left")
+def g_side_left(c):
+    driving_side(c, -1)
+
+
+@glyph("os-side-right")
+def g_side_right(c):
+    driving_side(c, 1)
+
+
+@glyph("os-side-default")
+def g_side_default(c):
+    """No side asked for: a plain road, as the map has it."""
+    dashes(c, [(0, -10.6), (0, 10.6)], 4.2, 4.2, 2.4)
+    for x in (-8.0, 8.0):
+        c.stroke([(x, -10.4), (x, 10.4)], 2.8)
+
+
+@glyph("os-driving-sides")
+def g_driving_sides(c):
+    """The two ways of a road changing over."""
+    for s in (-1, 1):
+        if s == 1:
+            c.stroke([(-6.0, -10.0), (-6.0, -6.4), (6.0, 3.4), (6.0, 6.0)], 6.4, RIM)
+        c.stroke([(-6.0 * s, -10.0), (-6.0 * s, -6.4), (6.0 * s, 3.4), (6.0 * s, 5.4)], 3.0)
+        arrow_head(c, (6.0 * s, 11.0), 90, 7.0)
+
+
 # ---------------------------------------------------------------- goods, roles and tools that content names
 
 @glyph("anvil")
