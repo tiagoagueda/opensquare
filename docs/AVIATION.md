@@ -28,6 +28,7 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/AirportParts.cs`, `Core/Air/AirportPartCatalog.cs` | The parts, the plan that holds them and its save; prices, build days, upkeep and posts |
 | `Core/Air/TaxiNetwork.cs` | The taxiway network: lines split where they cross, fillets, holding positions, routing, rapid exits |
 | `Core/Air/AirportLayout.cs`, `AirportLayout.Plan.cs` | Where everything stands: the legacy layout, or one laid out from parts |
+| `Core/Air/TaxiwayPaving.cs`, `AirportCarPark.cs` | How the taxiways' pavement and the car parks are drawn, worked out without Unity (#1703) |
 | `Core/Air/AirportPresets.cs` | The presets' format, checks and layout, and converting an old airport to parts; the presets themselves are `core.transport/transport/airport-presets.toml` |
 | `Core/Air/AirportReview.cs` | The checks, the fire cover and the capacity of an airport of parts |
 | `Core/Air/Turnaround.cs` | The turnaround as a task graph (issue #1417) |
@@ -37,7 +38,7 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/AirportBook.cs` | The built airports, their save, and the money (`AirportCharges`) |
 | `Simulation/Transport/AirportSystem.cs` | Placing, converting, adding and removing parts (`AirportEditor`), upkeep, reporting, the save section |
 | `Commands/AirportCommands.cs` | The commands |
-| `Presentation/Transport/AirportView.cs` | Drawing, each part at its own construction stage |
+| `Presentation/Transport/AirportView.cs`, `AirportView.Paving.cs`, `AirportView.CarParks.cs` | Drawing, each part at its own construction stage; the taxiways' mesh; the car parks and the cars in them |
 | `Presentation/Transport/GroundVehicleView.cs` | Drawing the ground vehicles round the parked planes and in their yards, in their handlers' colours |
 | `UI/Inspect/AirportYardInspector.cs` | A vehicle yard's card: its handler, licences and colours (#1456) |
 | `UI/Hud/PathToolsHud.Airports.cs` | The airport tools; console `airport` (see [COMMANDS.md](COMMANDS.md)) |
@@ -379,6 +380,17 @@ fire service's drive over all of it. A rapid exit leaves the runway at 30°
 on the code's turn-off radius (550 m, 275 m for code 1–2) and runs straight
 to where it was drawn to (`TaxiNetwork.RapidExit`). The planes taxi over the
 whole network (next section).
+
+**Drawn as one pavement** (`TaxiwayPaving`, #1703). The taxiways of an
+airport, an old one's too, are one mesh in the taxiway model's materials,
+not models laid over each other. Its edge lines and lights are the outline
+of all the taxiways together, so they stop where another taxiway or the
+runway begins; the shoulders lie only where no asphalt does. Every turn up
+to 155° that has room for a curve of 8 m or more gets one, paved on its
+inside, and one yellow line along it; the straight line runs through once
+where there is a way straight on, and stops at the curve where there is
+none. A turn onto a runway stub too short for the curve gets none. A
+taxiway still being built leaves no opening in the others' edges.
 
 ### Taxi routes (issues #1427 and #1446)
 
@@ -1397,6 +1409,15 @@ one (metro) 25 %, bus or coach stops within 150 m of the hall or kerb 8 %,
 together at most 70 % (`TransitShare`, `Airport.Access`, refreshed by the
 simulation, not saved). Tracks may run in tunnels under the airport, and a
 station in the hall or rail hub is the terminal's own, not in its way.
+
+**Car parks as drawn** (`AirportCarPark`, #1703). A car park with no model
+of its own is laid out in the footprint and levels it was drawn with: bays
+of 2.5 by 5 m either side of 6 m aisles; one level is asphalt with lamps,
+more are open decks on columns with parapets, ramps and stair towers. The
+cars in it follow its use: the spaces the passengers want on a full day
+(`AirportTerminals.SpacesWanted`) over those there are, times the share of
+stands with a plane, in tenths. At most 800 cars an airport are drawn, up
+to 1 500 m away; they are only a picture, not traffic.
 
 **Money.** Each departing passenger (seats at the load factor) brings the
 shops' takings, `aerodrome_rules.terminals.retail_cents_per_pax` (€6) at

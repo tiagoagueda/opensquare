@@ -463,7 +463,7 @@ namespace OpenSquare.Core.Air
             };
         }
 
-        /// <summary>The plain block a terminal part's piece is drawn as while it has no model (width, depth, height, metres; zero: skipped).</summary>
+        /// <summary>The plain block a terminal part's piece is drawn as while it has no model (a car park's by <see cref="AirportCarPark"/>) (width, depth, height, metres; zero: skipped).</summary>
         public static (float x, float z, float height) SlabOf(in AirportPiece piece, AirportPart part)
         {
             if (part == null) return (0f, 0f, 0f);
@@ -905,6 +905,13 @@ namespace OpenSquare.Core.Air
 
         // ---------------------------------------------------------------- money
 
+        /// <summary>The car park spaces an airport's passengers want on a day it handles all it can: the road share that parks, for its days.</summary>
+        public static double SpacesWanted(in AirportCapacity capacity, AerodromeRules rules = null)
+        {
+            AerodromeRules r = rules ?? AerodromeRules.Current;
+            return capacity.PassengersPerDay / 2.0 * ((1 - (capacity.Chain?.TransitShare ?? 0)) * r.ParkSharePct / 100.0) * r.ParkStayDays;
+        }
+
         /// <summary>
         /// What one departing passenger brings the airport's operator besides the
         /// charges, cents (decisions AT3, AT4): the shops' share,
@@ -936,7 +943,7 @@ namespace OpenSquare.Core.Air
             double parkers = road * r.ParkSharePct / 100.0;
             if (spaces > 0 && parkers > 0)
             {
-                double need = capacity.PassengersPerDay / 2.0 * parkers * r.ParkStayDays;
+                double need = SpacesWanted(capacity, r);
                 double fill = need > 0 ? Math.Min(1.0, spaces / need) : 1.0;
                 parking = (long)Math.Round(parkers * fill * r.ParkStayDays * r.ParkingCentsPerDay);
             }
