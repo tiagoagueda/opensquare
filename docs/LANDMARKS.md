@@ -215,7 +215,7 @@ Sources (read 9 December 2026):
 | 45 | Charles Bridge (done, `core.landmarks-central-europe`) | Prague | CZ | 516 m | bridge |
 | 46 | Ponte Vecchio (done, `core.landmarks-mediterranean`) | Florence | IT | 95 m | bridge |
 | 47 | Széchenyi Chain Bridge (done, `core.landmarks-central-europe`) | Budapest | HU | 375 m | bridge |
-| 48 | Most SNP, with its "UFO" restaurant (done, `core.landmarks-central-europe`) | Bratislava | SK | 431 m, pylon 85 m | bridge |
+| 48 | Most SNP, with its "UFO" restaurant (done, `core.landmarks-central-europe`) | Bratislava | SK | 432 m, pylon 85 m | bridge |
 | 49 | Rion–Antirion Bridge (done, `core.landmarks-mediterranean`) | Patras | GR | 2 880 m | bridge |
 | 50 | Kapellbrücke and Wasserturm (done, `core.landmarks-central-europe`, with its footpath deck) | Lucerne | CH | 204 m | bridge |
 
