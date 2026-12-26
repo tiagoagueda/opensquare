@@ -211,6 +211,14 @@ namespace OpenSquare.Core.Setup
             realisticDays <= 0 ? 0 : (int)Math.Max(1L, ((long)realisticDays * Permille(speed) + 999) / 1000);
 
         /// <summary>
+        /// The calendar day something ordered on day <paramref name="today"/> opens, after its realistic build days at the
+        /// game's speed; <see cref="long.MinValue"/>, open at once, for the scenario editor, with the instant-construction
+        /// cheat and before the clock runs (<paramref name="today"/> is then <see cref="long.MinValue"/>).
+        /// </summary>
+        public static long OpensDay(long today, int realisticDays, bool editor) =>
+            editor || today == long.MinValue || GameSetup.Current.Has(Cheats.InstantConstruction) ? long.MinValue : today + Days(realisticDays, GameSetup.Current.ConstructionSpeed);
+
+        /// <summary>
         /// Moves a time of works under way when the speed changes: its distance
         /// from <paramref name="now"/> (ahead or behind) is scaled, so what was
         /// done stays the same share and what is left takes the new speed.

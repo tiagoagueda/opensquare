@@ -292,14 +292,7 @@ namespace OpenSquare.Simulation.Transport
             costCents = editor ? 0 : cost;
 
             // Built over its construction time (#570); the scenario editor's stand ready.
-            long opens = long.MinValue;
-            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>()))
-            {
-                if (!editor && type.ConstructionDays > 0 && q.TryGetSingleton(out SimClock clock))
-                {
-                    opens = clock.DayNumber + OpenSquare.Core.Setup.ConstructionSpeeds.Days(type.ConstructionDays, OpenSquare.Core.Setup.GameSetup.Current.ConstructionSpeed);
-                }
-            }
+            long opens = type.ConstructionDays > 0 ? OpenSquare.Core.Setup.ConstructionSpeeds.OpensDay(Today(em), type.ConstructionDays, editor) : long.MinValue;
 
             return system.Book.Add(new Airport
             {
@@ -319,13 +312,9 @@ namespace OpenSquare.Simulation.Transport
             return q.TryGetSingleton(out SimClock clock) ? clock.DayNumber : long.MinValue;
         }
 
-        /// <summary>Each part's opening day from <paramref name="today"/>: its build days at the game's construction speed (the scenario editor's, and a part with no clock yet, open at once).</summary>
-        static void Schedule(AirportPart part, long today, bool editor)
-        {
-            part.OpensDay = editor || today == long.MinValue
-                ? long.MinValue
-                : today + OpenSquare.Core.Setup.ConstructionSpeeds.Days(AirportPartCatalog.BuildDays(part), OpenSquare.Core.Setup.GameSetup.Current.ConstructionSpeed);
-        }
+        /// <summary>A part's opening day from <paramref name="today"/>, by its build days (<see cref="OpenSquare.Core.Setup.ConstructionSpeeds.OpensDay"/>); a heliport's too.</summary>
+        internal static void Schedule(AirportPart part, long today, bool editor) =>
+            part.OpensDay = OpenSquare.Core.Setup.ConstructionSpeeds.OpensDay(today, AirportPartCatalog.BuildDays(part), editor);
 
         /// <summary>What a ready-made airport would cost there, cents (the sum of its parts, and with <paramref name="level"/> the earthworks it needs), or 0 when it cannot be built there.</summary>
         public static long PresetCostCents(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side, bool level = false)
@@ -678,8 +667,12 @@ namespace OpenSquare.Simulation.Transport
 
         protected override void OnUpdate()
         {
-            // Airports open when their construction time is over (#570).
-            if (SystemAPI.TryGetSingleton(out SimClock clock)) Book.Advance(clock.DayNumber);
+            // Airports open when their construction time is over (#570), those under way at once with the instant-construction cheat.
+            if (SystemAPI.TryGetSingleton(out SimClock clock))
+            {
+                Book.Advance(clock.DayNumber);
+                if (OpenSquare.Core.Setup.GameSetup.Current.Has(OpenSquare.Core.Setup.Cheats.InstantConstruction)) Book.OpenAll();
+            }
             RefreshAccess(SystemAPI.TryGetSingleton(out SimClock today) ? today.DayNumber : long.MinValue);   // the stations at each terminal (#1416)
             ReportSites();
             EconomyWorld economy = EconomySession.Current;

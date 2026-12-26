@@ -171,8 +171,9 @@ namespace OpenSquare.Commands
             AirportPart p = airport?.Plan?.Find(undo.Ids[1]);
             if (p == null || (int)p.Kind != undo.Ids[2] || !(AirportCargo.Is(p.Kind) || AirportCargo.IsFreighterStand(p))) return null;
             if (!BuildRecords.Near(p.At.x, p.At.z, undo.Points[0].x, undo.Points[0].z)) return null;
-            // The day it opens says the day it was ordered; what stood ready at once cost nothing.
-            if (p.OpensDay == long.MinValue) return p.CostCents == 0 ? p : null;
+            // The day it opens says the day it was ordered; what stood ready at once (the scenario editor's, or built with the
+            // instant-construction cheat) has no such day, and its id, kind and place say enough.
+            if (p.OpensDay == long.MinValue) return p;
             long ordered = p.OpensDay - ConstructionSpeeds.Days(AirportPartCatalog.BuildDays(p), GameSetup.Current.ConstructionSpeed);
             return ordered == GameCalendar.DayNumber(undo.BuiltMs) ? p : null;
         }

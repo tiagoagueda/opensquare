@@ -1125,7 +1125,14 @@ within its own runway range.
   routes, no staff and no upkeep, though its height limits already apply.
   `AirportBook.Advance(day)` changes `Revision` when an airport or a part
   opens. The scenario editor's airports and parts, and every airport of an
-  older save, are open at once.
+  older save, are open at once. With the instant-construction cheat so is
+  everything built (airports, their parts, cargo rooms and truck docks
+  included, heliports and seaplane bases), and what was under way when it is
+  turned on (`ConstructionSpeeds.OpensDay` is the one place that works out an
+  opening day, `OpenAll` of each book finishes the works).
+- **Opening ceremony** (issue #1703): a big airport, heliport or seaplane base
+  has it when it opens, not when it is ordered (`ChronicleSystem.AirportOpen`,
+  docs/UI.md); one taken down before that has none.
 - **Drawn as a site** (`AirportView`, `Core/Air/AirportWorks.cs`): until it
   opens, a fence 40 m outside the layout; for the first 40 % of the works
   bare earth along the runway with excavators, mixer lorries and cabins;

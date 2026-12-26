@@ -400,6 +400,18 @@ namespace OpenSquare.Core.Air
             return changed;
         }
 
+        /// <summary>Finishes every airport and part still being built today (the instant-construction cheat turned on mid-game).</summary>
+        public void OpenAll()
+        {
+            foreach (Airport a in m_Airports)
+            {
+                bool opened = !a.IsOpenOn(Day);
+                if (opened) a.OpensDay = long.MinValue;
+                if (a.Plan != null) opened |= a.Plan.OpenAll(Day);
+                if (opened) Touch(a);
+            }
+        }
+
         // What the integrators were last asked for: nothing changes for them until one of these does.
         uint m_IntegratorsRevision;
         long m_IntegratorsDay = long.MinValue;

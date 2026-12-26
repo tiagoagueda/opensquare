@@ -546,6 +546,20 @@ namespace OpenSquare.Core.Air
             }
         }
 
+        /// <summary>Opens every part still being built on day <paramref name="today"/>; whether there was one.</summary>
+        public bool OpenAll(long today)
+        {
+            bool any = false;
+            foreach (AirportPart p in Parts)
+            {
+                if (p.IsOpenOn(today)) continue;
+                p.OpensDay = long.MinValue;
+                any = true;
+            }
+
+            return any;
+        }
+
         /// <summary>The day the last part opens (<see cref="long.MinValue"/> when all are open from the start).</summary>
         public long LastOpensDay
         {
