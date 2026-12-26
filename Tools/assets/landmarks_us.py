@@ -45,7 +45,12 @@ struts, hangers, bents, terraces) is stylised.
   towers 84 m, 25.9 m wide. OSM: the outline of the suspension bridge (way 375157262, 1 053 m by 28.5 m, its long axis
   on 136.33 degrees, height=41), the two towers (ways 317352708 and 1255363983, bridge:support=pylon, 16.7 by
   42.8 m, height 82.9 m: Wikidata's 84 m is taken), 244.2 m and 242.1 m either side of the outline's middle, and the
-  anchorages (ways 888759002, 93 m long, height 15, and 1255363984, 64 m long, height 12). On the bridge, from
+  masonry under the ends (ways 888759002, 93 m long, height 15, and 1255363984, 64 m long, height 12). Each anchorage is
+  the 40.2 m of it next to the river: a masonry block on a timber grillage of 119.5 by 132 ft (Northeastern University's
+  seismic foundation investigation; the block 119 by 129 ft at its base and 104 by 117 ft on top, Roebling), and OSM's
+  outlines widen at 37 and 36 m from the face, its rear corners. Behind it stands the approach's masonry, 30.4 m wide,
+  cut off slanting in Brooklyn where the Brooklyn-Queens Expressway passes under the deck (ways 1255695324 and 1256342939)
+  and in Manhattan before a ramp and Pearl Street; no street passes through either (read 26 December 2026). On the bridge, from
   end to end of the outline: the Brooklyn-bound roadway, three lanes (way 46177152, trunk, 30 mph), the Manhattan-bound
   roadway, two lanes (way 432550255), the two-way Brooklyn Bridge Bicycle Path on the Manhattan-bound side (way 931223087,
   highway=cycleway, foot=no) and the Brooklyn Bridge Promenade (ways 439842769, 375157261 and 439842790, footway,
@@ -616,8 +621,11 @@ BB_LINE = Alignment([(40.7016605, -73.9912806), (40.7095349, -74.0011966)])
 BB_MID = 619.7                                   # chainage of the outline's middle
 BB_END = BB_LINE.length
 BB_TOWERS = (BB_MID - 244.2, BB_MID + 242.1)     # OSM ways 317352708 and 1255363983
-BB_ANCHOR_B = (0.0, BB_MID - 526.6)              # OSM way 888759002
-BB_ANCHOR_M = (BB_MID + 526.5, BB_END)           # OSM way 1255363984
+BB_ANCHOR_LENGTH = 40.2                          # 132 ft along the bridge (the grillage)
+BB_ANCHOR_B = (BB_MID - 526.6 - BB_ANCHOR_LENGTH, BB_MID - 526.6)      # the river end of OSM way 888759002
+BB_ANCHOR_M = (BB_MID + 526.5, BB_MID + 526.5 + BB_ANCHOR_LENGTH)      # the river end of OSM way 1255363984
+BB_MASONRY_HALF = 15.2                           # half the approaches' masonry (OSM's outlines)
+BB_GIRDER = 1.6                                  # the girders over the gaps behind the masonry (estimate)
 BB_TOP = 84.0                                    # Wikidata (OSM 82.9)
 BB_HALF = 12.95                                  # 25.9 m wide (Wikidata)
 BB_ROAD_MID = 41.0                               # the outline's height tag
@@ -634,6 +642,21 @@ def bb_road(t):
     s = t - BB_MID
     end, e = (BB_MID, BB_ROAD_ENDS[0]) if s < 0 else (BB_END - BB_MID, BB_ROAD_ENDS[1])
     return BB_ROAD_MID - (BB_ROAD_MID - e) * (s / end) ** 2
+
+
+def bb_masonry_end(x, brooklyn):
+    """Where the masonry behind an anchorage ends, on the line x: slanting along the expressway and the ramp (OSM's outlines)."""
+    return max(15.45 - 1.0165 * x, 0.0) if brooklyn else min(1205.95 - 0.399 * x, BB_END)
+
+
+def bb_masonry_boxes():
+    """The masonry behind the anchorages as boxes that stay inside its slanting ends: (x0, x1, t0, t1)."""
+    out = []
+    for x0, x1 in ((-BB_MASONRY_HALF, -5.0), (-5.0, 5.0), (5.0, BB_MASONRY_HALF)):
+        out.append((x0, x1, bb_masonry_end(x0, True), BB_ANCHOR_B[0]))
+    for x0, x1 in ((-BB_MASONRY_HALF, 0.0), (0.0, BB_MASONRY_HALF)):
+        out.append((x0, x1, BB_ANCHOR_M[1], bb_masonry_end(x1, False)))
+    return out
 
 
 def bb_cable(t):
@@ -725,9 +748,18 @@ def bb_model(m):
                 m.box("concrete_dark", s * 8.0 - 2.4, s * 8.0 + 2.4, y + 38.0, BB_TOP - 5.0, min(zf, zf + face * 0.2), max(zf, zf + face * 0.2))
         for s in (-1, 1):
             beacon(pid, m, s * 20.4, BB_TOP - 1.0, z)
-    # The anchorages: stone blocks under the ends, the road on top.
+    # Behind them the approaches' masonry to its slanting ends, and girders over the rest of the way.
+    for brooklyn, inner in ((True, BB_ANCHOR_B[0]), (False, BB_ANCHOR_M[1])):
+        for mat, half, y0, y1 in (("render_cream", BB_MASONRY_HALF, None, 1.0), ("concrete_light", BB_MASONRY_HALF + 0.4, 2.0, 0.6)):
+            plan = [(-half, inner), (half, inner), (half, bb_masonry_end(half, brooklyn)), (-half, bb_masonry_end(-half, brooklyn))]
+            low = [(x, 0.0 if y0 is None else bb_road(t) - y0, t - tm) for x, t in plan]
+            m.solid(mat, low + [(x, bb_road(t) - y1, t - tm) for x, t in plan],
+                    [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        a, b = (0.0, bb_masonry_end(-BB_MASONRY_HALF, True)) if brooklyn else (bb_masonry_end(BB_MASONRY_HALF, False), BB_END)
+        deckbox(m, "paint_grey", -11.0, 11.0, a - tm, bb_road(a) - BB_GIRDER, bb_road(a) - 0.5, b - tm, bb_road(b) - BB_GIRDER, bb_road(b) - 0.5)
+    # The anchorages: stone blocks at the ends of the side spans, the road on top.
     for a0, a1 in (BB_ANCHOR_B, BB_ANCHOR_M):
-        deckbox(m, "render_cream", -17.2, 17.2, a0 - tm, 0.0, bb_road(a0) - 0.6, a1 - tm, 0.0, bb_road(a1) - 0.6)
+        deckbox(m, "render_cream", -17.2, 17.2, a0 - tm, 0.0, bb_road(a0) - 1.0, a1 - tm, 0.0, bb_road(a1) - 1.0)
         deckbox(m, "concrete_light", -17.8, 17.8, a0 - tm, bb_road(a0) - 2.0, bb_road(a0) - 0.6, a1 - tm, bb_road(a1) - 2.0, bb_road(a1) - 0.6)
     # The four main cables and the suspenders every 15 m.
     cts = sorted(set([BB_ANCHOR_B[1] - 40.0] + [BB_TOWERS[0] - (BB_TOWERS[0] - BB_ANCHOR_B[1] + 40.0) * k / 10 for k in range(1, 10)]
@@ -769,7 +801,9 @@ def bb_tables(at):
     for tp in BB_TOWERS:
         solids.append((0.0, tp - tm, 21.4, 8.35, BB_TOP))
     for a0, a1 in (BB_ANCHOR_B, BB_ANCHOR_M):
-        solids.append((0.0, (a0 + a1) / 2 - tm, 17.2, (a1 - a0) / 2, bb_road(a1) - 0.6))
+        solids.append((0.0, (a0 + a1) / 2 - tm, 17.2, (a1 - a0) / 2, max(bb_road(a0), bb_road(a1)) - 0.6))
+    for x0, x1, a0, a1 in bb_masonry_boxes():
+        solids.append(((x0 + x1) / 2, (a0 + a1) / 2 - tm, (x1 - x0) / 2, (a1 - a0) / 2, max(bb_road(a0), bb_road(a1)) - 0.6))
     ts = cuts_between(0.0, BB_END, 40.0, list(BB_TOWERS) + [BB_ANCHOR_B[1], BB_ANCHOR_M[0]])
     deck = [(t - tm, bb_road(t) - BB_TRUSS) for t in ts]
     line = cuts_between(0.0, BB_END, 40.0, [BB_MID])

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -202,7 +203,28 @@ namespace OpenSquare.Tests
             Assert.That(promenade.Network, Is.EqualTo(DeckNetwork.Path));
             // The promenade runs above the roadways, its highest point above the road's.
             Assert.That(promenade.Line.Max(p => p.Y), Is.GreaterThan(road.Line.Max(p => p.Y) + 3));
-            Assert.That(b.Clearance.Solids.Count, Is.EqualTo(4), "the two towers and the two anchorages");
+            // The two towers, the two anchorages, 40.2 m long, and the approaches' masonry behind them in boxes of its own (#1705).
+            Assert.That(b.Clearance.Solids.Count, Is.EqualTo(2 + 2 + 5));
+            foreach (int i in new[] { 2, 3 }) Assert.That(2 * b.Clearance.Solids[i].HalfZ, Is.EqualTo(40.2).Within(0.1), "an anchorage");
+            // The land spans between a tower's middle and an anchorage's face: 930 ft (283.5 m).
+            Assert.That(b.Clearance.Solids[0].Z - b.Clearance.Solids[2].Z - 20.1, Is.EqualTo(283.5).Within(2), "Brooklyn");
+            Assert.That(b.Clearance.Solids[3].Z - b.Clearance.Solids[1].Z - 20.1, Is.EqualTo(283.5).Within(2), "Manhattan");
+            // The Brooklyn-Queens Expressway passes under the Brooklyn end on a slant: its two carriageways' lines (OSM) from the
+            // model's end, x to the right from Brooklyn, keep 5 m from the masonry.
+            double start = road.Line[0].Z;
+            foreach ((double t0, double x0, double t1, double x1) in new[] { (15.7, -14.3, -14.1, 14.0), (21.6, -14.3, -9.0, 14.2) })
+            {
+                for (int k = 0; k <= 20; k++)
+                {
+                    double x = -(x0 + (x1 - x0) * k / 20), z = start + t0 + (t1 - t0) * k / 20;
+                    foreach (var s in b.Clearance.Solids)
+                    {
+                        double dx = Math.Max(Math.Abs(x - s.X) - s.HalfX, 0), dz = Math.Max(Math.Abs(z - s.Z) - s.HalfZ, 0);
+                        Assert.That(Math.Sqrt(dx * dx + dz * dz), Is.GreaterThan(5), $"the expressway {k * 5} % across");
+                    }
+                }
+            }
+
             Assert.That(b.Clearance.Solids.Max(s => s.Top), Is.EqualTo(84).Within(0.1));
         }
 
