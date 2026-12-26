@@ -1070,6 +1070,13 @@ attraction(GLIWICE_ID, "other", 0, 0, 0, "daily", 0, 0, none=True,
 # stands on the Petrzalka bank: from north to south the spans are 54 m over the Old Town's quay, 303 m over the river and
 # 74.8 m behind the pylon, down to the block that anchors the back stays.
 # Symmetric about its own centre line (the plane of the stays is drawn on that line), so no X mirror.
+#
+# The model ends at the bridge's own joints; the viaducts and slip ramps beyond them are left out on purpose (#1715). They
+# are roads the player builds: OSM maps separate viaducts, 153 m on to the north and 105 m to the south, and the heritage
+# listing of 2018 names them apart from the bridge ("najazd mostny" of the right and of the left bank, dnes24.sk). The
+# slip ramps of the Old Town fork off within a few metres of the deck's north end (OSM ways 5000652 and 31975412), and a
+# landmark's decks join other roads only at their ends: with a drawn viaduct the player could not build those ramps. On
+# a real map the import brings the viaducts and the ramps from OSM up to the deck, so drawn ones would stand there twice.
 
 SNP_ID = "most-snp"
 SNP_HEADING = 178.1

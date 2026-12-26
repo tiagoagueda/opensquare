@@ -24,6 +24,7 @@ namespace OpenSquare.Tests
         const string Shwedagon = "shwedagon-pagoda";
         const string WatArun = "wat-arun";
         const string LongBien = "long-bien-bridge";
+        const string LongBien1902 = "long-bien-bridge-1902";
         const string Monas = "monas";
         const string ChuaCau = "japanese-covered-bridge";
         const string ThatLuang = "pha-that-luang";
@@ -120,7 +121,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
-                Assert.That(count, Is.EqualTo(38));
+                Assert.That(count, Is.EqualTo(39));
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -146,7 +147,9 @@ namespace OpenSquare.Tests
             Assert.That(a[Monas].DepthMetres, Is.EqualTo(91.8).Within(0.5));
             Assert.That(a[WatArun].WidthMetres, Is.EqualTo(74.9).Within(1));
             Assert.That(a[LongBien].DepthMetres, Is.EqualTo(1730.7).Within(1));
-            Assert.That(a[LongBien].WidthMetres, Is.EqualTo(17.2).Within(0.5), "12 m, 17.2 at the widest of its platforms");
+            Assert.That(a[LongBien].WidthMetres, Is.EqualTo(18.0).Within(0.5), "12 m, 18 at the piers of 1973");
+            Assert.That(a[LongBien1902].DepthMetres, Is.EqualTo(1730.7).Within(1));
+            Assert.That(a[LongBien1902].WidthMetres, Is.EqualTo(14.6).Within(0.5), "12 m, 14.6 at its platforms");
             // The Cristo Rei of Dili: OSM's height, 27 m (Wikidata has none), on its round platform 36.4 m across (OSM). Pha That
             // Luang's cloister 100.4 by 95.6 m (OSM; its 45 m is an estimate), Wat Phra Kaew's ordination hall 27.6 by 60.3 m and
             // its steps, its gallery about 150 by 144 m (OSM; every height is an estimate), the Japanese Covered Bridge's footway 18.2 m (OSM; Wikidata 18 m).
@@ -214,6 +217,7 @@ namespace OpenSquare.Tests
                 (Shwedagon, 16.7983, 96.1496, 0.0, "way/117379705"),
                 (WatArun, 13.7437, 100.4889, 71.3, "way/1020893594"),
                 (LongBien, 21.0431, 105.8580, 67.23, "way/874082896"),
+                (LongBien1902, 21.0431, 105.8580, 67.23, "way/874082896"),
                 (Monas, -6.1754, 106.8272, 0.0, "way/1159084257"),
                 (ChuaCau, 15.8772, 108.3260, 94.45, "way/39268284"),
                 (ThatLuang, 17.9767, 102.6365, 76.4, "relation/273288"),
@@ -258,10 +262,11 @@ namespace OpenSquare.Tests
             }
         }
 
-        [Test]
-        public void TheLongBienCarriesItsRailwayRoadsAndFootwaysEndToEnd()
+        [TestCase(LongBien)]
+        [TestCase(LongBien1902)]
+        public void TheLongBienCarriesItsRailwayRoadsAndFootwaysEndToEnd(string stage)
         {
-            AssetDefinition b = Assets()[LongBien];
+            AssetDefinition b = Assets()[stage];
             Assert.That(b.Decks.Count, Is.EqualTo(5), "the railway, a road each side of it and a footway outside each road");
             Assert.That(b.Structure, Is.Not.Null);
             Assert.That(b.Structure.RailSpeedKmh, Is.EqualTo(80), "OSM maxspeed");
@@ -309,7 +314,7 @@ namespace OpenSquare.Tests
             Assert.That(paths.All(d => Math.Abs(d.Line[0].X) > Math.Abs(east.Line[0].X)), Is.True, "outside the roads");
 
             Assert.That(b.Clearance, Is.Not.Null);
-            Assert.That(b.Clearance.Solids.Count, Is.EqualTo(20), "the abutments and the piers of 19 spans");
+            Assert.That(b.Clearance.Solids.Count, Is.EqualTo(stage == LongBien ? 39 : 20), "the abutments and the piers of 19 spans, and today 19 more supports");
             Assert.That(b.Lights.Count(l => l.Kind == AssetLightKind.Warm), Is.GreaterThan(60), "lit (OSM): lamps every 50 m each side");
         }
 
@@ -317,7 +322,7 @@ namespace OpenSquare.Tests
         public void TheLongBienHasNineteenSpansLongAndShortByTurns()
         {
             // #1705: 19 spans on 20 supports, 1 682 m in all.
-            var supports = Assets()[LongBien].Clearance.Solids.OrderBy(s => s.Z).ToList();
+            var supports = Assets()[LongBien1902].Clearance.Solids.OrderBy(s => s.Z).ToList();
             var spans = new List<double>();
             for (int i = 1; i < supports.Count; i++)
             {
@@ -331,6 +336,52 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(supports[19].Z - supports[19].HalfZ - supports[0].Z, Is.EqualTo(1682).Within(0.1), "to the eastern abutment's face");
+        }
+
+        [Test]
+        public void TheLongBienOfTodayHasSeventeenGirderSpansWhereTheWarTookItsTrusses()
+        {
+            // #1715: the deck's underside is lower along the girders: 38 m of them under the roads by a truss still standing,
+            // and the stretches of 7 and 10 spans that replaced the trusses in 1973.
+            Dictionary<string, AssetDefinition> a = Assets();
+            var runs = new List<(double From, double To)>();
+            var deck = a[LongBien].Clearance.Deck;
+            for (int i = 1; i < deck.Count; i++)
+            {
+                if (deck[i - 1].Underside < 11.5 && deck[i].Underside < 11.5) runs.Add((deck[i - 1].Z, deck[i].Z));
+            }
+
+            Assert.That(runs.Select(r => r.To - r.From), Is.EqualTo(new[] { 37.5, 259.0, 375.2 }).Within(0.1));
+            // Every span stands on a support at each end, none longer than 42 m.
+            var spans = new List<int>();
+            foreach ((double from, double to) in runs.Skip(1))
+            {
+                List<double> on = a[LongBien].Clearance.Solids.Where(s => s.Z + s.HalfZ > from && s.Z - s.HalfZ < to).Select(s => (double)s.Z).OrderBy(z => z).ToList();
+                Assert.That(on[0], Is.EqualTo(from).Within(1));
+                Assert.That(on[on.Count - 1], Is.EqualTo(to).Within(1));
+                for (int i = 1; i < on.Count; i++) Assert.That(on[i] - on[i - 1], Is.InRange(25.0, 42.0));
+                spans.Add(on.Count - 1);
+            }
+
+            Assert.That(spans, Is.EqualTo(new[] { 7, 10 }), "17 girders, as the railway counts them");
+            Assert.That(a[LongBien].Foundations.Count, Is.EqualTo(39), "one under each support");
+            Assert.That(a[LongBien1902].Foundations.Count, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void TheLongBienOf1902EndsWhereTodaysDoes()
+        {
+            // A city that turns the bridge of 1902 into today's keeps the roads and the railway built up to it.
+            AssetDefinition now = Assets()[LongBien], then = Assets()[LongBien1902];
+            Assert.That(then.Location.Latitude, Is.EqualTo(now.Location.Latitude));
+            Assert.That(then.Location.Longitude, Is.EqualTo(now.Location.Longitude));
+            Assert.That(then.Location.HeadingDegrees, Is.EqualTo(now.Location.HeadingDegrees));
+            Assert.That(then.RealName, Is.EqualTo(now.RealName));
+            Assert.That(then.Decks.Select(d => d.Name), Is.EqualTo(now.Decks.Select(d => d.Name)));
+            for (int i = 0; i < now.Decks.Count; i++)
+            {
+                Assert.That(then.Decks[i].Line, Is.EqualTo(now.Decks[i].Line), now.Decks[i].Name);
+            }
         }
 
         [Test]
