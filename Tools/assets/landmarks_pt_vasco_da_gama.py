@@ -68,12 +68,20 @@ Sources (all read on 6 Dec 2026; figures from memory are marked approximate):
    405372510 (the main bridge's carriageway), the fairways Cala das Barcas (way 1184303552 and 1189690228, whose
    gap crosses the bridge at chainage 2 480 m, found by joining the two ends, so it is good to some tens of
    metres) and Canal de Samora (way 514993484, which crosses it at 7 468 m).
+ - The piers (read 26 December 2026, #1705): Sociedade Portuguesa de Geotecnia, a history of its field
+   (htc.issmge.org/uploads/contributions/TCP-SPG_History.pdf), with the builders' elevation of the main bridge's
+   south half (Bento Pedroso Construcoes, 2003): each side span stands on three pier lines, 72, 70.6 and 62 m apart
+   from the pylon outwards, two shafts each on one pile cap; 24 stays a side per plane, the first 3.05 m from the
+   pylon and the others 8.835 m apart, the last side one over the end pier. The same text has four piers in
+   every line of the South viaduct, as the Lusoponte dossier has (85 groups of 4), and 60 piles of 2 m for it. S&P Clever Reinforcement
+   (sp-reinforcement.eu, "Column rehabilitation - Vasco da Gama bridge"): 85 lines of four round columns, 2.00 and
+   1.80 m across; its photograph shows one crosshead over the four and two girders under each deck.
 
 The pieces (the sections' lengths are the sources', the cuts in the Central and the South viaduct are on
 piers):
   1 viaduto-norte      0.0 to 488.0 m      North viaduct, 11 spans of 44.4 m
   2 viaduto-expo       488.0 to 1 160.0    Expo viaduct, 12 spans of 56 m
-  3 ponte-principal    1 160.0 to 1 986.0  the cable-stayed main bridge, 203 + 420 + 203 m
+  3 ponte-principal    1 160.0 to 1 986.0  the cable-stayed main bridge, 203 + 420 + 203 m, three pier lines a side span
   4 viaduto-central-1  1 986.0 to 4 137.8 m (a pier near a third of the Central viaduct), the Barcas channel span in it
   5 viaduto-central-2  4 137.8 to 6 367.7 m
   6 viaduto-central-3  6 367.7 to 8 517.0 m, the Samora channel span in it
@@ -96,11 +104,14 @@ single deck on two edge beams with steel cross beams and two planes of stays on 
    of the game's Tejo map, #991), falling to about 15 m where Linha do Norte passes under the North viaduct
    (t 462 to 478 m) and to 5 m on the riverside by the Expo viaduct;
  - girder depths (about a seventeenth of the span: 2.8, 3.4, 4.2 m, 2.6 m on the 45 m spans, haunched to 6.8 m
-   at the 130 m spans' piers), the 7.4 m wide box under each 14.2 m deck, the piers' sections (2.4 x 3.4 m;
-   four 1.8 m columns per pier on the 45 m spans), pile caps 9 x 6 m, the pylons' shape (legs 3 m across
-   at the top and 5 m at the foot standing 16.9 m either side of the axis, two cross beams), their pile
-   cap (24 x 46 m), the stays (21 a side per plane per pylon, 9.2 m apart on the deck, fanned over 51 m of
-   leg: their number and arrangement are not in the sources), the side spans having no intermediate pier,
+   at the 130 m spans' piers), the 7.4 m wide box under each 14.2 m deck of the other viaducts, their piers' sections
+   (2.4 x 3.4 m), pile caps 9 x 6 m; on the South viaduct the girders' width, the crosshead's size and the columns'
+   places across the deck (4.25 and 11.7 m from the axis, scaled from the photograph against their 2 m), and that the
+   2 m ones are the first fifteen lines, the 60 piles, which reach the tidal flats (OSM); on the main bridge the shafts
+   of the side piers (5 x 5 m, scaled from the elevation), their caps (10 x 28.2 m) and the cross beam over them,
+   the pylons' shape (legs 3 m across at the top and 5 m at the foot standing 16.9 m either side of the axis, two
+   cross beams, the upper one where the lowest stays leave the legs, as photographs show it), their pile
+   cap (24 x 46 m), the 51 m of leg the stays are fanned over,
    the cross-section of each 13.2 m carriageway (issue #946, chosen by Tiago on 9 December 2026: no source gives
    it): a 0.5 m strip by the central barrier, three 3.5 m lanes and a 2.2 m hard shoulder on the right, the deck's
    road being core.motorway-viaduct; the markings: continuous lines at the strip and the shoulder, the lanes
@@ -279,13 +290,27 @@ EXPO_PIERS = _every(NORTH_END, EXPO_END, 12)       # 12 spans
 SOUTH_PIERS = [CENTRAL_END + 45.0 * k for k in range(86)]   # 85 spans of 45 m
 
 # Each piece: id suffix, name, real name, chainage range, kind, spans' piers, the girder's depth (m), the pier's style.
-VIADUCT = dict(deck_w=14.2, gap=0.8, box_top=7.4, box_bottom=5.6)
+VIADUCT = dict(deck_w=14.2, gap=0.8)
+BOX = ((7.9, 7.4, 5.6),)                          # one box under the middle of each deck
+# girders: under each deck, how far its middle is from the bridge's axis, its width at the top and at the bottom.
 STYLES = {
-    "north": dict(depth=2.8, cols=(0.0,), col=(2.0, 3.0), cap=(2.0, 7.0), foot=(5.0, 8.0)),
-    "expo": dict(depth=3.4, cols=(0.0,), col=(2.2, 3.2), cap=(2.2, 7.2), foot=(5.5, 8.5)),
-    "central": dict(depth=4.2, cols=(0.0,), col=(2.4, 3.4), cap=(2.4, 7.2), foot=(6.0, 9.0)),
-    "south": dict(depth=2.6, cols=(-2.6, 2.6), col=(1.8, 1.8), cap=(1.8, 7.0), foot=(4.0, 3.2)),
+    "north": dict(depth=2.8, girders=BOX, col=(2.0, 3.0), cap=(2.0, 7.0), foot=(5.0, 8.0)),
+    "expo": dict(depth=3.4, girders=BOX, col=(2.2, 3.2), cap=(2.2, 7.2), foot=(5.5, 8.5)),
+    "central": dict(depth=4.2, girders=BOX, col=(2.4, 3.4), cap=(2.4, 7.2), foot=(6.0, 9.0)),
+    # The South viaduct (#1705): in every line four round columns, each its own pile, under one crosshead (along, across, high).
+    "south": dict(depth=2.6, girders=((4.25, 2.4, 1.7), (11.7, 2.4, 1.7)), head=(2.2, 27.4, 2.2)),
 }
+SOUTH_WET = 15                                    # its first lines, on the 60 piles of 2 m bored from the river; 1.8 m beyond
+
+
+def south_column(p):
+    """The radius of the South viaduct's columns in the line at chainage p."""
+    return 1.0 if round((p - CENTRAL_END) / 45.0) < SOUTH_WET else 0.9
+
+
+# The main bridge's pier lines (#1705): 72 and 70.6 m out from each pylon and then the end, 62 m on by the drawing
+# (60.4 m here: its spans add up to 204.6 m, the section's length gives each side 203 m).
+SIDE_PIERS = [EXPO_END, PYLON_N - 72.0 - 70.6, PYLON_N - 72.0, PYLON_S + 72.0, PYLON_S + 72.0 + 70.6, MAIN_END]
 
 PIECES = [
     dict(key="north", id="ponte-vasco-da-gama-viaduto-norte", name="Vasco da Gama Bridge, North Viaduct",
@@ -298,9 +323,9 @@ PIECES = [
               "climbing from the Parque das Nacoes shore to the main bridge."),
     dict(key="main", id="ponte-vasco-da-gama-ponte-principal", name="Vasco da Gama Bridge, Main Bridge",
          real="Ponte Vasco da Gama, Ponte Principal", t0=EXPO_END, t1=MAIN_END, kind="main",
-         piers=[EXPO_END, MAIN_END],
+         piers=SIDE_PIERS,
          text="The cable-stayed main bridge of the Vasco da Gama Bridge over the Tagus's navigation channel: 826 m, a 420 m main span between "
-              "two H-shaped pylons 150 m high and a 203 m side span at each end, the deck 47 m over the water. The A12 crosses it in three lanes "
+              "two H-shaped pylons 150 m high and a 203 m side span at each end on three lines of piers, the deck 47 m over the water. The A12 crosses it in three lanes "
               "each way, 120 km/h."),
     dict(key="central-1", id="ponte-vasco-da-gama-viaduto-central-1", name="Vasco da Gama Bridge, Central Viaduct (north)",
          real="Ponte Vasco da Gama, Viaduto Central (norte)", t0=MAIN_END, t1=CUT_1, kind="central", piers=CENTRAL_PIERS,
@@ -317,7 +342,7 @@ PIECES = [
     dict(key="south-1", id="ponte-vasco-da-gama-viaduto-sul-1", name="Vasco da Gama Bridge, South Viaduct (north)",
          real="Ponte Vasco da Gama, Viaduto Sul (norte)", t0=CENTRAL_END, t1=SOUTH_CUT, kind="south", piers=SOUTH_PIERS,
          text="The first half of the 3.8 km South viaduct of the Vasco da Gama Bridge towards Montijo: twin decks cast in place, "
-              "45 m spans on four columns each."),
+              "45 m spans, four round columns in every line."),
     dict(key="south-2", id="ponte-vasco-da-gama-viaduto-sul-2", name="Vasco da Gama Bridge, South Viaduct (south)",
          real="Ponte Vasco da Gama, Viaduto Sul (sul)", t0=SOUTH_CUT, t1=SOUTH_END, kind="south", piers=SOUTH_PIERS,
          text="The south half of the South viaduct of the Vasco da Gama Bridge, bending south over the Alcochete marshes to land at Montijo, "
@@ -535,11 +560,13 @@ def viaduct_model(m, fr, piece):
             y = level(t)
             return [(s * g, y - 0.53), (s * wide, y - 0.53), (s * wide, y - 0.08), (s * g, y - 0.08)]
 
-        def box(t, s=s):
-            y = level(t)
-            d = depth_at(piece, t)
-            return [(s * (mid - v["box_top"] / 2), y - 0.53), (s * (mid + v["box_top"] / 2), y - 0.53),
-                    (s * (mid + v["box_bottom"] / 2), y - d), (s * (mid - v["box_bottom"] / 2), y - d)]
+        def girder(c, top, bottom, s=s):
+            def box(t):
+                y = level(t)
+                d = depth_at(piece, t)
+                return [(s * (c - top / 2), y - 0.53), (s * (c + top / 2), y - 0.53),
+                        (s * (c + bottom / 2), y - d), (s * (c - bottom / 2), y - d)]
+            return box
 
         def inner(t, s=s):
             y = level(t)
@@ -550,14 +577,16 @@ def viaduct_model(m, fr, piece):
             return [(s * (wide - 0.5), y - 0.08), (s * wide, y - 0.08), (s * wide, y + 1.0), (s * (wide - 0.5), y + 1.0)]
 
         sweep(m, "concrete_light", fr, ts, slab)
-        sweep(m, "concrete_light", fr, ts, box, sides=[1, 2, 3])
+        for one in st["girders"]:
+            sweep(m, "concrete_light", fr, ts, girder(*one), sides=[1, 2, 3])
         sweep(m, "concrete", fr, ts, inner, sides=[1, 2, 3])
         sweep(m, "concrete", fr, ts, outer, sides=[1, 2, 3])
         road(m, fr, ts, s * (g + 0.5), s * (wide - 0.5), level)
         sl = sleeve(piece)
         if sl:
             sweep(m, "concrete_light", fr, sl, inset(slab))
-            sweep(m, "concrete_light", fr, sl, inset(box), sides=[1, 2, 3])
+            for one in st["girders"]:
+                sweep(m, "concrete_light", fr, sl, inset(girder(*one)), sides=[1, 2, 3])
             sweep(m, "concrete", fr, sl, inset(inner), sides=[1, 2, 3])
             sweep(m, "concrete", fr, sl, inset(outer), sides=[1, 2, 3])
             strip(m, "asphalt", fr, sl, s * (g + 0.5 + INSET), s * (wide - 0.5 - INSET), level)
@@ -565,19 +594,26 @@ def viaduct_model(m, fr, piece):
     if sleeve(piece):
         markings(m, fr, sleeve(piece), t0 - SLEEVE, t0)
     for p in inside:
-        y = level(p) - depth_at(piece, p)
+        top = level(p) - depth_at(piece, p)
+        if "head" in st:                                      # the South viaduct's round columns under one crosshead
+            along, across, high = st["head"]
+            block(m, "concrete", fr, p, 0.0, along, across, top - high, along, across, top)
+            for s in (-1, 1):
+                for c, _, _ in st["girders"]:
+                    x, z = fr.at(p, s * c)
+                    m.frustum("concrete", x, z, south_column(p), south_column(p), -3.0, top - high, seg=10)
+            continue
         for s in (-1, 1):
-            for c in st["cols"]:
-                off = s * mid + c
-                cap_h = 1.4
-                top = y - 0.0
-                block(m, "concrete", fr, p, off, st["col"][0], st["col"][1], -1.0, st["col"][0], st["col"][1], top - cap_h)
-                block(m, "concrete", fr, p, off, st["cap"][0], st["col"][1], top - cap_h, st["cap"][0], st["cap"][1], top)
-                block(m, "concrete_dark", fr, p, off, st["foot"][0], st["foot"][1], -3.0, st["foot"][0], st["foot"][1], 1.0)
+            off = s * mid
+            cap_h = 1.4
+            block(m, "concrete", fr, p, off, st["col"][0], st["col"][1], -1.0, st["col"][0], st["col"][1], top - cap_h)
+            block(m, "concrete", fr, p, off, st["cap"][0], st["col"][1], top - cap_h, st["cap"][0], st["cap"][1], top)
+            block(m, "concrete_dark", fr, p, off, st["foot"][0], st["foot"][1], -3.0, st["foot"][0], st["foot"][1], 1.0)
 
 
-MAIN = dict(top=150.0, leg_x=16.9, leg_foot=(7.5, 5.0), leg_top=(4.0, 3.0), strut_low=(28.0, 33.0), strut_high=(118.0, 124.0),
-            stays=21, stay_gap=9.2, stay_first=14.0, stay_low=94.0, stay_top=145.0, beam_depth=2.6)
+MAIN = dict(top=150.0, leg_x=16.9, leg_foot=(7.5, 5.0), leg_top=(4.0, 3.0), strut_low=(28.0, 33.0), strut_high=(85.0, 92.0),
+            stays=24, stay_gap=8.835, stay_first=3.05, stay_low=94.0, stay_top=145.0, beam_depth=2.6,
+            pier=5.0, pier_x=8.0, pier_cap=(10.0, 28.2, 3.3))
 
 
 def main_model(m, fr, piece, lights):
@@ -633,13 +669,14 @@ def main_model(m, fr, piece, lights):
             return [(-12.6, y - 0.58), (12.6, y - 0.58), (12.6, y - 2.1), (-12.6, y - 2.1)]
 
         sweep(m, "paint_grey", fr, [tc - 0.3, tc + 0.3], cross, sides=[1, 2, 3])
-    # The two end piers, a pair of columns as on the viaducts, under the edge beams.
-    for p in (t0, t1):
+    # The side spans' pier lines, the end ones among them: two shafts on one pile cap, under a cross beam between the edge beams.
+    for p in piece["piers"]:
         y = level(p) - b["beam_depth"]
+        along, across, cap_top = b["pier_cap"]
+        block(m, "concrete_dark", fr, p, 0.0, along, across, -3.0, along, across, cap_top)
         for s in (-1, 1):
-            block(m, "concrete", fr, p, s * 8.0, 2.6, 3.6, -1.0, 2.6, 3.6, y - 1.4)
-            block(m, "concrete", fr, p, s * 8.0, 2.6, 3.6, y - 1.4, 2.6, 8.0, y)
-            block(m, "concrete_dark", fr, p, s * 8.0, 6.0, 9.0, -3.0, 6.0, 9.0, 1.0)
+            block(m, "concrete", fr, p, s * b["pier_x"], b["pier"], b["pier"], cap_top, b["pier"], b["pier"], y)
+        block(m, "concrete_light", fr, p, 0.0, 3.0, 25.2, y, 3.0, 25.2, level(p) - 0.58)
     # The pylons and their stays.
     for tp in (PYLON_N, PYLON_S):
         block(m, "concrete_dark", fr, tp, 0.0, 24.0, 46.0, -6.0, 24.0, 46.0, 3.0)
@@ -653,7 +690,8 @@ def main_model(m, fr, piece, lights):
             lights.append(("beacon", x, b["top"] + 0.6, z))
             for d in (-1, 1):
                 for i in range(b["stays"]):
-                    ta = tp + d * (b["stay_first"] + b["stay_gap"] * i)
+                    # The last one towards the bank is held over the end pier.
+                    ta = min(max(tp + d * (b["stay_first"] + b["stay_gap"] * i), t0 + 0.6), t1 - 0.6)
                     ya = b["stay_low"] + (b["stay_top"] - b["stay_low"]) * i / (b["stays"] - 1)
                     px, pz = fr.at(tp, s * (b["leg_x"] - 1.5))
                     dx, dz = fr.at(ta, s * 13.8)
@@ -692,9 +730,10 @@ def clearance(fr, piece, rows):
             add(tp, 0.0, 24.0, 46.0, 3.0)
             for s in (-1, 1):
                 add(tp, s * b["leg_x"], b["leg_foot"][0], b["leg_foot"][1], b["top"])
-        for p in (t0, t1):
+        for p in piece["piers"]:                       # each line's pile cap, then its two shafts
+            add(p, 0.0, b["pier_cap"][0], b["pier_cap"][1], b["pier_cap"][2])
             for s in (-1, 1):
-                add(p, s * 8.0, 2.6, 8.0, level(p) - b["beam_depth"])
+                add(p, s * b["pier_x"], b["pier"], b["pier"], level(p) - b["beam_depth"])
         depth = b["beam_depth"]
     else:
         st = STYLES[piece["kind"]]
@@ -702,9 +741,12 @@ def clearance(fr, piece, rows):
         for p in piece["piers"]:
             if t0 - 1e-6 <= p <= t1 + 1e-6:
                 for s in (-1, 1):
-                    for c in st["cols"]:
-                        add(p, s * mid + c, st["cap"][0], st["cap"][1] if len(st["cols"]) == 1 else st["col"][1] + 2.0,
-                            level(p) - depth_at(piece, p))
+                    if "head" not in st:
+                        add(p, s * mid, st["cap"][0], st["cap"][1], level(p) - depth_at(piece, p))
+                        continue
+                    for c, _, _ in st["girders"]:      # a round column's box, not turned with the line
+                        x, z = fr.at(p, s * c)
+                        solids.append((-x + 0.0, z, south_column(p), south_column(p), level(p) - depth_at(piece, p)))
         depth = max(depth_at(piece, t) for t in (t0, t1, (t0 + t1) / 2)) + 2.6
     # The deck's underside along the line; the first and last 30 m of the bridge are left out where it meets the
     # ground (a road built on from the end must not be taken for one passing under).

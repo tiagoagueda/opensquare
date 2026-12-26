@@ -24,12 +24,12 @@ namespace OpenSquare.Tests
         {
             ("viaduto-norte", 33.82, 494.76, 42.60, 38.7862279, -9.1032992, 83.34),
             ("viaduto-expo", 61.62, 676.99, 46.81, 38.7865661, -9.096651, 90.77),
-            ("ponte-principal", 46.02, 832.01, 150.00, 38.7858457, -9.0880926, 98.33),
+            ("ponte-principal", 46.02, 836.01, 150.00, 38.7858457, -9.0880926, 98.33),
             ("viaduto-central-1", 236.04, 2114.13, 39.77, 38.7816475, -9.0721634, 118.33),
             ("viaduto-central-2", 30.84, 2235.93, 15.00, 38.7694412, -9.0527763, 133.65),
             ("viaduto-central-3", 30.94, 2155.32, 31.00, 38.7558615, -9.0345273, 133.68),
-            ("viaduto-sul-1", 30.25, 1894.06, 15.00, 38.7433326, -9.0177017, 133.65),
-            ("viaduto-sul-2", 98.21, 1935.88, 13.64, 38.7324439, -9.0007739, 123.44),
+            ("viaduto-sul-1", 30.25, 1892.67, 15.00, 38.7433326, -9.0177017, 133.65),
+            ("viaduto-sul-2", 98.21, 1935.11, 13.64, 38.7324439, -9.0007739, 123.44),
         };
 
         static string PackageFolder(string id)
@@ -282,6 +282,37 @@ namespace OpenSquare.Tests
             Assert.That(south - north, Is.EqualTo(420).Within(1));
             // The deck over the channel: 47 m up, its underside 2.6 m under the road.
             Assert.That(c.Deck.Max(p => p.Underside), Is.EqualTo(47 - 2.6).Within(0.5));
+        }
+
+        [Test]
+        public void EachSideSpanStandsOnThreePierLines()
+        {
+            // 72 and 70.6 m out from each pylon and then the end (#1705): two shafts in each line, on one low pile cap.
+            ClearanceSpec c = Assets()[Prefix + "ponte-principal"].Clearance;
+            var shafts = c.Solids.Where(s => s.Top > 30 && s.Top < 149).ToList();
+            Assert.That(shafts.Count, Is.EqualTo(12));
+            Assert.That(shafts.All(s => s.HalfX < 2.6 && s.HalfZ < 2.6), Is.True, "a shaft's box, not the whole line's");
+            double[] lines = shafts.Select(s => Math.Abs(s.Z) - 210).OrderBy(z => z).ToArray();
+            double[] real = { 72, 142.6, 203 };
+            for (int i = 0; i < lines.Length; i++)
+            {
+                Assert.That(lines[i], Is.EqualTo(real[i / 4]).Within(0.1));
+            }
+
+            Assert.That(c.Solids.Count(s => s.Top < 3.5 && s.HalfZ < 6), Is.EqualTo(6), "their pile caps");
+        }
+
+        [Test]
+        public void TheSouthViaductStandsOnRowsOfFourRoundColumns()
+        {
+            // Four columns in every line, 2.0 m across in the river's fifteen lines and 1.8 m beyond (#1705), each box its own.
+            Dictionary<string, AssetDefinition> a = Assets();
+            var first = a[Prefix + "viaduto-sul-1"].Clearance.Solids;
+            var second = a[Prefix + "viaduto-sul-2"].Clearance.Solids;
+            Assert.That(first.Count, Is.EqualTo(43 * 4));
+            Assert.That(second.Count, Is.EqualTo(44 * 4));
+            Assert.That(first.Count(s => Math.Abs(s.HalfX - 1.0) < 0.001 && Math.Abs(s.HalfZ - 1.0) < 0.001), Is.EqualTo(60));
+            Assert.That(first.Skip(60).Concat(second).All(s => Math.Abs(s.HalfX - 0.9) < 0.001 && Math.Abs(s.HalfZ - 0.9) < 0.001), Is.True);
         }
     }
 }
