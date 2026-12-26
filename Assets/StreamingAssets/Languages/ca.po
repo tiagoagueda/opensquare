@@ -5285,6 +5285,7 @@ msgstr "És sobre una pista, una calçada de rodatge o un vial de plataforma."
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -23590,6 +23591,7 @@ msgstr "Bloquejat: {0}."
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -25995,6 +25997,11 @@ msgstr "Aquí hi ha una pila de pont."
 msgid "Too tall to fit under the bridge: {0} short of clearance."
 msgstr "Massa alt per passar sota el pont: falten {0} de gàlib."
 
+#. Why a road or railway cannot be built: it would run over a part of an airport.
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.Airports.cs
+msgid "An airport's runway, taxiway, apron or building is in the way."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.LayAgain.cs
 msgid "Something was built where the track lay."
 msgstr "S'ha construït alguna cosa on hi havia la via."
@@ -26480,6 +26487,7 @@ msgid "The airport company always handles here."
 msgstr "L'empresa de l'aeroport sempre fa l'assistència en terra aquí."
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "An airport cannot stand in the water."
 msgstr "Un aeroport no es pot situar a l'aigua."
@@ -26505,11 +26513,7 @@ msgstr ""
 msgid "The ground is too steep here even to level it."
 msgstr "Aquí el terreny és massa costerut fins i tot per anivellar-lo."
 
-#. A check of the airport tool: the kerb, where cars drop passengers at the terminal, must run beside a road.
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
-msgid "The kerb needs a road beside it."
-msgstr "La vorera de la terminal necessita una carretera al costat."
-
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -26518,6 +26522,7 @@ msgstr "La vorera de la terminal necessita una carretera al costat."
 msgid "A road or railway runs through it."
 msgstr "Hi passa una carretera o un ferrocarril."
 
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
@@ -26526,6 +26531,11 @@ msgstr "Hi passa una carretera o un ferrocarril."
 #: Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
 msgid "Buildings are in the way."
 msgstr "Hi ha edificis que fan nosa."
+
+#. A check of the airport tool: the kerb, where cars drop passengers at the terminal, must run beside a road.
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
+msgid "The kerb needs a road beside it."
+msgstr "La vorera de la terminal necessita una carretera al costat."
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "The terminal's forecourt, on the side away from the runway, needs a road."

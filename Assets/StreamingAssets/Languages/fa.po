@@ -5285,6 +5285,7 @@ msgstr "روی باند، خزشگاه یا جاده اپرون است."
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -23590,6 +23591,7 @@ msgstr "قفل: {0}."
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -25995,6 +25997,11 @@ msgstr "پایه پل اینجا قرار دارد."
 msgid "Too tall to fit under the bridge: {0} short of clearance."
 msgstr "برای عبور از زیر پل بیش از حد بلند است: {0} کمبود ارتفاع آزاد."
 
+#. Why a road or railway cannot be built: it would run over a part of an airport.
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.Airports.cs
+msgid "An airport's runway, taxiway, apron or building is in the way."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.LayAgain.cs
 msgid "Something was built where the track lay."
 msgstr "جایی که خط قرار داشت چیزی ساخته شده است."
@@ -26480,6 +26487,7 @@ msgid "The airport company always handles here."
 msgstr "شرکت فرودگاه همیشه اینجا خدمات زمینی می‌دهد."
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "An airport cannot stand in the water."
 msgstr "فرودگاه نمی‌تواند در آب قرار گیرد."
@@ -26505,11 +26513,7 @@ msgstr ""
 msgid "The ground is too steep here even to level it."
 msgstr "زمین اینجا حتی برای تراز کردن بیش از حد شیب‌دار است."
 
-#. A check of the airport tool: the kerb, where cars drop passengers at the terminal, must run beside a road.
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
-msgid "The kerb needs a road beside it."
-msgstr "حاشیه توقف به جاده‌ای در کنارش نیاز دارد."
-
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -26518,6 +26522,7 @@ msgstr "حاشیه توقف به جاده‌ای در کنارش نیاز دار
 msgid "A road or railway runs through it."
 msgstr "جاده یا راه‌آهنی از آن می‌گذرد."
 
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
@@ -26526,6 +26531,11 @@ msgstr "جاده یا راه‌آهنی از آن می‌گذرد."
 #: Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
 msgid "Buildings are in the way."
 msgstr "ساختمان‌هایی سر راه‌اند."
+
+#. A check of the airport tool: the kerb, where cars drop passengers at the terminal, must run beside a road.
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
+msgid "The kerb needs a road beside it."
+msgstr "حاشیه توقف به جاده‌ای در کنارش نیاز دارد."
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "The terminal's forecourt, on the side away from the runway, needs a road."

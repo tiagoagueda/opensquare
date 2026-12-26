@@ -5285,6 +5285,7 @@ msgstr "यह किसी रनवे, टैक्सीवे या एप
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -23590,6 +23591,7 @@ msgstr "लॉक: {0}।"
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -25995,6 +25997,11 @@ msgstr "यहाँ पुल का एक खंभा खड़ा है।
 msgid "Too tall to fit under the bridge: {0} short of clearance."
 msgstr "पुल के नीचे आने के लिए बहुत ऊँचा: ऊँचाई में {0} की कमी।"
 
+#. Why a road or railway cannot be built: it would run over a part of an airport.
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.Airports.cs
+msgid "An airport's runway, taxiway, apron or building is in the way."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.LayAgain.cs
 msgid "Something was built where the track lay."
 msgstr "जहाँ पटरी थी, वहाँ कुछ बन चुका है।"
@@ -26480,6 +26487,7 @@ msgid "The airport company always handles here."
 msgstr "हवाई अड्डा कंपनी यहाँ हमेशा हैंडलिंग करती है।"
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "An airport cannot stand in the water."
 msgstr "हवाई अड्डा पानी में नहीं हो सकता।"
@@ -26505,11 +26513,7 @@ msgstr ""
 msgid "The ground is too steep here even to level it."
 msgstr "यहाँ ज़मीन इतनी ढलवाँ है कि समतल भी नहीं की जा सकती।"
 
-#. A check of the airport tool: the kerb, where cars drop passengers at the terminal, must run beside a road.
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
-msgid "The kerb needs a road beside it."
-msgstr "कर्ब के बगल में सड़क होनी चाहिए।"
-
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
@@ -26518,6 +26522,7 @@ msgstr "कर्ब के बगल में सड़क होनी चा
 msgid "A road or railway runs through it."
 msgstr "इसमें से एक सड़क या रेलवे गुज़रती है।"
 
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
@@ -26526,6 +26531,11 @@ msgstr "इसमें से एक सड़क या रेलवे गु
 #: Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
 msgid "Buildings are in the way."
 msgstr "रास्ते में इमारतें हैं।"
+
+#. A check of the airport tool: the kerb, where cars drop passengers at the terminal, must run beside a road.
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
+msgid "The kerb needs a road beside it."
+msgstr "कर्ब के बगल में सड़क होनी चाहिए।"
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "The terminal's forecourt, on the side away from the runway, needs a road."
