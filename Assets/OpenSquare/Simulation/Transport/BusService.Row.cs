@@ -10,11 +10,11 @@ namespace OpenSquare.Simulation.Transport
     /// <summary>
     /// Vehicles standing one behind the other at a stop with one row of berths (#1568, <see cref="StopBerths.OneRow"/>), a
     /// cape or an island trams and buses share (#1611). One rule for buses and trams: a vehicle that calls there draws up
-    /// behind the last one standing and opens its doors, when a berth is free and what is left of the stop behind that one
-    /// takes its length; else it waits. It stops where it ends its trip (<see cref="TrafficSim.EndTripAt"/>), which is put
-    /// behind that tail while nobody else is in between: cars waiting there already stay ahead of it. Where it stands is
-    /// <see cref="Run.Distance"/>, which it also sets off from. All of it follows from the runs and the traffic, both
-    /// saved, so nothing more is.
+    /// behind the last one standing and opens its doors, when what is left of the stop behind that one takes its length,
+    /// whatever number of berths the stop was drawn with; else it waits. It stops where it ends its trip
+    /// (<see cref="TrafficSim.EndTripAt"/>), which is put behind that tail while nobody else is in between: cars waiting
+    /// there already stay ahead of it. Where it stands is <see cref="Run.Distance"/>, which it also sets off from. All of
+    /// it follows from the runs and the traffic, both saved, so nothing more is.
     /// </summary>
     public sealed partial class BusService
     {
@@ -110,18 +110,16 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// The berth of a stop's row for a vehicle, and where on its lane its front stands there: at
-        /// <paramref name="place"/> as given with nobody there, else behind the last one. False when it waits: every
-        /// berth is taken, or the row is too short behind that one for this vehicle.
+        /// <paramref name="place"/> as given with nobody there, else behind the last one. False when it waits: the row is
+        /// too short behind that one for this vehicle.
         /// </summary>
         bool RowBerth(Line line, Run run, int index, int lane, ulong tick, ref float place, out int bay, out float lastFront)
         {
             long key = line.Round[index].Key;
             StopBerths berths = BerthsOf(key);
-            int count = LookAtRow(key, run, lane, tick, out lastFront, out float tail);
-            bay = 0;
-            if (count == 0) return true;
-            bay = count < berths.Bays ? berths.NextBay(m_TakenBays) : -1;
-            if (bay < 0) return false;
+            bool alone = LookAtRow(key, run, lane, tick, out lastFront, out float tail) == 0;
+            bay = berths.NextBay(m_TakenBays);
+            if (alone) return true;
             float front = FrontAt(line, index, lane);
             if (float.IsNaN(front)) front = place;
             float behind = math.min(place, tail - StopBerths.GapMetres);
@@ -132,7 +130,7 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// Ends the trip of each vehicle coming up to a stop with one row of berths where it will stand there: behind the
-        /// last one standing, or at the front once that has gone. With no berth for it, somebody waiting for one, or
+        /// last one standing, or at the front once that has gone. With no room for it, somebody waiting for some, or
         /// another vehicle between the two, its trip goes on to the front, and it waits on its way with the rest.
         /// </summary>
         void KeepRows(ulong tick)

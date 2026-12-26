@@ -1303,8 +1303,8 @@ waiting behind it: it needs no more room than it stands on, and one of them that
 has already asked for its turn at the junction asks again from behind it
 (`TrafficSim.SetsOffFromCape`). At other stops a bus holds nobody.
 
-A bus or tram that calls at the cape does not wait there while a berth is free:
-it passes the held place, draws up behind the last one standing and opens its
+A bus or tram that calls at the cape does not wait there while the stop has room
+for it behind them: it passes the held place, draws up behind the last one standing and opens its
 doors ("One row of berths" below).
 
 Drawn: the kerbside stop as its own model on the pavement (shelter, totem,
@@ -3218,7 +3218,9 @@ in the Buses tab and one in the Trams tab, C5): press on a street and drag along
   A stretch shorter than the vehicle warns (its last doors stay shut). Buses stand front to back from the stop's front
   (the end they run towards, where the pole stands), and further buses queue behind (`StopBays`); trams at a drawn stop
   take its berths too (`StopBerths.ForTrams`), the first with its front at the far end (`BusLineInput.StopFronts`), not
-  centred as at an old stop.
+  centred as at an old stop. Where trams and buses share a stop, and at capes, the berths counted so set the price of
+  the validators, and the card says "at least" that many at once: the length decides how many stand there ("One row of
+  berths" below).
 - **Judgements** (E3): the waiting room's width against the kind's side platform (A15: the pavement at the kerb, the
   cape, island or median), a median used from both sides at least `platforms.street_stops.median_min_width` (2.0 m,
   C10), the street's grade against the kind's on-street limit; green, amber with the reason, red refused, with the
@@ -3425,12 +3427,13 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   lane beside the island until there is room again. A bus standing on the track then sets off from that lane; one moving
   on it is taken off with its riders, as by any road edit that leaves no way on.
 - **One row of berths** (#1568, `StopBerths.Shared`): buses stand from the stop's far end, as trams do there, and both
-  share the stop's berths at an island and at a cape alike, whichever lane they came by. Trams alone at a cape do the same.
-  A vehicle takes the berth behind the last one standing, as it cannot pass it: it draws up 2 m behind that one's tail
-  (#1611, `BusService.Row.cs`), if a berth is free and it fits on what is left of the stop's length. Else it waits, doors
-  shut. It leaves after those ahead of it, also one still looking for a gap to pull out into (but it waits for none more
-  than 2 minutes after that one's doors shut). At a cape a bus with no berth for it waits behind the last one's tail with
-  the cars, and one with cars waiting ahead of it does not jump over them: it waits its turn, though a berth is free.
+  share the stop's length at an island and at a cape alike, whichever lane they came by. Trams alone at a cape do the same.
+  A vehicle stands behind the last one there, as it cannot pass it: it draws up 2 m behind that one's tail (#1611,
+  `BusService.Row.cs`), if it fits on what is left of the stop's length. The length decides, not the berths counted for
+  the longest vehicle: a stop drawn for one 30 m tram takes two 12 m buses at once, but no bus behind such a tram. Else it
+  waits, doors shut. It leaves after those ahead of it, also one still looking for a gap to pull out into (but it waits for none more
+  than 2 minutes after that one's doors shut). At a cape a bus with no room for it waits behind the last one's tail with
+  the cars, and one with cars waiting ahead of it does not jump over them: it waits its turn, though there is room.
 - **Only trams have a tram's priority** (#1568): where trams have right of way at a junction without signals, road users
   do not give way to a bus coming along an island's track as to a tram, and signals detect it as near as any bus.
 - **Step-free**: the platform keeps the tram's height (one height for both); a bus boards it by a bus's rules

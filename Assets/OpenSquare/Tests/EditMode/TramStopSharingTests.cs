@@ -316,7 +316,8 @@ namespace OpenSquare.Tests
         public void BusesBoardAtOnceAtACapeWithBerthsForThemAndTheNextWaits([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail, [Values(1, 2)] int berths)
         {
             // #1611: three buses one after the other; those in the berths are kept until the next has come up.
-            (TrafficSim sim, BusService service) = CapeWithBerths(detail, berths, 40f, Bus, Bus, Bus);
+            float length = berths == 1 ? 15f : 27f; // as long as its buses, 12 m each, and the gap between them
+            (TrafficSim sim, BusService service) = CapeWithBerths(detail, berths, length, Bus, Bus, Bus);
             IReadOnlyList<BusService.Line> lines = service.Lines;
             int together = 0, waited = 0;
             for (int i = 0; i < 15 * 60 * SimConstants.TicksPerSecond && waited < 10 * SimConstants.TicksPerSecond; i++)
@@ -339,7 +340,7 @@ namespace OpenSquare.Tests
                 Assert.That(Boards(last), Is.True, "in the order they came");
                 Assert.That(last.Runs[0].DwellSeconds, Is.GreaterThan(0f), "it serves the stop");
                 float tail = TailOf(sim, service, last);
-                Assert.That(tail, Is.GreaterThanOrEqualTo(Stop - 20.6f), "beside the cape");
+                Assert.That(tail, Is.GreaterThanOrEqualTo(Stop - length * 0.5f - 0.6f), "beside the cape");
                 if (berths == 2) Assert.That(FrontOf(sim, service, last), Is.EqualTo(TailOf(sim, service, lines[0]) - StopBerths.GapMetres).Within(0.2f), "close behind the first");
                 foreach (int lane in service.KerbsideLanesOf(4))
                 {
@@ -376,6 +377,48 @@ namespace OpenSquare.Tests
             Assert.That(called, Is.True, "no deadlock");
             Assert.That(order.Count, Is.GreaterThan(0), "in a berth that has come free"); // of two, the second may still be looking for its gap
             Assert.That(order[0], Is.EqualTo(0), "the first leaves first");
+            Assert.That(service.Stats.Lost, Is.EqualTo(0));
+            Assert.That(service.Stats.NoRoute, Is.EqualTo(0));
+            Assert.That(sim.Stats.StuckRemovals, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AtACapeDrawnForOneTramTwoBusesBoardAtOnceButNothingBehindATram([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail,
+            [Values(false, true)] bool tramFirst, [Values(false, true)] bool tramSecond)
+        {
+            // #1611: its length decides, 30 m, not the one berth counted for the 30 m tram.
+            (TrafficSim sim, BusService service) = CapeWithBerths(detail, 1, 30f, tramFirst ? Tram : Bus, tramSecond ? Tram : Bus);
+            BusService.Line ahead = service.Lines[0], behind = service.Lines[1];
+            bool fits = !tramFirst && !tramSecond, called = false;
+            int together = 0, kept = 0;
+            for (int i = 0; i < 15 * 60 * SimConstants.TicksPerSecond && !called; i++)
+            {
+                sim.Step(sim.Tick + 1);
+                ComesAfter(sim, behind, ahead);
+                if (Boards(ahead) && kept < 90 * SimConstants.TicksPerSecond && together < 5 * SimConstants.TicksPerSecond)
+                {
+                    kept++;
+                    Keep(sim, ahead.Runs[0]);
+                }
+
+                service.Update(sim.Tick, Noon);
+                if (!Boards(behind)) continue;
+                if (!Boards(ahead))
+                {
+                    called = true;
+                    continue;
+                }
+
+                together++;
+                Keep(sim, behind.Runs[0]);
+                Assert.That(fits, Is.True, "no room for both, tick " + sim.Tick);
+                Assert.That(FrontOf(sim, service, behind), Is.LessThanOrEqualTo(TailOf(sim, service, ahead) - StopBerths.GapMetres + 0.2f));
+                Assert.That(TailOf(sim, service, behind), Is.GreaterThanOrEqualTo(Stop - 15.6f), "beside the cape");
+            }
+
+            Assert.That(called, Is.True, "the second calls there too");
+            if (fits) Assert.That(together, Is.GreaterThanOrEqualTo(5 * SimConstants.TicksPerSecond), "both boarded at once");
+            else Assert.That(kept, Is.EqualTo(90 * SimConstants.TicksPerSecond), "it waited for the first to go");
             Assert.That(service.Stats.Lost, Is.EqualTo(0));
             Assert.That(service.Stats.NoRoute, Is.EqualTo(0));
             Assert.That(sim.Stats.StuckRemovals, Is.EqualTo(0));
@@ -484,9 +527,9 @@ namespace OpenSquare.Tests
         public void NobodyIsStuckAtACapeThatIsATerminus([Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail, [Values(1, 2)] int berths, [Values(false, true)] bool tram)
         {
             // #1611: they lay over there for minutes, longer than the cars and those behind wait for them (CapeWaitSeconds).
-            var sim = new TrafficSim(Street(RoadPresets.TramAvenue, TrafficSide.Right, 8f, 65f));
+            var sim = new TrafficSim(Street(RoadPresets.TramAvenue, TrafficSide.Right, 8f, berths == 1 ? 30f : 65f));
             sim.SetDetail(detail, default);
-            BusService service = RowOn(sim, berths, 65f, 420, terminus: true, new[] { Bus, tram ? Tram : Bus, Bus });
+            BusService service = RowOn(sim, berths, berths == 1 ? 30f : 65f, 420, terminus: true, new[] { Bus, tram ? Tram : Bus, Bus });
             int cars = 0;
             foreach (int lane in sim.Network.SharedStretches[0].Lanes)
             {

@@ -439,9 +439,7 @@ namespace OpenSquare.Simulation.Transport
                     {
                         StreetStop drawn = em.GetComponentData<StreetStop>(e);
                         if (StreetStopBuses.Both(drawn.Serves)) tramStops.Add(e); // the traffic waits behind the buses at a cape too (#1611), with or without a tram line
-                        // At a cape trams alone call at they stand one behind the other in the same way (#1611).
-                        bool oneRow = StreetStopBuses.Both(drawn.Serves) || drawn.Layout == StreetStopLayout.Cape && (drawn.Serves & StreetStopServes.Trams) != 0;
-                        berths[key] = oneRow ? StopBerths.Shared(drawn.Berths, drawn.Length, berths[key].Boarding) : StopBerths.Drawn(drawn.Berths, berths[key].Boarding);
+                        berths[key] = StreetStopBuses.OneRow(drawn.Layout, drawn.Serves) ? StopBerths.Shared(drawn.Berths, drawn.Length, berths[key].Boarding) : StopBerths.Drawn(drawn.Berths, berths[key].Boarding);
                     }
 
                     if (TransportEditor.StreetBoardingOf(em, e, type) is StreetBoarding boarding) Buses.StreetBoardings[key] = boarding;
