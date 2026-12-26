@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -80,8 +81,8 @@ namespace OpenSquare.Tests
         {
             AssetDefinition a = Tower();
             Assert.That(a.RealName, Is.EqualTo("Tower Bridge"));
-            // About 244 m between the abutments' outer faces, towers 65 m above high water.
-            Assert.That(a.DepthMetres, Is.EqualTo(244).Within(4));
+            // 940 ft between the abutments' outer faces (#1705), towers 65 m above high water.
+            Assert.That(a.DepthMetres, Is.EqualTo(286.5).Within(0.1));
             Assert.That(a.HeightMetres, Is.EqualTo(68.3).Within(2.5), "65 m above high water, which stands 3.3 m above the sea");
             // The middle of the opening, where its two bascule ways meet in OpenStreetMap.
             Assert.That(a.Location.Latitude, Is.EqualTo(51.5055).Within(0.0003));
@@ -95,10 +96,15 @@ namespace OpenSquare.Tests
         [Test]
         public void TowerBridgeDeclaresItsTowersAndDeck()
         {
-            // Issue #571: its four towers are solid, and under its deck a quay building may stand.
+            // Issue #571: its piers and its four towers are solid, and under its deck a quay building may stand.
             ClearanceSpec c = Tower().Clearance;
             Assert.That(c, Is.Not.Null);
-            Assert.That(c.Solids.Count, Is.EqualTo(4));
+            Assert.That(c.Solids.Count, Is.EqualTo(6));
+            // The river piers (#1705): 185 ft across the bridge and 70 ft along it, 200 ft clear between them.
+            var piers = c.Solids.Where(s => s.Top < 5).OrderBy(s => s.Z).ToList();
+            Assert.That(piers.Count, Is.EqualTo(2));
+            Assert.That(piers.All(p => Math.Abs(p.HalfX - 28.2) < 0.01 && Math.Abs(p.HalfZ - 10.65) < 0.01), Is.True);
+            Assert.That(piers[1].Z - piers[1].HalfZ - piers[0].Z - piers[0].HalfZ, Is.EqualTo(61).Within(0.05));
             Assert.That(c.Solids.Max(s => s.Top), Is.EqualTo(68.3).Within(0.1), "the pinnacles");
             Assert.That(c.HasDeck, Is.True);
             Assert.That(c.Deck.Min(p => p.Underside), Is.EqualTo(11.9).Within(0.1), "the bascules' headroom above high water");
@@ -111,7 +117,7 @@ namespace OpenSquare.Tests
             MovableSpec m = a.Movable;
             Assert.That(m, Is.Not.Null);
             Assert.That(m.Kind, Is.EqualTo(MovableKind.Bascule));
-            Assert.That(m.SpanMetres, Is.EqualTo(61).Within(0.5), "200 ft between the towers");
+            Assert.That(m.SpanMetres, Is.EqualTo(66.6).Within(0.1), "200 ft between the piers and the leaves' ends over them");
             Assert.That(m.ClosedClearanceMetres, Is.EqualTo(8.6).Within(0.1));
             Assert.That(m.OpenClearanceMetres, Is.EqualTo(42.5).Within(0.1), "under the high-level walkways");
             Assert.That(m.Motion, Is.EqualTo(86).Within(0.5));

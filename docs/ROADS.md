@@ -955,7 +955,7 @@ solids and over their deck where it passes above it; one whose deck would
 run into a tower or pier is refused with "Runs into a landmark's pier or
 tower" (`ObstacleKind.Support`), not told to rise, and a tunnel deep under
 a pier passes it (issue #1001). Tower Bridge
-(core.landmarks-uk) declares its four towers and its deck. The Ponte 25 de
+(core.landmarks-uk) declares its two river piers, its four towers and its deck. The Ponte 25 de
 Abril (core.landmarks-portugal, from Tools/assets/landmarks_portugal.py)
 declares its two main towers (190.47 m above the sea, 1,012.88 m apart on
 their caissons), the cable bents, Pilar 6, Pilar 7 with its lift, both

@@ -13,18 +13,25 @@ The first is Tower Bridge, London (#40), a combined bascule and suspension
 bridge over the Thames by Sir Horace Jones and John Wolfe Barry, opened in
 1894. Its figures, from the City of London's Tower Bridge pages, the ICE's
 historic engineering record and the usual references (Britannica, Wikipedia):
-about 244 m (800 ft) long between its shore abutments; two towers 65 m
-(213 ft) high on piers in the river; a central span of 61 m (200 ft) between
-the towers, closed by two bascule leaves that rise to about 86 degrees, with
+286.5 m (940 ft) long with its shore abutments; two towers 65 m (213 ft) high
+on piers in the river; a central span of 61 m (200 ft) clear between the
+piers, closed by two bascule leaves that rise to about 86 degrees, with
 8.6 m (28 ft) of headroom shut and 42.5 m (139 ft) open, under the two
 high-level walkways that join the towers' upper storeys 44 m above high
-water; side spans of 82.3 m (270 ft) from each tower to its shore abutment,
+water; side spans of 82.3 m (270 ft) from each pier to its shore abutment,
 hung from curved lattice-girder chains; the towers clad in Cornish granite and
 Portland stone over a steel frame, Victorian Gothic; the steelwork painted
 blue and white since 1977 (the Queen's Silver Jubilee). It carries the A100,
-two lanes, 20 mph (32 km/h), and footways on both sides. The 82.3 m side
-spans are taken from the towers' centre lines, which puts the towers 18.3 m
-along the road (61 + 2 x 18.3 + 2 x 73.2 = 244). High water is taken as
+two lanes, 20 mph (32 km/h), and footways on both sides. The river piers are
+the Act's, 185 ft (56.4 m) from end to end of the cutwaters and 70 ft (21.3 m)
+along the road (G. E. W. Cruttwell, "The Foundations of the River-Piers of the
+Tower Bridge", ICE 1893), so their middles are 41.2 m from the bridge's; the
+towers on them measure 20 by 10.5 m between their turrets, and the abutment
+towers stand 138.7 m out (#1705). OpenStreetMap's pier and tower outlines
+(ways 367652787, 367652791, 367652746 and 367654296) agree within half a
+metre. The leaves turn 2.8 m inside the piers' faces and 1.3 m under the road
+(really 13 ft 3 in, 4 m, inside: with this road's level such a leaf would
+reach the walkways when raised). High water is taken as
 3.3 m above the sea (mean high water springs at Tower Pier is about 3.3 m
 above Ordnance Datum), and the model is drawn in heights above the sea
 ([structure] datum = "sea"), so the game stands it on the map's sea level.
@@ -180,17 +187,22 @@ CLOSED = 8.6                # headroom under the bascules, shut, above high wate
 OPEN = 42.5                 # headroom under the walkways, above high water
 LEAF_DEPTH = 1.6            # the bascules' depth at the tips
 ROAD = HW + CLOSED + LEAF_DEPTH   # the road's surface, 13.5 m above the sea
-OPENING = 61.0              # between the towers
-TOWER = 18.3                # each tower along the road
-HALF = 122.0                # the abutments' outer faces from the middle
+OPENING = 61.0              # clear between the piers, 200 ft
+PIER = 21.3                 # each pier along the road, 70 ft
+PIER_HALF = 28.2            # and half its length across the bridge, 185 ft with its cutwaters
+TOWER = 10.5                # each tower along the road
+SIDE = 82.3                 # each side span, 270 ft from the pier to the abutment
+HALF = 143.25               # the abutments' outer faces from the middle, 940 ft apart
 DECK_HALF = 9.0             # the deck's half width: two lanes and footways
 TOWER_TOP = HW + 65.0       # the pinnacles
 LEAF_ANGLE = 86.0
 
-FACE = OPENING / 2          # the towers' inner faces, the bascules' hinges
-TOWER_C = FACE + TOWER / 2  # the towers' centre lines
-OUTER = FACE + TOWER        # the towers' outer faces
-SHORE = HALF - 10.0         # the shore towers' inner faces
+FACE = OPENING / 2          # the piers' inner faces
+HINGE = FACE + 2.8          # the bascules' hinges, inside them
+HINGE_DOWN = 1.3            # and under the road, so that a raised leaf stays below the walkways
+TOWER_C = FACE + PIER / 2   # the piers' and towers' centre lines
+OUTER = FACE + PIER         # the piers' outer faces
+SHORE = OUTER + SIDE        # the abutments' inner faces
 
 STONE = "render_cream"
 STEEL = "blue_paint"
@@ -198,23 +210,32 @@ WHITE = "paint_white"
 ROADWAY = "concrete_dark"
 
 
+def num2(v):
+    return num(round(v, 2))
+
+
 def gothic_tower(m, zc):
     """A main tower on its pier: four corner turrets with pyramid caps, the body
     between them above the road's archway, a steep roof."""
     # The pier: a long block across the river with pointed cutwaters up and down stream.
-    pier_half_x, pier_half_z = 27.0, TOWER / 2 + 1.0
-    m.box(STONE, -pier_half_x + 6, pier_half_x - 6, -6.0, HW + 1.2, zc - pier_half_z, zc + pier_half_z)
+    pier_half_x, pier_half_z, point = PIER_HALF, PIER / 2, 9.0
+    m.box(STONE, -pier_half_x + point, pier_half_x - point, -8.0, HW + 1.2, zc - pier_half_z, zc + pier_half_z)
     for side in (-1, 1):
-        x0 = side * (pier_half_x - 6)
+        x0 = side * (pier_half_x - point)
         tip = side * pier_half_x
-        pts = [(x0, -6.0, zc - pier_half_z), (x0, -6.0, zc + pier_half_z), (tip, -6.0, zc),
+        pts = [(x0, -8.0, zc - pier_half_z), (x0, -8.0, zc + pier_half_z), (tip, -8.0, zc),
                (x0, HW + 1.2, zc - pier_half_z), (x0, HW + 1.2, zc + pier_half_z), (tip, HW + 1.2, zc)]
         m.solid(STONE, pts, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
 
     base = HW + 1.2
-    turret = 6.0
-    tx = DECK_HALF + turret / 2 - 1.0           # turrets beside the road
-    tz = TOWER / 2 - turret / 2                 # at the tower's corners
+    # The masonry that carries the road over the pier, open towards the river where the leaf's tail swings down.
+    s, wall = (1 if zc > 0 else -1), DECK_HALF + 2.0
+    m.box(STONE, -wall, wall, base, ROAD - 0.35, *sorted((s * (HINGE + 0.05), s * OUTER)))
+    for sx in (-1, 1):
+        m.box(STONE, *sorted((sx * (DECK_HALF + 0.3), sx * wall)), base, ROAD, *sorted((s * FACE, s * (HINGE + 0.05))))
+    turret = 3.0
+    tx = DECK_HALF + 0.75                       # turrets beside the road
+    tz = TOWER / 2 - 0.25                       # at the tower's corners
     body_top = TOWER_TOP - 14.0
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -228,8 +249,7 @@ def gothic_tower(m, zc):
                 m.box("window", min(face, face + sx * 0.06), max(face, face + sx * 0.06), y, y + 2.6, cz - 0.5, cz + 0.5)
     # The walls between the turrets on the river sides, down to the pier.
     for sx in (-1, 1):
-        x0 = sx * (tx + turret / 2 - 1.5)
-        m.box(STONE, min(x0, sx * (tx + turret / 2)), max(x0, sx * (tx + turret / 2)), base, body_top, zc - tz, zc + tz)
+        m.box(STONE, *sorted((sx * tx, sx * (tx + turret / 2 - 0.3))), base, body_top, zc - tz, zc + tz)
     # The body over the archway, and its roof.
     arch_top = ROAD + 7.5
     m.box(STONE, -tx, tx, arch_top, body_top, zc - TOWER / 2 + 0.5, zc + TOWER / 2 - 0.5)
@@ -240,8 +260,8 @@ def gothic_tower(m, zc):
         m.solid(STONE, [(-7.5, arch_top, z - 0.3), (7.5, arch_top, z - 0.3), (0.0, arch_top - 3.0, z - 0.3),
                         (-7.5, arch_top, z + 0.3), (7.5, arch_top, z + 0.3), (0.0, arch_top - 3.0, z + 0.3)],
                 [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
-    # The fixed deck through the tower.
-    deck(m, zc - TOWER / 2, zc + TOWER / 2)
+    # The fixed deck over the pier, through the tower.
+    deck(m, *sorted((s * HINGE, s * OUTER)), girders=False)
 
 
 def deck(m, z0, z1, girders=True):
@@ -282,14 +302,15 @@ def walkways(m):
     """The two high-level walkways between the towers' upper storeys: lattice girders, floor and roof."""
     under = HW + OPEN
     depth = 3.4
+    end = TOWER_C - TOWER / 2
     for s in (-1, 1):
         for x in (s * 5.0, s * 8.0):
-            lattice_girder(m, (x, under, -FACE), (x, under, FACE), (x, under + depth, -FACE), (x, under + depth, FACE), 20)
+            lattice_girder(m, (x, under, -end), (x, under, end), (x, under + depth, -end), (x, under + depth, end), 24)
         lo, hi = min(s * 5.0, s * 8.0), max(s * 5.0, s * 8.0)
-        m.box(STEEL, lo, hi, under - 0.3, under, -FACE, FACE)
-        m.box("glass", lo + 0.2, hi - 0.2, under + depth - 0.05, under + depth + 0.05, -FACE, FACE)
+        m.box(STEEL, lo, hi, under - 0.3, under, -end, end)
+        m.box("glass", lo + 0.2, hi - 0.2, under + depth - 0.05, under + depth + 0.05, -end, end)
     # The ties across between the walkways at the towers.
-    for z in (-FACE + 1.0, FACE - 1.0):
+    for z in (-end + 1.0, end - 1.0):
         m.box(STEEL, -8.0, 8.0, under + depth - 0.6, under + depth, z - 0.4, z + 0.4)
 
 
@@ -304,7 +325,7 @@ def side_span(m, s):
     z0, z1 = s * OUTER, s * SHORE
     deck(m, min(z0, z1), max(z0, z1))
     parapet(m, min(z0, z1), max(z0, z1))
-    n = 16
+    z0, n = s * (TOWER_C + TOWER / 2), 18               # the chains start at the tower, 5.4 m inside the pier's face
     for x in (-(DECK_HALF + 0.4), DECK_HALF + 0.4):
         pts = [(x, chain_y(k / n), z0 + (z1 - z0) * k / n) for k in range(n + 1)]
         for k in range(n):
@@ -332,8 +353,8 @@ def shore_tower(m, s):
     z0, z1 = s * SHORE, s * HALF
     zc = (z0 + z1) / 2
     for x in (-(DECK_HALF + 2.0), DECK_HALF + 2.0):
-        m.cbox(STONE, x, zc, 4.0, 10.0, -2.0, ROAD + 14.0)
-        m.frustum("slate", x, zc, 2.4, 0.2, ROAD + 14.0, ROAD + 19.0, seg=4, rz0=5.5, rz1=0.3)
+        m.cbox(STONE, x, zc, 4.0, HALF - SHORE, -2.0, ROAD + 14.0)
+        m.frustum("slate", x, zc, 2.4, 0.2, ROAD + 14.0, ROAD + 19.0, seg=4, rz0=5.0, rz1=0.3)
     deck(m, min(z0, z1), max(z0, z1), girders=False)
     m.box(STONE, -DECK_HALF, DECK_HALF, -2.0, ROAD - 0.35, min(z0, z1), max(z0, z1))
     for x in (-(DECK_HALF - 0.4), DECK_HALF - 0.4):
@@ -341,31 +362,32 @@ def shore_tower(m, s):
 
 
 def leaf(m, toward):
-    """One bascule leaf, drawn about its hinge (the node's origin, on the road at the tower's face),
+    """One bascule leaf, drawn about its hinge (the node's origin, inside the pier's face and under the road),
     reaching `toward` (+1 along +Z, -1 along -Z) to the middle, its counterweighted tail behind it."""
-    reach = FACE - 0.05
+    reach, up = HINGE - 0.05, HINGE_DOWN
     z0, z1 = sorted((0.0, toward * reach))
-    m.box(ROADWAY, -DECK_HALF + 2.5, DECK_HALF - 2.5, -0.35, 0.0, z0, z1)
-    m.box("concrete_light", -DECK_HALF, -DECK_HALF + 2.5, -0.35, 0.15, z0, z1)
-    m.box("concrete_light", DECK_HALF - 2.5, DECK_HALF, -0.35, 0.15, z0, z1)
+    m.box(ROADWAY, -DECK_HALF + 2.5, DECK_HALF - 2.5, up - 0.35, up, z0, z1)
+    m.box("concrete_light", -DECK_HALF, -DECK_HALF + 2.5, up - 0.35, up + 0.15, z0, z1)
+    m.box("concrete_light", DECK_HALF - 2.5, DECK_HALF, up - 0.35, up + 0.15, z0, z1)
     # Four main girders, deeper at the hinge (2.5 m) than at the tip.
     for x in (-DECK_HALF + 0.4, -3.0, 3.0, DECK_HALF - 0.4):
         hinge, tip = (0.0, toward * reach)
-        pts = [(x - 0.3, -0.35, hinge), (x + 0.3, -0.35, hinge), (x + 0.3, -0.35, tip), (x - 0.3, -0.35, tip),
-               (x - 0.3, -2.5, hinge), (x + 0.3, -2.5, hinge), (x + 0.3, -LEAF_DEPTH, tip), (x - 0.3, -LEAF_DEPTH, tip)]
+        top, low, end = up - 0.35, up - 2.5, up - LEAF_DEPTH
+        pts = [(x - 0.3, top, hinge), (x + 0.3, top, hinge), (x + 0.3, top, tip), (x - 0.3, top, tip),
+               (x - 0.3, low, hinge), (x + 0.3, low, hinge), (x + 0.3, end, tip), (x - 0.3, end, tip)]
         m.solid(STEEL, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
     # The parapets, rising with it.
     for s in (-1, 1):
         x = s * (DECK_HALF - 0.1)
-        m.box(STEEL, x - 0.1, x + 0.1, 1.0, 1.15, z0, z1)
-        for k in range(13):
-            z = toward * reach * k / 12
-            m.box(STEEL, x - 0.08, x + 0.08, 0.15, 1.0, z - 0.08, z + 0.08)
-    # The tail and its counterweight, inside the tower's pier chamber.
-    t0, t1 = sorted((0.0, -toward * 8.0))
-    m.box(STEEL, -DECK_HALF + 0.5, DECK_HALF - 0.5, -2.5, -0.35, t0, t1)
-    w0, w1 = sorted((-toward * 5.0, -toward * 8.0))
-    m.box("iron", -DECK_HALF + 1.0, DECK_HALF - 1.0, -6.5, -2.5, w0, w1)
+        m.box(STEEL, x - 0.1, x + 0.1, up + 1.0, up + 1.15, z0, z1)
+        for k in range(14):
+            z = toward * reach * k / 13
+            m.box(STEEL, x - 0.08, x + 0.08, up + 0.15, up + 1.0, z - 0.08, z + 0.08)
+    # The tail and its counterweight, inside the pier's masonry; raised, they hang in the open chamber before it.
+    t0, t1 = sorted((0.0, -toward * 7.6))
+    m.box(STEEL, -DECK_HALF + 0.5, DECK_HALF - 0.5, up - 2.5, up - 0.4, t0, t1)
+    w0, w1 = sorted((-toward * 4.6, -toward * 7.6))
+    m.box("iron", -DECK_HALF + 1.0, DECK_HALF - 1.0, up - 3.9, up - 2.5, w0, w1)
 
 
 @landmark(
@@ -386,14 +408,14 @@ def tower_bridge(m):
         shore_tower(m, s)
     walkways(m)
     # The two bascules, each a moving part about its hinge (docs/ASSETS.md, "Moving parts"; #39).
-    leaf(m.child("bascule+z", (0.0, ROAD, -FACE)), +1)
-    leaf(m.child("bascule-z", (0.0, ROAD, FACE)), -1)
+    leaf(m.child("bascule+z", (0.0, ROAD - HINGE_DOWN, -HINGE)), +1)
+    leaf(m.child("bascule-z", (0.0, ROAD - HINGE_DOWN, HINGE)), -1)
 
 
 EXTRA["tower-bridge"] = "\n".join([
     "[movable]",
     'kind = "bascule"',
-    f"span_m = {num(OPENING)}",
+    f"span_m = {num(2 * HINGE)}",       # the road that moves: 61 m clear between the piers and 2.8 m over each
     f"width_m = {num(2 * DECK_HALF)}",
     f"closed_clearance_m = {num(CLOSED)}",
     f"open_clearance_m = {num(OPEN)}",
@@ -432,8 +454,8 @@ EXTRA["tower-bridge"] = "\n".join([
     "",
 ])
 
-# What keeps clear of it (#571, [clearance]): the two river towers on their
-# piers and the two shore towers are solid; under the deck (its underside at
+# What keeps clear of it (#571, [clearance]): the two river piers, the towers
+# on them and the two shore towers are solid; under the deck (its underside at
 # the bascules' closed headroom above high water) a quay building may stand
 # with the building clearance, and a bridge over it keeps clear of the
 # high-level walkways (the deck's depth reaches over them).
@@ -441,8 +463,9 @@ UNDERSIDE = HW + CLOSED
 EXTRA["tower-bridge"] += "\n".join([
     "[clearance]",
     "solids = [" + ", ".join(
-        f"[0.0, {num(s * TOWER_C)}, 21.0, {num(TOWER / 2 + 1.0)}, {num(TOWER_TOP)}]" for s in (-1, 1)) + ", " + ", ".join(
-        f"[0.0, {num(s * (SHORE + HALF) / 2)}, {num(DECK_HALF + 4.0)}, {num((HALF - SHORE) / 2)}, {num(ROAD + 14.0)}]" for s in (-1, 1)) + "]",
+        f"[0.0, {num2(s * TOWER_C)}, {num(PIER_HALF)}, {num2(PIER / 2)}, {num(HW + 1.2)}]" for s in (-1, 1)) + ", " + ", ".join(
+        f"[0.0, {num2(s * TOWER_C)}, {num(DECK_HALF + 2.3)}, {num(TOWER / 2 + 1.3)}, {num(TOWER_TOP)}]" for s in (-1, 1)) + ", " + ", ".join(
+        f"[0.0, {num2(s * (SHORE + HALF) / 2)}, {num(DECK_HALF + 4.0)}, {num2((HALF - SHORE) / 2)}, {num(ROAD + 14.0)}]" for s in (-1, 1)) + "]",
     f"deck = [[{num(-HALF)}, {num(UNDERSIDE)}], [{num(HALF)}, {num(UNDERSIDE)}]]",
     f"deck_half_width_m = {num(DECK_HALF)}",
     "deck_x = 0.0",
@@ -1199,10 +1222,6 @@ def blackpool_tower(m):
 # =============================================================================
 # Bridges: the Forth Bridge and the Humber Bridge (docs/LANDMARKS.md 38 and 39)
 # =============================================================================
-
-def num2(v):
-    return num(round(v, 2))
-
 
 def pts_text(points):
     return "[" + ", ".join("[" + ", ".join(num2(c) for c in p) + "]" for p in points) + "]"

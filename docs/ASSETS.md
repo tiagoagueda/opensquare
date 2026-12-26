@@ -831,9 +831,9 @@ x), heights above the asset's base (the ground, or the sea with
 ```toml
 [clearance]
 # boxes [x, z, half_x, half_z, top_m]: towers, piers, anchorages; nothing stands in them
-solids = [[0.0, -39.65, 21.0, 10.15, 68.3], [0.0, 39.65, 21.0, 10.15, 68.3]]
+solids = [[0.0, -41.15, 28.2, 10.65, 4.5], [0.0, 41.15, 28.2, 10.65, 4.5], [0.0, -41.15, 11.3, 6.55, 68.3], [0.0, 41.15, 11.3, 6.55, 68.3]]
 # the deck's underside along the model's z axis, [z, underside_m], z in order
-deck = [[-122.0, 11.9], [122.0, 11.9]]
+deck = [[-143.25, 11.9], [143.25, 11.9]]
 deck_half_width_m = 9.0   # each side of deck_x
 deck_x = 0.0
 deck_depth_m = 37.9       # underside to the top of what stands on the deck
@@ -3846,7 +3846,7 @@ holds the United Kingdom's, a pack of their own as LANDMARKS.md asks:
 
 | Asset | Real structure | Size | Where |
 | --- | --- | --- | --- |
-| `tower-bridge` | Tower Bridge, London (1894), bascule and suspension bridge (#40) | 244 m between the abutments; towers 65 m above high water on piers in the Thames; a 61 m opening closed by two bascule leaves (8.6 m headroom shut, 42.5 m open, under the high-level walkways); 82.3 m side spans hung from curved lattice chains; blue and white steelwork | 51.5055166, −0.0753637, the middle of the opening where OSM's two bascule ways meet; heading 202.8°, from the north bank to the south |
+| `tower-bridge` | Tower Bridge, London (1894), bascule and suspension bridge (#40) | 286.5 m with the abutments; towers 65 m above high water on piers in the Thames, 56.4 m across the bridge and 21.3 m along it; a 61 m opening closed by two bascule leaves (8.6 m headroom shut, 42.5 m open, under the high-level walkways); 82.3 m side spans hung from curved lattice chains; blue and white steelwork | 51.5055166, −0.0753637, the middle of the opening where OSM's two bascule ways meet; heading 202.8°, from the north bank to the south |
 | `30-st-mary-axe` | 30 St Mary Axe (the Gherkin): The City of London's bullet-shaped office tower by Foster and Partners, built 2001 to 2004 for Swiss Re on the site of the Baltic Exchange: 180 m and  | 56 × 56 m, 181 m | 51.5144752, -0.0803326 (way/4959489); 0.0° |
 | `blackpool-tower` | Blackpool Tower: Blackpool's seaside landmark on the Promenade, opened in 1894 and modelled on the Eiffel Tower: a lattice of four legs painted red rising from the roo | 93 × 62 m, 158 m | 53.8159315, -3.0552424 (way/213940301); 266.0° |
 | `bt-tower` | BT Tower: The telecommunications tower in Fitzrovia, London, opened in 1965 as the Post Office Tower: a round concrete shaft of 177 m, 189 m with its aerials, w | 24 × 24 m, 188 m | 51.5214424, -0.1388044 (way/5022282); 0.0° |
@@ -3858,7 +3858,7 @@ holds the United Kingdom's, a pack of their own as LANDMARKS.md asks:
 | `stonehenge` | Stonehenge: The prehistoric stone circle on Salisbury Plain in Wiltshire, begun about 5,000 years ago: the outer ring of 30 sarsen uprights about 4.1 m high carry | 82 × 98 m, 7 m | 51.1790267, -1.825846 (way/37118074); 50.6° |
 | `thames-barrier` | Thames Barrier: The flood barrier across the Thames at Woolwich, between Silvertown and New Charlton, built 1974 to 1982 and opened in 1984: 520 m across, nine concre | `datum = "sea"`; 66 × 540 m, 18 m | 51.4973377, 0.0369668 (way/4970577); 174.6° |
 | `glass-spire-tower` | Glass Spire Tower (generic since #917, was `the-shard`): a glass tower of 95 floors narrowing to a steel spire | 68 × 73 m, 310 m | no real place: placed by hand; held from release builds |
-| `tower-bridge` | Tower Bridge: London's bascule and suspension bridge over the Thames by the Tower of London, opened in 1894: two Victorian Gothic towers 65 m high on piers in the r | `datum = "sea"`; 54 × 244 m, 68 m | 51.5055166, -0.0753637 (way/378541210); 202.8° |
+| `tower-bridge` | Tower Bridge: London's bascule and suspension bridge over the Thames by the Tower of London, opened in 1894: two Victorian Gothic towers 65 m high on piers in the r | `datum = "sea"`; 56.4 × 286.5 m, 68 m | 51.5055166, -0.0753637 (way/378541210); 202.8° |
 
 Its heights are above the sea (`datum = "sea"`, high water taken as 3.3 m),
 its road's limit is 20 mph (`[structure] road_speed_kmh = 32`) and its lamps
@@ -3881,7 +3881,7 @@ says so in a `[movable]` table (`MovableSpec`):
 ```toml
 [movable]
 kind = "bascule"            # bascule, swing or lift
-span_m = 61.0               # the opening, along the road (the model's Z)
+span_m = 66.6               # the road that moves, along the model's Z: the opening and the leaves' ends over the piers
 width_m = 18.0              # the deck's width: the lanes within it stop at the barriers
 closed_clearance_m = 8.6    # headroom over the water shut
 open_clearance_m = 42.5     # headroom open; 0 for unlimited

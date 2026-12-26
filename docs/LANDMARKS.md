@@ -204,7 +204,7 @@ Sources (read 9 December 2026):
 | 103 | Aqueduto das Águas Livres (stone arches over the Alcântara valley) ★ (done, `core.landmarks-portugal`) | Lisbon | PT | 941 m over the valley, tallest arch 65 m | bridge |
 | 35 | Puente del Alamillo (cable-stayed) ★ (done, `core.landmarks-spain`) | Seville | ES | pylon 142 m | bridge |
 | 36 | Aqueduct of Segovia ★ (done, `core.landmarks-spain`) | Segovia | ES | 28 m high | bridge |
-| 37 | Tower Bridge (bascule, #40) (done, `core.landmarks-uk`) | London | UK | 244 m, towers 65 m | bridge |
+| 37 | Tower Bridge (bascule, #40) (done, `core.landmarks-uk`) | London | UK | 286.5 m, towers 65 m | bridge |
 | 38 | Forth Bridge (cantilever) (done, `core.landmarks-uk`) | Queensferry | UK | 2 528 m | bridge |
 | 39 | Humber Bridge (done, `core.landmarks-uk`) | Hull | UK | 2 220 m | bridge |
 | 40 | Øresund Bridge (done, `core.landmarks-north-europe`) | Copenhagen–Malmö | DK/SE | 7.8 km, pylons 204 m | bridge |
