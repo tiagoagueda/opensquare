@@ -170,8 +170,9 @@ namespace OpenSquare.Core.Underground
 
             if (design.Method == null)
             {
-                // A form no method can build says why itself.
-                design.Problem = OneReason(refused) ?? Translations.Mark("No dig method can build this tunnel here.");
+                // A form no method can build says why itself; else what stops the boring machine, the method for most ground.
+                design.Problem = OneReason(refused) ?? design.Dig.Estimate(DigMethod.TunnelBoring).Reason
+                    ?? Translations.Mark("No dig method can build this tunnel here.");
                 return design;
             }
 

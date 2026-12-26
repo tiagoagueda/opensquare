@@ -275,8 +275,10 @@ namespace OpenSquare.Core.Underground
         public const float SampleSpacing = 5f;
 
         /// <summary>
-        /// A bored or blasted tunnel may have this share of its length with too
-        /// little ground above (its approaches), dug from the surface as a box.
+        /// Where the whole of a tunnel could be dug from the surface, a bored or blasted one may have this
+        /// share of its length with too little ground above (its approaches), dug from the surface as a box;
+        /// past it, cut and cover is the method. Where cut and cover cannot be (too deep, under water), the
+        /// approaches may be as long as they must.
         /// </summary>
         public const float MaxShallowShare = 0.5f;
 
@@ -548,21 +550,25 @@ namespace OpenSquare.Core.Underground
                 Fail(ref plan.Estimates[0], Translations.Mark("Too deep to dig from the surface."));
             }
 
-            // The approaches dug as boxes must be a short part of the route and on land, and not too deep to dig.
-            if (shallow[1] > plan.Length * MaxShallowShare)
-            {
-                Fail(ref plan.Estimates[1], Translations.Mark("Too little ground above for a boring machine."));
-            }
-            else if (shallowUnderWater[1])
+            // The approaches dug as boxes must be on land, and a short part of the route where the whole of it
+            // could be dug from the surface instead (then cut and cover is the method). Where that cannot be,
+            // through a hill too deep at its middle or under water, long boxed approaches are the only way,
+            // as long as some of it is bored at all (#1679).
+            bool fromSurface = plan.Estimates[0].Feasible;
+            if (shallowUnderWater[1])
             {
                 Fail(ref plan.Estimates[1], Translations.Mark("Too little ground under the water for a boring machine."));
+            }
+            else if (shallow[1] >= plan.Length - 1e-3f || (fromSurface && shallow[1] > plan.Length * MaxShallowShare))
+            {
+                Fail(ref plan.Estimates[1], Translations.Mark("Too little ground above for a boring machine."));
             }
 
             if (soilToBlast)
             {
                 Fail(ref plan.Estimates[2], Translations.Mark("Blasting needs rock all the way; this route runs through soil."));
             }
-            else if (shallow[2] > plan.Length * MaxShallowShare || shallowUnderWater[2])
+            else if (shallow[2] >= plan.Length - 1e-3f || (fromSurface && shallow[2] > plan.Length * MaxShallowShare) || shallowUnderWater[2])
             {
                 Fail(ref plan.Estimates[2], Translations.Mark("Too little rock above to blast safely."));
             }

@@ -236,6 +236,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AHillTooDeepToDigFromAboveIsBoredWithLongBoxedApproaches()
+        {
+            // #1679: 600 m through a soil hill, a 200 m wide peak 26 m over ground that lies 2 m over the bore's crown.
+            // Nearly three quarters of it has too little ground for a machine; the peak is too deep for cut and cover.
+            System.Func<float, float, float> hill = (x, z) => 12f + 26f * System.Math.Max(0f, 1f - System.Math.Abs(z - 300f) / 100f);
+            var soil = new FixedGround(DigClass.Soil, 100f);
+            DigPlan plan = DigPlanner.Plan(Straight(600f, 5f), 10f, 10f, soil, hill);
+            Assert.That(plan.Estimate(DigMethod.CutAndCover).Feasible, Is.False, "the peak is too deep to dig from above");
+            Assert.That(plan.Estimate(DigMethod.DrillAndBlast).Feasible, Is.False, "no blasting in soil");
+            Assert.That(plan.Recommended, Is.EqualTo(DigMethod.TunnelBoring), "bored under the peak, boxes to both sides");
+            Assert.That(plan.BoxFromStart[(int)DigMethod.TunnelBoring], Is.GreaterThan(150f));
+
+            // A lower hill can be dug from above all the way: then long approaches still rule the machine out.
+            System.Func<float, float, float> low = (x, z) => 12f + 11f * System.Math.Max(0f, 1f - System.Math.Abs(z - 300f) / 100f);
+            DigPlan shallow = DigPlanner.Plan(Straight(600f, 5f), 10f, 10f, soil, low);
+            Assert.That(shallow.Recommended, Is.EqualTo(DigMethod.CutAndCover));
+            Assert.That(shallow.Estimate(DigMethod.TunnelBoring).Feasible, Is.False);
+        }
+
+        [Test]
         public void BelowTheWaterTableCostsMore()
         {
             Vector3[] route = Straight(200f, 5.5f);

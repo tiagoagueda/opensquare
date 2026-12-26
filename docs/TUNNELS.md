@@ -105,7 +105,7 @@ direction and a 1.5 m gallery between.
 | Method | Where | Notes |
 |---|---|---|
 | Cut and cover | dry land, floor no deeper than 25 m | closes the surface while it lasts |
-| Tunnel boring machine | needs a diameter of ground above; one machine per bore | under open water, +25 % for face pressure; the shallow approaches (up to half the length) are dug as boxes |
+| Tunnel boring machine | needs a diameter of ground above; one machine per bore | under open water, +25 % for face pressure; the shallow approaches are dug as boxes: up to half the length where the whole could be dug from the surface, as long as they must where it could not (a hill too deep at its middle, open water) |
 | Drill and blast | rock only, half a diameter above; 25 m of rock under water | the approaches as boxes too |
 | Immersed tube | needs open water on the route, 1.5 m of backfill over it on the bed, its floor no more than 30 m under the bed | elements cast in a basin (60 M€, 300 days), sunk into a dredged trench (6 m a day); the land approaches are cut and cover |
 
