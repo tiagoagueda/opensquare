@@ -271,6 +271,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheMaputoKatembeBridgesSeventhSouthPierStandsOnTheAnchorBlock()
+        {
+            // #1705, Seitz and Pohl (2019): "S7 ... on the southern anchor block", round and 50 m across; the other piers stand beside it.
+            var solids = Assets()[Katembe].Clearance.Solids;
+            var south = solids.Where(s => s.Top < 140 && s.HalfX < 20 && s.Z > 330).OrderBy(s => s.Z).ToList();
+            var block = solids.Single(s => s.HalfX > 20 && s.Z > 0);
+            Assert.That(south.Count, Is.EqualTo(8), "S1 to S8");
+            for (int i = 0; i < south.Count; i++)
+            {
+                double off = Math.Abs(south[i].Z - block.Z);
+                Assert.That(i == 6 ? off + south[i].HalfZ < 25 : off - south[i].HalfZ > 25, Is.True, $"S{i + 1}, {off:0.0} m from the block's middle");
+            }
+
+            Assert.That(south[7].HalfZ, Is.LessThan(1.3), "the half of S8 that this piece draws; the viaduct has the other");
+        }
+
+        [Test]
         public void TheMaputoKatembeBridgesPiecesMeetOnTheGamesMap()
         {
             Dictionary<string, AssetDefinition> a = Assets();
