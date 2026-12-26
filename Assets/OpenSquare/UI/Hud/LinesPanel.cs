@@ -308,18 +308,25 @@ namespace OpenSquare.UI
 
             if (info.Running != null && info.Running.LegMetres.Count > 0)
             {
-                info.Geometry = LineGeometry.FromLegs(info.Mode, info.Running.LegMetres, info.Running.LegSeconds, info.Running.PlannedDwell, info.Running.Termini.Count, info.Running.TerminiWithoutLoop.Count);
+                info.Geometry = LineGeometry.FromLegs(info.Mode, info.Running.LegMetres, info.Running.LegSeconds, info.Running.PlannedDwell, info.Running.Termini.Count, info.Running.TerminiWithoutLoop.Count,
+                    info.Running.OutsideIndex, info.Running.OutsideKm);
             }
             else
             {
                 // Not running yet: from the stops, as the service would plan it.
                 double metres = 0;
                 int n = info.Stops.Count;
-                bool loop = line.Shape == (byte)LineShape.Loop;
+                bool loop = line.Shape == (byte)LineShape.Loop && !line.LeavesMap;
                 for (int i = 0; i + 1 < n; i++) metres += math.distance(info.Stops[i].xz, info.Stops[i + 1].xz);
+                if (line.LeavesMap && n > 0)
+                {
+                    metres += math.distance(info.Stops[n - 1].xz, line.OutsideAt); // out to the map edge, its far terminus
+                    n++;
+                }
+
                 metres = loop && n > 1 ? metres + math.distance(info.Stops[n - 1].xz, info.Stops[0].xz) : metres * 2;
                 int calls = loop ? n : Math.Max(1, 2 * n - 2);
-                info.Geometry = LineGeometry.FromStraightLine(info.Mode, metres, calls, loop ? 1 : 2, BusService.RunningSpeed, BusService.StreetDetour);
+                info.Geometry = LineGeometry.FromStraightLine(info.Mode, metres, calls, loop ? 1 : 2, BusService.RunningSpeed, BusService.StreetDetour, line.OutsideKm);
             }
 
             info.Geometry.Fare = LineFares.Get(em, e); // its planned stops by its fare check (#1556)
@@ -504,12 +511,11 @@ namespace OpenSquare.UI
             // One too big for the track's loading gauge is left out of these and shown greyed below, with the reason (#966).
             IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.ChoicesForLine(info.Type).Where(t =>
                 t.Id == info.Type.Id || ((!today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)) && TransitVehicleCatalog.LoadingGaugeRefusal(t) == null));
-            // The price of a single ticket, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
+            // The price of a single ticket for the usual ride, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
             long ticketCents = 0;
             if (TryWorld(out EntityManager fareEm, out _))
             {
-                FareRules fares = FareState.Effective(fareEm, TransitRules.Current.Fares);
-                ticketCents = fares.Kind == FareKind.Free ? 0 : fares.SingleCents;
+                ticketCents = FareState.Effective(fareEm, TransitRules.Current.Fares).TypicalSingle(info.Geometry.OnMapKm * 1000.0);
             }
 
             foreach (FleetEstimate e in FleetEstimate.Compare(info.Geometry, info.Timetable, choices))
@@ -842,7 +848,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>Money in thousands or millions, for small cards: 840k, 1.2M.</summary>
-        static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened); // the ruleset's currency (#772)
+        static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened); // the game's currency (#772)
 
         static string Shortened(double amount) =>
             // TRANSLATORS: A text in the lines panel. {0} is a number

@@ -112,6 +112,15 @@ Year's Day; `PublicHolidayCalendar.ServiceDaysPerYear`), what
 buying the fleet costs, CO₂, and the cost per place-km. The lines panel
 shows one card per vehicle; `bus vehicles <line>` lists them.
 
+A line that leaves the map counts its run beyond it in the round
+(`OutsideLinks.LegMetres`, as the accounts and the fleet's odometer do, #1650),
+so cost, CO₂ and range cover the whole trip, before the line runs too. The rest
+at the far town (`LineGeometry.FarRestSeconds`) is not driving, but is part of
+the round: the vehicles needed follow the service's own plan, and the crew is
+paid for it in place of a layover at that end. On every line the estimates pay
+the crew's layover at the termini in town as well, which the accounts book no
+hours for.
+
 ### How the modes compare (issue #429)
 
 The base game's vehicles (core.europe-vehicles, `TransitVehicleCatalog.BaseTypes`)
@@ -2405,7 +2414,9 @@ Removing a road does not merge the node it leaves, and neither the import nor an
 tool joins two segments already built. The join keeps the other drawn platforms,
 the parts along them and the drawn street stops on the pieces where they stand
 (`TakenTrack`, `StationEditor.CarryOverTo`, `TransportEditor.CarryOverStreetStops`),
-their stretch and side seen from the new segment (`PlatformSpans.Onto`). An
+their stretch and side seen from the new segment (`PlatformSpans.Onto`), and the
+junctions at its two ends keep what the player set there (#1653,
+[ROADS.md](ROADS.md#junction-settings)). An
 editor that joins segments one day calls the same. Tested by `TrackJoinTests`.
 
 ## Station staff (#1377, #1394)
@@ -3004,7 +3015,10 @@ saved, it is built again at each transport rebuild):
 - **Ticket gates** (#1520): a station with gates that are checked adds
   `platforms.fares.gate_seconds` (4 s) on the way in from the street
   (`StationWalk.GateSeconds`); nothing on the way out, nor while the gates
-  stand open.
+  stand open. A change between platforms inside the station, or between stops
+  of one hub, passes no gate; any other change to the station does.
+  `StationWalk.GateSecondsInto` is the one rule, for the routes and for the
+  changes on a stop's card (#1613, "Waits and changes on a stop's card").
 - A platform no way reaches has no access (A3): nobody boards there. An old
   station's platform that no part reaches is reached at its middle, step-free,
   as today (X18).
@@ -4180,6 +4194,12 @@ refresh of one open card.
 A line at an underground stop (here or near) adds the time up and down the
 stairs, escalators and gates (the quickest way in, as the journey planner has
 it) to the walk, and the row shows it beside the walk ("min on stairs").
+So does a line at a drawn station, by its walk graph, with the seconds at the
+ticket gates of the station changed to while they are shut, as the riders'
+routes count them (#1613, `StationWalk.GateSecondsInto`): nothing for the gates
+of the station left, nor between two stops of the same hub. The time in the
+row, the order of the rows and which stop of a line is offered all follow from
+it.
 
 Not yet: timed connections.
 
@@ -4199,8 +4219,17 @@ riders covers the costs. `LineDayReport.BreakEvenBoardings` does it, and
 Each vehicle's card in the lines panel's comparison has the same figure for a
 weekday: the riders it needs for fares to cover its year (running and fleet
 costs over the days of a year) if each pays the price of a single ticket;
-nothing while fares are free. That price leaves out discounts, passes, charges
-by distance or zone, and fare evasion.
+nothing while fares are free. With fares by distance the ticket is the one for
+a sixth of the round on the map, a usual ride (`FareRules.TypicalSingle`). It
+leaves out discounts, passes, zones and fare evasion.
+
+On a line that leaves the map, riders to and from beyond it count first, as many
+as its vehicles carry over the timetable, each at the ticket beyond the map
+("Lines beyond the map" above); riders in town pay what is left of the costs
+(#1650). They pay with free travel in town too, so there the figure shows only
+when they cover the costs alone. The accounts still book one fare for
+each simulated rider from beyond the map, whatever the pace (#1581), so such a
+line earns less than the figure takes it to.
 
 All these figures are in real riders at every pace (#1627). Every real trip
 pays its fare and the costs are those of the calendar, so costs over a fare
@@ -4208,8 +4237,8 @@ already give real trips. Only counts of simulated riders (`Boardings`) are
 multiplied by `TripsPerRider`; `LineDayReport.Riders` is the scaled count to
 compare with.
 
-The line wizard's card shows the same figure before the line is built (#715);
-with fares by distance it adds the charge for a sixth of the round.
+The line wizard's card shows the same figure before the line is built (#715),
+at the same ticket.
 
 ### Departures from a terminus (#1332)
 

@@ -265,6 +265,60 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void DunesPansAndFreshLavaOfANewMapBearNoTrees()
+        {
+            // Issue #1651: the simulation's trees see the cover that is drawn, on maps made from now on.
+            var dunes = new Landform { Id = "d", Form = LandformForm.Dunes, Share = 1f, Size = 220f, Height = 14f };
+            var salt = new Landform { Id = "s", Form = LandformForm.SaltFlats, Share = 1f, Size = 900f, Height = 9f };
+            var lava = new Landform { Id = "l", Form = LandformForm.LavaPlains, Share = 1f, Size = 2600f, Height = 4f };
+            foreach ((Landform form, GeologyUnit unit, LandCoverKind kind) in new[]
+            {
+                (dunes, GeologyUnit.MarlBasin, LandCoverKind.Sand), (salt, GeologyUnit.MarlBasin, LandCoverKind.Salt), (lava, GeologyUnit.Volcanic, LandCoverKind.Rock),
+            })
+            {
+                LandformSet old = SetOf(Desert, form), made = SetOf(Desert, form);
+                made.TreelessGround = true;
+                LandformField before = Make(old, Plain, unit, 8, out TerrainDrainage d, out _), now = Make(made, Plain, unit, 8, out _, out _);
+                Assert.That(now.HasBareGround, Is.True, form.Id);
+
+                int bare = 0, wooded = 0;
+                for (int c = 0; c < N * N; c += 3)
+                {
+                    float x = c % N * Cell, z = c / N * Cell, h = After(now, d, c);
+                    bool drawnBare = now.CoverAt(x, z, h, 0f, 5000f, LandCoverKind.Woods) == kind;
+                    byte cell = now.BareCell(x, z, h);
+                    now.CoverAt(x, z, h, 0f, 5000f, LandCoverKind.Woods, out byte found);
+                    Assert.That(found, Is.EqualTo(cell), "found with the cover or on its own");
+                    now.CoverAt(x, z, h, 0f, 5000f, LandCoverKind.Water, out byte wet);
+                    Assert.That(wet, Is.EqualTo(0));
+                    Assert.That(LandCover.TreePlan(6, cell), Is.EqualTo(drawnBare ? 0 : 6), $"{form.Id} at {x}, {z}");
+                    Assert.That(LandCover.TreePlan(7, cell), Is.EqualTo(drawnBare ? 0 : 7), "in a reserve too");
+                    Assert.That(LandCover.TreePlan(1, cell), Is.EqualTo(1), "what the plan gives the land to stays");
+                    Assert.That(before.BareCell(x, z, h), Is.EqualTo(0), "a map made before keeps its woods");
+                    Assert.That(before.CoverAt(x, z, h, 0f, 5000f, LandCoverKind.Woods), Is.EqualTo(now.CoverAt(x, z, h, 0f, 5000f, LandCoverKind.Woods)), "and its look");
+                    if (drawnBare) bare++;
+                    else wooded++;
+                }
+
+                Assert.That(bare, Is.GreaterThan(20), form.Id);
+                Assert.That(wooded, Is.GreaterThan(20), form.Id);
+            }
+
+            LandformField none = Make(SetOf(Mild, new Landform { Id = "k", Form = LandformForm.Karst, Share = 1f, Size = 420f, Height = 16f }), Plain, GeologyUnit.Limestone, 8, out _, out _);
+            Assert.That(none.HasBareGround, Is.False, "hollows of limestone are no salt pans");
+        }
+
+        [Test]
+        public void OnlyMapsMadeFromNowOnHaveBareGroundWithoutTrees()
+        {
+            LandformSet made = LandformSet.For(Shipped(out _), ClimateCatalog.OfType("desert"));
+            Assert.That(made.TreelessGround, Is.True);
+            Assert.That(LandformSet.Clean(made).TreelessGround, Is.True, "kept when the map is opened again");
+            made.TreelessGround = false; // as map.json gives it back when it does not say
+            Assert.That(LandformSet.Clean(made).TreelessGround, Is.False, "a map made before stays as it was");
+        }
+
+        [Test]
         public void HollowsOfDryLandAreFlatPansOfSaltWithNoLake()
         {
             LandformSet set = SetOf(Desert, new Landform { Id = "s", Form = LandformForm.SaltFlats, Share = 1f, Size = 900f, Height = 9f });

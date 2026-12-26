@@ -166,6 +166,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ParksServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SportsEventsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServicePermissionTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ServiceIdsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServiceDispatchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliportTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliportPartsTests.cs" />
@@ -598,6 +599,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\OnDemandMobilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransitLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoachLinesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OutsideLineCostsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RopewayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SpecialTransitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunRoundTests.cs" />
@@ -910,6 +912,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PaintedWoodTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PropDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CurrencyTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GovernmentGodModeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\Benchmark.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoreBenchmarks.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailBenchmarks.cs" />

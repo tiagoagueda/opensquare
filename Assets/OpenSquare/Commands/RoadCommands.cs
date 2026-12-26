@@ -816,6 +816,13 @@ namespace OpenSquare.Commands
                 OldRingCents = plan.OldRingCents;
                 RoadCharges.Pay(RoadCosts.OwnerOf(plan.Replaces.Section), -OldRingCents);
             }
+
+            if (plan.SettingsDropped)   // #1653
+            {
+                Core.Notifications.NotificationFeed.Post(RulesCommandUtil.CalendarMs(entityManager), Core.Notifications.NotificationArea.Transport, Core.Notifications.Importance.Info,
+                    // TRANSLATORS: A notification: a roundabout was rebuilt with another design, and some of what the player had set at its old junctions (crossings, lane connections, turn bans, signal stages) was dropped
+                    new Core.Politics.LocalText("Some junction settings did not fit the new roundabout"), location: plan.Centre, source: "roundabout");
+            }
         }
     }
 

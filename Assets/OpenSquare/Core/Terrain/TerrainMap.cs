@@ -119,7 +119,32 @@ namespace OpenSquare.Core.Terrain
         /// <summary>What covers the land of a real map, as its import wrote it (<see cref="LandCover.LayerName"/>); null on invented maps and on maps imported without it.</summary>
         public CategoryLayer ImportedCover => GeneratedCover == null ? Layer(LandCover.LayerName) : null;
 
-        /// <summary>The plan's class at a point as trees see it (<see cref="LandCover.TreePlan"/>, issue #1628); <paramref name="cover"/> is <see cref="ImportedCover"/>, which may be null.</summary>
+        CategoryLayer m_BareGround;
+        bool m_BareGroundMade;
+
+        /// <summary>
+        /// The cover the simulation's trees read with the plan (<see cref="TreePlanAt"/>): a real map's
+        /// <see cref="ImportedCover"/>; on an invented map its dunes, salt pans and fresh lava (issue #1651), worked out
+        /// from the seed on the plan's cells a tile at a time and kept, never saved. Null where every natural place may
+        /// be wooded: maps with no such ground, and those made before (<see cref="LandformSet.TreelessGround"/>).
+        /// </summary>
+        public CategoryLayer CoverForTrees
+        {
+            get
+            {
+                if (GeneratedCover == null) return ImportedCover;
+                if (!m_BareGroundMade)
+                {
+                    m_BareGroundMade = true;
+                    ICategorySource bare = GeneratedCover.BareGround();
+                    if (bare != null) m_BareGround = new CategoryLayer(LandCover.LayerName, Definition, PlanInfo.CellFactor, bare);
+                }
+
+                return m_BareGround;
+            }
+        }
+
+        /// <summary>The plan's class at a point as trees see it (<see cref="LandCover.TreePlan"/>, issue #1628); <paramref name="cover"/> is <see cref="CoverForTrees"/>, which may be null.</summary>
         public static byte TreePlanAt(CategoryLayer plan, CategoryLayer cover, float2 xz)
         {
             byte use = plan.At(xz);
@@ -805,6 +830,7 @@ namespace OpenSquare.Core.Terrain
             foreach (CategoryLayer layer in m_Layers.Values) layer.Dispose();
             m_Resources?.Dispose();
             m_Resources = null;
+            m_BareGround?.Dispose();
             m_Layers.Clear();
             m_NumberLayers?.Clear();
             m_Cache.Clear();

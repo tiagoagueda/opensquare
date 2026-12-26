@@ -489,7 +489,7 @@ namespace OpenSquare.UI
             m_DemandBox.tooltip = Translations.T("What is wanted most: homes, shops, offices, industry. Click for the zoning lens.");
         }
 
-        /// <summary>Money kept short for the bar: 840k, 1.2M (in the ruleset's currency).</summary>
+        /// <summary>Money kept short for the bar: 840k, 1.2M (in the game's currency).</summary>
         static string ShortMoney(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened);
 
         static string Shortened(double amount) =>

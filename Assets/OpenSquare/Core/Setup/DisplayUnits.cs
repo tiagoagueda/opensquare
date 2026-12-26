@@ -239,10 +239,10 @@ namespace OpenSquare.Core.Setup
                 : Unit("{0} °C", celsiusDegrees, "+#,0.#;-#,0.#;0");
 
         /// <summary>
-        /// An amount of the simulation's money as the ruleset's currency shows
+        /// An amount of the simulation's money as the game's currency shows
         /// it (<see cref="Currency.Current"/>: price scale, symbol and its
         /// place), with the language's thousands and decimal separators. A
-        /// ruleset without a currency shows the bare number.
+        /// game without a currency shows the bare number.
         /// </summary>
         public static string Money(double amount, string numberFormat = "#,0")
         {
@@ -254,7 +254,7 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>
         /// An amount kept short (a card, a chart's axis): converted to the
-        /// ruleset's currency, written by <paramref name="shorten"/> without
+        /// game's currency, written by <paramref name="shorten"/> without
         /// its sign, then given the symbol as <see cref="Money"/> does.
         /// </summary>
         public static string ShortMoney(double amount, Func<double, string> shorten)

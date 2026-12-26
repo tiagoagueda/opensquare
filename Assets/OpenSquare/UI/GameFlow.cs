@@ -305,8 +305,8 @@ namespace OpenSquare.UI
             if (ScriptedLaunch.AsksAllRegions(System.Environment.GetCommandLineArgs())) setup.AllRegions = true; // sandbox only, as Choose keeps it
             Core.Saving.GameRegions.Choose(setup, map);
 
-            Rules.SetGodMode(setup.Has(Cheats.GodModeGovernment));
             GameSetup.Current = setup.Clone();
+            GovernmentGodMode.Follow(GameSetup.Current);
             GameSetup.Current.Achievements = GameAchievements.ForNewGame(editor); // what the player's achievements unlock
             Core.Saving.GameRegions.Apply(GameSetup.Current, map); // the map is opened below
             GameSession.IsScenarioEditor = editor;
@@ -326,6 +326,8 @@ namespace OpenSquare.UI
             {
                 Scenarios.Clear();
                 CommandQueue.Clear();
+                Core.Saving.GameRegions.Apply(null); // back on the menu: this game's kit and currency go (#1629)
+                GovernmentGodMode.Follow(null); // and its god mode (#1676)
                 return false;
             }
 
@@ -514,6 +516,8 @@ namespace OpenSquare.UI
             }
 
             GameSetup.Current = current;
+            GovernmentGodMode.Follow(current); // the city's own setup was its author's (#1676)
+            Core.Saving.GameRegions.Apply(current); // and so were its regions, kit and currency (#1629)
             GameSession.IsScenarioEditor = editor;
             GameSession.TerraformSpent = 0;
             NotificationFeed.Clear();
@@ -750,6 +754,8 @@ namespace OpenSquare.UI
                 errors.Add(e.Message);
                 MapSession.Close();
                 RecreateWorld();
+                Core.Saving.GameRegions.Apply(null); // back on the menu: this game's kit and currency go (#1629)
+                GovernmentGodMode.Follow(null); // and its god mode (#1676)
                 return false;
             }
 
@@ -1037,6 +1043,8 @@ namespace OpenSquare.UI
             GoalRunSession.Reset();
             // Every region shows until the new game chooses its own, or a save reads them (#962).
             Core.Saving.GameRegions.Apply(null);
+            // Nobody acts as the state until the new game's setup says so, or a save's (#1676).
+            GovernmentGodMode.Follow(null);
         }
 
         /// <summary>Starts both clocks again from the setup's seed, date and pace.</summary>

@@ -1690,7 +1690,7 @@ bay_lines = true                 # lines between parking bays; taxi_text, police
 box_colour = "yellow"            # "white" or "yellow": box junctions and stretches kept clear; hatch_colour the same
 words = "STOP, SLOW, LOOK RIGHT" # what the text tool offers: Latin capitals, digits and - / ! + .
 
-[currency]                       # money shown (Currency); display only, as the ruleset's currency table is
+[currency]                       # money shown when the ruleset names no currency; display only, as the ruleset's table is
 code = "USD"
 symbol = "$"
 format = "{symbol}{amount}"
@@ -1744,6 +1744,10 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
   `pedestrian_barrier` (#730). The model must be in a loaded package; otherwise the game's own is placed. The
   model's frame is the game's own model's: the same origin, facing and size class. An unknown slot
   leaves the kit out.
+- **`[currency]`.** A game shows its ruleset's currency; when the ruleset names none, as the default one,
+  it shows that of the kit in force (#1629); when neither names one, bare numbers. It is not saved: a
+  game saved before its kit had a currency shows it once loaded. Only how money is written changes, never an
+  amount. The keys are the ruleset's ([RULESETS.md](RULESETS.md#currency)).
 - **`traffic`.** A new game on the kit's country drives on that side when the player left the
   sides at their defaults. A save keeps its own sides.
 - **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
