@@ -629,7 +629,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| river piers of 1902 | 18 | masonry pier on a steel pneumatic caisson | 12 | 6.5 | 25 | derived | [entreprises-coloniales.fr](<https://www.entreprises-coloniales.fr/inde-indochine/Dayde-Indo-Chine.pdf>) |
+| river piers of 1902 | 18 | masonry pier on a steel pneumatic caisson | 13 | 6.5 | 25 | derived | [entreprises-coloniales.fr](<https://www.entreprises-coloniales.fr/inde-indochine/Dayde-Indo-Chine.pdf>) |
 | abutments | 2 | masonry abutment on the bank | 14 | 15 | 8 | estimated |  |
 | piers of the girder spans | 11 | concrete pier on piles | 19 | 6.4 | 25 | estimated | [znews.vn](<https://znews.vn/20-nam-cau-long-bien-chua-mot-lan-duoc-son-lai-post395498.html>) |
 | longer piers of the girder spans | 2 | concrete pier on piles | 19 | 8.6 | 25 | estimated | [znews.vn](<https://znews.vn/20-nam-cau-long-bien-chua-mot-lan-duoc-son-lai-post395498.html>) |
@@ -642,7 +642,7 @@ water. *Published* figures are in the source; *derived* ones are worked out from
 
 | Support | Number | Type | Across | Along | Depth | Basis | Source |
 |---|---:|---|---:|---:|---:|---|---|
-| river piers | 18 | masonry pier on a steel pneumatic caisson | 12 | 6.5 | 25 | derived | [entreprises-coloniales.fr](<https://www.entreprises-coloniales.fr/inde-indochine/Dayde-Indo-Chine.pdf>) |
+| river piers | 18 | masonry pier on a steel pneumatic caisson | 13 | 6.5 | 25 | derived | [entreprises-coloniales.fr](<https://www.entreprises-coloniales.fr/inde-indochine/Dayde-Indo-Chine.pdf>) |
 | abutments | 2 | masonry abutment on the bank | 14 | 15 | 8 | estimated |  |
 
 ## Ma Wan Viaduct
