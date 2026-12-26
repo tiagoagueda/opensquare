@@ -24,7 +24,7 @@ Code: `Core/Transit` (plain .NET, tested by `dotnet test DotNet/OpenSquare.Pure.
 | Shape | `LineShape` | `Loop`: round and round, resting at the first stop. `TwoWay`: out through the stops to the far terminus, rest, back through the return stops (the outbound ones reversed unless the line names its own, for the stop across the street), rest. A terminus stop is called at once. The line tool opens a tram line as a loop, and there and back when there is no way round, as where it ends on single track |
 | Round | `TransitLine.RoundStops` | Every call a vehicle makes over one round, in order. Riders' legs are places in the round, so a stop served both ways has a queue for each direction |
 | Timetable | `Timetable`, `ServicePeriod`, `ServiceDay` | Periods of the day with a headway, for weekdays, Saturdays and Sundays/holidays. The standard urban one: 6 to midnight, every 8 min in the weekday peaks (7-10, 16-20), 12 between, 20 in the evening; 12-20 on Saturdays, 20-30 on Sundays |
-| Service plan | `ServicePlan` | The round's running time, the layover at each terminus (at least 3 min for buses, or 12 % of the running time), the cycle, and the vehicles a headway needs (`ceil(cycle / headway)`); with fewer vehicles the headway stretches to `cycle / vehicles` |
+| Service plan | `ServicePlan` | The round's running time, the layover at each terminus (at least 3 min for buses, or 12 % of the running time), the cycle (with no layover at the map edge of a line that leaves the map: the rest at the far town is in the time away), and the vehicles a headway needs (`ceil(cycle / headway)`); with fewer vehicles the headway stretches to `cycle / vehicles` |
 | Vehicle type | `TransitVehicleType` | Seats, capacity, comfort capacity, door channels, boarding and alighting seconds, and costs, all from the vehicle's spec in its asset (see [ASSETS.md](ASSETS.md), "Vehicles"), so modded vehicles work the same |
 | Rider | `Rider`, `TransitLeg` | Someone on a public transport trip: legs (line, board at, alight at), waits, fare paid |
 | Operator | `TransitOperator` | Municipal company, concession (gross or net cost), or authority |
@@ -116,10 +116,16 @@ A line that leaves the map counts its run beyond it in the round
 (`OutsideLinks.LegMetres`, as the accounts and the fleet's odometer do, #1650),
 so cost, CO₂ and range cover the whole trip, before the line runs too. The rest
 at the far town (`LineGeometry.FarRestSeconds`) is not driving, but is part of
-the round: the vehicles needed follow the service's own plan, and the crew is
-paid for it in place of a layover at that end. On every line the estimates pay
-the crew's layover at the termini in town as well, which the accounts book no
-hours for.
+the round: the service's own plan and the estimates count it once, in place of
+a layover at that end (#1698), and the crew is paid for it. The panel and
+`bus vehicles` compare the vehicles on the same round (`BusService.Line.RoundGeometry`),
+the termini without a run-round loop included.
+
+A year's cost is what the accounts book for the same timetable (#1698): the
+crew's hours are driving, the stops and, on a line that leaves the map, the time
+away with its rest at the far town. The layovers at the termini, and a
+locomotive running round its train there, are not paid in either. They do
+count in the vehicles a line needs, so in the fleet's price and fixed costs.
 
 ### How the modes compare (issue #429)
 
