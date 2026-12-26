@@ -187,7 +187,10 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     and rail presets the game would take (built as `RoadPresetLoader` builds
     them, #1681: one it would leave out fails the package, with the loader's
     sentence), every `assets/<id>/asset.toml` parsing with its model
-    present, and Lua plugins calling only `game.*` functions this game has
+    present, the road presets that decks (#1681) and blueprints (#1711) name
+    being the package's own, the game's or a dependency's (a warning in the
+    log, not a failure; a blueprint's road that brings its own cross-section
+    needs none), and Lua plugins calling only `game.*` functions this game has
     (`ModVerification.LuaGameFunctions`, kept in step with
     `Scripting/LuaSandbox.cs`; comments and strings are ignored). The
     result is kept in `<content folder>/verification.toml`
