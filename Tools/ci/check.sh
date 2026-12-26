@@ -150,7 +150,8 @@ check_ci_tools() { need "${py:-python3}" "Python 3.11 or later" || return $?
     && "$py" Tools/ci/test_health_check.py && "$py" Tools/ci/test_ci_times.py && "$py" Tools/ci/test_slow_tests.py \
     && "$py" Tools/ci/test_bench_history.py && "$py" Tools/ci/test_check_third_party.py \
     && "$py" Tools/ci/check_third_party.py && "$py" Tools/modding/test_build_index.py \
-    && "$py" Tools/weblate/test_upload_screenshots.py && "$py" Tools/wiki/test_build_wiki.py; }
+    && "$py" Tools/weblate/test_upload_screenshots.py && "$py" Tools/wiki/test_build_wiki.py \
+    && "$py" Tools/foundations/test_bridge_foundations.py && "$py" Tools/foundations/bridge_foundations_tool.py check; }
 
 check_bitcoin_qr() { need "${py:-python3}" "Python 3.11 or later" || return $?; "$py" Tools/ci/bitcoin_qr.py --check; }
 

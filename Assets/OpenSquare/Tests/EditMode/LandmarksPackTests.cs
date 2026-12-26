@@ -282,6 +282,15 @@ namespace OpenSquare.Tests
             Assert.That(towers.All(t => Math.Abs(t.Top - 190.47) < 0.01), Is.True);
             Assert.That(Math.Abs(towers[1].Z - towers[0].Z), Is.EqualTo(1012.88).Within(0.01));
             Assert.That(c.Solids.Count, Is.GreaterThanOrEqualTo(8), "towers, bents, piers and both anchorages");
+            // The spans (#1705): 483.42 m from each tower to Pilares 5 and 2, then 99.64 m to Pilar 6 in Lisbon and
+            // 98.64 m to the face of the Almada anchorage, where the truss ends; the same in 1966.
+            foreach (ClearanceSpec bridge in new[] { c, a[Ponte1966].Clearance })
+            {
+                Assert.That(bridge.Solids.Any(s => Math.Abs(s.Z + 506.44 + 483.42) < 0.05), Is.True, "Pilar 5");
+                Assert.That(bridge.Solids.Any(s => Math.Abs(s.Z - 506.44 - 483.42) < 0.05), Is.True, "Pilar 2");
+                Assert.That(bridge.Solids.Any(s => Math.Abs(s.Z + 989.86 + 99.64) < 0.05), Is.True, "Pilar 6");
+                Assert.That(bridge.Deck[^1].Z, Is.EqualTo(989.86 + 98.64).Within(0.05), "the anchorage's face");
+            }
             // The deck's underside: 70 m up at mid-span, lower towards its ends.
             (double Z, double Underside) mid = c.Deck.OrderBy(p => Math.Abs(p.Z)).First();
             Assert.That(mid.Underside, Is.EqualTo(70).Within(0.1));

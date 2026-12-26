@@ -838,7 +838,7 @@ namespace OpenSquare.Simulation.Underground
                         }
 
                         run.Deeper = clash.Deeper;
-                        run.Problem = AssetUnderground.IsLandmark(blocker) ? UndergroundIndex.BlockedText(blocker) : BlockedText(run.BlockedBy); // a landmark says so (#1684)
+                        run.Problem = AssetUnderground.IsNamed(blocker) ? UndergroundIndex.BlockedText(blocker) : BlockedText(run.BlockedBy); // a landmark says so (#1684), and a bridge (#1686)
                     }
                 }
 

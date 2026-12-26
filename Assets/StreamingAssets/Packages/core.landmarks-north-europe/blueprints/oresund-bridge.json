@@ -7,12 +7,12 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Oresundsbron", "unique": true, "location": {"latitude": 55.5751321, "longitude": 12.8269416, "osm": "way/370256014"}, "since": "2000-07", "build_price_eur": 2200000000, "rebuild_price_eur": 2200000000},
+  "landmark": {"real_name": "Oresundsbron", "unique": true, "location": {"latitude": 55.5751318, "longitude": 12.8269431, "osm": "way/370256014"}, "since": "2000-07", "build_price_eur": 2200000000, "rebuild_price_eur": 2200000000},
   "units": [
-    {"id": "sweden-1", "asset": "core.landmarks-north-europe/oresund-bridge-sweden-1", "at": {"latitude": 55.56666, "longitude": 12.8783718, "heading_deg": 279.71}},
-    {"id": "sweden-2", "asset": "core.landmarks-north-europe/oresund-bridge-sweden-2", "at": {"latitude": 55.5705852, "longitude": 12.8496016, "heading_deg": 287.26}},
-    {"id": "main", "asset": "core.landmarks-north-europe/oresund-bridge", "at": {"latitude": 55.5751321, "longitude": 12.8269416, "heading_deg": 292.0}},
-    {"id": "denmark-1", "asset": "core.landmarks-north-europe/oresund-bridge-denmark-1", "at": {"latitude": 55.5796238, "longitude": 12.8079087, "heading_deg": 293.89}},
-    {"id": "denmark-2", "asset": "core.landmarks-north-europe/oresund-bridge-denmark-2", "at": {"latitude": 55.5857173, "longitude": 12.7866073, "heading_deg": 299.55}}
+    {"id": "sweden-1", "asset": "core.landmarks-north-europe/oresund-bridge-sweden-1", "at": {"latitude": 55.5666288, "longitude": 12.8786513, "heading_deg": 279.65}},
+    {"id": "sweden-2", "asset": "core.landmarks-north-europe/oresund-bridge-sweden-2", "at": {"latitude": 55.5705478, "longitude": 12.8498419, "heading_deg": 287.19}},
+    {"id": "main", "asset": "core.landmarks-north-europe/oresund-bridge", "at": {"latitude": 55.5751318, "longitude": 12.8269431, "heading_deg": 292.0}},
+    {"id": "denmark-1", "asset": "core.landmarks-north-europe/oresund-bridge-denmark-1", "at": {"latitude": 55.5797013, "longitude": 12.8076199, "heading_deg": 293.98}},
+    {"id": "denmark-2", "asset": "core.landmarks-north-europe/oresund-bridge-denmark-2", "at": {"latitude": 55.5858091, "longitude": 12.7863122, "heading_deg": 299.61}}
   ]
 }

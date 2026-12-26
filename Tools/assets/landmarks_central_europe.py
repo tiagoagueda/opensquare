@@ -61,14 +61,16 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   model of its own (chain_bridge_of, first=True), and those of 1915 and 1949 share today's: the carriageway through the
   pylons grew only from 5.4 to 6.45 m in 1949, which does not show here. No source gives the first deck's whole width: it
   is drawn as wide as today's, with the same deck ends. The prices are estimates.
-- Most SNP, Bratislava (1972): 430.8 m, a 303 m main span, a pylon 84.6 m above the ground (95 m above the mean Danube,
-  Wikipedia and OSM way 378574918), a deck 21 m wide with four road lanes, the UFO 25.8 m across (the OSM outline). The
-  bridge's axis, from the OSM lines of the Most SNP, bears 177.1 degrees to Petrzalka, where the pylon stands; the 303 m span
-  lies on the Old Town side and 127.8 m beyond the pylon (the figures leave no other way to total 430.8 m). The middle of the
-  bridge is 87.6 m north of the pylon, and the location is that point. Stylised: the pylon's legs and the single cable plane
-  are drawn on the centre line (the real arrangement of the plane is not in the sources), the deck's level (13 m above the
-  river), the girder's depth, the lower walkways, the piers and the saucer's profile. No road speed is declared (the
-  avenue preset's applies).
+- Most SNP, Bratislava (1972): spans of 54, 303 and 74.8 m from the Old Town to Petrzalka, one side span at each end
+  (Structurae; sk.wikipedia: 74.8 m to the pylon, 303 m on to the second pier), 431.8 m together (Wikipedia gives 430.8 m);
+  the piers mapped in OSM stand 302 m north of the pylon and the bridge's joints lie at both ends of those spans. The pylon,
+  84.6 m high with its top 95 m above the Danube, stands on the Petrzalka bank; the deck is 21 m wide with four road lanes, the
+  UFO 25.8 m across (OSM way 378574918). The bridge's axis, from the OSM lines of its lanes, bears 178.1 degrees to Petrzalka,
+  and the location is its middle. From photographs, with the UFO's width and the 95 m as scales: the pylon's two legs stand
+  outside the deck and lean 16.5 m south in 69 m, the deck lies 15.5 m above the river, the girder is 4.4 m deep, and the
+  first two of the three river stays are held 54 and 126 m from the pylon (the last 86 m short of the quay's pier: Balaz and
+  Kolekova, 2017). The back stays end in an anchor block at the end of the 74.8 m (Dopravoprojekt). Stylised: the piers'
+  sections and the saucer's profile. No road speed is declared (the avenue preset's applies).
 - St. Stephen's Cathedral, Vienna: 107 m long, the south tower 136.7 m, the north tower about 68 m (stump with its
   Renaissance cap), the Roman towers about 65 m (Wikipedia), the roof 111 m long and 38 m high; the OSM way 212496461 is
   109.3 by 71.5 m with its axis bearing 305 degrees, the west front's heading. Stylised or estimated: the body 38 m wide,
@@ -139,9 +141,11 @@ session, so the geometry was read from the Overpass API instead (same OSM data),
   touches the bridge. Drawn in real axes (+X east, +Z north, heading 0) from those outlines measured from 47.0515 N 8.3073 E,
   then mirrored (to_game_axes) and moved so the middle of its bounds is on the origin (finish, origin_at). Estimates: the
   walkway 4.0 m above the Reuss (the bridge's end is 12 steps above the Kapellplatz, OSM way 265741899), the roof 4.6 m wide
-  (the outline's width) with its eaves 2.3 m and its ridge 3.6 m above the walkway, the side walls and posts, the pile yokes
-  every 8 m with three piles each, the triangular panels at each yoke (not 111), the tower's 23 m of wall under its 12 m
-  roof, its plinth and windows. It carries a footpath (core.footpath) along the footway's line, with its two bends. Its
+  (the outline's width) with its eaves 2.3 m and its ridge 3.6 m above the walkway, the side walls and posts, a triangular
+  panel every 8 m (not 111), the tower's 23 m of wall under its 12 m
+  roof, its plinth and windows. It stands on 27 yokes in the river (the city of Lucerne's notices on their upkeep, 2021, and the
+  Luzerner Zeitung; English Wikipedia: 27 spans, 20 supports of wood and 8 of stone), drawn where photographs show them (KAP_STONE,
+  KAP_TIMBER), and the same ones before the fire of 1993 and after it. It carries a footpath (core.footpath) along the footway's line, with its two bends. Its
   [clearance] keeps the Wasserturm solid (the box round its outline, 35 m) and the river under the deck open: the deck's
   underside follows the bent walkway ([x, z, underside] points, issue #591) at 2.85 m above the water (the yokes' cross beams,
   an estimate), 4.6 m wide, 4.75 m deep to the ridge; the pile yokes are not solids. [attraction]: free and always open, capacity and stay
@@ -177,7 +181,7 @@ are placed on the towers as in the Spanish pack; none was verified on site.
 
 Heading: heading_deg is where the model's front (+Z) faces, clockwise from north: the Parliament's river front (96), the
 Chain Bridge's axis from Buda to Pest (73.9), the Charles Bridge's axis to the Old Town (103), Most SNP's axis to Petrzalka
-(177.1), the castle's long axis to the east (70.8; its cathedral's choir, 69.4), St Stephen's west front (305), the palace's front on Marszalkowska (249.9);
+(178.1), the castle's long axis to the east (70.8; its cathedral's choir, 69.4), St Stephen's west front (305), the palace's front on Marszalkowska (249.9);
 the round or three-fold towers and the Gliwice lattice face north, except the Vitosha tower (0.6, a short side of its outline);
 the Kapellbruecke and the Grande Dixence Dam are drawn in real axes, heading 0.
 
@@ -1062,20 +1066,31 @@ attraction(GLIWICE_ID, "other", 0, 0, 0, "daily", 0, 0, none=True,
 # Most SNP with its UFO restaurant, Bratislava
 # =============================================================================
 #
-# +Z runs south, over the Danube to Petrzalka (heading 177.1 degrees, from the OSM lines of the bridge); the pylon
-# stands on the Petrzalka bank, so the 303 m main span lies at negative z and the 127.8 m beyond the pylon at positive z.
-# Symmetric about its own centre line (the cable plane is drawn on that line), so no X mirror.
+# +Z runs south, over the Danube to Petrzalka (heading 178.1 degrees, from the OSM lines of the four lanes); the pylon
+# stands on the Petrzalka bank: from north to south the spans are 54 m over the Old Town's quay, 303 m over the river and
+# 74.8 m behind the pylon, down to the block that anchors the back stays.
+# Symmetric about its own centre line (the plane of the stays is drawn on that line), so no X mirror.
 
 SNP_ID = "most-snp"
-SNP_HEADING = 177.1
-SNP_PYLON_LAT, SNP_PYLON_LON = 48.1368659, 17.1045856          # the UFO's OSM outline (way 378574918)
-SNP_LEN, SNP_MAIN, SNP_BEYOND = 430.8, 303.0, 127.8          # Wikipedia: 430.8 m, main span 303 m; the rest lies beyond the pylon
-SNP_ZP = (SNP_MAIN - SNP_BEYOND) / 2                          # the pylon, 87.6 m south of the middle
-SNP_Z0, SNP_Z1 = SNP_ZP - SNP_MAIN, SNP_ZP + SNP_BEYOND       # the ends of the deck: -215.4 and +215.4
-SNP_DECK = 13.0                                               # the roadway above the Danube (estimate)
-SNP_BANK = 10.4                                               # the pylon is 95 m above the river and 84.6 m above its foot (Wikipedia, OSM)
+SNP_HEADING = 178.1
+SNP_PYLON_LAT, SNP_PYLON_LON = 48.136861, 17.104594          # between the feet of the pylon's legs (OSM ways 123233334 and 123233335)
+SNP_QUAY, SNP_MAIN, SNP_BACK = 54.0, 303.0, 74.8             # Structurae, sk.wikipedia: 74.8 m to the pylon, 303 m on to the second pier, 54 m
+SNP_LEN = round(SNP_QUAY + SNP_MAIN + SNP_BACK, 6)              # 431.8 m (Structurae; Wikipedia gives 430.8 m)
+SNP_Z0, SNP_Z1 = -SNP_LEN / 2, SNP_LEN / 2                   # the ends of the deck: -215.9 and +215.9
+SNP_ZP = round(SNP_Z1 - SNP_BACK, 6)                            # the pylon's feet, 141.1 m south of the middle
+SNP_ZQ = round(SNP_ZP - SNP_MAIN, 6)                            # the pier on the Old Town's quay
+SNP_DECK = 15.5                                               # the roadway above the Danube (from photographs, with the pylon's 95 m as the scale)
+SNP_GIRDER = 4.4                                              # the roadway above the girder's underside (from the same photographs)
+SNP_BANK = 5.0                                                # the top of the pylon's concrete base (from the same photographs)
 SNP_TOP = 95.0
 SNP_W = 21.0                                                  # Wikipedia
+SNP_HEAD = SNP_TOP - 14.0                                     # the legs end under the saucer
+SNP_LEAN = 0.239                                              # the pylon leans away from the river by 16.5 m in 69 m (from photographs)
+
+
+def snp_leg(y):
+    """The z of the pylon's legs at the height y: they lean south, away from the river."""
+    return round(SNP_ZP + (y - SNP_BANK) * SNP_LEAN, 6)
 
 
 def snp_origin():
@@ -1091,9 +1106,9 @@ SNP_LAT, SNP_LON = snp_origin()
 
 @landmark(
     SNP_ID, "Most SNP (Bridge of the Slovak National Uprising)",
-    "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 430.8 m long with a main span of 303 m, a single inclined "
-    "steel pylon on the Petrzalka bank 84.6 m above its foot and a flying-saucer restaurant and viewing deck on top (the \"UFO\"). "
-    "Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka.",
+    "Bratislava's cable-stayed bridge over the Danube, opened in 1972: 432 m long with a main span of 303 m, a single steel pylon "
+    "84.6 m high on the Petrzalka bank, leaning away from the river, and a flying-saucer restaurant and viewing deck on top (the "
+    "\"UFO\"). Four road lanes on the upper deck, footways and cycle lanes below. Its front faces south, to Petrzalka.",
     "Most SNP",
     dict(latitude=SNP_LAT, longitude=SNP_LON, heading_deg=SNP_HEADING, osm="way/378574918"),
     storeys=1, jobs=30, basement_levels=0, depth_m=10.0)
@@ -1101,49 +1116,64 @@ def most_snp(m):
     lights = LIGHTS.setdefault(SNP_ID, [])
     lights.clear()
     hw = SNP_W / 2
-    # The box girder deck, the roadway with its lanes, the parapets and the lower walkways slung each side.
-    m.box("concrete_light", -hw + 1.0, hw - 1.0, SNP_DECK - 3.2, SNP_DECK - 0.4, SNP_Z0, SNP_Z1)
+    under = SNP_DECK - SNP_GIRDER
+    lower = SNP_ZP + 50.0                                     # the lower level leaves the bridge 50 m behind the pylon (OSM)
+    # The box girder, the roadway on its brackets, the parapets and the two lower walkways slung beside the box.
+    m.box("concrete_light", -6.4, 6.4, under, SNP_DECK - 0.4, SNP_Z0, SNP_Z1)
     m.box("asphalt", -hw, hw, SNP_DECK - 0.4, SNP_DECK, SNP_Z0, SNP_Z1)
     m.box("paint_white", -0.12, 0.12, SNP_DECK, SNP_DECK + 0.02, SNP_Z0, SNP_Z1)
     for s in (-1, 1):
-        m.box("concrete_light", *sorted((s * (hw - 0.3), s * hw)), SNP_DECK, SNP_DECK + 1.0, SNP_Z0, SNP_Z1)
-        m.box("paving", *sorted((s * (hw - 5.0), s * (hw + 0.5))), SNP_DECK - 3.9, SNP_DECK - 3.2, SNP_Z0 + 20.0, SNP_Z1 - 20.0)   # the lower level's walkway
-        m.box("steel", *sorted((s * (hw - 3.0), s * (hw - 2.8))), SNP_DECK - 3.2, SNP_DECK - 0.4, SNP_Z0 + 20.0, SNP_Z1 - 20.0)
-    # Piers: in the river's north bank, and along the Petrzalka approach.
-    for z in (SNP_Z0 + 4.0, SNP_ZP + 55.0, SNP_ZP + 95.0, SNP_Z1 - 6.0):
-        m.box("concrete", -hw + 2.0, hw - 2.0, 0.0, SNP_DECK - 3.2, z - 2.5, z + 2.5)
-    # The pylon: two legs from the pier on the bank, leaning together to the top, the saucer above.
-    zp = SNP_ZP
-    m.box("concrete", -hw + 1.0, hw - 1.0, 0.0, SNP_BANK + 2.0, zp - 6.0, zp + 6.0)
-    top_y = SNP_TOP - 14.0
+        m.box("concrete_light", *sorted((s * (hw - 0.3), s * hw)), SNP_DECK - 1.0, SNP_DECK + 1.0, SNP_Z0, SNP_Z1)
+        m.box("paving", *sorted((s * 6.4, s * (hw + 0.2))), under - 0.1, under + 0.3, SNP_Z0, lower)
+        m.box("steel", *sorted((s * hw, s * (hw + 0.2))), under + 0.3, under + 1.4, SNP_Z0, lower)
+    # The pier on the Old Town's quay: two steel columns, wider at the foot. The end of the bridge rests on the first
+    # pier of the ramps, and the other end on the block that holds the back stays down.
     for s in (-1, 1):
-        m.beam("paint_silver", (s * 8.0, SNP_BANK + 2.0, zp), (s * 1.6, top_y, zp - 4.0), 3.2)
-    m.beam("paint_silver", (-8.0, SNP_BANK + 2.0, zp), (8.0, SNP_BANK + 2.0, zp), 2.4)
-    m.box("paint_silver", -3.0, 3.0, top_y - 4.0, top_y + 1.0, zp - 6.5, zp - 1.5)
-    # The UFO: a saucer 25.8 m across (the OSM outline), restaurant and viewing deck, on the pylon's top, to 95 m.
-    cz = zp - 4.0
+        m.taper("steel", 2.6, 1.8, 0.0, under, SNP_ZQ - 2.0, SNP_ZQ + 2.0, SNP_ZQ - 1.2, SNP_ZQ + 1.2, s * 4.9)
+        m.box("concrete", *sorted((s * 3.6, s * 6.2)), 0.0, under, SNP_Z0 + 0.4, SNP_Z0 + 2.4)
+    m.box("concrete", -hw + 1.5, hw - 1.5, 0.0, under, SNP_Z1 - 4.0, SNP_Z1)
+    # The pylon: two legs outside the deck, from the base on the bank, leaning together and south to the head.
+    m.box("concrete", -17.6, 17.6, 0.0, SNP_BANK, SNP_ZP - 8.0, SNP_ZP + 8.0)
+    top_z = snp_leg(SNP_HEAD)
+    for s in (-1, 1):
+        m.taper("paint_silver", 4.8, 3.6, SNP_BANK, SNP_HEAD, SNP_ZP - 5.5, SNP_ZP + 5.5, top_z - 3.7, top_z + 3.7, s * 14.4, s * 6.0)
+    beam_z = snp_leg(SNP_HEAD - 7.8)
+    m.box("paint_silver", -5.6, 5.6, SNP_HEAD - 9.0, SNP_HEAD - 6.6, beam_z - 2.6, beam_z + 2.6)
+    m.box("paint_silver", -5.0, 5.0, SNP_HEAD - 3.4, SNP_HEAD, top_z - 3.0, top_z + 3.0)
+    # The UFO: a saucer 25.8 m across (the OSM outline), restaurant and viewing deck, on the pylon's head, to 95 m.
+    cz = top_z
     m.frustum("concrete_dark", 0, cz, 5.0, 12.9, SNP_TOP - 14.0, SNP_TOP - 10.0, seg=16)
     m.frustum("glass", 0, cz, 12.9, 12.9, SNP_TOP - 10.0, SNP_TOP - 5.0, seg=16)
     m.frustum("concrete_light", 0, cz, 12.9, 9.0, SNP_TOP - 5.0, SNP_TOP - 2.5, seg=16)
     m.frustum("paint_silver", 0, cz, 9.0, 2.5, SNP_TOP - 2.5, SNP_TOP, seg=16)
     m.frustum("steel", 0, cz, 0.35, 0.0, SNP_TOP, SNP_TOP + 4.0, seg=6)
-    # The cables: one plane from the pylon's top down to the deck's spine, 14 of them over the main span, 4 behind.
-    for k in range(14):
-        za = zp - 38.0 - k * 17.0
-        m.beam("steel", (0.0, top_y - 0.5 - k * 0.5, zp - 4.0), (0.0, SNP_DECK + 0.4, za), 0.34)
-    for k in range(4):
-        zb = zp + 22.0 + k * 22.0
-        m.beam("steel", (0.0, top_y - 0.5 - k * 0.5, zp - 4.0), (0.0, SNP_DECK + 0.4, zb), 0.34)
-    m.box("steel", -0.4, 0.4, SNP_DECK, SNP_DECK + 0.7, SNP_Z0 + 4.0, SNP_Z1 - 4.0)
+    # The stays, all in one plane over the middle of the deck: three over the river, the last 86 m short of the quay's
+    # pier, and three close together behind, down to the anchor block.
+    for k, out in enumerate((54.0, 126.0, SNP_MAIN - 86.0)):
+        y = SNP_HEAD - 8.6 + k * 3.4
+        m.beam("steel", (0.0, y, snp_leg(y)), (0.0, SNP_DECK + 0.4, SNP_ZP - out), 0.5)
+        m.beam("steel", (0.0, y, snp_leg(y)), (0.0, SNP_DECK + 0.4, SNP_Z1 - 7.0 + k * 3.0), 0.5)
+    m.box("steel", -0.4, 0.4, SNP_DECK, SNP_DECK + 0.7, SNP_Z0 + 4.0, SNP_Z1 - 0.5)
     beacon(SNP_ID, m, 0.0, SNP_TOP + 4.0, cz)
     for k in range(-10, 11):
         for s in (-1, 1):
             lamp(SNP_ID, m, s * (hw - 0.15), SNP_DECK + 1.0, k * 20.0, 6.0)
 
 
+def snp_clearance():
+    under, end = round(SNP_DECK - SNP_GIRDER, 6), snp_leg(SNP_HEAD) + 12.9
+    solids = [(0.0, SNP_ZP, 17.6, 8.0, SNP_BANK)]                                               # the pylon's base
+    solids += [(s * 14.0, SNP_ZP + 2.0, 3.0, 7.5, 20.0) for s in (-1, 1)]                       # the feet of its legs, beside the deck
+    solids += [(0.0, round((SNP_ZP + end) / 2, 6), 12.9, round((end - SNP_ZP) / 2, 6), SNP_TOP)]      # the pylon and the saucer
+    solids += [(s * 4.9, SNP_ZQ, 1.3, 2.0, under) for s in (-1, 1)]                             # the pier on the quay
+    solids += [(0.0, round(SNP_Z0 + 1.4, 6), 6.2, 1.0, under)]                                     # the end by the ramps
+    solids += [(0.0, round(SNP_Z1 - 2.0, 6), SNP_W / 2 - 1.5, 2.0, under)]                         # the anchor block
+    return clearance_table(solids, [(SNP_Z0, under), (SNP_Z1, under)], SNP_W / 2, 9.0)
+
+
 EXTRA[SNP_ID] = (
     deck_table("road", [(0.0, SNP_DECK, SNP_Z0), (0.0, SNP_DECK, SNP_Z1)], network="road", preset="core.avenue", lanes=[2, 2], lane_width_m=3.5)
-    + "\n" + clearance_table([(0.0, SNP_ZP, 12.0, 6.0, SNP_TOP)], [(SNP_Z0, SNP_DECK - 3.2), (SNP_Z1, SNP_DECK - 3.2)], SNP_W / 2, 9.0))
+    + "\n" + snp_clearance())
 attraction(SNP_ID, "landmark", 500, 10, 23, "daily", 11.9, 75,
            note="The lift to the UFO costs 11.90 euros (January 2024, Wikipedia), deducted from a restaurant bill; the hours and the capacity are estimates.")
 
@@ -2407,7 +2437,15 @@ KAP_WALK = 1.5                    # half the walkway: OSM width=3
 KAP_HALF = 2.3                    # half the roof: the OSM outline is about 4.6 m wide
 KAP_EAVE = 2.3                    # the eaves above the walkway (estimate; OSM gives the building height=2.5)
 KAP_RIDGE = 3.6                   # the ridge above the walkway (estimate)
-KAP_YOKE = 8.0                    # the pile yokes' spacing along the bridge (estimate)
+KAP_BAY = 8.0                     # the spacing of the roof's posts and painted panels drawn (estimate)
+# The 27 yokes in the river (the city of Lucerne), by the stretch of the path and the metres along it: 8 on pairs of stone posts, from
+# the first bend to the third, and 19 of oak piles, before and after them. The places are read from photographs (estimates to about a
+# metre): 3 timber ones by the south bank, the stone ones 11 m apart, then a timber one every 6.9 m but for the boats' passage, 10 m
+# clear between two pairs. The bridge's north end rests on the quay.
+KAP_STONE = [(0, 14.5), (1, 11.1), (1, 22.2), (1, 33.3), (1, 44.4), (2, 0.0), (2, 11.45), (3, 0.0)]
+KAP_TIMBER = [(0, 3.6), (0, 7.4), (0, 11.0)] + [(3, t) for t in (6.9, 13.8, 20.7, 27.6, 34.4, 41.2, 48.1, 54.9, 61.7, 67.9, 69.7, 79.6, 81.4,
+                                                                 88.2, 94.6, 101.0)]
+KAP_BURNT_FROM, KAP_BURNT_TO = (1, 22.2), (3, 79.6)       # the yokes the bridge heads that the fire of 1993 spared end on
 
 
 def along(m, mat, a, b, section, ext=0.0):
@@ -2432,36 +2470,47 @@ def kapell_point(k, t):
     return ax + (bx - ax) * f, az + (bz - az) * f
 
 
-# What the fire of 1993 left of the walkway: from the south bank to 22 m past the first bend, and the last 34 m to the
+# What the fire of 1993 left of the walkway: from the south bank to 22 m past the first bend, and the last 27 m to the
 # Kapellplatz (the sources say the two bridge heads; the lengths are estimates).
-KAP_SOUTH_END = kapell_point(1, 22.0)
-KAP_NORTH_END = kapell_point(3, -34.0)
+KAP_SOUTH_END = kapell_point(*KAP_BURNT_FROM)
+KAP_NORTH_END = kapell_point(*KAP_BURNT_TO)
+
+
+def kapell_yokes(burnt):
+    """The yokes of the burnt middle, or of the rest, in order: (number, x, z, the path's direction there, stone or not)."""
+    out = []
+    for i, (k, t) in enumerate(sorted(KAP_STONE + KAP_TIMBER)):
+        if burnt != (KAP_BURNT_FROM < (k, t) < KAP_BURNT_TO):
+            continue
+        (ax, az), (bx, bz) = KAP_PATH[k], KAP_PATH[k + 1]
+        ln = math.hypot(bx - ax, bz - az)
+        out.append((i, *kapell_point(k, t), (bx - ax) / ln, (bz - az) / ln, (k, t) in KAP_STONE))
+    return out
+
+
+def kapell_yoke(m, x, z, fx, fz, stone, mat, tops, cap):
+    """One yoke: a pair of stone posts or three piles up to the heights tops, and the cross beam under the deck if it has one."""
+    rx, rz = fz, -fx
+    if stone:
+        for u in (-1.3, 1.3):
+            along(m, "concrete", (x - fx * 0.35, z - fz * 0.35), (x + fx * 0.35, z + fz * 0.35),
+                  [(u - 0.5, 0.0), (u + 0.5, 0.0), (u + 0.35, KAP_DECK - 1.0), (u - 0.35, KAP_DECK - 1.0)])
+    else:
+        for u, top in zip((-1.2, 0.0, 1.2), tops):
+            m.beam(mat, (x + rx * u, 0.0, z + rz * u), (x + rx * u, top, z + rz * u), 0.35)
+    if cap:
+        m.beam(mat, (x - rx * 1.7, KAP_DECK - 1.0, z - rz * 1.7), (x + rx * 1.7, KAP_DECK - 1.0, z + rz * 1.7), 0.3)
 
 
 def kapell_ruin(m):
-    """The burnt middle: charred pile yokes in the river, their cross beams, and what is left of the deck and the posts on some."""
+    """The burnt middle: the yokes in the river, the timber ones charred, their cross beams, and what is left of the deck on some."""
     d, char = KAP_DECK, "paint_black"
-    run = [KAP_SOUTH_END, KAP_PATH[2], KAP_PATH[3], KAP_NORTH_END]
-    i = 0
-    for a, b in zip(run, run[1:]):
-        ln = math.hypot(b[0] - a[0], b[1] - a[1])
-        fx, fz = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
-        rx, rz = fz, -fx
-        n = max(1, round(ln / KAP_YOKE))
-        for k in range(1, n + 1):
-            i += 1
-            t = ln * k / n
-            if b == KAP_NORTH_END and k == n:
-                break
-            cx, cz = a[0] + fx * t, a[1] + fz * t
-            for j, u in enumerate((-1.2, 0.0, 1.2)):
-                m.beam(char, (cx + rx * u, 0.0, cz + rz * u), (cx + rx * u, d - 0.6 - 0.35 * ((i * 5 + j * 3) % 4), cz + rz * u), 0.33)
-            if i % 3:
-                m.beam(char, (cx - rx * 1.5, d - 1.7, cz - rz * 1.5), (cx + rx * 1.5, d - 1.7, cz + rz * 1.5), 0.3)
-            if i % 4 == 1:                                    # a stretch of the deck's beams, down in the water at one end
-                tt = min(ln, t + 6.5)
-                for u in (-0.9, 0.7):
-                    m.beam(char, (cx + rx * u, d - 1.4, cz + rz * u), (a[0] + fx * tt + rx * u, 0.2, a[1] + fz * tt + rz * u), 0.28)
+    for i, x, z, fx, fz, stone in kapell_yokes(True):
+        kapell_yoke(m, x, z, fx, fz, stone, char, [d - 0.6 - 0.35 * ((i * 5 + j * 3) % 4) for j in range(3)], i % 3)
+        if i % 4 == 1:                                        # a stretch of the deck's beams, down in the water at one end
+            rx, rz = fz, -fx
+            for u in (-0.9, 0.7):
+                m.beam(char, (x + rx * u, d - 1.1, z + rz * u), (x + fx * 6.5 + rx * u, 0.2, z + fz * 6.5 + rz * u), 0.28)
     # The two raw ends: charred deck beams, wall plates and ridge sticking out of the standing roofs.
     for (x, z), k, s in ((KAP_SOUTH_END, 1, 1.0), (KAP_NORTH_END, 3, -1.0)):
         (ax, az), (bx, bz) = KAP_PATH[k], KAP_PATH[k + 1]
@@ -2471,9 +2520,6 @@ def kapell_ruin(m):
         for u, y, out in ((-w, d - 0.3, 2.4), (0.0, d - 0.3, 1.6), (w, d - 0.3, 2.9), (-w, d + KAP_EAVE - 0.15, 1.3), (w, d + KAP_EAVE - 0.15, 2.0),
                           (0.0, d + KAP_RIDGE - 0.3, 1.5)):
             m.beam(char, (x - fx * 0.5 + fz * u, y, z - fz * 0.5 - fx * u), (x + fx * out + fz * u, y - 0.12 * out, z + fz * out - fx * u), 0.24)
-        for u in (-w, w):                                     # the yoke under the end
-            m.beam(char, (x + fz * u * 0.7, 0.0, z - fx * u * 0.7), (x + fz * u * 0.7, d - 0.5, z - fx * u * 0.7), 0.35)
-        m.beam(char, (x + fz * w, d - 0.75, z - fx * w), (x - fz * w, d - 0.75, z + fx * w), 0.3)
 
 
 def kapell_real(m, burnt=False):
@@ -2483,6 +2529,8 @@ def kapell_real(m, burnt=False):
     if burnt:
         stretches = [stretches[0], (KAP_PATH[1], KAP_SOUTH_END), (KAP_NORTH_END, KAP_PATH[4])]
         kapell_ruin(m)
+    for _, x, z, fx, fz, stone in kapell_yokes(False) + ([] if burnt else kapell_yokes(True)):
+        kapell_yoke(m, x, z, fx, fz, stone, "timber_dark", [d - 0.6] * 3, True)
     for a, b in stretches:
         ext = KAP_HALF * 0.5
         # The deck, the walkway's planks, the side walls (a solid parapet with open bays above) and the roof.
@@ -2493,21 +2541,17 @@ def kapell_real(m, burnt=False):
             along(m, "timber", a, b, [(u0, d), (u1, d), (u1, d + 1.0), (u0, d + 1.0)], ext)
             along(m, "timber_dark", a, b, [(u0, d + KAP_EAVE - 0.3), (u1, d + KAP_EAVE - 0.3), (u1, d + KAP_EAVE), (u0, d + KAP_EAVE)], ext)
         along(m, "roof_red", a, b, [(-KAP_HALF, d + KAP_EAVE), (KAP_HALF, d + KAP_EAVE), (0.0, d + KAP_RIDGE)], ext)
-        # Posts carrying the roof, the pile yokes under the deck, and the triangular panels in the roof trusses.
+        # Posts carrying the roof, and the triangular panels in the roof trusses.
         dx, dz = b[0] - a[0], b[1] - a[1]
         ln = math.hypot(dx, dz)
         fx, fz, rx, rz = dx / ln, dz / ln, dz / ln, -dx / ln
-        n = max(1, int(ln / KAP_YOKE))
+        n = max(1, int(ln / KAP_BAY))
         for k in range(n + 1):
             t = ln * k / n
             cx, cz = a[0] + fx * t, a[1] + fz * t
             for s in (-1, 1):
                 px, pz = cx + rx * s * (KAP_HALF - 0.38), cz + rz * s * (KAP_HALF - 0.38)
                 m.beam("timber", (px, d + 1.0, pz), (px, d + KAP_EAVE - 0.3, pz), 0.18)
-            if 0 < k < n or len(KAP_PATH) == 2:
-                for u in (-1.2, 0.0, 1.2):
-                    m.beam("timber_dark", (cx + rx * u, 0.0, cz + rz * u), (cx + rx * u, d - 0.6, cz + rz * u), 0.35)
-                m.beam("timber_dark", (cx - rx * 1.5, d - 1.0, cz - rz * 1.5), (cx + rx * 1.5, d - 1.0, cz + rz * 1.5), 0.3)
             p0 = (cx - rx * (KAP_HALF - 0.6), d + KAP_EAVE - 0.1, cz - rz * (KAP_HALF - 0.6))
             p1 = (cx + rx * (KAP_HALF - 0.6), d + KAP_EAVE - 0.1, cz + rz * (KAP_HALF - 0.6))
             p2 = (cx, d + KAP_RIDGE - 0.35, cz)

@@ -356,7 +356,7 @@ Every figure was read on 8 December 2026:
 
 | # | Structure | City | CC | Size | G | Opened | Networks |
 |---|---|---|---|---|---|---|---|
-| 254 | Sydney Harbour Bridge (arch) ★ (done, `core.landmarks-au`; the curved northern approach is left for #925) | Sydney | AU | 1 149 m, arch span 503 m, 134 m high | bridge | 1932 | road: Bradfield Highway, motorway 4 + 2 lanes, and the Cahill Expressway's carriageway beside it (lanes not tagged, ?); rail: 2 tracks, 1435 mm, 1.5 kV DC overhead; a two-way cycle path and a footway |
+| 254 | Sydney Harbour Bridge (arch) ★ (done, `core.landmarks-au`, with its five approach spans on either side) | Sydney | AU | 1 149 m, arch span 503 m, 134 m high | bridge | 1932 | road: Bradfield Highway, motorway 4 + 2 lanes, and the Cahill Expressway's carriageway beside it (lanes not tagged, ?); rail: 2 tracks, 1435 mm, 1.5 kV DC overhead; a two-way cycle path and a footway |
 | 255 | Sydney Opera House ★ † (done, `core.landmarks-au`) | Sydney | AU | 67 m | modern | 1973 | — |
 | 256 | Sydney Tower † | Sydney | AU | 306 m | transmitter_tower | 1981 | — |
 | 257 | Telstra Tower (Black Mountain Tower) † | Canberra | AU | 195.2 m | transmitter_tower | 1980 | — |
@@ -422,7 +422,6 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
 | 190 | Taj Mahal | height | 68 m | 73 m | Wikidata |
 | 191 | Howrah Bridge | length | 663 m | 655.7 m | OSM |
 | 196 | Chenab Rail Bridge | length | 493 m (the arch's way), 1 315 m (all three ways) | 1 315 m | both |
-| 203 | Padma Bridge | length | 5 980 m | 6 150 m | OSM |
 | 213 | Azadi Tower | height | 62 m | 45 m | Wikidata |
 | 213 | Azadi Tower | length | 68.9 × 40 m (outline) | 63 m | OSM for the plinth |
 | 214 | Si-o-se-pol | length × width | 295.6 × 13.5 m | 297.76 × 13.75 m | OSM |
@@ -458,7 +457,7 @@ Tiago decided these on 8 December 2026 (#918); the packs follow them.
 | 157 | Great Seto Bridge | length | 9 398 m (the bridges and the island viaducts) | 13 100 m (with the approaches at the coasts) | OSM |
 | 157 | Shimotsui-Seto Bridge | length | 1 475 m | 1 447 m | OSM |
 | 157 | Shimotsui-Seto Bridge | main span | 941 m (tower centres) | 940 m | OSM |
-| 157 | Kita Bisan-Seto Bridge | main span | 966 m (tower centres) | 990 m | OSM |
+| 157 | Kita Bisan-Seto Bridge | main span | 990 m | 990 m (OSM has the southern tower 24 m too far north) | the owner's drawings |
 | 157 | Minami Bisan-Seto Bridge | length | 1 720 m | 1 723 m | OSM |
 | 159 | Tōdai-ji | plan | 73.7 × 65.6 m (the terrace) | 57 × 50.5 m (the hall) | both |
 | 232 | Sidi M'Cid Bridge | length | 159.1 m | 164 m | OSM |
@@ -539,11 +538,32 @@ power or coverage could be sourced for either, and none is estimated
   dam; the Hoover, Itaipu and Aswan dams wait for #400, where a landmark
   model replaces the generic dam (Tiago, 8 December 2026). Three Gorges is
   left out for the same reason (below).
+- **134 (Ponte Rio–Niterói)**: the road has the levels of the longitudinal
+  section published in Informes de la Construcción 304: 24.8 m above the
+  sea from the port of Rio, 2.5 per cent up to 71.4 m over the main span
+  and down to 25 m on the island of Mocanguê, 24.8 m over the Niterói
+  channel and 13 m at the last end. At the Rio end it comes down to 22 m,
+  where the ramps of the Caju interchange (elevated on OSM) meet it: a
+  city that joined the end at the 12 m it had before has to lay those
+  roads again. Over the bay each pier is a pair of hollow shafts, one
+  under each box girder and as wide (6.86 m), on one block, longer
+  towards its foot: the steel spans' as in the section's drawing, the
+  others' scaled from photographs on Wikimedia Commons. On land the piers
+  are taken as the same pairs.
 - **157 (Great Seto Bridge)**: nine pieces, as the Ponte Vasco da Gama is
   in eight: the six bridges and the viaducts on Hitsuishijima, Iwakurojima
   and Yoshima that link their decks. The approach viaducts at the two
   coasts are not built (#925). The pieces are laid out in the game's own
   metres (111 320 to a degree), so they meet within 2 cm on the map.
+  The piers stand where the owner's general drawings have them (Honshi
+  Technical Report 25, 31, 33, 41 and 129): 30 under the Hitsuishijima
+  Viaduct and 10 under the Yoshima Viaduct. The Shimotsui-Seto Bridge has
+  no anchorage block on Honshu: its cables go into two tunnels in the hill.
+  The levels are theirs too: the road 54.6 m above the sea in the middle
+  of the Shimotsui-Seto Bridge, 47.6 m at its lowest near the end of the
+  Hitsuishijima Viaduct, then up 1 per cent to 93 m over the anchorage the
+  Kita and Minami Bisan-Seto Bridges share and down to 81 m at the
+  Shikoku end.
 - **165 (Nanjing)**: built with its approaches (25 December 2026), the
   railway's to their embankments and the road's down to the banks; the
   ramp at Huilongqiao is not built.

@@ -812,7 +812,8 @@ The spans are kept on the segment (`RoadBridgeSpan`, curve parameters, saved
 since `core.roads` version 4), so piers stay put: splitting a road maps them
 onto both pieces, widening a road prices the extra deck on the same spans,
 and a new road may not pass under a bridge where one of its piers stands
-(`RoadPlan.Problem.Pier`). Elevated roads saved before version 4 get their
+(`RoadPlan.Problem.Pier`); a road tunnel deep enough may, below the piers'
+foundations or between them ([design/UNDERGROUND.md](design/UNDERGROUND.md)). Elevated roads saved before version 4 get their
 bridges designed afresh when drawn.
 
 Drawn at true scale (`RoadMeshBuilder.AddBridges`): piers (two columns and a
@@ -955,7 +956,7 @@ solids and over their deck where it passes above it; one whose deck would
 run into a tower or pier is refused with "Runs into a landmark's pier or
 tower" (`ObstacleKind.Support`), not told to rise, and a tunnel deep under
 a pier passes it (issue #1001). Tower Bridge
-(core.landmarks-uk) declares its four towers and its deck. The Ponte 25 de
+(core.landmarks-uk) declares its two river piers, its four towers and its deck. The Ponte 25 de
 Abril (core.landmarks-portugal, from Tools/assets/landmarks_portugal.py)
 declares its two main towers (190.47 m above the sea, 1,012.88 m apart on
 their caissons), the cable bents, Pilar 6, Pilar 7 with its lift, both
@@ -1083,9 +1084,10 @@ masts: the landmark's model is the bridge).
   (`FindJoinableNode`, `FindJoinableSegment`, the road tool's preview alike):
   a street under the viaduct keeps its own end. A deck's free ends are
   joined at any height, as any road's.
-- **Bascules.** Tower Bridge's road deck runs over its `[movable]` span at
-  its level, so the movable-bridge machinery (`MovableBridgeSystem.LanesOn`)
-  bars its lanes while the bascules are raised, as for a road's own bascule.
+- **Bascules.** Tower Bridge's road deck and the Erasmusbrug's run over the
+  landmark's `[movable]` span at its level, so the movable-bridge machinery
+  (`MovableBridgeSystem.LanesOn`) bars the lanes while the bascules are raised,
+  as for a road's own bascule.
 - **Price and upkeep.** A deck costs nothing on top of the landmark (it is
   the landmark's), but it is road like any other for upkeep: its length and
   cross-section are in the roads' yearly upkeep (`RoadUpkeepSystem`, by

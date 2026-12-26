@@ -33,6 +33,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
 from asset_dates import date_lines  # noqa: E402
+import bridge_foundations  # noqa: E402
 import landmark_blueprints  # noqa: E402
 from europe_starter import REPO, num, quote, region_lines, write_metas, sills, door  # noqa: E402
 
@@ -1246,7 +1247,8 @@ def write_pack(pack_id, pack, out, listing):
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), a["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(asset_toml(a, lo, hi, "Tools/assets/europe_city.py") + ANIMATION.get(a["id"], ""))
+            text = asset_toml(a, lo, hi, "Tools/assets/europe_city.py") + ANIMATION.get(a["id"], "")
+            f.write(bridge_foundations.with_foundations(a["id"], text))  # a bridge's piers in place of its outline (#1686)
         if listing:
             grows = ""
             if a["zones"]:
