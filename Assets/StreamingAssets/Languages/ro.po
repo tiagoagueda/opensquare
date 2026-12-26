@@ -3162,6 +3162,11 @@ msgstr "Drumurile, autostrăzile, aleile pietonale și liniile statului își p�
 msgid "The city cannot afford this roundabout."
 msgstr "Orașul nu își permite acest sens giratoriu."
 
+#. A notification: a roundabout was rebuilt with another design, and some of what the player had set at its old junctions (crossings, lane connections, turn bans, signal stages) was dropped
+#: Assets/OpenSquare/Commands/RoadCommands.cs
+msgid "Some junction settings did not fit the new roundabout"
+msgstr ""
+
 #. A text in the bulldoze road command. {0} is the refused landmark
 #. A text in the undo build command. {0} is the landmark name of
 #. A text in the road tool. {0} is the landmark name of
@@ -27430,6 +27435,10 @@ msgstr "Incendiu major în tunel"
 #, csharp-format
 msgid "A lorry's load burnt in a tunnel and damaged {0} of its lining. It is closed for {1} days of repairs."
 msgstr "Încărcătura unui camion a ars într-un tunel și i-a deteriorat {0} din căptușeală. Este închis {1} zile pentru reparații."
+
+#: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
+msgid "Runs into what a landmark keeps below ground."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
 #: Assets/OpenSquare/Simulation/Underground/UndergroundTunnels.cs

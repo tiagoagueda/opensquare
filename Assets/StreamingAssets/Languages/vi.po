@@ -3160,6 +3160,11 @@ msgstr "Đường bộ, đường cao tốc, lối đi bộ và đường ray c�
 msgid "The city cannot afford this roundabout."
 msgstr "Thành phố không đủ tiền cho vòng xuyến này."
 
+#. A notification: a roundabout was rebuilt with another design, and some of what the player had set at its old junctions (crossings, lane connections, turn bans, signal stages) was dropped
+#: Assets/OpenSquare/Commands/RoadCommands.cs
+msgid "Some junction settings did not fit the new roundabout"
+msgstr ""
+
 #. A text in the bulldoze road command. {0} is the refused landmark
 #. A text in the undo build command. {0} is the landmark name of
 #. A text in the road tool. {0} is the landmark name of
@@ -27262,6 +27267,10 @@ msgstr "Cháy lớn trong hầm"
 #, csharp-format
 msgid "A lorry's load burnt in a tunnel and damaged {0} of its lining. It is closed for {1} days of repairs."
 msgstr "Hàng trên một xe tải bốc cháy trong hầm và làm hư hại {0} vỏ hầm. Hầm đóng cửa {1} ngày để sửa chữa."
+
+#: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
+msgid "Runs into what a landmark keeps below ground."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
 #: Assets/OpenSquare/Simulation/Underground/UndergroundTunnels.cs

@@ -3161,6 +3161,11 @@ msgstr "Strade, autostrade, marciapiedi e binari dello Stato mantengono i propri
 msgid "The city cannot afford this roundabout."
 msgstr "La città non può permettersi questa rotatoria."
 
+#. A notification: a roundabout was rebuilt with another design, and some of what the player had set at its old junctions (crossings, lane connections, turn bans, signal stages) was dropped
+#: Assets/OpenSquare/Commands/RoadCommands.cs
+msgid "Some junction settings did not fit the new roundabout"
+msgstr ""
+
 #. A text in the bulldoze road command. {0} is the refused landmark
 #. A text in the undo build command. {0} is the landmark name of
 #. A text in the road tool. {0} is the landmark name of
@@ -27346,6 +27351,10 @@ msgstr "Grave incendio in galleria"
 #, csharp-format
 msgid "A lorry's load burnt in a tunnel and damaged {0} of its lining. It is closed for {1} days of repairs."
 msgstr "Il carico di un camion è bruciato in galleria e ha danneggiato {0} del rivestimento. La galleria resta chiusa per {1} giorni di riparazioni."
+
+#: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
+msgid "Runs into what a landmark keeps below ground."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
 #: Assets/OpenSquare/Simulation/Underground/UndergroundTunnels.cs
