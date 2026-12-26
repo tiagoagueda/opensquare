@@ -83,11 +83,11 @@ namespace OpenSquare.Tests
         public void TheLandmarksAreTrueToScaleAndWhereTheyStand()
         {
             Dictionary<string, AssetDefinition> a = Assets();
-            // The arch's top 134 m above the water (Wikidata); 1 149 m from the southern approach's end to the north pylons' end and the
-            // deck 51.7 m wide (the OSM outline; Wikidata's 48.8 m is not used).
+            // The arch's top 134 m above the water (Wikidata); from the south end, 847.4 m from the middle, to the northern spans'
+            // abutment (#1705). The deck is 51.7 m wide (the OSM outline; Wikidata's 48.8 m is not used); the northern spans curve.
             Assert.That(a[Harbour].HeightMetres, Is.EqualTo(134).Within(0.5));
-            Assert.That(a[Harbour].DepthMetres, Is.EqualTo(1149).Within(2));
-            Assert.That(a[Harbour].WidthMetres, Is.GreaterThanOrEqualTo(51.7).And.LessThanOrEqualTo(62));
+            Assert.That(a[Harbour].DepthMetres, Is.EqualTo(1415.5).Within(2));
+            Assert.That(a[Harbour].WidthMetres, Is.EqualTo(138).Within(2));
             Assert.That(a[Harbour].Description, Does.Contain("51.7 m wide"));
             // The shells rise to 67 m; the OSM outline is about 114 by 170 m.
             Assert.That(a[Opera].HeightMetres, Is.EqualTo(67).Within(0.5));
@@ -115,7 +115,7 @@ namespace OpenSquare.Tests
 
             (string id, double lat, double lon, double heading, string osm)[] places =
             {
-                (Harbour, -33.8545, 151.2093, 27.4, "relation/3178788"),
+                (Harbour, -33.8533, 151.2097, 27.4, "relation/3178788"),
                 (Opera, -33.8571, 151.2151, 193.3, "relation/9596872"),
                 (Flinders, -37.8183, 144.9656, 339.8, "way/271939456"),
                 (Story, -27.4637, 153.0357, 358.7, "way/507264554"),
@@ -164,6 +164,27 @@ namespace OpenSquare.Tests
             Assert.That(a.Clearance.Deck.Count, Is.GreaterThan(2));
             Assert.That(a.Clearance.Solids.Max(s => s.Top), Is.EqualTo(89).Within(1), "the pylons");
             Assert.That(a.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TheHarbourBridgeHasFiveSpansToEitherShore()
+        {
+            // #1705: 170 ft each but the southernmost, 238 ft; with the arch's 1 650 ft the published 3 770 ft (1 149 m).
+            AssetDefinition a = Assets()[Harbour];
+            var pylons = a.Clearance.Solids.Where(s => s.Top > 80).OrderBy(s => s.Z).ToList();
+            Assert.That(pylons.Count, Is.EqualTo(2));
+            // The piers stand in pairs, one under each truss.
+            var piers = a.Clearance.Solids.Where(s => s.HalfX < 7 && s.HalfZ < 7).OrderBy(s => s.Z).ToList();
+            Assert.That(piers.Count, Is.EqualTo(16));
+            var south = piers.Where(s => s.Z < pylons[0].Z).ToList();
+            Assert.That(south.Count, Is.EqualTo(8), "four pairs on the south side, four on the north");
+            for (int i = 2; i < south.Count; i++)
+            {
+                Assert.That(south[i].Z - south[i - 2].Z, Is.EqualTo(51.8).Within(0.1), "170 ft");
+            }
+
+            var wall = a.Clearance.Solids.Single(s => s.HalfZ > 100);
+            Assert.That(south[0].Z - (wall.Z + wall.HalfZ), Is.EqualTo(72.5).Within(0.1), "238 ft over George Street and Cumberland Street");
         }
 
         [Test]
