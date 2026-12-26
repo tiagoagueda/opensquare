@@ -94,9 +94,9 @@ namespace OpenSquare.Tests
             Assert.That(a[Liberty].HeightMetres, Is.EqualTo(93).Within(0.1));
             Assert.That(a[Aloha].HeightMetres, Is.EqualTo(56).Within(0.1));
             Assert.That(a[Iolani].HeightMetres, Is.EqualTo(23).Within(0.1));
-            // Lengths along the OSM centrelines: the Golden Gate's suspension bridge from anchorage to anchorage (2195 m), the
+            // Lengths along the OSM centrelines: the Golden Gate's suspension bridge with both anchorages (2295 m), the
             // Brooklyn Bridge from end to end of its bridge way (1210.5 m); Fort Wood's star, about 97 by 101 m.
-            Assert.That(a[GoldenGate].DepthMetres, Is.EqualTo(2195).Within(1));
+            Assert.That(a[GoldenGate].DepthMetres, Is.EqualTo(2294.8).Within(1));
             Assert.That(a[Brooklyn].DepthMetres, Is.EqualTo(1210.5).Within(1));
             Assert.That(a[Liberty].WidthMetres, Is.EqualTo(97).Within(3));
             Assert.That(a[Liberty].DepthMetres, Is.EqualTo(101).Within(3));
@@ -130,7 +130,7 @@ namespace OpenSquare.Tests
             Dictionary<string, AssetDefinition> a = Assets();
             (string id, double lat, double lon)[] places =
             {
-                (GoldenGate, 37.8197, -122.4786), (Brooklyn, 40.7056, -73.9962), (Liberty, 40.6892, -74.0445),
+                (GoldenGate, 37.8193, -122.4785), (Brooklyn, 40.7056, -73.9962), (Liberty, 40.6892, -74.0445),
                 (Aloha, 21.3071, -157.8660), (Iolani, 21.3068, -157.8588), (HellGate, 40.7825, -73.9220),
                 (Chrysler, 40.7516, -73.9753), (Washington, 38.8895, -77.0352), (Capitol, 38.8898, -77.0091),
             };
@@ -182,6 +182,18 @@ namespace OpenSquare.Tests
             Assert.That(road.Line.Max(p => p.Y), Is.EqualTo(81.3).Within(0.5), "the road at mid-span, 81 m above the sea (OSM ele)");
             Assert.That(main.Clearance.Solids.Max(s => s.Top), Is.EqualTo(227.4).Within(0.1), "the towers");
             Assert.That(main.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(4), "two on each tower");
+            // The south anchorage beyond the end of the deck (#1705): a block 45.7 by 18.3 m for each cable, its rear 101.5 m from
+            // the deck's end (OSM), low enough for the approach to pass over.
+            var blocks = main.Clearance.Solids.Where(s => s.Z < road.Line[0].Z - 20).ToList();
+            Assert.That(blocks.Count, Is.EqualTo(2));
+            foreach (var s in blocks)
+            {
+                Assert.That(2 * s.HalfZ, Is.EqualTo(45.7).Within(0.1));
+                Assert.That(2 * s.HalfX, Is.EqualTo(18.3).Within(0.1));
+                Assert.That(Math.Abs(s.X), Is.EqualTo(13.7).Within(0.1), "under its cable");
+                Assert.That(road.Line[0].Z - (s.Z - s.HalfZ), Is.EqualTo(101.6).Within(0.5));
+                Assert.That(s.Top, Is.LessThan(road.Line[0].Y - 10));
+            }
         }
 
         [Test]
