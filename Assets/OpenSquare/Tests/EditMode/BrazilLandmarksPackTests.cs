@@ -145,25 +145,85 @@ namespace OpenSquare.Tests
             // Each piece's road begins at the level the one before it ends at (but for the stretch on land before the channel).
             for (int i = 0; i + 1 < RioNiteroiPieces.Length; i++)
             {
+                if (RioNiteroiPieces[i] == "ponte-rio-niteroi-niteroi-1") continue;
                 StructureDeck from = a[RioNiteroiPieces[i]].Decks[0];
                 StructureDeck to = a[RioNiteroiPieces[i + 1]].Decks[0];
                 Assert.That(from.Line[from.Line.Count - 1].Y, Is.EqualTo(to.Line[0].Y).Within(0.05), $"{RioNiteroiPieces[i]} to {RioNiteroiPieces[i + 1]}");
             }
 
-            // The navigation spans: 200 + 300 + 200 m of steel, the road 72 m above the sea (Wikidata), 63 m of clearance under the main
-            // span and 60 m under the side spans (the OSM seamarks).
+            // The levels of the longitudinal section (Informes de la Construccion 304): 24.80 m over the bay on the Rio side and on the
+            // island between the two stretches, where a vertical curve ends, and 1.5 per cent down to 13.1 m at the last end.
+            double End(string id, bool last) => last ? a[id].Decks[0].Line[a[id].Decks[0].Line.Count - 1].Y : a[id].Decks[0].Line[0].Y;
+            foreach (string id in new[] { "ponte-rio-niteroi-rio-2", "ponte-rio-niteroi-rio-3", "ponte-rio-niteroi-rio-4", "ponte-rio-niteroi-rio-5" })
+            {
+                Assert.That(a[id].Decks[0].Line.Select(p => (double)p.Y), Is.All.EqualTo(24.8).Within(0.01), id);
+            }
+
+            Assert.That(End("ponte-rio-niteroi-rio-1", false), Is.EqualTo(22.05).Within(0.01), "coming down to the ramps at Caju");
+            Assert.That(End("ponte-rio-niteroi-niteroi-1", true), Is.EqualTo(25.6).Within(0.05));
+            Assert.That(End("ponte-rio-niteroi-niteroi-2", false), Is.EqualTo(24.8).Within(0.01));
+            Assert.That(End("ponte-rio-niteroi-niteroi-3", true), Is.EqualTo(13.1).Within(0.05));
+            foreach (string id in RioNiteroiPieces)
+            {
+                List<(double X, double Y, double Z)> line = a[id].Decks[0].Line.Select(p => ((double)p.X, (double)p.Y, (double)p.Z)).ToList();
+                double steepest = line.Zip(line.Skip(1), (p, q) => Math.Abs(q.Y - p.Y) / Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Z - p.Z) * (q.Z - p.Z))).Max();
+                Assert.That(steepest, Is.LessThan(0.026), $"{id}: 2.5 per cent at most");
+            }
+
+            // The navigation spans: 200 + 300 + 200 m of steel, the road 71.4 m above the sea at its highest (the section), 63 m of clearance
+            // under the main span and 60 m under the side spans (the OSM seamarks).
             AssetDefinition main = a[RioNiteroiMain];
             StructureDeck mainRoad = main.Decks[0];
             Assert.That(LineLength(mainRoad), Is.EqualTo(700).Within(1));
-            Assert.That(mainRoad.Line.Max(p => p.Y), Is.EqualTo(72).Within(0.01));
-            Assert.That(main.Clearance.Deck.Max(d => d.Underside), Is.EqualTo(63).Within(0.01));
+            Assert.That(mainRoad.Line.Max(p => p.Y), Is.EqualTo(71.43).Within(0.02));
+            Assert.That(main.Clearance.Deck.Max(d => d.Underside), Is.GreaterThanOrEqualTo(63).And.LessThan(64.1));
+            Assert.That(main.Clearance.Deck.Where(d => Math.Abs(Math.Abs(d.Z) - 250) < 5).Select(d => (double)d.Underside), Has.Exactly(2).Items.And.All.GreaterThanOrEqualTo(60));
             Assert.That(main.Location.HeadingDegrees, Is.EqualTo(95.7).Within(1), "from Rio towards Niteroi");
             Assert.That(main.Location.Latitude, Is.EqualTo(-22.8712).Within(0.0005));
             Assert.That(main.Location.Longitude, Is.EqualTo(-43.1548).Within(0.0005));
             Assert.That(main.Location.Osm, Is.EqualTo("way/37312440"));
             // Over the Niteroi channel: 19 m of clearance (the seamarks).
             AssetDefinition channel = a["ponte-rio-niteroi-niteroi-2"];
-            Assert.That(channel.Clearance.Deck.Max(d => d.Underside), Is.EqualTo(19).Within(0.01));
+            Assert.That(channel.Clearance.Deck.Max(d => d.Underside), Is.GreaterThanOrEqualTo(19).And.LessThan(20));
+        }
+
+        [Test]
+        public void TheRioNiteroiBridgeStandsOnItsRealPiers()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            // On the shore at Rio (#1705): pairs of columns every 32 m, the port's avenue between them (engenharia360.com; the
+            // joints on aerial pictures); the first span is the rest of the way from OSM's end of the bridge.
+            List<(double X, double Z, double HalfX, double HalfZ, double Top)> shore = a["ponte-rio-niteroi-rio-1"].Clearance.Solids
+                .Select(s => (s.X, s.Z, s.HalfX, s.HalfZ, s.Top)).OrderBy(s => Math.Round(s.Z, 1)).ToList();
+            Assert.That(shore.Count, Is.EqualTo(2 * 51));
+            for (int i = 0; i < shore.Count; i += 2)
+            {
+                Assert.That(Math.Abs(shore[i].X - shore[i + 1].X) - 2 * shore[i].HalfX, Is.EqualTo(13).Within(0.1), "room for the avenue");
+                if (i >= 4) Assert.That(shore[i].Z - shore[i - 2].Z, Is.EqualTo(32).Within(0.2), $"span {i / 2} of the viaduct on the shore");
+            }
+
+            // Over the bay every 80 m (OSM maps each pier), and 90 and 115 m before the steel spans.
+            foreach (string id in new[] { "ponte-rio-niteroi-rio-3", "ponte-rio-niteroi-rio-4", "ponte-rio-niteroi-rio-5", "ponte-rio-niteroi-rio-6" })
+            {
+                List<double> spans = Spans(a[id]);
+                if (id.EndsWith("6", StringComparison.Ordinal))
+                {
+                    Assert.That(spans[spans.Count - 2], Is.EqualTo(89.7).Within(0.5), id);
+                    Assert.That(spans[spans.Count - 1], Is.EqualTo(116.9).Within(0.5), id);
+                    spans.RemoveRange(spans.Count - 2, 2);
+                }
+
+                Assert.That(spans, Is.All.EqualTo(79.8).Within(2), id);
+            }
+
+            Assert.That(Spans(a[RioNiteroiMain]), Is.EqualTo(new[] { 200.0, 300, 200 }).Within(0.5), "the steel spans");
+        }
+
+        /// <summary>The distances between a bridge's piers, one solid each, along it.</summary>
+        static List<double> Spans(AssetDefinition piece)
+        {
+            List<(double X, double Z)> piers = piece.Clearance.Solids.Select(s => ((double)s.X, (double)s.Z)).OrderBy(p => p.Item2).ToList();
+            return piers.Zip(piers.Skip(1), (p, q) => Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Z - p.Z) * (q.Z - p.Z))).ToList();
         }
 
         [Test]
