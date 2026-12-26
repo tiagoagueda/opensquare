@@ -24,7 +24,7 @@ Code: `Core/Transit` (plain .NET, tested by `dotnet test DotNet/OpenSquare.Pure.
 | Shape | `LineShape` | `Loop`: round and round, resting at the first stop. `TwoWay`: out through the stops to the far terminus, rest, back through the return stops (the outbound ones reversed unless the line names its own, for the stop across the street), rest. A terminus stop is called at once. The line tool opens a tram line as a loop, and there and back when there is no way round, as where it ends on single track |
 | Round | `TransitLine.RoundStops` | Every call a vehicle makes over one round, in order. Riders' legs are places in the round, so a stop served both ways has a queue for each direction |
 | Timetable | `Timetable`, `ServicePeriod`, `ServiceDay` | Periods of the day with a headway, for weekdays, Saturdays and Sundays/holidays. The standard urban one: 6 to midnight, every 8 min in the weekday peaks (7-10, 16-20), 12 between, 20 in the evening; 12-20 on Saturdays, 20-30 on Sundays |
-| Service plan | `ServicePlan` | The round's running time, the layover at each terminus (at least 3 min for buses, or 12 % of the running time), the cycle (with no layover at the map edge of a line that leaves the map: the rest at the far town is in the time away), and the vehicles a headway needs (`ceil(cycle / headway)`); with fewer vehicles the headway stretches to `cycle / vehicles` |
+| Service plan | `ServicePlan` | The round's running time, the layover at each terminus (at least 3 min for buses, or 12 % of the running time), the cycle (with no layover at the map edge of a line that leaves the map: the rest at the far town is in the time away; the planned stop at a terminus is part of the rest there, whichever is longer, #1707), and the vehicles a headway needs (`ceil(cycle / headway)`); with fewer vehicles the headway stretches to `cycle / vehicles` |
 | Vehicle type | `TransitVehicleType` | Seats, capacity, comfort capacity, door channels, boarding and alighting seconds, and costs, all from the vehicle's spec in its asset (see [ASSETS.md](ASSETS.md), "Vehicles"), so modded vehicles work the same |
 | Rider | `Rider`, `TransitLeg` | Someone on a public transport trip: legs (line, board at, alight at), waits, fare paid |
 | Operator | `TransitOperator` | Municipal company, concession (gross or net cost), or authority |
@@ -119,7 +119,8 @@ at the far town (`LineGeometry.FarRestSeconds`) is not driving, but is part of
 the round: the service's own plan and the estimates count it once, in place of
 a layover at that end (#1698), and the crew is paid for it. The panel and
 `bus vehicles` compare the vehicles on the same round (`BusService.Line.RoundGeometry`),
-the termini without a run-round loop included.
+the termini without a run-round loop included, whether the line's own trains
+run round or not (#1707).
 
 A year's cost is what the accounts book for the same timetable (#1698): the
 crew's hours are driving, the stops and, on a line that leaves the map, the time
@@ -723,8 +724,10 @@ eight, at most two from each line each way, with the line in its colour,
 from where the line's vehicles are (`Core/Transit/DepartureBoard.cs`): each
 runs the rest of its leg and the legs after it at the times the line has
 learnt, rests the layover at a terminus, and leaves a terminus the headway
-after the one before it. A line with none says why: its way is cut, no more
-service today, the time service starts again, or no vehicle on the way.
+after the one before it. At the map edge a vehicle is away for the time
+beyond the map, its rest there included, with no layover on top (#1707). A line with
+none says why: its way is cut, no more service today, the time service starts
+again, or no vehicle on the way.
 The card refreshes each second; the board changes nothing in the
 simulation.
 
@@ -4392,8 +4395,9 @@ by leg (they wait for #434); where a stop's riders come from.
 
 `TransitStatsBook` keeps, per line and calendar hour, for today and yesterday:
 departures, boardings, alightings, people left behind, place-km and
-passenger-km (their ratio is the load factor), the highest load leaving a
-stop, crowded calls (above comfort load), and waits. Per line it also keeps
+passenger-km (their ratio is the load factor; those who board as a vehicle
+leaves a terminus count for the leg they ride too, #1707), the highest load
+leaving a stop, crowded calls (above comfort load), and waits. Per line it also keeps
 bus-km, bus-hours and fares. The day's mode split counts every trip by mode,
 trips that found no public transport journey, riders who gave up and, apart from
 them, riders turned away by a full platform (#1533). Each stop keeps its riders
@@ -7266,7 +7270,9 @@ driven through traffic yet: it reports back with its planned time.
 surveys, insurance), the piers' upkeep (EUR 150 000, 600 000), and each
 round of the timetable, its kilometres (EUR 12, 135 a km: `fuel_cents_per_km`
 EUR 6 and 120 for the fuel, `cost_per_km_cents` EUR 6 and 15 for maintenance, as
-the asset's `maintenance_eur_per_km`, #1374) and crew hours (EUR 160, 1 400 an hour). Passengers' fares
+the asset's `maintenance_eur_per_km`, #1374) and crew hours (EUR 160, 1 400 an hour; the
+crossings and the berths, not the rests at the ends, as for buses, trams and
+trains: #1698, #1707). Passengers' fares
 (of journeys whose first ride is a ferry) and car fares (EUR 10 a car,
 driver included) are the city's (`fee:transit_fares`). `ferry` lists the
 lines: piers, length, vessels, the headway now, riders, cars and fares this

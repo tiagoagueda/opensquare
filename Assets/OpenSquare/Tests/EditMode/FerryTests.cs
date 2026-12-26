@@ -259,6 +259,13 @@ namespace OpenSquare.Tests
 
             long fixedCents = 2 * Catamaran.PierUpkeepYearCents + vessels * Catamaran.CostPerYearCents;
             Assert.That(FerryService.YearCents(Catamaran, sections, t), Is.GreaterThan(fixedCents));
+
+            // The crew is paid for the crossings and the berths, not the rests at the ends, as for buses, trams and trains (#1698, #1707).
+            int[] days = OpenSquare.Core.People.PublicHolidayCalendar.Current.ServiceDaysPerYear();
+            double rounds = 0;
+            for (int d = 0; d < 3; d++) rounds += (double)t.DepartureMinutes((ServiceDay)d).Count * days[d];
+            double round = 6.0 * (Catamaran.CostPerKmCents + Catamaran.FuelCentsPerKm) + 2.0 * oneWay / 3600.0 * Catamaran.CostPerHourCents;
+            Assert.That(FerryService.YearCents(Catamaran, sections, t), Is.EqualTo(fixedCents + rounds * round).Within(100));
             Assert.That(FerryService.BuildCents(Catamaran, 2), Is.EqualTo(2 * Catamaran.PierCents));
             Assert.That(FerryService.PassengersPerHour(Catamaran, 15 * 60), Is.EqualTo(Catamaran.Passengers * 4));
             Assert.That(FerryService.CarsPerHour(Catamaran, 15 * 60), Is.EqualTo(0));
