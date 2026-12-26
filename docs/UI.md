@@ -433,6 +433,18 @@ own); their keys work either way:
 
 A row the table does not name (a package's) is always shown.
 
+The settings of the airport, heliport, seaplane, robotaxi, wall and canal
+tools show only while a tool that reads them is in hand (issue #1719): the
+side of the runway with a ready-made airport, the number of approach paths
+with the pad tool. Which tool reads which is one table, `WorksOptions`
+(Core/Dock, Unity-free, `WorksOptionsTests`); `PathToolsHud.WorksOption`
+refuses an option the table does not list. What only shows something of an
+airport (its terminals' inside, its staff) is there with every airport tool.
+The tool search leaves out a setting that no tool in hand reads
+(`ToolSearchBox.Offers`); one pinned to the favourites bar stays there. A
+script takes the tool in hand first (`tool transport.airport.stand`, then
+`option transport.airport.option.letter`).
+
 An option with no `Select` is a read-out (the brush size); `Value` adds a
 short text beside its pictogram. Roads and terraforming are folded this way:
 roads offer straight, curved, bulldoze and roundabout, then a pictogram per road preset
