@@ -89,11 +89,15 @@ namespace OpenSquare.UI
                     continue;
                 }
 
-                float t = Hit(ray, agent.Profile, agent.Mode, back =>
+                (float3, float3) Running(float back)
                 {
                     sim.GetPoseBehind(agent, back, out float3 p, out float3 dir, out int traversable);
                     return (OnGround(p, sim.Network.OnSurface(traversable)), dir);
-                });
+                }
+
+                // A train just setting off is longer than its way so far: its cars stand straight behind the start of it (#1345).
+                float begins = agent.Profile.Cars > 1 ? sim.WayBehind(agent, agent.Profile.Length) : float.PositiveInfinity;
+                float t = Hit(ray, agent.Profile, agent.Mode, back => Core.Assets.TrainWay.Straight(Running, begins, back));
 
                 if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
                 {
@@ -124,11 +128,13 @@ namespace OpenSquare.UI
                         Polyline path = sim.Network.Lanes[run.Lane].Path;
                         bool onSurface = sim.Network.Lanes[run.Lane].OnSurface;
                         float front = math.clamp(run.Distance, 0f, path.Length);
-                        float t = Hit(ray, line.Profile, line.Travel, back =>
+                        (float3, float3) Standing(float back)
                         {
                             float b = math.clamp(front - back, 0f, path.Length);
                             return (OnGround(path.PointAt(b), onSurface), path.DirectionAt(b));
-                        });
+                        }
+
+                        float t = Hit(ray, line.Profile, line.Travel, back => Core.Assets.TrainWay.Straight(Standing, front, back));
 
                         if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
                         {
