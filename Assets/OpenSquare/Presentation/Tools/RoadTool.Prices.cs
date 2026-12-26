@@ -82,7 +82,7 @@ namespace OpenSquare.Presentation.Tools
                 foreach (Entity piece in street ? StreetPieces(em, m_HoverSegment) : new System.Collections.Generic.List<Entity> { m_HoverSegment })
                 {
                     CrossSection old = SegmentCrossSection.Read(em, piece);
-                    CrossSection next = KeepingPaint(old, chosen);
+                    CrossSection next = KeepingPaint(old, RoadNetworkEditor.ForSegment(em, piece, chosen));
                     if (LaneDraft.Same(old, next) || RebuildAsksTheState(old, next)) continue;   // nothing to do, or the state's to pay
                     m_RebuildBill += RoadBills.RebuildCents(em, piece, next, context, ActsAsState, CloseRoadForWorks);
                 }

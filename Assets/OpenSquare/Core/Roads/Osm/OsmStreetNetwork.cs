@@ -360,14 +360,18 @@ namespace OpenSquare.Core.Roads.Osm
         /// what lies inside the rectangle min..max (map metres, X and Z).
         /// </summary>
         public static OsmStreetNetwork Load(string path, double centreLatitude, double centreLongitude, Vector2 min, Vector2 max,
-            bool leftHandTraffic, OsmStreetOptions options = null)
+            bool leftHandTraffic, OsmStreetOptions options = null, Func<Vector2, bool> leftAt = null)
         {
             using FileStream stream = File.OpenRead(path);
-            return Read(stream, centreLatitude, centreLongitude, min, max, leftHandTraffic, options);
+            return Read(stream, centreLatitude, centreLongitude, min, max, leftHandTraffic, options, leftAt);
         }
 
+        /// <summary>
+        /// As <see cref="Load"/>, from a stream. Traffic keeps left with <paramref name="leftHandTraffic"/>, or where
+        /// <paramref name="leftAt"/>, when given, says so: a way over a border keeps to the side of its middle node (#1729).
+        /// </summary>
         public static OsmStreetNetwork Read(Stream stream, double centreLatitude, double centreLongitude, Vector2 min, Vector2 max,
-            bool leftHandTraffic, OsmStreetOptions options = null)
+            bool leftHandTraffic, OsmStreetOptions options = null, Func<Vector2, bool> leftAt = null)
         {
             var network = new OsmStreetNetwork { m_RailRules = options?.RailRules };
             network.Lap(null);
@@ -437,7 +441,9 @@ namespace OpenSquare.Core.Roads.Osm
                 else if (xml.NodeType == XmlNodeType.EndElement && xml.Name == "way" && current != null)
                 {
                     network.TagKnownGuidedLine(current, tags, positions, centreLatitude, centreLongitude); // #1282, OsmStreetNetwork.Rail.cs
-                    current.Profile = OsmStreetTags.Read(tags, leftHandTraffic, options) ?? RailProfile(tags, options ?? OsmStreetOptions.Default);
+                    bool left = leftAt != null && current.Nodes.Count > 0 && positions.TryGetValue(current.Nodes[current.Nodes.Count / 2], out Vector2 middle)
+                        ? leftAt(middle) : leftHandTraffic;   // #1729
+                    current.Profile = OsmStreetTags.Read(tags, left, options) ?? RailProfile(tags, options ?? OsmStreetOptions.Default);
                     if (current.Profile != null && current.Profile.Rail == null) current.Profile.LaneControl = LaneControlTags.Read(tags); // issue #926
                     if (current.Profile != null && current.Nodes.Count >= 2) ways.Add(current);
                     else

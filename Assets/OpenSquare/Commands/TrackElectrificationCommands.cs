@@ -73,7 +73,7 @@ namespace OpenSquare.Commands
         {
             Entity segment = RoadNetworkEditor.FindSegment(em, point, RoadSpec.SnapRadius, out _);
             CrossSection now = segment != Entity.Null ? SegmentCrossSection.Read(em, segment) : null;
-            CrossSection becomes = TrackElectrification.Section(now, To, RailRules.Current, GameSetup.Current.TrafficSides);
+            CrossSection becomes = TrackElectrification.Section(now, To, RailRules.Current, segment != Entity.Null ? SegmentSides.Of(em, segment) : SegmentSides.OfMap);   // #1729
             return becomes == null ? null : new SetCrossSectionCommand(point, becomes, Context) { AsState = AsState, Issuer = Issuer };
         }
 

@@ -862,7 +862,8 @@ namespace OpenSquare.UI
                 {
                     if (piece == m_Segment || !em.Exists(piece) || !em.HasComponent<RoadSegment>(piece)) continue;
                     float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
-                    m_Pending.Add(new SetCrossSectionCommand(middle, m_Draft.Draft) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
+                    CrossSection alike = RoadNetworkEditor.ForSegment(em, piece, RoadNetworkEditor.InHand(em, m_Segment, m_Draft.Draft));   // #1729: each for its own side
+                    m_Pending.Add(new SetCrossSectionCommand(middle, alike) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
                 }
             }
 

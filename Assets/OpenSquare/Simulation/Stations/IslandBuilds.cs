@@ -503,6 +503,7 @@ namespace OpenSquare.Simulation.Stations
             if (start != road.Start) moved.Before = RoadNetworkEditor.SegmentBetween(em, road.Start, start);
             if (end != road.End) moved.After = RoadNetworkEditor.SegmentBetween(em, end, road.End);
             RelaidJunctions junctions = RelaidJunctions.Of(em, new[] { old });   // #1653
+            Core.Setup.TrafficSides sides = SegmentSides.Of(em, old);   // #1729: laid again for the sides it had
             var taken = new[] { TakenTrack.TakeUp(em, old) };
             for (int k = 0; k < spreads.Count; k++)
             {
@@ -517,7 +518,7 @@ namespace OpenSquare.Simulation.Stations
                     TerraformResult g = default;
                     RoadGrading.StructureResult s = default;
                     int built = RoadNetworkEditor.WithEndpointSnap(CutReach,
-                        () => RoadNetworkEditor.BuildRoad(em, piece, section, mode, context, out g, out s, null, TunnelLayout.Auto, default, created));
+                        () => RoadNetworkEditor.WithSides(sides, () => RoadNetworkEditor.BuildRoad(em, piece, section, mode, context, out g, out s, null, TunnelLayout.Auto, default, created)));
                     if (built == 0 || created.Count == 0)
                     {
                         moved.Refusal = RoadNetworkEditor.LastRefusedPlan != null ? RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section) : TrackSpread.NoRoom;
@@ -529,7 +530,7 @@ namespace OpenSquare.Simulation.Stations
                         // The old stretch again, joining the cuts.
                         var again = new List<Entity>();
                         RoadNetworkEditor.WithEndpointSnap(CutReach,
-                            () => RoadNetworkEditor.AsItStood(() => RoadNetworkEditor.BuildRoad(em, oldCurve, taken[0].Section, mode, context, out _, out _, null, TunnelLayout.Auto, default, again)));
+                            () => RoadNetworkEditor.WithSides(sides, () => RoadNetworkEditor.AsItStood(() => RoadNetworkEditor.BuildRoad(em, oldCurve, taken[0].Section, mode, context, out _, out _, null, TunnelLayout.Auto, default, again))));
                         TakenTrack.GiveTo(em, taken, again);
                         junctions.Laid(old, again);
                         junctions.GiveBack(em);
@@ -907,9 +908,11 @@ namespace OpenSquare.Simulation.Stations
             RelaidJunctions junctions = RelaidJunctions.Of(em, chain);
             var taken = new List<TakenTrack>();
             var pieces = new List<Entity>();
+            var sides = new List<Core.Setup.TrafficSides>();   // #1729: laid again for the sides they had
             foreach (Entity e in chain)
             {
                 if (!em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
+                sides.Add(SegmentSides.Of(em, e));
                 taken.Add(TakenTrack.TakeUp(em, e));
                 pieces.Add(e);
             }
@@ -919,16 +922,18 @@ namespace OpenSquare.Simulation.Stations
             TerraformResult g = default;
             RoadGrading.StructureResult st = default;
             int built = RoadNetworkEditor.WithEndpointSnap(CutReach,
-                () => RoadNetworkEditor.BuildRoad(em, curve, section, mode, context, out g, out st, null, TunnelLayout.Auto, default, created));
+                () => RoadNetworkEditor.WithSides(sides.Count > 0 ? sides[0] : SegmentSides.OfMap,
+                    () => RoadNetworkEditor.BuildRoad(em, curve, section, mode, context, out g, out st, null, TunnelLayout.Auto, default, created)));
             if (built == 0 || created.Count == 0)
             {
                 refusal = RoadNetworkEditor.LastRefusedPlan != null ? RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section) : TrackSpread.NoRoom;
                 for (int i = 0; i < taken.Count; i++)
                 {
                     TakenTrack t = taken[i];
+                    Core.Setup.TrafficSides had = sides[i];
                     var again = new List<Entity>();
                     RoadNetworkEditor.WithEndpointSnap(CutReach,
-                        () => RoadNetworkEditor.AsItStood(() => RoadNetworkEditor.BuildRoad(em, t.Curve, t.Section, t.Mode, context, out _, out _, null, TunnelLayout.Auto, default, again)));
+                        () => RoadNetworkEditor.WithSides(had, () => RoadNetworkEditor.AsItStood(() => RoadNetworkEditor.BuildRoad(em, t.Curve, t.Section, t.Mode, context, out _, out _, null, TunnelLayout.Auto, default, again))));
                     TakenTrack.GiveTo(em, new[] { t }, again);
                     junctions.Laid(pieces[i], again);
                 }
