@@ -125,6 +125,23 @@ namespace OpenSquare.Tests
             }
         }
 
+        [Test]
+        public void TheGroundWhereAnApronWouldGoIsFreeForARoadUntilItIsLaid()
+        {
+            foreach ((string preset, int length, int side) in AirportCargoSite.Presets())
+            {
+                Airport a = Preset(preset, length, side);
+                var site = new AirportCargoSite(a);
+                AssertClear(a, site.RoadOverApron(), $"{preset} {length} m");
+                AirportPart apron = site.Apron();
+                a.Plan.Add(apron);
+                a.Invalidate();
+                (float x, float z) = site.RoadOverApron().from;
+                Assert.IsTrue(Taken(a, apron.At, GroundUse.Apron), $"{preset}: laid");
+                Assert.IsTrue(Taken(a, (x, z), GroundUse.Apron), $"{preset}: up to its edge");
+            }
+        }
+
         static void AssertClear(Airport a, ((float x, float z) from, (float x, float z) to) road, string what)
         {
             for (int i = 0; i <= 200; i++)

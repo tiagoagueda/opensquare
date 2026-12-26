@@ -76,6 +76,10 @@ namespace OpenSquare.Tests
             Points = { At(m_From, m_Near), At(m_From + Long, m_Near), At(m_From + Long, m_Near + Deep), At(m_From, m_Near + Deep) },
         };
 
+        /// <summary>A road across the middle of that apron before it is laid: on empty ground, clear of the taxiway its near side joins.</summary>
+        public ((float x, float z) from, (float x, float z) to) RoadOverApron() =>
+            (At(m_From, m_Near + Deep * 0.5f), At(m_From + Long, m_Near + Deep * 0.5f));
+
         public AirportPart Shed() => AirportCargoPlacing.Draw(m_Airport.WholeLayout, new AirportPart { Kind = AirportPartKind.CargoShed, Value = 1 },
             new[] { At(m_From + 15f, m_Near + Deep), At(m_From + 105f, m_Near + Deep), At(m_From + 60f, m_Near + Deep + 36f) });
 

@@ -203,9 +203,9 @@ namespace OpenSquare.Tests
         {
             GameSetup.Current.Cheats |= Cheats.InstantConstruction;
             Airport a = Place("regional");
-            AirportPart apron = new AirportCargoSite(a).Apron();
-            (float x, float z) from = apron.Points[0], to = apron.Points[2];
-            Road((from, to), "a road over empty ground inside the outline");
+            var site = new AirportCargoSite(a);
+            AirportPart apron = site.Apron();
+            Road(site.RoadOverApron(), "a road over empty ground inside the outline");
             Assert.That(AirportEditor.CheckPart(Em, a, apron, false), Is.EqualTo("A road or railway runs through it."));
         }
 
