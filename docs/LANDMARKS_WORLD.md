@@ -538,6 +538,14 @@ power or coverage could be sourced for either, and none is estimated
   dam; the Hoover, Itaipu and Aswan dams wait for #400, where a landmark
   model replaces the generic dam (Tiago, 8 December 2026). Three Gorges is
   left out for the same reason (below).
+- **134 (Ponte Rio–Niterói)**: the road has the levels of the longitudinal
+  section published in Informes de la Construcción 304: 24.8 m above the
+  sea from the port of Rio, 2.5 per cent up to 71.4 m over the main span
+  and down to 25 m on the island of Mocanguê, 24.8 m over the Niterói
+  channel and 13 m at the last end. At the Rio end it comes down to 22 m,
+  where the ramps of the Caju interchange (elevated on OSM) meet it: a
+  city that joined the end at the 12 m it had before has to lay those
+  roads again.
 - **157 (Great Seto Bridge)**: nine pieces, as the Ponte Vasco da Gama is
   in eight: the six bridges and the viaducts on Hitsuishijima, Iwakurojima
   and Yoshima that link their decks. The approach viaducts at the two
