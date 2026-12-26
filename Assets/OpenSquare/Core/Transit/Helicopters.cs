@@ -179,8 +179,8 @@ namespace OpenSquare.Core.Transit
         /// gone) and type are there and whose year has come flies its day; the drive between
         /// its pads takes <paramref name="driveMinutes"/>. With <paramref name="routeOf"/>, each line's
         /// way over the town is planned again for the day (#425: the town grows under it), and a
-        /// line whose way the rules now refuse does not fly, nor one whose craft may no longer use
-        /// a pad that is in a congested area by now (<see cref="Air.HeliportReview.Grounds"/>).
+        /// line whose way the rules now refuse does not fly. One whose pad is in a congested area by
+        /// now flies on, whatever its craft (issue #1728, <see cref="Outgrown"/>).
         /// </summary>
         public void Update(long calendarMs, Func<long, HeliPad?> padOf, Func<HeliPad, HeliPad, float> driveMinutes, int residents, int airportPassengersPerDay,
             Func<string, HelicopterServiceType> typeOf, Func<HeliPad, HeliPad, HeliRoute> routeOf = null)
@@ -201,8 +201,6 @@ namespace OpenSquare.Core.Transit
                 HelicopterServiceType type = typeOf?.Invoke(l.TypeId);
                 HeliPad? a = padOf?.Invoke(l.FromPad), b = padOf?.Invoke(l.ToPad);
                 l.Flying = type != null && a.HasValue && b.HasValue && year >= type.AvailableYear;
-                // A pad the town has closed in on since the line opened takes class 1 craft only (issue #1444).
-                if (l.Flying && (Air.HeliportReview.Grounds(a.Value, type) || Air.HeliportReview.Grounds(b.Value, type))) l.Flying = false;
                 if (!l.Flying) continue;
                 if (routeOf != null)
                 {
@@ -227,19 +225,48 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>
-        /// Why a line's craft may not fly to one of its pads (untranslated), or null: the class 1 rule at a
-        /// pad in a congested area (issue #1444). Pads that are gone say nothing.
+        /// The warning of a flying line whose craft no new line could bring to one of its pads (untranslated), or
+        /// null: the class 1 rule at a pad the town has closed in on (issues #1444, #1728). Pads that are gone say nothing.
         /// </summary>
-        public static string GroundedReason(HeliLine line, Func<long, HeliPad?> padOf, Func<string, HelicopterServiceType> typeOf)
+        public static string OutgrownWarning(HeliLine line, Func<long, HeliPad?> padOf, Func<string, HelicopterServiceType> typeOf)
         {
-            HelicopterServiceType type = line == null ? null : typeOf?.Invoke(line.TypeId);
-            foreach (long id in line == null ? new long[0] : new[] { line.FromPad, line.ToPad })
+            if (line == null || !line.Flying) return null;
+            HelicopterServiceType type = typeOf?.Invoke(line.TypeId);
+            foreach (long id in new[] { line.FromPad, line.ToPad })
             {
                 HeliPad? pad = padOf?.Invoke(id);
-                if (pad.HasValue && Air.HeliportReview.Grounds(pad.Value, type)) return Air.HeliportReview.Class1Finding(pad.Value, type)?.Message;
+                if (pad.HasValue && Air.HeliportReview.Outgrown(pad.Value, type)) return Air.HeliportReview.Class1Finding(pad.Value, type)?.Message;
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// The flying lines to warn the player of today, by number, each with the pad the town has closed in on since the
+        /// pads were last asked (<paramref name="isNew"/>, <see cref="Air.HeliportBook.IsNewlyCongested"/>). A line whose
+        /// other pad was one already has had its warning.
+        /// </summary>
+        public List<(HeliLine line, HeliPad pad)> Outgrown(Func<long, HeliPad?> padOf, Func<string, HelicopterServiceType> typeOf, Func<long, bool> isNew)
+        {
+            var found = new List<(HeliLine, HeliPad)>();
+            foreach (HeliLine l in m_Lines.Values)
+            {
+                if (!l.Flying) continue;
+                HelicopterServiceType type = typeOf?.Invoke(l.TypeId);
+                HeliPad? closed = null;
+                bool warned = false;
+                foreach (long id in new[] { l.FromPad, l.ToPad })
+                {
+                    HeliPad? pad = padOf?.Invoke(id);
+                    if (!pad.HasValue || !Air.HeliportReview.Outgrown(pad.Value, type)) continue;
+                    if (isNew(id)) closed ??= pad;
+                    else warned = true;
+                }
+
+                if (closed.HasValue && !warned) found.Add((l, closed.Value));
+            }
+
+            return found;
         }
 
         /// <summary>Noise movements (take-offs and landings) a day at a pad, by the lines flying from it on their last day.</summary>

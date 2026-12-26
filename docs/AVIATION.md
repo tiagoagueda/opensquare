@@ -319,10 +319,13 @@ helicopter. A pad on a slope is levelled on a deck.
 
 **Congested pads** are looked at once a day (`HeliShuttleSystem`,
 `HeliportBook.RefreshCongested`) and again when a line is opened: a pad the town has grown
-round becomes congested, and one it left stops being so. Where class 1 is refused, a line
-whose helicopters cannot fly it stops flying until it may again; `heli` says why
-(`HeliLineSet.GroundedReason`). A line of an older save to a rooftop outside such an area flies on
-(`HeliportReview.Grounds`), and `heli pads` marks the congested ones.
+round becomes congested, and one it left stops being so. Where class 1 is refused, no new
+line whose helicopters cannot fly it may use the pad, but a line that is there flies on (#1728).
+The player is told once, the day the pad becomes congested (`HeliLineSet.Outgrown`), and the
+line's figures, the pad's card and `heli` say so as long as it lasts (`HeliLineSet.OutgrownWarning`).
+A line that an older save has stopped for this flies again from the next day, without a notice.
+A rooftop outside such an area warns of nothing (`HeliportReview.Outgrown`), and `heli pads`
+marks the congested ones.
 
 ### Parts
 
