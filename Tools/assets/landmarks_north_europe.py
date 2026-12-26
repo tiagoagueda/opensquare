@@ -68,8 +68,8 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   recent tower; the model keeps only the published dimensions, the twist and the nine-segment rhythm, with plain square plates and
   generic glazing, not a replica; the owner must check before release.
 - Oresund Bridge (Georg Rotne, 2000; Wikipedia): 7 845 m between the Swedish coast and Peberholm, a cable-stayed bridge of 1 092 m
-  (main span 490 m, side spans of 160 m and 141 m, H pylons 204 m, 57 m of clearance), approach girders of 141 m spans (120 m at the abutments)
-  on piers every 140 m, 23.5 m wide, the road (E20, four lanes) on top and the double-track Oresund railway under it inside a steel truss,
+  (main span 490 m, side spans of 141 m next to the pylons and 160 m outside them, pylons of 204 m, 57 m of clearance), approaches of 140 m
+  spans (120 m at the abutments), 23.5 m wide, the road (E20, four lanes) on top and the double-track Oresund railway under it inside a steel truss,
   a grade of 1.56 per cent, 120 km/h designed for the road, 200 km/h passenger trains. Memory: the Swedish approach 3 739 m and the Danish
   3 014 m (the OSM outlines give 3 744 and 3 008 m, so they are right). OSM: way 370256014 (the Swedish approach, a curve from 109 to 98
   degrees) and way 912575184 (the Danish approach, 120 to 113 degrees): the middle line between the two long sides of each outline
@@ -81,7 +81,14 @@ with Nominatim; a figure marked "memory" is from memory and approximate; everyth
   (way 806232321, frequency 0, about 600 m east of the Swedish abutment), so every piece carries 25 kV 50 Hz. The E20 (ways 148500437,
   370255940, 23283662, 304383858): two lanes each way, maxspeed 110. Each pier is one hollow shaft with pointed ends, about 18 m across the bridge and 6 m along it at the sea bed
   (Kirkegaard, Hebsgaard and Jensen, Coastal Engineering 1998; OSM maps the piers 18 m across, such as way 370255945); how little it narrows,
-  its two bearings and the lower chords 16 m apart are from photographs. The spans of the model are 138.6 m (Swedish) and 137 m (Danish): the outlines' length over the sources' 27 and 22 spans.
+  its two bearings and the lower chords 16 m apart are from photographs.
+  The spans, from the Swedish end: 3 of 120 m and 24 of 140, the cable-stayed 160 + 141 + 490 + 141 + 160, then 18 of 140 and 4 of 120. Published:
+  42 spans of 140 m and 7 of 120 in the approaches (Dragados, who supplied them; ACI abstract 51709240) and 18 of 140 among the Danish approach's
+  22 (Structurae); their order is that of the piers in OSM (ways 370255945 to 370255992 and 912575178 to 912575182: 364 m to the third, then
+  3 366 m to the cable-stayed bridge; 141 and 160 m beyond each pylon), and a photograph measured in perspective has the same two side spans.
+  The outlines are 0.1 to 0.3 per cent longer than these sums, and the spans are stretched to them. The truss has a node every 20 m (photographs:
+  six bays in a 120 m span). The pylons' legs stand free above the deck, with a beam under it only, and each leg carries ten pairs of stays each
+  way (80 pairs in all: oresundsbron.com), a harp of parallel lines reaching about 210 m from the pylon, past the first side pier (photographs).
 - Great Belt East Bridge (Storebaelt, 1998; Wikipedia): 6 790 m, a suspension bridge with a main span of 1 624 m (side spans of 535 m: memory),
   pylons 254 m above the sea, 65 m of clearance, 31 m wide, four lanes of E20, 19 pillars 193 m apart outside the main span (12 in Zealand's
   approach, 7 by Sprogoe: 13 and 8 spans of 193 m); the rail goes through a tunnel (no railway is mapped on the bridge; the E20's ways
@@ -1267,7 +1274,7 @@ def bridge_tables(at, solids, deck, half_width, depth, decks):
 
 
 def trusses(m, x, xb, ta, tb, tm, road, depth, panels, t_chord=1.3):
-    """One side's Warren truss over the span ta..tb: top and bottom chords, diagonals and the end posts. The top chord runs at x, the
+    """One side's Warren truss over the span ta..tb: top and bottom chords and diagonals, no posts. The top chord runs at x, the
     bottom one at xb. Chainage t at model z = t - tm; the road's level road(t); the chords run depth below it."""
     top = lambda t: (x, road(t) - 0.9, t - tm)
     bot = lambda t: (xb, road(t) - depth, t - tm)
@@ -1279,8 +1286,6 @@ def trusses(m, x, xb, ta, tb, tm, road, depth, panels, t_chord=1.3):
         tc = (t0 + t1) / 2
         m.beam("steel", bot(t0), top(tc), 0.9)
         m.beam("steel", top(tc), bot(t1), 0.9)
-    for t in (ta, tb):
-        m.beam("steel", bot(t), top(t), 1.0)
 
 
 # ---- Oresund Bridge (1999/2000): Lernacken (Sweden) to Peberholm (Denmark), 7 845 m ------------------------------------
@@ -1301,7 +1306,11 @@ ORE_LINE = Alignment(ORE_SE + ORE_DK)
 ORE_T_MAIN0 = ORE_LINE.cum[len(ORE_SE) - 1]
 ORE_T_MAIN1 = ORE_LINE.cum[len(ORE_SE)]
 ORE_END = ORE_LINE.length
-ORE_N_SE, ORE_N_DK = 27, 22                                  # spans of the approaches (about 140 m in the sources)
+ORE_SPANS_SE = [120.0] * 3 + [140.0] * 24                     # the Swedish approach's spans from its shore, 3 720 m
+ORE_SPANS_DK = [140.0] * 18 + [120.0] * 4                    # the Danish approach's, towards its shore, 3 000 m
+ORE_OUTER, ORE_INNER, ORE_MAIN = 160.0, 141.0, 490.0         # the cable-stayed bridge's: the inner side spans are next to the pylons
+ORE_BAY = 20.0                                               # the truss's nodes
+ORE_STAYS, ORE_SLOPE = 10, 0.6                               # stays each way from a leg, parallel: 12 m up the leg for a bay of the deck
 ORE_GRADE = 0.0156                                           # the approaches' grade (Wikipedia)
 ORE_DECK = 67.0                                              # the road at the pylons: 57 m under the main span + the truss's depth
 ORE_ROAD = [(0.0, ORE_DECK - ORE_GRADE * ORE_T_MAIN0), (ORE_T_MAIN0, ORE_DECK), (ORE_T_MAIN1, ORE_DECK),
@@ -1312,18 +1321,28 @@ ORE_HALF = 11.75                                             # 23.5 m wide
 ORE_CHORD = 8.0                                              # the lower chords, from the middle: over the ends of the piers (photographs)
 ORE_PIER = (9.0, 3.0)                                        # half of a pier's 18 m across the bridge and 6 m along it at the sea bed
 ORE_SCALE = (ORE_T_MAIN1 - ORE_T_MAIN0) / 1092.0             # the main bridge's spans, from the sources' 1 092 m to the outline's gap
-ORE_PYLONS = (ORE_T_MAIN0 + (141.0 + 160.0) * ORE_SCALE, ORE_T_MAIN0 + (141.0 + 160.0 + 490.0) * ORE_SCALE)
+ORE_PYLONS = (ORE_T_MAIN0 + (ORE_OUTER + ORE_INNER) * ORE_SCALE, ORE_T_MAIN0 + (ORE_OUTER + ORE_INNER + ORE_MAIN) * ORE_SCALE)
 
 
 def ore_road(t):
     return lerp_table(ORE_ROAD, t)
 
 
+def ore_places(t0, t1, spans):
+    """The piers of these spans, stretched to the outline from t0 to t1."""
+    return [t0] + [t0 + (t1 - t0) * math.fsum(spans[:k]) / math.fsum(spans) for k in range(1, len(spans))] + [t1]
+
+
 def ore_piers():
-    se = [ORE_T_MAIN0 / ORE_N_SE * k for k in range(ORE_N_SE + 1)]
-    dk = [ORE_T_MAIN1 + (ORE_END - ORE_T_MAIN1) / ORE_N_DK * k for k in range(ORE_N_DK + 1)]
-    main = [ORE_T_MAIN0, ORE_T_MAIN0 + 141.0 * ORE_SCALE, ORE_PYLONS[0], ORE_PYLONS[1], ORE_PYLONS[1] + 160.0 * ORE_SCALE, ORE_T_MAIN1]
+    se = ore_places(0.0, ORE_T_MAIN0, ORE_SPANS_SE)
+    dk = ore_places(ORE_T_MAIN1, ORE_END, ORE_SPANS_DK)
+    main = [ORE_T_MAIN0, ORE_T_MAIN0 + ORE_OUTER * ORE_SCALE, ORE_PYLONS[0], ORE_PYLONS[1], ORE_PYLONS[1] + ORE_INNER * ORE_SCALE, ORE_T_MAIN1]
     return se, main, dk
+
+
+def ore_bays(ta, tb):
+    """The truss's bays in a span."""
+    return max(2, int(round((tb - ta) / ORE_BAY)))
 
 
 def pier_side(t, t0, t1, start, end):
@@ -1386,8 +1405,8 @@ def ore_approach(m, piers, k0, k1):
     for k in range(k0, k1):
         ta, tb = piers[k], piers[k + 1]
         for s in (-1, 1):
-            trusses(m, s * (ORE_HALF - 0.4), s * ORE_CHORD, ta, tb, tm, ore_road, ORE_DEPTH, 4)
-        ore_deck_carriageways(m, ta, tb, tm, spacing_for(t1 - t0))
+            trusses(m, s * (ORE_HALF - 0.4), s * ORE_CHORD, ta, tb, tm, ore_road, ORE_DEPTH, ore_bays(ta, tb))
+        ore_deck_carriageways(m, ta, tb, tm, spacing_for(ORE_END))                      # one spacing in all four approach pieces
     for k in range(k0, k1 + 1):
         ore_pier(m, piers[k], tm, pier_side(piers[k], t0, t1, 0.0, ORE_END))
 
@@ -1397,9 +1416,8 @@ def ore_main(m):
     t0, t1 = ORE_T_MAIN0, ORE_T_MAIN1
     tm = (t0 + t1) / 2
     for ta, tb in zip(main, main[1:]):
-        panels = max(2, int(round((tb - ta) / 35.0)))
         for s in (-1, 1):
-            trusses(m, s * (ORE_HALF - 0.4), s * ORE_CHORD, ta, tb, tm, ore_road, ORE_DEPTH, panels)
+            trusses(m, s * (ORE_HALF - 0.4), s * ORE_CHORD, ta, tb, tm, ore_road, ORE_DEPTH, ore_bays(ta, tb))
         ore_deck_carriageways(m, ta, tb, tm, spacing_for(t1 - t0))
     for t in main:
         if t not in ORE_PYLONS:
@@ -1409,21 +1427,18 @@ def ore_main(m):
         z = tp - tm
         for s in (-1, 1):
             m.taper("concrete", 5.2, 3.2, -6.0, top_y, z - 3.4, z + 3.4, z - 2.0, z + 2.0, cx=s * 12.6)
-        for yb, h in ((ORE_DECK - ORE_DEPTH - 4.0, 4.0), (150.0, 3.0), (196.0, 5.0)):         # the crossbeams of the H
-            m.box("concrete", -12.6, 12.6, yb, yb + h, z - 2.4, z + 2.4)
+        # the one beam between the legs, under the deck
+        m.box("concrete", -12.6, 12.6, ORE_DECK - ORE_DEPTH - 9.0, ORE_DECK - ORE_DEPTH - 0.7, z - 2.8, z + 2.8)
         beacon(ORE_ID, m, 12.6, top_y - 1.0, z)
         beacon(ORE_ID, m, -12.6, top_y - 1.0, z)
-        # stays: two planes, a fan each way off each leg
-        main_d = 1 if tp == ORE_PYLONS[0] else -1
-        for s in (-1, 1):
-            for k in range(12):
-                ys = 128.0 + k * 6.0
-                for d in (-1, 1):
-                    dz = 24.0 + k * ((215.0 if d == main_d else 125.0) - 24.0) / 11.0
-                    t_anchor = tp + d * dz * ORE_SCALE
-                    if t_anchor < t0 + 2 or t_anchor > t1 - 2:
-                        continue
-                    m.beam("steel", (s * 11.9, ys, z), (s * ORE_HALF, ore_road(t_anchor) + 0.1, t_anchor - tm), 0.28)
+        # the stays: a harp each way off each leg, each to a node of the truss's top chord
+        for d in (-1, 1):
+            beyond = main[main.index(tp) + d]                         # the pier or pylon at the other end of the span on this side
+            bay = abs(beyond - tp) / ore_bays(min(tp, beyond), max(tp, beyond))
+            for k in range(ORE_STAYS):
+                t = tp + d * bay * (k + 1.5)
+                for s in (-1, 1):
+                    m.beam("steel", (s * 11.9, ORE_DECK + ORE_SLOPE * abs(t - tp), z), (s * ORE_HALF, ore_road(t) + 0.1, t - tm), 0.28)
 
 
 def ore_tables(t0, t1, piers, pylons, at):
@@ -1447,14 +1462,14 @@ def ore_register():
     se, main, dk = ore_piers()
     pieces = [
         ("oresund-bridge-sweden-1", "Oresund Bridge, Swedish approach 1", lambda m: ore_approach(m, se, 0, 13), se[0], se[13], se, ()),
-        ("oresund-bridge-sweden-2", "Oresund Bridge, Swedish approach 2", lambda m: ore_approach(m, se, 13, ORE_N_SE), se[13], se[-1], se, ()),
+        ("oresund-bridge-sweden-2", "Oresund Bridge, Swedish approach 2", lambda m: ore_approach(m, se, 13, len(ORE_SPANS_SE)), se[13], se[-1], se, ()),
         (ORE_ID, "Oresund Bridge, cable-stayed bridge", ore_main, ORE_T_MAIN0, ORE_T_MAIN1, main, ORE_PYLONS),
         ("oresund-bridge-denmark-1", "Oresund Bridge, Danish approach 1", lambda m: ore_approach(m, dk, 0, 11), dk[0], dk[11], dk, ()),
-        ("oresund-bridge-denmark-2", "Oresund Bridge, Danish approach 2", lambda m: ore_approach(m, dk, 11, ORE_N_DK), dk[11], dk[-1], dk, ()),
+        ("oresund-bridge-denmark-2", "Oresund Bridge, Danish approach 2", lambda m: ore_approach(m, dk, 11, len(ORE_SPANS_DK)), dk[11], dk[-1], dk, ()),
     ]
     for pid, name, build, t0, t1, piers, pylons in pieces:
-        what = ("the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m and 57 m of clearance under it" if pylons
-                else f"an approach of {t1 - t0:.0f} m on pillars about 140 m apart")
+        what = ("the cable-stayed bridge, 1 092 m with its two 204 m pylons, a main span of 490 m between side spans of 141 and 160 m, and 57 m of clearance under it" if pylons
+                else f"an approach of {t1 - t0:.0f} m on pillars 140 m apart" + (", 120 m near the shore" if t0 == 0.0 or t1 == ORE_END else ""))
         register_piece(
             pid, name,
             f"A stretch of the Oresund Bridge between Sweden and Denmark (7.8 km in all, chainage {t0:.0f} to {t1:.0f} m from the Swedish abutment): {what}. "

@@ -257,6 +257,20 @@ namespace OpenSquare.Tests
                 Assert.That(from.Line[from.Line.Count - 1].Y, Is.EqualTo(to.Line[0].Y).Within(0.1), $"{OresundPieces[i]} to {OresundPieces[i + 1]}");
                 AssertPierShared(a[OresundPieces[i]], a[OresundPieces[i + 1]], 1.5);
             }
+
+            // The spans from Sweden to Denmark, by the deck's line from pier to pier (a half pier's middle is 1.5 m inside the joint): 3 of
+            // 120 m and 24 of 140; 160, 141, 490, 141 and 160 with the pylons; 18 of 140 and 4 of 120 (#1705).
+            var spans = new List<double>();
+            foreach (string id in OresundPieces)
+            {
+                List<double> piers = a[id].Clearance.Solids.Select(s => Math.Round((double)s.Z, 1)).Distinct().OrderBy(z => z).ToList();
+                spans.AddRange(piers.Zip(piers.Skip(1), (p, q) => q - p));
+            }
+
+            double[] real = Enumerable.Repeat(120.0, 3).Concat(Enumerable.Repeat(140.0, 24)).Concat(new[] { 160.0, 141, 490, 141, 160 })
+                .Concat(Enumerable.Repeat(140.0, 18)).Concat(Enumerable.Repeat(120.0, 4)).ToArray();
+            Assert.That(spans.Count, Is.EqualTo(real.Length));
+            for (int i = 0; i < real.Length; i++) Assert.That(spans[i], Is.EqualTo(real[i]).Within(3), $"span {i + 1} from the Swedish shore");
         }
 
         [Test]
