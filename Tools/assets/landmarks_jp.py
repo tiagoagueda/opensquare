@@ -128,13 +128,22 @@ usual English (romanised) ones; the Japanese ones come later as the assets' own 
   from the general drawing in report 41 (47.1 m, 15 spans of 35 m, 52, 68, 68, 52 and ten of 40 m, and a steel truss of 101 m; OSM's
   footprints agree to 6 m but for 17P, which it has 27 m too far north). Iwakurojima Viaduct (Q11475711, 97 m), Yoshima Viaduct
   (Q11361910, 740 m): ten piers 62.5 m apart, the fourth 23 m long (report 25). The descriptions give the published spans. The
-  road is 93 m above the sea on the Minami Bisan-Seto Bridge (en.wikipedia, "Great Seto Bridge") and climbs 1 per cent towards
-  Shikoku from Hitsuishijima (ja.wikipedia, "櫃石島橋"). Estimated: its level elsewhere (53 m over the Shimotsui strait), the truss
-  (30 m wide, 14 m from the road to its underside, 11.5 m to the rails), the cables' sag (to 3 m over the road), the hangers and
-  the eleven stays each way, the towers' legs and bracing, the anchorages' and piers' heights and shapes, the Iwakurojima
-  Viaduct's pier, the lane width (3.5 m) and the lamps. The piers go down
-  to 10 m under the sea, so on an island they stand in the ground. The pieces are 0.11 per cent longer than the lengths above
-  (GAME_SCALE), so that they meet to a centimetre or two on the game's map.
+  levels are the owner's, over the datum T.P., the mean sea level. The road is at 52.93 m and the railway's formation at 40.02 m
+  at Shimotsui-Seto's southern tower, falling 0.4 per cent to the south (Honshi Technical Report 31; the piers 21P to 24P of the
+  Hitsuishijima Viaduct shorten by as much in report 41), and the road at 54.6 m at mid-span (the cables' top at 148.9 m less
+  their sag of 94 m). The road then climbs 1 per cent (ja.wikipedia, "櫃石島橋": from Hitsuishijima): in the drawing of the
+  Iwakurojima Bridge (report 31, scaled: its underside about 42 m up in the north and 49 m in the south), along the Yoshima
+  Viaduct (report 25: 74.6 m at 1P, 78.6 m at 7P, 81.1 m at the end) and to the middle of the Kita Bisan-Seto Bridge (report 33:
+  the formation at 76.4 m). It is at 89.73 m at the middle of the Minami Bisan-Seto Bridge and falls 1 per cent from there (report
+  33). The grades meet over the anchorage the two last bridges share, where the road comes to 93 m, the figure en.wikipedia
+  ("Great Seto Bridge") gives. From the road it is 12.91 m down to the formation and 1.72 and 14.72 m to the trusses' chords; the
+  cables come down to 0.28 m over the road and splay at 45 m on Honshu (report 33) and 48 m on Hitsuishijima (report 31).
+  Estimated: the lengths of the three vertical curves (180 m over the Shimotsui strait, 420 m at the end of the Hitsuishijima
+  Viaduct, 1 800 m over the shared anchorage: those that fit the levels on either side, the cables' tops and the 93 m), the rails'
+  top (0.4 m over the formation), the trusses' width (30 m), the hangers and the eleven stays each way, the towers' legs and
+  bracing, the anchorages' and piers' heights and shapes, the Iwakurojima Viaduct's pier, the lane width (3.5 m) and the lamps.
+  The piers go down to 10 m under the sea, so on an island they stand in the ground. The pieces are 0.11 per cent longer than the
+  lengths above (GAME_SCALE), so that they meet to a centimetre or two on the game's map.
 """
 
 import argparse
@@ -144,7 +153,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from landmark_kit import GAME_SCALE, Kit, coord, game_origin, lane_lines, lerp_table, move, poly_prism, rows, stretch  # noqa: E402
+from landmark_kit import GAME_SCALE, Kit, coord, game_origin, graded, lane_lines, lerp_table, move, poly_prism, rows, stretch  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 from lowpoly import Mesh  # noqa: E402
 from track_sleepers import sleepers  # noqa: E402
@@ -1799,14 +1808,16 @@ class SweptPiece:
 
 GS_LINE = SweptLine(GS_NODES)
 GS_STEEL = "render_grey"                            # the bridges' light grey paint
-# The road above the sea (estimates but for the 93 m of the Minami Bisan-Seto Bridge): level over the Shimotsui strait, then one
-# per cent up to the Bisan strait.
-GS_ROAD = [(-400.0, 53.0), (2100.0, 53.0), (5900.0, 91.0), (8527.0, 93.0), (9900.0, 88.0)]
+# The road above the sea, from the owner's drawings (Honshi Technical Reports 25, 31, 33 and 41): 0.4 per cent up and down over the
+# Shimotsui strait, one per cent up from the end of Hitsuishijima, one per cent down from the anchorage in the Bisan strait. Where the
+# grades meet: (chainage, level, length of the vertical curve); the curves' lengths are estimates.
+GS_ROAD = [(-400.0, 50.332, 0.0), (719.5, 54.81, 180.0), (2659.6, 47.05, 420.0), (7730.35, 97.757, 1800.0), (9900.0, 76.061, 0.0)]
 GS_HALF = 12.9                                      # the road's half width: OSM's outline, 25.7 m
 GS_RESERVE, GS_LANE = 1.5, 3.5                      # the reserve's half width and the lanes, as the game sets them out
 GS_TRUSS_X = 15.0                                   # the trusses' planes (estimate)
-GS_RAIL = 11.5                                      # the road down to the rails' top (estimate)
-GS_DEPTH = 14.0                                     # the road down to the truss's underside (estimate)
+GS_RAIL = 12.5                                      # the road down to the rails' top: 0.4 m over the formation, which is 12.91 m down
+GS_CHORDS = (1.72, 14.72)                           # the road down to the middles of the trusses' chords, 13 m apart
+GS_DEPTH = GS_CHORDS[1] + 0.55                      # the road down to the truss's underside
 GS_TRACKS = (-2.0, 2.0)                             # the two tracks as the game spaces them (5.1 m apart on OSM)
 GS_GAUGE = 1.067
 GS_CABLE_X = 18.5                                   # the towers' legs and the cables' planes (the piers' footprints: about 40 m across)
@@ -1815,7 +1826,7 @@ GS_CABLE_X = 18.5                                   # the towers' legs and the c
 # The suspension bridges' spans are the owner's (Honshi Technical Report): towers 940, 990 and 1 100 m apart, the cables splayed 230 m
 # (Shimotsui) and 274 m (the other two) behind them. OSM has the Kita Bisan-Seto's southern tower 24 m too near the other one (#1705).
 # Shimotsui's truss hangs from 130 m behind each tower; concrete spans on piers lead from it to the anchorages.
-GS_SHIMO = dict(s0=0.0, s1=1474.8, towers=(248.8, 1190.2), anchors=((1414.6, 1474.8),), cables=(18.8, 1420.2), tops=(149.0, 149.0),
+GS_SHIMO = dict(s0=0.0, s1=1474.8, towers=(248.8, 1190.2), anchors=((1414.6, 1474.8),), cables=(18.8, 1420.2), splay=(45.0, 48.0), tops=(149.0, 149.0),
                 truss=(118.8, 1320.2), piers=(24.5, 65.8, 105.5, 116.6, 1322.4, 1333.6, 1372.8, 1427.8), tunnels=True)
 GS_KITA = dict(s0=6066.3, s1=7677.8, towers=(6387.7, 7377.7), anchors=((6066.3, 6120.5), (7645.0, 7677.8)), cables=(6113.7, 7651.7), tops=(176.0, 184.0))
 GS_MINAMI = dict(s0=7677.8, s1=9397.6, towers=(7977.3, 9077.8), anchors=((7677.8, 7711.0), (9331.7, 9397.6)), cables=(7703.3, 9351.8), tops=(194.0, 186.0))
@@ -1843,8 +1854,7 @@ GS_YOSHIMA_END = (5326.8, 5347.0)                                        # the s
 
 
 def gs_road(t):
-    """The road's level: the table's grades, their changes rounded over 300 m."""
-    return math.fsum(lerp_table(GS_ROAD, t + 25.0 * k) for k in range(-6, 7)) / 13
+    return graded(GS_ROAD, t)
 
 
 def gs_stations(a, b, step):
@@ -1884,7 +1894,7 @@ def gs_decks(m, ts, tm, walkway=True):
 
 def gs_truss(m, ts, tm, chord=1.1):
     """The stiffening truss along the stations ts: two Warren trusses with posts, the cross beams under both decks."""
-    top, bot = (lambda t: gs_road(t) - 1.2), (lambda t: gs_road(t) - GS_DEPTH + 0.55)
+    top, bot = (lambda t: gs_road(t) - GS_CHORDS[0]), (lambda t: gs_road(t) - GS_CHORDS[1])
     for s in (-1, 1):
         x = s * GS_TRUSS_X
         for k, (a, b) in enumerate(zip(ts, ts[1:])):
@@ -1902,7 +1912,7 @@ def gs_truss(m, ts, tm, chord=1.1):
             z1 = t - tm
         y = gs_road(t)
         m.box(GS_STEEL, -GS_TRUSS_X, GS_TRUSS_X, y - 1.9, y - 0.75, z0, z1)
-        m.box(GS_STEEL, -GS_TRUSS_X, GS_TRUSS_X, y - GS_DEPTH + 0.1, y - GS_DEPTH + 1.0, z0, z1)
+        m.box(GS_STEEL, -GS_TRUSS_X, GS_TRUSS_X, y - GS_DEPTH + 0.1, y - GS_RAIL - 1.1, z0, z1)
 
 
 def gs_lamps(m, pid, t0, t1, tm):
@@ -1937,19 +1947,25 @@ def gs_tower(m, pid, tp, top, tm, half_z, foot, bars, braces, lean=0.0, leg=4.6)
             m.beam(GS_STEEL, (-s * at(ya), ya, z), (s * at(yb), yb, z), 2.0)
 
 
+def gs_splay(b, k):
+    """The level the cables splay at, at the end k: the owner's, or 4 m under the road, as on Hitsuishijima."""
+    return b["splay"][k] if "splay" in b else gs_road(b["cables"][k]) - 4.0
+
+
 def gs_cable(b, t):
-    """A suspension bridge's main cable: a parabola to 3 m over the road at mid-span; the side spans' hang a little (estimates)."""
+    """A suspension bridge's main cable: a parabola to 2 m over the trusses' top chords at mid-span (the owner's drawings), 0.3 m over
+    the road; the side spans' hang a little (an estimate) on the way down to the splay."""
     p0, p1 = b["towers"]
     y0, y1 = b["tops"][0] - 1.5, b["tops"][1] - 1.5
     c0, c1 = b["cables"]
     if p0 <= t <= p1:
         u = (t - p0) / (p1 - p0)
         mid = (p0 + p1) / 2
-        return y0 + (y1 - y0) * u - 4 * ((y0 + y1) / 2 - gs_road(mid) - 3.0) * u * (1 - u)
+        return y0 + (y1 - y0) * u - 4 * ((y0 + y1) / 2 - gs_road(mid) - 2.0 + GS_CHORDS[0]) * u * (1 - u)
     if t < p0:
-        u, ye, yt = (p0 - t) / (p0 - c0), gs_road(c0) - 4.0, y0
+        u, ye, yt = (p0 - t) / (p0 - c0), gs_splay(b, 0), y0
     else:
-        u, ye, yt = (t - p1) / (c1 - p1), gs_road(c1) - 4.0, y1
+        u, ye, yt = (t - p1) / (c1 - p1), gs_splay(b, 1), y1
     return yt + (ye - yt) * u - 4 * 6.0 * u * (1 - u)
 
 
@@ -1999,8 +2015,8 @@ def gs_suspension(b, side_hangers=True, braced=True):
                     m.tube(GS_STEEL, (x, gs_cable(b, ta), ta - tm), (x, gs_cable(b, tb), tb - tm), 0.55, 0.55, seg=6)
             for t in ts:
                 hung = p0 + 12.0 < t < p1 - 12.0 or (side_hangers and (c0 < t < p0 - 12.0 or p1 + 12.0 < t < c1))
-                if hung and gs_cable(b, t) > gs_road(t) + 1.0:
-                    m.beam("steel", (x, gs_cable(b, t), t - tm), (s * GS_TRUSS_X, gs_road(t) - 0.7, t - tm), 0.22)
+                if hung and gs_cable(b, t) > gs_road(t):
+                    m.beam("steel", (x, gs_cable(b, t), t - tm), (s * GS_TRUSS_X, gs_road(t) - GS_CHORDS[0] + 0.5, t - tm), 0.22)
         # The anchorages: blocks under the deck, their shoulders beside it holding the cables.
         for a, c in b["anchors"]:
             za, zc = a - tm, c - tm
@@ -2023,7 +2039,7 @@ GS_ABUTMENT = (0.0, 30.0, 13.6)                                          # from,
 
 def gs_tunnel_anchors(m, b, tm):
     g, c0 = GS_MOUTH, b["cables"][0]
-    y0 = gs_road(c0) - 4.0
+    y0 = gs_splay(b, 0)
     for s in (-1, 1):
         x = s * GS_CABLE_X
         side = [(0.0, -10.0), (g["foot"], -10.0), (g["foot"], g["sill"]), (g["head"], g["top"]), (0.0, g["top"])]
@@ -2114,7 +2130,7 @@ def gs_stayed(b):
                     ys = y + 38.0 + (top - 7.0 - y - 38.0) * k / 10
                     for s in (-1, 1):
                         xs = s * (GS_CABLE_X - lean * (ys - 8.0) / (top - 8.0))
-                        m.beam("trim_white", (xs, ys, tp - tm), (s * GS_TRUSS_X, gs_road(ta) - 0.8, ta - tm), 0.34)
+                        m.beam("trim_white", (xs, ys, tp - tm), (s * GS_TRUSS_X, gs_road(ta) - GS_CHORDS[0] + 0.4, ta - tm), 0.34)
         for t in b["ends"]:
             gs_pier(m, t, tm, 5.0, s0, s1)
     return build, tm
@@ -2242,7 +2258,7 @@ def gs_register():
          "Yoshima to the anchorage in the sea that the two share"),
         ("minami-bisan-seto", "Minami Bisan-Seto Bridge", 11161393, 7677.8, 9397.6, minami, lambda at: gs_suspension_tables(GS_MINAMI, at),
          "the southern of two suspension bridges in line over the Bisan strait, a main span of 1 100 m between towers 194 and 186 m high, the "
-         "road 93 m above the sea, from the anchorage the two share to Shikoku"),
+         "road 90 m above the sea at its middle, from the anchorage the two share to Shikoku"),
     ]
     for key, own, relation, s0, s1, draw, tables, what in pieces:
         pid = f"{GS_ID}-{key}"

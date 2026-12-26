@@ -44,12 +44,12 @@ namespace OpenSquare.Tests
         static readonly (string Id, string Name, string Osm, double Length, double Height)[] SetoPieces =
         {
             ("great-seto-bridge-shimotsui-seto", "Shimotsui-Seto Bridge", "relation/11161384", 1475, 149),
-            ("great-seto-bridge-hitsuishijima-viaduct", "Hitsuishijima Viaduct", "relation/11161385", 1304, 68.8),
+            ("great-seto-bridge-hitsuishijima-viaduct", "Hitsuishijima Viaduct", "relation/11161385", 1304, 60.9),
             ("great-seto-bridge-hitsuishijima", "Hitsuishijima Bridge", "relation/11161386", 781, 152),
-            ("great-seto-bridge-iwakurojima-viaduct", "Iwakurojima Viaduct", "relation/11161387", 97, 77.4),
+            ("great-seto-bridge-iwakurojima-viaduct", "Iwakurojima Viaduct", "relation/11161387", 97, 65.9),
             ("great-seto-bridge-iwakurojima", "Iwakurojima Bridge", "relation/11161388", 813, 161),
-            ("great-seto-bridge-yoshima", "Yoshima Bridge", "relation/11161390", 841, 94.2),
-            ("great-seto-bridge-yoshima-viaduct", "Yoshima Viaduct", "relation/11161391", 737, 100.4),
+            ("great-seto-bridge-yoshima", "Yoshima Bridge", "relation/11161390", 841, 82.7),
+            ("great-seto-bridge-yoshima-viaduct", "Yoshima Viaduct", "relation/11161391", 737, 90.0),
             ("great-seto-bridge-kita-bisan-seto", "Kita Bisan-Seto Bridge", "relation/11161392", 1611, 184),
             ("great-seto-bridge-minami-bisan-seto", "Minami Bisan-Seto Bridge", "relation/11161393", 1720, 194),
         };
@@ -278,7 +278,7 @@ namespace OpenSquare.Tests
                 Assert.That(rail.Line.Count, Is.EqualTo(road.Line.Count), id);
                 for (int i = 0; i < road.Line.Count; i++)
                 {
-                    Assert.That(road.Line[i].Y - rail.Line[i].Y, Is.EqualTo(11.5).Within(0.02), $"{id}: the railway runs under the road");
+                    Assert.That(road.Line[i].Y - rail.Line[i].Y, Is.EqualTo(12.5).Within(0.02), $"{id}: the railway runs under the road, its formation 12.91 m below (Honshi Technical Report 31)");
                 }
 
                 for (int i = 0; i + 1 < rail.Line.Count; i++)
@@ -335,6 +335,40 @@ namespace OpenSquare.Tests
             Same(Spans("great-seto-bridge-shimotsui-seto", 2), new[] { 940.0 }, "Shimotsui-Seto Bridge");
             Same(Spans("great-seto-bridge-kita-bisan-seto", 2), new[] { 990.0 }, "Kita Bisan-Seto Bridge");
             Same(Spans("great-seto-bridge-minami-bisan-seto", 2), new[] { 1100.0 }, "Minami Bisan-Seto Bridge");
+        }
+
+        [Test]
+        public void TheGreatSetoBridgesRoadIsAtTheLevelsOfTheOwnersDrawings()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            // The road's level above the sea at a share of the piece's length.
+            double Level(string id, double share)
+            {
+                List<(double X, double Y, double Z)> line = a["great-seto-bridge-" + id].Decks.Single(d => d.Network == DeckNetwork.Road).Line
+                    .Select(p => ((double)p.X, (double)p.Y, (double)p.Z)).ToList();
+                double at = line[0].Z + share * (line[line.Count - 1].Z - line[0].Z);
+                int i = Enumerable.Range(1, line.Count - 1).First(k => at <= line[k].Z + 1e-6);
+                (double X, double Y, double Z) p = line[i - 1], q = line[i];
+                return p.Y + (q.Y - p.Y) * (at - p.Z) / (q.Z - p.Z);
+            }
+
+            // Honshi Technical Report 31: 52.93 m at Shimotsui-Seto's southern tower.
+            Assert.That(Level("shimotsui-seto", 1190.2 / 1474.8), Is.EqualTo(52.93).Within(0.1));
+            // Report 25: 81.1 m where the Yoshima Viaduct meets the Kita Bisan-Seto Bridge, after 1 per cent all along it.
+            Assert.That(Level("yoshima-viaduct", 1), Is.EqualTo(81.12).Within(0.1));
+            Assert.That(Level("yoshima-viaduct", 1) - Level("yoshima-viaduct", 0), Is.EqualTo(7.4).Within(0.1));
+            // Report 33: the railway's formation at 76.4 m at Kita Bisan-Seto's mid-span, 12.91 m under the road; the road at 89.73 m at
+            // Minami Bisan-Seto's; 93 m at the anchorage between them.
+            Assert.That(Level("kita-bisan-seto", (6883.5 - 6066.3) / 1611.5), Is.EqualTo(76.4 + 12.91).Within(0.1));
+            Assert.That(Level("minami-bisan-seto", (8527.5 - 7677.8) / 1719.8), Is.EqualTo(89.73).Within(0.1));
+            Assert.That(Level("minami-bisan-seto", 0), Is.EqualTo(93).Within(0.5));
+            // Ships pass 31 m under Shimotsui-Seto and 65 m under the two over the Bisan strait, above a high water of 1.9 m.
+            Assert.That(a["great-seto-bridge-shimotsui-seto"].Clearance.Deck.Min(d => d.Underside), Is.GreaterThan(31 + 1.9));
+            foreach (string id in new[] { "kita-bisan-seto", "minami-bisan-seto" })
+            {
+                List<(double Z, double Underside)> deck = a["great-seto-bridge-" + id].Clearance.Deck.Select(d => ((double)d.Z, (double)d.Underside)).ToList();
+                Assert.That(deck.Where(d => Math.Abs(d.Z) < 350).Min(d => d.Underside), Is.GreaterThan(65 + 1.9), id);
+            }
         }
 
         [Test]

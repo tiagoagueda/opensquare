@@ -547,6 +547,11 @@ power or coverage could be sourced for either, and none is estimated
   Technical Report 25, 31, 33, 41 and 129): 30 under the Hitsuishijima
   Viaduct and 10 under the Yoshima Viaduct. The Shimotsui-Seto Bridge has
   no anchorage block on Honshu: its cables go into two tunnels in the hill.
+  The levels are theirs too: the road 54.6 m above the sea in the middle
+  of the Shimotsui-Seto Bridge, 47.6 m at its lowest near the end of the
+  Hitsuishijima Viaduct, then up 1 per cent to 93 m over the anchorage the
+  Kita and Minami Bisan-Seto Bridges share and down to 81 m at the
+  Shikoku end.
 - **165 (Nanjing)**: built with its approaches (25 December 2026), the
   railway's to their embankments and the road's down to the banks; the
   ramp at Huilongqiao is not built.
