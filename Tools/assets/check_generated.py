@@ -22,6 +22,8 @@ import subprocess
 import sys
 import tempfile
 
+import bridge_foundations
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 PACKAGES = os.path.join("Assets", "StreamingAssets", "Packages")
@@ -55,6 +57,20 @@ def content(path):
     return data if path.lower().endswith(BINARY) else data.replace(b"\r\n", b"\n")
 
 
+def report_bridges(packages):
+    """Lists the bridges bridge_foundations.json does not know (#1686): a tunnel may go through their piers. Not an error."""
+    without = []
+    for path in files_under(packages).values():
+        if os.path.basename(path) == "asset.toml":
+            asset = os.path.basename(os.path.dirname(path))
+            if asset not in bridge_foundations.known():
+                with open(path, encoding="utf-8") as f:
+                    if bridge_foundations.is_bridge(f.read()):
+                        without.append(asset)
+    if without:
+        print(f"no foundations in bridge_foundations.json for: {', '.join(sorted(without))}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--keep", action="store_true", help="keep the temporary copy")
@@ -80,6 +96,7 @@ def main():
                 return 2
             print(f"ran {name}")
 
+        report_bridges(os.path.join(work, PACKAGES))
         before = files_under(os.path.join(REPO, PACKAGES))
         after = files_under(os.path.join(work, PACKAGES))
         changed = sorted(p for p in before.keys() & after.keys() if content(before[p]) != content(after[p]))
