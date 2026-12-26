@@ -1996,7 +1996,8 @@ operator or brand.
   machines, recycling bins, a bench, a food stall and a hydrant.
 - **Road signs:** Japan's speed limits (blue figures, 20 to 120 km/h), 止まれ, 徐行, the
   pedestrian crossing and three diamond warnings; China's 停 octagon, 让, four warning
-  triangles, no horn and the crossing. The characters are drawn from strokes.
+  triangles, no horn and the crossing. The characters are drawn from strokes, as they read
+  from the front: a sign's face is never mirrored for the game's negated X (#1504).
 - **Vehicles (55):** a 25 kV 60 Hz high-speed train, intercity, tilting, commuter and private
   railway EMUs, a DMU, a third-rail metro, a light metro, electric and diesel freight
   locomotives, a 1520 mm diesel for Mongolia, a shunter and three wagon types; a classic tram,
