@@ -834,9 +834,9 @@ x), heights above the asset's base (the ground, or the sea with
 ```toml
 [clearance]
 # boxes [x, z, half_x, half_z, top_m]: towers, piers, anchorages; nothing stands in them
-solids = [[0.0, -39.65, 21.0, 10.15, 68.3], [0.0, 39.65, 21.0, 10.15, 68.3]]
+solids = [[0.0, -41.15, 28.2, 10.65, 4.5], [0.0, 41.15, 28.2, 10.65, 4.5], [0.0, -41.15, 11.3, 6.55, 68.3], [0.0, 41.15, 11.3, 6.55, 68.3]]
 # the deck's underside along the model's z axis, [z, underside_m], z in order
-deck = [[-122.0, 11.9], [122.0, 11.9]]
+deck = [[-143.25, 11.9], [143.25, 11.9]]
 deck_half_width_m = 9.0   # each side of deck_x
 deck_x = 0.0
 deck_depth_m = 37.9       # underside to the top of what stands on the deck
@@ -3870,11 +3870,11 @@ outline), with its heading from the structure's real axis:
 | `meo-arena` | MEO Arena, Lisbon (1998), low-slung dome over an oval hall | 233 × 156 m, 34.6 m; `[attraction]` venue 20 000 | 38.7684694, −9.0938956 (way/821784762); 184.5° |
 | `arquivo-nacional-da-torre-do-tombo` | Torre do Tombo archive, Lisbon (1990), H-plan white building | 95.4 × 144.3 m, 21.6 m | 38.7547008, −9.1564706 (way/54753984); 158.0° |
 | `oceanario-de-lisboa` | Oceanário de Lisboa (1998, Edifício do Mar 2011): the main building on its pier in the dock, the covered walkway and the buildings on the quay, from their OSM outlines (heights are estimates, to refine from Tiago's photos and plans; mirrored) | 77 × 244 m, 21.5 m; `[attraction]` museum, 10–18 h | 38.7627681, −9.093712 (relation/3084517); 359.7° |
-| `ponte-vasco-da-gama-viaduto-norte` | Ponte Vasco da Gama (1998), north viaduct | 488 m, 11 spans; the deck 40 m up at the north abutment, on the Sacavém hill where the ground is, rising gently to the main span and 26 m over Linha do Norte (#991); `datum = "sea"`; mirrored; `[deck-motorway]` core.motorway-viaduct 3 + 3 lanes of 3.5 m with a 2.2 m hard shoulder, painted on the model (#946), 90 km/h here (OSM), 120 km/h on the other pieces; each later piece reaches 1.5 m under the one before (#945); `[clearance]` | 38.7862279, −9.1032992 (way/917157032); 83.34° |
-| `ponte-vasco-da-gama-viaduto-expo` | … Expo viaduct | 672 m, 12 spans, deck 24 to 43 m up; same decks | 38.7865661, −9.096651 (way/917157032); 90.77° |
-| `ponte-vasco-da-gama-ponte-principal` | … cable-stayed main bridge | 826 m, main span 420 m, pylons 150 m, deck 47 m over the Cala do Norte; beacon lights | 38.7858457, −9.0880926 (way/405372510); 98.33° |
-| `ponte-vasco-da-gama-viaduto-central-1` / `-2` / `-3` | … Central viaduct in thirds (6 531 m, 80 spans, 14 m up, 30 m over the Barcas and Samora channels) | 2.1 / 2.2 / 2.2 km | 38.7816475, −9.0721634 (118.33°) / 38.7694412, −9.0527763 (133.65°) / 38.7558615, −9.0345273 (133.68°), all way/917157032 |
-| `ponte-vasco-da-gama-viaduto-sul-1` / `-2` | … South viaduct in halves (3 825 m, 45 m spans) | 1.9 km each | 38.7433326, −9.0177017 (133.65°) / 38.7324439, −9.0007739 (123.44°), way/917157032 |
+| `ponte-vasco-da-gama-viaduto-norte` | Ponte Vasco da Gama (1998), north viaduct | 488 m, 11 spans; the deck 40 m up at the north abutment, on the Sacavém hill where the ground is, rising gently to the main span and 28 m over Linha do Norte (#991); `datum = "sea"`; mirrored; `[deck-motorway]` core.motorway-viaduct 3 + 3 lanes of 3.5 m with a 2.2 m hard shoulder, painted on the model (#946), 90 km/h here (OSM), 120 km/h on the other pieces; each later piece reaches 1.5 m under the one before (#945); `[clearance]` | 38.7862279, −9.1032992 (way/917157032); 83.34° |
+| `ponte-vasco-da-gama-viaduto-expo` | … Expo viaduct | 672 m, 12 spans, the road 43 to 51 m up; same decks | 38.7865661, −9.096651 (way/917157032); 90.77° |
+| `ponte-vasco-da-gama-ponte-principal` | … cable-stayed main bridge | 826 m, main span 420 m, three pier lines in each side span (72 and 70.6 m out from the pylon, then the end), pylons 147 m, their legs upright over the cross beam and splayed under it to a pointed wall in the water, the road 52 m up, which leaves 47 m under the deck at high tide over the Cala do Norte (#1705); beacon lights | 38.7858457, −9.0880926 (way/405372510); 98.33° |
+| `ponte-vasco-da-gama-viaduto-central-1` / `-2` / `-3` | … Central viaduct in thirds (6 531 m, 80 spans; from 51 m at the main bridge down over the Barcas channel, 42 m up there, to 14 m; 30 m over the Samora channel) | 2.1 / 2.2 / 2.2 km | 38.7816475, −9.0721634 (118.33°) / 38.7694412, −9.0527763 (133.65°) / 38.7558615, −9.0345273 (133.68°), all way/917157032 |
+| `ponte-vasco-da-gama-viaduto-sul-1` / `-2` | … South viaduct in halves (3 825 m, 45 m spans, four round columns of 2.0 or 1.8 m in every line under one crosshead) | 1.9 km each | 38.7433326, −9.0177017 (133.65°) / 38.7324439, −9.0007739 (123.44°), way/917157032 |
 
 The Vasco da Gama bridge is split into eight pieces because the game's map is a flat plane: over a chord of length L the Earth's surface falls L²/8R below it (R = 6 371 km), 0.1 m over the longest piece (2.2 km) but 5.8 m over the whole 17 km crossing. Each piece has its own place, heading and sea datum, and its deck line ends where the next begins (all within the game's 8 m join tolerance). The claim that it was the first project to allow for the Earth's curvature appears only on tourism and blog pages, with no engineering source, so it is not written into any asset.
 
@@ -3900,19 +3900,19 @@ holds the United Kingdom's, a pack of their own as LANDMARKS.md asks:
 
 | Asset | Real structure | Size | Where |
 | --- | --- | --- | --- |
-| `tower-bridge` | Tower Bridge, London (1894), bascule and suspension bridge (#40) | 244 m between the abutments; towers 65 m above high water on piers in the Thames; a 61 m opening closed by two bascule leaves (8.6 m headroom shut, 42.5 m open, under the high-level walkways); 82.3 m side spans hung from curved lattice chains; blue and white steelwork | 51.5055166, −0.0753637, the middle of the opening where OSM's two bascule ways meet; heading 202.8°, from the north bank to the south |
+| `tower-bridge` | Tower Bridge, London (1894), bascule and suspension bridge (#40) | 286.5 m with the abutments; towers 65 m above high water on piers in the Thames, 56.4 m across the bridge and 21.3 m along it; a 61 m opening closed by two bascule leaves (8.6 m headroom shut, 42.5 m open, under the high-level walkways); 82.3 m side spans hung from curved lattice chains; blue and white steelwork | 51.5055166, −0.0753637, the middle of the opening where OSM's two bascule ways meet; heading 202.8°, from the north bank to the south |
 | `30-st-mary-axe` | 30 St Mary Axe (the Gherkin): The City of London's bullet-shaped office tower by Foster and Partners, built 2001 to 2004 for Swiss Re on the site of the Baltic Exchange: 180 m and  | 56 × 56 m, 181 m | 51.5144752, -0.0803326 (way/4959489); 0.0° |
 | `blackpool-tower` | Blackpool Tower: Blackpool's seaside landmark on the Promenade, opened in 1894 and modelled on the Eiffel Tower: a lattice of four legs painted red rising from the roo | 93 × 62 m, 158 m | 53.8159315, -3.0552424 (way/213940301); 266.0° |
 | `bt-tower` | BT Tower: The telecommunications tower in Fitzrovia, London, opened in 1965 as the Post Office Tower: a round concrete shaft of 177 m, 189 m with its aerials, w | 24 × 24 m, 188 m | 51.5214424, -0.1388044 (way/5022282); 0.0° |
 | `emley-moor-transmitter` | Emley Moor transmitting station: The Arqiva transmitter above Huddersfield in West Yorkshire, 330 m tall and the tallest freestanding structure in the United Kingdom: a tapered concre | 24 × 24 m, 330 m | 53.6120648, -1.6644672 (way/476925020); 0.0° |
-| `forth-bridge` | Forth Bridge: The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge | `datum = "sea"`; 45 × 2364 m, 114 m | 55.9997082, -3.388202 (way/4074164); 345.0° |
+| `forth-bridge` | Forth Bridge: The railway bridge over the Firth of Forth between South and North Queensferry, opened in 1890: Sir John Fowler and Benjamin Baker's cantilever bridge | `datum = "sea"`; 56 × 2529 m, 113 m; towers 583 m apart between their middles, 521 m between their columns, each on four round piers with a `[clearance]` box each; both viaducts with their masonry arches (#1705) | 55.9996435, -3.388206 (way/4074164); 345.0° |
 | `humber-bridge` | Humber Bridge: The suspension bridge over the Humber estuary between Hessle and Barton-upon-Humber, opened in 1981 and for 16 years the longest in the world: 2,220 m | `datum = "sea"`; 38 × 2330 m, 160 m | 53.7068526, -0.449921 (way/3996808); 357.1° |
 | `palace-of-westminster` | Palace of Westminster: The Houses of Parliament on the Thames: Charles Barry and Augustus Pugin's Gothic Revival palace of 1840 to 1876 around the medieval Westminster Hall, | 290 × 124 m, 98 m | 51.4994725, -0.1247604 (relation/1567699); 97.0° |
 | `st-pauls-cathedral` | St Paul's Cathedral: Sir Christopher Wren's cathedral on Ludgate Hill, built 1675 to 1710: 158 m long, its great dome 34 m across over the crossing, the colonnade at 53 m, | 89 × 158 m, 112 m | 51.5137756, -0.09844 (way/369161987); 264.0° |
 | `stonehenge` | Stonehenge: The prehistoric stone circle on Salisbury Plain in Wiltshire, begun about 5,000 years ago: the outer ring of 30 sarsen uprights about 4.1 m high carry | 82 × 98 m, 7 m | 51.1790267, -1.825846 (way/37118074); 50.6° |
 | `thames-barrier` | Thames Barrier: The flood barrier across the Thames at Woolwich, between Silvertown and New Charlton, built 1974 to 1982 and opened in 1984: 520 m across, nine concre | `datum = "sea"`; 66 × 540 m, 18 m | 51.4973377, 0.0369668 (way/4970577); 174.6° |
 | `glass-spire-tower` | Glass Spire Tower (generic since #917, was `the-shard`): a glass tower of 95 floors narrowing to a steel spire | 68 × 73 m, 310 m | no real place: placed by hand; held from release builds |
-| `tower-bridge` | Tower Bridge: London's bascule and suspension bridge over the Thames by the Tower of London, opened in 1894: two Victorian Gothic towers 65 m high on piers in the r | `datum = "sea"`; 54 × 244 m, 68 m | 51.5055166, -0.0753637 (way/378541210); 202.8° |
+| `tower-bridge` | Tower Bridge: London's bascule and suspension bridge over the Thames by the Tower of London, opened in 1894: two Victorian Gothic towers 65 m high on piers in the r | `datum = "sea"`; 56.4 × 286.5 m, 68 m | 51.5055166, -0.0753637 (way/378541210); 202.8° |
 
 Its heights are above the sea (`datum = "sea"`, high water taken as 3.3 m),
 its road's limit is 20 mph (`[structure] road_speed_kmh = 32`) and its lamps
@@ -3935,7 +3935,7 @@ says so in a `[movable]` table (`MovableSpec`):
 ```toml
 [movable]
 kind = "bascule"            # bascule, swing or lift
-span_m = 61.0               # the opening, along the road (the model's Z)
+span_m = 66.6               # the road that moves, along the model's Z: the opening and the leaves' ends over the piers
 width_m = 18.0              # the deck's width: the lanes within it stop at the barriers
 closed_clearance_m = 8.6    # headroom over the water shut
 open_clearance_m = 42.5     # headroom open; 0 for unlimited

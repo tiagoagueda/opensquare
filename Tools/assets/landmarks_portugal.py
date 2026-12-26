@@ -46,10 +46,18 @@ which start where the bridge's rail ways end), 10 m under the road. The deck
 is not level: 70 m of clearance under the truss at mid-span puts the road at
 81 m there, while the Copernicus GLO-30 clifftop it lands on in Almada is at
 68 to 74 m, so the road follows a vertical curve falling to 72 m at each end
-(under 2%), which the north viaduct carries on down. The Almada bent stands
-20 m short of the side span's end (970 m, not 990 m from mid-span): at 30 m a
-cell the elevation data already has the cliff there, 40 m up, and the flat
-strip at the water's edge is where the bent can stand clear of it. Both the
+(under 2%), which the north viaduct carries on down. The spans from south to
+north are 98.64, 483.42, 1012.88, 483.42 and twice 99.64 m, 2277.64 m in all
+(Público's drawing of 6 August 2016): the river face of the Almada anchorage,
+Pilar 2, the towers (Pilares 3 and 4), Pilar 5, Pilar 6 and Pilar 7.
+OpenStreetMap's piers (ways 801885031, 205986120, 696047686, 485126757,
+485215116) stand within 5 m of them, and its outline of the bridge ends at that
+face; they were 970 m (Pilar 2), 1060 m (the face) and 1075 m (Pilar 6) from
+mid-span until #1705. Pilares 2, 5 and 6 are braced steel frames on concrete
+footings (the same drawing). At 30 m a cell the elevation data already has the
+cliff at Pilar 2, some 40 m up, so on a real map its foot stands in the slope.
+Pilar 7 keeps its place on the map (its river side, where the truss ends, is
+1192 m from mid-span there). Both the
 bridge and the viaduct are drawn in heights above sea level and say so
 ([structure] datum = "sea"), so the game stands them on the sea level, not on
 the river bed or the hillside under their origins. Position: the middle of the main
@@ -472,14 +480,14 @@ BRIDGE = dict(
     saddle=189.0,           # cable at the top of each tower
     sag_low=84.5,           # the cable's lowest point, mid-span, just above the road
     side_sag=9.0,           # side-span cables between tower and cable bent
-    bent_north=-990.0,      # the red cable bent ending the Lisbon side span, on the quay's edge (OSM coastline)
-    bent_south=970.0,       # the Almada one: the side span ends at 990, but there the 30 m elevation data
-                            # already has the cliff, 40 m up; this is the flat strip at the water's edge
+    bent_north=-989.86,     # Pilar 5, the red cable bent ending the Lisbon side span (main / 2 + side), on the quay's edge
+    bent_south=989.86,      # Pilar 2, the Almada one, at the foot of the cliff
     bent_rise=8.2,          # the cables over the bents, this far above the road
     north_end=-1198.0,      # the deck's north end, over Pilar 7 (OSM way 485215117), where the viaduct starts
-    pier_6=-1075.0,         # the concrete pier on the Lisbon quay, between the bent and Pilar 7
+    pier_6=-1089.5,         # the steel pier on the Lisbon quay, 99.64 m past Pilar 5
     north_anchor=(29.5, 35.5, -1222.0),   # where the cables go into the Lisbon anchorage blocks
-    south_face=1060.0,      # the river face of the Almada anchorage: the truss ends there, the railway goes in
+    south_face=1088.5,      # the river face of the Almada anchorage, 98.64 m past Pilar 2: the truss ends there, the railway goes in
+    rail_end=1105.0,        # where the railway ends, inside that anchorage, well short of the road's end
     south_anchor_x=19.0,    # where the cables go into that face, 6 m under the road
     south_end=1138.82,      # the deck's south end, on the anchorage at the top of the cliff
     gantries=(-869.0, -218.0, 170.0, 446.0, 775.0, 1130.0),   # lane-control gantries (OSM man_made=gantry)
@@ -552,6 +560,19 @@ def wedge(m, mat, x0, x1, z0, z1, y0, top0, top1):
     m.solid(mat, pts, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
 
+def braces(m, leg_x, foot, top, z, half):
+    """What holds the two legs of a steel pier together, from its foot to the top strut the trusses lie on:
+    three crossed panels with struts between them. leg_x(y) is how far each leg's axis is from the middle."""
+    levels = [foot + (top - 3.0 - foot) * k / 3 for k in range(4)]
+    for k, (ya, yb) in enumerate(zip(levels, levels[1:])):
+        depth = 3.0 if k == 2 else 1.6
+        w = leg_x(yb + depth)
+        m.box("bridge_red", -w, w, yb, yb + depth, z - half, z + half)
+        low = ya + (1.6 if k else 0.8)
+        for s in (-1, 1):
+            m.beam("bridge_red", (s * leg_x(low), low, z), (-s * leg_x(yb), yb, z), 0.9)
+
+
 def lane_gantry(m, z, road, tx):
     """A lane-control gantry across both carriageways: an arrow or cross over each lane, both ways."""
     for s in (-1, 1):
@@ -617,7 +638,7 @@ def ponte_25_de_abril(m, light_id="ponte-25-de-abril", rail=True):
         for s in (-1, 1):
             m.cbox("paint_grey", s * cx, zt, 3.0, 8.0, b["tower_top"] - 1.5, b["tower_top"])  # cable saddles
 
-    # Cable bents at the river's edge, where the side spans end: slender red portals on
+    # Cable bents at the river's edge, where the side spans end (Pilares 5 and 2): slender red portals on
     # concrete footings, carrying the truss on a strut under it and the cables on saddles
     # over the road, from which the cables drop to their anchorages.
     foot = 3.0
@@ -633,11 +654,9 @@ def ponte_25_de_abril(m, light_id="ponte-25-de-abril", rail=True):
             prism(m, "bridge_red", (s * 14.5, foot, zb), (s * 13.0, head, zb), 3.4, 4.6, 2.0, 3.0)
             m.cbox("paint_grey", s * cx, zb, 2.4, 5.0, head, saddle + 1.9)
         under = bottom(zb)
-        for y0, y1 in ((34.0, 36.5), (under - 3.0, under), (head - 2.0, head)):
-            w = bent_x(y1)
-            m.box("bridge_red", -w, w, y0, y1, zb - 1.4, zb + 1.4)
-        for s in (-1, 1):
-            m.beam("bridge_red", (s * bent_x(36.5), 36.5, zb), (-s * bent_x(under - 3.0), under - 3.0, zb), 1.0)
+        braces(m, bent_x, foot, under, zb, 1.4)
+        w = bent_x(head)
+        m.box("bridge_red", -w, w, head - 2.0, head, zb - 1.4, zb + 1.4)
 
     # Main cables: the 1966 pair and, laid above them in 1999, the second pair, from bent
     # to bent over the towers, then straight down from the bents into the anchorages.
@@ -724,7 +743,7 @@ def ponte_25_de_abril(m, light_id="ponte-25-de-abril", rail=True):
 
     # Lower deck: the double-track railway inside the truss, Iberian gauge, with its
     # catenary, from Pilar 7 into the tunnel in the Almada anchorage.
-    gallery = z_face + 45.0
+    gallery = b["rail_end"]
     if rail:
         rail_cuts = cuts + [gallery]
         run(m, "concrete_dark", -6.2, 6.2, cuts, R(-0.6 - b["truss_depth"] + 0.8), rails)
@@ -745,14 +764,15 @@ def ponte_25_de_abril(m, light_id="ponte-25-de-abril", rail=True):
             m.beam("paint_grey", (-6.0, y + 7.4, z), (6.0, y + 7.4, z), 0.22)
             z += 50.0
 
-    # Lisbon: Pilar 6 on the quay; Pilar 7 past Avenida da India, twin concrete walls under
+    # Lisbon: Pilar 6 on the quay, a braced steel frame under the two trusses; Pilar 7 past Avenida da India, twin concrete walls under
     # the end of the deck (the visitor centre of 2017 beside it is pilar_7's); behind it, the
     # anchorage: a low central block and, either side, the two wedge-shaped blocks the cables
     # run into.
     zp = b["pier_6"]
     for s in (-1, 1):
-        m.cbox("concrete", s * tx, zp, 3.0, 4.0, -2.0, bottom(zp))
-    m.box("concrete", -tx - 1.5, tx + 1.5, bottom(zp) - 3.0, bottom(zp), zp - 2.0, zp + 2.0)
+        m.cbox("concrete", s * tx, zp, 6.4, 6.4, -2.0, foot)
+        prism(m, "bridge_red", (s * tx, foot, zp), (s * tx, bottom(zp), zp), 2.6, 3.4, 1.8, 2.6)
+    braces(m, lambda y: tx, foot, bottom(zp), zp, 1.2)
     under = bottom(z_n)
     for s in (-1, 1):
         m.box("concrete_light", *sorted((s * 10.5, s * 14.5)), -2.0, under, z_n - 6.0, z_n + 6.0)
@@ -1149,9 +1169,9 @@ def ponte_tables(asset_id="ponte-25-de-abril", with_rail=True):
     half_main = b["main"] / 2
     under = b["truss_depth"] + 0.6                    # the truss's bottom chord, this far under the road
     # The road's vertical curve is a parabola: its ends and the middle give it exactly. The
-    # railway runs from Pilar 7 into the Pragal tunnel in the Almada anchorage (its gallery,
-    # 45 m in), 34 m short of the road's end there, so the two ends are not one place.
-    gallery = z_face + 45.0
+    # railway runs from Pilar 7 into the Pragal tunnel in the Almada anchorage, 34 m short of
+    # the road's end there, so the two ends are not one place.
+    gallery = b["rail_end"]
     road = [(0.0, road_y(z), z) for z in (z_n, 0.0, z_s)]
     rail = [(0.0, road_y(z) - RAIL_UNDER_ROAD, z) for z in (z_n, 0.0, gallery)]
     text = deck_table("motorway", road, **(MOTORWAY if with_rail else MOTORWAY_1966))
@@ -1161,7 +1181,7 @@ def ponte_tables(asset_id="ponte-25-de-abril", with_rail=True):
     # Solids: the two towers on their caissons, the cable bents, Pilar 6, Pilar 7, the two anchorages. Boxes [x, z, half_x, half_z, top].
     solids = [(0.0, zt, 23.0, 12.0, b["tower_top"]) for zt in (-half_main, half_main)]
     solids += [(0.0, zb, 17.5, 3.5, road_y(zb) + b["bent_rise"] + 1.9) for zb in (b["bent_north"], b["bent_south"])]
-    solids.append((0.0, b["pier_6"], b["truss_x"] + 1.5, 2.0, road_y(b["pier_6"]) - under))
+    solids.append((0.0, b["pier_6"], b["truss_x"] + 3.2, 3.2, road_y(b["pier_6"]) - under))
     solids.append((0.0, z_n, 14.5, 6.0, road_y(z_n)))
     solids.append((0.0, (-1259.0 + z_n - 6.0) / 2, 39.0, (z_n - 6.0 + 1259.0) / 2, 38.0))  # the Lisbon anchorage
     solids.append((0.0, (z_face - 14.0 + z_s) / 2, 40.0, (z_s - z_face + 14.0) / 2, road_y(z_face) + 0.5))  # Almada's
