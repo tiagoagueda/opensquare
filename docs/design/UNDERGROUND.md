@@ -148,9 +148,31 @@ moved, and the length and price of the lines that can):
   is set and before the pad is graded; a clash means nothing grows on that
   plot this time, as on too steep a plot. Imported (OSM) buildings are not
   checked: they are what is there.
+- **Placed landmarks and buildings (issue #1684, 25 December 2026).** A
+  landmark that lies below ground (catacombs, a crypt, a cave fitted out
+  for visitors) and any building put down by hand keep the box under
+  their `[underground]` outline, from the ground down to `depth_m`, as a
+  basement (`AssetUnderground`, `PlacedUnderground`, source
+  `45 placed assets`): the "Basement" column above holds for them, with
+  the same room kept clear, so a tunnel, a station box, a gallery, a car
+  park or a buried line is refused there and a tunnel is offered a deeper
+  route. Under a landmark the refusal says "Runs into what a landmark
+  keeps below ground." On a slope the box goes from the highest ground
+  under it to the lowest less its depth. What stays out: props (a tree's
+  roots stop no tunnel), vehicles, transport buildings (a station
+  building stands over its own tracks and its own station below ground),
+  and the structures that carry a road or a railway (a bridge's outline
+  is its whole deck; only its piers reach the ground, and the file does
+  not say where yet). Two may still pass:
+  the scenario editor and god mode (the underground view and the
+  `underground` console command show the volume all the same), and a real map's
+  import, whose streets and lines are built as mapped under a landmark
+  placed before them. Nothing built is taken away by the rule: it is
+  asked of new works only, so a mapped metro line under a real landmark
+  stays, and placing a landmark over a tunnel is not refused by it.
 - **A general registry.** `UndergroundIndex` collects from registered
   sources, run in ordinal key order (`10 road modules`, `20 buried lines`,
-  `30 car parks`, `40 foundations`, `50 road tunnels`, ...), each source's
+  `30 car parks`, `40 foundations`, `45 placed assets`, `50 road tunnels`, ...), each source's
   works in persistent-id order, and every volume names its owner by that
   id (`UndergroundIndex.OwnerId`), never by entity index, so every machine
   and every load lists and judges them the same way (#1077). New kinds of

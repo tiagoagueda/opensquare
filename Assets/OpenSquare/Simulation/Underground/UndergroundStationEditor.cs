@@ -363,7 +363,7 @@ namespace OpenSquare.Simulation.Underground
             ClashVerdict verdict = ClashCheck.Judge(Volumes(-1, plan), existing, UndergroundKind.Station);
             if (verdict.Blocked)
             {
-                return UndergroundIndex.BlockedText(verdict.BlockedBy.Kind);
+                return UndergroundIndex.BlockedText(verdict.BlockedBy);
             }
 
             plan.RelocateCents = verdict.RelocateCents;

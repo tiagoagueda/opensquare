@@ -164,7 +164,7 @@ namespace OpenSquare.Simulation.Underground
 
                 if (c.Owner.Kind != UndergroundKind.UtilityLine)
                 {
-                    return Blocked(c.Owner.Kind);
+                    return AssetUnderground.IsLandmark(c.Owner) ? UndergroundIndex.BlockedText(c.Owner) : Blocked(c.Owner.Kind); // #1684
                 }
 
                 relocate += c.Length + 2f * ClashCheck.RelocateTransition;

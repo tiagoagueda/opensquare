@@ -230,7 +230,7 @@ footprint = [[-6.0, -9.0], [6.0, -9.0], [6.0, 9.0], [-6.0, 9.0]]
 | `capacity` | Households, jobs, and visitors or places at once (shoppers, pupils, beds) |
 | `basement_levels` | Levels below ground (default 1). Every building takes at least its foundations |
 | `depth_m` | How deep it goes, foundations included (default: 3.5 m a level plus 1.5 m) |
-| `footprint` | Outline of what is underground, `[x, z]` corners, for clash checks with tunnels, pipes and cables ([UNDERGROUND.md](design/UNDERGROUND.md)). Defaults to the building's rectangle |
+| `footprint` | Outline of what is underground, `[x, z]` corners, for clash checks with tunnels, pipes and cables ([UNDERGROUND.md](design/UNDERGROUND.md)). Defaults to the building's rectangle. A landmark or a building placed by hand keeps the box around it, down to `depth_m`, clear of new tunnels, stations, galleries, car parks and buried lines (#1684): for a landmark below ground (catacombs, a crypt), give the outline and depth of its rooms. Not for props, transport buildings, nor a structure with decks |
 
 ### Vehicles
 

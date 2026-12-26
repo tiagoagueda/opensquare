@@ -26146,6 +26146,10 @@ msgstr ""
 msgid "A lorry's load burnt in a tunnel and damaged {0} of its lining. It is closed for {1} days of repairs."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
+msgid "Runs into what a landmark keeps below ground."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs Assets/OpenSquare/Simulation/Underground/UndergroundTunnels.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs
 msgid "Runs into the basement of a building."
 msgstr ""
