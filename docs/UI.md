@@ -302,7 +302,7 @@ The dock (issues #460, #461, #462, #464; `Hud.Dock.cs`, `OptionsCard.cs`,
   then the rest; the order is kept while the tab stays open.
 - **Tiles** show a picture and nothing else (#470): the asset's own picture
   for a prop, else the rendered picture of the tool (road and track presets,
-  zones; `PictureSources`), else its glyph until one is ready. The
+  zones, ready-made airports, heliports and seaplane bases; `PictureSources`), else its glyph until one is ready. The
   name, key and price are on mouse-over (`Tooltips.SetExtra` adds the
   price). A tile something locks (an achievement or the scenario) carries a
   lock and the short reason (#828); the whole of it is on mouse-over.
@@ -2168,6 +2168,7 @@ builds them; a menu asks with `PictureSources.Ask(id, ready, out picture)`):
 | `tool:zoning.zone.<zone id>` | a zone to paint | a patch in the zone's map colour with a few blocks |
 | `dock:<category>`, `dock:<category>/<tab>`, `dock:<category>/<tab>/<section>` | the dock | shipped picture only |
 | `manager:<panel id>` | a manager's panel | shipped picture only |
+| `tool:transport.airport.preset.<preset id>`, `tool:transport.heli.port.<preset id>`, `tool:transport.sea.preset.<preset id>` | a ready-made airport, heliport or seaplane base | its own layout seen from above (`AirportPresetPicture`), so a mod's preset has one too |
 | `lens:<overlay id>` | a map mode | shipped picture, else a small map painted with the lens's colour ramp |
 | `advisor:<area>` | an advisor (the notification area, lower case) | shipped picture only |
 
