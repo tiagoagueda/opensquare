@@ -562,6 +562,37 @@ longitude = {Lon + 0.01}
         }
 
         [Test]
+        public void WhatANewGamePlacesIsNotThePlayersToUndo() // #1661
+        {
+            On(2020, 1);
+            World before = World.DefaultGameObjectInjectionWorld;
+            World.DefaultGameObjectInjectionWorld = m_World;
+            CommandQueue.Clear();
+            BuildUndo.Listen();
+            BuildUndo.Clear();
+            try
+            {
+                var apply = m_World.CreateSystemManaged<ApplyCommandsSystem>();
+                Assert.That(PlaceAssetsCommand.EnqueueRealWorld(), Is.EqualTo(2)); // the blueprint, and the tower by itself
+                apply.Update();
+                Assert.That(PlacedAssets.All(Em).Count, Is.EqualTo(3));
+                Assert.That(CommandQueue.History.Select(e => e.Issuer), Is.EqualTo(new[] { Core.Politics.GovernanceActors.Rules, Core.Politics.GovernanceActors.Rules }));
+                Assert.That(BuildUndo.CanUndo, Is.False);
+
+                // What the player puts down afterwards is theirs to undo.
+                CommandQueue.Enqueue(new PlaceAssetsCommand("test.spans/bench", new float2(300f, 200f), 0f));
+                apply.Update();
+                Assert.That(BuildUndo.CanUndo, Is.True);
+            }
+            finally
+            {
+                BuildUndo.Clear();
+                CommandQueue.Clear();
+                World.DefaultGameObjectInjectionWorld = before;
+            }
+        }
+
+        [Test]
         public void NobodyMovesOrRemovesOneUnit()
         {
             Place();

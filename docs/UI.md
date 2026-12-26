@@ -2395,9 +2395,14 @@ price, which undo does not read). The minute keeps running while the game
 is paused: a minute is a minute. What undo covers:
 
 - roads, streets and tracks drawn with the road tool, and street grids: the
-  segments built then go, and what was paid for them comes back; earthworks
-  are not given back and the ground stays as graded; a joint the road made
-  in an older road stays as a plain joint;
+  segments built then go, however short the pieces later crossings cut them
+  into, and what was paid for them comes back; earthworks are not given back
+  and the ground stays as graded. An older road it split is one segment again
+  (#1604, `RoadNetworkEditor.JoinAgain`), unless something needs the junction
+  or tells its two sides apart by then: another road, a junction setting, a
+  utility point, a platform, loading place or drawn street stop on either
+  side, a bridge, a tunnel, retaining walls, a modal filter, or another
+  cross-section, street, height or lorry rule. Then a plain joint stays;
 - zoning painted or laid over an area: the cells go back to what they were,
   except those zoned again since;
 - props and trees placed by hand;
@@ -2416,6 +2421,11 @@ is paused: a minute is a minute. What undo covers:
 - a transit line, with the stops the line wizard built with it and their price
   (#715). A stop another line calls at since stays. The vehicles bought stay
   in the fleet, idle. A line that politics approved is not undone.
+
+What the game itself places as a new game opens is not the player's to undo:
+the real landmarks, the outside road, an imported city (#1661). Those
+commands are issued by the rules (`CommandQueue.EnqueueFromRules`), and undo
+keeps only the player's own. A landmark is removed as any other is.
 
 Each utility line and building, stop, depot and car park keeps the day it
 was built and what the city paid (`NetworkBuilt`, saved with them; issue

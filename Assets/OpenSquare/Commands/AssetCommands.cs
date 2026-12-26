@@ -178,7 +178,7 @@ namespace OpenSquare.Commands
                 // Drawn and built through the map's projection at its place, so pieces of a long structure meet (#951).
                 PlacementFrame frame = asset.Definition.Location.MapFrame(d.CentreLatitude, d.CentreLongitude, place.Yaws[0]);
                 if (!frame.IsIdentity && frame.IsPlausible) place.Frames = new[] { frame.Dxx, frame.Dxz, frame.Dzx, frame.Dzz };
-                CommandQueue.Enqueue(place);
+                CommandQueue.EnqueueFromRules(place); // the game's own doing, not the player's: nobody undoes it (#1661)
                 count++;
             }
 
