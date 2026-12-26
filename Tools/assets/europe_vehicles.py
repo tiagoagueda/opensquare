@@ -460,7 +460,7 @@ def city_bus(m, side=-1):
 
 
 def bendy_bus(m, paint, side):
-    """An 18 m bus of two bodies, hinged behind its middle axle (#1330), the rear one trailing on one axle. Returns the front body."""
+    """An 18 m bus of two bodies, hinged behind its middle axle (#1330), the rear one trailing on one axle. Returns both bodies."""
     hl = 9.0
     front, rear = split(m, [hl - 11.3], [[hl - 2.7, hl - 8.6], [-hl + 2.2]])
     bus_body(front, hl - 11.0, hl, paint, rear=False)
@@ -471,7 +471,7 @@ def bendy_bus(m, paint, side):
     door(rear, side * 1.275, -hl + 3.6, 1.25, 0.35, 2.75)
     wheels(front, 2.55, (hl - 2.7, hl - 8.6), 0.5, 0.3)
     wheels(rear, 2.55, (-hl + 2.2,), 0.5, 0.3)
-    return front
+    return front, rear
 
 
 @vehicle("articulated-bus", "Articulated bus", "An 18 m bendy bus for busy routes.", "road", 80, passengers=140)
@@ -569,10 +569,12 @@ def coach(m):
 @vehicle("articulated-trolleybus", "Articulated trolleybus", "An 18 m bendy trolleybus fed by two poles from overhead wires, for busy wired routes.", "road", 70, passengers=145)
 def articulated_trolleybus(m, side=-1):
     hl = 9.0
-    front = bendy_bus(m, "paint_orange", side)
+    front, rear = bendy_bus(m, "paint_orange", side)
     front.box("paint_grey", -0.8, 0.8, 3.05, 3.35, hl - 7.0, hl - 3.0)  # traction equipment on the front car's roof
-    for x in (-0.3, 0.3):  # the poles, hinged on the front car, reach out over the bellows
-        front.beam("paint_black", (x, 3.4, hl - 7.0), (x, 3.95, hl - 11.9), 0.07)
+    # The poles stand on the rear car's roof and trail behind it, so they turn with it in a bend (#1341).
+    rear.box("paint_grey", -0.5, 0.5, 3.05, 3.35, hl - 12.9, hl - 12.0)
+    for x in (-0.3, 0.3):
+        rear.beam("paint_black", (x, 3.4, hl - 12.5), (x, 3.95, hl - 17.4), 0.07)
 
 
 @vehicle("double-deck-coach", "Double-deck coach", "A 14 m three-axle double-deck coach with a luggage hold, for the busiest intercity routes.", "road", 100, passengers=80)
@@ -790,14 +792,19 @@ def tram(m):
     spans = [(5.0, 15.0), (-5.0, 5.0), (-15.0, -5.0)]
     axles = [(13.0, 7.0), (), (-7.0, -13.0)]
     sections = split(m, [5.0, -5.0], axles, cut=TRAM_CUT)
-    for s, (z0, z1), zs, zc in zip(sections, spans, axles, (11.0, 0.0, -11.0)):
+    # Five doors a side as its data says, each in a gap of the glass and the red skirt, which stand out from the body and hid them (#1341).
+    for s, (z0, z1), zs, doors in zip(sections, spans, axles, ((11.4, 8.6), (0.0,), (-8.6, -11.4))):
         a = z0 + (0.15 if z0 == -15.0 else gap / 2)
         b = z1 - (0.15 if z1 == 15.0 else gap / 2)
         s.taper("paint_white", W, W - 0.15, 0.3, H, a, b, a + 0.05, b - 0.05)
         for sx in (-1, 1):
-            s.box("glass", sx * W / 2 - 0.03, sx * W / 2 + 0.03, 0.9, 2.8, z0 + 0.6, z1 - 0.6)
-            s.box("awning_red", sx * W / 2 - 0.03, sx * W / 2 + 0.03, 0.35, 0.7, a + 0.05, b - 0.05)
-            door(s, sx * W / 2, zc, 1.3, 0.32, 2.65)
+            for mat, y0, y1, back, ahead in (("glass", 0.9, 2.8, z0 + 0.6, z1 - 0.6), ("awning_red", 0.35, 0.7, a + 0.05, b - 0.05)):
+                for zc in doors:
+                    s.box(mat, sx * W / 2 - 0.03, sx * W / 2 + 0.03, y0, y1, zc + 0.7, ahead)
+                    ahead = zc - 0.7
+                s.box(mat, sx * W / 2 - 0.03, sx * W / 2 + 0.03, y0, y1, back, ahead)
+            for zc in doors:
+                door(s, sx * W / 2, zc, 1.3, 0.32, 2.65)
         for z in zs:
             for sx in (-1, 1):
                 spin_wheel(s, "steel", sx * 0.72, 0.33, z, 0.33, 0.12)
@@ -1843,7 +1850,7 @@ PERFORMANCE = {
     "heritage-tram":        (1.0, 1.1, 2.5, 100, 12.0, 16.0, 2, 15.0, 9),
     "hill-tram":            (1.0, 1.1, 3.0, 100, 11.0, 15.5, 2, 11.0, 13.5),
     "heritage-streetcar":   (1.0, 1.1, 2.5, 160, 19.0, 26.0, 4, 15.0, 7),
-    "tram":                 (1.3, 1.2, 2.8, 600, 40.0, 55.0, 6, 18.0, 8),
+    "tram":                 (1.3, 1.2, 2.8, 600, 40.0, 55.0, 4, 18.0, 8),  # two axles under each end section, as drawn (#1341)
     "metro-car":            (1.2, 1.1, 1.4, 500, 32.0, 45.0, 4, 100.0, 4),
     "commuter-train-car":   (1.0, 0.9, 1.2, 1000, 45.0, 60.0, 4, 150.0, 3.5),
     "high-speed-power-car": (0.5, 0.6, 1.0, 4400, 68.0, 68.0, 4, 150.0, 3.5),

@@ -739,7 +739,7 @@ bogies; Porto's seven-module Eurotram stands on eight axles (Wikipedia,
 "Siemens Combino", "CAF Urbos", "Socimi Eurotram"). So `axles` in some
 files was corrected to two for each bogie drawn: 6 for `es-tram`, `uk-tram` and
 `cn-tram` (were 10), 8 for `ch-tram` (was 14), 4 for `us-streetcar`
-(was 6) and 2 for `pt-lisbon-two-axle-tram` (was 4). The semi-trailer's
+(was 6), 2 for `pt-lisbon-two-axle-tram` (was 4) and 4 for `tram` (was 6, #1341). The semi-trailer's
 kingpin follows Directive 96/53/EC: at most 12.00 m from it to the
 trailer's rear and 2.04 m from it to any point of the trailer's front.
 

@@ -604,7 +604,7 @@
   "dock/transport": {
    "models": {
     "core.europe-vehicles/city-bus": "6b83feb527d7bcb1931bf459001361170b57d3844bf4395f9287fef42b5e7ebc",
-    "core.europe-vehicles/tram": "701beb806a34268697554c14abaca5ecf9e86c4f2a1577c2fb5ef2368ace1fa0"
+    "core.europe-vehicles/tram": "36a0978c828dca04710c5eb84cc1ed7d0e6120364a9ece312ba639fab865128e"
    }
   },
   "dock/transport/air": {
@@ -727,7 +727,7 @@
   "dock/transport/metro-and-light-rail/light-rail": {
    "models": {
     "core.europe-transit/tram-stop": "d1ef6f029e631de8a4dd20f58dddbd21ab91bfac38601cd9b33922ecb3597c42",
-    "core.europe-vehicles/tram": "701beb806a34268697554c14abaca5ecf9e86c4f2a1577c2fb5ef2368ace1fa0"
+    "core.europe-vehicles/tram": "36a0978c828dca04710c5eb84cc1ed7d0e6120364a9ece312ba639fab865128e"
    }
   },
   "dock/transport/metro-and-light-rail/metro": {
@@ -773,12 +773,12 @@
   },
   "dock/transport/trams": {
    "models": {
-    "core.europe-vehicles/tram": "701beb806a34268697554c14abaca5ecf9e86c4f2a1577c2fb5ef2368ace1fa0"
+    "core.europe-vehicles/tram": "36a0978c828dca04710c5eb84cc1ed7d0e6120364a9ece312ba639fab865128e"
    }
   },
   "dock/transport/trams/trams": {
    "models": {
-    "core.europe-vehicles/tram": "701beb806a34268697554c14abaca5ecf9e86c4f2a1577c2fb5ef2368ace1fa0"
+    "core.europe-vehicles/tram": "36a0978c828dca04710c5eb84cc1ed7d0e6120364a9ece312ba639fab865128e"
    }
   },
   "dock/transport/trams/trolleybuses": {
