@@ -418,9 +418,16 @@ namespace OpenSquare.Presentation.Underground
 
                 int cars = Mathf.Max(1, agent.Profile.Cars);
                 float car = agent.Profile.Length / cars;
+                float begins = sim.WayBehind(agent, agent.Profile.Length); // its cars run on straight behind the start of its way (#1345)
+                (float3 at, float3 dir) Running(float back)
+                {
+                    sim.GetPoseBehind(agent, back, out float3 p, out float3 along);
+                    return (p, along);
+                }
+
                 for (int k = 0; k < cars; k++)
                 {
-                    sim.GetPoseBehind(agent, k * car, out float3 at, out float3 dir);
+                    (float3 at, float3 dir) = Core.Assets.TrainWay.Straight(Running, begins, k * car);
                     AddCar(at, dir, car);
                 }
             }
@@ -448,10 +455,11 @@ namespace OpenSquare.Presentation.Underground
                         float d = Mathf.Clamp(run.Distance - buses.StandBack(line, run), 0f, path.Length);
                         int cars = Mathf.Max(1, line.Profile.Cars);
                         float car = line.Profile.Length / cars;
+                        (float3 at, float3 dir) Standing(float back) => (path.PointAt(Mathf.Clamp(d - back, 0f, path.Length)), path.DirectionAt(Mathf.Clamp(d - back, 0f, path.Length)));
                         for (int k = 0; k < cars; k++)
                         {
-                            float b = Mathf.Clamp(d - k * car, 0f, path.Length);
-                            AddCar(path.PointAt(b), path.DirectionAt(b), car);
+                            (float3 at, float3 dir) = Core.Assets.TrainWay.Straight(Standing, d, k * car);
+                            AddCar(at, dir, car);
                         }
                     }
                 }

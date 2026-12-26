@@ -5,11 +5,11 @@ using Unity.Mathematics;
 namespace OpenSquare.Simulation.Traffic
 {
     /// <summary>
-    /// Traffic waiting behind a tram at its stop (#1262): at a kerbside stop people cross the
-    /// lanes between the pavement and the track, and a boarding cape takes the lanes beside the
+    /// Traffic waiting behind a tram at its stop (#1262), and behind a bus at a cape (#1611): at a kerbside stop people
+    /// cross the lanes between the pavement and the track, and a boarding cape takes the lanes beside the
     /// track, so while a tram stands there with its doors open road vehicles in those lanes stop
     /// short of it, at the place held on their lane, and go on when it is let go. Set by
-    /// <c>BusService</c> every tick from the trams standing at such stops, for the next traffic
+    /// <c>BusService</c> every tick from the vehicles standing at such stops, for the next traffic
     /// step; saved and kept over road edits (#1289, TrafficSim.HoldState.cs).
     /// <para>The hold is a stopped obstacle in car following (<see cref="GapAhead"/>), as a stop
     /// line is; it binds vehicles moved every tick (detailed lanes). A vehicle on a held lane, or
@@ -115,6 +115,22 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             return float.PositiveInfinity;
+        }
+
+        /// <summary>
+        /// Whether a bus appearing with its front <paramref name="d"/> metres along a lane is one going on from its stop at a
+        /// cape (#1611): it stood on the shared stretch, in the lane of the traffic held behind it.
+        /// </summary>
+        bool SetsOffFromCape(TrafficAgent agent, int lane, float d)
+        {
+            if (agent.Mode != TravelMode.Bus || !IsShared(lane) || !m_StopHolds.TryGetValue(lane, out float held) || d <= held + StopHoldGrace) return false;
+            foreach ((Core.Traffic.SharedStretch s, int place) in m_Shared[lane])
+            {
+                float x = OnStretch(s, place, d);
+                if (x >= 0f && x - agent.Profile.Length < StretchLength(s)) return true;
+            }
+
+            return false;
         }
 
         /// <summary>Where a free run ends: the place held on the lane, or the end of the step or trip (<see cref="Target"/>).</summary>
