@@ -27,20 +27,19 @@ namespace OpenSquare.Presentation.Traffic
             return Whole(TailKey(train.Id), back =>
             {
                 sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir, out int traversable);
-                float3 at = OnGround(p, sim.Network.OnSurface(traversable));
+                float3 at = OnLane(sim.Network, traversable, p, train.Mode);
                 return (tube ? Lifted(at) : at, dir);
             }, sim.WayBehind(train, length + TrainWay.Margin), length, comingIn);
         }
 
         /// <summary>The way behind the front of a train standing <paramref name="d"/> metres along a lane.</summary>
-        Func<float, (float3 at, float3 dir)> TrainBehind(long key, Lane lane, float d, float length, bool tube)
+        Func<float, (float3 at, float3 dir)> TrainBehind(long key, Lane lane, float d, float length, bool tube, TravelMode mode)
         {
             Polyline path = lane.Path;
-            bool onSurface = lane.OnSurface;
             return Whole(key, back =>
             {
                 float b = math.clamp(d - back, 0f, path.Length);
-                float3 at = OnGround(path.PointAt(b), onSurface);
+                float3 at = OnLane(lane, path.PointAt(b), mode);
                 return (tube ? Lifted(at) : at, path.DirectionAt(b));
             }, d, length, false);
         }

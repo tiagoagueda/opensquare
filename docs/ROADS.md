@@ -2376,6 +2376,34 @@ the road version changes, match vehicles to their lanes again by `NetLane.Key`.
 Movement code owns how vehicles move, queue, yield and follow signals; this
 code owns what the lanes, turns and rules are.
 
+**How high traffic is drawn** (#1746). A road's mesh lies above the road's
+line: the carriageway and every other low strip (cycle tracks, parking,
+shoulders) 0.25 m over it, pavements, verges, medians and buffers a kerb of
+0.15 m higher, at 0.40 m. The line is the ground under a road that lies on
+it, and the road's own height on a deck or in a tunnel. The heights are one
+rule, `RoadSurfaceLevels` (Core/Roads, Unity-free, tested by
+`RoadSurfaceLevelsTests` in .NET): the road mesh lays its strips by it
+(`RoadMeshBuilder.AsphaltY`, `PavementY`, `IsRaisedStrip`), and each traffic
+lane carries the level of the strip it runs on (`Lane.SurfaceOverLine`, set
+by `TrafficNetworkAdapter`). The traffic presenter draws everything that
+moves on a lane at that level over the ground or the lane's own height
+(`TrafficPresenter.OnLane`), so wheels stand on the asphalt and feet on the
+pavement, on streets, decks and in tunnels alike. Through a turn the level
+goes from the first lane's to the second's (`TrafficNetwork.SurfaceOverLine`):
+a corner between two pavements is walked at the pavement's height, and on a
+crossing people keep the pavement as far as the kerb, come down the dropped
+kerb's 0.7 m ramp, cross on the carriageway and go up the other ramp
+(`RoadSurfaceLevels.OnCrossing`, with the same kerb and ramp the mesh draws).
+Trams and trains alone are drawn at the line whatever lane they are on
+(`RoadSurfaceLevels.RunsAtTheLine`), because their wires, platforms and
+conductor rails are all measured from the track's line; a bus on a street's
+tram track stands on its paving like the cars beside it. Two kinds of lane
+have level 0 for everyone: a landmark's deck, whose line is the model's own
+running surface (`NetworkInput.Segment.ModelDeck`), and walkways that are no
+road's (a plaza's, a lift's), drawn on the ground. Parked cars and
+motorcycles, the inspector and the cameras that follow a vehicle or a person
+use the same place.
+
 ## Costs and ownership
 
 Every road has an owner, from the ruleset's road classes (`owner` of the
@@ -3818,7 +3846,8 @@ them on the road.
   kerbs. People walking keep the crossing's own gently bowed path; only the
   paint is straight. An unmarked one has no paint, or two dashed lines where
   the style says. A kerb ramp drops the pavement to the road at each end of
-  the line.
+  the line, and people on the crossing are drawn down and up it
+  (`RoadSurfaceLevels.OnCrossing`, see "For traffic code").
 - **Where there are none** (#1199, `CrossingRules`): no zebra and no stop or
   give-way bar across a motorway or a trunk road, links included (by road class, in
   every region), and none at a node where two pieces of one road meet in line

@@ -41,8 +41,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Half a sleeper's width along the track; where sleepers lie and how long they are is <see cref="SleeperLayout"/> (#1176).</summary>
         const float SleeperHalfDepth = SleeperLayout.Depth * 0.5f;
 
-        public const float AsphaltY = 0.25f;
-        public const float PavementY = 0.4f;
+        /// <summary>The carriageway and the pavement over the road's line, metres: the heights traffic is drawn at too (<see cref="RoadSurfaceLevels"/>, #1746).</summary>
+        public const float AsphaltY = RoadSurfaceLevels.Carriageway;
+        public const float PavementY = RoadSurfaceLevels.Pavement;
         const float MarkingY = AsphaltY + RoadSurfaceOrder.MarkingLift;
         const float MarkingHalfWidth = 0.08f;
 
@@ -591,7 +592,7 @@ namespace OpenSquare.Presentation.Roads
         public static bool IsRaisedStrip(CrossSection section, int k)
         {
             LaneSpec lane = section.Lanes[k];
-            return IsRaised(lane.Type) && lane.Surface != Surface.Ballast && !section.InTramCorridor(k);
+            return RoadSurfaceLevels.IsRaised(lane.Type, lane.Surface, section.InTramCorridor(k));
         }
 
         /// <summary>
@@ -694,10 +695,6 @@ namespace OpenSquare.Presentation.Roads
             bool natural = lane.Type == LaneType.Sidewalk && (lane.Surface == Surface.Gravel || lane.Surface == Surface.Dirt);
             return natural ? SurfaceSubMesh(lane.Surface) : PavementSubMesh;
         }
-
-        /// <summary>Strips that sit on a kerb above the carriageway.</summary>
-        static bool IsRaised(LaneType type) =>
-            type == LaneType.Sidewalk || type == LaneType.Planting || type == LaneType.Median || type == LaneType.Buffer;
 
         /// <summary>One slice of one strip between two cross sections, with kerbs where it meets lower strips.</summary>
         void AddLaneSlice(float3 p0, float3 r0, float3 p1, float3 r1, float2 edge, bool raised,

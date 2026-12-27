@@ -92,7 +92,7 @@ namespace OpenSquare.UI
                 (float3, float3) Running(float back)
                 {
                     sim.GetPoseBehind(agent, back, out float3 p, out float3 dir, out int traversable);
-                    return (OnGround(p, sim.Network.OnSurface(traversable)), dir);
+                    return (TrafficPresenter.OnLane(sim.Network, traversable, p, agent.Mode), dir);
                 }
 
                 // A train just setting off is longer than its way so far: its cars stand straight behind the start of it (#1345).
@@ -125,13 +125,13 @@ namespace OpenSquare.UI
                             continue;
                         }
 
-                        Polyline path = sim.Network.Lanes[run.Lane].Path;
-                        bool onSurface = sim.Network.Lanes[run.Lane].OnSurface;
+                        Lane lane = sim.Network.Lanes[run.Lane];
+                        Polyline path = lane.Path;
                         float front = math.clamp(run.Distance, 0f, path.Length);
                         (float3, float3) Standing(float back)
                         {
                             float b = math.clamp(front - back, 0f, path.Length);
-                            return (OnGround(path.PointAt(b), onSurface), path.DirectionAt(b));
+                            return (TrafficPresenter.OnLane(lane, path.PointAt(b), line.Travel), path.DirectionAt(b));
                         }
 
                         float t = Hit(ray, line.Profile, line.Travel, back => Core.Assets.TrainWay.Straight(Standing, front, back));
@@ -187,13 +187,6 @@ namespace OpenSquare.UI
                 : (1.85f, 1.6f),
         };
 
-        /// <summary>On the ground, or at the lane's own height up on a viaduct or down in a tunnel (#1679: the camera follows it in), as the traffic presenter draws it.</summary>
-        internal static float3 OnGround(float3 p) => TrafficPresenter.OnGround(p);
-
-        /// <summary>As <see cref="OnGround(float3)"/>, always on the ground on a lane or turn that lies on it (#1329, as the traffic presenter draws it).</summary>
-        internal static float3 OnGround(float3 p, bool onSurface) =>
-            onSurface ? TrafficPresenter.OnGround(p, true) : OnGround(p);
-
         public bool Exists(EntityManager em, in InspectTarget target) => Locate(em.World, target.Id, out _);
 
         /// <summary>Finds a vehicle by its target id: a traffic agent still on its trip, or a line's run still running.</summary>
@@ -227,7 +220,7 @@ namespace OpenSquare.UI
                     Polyline path = sim.Network.Lanes[run.Lane].Path;
                     float d = math.clamp(run.Distance, 0f, path.Length);
                     spot.Standing = true;
-                    spot.Front = OnGround(path.PointAt(d), sim.Network.Lanes[run.Lane].OnSurface);
+                    spot.Front = TrafficPresenter.OnLane(sim.Network.Lanes[run.Lane], path.PointAt(d), line.Travel);
                     spot.Forward = Level(path.DirectionAt(d));
                 }
                 else
@@ -259,7 +252,7 @@ namespace OpenSquare.UI
         static void Pose(TrafficSim sim, TrafficAgent agent, ref Spot spot)
         {
             sim.GetPose(agent, out float3 p, out float3 dir);
-            spot.Front = OnGround(p, sim.Network.OnSurface(agent.CurrentStep.Traversable));
+            spot.Front = TrafficPresenter.OnLane(sim.Network, agent.CurrentStep.Traversable, p, agent.Mode);
             spot.Forward = Level(dir);
         }
 
