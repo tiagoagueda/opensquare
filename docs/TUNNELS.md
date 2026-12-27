@@ -548,7 +548,11 @@ shows "Closed for works: 3 days left." and `tunnel` lists it.
   (`ConstructionSpeeds.NowDays` in `PriceLine`: a fifth at brisk, a
   fiftieth at fast, a day at least), in the service bore and at night too,
   and the card and the console show the days at that speed. Works under
-  way keep their days when the speed is changed.
+  way keep their days when the speed is changed. Only where they joined
+  works that do follow a change of speed (a rebuilt lane, a hall, a
+  crossover: road works of the kind rebuild) do they follow it with those,
+  and the time up to which the tunnel is closed all day
+  (`RoadWorks.DayUntilMs`) moves with them (`SetConstructionSpeedCommand`).
 - **Taking a line out** is works too, a third as long
   (`removal_days_share`), one day at least: 1 day for that fibre, 3 for the
   water main.
