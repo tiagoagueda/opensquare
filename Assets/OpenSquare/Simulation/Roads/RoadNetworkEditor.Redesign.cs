@@ -293,15 +293,16 @@ namespace OpenSquare.Simulation.Roads
                     if (!old.Segments.Contains(s.Segment)) continue;
 
                     // One way round, so one comes in and one goes out.
-                    if (em.GetComponentData<RoadSegment>(s.Segment).End == node)
+                    CrossSection section = SegmentCrossSection.Read(em, s.Segment);
+                    if (em.GetComponentData<RoadSegment>(s.Segment).End == node != RoundaboutDesign.RunsBack(section)) // #1729
                     {
                         junction.Into = s.Segment;
-                        junction.IntoSection = SegmentCrossSection.Read(em, s.Segment);
+                        junction.IntoSection = section;
                     }
                     else
                     {
                         junction.OutOf = s.Segment;
-                        junction.OutOfSection = SegmentCrossSection.Read(em, s.Segment);
+                        junction.OutOfSection = section;
                     }
                 }
 
@@ -333,7 +334,7 @@ namespace OpenSquare.Simulation.Roads
         {
             carried = new List<Entity>();
             bool dropped = false;
-            bool outerRight = GameSetup.Current.TrafficSides.Road == TrafficSide.Right;
+            bool outerRight = ring.Count == 0 || SegmentSides.Of(em, ring[0]).Road == TrafficSide.Right; // #1729
             foreach (RingJunction junction in junctions)
             {
                 JunctionCopy.Kept kept = junction.Copy.Keeping();
@@ -356,8 +357,9 @@ namespace OpenSquare.Simulation.Roads
 
                             if (place.Piece != Entity.Null)
                             {
-                                place.Lanes = JunctionCarryOver.LanesOnto(into ? junction.IntoSection : junction.OutOfSection,
-                                    SegmentCrossSection.Read(em, place.Piece), turned: false, fromRight: outerRight);
+                                CrossSection was = into ? junction.IntoSection : junction.OutOfSection;
+                                bool turned = RoundaboutDesign.RunsBack(was); // the old ring was turned round, the new one is built the way it runs (#1729)
+                                place.Lanes = JunctionCarryOver.LanesOnto(was, SegmentCrossSection.Read(em, place.Piece), turned, fromRight: outerRight != turned);
                             }
                         }
 

@@ -1372,6 +1372,14 @@ merges into its neighbour: on the kerb side (the right where traffic keeps right
 edges say otherwise. Bus lanes run on into bus lanes, or into the nearest car lane. Cars change lanes along the road, not at the
 joint, wherever the road allows it. Tracks and a junction with three or more roads are laid as before.
 
+Where a road carrying cars or buses both ways meets one whose traffic keeps to the other side (#1729, `SideChanges`), each way
+crosses to the other half of the road, all its lanes side by side in their order. The two ends are cut back until that S has a
+40 m radius (`IntersectionGeometry.RaiseForSideChange`): about 29 m between them on a two-lane street and 41 m where the lanes
+step 7 m sideways, half off each road, never more than 40 m off one, and more off the other where one is short. The two ways
+cross, so the junction gets traffic lights by itself, actuated where only the two roads meet; so does a junction of three or
+more roads of different sides. A control the player sets there wins, a level crossing keeps its own, and a roundabout's nodes
+keep the rule of the ring. A one-way road, a footpath and a cycle track have no side to change and just go on.
+
 A junction's surface stops at its kerbs (#1126, #1127, #1131;
 `JunctionCorners`, `RoadMeshBuilder.Corners.cs`). Between two arms at a
 sharp angle the kerbs run on until they meet, at a nose, and the space
@@ -1701,7 +1709,9 @@ above the footway, behind a kerb, from the circle's centre to the inner edge
 of the apron, so the island closes into a disc.
 
 Traffic goes round anticlockwise where it drives on the right and clockwise
-where it drives on the left, the footway always outside. Each ring segment
+where it drives on the left (by the area the ring's centre lies in, #1729), the footway always outside. A standing ring whose
+side is changed is turned round where it is (`RoadNetworkEditor.TurnRingsRound`): its roads and kerbs stay, its lanes run the
+other way. Each ring segment
 spans at most a quarter turn (a cubic Bezier is then a circle to 0.03 %), so
 bend nodes are added between roads that join far apart.
 
@@ -2139,7 +2149,7 @@ lorry button goes round the same orders for one road.
   closed roads, with their lengths. Clicking a row takes up the brush with it.
 - **Signs** stand where a road's order starts: the route sign, no through
   lorries, no lorries (`JunctionFurniturePresenter`, `LorryBans.NeedsSign`),
-  behind the speed sign and mirrored where traffic keeps left.
+  behind the speed sign and mirrored on roads where traffic keeps left.
 
 How the lanes and routes read the orders is in
 [design/TRAFFIC.md](design/TRAFFIC.md), "Lorry bans".
@@ -3084,7 +3094,7 @@ kerb and a closed sign at both ends. The closed strips lie dug up to their
 gravel bed: during a rebuild and repairs, and for the first half of a new
 road's construction, whose surface is then laid. When the works go over to the
 other half, all of it does. `RoadWorksLayout` (Core, tested without the game)
-says what stands where, and mirrors the signs where traffic keeps left.
+says what stands where, and mirrors the signs on a road where traffic keeps left.
 Nothing is drawn in tunnels or on railway track.
 
 Each segment under works has a `RoadWorks` component (kind, start, days,

@@ -104,6 +104,38 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARingTurnedRoundStaysWhereItIsAndKeepsItsSideWhenRedesigned()
+        {
+            // #1729: the other side is set on one of its segments.
+            Crossroads();
+            Assert.That(Build(float3.zero, RoundaboutSize.SingleLane, out _), Is.True);
+            var before = Ring();
+            Assert.That(before.Any(s => RoundaboutDesign.RunsBack(s.section)), Is.False);
+            TrafficSides left = SegmentSides.OfMap;
+            left.Road = TrafficSide.Left;
+            Assert.That(RoadNetworkEditor.TurnRingsRound(Em, new[] { (before[2].entity, left) }), Is.EqualTo(4), "all of the ring");
+            AssertRing(RoundaboutSize.SingleLane);
+            var after = Ring();
+            Assert.That(after.Select(s => s.entity), Is.EquivalentTo(before.Select(s => s.entity)));
+            foreach (var (entity, data, section) in after)
+            {
+                Assert.That(RoundaboutDesign.RunsBack(section), Is.True);
+                Assert.That(SegmentSides.Of(Em, entity).Road, Is.EqualTo(TrafficSide.Left));
+                Assert.That(data.Curve.A, Is.EqualTo(before.Single(b => b.entity == entity).data.Curve.A));
+            }
+
+            Assert.That(RoadNetworkEditor.TurnRingsRound(Em, new[] { (before[0].entity, left) }), Is.Zero, "it keeps left already");
+            Assert.That(Build(float3.zero, RoundaboutSize.TwoLane, out _), Is.True);
+            AssertRing(RoundaboutSize.TwoLane);
+            foreach (var (entity, data, section) in Ring())
+            {
+                Assert.That(SegmentSides.Of(Em, entity).Road, Is.EqualTo(TrafficSide.Left));
+                bool anticlockwise = data.Curve.A.x * data.Curve.D.z - data.Curve.A.z * data.Curve.D.x > 0f;
+                Assert.That(anticlockwise, Is.EqualTo(RoundaboutDesign.RunsBack(section)), "clockwise, as traffic that keeps left goes round");
+            }
+        }
+
+        [Test]
         public void ThereAndBackAgainLeavesTheRoadsAsTheyWere()
         {
             Crossroads();

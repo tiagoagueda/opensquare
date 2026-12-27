@@ -137,7 +137,7 @@ namespace OpenSquare.UI
             row.Add(Ui.Box("os-grow"));
             CrossSection section = context.Section;
             row.Add(LaneEditorHud.LaneButton("file-up", Translations.Mark("Save this road to My content: it joins the road menu, ready to share"),
-                false, true, () => Export(section)));
+                false, true, () => Export(section, context.Side)));
             return row;
         }
 
@@ -145,18 +145,17 @@ namespace OpenSquare.UI
         /// Saves the road into <c>player.&lt;player&gt;.my-content</c> and commits it, puts it in the Roads menu at once and copies it
         /// as a preset file; or says why it could not.
         /// </summary>
-        static void Export(CrossSection section)
+        static void Export(CrossSection section, TrafficSide side)
         {
             // The first save asks what to call the player's content, which is shared with whatever they share.
-            if (PlayerContent.IsNamed(ModPaths.UserModsFolder)) ExportAs(section, null);
-            else ContentNameDialog.Open(name => ExportAs(section, name));
+            if (PlayerContent.IsNamed(ModPaths.UserModsFolder)) ExportAs(section, side, null);
+            else ContentNameDialog.Open(name => ExportAs(section, side, name));
         }
 
-        static void ExportAs(CrossSection section, string playerName)
+        static void ExportAs(CrossSection section, TrafficSide side, string playerName)
         {
             // TRANSLATORS: A text in the lane editor kerbs. Short text: keep the translation short too
             string name = string.IsNullOrEmpty(section.Name) ? Translations.T("Custom road") : Translations.T(section.Name);
-            TrafficSide side = GameSetup.Current.TrafficSides.Road;
             var problems = new List<string>();
 
             // Checked as a package's preset would be before anything is written.

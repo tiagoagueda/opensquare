@@ -148,12 +148,11 @@ namespace OpenSquare.Presentation.Roads
             m_Models.Clear();
             m_Beds.Clear();
             StretchCount = PropCount = 0;
-            bool leftHand = GameSetup.Current?.TrafficSides.Road == TrafficSide.Left;
             var keys = new uint[6];
             keys[(int)RoadWorksPropKind.Cone] = Key(RegionKitCatalog.Model("traffic_cone", ConeModel));
             keys[(int)RoadWorksPropKind.Barrier] = Key(RegionKitCatalog.Model("works_barrier", BarrierModel));
             keys[(int)RoadWorksPropKind.PedestrianBarrier] = Key(RegionKitCatalog.Model("pedestrian_barrier", PedestrianBarrierModel));
-            keys[(int)RoadWorksPropKind.WorksSign] = Key(RegionKitCatalog.Model("road_works", leftHand ? WorksSignLeftModel : WorksSignModel));
+            uint worksLeft = Key(RegionKitCatalog.Model("road_works", WorksSignLeftModel)), worksRight = Key(RegionKitCatalog.Model("road_works", WorksSignModel));
             keys[(int)RoadWorksPropKind.NoEntrySign] = Key(RegionKitCatalog.Model("no_entry", NoEntryModel));
             keys[(int)RoadWorksPropKind.RoadClosedSign] = Key(RegionKitCatalog.Model("road_closed", RoadClosedModel));
             foreach (Entity e in entities)
@@ -161,6 +160,8 @@ namespace OpenSquare.Presentation.Roads
                 RoadWorks works = em.GetComponentData<RoadWorks>(e);
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 if (section == null || section.Network != TrackNetwork.Road || section.Lanes.Count == 0) continue;
+                bool leftHand = SegmentSides.Of(em, e).Road == TrafficSide.Left; // #1729
+                keys[(int)RoadWorksPropKind.WorksSign] = leftHand ? worksLeft : worksRight;
                 RoadSegment road = em.GetComponentData<RoadSegment>(e);
                 float t0 = road.StartT, t1 = road.EndT, length = road.Length * (t1 - t0);
                 var widths = new List<float>();

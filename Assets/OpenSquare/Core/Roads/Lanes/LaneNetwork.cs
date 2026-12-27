@@ -25,6 +25,9 @@ namespace OpenSquare.Core.Roads.Lanes
             public float EndTrim;
             public CrossSection Section;
 
+            /// <summary>The sides its traffic keeps to where they are its own (#1729, <see cref="SegmentSides"/>); null for the map's.</summary>
+            public TrafficSides? Sides;
+
             /// <summary>
             /// The segment runs in a road tunnel: its traffic keeps to its lanes and
             /// keeps longer gaps (<see cref="Underground.TunnelRules"/>). The whole
@@ -97,6 +100,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The track trams keep to on a road with track both ways; normally the road's side.</summary>
         public TrafficSide TramSide = TrafficSide.Right;
 
+        /// <summary>The side traffic keeps to on a segment (#1729).</summary>
+        public TrafficSide SideOf(Segment segment) => segment.Sides?.Road ?? Side;
+
+        /// <summary>The track trams keep to on a segment (#1729).</summary>
+        public TrafficSide TramSideOf(Segment segment) => segment.Sides?.Tram ?? TramSide;
+
         /// <summary>The <c>RoadNetwork.Version</c> this input was read from.</summary>
         public uint RoadVersion;
 
@@ -135,6 +144,8 @@ namespace OpenSquare.Core.Roads.Lanes
                     }, atStart ? s.Section : s.Section.Reversed())); // tram corners (#1258)
                 }
             }
+
+            for (int n = 0; n < Nodes.Count; n++) LaneNetworkBuilder.AddSides(this, endsAt[n], armsAt[n]); // roads that change side (#1729)
 
             for (int n = 0; n < Nodes.Count; n++)
             {
@@ -179,7 +190,16 @@ namespace OpenSquare.Core.Roads.Lanes
     public sealed class LaneNetwork
     {
         public uint RoadVersion;
+
+        /// <summary>The map's side; <see cref="SideOf"/> tells a segment's.</summary>
         public TrafficSide Side;
+
+        /// <summary>The side traffic keeps to on each input segment (#1729); null where every one has the map's.</summary>
+        public TrafficSide[] SegmentSides;
+
+        /// <summary>The side traffic keeps to on an input segment (#1729).</summary>
+        public TrafficSide SideOf(int segment) =>
+            SegmentSides != null && segment >= 0 && segment < SegmentSides.Length ? SegmentSides[segment] : Side;
 
         public NetLane[] Lanes;
         public NetTurn[] Turns;

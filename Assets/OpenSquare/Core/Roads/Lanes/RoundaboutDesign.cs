@@ -215,6 +215,15 @@ namespace OpenSquare.Core.Roads.Lanes
             section != null && section.Id != null && section.Id.StartsWith(PresetPrefix, System.StringComparison.Ordinal);
 
         /// <summary>
+        /// A ring segment's cross-section with its traffic going the other way round on the same lanes (#1729): the island
+        /// stays where it is, on the drivers' other hand, so the lanes' arrows change hands with it.
+        /// </summary>
+        public static CrossSection TurnedRound(CrossSection ring) => ring.Mirrored().Reversed();
+
+        /// <summary>Whether a ring segment's traffic runs from its end to its start: one turned round (<see cref="TurnedRound"/>), as rings are built the way they run.</summary>
+        public static bool RunsBack(CrossSection ring) => IsRing(ring) && ring.Count(LaneType.Driving, LaneDirection.Backward) > 0;
+
+        /// <summary>
         /// Traffic goes round anticlockwise seen from above where it drives on the
         /// right, clockwise where it drives on the left; either way the kerb-side
         /// (outside) is on the driver's near side.
