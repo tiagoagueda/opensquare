@@ -194,7 +194,7 @@ namespace OpenSquare.Tests
             Assert.That(BoreLines.Refusal(Set(BoreLine.HighVoltage), metro, Rules), Does.Contain("railway"));
             Assert.That(BoreLines.Refusal(Set(BoreLine.HighVoltage), WithServiceBore(railway), Rules), Is.Null);
 
-            // The Channel Tunnel's power link: a cable of the grid in the service bore between two railway bores.
+            // The game's stand-in for the Channel Tunnel's power link (#1756): a cable of the grid in the service bore between two railway bores.
             Assert.That(BoreLines.Refusal(Set(BoreLine.Transmission), railway, Rules), Does.Contain("transmission cable"));
             Assert.That(BoreLines.Refusal(Set(BoreLine.Transmission, BoreLine.Fibre, BoreLine.Water), WithServiceBore(railway), Rules), Is.Null);
             Assert.That(BoreLines.Refusal(Set(BoreLine.Transmission, BoreLine.HighVoltage), WithServiceBore(railway), Rules), Does.Contain("cables"),

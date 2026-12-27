@@ -432,10 +432,14 @@ service bore."), and the build command refuses what the tool refuses.
 - A **transmission cable** (the national grid's 220 kV) lies apart from all
   traffic too, for its heat and for what a fault lets loose: in a service
   bore, or under the sidewalk of a road tunnel, as such cables are laid in
-  real road tunnels. A plain box's gallery is too narrow for it. This is
-  the Channel Tunnel's power link: a cable through the service tunnel
-  between the two railway bores. The rules have no direct-current cable, so
-  the link is the alternating-current cable of the utility catalogue.
+  real road tunnels. A plain box's gallery is too narrow for it. It stands
+  in for the Channel Tunnel's power link until the game has a
+  direct-current cable (issue #1756). The real link, ElecLink (1,000 MW of
+  direct current at ±320 kV, in service since 2022), runs through the
+  north running tunnel, fixed to its wall beside the trains, not through
+  the service tunnel. The game's stand-in is the 220 kV alternating-current
+  cable of the utility catalogue, and by the rule above it lies in the
+  service bore between the two railway bores.
 - A **60 kV cable** may lie beside a road's traffic or a foot tunnel's, but
   not beside a railway's, metro's or tram's track, whose signalling and
   rails it disturbs: there it needs the service bore or the gallery.
