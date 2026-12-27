@@ -17394,6 +17394,24 @@ msgstr ""
 msgid "{0} hundred million"
 msgstr ""
 
+#. Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of lakhs (1,00,000, five zeros). "8.4 lakh" is 8,40,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} lakh"
+msgstr ""
+
+#. Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of crores (1,00,00,000, seven zeros). "1.2 crore" is 1,20,00,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} crore"
+msgstr ""
+
+#. Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of lakhs of crores (twelve zeros). "1.2 lakh crore" is 1,20,000 crore. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} lakh crore"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
 #, csharp-format
 msgctxt "unit"
@@ -19306,6 +19324,10 @@ msgstr "离站台边缘太近：需留出供人通行的空间。"
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Does not fit on the platform."
 msgstr "站台上放不下。"
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PresetLayout.cs
+msgid "The track is too far below or above the street here for this station's escalators."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationBox.cs
 #: Assets/OpenSquare/Core/Underground/UndergroundStations.cs
@@ -24455,6 +24477,11 @@ msgstr "管线"
 
 #. A text in the underground view. Short text: keep the translation short too
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
+msgid "Foundations of a monorail"
+msgstr ""
+
+#. A text in the underground view. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 msgid "Foundations of a bridge"
 msgstr ""
 
@@ -27383,6 +27410,10 @@ msgstr "一辆卡车的货物在隧道内燃烧，损坏了 {0} 的衬砌。隧�
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
 msgid "Runs into what a landmark keeps below ground."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
+msgid "Runs into the foundations of a monorail."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
@@ -34958,7 +34989,7 @@ msgstr "地下：{0} 段管线，{1} 个地下室，{2} 个地下停车场，{3}
 #. Console output in the underground console commands. {0} is the count
 #: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
 #, csharp-format
-msgid "Foundations of bridges: {0}."
+msgid "Foundations of bridges and monorails: {0}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
@@ -75435,6 +75466,13 @@ msgstr "日本廊桥"
 msgid "Long Biên Bridge"
 msgstr "龙编桥"
 
+#. name of the landmark core.landmarks-south-east-asia/blueprints/long-bien-bridge-1902, which stands as one in several pieces.
+#. name of the asset core.landmarks-south-east-asia/long-bien-bridge-1902.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/long-bien-bridge-1902.json
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge-1902/asset.toml
+msgid "Long Biên Bridge (1902)"
+msgstr ""
+
 #. name of the landmark core.landmarks-south-east-asia/blueprints/masjid-sultan, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/masjid-sultan.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/masjid-sultan.json
@@ -75540,6 +75578,11 @@ msgstr "会安古城一条小溪上的廊式人行桥，人称日本桥：长 18
 
 #. description of the asset core.landmarks-south-east-asia/long-bien-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge/asset.toml
+msgid "Hanoi's steel bridge over the Red River, about 1.7 km long, opened in 1902 and seen as it stands since the war. Bombs brought down many of its spans in 1967 and 1972; since March 1973 low, plain girders on extra piers fill the gaps between the cantilever trusses that still stand. A metre-gauge railway runs through the middle, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/long-bien-bridge-1902.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge-1902/asset.toml
 msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long, as it was built: 19 spans, long and short by turns, their trusses highest over the piers. A metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
 msgstr ""
 
@@ -78034,8 +78077,8 @@ msgstr "低地板有轨电车，标准轨"
 
 #. description of the asset core.region-africa/af-low-floor-tram.
 #: Assets/StreamingAssets/Packages/core.region-africa/assets/af-low-floor-tram/asset.toml
-msgid "A 31 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge."
-msgstr "一辆 31 m 五模块低地板有轨电车，用于东非大城市新建的街道线路，750 V 直流，标准轨。"
+msgid "A 32.5 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge."
+msgstr ""
 
 #. name of the asset core.region-africa/af-maisonettes.
 #: Assets/StreamingAssets/Packages/core.region-africa/assets/af-maisonettes/asset.toml
@@ -87685,8 +87728,8 @@ msgstr "低地板有轨电车，东南亚"
 
 #. description of the asset core.region-south-east-asia/sea-tram.
 #: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-tram/asset.toml
-msgid "A 27 m three-section low-floor tram, air-conditioned, 750 V on standard gauge."
-msgstr "一辆 27 m 三模块低地板有轨电车，带空调，750 V，标准轨。"
+msgid "A 26 m three-section low-floor tram, air-conditioned, 750 V on standard gauge."
+msgstr ""
 
 #. name of the asset core.region-south-east-asia/sea-tube-house.
 #: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-tube-house/asset.toml
@@ -95231,6 +95274,12 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "A 31 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge."
+#~ msgstr "一辆 31 m 五模块低地板有轨电车，用于东非大城市新建的街道线路，750 V 直流，标准轨。"
+
+#~ msgid "A 27 m three-section low-floor tram, air-conditioned, 750 V on standard gauge."
+#~ msgstr "一辆 27 m 三模块低地板有轨电车，带空调，750 V，标准轨。"
 
 #~ msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
 #~ msgstr "悉尼横跨海港的拱桥，1932 年通车：长 1,149 m、宽 51.7 m，拱跨 503 m，在高 89 m 的桥塔之间高出水面 134 m。桥上有布拉德菲尔德公路（北行四车道、南行两车道）、卡希尔高速公路的两条南行车道、铁路的两条轨道（1.5 kV 直流），西侧为自行车道，东侧为人行道。"

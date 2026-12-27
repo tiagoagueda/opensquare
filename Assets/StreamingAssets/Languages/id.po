@@ -17394,6 +17394,24 @@ msgstr ""
 msgid "{0} hundred million"
 msgstr ""
 
+#. Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of lakhs (1,00,000, five zeros). "8.4 lakh" is 8,40,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} lakh"
+msgstr ""
+
+#. Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of crores (1,00,00,000, seven zeros). "1.2 crore" is 1,20,00,000. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} crore"
+msgstr ""
+
+#. Used only in Hindi, Bengali and the other languages that count in lakhs and crores (in any other language copy the English). A short number: {0} is a number of lakhs of crores (twelve zeros). "1.2 lakh crore" is 1,20,000 crore. Shown in small places: use the shortest form
+#: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
+#, csharp-format
+msgid "{0} lakh crore"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Setup/DisplayUnits.cs
 #, csharp-format
 msgctxt "unit"
@@ -19306,6 +19324,10 @@ msgstr "Terlalu dekat dengan tepi peron: orang butuh ruang untuk lewat."
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "Does not fit on the platform."
 msgstr "Tidak muat di peron."
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PresetLayout.cs
+msgid "The track is too far below or above the street here for this station's escalators."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationBox.cs
 #: Assets/OpenSquare/Core/Underground/UndergroundStations.cs
@@ -24455,6 +24477,11 @@ msgstr "Saluran utilitas"
 
 #. A text in the underground view. Short text: keep the translation short too
 #: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
+msgid "Foundations of a monorail"
+msgstr ""
+
+#. A text in the underground view. Short text: keep the translation short too
+#: Assets/OpenSquare/Presentation/Underground/UndergroundView.cs
 msgid "Foundations of a bridge"
 msgstr ""
 
@@ -27383,6 +27410,10 @@ msgstr "Muatan truk terbakar di terowongan dan merusak {0} lapisannya. Terowonga
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
 msgid "Runs into what a landmark keeps below ground."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
+msgid "Runs into the foundations of a monorail."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundIndex.cs
@@ -34958,7 +34989,7 @@ msgstr "Di bawah tanah: {0} potongan saluran utilitas, {1} basemen, {2} parkir b
 #. Console output in the underground console commands. {0} is the count
 #: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
 #, csharp-format
-msgid "Foundations of bridges: {0}."
+msgid "Foundations of bridges and monorails: {0}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
@@ -75435,6 +75466,13 @@ msgstr "Jembatan Beratap Jepang"
 msgid "Long Biên Bridge"
 msgstr "Jembatan Long Biên"
 
+#. name of the landmark core.landmarks-south-east-asia/blueprints/long-bien-bridge-1902, which stands as one in several pieces.
+#. name of the asset core.landmarks-south-east-asia/long-bien-bridge-1902.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/long-bien-bridge-1902.json
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge-1902/asset.toml
+msgid "Long Biên Bridge (1902)"
+msgstr ""
+
 #. name of the landmark core.landmarks-south-east-asia/blueprints/masjid-sultan, which stands as one in several pieces.
 #. name of the asset core.landmarks-south-east-asia/masjid-sultan.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/blueprints/masjid-sultan.json
@@ -75540,6 +75578,11 @@ msgstr "Jembatan penyeberangan beratap di atas sungai kecil di kota tua Hội An
 
 #. description of the asset core.landmarks-south-east-asia/long-bien-bridge.
 #: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge/asset.toml
+msgid "Hanoi's steel bridge over the Red River, about 1.7 km long, opened in 1902 and seen as it stands since the war. Bombs brought down many of its spans in 1967 and 1972; since March 1973 low, plain girders on extra piers fill the gaps between the cantilever trusses that still stand. A metre-gauge railway runs through the middle, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
+msgstr ""
+
+#. description of the asset core.landmarks-south-east-asia/long-bien-bridge-1902.
+#: Assets/StreamingAssets/Packages/core.landmarks-south-east-asia/assets/long-bien-bridge-1902/asset.toml
 msgid "Hanoi's steel cantilever truss bridge over the Red River, opened in 1902, about 1.7 km long, as it was built: 19 spans, long and short by turns, their trusses highest over the piers. A metre-gauge railway runs through the middle of its trusses, with a one-lane road each side of it, for motorcycles, bicycles and pedestrians, where traffic keeps to the left, and a footway on the outside of each road."
 msgstr ""
 
@@ -78034,8 +78077,8 @@ msgstr "Trem lantai rendah, sepur standar"
 
 #. description of the asset core.region-africa/af-low-floor-tram.
 #: Assets/StreamingAssets/Packages/core.region-africa/assets/af-low-floor-tram/asset.toml
-msgid "A 31 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge."
-msgstr "Trem lantai rendah lima seksi 31 m untuk jalur jalan baru di kota-kota besar Afrika Timur, 750 V DC, sepur standar."
+msgid "A 32.5 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge."
+msgstr ""
 
 #. name of the asset core.region-africa/af-maisonettes.
 #: Assets/StreamingAssets/Packages/core.region-africa/assets/af-maisonettes/asset.toml
@@ -87685,8 +87728,8 @@ msgstr "Trem lantai rendah, Asia Tenggara"
 
 #. description of the asset core.region-south-east-asia/sea-tram.
 #: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-tram/asset.toml
-msgid "A 27 m three-section low-floor tram, air-conditioned, 750 V on standard gauge."
-msgstr "Trem lantai rendah tiga seksi 27 m, ber-AC, 750 V di sepur standar."
+msgid "A 26 m three-section low-floor tram, air-conditioned, 750 V on standard gauge."
+msgstr ""
 
 #. name of the asset core.region-south-east-asia/sea-tube-house.
 #: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-tube-house/asset.toml
@@ -95231,6 +95274,12 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "A 31 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge."
+#~ msgstr "Trem lantai rendah lima seksi 31 m untuk jalur jalan baru di kota-kota besar Afrika Timur, 750 V DC, sepur standar."
+
+#~ msgid "A 27 m three-section low-floor tram, air-conditioned, 750 V on standard gauge."
+#~ msgstr "Trem lantai rendah tiga seksi 27 m, ber-AC, 750 V di sepur standar."
 
 #~ msgid "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a footway on its east."
 #~ msgstr "Jembatan lengkung Sydney yang melintasi pelabuhan, dibuka pada 1932: panjang 1.149 m dan lebar 51,7 m, lengkungnya membentang 503 m dan menjulang 134 m di atas air di antara pilon setinggi 89 m. Jembatan ini membawa Bradfield Highway (empat lajur ke utara, dua ke selatan), dua lajur arah selatan Cahill Expressway, dua jalur rel kereta (1,5 kV DC), jalur sepeda di sisi baratnya, dan jalur pejalan kaki di sisi timurnya."
