@@ -234,5 +234,104 @@ namespace OpenSquare.Tests
             int both = TunnelLaneChanges.Days(Rules, DigMethod.CutAndCover, DigClass.Soil, true, true, 2000f, false, true, Rates);
             Assert.That(both, Is.EqualTo(Math.Max(TunnelRenewal.Days(Rules, 2000f, false), TunnelSidewalkRules.WidenDays(DigMethod.CutAndCover, DigClass.Soil, 2000f, false, Rates))), "the longer of the two");
         }
+
+        // ---- a tunnel that stays as it was dug before every strip counted (#1744) ----
+
+        /// <summary>A road by today's rule: all it carries between its outermost lanes, and each sidewalk with the strips between it and the lanes.</summary>
+        static RoadTunnelNeeds Carrying(int lanes, float width, float carried, float left, float right) =>
+            new RoadTunnelNeeds { Lanes = lanes, LaneWidth = width, Clearance = 4.7f, Divided = lanes >= 4, WalkLeft = left, WalkRight = right, Carried = carried, CarriedEachWay = carried * 0.5f };
+
+        // A street with 2.2 m of parking between each lane and its 2.5 m sidewalk: dug for its lanes and sidewalks alone.
+        static TunnelSection DugBefore => Bores(Road(2, 3.25f, 2.5f, 2.5f));
+        static TunnelSection CarriedToday => Bores(Carrying(2, 3.25f, 6.5f, 4.7f, 4.7f));
+
+        [Test]
+        public void ATunnelDugBeforeHoldsTheStripsItCarries()
+        {
+            Assert.That(CarriedToday.InnerWidth - DugBefore.InnerWidth, Is.EqualTo(4.4f).Within(0.051f), "the parking nobody paid a bore for");
+
+            // The parking becomes trees: nothing of the bore changes, and the tunnel stays as it was dug.
+            TunnelBoreChange same = TunnelLaneChanges.ChangePinned(DugBefore, CarriedToday, CarriedToday, DugBefore);
+            Assert.That(same.Grows, Is.False);
+            Assert.That(TunnelLaneChanges.Same(same.After, DugBefore), Is.True);
+            Assert.That(same.Keep.Pinned, Is.True, "still measured by the rule of then");
+            Assert.That(same.Keep.Kept, Is.False, "its bores are what that rule gives its lanes");
+            Assert.That(TunnelLaneChanges.Kind(same, CarriedToday, 0), Is.EqualTo(TunnelLaneChangeKind.Same));
+        }
+
+        [Test]
+        public void NarrowerLanesLeaveATunnelDugBeforeAsItIs()
+        {
+            TunnelSection needed = Bores(Carrying(2, 3f, 6f, 4.7f, 4.7f)), asBefore = Bores(Road(2, 3f, 2.5f, 2.5f));
+            TunnelBoreChange change = TunnelLaneChanges.ChangePinned(DugBefore, CarriedToday, needed, asBefore);
+            Assert.That(change.Grows, Is.False, "though today's rule would give these lanes more than the bore that is dug");
+            Assert.That(needed.InnerWidth, Is.GreaterThan(DugBefore.InnerWidth + 3f));
+            Assert.That(TunnelLaneChanges.Kind(change, needed, 0), Is.EqualTo(TunnelLaneChangeKind.Fits));
+            Assert.That(TunnelLaneChanges.Same(change.After, DugBefore), Is.True, "the bore stays as dug");
+            Assert.That(change.Keep.Pinned, Is.True);
+            Assert.That(change.Keep.Kept, Is.True, "more than the rule of then gives the narrower lanes: remembered");
+            Assert.That(change.Keep.InnerWidth, Is.EqualTo(DugBefore.InnerWidth));
+            Assert.That(TunnelLaneChanges.WidenCents(DigMethod.CutAndCover, DigClass.Soil, DugBefore, change.After, 300f, true, Rates), Is.EqualTo(0), "nothing is billed");
+        }
+
+        [Test]
+        public void MoreThanATunnelDugBeforeHoldsIsWorksFromTheBoreAsDug()
+        {
+            // A cycle lane each way beside the parking: 3 m more than it carries.
+            TunnelSection needed = Bores(Carrying(2, 3.25f, 13.9f, 2.5f, 2.5f));
+            TunnelBoreChange change = TunnelLaneChanges.ChangePinned(DugBefore, CarriedToday, needed, DugBefore);
+            Assert.That(change.Grows, Is.True);
+            Assert.That(TunnelLaneChanges.Kind(change, needed, 0), Is.EqualTo(TunnelLaneChangeKind.Works));
+            Assert.That(TunnelLaneChanges.Same(change.After, needed), Is.True, "as wide as today's rule gives the new lanes");
+            Assert.That(change.Keep.Pinned, Is.False, "from now on as any other tunnel");
+            Assert.That(change.Keep.Kept, Is.False);
+            long fromDug = TunnelLaneChanges.WidenCents(DigMethod.CutAndCover, DigClass.Soil, DugBefore, change.After, 300f, false, Rates);
+            long fromCarried = TunnelLaneChanges.WidenCents(DigMethod.CutAndCover, DigClass.Soil, CarriedToday, change.After, 300f, false, Rates);
+            Assert.That(fromDug, Is.GreaterThan(fromCarried), "the works start at the bore that is dug, not at the one today's rule would have dug");
+        }
+
+        [Test]
+        public void LanesWhereATunnelDugBeforeHadOtherStripsAreWorks()
+        {
+            // The parking becomes two more traffic lanes: no wider across, but the rule of then gave four lanes a wider bore.
+            TunnelSection dug = Bores(Road(2, 3.25f, 2.5f, 2.5f)), carried = Bores(Carrying(2, 3.25f, 6.5f, 5.25f, 5.25f));
+            TunnelSection needed = Bores(Carrying(4, 3f, 12f, 2.5f, 2.5f)), asBefore = Bores(Road(4, 3f, 2.5f, 2.5f));
+            Assert.That(TunnelLaneChanges.Holds(carried, needed), Is.True, "they fit where the parking was");
+            TunnelBoreChange change = TunnelLaneChanges.ChangePinned(dug, carried, needed, asBefore);
+            Assert.That(change.Grows, Is.True);
+            Assert.That(TunnelLaneChanges.Holds(change.After, needed), Is.True);
+            Assert.That(change.Keep.Pinned, Is.False);
+        }
+
+        [Test]
+        public void ATunnelDugBeforeWhoseBoresHoldItsLanesByTodaysRuleIsAsAnyOther()
+        {
+            // No strips between its lanes and sidewalks: both rules give it the same bore.
+            TunnelSection dug = Bores(Road(2, 3.5f, 2.5f, 2.5f)), carried = Bores(Carrying(2, 3.5f, 7f, 2.5f, 2.5f));
+            Assert.That(TunnelLaneChanges.Same(dug, carried), Is.True);
+            TunnelSection needed = Bores(Carrying(2, 3f, 6f, 2.5f, 2.5f));
+            TunnelBoreChange narrower = TunnelLaneChanges.ChangePinned(dug, carried, needed, Bores(Road(2, 3f, 2.5f, 2.5f)));
+            Assert.That(narrower.Grows, Is.False);
+            Assert.That(narrower.Keep.Pinned, Is.False);
+            Assert.That(narrower.Keep.Kept, Is.True, "the bores stay as dug, as in any tunnel");
+            Assert.That(narrower.Keep.InnerWidth, Is.EqualTo(dug.InnerWidth));
+        }
+
+        [Test]
+        public void AChangeInATunnelOfTodaysRuleIsToldAsBefore()
+        {
+            TunnelSection two = Bores(Road(2)), four = Bores(Road(4));
+            foreach ((TunnelSection dug, TunnelSection needed) in new[] { (two, two), (four, two), (two, four) })
+            {
+                TunnelBoreChange change = TunnelLaneChanges.Change(dug, needed);
+                TunnelSection after = TunnelLaneChanges.Cover(dug, needed);
+                Assert.That(TunnelLaneChanges.Same(change.After, after), Is.True);
+                Assert.That(TunnelLaneChanges.Same(change.Held, dug), Is.True);
+                Assert.That(change.Keep.Pinned, Is.False);
+                Assert.That(change.Keep.Kept, Is.EqualTo(TunnelLaneChanges.Kept(after, needed).Kept));
+                Assert.That(TunnelLaneChanges.Kind(change, needed, 0), Is.EqualTo(TunnelLaneChanges.Kind(dug, needed, after, 0)));
+                Assert.That(TunnelLaneChanges.Kind(change, needed, 1), Is.EqualTo(TunnelLaneChangeKind.Works));
+            }
+        }
     }
 }

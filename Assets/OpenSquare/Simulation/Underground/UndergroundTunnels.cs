@@ -309,11 +309,13 @@ namespace OpenSquare.Simulation.Underground
         /// carries inside is (<see cref="TunnelStrips"/>): the bore is dug and priced for every strip in it. With
         /// <paramref name="sidewalks"/> the road's sidewalks too, where its tunnel can keep them (#1744), and the
         /// strips between them and the lanes. <paramref name="lanesOnly"/>: the traffic lanes alone, to tell what
-        /// the other strips add.
+        /// the other strips add. <paramref name="before"/>: by the rule of before every strip counted
+        /// (<see cref="TunnelStrips.Before"/>), for a tunnel that stays as it was dug then (<see cref="TunnelDugBore.Pinned"/>).
         /// </summary>
-        public static RoadTunnelNeeds NeedsOf(CrossSection section, bool sidewalks = false, bool lanesOnly = false)
+        public static RoadTunnelNeeds NeedsOf(CrossSection section, bool sidewalks = false, bool lanesOnly = false, bool before = false)
         {
-            TunnelCarried carried = lanesOnly ? default : TunnelStrips.Of(section, sidewalks && HasSidewalks(section));
+            bool walks = sidewalks && HasSidewalks(section);
+            TunnelCarried carried = lanesOnly ? default : before ? TunnelStrips.Before(section, walks) : TunnelStrips.Of(section, walks);
             int lanes = 0;
             float width = 0f;
             foreach (LaneSpec lane in section.Lanes)
@@ -388,12 +390,12 @@ namespace OpenSquare.Simulation.Underground
         /// with <paramref name="sidewalks"/> wide enough for the road's sidewalks (#1744).
         /// </summary>
         public static TunnelSection SectionOf(CrossSection section, DigMethod method, TunnelLayout layout, float length, DigClass ground,
-            TunnelForm form = TunnelForm.Plain, bool sidewalks = false)
+            TunnelForm form = TunnelForm.Plain, bool sidewalks = false, bool before = false)
         {
-            RoadTunnelNeeds needs = NeedsOf(section, sidewalks);
+            RoadTunnelNeeds needs = NeedsOf(section, sidewalks, before: before);
             needs.JetFans = HasFans(section, length);
             form = TunnelForms.Built(form);
-            return TunnelForms.Dress(Bores(section, needs, TunnelForms.ShapeOf(method, form), layout, length, ground, form), form, ground);
+            return TunnelForms.Dress(Bores(section, needs, TunnelForms.ShapeOf(method, form), layout, length, ground, form, before), form, ground);
         }
 
         /// <summary>
@@ -452,13 +454,14 @@ namespace OpenSquare.Simulation.Underground
         public static TunnelSection SectionOf(CrossSection section, in RoadTunnel how, float length) => how.Dug.Kept
             // Dug for more than its lanes need now (#1758): the bores stay as dug, and a form adds to them as it did.
             ? TunnelForms.Dress(DugBores(section, how, length), TunnelForms.Built(how.Form), DigClass.Soil)
-            : SectionOf(section, how.Method, how.Layout, length, DigClass.Soil, how.Form, TunnelSidewalkRules.Sized(how.Sidewalks));
+            // From a city saved before every strip counted (#1744): as it was dug, by the rule of then.
+            : SectionOf(section, how.Method, how.Layout, length, DigClass.Soil, how.Form, TunnelSidewalkRules.Sized(how.Sidewalks), how.Dug.Pinned);
 
         /// <summary>The cells of the other line in a shared box, without their own neighbour.</summary>
         static TunnelSection Neighbour(EntityManager em, Entity segment, float length)
         {
             RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
-            return SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, length, DigClass.Soil, sidewalks: TunnelSidewalkRules.Sized(how.Sidewalks));
+            return SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, length, DigClass.Soil, sidewalks: TunnelSidewalkRules.Sized(how.Sidewalks), before: how.Dug.Pinned);
         }
 
         /// <summary>Whether jet fans hang from the roof: long tunnels with exhaust in them, not a tram's or a path's (#1679).</summary>
@@ -510,12 +513,14 @@ namespace OpenSquare.Simulation.Underground
         /// a road or tram track by its lanes, on two decks when its <paramref name="form"/> is that and it may be.
         /// </summary>
         static TunnelSection Bores(CrossSection section, RoadTunnelNeeds road, TunnelShape shape, TunnelLayout layout, float length, DigClass ground,
-            TunnelForm form = TunnelForm.Plain)
+            TunnelForm form = TunnelForm.Plain, bool before = false)
         {
             if (UseOf(section) == TunnelUse.FootCycle)
             {
-                // All that lies between its strips for walking and cycling is inside too (#1744).
-                TunnelStrips.Path(section, out float walk, out float cycle);
+                // All that lies between its strips for walking and cycling is inside too (#1744); not in an underpass that stays as it was dug before.
+                float walk, cycle;
+                if (before) TunnelStrips.PathBefore(section, out walk, out cycle);
+                else TunnelStrips.Path(section, out walk, out cycle);
                 return TunnelLineProfiles.Path(walk, cycle, shape, length);
             }
 

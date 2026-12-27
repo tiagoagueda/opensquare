@@ -21,7 +21,8 @@ namespace OpenSquare.Tests
     /// <summary>
     /// The lanes of a road in a tunnel that stands (#1758): lanes its bores hold, lanes that need wider bores (tunnel
     /// works, priced and with the tunnel closed), narrower lanes that leave the bores as dug, what cannot be, the
-    /// lines it carries, and the save. And a separate path keeps to walking and cycling (#1759).
+    /// lines it carries, and the save. A separate path keeps to walking and cycling (#1759). And a tunnel from a
+    /// city saved before a bore was dug for every strip it carries stays as it was dug (#1744).
     /// </summary>
     public class TunnelLanesEcsTests
     {
@@ -96,13 +97,13 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>The street with its two traffic lanes 3 m wide, not 3.5 m.</summary>
-        static CrossSection Narrower(CrossSection street) => With(street, lanes =>
+        static CrossSection Narrower(CrossSection street, float width = 3f) => With(street, lanes =>
         {
             for (int i = 0; i < lanes.Count; i++)
             {
                 LaneSpec lane = lanes[i];
                 if (lane.Type != LaneType.Driving) continue;
-                lane.Width = 3f;
+                lane.Width = width;
                 lanes[i] = lane;
             }
         });
@@ -436,18 +437,20 @@ namespace OpenSquare.Tests
         // ---- the save -----------------------------------------------------------
 
         [Test]
-        public void TheBoresKeptAsDugAreSavedAndATunnelWithoutLeavesTheSectionOut()
+        public void TheBoresKeptAsDugAreSavedAndACityWithoutTunnelsLeavesTheSectionOut()
         {
-            Entity e = Tunnel();
-            CrossSection street = Section(e);
             var sections = new Core.Saving.SaveSection[] { new RoadSaveSection(), new TunnelSaveSection(), new TunnelBoresSaveSection() };
-            // Nothing kept: nothing written, so the section is left out and the city saves as it did before.
-            Assert.That(How(e).Dug.Kept, Is.False);
+            // No tunnel: nothing written, so the section is left out and the city saves as it did before.
+            Tunnel(road: true);
             Assert.That(Core.Saving.WorldSaver.Capture(Em, sections, new List<string>()).Exists(c => c.Id == "core.tunnel-bores"), Is.False);
 
+            NewWorld();
+            Entity e = Tunnel();
+            CrossSection street = Section(e);
             Assert.That(RoadNetworkEditor.SetCrossSection(Em, e, Narrower(street), TerraformContext.ScenarioEditor, out _, out _), Is.True);
             TunnelDugBore dug = How(e).Dug;
             Assert.That(dug.Kept, Is.True);
+            Assert.That(dug.Pinned, Is.False);
             float width = Width(e);
             using (var other = new World("Tunnel Lanes Load World"))
             {
@@ -458,23 +461,123 @@ namespace OpenSquare.Tests
                 using NativeArray<Entity> after = loaded.ToEntityArray(Allocator.Temp);
                 Assert.That(after.Length, Is.EqualTo(1));
                 RoadTunnel how = other.EntityManager.GetComponentData<RoadTunnel>(after[0]);
+                Assert.That(how.Dug.Pinned, Is.False);
                 Assert.That(how.Dug.Bores, Is.EqualTo(dug.Bores));
                 Assert.That(how.Dug.InnerWidth, Is.EqualTo(dug.InnerWidth));
                 Assert.That(how.Dug.OuterHeight, Is.EqualTo(dug.OuterHeight));
                 Assert.That(how.Dug.BoreSpacing, Is.EqualTo(dug.BoreSpacing));
                 Assert.That(UndergroundTunnels.SectionOf(SegmentCrossSection.Read(other.EntityManager, after[0]), how, Length).InnerWidth, Is.EqualTo(width).Within(1e-3f));
             }
+        }
 
-            // A save from before the section: the tunnel has the bores its lanes need.
+        // ---- tunnels from before every strip counted (#1744) ---------------------
+
+        /// <summary>The one tunnel of a world that was loaded.</summary>
+        static RoadTunnel Loaded(World world, out CrossSection section)
+        {
+            using EntityQuery loaded = world.EntityManager.CreateEntityQuery(typeof(RoadTunnel), typeof(RoadSegment));
+            using NativeArray<Entity> after = loaded.ToEntityArray(Allocator.Temp);
+            Assert.That(after.Length, Is.EqualTo(1));
+            section = SegmentCrossSection.Read(world.EntityManager, after[0]);
+            return world.EntityManager.GetComponentData<RoadTunnel>(after[0]);
+        }
+
+        [Test]
+        public void ATunnelFromASaveMadeBeforeEveryStripCountedStaysAsItWasDug()
+        {
+            Entity e = Tunnel(RoadPresets.LocalStreetParking);
+            RoadTunnel built = How(e);
+            CrossSection parking = Section(e);
+            float today = Width(e);
+            // What the rule of then gave it: its lanes and its sidewalks, without the parking between them.
+            float then = UndergroundTunnels.SectionOf(parking, built.Method, built.Layout, Length, DigClass.Soil, built.Form, sidewalks: true, before: true).InnerWidth;
+            Assert.That(today - then, Is.EqualTo(2 * 2.2f).Within(0.051f));
+
+            var sections = new Core.Saving.SaveSection[] { new RoadSaveSection(), new TunnelSaveSection(), new TunnelBoresSaveSection() };
             var before = new Core.Saving.SaveSection[] { new RoadSaveSection(), new TunnelSaveSection() };
+
+            // A save from before the section: the tunnel is marked, and has the bore it was dug with.
             using (var other = new World("Tunnel Lanes Old Save World"))
             {
                 Core.Saving.WorldSaver.Restore(other.EntityManager, Core.Saving.WorldSaver.Capture(Em, before, new List<string>()), sections, new List<string>());
-                using EntityQuery loaded = other.EntityManager.CreateEntityQuery(typeof(RoadTunnel));
-                using NativeArray<RoadTunnel> after = loaded.ToComponentDataArray<RoadTunnel>(Allocator.Temp);
-                Assert.That(after.Length, Is.EqualTo(1));
-                Assert.That(after[0].Dug.Kept, Is.False);
+                RoadTunnel how = Loaded(other, out CrossSection section);
+                Assert.That(how.Dug.Pinned, Is.True);
+                Assert.That(how.Dug.Kept, Is.False, "no sizes: worked out from its lanes by the rule of then");
+                Assert.That(UndergroundTunnels.SectionOf(section, how, Length).InnerWidth, Is.EqualTo(then).Within(1e-3f), "not the wider bore of today's rule");
+
+                // Saved again and loaded again, it is still so: the mark is in the save.
+                List<Core.Saving.SaveChunk> again = Core.Saving.WorldSaver.Capture(other.EntityManager, sections, new List<string>());
+                Assert.That(again.Exists(c => c.Id == "core.tunnel-bores"), Is.True);
+                using var third = new World("Tunnel Lanes Second Load World");
+                Core.Saving.WorldSaver.Restore(third.EntityManager, again, sections, new List<string>());
+                RoadTunnel twice = Loaded(third, out section);
+                Assert.That(twice.Dug.Pinned, Is.True);
+                Assert.That(UndergroundTunnels.SectionOf(section, twice, Length).InnerWidth, Is.EqualTo(then).Within(1e-3f));
             }
+
+            // A tunnel built by today's rule and saved with it is not marked: the section is in its save, without an entry.
+            using (var other = new World("Tunnel Lanes New Save World"))
+            {
+                List<Core.Saving.SaveChunk> saved = Core.Saving.WorldSaver.Capture(Em, sections, new List<string>());
+                Assert.That(saved.Exists(c => c.Id == "core.tunnel-bores"), Is.True, "written by every city with a tunnel");
+                Core.Saving.WorldSaver.Restore(other.EntityManager, saved, sections, new List<string>());
+                RoadTunnel how = Loaded(other, out CrossSection section);
+                Assert.That(how.Dug.Pinned, Is.False);
+                Assert.That(how.Dug.Kept, Is.False);
+                Assert.That(UndergroundTunnels.SectionOf(section, how, Length).InnerWidth, Is.EqualTo(today).Within(1e-3f), "the bore dug for every strip");
+            }
+        }
+
+        [Test]
+        public void ATunnelDugBeforeIsNotBilledAndLaterWorksStartAtItsBore()
+        {
+            Entity e = Tunnel(RoadPresets.LocalStreetParking);
+            CrossSection parking = Section(e);
+            float today = Width(e);
+            long upkeepToday = Upkeep(e, TunnelOperationsSystem.TunnelOf(Em, e));
+            Assert.That(UndergroundTunnels.PinAsDugBefore(Em), Is.EqualTo(1));
+            float then = Width(e);
+            Assert.That(today - then, Is.EqualTo(2 * 2.2f).Within(0.051f), "the bore of the rule of then");
+            Assert.That(Upkeep(e, TunnelOperationsSystem.TunnelOf(Em, e)), Is.LessThan(upkeepToday), "kept up as the narrower bore it is");
+
+            // Paint and surfaces are nothing of the tunnel's, as ever.
+            Assert.That(TunnelOperationsSystem.PlanLanes(Em, e, parking, parking, TerraformContext.Game).InTunnel, Is.False);
+
+            // Narrower lanes: an ordinary rebuild, though today's rule would give them more than the bore that is dug.
+            CrossSection narrow = Narrower(parking, 3f);
+            TunnelLanePlan plan = TunnelOperationsSystem.PlanLanes(Em, e, parking, narrow, TerraformContext.Game);
+            Assert.That(plan.Problem, Is.Null);
+            Assert.That(plan.Works, Is.False);
+            Assert.That(plan.Cents, Is.EqualTo(0), "nothing is billed");
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, e, narrow, TerraformContext.Game, out _, out _), Is.True);
+            Assert.That(Width(e), Is.EqualTo(then).Within(1e-3f), "as it was dug");
+            Assert.That(How(e).Dug.Pinned, Is.True);
+            Assert.That(Em.GetComponentData<RoadWorks>(e).Kind, Is.EqualTo(RoadWorksKind.Rebuild));
+
+            // A cycle lane each way beside the parking needs more than it holds: tunnel works, from the bore as dug.
+            CrossSection cycle = With(narrow, lanes =>
+            {
+                lanes.Insert(1, new LaneSpec(LaneType.Biking, LaneDirection.Backward, 1.5f));
+                lanes.Insert(lanes.Count - 1, new LaneSpec(LaneType.Biking, LaneDirection.Forward, 1.5f));
+            });
+            plan = TunnelOperationsSystem.PlanLanes(Em, e, narrow, cycle, TerraformContext.ScenarioEditor);
+            Assert.That(plan.Problem, Is.Null);
+            Assert.That(plan.Works, Is.True);
+            RoadTunnel fresh = How(e);
+            fresh.Dug = default;
+            float needed = UndergroundTunnels.SectionOf(cycle, fresh, Length).InnerWidth;
+            Assert.That(needed, Is.GreaterThan(then + 4f));
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, e, cycle, TerraformContext.ScenarioEditor, out _, out _), Is.True);
+            Assert.That(How(e).Dug.Pinned, Is.False, "after the works it is as any other tunnel");
+            Assert.That(Width(e), Is.EqualTo(needed).Within(1e-3f), "wide enough for every strip it carries");
+        }
+
+        /// <summary>A segment's upkeep a year once the tunnel's figures are worked out again, cents.</summary>
+        long Upkeep(Entity e, TunnelOperationsSystem.Tunnel tunnel)
+        {
+            Assert.That(tunnel, Is.Not.Null);
+            TunnelOperationsSystem.FollowLanes(Em, tunnel, TunnelRules.Current);
+            return How(e).UpkeepPerYearCents;
         }
 
         // ---- the bore as drawn (#1744) ------------------------------------------

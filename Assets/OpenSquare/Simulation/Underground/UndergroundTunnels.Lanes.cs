@@ -17,19 +17,43 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// The bores the lanes of a section need in a tunnel built as <paramref name="how"/>, before its form adds to
         /// them (a service bore) and whatever was dug: its method, layout and form, and room for its sidewalks where it
-        /// keeps them.
+        /// keeps them. By today's rule, every strip it carries; with <paramref name="before"/> by the rule tunnels
+        /// were dug by before that (#1744, <see cref="TunnelStrips.Before"/>).
         /// </summary>
-        public static TunnelSection NeededBores(CrossSection section, in RoadTunnel how, float length)
+        public static TunnelSection NeededBores(CrossSection section, in RoadTunnel how, float length, bool before = false)
         {
             TunnelForm form = TunnelForms.Built(how.Form);
-            RoadTunnelNeeds needs = NeedsOf(section, TunnelSidewalkRules.Sized(how.Sidewalks));
+            RoadTunnelNeeds needs = NeedsOf(section, TunnelSidewalkRules.Sized(how.Sidewalks), before: before);
             needs.JetFans = HasFans(section, length);
-            return Bores(section, needs, TunnelForms.ShapeOf(how.Method, form), how.Layout, length, DigClass.Soil, form);
+            return Bores(section, needs, TunnelForms.ShapeOf(how.Method, form), how.Layout, length, DigClass.Soil, form, before);
         }
 
-        /// <summary>The bores as they stand, before the form adds to them: the ones dug where they are more than the lanes need (#1758).</summary>
+        /// <summary>
+        /// The bores as they stand, before the form adds to them: the ones dug where they are more than the lanes
+        /// need (#1758). A tunnel that stays as it was dug before every strip counted (<see cref="TunnelDugBore.Pinned"/>,
+        /// #1744) is measured by the rule of then.
+        /// </summary>
         public static TunnelSection DugBores(CrossSection section, in RoadTunnel how, float length) =>
-            TunnelLaneChanges.Cover(how.Dug, NeededBores(section, how, length));
+            TunnelLaneChanges.Cover(how.Dug, NeededBores(section, how, length, how.Dug.Pinned));
+
+        /// <summary>
+        /// Marks every tunnel as dug by the rule of before every strip counted (#1744): for a city saved before that
+        /// rule, whose tunnels stay as they were dug, with their upkeep and their room below ground, and are not
+        /// billed. Nothing else changes on them.
+        /// </summary>
+        public static int PinAsDugBefore(EntityManager em)
+        {
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadWrite<RoadTunnel>());
+            using Unity.Collections.NativeArray<Entity> tunnels = query.ToEntityArray(Unity.Collections.Allocator.Temp);
+            foreach (Entity e in tunnels)
+            {
+                RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
+                how.Dug.Pinned = true;
+                em.SetComponentData(e, how);
+            }
+
+            return tunnels.Length;
+        }
 
         /// <summary>
         /// A standing tunnel as the rules equip it (<see cref="TunnelSafety.Equip"/>): its whole length with these lanes

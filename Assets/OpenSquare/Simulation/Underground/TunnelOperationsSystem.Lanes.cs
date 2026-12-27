@@ -88,7 +88,7 @@ namespace OpenSquare.Simulation.Underground
 
             // The bores: what the lanes needed, what is dug, what the new lanes need, and what there is after.
             TunnelSection neededBefore = UndergroundTunnels.NeededBores(old, how, whole.Length);
-            TunnelSection dug = TunnelLaneChanges.Cover(how.Dug, neededBefore);
+            TunnelSection dug = UndergroundTunnels.DugBores(old, how, whole.Length);
             TunnelSection needed = UndergroundTunnels.NeededBores(becomes, how, whole.Length);
             TunnelUse from = UndergroundTunnels.UseOf(old), to = UndergroundTunnels.UseOf(becomes);
             if (form == TunnelForm.DoubleDeck || dug.Decks > 1 || needed.Decks > 1)
@@ -103,10 +103,15 @@ namespace OpenSquare.Simulation.Underground
 
             plan.Problem = TunnelLaneChanges.UseProblem(from, to);
             if (plan.Problem != null) return plan;
-            TunnelSection after = TunnelLaneChanges.Cover(dug, needed);
-            bool grows = !TunnelLaneChanges.Same(after, dug);
+            // A tunnel that stays as it was dug before every strip counted (#1744) holds the lanes it has, and its bores
+            // are measured by the rule of then until works make them wider.
+            TunnelBoreChange change = how.Dug.Pinned
+                ? TunnelLaneChanges.ChangePinned(dug, neededBefore, needed, UndergroundTunnels.NeededBores(becomes, how, whole.Length, before: true))
+                : TunnelLaneChanges.Change(dug, needed);
+            TunnelSection after = change.After;
+            bool grows = change.Grows;
             TunnelSection dugAll = TunnelForms.Dress(dug, form, DigClass.Soil), afterAll = TunnelForms.Dress(after, form, DigClass.Soil);
-            plan.Dug = TunnelLaneChanges.Kept(after, needed);
+            plan.Dug = change.Keep;
             plan.Keeps = plan.Dug.Kept;
 
             // The equipment and safety works the rules ask for the whole tunnel with these lanes, at this segment's share.
@@ -155,7 +160,7 @@ namespace OpenSquare.Simulation.Underground
             }
 
             equipment = Math.Max(0L, equipment);
-            plan.Kind = TunnelLaneChanges.Kind(dug, needed, after, equipment + portals);
+            plan.Kind = TunnelLaneChanges.Kind(change, needed, equipment + portals);
 
             // The lines the tunnel carries keep their places: none loses its trench under a sidewalk, nor its room.
             plan.Problem = LinesLost(em, whole, segment, becomes, how, plan.Dug, rules);
@@ -221,7 +226,7 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>The upkeep of a tunnel's segments worked out again now, not at the month's end: its lanes changed.</summary>
-        static void FollowLanes(EntityManager em, Tunnel t, TunnelRules rules)
+        internal static void FollowLanes(EntityManager em, Tunnel t, TunnelRules rules)
         {
             if (t.UnderConstruction) return;
             long day = TunnelOperationsSession.LastDay == long.MinValue ? 0 : TunnelOperationsSession.LastDay;

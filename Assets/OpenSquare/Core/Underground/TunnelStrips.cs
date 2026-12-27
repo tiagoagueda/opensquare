@@ -78,6 +78,32 @@ namespace OpenSquare.Core.Underground
         }
 
         /// <summary>
+        /// The rule tunnels were dug by before every strip counted (#1744, 27 Dec 2026): the bore was for the traffic
+        /// lanes alone, so nothing is carried beyond them (<see cref="TunnelCarried.Width"/> 0), and with the
+        /// sidewalks each side had its sidewalks' own width, without the strips between them and the lanes. Kept for
+        /// tunnels from cities saved before the change, which stay as they were dug (<see cref="TunnelDugBore.Pinned"/>);
+        /// nothing new is sized by it.
+        /// </summary>
+        public static TunnelCarried Before(CrossSection section, bool sidewalks)
+        {
+            var carried = new TunnelCarried();
+            if (sidewalks) TunnelSidewalkRules.Widths(section, out carried.Left, out carried.Right);
+            return carried;
+        }
+
+        /// <summary>The same for a path's underpass (<see cref="Path"/>): its strips for walking and its cycle strips added up, without what lies between them.</summary>
+        public static void PathBefore(CrossSection section, out float walk, out float cycle)
+        {
+            walk = cycle = 0f;
+            if (section?.Lanes == null) return;
+            foreach (LaneSpec lane in section.Lanes)
+            {
+                if (lane.Type == LaneType.Sidewalk) walk += lane.Width;
+                else if (lane.Type == LaneType.Biking) cycle += lane.Width;
+            }
+        }
+
+        /// <summary>
         /// What a path carries through its underpass: its cycle strips, and for people on foot the rest between its
         /// outermost strips for walking and cycling (trees or a buffer between them are inside too).
         /// </summary>

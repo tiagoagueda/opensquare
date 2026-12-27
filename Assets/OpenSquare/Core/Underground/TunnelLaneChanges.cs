@@ -10,13 +10,22 @@ namespace OpenSquare.Core.Underground
     /// </summary>
     public struct TunnelDugBore
     {
+        /// <summary>
+        /// The tunnel comes from a city saved before a bore was dug for every strip it carries (#1744): it stays as it
+        /// was dug. What its lanes need is told by the rule of then (<see cref="TunnelStrips.Before"/>: the traffic
+        /// lanes alone, with its sidewalks where it has room for them), so its bores, upkeep and room below ground are
+        /// what they were, and nothing is billed. Until a change of its lanes that needs more than it has is built
+        /// as tunnel works: from then on it is as any tunnel (<see cref="TunnelLaneChanges.ChangePinned"/>).
+        /// </summary>
+        public bool Pinned;
+
         /// <summary>Bores side by side as dug; 0 when nothing is kept.</summary>
         public byte Bores;
 
         /// <summary>One bore as dug: see the fields of the same names of <see cref="TunnelSection"/>.</summary>
         public float InnerWidth, InnerHeight, Lining, OuterWidth, OuterHeight, CentreAbove, BoreSpacing, FreeArea, ArchRise;
 
-        /// <summary>Whether bores are kept that are more than the lanes need.</summary>
+        /// <summary>Whether bores are kept that are more than the lanes need (by the rule of then for a <see cref="Pinned"/> tunnel).</summary>
         public readonly bool Kept => Bores > 0;
 
         /// <summary>The bores of a section, to be kept.</summary>
@@ -62,6 +71,22 @@ namespace OpenSquare.Core.Underground
             return InnerWidth > 0f && InnerHeight > 0f && Lining >= 0f && OuterWidth >= InnerWidth && OuterHeight >= InnerHeight && BoreSpacing >= 0f && FreeArea >= 0f && ArchRise >= 0f
                 && InnerWidth < 200f && InnerHeight < 200f && OuterWidth < 250f && OuterHeight < 250f && BoreSpacing < 500f;
         }
+    }
+
+    /// <summary>What a change of lanes does to a standing tunnel's bores (<see cref="TunnelLaneChanges.Change"/>).</summary>
+    public struct TunnelBoreChange
+    {
+        /// <summary>What the tunnel holds before the change: its bores, and for a tunnel dug by the rule of before the lanes it carries today.</summary>
+        public TunnelSection Held;
+
+        /// <summary>The bores after the change: the ones that stand unless they must grow.</summary>
+        public TunnelSection After;
+
+        /// <summary>The bores must grow: tunnel works.</summary>
+        public bool Grows;
+
+        /// <summary>What to keep of the bores afterwards (<see cref="TunnelDugBore"/>).</summary>
+        public TunnelDugBore Keep;
     }
 
     /// <summary>What a change of the lanes or tracks in a standing tunnel is (#1758).</summary>
@@ -150,6 +175,59 @@ namespace OpenSquare.Core.Underground
         /// themselves, which are more.
         /// </summary>
         public static TunnelDugBore Kept(in TunnelSection after, in TunnelSection needed) => Same(after, needed) ? default : TunnelDugBore.Of(after);
+
+        /// <summary>
+        /// What new lanes that need <paramref name="needed"/> do to bores that stand as <paramref name="dug"/>: they
+        /// grow where they must, and stay as dug otherwise.
+        /// </summary>
+        public static TunnelBoreChange Change(in TunnelSection dug, in TunnelSection needed)
+        {
+            TunnelSection after = Cover(dug, needed);
+            return new TunnelBoreChange { Held = dug, After = after, Grows = !Same(after, dug), Keep = Kept(after, needed) };
+        }
+
+        /// <summary>
+        /// The same for a tunnel that stays as it was dug before every strip counted (<see cref="TunnelDugBore.Pinned"/>,
+        /// #1744). Its bores (<paramref name="dug"/>) are those of the rule of then, and they carry strips nobody paid a
+        /// wider bore for; those stay where they are for nothing. So it holds the lanes it has
+        /// (<paramref name="neededBefore"/>: what they need by today's rule), and a change that needs no more than
+        /// that, nor more than its bores by the rule of then (<paramref name="asBefore"/>: what the new lanes need by
+        /// it), is an ordinary rebuild that leaves the bores and the tunnel as they are. A change that needs more
+        /// is tunnel works, from the bores as they stand to the ones the new lanes need by today's rule
+        /// (<paramref name="needed"/>): after them it is as any other tunnel. It is that also once its bores hold
+        /// its lanes by today's rule.
+        /// </summary>
+        public static TunnelBoreChange ChangePinned(in TunnelSection dug, in TunnelSection neededBefore, in TunnelSection needed, in TunnelSection asBefore)
+        {
+            var change = new TunnelBoreChange { Held = Cover(dug, neededBefore) };
+            change.Grows = !Same(Cover(change.Held, needed), change.Held) || !Same(Cover(dug, asBefore), dug);
+            if (change.Grows)
+            {
+                change.After = Cover(dug, needed);
+                change.Keep = Kept(change.After, needed);
+                return change;
+            }
+
+            change.After = dug;
+            if (Holds(dug, needed))
+            {
+                change.Keep = Kept(dug, needed);
+                return change;
+            }
+
+            change.Keep = Same(dug, asBefore) ? default : TunnelDugBore.Of(dug);
+            change.Keep.Pinned = true;
+            return change;
+        }
+
+        /// <summary>
+        /// What a change is: works when the bores must grow or the rules ask for equipment that costs more
+        /// (<paramref name="moreEquipmentCents"/>); else an ordinary rebuild, with the bores left as dug when the
+        /// lanes need less than the tunnel holds.
+        /// </summary>
+        public static TunnelLaneChangeKind Kind(in TunnelBoreChange change, in TunnelSection needed, long moreEquipmentCents) =>
+            change.Grows || moreEquipmentCents > 0 ? TunnelLaneChangeKind.Works
+            : Same(change.Held, needed) ? TunnelLaneChangeKind.Same : TunnelLaneChangeKind.Fits;
 
         /// <summary>
         /// What a change is: works when the bores must grow (<paramref name="after"/> against <paramref name="dug"/>) or

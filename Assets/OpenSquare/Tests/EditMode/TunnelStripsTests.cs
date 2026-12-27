@@ -121,5 +121,46 @@ namespace OpenSquare.Tests
             Assert.That(cycle, Is.EqualTo(3f).Within(1e-4f));
             Assert.That(walk, Is.EqualTo(3f).Within(1e-4f), "the trees between the footpath and the cycle track are inside; the buffer outside them is not");
         }
+
+        // ---- the rule of before, for tunnels that stay as they were dug ----------
+
+        [Test]
+        public void TheRuleOfBeforeCountsTheLanesAndTheSidewalksAlone()
+        {
+            CrossSection street = Section((LaneType.Sidewalk, 2.5f, N), (LaneType.Planting, 1.5f, N), (LaneType.Parking, 2f, B), (LaneType.Driving, 3f, B), (LaneType.Driving, 3f, F), (LaneType.Sidewalk, 2f, N));
+            TunnelCarried before = TunnelStrips.Before(street, true), now = TunnelStrips.Of(street, true);
+            Assert.That(before.Width, Is.EqualTo(0f), "nothing beyond the traffic lanes");
+            Assert.That(before.EachWay, Is.EqualTo(0f));
+            Assert.That(before.Left, Is.EqualTo(2.5f).Within(1e-4f), "the sidewalk's own width, without the trees and the parking");
+            Assert.That(before.Right, Is.EqualTo(2f).Within(1e-4f));
+            Assert.That(now.Left, Is.EqualTo(6f).Within(1e-4f), "today's rule has them inside");
+
+            TunnelCarried none = TunnelStrips.Before(street, false);
+            Assert.That(none.Left, Is.EqualTo(0f));
+            Assert.That(none.Right, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void ABoreOfTheRuleOfBeforeIsNarrowerByTheStripsBetween()
+        {
+            CrossSection street = Section((LaneType.Sidewalk, 2.5f, N), (LaneType.Parking, 2.2f, B), (LaneType.Driving, 3.25f, B), (LaneType.Driving, 3.25f, F), (LaneType.Parking, 2.2f, F), (LaneType.Sidewalk, 2.5f, N));
+            RoadTunnelNeeds Needs(TunnelCarried c) => new RoadTunnelNeeds { Lanes = 2, LaneWidth = 3.25f, Clearance = 4.7f, WalkLeft = c.Left, WalkRight = c.Right, Carried = c.Width, CarriedEachWay = c.EachWay };
+            TunnelSection before = TunnelProfiles.Road(Needs(TunnelStrips.Before(street, true)), TunnelShape.Box, TunnelLayout.SingleBore, 400f, DigClass.Soil, Rules);
+            TunnelSection now = TunnelProfiles.Road(Needs(TunnelStrips.Of(street, true)), TunnelShape.Box, TunnelLayout.SingleBore, 400f, DigClass.Soil, Rules);
+            Assert.That(before.InnerWidth, Is.EqualTo(6.5f + 2f * Rules.RoadEdgeStrip + 5f).Within(0.051f), "the lanes, the edge strips and the two sidewalks");
+            Assert.That(now.InnerWidth - before.InnerWidth, Is.EqualTo(4.4f).Within(0.051f), "the two rows of parking");
+        }
+
+        [Test]
+        public void AnUnderpassOfTheRuleOfBeforeAddsItsStripsUp()
+        {
+            CrossSection path = Section((LaneType.Sidewalk, 2f, N), (LaneType.Planting, 1f, N), (LaneType.Biking, 1.5f, B), (LaneType.Biking, 1.5f, F));
+            TunnelStrips.PathBefore(path, out float walk, out float cycle);
+            Assert.That(walk, Is.EqualTo(2f).Within(1e-4f));
+            Assert.That(cycle, Is.EqualTo(3f).Within(1e-4f));
+            TunnelStrips.Path(path, out float walkNow, out float cycleNow);
+            Assert.That(walkNow, Is.EqualTo(3f).Within(1e-4f), "today the trees between them are inside");
+            Assert.That(cycleNow, Is.EqualTo(3f).Within(1e-4f));
+        }
     }
 }
