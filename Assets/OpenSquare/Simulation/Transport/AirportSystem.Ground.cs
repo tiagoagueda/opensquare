@@ -24,6 +24,20 @@ namespace OpenSquare.Simulation.Transport
     /// </summary>
     public static partial class AirportEditor
     {
+        /// <summary>Whether a plot lies on an airport's grounds, wholly or in part (issue #1728, <see cref="Airport.GroundsMeet"/>): nothing new grows there.</summary>
+        public static bool GroundsHold(EntityManager em, in Rect2 plot)
+        {
+            IReadOnlyList<Airport> airports = Book(em).All;
+            if (airports.Count == 0) return false;
+            var area = new AirportArea(plot.Centre.x, plot.Centre.y, plot.Forward.x, plot.Forward.y, plot.HalfSize.x, plot.HalfSize.y);
+            foreach (Airport a in airports)
+            {
+                if (a.GroundsMeet(area)) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Whether a part of a layout is not in <paramref name="self"/> yet (all of a new airport's are).</summary>
         static bool IsNew(Airport self, int partId) => self?.Plan == null || self.Plan.Find(partId) == null;
 

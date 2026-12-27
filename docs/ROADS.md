@@ -1080,17 +1080,26 @@ imported road through a road bridge's pier.
 
 ### Airports
 
-A surface road or track is refused where it would run over what an airport
-takes (issue #1703; docs/AVIATION.md, "What an airport takes"): its runways
-with their strips, taxiways, aprons, stands and buildings, truck docks and
-lorry yards included. The empty ground inside the airport's outline may be
-crossed. The tool says "An airport's runway, taxiway, apron or building is in
+A surface road or track is refused where it would run over an airport's
+runways with their strips, its taxiways or its buildings (issues #1703 and
+#1728; `TakenGround.StopsRoads`, docs/AVIATION.md, "What an airport takes").
+Truck docks, vehicle depots, fuel tanks and car parks of more than one level
+count as buildings. Aprons, plane stands, apron roads, lorry yards, de-icing
+pads and car parks of one level may be crossed, and so may the empty ground
+inside the airport's outline. Planes and ground vehicles do not give way to
+city traffic there yet, nor it to them. The other way round nothing changes:
+an airport or a new part of one is refused on a road that stands. The tool
+says "An airport's runway, taxiway or building is in
 the way." before the click and the command checks it again
 (`RoadNetworkEditor.Airports.cs`). So are a roundabout (its island counts) and
 a road made wider, and a goods yard's tracks. A tunnel passes under all of it. A bridge is judged by the
 height limits, and is designed round the airport's buildings: the deck over
 their roofs, no pier on them. A city import builds its roads as mapped, and
 what stands already is never asked again.
+
+A public road, a wider one or a roundabout also keeps 7.6 m from an airport's fuel
+farms and tanker racks, as from a goods terminal's tanks (#1728; docs/TRANSIT.md,
+"Dangerous goods"); on a bridge or in a tunnel it may pass over or under them.
 
 ### Landmark structures carry their own networks
 

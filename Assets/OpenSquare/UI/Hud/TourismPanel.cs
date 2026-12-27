@@ -194,7 +194,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the tourism panel, beside the building icon. Short text: keep the translation short too
             Section(body, IconKind.Building, Translations.T("Hotels"));
             List<HotelRow> hotels = TourismReport.Hotels(economy, day);
-            if (hotels.Count == 0)
+            if (hotels.Count == 0 && (economy == null || economy.LastHotelNight.Hotels == 0)) // the hotels on airport land are no firms (#1728)
             {
                 Note(body, Translations.T("No hotel is open. Hotels open in commercial premises when guests find no room."));
             }

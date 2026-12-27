@@ -426,6 +426,53 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void GoodsThatLeaveByRoadPayNoHandlingFeeAndThoseThatFlyDo()
+        {
+            foreach (bool concession in new[] { false, true })
+            foreach (bool save in new[] { false, true })
+            {
+                AirportBook airports = City(out Airport a, Every);
+                a.Plan.Ownership = concession ? AirportOwnership.Concession : AirportOwnership.City;
+                var budget = new MunicipalBudget(new FixedFiscalRules(), 0);
+                string line = concession ? AirportCharges.ConcessionLine : AirCargoCharges.CargoLine;
+                var book = new AirFreightBook();
+                void Hour(long day)
+                {
+                    if (save) book = Copy(book);
+                    book.Refresh(airports, budget, day);
+                    if (save) book = Copy(book);
+                }
+
+                // 40 t in and 40 t out that nobody takes, and 10 t of the same day that fly.
+                Hour(Day);
+                book.ConsignImport(Import(1, 10_000, Load((AirTreatment.Express, 10_000))), Good("textiles"));
+                book.ConsignImport(Import(2, 40_000, Load((AirTreatment.General, 40_000))), Good("electronics"));
+                Assert.IsTrue(book.TryExport(Export(3, 40_000, Load((AirTreatment.General, 40_000))), Good("electronics"), out Consignment lorry));
+                book.HandIn(lorry);
+                Assert.AreEqual(10_000, book.Board(Flight(1, 10_000), true).TotalKg);
+                book.Unload(Flight(1, 10_000));
+                const long After = Day + AirFreightBook.RoadFeederDays + 1;
+                for (long d = Day; d <= After + 2; d++)
+                {
+                    Hour(d);
+                    Hour(d);
+                    if (d != After + 1) continue;
+                    AirCargoUse use = book.UseOf(1);
+                    Assert.AreEqual((80_000L, 80_000L, 0L), (use.KgPerDay, use.ByRoadKg, use.FlownKgPerDay), "what the sheds handled still fills them");
+                }
+
+                Assert.AreEqual((10_000L, 80_000L), (book.Stats.KgFlown, book.Stats.KgByRoad));
+                Assert.AreEqual(0, book.WaitingGoods.Count);
+
+                // The rent alone, by a book without goods.
+                var empty = new MunicipalBudget(new FixedFiscalRules(), 0);
+                var bare = new AirFreightBook();
+                for (long d = Day; d <= After + 2; d++) bare.Refresh(airports, empty, d);
+                Assert.AreEqual((concession ? 1 : 4) * 10 * 25_00 / 4, Income(budget, line) - Income(empty, line), "25 euros a tonne of the 10 t that flew");
+            }
+        }
+
+        [Test]
         public void TheLastDaysFiguresAreTheYesterdaysOfTheCalendar()
         {
             AirportBook airports = City(out _, Every);

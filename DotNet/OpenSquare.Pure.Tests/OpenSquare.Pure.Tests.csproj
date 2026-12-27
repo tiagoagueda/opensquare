@@ -214,6 +214,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\HookupTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MainsPlansTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RedevelopmentTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BuildingRoomTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingAgeingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HomeStandardsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DistrictFocusTests.cs" />

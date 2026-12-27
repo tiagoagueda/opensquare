@@ -241,6 +241,10 @@ namespace OpenSquare.Simulation.Zoning
         public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false, Rect2? replaces = null) =>
             Place(em, plot, clock, map, replacesFloorArea, weighGround, null, out _, replaces);
 
+        /// <summary>Grows a building on a free plot, as the other does, and says why not.</summary>
+        public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, out GrowableRefusal refusal) =>
+            Place(em, plot, clock, map, 0f, false, null, out refusal);
+
         /// <summary>
         /// Puts the package model a player chose on a free plot (issue #707). It keeps every rule a building that grows
         /// there keeps (<see cref="PackBuildings.Choose"/>, the calendar and the regions, height limits, slopes, what lies
@@ -255,7 +259,8 @@ namespace OpenSquare.Simulation.Zoning
 
         /// <summary>
         /// Whether <see cref="PlaceChosen"/> would find the model to fit the plot, by the zone's rules alone, for lighting
-        /// the plot under the cursor: the ground, decks and height limits are checked when it is placed.
+        /// the plot under the cursor: the ground, decks and height limits are checked when it is placed, and the tool asks
+        /// itself whether an airport holds the plot (<see cref="Transport.AirportEditor.GroundsHold"/>).
         /// </summary>
         public static GrowableRefusal FitsPlot(in Plot plot, long calendarMs, TerrainMap map, Core.Assets.CatalogAsset chosen)
         {
@@ -281,6 +286,13 @@ namespace OpenSquare.Simulation.Zoning
         static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea, bool weighGround,
             Core.Assets.CatalogAsset chosen, out GrowableRefusal refusal, Rect2? replaces = null)
         {
+            // Nothing new grows inside an airport's grounds (#1728); what stands there may be redeveloped.
+            if (replacesFloorArea <= 0f && Transport.AirportEditor.GroundsHold(em, plot.Area))
+            {
+                refusal = GrowableRefusal.AirportGround;
+                return Entity.Null;
+            }
+
             refusal = GrowableRefusal.NoRoom; // unless told otherwise below
             ZoneRules zone = QuietZone(plot, map, out bool loud);
             if (loud && zone == null)
@@ -305,8 +317,10 @@ namespace OpenSquare.Simulation.Zoning
             // A package model that fits the plot first; a generated building when none does.
             // Only models the calendar offers today grow (docs/ASSETS.md "Dates"); what stands already stays.
             IReadOnlyList<Core.Assets.CatalogAsset> growables = Core.Assets.AssetAvailability.FilterCached(Core.Assets.AssetCatalog.Current.Growables, clock.CalendarMs);
-            // A redevelopment (issue #259) builds bigger than what it replaces: RedevelopmentSystem.Bigger.
+            // A redevelopment (issue #259) builds bigger than what it replaces: RedevelopmentSystem.Bigger. Beside dangerous goods it comes no nearer (#1728).
             Building building = default;
+            Rect2? within = null;
+            if (replaces.HasValue && !RedevelopmentSystem.Room(em, plot, zone, replaces.Value, out within)) return Entity.Null;
             if (chosen != null)
             {
                 refusal = Core.Assets.AssetAvailability.IsAvailable(chosen, clock.CalendarMs)
@@ -317,7 +331,7 @@ namespace OpenSquare.Simulation.Zoning
                 refusal = GrowableRefusal.NoRoom; // it fits the plot: only the ground, or what is above and below, can stop it now
             }
             else if (replacesFloorArea > 0f
-                    ? !RedevelopmentSystem.Bigger(plot, zone, growables, replacesFloorArea, ref random, out building)
+                    ? !RedevelopmentSystem.Bigger(plot, zone, growables, replacesFloorArea, ref random, out building, within)
                     : !PackBuildings.TryPick(plot, zone, ZoneCatalog.Construction, growables, ref random, out building) &&
                       !BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref random, out building))
             {
@@ -325,8 +339,11 @@ namespace OpenSquare.Simulation.Zoning
             }
 
             // Not every building is a rectangle (issue #263): an L, or a block round a courtyard.
+            Building plain = building;
             FootprintOutline outline = BuildingGenerator.Shape(ref building, plot, zone, ZoneCatalog.Construction,
                 replacesFloorArea > 0f ? replacesFloorArea * Redevelopment.MinGain : 0f);
+            // A block round a courtyard reaches back further than the rectangle did.
+            if (outline != null && within.HasValue && !BuildingRoom.Holds(within.Value, building.Footprint)) (building, outline) = (plain, null);
 
             // Slopes (docs/design/LAND.md "Slopes"): too steep a plot for this kind of building grows nothing;
             // otherwise the entrance meets the street, a pad is graded into the plot (layer 1) and a plinth takes the rest.

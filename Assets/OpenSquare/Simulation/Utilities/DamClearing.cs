@@ -281,7 +281,11 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             int homes = math.max(1, households);
-            e.Village = new DamVillage { X = site.x, Z = site.y, RadiusM = DamVillageRules.RadiusFor(homes), HomesWanted = homes };
+            float radius = DamVillageRules.RadiusFor(homes);
+            // Homes on the part of its land inside an airport's grounds would never go up (#1728).
+            if (AirportEditor.GroundsHold(em, new Rect2(site, new float2(0f, 1f), new float2(radius)))) return GrowableFit.Text(GrowableRefusal.AirportGround);
+
+            e.Village = new DamVillage { X = site.x, Z = site.y, RadiusM = radius, HomesWanted = homes };
             return null;
         }
 

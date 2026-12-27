@@ -123,7 +123,7 @@ namespace OpenSquare.Core.Air
         AirportLayout m_TakenOf;
         List<TakenGround> m_Taken;
 
-        /// <summary>The ground it really uses, parts still being built included (<see cref="TakenGround"/>): what roads keep off.</summary>
+        /// <summary>The ground it really uses, parts still being built included (<see cref="TakenGround"/>): roads keep off what stops them (<see cref="TakenGround.StopsRoads"/>).</summary>
         public IReadOnlyList<TakenGround> Taken
         {
             get
