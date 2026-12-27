@@ -202,6 +202,13 @@ namespace OpenSquare.UI
                     : tunnel.Fire == TunnelFireKind.Breakdown ? Translations.T("Tunnel closed: its equipment failed")
                     : Translations.T("Tunnel closed by a fire"), "os-econ-bad");
             }
+            else if (TunnelPower.Draws(segment) && !TunnelPower.IsPowered(segment))
+            {
+                // Its lamps, fans and pumps are off (#572, #1679): say so, and what it takes to feed it.
+                Line(Translations.T("Tunnel without electricity: dark, fans and pumps stopped"), "os-econ-bad");
+                // TRANSLATORS: A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a length
+                Line(Translations.T("It needs a live power line within {0} of one end", DisplayUnits.Length(TunnelPower.Reach)), "os-dim");
+            }
             else if (RoadWearSession.SpeedLossPermilleOf(segment) > 0)
             {
                 Line(Translations.T("Worn surface: traffic is slowed"), "os-lines-warn");

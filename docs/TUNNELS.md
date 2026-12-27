@@ -695,7 +695,8 @@ and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when 
   lamp and darker between two. 35 % of the lamps' level is there everywhere (light thrown back by the lining); the rest
   falls with the square of the way to the three nearest lamps of each row. Beyond 320 m from the camera the pools are
   evened out. Rooms (stations, junction chambers) and bores with two decks have rows of lamps and an even light. A
-  tunnel without power, or of a road whose lamps the player turned off, is dark.
+  tunnel without power, or of a road whose lamps the player turned off, is dark. The card of a tunnel without
+  power says so and what it needs: a live power line within 300 m of one end (`HoverCard.FillRoad`).
 - **Darkness** (`TunnelDark.shader`): what stands in a bore (road, vehicles, wires) is drawn in the light of the open
   sky, then multiplied by the light there over the light outside. Daylight falls to 37 % over 18 m from a mouth; a lit
   tunnel keeps a level of its own, day and night. Lamp and headlight glows are drawn after it. It needs the camera's
