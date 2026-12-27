@@ -55,12 +55,12 @@ namespace OpenSquare.UI
             }
 
             if (shut) view.Row(IconKind.Warning, Translations.T("Closed: something went wrong inside."), null, FactTone.Bad);
-            // TRANSLATORS: A row in a panel in the road inspector, beside the construction icon. {0} is the days left
             if (daysLeft > 0)
             {
                 view.Row(IconKind.Construction, night
                     // TRANSLATORS: A row on a tunnel's card, beside the construction icon: works done at night only; by day the tunnel is open. {0} is the days left
                     ? Translations.T("Night works in the tunnel: {0} days left.", daysLeft)
+                    // TRANSLATORS: A row in a panel in the road inspector, beside the construction icon. {0} is the days left
                     : Translations.T("Works in the tunnel: {0} days left.", daysLeft), null, FactTone.Warning);
             }
             if (tunnel.Use == TunnelUse.FootCycle) FillNightHours(em, segment, at, view, shown);
