@@ -131,7 +131,7 @@ namespace OpenSquare.Presentation.Tools
                 RoadSegment s = segments[i];
                 if (!inside(s.Curve.A.xz) || !inside(s.Curve.D.xz)) continue;
                 if (em.HasComponent<LandmarkDeck>(entities[i])) continue;
-                CrossSection section = SegmentCrossSection.Read(em, entities[i]);
+                CrossSection section = RoadNetworkEditor.InHand(em, entities[i]);   // #1729: laid out for the map; built for the sides of the place it is put down
                 if (trackLeftOut != null && section != null && section.Network != TrackNetwork.Road)
                 {
                     trackLeftOut.Add(TrackStays);

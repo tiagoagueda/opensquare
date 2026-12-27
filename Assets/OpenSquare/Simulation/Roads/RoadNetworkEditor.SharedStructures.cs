@@ -291,7 +291,9 @@ namespace OpenSquare.Simulation.Roads
             Entity n0 = CreateNode(em, deck.A), n1 = CreateNode(em, deck.D);
             touched.Add(n0);
             touched.Add(n1);
+            section = SectionAt(section, deck.Position(0.5f).xz, out Core.Setup.TrafficSides sides);   // #1729: one side from end to end
             Entity segment = CreateSegment(em, n0, n1, deck, section, hostData.Vertical);
+            SegmentSides.Set(em, segment, sides);
             em.AddComponentData(segment, new SharedStructure { Host = host, Level = level, Offset = level == StructureLevel.Beside ? offset : rise });
             bool game = context == TerraformContext.Game;
             double cost = 0.0;

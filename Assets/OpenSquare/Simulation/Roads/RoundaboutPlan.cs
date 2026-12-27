@@ -92,6 +92,9 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>The ring's cross-section; null when the plan is not valid.</summary>
         public CrossSection Ring;
 
+        /// <summary>The sides traffic keeps to on the ring (#1729): its place's, or those of the ring it takes the place of.</summary>
+        public Core.Setup.TrafficSides Sides = Core.Roads.SegmentSides.OfMap;
+
         /// <summary>What the ring itself costs, earthworks apart (the scenario editor charges nothing).</summary>
         public RoadCostEstimate Construction = new RoadCostEstimate();
 

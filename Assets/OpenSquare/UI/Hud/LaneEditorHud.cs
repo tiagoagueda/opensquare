@@ -27,6 +27,9 @@ namespace OpenSquare.UI
         /// <summary>The road being edited (the road tool's chosen road). Read it; change it only through <see cref="Edit"/>.</summary>
         public CrossSection Section;
 
+        /// <summary>The side of the road <see cref="Section"/> is laid out for: a built road's own (#1729), the map's for a new one.</summary>
+        public TrafficSide Side;
+
         /// <summary>Index of the strip selected in the lane strip, left to right; -1 when none is.</summary>
         public int Selected;
 
@@ -120,6 +123,9 @@ namespace OpenSquare.UI
         /// <summary>Adds the owner's rows under the editor.</summary>
         public Action<VisualElement> Footer;
 
+        /// <summary>The side the road is laid out for, where it may not be the map's (#1729); null for the map's.</summary>
+        public Func<TrafficSide> Side;
+
         /// <summary>Set when it must be drawn again.</summary>
         public bool Dirty { get; private set; } = true;
 
@@ -203,6 +209,7 @@ namespace OpenSquare.UI
             var context = new LaneEditorContext
             {
                 Section = section,
+                Side = Side?.Invoke() ?? SegmentSides.OfMap.Road,
                 Selected = m_Selected,
                 Edit = change => Edit(change),
                 Select = i =>
@@ -523,6 +530,7 @@ namespace OpenSquare.UI
             {
                 HeaderTools = BuiltRoadTools,
                 Footer = BuiltRoadFooter,
+                Side = () => BuiltSides.Road,
             };
             NetworkPieceCard.AddPage(NetworkPiece.Segment, LanesPage, FillBuiltPage, ShowsBuiltPage);
 
@@ -733,6 +741,16 @@ namespace OpenSquare.UI
             return Core.Politics.Permissions.RoadsBuild;
         }
 
+        /// <summary>The sides traffic keeps to on the built road (#1729): its lanes are shown and changed as they lie.</summary>
+        TrafficSides BuiltSides
+        {
+            get
+            {
+                World world = World.DefaultGameObjectInjectionWorld;
+                return world != null && world.IsCreated && world.EntityManager.Exists(m_Segment) ? SegmentSides.Of(world.EntityManager, m_Segment) : SegmentSides.OfMap;
+            }
+        }
+
         /// <summary>The page's buttons: back to the road as built, and the upgrade tool with these lanes for other roads.</summary>
         void BuiltRoadTools(VisualElement header)
         {
@@ -743,7 +761,7 @@ namespace OpenSquare.UI
             }));
             header.Add(Ui.IconButton(IconKind.RoadUpgrade, "Rebuild other roads with these lanes: the upgrade tool (U)", () =>
             {
-                if (m_Draft != null) RoadTool.EditRoad(m_Draft.Draft);
+                if (m_Draft != null) RoadTool.EditRoad(SegmentSides.Relaid(m_Draft.Draft, BuiltSides, SegmentSides.OfMap)); // a road in hand is laid out for the map's side (#1729)
             }));
         }
 
@@ -862,7 +880,8 @@ namespace OpenSquare.UI
                 {
                     if (piece == m_Segment || !em.Exists(piece) || !em.HasComponent<RoadSegment>(piece)) continue;
                     float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
-                    m_Pending.Add(new SetCrossSectionCommand(middle, m_Draft.Draft) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
+                    CrossSection alike = RoadNetworkEditor.ForSegment(em, piece, RoadNetworkEditor.InHand(em, m_Segment, m_Draft.Draft));   // #1729: each for its own side
+                    m_Pending.Add(new SetCrossSectionCommand(middle, alike) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
                 }
             }
 

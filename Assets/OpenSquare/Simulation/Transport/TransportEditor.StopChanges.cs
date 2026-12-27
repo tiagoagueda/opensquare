@@ -150,7 +150,7 @@ namespace OpenSquare.Simulation.Transport
             List<Entity> stops = StreetStopsOn(em, segment);
             if (stops.Count == 0) return null;
             CrossSection was = SegmentCrossSection.Read(em, segment);
-            TrafficSides sides = GameSetup.Current.TrafficSides;
+            TrafficSides sides = SegmentSides.Of(em, segment); // #1729
             var before = new List<StreetStopPlace>(stops.Count);
             var after = new List<StreetStopPlace>(stops.Count);
             foreach (Entity e in stops)
@@ -186,7 +186,7 @@ namespace OpenSquare.Simulation.Transport
         {
             List<Entity> stops = StreetStopsOn(em, segment);
             if (stops.Count == 0) return;
-            TrafficSides sides = GameSetup.Current.TrafficSides;
+            TrafficSides sides = SegmentSides.Of(em, segment); // #1729
             RoadSegment road = em.GetComponentData<RoadSegment>(segment);
             foreach (Entity e in stops)
             {

@@ -123,6 +123,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>Props, trees or natural woodland swapped for another kind over an area (issue #692; roads there are a <see cref="SectionChange"/>).</summary>
         AreaReplace = 25,
+
+        /// <summary>The side traffic keeps to, painted over roads and tracks (issue #1729).</summary>
+        DrivingSides = 90,
     }
 
     /// <summary>
@@ -333,6 +336,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.TransitLine: return Translations.T("the line");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, trees, props or stands of woodland swapped for another kind (#692). {0} is the count
                 case UndoKind.AreaReplace: return Translations.N(count, "{0} replacement", "{0} replacements");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, whether traffic drives on the left or the right of some roads and tracks (#1729). {0} is the count of stretches of road
+                case UndoKind.DrivingSides: return Translations.N(count, "the driving side of {0} stretch", "the driving side of {0} stretches");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -381,6 +386,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.SurfacePaint: return "paintbrush";
                 case UndoKind.TransitLine: return "waypoints";
                 case UndoKind.AreaReplace: return "repeat";
+                case UndoKind.DrivingSides: return "arrow-left-right";
                 default: return "undo-2";
             }
         }

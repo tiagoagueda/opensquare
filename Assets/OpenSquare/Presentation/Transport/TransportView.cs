@@ -523,7 +523,7 @@ namespace OpenSquare.Presentation.Transport
             }
             else
             {
-                bool leftHand = Core.Setup.GameSetup.Current?.TrafficSides.Road == Core.Setup.TrafficSide.Left;
+                bool leftHand = Traffic.TrafficPresenter.SidesOfLane(place.KerbLane).Road == Core.Setup.TrafficSide.Left; // #1729
                 float3 right = math.normalizesafe(new float3(ahead.z, 0f, -ahead.x));
                 at = bay + right * (leftHand ? -RankAside : RankAside);
             }

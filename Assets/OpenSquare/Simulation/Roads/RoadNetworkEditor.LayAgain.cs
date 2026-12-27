@@ -41,6 +41,9 @@ namespace OpenSquare.Simulation.Roads
             public RoadVerticalMode Vertical;
             public bool Road;
             public float Takes, HalfWidth;
+
+            /// <summary>The sides traffic kept to on it (#1729).</summary>
+            public Core.Setup.TrafficSides Sides;
         }
 
         static readonly SaveSection[] s_LayAgain =
@@ -74,6 +77,7 @@ namespace OpenSquare.Simulation.Roads
                 to.Write(section.Network == TrackNetwork.Road);
                 to.Write(Freight.FreightQueries.RoomOf(section, section.HalfWidth));
                 to.Write(section.HalfWidth);
+                to.Write(SegmentSidesSaveSection.Pack(SegmentSides.Of(em, e)));
             }
 
             Freight.FreightStood.Write(em, segments, to);
@@ -136,6 +140,7 @@ namespace OpenSquare.Simulation.Roads
                     Road = from.ReadBoolean(),
                     Takes = from.ReadSingle(),
                     HalfWidth = from.ReadSingle(),
+                    Sides = SegmentSidesSaveSection.Unpack(from.ReadByte()),
                 });
             }
 
@@ -236,6 +241,7 @@ namespace OpenSquare.Simulation.Roads
                 if (Indexed(em)) IndexSegment(segment, s.Curve);
                 StreetNameEditor.Carry(em, t.Name.Length > 0 ? t.Name : null, t.Street, segment);
                 if (t.Walled) WallsAgain(em, segment);
+                SegmentSides.Set(em, segment, t.Sides);
                 if (t.Role == Core.Freight.FreightTrackRole.None) continue;
                 Freight.FreightEditor.PutRole(em, segment, t.Role);
                 Freight.FreightQueries.Changed();

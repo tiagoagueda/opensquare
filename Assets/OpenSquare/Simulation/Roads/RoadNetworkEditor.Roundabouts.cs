@@ -343,7 +343,7 @@ namespace OpenSquare.Simulation.Roads
             if (plan.Below && !cuts.Exists(k => k.Section.Has(LaneType.Sidewalk))) WithoutPavement(ring); // #1679
             ring.Overhead = overhead; // trolleybuses follow the wire round the ring
 
-            plan.Ring = ring;
+            plan.Ring = ring = LaidForItsPlace(em, plan, ring); // the way round there (#1729, RoadNetworkEditor.RingSides.cs)
             plan.StateRoad |= RoadCosts.IsState(ring);
             foreach (RoundaboutCut cut in cuts)
             {
@@ -400,7 +400,7 @@ namespace OpenSquare.Simulation.Roads
             if (plan.Valid && !plan.Below && plan.Ring != null && MapSession.HasMap)
             {
                 TerrainMap map = MapSession.Current;
-                bool anticlockwise = RoundaboutDesign.Anticlockwise(GameSetup.Current.TrafficSides.Road);
+                bool anticlockwise = RoundaboutDesign.Anticlockwise(plan.Sides.Road);
                 List<float> angles = RoundaboutDesign.RingNodeAngles(plan.ArmAngles, anticlockwise);
                 float3 c = plan.Centre;
                 float rc = plan.Spec.CentreRadius;
@@ -457,8 +457,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             GetOrCreateNetwork(em);
-            TrafficSide side = GameSetup.Current.TrafficSides.Road;
-            bool anticlockwise = RoundaboutDesign.Anticlockwise(side);
+            bool anticlockwise = RoundaboutDesign.Anticlockwise(plan.Sides.Road);
             RoundaboutSpec spec = plan.Spec;
             float3 c = plan.Centre;
             var touched = new HashSet<Entity>();
@@ -540,6 +539,7 @@ namespace OpenSquare.Simulation.Roads
                     Bezier3 piece = cut.Data.Curve.Sub(t0, t1).WithEnds(Position(em, start), Position(em, end));
                     if (cut.Extended || plan.Below) piece = ExtendedHeights(piece, cut.Data.Vertical);
                     Entity kept = CreateSegment(em, start, end, piece, cut.Section, cut.Data.Vertical);
+                    SegmentSides.Set(em, kept, SegmentSides.Of(em, cut.Segment));   // #1729: an arm keeps its road's sides
                     CopyBridges(em, bridges, cut.Own(t0), cut.Own(t1), kept);
                     LaneControlEditor.CarryOverSplit(em, controls, kept, Entity.Null);
                     if (t0 <= 0f || (cut.StartOnRing && firstPiece == Entity.Null)) firstPiece = kept;
@@ -613,6 +613,7 @@ namespace OpenSquare.Simulation.Roads
                 GradeSegment(em, segment, ring.HalfWidth, ring.HalfWidth * 2f, context, ref grading, ref structures);
             }
 
+            foreach (Entity s in plan.RingSegments) SegmentSides.Set(em, s, plan.Sides); // #1729
             plan.SettingsDropped = CarryRingSettings(em, ringJunctions, entries, plan.RingSegments, out List<Entity> carried);
             Commit(em, touched);
             plan.SettingsDropped |= DropUnfitLaneRules(em, carried);

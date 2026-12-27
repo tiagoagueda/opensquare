@@ -695,7 +695,9 @@ From Tiago, 19 November 2026.
 - **Traffic side is a setting per mode.** Defaults: road vehicles drive on
   the right; heavy rail runs on the left track; light rail, trams and metro
   run on the right track. Lanes, junctions, stations and signals must all
-  respect it from M1 on.
+  respect it from M1 on. Since #1729 these are the map's defaults: areas and
+  single stretches may keep to the other side (docs/ROADS.md, "Sides by
+  place").
 - **No buying map tiles.** The municipality grows only by annexation or
   merger through politics.
 - **Unlocks are a scenario rule.** A scenario can unlock services by

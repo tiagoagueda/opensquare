@@ -2222,6 +2222,22 @@ neighbours. Code: `Core/Territory` (`TerritorySet`, `Municipality`,
   carries it.
 - **Older maps and saves** (no `territory.json`, no `"Territory"`) are
   governed everywhere, so nothing they had becomes refused.
+- **Sides of the road and track** (issue #1729): a municipality in
+  `territory.json` may say which side its traffic keeps to, as
+  `"Sides": "road:left, tram:left"`. The networks are `road`,
+  `heavy_rail`, `light_rail`, `tram` and `metro`; the sides are `right`,
+  `left` and `reverse` (the other side than the map's); a network left
+  out keeps to the map's side. An invented map or one governed everywhere
+  gets a `territory.json` only when it has such flags, with
+  `"Kind": "default"` or `"whole"` and its areas by number. What a road or
+  track is built for is settled when it is built: changing an area's
+  flags turns no standing road round. A road drawn over the boundary of
+  two areas whose sides differ for it is cut there; stretches between two
+  boundaries shorter than 48 m, and ends shorter than 8 m, keep their
+  neighbour's side (`Core/Roads/SideRuns.cs`). Flags changed in a game are
+  in its save (`core.area-sides`). They are set in the Territory tab or with
+  `territory sides`, only in the scenario editor and in god mode. See "Sides
+  by place" in [ROADS.md](ROADS.md).
 - **Drawing it**: the scenario editor may redraw the boundary
   (`PaintTerritoryCommand`, console `territory paint`); in a game it
   changes only through politics, by annexation or merger

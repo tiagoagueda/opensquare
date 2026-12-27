@@ -74,7 +74,7 @@ namespace OpenSquare.Commands
             if (j < 0 || j >= net.Junctions.Length || j >= traffic.Sim.Network.Intersections.Count || JunctionArms.OnRing(em, node)) return null;
 
             NetJunction junction = net.Junctions[j];
-            var input = new JunctionAdviceInput { Control = junction.Control, Mode = junction.SignalMode, Side = net.Side };
+            var input = new JunctionAdviceInput { Control = junction.Control, Mode = junction.SignalMode, Side = RoadNetworkEditor.RoadSideAt(junction.Position) };
             var outLanes = new List<int>();
             for (int a = 0; a < junction.ArmCount; a++)
             {
@@ -87,11 +87,12 @@ namespace OpenSquare.Commands
                     Angle = math.atan2(arm.Direction.y, arm.Direction.x),
                     Major = arm.Rule == ApproachRule.Major,
                     Stop = arm.Rule == ApproachRule.Stop,
+                    Side = net.SideOf(arm.Segment), // #1729
                 };
                 int leaving = 0;
                 bool arrows = false;
                 float length = 0f;
-                TurnMask across = LaneNetworkBuilder.PocketTurn(net.Side) == TurnType.Left ? TurnMask.Left : TurnMask.Right;
+                TurnMask across = LaneNetworkBuilder.PocketTurn(net.SideOf(arm.Segment)) == TurnType.Left ? TurnMask.Left : TurnMask.Right;
                 for (int l = 0; l < net.Lanes.Length; l++)
                 {
                     NetLane lane = net.Lanes[l];
@@ -232,7 +233,7 @@ namespace OpenSquare.Commands
             return change switch
             {
                 JunctionChange.TurnArrows => section.WithAcrossArrows(startsHere ? LaneDirection.Backward : LaneDirection.Forward,
-                    Core.Setup.GameSetup.Current.TrafficSides.Road),
+                    SegmentSides.Of(em, road).Road),
                 JunctionChange.TurnLane => section.WithTurningLane(),
                 _ => null,
             };

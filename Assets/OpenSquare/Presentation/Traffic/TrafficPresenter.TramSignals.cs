@@ -95,7 +95,7 @@ namespace OpenSquare.Presentation.Traffic
                 Lane lane = network.Lanes[laneId];
                 if (lane.Kind != LaneKind.Tram) continue;
                 float2 heading = math.normalizesafe(lane.Path.EndHeading, new float2(0f, 1f));
-                float2 aside = driveOnLeft ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x); // the kerb side of the track
+                float2 aside = KerbOnLeft(lane.Id, driveOnLeft) ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x); // the kerb side of the track
                 float2 xz = lane.Path.End.xz + aside * TramPostAside;
                 float yaw = AssetModels.YawOf(-heading); // facing the driver
                 float ground = SignalFoot(lane.Path.End.y, xz);
@@ -129,7 +129,7 @@ namespace OpenSquare.Presentation.Traffic
             {
                 Lane lane = sim.Network.Lanes[points.Key];
                 float2 heading = math.normalizesafe(lane.Path.EndHeading, new float2(0f, 1f));
-                float2 aside = driveOnLeft ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x);
+                float2 aside = KerbOnLeft(lane.Id, driveOnLeft) ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x);
                 float back = math.min(PointsBefore, lane.Length * 0.5f);
                 float2 xz = lane.Path.End.xz - heading * back + aside * TramPostAside;
                 float yaw = AssetModels.YawOf(-heading);
@@ -162,7 +162,7 @@ namespace OpenSquare.Presentation.Traffic
             {
                 Lane lane = sim.Network.Lanes[laneId];
                 float2 heading = math.normalizesafe(lane.Path.EndHeading, new float2(0f, 1f));
-                float2 aside = driveOnLeft ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x); // the kerb side of the track
+                float2 aside = KerbOnLeft(lane.Id, driveOnLeft) ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x); // the kerb side of the track
                 bool sharesStopLine = sim.Network.Intersections[nodeId].Control == IntersectionControl.Signal && TramSignals.HasTramHeads(m_TramStyle);
                 float back = sharesStopLine ? math.min(BlockHeadBack, lane.Length * 0.5f) : 0f;
                 float2 xz = lane.Path.End.xz - heading * back + aside * TramPostAside;

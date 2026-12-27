@@ -126,6 +126,7 @@ namespace OpenSquare.UI
                 AreaReplaceHud.Register(FindAnyObjectByType<AreaReplaceTool>()); // one thing for another over a rectangle (#692)
                 RoadPaintHud.Register(FindAnyObjectByType<PathTool>()); // road markings (#1406)
                 FillAreaHud.Register(FindAnyObjectByType<FillAreaTool>()); // the fill cheat over a rectangle (#879)
+                DrivingSideHud.Register(FindAnyObjectByType<DrivingSideTool>()); // the side of the road, painted: editor and god mode only (#1729)
                 // TRANSLATORS: A text in the hud, beside the road icon. Short text: keep the translation short too
                 HudRegistry.Register(new HudMenu { Group = "Roads", Name = "Roads", Icon = IconKind.Road });
 

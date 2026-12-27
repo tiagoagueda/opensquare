@@ -104,7 +104,7 @@ namespace OpenSquare.Core.Roads.Lanes
             List<LaneSpec> specs = seg.Section.Lanes;
 
             // Towards the middle of the road, in cross-section order (left to right, Start to End).
-            int step = (direction == LaneDirection.Forward) == (input.Side != TrafficSide.Left) ? -1 : 1;
+            int step = (direction == LaneDirection.Forward) == (input.SideOf(seg) != TrafficSide.Left) ? -1 : 1;
             int parent = -1;
             for (int i = 0; i < specs.Count; i++)
             {
@@ -126,7 +126,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 return;
             }
 
-            TurnType turn = PocketTurn(input.Side);
+            TurnType turn = PocketTurn(input.SideOf(seg));
             NetLane from = lanes[firstLane + parent];
             if (!PermittedByLane(from, turn) || !OffersPocketTurns(arms, s, direction == LaneDirection.Backward, turn))
             {

@@ -758,6 +758,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>One road arriving at a junction, as the junction mesh needs it.</summary>
         public struct JunctionArm
         {
+            /// <summary>Traffic on the road keeps to the other side than the map's (#1729): where a road changes side its middle is open, for each way to cross.</summary>
+            public bool OtherSide;
+
             /// <summary>Point on the centre line where the segment's own mesh stops.</summary>
             public float3 End;
 

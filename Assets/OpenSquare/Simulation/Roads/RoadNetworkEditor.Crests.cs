@@ -56,23 +56,7 @@ namespace OpenSquare.Simulation.Roads
             List<Bezier3> curves = CrestSplits.Pieces(data.Curve, ground, most, out List<float> cuts);
             if (curves == null) return null;
 
-            // Cut from its start on, each time what is left of it.
-            var pieces = new List<Entity>();
-            Entity rest = segment;
-            float done = 0f;
-            foreach (float cut in cuts)
-            {
-                Entity node = SplitSegment(em, rest, (cut - done) / (1f - done), touched);
-                foreach (NodeSegment arm in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
-                {
-                    if (em.GetComponentData<RoadSegment>(arm.Segment).End == node) pieces.Add(arm.Segment);
-                    else rest = arm.Segment;
-                }
-
-                done = cut;
-            }
-
-            pieces.Add(rest);
+            List<Entity> pieces = CutAt(em, segment, cuts, touched);
 
             // Each is given its fitted heights: at a joint the two run on at one slope.
             float metres = 0f;

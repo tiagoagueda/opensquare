@@ -181,7 +181,7 @@ namespace OpenSquare.Simulation.Transport
             TransitVehicleType type = TransitVehicleCatalog.Type(vehicleTypeId);
             if (type == null || TrainRoutes.KindOf(type.Mode) == null)
             {
-                return null;
+                return DoorsRefusal(em, stops, type, line); // buses and trams: #1729
             }
 
             if (TransitVehicleCatalog.LoadingGaugeRefusal(type) is string tooBig)
@@ -770,7 +770,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Core.Roads.Lanes.CrossSection section = SegmentCrossSection.Read(em, segment);
-            Core.Setup.TrafficSides sides = Core.Setup.GameSetup.Current.TrafficSides;
+            Core.Setup.TrafficSides sides = SegmentSides.Of(em, segment); // #1729
             return TramStops.Layout(section, sides.Road, sides.Tram, across, out layout); // what the track can carry too (#1286)
         }
 

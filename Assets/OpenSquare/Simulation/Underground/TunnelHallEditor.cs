@@ -267,17 +267,16 @@ namespace OpenSquare.Simulation.Underground
                 Bottom = bores.CentreAbove - bores.OuterHeight * 0.5f, Top = bores.CentreAbove + bores.OuterHeight * 0.5f,
             };
             if (kind == TunnelHallKind.Rescue) shape.PlatformLeft = shape.PlatformRight = true;
-            else Sides(site.Section, out shape.PlatformLeft, out shape.PlatformRight);
+            else Sides(site.Section, SegmentSides.Of(em, site.Segment), out shape.PlatformLeft, out shape.PlatformRight); // the side its road keeps to (#1729)
             site.Plan = TunnelHalls.Plan(shape, way, how.Method == DigMethod.CutAndCover, RoadEngineering.TunnelMinCover, GroundModel.Current,
                 (x, z) => GroundAt(new float2(x, z), way[0].Y), UndergroundTunnels.WaterAt);
             site.Problem = site.Plan.Problem;
         }
 
         /// <summary>The sides vehicles stop on: each direction's own kerb.</summary>
-        static void Sides(CrossSection section, out bool left, out bool right)
+        static void Sides(CrossSection section, TrafficSides sides, out bool left, out bool right)
         {
             left = right = false;
-            TrafficSides sides = GameSetup.Current.TrafficSides;
             foreach (LaneSpec lane in section.Lanes)
             {
                 bool tram = lane.Type == LaneType.LightRail;

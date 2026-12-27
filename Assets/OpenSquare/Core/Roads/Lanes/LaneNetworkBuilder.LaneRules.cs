@@ -227,6 +227,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     StartTrim = seg.StartTrim,
                     EndTrim = seg.EndTrim,
                     Section = seg.Section,
+                    Sides = seg.Sides, // #1729
                     Tunnel = seg.Tunnel,
                     OnSurface = seg.OnSurface, // #1329
                     Lorries = seg.Lorries, // issue #167

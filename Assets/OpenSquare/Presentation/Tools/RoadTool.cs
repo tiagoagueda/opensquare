@@ -1109,6 +1109,7 @@ namespace OpenSquare.Presentation.Tools
                 material = m_HoverSnapped ? m_SnapMaterial : m_ValidMaterial;
             }
 
+            if (m_HasPreviewCurve) AddChangeovers();
             if (m_Mode != Mode.Bulldoze && m_Mode != Mode.Upgrade && m_Mode != Mode.Junction && m_Mode != Mode.Roundabout)
             {
                 m_Builder.AddDisc(m_Hover, m_HoverSnapped ? 3f : 2f, PreviewY + 0.02f);

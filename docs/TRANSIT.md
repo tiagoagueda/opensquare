@@ -1192,8 +1192,32 @@ ignored, and what the type does not climb on that way is the reason
 climbed (#1319).
 
 **Trams and their side.** Trams keep to the tram side of the game's
-traffic sides (right by default). Where it differs from the road side, each
+traffic sides (right by default), or to their street's own where it has one
+("Sides by place" in [ROADS.md](ROADS.md), #1729). Where it differs from the
+road side, each
 track of a street carries the other direction.
+
+**A line through streets of both sides** (#1729). On one map some streets may
+keep right and others left. A line that passes from one to the other has
+stops on its right and then on its left, so it needs vehicles with doors on both
+sides (`VehicleSpec.DoorSides`; most trams have them, a bus only when its
+file says `door_sides = "both"`). Others are not offered to it, with the
+reason "This line has stops on both sides of the vehicle: it needs doors on
+both sides." (`TransportEditor.DoorsRefusal`). A line all in streets of one side
+takes any vehicle and draws the version built for that side (`-lh`). A line that runs
+already when the driving-side brush turns part of its way keeps running with its
+vehicles, and one notice says what they need. Bays off the street
+(a lay-by, an interchange) and railway platforms do not count: trains have
+doors on both sides.
+
+**Stops of a street that is turned** (#1729; `TransportEditor.StopsOfStreets`,
+`StreetStopPlan.Turned`). A stop goes to the other kerb with the traffic it
+serves, as every stop in Sweden did in 1967: the same stop, with its name, its
+lines, its drawing and the people waiting there, and vehicles still come by
+it going the way they did. A tram stop goes with the trams, any other
+with the road. A drawn stop with no place in the street as laid out now is a
+plain stop again. Bays off the street stay; the lines find anew from which side
+they call there (#1321). The stops of a roundabout's ring stay at its outer kerb.
 
 **Trolleybuses off the wire.** A trolleybus keeps to wired lanes. Where its
 stop or the way to it has no wire (or the wires are dead), a dual-mode
@@ -2816,8 +2840,9 @@ splits it (below).
   pays the larger faces and any new move. A resize is not undone. Side
   platforms keep their own handles outside island mode.
 - **Lines.** A line calls at either face; of the two, it picks the one on the
-  track its trains keep to in this game (`CallPlatform.RunningSide`,
-  `LineCalls.OnRunningSide`, the kind's running side from the setup), then
+  track its trains keep to there (`CallPlatform.RunningSide`,
+  `LineCalls.OnRunningSide`, the kind's running side on that track,
+  `SegmentSides`), then
   as before. Its trains stop by the face beside their track.
 - **Walking and parts.** The two faces are one floor: a staircase or lift
   reaching one reaches the other (`StationWalks`). A part on an island may
@@ -4830,6 +4855,18 @@ Where railway track meets at a node, the lane network
   and a train goes onto it only when its way leads there: a platform on that
   track, or to turn back. Not yet: a cost for running against the way where
   both tracks would do, and the signals drawn for it.
+- **Changing sides** (#1729, `IntersectionGeometry.ChangeOver.cs`,
+  `LaneNetworkBuilder.ChangeOver.cs`). Where double track kept to on one side
+  meets double track kept to on the other, a railway's, a light railway's or trams' in a
+  street, each track crosses to its place on the other side
+  (`NetTurn.ChangesOver`), so the two cross each other at grade. The two pieces are cut back
+  for curves as wide as the line's switches (26 m for trams), at most 45 %
+  of each; trains take them at the speed of a level curve, slowly where the pieces
+  are short. The crossing is one route at a time, as any crossing of tracks: a
+  home signal on either side holds a train while another is on it (trams wait
+  for each other in the street). Wrong-line running ends there. Single
+  track runs straight on. A flyover is the player's to build: single track on
+  either side of the change, one over the other.
 - Each turn keeps its own speed (`NetTurn.SpeedLimit`), its switch
   (`NetTurn.SwitchSize`, `RailSwitches.Sizes` index + 1) and whether it takes
   the diverging road (`NetTurn.Diverging`).
@@ -4974,7 +5011,7 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   economy, and buildings are not checked for (only lanes).
 - **Side** (#990, `TrackEnds.SignalSide`): a signal post or shunting signal
   stands on the outer border of the trackbed, never between tracks: on the
-  running side of the line's kind (the left where its trains keep left)
+  running side of the line's kind on that track (the left where its trains keep left)
   when no other track runs beside it there, otherwise on the other side;
   single track and a middle track keep the running side. Road traffic
   lights already stand on the kerb side of the outermost lane.
@@ -7633,7 +7670,7 @@ street's centre line and has no side. `RealStopSides.Side` takes it from the
 route's nearest platform member (within 40 m; one drawn as a line or an area counts where it is nearest the stop, #1320),
 else from the stop itself when it is over 1 m off the centre line, else from the
 way the line runs past it (`TravelAt`: between the stops before and after) and
-the map's traffic side: the right-hand kerb in right-hand traffic, the left-hand
+its road's traffic side: the right-hand kerb in right-hand traffic, the left-hand
 one in left-hand traffic. On a one-way street the street's own way counts, not the
 line's. A tram's stop on the centre line goes to the pavement too, unless its
 tracks have a platform's width between them.

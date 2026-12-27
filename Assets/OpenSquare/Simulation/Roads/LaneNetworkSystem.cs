@@ -426,6 +426,7 @@ namespace OpenSquare.Simulation.Roads
                     Curve = data.Curve,
                     StartTrim = data.StartTrim,
                     EndTrim = data.EndTrim,
+                    Sides = em.HasComponent<SegmentSides>(segment) ? em.GetComponentData<SegmentSides>(segment).Sides : (TrafficSides?)null, // #1729
                     Section = works ? ClosedForWorks(section, strips) : section,
                     Built = works && strips != null ? section : null, // issue #1679
                     Mouths = mouths.TryGetValue(segment, out List<Core.Underground.SlowMouth> on) ? on : null, // issue #1679

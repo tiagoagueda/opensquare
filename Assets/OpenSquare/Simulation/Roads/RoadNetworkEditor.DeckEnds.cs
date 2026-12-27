@@ -122,7 +122,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             if (end.Segment == Entity.Null || !em.Exists(end.Segment)) return null;
-            CrossSection built = SegmentCrossSection.Read(em, end.Segment).Clone();
+            CrossSection built = InHand(em, end.Segment).Clone();   // for the map's sides too: it is laid out for its area's when it is built (#1729)
             built.Modules.Clear();
             return built;
         }

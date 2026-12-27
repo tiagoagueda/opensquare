@@ -949,7 +949,8 @@ vehicles and timber (#939) from published rates or estimates, with the
 sources in its comments (see docs/TRANSIT.md, Handling); other kinds go as
 general.
 Running sides come from the game's setup (`traffic.sides` is where the
-new-game screen starts).
+new-game screen starts); an area or a stretch of track may have others
+("Sides by place" in [ROADS.md](ROADS.md), #1729).
 
 ### Platforms
 

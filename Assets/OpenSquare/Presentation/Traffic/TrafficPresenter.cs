@@ -226,6 +226,7 @@ namespace OpenSquare.Presentation.Traffic
 
                     // A vehicle alone: headlights at its front, tail lights at its back (#932: models with lamp parts).
                     pose = pose.WithLamps(LampEnd.Head, LampEnd.Tail);
+                    m_LineSide = m_SideOfAgent.TryGetValue(agent.Id, out Core.Setup.TrafficSide own) ? own : (Core.Setup.TrafficSide?)null; // #1729
                     if (DrawModel(agent.Profile, agent.Id, new DrivenWay(sim, agent), TailKey(agent.Id), skewed, position, direction, pose, out Matrix4x4 world))
                     {
                         // A cyclist on the bicycle: the rider is modelled in the bicycle's own coordinates.
@@ -463,6 +464,7 @@ namespace OpenSquare.Presentation.Traffic
                         pose = pose.WithPantographs(single, plusZ, minusZ);
                     }
 
+                    m_LineSide = SideOfLine(line);
                     DrawModel(profile, line.Number * 1000 + i, new DrivenWay(sim, run.Lane, d), RunKey(line.Number, i), false, front, path.DirectionAt(d),
                         pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _);
                 }
@@ -816,6 +818,8 @@ namespace OpenSquare.Presentation.Traffic
             m_PantographRuns.Clear();
             m_FreightRuns.Clear();
             m_PassengerRuns.Clear();
+            m_SideOfAgent.Clear();
+            m_AnyOwnSides = Simulation.Transport.TransportEditor.AnyOwnSides(World.DefaultGameObjectInjectionWorld.EntityManager); // #1729
             ForgetOldTrains();
             ForgetOldTails();
             ForgetOldTrainWays();
@@ -823,6 +827,7 @@ namespace OpenSquare.Presentation.Traffic
             if (buses == null) return;
             foreach (Simulation.Transport.BusService.Line line in buses.Lines)
             {
+                MapSides(line); // #1729, TrafficPresenter.Sides.cs
                 // Freight trains, whose wagons show their loads (#939), and passenger trains, whose vehicle carriers do (#1196; TrafficPresenter.Loads.cs).
                 MapFreightRuns(line);
                 // Runs whose vehicles have pantographs (#919), tilt (#932) or bend (#1330): each keeps its cars' across frames, running or standing.
@@ -1017,8 +1022,8 @@ namespace OpenSquare.Presentation.Traffic
             world = Matrix4x4.identity;
             if (profile.AssetKey != null && AssetCatalog.Current.Find(profile.AssetKey) is CatalogAsset found)
             {
-                // A line keeps its base vehicle; where traffic keeps left, its left-hand version is drawn.
-                CatalogAsset exact = AssetCatalog.Current.ForSide(found, m_ModelsSide);
+                // A line keeps its base vehicle; where traffic keeps left (on its own streets, #1729), its left-hand version is drawn.
+                CatalogAsset exact = AssetCatalog.Current.ForSide(found, m_LineSide ?? m_ModelsSide);
                 return DrawOnRoad(exact, way, tailKey, rigid, front, direction, pose, out world);
             }
 
