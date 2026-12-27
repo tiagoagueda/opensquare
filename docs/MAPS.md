@@ -629,8 +629,9 @@ Every map draws its land cover (`Presentation/Terrain/WoodsPresenter.cs`):
   Protected land in the plan is drawn, so zoning or planning the land takes
   its trees away from the view.
 - **What hides them**: roads (with 2.5 m either side), building plots,
-  service buildings, placed things larger than 25 m² and airports
-  (`AirportClearing`, #1703) hide the trees
+  service buildings, placed things larger than 25 m², airports
+  (`AirportClearing`, #1703) and the loading places, stores, gates and hump
+  towers of goods terminals (`FreightQueries.Clear`, #1749) hide the trees
   where they stand (`GroundClearing`); the stands are not felled by it.
 - **How far**: one tree in three and every lone tree are drawn out to 2 km
   (1 km at the lowest graphics detail, 2.5 and 3 km at the highest), the

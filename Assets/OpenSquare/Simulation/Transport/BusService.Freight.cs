@@ -154,7 +154,8 @@ namespace OpenSquare.Simulation.Transport
             run.Onward.Clear();
             run.Onward.AddRange(onward);
             run.Lane = fromLane;
-            run.Distance = fromDistance;
+            // With its tail on the track, not past the buffer stop (#1749), as far as this lane goes.
+            run.Distance = math.max(fromDistance, math.min(fromDistance + run.StartAhead, m_Sim.Network.Lanes[fromLane].Length));
             run.InSiding = false;
             run.WaitingSince = NotWaiting;
             run.Wants.Clear();

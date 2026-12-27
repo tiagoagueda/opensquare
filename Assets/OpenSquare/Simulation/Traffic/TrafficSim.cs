@@ -485,8 +485,9 @@ namespace OpenSquare.Simulation.Traffic
         /// to <paramref name="endDist"/> metres along <paramref name="endLane"/>, leaving at
         /// <paramref name="departTick"/>. Returns the agent id, or -1 if there is no route.
         /// </summary>
+        /// <param name="ahead">Metres further along its route it appears, still on that route from its start: a train that stands across the points as it sets off (TrafficSim.StartAhead.cs).</param>
         public int AddTrip(TravelMode mode, int startLane, float startDist, int endLane, float endDist, ulong departTick,
-            AgentProfile profile = null)
+            AgentProfile profile = null, float ahead = 0f)
         {
             Stats.TripsAdded++;
             profile ??= AgentProfile.For(mode);
@@ -508,6 +509,7 @@ namespace OpenSquare.Simulation.Traffic
                 DepartTick = departTick,
             };
             m_Agents.Add(agent); // gives it the next id
+            if (ahead > 0f) StartAhead(agent, ahead);
             m_Pending.Add(agent.Id);
             return agent.Id;
         }
@@ -894,6 +896,7 @@ namespace OpenSquare.Simulation.Traffic
                 }
                 else
                 {
+                    sim.StartAheadAgain(agent, old, previous);
                     sim.m_Pending.Add(agent.Id);
                 }
             }
@@ -1178,8 +1181,10 @@ namespace OpenSquare.Simulation.Traffic
 
         bool TrySpawn(TrafficAgent agent)
         {
-            int trav = agent.Route.Steps[0].Traversable;
-            float d = agent.Route.StartOffset;
+            int step = agent.Step; // 0 but for one that starts ahead on its route (TrafficSim.StartAhead.cs)
+            int trav = agent.Route.Steps[step].Traversable;
+            float d = PendingAt(agent);
+            if (step > 0 && InUseBehind(agent)) return false;
             int insertAt = 0;
             if (agent.IsVehicle && GoesBeyond(agent, trav))
             {
@@ -1261,7 +1266,7 @@ namespace OpenSquare.Simulation.Traffic
                 Stats.Spawned++;
             }
 
-            Enter(agent, 0, d, agent.Profile.MaxSpeed * 0.5f, insertAt);
+            Enter(agent, step, d, agent.Profile.MaxSpeed * 0.5f, insertAt);
             return true;
         }
 

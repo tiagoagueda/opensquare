@@ -11,6 +11,7 @@ using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Zoning;
@@ -72,6 +73,7 @@ namespace OpenSquare.Presentation.Terrain
         int m_AssetCatalog = -1;
         uint m_Plan = uint.MaxValue, m_Ground = uint.MaxValue, m_Stands = uint.MaxValue;
         uint m_Roads = uint.MaxValue, m_Buildings = uint.MaxValue, m_Services = uint.MaxValue, m_Placed = uint.MaxValue, m_Airports = uint.MaxValue;
+        int m_Terminals = int.MinValue;
         AirportBook m_AirportBook;
         readonly uint[][] m_Keys = new uint[6][];
 
@@ -129,6 +131,7 @@ namespace OpenSquare.Presentation.Terrain
             m_TintRow = -1;
             m_Plan = m_Ground = m_Stands = uint.MaxValue;
             m_Roads = m_Buildings = m_Services = m_Placed = m_Airports = uint.MaxValue;
+            m_Terminals = int.MinValue;
             Shader.SetGlobalFloat(s_CoverActive, 0f);
         }
 
@@ -168,8 +171,9 @@ namespace OpenSquare.Presentation.Terrain
             uint roads = RoadVersion(em), buildings = BuildingPlacement.Version(em), services = ServiceBuildings.Version(em), placed = PlacedAssets.Version(em);
             AirportBook book = AirportSystem.Of(em.World)?.Book;
             uint airports = book?.Revision ?? 0u;
-            if (roads != m_Roads || buildings != m_Buildings || services != m_Services || placed != m_Placed || airports != m_Airports || book != m_AirportBook)
+            if (roads != m_Roads || buildings != m_Buildings || services != m_Services || placed != m_Placed || airports != m_Airports || book != m_AirportBook || m_Terminals != FreightQueries.Version)
             {
+                m_Terminals = FreightQueries.Version;
                 m_Airports = airports;
                 m_AirportBook = book;
                 m_Roads = roads;
@@ -251,6 +255,8 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             foreach (PlacedAsset a in PlacedAssets.All(em)) ClearAsset(a.AssetKey, a.Position, a.Yaw, a.SizeFactor, 25f);
+
+            FreightQueries.Clear(em, m_Clearing, BuildingMargin); // goods terminals (#1749)
 
             // Airports, from the day they are ordered (issue #1703).
             if (m_AirportBook == null) return;
