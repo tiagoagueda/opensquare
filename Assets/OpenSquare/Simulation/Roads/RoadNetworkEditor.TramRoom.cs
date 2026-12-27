@@ -45,6 +45,20 @@ namespace OpenSquare.Simulation.Roads
 
                 arms.Add(arm);
             }
+
+            AddSides(em, node, arms, segments); // and for a road that changes side (#1729)
+        }
+
+        /// <summary>Notes on the arms the sides their roads keep to (<see cref="IntersectionGeometry.WithSide"/>, #1729), when one has sides of its own.</summary>
+        static void AddSides(EntityManager em, Entity node, List<IntersectionGeometry.Arm> arms, List<Entity> segments)
+        {
+            if (!segments.Exists(s => em.HasComponent<SegmentSides>(s))) return;
+            for (int i = 0; i < arms.Count; i++)
+            {
+                CrossSection section = SegmentCrossSection.Read(em, segments[i]);
+                bool starts = em.GetComponentData<RoadSegment>(segments[i]).Start == node;
+                arms[i] = IntersectionGeometry.WithSide(arms[i], starts ? section : section?.Reversed(), SegmentSides.Of(em, segments[i]).Road);
+            }
         }
 
         /// <summary>Whether an arm is a tram street (or light rail) short enough that a corner at each end could cut it back past the other.</summary>

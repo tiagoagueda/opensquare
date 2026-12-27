@@ -71,6 +71,11 @@ namespace OpenSquare.Presentation.Roads
             }
 
             JunctionArm inArm = arms[a], outArm = arms[b];
+            if (inArm.OtherSide != outArm.OtherSide && SideChanges.IsTwoWay(inArm.Section) && SideChanges.IsTwoWay(outArm.Section))
+            {
+                return false; // each way crosses the middle here (#1729): no median or line runs on through it
+            }
+
             if (!CarriedStrips(inArm.Section, outArm.Section))
             {
                 return false;

@@ -128,6 +128,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     lane.Pocket ? PocketPath(lanes, lane) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
                 builder.SetCurves(trafficLane[i], tramCurves);
                 if (lane.OnSurface) builder.SetOnSurface(trafficLane[i]); // #1329
+                if (lanes.SideOf(lane.Segment) != lanes.Side) builder.SetOtherSide(trafficLane[i]); // #1729
                 if (lane.StairPace > 0f && kind == LaneKind.Sidewalk) builder.SetWalkSpeedLimit(trafficLane[i], lane.StairPace); // #701
                 if (!lane.Type.IsTrack()) builder.SetMud(trafficLane[i], OpenSquare.Core.Sky.RoadMud.ClassOf(lane.Surface)); // mud in the rain (#1138)
                 if (lane.Pocket && trafficLane[lane.PocketParent] >= 0)

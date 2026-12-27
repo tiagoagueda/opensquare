@@ -462,6 +462,8 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.Trams.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.TramKerbs.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.TramLoops.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.Sides.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\SideChanges.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.ChangeOver.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\JunctionSettings.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StageTraffic.cs" />

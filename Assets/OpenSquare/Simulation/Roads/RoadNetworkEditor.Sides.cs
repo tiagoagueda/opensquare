@@ -43,9 +43,9 @@ namespace OpenSquare.Simulation.Roads
         public static int SetSides(EntityManager em, IReadOnlyList<Entity> segments, TrafficSides sides) => PutSides(em, segments, _ => sides);
 
         /// <summary>
-        /// CALL POINT of lane traffic (#1729). The segments of roundabout rings among those whose sides change: a ring is
-        /// turned round, not mirrored, for its traffic would go the wrong way about its island. Adds the segments changed to
-        /// <paramref name="changed"/>. Until it has a body, rings stay as they are.
+        /// The segments of roundabout rings among those whose sides change: a ring is turned round, not mirrored, for its
+        /// traffic would go the wrong way about its island (<see cref="TurnRingsRound"/>, RoadNetworkEditor.RingSides.cs).
+        /// Adds the segments changed to <paramref name="changed"/>.
         /// </summary>
         static partial void TurnRings(EntityManager em, List<(Entity Segment, TrafficSides Sides)> rings, ref int changed);
 

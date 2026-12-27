@@ -506,8 +506,11 @@ namespace OpenSquare.Presentation.Roads
                 if (!elevated && RoundaboutDesign.IsRing(section))
                 {
                     // A roundabout's ring: its wedge of the island, and spiral markings where a road leaves at its end.
-                    bool roadAtEnd = em.HasBuffer<NodeSegment>(s.End) && em.GetBuffer<NodeSegment>(s.End, isReadOnly: true).Length > 2;
-                    m_Builder.AddRingSegment(s.TrimmedCurve, trimmedLength, s.Curve, section, roadAtEnd);
+                    bool back = RoundaboutDesign.RunsBack(section); // a ring turned round (#1729) is drawn the way it runs, as any other
+                    Entity end = back ? s.Start : s.End;
+                    bool roadAtEnd = em.HasBuffer<NodeSegment>(end) && em.GetBuffer<NodeSegment>(end, isReadOnly: true).Length > 2;
+                    m_Builder.AddRingSegment(back ? s.TrimmedCurve.Reversed() : s.TrimmedCurve, trimmedLength, back ? s.Curve.Reversed() : s.Curve,
+                        back ? section.Reversed() : section, roadAtEnd);
                 }
                 else
                 {
@@ -739,6 +742,7 @@ namespace OpenSquare.Presentation.Roads
                         Carriageway = atStart ? carriageway : -carriageway.yx,
                         Outer = new float2(-half, half),
                         Track = section.Network != TrackNetwork.Road,
+                        OtherSide = SegmentSides.Of(em, buffer[k].Segment).Road != SegmentSides.OfMap.Road, // #1729
                         Surface = RoadMeshBuilder.CarriagewaySurface(section),
                         // Seen from the junction, so a bend or a level crossing can carry its strips through (#1130, #1141).
                         Section = RoundaboutDesign.IsRing(section) ? null : atStart ? section : section.Reversed(),
