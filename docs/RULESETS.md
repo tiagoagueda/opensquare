@@ -1314,6 +1314,23 @@ The table `tunnels.running` holds how tunnels run over the years; every key may 
 `tube_pump_hours_per_km`, `tube_repair_cost` (euros), `tube_pump_kw_per_km`, `hot_train_km`, `cooling_kw_per_km`, `drag_from` (m),
 `entrance_alter_share`, `entrance_days`, `hood_days_per_metre`. All are estimates; train fires are set after the Channel Tunnel's four.
 
+The table `tunnels.lines` holds the utility lines a tunnel can carry (#1745, [TUNNELS.md](TUNNELS.md#services-utility-lines-through-the-tunnel)); every key may be left out, and all are estimates:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `cable_room` | 1.4 | Cable trough in each bore, m: under two walkways, beside the tunnel's own cables |
+| `cable_room_foot` | 0.6 | The same in a foot or cycle tunnel, m |
+| `pipe_room_share` | 0.3 | Room for pipes in the invert, as a share of each bore's inside width |
+| `service_cable_room`, `service_pipe_room` | 1.0, 1.2 | Room in a service bore or a box's service passage, apart from the traffic, m |
+| `gallery_cable_room`, `gallery_pipe_room` | 0.6, 0.5 | Room in the gallery between a plain box's two cells, m |
+| `later_premium` | 0.5 | Laying a line in a standing tunnel costs this much more than with the tunnel |
+| `removal_share` | 0.2 | Taking a line out costs this share of laying it |
+| `<line>_width` | see TUNNELS.md | Room the line takes, m of trough (cables) or of invert (pipes) |
+| `<line>_apart` | 0; `gas` and `transmission` 2; `high_voltage` 1 | 0: it may lie beside any traffic; 1: not beside a railway's, metro's or tram's track; 2: not beside any traffic. Apart means in a service bore or a box's gallery |
+
+`<line>` is one of `water`, `sewer`, `storm`, `low_voltage`, `medium_voltage`, `high_voltage` (60 kV), `transmission` (the national grid's cable), `gas`, `heating`, `fibre`, `telephone`, `cable_tv`.
+For example `lines = { gas_apart = 0, cable_room = 2 }` lets a gas main lie beside the traffic and widens the troughs.
+
 And its keys for rescue platforms:
 
 | Key | Default | Meaning |
