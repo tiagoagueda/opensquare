@@ -324,6 +324,13 @@ How the Unity jobs work, and why:
   every `Unity*` or `bee_backend` process whose command line names it. That is
   safe because each runner takes one job at a time; a second runner on the
   same machine would need its own clone first (issue #522).
+- **Half-compiled scripts:** a Unity killed while it compiles leaves new
+  assemblies with an old record of what was built, and a later run can then load
+  an old `OpenSquare.Core` (run 2459: 1,580 failed tests, issue #1740).
+  `unity.ps1` therefore keeps a mark, `Library\ci-unity-running`, while Unity
+  runs. If a mark is left by a Unity that was killed or crashed, it deletes
+  `Library\Bee` and `Library\ScriptAssemblies` first, so all scripts are
+  compiled again; the import cache stays.
 - **Event values through `env:`:** the ref, commit, run number and server URL
   reach the scripts as environment variables (`$env:REF`), never pasted into
   the script text, where a branch name holding `$(...)` or quotes would run as
