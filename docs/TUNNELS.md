@@ -488,6 +488,20 @@ these rules, or under other rules, keeps what it carries; only what is added
 is judged, and what is there counts against the room. The same holds for a
 line laid under a road in a tunnel with the utility tool or the lane editor.
 
+A line that lies apart from the traffic keeps its place. Where the lines lie
+is worked out from what the tunnel carries, the widest first
+(`BoreLines.Places`), so a wide line added later would take the service bore
+or the trench of a narrower one, which would then lie beside the traffic.
+`BoreLines.RefusalToAdd` refuses the new line when it leaves such a line no
+place, with the same words as for no room: the 220 kV cable (0.9 m) is
+refused in a railway tunnel whose service bore (1 m for cables) holds the
+60 kV cable (0.45 m), and in a road tunnel whose one 1.2 m trench holds the
+gas main. So the order the lines are laid in does not matter: the 60 kV
+cable after the 220 kV cable is refused too, and so is a new tunnel with
+both. Where there is a second place the new line is laid and the other
+moves there (a gas main from the left trench to the right). A line that had
+no place before, in a tunnel from before the rules, is not judged.
+
 ### Prices
 
 A line costs by its length what the same line costs under a road
