@@ -360,7 +360,8 @@ namespace OpenSquare.Tests
                 VehicleSections v = s.Asset.Spec.Sections;
                 if (s.Model.Sections.Count != v.Count) problems.Add($"{id}: {s.Model.Sections.Count} section nodes for {v.Count} sections");
                 if (s.Model.MeshesOutsideSections != 0) problems.Add($"{id}: {s.Model.MeshesOutsideSections} meshes stay behind when it bends");
-                int bellows = s.Asset.Spec.Passengers > 4 && s.Asset.Role != "fire" ? v.Joints.Length : 0;   // a gangway on what carries passengers, none behind a lorry's cab or a tiller's crew cab
+                // A gangway on what carries passengers, none behind a lorry's cab or a tiller's crew cab; an articulated wagon's node holds the bogie its two bodies share (#1341).
+                int bellows = (s.Asset.Spec.Passengers > 4 && s.Asset.Role != "fire") || s.Asset.Role == "wagon" ? v.Joints.Length : 0;
                 if (s.Model.Bellows.Count != bellows) problems.Add($"{id}: {s.Model.Bellows.Count} bellows, {bellows} expected");
                 problems.AddRange(AssetChecks.Run(s.Asset, s.Model).Where(r => r.Code == "vehicle-sections").Select(r => $"{id}: {r}"));
             }

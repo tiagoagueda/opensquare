@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Geology;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
 using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
 using Unity.Collections;
@@ -16,7 +18,8 @@ namespace OpenSquare.Simulation.Underground
     /// <summary>
     /// The foundations of the bridges and viaducts built with the road and rail tools, for the underground index
     /// (issue #1686): one box under every pier, tower, anchorage and abutment, from the spans kept on the segments
-    /// (<see cref="RoadBridgeSpan"/>), sized by <see cref="BridgeFoundations"/>. Asked of new works below ground only: a
+    /// (<see cref="RoadBridgeSpan"/>), sized by <see cref="BridgeFoundations"/>, as deep as the ground under
+    /// each asks for (<see cref="MapGeology"/>, #1716). Asked of new works below ground only: a
     /// bridge is not refused over a tunnel that is there, and nothing built is taken away. Who may pierce what placed
     /// assets keep (<see cref="PlacedUnderground"/>) may pierce these. A landmark's deck has the landmark's own
     /// (<see cref="AssetUnderground"/>). Derived from the network; never saved.
@@ -24,7 +27,7 @@ namespace OpenSquare.Simulation.Underground
     public static class BuiltBridgeFoundations
     {
         static readonly List<UndergroundVolume> s_All = new List<UndergroundVolume>();
-        static (ulong world, uint roads, TerrainMap map, uint ground) s_AllKey;
+        static (ulong world, uint roads, TerrainMap map, uint ground, GeologyModel geology, uint soil) s_AllKey;
 
         // Scratch, for one segment at a time.
         static readonly List<BridgeSpan> s_Spans = new List<BridgeSpan>();
@@ -58,7 +61,8 @@ namespace OpenSquare.Simulation.Underground
             }
 
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
-            (ulong, uint roads, TerrainMap, uint) key = (em.World != null ? em.World.SequenceNumber : 0ul, RoadNetworkEditor.GetVersion(em), map, map?.DeltaRevision ?? 0u);
+            (ulong, uint roads, TerrainMap, uint, GeologyModel, uint) key = (em.World != null ? em.World.SequenceNumber : 0ul, RoadNetworkEditor.GetVersion(em), map, map?.DeltaRevision ?? 0u,
+                MapGeology.Current, map != null ? GeologyLayer.Revision(map) : 0u);
             if (key.roads == 0 || !key.Equals(s_AllKey))
             {
                 s_AllKey = key;
@@ -117,6 +121,10 @@ namespace OpenSquare.Simulation.Underground
             return section.Network != TrackNetwork.Road || RoadSupplements.HasTramLines(section);
         }
 
+        /// <summary>What a support stands on that holds something up at <paramref name="p"/>, over the ground or the bed at height <paramref name="bed"/>.</summary>
+        internal static BridgeStand Stand(float3 p, float bed) =>
+            new BridgeStand(p.y - bed, MapSession.HasMap && MapSession.Current.IsWater(p.xz), MapGeology.Current?.ColumnAt(p.x, p.z));
+
         /// <summary>The foundations of one segment's bridges, added in order along it.</summary>
         static void Add(EntityManager em, Entity segment, Dictionary<Entity, Carries> carried, List<UndergroundVolume> into)
         {
@@ -138,7 +146,7 @@ namespace OpenSquare.Simulation.Underground
             {
                 float3 p = path.PositionAt(s_Footings[i].Along);
                 float bed = map != null ? MapSession.GroundHeight(p.x, p.z) : 0f;
-                s_Stands.Add(new BridgeStand(p.y - bed, map != null && map.IsWater(p.xz)));
+                s_Stands.Add(Stand(p, bed));
 
                 // The end of a run of spans in the air is a pier, as it is drawn (#164).
                 if (ViaductRamps.Aloft(p.y, bed, BridgeRules.Current)) s_Footings[i] = s_Footings[i].InTheAir();

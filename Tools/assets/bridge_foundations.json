@@ -592,7 +592,21 @@
   "asset": "long-bien-bridge",
   "also": [],
   "groups": [
-    {"name": "river piers", "solids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], "per": "solid", "type": "masonry pier on a steel pneumatic caisson", "width_m": 12.0, "length_m": 6.5, "depth_m": 25.0, "basis": "derived", "source": "https://www.entreprises-coloniales.fr/inde-indochine/Dayde-Indo-Chine.pdf", "note": "P. Doumer's memoirs: the working chamber went down to 20, 25, 30 m under water, '31, 32, quelquefois 33 metres'; other sources: more than 30 m below lowest water. Taken 31 m less about 6 m of low water over the bed (estimated; he gives the river as over 20 m deep in places) = 25 m. Caisson plan not found: estimated around the drawn 8 x 4.8 m pier."},
+    {"name": "river piers of 1902", "solids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], "per": "solid", "type": "masonry pier on a steel pneumatic caisson", "width_m": 13.0, "length_m": 6.5, "depth_m": 25.0, "basis": "derived", "source": "https://www.entreprises-coloniales.fr/inde-indochine/Dayde-Indo-Chine.pdf", "note": "P. Doumer's memoirs: the working chamber went down to 20, 25, 30 m under water, '31, 32, quelquefois 33 metres'; other sources: more than 30 m below lowest water. Taken 31 m less about 6 m of low water over the bed (estimated; he gives the river as over 20 m deep in places) = 25 m. Caisson plan not found: estimated as half a metre round the base of the pier, 12 x 5.4 m at its rim, which was measured on aerial pictures and photographs (#1715)."},
+    {"name": "abutments", "solids": [0, 19], "per": "solid", "type": "masonry abutment on the bank", "width_m": 14.0, "length_m": 15.0, "depth_m": 8.0, "basis": "estimated", "source": "", "note": "No published figure found; taken around the drawn abutments, less deep than the caissons in the river."},
+    {"name": "piers of the girder spans", "solids": [26, 27, 28, 29, 30, 31, 32, 34, 35, 36, 38], "per": "solid", "type": "concrete pier on piles", "width_m": 19.0, "length_m": 6.4, "depth_m": 25.0, "basis": "estimated", "source": "https://znews.vn/20-nam-cau-long-bien-chua-mot-lan-duoc-son-lai-post395498.html", "note": "The source says the new piers stand on piles, not how long these are: taken as deep as the caissons beside them. Plan: the pier's drawn cap, whose size was measured on aerial pictures, and half a metre round it."},
+    {"name": "longer piers of the girder spans", "solids": [33, 37], "per": "solid", "type": "concrete pier on piles", "width_m": 19.0, "length_m": 8.6, "depth_m": 25.0, "basis": "estimated", "source": "https://znews.vn/20-nam-cau-long-bien-chua-mot-lan-duoc-son-lai-post395498.html", "note": "As the others; the piers at chainage 1 200 and 1 458 are longer along the bridge."},
+    {"name": "piers added under the trusses", "solids": [20, 21], "per": "solid", "type": "concrete pier", "width_m": 19.0, "length_m": 8.2, "depth_m": 10.0, "basis": "estimated", "note": "Two piers added under the trusses at chainage 409 and 474; nothing published found."},
+    {"name": "steel frames under the trusses", "solids": [22, 23, 24, 25], "per": "solid", "type": "steel frame on footings", "width_m": 14.0, "length_m": 6.0, "depth_m": 3.0, "basis": "estimated", "note": "Four frames of steel posts added under the trusses; nothing published found."}
+  ],
+  "extra": [],
+  "not_ground": []
+},
+{
+  "asset": "long-bien-bridge-1902",
+  "also": [],
+  "groups": [
+    {"name": "river piers", "solids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], "per": "solid", "type": "masonry pier on a steel pneumatic caisson", "width_m": 13.0, "length_m": 6.5, "depth_m": 25.0, "basis": "derived", "source": "https://www.entreprises-coloniales.fr/inde-indochine/Dayde-Indo-Chine.pdf", "note": "P. Doumer's memoirs: the working chamber went down to 20, 25, 30 m under water, '31, 32, quelquefois 33 metres'; other sources: more than 30 m below lowest water. Taken 31 m less about 6 m of low water over the bed (estimated; he gives the river as over 20 m deep in places) = 25 m. Caisson plan not found: estimated as half a metre round the base of the pier, 12 x 5.4 m at its rim, which was measured on aerial pictures and photographs (#1715)."},
     {"name": "abutments", "solids": [0, 19], "per": "solid", "type": "masonry abutment on the bank", "width_m": 14.0, "length_m": 15.0, "depth_m": 8.0, "basis": "estimated", "source": "", "note": "No published figure found; taken around the drawn abutments, less deep than the caissons in the river."}
   ],
   "extra": [],

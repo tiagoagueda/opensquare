@@ -262,7 +262,7 @@ def coach(m):
         m.box("glass", x - 0.03, x + 0.03, 1.55, 3.2, -hl + 0.5, hl - 1.9)
     m.box("glass", -W / 2 + 0.12, W / 2 - 0.12, 1.3, H - 0.4, hl - 0.04, hl + 0.02)
     m.box("paint_black", -1.0, 1.0, H - 0.3, H - 0.1, hl - 0.04, hl + 0.03)
-    ev.door(m, -(W / 2 - 0.006), hl - 2.2, 1.0, 0.55, 2.7)
+    ev.door(m, -(W / 2 - 0.002), hl - 2.2, 1.0, 0.55, 2.7)  # just proud of the sides, whose foot is the full width (#1712)
     m.box("paint_black", -W / 2, W / 2, 0.45, 0.58, -hl, hl)
     for sx in (-1, 1):
         m.box("paint_black", sx * (W / 2 - 0.02) - 0.03, sx * (W / 2 - 0.02) + 0.03, 0.7, 1.35, -1.0, 2.6)  # luggage bay doors

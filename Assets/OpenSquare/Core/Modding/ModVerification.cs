@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Blueprints;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads.Lanes;
@@ -191,7 +192,7 @@ namespace OpenSquare.Core.Modding
 
             // Every asset definition parses and has its model.
             int assets = 0;
-            var decks = new DeckPresets(package, installed);
+            var presets = new NamedPresets(package, installed);
             foreach (string path in files.Where(IsAssetDefinition))
             {
                 assets++;
@@ -210,7 +211,7 @@ namespace OpenSquare.Core.Modding
                         r.Log.Add($"warning: {package.Id}: {path}: \"{unit}\" in its name or description is a unit the game cannot read; it shows as written in every unit system (lengths in m, km, cm, mm, in, ft, yd and mi are converted)");
                     }
 
-                    foreach (StructureDeck deck in a.Decks) decks.Check(path, deck, r.Log);
+                    foreach (StructureDeck deck in a.Decks) presets.Check(path, deck, r.Log);
                 }
                 catch (ModException e)
                 {
@@ -219,6 +220,20 @@ namespace OpenSquare.Core.Modding
             }
 
             if (assets > 0) r.Log.Add($"assets: {assets} definitions read");
+
+            // The road presets its blueprints name (#1711). A blueprint that cannot be read is left to the game's own catalogue.
+            foreach (string path in files.Count > 0 ? BlueprintCatalog.Files(package, null) : files)
+            {
+                try
+                {
+                    Blueprint blueprint = Blueprint.Parse(package.ReadText(path), new List<string>(), fromPackage: true);
+                    if (blueprint != null) presets.Check(path, blueprint, r.Log);
+                }
+                catch (ModException)
+                {
+                    // left out when the game loads the package, and said there
+                }
+            }
 
             // Lua plugins call only game functions that exist.
             var known = new HashSet<string>(LuaGameFunctions, StringComparer.Ordinal);
@@ -305,18 +320,19 @@ namespace OpenSquare.Core.Modding
         }
 
         /// <summary>
-        /// Whether the preset a deck names is one the game will have: the package's own, the game's, or one of a
-        /// package it depends on, directly or through others. A deck with any other is left out when its asset is
-        /// placed, so the author is told (issue #1681): a warning, as the rest of the asset still works.
+        /// Whether the preset a deck or a blueprint's road names is one the game will have: the package's own, the game's,
+        /// or one of a package it depends on, directly or through others. A deck with any other is left out when its asset
+        /// is placed, and a road when its blueprint is put down, so the author is told (issues #1681 and #1711): a
+        /// warning, as the rest still works.
         /// </summary>
-        sealed class DeckPresets
+        sealed class NamedPresets
         {
             readonly ModPackage m_Package;
             readonly IReadOnlyCollection<ModPackage> m_Installed;
             readonly HashSet<string> m_Known = new HashSet<string>(StringComparer.Ordinal);
             bool m_Read, m_AllDependenciesRead = true;
 
-            public DeckPresets(ModPackage package, IReadOnlyCollection<ModPackage> installed)
+            public NamedPresets(ModPackage package, IReadOnlyCollection<ModPackage> installed)
             {
                 m_Package = package;
                 m_Installed = installed;
@@ -333,6 +349,42 @@ namespace OpenSquare.Core.Modding
                 log.Add(m_AllDependenciesRead
                     ? $"warning: {what}, nor in a package it depends on; the deck is left out when the asset is placed"
                     : $"not checked: {what}; it must come from a package it depends on");
+            }
+
+            /// <summary>The presets a blueprint's roads name, each once. A road with a sound cross-section of its own is built from that, so its preset may be unknown.</summary>
+            public void Check(string path, Blueprint blueprint, List<string> log)
+            {
+                var said = new HashSet<string>(StringComparer.Ordinal);
+                foreach (Blueprint.Road road in blueprint.Roads)
+                {
+                    if (road.Preset.Length == 0) continue;
+                    // The game's railways follow the ruleset in force, as for a deck.
+                    if (road.Preset.StartsWith(RailPresets.Prefix, StringComparison.Ordinal) || GaugeChangers.IsChanger(road.Preset)) continue;
+                    Read();
+                    if (m_Known.Contains(road.Preset) || said.Contains(road.Preset)) continue;
+                    if (road.Section.Length > 0 && RoadPresetLoader.FromText(road.Section) != null) continue;
+                    said.Add(road.Preset);
+                    if (InPackagesOf(blueprint, road.Preset, out bool allRead)) continue;
+                    string what = $"{m_Package.Id}: {path}: blueprint \"{blueprint.Name}\" names the road preset \"{road.Preset}\", which is neither this package's nor the game's";
+                    log.Add(m_AllDependenciesRead && allRead
+                        ? $"warning: {what}, nor in a package it depends on; its roads are left out when the blueprint is put down"
+                        : $"not checked: {what}; it must come from a package it depends on");
+                }
+            }
+
+            /// <summary>Whether a package the blueprint itself says it uses (<c>packages</c>) has the preset; <paramref name="allRead"/> is false when one of them is not there to look in.</summary>
+            bool InPackagesOf(Blueprint blueprint, string preset, out bool allRead)
+            {
+                allRead = true;
+                foreach (string id in blueprint.Packages.Keys)
+                {
+                    if (id == m_Package.Id || id.StartsWith("core.", StringComparison.Ordinal)) continue;
+                    ModPackage used = (m_Installed ?? Array.Empty<ModPackage>()).FirstOrDefault(p => p.Id == id);
+                    if (used == null) allRead = false;
+                    else if (ModOverlaps.RoadPresetIds(used, null).Contains(preset)) return true;
+                }
+
+                return false;
             }
 
             void Read()
