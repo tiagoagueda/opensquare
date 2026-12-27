@@ -311,9 +311,10 @@ def classic_tram(m):
     hl = L / 2 - 0.15
     floor, belt, top = 0.75, 1.5, 3.05
     m.box("paint_black", -W / 2 + 0.2, W / 2 - 0.2, 0.42, floor, -hl + 0.3, hl - 0.3)
-    m.box("livery_blue_cream", -W / 2, W / 2, floor, belt, -hl, hl)                  # lower panels
+    bw = W - 0.04                                                                    # behind its windows and doors (#1712)
+    m.box("livery_blue_cream", -bw / 2, bw / 2, floor, belt, -hl, hl)                # lower panels
     m.box("paint_white", -W / 2 - 0.005, W / 2 + 0.005, belt - 0.12, belt, -hl, hl)  # waist band
-    m.box("bus_cream", -W / 2, W / 2, belt, top - 0.3, -hl, hl)
+    m.box("bus_cream", -bw / 2, bw / 2, belt, top - 0.3, -hl, hl)
     m.box("livery_blue_cream", -W / 2 - 0.005, W / 2 + 0.005, top - 0.3, top - 0.12, -hl, hl)   # letterboard
     cv.window_row(m, W, -hl + 0.3, hl - 0.3, belt + 0.1, top - 0.4, [(-4.9, -3.5), (3.5, 4.9)], pane=1.1)
     cv.doors_both_sides(m, W, [-4.2, 4.2], 1.0, floor, top - 0.4, leaf="paint_black", frame="paint_black")

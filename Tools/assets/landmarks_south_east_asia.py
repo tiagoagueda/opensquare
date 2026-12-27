@@ -61,8 +61,9 @@ label); the native-script names wait for the assets' translations (#821).
   one-lane one-way road each side of it (eastbound on the north side from chainage 0, westbound on the south side over the whole
   length: traffic keeps left on the bridge) and a footway outside each road. The outline widens at five places (chainage 279 to
   314, 440 to 478, 642 to 677, 839 to 877 and 1 019 to 1 032 m, to 7.0 to 8.7 m from the rails): drawn as platforms beside the
-  deck; what they are is not in the sources. Three of them (440, 839 and 1 019 m) lie on or at the girders of 1973, so the bridge of 1902 is
-  drawn without.
+  deck. Those at 279 and 642 m are where vehicles pass each other, 1.2 m wider and about 400 m apart, made when the footways gave way to
+  the roads in 1923 and 1924 (L'Eveil economique de l'Indochine, 23 November 1923, on entreprises-coloniales.fr). The other three (440,
+  839 and 1 019 m) lie on or at the girders of 1973, so the bridge of 1902 is drawn without.
   The spans (#1705): 19 on 18 piers and two abutments, 1 682 m (thesaigontimes.vn: 1 682 m, 20 supports; the Genie civil of 1909:
   1 680 m "d'ouverture"; Structurae: 19 cantilever spans, 20 supports; vnexpress.net: steel trusses 1 691 m long, 19 spans, the
   shortest 51.2 m). Their lengths are worked out from aerial pictures (Esri World Imagery): the joints of the trusses still standing
@@ -84,11 +85,23 @@ label); the native-script names wait for the assets' translations (#821).
   Commons: "ICSongHong02", "Long bien bridge.jpg"); when they were put up was not found. Stylised or estimated: the girders' depth (2.6 m
   below the rails, from a photograph's proportions), their lattice, the piers' shape and width (18 m, OSM and the pictures), the piles, the
   level of their caps, and the colour.
+  The trusses' shape and the stone piers (#1715) are measured on two photographs whose focal length is known (Wikimedia Commons: "Cau Long
+  Bien vao dem", 2025, 120 mm, and "Long bien bridge.jpg", 2005, 28 mm on a Canon 300D), with the chainages of the piers and joints as
+  the scale. From the underside of the bottom chord to the top of the upper one they give 16.6 and 17.5 to 18.4 m over a pier, where the
+  chord comes to a point on one post, 12.8 and 13.1 to 13.6 m a panel (15 m) on, 11.8 and 12.5 m in the middle of a 75 m span, 9.0 and
+  8.9 m in the middle of an arm, 6.0 and 6.3 m at the joint and 5.8 m along the hung trusses: drawn 17, 13.3, 12.2, 9.1 and 6.6 m (the
+  last is 0.8 m more than measured, for the trains under its ties). The web is a Warren truss with a hanger from every upper panel
+  point. The piers: a shaft 4.1 m thick and about 9 m across the bridge, on a base 5.4 by 12 m at its rim, both with rounded ends, the
+  top of the base sloping up to the shaft. Thickness and levels from the photographs (shaft 4.1 m, rim 5.4 to 5.6 m); the base's 12 m
+  from three aerial pictures (April 2025, June 2022, December 2026: the ends show 6.7 and 2.8 m beyond the deck in the two taken aslant
+  and none in the third, against the new piers' 9 m half width; within a metre); the shaft's 9 m from the photographs, within a metre.
+  The rim is at the river's low water, but 4.4 m under the top at the pier at 692 m ("LongBienBridgeHanoi1"), so also, by assumption, at
+  its neighbour on the same island (617 m). The bearings are about 1.1 m high. P. Doumer has the piers 13.5 m above the lowest water
+  (entreprises-coloniales.fr).
   Straight; drawn in real-world axes (+X a right angle clockwise from +Z,
   the bearing 67.23) and mirrored for the game, the north side being on the model's left. Estimated or stylised:
-  the trusses (two planes 2.3 m either side of the track, the top chord 9 m above the rails over the piers and 5 m along the hung
-  trusses, their shape after photographs), the western street span's girders, the abutments, the roads' and footways' widths (2.5 m and
-  0.95 m, inside the outline's 12 m) and their level (that of the rails), the piers (7 by 4 m), the lamps every 50 m (OSM: lit).
+  the width of the trusses (two planes 2.3 m either side of the track), the western street span's girders, the abutments, the roads' and footways' widths (2.5 m and
+  0.95 m, inside the outline's 12 m) and their level (that of the rails), the lamps every 50 m (OSM: lit).
   The two roads are for motorcycles, bicycles and people on foot only (OSM: motorcar=no, hgv=no, motorcycle=yes): one-lane
   one-way streets whose lane is for motorcycles and bicycles (lane_users, #926).
 - Monas (Monumen Nasional), Jakarta (1975; rights: see below). Wikidata Q145151: 137 m. OSM: way 1159084257 (the monument's
@@ -687,11 +700,15 @@ LB_SPANS = [LB_HUNG + LB_ARM] + [LB_ANCHOR, 2 * LB_ARM + LB_HUNG] * 8 + [LB_ANCH
 LB_WEST = -5.1                               # the western abutment (measured on aerial pictures by the trusses' joints)
 LB_PIERS = [round(LB_WEST + math.fsum(LB_SPANS[:k]), 2) for k in range(len(LB_SPANS) + 1)]
 LB_EAST = LB_PIERS[-1]
-# The top chord above the rails by the distance from the nearest pier: flat over the pier, down the arm to the hung truss, and
-# down to the middle of the 75 m span.
-LB_TOP = 9.0
-LB_ARM_TOP = [(3.5, LB_TOP), (11.5, 7.2), (19.5, 5.9), (27.5, 5.0)]
-LB_ANCHOR_TOP = [(3.5, LB_TOP), (12.0, 7.4), (20.5, 6.5), (29.0, 6.1), (37.5, 6.0)]
+# The top chord's panel points: how far from the pier and how high above the rails. It comes to a point over the pier and falls
+# along the arm to the hung truss, and to the middle of the 75 m span, which has five panels.
+LB_TOP, LB_HUNG_TOP = 15.2, 4.8
+LB_ARM_TOP = [(LB_ARM / 2, 7.3), (LB_ARM, LB_HUNG_TOP)]
+LB_ANCHOR_TOP = [(15.0, 11.5), (30.0, 10.4), (45.0, 10.4), (60.0, 11.5)]
+# The stone piers: half their size across and along the bridge at the shaft's top and foot, at the rim of the base and under it. The rim
+# lies at the river's low water, and higher at the two piers on the island in the river.
+LB_SHAFT_TOP, LB_SHAFT_FOOT, LB_RIM, LB_BASE = (4.4, 1.95), (4.5, 2.05), (6.0, 2.7), (5.75, 2.5)
+LB_RIM_Y, LB_RIM_HIGH, LB_HIGH = 0.3, 6.5, (LB_PIERS[7], LB_PIERS[8])
 
 
 # The bridge since 1973 (#1715). The trusses that still stand, in three stretches: the first and the last panel point left, and the feet
@@ -700,7 +717,7 @@ LB_ANCHOR_TOP = [(3.5, LB_TOP), (12.0, 7.4), (20.5, 6.5), (29.0, 6.1), (37.5, 6.
 LB_CUT_TOP, LB_CUT = LB_HUNG * 4 / 6, LB_HUNG * 4.5 / 6      # what is left of a cut hung truss, along its top and down to its foot
 LB_STANDING = [
     (None, LB_PIERS[8] + LB_ARM + LB_CUT_TOP, None, round(LB_PIERS[8] + LB_ARM + LB_CUT, 1)),
-    (LB_PIERS[12] - 29.0, LB_PIERS[12] + LB_ARM + LB_CUT_TOP, round(LB_PIERS[12] - 37.5, 1), round(LB_PIERS[12] + LB_ARM + LB_CUT, 1)),
+    (LB_PIERS[12] - 30.0, LB_PIERS[12] + LB_ARM + LB_CUT_TOP, round(LB_PIERS[12] - 37.5, 1), round(LB_PIERS[12] + LB_ARM + LB_CUT, 1)),
     (round(LB_PIERS[16] + LB_ARM + LB_HUNG, 1), None, None, None)]
 # Between them 17 low girders, on the old piers and on new ones between them.
 LB_GIRDERS = [
@@ -722,12 +739,13 @@ LB_WIDE_NOW = LB_WIDE + [LB_ROAD_GIRDER + (8.6,), (835.9, LB_PIERS[10], 8.6), (L
 
 def lb_nodes():
     """The trusses' panel points (chainage, top chord above the rails), from abutment to abutment."""
-    out = [(LB_WEST + LB_HUNG * k / 6, 5.0) for k in range(6)]
+    out = [(LB_WEST + LB_HUNG * k / 6, LB_HUNG_TOP) for k in range(6)]
     for i, t in enumerate(LB_PIERS[1:-1]):
-        west, east = (LB_ARM_TOP, LB_ANCHOR_TOP) if i % 2 == 0 else (LB_ANCHOR_TOP, LB_ARM_TOP)
-        out += [(t - d, h) for d, h in reversed(west if west is LB_ARM_TOP else west[:-1])] + [(t + d, h) for d, h in east]
-        if east is LB_ARM_TOP:                    # the truss hung from this arm
-            out += [(t + LB_ARM + LB_HUNG * k / 6, 5.0) for k in range(1, 7 if i == len(LB_PIERS) - 3 else 6)]
+        if i % 2 == 0:                            # from the arm in the west over the pier, and the 75 m span up to the next one
+            out += [(t - d, h) for d, h in reversed(LB_ARM_TOP)] + [(t, LB_TOP)] + [(t + d, h) for d, h in LB_ANCHOR_TOP]
+        else:                                     # the pier, the arm east of it and the truss hung from that arm
+            out += [(t, LB_TOP)] + [(t + d, h) for d, h in LB_ARM_TOP]
+            out += [(t + LB_ARM + LB_HUNG * k / 6, LB_HUNG_TOP) for k in range(1, 7 if i == len(LB_PIERS) - 3 else 6)]
     return out
 
 
@@ -795,7 +813,8 @@ def lb_girder_span(m, ta, tb):
 
 
 def lb_trusses(m, steel, stretches):
-    """The trusses: two planes either side of the track, highest over the piers, with cross ties at the top. A stretch gives the
+    """The trusses: two planes either side of the track, each coming to a point on one post over a pier, with cross ties at the top.
+    From every upper panel point two diagonals go down to the middle of the panels beside it, and a hanger to the floor. A stretch gives the
     chainages of its first and last panel point, and the feet of the sloping posts that end it (None: the bridge's own end, upright)."""
     z = lambda t: t - LB_TM
     nodes, low = lb_nodes(), LB_FLOOR + 0.3
@@ -808,16 +827,12 @@ def lb_trusses(m, steel, stretches):
                 y0, y1 = LB_RAIL + h0, LB_RAIL + h1
                 m.beam(steel, (x, low, z(t0)), (x, low, z(t1)), 0.6)
                 m.beam(steel, (x, y0, z(t0)), (x, y1, z(t1)), 0.6)
-                if h0 == h1 == LB_TOP:                             # over a pier: two struts from its bearing
-                    for t, y in ((t0, y0), (t1, y1)):
-                        m.beam(steel, (x, low, z((t0 + t1) / 2)), (x, y, z(t)), 0.5)
-                elif h0 > h1 or (h0 == h1 and i % 2 == 0):         # the diagonals fall away from the piers
-                    m.beam(steel, (x, y0, z(t0)), (x, low, z(t1)), 0.35)
-                else:
-                    m.beam(steel, (x, low, z(t0)), (x, y1, z(t1)), 0.35)
+                for t, h, y in ((t0, h0, y0), (t1, h1, y1)):
+                    m.beam(steel, (x, y, z(t)), (x, low, z((t0 + t1) / 2)), 0.3 if h == LB_HUNG_TOP else 0.55 if h == LB_TOP else 0.45)
             for i in keep:
-                t, h = nodes[i]
-                m.beam(steel, (x, low, z(t)), (x, LB_RAIL + h, z(t)), 0.4)
+                t, h = nodes[i]                                    # a post over a pier and at a joint, a thin hanger elsewhere
+                post = i in (0, len(nodes) - 1) or any(abs(abs(t - p) - LB_ARM) < 0.1 for p in LB_PIERS)
+                m.beam(steel, (x, low, z(t)), (x, LB_RAIL + h, z(t)), 0.8 if h == LB_TOP else 0.5 if post else 0.2)
             for foot, i in ((foot_a, keep[0]), (foot_b, keep[-1])):
                 if foot is not None:
                     t, h = nodes[i]
@@ -825,8 +840,32 @@ def lb_trusses(m, steel, stretches):
                     m.beam(steel, (x, low, z(min(foot, t))), (x, low, z(max(foot, t))), 0.6)
         for i in keep:
             t, h = nodes[i]
-            if i % 2 == 1 or h == LB_TOP:
-                m.beam(steel, (-LB_TRUSS_X, LB_RAIL + h, z(t)), (LB_TRUSS_X, LB_RAIL + h, z(t)), 0.35)
+            for y in (h, 7.0) if h == LB_TOP else (h,):            # and one lower down between the posts over a pier
+                m.beam(steel, (-LB_TRUSS_X, LB_RAIL + y, z(t)), (LB_TRUSS_X, LB_RAIL + y, z(t)), 0.35)
+
+
+def lb_stone(m, mat, t, low, high, y0, y1):
+    """A piece of a stone pier with rounded ends between y0 and y1, from its half size (across, along) below to that above."""
+    ring = []
+    for y, (across, along) in ((y0, low), (y1, high)):
+        for s in (1, -1):
+            for k in range(5):
+                a = math.radians(45.0 * (k - 2))
+                ring.append((s * (across - along + along * math.cos(a)), y, t - LB_TM + s * along * math.sin(a)))
+    m.solid(mat, ring, [tuple(range(10)), tuple(range(10, 20))] + [(k, (k + 1) % 10, (k + 1) % 10 + 10, k + 10) for k in range(10)])
+
+
+def lb_stone_pier(m, t, bearings):
+    """A pier of 1902: the base down into the river, its rim with a slope up to the shaft, and the bearings under the trusses."""
+    rim = LB_RIM_HIGH if t in LB_HIGH else LB_RIM_Y
+    lb_stone(m, "stone_cream", t, LB_BASE, LB_BASE, -6.0, rim - 0.4)
+    lb_stone(m, "stone_cream", t, LB_RIM, LB_RIM, rim - 0.4, rim)
+    lb_stone(m, "stone_cream", t, LB_RIM, LB_SHAFT_FOOT, rim, rim + 0.7)
+    lb_stone(m, "stone_cream", t, LB_SHAFT_FOOT, LB_SHAFT_TOP, rim + 0.7, LB_GIRDER - 0.4)
+    lb_stone(m, "concrete_dark", t, LB_SHAFT_FOOT, LB_SHAFT_FOOT, LB_GIRDER - 0.4, LB_GIRDER)
+    if bearings:
+        for x in (-LB_TRUSS_X, LB_TRUSS_X):
+            m.box("iron", x - 0.5, x + 0.5, LB_GIRDER, LB_FLOOR, t - LB_TM - 0.5, t - LB_TM + 0.5)
 
 
 def lb_new_support(m, t, half, kind):
@@ -904,11 +943,9 @@ def lb_real(m, bridge):
         a, b = sorted((s * 1.8, s * 2.3))
         m.box("bridge_grey", a, b, LB_FLOOR + 0.6, LB_RAIL + 1.0, z(LB_T0), z(LB_WEST))
     lb_trusses(m, "bridge_rust" if now else "bridge_grey", LB_STANDING if now else [(None, None, None, None)])
-    # the piers: stone, with a cap, down into the river; the abutments, and the wall at the end of the street span
+    # the piers of 1902; the abutments, and the wall at the end of the street span
     for t in LB_PIERS[1:-1]:
-        top = lb_support_top(t, 0.0) if now else LB_FLOOR
-        m.box("stone_cream", -3.5, 3.5, -6.0, top - 0.6, z(t) - 2.0, z(t) + 2.0)
-        m.box("concrete_dark", -4.0, 4.0, top - 0.6, top, z(t) - 2.4, z(t) + 2.4)
+        lb_stone_pier(m, t, bearings=not (now and lb_girders(t)))
     if now:
         for t, half, kind in LB_NEW:
             lb_new_support(m, t, half, kind)
@@ -962,7 +999,7 @@ PACK.setdefault("stages", {})[LB_ID] = {"upgrade": 35, "earlier": [{"id": LB_190
 def lb_tables(bridge):
     g = lambda x, y, t: game_point(bridge, x, y, t - LB_TM)
     now, solids = bridge == LB_ID, []
-    for t, half_across, half_along in ([(LB_WEST, LB_EDGE, 3.0)] + [(t, 4.0, 2.4) for t in LB_PIERS[1:-1]]
+    for t, half_across, half_along in ([(LB_WEST, LB_EDGE, 3.0)] + [(t, *LB_RIM) for t in LB_PIERS[1:-1]]
                                        + [((LB_EAST + LB_T1) / 2, LB_EDGE, (LB_T1 - LB_EAST) / 2)]):
         gx, _, gz = g(0.0, 0.0, t)
         solids.append((gx, gz, half_across, half_along, LB_FLOOR))
@@ -989,7 +1026,7 @@ def lb_tables(bridge):
         f"deck = {rows(deck)}",
         f"deck_half_width_m = {num(LB_EDGE)}",
         "deck_x = 0.0",
-        f"deck_depth_m = {num(LB_RAIL + 9.5 - low)}",
+        f"deck_depth_m = {num(LB_RAIL + LB_TOP + 0.5 - low)}",
         "",
         # The railway: OSM ways 702874832 and 28366870, railway=rail, gauge 1000, electrified=no, one track, end to end.
         "[deck-rail]",

@@ -715,7 +715,7 @@ instead of turning with the track at its front.
 
 ### The shipped vehicles in sections (#1330)
 
-Every articulated tram, bus and lorry of the base packages is built in
+Every articulated tram, bus, lorry and wagon of the base packages is built in
 sections, and every tram has the table, the one-piece ones with one section.
 
 | Vehicles | Sections | Carried by |
@@ -733,6 +733,7 @@ sections, and every tram has the table, the one-piece ones with one section.
 | `fr-articulated-bus` | 2 | road |
 | `tram-train` | 3 | four bogies, the two middle ones shared under the joints |
 | Translohr STE3, STE4, STE5, STE6 | 7, 9, 11, 13 | one guided axle under each cab and each axle module, the passenger modules hung |
+| Articulated wagons (#1341): `trailer-wagon` and its `-1520`, `-1668` and `-1676`, `at-`, `de-`, `es-`, `fr-` and `pt-car-carrier`, `ct-car-carrier`, `ct-megafret` | 2 | three bogies, the middle one shared under the joint; the car carriers' gangway is their only bellows |
 | the heritage tram, hill tram and streetcar, `pt-lisbon-two-axle-tram`, `hk-double-deck-tram`, `au-w-class-tram` | 1 | both axles or both bogies |
 
 The joints and bogies are where the drawing has them; where a real type's
@@ -748,12 +749,27 @@ kingpin follows Directive 96/53/EC: at most 12.00 m from it to the
 trailer's rear and 2.04 m from it to any point of the trailer's front.
 
 In the generators, `europe_vehicles.split(m, joints, carried)` makes the
-section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them;
+section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them
+(`twin_wagon` in `country_vehicles.py` makes both bodies and the three bogies
+of an articulated wagon, whose ends stay square);
 `vehicle_toml(..., sections=m.sections)` writes the table. `check_sections`
 stops the generator at a part outside the sections, a section that does not
 reach its joints or is carried outside its body, or a door outside its own
 section. `ArticulatedVehiclePackTests`
 checks the table, the model's nodes and the axles of each.
+
+### Nothing over a vehicle's doors (#1712)
+
+Panels along a vehicle's side (a glass band, a stripe, a skirt) stop at each
+door and go on after it: one drawn across a door leaf hides it, and the
+vehicle has no doors to see, shut or open. In the generators draw the panel
+whole; `open_doorways` in `Tools/assets/europe_vehicles.py`, which every
+generator's `check_doors` runs before the model is written, cuts it 5 cm
+clear of each leaf, and draws one that runs from side to side 4 cm behind
+it, so an open doorway is dark glass and not a hole. A leaf goes a little
+proud of the body, or the two flicker. `check_doorways` then stops the
+generator at anything still over a leaf, and `ShippedDoorsTests` looks at
+the doors of every shipped vehicle, however its model was made.
 
 ### Car parks, depots and stops
 
@@ -4355,8 +4371,8 @@ Unique landmarks of Malaysia, Singapore, Myanmar, Thailand, Cambodia, Vietnam, L
 | `petronas-towers` † | Petronas Towers, Kuala Lumpur (1999): twin towers on eight-pointed plans stepping in to their pinnacles, a round annex each, the skybridge at 170–180 m | 166 × 83 m, 452 m (Wikidata; OSM's parts agree); 3 beacons; `[attraction]` | 3.1580035, 101.7117192 (way/279944536); 139.33° |
 | `shwedagon-pagoda` | Shwedagon Pagoda, Yangon: the gilded stupa on its square plinth, terraces, octagonal dais, bell, lotus, banana bud and hti | 133 × 131 m, 112 m (Wikidata; OSM's parts to 70 m, the rest estimated); beacon; `[attraction]` | 16.7983376, 96.1496009 (way/117379705); 0.0° |
 | `wat-arun` | Wat Arun, Bangkok: the central prang on its square base with four satellite prangs | 75 × 75 m, 72 m (estimate: no height in Wikidata or OSM); `[attraction]` (OSM hours) | 13.7436944, 100.4889019 (way/1020893594); 71.3° |
-| `long-bien-bridge` | Long Biên Bridge, Hanoi, as it stands since March 1973 (#1715): the cantilever trusses the war left, 758 m on the Hanoi side, 104 m in the middle and 194 m at the eastern end, with 7 and 10 plain girder spans on extra piers between them | 18 × 1 731 m (the OSM outline; Wikidata 1 680 m), 23 m; `[deck-rail]` heavy, 1 track, 1000 mm, not electrified, 80 km/h (OSM maxspeed); `[deck-road-westbound]` and `[deck-road-eastbound]` core.one-way-street, 1 lane each, either side of the rails (traffic keeps left), each lane for motorcycles and bicycles only (`lane_users`, #926); `[deck-path-south]` and `[deck-path-north]` core.footpath outside them; `[clearance]`; lamps (OSM lit) | 21.0430916, 105.8580212 (way/874082896); 67.23° |
-| `long-bien-bridge-1902` | Long Biên Bridge (1902), the earlier stage: the steel cantilever truss as it was built, 19 spans of 75 and 106.2 m by turns, 1 682 m in all | 15 × 1 731 m, 23 m; decks, place and heading as above, so what joins one stage joins the other | 21.0430916, 105.8580212 (way/874082896); 67.23° |
+| `long-bien-bridge` | Long Biên Bridge, Hanoi, as it stands since March 1973 (#1715): the cantilever trusses the war left, 758 m on the Hanoi side, 104 m in the middle and 194 m at the eastern end, with 7 and 10 plain girder spans on extra piers between them | 18 × 1 731 m (the OSM outline; Wikidata 1 680 m), 29 m; `[deck-rail]` heavy, 1 track, 1000 mm, not electrified, 80 km/h (OSM maxspeed); `[deck-road-westbound]` and `[deck-road-eastbound]` core.one-way-street, 1 lane each, either side of the rails (traffic keeps left), each lane for motorcycles and bicycles only (`lane_users`, #926); `[deck-path-south]` and `[deck-path-north]` core.footpath outside them; `[clearance]`; lamps (OSM lit) | 21.0430916, 105.8580212 (way/874082896); 67.23° |
+| `long-bien-bridge-1902` | Long Biên Bridge (1902), the earlier stage: the steel cantilever truss as it was built, 19 spans of 75 and 106.2 m by turns, 1 682 m in all | 15 × 1 731 m, 29 m; decks, place and heading as above, so what joins one stage joins the other | 21.0430916, 105.8580212 (way/874082896); 67.23° |
 | `monas` † | National Monument (Monas), Jakarta (1975): the marble obelisk on its cup and platform, the gilded flame | 92 × 92 m, 137 m (Wikidata; OSM 132 m); 2 beacons; `[attraction]` (OSM hours) | -6.1754049, 106.8271669 (way/1159084257); 0.0° |
 | `japanese-covered-bridge` | Japanese Covered Bridge (Chùa Cầu), Hội An: the roofed footbridge with its temple on the north side | 14 × 18.2 m (OSM; Wikidata 18 m), 6.4 m (estimate); `[deck-path]` core.footpath end to end (OSM highway=footway); `[clearance]`; mirrored; `[attraction]` | 15.8771572, 108.3260262 (way/39268284); 94.45° |
 | `pha-that-luang` | Pha That Luang, Vientiane (1566): the gilded stupa on its terraces inside a cloister with four gates | 102 × 98 m (OSM: the cloister 100.4 × 95.6 m, the stupa's base 57.8 × 59.2 m), 45 m (estimate); `[attraction]` (OSM hours) | 17.9766611, 102.6364964 (relation/273288); 76.4° |

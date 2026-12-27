@@ -234,7 +234,7 @@ cv.wagon(AF, "af-container-flat-sgr", "Container flat wagon, standard gauge", "A
 # =============================================================================
 
 cv.tram(AF, "af-low-floor-tram", "Low-floor tram, standard gauge",
-        "A 31 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge.",
+        "A 32.5 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge.",
         sections=[7.5, 5.0, 7.5, 5.0, 7.5], speed=70, gauge=STD, liv=dict(body="paint_white", lower="af_green", front="af_green"),
         seats=68, standing=190, available="2015")
 cv.tram(AF, "af-classic-tram", "Classic tram, Cape gauge",
