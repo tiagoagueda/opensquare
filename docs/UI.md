@@ -3078,6 +3078,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `press name[#n]` | Click the element with that name (or `.class`, the first shown element with that style class); `#n` the n-th button inside it (from 0) |
 | `tool id` / `option id` | Turn a HUD tool on, or pick a submenu option, opening its menu first |
 | `camera point [distance] [yaw]` | Frame the point |
+| `walk metres` | Moves the free camera that far forward along its heading (back when negative), as the forward key does: into a tunnel by its mouth, along it and round its bends. The report says the heading after it and whether the camera is in a tunnel |
 | `click point` / `rclick point` | Left or right click there |
 | `drag point point` | Press at the first, move, release at the second |
 | `key Name` | Press and release a key (Input System `Key` name, e.g. `Escape`) |

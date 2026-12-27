@@ -481,6 +481,68 @@ namespace OpenSquare.Tests
             Assert.That(focus.Z, Is.GreaterThan(400f));
         }
 
+        /// <summary>A quarter turn to the right of 120 m radius, falling 5 in 100, in two bores end to end: from the origin northwards, out towards the east.</summary>
+        static TunnelBore[] FallingBend()
+        {
+            const float radius = 120f;
+            Vector3 At(int degrees)
+            {
+                double a = degrees * Math.PI / 180.0;
+                return new Vector3(radius - radius * (float)Math.Cos(a), -0.05f * radius * (float)a, radius * (float)Math.Sin(a));
+            }
+
+            var first = new List<Vector3>();
+            var second = new List<Vector3>();
+            for (int d = 0; d <= 45; d += 3) first.Add(At(d));
+            for (int d = 45; d <= 90; d += 3) second.Add(At(d));
+            return new[]
+            {
+                new TunnelBore { Path = first.ToArray(), Outline = BoreOutline.Round(5f, 2f), Start = TunnelMouth.Opens(TunnelPortalKind.Headwall) },
+                new TunnelBore { Path = second.ToArray(), Outline = BoreOutline.Round(5f, 2f), End = TunnelMouth.Opens(TunnelPortalKind.Headwall) },
+            };
+        }
+
+        [Test]
+        public void TheFreeCameraTurnsWithABendAndGoesDownItsSlope()
+        {
+            TunnelBore[] bend = FallingBend();
+            Use(bend);
+            // Forward, forward, forward: as the key does it, along the way the view looks.
+            TunnelBore bore = bend[0];
+            var focus = new Vector3(0f, 0f, 0.5f);
+            float yaw = 0f, lowest = 0f;
+            int steps = 0;
+            for (; steps < 400 && bore != null; steps++)
+            {
+                double a = yaw * Math.PI / 180.0;
+                TunnelBore before = bore;
+                Vector3 to = TunnelCamera.Move(ref bore, focus, focus + new Vector3((float)Math.Sin(a), 0f, (float)Math.Cos(a)) * 2f);
+                if (bore == null) break;
+                yaw += TunnelCamera.Turn(before, focus, bore, to);
+                Assert.That(Vector3.Distance(new Vector3(to.X, 0f, to.Z), new Vector3(focus.X, 0f, focus.Z)), Is.GreaterThan(1.5f), $"it goes on at step {steps}, not held at the wall");
+                focus = to;
+                lowest = Math.Min(lowest, focus.Y);
+            }
+
+            Assert.IsNull(bore, "out at the far mouth");
+            Assert.That(steps, Is.LessThan(120), "about the bend's length of 188 m in steps of 2 m");
+            Assert.That(yaw, Is.EqualTo(90f).Within(4f), "the view has turned with the tunnel");
+            Assert.That(lowest, Is.EqualTo(-0.05f * 120f * (float)(Math.PI / 2) + TunnelCamera.FocusHeight).Within(0.6f), "and gone down with the road");
+
+            // Without the turn the same keys end against the outer wall.
+            bore = bend[0];
+            focus = new Vector3(0f, 0f, 0.5f);
+            for (int i = 0; i < 400 && bore != null; i++) focus = TunnelCamera.Move(ref bore, focus, focus + new Vector3(0f, 0f, 2f));
+            Assert.IsNotNull(bore, "the reason for the turn");
+
+            // Looking back the way it came, the view turns the other way round; in a cavern and outside, not at all.
+            bore = bend[1];
+            Vector3 far = bend[1].Path[bend[1].Path.Length - 2], near = bend[0].Path[1];
+            Assert.That(TunnelCamera.Turn(bend[1], far, bend[0], near), Is.EqualTo(-84f).Within(4f));
+            Assert.AreEqual(0f, TunnelCamera.Turn(bend[0], near, null, far));
+            Assert.AreEqual(0f, TunnelCamera.Turn(null, near, bend[1], far));
+        }
+
         [Test]
         public void TheFreeCameraCanTurnBack()
         {

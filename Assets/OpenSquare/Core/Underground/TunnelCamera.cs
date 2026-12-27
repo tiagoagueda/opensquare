@@ -228,6 +228,28 @@ namespace OpenSquare.Core.Underground
             return from;
         }
 
+        /// <summary>
+        /// How far the free camera's heading turns, in degrees clockwise seen from above, when what it looks at has gone
+        /// along a tunnel from one place to another: as far as the tunnel bends between them. So a view along the tunnel
+        /// stays along it round a bend, and "forward" goes on along the road instead of into the wall. Nothing in a
+        /// junction's cavern, where it moves freely, nor once it is out.
+        /// </summary>
+        public static float Turn(TunnelBore before, Vector3 from, TunnelBore after, Vector3 to)
+        {
+            if (before == null || after == null || before.Room || after.Room) return 0f;
+            if (!TunnelBoreRegistry.Project(before, from, out BoreSpot a, out _) || !TunnelBoreRegistry.Project(after, to, out BoreSpot b, out _)) return 0f;
+            Vector2 f = a.Forward, g = b.Forward;
+            float dot = f.X * g.X + f.Y * g.Y;
+            // The next bore may be drawn the other way round: it is the same road still.
+            if (dot < 0f)
+            {
+                g = -g;
+                dot = -dot;
+            }
+
+            return (float)(Math.Atan2(g.X * f.Y - g.Y * f.X, dot) * 180.0 / Math.PI);
+        }
+
         /// <summary>The same in one step, on the lower deck where there are two.</summary>
         public static Vector3 Move(ref TunnelBore bore, Vector3 to) => Step(ref bore, null, to);
 

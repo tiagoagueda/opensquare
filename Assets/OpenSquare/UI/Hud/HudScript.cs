@@ -342,6 +342,8 @@ namespace OpenSquare.UI
                     float3 focus = Point(w, ref at);
                     return Camera(focus, w.Length > at ? F(w[at]) : m_Distance, w.Length > at + 1 ? F(w[at + 1]) : m_Yaw);
                 }
+                case "walk":
+                    return Walk(F(w[1]), outcome);
                 case "click":
                 case "rclick":
                 {
@@ -973,6 +975,23 @@ namespace OpenSquare.UI
         /// <summary>Whether <paramref name="a"/> was built after <paramref name="b"/>: persistent ids count up as things are made; entity indices are reused.</summary>
         static bool Newer(EntityManager em, Entity a, Entity b) =>
             Core.Saving.PersistentIds.Of(em, a) > Core.Saving.PersistentIds.Of(em, b);
+
+        /// <summary>The free camera so many metres forward, as the forward key takes it: through a tunnel's mouth and round its bends (#1679).</summary>
+        IEnumerator Walk(float metres, Outcome outcome)
+        {
+            RtsCameraController camera = FindAnyObjectByType<RtsCameraController>();
+            if (camera == null)
+            {
+                outcome.Fail("no camera");
+                yield break;
+            }
+
+            camera.Advance(metres);
+            yield return null;
+            yield return null;
+            m_Yaw = camera.Yaw;
+            outcome.Detail = FormattableString.Invariant($"heading {camera.Yaw:0}, {(OpenSquare.Presentation.Underground.TunnelPresenter.CameraInside ? "in a tunnel" : "in the open")}");
+        }
 
         IEnumerator Camera(float3 focus, float distance, float yaw)
         {

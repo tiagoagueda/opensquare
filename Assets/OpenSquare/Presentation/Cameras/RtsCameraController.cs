@@ -775,7 +775,7 @@ namespace OpenSquare.Presentation.Cameras
             float3 move = RtsCameraMath.PanToWorld(pan, m_TargetYaw) * speed * dt;
             if (math.lengthsq(move) > 0f)
             {
-                MoveFocus(m_TargetFocus + move);
+                MoveFocus(m_TargetFocus + move, turns: true);
             }
 
             if (m_Grabbing && m_Camera != null)
@@ -924,7 +924,8 @@ namespace OpenSquare.Presentation.Cameras
             distance <= TunnelCamera.FreeFrom && TunnelBoreRegistry.TryLocate(N(focus), 0.3f, out BoreSpot spot) ? spot.Bore : null;
 
         /// <summary>Moves what the free camera looks at: over the ground, in through a mouth when it is low before one, and along the bore while in it.</summary>
-        void MoveFocus(float3 to)
+        /// <param name="turns">Moved by the keys: the view turns with the tunnel round a bend, so forward stays along it.</param>
+        void MoveFocus(float3 to, bool turns = false)
         {
             to = Clamp(to);
             if (m_Target == null)
@@ -932,11 +933,40 @@ namespace OpenSquare.Presentation.Cameras
                 bool was = m_Bore != null;
                 System.Numerics.Vector3 start = N(m_TargetFocus);
                 if (!was) TunnelCamera.Enters(start, N(to), N(transform.position), m_TargetDistance, out m_Bore, out start);
-                if (m_Bore != null) to = F(TunnelCamera.Move(ref m_Bore, start, N(to)));
+                if (m_Bore != null)
+                {
+                    TunnelBore before = m_Bore;
+                    to = F(TunnelCamera.Move(ref m_Bore, start, N(to)));
+                    float turn = turns ? TunnelCamera.Turn(before, start, m_Bore, N(to)) : 0f;
+                    if (turn != 0f)
+                    {
+                        // Both at once: the smoothing between them would lag behind the bend.
+                        m_TargetYaw = Mathf.Repeat(m_TargetYaw + turn, 360f);
+                        m_Yaw = Mathf.Repeat(m_Yaw + turn, 360f);
+                    }
+                }
+
                 if (was && m_Bore == null) to.y = MapSession.GroundHeight(to.x, to.z);
             }
 
             m_TargetFocus = to;
+        }
+
+        /// <summary>
+        /// Moves what the free camera looks at so many metres forward along its heading (back when negative), a metre
+        /// at a time, as holding the forward key does: into a tunnel by its mouth, along it and round its bends. With
+        /// no smoothing, for scripted looks.
+        /// </summary>
+        public void Advance(float metres)
+        {
+            StopFollowing();
+            int steps = math.max(1, (int)math.ceil(math.abs(metres)));
+            for (int i = 0; i < steps; i++)
+            {
+                MoveFocus(m_TargetFocus + RtsCameraMath.PanToWorld(new float2(0f, metres / steps), m_TargetYaw), turns: true);
+            }
+
+            m_Focus = m_TargetFocus;
         }
 
         /// <summary>Whether the free camera is in a tunnel still: not when it zoomed out of it, nor when the tunnel is gone.</summary>

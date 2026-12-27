@@ -731,7 +731,7 @@ and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when 
 - **Floating tunnels**: tube, cables or floats are drawn where the tube hangs in open water.
 - **Camera** (`TunnelCamera`, `RtsCameraController`): chase and orbit views up to 60 m from their target go into the
   bore with it, come nearer when there is no room, and level out. The free camera goes in through a mouth when it is
-  low before it and less than 40 m from what it looks at; it follows the bore, comes out at either end, and rises
+  low before it and less than 40 m from what it looks at; it follows the bore, turning with it round a bend when moved by the keys (`TunnelCamera.Turn`), so forward stays along the tunnel, goes down and up with its slope, comes out at either end, and rises
   out of the ground when zoomed out. In a cavern it moves freely, round a ring too, and turns into the arm it is moved
   towards. Let go of a vehicle on a deck, it stays on that deck, down the ramp too. Moving over a mouth from above never drops it in.
   While the camera is inside a bore, the names over the map are hidden (streets, districts, contour heights, the
