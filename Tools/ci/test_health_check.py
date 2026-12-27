@@ -211,16 +211,16 @@ class HealthTests(unittest.TestCase):
         with open(template, encoding="utf-8") as f:
             real = hc.template_entries(f.read())
         self.assertGreater(real, 100)
-        self.fake.routes["/weblate/api/translations/opensquare/game/en/"] = (200, {}, {"total": real})
+        self.fake.routes["/weblate/api/translations/opensquare/game/en_GB/"] = (200, {}, {"total": real})
         self.assertEqual(self.run_check("weblate")[0], 0)
-        self.fake.routes["/weblate/api/translations/opensquare/game/en/"] = (200, {}, {"total": real - 5})
+        self.fake.routes["/weblate/api/translations/opensquare/game/en_GB/"] = (200, {}, {"total": real - 5})
         code, out = self.run_check("weblate")
         self.assertEqual(code, 1)
         self.assertIn("has not pulled", out)
         self.assertNotIn("Authorization", self.fake.requests[0][2])
 
     def test_weblate_sends_its_token_and_never_prints_it(self):
-        path = "/weblate/api/translations/opensquare/game/en/"
+        path = "/weblate/api/translations/opensquare/game/en_GB/"
         os.environ["WEBLATE_TOKEN"] = "weblate-secret"
         self.fake.routes[path] = (200, {}, {"total": 1})
         code, out = self.run_check("weblate")
@@ -230,7 +230,7 @@ class HealthTests(unittest.TestCase):
         self.assertEqual(self.fake.requests[0][2].get("Authorization"), "Token weblate-secret")
 
     def test_weblate_says_why_it_is_refused(self):
-        path = "/weblate/api/translations/opensquare/game/en/"
+        path = "/weblate/api/translations/opensquare/game/en_GB/"
         self.fake.routes[path] = (401, {}, {})
         code, out = self.run_check("weblate")
         self.assertEqual(code, 1)
