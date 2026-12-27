@@ -3079,6 +3079,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `tool id` / `option id` | Turn a HUD tool on, or pick a submenu option, opening its menu first |
 | `camera point [distance] [yaw]` | Frame the point |
 | `walk metres` | Moves the free camera that far forward along its heading (back when negative), as the forward key does: into a tunnel by its mouth, along it and round its bends. The report says the heading after it and whether the camera is in a tunnel |
+| `ride point [seconds]` | Puts the camera behind a vehicle within 150 m of where the view looks that is heading for the point (within 45 degrees of it), and follows it: a ride through a tunnel, round its bends and down and up its slopes. Waits up to so many seconds (90) for one to come by, and fails when none does. The report says what it follows, where, and how far it has to go. `key Escape` or `console follow stop` ends the ride |
 | `click point` / `rclick point` | Left or right click there |
 | `drag point point` | Press at the first, move, release at the second |
 | `key Name` | Press and release a key (Input System `Key` name, e.g. `Escape`) |

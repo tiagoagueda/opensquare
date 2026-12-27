@@ -78,6 +78,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARideTakesAVehicleGoingItsWayAndWaitsItsOwnTimeForOne()
+        {
+            var at = new Unity.Mathematics.float2(-700f, -1500f);
+            var east = new Unity.Mathematics.float2(1f, 0f);
+            var mouth = new Unity.Mathematics.float2(-520f, -1500f);
+            Assert.IsTrue(OpenSquare.UI.HudScript.RideGoes(at, east, mouth), "driving at the tunnel");
+            Assert.IsFalse(OpenSquare.UI.HudScript.RideGoes(at, -east, mouth), "driving away from it");
+            Assert.IsTrue(OpenSquare.UI.HudScript.RideGoes(at, new Unity.Mathematics.float2(3f, 2f), mouth), "round a bend towards it, within 45 degrees");
+            Assert.IsFalse(OpenSquare.UI.HudScript.RideGoes(at, new Unity.Mathematics.float2(0f, 1f), mouth), "across it");
+            Assert.IsFalse(OpenSquare.UI.HudScript.RideGoes(mouth + new Unity.Mathematics.float2(-2f, 0f), east, mouth), "there already");
+            Assert.IsFalse(OpenSquare.UI.HudScript.RideGoes(at, default, mouth), "something that faces no way (parked out of sight)");
+
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new[] { "ride", "-520", "-1500" }), Is.EqualTo(120f), "90 s for one to come by, and the margin");
+            Assert.That(OpenSquare.UI.HudScript.StepLimitSeconds(new[] { "ride", "-520", "-1500", "200" }), Is.EqualTo(230f));
+        }
+
+        [Test]
         public void EveryStepOfEveryCheckIsOneHudScriptKnows()
         {
             foreach ((string file, string[] words) in Lines())

@@ -291,11 +291,15 @@ tunnel's category, closure and next maintenance, and the fires so far.
 Open roads draw nothing; a tunnel draws all the time: lighting (the bright
 threshold zones at the portals, day and night inside), jet fans and shaft
 fans at their duty, drainage pumps and the safety systems. Each tunnelled
-segment is a consumer of the power network (`TunnelPower`). It takes a
-15 kV line within 300 m of either end, for its own transformer room; failing
-that a low-voltage line there that can carry it, the cable the tunnel's own
-street carries included (`UtilitySystem.TunnelFeed`). A line too small is
-left alone, so a tunnel never trips its street's cable and the homes on it.
+segment is a consumer of the power network (`TunnelPower`), and a tunnel of
+several segments joined end to end (a ramp down, a bend, a level piece, a
+ramp up) is fed as one: its own cable runs through it, so a line near one
+mouth lights it to the other. It takes a 15 kV line within 300 m of an end
+of any of its segments, for its own transformer room; failing that a
+low-voltage line there that can carry the whole tunnel, the cable the
+tunnel's own street carries included (`UtilitySystem.TunnelFeed`). A line
+too small is left alone, so a tunnel never trips its street's cable and the
+homes on it.
 
 The bright zone at a mouth is as long as a driver's stopping distance and
 brighter the faster they come, so its power goes with the square of the

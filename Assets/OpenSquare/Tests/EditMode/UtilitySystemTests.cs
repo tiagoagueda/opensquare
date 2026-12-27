@@ -183,6 +183,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATunnelOfSeveralStretchesIsFedAsOneFromEitherMouth()
+        {
+            // A ramp down, a bend and a level piece are one tunnel: the line near its first mouth lights all of it (#1679).
+            Town();
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-500, 0, -100), new float3(-900, 0, -100))));
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-900, 0, -100), new float3(-1300, 0, -100))));
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-1300, 0, -100), new float3(-1700, 0, -100))));
+            Entity ramp = Tunnel(new float3(-700, 0, -100), 100f), bend = Tunnel(new float3(-1100, 0, -100), 100f), level = Tunnel(new float3(-1500, 0, -100), 100f);
+            // Another, as far from any line as the level piece is, with nothing between it and a line.
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-1300, 0, 900), new float3(-1700, 0, 900))));
+            Entity alone = Tunnel(new float3(-1500, 0, 900), 100f);
+            m_System.SolveNow();
+
+            Assert.That(TunnelPower.IsPowered(ramp), Is.True, "the town's 15 kV line is within reach of its mouth");
+            Assert.That(TunnelPower.IsPowered(bend), Is.True, "the tunnel's own cable carries on through it");
+            Assert.That(TunnelPower.IsPowered(level), Is.True, "to the far end, 1 400 m from the line");
+            Assert.That(TunnelPower.IsPowered(alone), Is.False, "a tunnel of its own out there is dark");
+            Assert.That(TunnelPower.Dark, Is.EqualTo(1));
+            Assert.That(UtilityStatus.Power.Demand, Is.GreaterThanOrEqualTo(300_000), "each stretch draws its own share");
+        }
+
+        [Test]
         public void HomesFarFromAnyLineAreNotConnected()
         {
             Town();

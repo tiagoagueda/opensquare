@@ -543,6 +543,49 @@ namespace OpenSquare.Tests
             Assert.AreEqual(0f, TunnelCamera.Turn(null, near, bend[1], far));
         }
 
+        /// <summary>
+        /// A tunnel begun below ground at a dead end, level for two pieces, then up a ramp to its only mouth: walked in from
+        /// that mouth it is one tunnel to its blind end, whichever way round each piece is drawn.
+        /// </summary>
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void TheFreeCameraWalksInFromTheOnlyMouthToTheDeadEnd(bool middleTurned, bool rampTurned)
+        {
+            Vector3[] Way(bool turned, params Vector3[] path)
+            {
+                if (turned) Array.Reverse(path);
+                return path;
+            }
+
+            TunnelMouth mouth = TunnelMouth.Opens(TunnelPortalKind.OpenBox);
+            var first = new TunnelBore { Path = new[] { new Vector3(0f, -13f, 0f), new Vector3(0f, -13f, 260f) }, Outline = BoreOutline.Box(8f, 5f, 0f) };
+            var middle = new TunnelBore { Path = Way(middleTurned, new Vector3(0f, -13f, 260f), new Vector3(0f, -13f, 500f)), Outline = BoreOutline.Box(8f, 5f, 0f) };
+            var ramp = new TunnelBore { Path = Way(rampTurned, new Vector3(0f, -13f, 500f), new Vector3(0f, -9.1f, 578f)), Outline = BoreOutline.Box(8f, 5f, 0f) };
+            if (rampTurned) ramp.Start = mouth;
+            else ramp.End = mouth;
+            Use(first, middle, ramp);
+
+            TunnelBore bore = ramp;
+            var focus = new Vector3(0f, -9.1f, 577.5f);
+            float yaw = 180f;
+            for (int i = 0; i < 400; i++)
+            {
+                double a = yaw * Math.PI / 180.0;
+                TunnelBore before = bore;
+                Vector3 to = TunnelCamera.Move(ref bore, focus, focus + new Vector3((float)Math.Sin(a), 0f, (float)Math.Cos(a)) * 2f);
+                Assert.IsNotNull(bore, $"still below ground at step {i}");
+                yaw += TunnelCamera.Turn(before, focus, bore, to);
+                focus = to;
+            }
+
+            Assert.AreSame(first, bore, "through both joints");
+            Assert.That(focus.Z, Is.LessThan(2f), "to the dead end");
+            Assert.That(focus.Y, Is.EqualTo(-13f + TunnelCamera.FocusHeight).Within(0.5f), "down the ramp to the level piece");
+            Assert.That(yaw, Is.EqualTo(180f).Within(0.5f), "straight on all the way");
+        }
+
         [Test]
         public void TheFreeCameraCanTurnBack()
         {
