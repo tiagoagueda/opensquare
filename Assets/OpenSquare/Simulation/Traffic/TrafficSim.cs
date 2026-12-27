@@ -392,6 +392,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             FindSharedStretches(); FindClearOfShared(); FindBesideBusTracks(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
+            FindMouths(); // tunnel entrances trains slow down for (#1679): TrafficSim.TunnelMouths.cs
             FindTapers(); // lanes that bend round a tram stop (#1322): TrafficSim.Tapers.cs
             FindFiltering(); // motorcycles between the queues (#935): TrafficSim.Filtering.cs
             SetDetail(DetailMode.Everything, default);

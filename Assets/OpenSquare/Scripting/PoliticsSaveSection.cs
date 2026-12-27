@@ -114,6 +114,9 @@ namespace OpenSquare.Scripting
                 System.Array.Copy(bytes, upgraded, bytes.Length);
                 return upgraded; // false
             });
+            // Version 18 (#1679): a road asked of the state keeps what is asked of its tunnels, within its own
+            // payload, which knows by its length whether it has it. The rest is as it was.
+            SaveMigrations.RegisterSection("politics", 17, bytes => bytes);
         }
 
         static byte[] AppendEmptyCounts(byte[] bytes, int counts)

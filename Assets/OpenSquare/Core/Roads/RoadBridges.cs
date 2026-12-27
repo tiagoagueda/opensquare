@@ -61,6 +61,9 @@ namespace OpenSquare.Core.Roads
         /// </summary>
         public bool Walls;
 
+        /// <summary>What its tunnels are asked for besides their dig method and bores (#1679): form, mooring, equipment, entrances.</summary>
+        public Underground.TunnelWish Tunnel;
+
         /// <summary>Highest end the road tool offers, metres above the ground.</summary>
         public const float MaxElevation = 120f;
 
@@ -73,6 +76,7 @@ namespace OpenSquare.Core.Roads
             StartElevation = startElevation;
             EndElevation = endElevation;
             Walls = walls;
+            Tunnel = default;
         }
     }
 }

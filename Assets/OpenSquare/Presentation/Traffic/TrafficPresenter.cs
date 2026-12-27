@@ -395,6 +395,11 @@ namespace OpenSquare.Presentation.Traffic
             return travelled;
         }
 
+        static readonly List<ScreenDoorOpening.Train> s_StandingTrains = new List<ScreenDoorOpening.Train>();
+
+        /// <summary>The trains standing at a stop with their doors open or moving, as last drawn (#1679): the screen doors beside them open alike.</summary>
+        internal static IReadOnlyList<ScreenDoorOpening.Train> StandingTrains => s_StandingTrains;
+
         /// <summary>
         /// Buses, trolleybuses and trams standing at a stop: out of traffic while
         /// they dwell, drawn where they pulled in, front at the stop, with their
@@ -402,6 +407,7 @@ namespace OpenSquare.Presentation.Traffic
         /// </summary>
         void DrawStanding(TrafficSim sim)
         {
+            s_StandingTrains.Clear();
             Simulation.Transport.BusService buses = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses;
             if (buses == null) return;
             IReadOnlyList<Lane> lanes = sim.Network.Lanes;
@@ -424,6 +430,13 @@ namespace OpenSquare.Presentation.Traffic
                     // Its own train: a mixed fleet's type (#190), or the timber train its yard made it up as (#939).
                     AgentProfile profile = line.ProfileFor(run);
                     sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d), profile.Length);
+                    // The platform's screen doors open with the train's (#1679, StationPartsView).
+                    if (doors > 0f && lanes[run.Lane].Kind == LaneKind.Rail)
+                    {
+                        float3 back = d >= profile.Length ? OnGround(path.PointAt(d - profile.Length), lanes[run.Lane].OnSurface) : front - path.DirectionAt(d) * profile.Length;
+                        s_StandingTrains.Add(new ScreenDoorOpening.Train(front, back, doors, side));
+                    }
+
                     // A freight train's wagons emptied and filled one by one while it is worked (#939).
                     float[] loads = CarLoads(buses, line, i, profile.Cars, true, sim.Tick);
                     // A passenger train's vehicles driven off and on its carriers through the stop (#1196); waiting short of it, they stay aboard.
@@ -774,6 +787,8 @@ namespace OpenSquare.Presentation.Traffic
         {
             float ground = MapSession.GroundHeight(p.x, p.z);
             bool off = p.y - ground > RoadEngineering.ViaductFrom * 0.5f || ground - p.y > BelowGroundFrom;
+            // In a tunnel near its mouth the ground over it is still low (#1679): the road, not the ground, is what it runs on.
+            off |= InBoreNearMouth(p);
             bool lies = !off || (onSurface && MapSession.HasMap && !MapSession.Current.IsWater(p.xz));
             if (lies) p.y = ground;
             // Over the road raised at a kerbside tram stop (#1561): on top of it, not in it.
@@ -781,6 +796,9 @@ namespace OpenSquare.Presentation.Traffic
             if (raised.Count > 0) p.y += raised.RiseAt(p, onDeck: !lies);
             return p;
         }
+
+        static bool InBoreNearMouth(float3 p) => Core.Underground.TunnelBoreRegistry.NearMouth(p.x, p.z)
+            && Core.Underground.TunnelBoreRegistry.TryLocate(new System.Numerics.Vector3(p.x, p.y + 0.5f, p.z), 0.5f, out _);
 
         /// <summary>How far back a pushing train looks for its slope, metres, so it knows which way it climbs at a short station on the level.</summary>
         const float PushTrendMetres = 80f;

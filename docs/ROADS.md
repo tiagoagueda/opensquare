@@ -3490,11 +3490,9 @@ and left-hand).
   has one row, on the side with the walk; a wider road has lamps alternating
   from side to side. On a viaduct they stand on the deck.
 - **Tunnels.** No lamp stands over a road in a tunnel, but they stay in the
-  open cutting up to each portal. Inside a road or tram tunnel two rows of
-  light fixtures hang under the roof, every 12 m, every 6 m and brighter in
-  the 30 m at each portal. A railway tunnel has walkway lights low on its
-  wall. The fixtures show by day; their glow and pools of light come on with
-  the street lights. A road with its lamps turned off has no tunnel lights.
+  open cutting up to each portal. A tunnel is lit by the lamps of its bores,
+  fixed to their lining (TUNNELS.md, "How a tunnel is drawn"). A road with
+  its lamps turned off has a dark tunnel.
 - **Signals.** One post for each approach to a signalled junction: the lanes
   that arrive side by side, running the same way (`SignalApproaches`), not one
   per lane. It stands on the kerb side of the outermost lane, parked cars

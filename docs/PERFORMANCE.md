@@ -589,7 +589,7 @@ out those bounds again each frame.
 
 Now (`Core/Rendering/InstanceChunks.cs`, `Presentation/Rendering/ChunkedInstances.cs`):
 
-- The lamps, their glow and pools of light and the tunnel lights are sorted
+- The lamps and their glow and pools of light are sorted
   once, when they are placed, into 256 m chunks and 4 096 m regions, each
   batch with its bounds worked out then.
 - Each frame a region out of every camera's view (or of the reach of its

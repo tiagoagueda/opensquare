@@ -219,6 +219,7 @@ namespace OpenSquare.UI
                 case "wait-roads": own = Arg(w, 1, 300f); break;
                 case "wait-people": own = Arg(w, 2, 300f); break;
                 case "wait-import": own = Arg(w, 1, 1800f); break;
+                case "ride": own = Arg(w, 3, RideWait); break;
                 case "expect-evacuate":
                 case "expect-notices-placed": own = Arg(w, 2, 120f); break;
                 default: own = 0f; break;
@@ -342,6 +343,14 @@ namespace OpenSquare.UI
                     float3 focus = Point(w, ref at);
                     return Camera(focus, w.Length > at ? F(w[at]) : m_Distance, w.Length > at + 1 ? F(w[at + 1]) : m_Yaw);
                 }
+                case "walk":
+                    return Walk(F(w[1]), outcome);
+                case "ride":
+                {
+                    int at = 1;
+                    float3 towards = Point(w, ref at);
+                    return Ride(towards, Arg(w, at, RideWait), outcome);
+                }
                 case "click":
                 case "rclick":
                 {
@@ -411,6 +420,10 @@ namespace OpenSquare.UI
                     return null;
                 case "asks":
                     Asks(outcome);
+                    return null;
+                case "console":
+                    // A console command, as typed there: what it prints goes into the report on one line (#1679).
+                    outcome.Detail = GameConsole.Run(string.Join(" ", w.Skip(1))).Replace("\r", string.Empty).Replace("\n", " / ");
                     return null;
                 case "dump-vehicles":
                     DumpVehicles(w[1], outcome);
@@ -969,6 +982,84 @@ namespace OpenSquare.UI
         /// <summary>Whether <paramref name="a"/> was built after <paramref name="b"/>: persistent ids count up as things are made; entity indices are reused.</summary>
         static bool Newer(EntityManager em, Entity a, Entity b) =>
             Core.Saving.PersistentIds.Of(em, a) > Core.Saving.PersistentIds.Of(em, b);
+
+        /// <summary>The free camera so many metres forward, as the forward key takes it: through a tunnel's mouth and round its bends (#1679).</summary>
+        IEnumerator Walk(float metres, Outcome outcome)
+        {
+            RtsCameraController camera = FindAnyObjectByType<RtsCameraController>();
+            if (camera == null)
+            {
+                outcome.Fail("no camera");
+                yield break;
+            }
+
+            camera.Advance(metres);
+            yield return null;
+            yield return null;
+            m_Yaw = camera.Yaw;
+            outcome.Detail = FormattableString.Invariant($"heading {camera.Yaw:0}, {(OpenSquare.Presentation.Underground.TunnelPresenter.CameraInside ? "in a tunnel" : "in the open")}");
+        }
+
+        /// <summary>How long a ride waits for a vehicle going its way when the step gives no time, seconds.</summary>
+        const float RideWait = 90f;
+
+        /// <summary>How far from where the view looks a vehicle may be to be ridden with, metres.</summary>
+        const float RideWithin = 150f;
+
+        /// <summary>
+        /// The camera behind a vehicle near the view that is heading for a point: a ride through a tunnel, round its bends and
+        /// down and up its slopes, as a player following a car sees it (#1679). Waits for such a vehicle to come by.
+        /// </summary>
+        IEnumerator Ride(float3 towards, float seconds, Outcome outcome)
+        {
+            RtsCameraController camera = FindAnyObjectByType<RtsCameraController>();
+            if (camera == null)
+            {
+                outcome.Fail("no camera");
+                yield break;
+            }
+
+            float until = Time.realtimeSinceStartup + seconds;
+            while (true)
+            {
+                Core.Cameras.ICameraTarget best = null;
+                float nearest = RideWithin * RideWithin;
+                // The sources answer with one of the nearest few, by the seed: asked often enough, each of them comes up.
+                for (uint seed = 0; seed < 64; seed++)
+                {
+                    Core.Cameras.ICameraTarget t = Core.Cameras.CameraTargets.Any(Core.Cameras.CameraTargetKind.Vehicle, camera.Focus, seed);
+                    if (t == null || !t.IsValid) continue;
+                    float away = math.distancesq(t.Position.xz, camera.Focus.xz);
+                    if (away >= nearest || !RideGoes(t.Position.xz, t.Forward.xz, towards.xz)) continue;
+                    (best, nearest) = (t, away);
+                }
+
+                if (best != null)
+                {
+                    camera.Follow(best);
+                    camera.SetFollowView(FollowView.Chase);
+                    yield return null;
+                    outcome.Detail = FormattableString.Invariant(
+                        $"behind a {best.Name} at {best.Position.x:0} {best.Position.z:0}, {math.sqrt(nearest):0} m from the view, {math.distance(best.Position.xz, towards.xz):0} m to go");
+                    yield break;
+                }
+
+                if (Time.realtimeSinceStartup >= until)
+                {
+                    outcome.Fail(FormattableString.Invariant($"no vehicle within {RideWithin:0} m of the view heading for {towards.x:0} {towards.z:0} in {seconds:0} s"));
+                    yield break;
+                }
+
+                yield return null;
+            }
+        }
+
+        /// <summary>Whether something at a place, facing a way, is on its way to a point: within 45 degrees of it, and not there yet.</summary>
+        public static bool RideGoes(float2 at, float2 facing, float2 towards)
+        {
+            float2 to = towards - at;
+            return math.lengthsq(to) > 25f && math.lengthsq(facing) > 1e-6f && math.dot(math.normalize(facing), math.normalize(to)) >= 0.7f;
+        }
 
         IEnumerator Camera(float3 focus, float distance, float yaw)
         {

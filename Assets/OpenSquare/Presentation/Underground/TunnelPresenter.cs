@@ -16,38 +16,37 @@ using UnityEngine.Rendering;
 namespace OpenSquare.Presentation.Underground
 {
     /// <summary>
-    /// Draws what road tunnels show: a concrete portal (headwall and wing
-    /// walls along the approach cutting) with a dark mouth per bore where a
-    /// road goes into the ground, and the strip of lights along each bore's
-    /// crown, which the underground view reveals when the ground is cut away;
-    /// and the safety works along each run (#226): fan houses over the
-    /// ventilation shafts, exit houses over the stair shafts, the shafts
-    /// themselves and the cross-passages between twin bores.
+    /// Draws the tunnels (#1679). For every bore of <see cref="TunnelBoreRegistry"/>, whoever has it: its entrance, the ground
+    /// cut open at the mouths near the camera (<see cref="TunnelEntranceDrawer"/>), and the inside of what can be looked into
+    /// (<see cref="TunnelInsideDrawer"/>). It hands over the road and railway tunnels' own (<see cref="RoadTunnelBores"/>).
+    /// For those also the safety works along each run (#226): fan houses over the ventilation shafts, exit houses over the
+    /// stair shafts, always there; and the shafts, the cross-passages and the strips of lights along the crowns, which only
+    /// the underground view shows. A floating tunnel's tube, with its cables or floats, is drawn in the open water.
     /// True scale, sized from the tunnel's bores. Presentation only.
     /// </summary>
     public sealed class TunnelPresenter : MonoBehaviour
     {
-        /// <summary>Wing walls run this far out along the approach.</summary>
-        public const float WingLength = 15f;
-
-        /// <summary>Headwall thickness, and how far it stands above the ground over the mouth.</summary>
-        public const float HeadwallThickness = 1.0f;
-        public const float Parapet = 1.0f;
-
         /// <summary>The fan house over a ventilation shaft: its length (+Z) along the road, the stack at its +Z end (FanHouse* in TunnelWorks; Tools/assets/europe_underground.py).</summary>
         public const string FanHouseModel = "core.europe-underground/tunnel-fan-house";
 
         /// <summary>The exit house over a stair shaft: its door (+Z) towards the road above the tunnel.</summary>
         public const string ExitHouseModel = "core.europe-underground/tunnel-exit-house";
 
-        const int ConcreteSubMesh = 0, MouthSubMesh = 1, LightSubMesh = 2;
+        // What stands in the open, and what is seen in the underground view alone.
+        const int ConcreteSubMesh = 0, MouthSubMesh = 1, SteelSubMesh = 2, BuriedSubMesh = 3, LightSubMesh = 4, SubMeshes = 5;
+
+        /// <summary>Metres between the cables or floats that hold a floating tunnel (estimate: none has been built; studies have 100 to 200).</summary>
+        const float MooringSpacing = 150f;
 
         readonly List<Vector3> m_Vertices = new List<Vector3>();
         readonly List<Vector3> m_Normals = new List<Vector3>();
-        readonly List<int>[] m_Triangles = { new List<int>(), new List<int>(), new List<int>() };
+        readonly List<int>[] m_Triangles = { new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>() };
 
         Mesh m_Mesh;
-        MeshFilter m_Filter;
+        Material[] m_Materials;
+        readonly RoadTunnelBores m_Bores = new RoadTunnelBores();
+        TunnelEntranceDrawer m_Entrances;
+        TunnelInsideDrawer m_Insides;
         World m_World;
         EntityQuery m_NetworkQuery;
         EntityQuery m_TunnelQuery;
@@ -55,6 +54,10 @@ namespace OpenSquare.Presentation.Underground
         TerrainMap m_BuiltOn;
         readonly GroundWatch m_Ground = new GroundWatch();
         uint m_BuiltPower = uint.MaxValue;
+        EntityQuery m_RunningQuery;
+        int m_BuiltWorks, m_WorksNow;
+        float m_NextLook;
+        int m_BuiltHalls;
 
         /// <summary>The houses drawn as their models: where, and turned how far (degrees from +Z).</summary>
         readonly List<(string model, Vector3 at, float yaw)> m_Houses = new List<(string, Vector3, float)>();
@@ -63,8 +66,16 @@ namespace OpenSquare.Presentation.Underground
         bool m_HousesReady = true;
         int m_Models = -1;
 
-        /// <summary>Portals drawn at the last build.</summary>
-        public int PortalCount { get; private set; }
+        /// <summary>Entrances of all bores; twin bores share one.</summary>
+        public int PortalCount => m_Entrances?.Count ?? 0;
+
+        /// <summary>Sections of bore whose inside was drawn last frame.</summary>
+        public int InsideCount => m_Insides?.Drawn ?? 0;
+
+        /// <summary>Whether the camera is in a tunnel.</summary>
+        public static bool CameraInside { get; private set; }
+
+        static readonly int s_CameraInTunnel = Shader.PropertyToID("_OsCameraInTunnel");
 
         /// <summary>Shafts and cross-passages drawn at the last build.</summary>
         public int WorksCount { get; private set; }
@@ -76,23 +87,53 @@ namespace OpenSquare.Presentation.Underground
         readonly HashSet<Entity> m_SeenNodes = new HashSet<Entity>();
         readonly List<Entity> m_ChamberArms = new List<Entity>();
 
+        readonly HashSet<float2> m_LitRings = new HashSet<float2>();
+
         readonly List<TunnelWork> m_Works = new List<TunnelWork>();
 
         void Awake()
         {
-            var go = new GameObject("Road Tunnels");
-            go.transform.SetParent(transform, false);
-            m_Filter = go.AddComponent<MeshFilter>();
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = new[]
+            m_Materials = new[]
             {
                 CityMaterials.Lit(new Color(0.66f, 0.65f, 0.62f)),
                 CityMaterials.Unlit(new Color(0.04f, 0.04f, 0.05f)),
+                CityMaterials.Lit(new Color(0.36f, 0.38f, 0.40f), 0.4f),
+                CityMaterials.Lit(new Color(0.66f, 0.65f, 0.62f)),
                 CityMaterials.Unlit(new Color(1.0f, 0.86f, 0.55f)),
             };
-            renderer.shadowCastingMode = ShadowCastingMode.On;
             m_Mesh = new Mesh { name = "Road tunnels", indexFormat = IndexFormat.UInt32 };
-            m_Filter.sharedMesh = m_Mesh;
+            var parts = new Material[TunnelMesh.Parts];
+            parts[(int)TunnelPart.Concrete] = m_Materials[ConcreteSubMesh];
+            parts[(int)TunnelPart.Stone] = CityMaterials.Lit(new Color(0.52f, 0.48f, 0.42f));
+            parts[(int)TunnelPart.Dark] = m_Materials[MouthSubMesh];
+            parts[(int)TunnelPart.Steel] = m_Materials[SteelSubMesh];
+            m_Entrances = new TunnelEntranceDrawer(parts);
+            m_Insides = new TunnelInsideDrawer();
+        }
+
+        void OnEnable() => TunnelBoreRegistry.Register(m_Bores);
+
+        void OnDisable()
+        {
+            TunnelBoreRegistry.Unregister(m_Bores);
+            m_Entrances?.Clear();
+            m_Insides?.Clear();
+            SceneDepth.Use(m_Insides, false);
+            CameraInside = false;
+            Shader.SetGlobalFloat(s_CameraInTunnel, 0f);
+        }
+
+        void OnDestroy()
+        {
+            m_Insides?.Destroy();
+            Destroy(m_Mesh);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            CameraInside = false;
+            TunnelBoreRegistry.Clear();
         }
 
         void LateUpdate()
@@ -110,6 +151,7 @@ namespace OpenSquare.Presentation.Underground
                 m_World = world;
                 m_NetworkQuery = em.CreateEntityQuery(typeof(RoadNetwork));
                 m_TunnelQuery = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
+                m_RunningQuery = em.CreateEntityQuery(ComponentType.ReadOnly<TunnelRunning>());
                 m_BuiltVersion = uint.MaxValue;
             }
 
@@ -117,16 +159,23 @@ namespace OpenSquare.Presentation.Underground
             uint version = m_NetworkQuery.TryGetSingleton(out RoadNetwork network) ? network.Version : 0u;
             // Until a house's model has loaded it is a box: build again as models arrive.
             bool modelsArrived = !m_HousesReady && AssetModels.Version != m_Models;
+            // Stations change without the roads.
+            int halls = StationHalls.Signature(em);
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            bool waits = map == m_BuiltOn && TunnelPower.Version == m_BuiltPower && !modelsArrived && OpenSquare.Simulation.Roads.RoadImport.Holding(em);
-            if ((version != m_BuiltVersion || map != m_BuiltOn || m_Ground.Moved(map) || TunnelPower.Version != m_BuiltPower || modelsArrived) && !waits)
+            bool waits = map == m_BuiltOn && TunnelPower.Version == m_BuiltPower && halls == m_BuiltHalls && !modelsArrived && OpenSquare.Simulation.Roads.RoadImport.Holding(em);
+            if ((version != m_BuiltVersion || map != m_BuiltOn || m_Ground.Moved(map) || TunnelPower.Version != m_BuiltPower || halls != m_BuiltHalls || modelsArrived || EntranceWorks(em) != m_BuiltWorks) && !waits)
             {
+                m_BuiltWorks = m_WorksNow;
                 m_BuiltPower = TunnelPower.Version;
+                m_BuiltHalls = halls;
                 m_BuiltVersion = version;
                 m_BuiltOn = map;
                 m_Models = AssetModels.Version;
                 using (m_Ground.Watching(map)) Rebuild(em, map); // the ground, only where it was read (issue #1028)
             }
+
+            DrawWorks();
+            DrawBores(map);
 
             foreach ((string model, Vector3 at, float yaw) in m_Houses)
             {
@@ -135,22 +184,76 @@ namespace OpenSquare.Presentation.Underground
             }
         }
 
+        /// <summary>A number for the entrances being built now: another when works start or end. Looked up twice a second.</summary>
+        int EntranceWorks(EntityManager em)
+        {
+            if (Time.unscaledTime < m_NextLook) return m_WorksNow;
+            m_NextLook = Time.unscaledTime + 0.5f;
+            m_WorksNow = 0;
+            if (m_RunningQuery.IsEmptyIgnoreFilter) return 0;
+            using NativeArray<Entity> segments = m_RunningQuery.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in segments)
+            {
+                TunnelRunning r = em.GetComponentData<TunnelRunning>(e);
+                if (r.StartUntilMs == 0 && r.EndUntilMs == 0) continue;
+                // Added up, whatever order they come in.
+                m_WorksNow = unchecked(m_WorksNow + (int)math.hash(new int4(e.Index, r.StartUntilMs != 0 ? 1 + (int)r.StartKind : 0, r.EndUntilMs != 0 ? 1 + (int)r.EndKind : 0,
+                    (int)(r.StartHood * 8f) * 4096 + (int)(r.EndHood * 8f))));
+            }
+
+            return m_WorksNow;
+        }
+
+        void DrawWorks()
+        {
+            bool buried = UndergroundView.Mode != UndergroundViewMode.Off;
+            for (int i = 0; i < SubMeshes; i++)
+            {
+                if ((i >= BuriedSubMesh && !buried) || m_Mesh.subMeshCount <= i || m_Mesh.GetIndexCount(i) == 0) continue;
+                var p = new RenderParams(m_Materials[i]) { layer = gameObject.layer, shadowCastingMode = i < BuriedSubMesh ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true };
+                Graphics.RenderMesh(p, m_Mesh, i, Matrix4x4.identity);
+            }
+        }
+
+        /// <summary>Entrances and insides, by where the camera is. A city without tunnels costs a look at an empty list.</summary>
+        void DrawBores(TerrainMap map)
+        {
+            TunnelBoreRegistry.Refresh();
+            Camera camera = Camera.main;
+            if (camera == null || map == null) return;
+            Vector3 eye = camera.transform.position;
+            bool inside = TunnelBoreRegistry.TryLocate(new System.Numerics.Vector3(eye.x, eye.y, eye.z), 0.2f, out BoreSpot spot);
+            if (inside != CameraInside)
+            {
+                CameraInside = inside;
+                Shader.SetGlobalFloat(s_CameraInTunnel, inside ? 1f : 0f);
+            }
+
+            m_Entrances.Update(map, eye);
+            // The underground view shows the works by their outlines, over everything: the insides would only be in its way.
+            bool insides = UndergroundView.Mode == UndergroundViewMode.Off || inside;
+            m_Entrances.Draw(insides, gameObject.layer);
+            if (insides) m_Insides.Draw(m_Entrances, inside ? spot.Bore : null, spot.Along, gameObject.layer);
+            else m_Insides.Rest();
+        }
+
         void Rebuild(EntityManager em, TerrainMap map)
         {
             m_Vertices.Clear();
             m_Normals.Clear();
             foreach (List<int> t in m_Triangles) t.Clear();
-            PortalCount = 0;
             WorksCount = 0;
             ChamberCount = 0;
             m_Nodes.Clear();
             m_SeenNodes.Clear();
+            m_LitRings.Clear();
             m_Houses.Clear();
             m_HousesReady = true;
 
             if (map != null)
             {
                 using NativeArray<Entity> segments = m_TunnelQuery.ToEntityArray(Allocator.Temp);
+                m_Bores.Read(em, segments, map);
                 foreach (Entity e in segments)
                 {
                     RoadSegment s = em.GetComponentData<RoadSegment>(e);
@@ -166,6 +269,11 @@ namespace OpenSquare.Presentation.Underground
                 {
                     AddChamber(em, node, map);
                 }
+            }
+
+            else
+            {
+                m_Bores.Clear();
             }
 
             m_Mesh.Clear();
@@ -188,26 +296,12 @@ namespace OpenSquare.Presentation.Underground
                 : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
             float3[] profile = RoadGrading.CurveProfile(s.Curve);
             bool[] tunnel = UndergroundTunnels.InTunnel(em, e, map, profile);
-            bool stretch = UndergroundTunnels.IsStretch(em, e);
             bool lit = TunnelPower.IsPowered(e);   // without power, a tunnel is dark
-            bool tube = OpenSquare.Presentation.Roads.RoadMeshBuilder.IsTube(cross);   // a vacuum tube's bores show their rings (#1179)
             foreach ((int first, int last) in UndergroundTunnels.Runs(tunnel))
             {
                 float length = 0f;
                 for (int k = first + 1; k <= last; k++) length += math.distance(profile[k - 1].xz, profile[k].xz);
-                TunnelSection bores = UndergroundTunnels.SectionOf(cross, how.Method, how.Layout, length, DigClass.Soil);
-
-                // A run that stops short of the segment's end comes out of the ground there: a portal.
-                // A tunnel stretch, split from its approaches, has its portals at its ends.
-                if (first > 0 || (stretch && UndergroundTunnels.PortalAtEnd(em, e, atEnd: false)))
-                {
-                    AddPortal(profile[first], math.normalizesafe(profile[first + 1] - profile[first]), bores, map, tube);
-                }
-
-                if (last < profile.Length - 1 || (stretch && UndergroundTunnels.PortalAtEnd(em, e, atEnd: true)))
-                {
-                    AddPortal(profile[last], math.normalizesafe(profile[last - 1] - profile[last]), bores, map, tube);
-                }
+                TunnelSection bores = UndergroundTunnels.SectionOf(em, e, cross, how, length);
 
                 for (int k = first + 1; k <= last && lit; k++)
                 {
@@ -215,6 +309,7 @@ namespace OpenSquare.Presentation.Underground
                 }
 
                 AddWorks(cross, profile, first, last, bores, map);
+                if (how.Method == DigMethod.Floating) AddFloating(profile, first, last, bores, how.Mooring, map);
             }
         }
 
@@ -235,8 +330,33 @@ namespace OpenSquare.Presentation.Underground
             ChamberCount++;
             bool lit = false;
             foreach (Entity arm in m_ChamberArms) lit |= TunnelPower.IsPowered(arm);
-            if (!lit)
+            if (!lit) return;
+            if (chamber.IsRing)
             {
+                // Once for the ring, whichever of its nodes comes first.
+                if (!m_LitRings.Add(new float2(chamber.Centre.X, chamber.Centre.Y))) return;
+                float radius = (chamber.CoreRadius + chamber.OuterRadius) * 0.5f, height = chamber.Roof - 0.6f;
+                float3 On(int i, float r)
+                {
+                    math.sincos(2f * math.PI * i / ChamberOutlines.RingPoints, out float sin, out float cos);
+                    return new float3(chamber.Centre.X + cos * r, height, chamber.Centre.Y + sin * r);
+                }
+
+                for (int i = 0; i < ChamberOutlines.RingPoints; i++) AddQuad(LightSubMesh, On(i, radius - 0.15f), On(i, radius + 0.15f), On(i + 1, radius + 0.15f), On(i + 1, radius - 0.15f), new float3(0f, -1f, 0f));
+                return;
+            }
+
+            if (chamber.Slices != null)
+            {
+                // Along the middle of each piece, under its own crown.
+                foreach (ChamberSlice s in chamber.Slices)
+                {
+                    float3 a0 = new float3(s.A.X, s.Roof - 0.6f, s.A.Y), b0 = new float3(s.B.X, s.Roof - 0.6f, s.B.Y);
+                    float2 d = math.normalizesafe(b0.xz - a0.xz);
+                    float3 r0 = new float3(d.y, 0f, -d.x) * 0.15f;
+                    AddQuad(LightSubMesh, a0 - r0, a0 + r0, b0 + r0, b0 - r0, new float3(0f, -1f, 0f));
+                }
+
                 return;
             }
 
@@ -287,7 +407,7 @@ namespace OpenSquare.Presentation.Underground
                         float half = TunnelWorks.VentilationShaftSize * 0.5f;
                         if (ground > crown + 0.5f)
                         {
-                            AddBox(ConcreteSubMesh, p, along * half, across * half, crown, ground);
+                            AddBox(BuriedSubMesh, p, along * half, across * half, crown, ground);
                         }
 
                         if (AssetModels.TryGet(FanHouseModel, out _))
@@ -328,13 +448,13 @@ namespace OpenSquare.Presentation.Underground
                         float floor = p.y - 0.5f;
                         if (ground > floor + 1f)
                         {
-                            AddBox(ConcreteSubMesh, c, along * half, across * half, floor, ground);
+                            AddBox(BuriedSubMesh, c, along * half, across * half, floor, ground);
                         }
 
                         // The adit from the bore's wall to the stairs.
-                        float wall = bores.TotalWidth * 0.5f;
+                        float wall = bores.RightFace;
                         float3 adit = p + across * ((wall + offset - half) * 0.5f);
-                        AddBox(ConcreteSubMesh, adit, across * ((offset - half - wall) * 0.5f + 0.1f), along * (TunnelWorks.CrossPassageWidth * 0.5f),
+                        AddBox(BuriedSubMesh, adit, across * ((offset - half - wall) * 0.5f + 0.1f), along * (TunnelWorks.CrossPassageWidth * 0.5f),
                             floor, floor + TunnelWorks.CrossPassageHeight);
 
                         // The exit house, its door facing the road above the tunnel.
@@ -359,10 +479,12 @@ namespace OpenSquare.Presentation.Underground
                             break;   // the cells of a box share a wall: a door in it, nothing to draw outside
                         }
 
-                        for (int b = 0; b + 1 < bores.Bores; b++)
+                        // Between twin bores, or from a single one to its service bore (as TunnelWorks.Volumes).
+                        int passages = bores.Bores > 1 ? bores.Bores - 1 : bores.HasService ? 1 : 0;
+                        for (int b = 0; b < passages; b++)
                         {
                             float from = bores.BoreOffset(b) + bores.OuterWidth * 0.5f;
-                            float to = bores.BoreOffset(b + 1) - bores.OuterWidth * 0.5f;
+                            float to = bores.Bores > 1 ? bores.BoreOffset(b + 1) - bores.OuterWidth * 0.5f : bores.ServiceOffset - bores.ServiceOuter * 0.5f;
                             if (to - from < 0.1f)
                             {
                                 continue;
@@ -370,7 +492,7 @@ namespace OpenSquare.Presentation.Underground
 
                             WorksCount++;
                             float3 mid = p + across * ((from + to) * 0.5f);
-                            AddBox(ConcreteSubMesh, mid, across * ((to - from) * 0.5f + 0.3f), along * (TunnelWorks.CrossPassageWidth * 0.5f),
+                            AddBox(BuriedSubMesh, mid, across * ((to - from) * 0.5f + 0.3f), along * (TunnelWorks.CrossPassageWidth * 0.5f),
                                 p.y - 0.3f, p.y - 0.3f + TunnelWorks.CrossPassageHeight);
                         }
 
@@ -397,95 +519,69 @@ namespace OpenSquare.Presentation.Underground
         static float3 Lift(float3 p, float y) => new float3(p.x, y, p.z);
 
         /// <summary>
-        /// A portal at the road point <paramref name="p"/>, the tunnel running on along <paramref name="inward"/>;
-        /// for a vacuum tube (<paramref name="tube"/>) in round bores, each bore's lining ring stands out of the headwall.
+        /// A floating tunnel where it hangs in open water: its tube from outside, and what holds it (#1679). Slanted cables to
+        /// the bed, or floats at the surface with a shaft down to the tube. Where it runs near or in the bed it is a bored tunnel.
         /// </summary>
-        void AddPortal(float3 p, float3 inward, in TunnelSection bores, TerrainMap map, bool tube = false)
+        void AddFloating(float3[] profile, int first, int last, in TunnelSection bores, TunnelMooring mooring, TerrainMap map)
         {
-            PortalCount++;
-            float3 along = math.normalizesafe(new float3(inward.x, 0f, inward.z));
-            float3 across = new float3(along.z, 0f, -along.x);
-            float half = bores.TotalWidth * 0.5f + 1.5f;
-            float ground = map.HeightAt(p.xz);
-            float bottom = p.y - 0.5f;
-            float top = math.max(ground, p.y + bores.CentreAbove + bores.OuterHeight * 0.5f) + Parapet;
-
-            // Headwall, its outer face at the portal.
-            float3 wallCentre = p + along * (HeadwallThickness * 0.5f);
-            AddBox(ConcreteSubMesh, wallCentre, along * (HeadwallThickness * 0.5f), across * half, bottom, top);
-
-            // Wing walls along the cutting, stepping down to the ground.
-            for (int side = -1; side <= 1; side += 2)
+            const int Sides = 16;
+            float below = bores.CentreAbove - bores.OuterHeight * 0.5f, clearance = TunnelRules.Current.FloatingBedClearance, since = MooringSpacing * 0.5f;
+            for (int k = first + 1; k <= last; k++)
             {
-                float3 c = p - along * (WingLength * 0.5f) + across * (side * (half - 0.4f));
-                float wingTop = math.lerp(top, math.max(bottom + 1f, map.HeightAt((p - along * WingLength).xz) + 0.5f), 0.5f);
-                AddBox(ConcreteSubMesh, c, along * (WingLength * 0.5f), across * 0.4f, bottom, wingTop);
-            }
-
-            // A dark mouth per bore, just in front of the headwall.
-            int count = math.max(1, bores.Bores);
-            for (int b = 0; b < count; b++)
-            {
-                float offset = bores.Shape == TunnelShape.Box && count > 1
-                    ? (b - (count - 1) * 0.5f) * (bores.InnerWidth + TunnelProfiles.BoxGallery + TunnelProfiles.BoxInnerWall)
-                    : bores.BoreOffset(b);
-                float3 centre = p + across * offset - along * 0.02f;
-                float w = bores.InnerWidth * 0.5f;
-                float mouthTop = p.y + bores.CentreAbove + bores.InnerHeight * 0.5f;
-                AddMouth(centre, across, -along, w, p.y - 0.1f, mouthTop, bores.Shape != TunnelShape.Box);
-                if (tube && bores.Shape == TunnelShape.Circular)
+                float3 a = profile[k - 1], b = profile[k];
+                if (map.HeightAt(a.xz) + clearance > a.y + below || map.HeightAt(b.xz) + clearance > b.y + below) continue;
+                float2 way = math.normalizesafe(b.xz - a.xz, new float2(0f, 1f));
+                var across = new float3(way.y, 0f, -way.x);
+                float radius = bores.OuterHeight * 0.5f, wide = bores.OuterWidth * 0.5f;
+                for (int bore = 0; bore < math.max(1, bores.Bores); bore++)
                 {
-                    AddBoreRing(new float3(centre.x, p.y + bores.CentreAbove, centre.z), along, across, bores.InnerWidth * 0.5f, bores.OuterWidth * 0.5f, p.y - 0.5f);
+                    float3 o = across * bores.BoreOffset(bore) + new float3(0f, bores.CentreAbove, 0f);
+                    for (int i = 0; i < Sides; i++)
+                    {
+                        math.sincos(2f * math.PI * i / Sides, out float s0, out float c0);
+                        math.sincos(2f * math.PI * (i + 1) / Sides, out float s1, out float c1);
+                        float3 d0 = across * (c0 * wide) + new float3(0f, s0 * radius, 0f), d1 = across * (c1 * wide) + new float3(0f, s1 * radius, 0f);
+                        AddQuad(ConcreteSubMesh, a + o + d0, a + o + d1, b + o + d1, b + o + d0, math.normalizesafe(d0 + d1));
+                    }
+                }
+
+                since += math.distance(a.xz, b.xz);
+                if (since < MooringSpacing) continue;
+                since = 0f;
+                float half = bores.TotalWidth * 0.5f;
+                if (mooring == TunnelMooring.Pontoons)
+                {
+                    float surface = map.WaterSurfaceAt(b.xz);
+                    if (float.IsNaN(surface)) continue;
+                    float3 along = new float3(way.x, 0f, way.y);
+                    AddBox(ConcreteSubMesh, b, along * 6f, across * (half + 6f), surface - 2.5f, surface + 1.5f);
+                    AddBox(SteelSubMesh, b, along * 1.5f, across * 1.5f, b.y + bores.CentreAbove + radius - 0.2f, surface - 2.4f);
+                }
+                else
+                {
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float3 top = b + across * (side * half * 0.8f) + new float3(0f, bores.CentreAbove - radius * 0.5f, 0f);
+                        for (int lean = 0; lean < 2; lean++)
+                        {
+                            // One upright, one leaning out by half its height.
+                            float2 foot = (b + across * (side * (half + lean * 0.5f * (top.y - map.HeightAt(b.xz))))).xz;
+                            AddCable(top, new float3(foot.x, map.HeightAt(foot) - 0.5f, foot.y), 0.4f);
+                        }
+                    }
                 }
             }
         }
 
-        /// <summary>How far a vacuum tube's bore ring stands out of the headwall, metres (#1179).</summary>
-        public const float BoreRingOut = 3f;
-
-        /// <summary>
-        /// A vacuum tube's bored tunnel at its portal (#1179): the round lining,
-        /// <see cref="BoreRingOut"/> long, standing out of the headwall round the
-        /// bore's mouth, so the tubes are seen going into a round bore. Outside,
-        /// inside and its front face; nothing under <paramref name="floor"/> (the cutting's floor).
-        /// </summary>
-        void AddBoreRing(float3 centre, float3 inward, float3 across, float inner, float outer, float floor)
+        /// <summary>A straight square cable or rod between two points.</summary>
+        void AddCable(float3 a, float3 b, float thick)
         {
-            const int Sides = 16;
-            float3 up = new float3(0f, 1f, 0f), outward = -inward * BoreRingOut;
-            for (int i = 0; i < Sides; i++)
-            {
-                math.sincos(2f * math.PI * i / Sides, out float s0, out float c0);
-                math.sincos(2f * math.PI * (i + 1) / Sides, out float s1, out float c1);
-                float3 d0 = across * c0 + up * s0, d1 = across * c1 + up * s1;
-                if (centre.y + math.max(d0.y, d1.y) * outer < floor) continue;
-                float3 normal = math.normalizesafe(d0 + d1);
-                AddQuad(ConcreteSubMesh, centre + d0 * outer, centre + d1 * outer, centre + d1 * outer + outward, centre + d0 * outer + outward, normal);
-                AddQuad(ConcreteSubMesh, centre + d0 * inner, centre + d1 * inner, centre + d1 * inner + outward, centre + d0 * inner + outward, -normal);
-                AddQuad(ConcreteSubMesh, centre + d0 * outer + outward, centre + d1 * outer + outward, centre + d1 * inner + outward, centre + d0 * inner + outward, -inward);
-            }
-        }
-
-        /// <summary>The opening's face, a rectangle or (round and horseshoe bores) a rectangle with an arched top.</summary>
-        void AddMouth(float3 centre, float3 across, float3 facing, float halfWidth, float bottom, float top, bool arched)
-        {
-            float spring = arched ? math.max(bottom + 0.5f, top - halfWidth) : top;
-            float3 Point(float x, float y) => new float3(centre.x, y, centre.z) + across * x;
-            AddQuad(MouthSubMesh, Point(-halfWidth, bottom), Point(halfWidth, bottom), Point(halfWidth, spring), Point(-halfWidth, spring), facing);
-            if (!arched)
-            {
-                return;
-            }
-
-            const int Steps = 8;
-            float rise = top - spring;
-            for (int i = 0; i < Steps; i++)
-            {
-                float a0 = math.PI * i / Steps, a1 = math.PI * (i + 1) / Steps;
-                float3 p0 = Point(math.cos(a0) * halfWidth, spring + math.sin(a0) * rise);
-                float3 p1 = Point(math.cos(a1) * halfWidth, spring + math.sin(a1) * rise);
-                AddTriangle(MouthSubMesh, Point(0f, spring), p0, p1, facing);
-            }
+            float3 way = math.normalizesafe(b - a, new float3(0f, -1f, 0f));
+            float3 u = math.normalizesafe(math.cross(way, math.abs(way.y) < 0.99f ? new float3(0f, 1f, 0f) : new float3(1f, 0f, 0f))) * (thick * 0.5f), v = math.cross(way, u);
+            AddQuad(SteelSubMesh, a + u + v, a + u - v, b + u - v, b + u + v, u);
+            AddQuad(SteelSubMesh, a - u + v, a - u - v, b - u - v, b - u + v, -u);
+            AddQuad(SteelSubMesh, a + v + u, a + v - u, b + v - u, b + v + u, v);
+            AddQuad(SteelSubMesh, a - v + u, a - v - u, b - v - u, b - v + u, -v);
         }
 
         /// <summary>The strip of lamps under the crown of each bore between two road points.</summary>
@@ -502,9 +598,7 @@ namespace OpenSquare.Presentation.Underground
             int count = math.max(1, bores.Bores);
             for (int i = 0; i < count; i++)
             {
-                float offset = bores.Shape == TunnelShape.Box && count > 1
-                    ? (i - (count - 1) * 0.5f) * (bores.InnerWidth + TunnelProfiles.BoxGallery + TunnelProfiles.BoxInnerWall)
-                    : bores.BoreOffset(i);
+                float offset = bores.BoreOffset(i);
                 float3 o = across * offset + new float3(0f, height, 0f);
                 float3 r = across * 0.15f;
                 AddQuad(LightSubMesh, a + o - r, a + o + r, b + o + r, b + o - r, new float3(0f, -1f, 0f));

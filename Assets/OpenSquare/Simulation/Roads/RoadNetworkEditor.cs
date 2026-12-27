@@ -489,6 +489,8 @@ namespace OpenSquare.Simulation.Roads
             // The heights the ends were drawn at: which of two decks one over the other an end takes (#925).
             long phase = ImportPhases.Start();   // where an import's time goes (issue #1100)
             float2 drawn = endHeights ?? new float2(curve.A.y, curve.D.y);
+            // A tram, light railway or bus road that dives in the middle of a street gets a ramp there (#1679).
+            if (section != null && mode.Tunnels()) (shape.Tunnel.InStreetStart, shape.Tunnel.InStreetEnd) = StreetEnds.Of(em, curve, section);
             var plan = new RoadPlan { Mode = mode, Dig = dig, Layout = layout, Shape = shape };
             section ??= DefaultCrossSection();
             // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
@@ -631,6 +633,13 @@ namespace OpenSquare.Simulation.Roads
             {
                 AddSegmentsAt(em, startNode, exempt);
                 AddSegmentsAt(em, endNode, exempt);
+                // An end on a tunnel's middle joins that tunnel, which is split there as it is built (#1679).
+                foreach (Entity joined in new[] { startSplit, endSplit })
+                {
+                    if (joined == Entity.Null) continue;
+                    exempt.Add(UndergroundIndex.OwnerId(em, joined));
+                    UndergroundTunnels.ExemptRing(em, joined, exempt);
+                }
             }
             if (startNode != Entity.Null && startNode == endNode)
             {
@@ -645,16 +654,20 @@ namespace OpenSquare.Simulation.Roads
             // Where it crosses other roads: a junction, or over or under them.
             phase = ImportPhases.Start();
             var stops = new List<(float t, float height)> { (0f, start.y), (1f, end.y) };
-            foreach (var crossing in CollectCrossings(em, curve, curve.Length(), startNode, endNode))
+            var crossings = CollectCrossings(em, curve, curve.Length(), startNode, endNode);
+            PlanUnderpass(em, plan, curve, section, mode, crossings);   // a path dips under the streets it meets (#1679)
+            foreach (var crossing in crossings)
             {
+                (float startY, float endY) = UnderpassEnds(plan, crossing.tOnRoad, start.y, end.y);
                 switch (DecideCrossing(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                            start.y, end.y, section, mode, out float height))
+                            startY, endY, section, mode, out float height))
                 {
                     case CrossingKind.Junction when KeepsApart(em, section, crossing.segment, plan):
                         plan.Issue = RoadPlan.Problem.SystemsApart;
                         break;
                     case CrossingKind.Junction when (Stations.PlatformGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment) ??
-                                                     Freight.FreightGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment)) is string platform: // #1363: or on a loading place
+                                                     Freight.FreightGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment) ??
+                                                     UndergroundTunnels.DeckSplitRefusal(em, crossing.segment)) is string platform: // #1363: or on a loading place
                         // A junction or a level crossing on a drawn platform's stretch (#1388, A7).
                         plan.Issue = RoadPlan.Problem.Platform;
                         plan.PlatformReason = platform;
@@ -663,11 +676,12 @@ namespace OpenSquare.Simulation.Roads
                         plan.Junctions++;
                         stops.Add((crossing.tOnRoad, height));
                         exempt.Add(UndergroundIndex.OwnerId(em, crossing.segment));
+                        UndergroundTunnels.ExemptRing(em, crossing.segment, exempt);
                         break;
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
                         if (plan.Valid && PierBlocks(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                                start.y, end.y, mode, section))
+                                startY, endY, mode, section))
                         {
                             plan.Issue = RoadPlan.Problem.Pier;
                         }
@@ -690,9 +704,7 @@ namespace OpenSquare.Simulation.Roads
             // Over a drawn platform on the level (#1388): a level or grade crossing laid across it. A bridge or tunnel clearing it passes.
             // Nor over a freight loading place, or, a road, through the zone dangerous goods keep free (#1363).
             bool separate = mode.Elevates() || mode.Tunnels();
-            if (plan.Valid && (Stations.PlatformGuard.CrossingRefusal(em, curve, start.y, end.y, separate) ??
-                               Freight.FreightGuard.CrossingRefusal(em, curve, start.y, end.y, separate, section) ??
-                               (section.Network == TrackNetwork.Road ? Freight.FreightZones.RoadRefusal(em, curve, start.y, end.y, separate, section.HalfWidth, s_AsItStood || ImportsAsMapped) : null)) is string across)
+            if (plan.Valid && AcrossRefusal(em, plan, curve, start.y, end.y, separate, section) is string across)
             {
                 plan.Issue = RoadPlan.Problem.Platform;
                 plan.PlatformReason = across;
@@ -727,10 +739,18 @@ namespace OpenSquare.Simulation.Roads
             var dives = new HashSet<float>();
             if (tunnels)
             {
+                foreach ((float t, float height) bend in plan.Underpass)
+                {
+                    stops.Add(bend);
+                    dives.Add(bend.t);
+                    plan.Breaks.Add(bend);
+                }
+
+                stops.Sort((x, y) => x.t.CompareTo(y.t));
                 var bends = new List<(float t, float height)>();
                 for (int i = 1; i < stops.Count; i++)
                 {
-                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.MaxGrade, bends);
+                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.MaxGrade, bends, dig, shape.Tunnel.Form);
                 }
 
                 foreach ((float t, float height) bend in bends)
@@ -754,7 +774,7 @@ namespace OpenSquare.Simulation.Roads
 
                 Bezier3 piece = curve.Sub(stops[i - 1].t, stops[i].t);
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
-                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section) : new bool[profile.Length];
+                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section, dig, shape.Tunnel.Form) : new bool[profile.Length];
                 bool[] structure = map != null && Bridged(mode)
                     ? PlanBridges(em, map, piece, profile, section, plan, tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
                     : new bool[profile.Length];
@@ -763,7 +783,7 @@ namespace OpenSquare.Simulation.Roads
                     group.Add(profile, tunnel, stops[i - 1].t, stops[i].t);
                     if (i == stops.Count - 1 || !dives.Contains(stops[i].t))
                     {
-                        group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game);
+                        group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel);
                     }
                 }
 
@@ -813,7 +833,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // A last piece too short to plan leaves its group unassessed.
-            group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game);
+            group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel);
             ImportPhases.Stop("plan: profiles, bridges, tunnels, water", phase);
             phase = ImportPhases.Start();
 
@@ -1014,13 +1034,13 @@ namespace OpenSquare.Simulation.Roads
 
             // Tunnels pass under what is above them, and roads pass over tunnels, with the tunnel's roof between.
             if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section)
-                && -over >= RoadEngineering.MinClearance(section.Class) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor)
+                && -over >= UndergroundTunnels.PassesUnder(section))
             {
                 return CrossingKind.Separate;
             }
 
             if (existing.InTunnelAt(tOnSegment, ground, UndergroundTunnels.TunnelFrom(em, segment))
-                && over >= RoadEngineering.MinClearance(below) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor)
+                && over >= UndergroundTunnels.PassesUnder(SegmentCrossSection.Read(em, segment)))
             {
                 return CrossingKind.Separate;
             }
@@ -1284,8 +1304,8 @@ namespace OpenSquare.Simulation.Roads
         static string PlatformEndRefusal(EntityManager em, Entity node, bool free, Entity splits, float splitT)
         {
             if (free) return null;
-            if (node != Entity.Null) return Stations.PlatformGuard.NodeRefusal(em, node) ?? Freight.FreightGuard.NodeRefusal(em, node);
-            return splits != Entity.Null ? Stations.PlatformGuard.SplitRefusal(em, splits, splitT) ?? Freight.FreightGuard.SplitRefusal(em, splits, splitT) : null;
+            if (node != Entity.Null) return Stations.PlatformGuard.NodeRefusal(em, node) ?? Freight.FreightGuard.NodeRefusal(em, node) ?? UndergroundTunnels.DeckNodeRefusal(em, node);
+            return splits != Entity.Null ? Stations.PlatformGuard.SplitRefusal(em, splits, splitT) ?? Freight.FreightGuard.SplitRefusal(em, splits, splitT) ?? UndergroundTunnels.DeckSplitRefusal(em, splits) : null;
         }
 
         static bool InsideMap(in Bezier3 curve)
@@ -1375,9 +1395,10 @@ namespace OpenSquare.Simulation.Roads
                     crossed = FindSegment(em, crossing.point, 1f, out tCrossed);
                 }
 
+                (float startY, float endY) = UnderpassEnds(checkedPlan, crossing.tOnRoad, startHeight, endHeight);
                 if (crossed != Entity.Null &&
                     DecideCrossing(em, crossed, tCrossed, crossing.tOnRoad, crossing.point,
-                        startHeight, endHeight, section, mode, out _) == CrossingKind.Separate)
+                        startY, endY, section, mode, out _) == CrossingKind.Separate)
                 {
                     continue;
                 }
@@ -1464,19 +1485,31 @@ namespace OpenSquare.Simulation.Roads
                 {
                     // Each piece of the tunnel carries its share of the tunnel's upkeep and load.
                     RoadPlan.TunnelStretch s = checkedPlan.TunnelStretches[stretch];
-                    double share = math.saturate(Overlap(s, t0, t1) / math.max(s.To - s.From, 1e-6f));
+                    double range = math.max(s.To - s.From, 1e-6f);
+                    double from = math.saturate((t0 - s.From) / range), to = math.saturate((t1 - s.From) / range);
+                    bool opensAtStart = s.From > 1e-4f || !JoinsTunnel(em, n0, segment), opensAtEnd = s.To < 1f - 1e-4f || !JoinsTunnel(em, n1, segment);
                     // Built over the days its design takes, closed to traffic meanwhile (TunnelConstructionSystem).
                     TunnelConstructionSystem.Schedule(em, context, s.Run.Days, out long worksStart, out int worksDays);
-                    em.AddComponentData(segment, new RoadTunnel
+                    var whole = new RoadTunnel
                     {
                         Method = s.Run.Method ?? DigMethod.TunnelBoring,
                         Layout = layout,
-                        UpkeepPerYearCents = (long)math.round(s.Run.UpkeepPerYear * 100.0 * share),
-                        LoadKw = (float)(s.Run.LoadKw * share),
+                        UpkeepPerYearCents = (long)math.round(s.Run.UpkeepPerYear * 100.0),
+                        LoadKw = (float)s.Run.LoadKw,
                         Stretch = true,
                         WorksStartMs = worksStart,
                         WorksDays = worksDays,
-                    });
+                        PortalStart = opensAtStart ? s.Run.PortalStart : TunnelPortalKind.Auto,
+                        PortalEnd = opensAtEnd ? s.Run.PortalEnd : TunnelPortalKind.Auto,
+                        HoodStart = opensAtStart ? s.Run.HoodStart : 0f,
+                        HoodEnd = opensAtEnd ? s.Run.HoodEnd : 0f,
+                        Form = s.Run.Form,
+                        Mooring = s.Run.Mooring,
+                        Fittings = s.Run.Fittings,
+                        EquipmentCents = (long)math.round((s.Run.EquipmentCost - s.Run.PortalsCost) * 100.0),
+                        PortalsCents = (long)math.round(s.Run.PortalsCost * 100.0),
+                    };
+                    em.AddComponentData(segment, whole.Part(from, to));
                 }
                 else if (worksSegments != null)
                 {
@@ -1901,6 +1934,7 @@ namespace OpenSquare.Simulation.Roads
                 return;
             }
 
+            UndergroundTunnels.ExemptRingAt(em, node, into);
             if (Indexed(em) && em.HasBuffer<NodeSegment>(node))
             {
                 // The node's own list of segments: the same set, without a scan (issue #566).
@@ -1993,7 +2027,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // No toll or crossing put on a drawn platform's stretch (#1388, A7).
-            if ((Stations.PlatformGuard.SplitRefusal(em, segment, t) ?? Freight.FreightGuard.SplitRefusal(em, segment, t)) != null)
+            if ((Stations.PlatformGuard.SplitRefusal(em, segment, t) ?? Freight.FreightGuard.SplitRefusal(em, segment, t) ?? UndergroundTunnels.DeckSplitRefusal(em, segment)) != null)
             {
                 return Entity.Null;
             }
@@ -2263,10 +2297,11 @@ namespace OpenSquare.Simulation.Roads
         static float RoadHeight(EntityManager em, Entity segment, in RoadSegment data, float t)
         {
             float3 p = data.Curve.Position(t);
-            return data.Vertical == RoadVerticalMode.FollowTerrain && MapSession.HasMap && !em.HasComponent<LandmarkDeck>(segment) && !MapSession.Current.IsWater(p.xz)
-                ? MapSession.Current.HeightAt(p.xz)
-                : p.y;
+            return LiesOnGround(em, segment, data, p) ? MapSession.Current.HeightAt(p.xz) : p.y;
         }
+
+        static bool LiesOnGround(EntityManager em, Entity segment, in RoadSegment data, float3 p) =>
+            data.Vertical == RoadVerticalMode.FollowTerrain && MapSession.HasMap && !em.HasComponent<LandmarkDeck>(segment) && !MapSession.Current.IsWater(p.xz);
 
         /// <summary>A curve between two nodes on the ground, its inner heights fitted to the ground between them (<see cref="SurfaceFit"/>).</summary>
         static Bezier3 FitToGround(in Bezier3 curve)
@@ -2333,8 +2368,9 @@ namespace OpenSquare.Simulation.Roads
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             data.Curve.Split(t, out Bezier3 left, out Bezier3 right);
             // The new node of a road on the ground stands on the ground, not at its curve's height metres off it (#1329).
+            // One in a tunnel or on a deck keeps its curve: a rounding error must not pull its pieces up to the ground (#1679).
             float onRoad = RoadHeight(em, segment, data, t);
-            if (onRoad != left.D.y)
+            if (onRoad != left.D.y && LiesOnGround(em, segment, data, left.D))
             {
                 left.D.y = right.A.y = onRoad;
                 left = FitToGround(left);
@@ -2352,10 +2388,12 @@ namespace OpenSquare.Simulation.Roads
             List<Transport.TransportEditor.TakenStreetStop> streetStops = Transport.TransportEditor.TakeStreetStops(em, segment);   // #1401: drawn street stops too
             bool tunnelled = em.HasComponent<RoadTunnel>(segment);
             RoadTunnel tunnel = tunnelled ? em.GetComponentData<RoadTunnel>(segment) : default;
+            TunnelRunning running = em.HasComponent<TunnelRunning>(segment) ? em.GetComponentData<TunnelRunning>(segment) : default; // #1679
             bool underWorks = em.HasComponent<RoadWorks>(segment);
             RoadWorks works = underWorks ? em.GetComponentData<RoadWorks>(segment) : default;
             bool carried = em.HasComponent<SharedStructure>(segment);
             SharedStructure share = carried ? em.GetComponentData<SharedStructure>(segment) : default;
+            Underground.PathTunnelHours? pathHours = em.HasComponent<Underground.PathTunnelHours>(segment) ? em.GetComponentData<Underground.PathTunnelHours>(segment) : (Underground.PathTunnelHours?)null; // #1679
             bool filtered = em.HasComponent<RoadModalFilter>(segment);
             RoadModalFilter filter = filtered ? em.GetComponentData<RoadModalFilter>(segment) : default;
             List<LaneControlEntry> controls = LaneControlEditor.Get(em, segment); // #926: both pieces keep its reversible lanes or turns
@@ -2408,6 +2446,13 @@ namespace OpenSquare.Simulation.Roads
             if (tunnelled)
             {
                 SplitTunnel(em, tunnel, left.Length(), right.Length(), leftSegment, rightSegment);
+                if (pathHours is Underground.PathTunnelHours hours)
+                {
+                    em.AddComponentData(leftSegment, hours);
+                    em.AddComponentData(rightSegment, hours);
+                }
+
+                running.Split(em, left.Length(), right.Length(), leftSegment, rightSegment); // #1679
             }
 
             CarrySharedStructure(em, segment, carried, share, leftSegment, rightSegment);   // #34
@@ -2464,13 +2509,20 @@ namespace OpenSquare.Simulation.Roads
         {
             float total = leftLength + rightLength;
             double share = total > 1e-3f ? leftLength / total : 0.5;
-            RoadTunnel a = tunnel, b = tunnel;
-            a.UpkeepPerYearCents = (long)math.round(tunnel.UpkeepPerYearCents * share);
-            b.UpkeepPerYearCents = tunnel.UpkeepPerYearCents - a.UpkeepPerYearCents;
-            a.LoadKw = (float)(tunnel.LoadKw * share);
-            b.LoadKw = tunnel.LoadKw - a.LoadKw;
-            em.AddComponentData(left, a);
-            em.AddComponentData(right, b);
+            em.AddComponentData(left, tunnel.Part(0.0, share));
+            em.AddComponentData(right, tunnel.Part(share, 1.0));
+        }
+
+        /// <summary>Whether another tunnelled segment meets this one at the node: the tunnel does not open there.</summary>
+        static bool JoinsTunnel(EntityManager em, Entity node, Entity segment)
+        {
+            if (!em.HasBuffer<NodeSegment>(node)) return false;
+            foreach (NodeSegment at in em.GetBuffer<NodeSegment>(node, true))
+            {
+                if (at.Segment != segment && em.HasComponent<RoadTunnel>(at.Segment)) return true;
+            }
+
+            return false;
         }
 
         static void RemoveSegment(EntityManager em, Entity segment, HashSet<Entity> touched, bool removeOrphanNodes)

@@ -262,12 +262,40 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheBrightZoneAtAMouthGoesWithTheRoadsSpeedAndLanes()
+        {
+            // The rule's figure is a mouth of four lanes at 120 km/h; a speed that is not known gets all of it (#1679).
+            Assert.That(Rules.ThresholdZoneKwFor(Rules.ThresholdZoneKmh, Rules.ThresholdZoneLanes), Is.EqualTo(Rules.ThresholdZoneKw).Within(0.01f));
+            Assert.That(Rules.ThresholdZoneKwFor(0f, Rules.ThresholdZoneLanes), Is.EqualTo(Rules.ThresholdZoneKw).Within(0.01f));
+            Assert.That(Rules.ThresholdZoneKwFor(300f, Rules.ThresholdZoneLanes), Is.EqualTo(Rules.ThresholdZoneKw).Within(0.01f), "no brighter for a faster road");
+            Assert.That(Rules.ThresholdZoneKwFor(Rules.ThresholdZoneKmh, Rules.ThresholdZoneLanes + 2), Is.GreaterThan(Rules.ThresholdZoneKw), "wider is more");
+            Assert.That(Rules.ThresholdZoneKwFor(Rules.ThresholdZoneKmh / 2f, Rules.ThresholdZoneLanes), Is.EqualTo(Rules.ThresholdZoneKw / 4f).Within(0.01f), "by the square of the speed");
+            Assert.That(Rules.ThresholdZoneKwFor(5f, Rules.ThresholdZoneLanes), Is.EqualTo(Rules.ThresholdZoneKw * TunnelRules.ThresholdZoneLeast).Within(0.01f));
+
+            // A street's short tunnel draws a fraction of a motorway's of the same length.
+            TunnelEquipment street = TunnelSafety.Equip(new TunnelBrief
+            {
+                Length = 300f, MeanDepth = 20f, MaxDepth = 20f, Grade = 0.02f, TwoWayBore = true, SpeedKmh = 50f,
+                Section = new TunnelSection { Shape = TunnelShape.Circular, Bores = 1, PerBore = 2, OuterWidth = 10f },
+            }, Rules);
+            TunnelEquipment motorway = TunnelSafety.Equip(new TunnelBrief
+            {
+                Length = 300f, MeanDepth = 20f, MaxDepth = 20f, Grade = 0.02f, SpeedKmh = 120f,
+                Section = new TunnelSection { Shape = TunnelShape.Circular, Bores = 2, PerBore = 2, OuterWidth = 12f, BoreSpacing = 24f },
+            }, Rules);
+            Assert.That(street.Problem, Is.Null);
+            Assert.That(street.LoadKw, Is.LessThan(100f), "a street's cable carries it");
+            Assert.That(motorway.LoadKw, Is.GreaterThan(2 * Rules.ThresholdZoneKw));
+        }
+
+        [Test]
         public void EquipmentCostsAndDrawsPower()
         {
             TunnelEquipment e = Equip(2_000f, 2, false);
             Assert.That(e.CostCents, Is.GreaterThan(0));
             Assert.That(e.LoadKw, Is.GreaterThan(2_000f * 2 * Rules.LightingKwPerMetre));
-            Assert.That(e.UpkeepPerYearCents, Is.EqualTo(4_000L * Rules.UpkeepPerMetreYearCents));
+            // The bore a metre, and shares of the equipment and the entrances (#1679).
+            Assert.That(e.UpkeepPerYearCents, Is.EqualTo(4_000L * Rules.UpkeepPerMetreYearCents + (long)(e.EquipmentCents * TunnelUpkeep.EquipmentShare + e.PortalsCents * TunnelUpkeep.PortalShare)).Within(1));
         }
 
         // ------------------------------------------------------------ diving under water (#224)
