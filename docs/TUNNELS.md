@@ -70,6 +70,8 @@ of 4 % of the diameter and a grouted gap. Boxes (cut and cover, immersed
 tubes) and horseshoes (drill and blast) are the same envelope with walls.
 A road's tunnel that keeps the road's sidewalks has them in place of the
 walkways, as wide as the road has them (see "Sidewalks in road tunnels").
+The envelope of a road is as wide as all the tunnel carries, not its
+traffic lanes alone: see "Every strip counts" there.
 
 | Tunnel | Inside | Real examples |
 |---|---|---|
@@ -769,14 +771,34 @@ vehicles; a foot tunnel is its walkways, and a railway has none.
 
 | | With the road's sidewalks | Without |
 | --- | --- | --- |
-| Bores | Wider: each sidewalk takes the place of the 1 m walkway of its side, as wide as the road has it. Of twin bores each has the sidewalk of its side (both bores are alike, so the wider one counts). | As for the vehicles alone, with the 1 m walkways |
+| Bores | Wider: each sidewalk takes the place of the 1 m walkway of its side, as wide as the road has it, with the strips between it and the lanes. Of twin bores each has the sidewalk of its side (both bores are alike, so the wider one counts). | As for the moving strips and what lies between them, with the 1 m walkways |
 | Price | The wider bore is dug at the method's own price, so the tunnel is dearer | As before |
-| Upkeep | The bores' upkeep grows by the share their inside is wider (`UpkeepExtraCents`) | As before |
+| Upkeep | The bores' upkeep grows by the share their inside is wider than the traffic lanes alone need (`UpkeepExtraCents`) | The same share, for the strips between the lanes |
 | Drawn | The bore goes round the sidewalks, which are raised behind their kerbs as on the street; no raised walkway on a side with a sidewalk | The sidewalks end at the mouths, behind the lining |
 | People on foot | Walk through on the sidewalks | The tunnel's sidewalks are closed: nobody walks in, and routes on foot go another way. At each mouth the street's two sidewalks are joined by a crossing. |
 
-Strips between the lanes and a sidewalk (parking, planting, a cycle lane) do not make the dug bore wider; the
-drawn bore goes round all of them.
+**Every strip counts** (Tiago, 27 Dec 2026: the bore is priced as it is drawn). The bore is dug, priced and kept
+for all the tunnel carries inside, not for its traffic lanes alone (`TunnelStrips` in
+`Core/Underground/TunnelStrips.cs`, `UndergroundTunnels.NeedsOf`, `RoadTunnelNeeds.Carried`):
+
+- From the outer edge of its outermost strip for vehicles or bicycles on one side to that on the other: the
+  traffic, bus and tram lanes, cycle lanes, a turn lane, and everything between them (a median, parking,
+  planting). The 0.5 m edge strips and the walkways come on top, as before.
+- With the road's sidewalks: on each side also from the last moving strip out to the far edge of the sidewalk,
+  so the sidewalk and what lies between it and the lanes (kerb parking, a row of trees, a buffer).
+- Without sidewalks, strips outside the last moving strip (kerb parking, a verge) end at the mouths with the
+  sidewalks: they are not in the bore and not paid for.
+- Twin bores have a direction each: the strips of that direction, the wider of the two, and a median between the
+  directions is the ground between the bores. Where the directions are not side by side (a shared turn lane),
+  each bore is taken as half of it all.
+- A path's underpass is as wide as its strips for walking and cycling and what lies between them.
+- The upkeep grows by the share the inside is wider than the traffic lanes alone would need (`UpkeepExtraCents`
+  against `UndergroundTunnels.LanesOnly`), for every such strip and for the sidewalks alike.
+
+So the envelope of a local street with kerb parking and sidewalks (2.5 + 2.2 + 3.25 + 3.25 + 2.2 + 2.5 m) is
+16.9 m across (6.5 m of lanes, 0.5 m at each edge, 4.7 m on each side) where its lanes and sidewalks alone had
+12.5 m; without its sidewalks it is 9.5 m as before, the parking ending at the mouths. A tunnel built before this was not billed for these strips and is not billed now: bores are worked
+out from the road, not kept, so it simply has the wider bore, and its upkeep follows at the next month's end.
 
 **Where it is chosen.** While drawing in tunnel mode the roads menu has a row with two pictures, shown only when
 the road in hand has sidewalks: footprints (as the road) and a ban sign (none). `road tunnel-sidewalks [road|none]`

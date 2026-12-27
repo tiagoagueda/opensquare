@@ -119,10 +119,18 @@ namespace OpenSquare.Core.Underground
         public bool Divided;
 
         /// <summary>
-        /// The road's sidewalks kept in the tunnel (#1744), metres wide on each side; 0 for none. Each takes the
-        /// place of the walkway on its side where it is wider; twin bores have the one of their side.
+        /// The road's sidewalks kept in the tunnel (#1744), metres wide on each side with the strips between them
+        /// and the lanes (<see cref="TunnelCarried.Left"/>); 0 for none. Each takes the place of the walkway on its
+        /// side where it is wider; twin bores have the one of their side.
         /// </summary>
         public float WalkLeft, WalkRight;
+
+        /// <summary>
+        /// Metres across all the tunnel carries between its outermost strips for vehicles and bicycles (#1744,
+        /// <see cref="TunnelStrips"/>): in one bore, and in each of twin bores or on each deck. 0, or less than the
+        /// lanes: the lanes alone.
+        /// </summary>
+        public float Carried, CarriedEachWay;
 
         public int LanesEachWay => OneWay ? Lanes : Math.Max(1, (Lanes + 1) / 2);
     }
@@ -318,7 +326,8 @@ namespace OpenSquare.Core.Underground
 
             int perBore = twin ? road.LanesEachWay : Math.Max(1, road.Lanes);
             float lane = road.LaneWidth > 0f ? road.LaneWidth : 3.5f;
-            float carriageway = perBore * lane + 2f * rules.RoadEdgeStrip;
+            // Every strip the bore carries counts (#1744): a median, parking or a cycle lane as much as the traffic lanes.
+            float carriageway = Math.Max(perBore * lane, twin ? road.CarriedEachWay : road.Carried) + 2f * rules.RoadEdgeStrip;
             float height = road.Clearance + rules.EquipmentSpace + (road.JetFans ? rules.JetFanSpace : 0f);
             // A kept sidewalk (#1744) is the walkway of its side, as wide as the road has it; a bore of a pair has the
             // one of its outer side, and both bores are alike, so the wider one counts.
@@ -351,7 +360,7 @@ namespace OpenSquare.Core.Underground
             rules ??= TunnelRules.Current;
             int perDeck = road.LanesEachWay;
             float lane = road.LaneWidth > 0f ? road.LaneWidth : 3.5f;
-            float half = perDeck * lane * 0.5f + rules.RoadEdgeStrip;
+            float half = Math.Max(perDeck * lane, road.CarriedEachWay) * 0.5f + rules.RoadEdgeStrip;
             float walk = half + rules.WalkwayWidth;
             float clear = rules.DoubleDeckClearance + DeckEquipment;
             float rise = clear + DeckSlabThickness;
