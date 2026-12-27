@@ -261,6 +261,22 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>
+        /// Whether the works on a segment are works on its tunnel's utility lines too (#1745): night works, which
+        /// only line works are, or works that a line being laid beside the traffic or under a sidewalk waits for
+        /// (<see cref="FinishLines"/>). What undoes the cause of such works (a hall, a crossover) leaves them to
+        /// run: with them gone, the line would join its network on that segment at once while the rest of the
+        /// tunnel is still closed for it.
+        /// </summary>
+        public static bool WorksOnLines(EntityManager em, Entity segment)
+        {
+            if (!em.HasComponent<RoadWorks>(segment)) return false;
+            if (em.GetComponentData<RoadWorks>(segment).Night) return true;
+            if (!em.HasComponent<RoadTunnel>(segment)) return false;
+            RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
+            return (how.LinesPending & ~how.LinesPendingApart) != BoreLineSet.None;
+        }
+
+        /// <summary>
         /// Works of so many days on a line in the service bore or the gallery of a tunnel. They close nothing, and
         /// neither wait for works that close the tunnel nor lengthen them. Works already under way in the service
         /// bore go on first and these follow: lines laid there one after another each add their days, and all of

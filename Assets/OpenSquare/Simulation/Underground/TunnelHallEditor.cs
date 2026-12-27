@@ -597,7 +597,9 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Fills a hall in as if it had never been dug (its undo): its stops, its share of the tunnel's equipment, upkeep and
-        /// power, and the works begun for it at <paramref name="builtMs"/>. No line may call at its stops.
+        /// power, and the works begun for it at <paramref name="builtMs"/>. No line may call at its stops. Works that
+        /// have become works on the tunnel's utility lines too (<see cref="TunnelOperationsSystem.WorksOnLines"/>) are
+        /// left to run (#1745).
         /// </summary>
         public static void TakeBack(EntityManager em, Entity hall, Entity segment, long upkeep, float kw, long builtMs)
         {
@@ -607,7 +609,7 @@ namespace OpenSquare.Simulation.Underground
             if (em.HasComponent<RoadWorks>(segment))
             {
                 RoadWorks works = em.GetComponentData<RoadWorks>(segment);
-                if (works.Kind == RoadWorksKind.Rebuild && works.StartMs == builtMs) em.RemoveComponent<RoadWorks>(segment);
+                if (works.Kind == RoadWorksKind.Rebuild && works.StartMs == builtMs && !TunnelOperationsSystem.WorksOnLines(em, segment)) em.RemoveComponent<RoadWorks>(segment);
             }
 
             TransportEditor.Touch(em);

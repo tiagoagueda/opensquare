@@ -1183,7 +1183,7 @@ A ramp that leaves or joins a tunnel at less than 30° gets a cavern that widens
 - `BuildTunnelCrossoverCommand(point)` lays a scissors crossover in a railway tunnel with two tracks. Twin bores get a cavern between them (a box when they were dug from the surface); two tracks in one bore need none. Both tracks are closed while the switches go in. The line's owner pays.
 - `TunnelLine.Of(em, segments)` reads a tunnel's crossovers; `KeepsOneOpen(at, out from, out to)` says between which two one track stays open while the other is closed.
 - Turnouts for a branch are the ordinary track junctions; below ground they get the same flared cavern as slip roads.
-- Undo as for roundabouts; the tunnel stays cut in two where the crossover was.
+- Undo as for roundabouts; the tunnel stays cut in two where the crossover was. The works that were laying it stop, unless they have become works on the tunnel's utility lines too (night works, or works a line being laid beside the track waits for, `TunnelOperationsSystem.WorksOnLines`): those are left to run (#1745).
 
 ### Ordinary junctions
 
@@ -1276,7 +1276,7 @@ The leaves of both kinds slide with the doors of the train at their edge, above 
 
 Each station can lie below ground, at least as deep as its hall and the ground over it need, at most 60 m. The hall holds both beams and both platforms; stairs and a lift come up in a small building and are priced as two exit shafts. End stations of a suspended monorail stay above ground, as its trains turn on a loop beyond them. Between a station below ground and the next the beam runs straight unless a dive is asked for.
 
-A stop or a pair of rescue platforms can be undone within the undo minute, for its builder only, unless a line calls there by then.
+A stop or a pair of rescue platforms can be undone within the undo minute, for its builder only, unless a line calls there by then. Its works stop with it. But where a utility line was ordered through the tunnel in that minute, its works joined the hall's, and they are left to run for all their days (`TunnelOperationsSystem.WorksOnLines`, #1745): taken away, the line would join its network on that piece at once while the rest of the tunnel is still closed for it.
 
 ## Over the years (#1679)
 
