@@ -365,6 +365,66 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>Flat ground with a round hollow half a metre deep and some 30 m across, 27 m west of the node.</summary>
+        sealed class Hollow : IHeightSource
+        {
+            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
+            {
+                int step = 1 << key.Level;
+                for (int j = 0; j < HeightTile.Size; j++)
+                for (int i = 0; i < HeightTile.Size; i++)
+                {
+                    int gi = math.min(((key.X << HeightTile.Shift) + i) * step, map.SamplesX - 1);
+                    int gj = math.min(((key.Z << HeightTile.Shift) + j) * step, map.SamplesZ - 1);
+                    float2 p = map.Min + new float2(gi, gj) * map.CellSize;
+                    heights[(j << HeightTile.Shift) + i] = 5f - 0.5f * math.exp(-math.distancesq(p, new float2(-27f, 0f)) / 144f);
+                }
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        /// <summary>
+        /// Where a railway's tracks cross to the other side (#1729) its junction is over 100 m long, and its ballast once
+        /// lay straight across a hollow, over the sleepers in it (#1750). A street's junction follows the ground too.
+        /// </summary>
+        [TestCase("core.tram-track-ballast", 55f, RoadMeshBuilder.BallastSubMesh)]
+        [TestCase(RoadPresets.Avenue, 40f, RoadMeshBuilder.AsphaltSubMesh)]
+        public void ALongJunctionFollowsTheGroundIntoAHollow(string preset, float trim, int surface)
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(512f, 512f, 2f), new Hollow()), "Hollow");
+            try
+            {
+                CrossSection section = RoadPresets.Get(preset);
+                Assert.That(section, Is.Not.Null);
+                var arms = new List<RoadMeshBuilder.JunctionArm> { Arm(section, 180f, trim, atStart: false), Arm(section, 0f, trim, atStart: true) };
+                if (surface == RoadMeshBuilder.AsphaltSubMesh) arms.Add(Arm(section, 270f, 20f, atStart: true));
+                RoadMeshBuilder b = Build(m => m.AddJunction(float3.zero, arms));
+                IReadOnlyList<Vector3> vertices = b.Vertices;
+                IReadOnlyList<int> triangles = b.TrianglesOf(surface);
+                Assert.That(triangles.Count, Is.GreaterThan(0));
+                Assert.That(Covers(b, surface, new float2(-27f, 1f)), Is.True, "the surface lies over the hollow");
+                float highest = 0f;
+                for (int i = 0; i + 2 < triangles.Count; i += 3)
+                {
+                    float3 a = vertices[triangles[i]], c = vertices[triangles[i + 1]], d = vertices[triangles[i + 2]];
+                    foreach (float3 p in new[] { (a + c + d) / 3f, (a + c) * 0.5f, (c + d) * 0.5f, (d + a) * 0.5f })
+                    {
+                        highest = math.max(highest, p.y - MapSession.GroundHeight(p.x, p.z) - RoadMeshBuilder.AsphaltY);
+                    }
+                }
+
+                // Sleepers lie this high above the ballast's level, on the ground's own height.
+                Assert.That(highest, Is.LessThan(OpenSquare.Core.Rail.SleeperLayout.Top), "the surface stays below the sleepers");
+            }
+            finally
+            {
+                MapSession.Close();
+            }
+        }
+
         [Test]
         public void TwoPiecesOfADividedRoadWithMoreLanesOnOneKeepTheirMedianThroughTheNode()
         {
