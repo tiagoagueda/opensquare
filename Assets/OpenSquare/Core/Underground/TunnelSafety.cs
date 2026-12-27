@@ -192,7 +192,12 @@ namespace OpenSquare.Core.Underground
             // Lighting.
             e.Lit = true;
             e.LitInside = length >= rules.LightingFrom || use == TunnelUse.FootCycle;   // nobody walks into the dark (#1679)
-            e.LoadKw += e.Portals * rules.ThresholdZoneKw * (TunnelUses.IsRoad(use) ? 1f : 0f);
+            if (TunnelUses.IsRoad(use))
+            {
+                // The bright zone at each mouth, by the road's speed and the lanes going in (#1679).
+                int lanes = Math.Max(1, t.Section.PerBore) * bores * (decks ? 2 : 1);
+                e.LoadKw += e.Portals * rules.ThresholdZoneKwFor(t.SpeedKmh, lanes);
+            }
             if (e.LitInside)
             {
                 e.LoadKw += boreLength * rules.LightingKwPerMetre;

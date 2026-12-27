@@ -2282,6 +2282,8 @@ namespace OpenSquare.Scripting
             rules.UpkeepPerMetreYearCents = Cents(K("upkeep_per_metre"), rules.UpkeepPerMetreYearCents);
             rules.LightingKwPerMetre = Kw(K("lighting_kw_per_metre"), rules.LightingKwPerMetre);
             rules.ThresholdZoneKw = Kw(K("threshold_zone_kw"), rules.ThresholdZoneKw);
+            rules.ThresholdZoneKmh = Kmh(K("threshold_zone_speed"), rules.ThresholdZoneKmh);
+            rules.ThresholdZoneLanes = (int)t.Integer(K("threshold_zone_lanes"), rules.ThresholdZoneLanes, 1, 16);
             rules.JetFanPairKw = Kw(K("jet_fan_pair_kw"), rules.JetFanPairKw);
             rules.ShaftFansKw = Kw(K("shaft_fans_kw"), rules.ShaftFansKw);
             rules.VentilationDutyBp = (int)t.Fixed(K("ventilation_duty"), 10_000, rules.VentilationDutyBp, 0, 10_000);

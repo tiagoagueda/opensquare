@@ -1260,7 +1260,9 @@ tunnels = {
   cross_passage_per_metre = 60000, exit_shaft = 800000, exit_shaft_per_metre_deep = 20000,
   escape_gallery_per_metre = 25000, lay_by = 1500000, portal = 2500000,
   upkeep_per_metre = 150,                   -- euros a year per metre of bore, before energy
-  lighting_kw_per_metre = 0.05, threshold_zone_kw = 120, jet_fan_pair_kw = 60, shaft_fans_kw = 600,
+  lighting_kw_per_metre = 0.05, jet_fan_pair_kw = 60, shaft_fans_kw = 600,
+  threshold_zone_kw = 120,                  -- bright zone at one mouth of a road of ...
+  threshold_zone_speed = 120, threshold_zone_lanes = 4,   -- ... this speed and these lanes; less for slower and narrower roads
   ventilation_duty = 0.15,                  -- share of the time the fans run
   one_way_speed_limit = 100, two_way_speed_limit = 80,   -- km/h inside
   no_lane_changes = true,                   -- solid lines: traffic keeps its lane in road tunnels

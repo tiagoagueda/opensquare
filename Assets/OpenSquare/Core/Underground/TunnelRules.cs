@@ -306,6 +306,34 @@ namespace OpenSquare.Core.Underground
         public float LightingKwPerMetre = 0.05f;
         public float ThresholdZoneKw = 120f;
 
+        /// <summary>
+        /// The road <see cref="ThresholdZoneKw"/> is for: its speed, km/h, and the lanes that go in at a mouth.
+        /// A slower or narrower road needs a shorter, dimmer and narrower bright zone (#1679).
+        /// </summary>
+        public int ThresholdZoneKmh = 120;
+        public int ThresholdZoneLanes = 4;
+
+        /// <summary>The least of <see cref="ThresholdZoneKw"/> a slow road's mouth still gets for its speed.</summary>
+        public const float ThresholdZoneLeast = 0.1f;
+
+        /// <summary>
+        /// Power of the bright zone at one mouth of a road of this speed with this many lanes going in, kW.
+        /// The zone is as long as the stopping distance and brighter the faster drivers come, so it goes
+        /// with the square of the speed, and with the width lit. A speed of 0 is not known: the full zone.
+        /// </summary>
+        public float ThresholdZoneKwFor(float speedKmh, int lanes)
+        {
+            float bySpeed = 1f;
+            if (speedKmh > 0f && ThresholdZoneKmh > 0)
+            {
+                float share = speedKmh / ThresholdZoneKmh;
+                bySpeed = Math.Min(1f, Math.Max(ThresholdZoneLeast, share * share));
+            }
+
+            float byWidth = Math.Max(1, lanes) / (float)Math.Max(1, ThresholdZoneLanes);
+            return ThresholdZoneKw * bySpeed * byWidth;
+        }
+
         /// <summary>Power of one pair of jet fans and of a shaft's fans while running.</summary>
         public float JetFanPairKw = 60f;
         public float ShaftFansKw = 600f;
