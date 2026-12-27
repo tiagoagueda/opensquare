@@ -928,7 +928,7 @@ demand, one step each, each run even when another failed
 | The release token | `GH_RELEASE_TOKEN` can read the mirror, and its expiry (GitHub's `github-authentication-token-expiration` header) is more than 30 days away |
 | The website | the published page answers, links to `releases/latest`, and the latest release (if any) has a file to download |
 | The relay | `GET /healthz` answers `ok` and `/api/challenge` gives a challenge |
-| Weblate | its source language has as many texts as `opensquare.pot` (so it has pulled the repository) |
+| Weblate | its source language has as many texts as `opensquare.pot` (so it has pulled the repository), read with `WEBLATE_TOKEN` |
 
 **How a red run reaches the maintainer:** Forgejo's e-mail for a failed run,
 and one issue, "The scheduled health check is red", that the last step opens
@@ -939,7 +939,27 @@ when the cause is fixed; the next red run opens a new one.
 The addresses are in the workflow's `env`; change them there if the website, the
 relay or Weblate move. The release token is the same secret the release workflow
 uses ([Releases](#releases)); a new token goes into that secret before the old one
-lapses. To try a check on its own, set the environment variables the script's
+lapses.
+
+The Weblate server asks everyone to log in, its API too, so that check needs the
+secret `WEBLATE_TOKEN`; without it the step fails and says so. Make it a project
+token that may only view (Weblate 2026.12; it needs the right to manage the
+project's access):
+
+1. In the project on Weblate, **Operations > Users**, tab **Teams**, **Create new
+   team**: a name such as "Read only", no roles, **All languages** ticked, no
+   components, two-factor authentication not enforced.
+2. Tab **API access**, **Create a project token**: a name such as "Forgejo health
+   check" and an expiry date to note down. Copy the token (it starts with `wlp_`).
+3. **Weblate puts a new token in the team Administration**, which may change
+   everything in the project. In the token's row, the pencil: untick
+   **Administration**, tick "Read only", and save.
+4. On Forgejo, **Settings > Actions > Secrets > Add secret**: name
+   `WEBLATE_TOKEN`, value the token.
+
+When the token expires the step fails with HTTP 401; make a new one the same way.
+
+To try a check on its own, set the environment variables the script's
 docstring names and run `python3 Tools/ci/health_check.py relay` (and so on); no
 check prints a token.
 

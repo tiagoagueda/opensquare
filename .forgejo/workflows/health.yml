@@ -15,6 +15,8 @@
 # and as the checks' GitHub login); FORGEJO_RELEASE_TOKEN is optional (the
 # workflow's own token is used without it; it needs repository read and issue
 # write, and to read the push mirror's last error, repository admin).
+# WEBLATE_TOKEN, a Weblate project token that may only view the project (the
+# server asks everyone to log in; docs/CI.md says how to make it).
 # Values from the event reach scripts only through env:.
 name: Health check
 
@@ -71,6 +73,8 @@ jobs:
         run: python3 Tools/ci/health_check.py relay
       - name: Weblate is at the template
         if: always()
+        env:
+          WEBLATE_TOKEN: ${{ secrets.WEBLATE_TOKEN }}
         run: python3 Tools/ci/health_check.py weblate
       - name: Tell the maintainer
         if: failure()
