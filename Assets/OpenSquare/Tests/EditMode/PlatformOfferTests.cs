@@ -208,6 +208,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnIslandsCardNamesWhatCarriesItsFacesOnce()
+        {
+            // #1709: as a side platform's card does; the two faces may be carried differently.
+            var ground = new PlatformOffer();
+            var cutting = new PlatformOffer { Carrier = PlatformCarrier.Cutting };
+            var deck = new PlatformOffer { Carrier = PlatformCarrier.Viaduct };
+            Assert.That(PlatformOffers.WhatOf(ground, ground), Is.Empty);
+            Assert.That(PlatformOffers.WhatOf(cutting, cutting), Is.EqualTo(new[] { PlatformOffers.CutsSlope }));
+            Assert.That(PlatformOffers.WhatOf(ground, deck), Is.EqualTo(new[] { PlatformOffers.WidensDeck }));
+            Assert.That(PlatformOffers.WhatOf(cutting, deck), Is.EqualTo(new[] { PlatformOffers.CutsSlope, PlatformOffers.WidensDeck }));
+            Assert.That(PlatformOffers.WhatOf(deck, null), Is.EqualTo(new[] { PlatformOffers.WidensDeck }), "a side platform");
+        }
+
+        [Test]
         public void UpkeepIsThePlatformsShareAndTheCarriers()
         {
             PlatformPlan plan = Plan();

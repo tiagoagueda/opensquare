@@ -17,6 +17,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AssetCatalogTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetUndergroundTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgeFoundationTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PileDepthTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterBedTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ThirdRailLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ThirdRailChoicesTests.cs" />
@@ -521,10 +522,12 @@
     <Compile Include="$(OsDir)Tests\EditMode\SectionPlacementTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrainWayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SurfaceFitTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CrestSplitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VehicleSectionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ArticulatedVehiclePackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NorthAmericaRegionPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShippedSectionsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ShippedDoorsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MayorPlannerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ContestedProjectsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HomeMovingTests.cs" />

@@ -416,6 +416,12 @@ Every landmark that carries traffic was checked against the OSM ways on it
 - **Tower Bridge** (one lane each way, 32 km/h), **Ponte Vecchio** and
   **Charles Bridge** (footpaths), **Széchenyi Chain Bridge** (one lane each
   way, 30 km/h) and **Most SNP** (two lanes each way, 50 km/h): match.
+  Most SNP ends at the bridge's own joints. The viaducts and slip ramps
+  beyond them are left out on purpose (#1715): they are separate structures
+  (OSM; the heritage listing of 2018 names them apart from the bridge), and
+  the Old Town's ramps fork off right at the deck's end, where a landmark's
+  deck can still be joined. The player builds them with the road tools, and
+  on a real map the import brings them.
 - **Erasmusbrug:** its road deck is now the avenue with tram
   (`core.tram-avenue`, a new road preset): two lanes each way at 50 km/h,
   with the two tram tracks between them (OSM way 45662401: 1435 mm, the

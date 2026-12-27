@@ -40,6 +40,21 @@ namespace OpenSquare.Tests
             Assert.That(Board(0, vehicles, new[] { 0 }), Is.Empty, "nothing leaves a terminus while the line does not run");
         }
 
+        /// <summary>A line that leaves the map (#1707): the time away is in the leg from the edge, and a vehicle spends it before it leaves there.</summary>
+        [Test]
+        public void TheTimeAwayBeyondTheMapCountsOnceAndWithNoLayoverOnTop()
+        {
+            const float away = 3_600f;
+            var legs = new[] { 120f, 120f, 120f + away, 120f }; // there and back: the edge is place 2
+            List<float> Next(BoardVehicle v) => DepartureBoard.Estimate(7, legs, new[] { 0, 2 }, 60f, 300, _ => -1f,
+                new List<BoardVehicle> { v }, new[] { 3 }, 1, 2, away).ConvertAll(d => d.Seconds);
+
+            Assert.That(Next(new BoardVehicle { At = 2, WaitSeconds = 1_800f }), Is.EqualTo(new[] { 1_800f + 120f }), "half way through its time away: in again, and one leg");
+            Assert.That(Next(new BoardVehicle { At = 2, OnLeg = true, LegElapsedSeconds = 30f }), Is.EqualTo(new[] { 90f }), "in again: only the leg is left");
+            Assert.That(Next(new BoardVehicle { At = 1, OnLeg = true, LegElapsedSeconds = 30f }), Is.EqualTo(new[] { 90f + away + 120f }), "to the edge, away, and the leg back");
+            Assert.That(Next(new BoardVehicle { At = 3, OnLeg = true }), Is.EqualTo(new[] { 120f + 60f + 240f + away + 120f }), "the round after, with the layover in town");
+        }
+
         [Test]
         public void WhileNotRunningAVehicleStillOnTheWayRunsOnToTheTerminus()
         {

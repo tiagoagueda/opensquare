@@ -44,6 +44,7 @@ namespace OpenSquare.Tests
         [TestCase(BridgeSupport.Pier, 16.9f, 33.5f, false, false, 12f, 5f, 21f, TestName = "FHWA concrete example")]
         [TestCase(BridgeSupport.Pier, 12.8f, 75f, false, false, 14f, 10f, 26f, TestName = "Altwies viaduct")]
         [TestCase(BridgeSupport.Movable, 45f, 110f, true, false, 49f, 17f, 34f, TestName = "Chaban-Delmas lift bridge")]
+        [TestCase(BridgeSupport.Pivot, 10.4f, 76f, true, false, 10.4f, 10.4f, 31f, TestName = "Tacoma swing bridge's pivot pier")]
         [TestCase(BridgeSupport.Springing, 14f, 384f, false, true, 37f, 23f, 16f, TestName = "Almonte arch")]
         [TestCase(BridgeSupport.Abutment, 14.3f, 36.6f, false, false, 14.3f, 4f, 13f, TestName = "FHWA steel example's abutment")]
         [TestCase(BridgeSupport.Monorail, 6f, 30f, false, true, 4.5f, 4.5f, 15f, TestName = "Monorail pier")]
@@ -118,11 +119,17 @@ namespace OpenSquare.Tests
             var side = new BridgeSpan(0f, 40f, BridgeType.Viaduct);
             Assert.That(Footings(side, new BridgeSpan(40f, 190f, BridgeType.Arch))[1].Support, Is.EqualTo(BridgeSupport.Springing));
             Assert.That(Footings(side, new BridgeSpan(40f, 190f, BridgeType.Arch, above: true))[1].Support, Is.EqualTo(BridgeSupport.Pier));
-            foreach (BridgeType type in new[] { BridgeType.Bascule, BridgeType.Swing, BridgeType.VerticalLift })
+            foreach (BridgeType type in new[] { BridgeType.Bascule, BridgeType.VerticalLift })
             {
                 List<BridgeFooting> f = Footings(side, new BridgeSpan(40f, 100f, type));
                 Assert.That(f.Select(x => x.Support), Is.EqualTo(new[] { BridgeSupport.Abutment, BridgeSupport.Movable, BridgeSupport.Movable }), type.ToString());
             }
+
+            // A swing span turns on a pier under its middle (#1716), where it is the first span too.
+            List<BridgeFooting> swing = Footings(side, new BridgeSpan(40f, 100f, BridgeType.Swing));
+            Assert.That(swing.Select(x => x.Support), Is.EqualTo(new[] { BridgeSupport.Abutment, BridgeSupport.Movable, BridgeSupport.Pivot, BridgeSupport.Movable }));
+            Assert.That(swing[2].Along, Is.EqualTo(70f));
+            Assert.That(Footings(new BridgeSpan(0f, 60f, BridgeType.Swing), new BridgeSpan(60f, 90f, BridgeType.Viaduct))[1].Support, Is.EqualTo(BridgeSupport.Pivot));
 
             List<BridgeFooting> cable = Footings(new BridgeSpan(0f, 200f, BridgeType.Arch), new BridgeSpan(200f, 350f, BridgeType.CableStayed));
             Assert.That(cable[1].Support, Is.EqualTo(BridgeSupport.Tower));

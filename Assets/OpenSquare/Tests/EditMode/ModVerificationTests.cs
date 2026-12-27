@@ -138,6 +138,70 @@ namespace OpenSquare.Tests
             Assert.That(log.Count(l => l.StartsWith("not checked: ") && l.Contains("b.deck")), Is.EqualTo(1));
         }
 
+        // ---------- Road presets named in blueprints (issue #1711) ----------
+
+        /// <summary>A package with a blueprint of two roads, each with these keys (written with ' for ").</summary>
+        static ModPackage WithBlueprint(string road, string manifest = "", string packages = "")
+        {
+            string text = ("{'format': 1, 'name': 'My corner', 'packages': {" + packages + "}, 'roads': [" +
+                           "{'points': [0,0,0, 10,0,0, 20,0,0, 30,0,0], " + road + "}, " +
+                           "{'points': [0,0,9, 10,0,9, 20,0,9, 30,0,9], " + road + "}]}").Replace('\'', '"');
+            return Package("a.corner", "1.0.0", "roads = [\"roads.toml\"]\nblueprints = [\"blueprints\"]\n" + manifest,
+                new Dictionary<string, string> { ["roads.toml"] = "[\"a.lane\"]" + Lanes, ["blueprints/corner.json"] = text });
+        }
+
+        static string OwnSection => "'section': '" + ("[\"blueprint.section\"]" + Lanes).Replace("\"", "\\\"").Replace("\n", "\\n") + "'";
+
+        [Test]
+        public void ABlueprintTheGameCanBuildIsNotReported()
+        {
+            foreach (string road in new[]
+                     {
+                         "'preset': 'a.lane'", // the package's own
+                         "'preset': 'core.motorway'", // the game's
+                         "'preset': 'core.rail.any'", // the game's railways follow the ruleset
+                         "'preset': 'player.gone', " + OwnSection, // built from the cross-section it brings
+                     })
+            {
+                ModVerificationResult r = Verify(WithBlueprint(road));
+                Assert.That(r.Failures, Is.Empty, road);
+                Assert.That(r.Log.Where(l => l.Contains("blueprint")), Is.Empty, road);
+            }
+        }
+
+        [TestCase("'preset': 'a.lnae'", TestName = "ABlueprintsPresetNobodyHasIsAWarning")]
+        [TestCase("'preset': 'a.lnae', 'section': '= broken'", TestName = "ABrokenCrossSectionLeavesOnlyThePreset")]
+        public void ABlueprintWhosePresetNobodyHasIsAWarning(string road)
+        {
+            ModVerificationResult r = Verify(WithBlueprint(road));
+            Assert.That(r.Passed, Is.True, string.Join("\n", r.Failures));
+            string warning = r.Log.Single(l => l.StartsWith("warning: ")); // once, though two roads name it
+            Assert.That(warning, Does.Contain("blueprints/corner.json").And.Contain("\"My corner\"").And.Contain("\"a.lnae\""));
+        }
+
+        [Test]
+        public void ABlueprintsPresetMayComeFromAnotherPackage()
+        {
+            const string road = "'preset': 'b.lane'";
+            ModPackage roads = Package("b.roads", "1.0.0", "roads = [\"r.toml\"]", new Dictionary<string, string> { ["r.toml"] = "[\"b.lane\"]" + Lanes });
+            foreach (ModPackage p in new[]
+                     {
+                         WithBlueprint(road, "[dependencies]\n\"b.roads\" = \"*\""), // the manifest says so
+                         WithBlueprint(road, "", "'b.roads': '1.0.0'"), // the blueprint says so, as one the player saved does
+                     })
+            {
+                Assert.That(Verify(p, p, roads).Log.Where(l => l.Contains("b.lane")), Is.Empty);
+
+                // ossign checks one package on its own: it cannot tell.
+                List<string> log = Verify(p).Log;
+                Assert.That(log.Where(l => l.StartsWith("warning: ")), Is.Empty);
+                Assert.That(log.Count(l => l.StartsWith("not checked: ") && l.Contains("b.lane")), Is.EqualTo(1));
+            }
+
+            ModPackage alone = WithBlueprint(road);
+            Assert.That(Verify(alone, alone, roads).Log.Count(l => l.StartsWith("warning: ")), Is.EqualTo(1), "installed, but nothing says it is needed");
+        }
+
         [Test]
         public void WithoutInstalledPackagesOnlyTheManifestIsChecked()
         {

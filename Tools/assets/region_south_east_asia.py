@@ -1432,7 +1432,7 @@ cv.wagon(REGION, "sea-sugarcane-wagon", "Sugar-cane wagon, metre gauge", "A four
          speed=60, gauge=METRE, tare=11.0, payload=30.0, kind="timber", m3=60.0, loading=40, available="1950", units=40, price=65_000, turn=60.0)
 
 # --- Trams ----------------------------------------------------------------------------------------
-cv.tram(REGION, "sea-tram", "Low-floor tram, South-East Asia", "A 27 m three-section low-floor tram, air-conditioned, 750 V on standard gauge.",
+cv.tram(REGION, "sea-tram", "Low-floor tram, South-East Asia", "A 26 m three-section low-floor tram, air-conditioned, 750 V on standard gauge.",
         sections=[8.5, 9.0, 8.5], hung=(1,), speed=70, gauge=STANDARD, liv=dict(body="paint_white", lower="livery_turquoise", front="livery_turquoise"),
         seats=48, standing=122, available="2018")
 cv.tram(REGION, "sea-heritage-tram", "Heritage tram, South-East Asia",

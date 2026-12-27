@@ -28,7 +28,7 @@ namespace OpenSquare.Core.Underground
         public static bool IsPlaced(UndergroundOwner owner) =>
             owner.Kind == UndergroundKind.Foundation && owner.Detail >= LandmarkDetail && owner.Detail <= BridgeDetail;
 
-        /// <summary>Whether a volume is a foundation of a bridge or viaduct, placed or built with the road and rail tools (#1686).</summary>
+        /// <summary>Whether a volume is a foundation of a bridge or viaduct, placed or built with the road and rail tools (#1686), or of a monorail (#1716).</summary>
         public static bool IsBridge(UndergroundOwner owner) =>
             (owner.Kind == UndergroundKind.Foundation && owner.Detail == BridgeDetail) || BridgeUnderground.IsBuilt(owner);
 

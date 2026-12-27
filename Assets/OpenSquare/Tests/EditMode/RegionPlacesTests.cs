@@ -243,6 +243,34 @@ namespace OpenSquare.Tests
             Assert.That(clashes, Is.Empty, "a country picks one kit (ForCountry takes the last loaded)");
         }
 
+        /// <summary>The places of the game's table that drive on the left (ISO 3166).</summary>
+        const string DrivesLeft = "AG AI AU BB BD BM BN BS BT BW CK CY DM FJ FK GB GD GG GY HK ID IE IM IN JE JM JP KE KI KN KY LC LK LS " +
+                                  "MO MS MT MU MV MW MY MZ NA NF NP NR NU NZ PG PK PN SB SC SG SH SR SZ TC TH TK TL TO TT TV TZ UG VC VG VI WS ZA ZM ZW";
+
+        [Test]
+        public void NewGamesDriveOnTheLeftWhereTheCountryDoesAndNowhereElse()
+        {
+            // Tokelau, Norfolk Island, Pitcairn and others were in no kit, so a new game there kept right (#1713).
+            var kits = new RegionKitCatalog();
+            foreach (string file in Directory.GetFiles(Packages(), "*.toml", SearchOption.AllDirectories)
+                         .Where(f => Path.GetFileName(Path.GetDirectoryName(f)) == "regions").OrderBy(f => f, System.StringComparer.Ordinal))
+            {
+                kits.Add(RegionKit.Parse(file, File.ReadAllText(file), new List<string>()));
+            }
+
+            RegionPlaces places = Shipped();
+            string[] left = DrivesLeft.Split(' ');
+            var wrong = new List<string>();
+            foreach (string country in WorldRegions.Ids.SelectMany(places.CountriesOf).Distinct())
+            {
+                bool keepsLeft = kits.TrafficFor(country) == OpenSquare.Core.Setup.TrafficSide.Left;
+                if (keepsLeft != left.Contains(country)) wrong.Add(country + (keepsLeft ? " keeps left" : " keeps right"));
+            }
+
+            Assert.That(wrong, Is.Empty, string.Join(", ", wrong));
+            foreach (string country in left) Assert.That(places.RegionsOfCountry(country), Is.Not.Empty, country);
+        }
+
         [Test]
         public void AServiceTypeWithNoLoadedModelStaysOffered()
         {

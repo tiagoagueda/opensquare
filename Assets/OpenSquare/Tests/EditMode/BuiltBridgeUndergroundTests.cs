@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core;
+using OpenSquare.Core.Geology;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
@@ -20,7 +21,8 @@ namespace OpenSquare.Tests
     /// <summary>
     /// A tunnel may not be driven through the foundations of a bridge built with the road and rail tools, and may pass
     /// between two of its piers or below one (issue #1686, <see cref="BuiltBridgeFoundations"/>). Flat ground at 30 m; a
-    /// viaduct 20 m over it along z, so tall that it stands on piles; tunnels along x.
+    /// viaduct 20 m over it along z, so tall that it stands on piles; tunnels along x. The soil is not known, so the
+    /// ground is even; what it changes is in <see cref="BridgeSoilUndergroundTests"/> (#1716).
     /// </summary>
     public class BuiltBridgeUndergroundTests
     {
@@ -38,6 +40,7 @@ namespace OpenSquare.Tests
             GameSetup.Current = new GameSetup();
             GameSession.IsScenarioEditor = false;
             MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new FlatHeightSource(30f)), "Flat");
+            MapGeology.Current = null;
         }
 
         [TearDown]
