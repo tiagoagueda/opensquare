@@ -449,8 +449,10 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>The bores of a segment as built, in a tunnel of a length: its method, layout and form, and room for its sidewalks where it keeps them (#1744).</summary>
-        public static TunnelSection SectionOf(CrossSection section, in RoadTunnel how, float length) =>
-            SectionOf(section, how.Method, how.Layout, length, DigClass.Soil, how.Form, TunnelSidewalkRules.Sized(how.Sidewalks));
+        public static TunnelSection SectionOf(CrossSection section, in RoadTunnel how, float length) => how.Dug.Kept
+            // Dug for more than its lanes need now (#1758): the bores stay as dug, and a form adds to them as it did.
+            ? TunnelForms.Dress(DugBores(section, how, length), TunnelForms.Built(how.Form), DigClass.Soil)
+            : SectionOf(section, how.Method, how.Layout, length, DigClass.Soil, how.Form, TunnelSidewalkRules.Sized(how.Sidewalks));
 
         /// <summary>The cells of the other line in a shared box, without their own neighbour.</summary>
         static TunnelSection Neighbour(EntityManager em, Entity segment, float length)

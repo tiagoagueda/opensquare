@@ -497,8 +497,12 @@ namespace OpenSquare.Commands
         /// <summary>Extra grading when the road got wider, and its price.</summary>
         public TerraformResult Grading { get; private set; }
 
-        /// <summary>What rebuilding the road cost its owner (paving and supplements), in cents.</summary>
+        /// <summary>What rebuilding the road cost its owner (paving and supplements, and the works of its tunnel), in cents.</summary>
         public long CostCents { get; private set; }
+
+        /// <summary>Of <see cref="CostCents"/>, the works of the tunnel the road runs in (#1758), and the days they close it; 0 for none.</summary>
+        public long TunnelWorksCents { get; private set; }
+        public int TunnelWorksDays { get; private set; }
 
         public string Reason { get; private set; }
 
@@ -542,10 +546,6 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            // No glass-topped vacuum tube in a tunnel (#1179), as the track tool refuses to lay one there.
-            if (RailSections.RailOf(becomes) is Core.Rail.RailCrossSection { Glazed: true } &&
-                OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))
-            {
             // A separate path keeps to walking and cycling (#1759): the road tool's upgrade makes it a street.
             if (LaneStripChoices.PathRefusal(old, becomes) is string path)
             {
@@ -553,14 +553,41 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // No glass-topped vacuum tube in a tunnel (#1179), as the track tool refuses to lay one there.
+            if (RailSections.RailOf(becomes) is Core.Rail.RailCrossSection { Glazed: true } &&
+                OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))
+            {
                 Reason = Core.Rail.TubeView.GlazedUnderground;
                 return;
+            }
+
+            // A line is laid through a standing tunnel, or taken out, from the tunnel's card: that is works which close it (#1745),
+            // not part of a rebuild of the road. So a rebuild leaves the tunnel's lines as they are; one that asks for
+            // nothing else is told where to go.
+            if (!free && OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))
+            {
+                CrossSection asked = becomes;
+                becomes = OpenSquare.Simulation.Underground.TunnelOperationsSystem.KeepLines(old, becomes, out bool otherLines);
+                if (otherLines && RoadWorksSystem.ReworkedWidth(old, becomes) <= 0f && RoadWorksSystem.ReworkedWidth(old, asked) <= 0f)
+                {
+                    Reason = OpenSquare.Core.Underground.TunnelLaneChanges.LinesOnCard;
+                    return;
+                }
             }
 
             // Lines added under a road or track in a tunnel need room in its bores, and some may not lie beside its traffic (#1745).
             if (OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(entityManager, segment, old, becomes) is string lines)
             {
                 Reason = lines;
+                return;
+            }
+
+            // In a tunnel that stands: lanes its bores hold, or tunnel works at their own price, or not at all (#1758).
+            OpenSquare.Simulation.Underground.TunnelLanePlan tunnel =
+                OpenSquare.Simulation.Underground.TunnelOperationsSystem.PlanLanes(entityManager, segment, old, becomes, Context);
+            if (tunnel.Problem != null)
+            {
+                Reason = tunnel.Problem;
                 return;
             }
 
@@ -581,11 +608,13 @@ namespace OpenSquare.Commands
             }
 
             long cents = free ? 0 : RoadCosts.Upgrade(old, becomes, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
-            long traffic = free ? 0 : RoadBills.TrafficManagementCents(entityManager, old, becomes, cents, Context, CloseRoad); // #730
+            // Tunnel works close the tunnel, half at a time where they can: no lane is kept open at a price.
+            long traffic = free || tunnel.Works ? 0 : RoadBills.TrafficManagementCents(entityManager, old, becomes, cents, Context, CloseRoad); // #730
+            long works = free ? 0 : tunnel.Cents;
 
             // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the
             // rebuild, so they are checked with it.
-            long bill = !free && owner == TransportOwner.Municipal ? RoadBills.RebuildCents(entityManager, segment, Section, Context, AsState, CloseRoad) : cents + traffic;
+            long bill = !free && owner == TransportOwner.Municipal ? RoadBills.RebuildCents(entityManager, segment, Section, Context, AsState, CloseRoad) : cents + traffic + works;
 
             if (!RoadCharges.CanAfford(owner, bill))
             {
@@ -598,16 +627,18 @@ namespace OpenSquare.Commands
             if (Applied)
             {
                 Grading = grading;
-                CostCents = cents + traffic;
-                // The traffic management is spent on the works, not part of the road: no refund gives it back.
+                CostCents = cents + traffic + works;
+                TunnelWorksCents = works;
+                TunnelWorksDays = tunnel.Works ? tunnel.Days : 0;
+                // The traffic management is spent on the works, not part of the road: no refund gives it back. Nor the tunnel's works.
                 RoadCharges.RecordPaid(entityManager, segment, StatePays ? 0 : cents, add: true); // a recent road's rebuild comes back with it (issue #543)
-                RoadCharges.Pay(owner, cents + traffic, becomes, RoadCharges.SiteAt(Point));
+                RoadCharges.Pay(owner, cents + traffic + works, becomes, RoadCharges.SiteAt(Point));
                 RoadCharges.PayGrading(owner, grading.Cost);
                 RoadCharges.PayStructures(owner, structures.Cost, becomes, RoadCharges.SiteAt(Point));
             }
             else
             {
-                // RoadNetworkEditor.SetCrossSection refuses only these two (issue #632).
+                // RoadNetworkEditor.SetCrossSection refuses only these two (issue #632); what a tunnel refuses was told above.
                 Reason = becomes.Validate().Count > 0
                     ? Translations.Mark("This cross-section is not valid.")
                     : Translations.Mark("A railway of another kind cannot join the lines at this road's ends.");

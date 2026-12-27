@@ -1571,7 +1571,10 @@ namespace OpenSquare.Simulation.Roads
         /// As <see cref="SetCrossSection(EntityManager, Entity, CrossSection, TerraformContext, out TerraformResult)"/>;
         /// a wider viaduct also costs the extra deck, in <paramref name="structures"/>. The works
         /// keep half the road open at a time, or with <paramref name="closeRoad"/> close it all and
-        /// are done sooner (issue #730).
+        /// are done sooner (issue #730). In a tunnel that stands the lanes must fit its bores or be
+        /// tunnel works (#1758, <see cref="Underground.TunnelOperationsSystem.PlanLanes"/>): what no works can
+        /// make is refused here, for every caller; the works close the tunnel, and its figures follow the lanes.
+        /// The caller pays the works (<see cref="Underground.TunnelLanePlan.Cents"/>).
         /// </summary>
         public static bool SetCrossSection(EntityManager em, Entity segment, CrossSection section, TerraformContext context,
             out TerraformResult grading, out RoadGrading.StructureResult structures, bool closeRoad = false)
@@ -1610,8 +1613,16 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
+            // In a tunnel: lanes its bores hold, or tunnel works, or not at all (#1758).
+            bool paint = RoadPaintEdits.OnlyPaintDiffers(old, section);
+            Underground.TunnelLanePlan tunnel = paint ? default : Underground.TunnelOperationsSystem.PlanLanes(em, segment, old, section, context);
+            if (tunnel.Problem != null)
+            {
+                return false;
+            }
+
             SegmentCrossSection.Write(em, segment, section);
-            if (RoadPaintEdits.OnlyPaintDiffers(old, section))
+            if (paint)
             {
                 Repaint(em, segment); // #1406: no ground to move, nothing to dig up, no lanes to make again
                 return true;
@@ -1622,9 +1633,12 @@ namespace OpenSquare.Simulation.Roads
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
 
+            // The tunnel's figures follow its lanes; tunnel works close it, the road's own rebuild being part of them.
+            bool closed = Underground.TunnelOperationsSystem.ApplyLanes(em, segment, tunnel, context);
+
             // Rebuilding the strips takes roadworks (#152), half the road at a time so the rest stays open unless it is closed.
             float reworked = RoadWorksSystem.ReworkedWidth(old, section);
-            if (reworked > 0f && context == TerraformContext.Game)
+            if (!closed && reworked > 0f && context == TerraformContext.Game)
             {
                 bool phased = !closeRoad && section.Lanes.Count >= 2;
                 int days = RoadWorksRules.Current.RebuildDays(section.Class, data.Length, reworked, phased);

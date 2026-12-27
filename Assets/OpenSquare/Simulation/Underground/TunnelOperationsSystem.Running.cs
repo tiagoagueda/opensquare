@@ -566,11 +566,7 @@ namespace OpenSquare.Simulation.Underground
                         bool hot = needsCooling && (how.Fittings & TunnelFittings.Cooling) == 0;
                         turnedHot |= hot && !running.Hot;
                         running.Hot = hot;
-                        how.UpkeepPerYearCents = TunnelUpkeep.PerYearCents(new TunnelUpkeepBrief
-                        {
-                            Use = t.Use, BoreLength = length * bores.Bores * (how.Form == TunnelForm.DoubleDeck ? 2 : 1) + (how.Form == TunnelForm.ServiceBore ? length * TunnelUpkeep.ServiceBoreShare : 0f), UnderWaterShare = wet, PerDay = perBore, EquipmentCents = how.EquipmentCents, PortalsCents = how.PortalsCents,
-                            EquipmentAge = TunnelRenewal.AgeYears(how.EquipmentDay, day), Hot = hot, ExtraPerYearCents = BuiltExtra(how, length, rules) + SidewalksUpkeep(SegmentCrossSection.Read(em, e), how, whole, length, rules),
-                        }, TunnelUpkeep.PerMetreYearCents(rules, t.Use), rules.For(t.Use).RenewalYears);
+                        how.UpkeepPerYearCents = UpkeepOf(em, e, how, t.Use, bores, whole, length, wet, perBore, hot, day, rules);
                         em.SetComponentData(e, how);
                     }
 
@@ -586,6 +582,18 @@ namespace OpenSquare.Simulation.Underground
 
             if (month) TunnelOperationsSession.UpkeepVersion++;
         }
+
+        /// <summary>
+        /// A segment's upkeep a year, cents: <paramref name="length"/> metres of it in a tunnel <paramref name="whole"/>
+        /// metres long with <paramref name="bores"/>, so busy and so old. Worked out each month, and when its lanes
+        /// change (#1758).
+        /// </summary>
+        static long UpkeepOf(EntityManager em, Entity e, in RoadTunnel how, TunnelUse use, in TunnelSection bores, float whole, float length, float wet, double perBore, bool hot,
+            long day, TunnelRules rules) => TunnelUpkeep.PerYearCents(new TunnelUpkeepBrief
+        {
+            Use = use, BoreLength = length * bores.Bores * (how.Form == TunnelForm.DoubleDeck ? 2 : 1) + (how.Form == TunnelForm.ServiceBore ? length * TunnelUpkeep.ServiceBoreShare : 0f), UnderWaterShare = wet, PerDay = perBore, EquipmentCents = how.EquipmentCents, PortalsCents = how.PortalsCents,
+            EquipmentAge = TunnelRenewal.AgeYears(how.EquipmentDay, day), Hot = hot, ExtraPerYearCents = BuiltExtra(how, length, rules) + SidewalksUpkeep(SegmentCrossSection.Read(em, e), how, whole, length, rules),
+        }, TunnelUpkeep.PerMetreYearCents(rules, use), rules.For(use).RenewalYears);
 
         /// <summary>
         /// What the way a segment was built adds to its upkeep a year, cents: a floating tunnel's moorings and divers (#1679).

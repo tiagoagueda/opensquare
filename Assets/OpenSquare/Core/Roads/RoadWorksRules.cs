@@ -37,6 +37,9 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>Renewing a tunnel's worn-out equipment (#1679).</summary>
         TunnelRenewal,
+
+        /// <summary>Widening a tunnel's bores, or fitting it out, for the lanes or tracks it was given (#1758).</summary>
+        TunnelWidening,
     }
 
     /// <summary>

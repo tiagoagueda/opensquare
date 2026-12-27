@@ -218,7 +218,9 @@ make it a street, upgrade it with the road tool."); what a path has already
 (a tram track through a pedestrian street) it keeps, no more of it. The road
 tool's upgrade over a path makes it a street: it sends the street's whole
 cross-section, class included, so the price, upkeep, speed and priority are
-the street's. Every change goes through
+the street's. In a tunnel that stands, lanes that need wider bores are tunnel
+works, shown under the price (#1758, docs/TUNNELS.md "Lanes in a tunnel that
+stands"). Every change goes through
 `CrossSectionEdits`, is tidied, and is taken only when the road stays valid.
 Like the rest of the roads menu it edits the road the tool builds: new roads
 get it, and the upgrade tool (U) rebuilds a built road with it through

@@ -230,7 +230,7 @@ namespace OpenSquare.Simulation.Underground
                     }
                 }
 
-                tunnel.Twin |= tunnel.Built.Layout == TunnelLayout.TwinBore;
+                tunnel.Twin |= tunnel.Built.Layout == TunnelLayout.TwinBore || tunnel.Built.Dug.Bores >= 2;   // or dug as two, whatever runs in them now (#1758)
                 if (!tunnel.Road && tunnel.Segments.Count > 0)
                 {
                     tunnel.At = em.GetComponentData<RoadSegment>(tunnel.Segments[0]).Curve.Position(0.5f);
