@@ -255,9 +255,9 @@ namespace OpenSquare.UI
 
             // What it is.
             var types = Ui.Box("os-row", "os-lane-row");
-            foreach (LaneType type in LaneStripChoices.Palette)
+            foreach (LaneType type in LaneStripChoices.PaletteFor(section))   // a path's own strips on a path (#1759)
             {
-                types.Add(LaneEditorHud.LaneButton(LaneStripChoices.Icon(type), LaneStripChoices.Name(type), lane.Type == type, true,
+                types.Add(LaneEditorHud.LaneButton(LaneStripChoices.Icon(type), LaneStripChoices.Name(type), lane.Type == type, lane.Type == type || LaneStripChoices.OfferedOn(section, type),
                     () => Edit(s => s.SetLaneType(at, type))));
             }
 
@@ -331,7 +331,7 @@ namespace OpenSquare.UI
             arrange.Add(LaneEditorHud.LaneButton("chevron-right", Translations.Mark("Move it right"), false, at < count - 1,
                 () => Edit(s => s.MoveLane(at, 1), at + 1)));
             arrange.Add(Ui.Box("os-lane-gap"));
-            LaneType like = LaneStripChoices.Offered(lane.Type) ? lane.Type : LaneType.Driving;
+            LaneType like = LaneStripChoices.OfferedOn(section, lane.Type) ? lane.Type : LaneStripChoices.IsPath(section) ? LaneType.Sidewalk : LaneType.Driving;
             arrange.Add(LaneEditorHud.LaneButton("arrow-down-left", Translations.Mark("Add a strip like it on its left"), false, true,
                 () => Edit(s => s.InsertLane(at, like), at)));
             arrange.Add(LaneEditorHud.LaneButton("arrow-up-right", Translations.Mark("Add a strip like it on its right"), false, true,

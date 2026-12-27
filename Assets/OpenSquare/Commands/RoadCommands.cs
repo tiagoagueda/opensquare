@@ -546,6 +546,13 @@ namespace OpenSquare.Commands
             if (RailSections.RailOf(becomes) is Core.Rail.RailCrossSection { Glazed: true } &&
                 OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))
             {
+            // A separate path keeps to walking and cycling (#1759): the road tool's upgrade makes it a street.
+            if (LaneStripChoices.PathRefusal(old, becomes) is string path)
+            {
+                Reason = path;
+                return;
+            }
+
                 Reason = Core.Rail.TubeView.GlazedUnderground;
                 return;
             }

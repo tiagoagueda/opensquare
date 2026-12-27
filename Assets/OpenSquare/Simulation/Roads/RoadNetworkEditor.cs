@@ -1604,6 +1604,12 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
+            // A separate path gets no strips for vehicles (#1759): it is upgraded to a street, which gives it the street's class.
+            if (LaneStripChoices.PathRefusal(old, section) != null)
+            {
+                return false;
+            }
+
             SegmentCrossSection.Write(em, segment, section);
             if (RoadPaintEdits.OnlyPaintDiffers(old, section))
             {
