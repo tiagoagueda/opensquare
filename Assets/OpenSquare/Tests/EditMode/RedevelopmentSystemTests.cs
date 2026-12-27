@@ -235,7 +235,7 @@ namespace OpenSquare.Tests
                     Kind = FreightStorageKind.Tank, Product = TankProduct.Oil, Flags = PlaceFlags.Exempt | PlaceFlags.Legacy, Terminal = terminal, Step = 1_000,
                     Centre = plot.Centre - plot.Forward * (plot.HalfSize.y + behindPlot + 7f), Size = new float2(14f, 14f), Yaw = math.degrees(math.atan2(plot.Forward.x, plot.Forward.y)),
                 });
-                Assert.That(FreightZones.BuildingRefusal(em, plot), Is.EqualTo(FreightPlaceRules.TooNearDanger));
+                Assert.That(FreightZones.BuildingRefusal(em, plot), Is.EqualTo(behindPlot < 0f ? FreightZones.PartThere : FreightPlaceRules.TooNearDanger), "the plot as a whole is refused");
                 Rect2 danger = FreightQueries.FreightHazards(em)[0].Site.Footprint;
                 Assert.That(RedevelopmentSystem.Run(em, NextDay(ref clock), MapSession.Current), Is.EqualTo(1));
                 clock.CalendarMs = em.GetComponentData<UnderDemolition>(e).EndMs;
