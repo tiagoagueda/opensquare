@@ -668,7 +668,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 (float startY, float endY) = UnderpassEnds(plan, crossing.tOnRoad, start.y, end.y);
                 switch (DecideCrossing(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                            startY, endY, section, mode, out float height))
+                            startY, endY, section, mode, shape.Tunnel, out float height))
                 {
                     case CrossingKind.Junction when KeepsApart(em, section, crossing.segment, plan):
                         plan.Issue = RoadPlan.Problem.SystemsApart;
@@ -689,7 +689,7 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
                         if (plan.Valid && PierBlocks(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                                startY, endY, mode, section))
+                                startY, endY, mode, section, shape.Tunnel))
                         {
                             plan.Issue = RoadPlan.Problem.Pier;
                         }
@@ -1025,7 +1025,7 @@ namespace OpenSquare.Simulation.Roads
         /// crossing too close to pass and too far apart to join, is refused.
         /// </summary>
         static CrossingKind DecideCrossing(EntityManager em, Entity segment, float tOnSegment, float tOnRoad, float3 point,
-            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, out float height)
+            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, in TunnelWish wish, out float height)
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
@@ -1042,7 +1042,9 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Tunnels pass under what is above them, and roads pass over tunnels, with the tunnel's roof between.
-            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section)
+            // In a tunnel as the plan has it: from the depth of the bores asked for (their form, and the design a
+            // railway's overhead line is fixed with, #1757). Shallower, the new road is in an open cutting there.
+            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish))
                 && -over >= UndergroundTunnels.PassesUnder(section))
             {
                 return CrossingKind.Separate;
@@ -1407,7 +1409,7 @@ namespace OpenSquare.Simulation.Roads
                 (float startY, float endY) = UnderpassEnds(checkedPlan, crossing.tOnRoad, startHeight, endHeight);
                 if (crossed != Entity.Null &&
                     DecideCrossing(em, crossed, tCrossed, crossing.tOnRoad, crossing.point,
-                        startY, endY, section, mode, out _) == CrossingKind.Separate)
+                        startY, endY, section, mode, shape.Tunnel, out _) == CrossingKind.Separate)
                 {
                     continue;
                 }

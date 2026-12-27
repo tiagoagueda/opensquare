@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -49,72 +50,80 @@ namespace OpenSquare.Simulation.Underground
             return false;
         }
 
-        /// <summary>The design a segment of a tunnel is to get: the one asked for, or what the game picks for its line.</summary>
-        static TunnelOverhead OverheadAsked(TunnelOverhead design, in OverheadLine line) =>
-            design == TunnelOverhead.Unchosen ? TunnelOverheads.Pick(line) : design;
-
         /// <summary>
-        /// What fitting a whole tunnel's overhead line with a design costs (<see cref="TunnelOverhead.Unchosen"/>: what
-        /// the game picks for the line), and the days it is closed for it, half at a time where it can be: the rules'
-        /// price for each metre of track, and their pace along the tunnel at the game's construction speed. Keeping
-        /// what an older save's tunnel is drawn with costs nothing and closes nothing: it only records the choice,
-        /// with its speed limit. A design that needs a taller bore than the tunnel was dug with is refused. Returns
-        /// why it cannot be, in English for the UI to translate, or null.
+        /// A tunnel's segments with overhead wires, each as a refit sees it (<see cref="TunnelOverheads.Refit"/>):
+        /// its own line, the design it has, the one its bores were dug for, its length and its tracks.
         /// </summary>
-        public static string PriceOverhead(EntityManager em, Tunnel t, TunnelOverhead design, TunnelRules rules, out long cents, out int days)
+        static List<Entity> OverheadParts(EntityManager em, Tunnel t, List<OverheadPart> parts)
         {
-            cents = 0;
-            days = 0;
-            bool any = false, changes = false;
-            double fitted = 0.0;
+            var wired = new List<Entity>();
             foreach (Entity e in t.Segments)
             {
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 OverheadLine line = TunnelOverheads.Line(section);
                 if (!line.Wired) continue;
-                any = true;
                 RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
-                TunnelOverhead to = OverheadAsked(design, line);
-                if (TunnelOverheads.Problem(to, line, rules) is string problem) return problem;
-                if (how.Overhead == to) continue;
-                // TRANSLATORS: Why a tunnel's overhead line cannot be changed: it comes from an old saved city, where a tunnel and the roads leading to it were one piece
-                if (!how.Stretch) return Translations.Mark("This old tunnel is one piece with its approaches: build it again for that.");
-                // TRANSLATORS: Why a tunnel's overhead line cannot be changed now
-                if (em.HasComponent<RoadWorks>(e)) return Translations.Mark("Works are under way in the tunnel.");
-                if (!TunnelOverheads.Fits(to, how.OverheadBore, line, rules)) return TunnelOverheads.TooLow;
-                changes = true;
-                // What an older save's tunnel is drawn with is there already.
-                if (how.Overhead == TunnelOverhead.Unchosen && TunnelOverheads.Drawn(how.Overhead, line, rules) == to) continue;
-                float length = em.GetComponentData<RoadSegment>(e).Length;
-                cents += TunnelOverheads.RefitCents(to, (double)length * System.Math.Max(1, WiredTracks(section)), rules);
-                fitted += length;
+                wired.Add(e);
+                parts.Add(new OverheadPart
+                {
+                    Line = line, Fitted = how.Overhead, Bore = how.OverheadBore, OnePiece = !how.Stretch,
+                    Metres = em.GetComponentData<RoadSegment>(e).Length, Tracks = WiredTracks(section),
+                });
             }
 
-            // TRANSLATORS: Why a tunnel's overhead line cannot be chosen: the railway or street has no wires above it
-            if (!any) return Translations.Mark("This line has no overhead wires.");
-            // TRANSLATORS: Why a tunnel's overhead line cannot be changed: it is fixed that way already
-            if (!changes) return Translations.Mark("The tunnel is like that already.");
+            return wired;
+        }
+
+        /// <summary>
+        /// What fitting a whole tunnel's overhead line with a design costs (<see cref="TunnelOverhead.Unchosen"/>: what
+        /// the game picks for each line), and the days it is closed for it, half at a time where it can be: the rules'
+        /// price for each metre of track, and their pace along the tunnel at the game's construction speed. A tunnel
+        /// can hold several lines joined below ground, each in its own bore, so each segment is judged by itself
+        /// (<see cref="TunnelOverheads.Refit"/>): one whose line cannot have the design, or whose bore is too low for
+        /// it, stays as it is and is not paid for, and the rest change. Keeping what an older save's tunnel is drawn
+        /// with costs nothing and closes nothing: it only records the choice, with its speed limit. Returns why
+        /// nothing can change, in English for the UI to translate, or null.
+        /// </summary>
+        public static string PriceOverhead(EntityManager em, Tunnel t, TunnelOverhead design, TunnelRules rules, out long cents, out int days)
+        {
+            days = 0;
+            var parts = new List<OverheadPart>();
+            var to = new List<TunnelOverhead>();
+            List<Entity> wired = OverheadParts(em, t, parts);
+            string why = TunnelOverheads.Refit(parts, design, to, out cents, out double metres, rules);
+            if (why != null) return why;
+            for (int i = 0; i < wired.Count; i++)
+            {
+                if (to[i] == parts[i].Fitted || !em.HasComponent<RoadWorks>(wired[i])) continue;
+                cents = 0;
+                // TRANSLATORS: Why a tunnel's overhead line cannot be changed now
+                return Translations.Mark("Works are under way in the tunnel.");
+            }
+
             // Works on a standing tunnel go at the game's construction speed, like building one.
-            days = GameSetup.Current.Has(Cheats.InstantConstruction) ? 0 : ConstructionSpeeds.Days(TunnelOverheads.RefitDays(fitted, rules), GameSetup.Current.ConstructionSpeed);
+            days = GameSetup.Current.Has(Cheats.InstantConstruction) ? 0 : ConstructionSpeeds.Days(TunnelOverheads.RefitDays(metres, rules), GameSetup.Current.ConstructionSpeed);
             return null;
         }
 
         /// <summary>
         /// Fits a tunnel's overhead line with a design, priced by <see cref="PriceOverhead"/>; the caller paid, and
-        /// commits the road network (<see cref="RoadNetworkEditor.Touch"/>). The tunnel is closed for the works, half
-        /// at a time where it can be; the wires and the trains' speed follow at once. The bores stay as they were dug.
+        /// commits the road network (<see cref="RoadNetworkEditor.Touch"/>). The segments change that the price was
+        /// for: one whose line cannot have the design or whose bore is too low for it keeps what it has. The tunnel is
+        /// closed for the works, half at a time where it can be; the wires and the trains' speed follow at once. The
+        /// bores stay as they were dug.
         /// </summary>
         public static void SetOverhead(EntityManager em, Tunnel t, TunnelOverhead design, int days)
         {
-            foreach (Entity e in t.Segments)
+            var parts = new List<OverheadPart>();
+            var to = new List<TunnelOverhead>();
+            List<Entity> wired = OverheadParts(em, t, parts);
+            if (TunnelOverheads.Refit(parts, design, to, out _, out _, TunnelRules.Current) != null) return;
+            for (int i = 0; i < wired.Count; i++)
             {
-                OverheadLine line = TunnelOverheads.Line(SegmentCrossSection.Read(em, e));
-                if (!line.Wired) continue;
-                RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
-                TunnelOverhead to = OverheadAsked(design, line);
-                if (how.Overhead == to) continue;
-                how.Overhead = to;
-                em.SetComponentData(e, how);
+                if (to[i] == parts[i].Fitted) continue;
+                RoadTunnel how = em.GetComponentData<RoadTunnel>(wired[i]);
+                how.Overhead = to[i];
+                em.SetComponentData(wired[i], how);
             }
 
             if (days > 0) CloseForWorks(em, t, days, HalfOpen(em, t));

@@ -2052,13 +2052,13 @@ namespace OpenSquare.Presentation.Roads
                     if (ContactWireLine.Crossing(N(branch.Wire), N(main.Wire), out NVector3 clamp))
                         AddFitting(F(clamp) - new float3(0f, RailContactHeight, 0f), along, new float3(0.5f, 0.12f, 1.4f), RailContactHeight);
                     else if (ContactWireLine.Parting(branch.Path, main.Path, FrogApart, s.Trailing, out NVector3 at))
-                        AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), RailContactHeight);
+                        AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), FittingHeight(branch, F(at), RailContactHeight));
                 }
 
                 if (PowerChanges(net, b) || !insulated.Add((s.Branch, s.Trailing))) continue;
                 if (ContactWireLine.Parting(branch.Path, main.Path, ContactWireLine.InsulatorApart, s.Trailing, out NVector3 insulator))
                 {
-                    AddFitting(F(insulator), along, new float3(0.3f, 0.12f, 1.8f), RailContactHeight);
+                    AddFitting(F(insulator), along, new float3(0.3f, 0.12f, 1.8f), FittingHeight(branch, F(insulator), RailContactHeight));
                 }
             }
 
@@ -2077,24 +2077,27 @@ namespace OpenSquare.Presentation.Roads
                     if (a.From == b.From && a.To != b.To)
                     {
                         // A tram's turnout: one frog for each way out but the first (a railway's switches are above).
-                        if (!rail && !turnout && ContactWireLine.Parting(pj, pi, FrogApart, false, out NVector3 at)) AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), height);
+                        if (!rail && !turnout && ContactWireLine.Parting(pj, pi, FrogApart, false, out NVector3 at))
+                            AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), FittingHeight(drawn[j], F(at), height));
                         turnout = true;
                     }
                     else if (a.To == b.To && a.From != b.From)
                     {
-                        if (!rail && !merge && ContactWireLine.Parting(pj, pi, FrogApart, true, out NVector3 at)) AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), height);
+                        if (!rail && !merge && ContactWireLine.Parting(pj, pi, FrogApart, true, out NVector3 at))
+                            AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), FittingHeight(drawn[j], F(at), height));
                         merge = true;
                     }
                     else if (a.From != b.From && a.To != b.To && ContactWireLine.Crossing(pi, pj, out NVector3 cross) && !NearEnds(cross, pi) && !NearEnds(cross, pj))
                     {
-                        AddFitting(F(cross), along, new float3(1.1f, 0.1f, 1.1f), height);
+                        AddFitting(F(cross), along, new float3(1.1f, 0.1f, 1.1f), FittingHeight(drawn[j], F(cross), height));
                     }
                 }
 
                 // Two power systems meet: a neutral section, a length of insulated wire, in the middle of the turn.
                 if (rail && PowerChanges(net, b))
                 {
-                    AddFitting(F(pj[pj.Length / 2]), b.Curve.D - b.Curve.A, new float3(0.25f, 0.15f, 3f), height);
+                    float3 middle = F(pj[pj.Length / 2]);
+                    AddFitting(middle, b.Curve.D - b.Curve.A, new float3(0.25f, 0.15f, 3f), FittingHeight(drawn[j], middle, height));
                 }
             }
         }

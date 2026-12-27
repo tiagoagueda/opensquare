@@ -41,11 +41,28 @@ namespace OpenSquare.Core.Underground
         /// <summary>The line's voltage; 0 when not known, counted as the highest.</summary>
         public int Volts;
 
-        /// <summary>What the line is signed at, km/h.</summary>
+        /// <summary>What the line's trains are signed at, km/h; of a street its fastest tram track, 0 for a street without one (trolleybus wires only).</summary>
         public float Kmh;
 
         /// <summary>A railway's own heights above the rails, metres: its trains, its bore with wires in the open, and its contact wire in the open.</summary>
         public float Clearance, OverheadClearance, ContactWire;
+    }
+
+    /// <summary>One segment with overhead wires of a standing tunnel, as fitting it with another design sees it (<see cref="TunnelOverheads.Refit"/>).</summary>
+    public struct OverheadPart
+    {
+        /// <summary>The segment's own line: its wires, voltage and speed.</summary>
+        public OverheadLine Line;
+
+        /// <summary>The design it has (<see cref="TunnelOverhead.Unchosen"/>: none kept) and the one its bores were dug for.</summary>
+        public TunnelOverhead Fitted, Bore;
+
+        /// <summary>An older save's tunnel in one piece with its approaches: it stays as it is.</summary>
+        public bool OnePiece;
+
+        /// <summary>Its length, and its tracks under wires (1 at least is counted).</summary>
+        public double Metres;
+        public int Tracks;
     }
 
     /// <summary>
@@ -184,7 +201,7 @@ namespace OpenSquare.Core.Underground
                 return new OverheadLine
                 {
                     Wired = (section.Overhead & (OverheadWires.TramCatenary | OverheadWires.Trolleybus)) != 0, Street = true,
-                    Kmh = fastest > 0f ? fastest : section.SpeedLimit * 3.6f,
+                    Kmh = fastest,   // only what runs on track is held back by its wire: a road with trolleybus wires alone has no such speed
                 };
             }
 
@@ -334,6 +351,87 @@ namespace OpenSquare.Core.Underground
             return limit > 0f && lineKmh > limit + 0.5f ? limit : 0f;
         }
 
+        /// <summary>
+        /// What fitting a standing tunnel with a design does to each of its wired segments, and what it costs
+        /// (<see cref="TunnelOverhead.Unchosen"/>: what the game picks for each segment's own line). One tunnel can
+        /// hold several lines joined below ground, each with its own bore, so each segment is judged by itself: one
+        /// whose line cannot have the design, whose bore is too low for it, or that is one piece with its approaches
+        /// (an older save's) stays as it is, and the others change. <paramref name="to"/> gets the design each
+        /// segment has afterwards, in the order given. Keeping what an older save's segment is drawn with costs
+        /// nothing and takes no works: it only records the choice. Returns why nothing changes, in English for the UI
+        /// to translate, or null: the reason that keeps a segment back only when no segment has or takes the design.
+        /// </summary>
+        public static string Refit(IReadOnlyList<OverheadPart> parts, TunnelOverhead design, List<TunnelOverhead> to, out long cents, out double metres,
+            TunnelRules rules = null)
+        {
+            cents = 0;
+            metres = 0.0;
+            to?.Clear();
+            if (parts == null || parts.Count == 0) return NoWires;
+            rules ??= TunnelRules.Current;
+            bool changes = false, has = false;
+            string why = null;
+            foreach (OverheadPart part in parts)
+            {
+                TunnelOverhead asked = design == TunnelOverhead.Unchosen ? Pick(part.Line, rules) : design;
+                string no = Problem(asked, part.Line, rules);
+                if (no == null && asked != part.Fitted)
+                {
+                    if (part.OnePiece) no = OnePiece;
+                    else if (!Fits(asked, part.Bore, part.Line, rules)) no = TooLow;
+                }
+
+                if (no != null)
+                {
+                    why ??= no;
+                    to?.Add(part.Fitted);
+                    continue;
+                }
+
+                to?.Add(asked);
+                if (asked == part.Fitted)
+                {
+                    has = true;
+                    continue;
+                }
+
+                changes = true;
+                // What an older save's segment is drawn with is there already.
+                if (part.Fitted == TunnelOverhead.Unchosen && Drawn(part.Fitted, part.Line, rules) == asked) continue;
+                cents += RefitCents(asked, part.Metres * Math.Max(1, part.Tracks), rules);
+                metres += part.Metres;
+            }
+
+            if (changes) return null;
+            cents = 0;
+            metres = 0.0;
+            return has || why == null ? Already : why;
+        }
+
+        /// <summary>
+        /// How high a contact wire fixed to a tunnel's roof runs at a place: the height (y) of the wire, drawn
+        /// straight from support to support through <paramref name="wire"/>, at its point nearest
+        /// <paramref name="at"/> as seen from above. What hangs in the wire (a section insulator, a crossing piece)
+        /// is put there. NaN without a wire.
+        /// </summary>
+        public static float HeightOnWire(IReadOnlyList<System.Numerics.Vector3> wire, System.Numerics.Vector3 at)
+        {
+            if (wire == null || wire.Count == 0) return float.NaN;
+            float best = float.PositiveInfinity, height = wire[0].Y;
+            for (int i = 0; i < wire.Count; i++)
+            {
+                System.Numerics.Vector3 a = wire[i], b = wire[Math.Min(i + 1, wire.Count - 1)];
+                float dx = b.X - a.X, dz = b.Z - a.Z, span = dx * dx + dz * dz;
+                float f = span > 1e-6f ? Math.Max(0f, Math.Min(1f, ((at.X - a.X) * dx + (at.Z - a.Z) * dz) / span)) : 0f;
+                float px = a.X + dx * f - at.X, pz = a.Z + dz * f - at.Z, apart = px * px + pz * pz;
+                if (apart >= best) continue;
+                best = apart;
+                height = a.Y + (b.Y - a.Y) * f;
+            }
+
+            return height;
+        }
+
         /// <summary>What fitting a standing tunnel with a design costs for a metre of track, cents (an estimate).</summary>
         public static long PricePerMetreCents(TunnelOverhead design, TunnelRules rules = null)
         {
@@ -426,6 +524,18 @@ namespace OpenSquare.Core.Underground
             // TRANSLATORS: How the overhead line is fixed in a tunnel is left to the game. Short text: keep the translation short too
             _ => Translations.Mark("Overhead line as the rules suggest"),
         };
+
+        /// <summary>Said when a standing tunnel has no line with overhead wires.</summary>
+        // TRANSLATORS: Why a tunnel's overhead line cannot be chosen: the railway or street has no wires above it
+        public static readonly string NoWires = Translations.Mark("This line has no overhead wires.");
+
+        /// <summary>Said when a standing tunnel's overhead line is fixed as asked already.</summary>
+        // TRANSLATORS: Why a tunnel's overhead line cannot be changed: it is fixed that way already
+        public static readonly string Already = Translations.Mark("The tunnel is like that already.");
+
+        /// <summary>Said of an older save's tunnel, whose bores cannot be told from its approaches.</summary>
+        // TRANSLATORS: Why a tunnel's overhead line cannot be changed: it comes from an old saved city, where a tunnel and the roads leading to it were one piece
+        public static readonly string OnePiece = Translations.Mark("This old tunnel is one piece with its approaches: build it again for that.");
 
         /// <summary>Said when a standing tunnel's bore is too low for a design.</summary>
         // TRANSLATORS: Why a tunnel's overhead line cannot be changed: the design needs more height than the tunnel was dug with

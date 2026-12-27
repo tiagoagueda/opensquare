@@ -414,5 +414,117 @@ namespace OpenSquare.Tests
 
             Assert.That(TunnelOverheads.All, Has.Length.EqualTo(names.Count - 1), "every design but the game's pick");
         }
+
+        // ---- findings of the review of PR #1752 ---------------------------------------
+
+        static OverheadPart Part(OverheadLine line, TunnelOverhead fitted, TunnelOverhead bore, double metres = 1_000.0, int tracks = 2, bool onePiece = false) =>
+            new OverheadPart { Line = line, Fitted = fitted, Bore = bore, Metres = metres, Tracks = tracks, OnePiece = onePiece };
+
+        [Test]
+        public void ATunnelOfTwoLinesJoinedBelowGroundIsFittedSegmentBySegment()
+        {
+            // A 300 km/h line dug for catenary, and a 160 km/h branch dug for a conductor rail, joined underground: one tunnel.
+            OverheadLine fast = Line(RailKind.HighSpeed, 25_000, 300f), slow = MainLine();
+            var to = new List<TunnelOverhead>();
+            var parts = new List<OverheadPart>
+            {
+                Part(fast, TunnelOverhead.Catenary, TunnelOverhead.Catenary, 2_000.0), Part(slow, TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail, 600.0),
+            };
+
+            // Down to the conductor rail: the branch has it, the fast line is billed.
+            Assert.That(TunnelOverheads.Refit(parts, TunnelOverhead.ConductorRail, to, out long cents, out double metres, Rules), Is.Null);
+            Assert.That(to, Is.EqualTo(new[] { TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail }));
+            Assert.That(cents, Is.EqualTo(TunnelOverheads.RefitCents(TunnelOverhead.ConductorRail, 4_000.0, Rules)), "the fast line's two tracks only");
+            Assert.That(metres, Is.EqualTo(2_000.0));
+
+            // And back to catenary: the fast line's bore is tall enough; the branch's is not, and it keeps its conductor rail.
+            parts[0] = Part(fast, TunnelOverhead.ConductorRail, TunnelOverhead.Catenary, 2_000.0);
+            Assert.That(TunnelOverheads.Refit(parts, TunnelOverhead.Catenary, to, out cents, out metres, Rules), Is.Null, "the low branch does not hold the fast line back");
+            Assert.That(to, Is.EqualTo(new[] { TunnelOverhead.Catenary, TunnelOverhead.ConductorRail }));
+            Assert.That(cents, Is.EqualTo(TunnelOverheads.RefitCents(TunnelOverhead.Catenary, 4_000.0, Rules)));
+            Assert.That(metres, Is.EqualTo(2_000.0), "the days are for what is fitted");
+
+            // Once it has it, nothing is left to do; the game's pick is each line's own.
+            parts[0] = Part(fast, TunnelOverhead.Catenary, TunnelOverhead.Catenary, 2_000.0);
+            Assert.That(TunnelOverheads.Refit(parts, TunnelOverhead.Catenary, to, out cents, out metres, Rules), Is.EqualTo(TunnelOverheads.Already));
+            Assert.That((cents, metres), Is.EqualTo((0L, 0.0)));
+            Assert.That(to, Is.EqualTo(new[] { TunnelOverhead.Catenary, TunnelOverhead.ConductorRail }));
+            Assert.That(TunnelOverheads.Refit(parts, TunnelOverhead.Unchosen, to, out _, out _, Rules), Is.EqualTo(TunnelOverheads.Already));
+            parts[0] = Part(fast, TunnelOverhead.ConductorRail, TunnelOverhead.Catenary, 2_000.0);
+            Assert.That(TunnelOverheads.Refit(parts, TunnelOverhead.Unchosen, to, out cents, out _, Rules), Is.Null);
+            Assert.That(to, Is.EqualTo(new[] { TunnelOverhead.Catenary, TunnelOverhead.ConductorRail }));
+            Assert.That(cents, Is.EqualTo(TunnelOverheads.RefitCents(TunnelOverhead.Catenary, 4_000.0, Rules)));
+        }
+
+        [Test]
+        public void WhereNoSegmentCanTakeADesignTheReasonIsSaid()
+        {
+            var to = new List<TunnelOverhead>();
+            var low = new List<OverheadPart> { Part(MainLine(), TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail), Part(MainLine(), TunnelOverhead.ConductorRail, TunnelOverhead.Unchosen) };
+            Assert.That(TunnelOverheads.Refit(low, TunnelOverhead.Catenary, to, out long cents, out double metres, Rules), Is.EqualTo(TunnelOverheads.TooLow));
+            Assert.That((cents, metres), Is.EqualTo((0L, 0.0)));
+            Assert.That(to, Is.EqualTo(new[] { TunnelOverhead.ConductorRail, TunnelOverhead.ConductorRail }), "nothing changes");
+            Assert.That(TunnelOverheads.Refit(low, TunnelOverhead.SingleWire, to, out _, out _, Rules), Does.Contain("low voltages"));
+            Assert.That(TunnelOverheads.Refit(low, TunnelOverhead.ConductorRail, to, out _, out _, Rules), Is.EqualTo(TunnelOverheads.Already));
+
+            // An older save's tunnel in one piece with its approaches stays as it is; one split from them takes what it is drawn with for nothing.
+            var old = new List<OverheadPart> { Part(MainLine(), TunnelOverhead.Unchosen, TunnelOverhead.Unchosen, onePiece: true) };
+            Assert.That(TunnelOverheads.Refit(old, TunnelOverhead.ConductorRail, to, out _, out _, Rules), Is.EqualTo(TunnelOverheads.OnePiece));
+            old[0] = Part(MainLine(), TunnelOverhead.Unchosen, TunnelOverhead.Unchosen);
+            Assert.That(TunnelOverheads.Refit(old, TunnelOverhead.ConductorRail, to, out cents, out metres, Rules), Is.Null);
+            Assert.That((cents, metres), Is.EqualTo((0L, 0.0)), "it is there already: no bill, no works");
+            Assert.That(to, Is.EqualTo(new[] { TunnelOverhead.ConductorRail }));
+
+            Assert.That(TunnelOverheads.Refit(new List<OverheadPart>(), TunnelOverhead.ConductorRail, to, out _, out _, Rules), Is.EqualTo(TunnelOverheads.NoWires));
+            Assert.That(TunnelOverheads.Refit(null, TunnelOverhead.ConductorRail, null, out _, out _, Rules), Is.EqualTo(TunnelOverheads.NoWires));
+        }
+
+        [Test]
+        public void ARoadWithTrolleybusWiresAloneHasNoTrainsToHoldBack()
+        {
+            // A fast road with trolleybus wires and no track: its single wire slows nothing, and the tool says nothing of trains.
+            CrossSection road = RoadPresets.Get(RoadPresets.LocalStreet).WithSpeedLimit(110f / 3.6f);
+            road.Overhead |= OverheadWires.Trolleybus;
+            OverheadLine wires = TunnelOverheads.Line(road);
+            Assert.That(wires.Wired && wires.Street, Is.True);
+            Assert.That(wires.Kmh, Is.Zero, "nothing runs on track there");
+            Assert.That(TunnelOverheads.Pick(wires, Rules), Is.EqualTo(TunnelOverhead.SingleWire));
+            Assert.That(TunnelOverheads.Slows(TunnelOverhead.SingleWire, wires.Kmh, Rules), Is.Zero);
+            Assert.That(TunnelOverheads.Spacing(TunnelOverhead.SingleWire, wires.Kmh, Rules), Is.EqualTo(12f), "its hangers stand as far apart as ever");
+
+            // A street's tram tracks are what its wire can hold back: the fastest of them.
+            CrossSection avenue = RoadPresets.Get(RoadPresets.TramAvenue);
+            float fastest = 0f;
+            for (int i = 0; i < avenue.Lanes.Count; i++)
+            {
+                if (avenue.Lanes[i].Type == LaneType.LightRail) fastest = System.Math.Max(fastest, avenue.LaneSpeedLimit(i) * 3.6f);
+            }
+
+            Assert.That(fastest, Is.GreaterThan(0f), "an avenue with tram tracks");
+            OverheadLine tram = TunnelOverheads.Line(avenue);
+            Assert.That(tram.Wired && tram.Street, Is.True);
+            Assert.That(tram.Kmh, Is.EqualTo(fastest).Within(1e-3f));
+            Assert.That(TunnelOverheads.Slows(TunnelOverhead.SingleWire, 120f, Rules), Is.EqualTo(100f), "a tram signed faster than a single wire allows is held to it");
+        }
+
+        [Test]
+        public void WhatHangsInAWireFixedToTheRoofHangsAtTheWireThere()
+        {
+            // A metro's contact wire through a switch in its tunnel, 3.9 m above rails at y = 20 and lower under a low roof further on.
+            var wire = new List<System.Numerics.Vector3>
+            {
+                new System.Numerics.Vector3(0f, 23.9f, 0f), new System.Numerics.Vector3(10f, 23.9f, 0f), new System.Numerics.Vector3(20f, 23.7f, 0f), new System.Numerics.Vector3(20f, 23.7f, 10f),
+            };
+            float At(float x, float z) => TunnelOverheads.HeightOnWire(wire, new System.Numerics.Vector3(x, 20f, z));
+            Assert.That(At(5f, 0f), Is.EqualTo(23.9f).Within(1e-4f));
+            Assert.That(At(5f, 0f) - 20f, Is.LessThan(4.2f), "under a metro bore's roof, not 5.5 m up");
+            Assert.That(At(15f, 0.4f), Is.EqualTo(23.8f).Within(1e-4f), "between two supports, on the straight wire between them");
+            Assert.That(At(21f, 6f), Is.EqualTo(23.7f).Within(1e-4f), "round the bend");
+            Assert.That(At(-8f, 3f), Is.EqualTo(23.9f).Within(1e-4f), "before its first support: as there");
+            Assert.That(At(20f, 30f), Is.EqualTo(23.7f).Within(1e-4f), "past its last");
+            Assert.That(TunnelOverheads.HeightOnWire(new[] { new System.Numerics.Vector3(3f, 7f, 3f) }, default), Is.EqualTo(7f));
+            Assert.That(TunnelOverheads.HeightOnWire(new System.Numerics.Vector3[0], default), Is.NaN);
+            Assert.That(TunnelOverheads.HeightOnWire(null, default), Is.NaN);
+        }
     }
 }
