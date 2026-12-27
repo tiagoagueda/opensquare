@@ -1,6 +1,6 @@
 # Edit-mode tests on every push (which of them: docs/CI.md, "Test tiers"); the Windows player on main and on demand.
 # Runs on whichever Windows machine with the label "unity" (host mode) takes
-# the job first: pegasus ("pegasus-unity") or frigg. Both have Unity
+# the job first: pegasus ("pegasus-unity") or okeanos. Both have Unity
 # 6000.3.29f1 installed and activated. No Unity secret is stored in Forgejo.
 # Tests and build are one job, so a run never splits across the two
 # machines (issue #873).
