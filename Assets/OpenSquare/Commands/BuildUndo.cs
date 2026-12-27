@@ -39,6 +39,8 @@ namespace OpenSquare.Commands
             BlueprintUndo.EntryFor, // a copy or blueprint put down, as one (#688)
             StationPresetUndo.EntryFor, // a station preset put down, as one (#1381)
             ClearPlatformsUndo.EntryFor, // drawn platforms an area bulldoze took with their track (#1580)
+            TunnelJunctionUndo.EntryFor, // roundabouts below ground and crossovers between bores (#1679)
+            UndoTunnelPlatformsCommand.EntryFor, // stops and rescue platforms dug at tunnels (#1679)
             AreaReplaceUndo.EntryFor, // props, trees and woodland swapped over an area (#692)
             DrivingSideUndo.EntryFor, // a dab of the driving-side brush (#1729)
         };

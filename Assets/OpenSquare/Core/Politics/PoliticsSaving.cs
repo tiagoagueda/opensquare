@@ -74,11 +74,14 @@ namespace OpenSquare.Core.Politics
     // are then worked out from its elections, promises and polls), then the
     // start day, approval sum, samples and best, petitions, and each finished
     // term.
+    // 18 adds nothing here: a road asked of the state keeps, at the end of its
+    // own payload (state.works, #1679), what is asked of its tunnels; a payload
+    // from before ends without it and leaves its tunnels to the game.
 
     public sealed partial class PoliticsWorld
     {
         /// <summary>The layout version of <see cref="Write"/>; bump it when the layout changes.</summary>
-        public const int SaveVersion = 17;
+        public const int SaveVersion = 18;
 
         readonly List<string> m_LoadWarnings = new List<string>();
 

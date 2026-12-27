@@ -32,7 +32,7 @@ namespace OpenSquare.Commands
             if (plan == null || !plan.Valid || plan.Ring == null || context == TerraformContext.ScenarioEditor) return 0;
             if (RoadCosts.OwnerOf(plan.Ring) != TransportOwner.Municipal) return 0;
             long old = plan.Replaces != null && RoadCosts.OwnerOf(plan.Replaces.Section) == TransportOwner.Municipal ? plan.OldRingCents : 0;
-            return math.max(0L, plan.Construction.Total + (long)math.round(RoadNetworkEditor.EstimateRoundaboutEarthworks(plan, context).Cost * 100.0) - old);
+            return math.max(0L, plan.Construction.Total + plan.TunnelCents + (long)math.round(RoadNetworkEditor.EstimateRoundaboutEarthworks(plan, context).Cost * 100.0) - old);
         }
 
         /// <summary>

@@ -82,6 +82,8 @@ namespace OpenSquare.Commands
             { typeof(JoinStreetsCommand), Permissions.RoadsBuild }, // issue #627
             { typeof(SplitStreetCommand), Permissions.RoadsBuild }, // issue #627
             { typeof(BuildRoundaboutCommand), Permissions.RoadsBuild },
+            { typeof(BuildTunnelCrossoverCommand), Permissions.RoadsBuild }, // issue #1679
+            { typeof(BuildTunnelPlatformsCommand), Permissions.RoadsBuild }, // issue #1679
             { typeof(AddStructureDeckCommand), Permissions.RoadsBuild },
             { typeof(BulldozeRoadCommand), Permissions.RoadsDemolish },
             { typeof(TerraformCommand), Permissions.TerrainShape },
@@ -489,7 +491,7 @@ namespace OpenSquare.Commands
             "CedeTerritoryCommand",
             // A storm surge or river flood (issue #38) is the scenario's or the console's event, like an outbreak.
             "StartHighWaterCommand",
-            // A fire in a road tunnel (issue #235): the scenario's or the console's event too.
+            // A fire in a tunnel, a tube's leak or a breakdown (issues #235, #1679): the scenario's or the console's event too.
             "StartTunnelFireCommand",
             // A strike of the tanker drivers or a broken pipeline at an airport (issue #1440): their event as well.
             "DisruptAirportFuelCommand",

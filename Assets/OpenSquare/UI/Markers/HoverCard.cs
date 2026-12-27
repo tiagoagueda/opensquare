@@ -2,6 +2,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Underground;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Underground;
@@ -197,7 +198,21 @@ namespace OpenSquare.UI
             }
             else if (tunnel.ClosedByFire)
             {
-                Line(Translations.T("Tunnel closed by a fire"), "os-econ-bad");
+                Line(tunnel.Fire == TunnelFireKind.PressureLoss ? Translations.T("Tube closed by an air leak")
+                    : tunnel.Fire == TunnelFireKind.Breakdown ? Translations.T("Tunnel closed: its equipment failed")
+                    : Translations.T("Tunnel closed by a fire"), "os-econ-bad");
+            }
+            else if (TunnelPower.Draws(segment) && !TunnelPower.IsPowered(segment))
+            {
+                // Its lamps, fans and pumps are off (#572, #1679): say so, and what it takes to feed it.
+                Line(Translations.T("Tunnel without electricity: dark, fans and pumps stopped"), "os-econ-bad");
+                // What it draws: its trains' extra traction, cooling and pumps too (TunnelRunning).
+                double kw = tunnel.LoadKw + (em.HasComponent<TunnelRunning>(segment) ? em.GetComponentData<TunnelRunning>(segment).ExtraKw : 0f);
+                Line(TunnelPower.NeedsMediumVoltage(kw)
+                    // TRANSLATORS: A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a power in kW; {1} is a length
+                    ? Translations.T("It draws {0} kW: more than a street's cable carries. It needs a live 15 kV line within {1} of one end", kw.ToString("0", System.Globalization.CultureInfo.InvariantCulture), DisplayUnits.Length(TunnelPower.Reach))
+                    // TRANSLATORS: A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a power in kW; {1} is a length
+                    : Translations.T("It draws {0} kW and needs a live power line within {1} of one end", kw.ToString("0", System.Globalization.CultureInfo.InvariantCulture), DisplayUnits.Length(TunnelPower.Reach)), "os-dim");
             }
             else if (RoadWearSession.SpeedLossPermilleOf(segment) > 0)
             {

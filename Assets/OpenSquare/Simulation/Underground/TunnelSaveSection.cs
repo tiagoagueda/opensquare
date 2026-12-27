@@ -17,7 +17,8 @@ namespace OpenSquare.Simulation.Underground
         // v3: RoadTunnel.Stretch (the segment split from its approaches at the portals).
         // v4: RoadTunnel.WorksStartMs and WorksDays (construction over time).
         // v5: RoadTunnel.Adr, Fire, ClosedUntilMs and NextMaintenanceDay (dangerous goods, fires, maintenance; issue #235).
-        public override int Version => 5;
+        // v6: entrances and hoods, prices of equipment and entrances, age and planned renewal, form, mooring, fittings (#1679).
+        public override int Version => 6;
         public override int Order => 105;
 
         public override void Write(SaveWriter w)
@@ -39,6 +40,17 @@ namespace OpenSquare.Simulation.Underground
                 w.Out.Write((byte)t.Fire);
                 w.Out.Write(t.ClosedUntilMs);
                 w.Out.Write(t.NextMaintenanceDay);
+                w.Out.Write((byte)t.PortalStart);
+                w.Out.Write((byte)t.PortalEnd);
+                w.Out.Write(t.HoodStart);
+                w.Out.Write(t.HoodEnd);
+                w.Out.Write(t.EquipmentCents);
+                w.Out.Write(t.PortalsCents);
+                w.Out.Write(t.EquipmentDay);
+                w.Out.Write(t.RenewalDay);
+                w.Out.Write((byte)t.Form);
+                w.Out.Write((byte)t.Mooring);
+                w.Out.Write((byte)t.Fittings);
             }
 
             // v5: tunnel operations (issue #235): the day last checked, the fires so far, what their repairs cost.
@@ -80,6 +92,22 @@ namespace OpenSquare.Simulation.Underground
                     t.Fire = (TunnelFireKind)r.In.ReadByte();
                     t.ClosedUntilMs = r.In.ReadInt64();
                     t.NextMaintenanceDay = r.In.ReadInt64();
+                }
+
+                if (r.Version >= 6)
+                {
+                    // Older tunnels: entrances as the game would pick but no hoods, and equipment counted as new when next checked.
+                    t.PortalStart = (TunnelPortalKind)r.In.ReadByte();
+                    t.PortalEnd = (TunnelPortalKind)r.In.ReadByte();
+                    t.HoodStart = r.In.ReadSingle();
+                    t.HoodEnd = r.In.ReadSingle();
+                    t.EquipmentCents = r.In.ReadInt64();
+                    t.PortalsCents = r.In.ReadInt64();
+                    t.EquipmentDay = r.In.ReadInt64();
+                    t.RenewalDay = r.In.ReadInt64();
+                    t.Form = (TunnelForm)r.In.ReadByte();
+                    t.Mooring = (TunnelMooring)r.In.ReadByte();
+                    t.Fittings = (TunnelFittings)r.In.ReadByte();
                 }
 
                 if (segment != Entity.Null && r.EntityManager.Exists(segment))

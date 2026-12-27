@@ -26,9 +26,15 @@ namespace OpenSquare.UI
             {
                 Name = "tunnel",
                 Usage = "[road <lanes> [oneway] [tbm|box|blast] [one|twin] | rail <kind> <1|2> [overhead|third|none] [gauge] [tbm|box|blast] [one|twin] | rules"
-                    + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major]]",
+                    + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major|train|leak|breakdown] | hours <from> <to>|always | crossover [build]"
+                    + " | renew [now|<days>|cancel] | hoods | entrance [<kind> [metres]] | fit <ducts|cooling>"
+                    + " | stop [lanes|bays] [metres] [build] | rescue [build]]",
                 Help = "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. "
-                    + "adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire.",
+                    + "adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire. "
+                    + "hours sets when the foot or cycle tunnel there is shut at night. "
+                    + "crossover shows where trains can change tracks in the railway tunnel where the camera looks, or what a crossover there would cost, and builds it. "
+                    + "renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at. "
+                    + "stop shows what a bus station or tram stop in the road or tram tunnel there would cost, rescue what rescue platforms in the railway tunnel there would, and with build they build it.",
                 Run = Run,
             });
         }
@@ -45,7 +51,15 @@ namespace OpenSquare.UI
                 "adr" => Adr(args),
                 "close" => Close(args),
                 "fire" => Fire(args),
-                _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half] or tunnel fire [car|lorry|major]."),
+                "hours" => Hours(args),
+                "crossover" => Crossover(args),
+                "renew" => Renew(args),
+                "hoods" => Hoods(),
+                "entrance" => EntranceHere(args),
+                "fit" => Fit(args),
+                "stop" => Platforms(args, false),
+                "rescue" => Platforms(args, true),
+                _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]], tunnel fit <ducts|cooling>, tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."),
             };
         }
 
@@ -131,6 +145,35 @@ namespace OpenSquare.UI
             return half ? Translations.T("Closing half the tunnel's lanes for {0} days of works.", days) : Translations.T("Closing the tunnel for {0} days of works.", days);
         }
 
+        /// <summary>When the foot or cycle tunnel where the camera looks is shut at night (#1679): "hours 22:00 6:00", or "hours always" for open day and night.</summary>
+        static string Hours(string[] args)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            TunnelOperationsSystem.Tunnel tunnel = world != null && world.IsCreated ? PathTunnelHoursSystem.Find(world.EntityManager, ViewCentre(), 60f) : null;
+            if (tunnel == null)
+            {
+                // TRANSLATORS: Console output: no tunnel for walking or cycling is where the camera looks.
+                return Translations.T("Look at a foot or cycle tunnel first.");
+            }
+
+            if (args.Length == 2 && args[1].ToLowerInvariant() == "always")
+            {
+                CommandQueue.Enqueue(new SetPathTunnelHoursCommand(tunnel.At, 0, 0));
+                // TRANSLATORS: Console output: the foot or cycle tunnel is no longer shut at night.
+                return Translations.T("Open day and night.");
+            }
+
+            if (args.Length < 3 || !NightClosing.TryParse(args[1], out int from) || !NightClosing.TryParse(args[2], out int to))
+            {
+                // TRANSLATORS: Console output: how to say when a foot tunnel is shut. Keep the words "always" and the times as they are.
+                return Translations.T("Give the times it shuts and opens, such as 22:00 6:00, or always.");
+            }
+
+            CommandQueue.Enqueue(new SetPathTunnelHoursCommand(tunnel.At, from, to));
+            // TRANSLATORS: Console output. {0} is the time a foot tunnel shuts in the evening, {1} the time it opens
+            return Translations.T("Shut from {0} to {1}.", args[1], args[2]);
+        }
+
         /// <summary>Sets off a fire in the road tunnel where the camera looks (issue #235): a scenario's or a tester's event.</summary>
         static string Fire(string[] args)
         {
@@ -139,22 +182,223 @@ namespace OpenSquare.UI
                 "car" => TunnelFireKind.Car,
                 "lorry" or "truck" => TunnelFireKind.Lorry,
                 "major" => TunnelFireKind.Major,
+                "train" => TunnelFireKind.Train,
+                "leak" => TunnelFireKind.PressureLoss,
+                "breakdown" => TunnelFireKind.Breakdown,
                 _ => TunnelFireKind.None,
             };
             if (kind == TunnelFireKind.None)
             {
-                return Translations.T("Fires: car, lorry, major.");
+                return Translations.T("Incidents: car, lorry, major, train, leak, breakdown.");
             }
 
-            TunnelOperationsSystem.Tunnel tunnel = TunnelHere(out _);
+            TunnelOperationsSystem.Tunnel tunnel = (kind < TunnelFireKind.Major ? TunnelHere(out _) : AnyHere(out _));
             if (tunnel == null)
             {
-                return Translations.T("Look at a road tunnel first.");
+                return kind < TunnelFireKind.Major ? Translations.T("Look at a road tunnel first.") : Translations.T("Look at a tunnel first.");
             }
 
             CommandQueue.Enqueue(new StartTunnelFireCommand(tunnel.At, kind));
             // TRANSLATORS: Console output in the tunnel console commands. {0} is the t
             return Translations.T("{0} in the tunnel.", Translations.T(TunnelFires.Name(kind)));
+        }
+
+        /// <summary>The crossovers of the railway tunnel where the camera looks, and what one more there would cost; with "build", builds it (#1679).</summary>
+        static string Crossover(string[] args)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return string.Empty;
+            EntityManager em = world.EntityManager;
+            float3 at = ViewCentre();
+            TunnelCrossoverPlan plan = RoadNetworkEditor.PlanTunnelCrossover(em, at);
+            if (plan.Segment == Entity.Null) return Translations.T(plan.Problem);
+            if (args.Length > 1 && args[1].ToLowerInvariant() == "build")
+            {
+                if (!plan.Valid) return Translations.T(plan.Problem);
+                CommandQueue.Enqueue(new BuildTunnelCrossoverCommand(at));
+                // TRANSLATORS: Console output of "tunnel crossover build": switches between the two tracks of a railway tunnel
+                return Translations.T("Building a crossover where the camera looks.");
+            }
+
+            var text = new System.Text.StringBuilder();
+            foreach (TunnelOperationsSystem.Tunnel tunnel in TunnelOperationsSystem.Tunnels(em))
+            {
+                if (!tunnel.Segments.Contains(plan.Segment)) continue;
+                TunnelLine line = TunnelLine.Of(em, tunnel.Segments);
+                foreach (TunnelCrossover c in line.Crossovers)
+                {
+                    // TRANSLATORS: Console output of "tunnel crossover": one place where trains can change tracks. {0} is its distance from the tunnel's first entrance
+                    text.AppendLine(Translations.T("Crossover at {0}.", DisplayUnits.Length(c.At)));
+                }
+            }
+
+            // TRANSLATORS: Console output of "tunnel crossover": a crossover that could be built. {0} is its length, {1} its price, {2} the days of works
+            text.Append(plan.Valid ? Translations.T("A crossover here: {0} long, {1}, {2} days of works.", DisplayUnits.Length(plan.Length), DisplayUnits.Money(plan.TotalCents / 100.0), plan.Days) : Translations.T(plan.Problem));
+            return text.ToString();
+        }
+
+        /// <summary>The tunnel of any use where the camera looks (a town railway's stretch), or null.</summary>
+        static TunnelOperationsSystem.Tunnel AnyHere(out EntityManager em)
+        {
+            em = default;
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return null;
+            em = world.EntityManager;
+            return TunnelOperationsSystem.FindTunnel(em, ViewCentre(), 60f);
+        }
+
+        static string Money(long cents) => DisplayUnits.Money(cents / 100.0);
+
+        /// <summary>The age of the equipment of the tunnel where the camera looks and what renewing it costs; plans or cancels it (#1679).</summary>
+        static string Renew(string[] args)
+        {
+            TunnelOperationsSystem.Tunnel tunnel = AnyHere(out EntityManager em);
+            if (tunnel == null) return Translations.T("Look at a tunnel first.");
+            if (args.Length > 1)
+            {
+                string when = args[1].ToLowerInvariant();
+                int days;
+                if (when == "cancel") days = PlanTunnelRenewalCommand.Cancel;
+                else if (when == "now") days = 0;
+                else if (!int.TryParse(when, NumberStyles.None, CultureInfo.InvariantCulture, out days) || days > PlanTunnelRenewalCommand.MaxDays)
+                {
+                    return Translations.T("Use: tunnel renew [now|<days>|cancel].");
+                }
+
+                CommandQueue.Enqueue(new PlanTunnelRenewalCommand(tunnel.At, days));
+                return days < 0 ? Translations.T("Cancelling the renewal.")
+                    // TRANSLATORS: Console output. {0} is a number of days
+                    : Translations.T("Renewing the tunnel's equipment in {0} days.", days);
+            }
+
+            using EntityQuery clock = em.CreateEntityQuery(ComponentType.ReadOnly<Core.SimClock>());
+            long today = Core.Calendar.GameCalendar.DayNumber(clock.IsEmpty ? 0 : clock.GetSingleton<Core.SimClock>().CalendarMs);
+            TunnelRules rules = TunnelRules.Current;
+            TunnelOperationsSystem.Equipment(em, tunnel, rules, out long oldest, out long cents);
+            bool half = TunnelOperationsSystem.HalfOpen(em, tunnel);
+            // TRANSLATORS: Console output about a tunnel's equipment (lights, fans, signals). {0} is its age in years; {1} is how many years it lasts; {2} is an amount of money; {3} is a number of days
+            string text = Translations.T("Its equipment is {0} years old and lasts {1}. Renewing it costs {2} and takes {3} days.",
+                TunnelRenewal.AgeYears(oldest, today).ToString("0.0", CultureInfo.InvariantCulture), rules.For(tunnel.Use).RenewalYears, Money(cents),
+                TunnelRenewal.Days(rules, tunnel.Length, half));
+            text += " " + (half ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile."));
+            long planned = TunnelOperationsSystem.PlannedRenewal(em, tunnel);
+            // TRANSLATORS: Console output. {0} is a number of days
+            if (planned != 0) text += " " + Translations.T("Planned in {0} days.", System.Math.Max(0, planned - today));
+            return text;
+        }
+
+        /// <summary>The entrances trains slow down at, and the hoods they would need (#1679).</summary>
+        static string Hoods()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return Translations.T("No city is open.");
+            EntityManager em = world.EntityManager;
+            List<TunnelOperationsSystem.Entrance> slow = TunnelOperationsSystem.Entrances(em, TunnelOperationsSystem.Tunnels(em), TunnelRules.Current, slowOnly: true);
+            if (slow.Count == 0) return Translations.T("Trains slow down at no tunnel entrance.");
+            var lines = new List<string>();
+            foreach (TunnelOperationsSystem.Entrance e in slow)
+            {
+                // TRANSLATORS: Console output, one tunnel entrance. A hood is a long roof before the entrance. {0} and {1} are map coordinates; {2} is the line's speed; {3} the speed at the entrance; {4} is a length; {5} is an amount of money
+                lines.Add(Translations.T("{0}, {1}: trains slow from {2} to {3}. A hood of {4} costs {5}.", e.At.x.ToString("0", CultureInfo.InvariantCulture), e.At.z.ToString("0", CultureInfo.InvariantCulture),
+                    DisplayUnits.Speed(e.LineKmh), DisplayUnits.Speed(e.SlowKmh), DisplayUnits.Length(e.NeedsHood), Money(e.HoodCents)));
+            }
+
+            return string.Join("\n", lines);
+        }
+
+        /// <summary>The entrance where the camera looks: what it is, or another built there (#1679).</summary>
+        static string EntranceHere(string[] args)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return Translations.T("No city is open.");
+            EntityManager em = world.EntityManager;
+            TunnelRules rules = TunnelRules.Current;
+            if (!TunnelOperationsSystem.FindEntrance(em, ViewCentre(), 100f, rules, out TunnelOperationsSystem.Entrance e)) return Translations.T("Look at a tunnel's entrance first.");
+            TunnelPortalKind kind = TunnelPortalKind.Hood;
+            float hood = 0f;
+            if (args.Length > 1)
+            {
+                kind = args[1].ToLowerInvariant() switch
+                {
+                    "headwall" => TunnelPortalKind.Headwall,
+                    "sloped" => TunnelPortalKind.Sloped,
+                    "cliff" => TunnelPortalKind.CliffFace,
+                    "box" => TunnelPortalKind.OpenBox,
+                    "screens" => TunnelPortalKind.DaylightScreens,
+                    "hood" => TunnelPortalKind.Hood,
+                    "ramp" => TunnelPortalKind.StreetRamp,
+                    "arch" => TunnelPortalKind.Arch,
+                    _ => TunnelPortalKind.Auto,
+                };
+                if (kind == TunnelPortalKind.Auto || args.Length > 2 && !float.TryParse(args[2], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out hood))
+                {
+                    return Translations.T("Entrances: headwall, sloped, cliff, box, screens, hood [metres], ramp, arch.");
+                }
+            }
+
+            string problem = TunnelOperationsSystem.PriceEntrance(em, e, rules, ref kind, ref hood, out long cents, out int days);
+            if (args.Length < 2)
+            {
+                string now = e.SlowKmh > 0f
+                    // TRANSLATORS: Console output about a tunnel entrance. {0} and {1} are speeds
+                    ? Translations.T("Trains slow from {0} to {1} at this entrance.", DisplayUnits.Speed(e.LineKmh), DisplayUnits.Speed(e.SlowKmh))
+                    : Translations.T("Trains do not slow down at this entrance.");
+                if (problem != null) return now + " " + Translations.T(problem);
+                // TRANSLATORS: Console output about a tunnel entrance's hood. {0} is a length; {1} is an amount of money; {2} is a number of days
+                return now + " " + Translations.T("A hood of {0} costs {1} and takes {2} days.", DisplayUnits.Length(hood), Money(cents), days);
+            }
+
+            if (problem != null) return Translations.T(problem);
+            CommandQueue.Enqueue(new SetTunnelEntranceCommand(e.At, kind, hood));
+            // TRANSLATORS: Console output. {0} is an amount of money; {1} is a number of days
+            return Translations.T("Building the entrance for {0}, in {1} days.", Money(cents), days);
+        }
+
+        /// <summary>What platforms in the tunnel where the camera looks would take; with "build", builds them (#1679).</summary>
+        static string Platforms(string[] args, bool rescue)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return string.Empty;
+            TunnelHallKind kind = rescue ? TunnelHallKind.Rescue : TunnelHallKind.StopLanes;
+            float length = 0f;
+            bool build = false;
+            for (int i = 1; i < args.Length; i++)
+            {
+                string word = args[i].ToLowerInvariant();
+                if (word == "build") build = true;
+                else if (!rescue && word == "bays") kind = TunnelHallKind.StopBays;
+                else if (!rescue && word == "lanes") kind = TunnelHallKind.StopLanes;
+                else if (rescue || !float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out length)) return Translations.T("Use: tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build].");
+            }
+
+            float3 at = ViewCentre();
+            TunnelHallEditor.Site site = BuildTunnelPlatformsCommand.PlanAt(world.EntityManager, at, kind, length, null, Core.GameSession.TerraformContext);
+            if (!site.Valid) return Translations.T(site.Problem);
+            if (build) CommandQueue.Enqueue(new BuildTunnelPlatformsCommand(at, kind, length));
+            return build
+                // TRANSLATORS: Console output about platforms in a tunnel. {0} is a length; {1} is an amount of money; {2} is a number of days
+                ? Translations.T("Building platforms {0} long for {1}, in {2} days.", DisplayUnits.Length(site.Plan.Shape.Length), Money(site.TotalCents), site.Plan.Days)
+                // TRANSLATORS: Console output about platforms that could be built in a tunnel. {0} is a length; {1} and {3} are amounts of money, {3} a year; {2} is a number of days
+                : Translations.T("Platforms here: {0} long, {1}, {2} days of works, {3} a year to keep.", DisplayUnits.Length(site.Plan.Shape.Length), Money(site.TotalCents), site.Plan.Days, Money(site.Plan.UpkeepPerYearCents));
+        }
+
+        /// <summary>Fits relief ducts or cooling to the railway tunnel where the camera looks (#1679).</summary>
+        static string Fit(string[] args)
+        {
+            TunnelFittings wanted = (args.Length > 1 ? args[1].ToLowerInvariant() : null) switch
+            {
+                "ducts" => TunnelFittings.ReliefDucts,
+                "cooling" => TunnelFittings.Cooling,
+                _ => TunnelFittings.None,
+            };
+            if (wanted == TunnelFittings.None) return Translations.T("Use: tunnel fit <ducts|cooling>.");
+            TunnelOperationsSystem.Tunnel tunnel = AnyHere(out EntityManager em);
+            if (tunnel == null) return Translations.T("Look at a tunnel first.");
+            string problem = TunnelOperationsSystem.PriceFittings(em, tunnel, wanted, TunnelRules.Current, out long cents, out int days);
+            if (problem != null) return Translations.T(problem);
+            CommandQueue.Enqueue(new FitTunnelCommand(tunnel.At, wanted));
+            // TRANSLATORS: Console output about ducts or cooling in a railway tunnel. {0} is an amount of money; {1} is a number of days
+            return Translations.T("Fitting them for {0}, in {1} days.", Money(cents), days);
         }
 
         static bool Shape(string word, ref TunnelShape shape)
@@ -348,10 +592,14 @@ namespace OpenSquare.UI
             long today = Core.Calendar.GameCalendar.DayNumber(now);
             foreach (TunnelOperationsSystem.Tunnel t in TunnelOperationsSystem.Tunnels(em))
             {
-                if (!t.Road || t.UnderConstruction || lines.Count >= 12) continue;
+                if (t.UnderConstruction || lines.Count >= 12) continue;
                 RoadTunnel first = em.GetComponentData<RoadTunnel>(t.Segments[0]);
                 // TRANSLATORS: Console output in the tunnel console commands. {0} is a length; {1} is the letter
-                string line = Translations.T("Tunnel of {0}: dangerous goods category {1}.", DisplayUnits.Length(t.Length), TunnelDangerousGoods.Letter(TunnelOperationsSystem.CategoryOf(t)));
+                string line = t.Road ? Translations.T("Tunnel of {0}: dangerous goods category {1}.", DisplayUnits.Length(t.Length), TunnelDangerousGoods.Letter(TunnelOperationsSystem.CategoryOf(t)))
+                    // TRANSLATORS: Console output, one tunnel without cars. {0} is a length
+                    : Translations.T("Tunnel of {0}.", DisplayUnits.Length(t.Length));
+                string height = TunnelDecks.HeightLine(UndergroundTunnels.HeightLimitOf(em, t.Segments[0])); // #1679
+                if (height != null) line += " " + height;
                 if (first.ClosedByFire)
                 {
                     // TRANSLATORS: Console output in the tunnel console commands. {0} is a value
@@ -382,6 +630,12 @@ namespace OpenSquare.UI
                 // TRANSLATORS: Console output in the tunnel console commands. {0} is the fires; {1} is the fires; {2} is the fires; {3} is an amount of money
                 text += "\n" + Translations.T("Fires so far: {0} cars, {1} lorries, {2} major; repairs have cost {3}.", fires[(int)TunnelFireKind.Car],
                     fires[(int)TunnelFireKind.Lorry], fires[(int)TunnelFireKind.Major], DisplayUnits.Money(TunnelOperationsSession.RepairsPaidCents / 100.0));
+            }
+
+            if (fires[(int)TunnelFireKind.Train] + fires[(int)TunnelFireKind.PressureLoss] + fires[(int)TunnelFireKind.Breakdown] > 0)
+            {
+                // TRANSLATORS: Console output, counts of what went wrong in tunnels. {0}, {1} and {2} are numbers
+                text += "\n" + Translations.T("Train fires: {0}. Air leaks: {1}. Equipment failures: {2}.", fires[(int)TunnelFireKind.Train], fires[(int)TunnelFireKind.PressureLoss], fires[(int)TunnelFireKind.Breakdown]);
             }
 
             return text;

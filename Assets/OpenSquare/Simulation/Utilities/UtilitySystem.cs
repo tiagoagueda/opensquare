@@ -196,6 +196,9 @@ namespace OpenSquare.Simulation.Utilities
             public ushort Rating;
             public bool Service;
 
+            /// <summary>What the line of this piece carries, in its network's unit (watts for power).</summary>
+            public long Capacity;
+
             /// <summary>
             /// The piece runs closed in, out of reach from the surface: in a
             /// tunnel bore (or, later, a utility gallery). Its line still
@@ -213,6 +216,33 @@ namespace OpenSquare.Simulation.Utilities
 
             /// <summary>Whether a building's service connection can be made to this piece.</summary>
             public readonly bool Taps => Service && !Enclosed;
+        }
+
+        /// <summary>
+        /// Where a tunnel drawing <paramref name="watts"/> in all joins the power network: a 15 kV line within
+        /// <see cref="TunnelPower.Reach"/> of an end of any of its stretches (they are joined end to end, and its
+        /// cable runs through them), for its own transformer room; failing that a low-voltage line there that can
+        /// carry the whole tunnel. A line too small is left alone and the tunnel stays dark (-1): the portal
+        /// lighting of a road tunnel alone is more than a street's 400 V cable carries, and a tunnel that joined the
+        /// nearest line, its own street's cable, tripped it and took the street's homes down with it (#1679).
+        /// </summary>
+        static int TunnelFeed(Builder power, List<(Entity segment, float3 a, float3 d, long watts)> stretches, long watts)
+        {
+            foreach ((Entity _, float3 a, float3 d, long _) in stretches)
+            {
+                int node = power.Attach(a, TunnelPower.Reach, e => e.Rating == MediumVoltageRating);
+                if (node < 0) node = power.Attach(d, TunnelPower.Reach, e => e.Rating == MediumVoltageRating);
+                if (node >= 0) return node;
+            }
+
+            foreach ((Entity _, float3 a, float3 d, long _) in stretches)
+            {
+                int node = power.Attach(a, TunnelPower.Reach, e => e.Rating < MediumVoltageRating && e.Capacity >= watts);
+                if (node < 0) node = power.Attach(d, TunnelPower.Reach, e => e.Rating < MediumVoltageRating && e.Capacity >= watts);
+                if (node >= 0) return node;
+            }
+
+            return -1;
         }
 
         /// <summary>Longest straight piece a road's curve is cut into for buildings to connect to, metres.</summary>
@@ -599,6 +629,7 @@ namespace OpenSquare.Simulation.Utilities
                 b.Edges.Add(new Edge
                 {
                     NodeA = na, NodeB = nb, PosA = points[ia].Position, PosB = points[ib].Position, Rating = type.Rating, Service = type.ServiceConnections,
+                    Capacity = type.Capacity,
                     HighPressure = gasHigh, TA = 0f, TB = 1f, Length = line.Length, Operator = TelecomOperatorOf(lineEntities[i]),
                 });
             }
@@ -647,6 +678,7 @@ namespace OpenSquare.Simulation.Utilities
                             NodeA = na, NodeB = nb, PosA = a, PosB = pb,
                             Rating = module.Kind == UtilityKind.Power ? module.Rating : type.Rating,
                             Service = type.ServiceConnections,
+                            Capacity = type.Capacity,
                             Enclosed = enclosed != null && enclosed[piece],
                             HighPressure = gasHigh,
                             TA = ta, TB = tb, Length = seg.Length,
@@ -917,28 +949,68 @@ namespace OpenSquare.Simulation.Utilities
             if (solar <= LampsOnSolarPermille) AddStreetLamps(em, power, segmentEntities, segments);
 
             // Road tunnels: lighting, fans, pumps and safety systems, fed at either end or by the lines they carry.
+            // A tunnel of several stretches (a ramp, a bend, a level piece) is fed as one: its cable runs through it,
+            // so a line near one mouth lights it to the other (#1679).
             var tunnels = new List<(Entity segment, int consumer)>();
             using (NativeArray<Entity> tunnelEntities = m_Tunnels.ToEntityArray(Allocator.Temp))
             {
                 InIdOrder(em, tunnelEntities);
-                foreach (Entity segment in tunnelEntities)
+                var rank = new Dictionary<Entity, int>(tunnelEntities.Length);
+                for (int i = 0; i < tunnelEntities.Length; i++) rank[tunnelEntities[i]] = i;
+                var fed = new HashSet<Entity>();
+                var whole = new List<(Entity segment, float3 a, float3 d, long watts)>();
+                var open = new Stack<Entity>();
+                foreach (Entity first in tunnelEntities)
                 {
-                    RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
-                    RoadSegment seg = em.GetComponentData<RoadSegment>(segment);
-                    // A tunnel still being built draws nothing of its own yet (TunnelConstructionSystem).
-                    if (how.LoadKw <= 0f || how.UnderConstruction)
+                    if (!fed.Add(first))
                     {
                         continue;
                     }
 
-                    int node = power.Attach(seg.Curve.A, TunnelPower.Reach, e => e.Rating <= PlantMaxRating);
-                    if (node < 0)
+                    whole.Clear();
+                    long total = 0;
+                    open.Push(first);
+                    while (open.Count > 0)
                     {
-                        node = power.Attach(seg.Curve.D, TunnelPower.Reach, e => e.Rating <= PlantMaxRating);
+                        Entity segment = open.Pop();
+                        RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
+                        RoadSegment seg = em.GetComponentData<RoadSegment>(segment);
+                        // A tunnel still being built draws nothing of its own yet (TunnelConstructionSystem).
+                        // Its trains' extra traction, cooling and pumps, worked out each day (#1679).
+                        double kw = how.LoadKw + (em.HasComponent<TunnelRunning>(segment) ? em.GetComponentData<TunnelRunning>(segment).ExtraKw : 0f);
+                        if (kw > 0.0 && !how.UnderConstruction)
+                        {
+                            long watts = math.max(1L, (long)math.round(kw * 1000.0));
+                            whole.Add((segment, seg.Curve.A, seg.Curve.D, watts));
+                            total += watts;
+                        }
+
+                        foreach (Entity end in new[] { seg.Start, seg.End })
+                        {
+                            if (!em.HasBuffer<NodeSegment>(end))
+                            {
+                                continue;
+                            }
+
+                            DynamicBuffer<NodeSegment> arms = em.GetBuffer<NodeSegment>(end, isReadOnly: true);
+                            for (int i = 0; i < arms.Length; i++)
+                            {
+                                Entity next = arms[i].Segment;
+                                if (rank.ContainsKey(next) && fed.Add(next))
+                                {
+                                    open.Push(next);
+                                }
+                            }
+                        }
                     }
 
-                    long watts = math.max(1L, (long)math.round(how.LoadKw * 1000.0));
-                    tunnels.Add((segment, node < 0 ? -1 : power.Graph.AddConsumer(node, watts, TunnelPower.Priority, tag: segment.Index)));
+                    // In id order, so the same line is taken on every computer.
+                    whole.Sort((x, y) => rank[x.segment].CompareTo(rank[y.segment]));
+                    int node = TunnelFeed(power, whole, total);
+                    foreach ((Entity segment, float3 _, float3 _, long watts) in whole)
+                    {
+                        tunnels.Add((segment, node < 0 ? -1 : power.Graph.AddConsumer(node, watts, TunnelPower.Priority, tag: segment.Index)));
+                    }
                 }
             }
 

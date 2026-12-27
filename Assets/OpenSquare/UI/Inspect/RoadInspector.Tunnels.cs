@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using OpenSquare.Commands;
+using OpenSquare.Core;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Transport;
+using OpenSquare.Core.Underground;
+using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Underground;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine.UIElements;
+
+namespace OpenSquare.UI
+{
+    /// <summary>
+    /// What a tunnel's card shows for every use (#1679), beside a road tunnel's own rules: its upkeep, the age and renewal of
+    /// its equipment, its entrances, ducts and cooling, crossovers, and a foot tunnel's night closing. Prices are on mouse-over.
+    /// </summary>
+    public sealed partial class RoadInspector
+    {
+        /// <summary>Night closings offered for a foot or cycle tunnel, minutes of the day; the first is none.</summary>
+        static readonly (int from, int to)[] NightHours = { (0, 0), (22 * 60, 6 * 60), (0, 5 * 60) };
+
+        /// <summary>Most entrances the card lists: the nearest ones.</summary>
+        const int EntrancesShown = 4;
+
+        /// <summary>A tunnel without cars: a railway's, a tramway's, a foot tunnel's.</summary>
+        void FillLineTunnel(EntityManager em, Entity segment, float3 at, InspectView view)
+        {
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.UnitOf(em, segment);
+            if (tunnel == null) return;
+            InspectTarget shown = m_Shown;
+            // TRANSLATORS: A text in the road inspector, beside the underground icon. {0} is a length
+            view.Section(IconKind.Underground, Translations.T("Tunnel {0} long", DisplayUnits.Length((tunnel.Whole ?? tunnel).Length)));
+            if (tunnel.UnderConstruction)
+            {
+                view.Note(Translations.T("The tunnel is still being built."));
+                return;
+            }
+
+            long nowMs = NowMs(em);
+            bool shut = false;
+            int daysLeft = 0;
+            foreach (Entity e in tunnel.Segments)
+            {
+                shut |= em.GetComponentData<RoadTunnel>(e).ClosedByFire;
+                if (em.HasComponent<RoadWorks>(e)) daysLeft = math.max(daysLeft, em.GetComponentData<RoadWorks>(e).DaysLeft(nowMs));
+            }
+
+            if (shut) view.Row(IconKind.Warning, Translations.T("Closed: something went wrong inside."), null, FactTone.Bad);
+            // TRANSLATORS: A row in a panel in the road inspector, beside the construction icon. {0} is the days left
+            if (daysLeft > 0) view.Row(IconKind.Construction, Translations.T("Works in the tunnel: {0} days left.", daysLeft), null, FactTone.Warning);
+            if (tunnel.Use == TunnelUse.FootCycle) FillNightHours(em, segment, at, view, shown);
+            FillTunnelRunning(em, tunnel, at, view, shown);
+            ShowTunnelRefusal(view, shown);
+        }
+
+        void FillNightHours(EntityManager em, Entity segment, float3 at, InspectView view, InspectTarget shown)
+        {
+            (int from, int to) now = (0, 0);
+            if (em.HasComponent<PathTunnelHours>(segment))
+            {
+                PathTunnelHours h = em.GetComponentData<PathTunnelHours>(segment);
+                now = (h.ShutFrom, h.ShutTo);
+            }
+
+            VisualElement row = ButtonRow();
+            row.Add(new Icon(IconKind.Moon));
+            foreach ((int from, int to) hours in NightHours)
+            {
+                (int from, int to) = hours;
+                Button b = Ui.Plain(new Button(() => SendTunnel(shown, new SetPathTunnelHoursCommand(at, from, to)))
+                {
+                    // TRANSLATORS: A button on a foot tunnel's card: it is not shut at night. Short text: keep the translation short too
+                    text = from == to ? Translations.T("Open all night") : Minutes(from) + "–" + Minutes(to),
+                });
+                // TRANSLATORS: A tooltip on a foot tunnel's card. {0} and {1} are times of the day
+                b.tooltip = from == to ? Translations.T("Open day and night") : Translations.T("Shut from {0} to {1}", Minutes(from), Minutes(to));
+                b.SetSelected(from == to ? now.from == now.to : now == hours);
+                row.Add(b);
+            }
+
+            view.Add(row);
+            static string Minutes(int minute) => (minute / 60).ToString("00", CultureInfo.InvariantCulture) + ":" + (minute % 60).ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Its upkeep, equipment, entrances and what can be added: the same for every use.</summary>
+        void FillTunnelRunning(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown)
+        {
+            TunnelRules rules = TunnelRules.Current;
+            long today = GameCalendar.DayNumber(NowMs(em)), upkeep = 0;
+            bool hot = false;
+            foreach (Entity e in tunnel.Segments)
+            {
+                upkeep += em.GetComponentData<RoadTunnel>(e).UpkeepPerYearCents;
+                hot |= TunnelRunning.Of(em, e).Hot;
+            }
+
+            // TRANSLATORS: A row on a tunnel's card, beside the money icon. {0} is an amount of money
+            if (upkeep > 0) view.Row(IconKind.Money, Translations.T("Upkeep {0} a year", Cents(upkeep)));
+            if (hot) view.Row(IconKind.Temperature, Translations.T("Hot inside: it wears out faster. Cooling would help."), null, FactTone.Warning);
+            FillRenewal(em, tunnel, at, view, shown, rules, today);
+            FillEntrances(em, tunnel, at, view, shown, rules);
+            FillAdditions(em, tunnel, at, view, shown, rules);
+        }
+
+        void FillRenewal(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules, long today)
+        {
+            int life = rules.For(tunnel.Use).RenewalYears;
+            TunnelOperationsSystem.Equipment(em, tunnel, rules, out long oldest, out long cents);
+            if (life <= 0 || cents <= 0 || oldest == 0) return;
+            double age = TunnelRenewal.AgeYears(oldest, today);
+            bool half = TunnelOperationsSystem.HalfOpen(em, tunnel);
+            // TRANSLATORS: A tooltip on a tunnel's card about renewing its lights, fans and signals. {0} is an amount of money; {1} is a number of days
+            string price = Translations.T("{0}, {1} days.", Cents(cents), TunnelRenewal.Days(rules, tunnel.Length, half))
+                + " " + (half ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile."));
+            // TRANSLATORS: A row on a tunnel's card: its lights, fans, pumps and signals. {0} is their age in years; {1} is how many years they last
+            view.Row(IconKind.Settings, Translations.T("Equipment {0} years old, lasts {1}", age.ToString("0", CultureInfo.InvariantCulture), life), null,
+                age >= life ? FactTone.Bad : age >= life - 2 ? FactTone.Warning : FactTone.Normal);
+            VisualElement row = ButtonRow();
+            long planned = TunnelOperationsSystem.PlannedRenewal(em, tunnel);
+            if (planned != 0)
+            {
+                // TRANSLATORS: On a tunnel's card. {0} is a number of days
+                row.Add(Ui.Raw(Translations.T("Renewed in {0} days", Math.Max(0, planned - today))));
+                // TRANSLATORS: A button on a tunnel's card. Short text: keep the translation short too
+                row.Add(Ui.Button("Cancel the renewal", () => SendTunnel(shown, new PlanTunnelRenewalCommand(at, PlanTunnelRenewalCommand.Cancel))));
+            }
+            else
+            {
+                // TRANSLATORS: A button on a tunnel's card. Short text: keep the translation short too
+                Button now = Ui.Button("Renew now", () => SendTunnel(shown, new PlanTunnelRenewalCommand(at, 0)));
+                now.tooltip = price;
+                row.Add(now);
+                int due = (int)Math.Min(PlanTunnelRenewalCommand.MaxDays, Math.Ceiling((life - age) * TunnelRenewal.DaysPerYear));
+                if (due > 0)
+                {
+                    // TRANSLATORS: A button on a tunnel's card: its equipment is renewed when it is worn out. Short text: keep the translation short too
+                    Button later = Ui.Button("Renew when due", () => SendTunnel(shown, new PlanTunnelRenewalCommand(at, due)));
+                    // TRANSLATORS: A tooltip on a tunnel's card. {0} is a number of days
+                    later.tooltip = Translations.T("In {0} days.", due) + " " + price;
+                    row.Add(later);
+                }
+            }
+
+            view.Add(row);
+        }
+
+        void FillEntrances(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules)
+        {
+            List<TunnelOperationsSystem.Entrance> entrances = TunnelOperationsSystem.Entrances(em, new List<TunnelOperationsSystem.Tunnel> { tunnel }, rules, slowOnly: false);
+            entrances.Sort((a, b) => math.distancesq(a.At, at).CompareTo(math.distancesq(b.At, at)));
+            for (int i = 0; i < entrances.Count && i < EntrancesShown; i++)
+            {
+                TunnelOperationsSystem.Entrance e = entrances[i];
+                string name = Translations.T(TunnelPortals.Name(e.Kind == TunnelPortalKind.Auto ? TunnelPortalKind.Headwall : e.Kind));
+                if (e.Hood > 0f) name += " " + DisplayUnits.Length(e.Hood);
+                // TRANSLATORS: A warning on a tunnel's card, after the kind of entrance. {0} and {1} are speeds; a hood is a long roof before the entrance, {2} its length
+                view.Row(IconKind.Underground, e.SlowKmh > 0f ? name + ". " + Translations.T("Trains slow from {0} to {1}: a hood of {2} lets them run on.",
+                    DisplayUnits.Speed(e.LineKmh), DisplayUnits.Speed(e.SlowKmh), DisplayUnits.Length(e.NeedsHood)) : name, null, e.SlowKmh > 0f ? FactTone.Warning : FactTone.Normal);
+                VisualElement row = ButtonRow();
+                for (TunnelPortalKind kind = TunnelPortalKind.Headwall; kind <= TunnelPortalKind.Arch; kind++)
+                {
+                    if (kind == TunnelPortalKind.VentedHood) continue; // a long hood is always vented
+                    TunnelPortalKind built = kind;
+                    float hood = 0f;
+                    bool present = e.Kind == kind || kind == TunnelPortalKind.Hood && e.Kind == TunnelPortalKind.VentedHood;
+                    string problem = TunnelOperationsSystem.PriceEntrance(em, e, rules, ref built, ref hood, out long cents, out int days);
+                    if (problem != null && !present) continue; // not for what runs here, or works are under way
+                    TunnelPortalKind choice = kind;
+                    float3 where = e.At;
+                    Button b = GlyphButton(Hud.EntranceIcon(kind), () => SendTunnel(shown, new SetTunnelEntranceCommand(where, choice)));
+                    b.SetSelected(present);
+                    b.SetEnabled(problem == null);
+                    // TRANSLATORS: A tooltip on a tunnel's card. {0} is what is built, such as a kind of entrance; {1} is an amount of money; {2} is a number of days
+                    b.tooltip = problem != null ? Translations.T(TunnelPortals.Name(kind)) : Translations.T("{0}: {1}, {2} days.", Translations.T(TunnelPortals.Name(built)), Cents(cents), days);
+                    row.Add(b);
+                }
+
+                if (row.childCount > 0) view.Add(row);
+            }
+        }
+
+        /// <summary>Ducts, cooling and a crossover, where they can still be added.</summary>
+        void FillAdditions(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules)
+        {
+            if (!TunnelTraffic.Trains(tunnel.Use)) return;
+            VisualElement row = ButtonRow();
+            foreach (TunnelFittings each in new[] { TunnelFittings.ReliefDucts, TunnelFittings.Cooling })
+            {
+                TunnelFittings fitting = each;
+                bool fitted = (tunnel.Built.Fittings & fitting) != 0;
+                string problem = TunnelOperationsSystem.PriceFittings(em, tunnel, fitting, rules, out long cents, out int days);
+                if (problem != null && !fitted) continue;
+                Button b = GlyphButton(Hud.FittingIcon(fitting), () => SendTunnel(shown, new FitTunnelCommand(at, fitting)));
+                b.SetSelected(fitted);
+                b.SetEnabled(problem == null);
+                // TRANSLATORS: What can be fitted to a railway tunnel: openings that let air across between its two bores. Short text: keep the translation short too
+                string name = fitting == TunnelFittings.ReliefDucts ? Translations.T("Ducts between the bores")
+                    // TRANSLATORS: What can be fitted to a railway tunnel. Short text: keep the translation short too
+                    : Translations.T("Cooling");
+                b.tooltip = problem != null ? name : Translations.T("{0}: {1}, {2} days.", name, Cents(cents), days);
+                row.Add(b);
+            }
+
+            TunnelCrossoverPlan plan = RoadNetworkEditor.PlanTunnelCrossover(em, at);
+            if (plan.Valid)
+            {
+                Button b = GlyphButton("os-track-gauntlet", () => SendTunnel(shown, new BuildTunnelCrossoverCommand(at)));
+                // TRANSLATORS: What can be built in a railway tunnel: switches between its two tracks. Short text: keep the translation short too
+                b.tooltip = Translations.T("{0}: {1}, {2} days.", Translations.T("Crossover between the tracks"), Cents(plan.TotalCents), plan.Days) + " " + Translations.T("It is closed meanwhile.");
+                row.Add(b);
+            }
+
+            if (row.childCount > 0) view.Add(row);
+        }
+
+        /// <summary>Why the last command sent from this card did nothing.</summary>
+        void ShowTunnelRefusal(InspectView view, InspectTarget shown)
+        {
+            if (m_Sent == null || !m_SentFor.Same(shown)) return;
+            string refusal = SentCommands.Result(m_Sent) switch
+            {
+                SetTunnelDangerousGoodsCommand c => c.Refusal,
+                CloseTunnelForWorksCommand c => c.Refusal,
+                PlanTunnelRenewalCommand c => c.Refusal,
+                SetTunnelEntranceCommand c => c.Refusal,
+                FitTunnelCommand c => c.Refusal,
+                SetPathTunnelHoursCommand c => c.Refusal,
+                BuildTunnelCrossoverCommand c => c.Reason,
+                _ => null,
+            };
+            if (refusal != null) view.Note(Translations.T(refusal));
+        }
+
+        static VisualElement ButtonRow()
+        {
+            VisualElement row = Ui.Box("os-row", "os-inspect-row");
+            row.style.flexWrap = Wrap.Wrap;
+            return row;
+        }
+
+        static Button GlyphButton(string glyph, Action clicked)
+        {
+            Button b = Ui.Plain(new Button(clicked));
+            b.AddToClassList("os-icon-button");
+            b.Add(new Icon(glyph));
+            return b;
+        }
+
+        static string Cents(long cents) => DisplayUnits.Money(cents / 100.0);
+
+        static long NowMs(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
+        }
+    }
+}

@@ -99,13 +99,15 @@ namespace OpenSquare.Core.Underground
         /// as <see cref="TunnelDesigner.Design"/> builds it.
         /// </summary>
         public static TunnelBrief Brief(IReadOnlyList<Vector3> route, in TunnelSection section, bool rail, bool twoWayBore, bool hardShoulder,
-            Func<float, float, float> surface, Func<float, float, float> water)
+            Func<float, float, float> surface, Func<float, float, float> water, TunnelUse use = TunnelUse.Road, float speedKmh = 0f)
         {
             var brief = new TunnelBrief
             {
+                Use = use,
+                SpeedKmh = speedKmh,
                 Section = section,
                 Rail = rail,
-                TwoWayBore = twoWayBore && section.Bores < 2,
+                TwoWayBore = twoWayBore && section.Bores < 2 && section.Decks < 2,
                 HardShoulder = hardShoulder,
                 Grade = TunnelDesigner.SteepestGrade(route),
             };
@@ -230,8 +232,8 @@ namespace OpenSquare.Core.Underground
 
                     // The adit from the bore's wall to the shaft.
                     float y = w.Point.Y + CrossPassageHeight * 0.5f - 0.3f;
-                    var a = new Vector3(w.Point.X + x.X * halfWidth, y, w.Point.Z + x.Y * halfWidth);
-                    var b = new Vector3(w.Point.X + x.X * (halfWidth + ExitShaftGap), y, w.Point.Z + x.Y * (halfWidth + ExitShaftGap));
+                    var a = new Vector3(w.Point.X + x.X * section.RightFace, y, w.Point.Z + x.Y * section.RightFace);
+                    var b = new Vector3(w.Point.X + x.X * (section.RightFace + ExitShaftGap), y, w.Point.Z + x.Y * (section.RightFace + ExitShaftGap));
                     into.Add(new UndergroundVolume(owner, a, b, CrossPassageWidth * 0.5f, CrossPassageHeight * 0.5f));
                     break;
                 }
@@ -242,10 +244,13 @@ namespace OpenSquare.Core.Underground
                         break;
                     }
 
-                    for (int bore = 0; bore + 1 < section.Bores; bore++)
+                    // Between twin bores (through the service bore, where there is one), or from a single bore to its service bore.
+                    int passages = section.Bores > 1 ? section.Bores - 1 : section.HasService ? 1 : 0;
+                    for (int bore = 0; bore < passages; bore++)
                     {
                         float from = section.BoreOffset(bore) + section.OuterWidth * 0.5f;
-                        float to = section.BoreOffset(bore + 1) - section.OuterWidth * 0.5f;
+                        float to = section.Bores > 1 ? section.BoreOffset(bore + 1) - section.OuterWidth * 0.5f
+                            : section.ServiceOffset - section.ServiceOuter * 0.5f;
                         if (to - from < 0.1f)
                         {
                             continue;
@@ -270,7 +275,7 @@ namespace OpenSquare.Core.Underground
         }
 
         /// <summary>Where a stair shaft's centre is, across from the tunnel's axis (to the right).</summary>
-        public static float ExitShaftOffset(in TunnelSection section) => section.TotalWidth * 0.5f + ExitShaftGap + ExitShaftSize * 0.5f;
+        public static float ExitShaftOffset(in TunnelSection section) => section.RightFace + ExitShaftGap + ExitShaftSize * 0.5f;
 
         static void Even(IReadOnlyList<Vector3> route, float[] along, float length, int count, TunnelWorkKind kind,
             Func<float, float, float> surface, List<TunnelWork> into)

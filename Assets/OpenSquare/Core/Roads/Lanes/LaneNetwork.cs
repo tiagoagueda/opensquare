@@ -52,6 +52,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// </summary>
             public Underground.TunnelAdr DangerousGoods;
 
+            /// <summary>In a two-deck tunnel (#1679): where each carriageway runs, and the tallest vehicle let in; null for every other road.</summary>
+            public Underground.DeckLayout Decks;
+
             /// <summary>
             /// The vehicles a modal filter stops where the segment meets its start node and its
             /// end node (issue #168, <see cref="ModalFilters"/>); none for no filter.
@@ -77,6 +80,15 @@ namespace OpenSquare.Core.Roads.Lanes
 
             /// <summary>The road raised to kerbside tram stops on it, where cars and buses slow (#1562, C1); null for none.</summary>
             public List<Transit.RaisedRoad> RaisedRoads;
+
+            /// <summary>The tunnel entrances on it that trains slow down for (#1679), by shares of its length; null for none.</summary>
+            public List<Underground.SlowMouth> Mouths;
+
+            /// <summary>
+            /// The section as built where works close some of its tracks (#1679), which <see cref="Section"/> then
+            /// lacks: trains on the wrong line still find their track straight on through the works. Null otherwise.
+            /// </summary>
+            public CrossSection Built;
         }
 
         public sealed class Node
@@ -227,6 +239,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public Transit.TramStopShape[] StopShapes;
 
+        /// <summary>The decks of each input segment in a two-deck tunnel (#1679), null for one that is not; null when no road has them.</summary>
+        public Underground.DeckLayout[] Decks;
+
         /// <summary>The parking lanes drawn stops take on each input segment (#1403, C9, <see cref="Transit.StreetStopParking"/>), null for one without.</summary>
         public Transit.ParkingTaken[][] ParkingTaken;
 
@@ -235,6 +250,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The road raised to kerbside tram stops on each input segment (#1562), null for one without.</summary>
         public Transit.RaisedRoad[][] RaisedRoads;
+
+        /// <summary>The tunnel entrances trains slow down for on each input segment (#1679), by shares of its lanes' length, null for one without.</summary>
+        public Underground.SlowMouth[][] TunnelMouths;
 
         /// <summary>Whether tram stops stand in or beside each input segment (<see cref="NetworkInput.Segment.Stops"/>): buses do not run on along its track (#1567).</summary>
         public bool[] TramStopsIn;
@@ -275,16 +293,18 @@ namespace OpenSquare.Core.Roads.Lanes
                     continue;
                 }
 
-                float4 b = Lanes[i].Curve.BoundsXZ();
-                float dx = math.max(0f, math.max(b.x - p.x, p.x - b.z));
-                float dz = math.max(0f, math.max(b.y - p.z, p.z - b.w));
-                if (dx * dx + dz * dz > bestSq)
+                if (Lanes[i].Path == null)
                 {
-                    continue;
+                    float4 b = Lanes[i].Curve.BoundsXZ();
+                    float dx = math.max(0f, math.max(b.x - p.x, p.x - b.z));
+                    float dz = math.max(0f, math.max(b.y - p.z, p.z - b.w));
+                    if (dx * dx + dz * dz > bestSq)
+                    {
+                        continue;
+                    }
                 }
 
-                float ct = Lanes[i].Curve.ClosestT(p, 16);
-                float d = Bezier3.DistanceSqXZ(Lanes[i].Curve.Position(ct), p);
+                float d = Lanes[i].DistanceSqXZ(p, out float ct);
                 if (d < bestSq)
                 {
                     bestSq = d;

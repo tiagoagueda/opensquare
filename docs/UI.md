@@ -3078,6 +3078,8 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `press name[#n]` | Click the element with that name (or `.class`, the first shown element with that style class); `#n` the n-th button inside it (from 0) |
 | `tool id` / `option id` | Turn a HUD tool on, or pick a submenu option, opening its menu first |
 | `camera point [distance] [yaw]` | Frame the point |
+| `walk metres` | Moves the free camera that far forward along its heading (back when negative), as the forward key does: into a tunnel by its mouth, along it and round its bends. The report says the heading after it and whether the camera is in a tunnel |
+| `ride point [seconds]` | Puts the camera behind a vehicle within 150 m of where the view looks that is heading for the point (within 45 degrees of it), and follows it: a ride through a tunnel, round its bends and down and up its slopes. Waits up to so many seconds (90) for one to come by, and fails when none does. The report says what it follows, where, and how far it has to go. `key Escape` or `console follow stop` ends the ride |
 | `click point` / `rclick point` | Left or right click there |
 | `drag point point` | Press at the first, move, release at the second |
 | `key Name` | Press and release a key (Input System `Key` name, e.g. `Escape`) |
@@ -3098,6 +3100,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `economy` | The economy in one line: firms by industry and who works there, the premises firms wanted and did not find, and the demand developers build to (with the full-demand cheat: full, with no limit) |
 | `plots <point> [radius]` | The plots within the radius (150 m if left out) by zone, how many are built and free, and for a few free ones each part of a developer's daily chance, whether the ground is too steep and whether it is inside an airport; to see why nothing grows on zoned land. Never fails |
 | `asks` | The city's proposals (a loan, a fee, a line) and where each stands, and the requests to the state (asked, accepted, building, built, refused), with the state's money left this year |
+| `console command` | Runs a console command as if typed there (COMMANDS.md) and writes what it prints into the report, on one line: `console power`, `console tunnel` |
 | `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
 | `fill x z [radius]` | The fill cheat (#879, `cheat.FillBuildings` on the new-game page): the buildings within the radius (50 m) get their households and workers now, as the building card's button does |
 | `fillarea x0 z0 x1 z1` | The fill cheat over an area (#879): every building inside the rectangle between the two corners (at most 1 000 m a side) gets its households and workers now, as the toolbar's "Fill an area at once" tool does when its rectangle is dragged |

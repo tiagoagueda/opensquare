@@ -85,6 +85,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var busTracks = new Transit.BusTrack[input.Segments.Count][]; // #1558
             var raisedRoads = new Transit.RaisedRoad[input.Segments.Count][]; // #1562
             var tramStopsIn = new bool[input.Segments.Count]; // #1567
+            var tunnelMouths = new Underground.SlowMouth[input.Segments.Count][]; // #1679
             List<ArmInfo>[] sketch = SketchArms(input);
 
             // Tracks trains may run against their way beyond a crossover (#1116, LaneNetworkBuilder.WrongLine.cs).
@@ -126,6 +127,16 @@ namespace OpenSquare.Core.Roads.Lanes
 
                     bool backward = spec.Direction == LaneDirection.Backward;
                     Bezier3 curve = backward ? centre.Reversed().Offset(-offset) : centre.Offset(offset);
+                    Bezier3[] path = null;
+                    if (seg.Decks != null)
+                    {
+                        // On its deck of a two-deck tunnel (#1679): the one place a lane is put there.
+                        path = seg.Decks.Lines(seg.Curve, t0, math.max(t0, t1), offset, seg.Decks.OnUpper(i));
+                        if (backward) path = Underground.DeckLayout.Reversed(path);
+                        curve = Underground.DeckLayout.Whole(path, curve);
+                    }
+
+                    float laneLength = LengthOf(curve, path);
                     int fromOffside = FromOffside(seg.Section.Lanes, i, input.SideOf(seg), out int lanesThatWay);
                     // Bicycles off motorways; lorries out of the overtaking lane where the rules say (issue #166),
                     // and off the road or in for access only under a heavy-traffic ban (issue #167).
@@ -134,6 +145,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     // Only the road users the lane is signed for (issue #926: motorcycles only, buses only, no lorries).
                     allowed = LaneRules.Narrow(allowed, spec.Vehicles);
                     allowed = Core.Traffic.LorryBans.AllowedOn(allowed, seg.Lorries);
+                    if (seg.Decks != null) allowed = Underground.TunnelDecks.AllowedUnder(allowed, seg.Decks.HeightLimit); // #1679
                     // The lane's own limit, or its kind's on the road (issue #923); its heavy limit follows it.
                     float laneLimit = seg.Section.LaneSpeedLimit(i);
                     float laneHeavy = laneLimit == seg.Section.SpeedLimit || RoadSpeedRules.Current == null || RailSections.RailOf(seg.Section) != null
@@ -149,6 +161,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         Surface = spec.Surface,
                         Allowed = allowed,
                         AccessOnly = Core.Traffic.LorryBans.AccessOnlyOn(allowed, seg.Lorries),
+                        MaxHeight = seg.Decks != null ? seg.Decks.HeightLimit : 0f, // #1679
                         Vehicles = spec.Vehicles, // issue #926
                         Turns = spec.Turns,
                         Change = spec.Change, // issue #566
@@ -166,7 +179,8 @@ namespace OpenSquare.Core.Roads.Lanes
                         WrongLine = spec.Type == LaneType.Rail && spec.Direction != LaneDirection.Both && wrongLine.Contains((s, i)), // #1116
                         Gauntlet = Rail.TramForms.FormOf(spec.Type == LaneType.LightRail && spec.Direction == LaneDirection.Both, seg.Section.Id, spec.TramForm) == Rail.TramTrackForm.Gauntlet, // #1263, #1280
                         Curve = curve,
-                        Length = math.max(0.1f, curve.Length()),
+                        Path = path, // #1679
+                        Length = laneLength,
                         Width = spec.Width,
                         SpeedLimit = laneLimit,
                         HeavySpeedLimit = spec.Type.IsTrack() ? 0f : laneHeavy,
@@ -189,9 +203,17 @@ namespace OpenSquare.Core.Roads.Lanes
                 busTracks[s] = seg.BusTracks != null && seg.BusTracks.Count > 0 ? seg.BusTracks.ToArray() : null; // #1558
                 raisedRoads[s] = seg.RaisedRoads != null && seg.RaisedRoads.Count > 0 ? seg.RaisedRoads.ToArray() : null; // #1562
                 tramStopsIn[s] = seg.Stops != null && seg.Stops.Count > 0; // #1567
+                tunnelMouths[s] = MouthsBetween(seg.Mouths, t0, t1); // #1679
             }
 
             segmentStart[input.Segments.Count] = lanes.Count;
+            Underground.DeckLayout[] decks = null; // #1679
+            for (int s = 0; s < input.Segments.Count; s++)
+            {
+                if (input.Segments[s].Decks == null) continue;
+                decks ??= new Underground.DeckLayout[input.Segments.Count];
+                decks[s] = input.Segments[s].Decks;
+            }
 
             // ---------------------------------------------------------------- arms per node
             var nodeArms = new List<ArmInfo>[input.Nodes.Count];
@@ -399,11 +421,27 @@ namespace OpenSquare.Core.Roads.Lanes
                 Stages = stages.ToArray(),
                 SegmentLaneStart = segmentStart,
                 StopShapes = stopShapes,
+                Decks = decks, // #1679
                 ParkingTaken = parkingTaken,
                 BusTracks = busTracks, // #1558
                 RaisedRoads = raisedRoads, // #1562
                 TramStopsIn = tramStopsIn, // #1567
+                TunnelMouths = tunnelMouths, // #1679
             };
+        }
+
+        /// <summary>A segment's tunnel entrances (#1679) as shares of its lanes, which run between its trims.</summary>
+        static Underground.SlowMouth[] MouthsBetween(List<Underground.SlowMouth> mouths, float t0, float t1)
+        {
+            if (mouths == null || mouths.Count == 0) return null;
+            var on = new Underground.SlowMouth[mouths.Count];
+            for (int i = 0; i < on.Length; i++)
+            {
+                Underground.SlowMouth m = mouths[i];
+                on[i] = new Underground.SlowMouth(math.saturate((m.At - t0) / math.max(1e-6f, t1 - t0)), m.Forward, m.Speed, m.Hood);
+            }
+
+            return on;
         }
 
         /// <summary>The shape of a segment round its tram stops (#1286), clear of its turn pockets at either end; null when it keeps its own.</summary>
@@ -1138,6 +1176,7 @@ namespace OpenSquare.Core.Roads.Lanes
             bool bend = armList.Count == 2;
             bool inLine = ArmsInLine(armList);
             bool signalled = settings != null && settings.Settings.Override && settings.Settings.Control == IntersectionControl.Signal;
+            bool lights = signalled || (settings == null || !settings.Settings.Override) && SignalledByClass(armList);
             for (int t = output.Count - 1; t >= first; t--)
             {
                 NetTurn turn = output[t];
@@ -1157,8 +1196,9 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     output.RemoveAt(t);
                 }
-                else if (rule == CrossingRule.Unmarked)
+                else if (rule == CrossingRule.Unmarked || rule == CrossingRule.Auto && !lights && lanes[turn.From].Tunnel && lanes[turn.To].Tunnel)
                 {
+                    // In a tunnel no zebra of the game's own without lights (#1679): drivers do not expect one there. Those on foot look and cross.
                     turn.Type = TurnType.UnmarkedCrossing;
                     output[t] = turn;
                 }
@@ -1273,7 +1313,21 @@ namespace OpenSquare.Core.Roads.Lanes
                 return true; // They merge into the same lane.
             }
 
-            return BoxesMeet(boxA, boxB) && PolylinesCross(lineA, lineB);
+            return BoxesMeet(boxA, boxB) && !OneOverTheOther(a.Curve, b.Curve) && PolylinesCross(lineA, lineB);
+        }
+
+        /// <summary>Whether one turn runs wholly above the other with room for a vehicle: from deck to deck in a two-deck tunnel (#1679).</summary>
+        static bool OneOverTheOther(in Bezier3 a, in Bezier3 b) =>
+            math.min(a.A.y, a.D.y) - math.max(b.A.y, b.D.y) > DeckHeadroom || math.min(b.A.y, b.D.y) - math.max(a.A.y, a.D.y) > DeckHeadroom;
+
+        const float DeckHeadroom = 2.5f;
+
+        static float LengthOf(in Bezier3 curve, Bezier3[] path)
+        {
+            if (path == null) return math.max(0.1f, curve.Length());
+            float length = 0f;
+            foreach (Bezier3 piece in path) length += piece.Length();
+            return math.max(0.1f, length);
         }
 
         static bool PolylinesCross(float2[] a, float2[] b)
@@ -1556,6 +1610,19 @@ namespace OpenSquare.Core.Roads.Lanes
             major[bestA] = true;
             major[bestB] = true;
             return major;
+        }
+
+        /// <summary>Whether the game itself puts lights where these roads meet (<see cref="AutoControl"/>): three main roads or more, not on a roundabout's ring.</summary>
+        static bool SignalledByClass(List<ArmInfo> armList)
+        {
+            int main = 0;
+            foreach (ArmInfo a in armList)
+            {
+                if (RoundaboutDesign.IsRing(a.Section)) return SignalisedRingEntry(armList);
+                if (HasVehicleLanes(a.Section) && Rank(a.Section.Class) >= Rank(RoadClass.Arterial)) main++;
+            }
+
+            return main >= 3;
         }
 
         /// <summary>The game's own choice, from the classes of the roads that meet.</summary>
