@@ -1291,6 +1291,7 @@ msgstr "لا توجد اتفاقية بهذا الرقم."
 #: Assets/OpenSquare/Commands/AirportCommands.cs
 #: Assets/OpenSquare/Commands/AtcCommands.cs
 #: Assets/OpenSquare/Commands/BlueprintEarth.cs
+#: Assets/OpenSquare/Commands/CanalTunnelCommands.cs
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
 #: Assets/OpenSquare/Commands/ExpropriationCommands.cs
 #: Assets/OpenSquare/Commands/FerryCommands.cs
@@ -1396,6 +1397,7 @@ msgstr "الغش والعروض التوضيحية وأحداث السيناري
 #: Assets/OpenSquare/Commands/DrivingSideCommands.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
 #: Assets/OpenSquare/Commands/StationPresetCommands.cs
+#: Assets/OpenSquare/Commands/TunnelJunctionCommands.cs
 #: Assets/OpenSquare/Commands/UndoCommands.cs
 #: Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "Too late to undo: it was built too long ago."
@@ -1409,6 +1411,8 @@ msgstr "فات أوان التراجع: بُني منذ وقت طويل."
 #: Assets/OpenSquare/Commands/ClearPlatformsCommand.cs
 #: Assets/OpenSquare/Commands/DrivingSideCommands.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
+#: Assets/OpenSquare/Commands/TunnelHallCommands.cs
+#: Assets/OpenSquare/Commands/TunnelJunctionCommands.cs
 #: Assets/OpenSquare/Commands/UndoCommands.cs
 #: Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "Nothing of it is left to undo."
@@ -1843,6 +1847,7 @@ msgstr "هذا المقطع العرضي غير صالح."
 #: Assets/OpenSquare/Commands/TerritoryCommands.cs
 #: Assets/OpenSquare/Commands/WaterworksCommands.cs
 #: Assets/OpenSquare/Simulation/Disasters/DisasterSession.cs
+#: Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs
 #: Assets/OpenSquare/Simulation/Utilities/RiverFloodSession.cs
 #: Assets/OpenSquare/Simulation/Zoning/IrrigationSession.cs
 #: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
@@ -2309,6 +2314,15 @@ msgstr "لم يعد هذا الدوّار حلقة كاملة: يجب إزالت
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "A road here would have to move too far to reach the smaller ring."
 msgstr "سيحتاج طريق هنا إلى التحرك مسافة كبيرة جداً ليصل إلى الحلقة الأصغر."
+
+#. why a roundabout in a tunnel cannot be built here
+#: Assets/OpenSquare/Commands/JunctionCommands.cs
+msgid "A tunnel here would be too steep to meet the ring."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/JunctionCommands.cs
+msgid "The ground does not allow a roundabout here."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/LandSaleCommands.cs
 msgid "Only a building the municipality owns, outside its social housing, can be sold."
@@ -2841,6 +2855,11 @@ msgstr "لا يوجد حي كهذا."
 msgid "No parking yet."
 msgstr "لا مواقف سيارات بعد."
 
+#. Why hours cannot be set: no tunnel for walking or cycling is near the chosen point.
+#: Assets/OpenSquare/Commands/PathTunnelCommands.cs
+msgid "There is no foot or cycle tunnel there."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/PeopleCommands.cs
 msgid "Filling buildings is a cheat: turn it on when starting the game."
 msgstr "ملء المباني نوع من الغش: يجب تفعيله عند بدء اللعبة."
@@ -3338,6 +3357,7 @@ msgstr "لا توجد قاعدة طائرات مائية هناك."
 
 #: Assets/OpenSquare/Commands/SeaplanePartCommands.cs
 #: Assets/OpenSquare/Commands/StreetStopCommands.cs
+#: Assets/OpenSquare/Commands/TunnelHallCommands.cs
 #: Assets/OpenSquare/Commands/UndoNetworkBuilds.cs
 msgid "A line uses it now: remove the line first."
 msgstr "يستخدمه خط الآن: يجب إزالة الخط أولًا."
@@ -3716,9 +3736,14 @@ msgid "There is no road tunnel there."
 msgstr "لا يوجد نفق طرق هناك."
 
 #: Assets/OpenSquare/Commands/TunnelCommands.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "The tunnel is still being built."
 msgstr "النفق لا يزال قيد الإنشاء."
+
+#: Assets/OpenSquare/Commands/TunnelCommands.cs
+msgid "There is no tunnel there."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/TunnelCommands.cs
 msgid "A tunnel with one lane each way cannot stay half open."
@@ -3727,6 +3752,28 @@ msgstr "لا يمكن لنفق بحارة واحدة في كل اتجاه أن �
 #: Assets/OpenSquare/Commands/TunnelCommands.cs
 msgid "Works take no time here: the tunnel stays open."
 msgstr "لا تستغرق الأشغال وقتًا هنا: يبقى النفق مفتوحًا."
+
+#: Assets/OpenSquare/Commands/TunnelCommands.cs
+msgid "That cannot happen in this tunnel."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/TunnelHallCommands.cs
+#: Assets/OpenSquare/Commands/TunnelRunningCommands.cs
+msgid "The city cannot pay for that."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/TunnelJunctionCommands.cs
+msgid "The city cannot afford this crossover."
+msgstr ""
+
+#. why an undo did nothing
+#: Assets/OpenSquare/Commands/TunnelJunctionCommands.cs
+msgid "The roundabout has changed since it was built."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/TunnelRunningCommands.cs
+msgid "There is no tunnel entrance there."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/UndoCommands.cs
 #: Assets/OpenSquare/Commands/ZoningCommands.cs
@@ -6756,11 +6803,13 @@ msgstr "جفاف بالغ الشدة"
 #. Console output in the coastal flood console. Short text: keep the translation short too
 #. Console output in the disease console. Short text: keep the translation short too
 #. A text in the path tools hud, beside the transport icon. Short text: keep the translation short too
+#. Beside the choice of which stations of a monorail lie below ground. Short texts: keep the translations short too
 #: Assets/OpenSquare/Core/Disasters/Drought.cs
 #: Assets/OpenSquare/Core/Utilities/ReservoirIntakes.cs
 #: Assets/OpenSquare/UI/Console/CoastalFloodConsole.cs
 #: Assets/OpenSquare/UI/Console/DiseaseConsole.cs
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Robotaxi.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
 msgid "none"
 msgstr "لا شيء"
 
@@ -16121,7 +16170,9 @@ msgid "Girder"
 msgstr "عارضة"
 
 #. A text in the build problem text. Short text: keep the translation short too
+#. A kind of tunnel entrance: a stone or concrete arch. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
 msgid "Arch"
 msgstr "قوس"
 
@@ -17837,6 +17888,48 @@ msgstr "لا توجد شبكة مائية."
 msgid "Unknown boat type."
 msgstr "نوع قارب غير معروف."
 
+#: Assets/OpenSquare/Core/Shipping/CanalTunnels.cs
+msgid "Unknown class of canal boat."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Shipping/CanalTunnels.cs
+msgid "A canal tunnel needs two ends."
+msgstr ""
+
+#. Why a canal tunnel cannot be dug.
+#: Assets/OpenSquare/Core/Shipping/CanalTunnels.cs
+msgid "A canal tunnel starts and ends in water: dig the canal up to the hill first."
+msgstr ""
+
+#. Why a canal tunnel cannot be dug.
+#: Assets/OpenSquare/Core/Shipping/CanalTunnels.cs
+msgid "The water is not at the same height at both ends: a lock outside has to level it."
+msgstr ""
+
+#. Why a canal tunnel cannot be dug.
+#: Assets/OpenSquare/Core/Shipping/CanalTunnels.cs
+msgid "A canal tunnel cannot turn so sharply."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Shipping/CanalTunnels.cs
+msgid "The tunnel would be too long."
+msgstr ""
+
+#. Why a canal tunnel cannot be dug.
+#: Assets/OpenSquare/Core/Shipping/CanalTunnels.cs
+msgid "There is no hill to go through here: dig an open canal."
+msgstr ""
+
+#. Why a canal tunnel cannot be dug.
+#: Assets/OpenSquare/Core/Shipping/CanalTunnels.cs
+msgid "The water ends too far from the hill: dig the canal closer first."
+msgstr ""
+
+#. Why a canal tunnel cannot be dug.
+#: Assets/OpenSquare/Core/Shipping/CanalTunnels.cs
+msgid "A tunnel this long must be wide enough for two boats."
+msgstr ""
+
 #. A name or label in the climate catalog. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Sky/ClimateCatalog.cs
 msgid "Temperate"
@@ -19036,6 +19129,11 @@ msgstr "غير منحدر بما يكفي لقطار مائل: الترام يف
 msgid "The street must climb all the way up."
 msgstr "يجب أن يصعد الشارع على طول الطريق."
 
+#. why a funicular cannot be built: its track, cut into the hill or in a tunnel, would go down somewhere on the way up.
+#: Assets/OpenSquare/Core/Transit/Funiculars.cs
+msgid "The track must climb all the way up."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/Funiculars.cs
 msgid "Too steep for this funicular."
 msgstr "شديد الانحدار لهذا القطار المائل."
@@ -19293,6 +19391,21 @@ msgstr "منعطف حاد جداً للقطار الأحادي: يجب إبعا�
 #: Assets/OpenSquare/Core/Transit/Monorails.cs
 msgid "The line turns back on itself."
 msgstr "الخط يرتد على نفسه."
+
+#. Why a monorail whose cars hang from the beam cannot have its first or last station below ground.
+#: Assets/OpenSquare/Core/Transit/MonorailTunnels.cs
+msgid "A suspended monorail turns on a loop beyond its end stations: those stay above ground."
+msgstr ""
+
+#. Why a monorail cannot run between two stations of which one or both lie below ground: one lies too far below the other.
+#: Assets/OpenSquare/Core/Transit/MonorailTunnels.cs
+msgid "Too steep for the trains between these stations: one lies too far below the other."
+msgstr ""
+
+#. Why a monorail cannot go into a tunnel between two of its stations.
+#: Assets/OpenSquare/Core/Transit/MonorailTunnels.cs
+msgid "The stations are too close together to get down into a tunnel between them."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Monorails.cs
 msgid "A monorail needs at least two stations."
@@ -20757,12 +20870,12 @@ msgid "Too deep to dig from the surface."
 msgstr "عميق جداً للحفر من السطح."
 
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs
-msgid "Too little ground above for a boring machine."
-msgstr "الأرض فوقه قليلة جداً على آلة حفر الأنفاق."
-
-#: Assets/OpenSquare/Core/Underground/DigPlanner.cs
 msgid "Too little ground under the water for a boring machine."
 msgstr "الأرض تحت الماء قليلة جداً على آلة حفر الأنفاق."
+
+#: Assets/OpenSquare/Core/Underground/DigPlanner.cs
+msgid "Too little ground above for a boring machine."
+msgstr "الأرض فوقه قليلة جداً على آلة حفر الأنفاق."
 
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs
 msgid "Blasting needs rock all the way; this route runs through soil."
@@ -20792,9 +20905,39 @@ msgstr "يحتاج النفق المغمور إلى أن يستقر أعمق، �
 msgid "Too deep under the bed to dredge a trench for an immersed tube."
 msgstr "عميق جداً تحت القاع لجرف خندق لنفق مغمور."
 
+#. Why a tunnel cannot be built from boxes sunk to the sea floor
+#: Assets/OpenSquare/Core/Underground/DigPlanner.cs
+msgid "The water is too deep for an immersed tube."
+msgstr ""
+
+#. Why a floating tunnel (a tube hanging in the water) cannot be built
+#: Assets/OpenSquare/Core/Underground/DigPlanner.cs
+msgid "A floating tunnel is for water too deep for the other methods."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs
 msgid "Part of the route is above the ground."
 msgstr "جزء من المسار فوق الأرض."
+
+#. Why a floating tunnel (a tube hanging in the water) cannot be built
+#: Assets/OpenSquare/Core/Underground/DigPlanner.cs
+msgid "Too near the surface: ships must pass over a floating tunnel."
+msgstr ""
+
+#. Why a floating tunnel (a tube hanging in the water) cannot be built
+#: Assets/OpenSquare/Core/Underground/DigPlanner.cs
+msgid "Nothing of this route floats: it runs in the bed."
+msgstr ""
+
+#. Why a floating tunnel (a tube hanging in the water) cannot be built. The bed is the sea floor
+#: Assets/OpenSquare/Core/Underground/DigPlanner.cs
+msgid "Too long just over or in the bed; a floating tunnel needs a steeper shore."
+msgstr ""
+
+#. Why a floating tunnel cannot be held by cables to the sea floor. Floats: pontoons at the surface
+#: Assets/OpenSquare/Core/Underground/DigPlanner.cs
+msgid "The water is too deep for cables; hang it from floats."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs
 msgid "Cut and cover"
@@ -20808,6 +20951,11 @@ msgstr "آلة حفر الأنفاق"
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs
 msgid "Immersed tube"
 msgstr "نفق مغمور"
+
+#. A name or label in the dig planner: a tube hanging in deep water. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/DigPlanner.cs
+msgid "Floating tunnel"
+msgstr ""
 
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs
 msgid "Drill and blast"
@@ -20851,6 +20999,26 @@ msgstr "صخر لين"
 msgid "Hard rock"
 msgstr "صخر صلب"
 
+#. why a roundabout in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/RoundaboutCaverns.cs
+msgid "Under water a roundabout needs thick rock over it. Go deeper, or build it under land."
+msgstr ""
+
+#. why a roundabout in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/RoundaboutCaverns.cs
+msgid "There is too little ground over the roundabout. Go deeper."
+msgstr ""
+
+#. why a roundabout in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/RoundaboutCaverns.cs
+msgid "There is too little rock over the roundabout. Go deeper."
+msgstr ""
+
+#. why a roundabout in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/RoundaboutCaverns.cs
+msgid "The ground is too soft for a roundabout this deep. Stay close to the surface, or go down to rock."
+msgstr ""
+
 #. A name or label in the tunnel construction. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Underground/TunnelConstruction.cs
 msgid "setting up"
@@ -20878,9 +21046,167 @@ msgstr "جارٍ التشطيب"
 msgid "open"
 msgstr "مفتوح"
 
+#. why a railway crossover cavern between two tunnel bores cannot be built here
+#: Assets/OpenSquare/Core/Underground/TunnelCrossovers.cs
+msgid "The ground here does not hold a cavern this wide. Try where there is more rock over the tunnel."
+msgstr ""
+
+#. Why a tunnel cannot be built. Two decks: one carriageway over the other, each with little height
+#: Assets/OpenSquare/Core/Underground/TunnelDecks.cs
+msgid "Two decks are too low for buses and trams."
+msgstr ""
+
+#. Why a tunnel cannot be built. A divided road keeps its two directions apart
+#: Assets/OpenSquare/Core/Underground/TunnelDecks.cs
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Only a divided road can have one carriageway over the other."
+msgstr ""
+
+#. Why a tunnel cannot be built. At each end of a tunnel with two decks, the carriageway above has to come down beside the one below
+#: Assets/OpenSquare/Core/Underground/TunnelDecks.cs
+msgid "Too short or too steep for two decks: the upper carriageway has no room to come down beside the lower one."
+msgstr ""
+
+#. On a road tunnel with little height. {0} is a height, "2.8 m"
+#: Assets/OpenSquare/Core/Underground/TunnelDecks.cs
+#, csharp-format
+msgid "Vehicles up to {0} high: no lorries or buses."
+msgstr ""
+
+#. On a road tunnel with little height. {0} is a height, "3.5 m"
+#: Assets/OpenSquare/Core/Underground/TunnelDecks.cs
+#, csharp-format
+msgid "Vehicles up to {0} high: no lorries."
+msgstr ""
+
+#. Why a road cannot be built. Two decks: one carriageway over the other, in the same tunnel
+#: Assets/OpenSquare/Core/Underground/TunnelDecks.cs
+msgid "No junction inside a tunnel with two decks."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Underground/TunnelDesigner.cs
 msgid "No dig method can build this tunnel here."
 msgstr "لا توجد طريقة حفر يمكنها بناء هذا النفق هنا."
+
+#. Why a tunnel cannot be built. A service bore is a small extra tunnel beside the main ones, for rescue and maintenance
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Only roads and railways have a service bore."
+msgstr ""
+
+#. Why a tunnel cannot be built. A service bore is a small extra tunnel beside the main ones
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "A floating tunnel has no service bore."
+msgstr ""
+
+#. Why a tunnel cannot be built. The passage is for rescue and maintenance, between the two halves of a concrete box
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "A box has its service passage between two cells; build twin bores."
+msgstr ""
+
+#. Why a tunnel cannot be built. A shared box is one wide concrete box carrying a road and a railway side by side
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "A shared box is made by adding a line beside a tunnel built as a box."
+msgstr ""
+
+#. Why a tunnel cannot be built. Two decks: one carriageway over the other
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Two decks need a bored tunnel or a box."
+msgstr ""
+
+#. Why a tunnel cannot be built. A flat arch is a wide tunnel with a low curved roof
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "A flat arch is blasted in rock."
+msgstr ""
+
+#. Why a tunnel cannot be built. A flat arch is a wide tunnel with a low curved roof
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Too wide for a flat arch; build twin bores."
+msgstr ""
+
+#. A form of tunnel: bores for the road or track alone. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Plain bores"
+msgstr ""
+
+#. A form of tunnel with a small extra bore for rescue and maintenance. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "With a service bore"
+msgstr ""
+
+#. A form of tunnel: one wide box with a road and a railway side by side. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Shared box"
+msgstr ""
+
+#. A form of tunnel: one carriageway over the other. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Two decks"
+msgstr ""
+
+#. A form of tunnel: wide, with a low curved roof. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Flat arch"
+msgstr ""
+
+#. The form of a tunnel is left to the game. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Form as the rules suggest"
+msgstr ""
+
+#. What holds a floating tunnel in place. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Cables to the sea floor"
+msgstr ""
+
+#. What holds a floating tunnel in place. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Floats at the surface"
+msgstr ""
+
+#. What holds a floating tunnel in place is left to the game. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "Mooring by the depth of the water"
+msgstr ""
+
+#. Shown with the choice of a floating tunnel, a tube hanging in deep water
+#: Assets/OpenSquare/Core/Underground/TunnelForms.cs
+msgid "No floating tunnel has ever been built."
+msgstr ""
+
+#. why a bus or tram stop in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/TunnelHalls.cs
+msgid "The tunnel is too steep here for a stop."
+msgstr ""
+
+#. why a bus or tram stop in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/TunnelHalls.cs
+msgid "The tunnel bends too much here for a stop."
+msgstr ""
+
+#. why a bus or tram stop in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/TunnelHalls.cs
+msgid "Under water a stop has no way up to a street. Build it under land."
+msgstr ""
+
+#. why platforms in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/TunnelHalls.cs
+msgid "Under water platforms need thick rock over them."
+msgstr ""
+
+#. why platforms in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/TunnelHalls.cs
+msgid "There is too little ground over the tunnel here for platforms."
+msgstr ""
+
+#. why platforms in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/TunnelHalls.cs
+msgid "There is too little rock over the tunnel here for platforms."
+msgstr ""
+
+#. why platforms in a tunnel cannot be built here
+#: Assets/OpenSquare/Core/Underground/TunnelHalls.cs
+msgid "The ground is too soft here for platforms this deep."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Underground/TunnelHazards.cs
 msgid "all dangerous goods allowed"
@@ -20923,6 +21249,21 @@ msgstr "حريق شاحنة"
 msgid "Major fire"
 msgstr "حريق كبير"
 
+#. A small fire on a train in a tunnel. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelHazards.cs
+msgid "Train fire"
+msgstr ""
+
+#. Air leaked into a vacuum tube, in which pods run without air. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelHazards.cs
+msgid "Air leak"
+msgstr ""
+
+#. A tunnel's old equipment (fans, pumps, signals) failed. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelHazards.cs
+msgid "Equipment failure"
+msgstr ""
+
 #. A name or label in the tunnel fires. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Underground/TunnelHazards.cs
 msgid "No fire"
@@ -20936,6 +21277,64 @@ msgstr "صندوق تقاطع نفق"
 msgid "Tunnel junction cavern"
 msgstr "كهف تقاطع نفق"
 
+#: Assets/OpenSquare/Core/Underground/TunnelMouths.cs
+msgid "This tunnel cannot have that kind of entrance."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Underground/TunnelMouths.cs
+msgid "That hood is too short or too long."
+msgstr ""
+
+#. A kind of tunnel entrance: a plain concrete wall. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
+msgid "Straight wall"
+msgstr ""
+
+#. A kind of tunnel entrance: the tube is cut along the slope of the hill. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
+msgid "Cut along the slope"
+msgstr ""
+
+#. A kind of tunnel entrance: a short collar in a rock face. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
+msgid "In the rock face"
+msgstr ""
+
+#. A kind of tunnel entrance: a flat-roofed box at the end of a ramp. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
+msgid "Box and ramp"
+msgstr ""
+
+#. A kind of tunnel entrance: screens over the road that dim the daylight for drivers. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
+msgid "Daylight screens"
+msgstr ""
+
+#. A kind of tunnel entrance: a long roof before it, so fast trains push the air in gradually. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
+msgid "Hood for fast trains"
+msgstr ""
+
+#. A kind of tunnel entrance: a long roof with openings along it, for fast trains. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
+msgid "Vented hood for fast trains"
+msgstr ""
+
+#. A kind of tunnel entrance: trams go down a ramp in the middle of a street. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
+msgid "Ramp in the street"
+msgstr ""
+
+#. A kind of tunnel entrance: a vacuum tube passes through a sealed ring in the wall. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
+msgid "Sealed collar"
+msgstr ""
+
+#. The kind of tunnel entrance is left to the game. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelPortals.cs
+msgid "Entrance as the site suggests"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Underground/TunnelSafety.cs
 msgid "Longer than the rules allow for a road tunnel."
 msgstr "أطول مما تسمح به القواعد لنفق طرقي."
@@ -20944,9 +21343,31 @@ msgstr "أطول مما تسمح به القواعد لنفق طرقي."
 msgid "Too long for traffic both ways in one bore; build twin bores."
 msgstr "طويل جداً لحركة مرور في الاتجاهين في نفق واحد؛ يجب بناء نفقين متوازيين."
 
+#. Why a tunnel cannot be built; the second is for one of trams, buses, or people on foot and bicycles.
 #: Assets/OpenSquare/Core/Underground/TunnelSafety.cs
 msgid "Too steep for a road tunnel."
 msgstr "شديد الانحدار لنفق طرقي."
+
+#. Why a tunnel cannot be built; the second is for one of trams, buses, or people on foot and bicycles.
+#: Assets/OpenSquare/Core/Underground/TunnelSafety.cs
+msgid "Too steep inside the tunnel."
+msgstr ""
+
+#. Why a tunnel cannot be built. Relief ducts let the air pushed by trains across from one bore to the other
+#: Assets/OpenSquare/Core/Underground/TunnelSafety.cs
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "Relief ducts join the twin bores of a fast railway."
+msgstr ""
+
+#. Why a tunnel cannot be built
+#: Assets/OpenSquare/Core/Underground/TunnelSafety.cs
+msgid "Cooling pipes are for railway tunnels."
+msgstr ""
+
+#. Why a tunnel cannot be built: the player picked an entrance made for other traffic
+#: Assets/OpenSquare/Core/Underground/TunnelSafety.cs
+msgid "That entrance does not suit what runs in this tunnel."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Underground/TunnelWorks.cs
 msgid "Tunnel ventilation shaft"
@@ -21293,6 +21714,11 @@ msgstr "جزء قاعدة الطائرات المائية"
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the seaplane line"
 msgstr "خط الطائرات المائية"
+
+#. A text in the undo button's mouse-over: what undo takes back (#1679), a bus or tram stop or rescue platforms dug inside a tunnel. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the platforms in the tunnel"
+msgstr ""
 
 #. A text in the undo button's mouse-over: what undo takes back (#702), here painted ground or a paved square
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
@@ -23744,6 +24170,12 @@ msgstr "النقر حيث يبدأ الطريق. النقر المزدوج عل�
 msgid "{0}, {1} across."
 msgstr "{0}، بعرض {1}."
 
+#. A text in the road tool, about a roundabout placed in a tunnel. {0} is a length
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "{0} below the ground."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Click a junction, a road or open ground."
 msgstr "النقر على تقاطع أو طريق أو أرض مفتوحة."
@@ -23982,6 +24414,24 @@ msgstr "سكة حديد تابعة للدولة: الدولة وحدها تبن�
 msgid "Click to draw it, then ask the state for it."
 msgstr "النقر لرسمه، ثم الطلب من الدولة."
 
+#. A text in the road tool. {0} is a kind of tunnel entrance, such as "straight wall"
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "Entrances: {0}."
+msgstr ""
+
+#. A text in the road tool. {0} and {1} are kinds of tunnel entrance, at its start and at its end
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "Entrances: {0} and {1}."
+msgstr ""
+
+#. A warning in the road tool before a railway tunnel is built. A hood is a long roof before the entrance. {0} is a speed; {1} is a length
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "Trains must slow to {0} at an entrance: a hood of {1} lets them run on."
+msgstr ""
+
 #. A text in the road tool. {0} is the jet fan pairs
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
@@ -24035,6 +24485,7 @@ msgstr "مقفل: {0}."
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Simulation/Freight/FreightQueries.Checks.cs
+#: Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
@@ -26519,6 +26970,36 @@ msgstr ""
 msgid "Something was built where the track lay."
 msgstr "بُني شيء في المكان الذي كانت فيه السكة."
 
+#. why a railway crossover cannot be built here
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.TunnelCrossovers.cs
+msgid "There is no railway tunnel with two tracks here."
+msgstr ""
+
+#. why a railway crossover cannot be built here
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.TunnelCrossovers.cs
+msgid "This kind of track has no crossovers."
+msgstr ""
+
+#. why a railway crossover cannot be built here
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.TunnelCrossovers.cs
+msgid "There is a crossover here already."
+msgstr ""
+
+#. why a railway crossover cannot be built here
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.TunnelCrossovers.cs
+msgid "There is too little straight track here for a crossover."
+msgstr ""
+
+#. why a railway crossover cannot be built here
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.TunnelCrossovers.cs
+msgid "The track bends too much here for a crossover."
+msgstr ""
+
+#. why a railway crossover cannot be built here
+#: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.TunnelCrossovers.cs
+msgid "The tracks here cannot be joined."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Roads/RoadUpkeepSystem.cs
 msgid "Roads and streets"
 msgstr "الطرق والشوارع"
@@ -26701,6 +27182,27 @@ msgstr "نقص المياه في القناة"
 #, csharp-format
 msgid "The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do."
 msgstr "تستهلك هويسات القناة {0} {1} يوميًا، ويوفّر مصدر المياه الذي تمتلئ منه {2} يوميًا: تنخفض أحواضها وتتأخر القوارب عند هويساتها حتى تمتلئ مجددًا. الحل تقليل عمليات الإهواس، أو قناة من نهر أكبر."
+
+#. Why a canal tunnel cannot be dug.
+#: Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs
+msgid "The tide would rise and fall in the tunnel: join it to still water."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+#: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
+#: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
+#: Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
+#: Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
+msgid "Buildings are in the way."
+msgstr "مبانٍ تعترض الطريق."
+
+#. A line of the city's budget: the upkeep of canal tunnels. Short text: keep the translation short too
+#: Assets/OpenSquare/Simulation/Shipping/CanalTunnelLines.cs
+msgid "Canal tunnels"
+msgstr ""
 
 #. why undoing an area bulldoze that took station platforms is refused: the track they stood beside, which stayed, has been cut or removed since.
 #: Assets/OpenSquare/Simulation/Stations/ClearedPlatforms.cs
@@ -27043,16 +27545,6 @@ msgstr "الأرض هنا شديدة الانحدار حتى لتسويتها."
 msgid "A road or railway runs through it."
 msgstr "يمر طريق أو سكة حديد عبره."
 
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Ground.cs
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
-#: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
-#: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
-#: Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
-#: Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.Water.cs
-msgid "Buildings are in the way."
-msgstr "مبانٍ تعترض الطريق."
-
 #. A check of the airport tool: the kerb, where cars drop passengers at the terminal, must run beside a road.
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
 msgid "The kerb needs a road beside it."
@@ -27073,6 +27565,7 @@ msgstr "تحتاج الساحة الأمامية للمحطة الطرفية، �
 #: Assets/OpenSquare/UI/Console/AtcConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/CalendarConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/CanalTunnelConsole.cs
 #: Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
@@ -27262,6 +27755,16 @@ msgstr "مرآب آخر يعترض الطريق."
 #: Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
 msgid "A monorail can only start on another of its own kind."
 msgstr "لا يمكن أن يبدأ القطار الأحادي إلا من قطار أحادي آخر من نوعه."
+
+#. Why a monorail line or depot cannot leave a line where that line runs in a tunnel or a cutting.
+#: Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
+msgid "The beam runs in the ground here: choose a place where it stands on piers."
+msgstr ""
+
+#. Why a monorail with tunnels cannot start or end on another monorail's beam.
+#: Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
+msgid "A monorail with a tunnel needs stations of its own at both ends."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
 #: Assets/OpenSquare/Simulation/Transport/RopewayEditor.cs
@@ -27862,6 +28365,26 @@ msgstr "{0} {1} يعمل من مرآب بلا ساحة لقطاراته؛ ويس
 msgid "Utility galleries: upkeep"
 msgstr "أنفاق المرافق: الصيانة"
 
+#. Why a monorail, a funicular or a canal cannot go into a tunnel here: its way down would be under water.
+#: Assets/OpenSquare/Simulation/Underground/LineCuttings.cs
+msgid "The way down into the tunnel would be in the water."
+msgstr ""
+
+#. Why a monorail, a funicular or a canal cannot go into a tunnel here: its way down would cut a road or railway.
+#: Assets/OpenSquare/Simulation/Underground/LineCuttings.cs
+msgid "A road or railway is in the way where it goes into the ground."
+msgstr ""
+
+#. Title of a message: the tunnel of a funicular, monorail or canal is finished.
+#: Assets/OpenSquare/Simulation/Underground/LineTunnels.cs
+msgid "Tunnel finished"
+msgstr ""
+
+#. Message: the tunnel of a funicular, monorail or canal is finished and the line starts running.
+#: Assets/OpenSquare/Simulation/Underground/LineTunnels.cs
+msgid "The line through it is open."
+msgstr ""
+
 #. A text in the tunnel construction system. Short text: keep the translation short too
 #: Assets/OpenSquare/Simulation/Underground/TunnelConstructionSystem.cs
 msgid "Tunnel open"
@@ -27871,9 +28394,194 @@ msgstr "افتتاح النفق"
 msgid "The works are done and traffic can use it."
 msgstr "انتهت الأشغال ويمكن لحركة المرور استخدامه."
 
+#. why a bus or tram stop in a tunnel cannot be built
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+msgid "There is no road or tram tunnel here."
+msgstr ""
+
+#. why a bus or tram stop in a tunnel cannot be built
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+msgid "Only an ordinary bus stop fits in a tunnel."
+msgstr ""
+
+#. why a stop with bays beside the road cannot be built in a tram tunnel
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+msgid "Trams cannot pull into a bay. Build platforms beside the track."
+msgstr ""
+
+#. why a bus or tram stop in a tunnel cannot be built here
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+msgid "The tunnel is too deep here for stairs and lifts."
+msgstr ""
+
+#. why rescue platforms cannot be built
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+msgid "There is no railway tunnel here."
+msgstr ""
+
+#. why rescue platforms, where people leave a burning train, cannot be built
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+msgid "Rescue platforms are for very long railway tunnels. Trains get out of this one."
+msgstr ""
+
+#. why rescue platforms, where people leave a burning train, cannot be built
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+msgid "Rescue platforms need a second bore or a service bore for people to leave by."
+msgstr ""
+
+#. why platforms in a tunnel cannot be built: its two carriageways lie one over the other
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+msgid "There is no room for platforms in a tunnel with two decks."
+msgstr ""
+
+#. why platforms in a tunnel cannot be built: it is a tube laid on the sea bed or floating in the water
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+msgid "A tube laid in the water cannot be widened."
+msgstr ""
+
+#. why platforms in a tunnel cannot be built: between its entrances and junctions there is too little of it
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+msgid "This stretch of tunnel is too short for platforms."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelHallEditor.cs
+#: Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs
+msgid "Its entrances have no room."
+msgstr "لا مساحة لمداخلها."
+
+#. A notice after opening an older game. A hood is a long concrete roof built in front of a railway tunnel. {0} is a number of entrances; {1} is a speed; {2} is an amount of money
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#, csharp-format
+msgid "Fast trains push a wave of air into a tunnel, so they now slow down at an entrance without a long enough hood. Entrances without one: {0}. Slowest: {1}. Hoods for all of them: about {2}."
+msgstr ""
+
+#. Added to the notice above when the railway lines have names. {0} is a list of names
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#, csharp-format
+msgid "Lines: {0}."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "Trains slow down at tunnel entrances"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "Trains do not need a hood at this entrance."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "This entrance is being rebuilt already."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "The entrance is like that already."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "Only railway tunnels have ducts or cooling."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "The tunnel is being fitted out already."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "The tunnel has that already."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "Tunnel entrance finished"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "A tunnel is getting hot"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "So many trains run through it that it wears out faster. Cooling would help."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "Tunnel renewal put off"
+msgstr ""
+
+#. A notice about renewing a tunnel's equipment. {0} is an amount of money; {1} is a number of days
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#, csharp-format
+msgid "The city cannot pay the {0} now. It is tried again in {1} days."
+msgstr ""
+
+#. Works that replace a tunnel's worn-out lights, fans and signals. Short text: keep the translation short too
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#: Assets/OpenSquare/UI/Inspect/ProblemFacts.cs
+msgid "Tunnel equipment being renewed"
+msgstr ""
+
+#. A notice about renewing a tunnel's equipment. {0} is a number of days
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#, csharp-format
+msgid "Half of it is closed at a time, for {0} days in all."
+msgstr ""
+
+#. A notice about renewing a tunnel's equipment. {0} is a number of days
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#, csharp-format
+msgid "The tunnel is closed for {0} days."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "Tunnel equipment worn out"
+msgstr ""
+
+#. A notice. The equipment is the tunnels' lights, fans, pumps and signals. {0} is a number of tunnels; {1} is an amount of money
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#, csharp-format
+msgid "Tunnels whose equipment is due for renewal: {0}. Renewing it costs {1}. Until then it costs more to keep and fails more often."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
+msgid "Fire in a tunnel"
+msgstr "حريق في نفق"
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#: Assets/OpenSquare/UI/Markers/HoverCard.cs
+msgid "Tunnel closed: its equipment failed"
+msgstr ""
+
+#. A notice about a railway tunnel. {0} is a number of minutes; {1} is a number of hours
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#, csharp-format
+msgid "A train caught fire. Its people are out in about {0} minutes. The tunnel is closed for {1} hours."
+msgstr ""
+
+#. A notice about a tunnel whose old equipment failed. {0} is a number of hours
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#, csharp-format
+msgid "It is closed for {0} hours. Renewing its old equipment would prevent this."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+msgid "Air leak in a vacuum tube"
+msgstr ""
+
+#. A notice about a tube in which pods run without air. {0} is a length; {1} is a number of hours
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
+#, csharp-format
+msgid "Its valves shut {0} of the tube and the pods in it stopped. Their people leave by the service bore. It opens again in {1} hours."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
 msgid "Tunnel open again"
 msgstr "إعادة فتح النفق"
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
+msgid "The leak is mended and the air pumped out again."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
+msgid "The tunnel's equipment works again."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
 msgid "The fire is out and the tunnel has been cleaned and checked."
@@ -27884,16 +28592,16 @@ msgid "Tunnel closed for maintenance"
 msgstr "إغلاق النفق للصيانة"
 
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
-msgid "Half the lanes are closed while the tunnel is cleaned, its equipment tested and its lining inspected."
-msgstr "نصف الحارات مغلقة أثناء تنظيف النفق واختبار معداته وفحص بطانته."
-
-#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
 msgid "The tunnel is closed while it is cleaned, its equipment tested and its lining inspected."
 msgstr "النفق مغلق أثناء تنظيفه واختبار معداته وفحص بطانته."
 
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
-msgid "Fire in a tunnel"
-msgstr "حريق في نفق"
+msgid "Half the lanes are closed while the tunnel is cleaned, its equipment tested and its lining inspected."
+msgstr "نصف الحارات مغلقة أثناء تنظيف النفق واختبار معداته وفحص بطانته."
+
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
+msgid "One track is closed at a time while the tunnel is cleaned, its equipment tested and its lining inspected."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
 msgid "A car caught fire in a tunnel. It is closed while the fire is put out and the tunnel cleaned."
@@ -27906,6 +28614,12 @@ msgstr "اشتعلت النار في شاحنة داخل نفق. وهو مغلق
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
 msgid "Major fire in a tunnel"
 msgstr "حريق كبير في نفق"
+
+#. A notice about a railway tunnel. {0} is a length; {1} is a number of days
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
+#, csharp-format
+msgid "A train burnt in a tunnel and damaged {0} of its lining. Its people left by the exits. Repairs take {1} days."
+msgstr ""
 
 #. A text in the tunnel operations system. {0} is a length; {1} is the days
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
@@ -27971,10 +28685,6 @@ msgstr "لا يمكن المرور تحت الماء."
 #: Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs
 msgid "Its stairs must reach a street."
 msgstr "يجب أن تصل سلالمه إلى شارع."
-
-#: Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs
-msgid "Its entrances have no room."
-msgstr "لا مساحة لمداخلها."
 
 #: Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs
 msgid "Its entrances must reach a street."
@@ -30941,6 +31651,45 @@ msgstr "لا أضواء احتفالية معلّقة الآن."
 msgid "Hanging now: {0}."
 msgstr "المعلّق الآن: {0}."
 
+#: Assets/OpenSquare/UI/Console/CanalTunnelConsole.cs
+msgid "Lists the canal tunnels, digs one through a hill between two waters at the same height for boats up to a waterway class (1 to 4, 5 for Va), one way at a time unless it is made for two, or fills one in."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/CanalTunnelConsole.cs
+msgid "Use: canaltunnel remove <number>."
+msgstr ""
+
+#. Console output of the canal tunnel command. {0} is the tunnel's number
+#: Assets/OpenSquare/UI/Console/CanalTunnelConsole.cs
+#, csharp-format
+msgid "Filling in canal tunnel {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/CanalTunnelConsole.cs
+msgid "Use: canaltunnel <class 1-5> [twoway] [towpath] <x1> <z1> <x2> <z2>..."
+msgstr ""
+
+#. Console output of the canal tunnel command. {0} is metres; {1} the most metres below the ground; {2} an amount of money; {3} days
+#: Assets/OpenSquare/UI/Console/CanalTunnelConsole.cs
+#, csharp-format
+msgid "Digging a canal tunnel: {0:0} m, up to {1:0} m deep, for {2}; it opens after {3} days."
+msgstr ""
+
+#. Console output of the canal tunnel command. {0} is its number; {1} metres of tunnel; {2}, {3} and {4} the largest boat's width, depth below and height above the water in metres
+#: Assets/OpenSquare/UI/Console/CanalTunnelConsole.cs
+#, csharp-format
+msgid "Canal tunnel {0}: {1:0} m, for boats up to {2:0.0} m wide, {3:0.0} m deep and {4:0.0} m high."
+msgstr ""
+
+#. Console output after a canal tunnel's line: its works are still under way
+#: Assets/OpenSquare/UI/Console/CanalTunnelConsole.cs
+msgid "Being dug."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/CanalTunnelConsole.cs
+msgid "There are no canal tunnels."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/CoastalFloodConsole.cs
 msgid "Shows the sea's storm surge climate and the coastal floods coming or striking, orders the low coast evacuated, or sets how big surges get."
 msgstr "يعرض مناخ المدّ العاصف للبحر والفيضانات الساحلية القادمة أو الجارية، أو يأمر بإخلاء الساحل المنخفض، أو يضبط حجم موجات المدّ."
@@ -31922,8 +32671,8 @@ msgstr[5] "جارٍ تحويل {0} ساحة شحن."
 
 #. the funicular console command's help, in the console's list of commands.
 #: Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
-msgid "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there."
-msgstr "يعرض القطارات المائلة، أو يبني قطاراً من حيث تنظر الكاميرا (باتجاه بالدرجات وطول بالأمتار عبر الخريطة، أو بنقطتين مع المنعطفات بينهما)، أو يزيل القطار الموجود هناك."
+msgid "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there. With tunnel, a hill line goes into the ground: metres below it at each station, and at each bend, where the grade changes."
+msgstr ""
 
 #. the funicular console command's usage; keep the words in <> and the command words as they are: x and z are coordinates.
 #: Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
@@ -31951,6 +32700,12 @@ msgstr "لا يوجد '{0}'."
 #, csharp-format
 msgid "Building a {0}: {1:0} m of track climbing {2:0} m ({3:0.#} %, steepest {4:0.#} %), {5} riders an hour, for {6}."
 msgstr "جارٍ بناء {0}: {1:0} م من السكة بارتفاع {2:0} م ({3:0.#} %، وأشد انحدار {4:0.#} %)، {5} راكباً في الساعة، بتكلفة {6}."
+
+#. Console output: the part of a line in tunnel. {0} is a length in metres, {1} an amount of money (part of the price before), {2} a number of days
+#: Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
+#, csharp-format
+msgid "{0:0} m in tunnel for {1}, dug in {2} days."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
 msgid "No funicular where the camera looks."
@@ -32672,8 +33427,8 @@ msgid "No underground malls yet."
 msgstr "لا توجد مراكز تجارية تحت الأرض بعد."
 
 #: Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs
-msgid "Lists the monorails and their depots, builds one through stations at the points given (in order; a point after 'via' is a bend, not a station), sets a line's trains, takes one down, or builds or takes down a depot (its switch at the first point on a line's beam, its yard toward the second)."
-msgstr "يعرض القطارات الأحادية ومرائبها، أو يبني خطاً عبر محطات عند النقاط المحددة (بالترتيب؛ النقطة بعد 'via' منعطف وليست محطة)، أو يضبط قطارات خط، أو يزيل خطاً، أو يبني مرآباً أو يزيله (تحويلته عند النقطة الأولى على عارضة الخط، وساحته نحو النقطة الثانية)."
+msgid "Lists the monorails and their depots, builds one through stations at the points given (in order; a point after 'via' is a bend, not a station; after 'tunnel' it goes straight on through hills between its stations, or dives as many metres under the ground between them as the numbers say, one for each pair of stations, - for a pair above ground, and after 'stations' puts each station so many metres below ground, 0 as shallow as it can be, - for one above), sets a line's trains, takes one down, or builds or takes down a depot (its switch at the first point on a line's beam, its yard toward the second)."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs
 msgid "Use: monorail remove <number>."
@@ -32705,6 +33460,12 @@ msgstr "سيشغّل القطار الأحادي {0} عدد {1} قطارات (ب
 msgid "Use: monorail, monorail straddle|suspended <x1> <z1> [via] <x2> <z2>..., monorail trains <number> <count> or monorail remove <number>."
 msgstr "الاستخدام: monorail، أو monorail straddle|suspended <x1> <z1> [via] <x2> <z2>...، أو monorail trains <number> <count>، أو monorail remove <number>."
 
+#. Console output in the monorail console commands. {0} is what the player typed; {1} is the most metres
+#: Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs
+#, csharp-format
+msgid "'{0}' is not a depth (0 to {1:0} m, or - for none)."
+msgstr ""
+
 #. Console output in the monorail console commands. {0} is the args
 #: Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs
 #, csharp-format
@@ -32716,6 +33477,12 @@ msgstr "'{0}' ليست نقطة (رقمان)."
 #, csharp-format
 msgid "Building a {0}: {1:0} m of beam on {2} piers, {3} stations, {4} trains every {5} s ({6} people an hour each way), {7:0} min end to end, for {8}."
 msgstr "جارٍ بناء {0}: {1:0} م من العارضة على {2} دعامات، {3} محطات، {4} قطارات كل {5} ث ({6} شخصاً في الساعة في كل اتجاه)، {7:0} د من طرف إلى طرف، بتكلفة {8}."
+
+#. Console output in the monorail console commands, after what the line costs. {0} is metres of tunnel; {1} the most metres below the ground; {2} an amount of money; {3} days
+#: Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs
+#, csharp-format
+msgid "Of that {0:0} m in tunnel, up to {1:0} m deep, for {2}; it opens after {3} days."
+msgstr ""
 
 #. Console output of the monorail depot command (#1145). {0} is the number the player typed
 #: Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs
@@ -33790,6 +34557,12 @@ msgstr "لا يوجد إعداد مسبق أو تغيير كهذا. جرّب: ro
 msgid "Slopes: terrain, adapt, elevated, tunnel."
 msgstr "المنحدرات: terrain، adapt، elevated، tunnel."
 
+#. Console output of "road roundabout": the depth typed is no number, or too deep. {0} is the deepest in metres
+#: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
+#, csharp-format
+msgid "Give the depth below the ground in metres, up to {0}."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
 msgid "Roundabouts: compact, single, two-lane, turbo, signalised."
 msgstr "الدوّارات: compact، single، two-lane، turbo، signalised."
@@ -33808,9 +34581,31 @@ msgstr "الجسور: auto، viaduct، girder، arch، cable، suspension، basc
 msgid "Height in metres above the ground, 0 to {0}; in tunnel mode down to -{1}, below the ground."
 msgstr "الارتفاع بالأمتار فوق الأرض، من 0 إلى {0}؛ وفي وضع النفق حتى -{1}، تحت الأرض."
 
+#. Console output: the words after the colon are typed as they are, do not translate them
 #: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
-msgid "Dig methods: auto, cut, tbm, blast, immersed."
-msgstr "طرق الحفر: auto، cut، tbm، blast، immersed."
+msgid "Dig methods: auto, cut, tbm, blast, immersed, floating."
+msgstr ""
+
+#. Console output: the words after the first colon are typed as they are, do not translate them. "structure add" is a command
+#: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
+msgid "Tunnel forms: auto, plain, service, decks, arch. For a shared box use: structure add"
+msgstr ""
+
+#. Console output: the words after the colon are typed as they are, do not translate them
+#: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
+msgid "Floating tunnels are held by: auto, cables, floats."
+msgstr ""
+
+#. Console output: the words after the colon are typed as they are, do not translate them
+#: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
+msgid "Extra tunnel equipment: none, ducts, cooling."
+msgstr ""
+
+#. Console output: the words after the colon are typed as they are, do not translate them. {0} is a list of them
+#: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
+#, csharp-format
+msgid "Entrances, one for both ends or one for each, a hood with its metres as hood:40: {0}"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
 msgid "Bore layouts: auto, one, twin."
@@ -35384,12 +36179,12 @@ msgid "Beyond the map: {0} passengers came in and got off in town, {1} left the 
 msgstr "خارج الخريطة: {0} راكباً دخلوا ونزلوا في البلدة، {1} غادروا الخريطة، {2} تُركوا بسبب امتلاء المركبات"
 
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
-msgid "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire."
-msgstr "يعرض أنفاق الطرق في المدينة، أو يحدد مقاسات أنفاق نفق لطريق أو سكة حديد وفق قواعد الأنفاق. adr وclose وfire تعمل على نفق الطريق حيث تنظر الكاميرا: فئة البضائع الخطرة فيه، أو إغلاقه للأشغال، أو حريق."
+msgid "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire. hours sets when the foot or cycle tunnel there is shut at night. crossover shows where trains can change tracks in the railway tunnel where the camera looks, or what a crossover there would cost, and builds it. renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at. stop shows what a bus station or tram stop in the road or tram tunnel there would cost, rescue what rescue platforms in the railway tunnel there would, and with build they build it."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
-msgid "Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half] or tunnel fire [car|lorry|major]."
-msgstr "الاستخدام: tunnel، tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin]، tunnel rail <kind> <1|2> [overhead|third|none] [gauge]، tunnel rules، tunnel adr [A-E|auto]، tunnel close <days> [half] أو tunnel fire [car|lorry|major]."
+msgid "Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]], tunnel fit <ducts|cooling>, tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
 msgid "Look at a road tunnel first."
@@ -35436,15 +36231,160 @@ msgstr "جارٍ إغلاق نصف حارات النفق لمدة {0} يوماً
 msgid "Closing the tunnel for {0} days of works."
 msgstr "جارٍ إغلاق النفق لمدة {0} يوماً من الأشغال."
 
+#. Console output: no tunnel for walking or cycling is where the camera looks.
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
-msgid "Fires: car, lorry, major."
-msgstr "الحرائق: car، lorry، major."
+msgid "Look at a foot or cycle tunnel first."
+msgstr ""
+
+#. Console output: the foot or cycle tunnel is no longer shut at night.
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Open day and night."
+msgstr ""
+
+#. Console output: how to say when a foot tunnel is shut. Keep the words "always" and the times as they are.
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Give the times it shuts and opens, such as 22:00 6:00, or always."
+msgstr ""
+
+#. Console output. {0} is the time a foot tunnel shuts in the evening, {1} the time it opens
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Shut from {0} to {1}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Incidents: car, lorry, major, train, leak, breakdown."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Look at a tunnel first."
+msgstr ""
 
 #. Console output in the tunnel console commands. {0} is the t
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
 #, csharp-format
 msgid "{0} in the tunnel."
 msgstr "{0} في النفق."
+
+#. Console output of "tunnel crossover build": switches between the two tracks of a railway tunnel
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Building a crossover where the camera looks."
+msgstr ""
+
+#. Console output of "tunnel crossover": one place where trains can change tracks. {0} is its distance from the tunnel's first entrance
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Crossover at {0}."
+msgstr ""
+
+#. Console output of "tunnel crossover": a crossover that could be built. {0} is its length, {1} its price, {2} the days of works
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "A crossover here: {0} long, {1}, {2} days of works."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Use: tunnel renew [now|<days>|cancel]."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Cancelling the renewal."
+msgstr ""
+
+#. Console output. {0} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Renewing the tunnel's equipment in {0} days."
+msgstr ""
+
+#. Console output about a tunnel's equipment (lights, fans, signals). {0} is its age in years; {1} is how many years it lasts; {2} is an amount of money; {3} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Its equipment is {0} years old and lasts {1}. Renewing it costs {2} and takes {3} days."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Half of it stays open."
+msgstr ""
+
+#. What can be built in a railway tunnel: switches between its two tracks. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "It is closed meanwhile."
+msgstr ""
+
+#. Console output. {0} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Planned in {0} days."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Trains slow down at no tunnel entrance."
+msgstr ""
+
+#. Console output, one tunnel entrance. A hood is a long roof before the entrance. {0} and {1} are map coordinates; {2} is the line's speed; {3} the speed at the entrance; {4} is a length; {5} is an amount of money
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "{0}, {1}: trains slow from {2} to {3}. A hood of {4} costs {5}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Look at a tunnel's entrance first."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Entrances: headwall, sloped, cliff, box, screens, hood [metres], ramp, arch."
+msgstr ""
+
+#. Console output about a tunnel entrance. {0} and {1} are speeds
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Trains slow from {0} to {1} at this entrance."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Trains do not slow down at this entrance."
+msgstr ""
+
+#. Console output about a tunnel entrance's hood. {0} is a length; {1} is an amount of money; {2} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "A hood of {0} costs {1} and takes {2} days."
+msgstr ""
+
+#. Console output. {0} is an amount of money; {1} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Building the entrance for {0}, in {1} days."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Use: tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."
+msgstr ""
+
+#. Console output about platforms in a tunnel. {0} is a length; {1} is an amount of money; {2} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Building platforms {0} long for {1}, in {2} days."
+msgstr ""
+
+#. Console output about platforms that could be built in a tunnel. {0} is a length; {1} and {3} are amounts of money, {3} a year; {2} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Platforms here: {0} long, {1}, {2} days of works, {3} a year to keep."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Use: tunnel fit <ducts|cooling>."
+msgstr ""
+
+#. Console output about ducts or cooling in a railway tunnel. {0} is an amount of money; {1} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Fitting them for {0}, in {1} days."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
 msgid "Give the number of lanes, 1 to 8."
@@ -35524,6 +36464,12 @@ msgstr "{0} قيد الإنشاء، مغلقة أمام حركة المرور:"
 msgid "Tunnel of {0}: dangerous goods category {1}."
 msgstr "نفق بطول {0}: فئة البضائع الخطرة {1}."
 
+#. Console output, one tunnel without cars. {0} is a length
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Tunnel of {0}."
+msgstr ""
+
 #. Console output in the tunnel console commands. {0} is a value
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
 #, csharp-format
@@ -35553,6 +36499,12 @@ msgstr "الصيانة التالية بعد {0} يوماً."
 #, csharp-format
 msgid "Fires so far: {0} cars, {1} lorries, {2} major; repairs have cost {3}."
 msgstr "الحرائق حتى الآن: {0} سيارة، {1} شاحنة، {2} كبيرة؛ كلّفت الإصلاحات {3}."
+
+#. Console output, counts of what went wrong in tunnels. {0}, {1} and {2} are numbers
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Train fires: {0}. Air leaks: {1}. Equipment failures: {2}."
+msgstr ""
 
 #. Console output in the tunnel console commands. {0} is the t; {1} is the t; {2} is a percentage; {3} is the days left
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
@@ -42640,6 +43592,10 @@ msgid "Tunnels: immersed tube, sunk into a trench in the river or sea bed (M)"
 msgstr "الأنفاق: نفق مغمور، يُغمر في خندق في قاع النهر أو البحر (M)"
 
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
+msgid "Tunnels: floating tube, held in water too deep for the others, very dear; none has ever been built (M)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Tunnel bores: as the tunnel rules suggest (Shift+M)"
 msgstr "عدد الأنفاق: كما تقترح قواعد الأنفاق (Shift+M)"
 
@@ -42760,6 +43716,59 @@ msgstr "سكك القطارات والترام"
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Not built anywhere yet in this year."
 msgstr "لم يُبنَ في أي مكان بعد هذه السنة."
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Tunnel form: as the tunnel rules suggest"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Tunnel form: bores for the road or track alone"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Tunnel form: a service bore beside the others, for rescue and maintenance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Tunnel form: one carriageway over the other, for a divided road"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Tunnel form: one wide flat arch, blasted in rock"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Floating tunnel: held as the depth of the water suggests"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Floating tunnel: held down by cables to the sea floor"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Floating tunnel: hung from floats at the surface"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Ducts between twin bores, so trains push less air and draw less power"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Cooling, for long and busy railway tunnels"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Which entrances the choices beside set: both, the first or the last. Click for the next"
+msgstr ""
+
+#. Beside the choice of tunnel entrances: they are set at both ends. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "both"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Depth of the roundabout below the ground, to join tunnels: click for the next"
+msgstr ""
 
 #. A text in the hud, beside the residents icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/Hud.cs
@@ -47661,6 +48670,99 @@ msgstr "النقر حيث يقع على واجهة مبنى الركاب، ثم 
 msgid "Click in a terminal hall to add the processor the submenu shows; the submenu also sets how many."
 msgstr "النقر في صالة مبنى الركاب لإضافة نقطة المعالجة التي تعرضها القائمة الفرعية؛ وتحدد القائمة الفرعية أيضًا عددها."
 
+#. Added to the price of a monorail or funicular that runs through a hill. {0} is the length in tunnel; {1} the deepest it runs below the ground; {2} an amount of money, part of the price before; {3} a number of days
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+#, csharp-format
+msgid "{0} of it in tunnel, up to {1} deep, for {2}; {3} days to dig."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "The line runs through hills in tunnels (lit) or follows the ground"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "How deep it runs: a monorail under the lowest ground between its stations, a funicular's stations below the ground. Click for the next"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "A monorail's stations below ground: none, all but the two at its ends, or all. Click for the next"
+msgstr ""
+
+#. Beside the choice of which stations of a monorail lie below ground. Short texts: keep the translations short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "not the ends"
+msgstr ""
+
+#. Beside the choice of which stations of a monorail lie below ground. Short texts: keep the translations short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "all"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "Click over a road, bus or tram tunnel to widen it for a stop."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "Click over a road or bus tunnel to widen it for a stop with bays, clear of the traffic."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "Click over a very long railway tunnel to build rescue platforms, where a burning train stops and people leave."
+msgstr ""
+
+#. By the cursor over a tunnel that can be widened for platforms. {0} is their length; {1} and {3} are amounts of money, {3} a year; {2} is a number of days
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+#, csharp-format
+msgid "Platforms {0} long: {1}, {2} days of works, {3} a year to keep."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "The platforms are being built."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "The widest boats the canal tunnel takes: click for the next"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "Boats pass each other in the canal tunnel (lit) or take turns"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "A path beside the water in the canal tunnel"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "Click the water on one side of a hill, then the water on the other side at the same height, with points between to bend it; Enter digs the canal tunnel."
+msgstr ""
+
+#. The price of a tunnel for boats, by the cursor. {0} is its length; {1} the deepest it runs below the ground; {2} an amount of money; {3} a number of days
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+#, csharp-format
+msgid "{0} of canal tunnel, up to {1} deep, {2}; {3} days to dig."
+msgstr ""
+
+#. A message after a tunnel for boats is ordered. {0} is its number
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+#, csharp-format
+msgid "Canal tunnel {0} is being dug."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "Click over a canal tunnel to fill it in."
+msgstr ""
+
+#. A heading by the cursor. {0} is the canal tunnel's number
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+#, csharp-format
+msgid "Fill in canal tunnel {0}."
+msgstr ""
+
+#. A message after a canal tunnel is filled in. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Tunnels.cs
+msgid "Filled in."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Take up a funicular"
 msgstr "إزالة قطار مائل"
@@ -47753,6 +48855,16 @@ msgstr "قناة طاحونة: مياه موجهة إلى طاحونة"
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Storm channel: also carries floodwater"
 msgstr "قناة عواصف: تحمل مياه الفيضانات أيضًا"
+
+#. The name of a tool, shown on mouse-over: digs a tunnel for boats through a hill (#1679). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+msgid "Canal tunnel"
+msgstr ""
+
+#. The name of a tool, shown on mouse-over (#1679). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+msgid "Fill in a canal tunnel"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Reshape a canal: its width and depth at a point"
@@ -56401,6 +57513,118 @@ msgstr "انقر لتتبّع النهر نحو المصب"
 msgid "Leaves the map or reaches the sea here"
 msgstr "يغادر الخريطة أو يبلغ البحر هنا"
 
+#. A text in the road inspector, beside the underground icon. {0} is a length
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
+#, csharp-format
+msgid "Tunnel {0} long"
+msgstr "نفق بطول {0}"
+
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Closed: something went wrong inside."
+msgstr ""
+
+#. A row in a panel in the road inspector, beside the construction icon. {0} is the days left
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#, csharp-format
+msgid "Works in the tunnel: {0} days left."
+msgstr ""
+
+#. A button on a foot tunnel's card: it is not shut at night. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Open all night"
+msgstr ""
+
+#. A tooltip on a foot tunnel's card. {0} and {1} are times of the day
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Open day and night"
+msgstr ""
+
+#. A tooltip on a foot tunnel's card. {0} and {1} are times of the day
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#, csharp-format
+msgid "Shut from {0} to {1}"
+msgstr ""
+
+#. A row on a tunnel's card, beside the money icon. {0} is an amount of money
+#. A row in a panel in the road inspector, beside the money icon. {0} is an amount of money
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
+#, csharp-format
+msgid "Upkeep {0} a year"
+msgstr "الصيانة {0} سنوياً"
+
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Hot inside: it wears out faster. Cooling would help."
+msgstr ""
+
+#. A tooltip on a tunnel's card about renewing its lights, fans and signals. {0} is an amount of money; {1} is a number of days
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#, csharp-format
+msgid "{0}, {1} days."
+msgstr ""
+
+#. A row on a tunnel's card: its lights, fans, pumps and signals. {0} is their age in years; {1} is how many years they last
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#, csharp-format
+msgid "Equipment {0} years old, lasts {1}"
+msgstr ""
+
+#. On a tunnel's card. {0} is a number of days
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#, csharp-format
+msgid "Renewed in {0} days"
+msgstr ""
+
+#. A button on a tunnel's card. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Cancel the renewal"
+msgstr ""
+
+#. A button on a tunnel's card. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Renew now"
+msgstr ""
+
+#. A button on a tunnel's card: its equipment is renewed when it is worn out. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Renew when due"
+msgstr ""
+
+#. A tooltip on a tunnel's card. {0} is a number of days
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#, csharp-format
+msgid "In {0} days."
+msgstr ""
+
+#. A warning on a tunnel's card, after the kind of entrance. {0} and {1} are speeds; a hood is a long roof before the entrance, {2} its length
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#, csharp-format
+msgid "Trains slow from {0} to {1}: a hood of {2} lets them run on."
+msgstr ""
+
+#. A tooltip on a tunnel's card. {0} is what is built, such as a kind of entrance; {1} is an amount of money; {2} is a number of days
+#. What can be built in a railway tunnel: switches between its two tracks. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#, csharp-format
+msgid "{0}: {1}, {2} days."
+msgstr ""
+
+#. What can be fitted to a railway tunnel: openings that let air across between its two bores. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Ducts between the bores"
+msgstr ""
+
+#. What can be fitted to a railway tunnel. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Cooling"
+msgstr ""
+
+#. What can be built in a railway tunnel: switches between its two tracks. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Crossover between the tracks"
+msgstr ""
+
 #. A row in a panel in the road inspector, beside the road icon. {0} is a length; {1} is a length
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
@@ -56680,12 +57904,6 @@ msgstr "لا شيء يمر عبره الآن"
 msgid "{0} under it: {1}"
 msgstr "{0} تحته: {1}"
 
-#. A row in a panel in the road inspector, beside the money icon. {0} is an amount of money
-#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
-#, csharp-format
-msgid "Upkeep {0} a year"
-msgstr "الصيانة {0} سنوياً"
-
 #. A text in the road inspector. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "Open the junction at this end"
@@ -56757,15 +57975,13 @@ msgstr "{0}: بنسبة {1} % من السرعة الحرة"
 msgid "Vehicles on the road"
 msgstr "المركبات على الطريق"
 
-#. A text in the road inspector, beside the underground icon. {0} is a length
-#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
-#, csharp-format
-msgid "Tunnel {0} long"
-msgstr "نفق بطول {0}"
-
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "Follow the tunnel rules: by length, and whether it is under water"
 msgstr "اتباع قواعد الأنفاق: حسب الطول، وما إذا كان تحت الماء"
+
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
+msgid "Closed: its equipment failed."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "Closed after a fire."
@@ -58885,8 +60101,28 @@ msgid "Closed to traffic"
 msgstr "مغلق أمام حركة المرور"
 
 #: Assets/OpenSquare/UI/Markers/HoverCard.cs
+msgid "Tube closed by an air leak"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Markers/HoverCard.cs
 msgid "Tunnel closed by a fire"
 msgstr "نفق مغلق بسبب حريق"
+
+#: Assets/OpenSquare/UI/Markers/HoverCard.cs
+msgid "Tunnel without electricity: dark, fans and pumps stopped"
+msgstr ""
+
+#. A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a power in kW; {1} is a length
+#: Assets/OpenSquare/UI/Markers/HoverCard.cs
+#, csharp-format
+msgid "It draws {0} kW: more than a street's cable carries. It needs a live 15 kV line within {1} of one end"
+msgstr ""
+
+#. A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a power in kW; {1} is a length
+#: Assets/OpenSquare/UI/Markers/HoverCard.cs
+#, csharp-format
+msgid "It draws {0} kW and needs a live power line within {1} of one end"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Markers/HoverCard.cs
 msgid "Worn surface: traffic is slowed"
@@ -96521,6 +97757,24 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there."
+#~ msgstr "يعرض القطارات المائلة، أو يبني قطاراً من حيث تنظر الكاميرا (باتجاه بالدرجات وطول بالأمتار عبر الخريطة، أو بنقطتين مع المنعطفات بينهما)، أو يزيل القطار الموجود هناك."
+
+#~ msgid "Lists the monorails and their depots, builds one through stations at the points given (in order; a point after 'via' is a bend, not a station), sets a line's trains, takes one down, or builds or takes down a depot (its switch at the first point on a line's beam, its yard toward the second)."
+#~ msgstr "يعرض القطارات الأحادية ومرائبها، أو يبني خطاً عبر محطات عند النقاط المحددة (بالترتيب؛ النقطة بعد 'via' منعطف وليست محطة)، أو يضبط قطارات خط، أو يزيل خطاً، أو يبني مرآباً أو يزيله (تحويلته عند النقطة الأولى على عارضة الخط، وساحته نحو النقطة الثانية)."
+
+#~ msgid "Dig methods: auto, cut, tbm, blast, immersed."
+#~ msgstr "طرق الحفر: auto، cut، tbm، blast، immersed."
+
+#~ msgid "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire."
+#~ msgstr "يعرض أنفاق الطرق في المدينة، أو يحدد مقاسات أنفاق نفق لطريق أو سكة حديد وفق قواعد الأنفاق. adr وclose وfire تعمل على نفق الطريق حيث تنظر الكاميرا: فئة البضائع الخطرة فيه، أو إغلاقه للأشغال، أو حريق."
+
+#~ msgid "Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half] or tunnel fire [car|lorry|major]."
+#~ msgstr "الاستخدام: tunnel، tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin]، tunnel rail <kind> <1|2> [overhead|third|none] [gauge]، tunnel rules، tunnel adr [A-E|auto]، tunnel close <days> [half] أو tunnel fire [car|lorry|major]."
+
+#~ msgid "Fires: car, lorry, major."
+#~ msgstr "الحرائق: car، lorry، major."
 
 #~ msgid "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour."
 #~ msgstr "يعرض البلدية المحكومة وجيرانها وأيها حيث تنظر الكاميرا (أو عند نقطة على الخريطة)؛ أو يعيد رسم الحدود في محرر السيناريوهات (1 البلدية المحكومة، من 2 إلى 254 بلدية مجاورة، 0 لا شيء)؛ أو يتولى بلدية مجاورة ويحاكيها بالكامل، أو يعيد تلخيصها؛ أو يقترح ضم أرض بلدية مجاورة ضمن نصف قطر، أو الاندماج مع بلدية مجاورة."
