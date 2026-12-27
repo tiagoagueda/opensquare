@@ -107,6 +107,7 @@ namespace OpenSquare.UI
             FillSidewalks(em, tunnel, at, view, shown, rules);
             FillEntrances(em, tunnel, at, view, shown, rules);
             FillAdditions(em, tunnel, at, view, shown, rules);
+            FillTunnelLines(em, tunnel, at, view, shown);   // what it carries besides its traffic (#1745)
         }
 
         void FillRenewal(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules, long today)
@@ -257,6 +258,7 @@ namespace OpenSquare.UI
                 SetTunnelEntranceCommand c => c.Refusal,
                 FitTunnelCommand c => c.Refusal,
                 SetTunnelSidewalksCommand c => c.Refusal,
+                SetTunnelLineCommand c => c.Refusal,
                 SetPathTunnelHoursCommand c => c.Refusal,
                 BuildTunnelCrossoverCommand c => c.Reason,
                 _ => null,

@@ -47,6 +47,7 @@ namespace OpenSquare.UI
 
         static void RegisterTunnelOptions(RoadTool road)
         {
+            RegisterTunnelLines(road);   // what a tunnel carries, line by line (#1745)
             void Option(string id, string row, int order, [Localised] string name, string lucide, System.Func<bool> selected, System.Action select, System.Func<bool> fits = null) =>
                 HudRegistry.Register(new HudMenuOption
                 {

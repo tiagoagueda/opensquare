@@ -441,6 +441,14 @@ namespace OpenSquare.Simulation.Roads
             RoadPlan plan = Plan(em, curve, section, mode, context, estimate: true, dig, layout, shape);
             section ??= DefaultCrossSection();
             plan.StateRoad = RoadCosts.IsState(section);
+            // The lines its tunnels are to carry need room in the bores, and some may not lie beside the traffic (#1745).
+            if (plan.Valid && OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(plan, section) is string lines)
+            {
+                plan.Tunnel.Problem = lines;
+                plan.Tunnel.Deeper = float.NaN;
+                plan.Issue = RoadPlan.Problem.Tunnel;
+            }
+
             if (plan.Valid && context != TerraformContext.ScenarioEditor)
             {
                 Bezier3 flat = curve;

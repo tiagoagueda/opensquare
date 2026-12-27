@@ -2329,6 +2329,7 @@ namespace OpenSquare.Scripting
 
             ReadTunnelUses(t.Table(K("uses")), rules);
             ReadTunnelRunning(t.Table(K("running")), rules.Running);
+            ReadTunnelLines(t.Table(K("lines")), rules.Lines);
 
             foreach (var (key, _) in t.Entries())
             {
@@ -2353,6 +2354,24 @@ namespace OpenSquare.Scripting
                 }
 
                 rules.Set(key, t.Fixed(key, 1000, 0, 0, 1_000_000_000_000) / 1000.0);
+            }
+        }
+
+        /// <summary>The <c>tunnels.lines</c> table (#1745): every number of <see cref="Core.Underground.BoreLineRules"/> by its key; what is left out keeps the game's default.</summary>
+        static void ReadTunnelLines(LuaTableReader t, Core.Underground.BoreLineRules rules)
+        {
+            if (t == null) return;
+            foreach (var (key, _) in t.Entries())
+            {
+                if (Core.Underground.BoreLineRules.IndexOf(key) < 0)
+                {
+                    throw t.Error($"unknown entry '{key}' (expected {string.Join(", ", Core.Underground.BoreLineRules.Keys)})");
+                }
+
+                if (!rules.Set(key, t.Fixed(key, 1000, 0, 0, 1_000_000) / 1000.0))
+                {
+                    throw t.Error($"'{key}' must be 0 (beside any traffic), 1 (not beside a railway's track) or 2 (not beside any traffic)");
+                }
             }
         }
 
