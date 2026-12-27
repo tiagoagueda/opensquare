@@ -143,6 +143,20 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>
+        /// The one road of a cross-section written as preset text, as a blueprint keeps it (<c>section</c>), laid out for
+        /// right-hand traffic; null when the text is not one sound road.
+        /// </summary>
+        public static CrossSection FromText(string text)
+        {
+            var roads = new List<RoadPresetData>();
+            var problems = new List<string>();
+            RoadPresetFile.Parse("blueprint", text, roads, new List<RailCrossSection>(), problems);
+            if (problems.Count > 0 || roads.Count != 1) return null;
+            CrossSection made = ToCrossSection(roads[0], problems);
+            return problems.Count == 0 ? made : null;
+        }
+
+        /// <summary>
         /// M13 w3 B4: ids under the players' own prefix ("player.", <see cref="RoadPresetExport.IdPrefix"/>) are made by each
         /// player, so two players' packages can use the same one. When another package registered it already, this
         /// package's preset takes "&lt;package&gt;.&lt;id&gt;" instead of replacing the other player's road. Every other id

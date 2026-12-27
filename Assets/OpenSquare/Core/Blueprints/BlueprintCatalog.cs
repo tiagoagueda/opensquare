@@ -97,7 +97,7 @@ namespace OpenSquare.Core.Blueprints
         }
 
         /// <summary>The blueprint files a package lists: each file named, and each <c>.json</c> file in a folder named, sorted, once each.</summary>
-        static List<string> Files(ModPackage package, List<string> errors)
+        public static List<string> Files(ModPackage package, List<string> errors)
         {
             var files = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);

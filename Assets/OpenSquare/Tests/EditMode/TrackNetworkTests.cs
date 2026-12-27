@@ -306,6 +306,38 @@ namespace OpenSquare.Tests
             Assert.That(oneWithout, Is.EqualTo(running.Plan.CycleSeconds).Within(1.0), "the service's own round");
         }
 
+        /// <summary>A line of multiple units has its termini without a loop looked up too (#1707): a hauled train on its cards, or among its trains, waits longer there.</summary>
+        [Test]
+        public void ALineOfMultipleUnitsKnowsItsTerminiWithoutALoop()
+        {
+            BusService.Line Running(string preset)
+            {
+                var line = new BusLineInput
+                {
+                    Number = 1, Shape = LineShape.TwoWay, Timetable = Timetable.Every(1_800), VehicleType = "commuter.emu4",
+                    Depot = (1, new float2(-280, 6)), Buses = 1, Powered = true,
+                };
+                line.Stops.Add((2, new float2(-150, 6)));
+                line.Stops.Add((3, new float2(250, 6)));
+                var trains = new BusService();
+                trains.Rebuild(new TrafficSim(StraightRailway(preset)), new[] { line }, 0);
+                return trains.Lines[0];
+            }
+
+            BusService.Line single = Running(RailPresets.DefaultId(RailKind.Commuter, 1, Electrification.Overhead, RailRules.Current));
+            Assert.That(single.TerminiWithoutLoop, Is.EquivalentTo(single.Termini), "both ends on single track");
+            Assert.That(single.RunRoundSecondsOverRound, Is.Zero, "its own trains just reverse");
+            Assert.That(single.RunRoundWarning(), Is.Null, "nothing to warn of");
+            Assert.That(Running(null).TerminiWithoutLoop, Is.Empty, "a second track beside each platform");
+
+            TransitVehicleType hauled = TransitVehicleCatalog.Type("intercity.loco");
+            LineGeometry round = single.RoundGeometry;
+            double without = FleetEstimate.For(hauled, round, Timetable.Every(1_800)).CycleSeconds;
+            round.TerminiWithoutLoop = 0;
+            double with = FleetEstimate.For(hauled, round, Timetable.Every(1_800)).CycleSeconds;
+            Assert.That(without - with, Is.EqualTo(2 * (RunRound.NoLoopSeconds - RunRound.Seconds)).Within(1e-2), "the card of a hauled train");
+        }
+
         [Test]
         public void TrainsKeepToABlockEachAndNeverShareAPlatform()
         {

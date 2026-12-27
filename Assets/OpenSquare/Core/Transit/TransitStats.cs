@@ -392,7 +392,8 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// Records a vehicle's call at a stop and its run to the next one. A late call (those who came while the vehicle
-        /// stood at a terminus, boarding as it leaves) adds its people to the call already counted, not a call of its own (#1345).
+        /// stood at a terminus, boarding as it leaves) adds its people to the call already counted, not a call of its own (#1345),
+        /// and their own kilometres of the leg to those of the people already aboard (#1707).
         /// </summary>
         public void RecordCall(int line, int hour, in StopCall call, float waitSeconds, int comfortCapacity, int capacity, float metresToNext, bool late = false)
         {
@@ -410,8 +411,8 @@ namespace OpenSquare.Core.Transit
             }
 
             double km = metresToNext / 1000.0;
-            s.PlaceKm[hour] += capacity * km;
-            s.PassengerKm[hour] += call.Load * km;
+            if (!late) s.PlaceKm[hour] += capacity * km;
+            s.PassengerKm[hour] += (late ? call.Boarded : call.Load) * km;
         }
 
         /// <summary>Whether a call counts as one that left above comfort load: a late one only when it is its boarders who bring the vehicle above it, as the call was counted before them.</summary>

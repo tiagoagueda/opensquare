@@ -714,7 +714,7 @@ instead of turning with the track at its front.
 
 ### The shipped vehicles in sections (#1330)
 
-Every articulated tram, bus and lorry of the base packages is built in
+Every articulated tram, bus, lorry and wagon of the base packages is built in
 sections, and every tram has the table, the one-piece ones with one section.
 
 | Vehicles | Sections | Carried by |
@@ -732,6 +732,7 @@ sections, and every tram has the table, the one-piece ones with one section.
 | `fr-articulated-bus` | 2 | road |
 | `tram-train` | 3 | four bogies, the two middle ones shared under the joints |
 | Translohr STE3, STE4, STE5, STE6 | 7, 9, 11, 13 | one guided axle under each cab and each axle module, the passenger modules hung |
+| Articulated wagons (#1341): `trailer-wagon` and its `-1520`, `-1668` and `-1676`, `at-`, `de-`, `es-`, `fr-` and `pt-car-carrier`, `ct-car-carrier`, `ct-megafret` | 2 | three bogies, the middle one shared under the joint; the car carriers' gangway is their only bellows |
 | the heritage tram, hill tram and streetcar, `pt-lisbon-two-axle-tram`, `hk-double-deck-tram`, `au-w-class-tram` | 1 | both axles or both bogies |
 
 The joints and bogies are where the drawing has them; where a real type's
@@ -747,12 +748,27 @@ kingpin follows Directive 96/53/EC: at most 12.00 m from it to the
 trailer's rear and 2.04 m from it to any point of the trailer's front.
 
 In the generators, `europe_vehicles.split(m, joints, carried)` makes the
-section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them;
+section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them
+(`twin_wagon` in `country_vehicles.py` makes both bodies and the three bogies
+of an articulated wagon, whose ends stay square);
 `vehicle_toml(..., sections=m.sections)` writes the table. `check_sections`
 stops the generator at a part outside the sections, a section that does not
 reach its joints or is carried outside its body, or a door outside its own
 section. `ArticulatedVehiclePackTests`
 checks the table, the model's nodes and the axles of each.
+
+### Nothing over a vehicle's doors (#1712)
+
+Panels along a vehicle's side (a glass band, a stripe, a skirt) stop at each
+door and go on after it: one drawn across a door leaf hides it, and the
+vehicle has no doors to see, shut or open. In the generators draw the panel
+whole; `open_doorways` in `Tools/assets/europe_vehicles.py`, which every
+generator's `check_doors` runs before the model is written, cuts it 5 cm
+clear of each leaf, and draws one that runs from side to side 4 cm behind
+it, so an open doorway is dark glass and not a hole. A leaf goes a little
+proud of the body, or the two flicker. `check_doorways` then stops the
+generator at anything still over a leaf, and `ShippedDoorsTests` looks at
+the doors of every shipped vehicle, however its model was made.
 
 ### Car parks, depots and stops
 
@@ -1980,7 +1996,7 @@ writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the 
 | Farm and street | Woolshed, homestead, lamp, utility pole, bus shelter, bins, stall, hydrant marker, rainwater tank, windmill, wildlife sign, jacaranda and pohutukawa |
 
 Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic (right-hand
-in Vanuatu, Palau, Micronesia and the Marshall Islands: `traffic_exceptions` of the Pacific kit), white centre
+in Vanuatu, Palau, Micronesia and the Marshall Islands: `traffic_exceptions` of the Pacific kit; Norfolk Island is in the Australian kit, Tokelau and Pitcairn in the Pacific one, #1713), white centre
 lines, a currency, the building tradition `Oceania`, a picture, and a `[models]` table that swaps the street
 lamp and distribution pole for the pack's own. Three cultures of names (`names/au.toml`, `nz.toml`,
 `pacific.toml`) and `services/oceania.lua` (ten service types in the existing categories) go with them. The
@@ -2011,7 +2027,8 @@ where the region is active; a few carry `countries` as well (the mud-brick mosqu
   stand 79 to 197 m, above what today's zones allow (residential 60 m, commercial 25 m). The generator skips the fit check for them;
   they grow once the high-rise zones of #962 exist. Every other growing model is checked against the default plots by the
   generator, which refuses one that fits none.
-- **Kits.** `regions/africa.toml` is the region's own kit; `za`, `ng`, `ke`, `gh`, `et`, `tz`, `ug` and `sn` give each country its
+- **Kits.** `regions/africa.toml` is the region's own kit, and lists the countries with no kit of their own that drive on the
+  left (#1713: Botswana, Eswatini, Lesotho, Malawi, Mauritius, Mozambique, Namibia, Saint Helena, Seychelles, Zambia, Zimbabwe); `za`, `ng`, `ke`, `gh`, `et`, `tz`, `ug` and `sn` give each country its
   currency, its name culture and its driving side (`traffic`: left in South Africa, Kenya, Tanzania and Uganda). Each kit's `[models]`
   replaces the game's street light and distribution pole with the pack's solar light and transformer pole.
 - **Names.** `names/` holds invented Yoruba, Swahili, Zulu, Akan and Amharic cultures in Latin letters.
@@ -2194,8 +2211,9 @@ real building copied), every one tagged `regions = ["latin-america"]`. It is wri
 - **Gauges and loading gauges.** 1676 mm stock fits the Indian loading gauge, 1600 mm stock the
   Irish one, and the heights count a raised pantograph. 1435 mm stock fits the standard gauge.
 - **Kits.** `regions/` holds a kit for Mexico, Brazil, Argentina, Colombia, Chile and Peru, one for
-  the rest of the mainland and Cuba (`latin-america`), and one for the Caribbean and Guianas that
-  drive on the left (`caribbean-left`, `traffic = "left"`). Each names `region = "latin-america"`,
+  the rest of the mainland and Cuba (`latin-america`, with the Falkland Islands, which keep left:
+  `traffic_exceptions`), and one for the Caribbean and Guianas that
+  drive on the left (`caribbean-left`, `traffic = "left"`; Bermuda too, #1713). Each names `region = "latin-america"`,
   the building tradition `LatinAmerica`, its culture of names and the `[models]` the game places
   by itself (lamp and distribution pole; stop signs, give-way signs and the signal box stay the
   base's). They use the base's metric signs: the regional sign sets are wave 13's.
@@ -4069,7 +4087,7 @@ Unique landmarks of Czechia, Hungary, Slovakia, Austria, Poland, Serbia, Bulgari
 | `kamzik-tv-tower` | Kamzik TV Tower: Bratislava's television tower on the Kamzik hill in the Little Carpathians, opened in 1975: a reinforced concrete core 7 m across carries a head of pl | 23 × 23 m, 194 m | 48.1825739, 17.0947305 (way/230944086); 0.0° |
 | `kapellbruecke` | Kapellbrücke and Wasserturm: Lucerne's covered wooden footbridge across the Reuss where it leaves the lake, built about 1365: 204.7 m with its end roofs, bent twice on its way from the sout | 123 × 158 m, 35 m | 47.0516194, 8.3074098 (way/396669328); 0.0° |
 | `kapellbruecke-1993` | Kapellbrücke after the fire (1993): the two bridge heads, the Wasserturm and charred piles between them; a footpath on either bank | 123 × 158 m, 35 m | 47.0516194, 8.3074098 (way/396669328); 0.0° |
-| `most-snp` | Most SNP (Bridge of the Slovak National Uprising): Bratislava's cable-stayed bridge over the Danube, opened in 1972: 432 m long with a main span of 303 m, a single steel pylon 84.6 m high on the Petrza | 35 × 432 m, 100 m | 48.1381292, 17.104531 (way/378574918); 178.1° |
+| `most-snp` | Most SNP (Bridge of the Slovak National Uprising): Bratislava's cable-stayed bridge over the Danube, opened in 1972: 432 m long with a main span of 303 m, a single steel pylon 84.6 m high on the Petrza | 35 × 432 m, 100 m | 48.1381292, 17.104531 (way/378574918); 178.1°. The viaducts and slip ramps beyond both ends are not built: the player builds them with the road tools, or the import brings them (#1715, docs/LANDMARKS.md) |
 | `palace-of-culture-and-science` | Palace of Culture and Science: Warsaw's tallest building, a gift of the Soviet Union built in 1952 to 1955 (Lev Rudnev): a stepped tower of 42 floors rising to a roof at 187.68 m an | 267 × 216 m, 237 m | 52.2317111, 21.0059392 (relation/1319250); 249.9° |
 | `prague-castle` | New Royal Palace of Prague Castle, the main piece: the ranges round the honour court and the second court and along the south front, the Matthias Gate, the Spanish Hall, the chapel of the Holy Cross | 184 × 262 m, 29 m | 50.0904234, 14.3997719 (way/1568419131); 70.8° |
 | `prague-castle-golden-lane` | Golden Lane and its towers: the little houses under the wall walk, the White Tower, Daliborka, the Burgrave's House, the Black Tower | 72 × 143 m, 36 m | 50.0918773, 14.4041894 (way/1568419097); 70.8° |
@@ -4345,14 +4363,15 @@ Unique landmarks of South Asia beyond India (which has `core.landmarks-in`), 4 a
 
 ### `core.landmarks-south-east-asia`
 
-Unique landmarks of Malaysia, Singapore, Myanmar, Thailand, Cambodia, Vietnam, Laos, Indonesia, the Philippines and Timor-Leste, 38 assets (heading = where the model's front faces, clockwise from north). Generated by `Tools/assets/landmarks_south_east_asia.py` from Wikidata (heights) and OpenStreetMap (geometry, places, headings), read 8 December 2026 and, for Angkor Wat and the rows after it, 23 December 2026; docs/LANDMARKS_WORLD.md entries 177, 179, 181, 182, 183, 185, 186, 188, 282 to 285, 287, 290, 291, 293 and 294. Names are the usual English ones; native-script names wait for the assets' translations (#821). The Petronas Towers, Monas and the Cristo Rei of Dili (†) are stylised masses from the published overall dimensions, held out of release builds until their rights are checked (#917). Heights with no source (Wat Arun, Pha That Luang, Wat Phra Kaew) are estimates. The Saigon basilica's heights are published figures (36.6 m towers, 60.5 m crosses), in neither Wikidata nor OSM. The Long Biên's two roads are for motorcycles, bicycles and pedestrians only: they are ordinary one-lane one-way streets until #926 gives them their real configuration. The Long Biên's rails are at Wikidata's 13.5 m (taken as their level above the river) and the bridges stand on the ground under their origins, as the Chain Bridge, not on the sea datum. Wat Phra Kaew is a site of seven pieces, the hall of the Emerald Buddha its main one, and the Penang Bridge has a stage of 1985, before its widening: eight pieces more, which end where today's do (#1682).
+Unique landmarks of Malaysia, Singapore, Myanmar, Thailand, Cambodia, Vietnam, Laos, Indonesia, the Philippines and Timor-Leste, 39 assets (heading = where the model's front faces, clockwise from north). Generated by `Tools/assets/landmarks_south_east_asia.py` from Wikidata (heights) and OpenStreetMap (geometry, places, headings), read 8 December 2026 and, for Angkor Wat and the rows after it, 23 December 2026; docs/LANDMARKS_WORLD.md entries 177, 179, 181, 182, 183, 185, 186, 188, 282 to 285, 287, 290, 291, 293 and 294. Names are the usual English ones; native-script names wait for the assets' translations (#821). The Petronas Towers, Monas and the Cristo Rei of Dili (†) are stylised masses from the published overall dimensions, held out of release builds until their rights are checked (#917). Heights with no source (Wat Arun, Pha That Luang, Wat Phra Kaew) are estimates. The Saigon basilica's heights are published figures (36.6 m towers, 60.5 m crosses), in neither Wikidata nor OSM. The Long Biên's two roads are for motorcycles and bicycles only (#926). The Long Biên's rails are at Wikidata's 13.5 m (taken as their level above the river) and the bridges stand on the ground under their origins, as the Chain Bridge, not on the sea datum. Wat Phra Kaew is a site of seven pieces, the hall of the Emerald Buddha its main one, the Long Biên Bridge has a stage of 1902, before the war (#1715), and the Penang Bridge has a stage of 1985, before its widening: eight pieces more, which end where today's do (#1682).
 
 | Asset | What | Size and decks | Place (OSM); heading |
 | --- | --- | --- | --- |
 | `petronas-towers` † | Petronas Towers, Kuala Lumpur (1999): twin towers on eight-pointed plans stepping in to their pinnacles, a round annex each, the skybridge at 170–180 m | 166 × 83 m, 452 m (Wikidata; OSM's parts agree); 3 beacons; `[attraction]` | 3.1580035, 101.7117192 (way/279944536); 139.33° |
 | `shwedagon-pagoda` | Shwedagon Pagoda, Yangon: the gilded stupa on its square plinth, terraces, octagonal dais, bell, lotus, banana bud and hti | 133 × 131 m, 112 m (Wikidata; OSM's parts to 70 m, the rest estimated); beacon; `[attraction]` | 16.7983376, 96.1496009 (way/117379705); 0.0° |
 | `wat-arun` | Wat Arun, Bangkok: the central prang on its square base with four satellite prangs | 75 × 75 m, 72 m (estimate: no height in Wikidata or OSM); `[attraction]` (OSM hours) | 13.7436944, 100.4889019 (way/1020893594); 71.3° |
-| `long-bien-bridge` | Long Biên Bridge, Hanoi (1902), steel cantilever truss over the Red River as it was built: 19 spans | 17 × 1 731 m (the OSM outline; Wikidata 1 680 m), 23 m; `[deck-rail]` heavy, 1 track, 1000 mm, not electrified, 80 km/h (OSM maxspeed); `[deck-road-westbound]` and `[deck-road-eastbound]` core.one-way-street, 1 lane each, either side of the rails (traffic keeps left), each lane for motorcycles and bicycles only (`lane_users`, #926); `[deck-path-south]` and `[deck-path-north]` core.footpath outside them; `[clearance]`; lamps (OSM lit) | 21.0430916, 105.8580212 (way/874082896); 67.23° |
+| `long-bien-bridge` | Long Biên Bridge, Hanoi, as it stands since March 1973 (#1715): the cantilever trusses the war left, 758 m on the Hanoi side, 104 m in the middle and 194 m at the eastern end, with 7 and 10 plain girder spans on extra piers between them | 18 × 1 731 m (the OSM outline; Wikidata 1 680 m), 29 m; `[deck-rail]` heavy, 1 track, 1000 mm, not electrified, 80 km/h (OSM maxspeed); `[deck-road-westbound]` and `[deck-road-eastbound]` core.one-way-street, 1 lane each, either side of the rails (traffic keeps left), each lane for motorcycles and bicycles only (`lane_users`, #926); `[deck-path-south]` and `[deck-path-north]` core.footpath outside them; `[clearance]`; lamps (OSM lit) | 21.0430916, 105.8580212 (way/874082896); 67.23° |
+| `long-bien-bridge-1902` | Long Biên Bridge (1902), the earlier stage: the steel cantilever truss as it was built, 19 spans of 75 and 106.2 m by turns, 1 682 m in all | 15 × 1 731 m, 29 m; decks, place and heading as above, so what joins one stage joins the other | 21.0430916, 105.8580212 (way/874082896); 67.23° |
 | `monas` † | National Monument (Monas), Jakarta (1975): the marble obelisk on its cup and platform, the gilded flame | 92 × 92 m, 137 m (Wikidata; OSM 132 m); 2 beacons; `[attraction]` (OSM hours) | -6.1754049, 106.8271669 (way/1159084257); 0.0° |
 | `japanese-covered-bridge` | Japanese Covered Bridge (Chùa Cầu), Hội An: the roofed footbridge with its temple on the north side | 14 × 18.2 m (OSM; Wikidata 18 m), 6.4 m (estimate); `[deck-path]` core.footpath end to end (OSM highway=footway); `[clearance]`; mirrored; `[attraction]` | 15.8771572, 108.3260262 (way/39268284); 94.45° |
 | `pha-that-luang` | Pha That Luang, Vientiane (1566): the gilded stupa on its terraces inside a cloister with four gates | 102 × 98 m (OSM: the cloister 100.4 × 95.6 m, the stupa's base 57.8 × 59.2 m), 45 m (estimate); `[attraction]` (OSM hours) | 17.9766611, 102.6364964 (relation/273288); 76.4° |

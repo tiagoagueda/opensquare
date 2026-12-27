@@ -234,7 +234,7 @@ cv.wagon(AF, "af-container-flat-sgr", "Container flat wagon, standard gauge", "A
 # =============================================================================
 
 cv.tram(AF, "af-low-floor-tram", "Low-floor tram, standard gauge",
-        "A 31 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge.",
+        "A 32.5 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge.",
         sections=[7.5, 5.0, 7.5, 5.0, 7.5], speed=70, gauge=STD, liv=dict(body="paint_white", lower="af_green", front="af_green"),
         seats=68, standing=190, available="2015")
 cv.tram(AF, "af-classic-tram", "Classic tram, Cape gauge",
@@ -1859,6 +1859,10 @@ KITS = [
 MODELS = {"lamp": f"{PACK_ID}/af-street-lamp", "distribution_pole": f"{PACK_ID}/af-transformer-pole"}
 PACKAGES = ["core.europe-signs", PACK_ID, "core.names"]
 
+# The countries with no kit of their own that drive on the left (#1713): the region's kit, in force there anyway, says so.
+# A country of the region that is neither here nor in KITS keeps right.
+LEFT = ["BW", "LS", "MU", "MW", "MZ", "NA", "SC", "SH", "SZ", "ZM", "ZW"]
+
 
 def kit_text(kid, name, countries, code, symbol, fmt, scale, side, culture, is_region):
     lines = [
@@ -1879,7 +1883,7 @@ def kit_text(kid, name, countries, code, symbol, fmt, scale, side, culture, is_r
         "packages = [" + ", ".join(quote(p) for p in PACKAGES) + "]",
     ]
     if side:
-        lines.append(f'traffic = "{side}"')
+        lines.append(f'traffic = "{side}"' + ("   # the countries above; the region's others with no kit of their own keep right" if is_region else ""))
     if is_region:
         lines.append(f'picture = "{PACK_ID}/af-rondavel-homestead"')
     lines += ["", "[models]"] + [f"{k} = {quote(v)}" for k, v in MODELS.items()]
@@ -1892,7 +1896,7 @@ def write_kits(out):
     folder = os.path.join(out, "regions")
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(folder)
-    texts = {"africa": kit_text("africa", "Sub-Saharan Africa", [], "USD", "$", "{symbol}{amount}", 1.1, None, None, True)}
+    texts = {"africa": kit_text("africa", "Sub-Saharan Africa", LEFT, "USD", "$", "{symbol}{amount}", 1.1, "left", None, True)}
     for kid, name, iso, code, symbol, fmt, scale, side, culture in KITS:
         texts[kid] = kit_text(kid, name, [iso], code, symbol, fmt, scale, side, culture, False)
     for kid, text in texts.items():

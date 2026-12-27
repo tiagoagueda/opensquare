@@ -83,7 +83,7 @@ namespace OpenSquare.Tests
             FleetEstimate e = FleetEstimate.For(type, g, timetable);
             Assert.That(e.YearlyCents, Is.EqualTo(BookedYear(type, seconds, 0, timetable, e.Fleet, out _)).Within(400), "to the cent of each day's rounding");
 
-            var plan = new ServicePlan(type.Mode, (float)Sum(seconds), 2, RunRound.OverRound(type, 2, 1));
+            var plan = new ServicePlan(type.Mode, (float)Sum(seconds), 2, RunRound.OverRound(type, 2, 1), stopSeconds: dwell);
             Assert.That(plan.CycleSeconds, Is.GreaterThan(plan.RunningSeconds));
             Assert.That(e.CycleSeconds, Is.EqualTo(plan.CycleSeconds).Within(0.1), "the rests are part of the round");
             Assert.That(e.PeakVehicles, Is.EqualTo(plan.VehiclesFor(timetable.PeakHeadwaySeconds)), "and take vehicles");
@@ -109,7 +109,7 @@ namespace OpenSquare.Tests
             FleetEstimate e = FleetEstimate.For(type, Geometry(type, away), timetable);
 
             // The service's own plan: every leg with the time away, and no running round at the far town.
-            var plan = new ServicePlan(mode, (float)Sum(LegSeconds(type, away)), 2, RunRound.AtTerminus(type, hasLoop: true), leavesMap: true);
+            var plan = new ServicePlan(mode, (float)Sum(LegSeconds(type, away)), 2, RunRound.AtTerminus(type, hasLoop: true), leavesMap: true, stopSeconds: DwellModel.PlannedSeconds(type));
             Assert.That(e.CycleSeconds, Is.EqualTo(plan.CycleSeconds).Within(0.1));
             Assert.That(e.PeakVehicles, Is.EqualTo(plan.VehiclesFor(timetable.PeakHeadwaySeconds)));
         }
@@ -174,7 +174,7 @@ namespace OpenSquare.Tests
 
             Timetable timetable = Timetable.UrbanDefault();
             FleetEstimate e = FleetEstimate.For(coach, g, timetable);
-            var plan = new ServicePlan(TransitMode.Coach, 800f + 4 * dwell, 2);
+            var plan = new ServicePlan(TransitMode.Coach, 800f + 4 * dwell, 2, 0, stopSeconds: dwell);
             int departures = timetable.DepartureMinutes(ServiceDay.Weekday).Count;
             Assert.That(e.CycleSeconds, Is.EqualTo(plan.CycleSeconds).Within(1e-2));
             Assert.That(e.WeekdayVehicleHours, Is.EqualTo(departures * plan.RunningSeconds / 3600.0).Within(1e-3), "driving and stops: the rests at the termini are not paid (#1698)");

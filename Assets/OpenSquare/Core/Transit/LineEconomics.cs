@@ -166,7 +166,7 @@ namespace OpenSquare.Core.Transit
             // Not at the far town, whose own loop is in the time away.
             int runRound = line.LeavesMap ? RunRound.AtTerminus(type, line.TerminiWithoutLoop == 0) : RunRound.OverRound(type, line.Termini, line.TerminiWithoutLoop);
             // The whole round, the rest at the far town too, as the service plans it (BusService.Line.Plan): what the headway takes in vehicles.
-            var plan = new ServicePlan(line.Mode, (float)(line.DrivingSeconds + line.FarRestSeconds + line.Calls * dwell), line.Termini, runRound, line.LeavesMap);
+            var plan = new ServicePlan(line.Mode, (float)(line.DrivingSeconds + line.FarRestSeconds + line.Calls * dwell), line.Termini, runRound, line.LeavesMap, dwell);
             var e = new FleetEstimate { Type = type, CycleSeconds = plan.CycleSeconds };
             // The crew's hours are those the accounts book (BusService.Account): driving, stops and the time away beyond the map,
             // not the rests and running round at the termini, which only take more vehicles (#1698).

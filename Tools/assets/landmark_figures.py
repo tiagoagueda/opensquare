@@ -223,7 +223,7 @@ FIGURES = {
     "borobudur": ("0825", 220, None),
     "cristo-rei-of-dili": ("1996-10", 7, None),
     "japanese-covered-bridge": ("1593", 1.2, None),
-    "long-bien-bridge": ("1902", 130, None),
+    "long-bien-bridge": ("1973-03", 110, None),
     "masjid-sultan": ("1932", 18, None),
     "monas": ("1975-07", 90, None),
     "penang-bridge": ("2009-08", 700, None),

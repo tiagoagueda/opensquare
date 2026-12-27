@@ -121,6 +121,9 @@ namespace OpenSquare.Commands
         /// <summary>Built by the state for a request it granted (issue #829, a street grid): the state pays, whoever owns the road. Never sent.</summary>
         [Net.NotSent] public bool StatePays { get; set; }
 
+        /// <summary>Built as drawn even over more hills than one curve can follow (#1345): a piece of a blueprint or preset, or a grid's street, which its crossings cut. Never sent: the command it is part of sets it.</summary>
+        [Net.NotSent] public bool KeepWhole { get; set; }
+
         /// <summary>State roads need the central government's permission (state railways <c>state.rail</c>); the rest the municipality's.</summary>
         public string Permission => RoadCosts.PermissionFor(Section ?? RoadNetworkEditor.DefaultCrossSection(), Permissions.RoadsBuild);
 
@@ -228,8 +231,6 @@ namespace OpenSquare.Commands
                 out TerraformResult grading, out RoadGrading.StructureResult structures, Dig, Layout, Shape, created);
             Grading = grading;
             Structures = structures;
-            UndoPoints = UndoCapture.LinesOn(entityManager, created);
-            UndoSplits = UndoCapture.SplitsOn(entityManager, created, firstId);
             if (SegmentsCreated == 0)
             {
                 // The sentence the road tool shows for the problem, with the way's own noun (#1181; #632).
@@ -262,6 +263,11 @@ namespace OpenSquare.Commands
 
             RoadCharges.PayGrading(owner, grading.Cost);
             RoadCharges.PayStructures(owner, structures.Cost, section, RoadCharges.SiteAt((Curve.A + Curve.D) * 0.5f));
+
+            // Once it is graded and paid for, so neither changes: a long road over hills in pieces whose curves keep near the ground (#1345).
+            if (!KeepWhole) SegmentsCreated += RoadNetworkEditor.CutAtCrests(entityManager, created);
+            UndoPoints = UndoCapture.LinesOn(entityManager, created);
+            UndoSplits = UndoCapture.SplitsOn(entityManager, created, firstId);
         }
     }
 
@@ -1120,7 +1126,7 @@ namespace OpenSquare.Commands
             var undoSplits = new List<float3>();
             foreach (StreetGrid.Street street in streets)
             {
-                var road = new BuildRoadCommand(CurveOf(street), Context, street.Edge ? outer : inner) { Issuer = Issuer, StatePays = StatePays };
+                var road = new BuildRoadCommand(CurveOf(street), Context, street.Edge ? outer : inner) { Issuer = Issuer, StatePays = StatePays, KeepWhole = true };
                 road.Apply(entityManager, tick);
                 SegmentsCreated += road.SegmentsCreated;
                 CostCents += road.CostCents;

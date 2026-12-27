@@ -65,7 +65,7 @@ namespace OpenSquare.Simulation.Underground
         /// </summary>
         public static IDisposable Shown() => new Scope(shown: true);
 
-        /// <summary>Whether the index leaves out now what new works may pierce: placed assets' volumes and built bridges' foundations (<see cref="BuiltBridgeFoundations"/>).</summary>
+        /// <summary>Whether the index leaves out now what new works may pierce: placed assets' volumes and built bridges' and monorails' foundations (<see cref="BuiltBridgeFoundations"/>, <see cref="MonorailFoundations"/>).</summary>
         internal static bool Unlisted => s_Shown == 0 && (s_Mapped > 0 || MayPierce);
 
         /// <summary>The index's source: the volumes of every placed asset that takes room below ground, by its id (a bridge has one for each foundation, in its file's order).</summary>

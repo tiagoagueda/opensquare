@@ -33,6 +33,13 @@ namespace OpenSquare.Tests.EditMode
             ("core.vehicles-trams/tram-train", 3, 4), ("core.vehicles-trams/ca-toronto-streetcar", 5, 3),
             ("core.vehicles-guided-trams/translohr-ste3", 7, 4), ("core.vehicles-guided-trams/translohr-ste4", 9, 5),
             ("core.vehicles-guided-trams/translohr-ste5", 11, 6), ("core.vehicles-guided-trams/translohr-ste6", 13, 7),
+            // Articulated wagons: two bodies on three bogies, the middle one shared (#1341).
+            ("core.freight-parts/trailer-wagon", 2, 3), ("core.freight-parts/trailer-wagon-1520", 2, 3),
+            ("core.freight-parts/trailer-wagon-1668", 2, 3), ("core.freight-parts/trailer-wagon-1676", 2, 3),
+            ("core.vehicles-austria/at-car-carrier", 2, 3), ("core.vehicles-france/fr-car-carrier", 2, 3),
+            ("core.vehicles-germany/de-car-carrier", 2, 3), ("core.vehicles-portugal/pt-car-carrier", 2, 3),
+            ("core.vehicles-spain/es-car-carrier", 2, 3), ("core.vehicles-channel-tunnel/ct-car-carrier", 2, 3),
+            ("core.vehicles-channel-tunnel/ct-megafret", 2, 3),
         };
 
         static string PackagesFolder()
@@ -116,12 +123,12 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(model.Sections[1].MaxY, Is.LessThan(3.5), $"{id}: only the equipment on the front body's roof");
         }
 
-        /// <summary>A description that gives the vehicle's length gives the model's, to the metre (#1341).</summary>
+        /// <summary>A description that gives the vehicle's length gives the model's, to the metre (#1341), as the two trams' of #1712.</summary>
         [Test]
         public void TheTextsGiveTheModelsLengths()
         {
             var wrong = new List<string>();
-            foreach ((string id, int _, int _) in Articulated)
+            foreach (string id in Articulated.Select(v => v.id).Concat(new[] { "core.region-africa/af-low-floor-tram", "core.region-south-east-asia/sea-tram" }))
             {
                 AssetDefinition a = Asset(id);
                 System.Text.RegularExpressions.Match said = System.Text.RegularExpressions.Regex.Match(a.Description, @"^An? (\d+(?:\.\d+)?) m ");

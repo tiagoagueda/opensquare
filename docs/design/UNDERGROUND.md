@@ -189,9 +189,19 @@ moved, and the length and price of the lines that can):
     or within 5 m): the portal of a road that joins it there, a street's
     buried line, a gallery. Nor is a railway through a station box
     refused by a pier over the station.
+- **Monorails (issue #1716, 26 December 2026).** The same rule for the piers of
+  a line built with the monorail tool (`MonorailFoundations`, source
+  `47 monorail foundations`): one box under every pier of its own beam, those
+  at its stations too, under each leg of a suspended line's portals, and under
+  its switches, its turning loops and its depots' access beams. Not under the
+  piers of a line whose beam it shares (they are that line's), nor where a
+  landmark's deck carries the beam. New works are told "Runs into the
+  foundations of a monorail." A station building's other columns and a depot's
+  yard have none.
 - **A general registry.** `UndergroundIndex` collects from registered
   sources, run in ordinal key order (`10 road modules`, `20 buried lines`,
-  `30 car parks`, `40 foundations`, `45 placed assets`, `46 bridge foundations`, `50 road tunnels`, ...), each source's
+  `30 car parks`, `40 foundations`, `45 placed assets`, `46 bridge foundations`,
+  `47 monorail foundations`, `50 road tunnels`, ...), each source's
   works in persistent-id order, and every volume names its owner by that
   id (`UndergroundIndex.OwnerId`), never by entity index, so every machine
   and every load lists and judges them the same way (#1077). New kinds of
@@ -212,38 +222,110 @@ moved, and the length and price of the lines that can):
 by side on the structure, S the longer of the two spans at the support (the
 main span for a tower, an anchorage and a springing), H the deck's height
 over the ground, all in metres. Depth is below the ground or the bed, to the
-toe of the piles where there are any.
+toe of the piles where there are any. The depths of this table are those in
+even ground, which is what the game takes where it does not know the geology;
+the soil and rock at each support change them (next heading).
 
 | Support | Across the deck | Along it | Depth |
 |---|---|---|---|
 | Small road pier: road only, dry, W x S up to 360 m², H up to 15 | 0.6 W + 2 | 2 + 0.1 S | 2.5 (a spread footing) |
 | Any other pier, a tied arch's too | the larger of 0.6 W + 2 and 1.5 x its length | 2 + 0.1 S | 18 + 0.1 S, from 20 to 45; in water 5 more |
 | Pier at each end of a bascule, swing or lift span | W + 4 | 0.15 S, at least 10 | as a pier |
+| Pivot pier, under the middle of a swing span | the largest of W, 0.1 S and 6 | the same | as a pier |
 | Tower, cable-stayed or suspension | the larger of W + 10 and 1.2 x its length | 10 + 0.03 S | 20 + 0.02 S, from 25 to 60 |
 | Suspension anchorage | the larger of W + 10 and 0.8 x its length | 30 + 0.025 S | 15 + 0.02 S, from 20 to 55 |
 | Springing of an arch under the deck | W + 4 + 0.05 S | 4 + 0.05 S | 4 + 0.03 S, from 5 to 20; in water 5 more |
 | Abutment | W | 0.5 H, at least 3 | 2.5 beside a small road pier, else 0.6 x (18 + 0.1 S, from 20 to 45) |
-| Monorail pier (not listed yet: the monorail tool plans its own) | 4.5 | 4.5 | 15; in water 20 |
+| Monorail pier, or a leg of a suspended line's portal | 4.5 | 4.5 | 15; in water 20 |
 
 A structure that carries rails, a tram's too, or a second level is never a
 small road pier. A run of spans that ends in the air ends on a pier. An
 anchorage stands where the cables come down at the end of the bridge, and
 runs away from it; where the side span is longer than 0.35 of the main span
-they come down at the deck, over open ground, and none is listed. A swing
-bridge has no pier under the middle of its span, and none is listed.
+they come down at the deck, over open ground, and none is listed. The game
+does not draw the pier a swing span turns on yet; its foundation is kept clear
+all the same (#1716). Its size is that of the swing bridge of 1894 at
+[11th Street, Tacoma](https://tile.loc.gov/storage-services/master/pnp/habshaer/wa/wa0400/wa0454/data/wa0454data.pdf):
+W 10.4 and S 76, on a cylinder 10.4 m across.
 
 So a metro 15 to 30 m down passes under an ordinary two-lane road viaduct
-anywhere (8 x 5 m, 2.5 m deep), and between the piers of a wide one, of a
+in any ground that carries a footing (8 x 5 m, 2.5 m deep), and between the piers of a wide one, of a
 railway's or of a tram's (21 m deep, about 25 m free between two), as in real
 cities.
 
-**How good the rules are.** They take the ground to be the same everywhere: a
-few metres of soft soil over firm, and dense gravel, stiff clay or rock at
-about 20 to 25 m. Against some fifty real bridges the sizes in plan come out
+#### Depth by the soil and rock (issue #1716, 26 December 2026)
+
+`PileDepths` (Core, pure) reads the ground model's column at the support
+(`GeologyModel.ColumnAt`): the same map gives the same depths on every machine.
+
+- **Footing on rock.** Sound rock (it carries 1,000 kPa: sandstone, limestone,
+  granite) no more than 5 m down takes any foundation but an anchorage: a
+  footing 1 m into it, at least 1 + 0.15 x its length thick and 2.5 m deep.
+- **Small road piers** keep their footing on any ground that carries 150 kPa
+  (firm clay, sand, gravel, till, rock), dug to it when it is no more than 5 m
+  down and nothing weaker lies under it within the footing's length. Elsewhere
+  they stand on piles, as deep as any other pier's.
+- **Piles** hold by friction. In even ground a metre holds 50 kPa from 3 m
+  down, so piles D deep there hold 50 x (D - 3); in real ground they go down
+  until the layers they pass hold as much. The first 3 m of soil hold nothing,
+  nor in water the 5 m a river may wash away; nor does anything above the
+  bottom of peat or fill, which settle and hang on the pile. In sound rock they
+  go at least 2 m. 80 m is the deepest.
+- An anchorage, held by its weight, goes at least 10 m down in any ground; an
+  arch's springing at least as deep as in the table.
+
+| Along a pile | Friction, kPa |
+|---|---|
+| Fill, topsoil, peat, rock salt | 0 |
+| Silt and mud | 25 |
+| Clay | 45 |
+| Sand | 65 |
+| Glacial till | 75 |
+| Gravel | 105 |
+| Chalk, marl, weathered and other soft rock | 130 |
+| Sound rock | 500 |
+
+Soils are by the German tables for bored piles (EA-Pfähle, in the
+[German report on piles](https://www.igs.uni-stuttgart.de/institut/publikationen/Publikationen/2016a/334_German-Report-oM.pdf)):
+55 to 80 kPa in medium dense sand, 105 to 140 in dense; 30 to 40 in soft clay,
+50 to 65 in stiff. The rock figures are estimates. What ground carries under a
+footing is as in the
+[American bridge rules](https://dot.ca.gov/-/media/dot-media/programs/engineering/documents/caamendments/112026aashto_section-10-a11y.pdf)
+(AASHTO table C10.6.2.5.1-1: far more in sound rock than in till or gravel).
+
+A railway pier with 30 m spans, 21 m deep in even ground, by geological unit
+with its layers at their usual thickness:
+
+| Ground | Deep | Ground | Deep |
+|---|---|---|---|
+| Limestone | 2.5 (footing) | River plain | 14 |
+| Granite | 4 (footing) | Glacial till | 15 |
+| Volcanic | 8 | Dune sand | 18 |
+| Chalk | 9 | Salt flat | 20 |
+| Marl | 10 | Coastal marsh | 22 |
+| Peat bog | 12 (to the firm ground under it) | Clay | 22 |
+| | | Laterite | 23 |
+
+Two real cases: the Altwies viaduct below stands on piles 8 m long in marl,
+where the rule for even ground says 26 m and this one about 10. SkyTrain's
+[Surrey Langley line](https://surreylangleyskytrain.gov.bc.ca/elevated-guideway/)
+goes from 10 m to 100 m down, deeper where the ground is softer. The rule can
+be short in chalk: the
+[Colne Valley viaduct](https://learninglegacy.hs2.org.uk/document/colne-valley-viaduct-foundation-design/)
+has piles of 32 to 55 m there.
+
+The depth is worked out again when the ground or its geology changes, and
+never saved. A foundation that comes out deeper than before takes nothing away:
+a tunnel that is there stays, as always.
+
+#### How good the rules are
+
+In even ground, that is a few metres of soft soil over firm, and dense gravel,
+stiff clay or rock at about 20 to 25 m, and against some fifty real bridges, the sizes in plan come out
 within about a third. Depths cannot: the same type of bridge stands 8 m deep
-on chalk and over 80 m deep in a delta, so the rules aim at the middle (mean
-miss about 14 m for piers, 13 m for anchorages, 23 m for towers). A few of
-those they were checked against:
+on chalk and over 80 m deep in a delta, so the table aims at the middle (mean
+miss about 14 m for piers, 13 m for anchorages, 23 m for towers), and the soil
+moves it from there. A few of those it was checked against, in even ground:
 
 | Bridge | Real: across x along x deep | Rule |
 |---|---|---|
@@ -256,7 +338,7 @@ those they were checked against:
 | [Almonte arch](https://hormigonyacero.com/index.php/ache/article/download/2057/156), W 14, S 384 | about 42 x 18 and 35 x 28 | 37 x 23 x 16 |
 
 The 360 m² of the small road pier, the short arches' depths and the
-monorail's are estimates.
+monorail's are estimates: no published depth of a monorail's piles was found.
 
 ### Utility galleries (issue #229, 28 November 2026)
 

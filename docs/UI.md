@@ -1771,7 +1771,10 @@ clusters, left to right:
    the vehicle cards are `DisplayUnits.ShortMoney` (840k, 1.2M, 18.0bn, 1.2tn: issue #1697), and on the
    charts' axes `DisplayUnits.AxisNumber`; the step is chosen from the rounded number, so none reads 1000k.
    Chinese, Japanese and Korean count in ten thousands and hundreds of millions instead, once both of those
-   texts are translated.
+   texts are translated; Hindi, Bengali and the other languages that do so count in lakhs and crores after the
+   thousands, once their three are (#1710), and their full figures are grouped 12,34,567 by the language's own
+   culture. A balance of more than 13 characters (`DisplayUnits.MoneyToFit`), as in a currency with a large
+   price scale, is short on the bar too, with the full figure first in its tooltip.
 3. **Clock**: the date and time (a click opens the calendar, below), the **four speed
    buttons** (pause, normal, fast, fastest; the lit one is the pace; past 4x the lit button carries the
    figure, amber with "~" when the city cannot keep up), the run-until button, the **weather** (a click opens

@@ -319,6 +319,53 @@ namespace OpenSquare.Tests
             AssertSame(Ground(), before, "the ridge is back, the resize's part too");
         }
 
+        /// <summary>The ground taken since <paramref name="before"/> round the island, m³: every 2 m, as the detail is dug.</summary>
+        static float Dug(float[] before)
+        {
+            float[] now = AroundIsland();
+            float volume = 0f;
+            for (int i = 0; i < now.Length; i++) volume += (before[i] - now[i]) * 4f;
+            return volume;
+        }
+
+        static float[] AroundIsland()
+        {
+            var heights = new List<float>();
+            for (float x = From - 60f; x <= To + 100f; x += 2f)
+            for (float z = -20f; z <= FarZ + 20f; z += 2f) heights.Add(GroundAt(x, z));
+            return heights.ToArray();
+        }
+
+        float VolumeOf(Entity face) =>
+            Em.GetComponentData<PlatformStructure>(face).VolumeM3 + Em.GetComponentData<PlatformStructure>(IslandFaces.Other(Em, face)).VolumeM3;
+
+        /// <summary>#1709: the slope both faces' cuttings would take is counted once: what the preview says and the city pays for is what is dug, drawn and made longer.</summary>
+        [Test]
+        public void TheSlopeAnIslandsTwoFacesShareIsCountedOnce()
+        {
+            RidgeAndTracks();
+            Budget();
+            float[] before = AroundIsland();
+            Entity near = PlatformBuilds.FindTrack(Em, OnTrack, RoadSpec.SnapRadius), far = PlatformBuilds.FindTrack(Em, OnTrack + new float3(0f, 0f, FarZ), RoadSpec.SnapRadius);
+            IslandPlan plan = IslandBuilds.Check(Em, near, far, From, To, Uphill, Width, new PlatformOptions { Island = true });
+            (PlatformOffer nearOffer, PlatformOffer farOffer) = PlatformSites.OfferIsland(Em, near, far, plan);
+            Assert.That(farOffer.VolumeM3, Is.LessThan(nearOffer.VolumeM3 * 0.8f), "the near face, dug first, takes the slope between them");
+
+            DrawIslandCommand draw = DrawIsland();
+            float dug = Dug(before);
+            Assert.That(dug, Is.GreaterThan(1_000f));
+            Assert.That(nearOffer.VolumeM3 + farOffer.VolumeM3, Is.EqualTo(dug).Within(dug * 0.05f), "the preview's volume is the ground dug");
+            Assert.That(VolumeOf(draw.Platform), Is.EqualTo(dug).Within(dug * 0.05f), "and so is what the faces keep");
+            Assert.That(draw.CostCents, Is.EqualTo(PlatformBuilds.PriceCents(plan.Near, nearOffer) + PlatformBuilds.PriceCents(plan.Far, farOffer)), "the preview's price is paid");
+
+            var longer = new ResizeIslandCommand(PlatformBuilds.DeckMiddle(Em, draw.Platform), From, To + 30f, Em.GetComponentData<Platform>(draw.Platform).Width * 2f);
+            longer.Apply(Em, 1);
+            Assert.That(longer.Platform, Is.Not.EqualTo(Entity.Null), longer.Reason);
+            float all = Dug(before);
+            Assert.That(all, Is.GreaterThan(dug * 1.1f));
+            Assert.That(VolumeOf(longer.Platform), Is.EqualTo(all).Within(all * 0.05f), "made longer, the slope is still counted once");
+        }
+
         /// <summary>Cuttings no deeper than 3 m, so the 5 m ridge between the tracks is past the limit.</summary>
         static void ShallowCuttingsOnly()
         {

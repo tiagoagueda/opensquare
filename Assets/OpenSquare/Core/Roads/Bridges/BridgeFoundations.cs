@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Geology;
 
 namespace OpenSquare.Core.Roads.Bridges
 {
@@ -24,8 +25,11 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Where the bridge meets the bank.</summary>
         Abutment,
 
-        /// <summary>A monorail's pier. Not listed below ground yet: the monorail tool plans its own piers.</summary>
+        /// <summary>A monorail's pier (<see cref="BridgeFoundations.Monorail"/>); the monorail tool plans where they stand.</summary>
         Monorail,
+
+        /// <summary>The pier under the middle of a swing span, which it turns on (#1716).</summary>
+        Pivot,
     }
 
     /// <summary>One support of a bridge: where along it, what it is, and the span that decides its size.</summary>
@@ -61,16 +65,20 @@ namespace OpenSquare.Core.Roads.Bridges
         public override string ToString() => FormattableString.Invariant($"{Support} at {Along:0.#} ({Span:0.#} m)");
     }
 
-    /// <summary>The ground under a support: how high the deck is over it (over the bed, in water), and whether it is under water.</summary>
+    /// <summary>The ground under a support: how high the deck is over it (over the bed, in water), whether it is under water, and its layers.</summary>
     public readonly struct BridgeStand
     {
         public readonly float Height;
         public readonly bool Water;
 
-        public BridgeStand(float height, bool water)
+        /// <summary>The soil and rock there (#1716); null where the geology is not known.</summary>
+        public readonly GroundColumn Ground;
+
+        public BridgeStand(float height, bool water, GroundColumn ground = null)
         {
             Height = height;
             Water = water;
+            Ground = ground;
         }
     }
 
@@ -95,8 +103,9 @@ namespace OpenSquare.Core.Roads.Bridges
     /// (<see cref="Size(BridgeSupport, float, float, BridgeStand, bool, bool)"/>). New works below ground keep clear of
     /// them and may pass between two (<see cref="Underground.BridgeUnderground"/>). Shipped and custom structures say
     /// their own (<see cref="Assets.AssetFoundation"/>). The rules, and the real bridges they were checked against, are
-    /// in docs/design/UNDERGROUND.md. They take the ground to be the same everywhere: a few metres of soft soil over
-    /// firm, and a layer that carries piles at 20 to 25 m. Pure arithmetic: the same on every machine.
+    /// in docs/design/UNDERGROUND.md. Depths follow the soil and rock at each support (<see cref="PileDepths"/>, #1716);
+    /// where they are not known the ground is taken to be even: a few metres of soft soil over firm, and a layer that
+    /// carries piles at 20 to 25 m. Pure arithmetic: the same on every machine.
     /// </summary>
     public static class BridgeFoundations
     {
@@ -111,10 +120,36 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>
         /// Whether a pier stands on a spread footing instead of piles: a road's only (no rails, no second level), on dry
-        /// ground, not tall, and with little deck to carry. A metro then passes under it.
+        /// ground that carries it, not tall, and with little deck to carry. A metro then passes under it.
         /// </summary>
         public static bool IsSpread(float width, float span, BridgeStand stand, bool rail) =>
-            !rail && !stand.Water && width * span <= SpreadArea && stand.Height <= SpreadHeight;
+            !rail && !stand.Water && width * span <= SpreadArea && stand.Height <= SpreadHeight
+            && (stand.Ground == null || PileDepths.Footing(stand.Ground, PileDepths.Firm, PierLength(span), out _));
+
+        /// <summary>The length along the bridge of a pier's foundation.</summary>
+        static float PierLength(float span) => 2f + 0.1f * span;
+
+        /// <summary>The foundation of a monorail's pier, or of one leg of a suspended line's (#1716).</summary>
+        public static BridgeFoundationSize Monorail(BridgeStand stand) => Size(BridgeSupport.Monorail, 0f, 0f, stand, rail: true, spread: false);
+
+        /// <summary>How deep a small footing goes; as <see cref="Deep"/> where the ground does not carry it.</summary>
+        static float Footing(BridgeStand stand, float along, float piles)
+        {
+            if (stand.Ground == null) return 2.5f;
+            return PileDepths.Footing(stand.Ground, PileDepths.Firm, along, out float depth) ? depth : Deep(stand, along, piles, 0f);
+        }
+
+        /// <summary>
+        /// How deep a heavy foundation goes: a footing on sound rock near the surface, else piles that are
+        /// <paramref name="piles"/> metres deep in even ground, below <paramref name="scour"/> metres a river may wash away.
+        /// </summary>
+        static float Deep(BridgeStand stand, float along, float piles, float scour)
+        {
+            if (stand.Ground == null) return piles + scour;
+            return PileDepths.Footing(stand.Ground, PileDepths.SoundRock, along, out float depth)
+                ? depth
+                : Math.Max(PileDepths.Thickness(along), PileDepths.Piles(stand.Ground, piles, scour));
+        }
 
         /// <summary>How large and deep the foundation of a support is.</summary>
         /// <param name="support">What stands on it.</param>
@@ -125,28 +160,38 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <param name="spread">Whether it stands on a spread footing (<see cref="IsSpread"/>); an abutment does when the pier next to it does.</param>
         public static BridgeFoundationSize Size(BridgeSupport support, float width, float span, BridgeStand stand, bool rail, bool spread)
         {
-            float scour = stand.Water ? 5f : 0f, along = 2f + 0.1f * span;
+            float scour = stand.Water ? 5f : 0f, along = PierLength(span);
             float piles = Clamp(18f + 0.1f * span, 20f, 45f);
             switch (support)
             {
                 case BridgeSupport.Monorail:
-                    return new BridgeFoundationSize(4.5f, 4.5f, 15f + scour);
+                    return new BridgeFoundationSize(4.5f, 4.5f, Deep(stand, 4.5f, 15f, scour));
                 case BridgeSupport.Movable:
-                    return new BridgeFoundationSize(width + 4f, Math.Max(10f, 0.15f * span), piles + scour);
+                    along = Math.Max(10f, 0.15f * span);
+                    return new BridgeFoundationSize(width + 4f, along, Deep(stand, along, piles, scour));
+                case BridgeSupport.Pivot:
+                    // As wide as the deck: the drum the span turns on stands on it, and it carries the whole span when open.
+                    along = Math.Max(6f, Math.Max(width, 0.1f * span));
+                    return new BridgeFoundationSize(along, along, Deep(stand, along, piles, scour));
                 case BridgeSupport.Tower:
                     along = 10f + 0.03f * span;
-                    return new BridgeFoundationSize(Math.Max(width + 10f, 1.2f * along), along, Clamp(20f + 0.02f * span, 25f, 60f));
+                    return new BridgeFoundationSize(Math.Max(width + 10f, 1.2f * along), along, Deep(stand, along, Clamp(20f + 0.02f * span, 25f, 60f), 0f));
                 case BridgeSupport.Anchorage:
                     along = 30f + 0.025f * span;
-                    return new BridgeFoundationSize(Math.Max(width + 10f, 0.8f * along), along, Clamp(15f + 0.02f * span, 20f, 55f));
+                    // Held by its weight and the ground around it, so it goes some way into rock too.
+                    return new BridgeFoundationSize(Math.Max(width + 10f, 0.8f * along), along,
+                        Math.Max(10f, PileDepths.Piles(stand.Ground, Clamp(15f + 0.02f * span, 20f, 55f), 0f)));
                 case BridgeSupport.Springing:
-                    return new BridgeFoundationSize(width + 4f + 0.05f * span, 4f + 0.05f * span, Clamp(4f + 0.03f * span, 5f, 20f) + scour);
+                    along = 4f + 0.05f * span;
+                    float cut = Clamp(4f + 0.03f * span, 5f, 20f) + scour; // into good ground; on piles where there is none
+                    return new BridgeFoundationSize(width + along, along, stand.Ground == null ? cut : Math.Max(cut, Deep(stand, along, piles, scour)));
                 case BridgeSupport.Abutment:
-                    return new BridgeFoundationSize(width, Math.Max(3f, 0.5f * stand.Height), spread ? 2.5f : 0.6f * piles);
+                    along = Math.Max(3f, 0.5f * stand.Height);
+                    return new BridgeFoundationSize(width, along, spread ? Footing(stand, along, 0.6f * piles) : Deep(stand, along, 0.6f * piles, 0f));
                 default:
                     return spread
-                        ? new BridgeFoundationSize(0.6f * width + 2f, along, 2.5f)
-                        : new BridgeFoundationSize(Math.Max(0.6f * width + 2f, 1.5f * along), along, piles + scour);
+                        ? new BridgeFoundationSize(0.6f * width + 2f, along, Footing(stand, along, piles))
+                        : new BridgeFoundationSize(Math.Max(0.6f * width + 2f, 1.5f * along), along, Deep(stand, along, piles, scour));
             }
         }
 
@@ -170,8 +215,8 @@ namespace OpenSquare.Core.Roads.Bridges
         /// The supports of a road's spans, added to <paramref name="into"/> in order along it: one where two spans meet
         /// and one at each end of a run of spans. Where a suspension bridge's cables come down at the end of the bridge
         /// its anchorage is the end; where the bridge goes on past them they end at the deck, in the air, and nothing is
-        /// listed. Nor is anything under the middle of a swing span, where no pier is drawn. Spans are in metres along
-        /// the road, in order; a gap between two is road on the ground.
+        /// listed. A swing span has one more under its middle, the pier it turns on (#1716; not drawn yet). Spans are in
+        /// metres along the road, in order; a gap between two is road on the ground.
         /// </summary>
         public static void Footings(IReadOnlyList<BridgeSpan> spans, List<BridgeFooting> into)
         {
@@ -190,6 +235,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 }
 
                 into.Add(End(from, spans[first], anchorFrom, true));
+                AddPivot(spans[first], into);
                 for (int i = first + 1; i <= last; i++)
                 {
                     BridgeSpan a = spans[i - 1], b = spans[i];
@@ -199,11 +245,18 @@ namespace OpenSquare.Core.Roads.Bridges
                     bool own = support == BridgeSupport.Tower || support == BridgeSupport.Springing;
                     float span = own && sa != support ? b.Length : own && sb != support ? a.Length : Math.Max(a.Length, b.Length);
                     into.Add(new BridgeFooting(b.From, support, span));
+                    AddPivot(b, into);
                 }
 
                 into.Add(End(to, spans[last], anchorTo, false));
                 first = last + 1;
             }
+        }
+
+        /// <summary>The pier a swing span turns on, under its middle.</summary>
+        static void AddPivot(in BridgeSpan span, List<BridgeFooting> into)
+        {
+            if (span.Type == BridgeType.Swing) into.Add(new BridgeFooting((span.From + span.To) * 0.5f, BridgeSupport.Pivot, span.Length));
         }
 
         /// <summary>The support at the end of a run of spans: an anchorage for a main span of <paramref name="anchored"/> metres (0: none), what the last span needs, or an abutment.</summary>

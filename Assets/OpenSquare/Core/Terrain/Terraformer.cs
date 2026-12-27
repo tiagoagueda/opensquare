@@ -499,6 +499,17 @@ namespace OpenSquare.Core.Terrain
             Corridor(map, path, onStructure, structureDepth, flatHalfWidth, flatHalfWidth, context, budget, apply);
 
         /// <summary>
+        /// What <see cref="GradeCorridor(TerrainMap, float3[], bool[], float, float, TerraformContext, double, bool)"/> along
+        /// <paramref name="path"/> would move once the ground is graded along <paramref name="first"/> (#1709, an island's
+        /// two cuttings): ground both would cut is only the first one's. The same as grading the first and measuring the
+        /// second then, but nothing is written.
+        /// </summary>
+        public static TerraformResult MeasureCorridorAfter(TerrainMap map, float3[] first, bool[] firstOnStructure, float firstFlatHalfWidth,
+            float3[] path, bool[] onStructure, float structureDepth, float flatHalfWidth, TerraformContext context) =>
+            Corridor(map, path, onStructure, structureDepth, flatHalfWidth, flatHalfWidth, context, double.PositiveInfinity, apply: false,
+                graded: (xz, ground) => CorridorHeight(first, firstOnStructure, structureDepth, firstFlatHalfWidth, firstFlatHalfWidth + MaxEmbankmentWidth, xz, ground, false));
+
+        /// <summary>
         /// Grades a road bed (issue #129): as
         /// <see cref="GradeCorridor(TerrainMap, float3[], bool[], float, float, TerraformContext, double, bool)"/>
         /// for a road <paramref name="halfWidth"/> metres either side of its
@@ -561,7 +572,8 @@ namespace OpenSquare.Core.Terrain
         }
 
         static TerraformResult Corridor(TerrainMap map, float3[] path, bool[] onStructure, float structureDepth,
-            float flatHalfWidth, float detailFlatHalfWidth, TerraformContext context, double budget, bool apply, bool walls = false, float kerb = 0f, bool ends = false)
+            float flatHalfWidth, float detailFlatHalfWidth, TerraformContext context, double budget, bool apply, bool walls = false, float kerb = 0f, bool ends = false,
+            Func<float2, float, float> graded = null)
         {
             MapDefinition d = map.Definition;
             float cell = d.CellSize;
@@ -590,15 +602,16 @@ namespace OpenSquare.Core.Terrain
                     float2 xz = d.Min + new float2(i, j) * cell;
                     float delta = map.Delta(i, j);
                     float ground = map.BaseSample(0, i, j) + delta;
-                    float graded = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, xz, ground, walls, null, ends);
-                    if (math.abs(graded - ground) < 0.01f)
+                    if (graded != null) ground = graded(xz, ground); // #1709: measured as if another grading were done already
+                    float target = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, xz, ground, walls, null, ends);
+                    if (math.abs(target - ground) < 0.01f)
                     {
                         continue;
                     }
 
-                    changes.Add((i, j, delta + graded - ground));
-                    volume += math.abs(graded - ground) * cell * cell;
-                    if (graded > ground) fill += (graded - ground) * cell * cell;
+                    changes.Add((i, j, delta + target - ground));
+                    volume += math.abs(target - ground) * cell * cell;
+                    if (target > ground) fill += (target - ground) * cell * cell;
                 }
             }
 
@@ -614,7 +627,7 @@ namespace OpenSquare.Core.Terrain
 
             long detailClock = ImportPhases.Start();
             List<DetailTarget> fine = spacing > 0
-                ? CorridorDetail(map, path, onStructure, structureDepth, detailFlatHalfWidth, detailReach, math.max(reach, detailReach) + cell * 1.5f, spacing, walls, coarseChanged, kerb, ends)
+                ? CorridorDetail(map, path, onStructure, structureDepth, detailFlatHalfWidth, detailReach, math.max(reach, detailReach) + cell * 1.5f, spacing, walls, coarseChanged, kerb, ends, graded)
                 : null;
             ImportPhases.Stop("grading: detail samples worked out", detailClock);
             if (fine != null)
@@ -746,7 +759,8 @@ namespace OpenSquare.Core.Terrain
         /// stands a step off the ground beside it (issue #1083, <see cref="KerbCell"/>).
         /// </summary>
         static List<DetailTarget> CorridorDetail(TerrainMap map, float3[] path, bool[] onStructure, float structureDepth,
-            float flatHalfWidth, float reach, float pin, int spacing, bool walls = false, HashSet<long> coarseChanged = null, float kerb = 0f, bool ends = false)
+            float flatHalfWidth, float reach, float pin, int spacing, bool walls = false, HashSet<long> coarseChanged = null, float kerb = 0f, bool ends = false,
+            Func<float2, float, float> graded = null)
         {
             TerrainDetail detail = map.Detail;
             int pieces = path.Length - 1;
@@ -834,6 +848,7 @@ namespace OpenSquare.Core.Terrain
                 if (near.Count == 0) continue; // beyond every piece's pin: left as it is
                 float coarse = map.CoarseHeightAt(p);
                 float before = map.HeightOver(p, coarse); // map.HeightAt(p), the coarse ground read once
+                if (graded != null) before = graded(p, before);
                 float target = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, p, before, walls, near, ends);
                 targets.Add(new DetailTarget { Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, Target = target, Before = before, CoarseBefore = coarse, CellX = point.CellX, CellZ = point.CellZ });
             }

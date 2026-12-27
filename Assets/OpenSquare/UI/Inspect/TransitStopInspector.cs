@@ -320,7 +320,8 @@ namespace OpenSquare.UI
                 }
 
                 List<BoardDeparture> own = DepartureBoard.Estimate(line.Number, running.LegSeconds, running.Termini, running.Plan.LayoverSeconds,
-                    running.HeadwayNow, at => SinceLast(running, at, clock.Tick), Vehicles(running, clock.Tick), places, BoardRowsPerPlace);
+                    running.HeadwayNow, at => SinceLast(running, at, clock.Tick), Vehicles(running, clock.Tick), places, BoardRowsPerPlace,
+                    running.OutsideIndex, running.OutsideSeconds);
                 if (own.Count == 0)
                 {
                     int from = DepartureBoard.ServiceFrom(running.Def?.Timetable, day, minute);
@@ -392,9 +393,9 @@ namespace OpenSquare.UI
                     }
                     else if (run.ShortLeg)
                     {
-                        // Waiting at a passing place on the way to its next stop: about half the leg to go.
+                        // Waiting at a passing place on the way to its next stop: about half the leg to go (from the map edge, without the time away, #1707).
                         v.OnLeg = true;
-                        v.LegElapsedSeconds = line.LegSeconds[run.At] * 0.5f;
+                        v.LegElapsedSeconds = (line.LegSeconds[run.At] - (run.At == line.OutsideIndex ? line.OutsideSeconds : 0)) * 0.5f;
                     }
                     else
                     {
