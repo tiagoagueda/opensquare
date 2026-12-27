@@ -137,15 +137,16 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>
-        /// What a segment's bores cost more to keep a year for the sidewalks they have room for, cents, in a tunnel
-        /// <paramref name="whole"/> metres long, <paramref name="length"/> of them this segment's.
+        /// What a road's bores cost more to keep a year for being wider than its traffic lanes alone need, cents, in
+        /// a tunnel <paramref name="whole"/> metres long, <paramref name="length"/> of them this segment's: for the
+        /// sidewalks they have room for and every other strip they carry (#1744).
         /// </summary>
         static long SidewalksUpkeep(CrossSection section, in RoadTunnel how, float whole, float length, TunnelRules rules)
         {
-            if (!TunnelSidewalkRules.Sized(how.Sidewalks) || !UndergroundTunnels.HasSidewalks(section)) return 0;
-            RoadTunnel narrow = how;
-            narrow.Sidewalks = TunnelSidewalks.None;
-            return TunnelSidewalkRules.UpkeepExtraCents(Bores(section, narrow, whole), Bores(section, how, whole), length,
+            if (!UndergroundTunnels.CarriesStrips(section)) return 0;
+            TunnelSection bores = Bores(section, how, whole);
+            if (bores.Decks > 1) return 0;
+            return TunnelSidewalkRules.UpkeepExtraCents(UndergroundTunnels.LanesOnly(section, how.Method, how.Layout, whole, DigClass.Soil, how.Form), bores, length,
                 TunnelUpkeep.PerMetreYearCents(rules, UndergroundTunnels.UseOf(section)));
         }
     }

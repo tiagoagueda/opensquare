@@ -141,6 +141,18 @@ namespace OpenSquare.Simulation.Underground
         /// </summary>
         public long LinesApartDoneMs;
 
+        // ---- core.tunnel-bores (#1758) -------------------------------------
+
+        /// <summary>
+        /// The bores as they were dug, where the road or track now needs less (<see cref="TunnelLaneChanges"/>): a
+        /// change of lanes that makes it narrower leaves them, and one that needs more widens them as works. Unset on
+        /// a tunnel whose bores are the ones its lanes need, which is every tunnel until its lanes are changed. Also
+        /// the mark of a tunnel from a city saved before a bore was dug for every strip it carries (#1744,
+        /// <see cref="TunnelDugBore.Pinned"/>): it stays as it was dug. Saved in a section of its own
+        /// (<see cref="TunnelBoresSaveSection"/>), not in <c>core.tunnels</c>.
+        /// </summary>
+        public TunnelDugBore Dug;
+
         /// <summary>
         /// The part of this tunnel between two shares of its length (0 to 1), for a segment that is cut:
         /// upkeep, load and prices by length, so that neighbouring parts add up to the whole, and an

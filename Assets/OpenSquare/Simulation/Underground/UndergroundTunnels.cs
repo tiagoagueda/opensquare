@@ -316,13 +316,17 @@ namespace OpenSquare.Simulation.Underground
         public const int ServiceDetail = 9;
 
         /// <summary>
-        /// What runs in a road's tunnel: its traffic lanes, which way, and the clearance of its class; with
-        /// <paramref name="sidewalks"/> the road's sidewalks too, where its tunnel can keep them (#1744).
+        /// What runs in a road's tunnel: its traffic lanes, which way, the clearance of its class, and how wide all it
+        /// carries inside is (<see cref="TunnelStrips"/>): the bore is dug and priced for every strip in it. With
+        /// <paramref name="sidewalks"/> the road's sidewalks too, where its tunnel can keep them (#1744), and the
+        /// strips between them and the lanes. <paramref name="lanesOnly"/>: the traffic lanes alone, to tell what
+        /// the other strips add. <paramref name="before"/>: by the rule of before every strip counted
+        /// (<see cref="TunnelStrips.Before"/>), for a tunnel that stays as it was dug then (<see cref="TunnelDugBore.Pinned"/>).
         /// </summary>
-        public static RoadTunnelNeeds NeedsOf(CrossSection section, bool sidewalks = false)
+        public static RoadTunnelNeeds NeedsOf(CrossSection section, bool sidewalks = false, bool lanesOnly = false, bool before = false)
         {
-            float walkLeft = 0f, walkRight = 0f;
-            if (sidewalks && HasSidewalks(section)) TunnelSidewalkRules.Widths(section, out walkLeft, out walkRight);
+            bool walks = sidewalks && HasSidewalks(section);
+            TunnelCarried carried = lanesOnly ? default : before ? TunnelStrips.Before(section, walks) : TunnelStrips.Of(section, walks);
             int lanes = 0;
             float width = 0f;
             foreach (LaneSpec lane in section.Lanes)
@@ -340,8 +344,10 @@ namespace OpenSquare.Simulation.Underground
                 OneWay = section.IsOneWay,
                 Divided = !section.IsOneWay && lanes >= 2 && (lanes >= 4 || section.Has(LaneType.Median)),
                 LaneWidth = lanes > 0 ? width / lanes : 3.5f,
-                WalkLeft = walkLeft,
-                WalkRight = walkRight,
+                WalkLeft = carried.Left,
+                WalkRight = carried.Right,
+                Carried = carried.Width,
+                CarriedEachWay = carried.EachWay,
                 // Trolleybus wires and tram contact wire hang from the roof: room for the wire and its hangers (#34).
                 Clearance = TunnelProfiles.WiredClearance(RoadEngineering.MinClearance(section.Class),
                     (section.Overhead & OverheadWires.Trolleybus) != 0, (section.Overhead & OverheadWires.TramCatenary) != 0),
@@ -396,12 +402,24 @@ namespace OpenSquare.Simulation.Underground
         /// for the design its overhead line is fixed with (#1757).
         /// </summary>
         public static TunnelSection SectionOf(CrossSection section, DigMethod method, TunnelLayout layout, float length, DigClass ground,
-            TunnelForm form = TunnelForm.Plain, bool sidewalks = false, TunnelOverhead overhead = TunnelOverhead.Unchosen)
+            TunnelForm form = TunnelForm.Plain, bool sidewalks = false, TunnelOverhead overhead = TunnelOverhead.Unchosen, bool before = false)
         {
-            RoadTunnelNeeds needs = NeedsOf(section, sidewalks);
+            RoadTunnelNeeds needs = NeedsOf(section, sidewalks, before: before);
             needs.JetFans = HasFans(section, length);
             form = TunnelForms.Built(form);
-            return TunnelForms.Dress(Bores(section, needs, TunnelForms.ShapeOf(method, form), layout, length, ground, form, overhead), form, ground);
+            return TunnelForms.Dress(Bores(section, needs, TunnelForms.ShapeOf(method, form), layout, length, ground, form, overhead, before), form, ground);
+        }
+
+        /// <summary>
+        /// The bores a road's traffic lanes alone would have, with the walkways the rules ask for: what the bores
+        /// are wider than this, for the other strips they carry and the sidewalks, adds to their upkeep (#1744).
+        /// </summary>
+        public static TunnelSection LanesOnly(CrossSection section, DigMethod method, TunnelLayout layout, float length, DigClass ground, TunnelForm form = TunnelForm.Plain)
+        {
+            RoadTunnelNeeds needs = NeedsOf(section, lanesOnly: true);
+            needs.JetFans = HasFans(section, length);
+            form = TunnelForms.Built(form);
+            return TunnelForms.Dress(Bores(section, needs, TunnelForms.ShapeOf(method, form), layout, length, ground, form), form, ground);
         }
 
         /// <summary>
@@ -445,6 +463,9 @@ namespace OpenSquare.Simulation.Underground
             return copy ?? section;
         }
 
+        /// <summary>Whether a tunnel of this section is a road's, a bus road's or a tram street's, whose bores go round its strips (#1744): not a railway's nor a path's.</summary>
+        public static bool CarriesStrips(CrossSection section) => section != null && !IsRailway(section) && UseOf(section) != TunnelUse.FootCycle;
+
         /// <summary>
         /// The bores of a built segment (#1679): its method, layout and form, and in a shared box the wall it has
         /// in common with the line beside it (<see cref="SharedStructure"/>).
@@ -483,15 +504,18 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>The bores of a segment as built, in a tunnel of a length: its method, layout and form, and room for its sidewalks where it keeps them (#1744).</summary>
-        public static TunnelSection SectionOf(CrossSection section, in RoadTunnel how, float length) =>
-            SectionOf(section, how.Method, how.Layout, length, DigClass.Soil, how.Form, TunnelSidewalkRules.Sized(how.Sidewalks), how.OverheadBore);
+        public static TunnelSection SectionOf(CrossSection section, in RoadTunnel how, float length) => how.Dug.Kept
+            // Dug for more than its lanes need now (#1758): the bores stay as dug, and a form adds to them as it did.
+            ? TunnelForms.Dress(DugBores(section, how, length), TunnelForms.Built(how.Form), DigClass.Soil)
+            // From a city saved before every strip counted (#1744): as it was dug, by the rule of then.
+            : SectionOf(section, how.Method, how.Layout, length, DigClass.Soil, how.Form, TunnelSidewalkRules.Sized(how.Sidewalks), how.OverheadBore, how.Dug.Pinned);
 
         /// <summary>The cells of the other line in a shared box, without their own neighbour.</summary>
         static TunnelSection Neighbour(EntityManager em, Entity segment, float length)
         {
             RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
             return SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, length, DigClass.Soil, sidewalks: TunnelSidewalkRules.Sized(how.Sidewalks),
-                overhead: how.OverheadBore);
+                overhead: how.OverheadBore, before: how.Dug.Pinned);
         }
 
         /// <summary>Whether jet fans hang from the roof: long tunnels with exhaust in them, not a tram's or a path's (#1679).</summary>
@@ -544,17 +568,14 @@ namespace OpenSquare.Simulation.Underground
         /// A railway's bore is as tall as the design its overhead line is fixed with needs (#1757).
         /// </summary>
         static TunnelSection Bores(CrossSection section, RoadTunnelNeeds road, TunnelShape shape, TunnelLayout layout, float length, DigClass ground,
-            TunnelForm form = TunnelForm.Plain, TunnelOverhead overhead = TunnelOverhead.Unchosen)
+            TunnelForm form = TunnelForm.Plain, TunnelOverhead overhead = TunnelOverhead.Unchosen, bool before = false)
         {
             if (UseOf(section) == TunnelUse.FootCycle)
             {
-                float walk = 0f, cycle = 0f;
-                foreach (LaneSpec lane in section.Lanes)
-                {
-                    if (lane.Type == LaneType.Sidewalk) walk += lane.Width;
-                    else if (lane.Type == LaneType.Biking) cycle += lane.Width;
-                }
-
+                // All that lies between its strips for walking and cycling is inside too (#1744); not in an underpass that stays as it was dug before.
+                float walk, cycle;
+                if (before) TunnelStrips.PathBefore(section, out walk, out cycle);
+                else TunnelStrips.Path(section, out walk, out cycle);
                 return TunnelLineProfiles.Path(walk, cycle, shape, length);
             }
 
@@ -1199,10 +1220,11 @@ namespace OpenSquare.Simulation.Underground
                     OverheadLimitKmh = TunnelOverheads.Slows(overhead, wires.Kmh),
                 };
 
-                // A bore wider for the sidewalks costs more to keep, by the share it is wider.
-                if (kept && design.Problem == null && design.Method.HasValue && design.Section.Decks < 2)
+                // A bore wider than its traffic lanes need (for the sidewalks, a median, parking, a cycle lane) costs
+                // more to keep, by the share it is wider (#1744).
+                if (CarriesStrips(section) && design.Problem == null && design.Method.HasValue && design.Section.Decks < 2)
                 {
-                    TunnelSection narrow = SectionOf(section, design.Method.Value, layout, length, design.Dig.MainGround, design.Form);
+                    TunnelSection narrow = LanesOnly(section, design.Method.Value, layout, length, design.Dig.MainGround, design.Form);
                     run.UpkeepPerYear += TunnelSidewalkRules.UpkeepExtraCents(narrow, design.Section, (float)run.Length, TunnelUpkeep.PerMetreYearCents(TunnelRules.Current, UseOf(section))) / 100.0;
                 }
 

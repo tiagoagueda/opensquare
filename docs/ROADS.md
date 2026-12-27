@@ -208,7 +208,19 @@ and width. Click a strip to retype it, turn it round, narrow or widen it
 (0.25 m steps, from the type's minimum to three times its usual width), repave
 it, mark its turns, lay two-way tram track as a gauntlet (#1280), move it, add a strip like it beside it or remove it. What
 is offered for each type is `LaneStripChoices` (Core, plain .NET; roadworks
-and railway track are not offered). Every change goes through
+and railway track are not offered). On a separate path (a cross-section of
+class `Footway`: a cycle track, footpath, shared path, trail, pedestrian
+street or stairs) only strips for walking and cycling, trees and buffers are
+offered (#1759, `LaneStripChoices.PaletteFor`, `PathRefusal`), and a rebuild
+that would give a path a strip for vehicles, parking, turning, a median or a
+shoulder is refused for every caller ("A path is for walking and cycling. To
+make it a street, upgrade it with the road tool."); what a path has already
+(a tram track through a pedestrian street) it keeps, no more of it. The road
+tool's upgrade over a path makes it a street: it sends the street's whole
+cross-section, class included, so the price, upkeep, speed and priority are
+the street's. In a tunnel that stands, lanes that need wider bores are tunnel
+works, shown under the price (#1758, docs/TUNNELS.md "Lanes in a tunnel that
+stands"). Every change goes through
 `CrossSectionEdits`, is tidied, and is taken only when the road stays valid.
 Like the rest of the roads menu it edits the road the tool builds: new roads
 get it, and the upgrade tool (U) rebuilds a built road with it through

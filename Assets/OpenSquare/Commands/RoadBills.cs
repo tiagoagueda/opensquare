@@ -42,7 +42,8 @@ namespace OpenSquare.Commands
         /// unless done as the state (<paramref name="asState"/>), as the command keeps them.
         /// 0 in the scenario editor, where the road becomes the state's, or for no road.
         /// Keeping a lane open adds its traffic management (<see cref="TrafficManagementCents"/>),
-        /// which closing the road (<paramref name="closeRoad"/>) saves.
+        /// which closing the road (<paramref name="closeRoad"/>) saves. In a tunnel, lanes that need
+        /// wider bores add the tunnel's works (#1758), which close it: then no traffic management.
         /// </summary>
         public static long RebuildCents(EntityManager em, Entity segment, CrossSection section, TerraformContext context, bool asState, bool closeRoad = false)
         {
@@ -50,14 +51,39 @@ namespace OpenSquare.Commands
             if (RoadCosts.OwnerOf(section) != TransportOwner.Municipal) return 0;
             CrossSection old = SegmentCrossSection.Read(em, segment);
             CrossSection becomes = asState ? section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, section);
+            // In a tunnel its lines stay, and lanes that need wider bores are tunnel works (#1758), as the command has it.
+            Simulation.Underground.TunnelLanePlan tunnel = TunnelPlan(em, segment, ref becomes, context);
             long bill = RoadCosts.Upgrade(old, becomes, em.GetComponentData<RoadSegment>(segment).Length).Total;
-            bill += TrafficManagementCents(em, old, becomes, bill, context, closeRoad);
+            bill += tunnel.Works ? tunnel.Cents : TrafficManagementCents(em, old, becomes, bill, context, closeRoad);
             if (RoadNetworkEditor.PlanCrossSection(em, segment, becomes, context, out TerraformResult planned, out RoadGrading.StructureResult works))
             {
                 bill += (long)math.round((planned.Cost + works.Cost) * 100.0);
             }
 
             return bill;
+        }
+
+        /// <summary>
+        /// What rebuilding <paramref name="segment"/> as <paramref name="section"/> is for the tunnel it runs in
+        /// (#1758), as <see cref="SetCrossSectionCommand"/> finds it: its price as tunnel works, their days, or why
+        /// it cannot be. For the lane editor and the card by the cursor, before anything is rebuilt. An empty plan
+        /// outside a tunnel. <paramref name="setUp"/> false: an earlier piece of the same rebuild pays for setting
+        /// the works up.
+        /// </summary>
+        public static Simulation.Underground.TunnelLanePlan TunnelPlan(EntityManager em, Entity segment, CrossSection section, TerraformContext context, bool asState, bool? setUp = null)
+        {
+            if (section == null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return default;
+            CrossSection old = SegmentCrossSection.Read(em, segment);
+            CrossSection becomes = asState || context == TerraformContext.ScenarioEditor ? section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, section);
+            return TunnelPlan(em, segment, ref becomes, context, setUp);
+        }
+
+        static Simulation.Underground.TunnelLanePlan TunnelPlan(EntityManager em, Entity segment, ref CrossSection becomes, TerraformContext context, bool? setUp = null)
+        {
+            if (!Simulation.Underground.UndergroundTunnels.IsInTunnel(em, segment)) return default;
+            CrossSection old = SegmentCrossSection.Read(em, segment);
+            if (context != TerraformContext.ScenarioEditor) becomes = Simulation.Underground.TunnelOperationsSystem.KeepLines(old, becomes, out _);
+            return Simulation.Underground.TunnelOperationsSystem.PlanLanes(em, segment, old, becomes.WithMappedTracksOf(old), context, null, setUp);
         }
 
         /// <summary>

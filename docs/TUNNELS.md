@@ -70,6 +70,9 @@ of 4 % of the diameter and a grouted gap. Boxes (cut and cover, immersed
 tubes) and horseshoes (drill and blast) are the same envelope with walls.
 A road's tunnel that keeps the road's sidewalks has them in place of the
 walkways, as wide as the road has them (see "Sidewalks in road tunnels").
+The envelope of a road is as wide as all the tunnel carries, not its
+traffic lanes alone: see "Every strip counts" there.
+
 A railway's bore under an overhead line is as tall as the design that fixes
 the line to its roof needs (see "The overhead line"); the sizes below are
 with a conductor rail, as tunnels were dug before there was the choice.
@@ -630,8 +633,16 @@ what laying or taking out that line would cost, how many days of works it
 takes and what they do to the traffic (closed, night works, or nothing); `tunnel lines fibre on` and `tunnel lines gas off` do it
 (`SetTunnelLineCommand`).
 
-A line laid under one segment of a tunnel with the utility tool or the
-lane editor is not such works: it is laid at once, as under any road.
+The tunnel's card is the only way (#1758). The utility tool, the mains
+tool and a street's features page refuse to lay a tunnel line under a road
+or track in a tunnel, or to take one out ("In a tunnel, lay lines from the
+tunnel's card: the works close it.", `TunnelOperationsSystem.LineToolRefusal`
+in `UtilityEditor.CheckRoadModule`). A rebuild of the road (the lane editor,
+the road tool's upgrade) leaves the tunnel's lines as they are
+(`TunnelOperationsSystem.KeepLines`) and changes the lanes; one that asks
+for nothing but other lines is refused with the same words. The scenario
+editor lays what the bores have room for, as before. A line of the same
+kind in another size is still replaced by a rebuild.
 
 ### Drawn in the bore
 
@@ -852,14 +863,55 @@ vehicles; a foot tunnel is its walkways, and a railway has none.
 
 | | With the road's sidewalks | Without |
 | --- | --- | --- |
-| Bores | Wider: each sidewalk takes the place of the 1 m walkway of its side, as wide as the road has it. Of twin bores each has the sidewalk of its side (both bores are alike, so the wider one counts). | As for the vehicles alone, with the 1 m walkways |
+| Bores | Wider: each sidewalk takes the place of the 1 m walkway of its side, as wide as the road has it, with the strips between it and the lanes. Of twin bores each has the sidewalk of its side (both bores are alike, so the wider one counts). | As for the moving strips and what lies between them, with the 1 m walkways |
 | Price | The wider bore is dug at the method's own price, so the tunnel is dearer | As before |
-| Upkeep | The bores' upkeep grows by the share their inside is wider (`UpkeepExtraCents`) | As before |
+| Upkeep | The bores' upkeep grows by the share their inside is wider than the traffic lanes alone need (`UpkeepExtraCents`) | The same share, for the strips between the lanes |
 | Drawn | The bore goes round the sidewalks, which are raised behind their kerbs as on the street; no raised walkway on a side with a sidewalk | The sidewalks end at the mouths, behind the lining |
 | People on foot | Walk through on the sidewalks | The tunnel's sidewalks are closed: nobody walks in, and routes on foot go another way. At each mouth the street's two sidewalks are joined by a crossing. |
 
-Strips between the lanes and a sidewalk (parking, planting, a cycle lane) do not make the dug bore wider; the
-drawn bore goes round all of them.
+**Every strip counts** (Tiago, 27 Dec 2026: the bore is priced as it is drawn). The bore is dug, priced and kept
+for all the tunnel carries inside, not for its traffic lanes alone (`TunnelStrips` in
+`Core/Underground/TunnelStrips.cs`, `UndergroundTunnels.NeedsOf`, `RoadTunnelNeeds.Carried`):
+
+- From the outer edge of its outermost strip for vehicles or bicycles on one side to that on the other: the
+  traffic, bus and tram lanes, cycle lanes, a turn lane, and everything between them (a median, parking,
+  planting). The 0.5 m edge strips and the walkways come on top, as before.
+- With the road's sidewalks: on each side also from the last moving strip out to the far edge of the sidewalk,
+  so the sidewalk and what lies between it and the lanes (kerb parking, a row of trees, a buffer).
+- Without sidewalks, strips outside the last moving strip (kerb parking, a verge) end at the mouths with the
+  sidewalks: they are not in the bore and not paid for.
+- Twin bores have a direction each: the strips of that direction, the wider of the two, and a median between the
+  directions is the ground between the bores. Where the directions are not side by side (a shared turn lane),
+  each bore is taken as half of it all.
+- A path's underpass is as wide as its strips for walking and cycling and what lies between them.
+- The upkeep grows by the share the inside is wider than the traffic lanes alone would need (`UpkeepExtraCents`
+  against `UndergroundTunnels.LanesOnly`), for every such strip and for the sidewalks alike.
+
+So the envelope of a local street with kerb parking and sidewalks (2.5 + 2.2 + 3.25 + 3.25 + 2.2 + 2.5 m) is
+16.9 m across (6.5 m of lanes, 0.5 m at each edge, 4.7 m on each side) where its lanes and sidewalks alone had
+12.5 m; without its sidewalks it is 9.5 m as before, the parking ending at the mouths.
+
+**Tunnels built before this stay as they were dug** (Tiago, 27 Dec 2026: they keep the price they were dug at).
+Bores are worked out from the road, not kept, so the tunnels of a city saved before this rule are marked when it
+is loaded (`TunnelDugBore.Pinned` on `RoadTunnel.Dug`), and a marked tunnel is measured by the rule of then, kept
+by name for this alone (`TunnelStrips.Before`, `PathBefore`): the traffic lanes alone, with its sidewalks' own
+width where it has room for them, and a path's strips added up. So its bores, its upkeep, its room below ground
+(the clash check), the chamber or cavern where it meets others, its entrances and its room for lines are what they
+were, nothing is billed, and works on its sidewalks are priced as they were. It is drawn as it always was, the
+bore going round every strip that moves.
+
+- **Which tunnels.** `core.tunnel-bores` is written by every city that has a tunnel. A save with tunnels and
+  without that section is from before the rule: every tunnel in it is marked, whatever its sidewalks
+  (`Unchosen`, as the road, none), finished or still being built. The mark is saved, so it holds through later
+  saves. A tunnel built since is never marked.
+- **Its lanes later** ("Lanes in a tunnel that stands" below, `TunnelLaneChanges.ChangePinned`). It holds the
+  strips it carries: a change that needs no more than they do by today's rule, nor more than its bores by the
+  rule of then, is an ordinary rebuild, and the tunnel stays as dug and marked (narrower lanes, the parking made
+  a row of trees). A change that needs more is tunnel works **from the bores as they stand** to the ones today's
+  rule gives the new lanes, so the strips nobody paid a bore for are paid for then: a cycle lane added beside
+  the parking, or the parking made traffic lanes (no wider across, but four lanes had a wider bore by the rule
+  of then too). After such works the mark is gone and it is a tunnel like any other; so it is once its bores
+  hold its lanes by today's rule.
 
 **Where it is chosen.** While drawing in tunnel mode the roads menu has a row with two pictures, shown only when
 the road in hand has sidewalks: footprints (as the road) and a ban sign (none). `road tunnel-sidewalks [road|none]`
@@ -896,6 +948,109 @@ kept (`Unchosen`): people go on walking through it, its bores are sized, priced 
 nothing is billed. It is drawn with its bore round the sidewalks. On its card it shows as having sidewalks; taking
 them out is priced as above, and putting them back afterwards widens the bores at the full price. Roundabouts
 below ground and lines added to a shared tunnel are `Unchosen` as well.
+
+The same holds for the strips between the lanes and the sidewalks: a tunnel from a save made before every strip
+counted, chosen or `Unchosen`, keeps the bore of the rule of then (the lanes alone, and the sidewalks where it
+has room for them), with its upkeep and its room below ground, and putting its sidewalks back widens it for the
+sidewalks alone, as it did ("Tunnels built before this stay as they were dug" above).
+
+## Lanes in a tunnel that stands (#1758)
+
+The lane editor, the road tool's upgrade and every other change of a built road's cross-section go through
+`RoadNetworkEditor.SetCrossSection`, which asks the tunnel first (`TunnelOperationsSystem.PlanLanes`, the rules in
+`Core/Underground/TunnelLaneChanges.cs`). Tiago's rules of 27 Dec 2026:
+
+| The new lanes | What it is | Price and works |
+| --- | --- | --- |
+| Need the bores that are dug | As on any road | The road's rebuild price and its road works |
+| Need less (narrower or fewer strips) | As on any road; **the bores stay as dug** | The road's rebuild; nothing is paid back |
+| Need more: wider, higher or more bores | **Tunnel works** | The road's rebuild and the works below; the tunnel is closed |
+| Need equipment or safety works the rules price higher (another use, more lanes in bores that hold them) | **Tunnel works** | The same, without digging |
+
+What the bores must hold is the whole cross-section the tunnel carries ("Every strip counts" above), with its
+sidewalks where the tunnel keeps them. So widening a sidewalk of a tunnel built "as the road" is tunnel works, as
+is adding sidewalks to a road that had none; in a tunnel without sidewalks they change nothing of the bore.
+
+**The bores as dug.** Bores are worked out from the road, so a tunnel whose road got narrower keeps the ones it
+was dug with in `RoadTunnel.Dug` (`TunnelDugBore`: number of bores, inside and outside sizes, spacing; and the
+mark of a tunnel from before every strip counted, whose own need is told by the rule of then). They are
+the tunnel's bores for everything: its volumes below ground, its entrances, its upkeep by width, the room for
+lines, and what is drawn. The spare width is drawn as it is: the lining stands where it was dug, the lanes keep
+their places on the road's centre line, and the floor between them and the raised walkway along each wall is
+flat. A second bore that its lanes no longer need stays, with the lanes spread over both.
+Widening the road again later costs only what goes beyond the dug bores. `Dug` is unset on every other tunnel.
+
+**Tunnel works** are priced for the segment changed (`TunnelLanePlan`):
+
+- the ground between the dug bores and the new ones at the dig method's price in the ground there, and a box's
+  wider slabs: the same sum as the widening for sidewalks (`TunnelLaneChanges.WidenCents`,
+  `TunnelSidewalkRules.WidenCents`), so nearly a new tunnel for the part added;
+- the method set up again (a boring machine with its shafts, a blasting site), once: not while a widening is
+  already under way in the tunnel, so the pieces of a whole street pay it once;
+- what the rules' equipment and safety works cost more for the tunnel with the new lanes and bores
+  (`TunnelSafety.Equip` before and after, at this segment's share of the tunnel's length);
+- each entrance the segment has, as wide as the new bores and at the new use's share
+  (`TunnelEntranceWorks.PriceCents`), where that is more;
+- utility lines of others in the way of the wider bores, moved at their price (`ClashCheck.Resolve`).
+
+Nothing is paid back for less. The days are the method's set-up and pace in that ground, by the segment's length
+(`WidenDays`), or a renewal's days where only equipment is fitted (`TunnelRenewal.Days`), the longer of the two,
+a quarter longer with half open, and at the game's construction speed like every construction. In the scenario
+editor nothing costs and nothing closes.
+
+**What closes: the whole tunnel, for the changed piece's days.** A change is made piece by piece, as the lane
+editor works everywhere ("This stretch" or "Whole street", one command a piece), and only the pieces changed are
+widened and paid. But a tunnel is one closure: the whole tunnel (a metro's stretch between two stations) is closed
+for the works, half at a time where two lanes each way, twin bores or a railway's crossovers allow it
+(`CloseForWorks`, `HalfOpen`), as for its sidewalks and its lines. Works already under way in it go on first and
+these follow, each piece adding its own days (as lines do, #1745). The works are road works of their own kind
+(`RoadWorksKind.TunnelWidening`, "Tunnel being rebuilt for its lanes" on the card by the cursor), the road's own
+rebuild being part of them: no lane is kept open at a price, so the lane editor's choice between a lane open and
+the road closed is not offered for them.
+
+**Shown before the rebuild.** The lane editor's price is the whole bill, and under it a note says "Tunnel works:
+{price}, {n} days." with "It is closed meanwhile." or "Half of it stays open.", summed over the pieces of the whole
+street; narrower lanes get "The tunnel stays as wide as it was dug."; a change that cannot be made shows why and
+the rebuild button is off. The road tool's upgrade shows the same bill and days on the card by the cursor, or the
+refusal (`RoadBills.TunnelPlan`, `RoadBills.RebuildCents`). The command checks the same sum against the city's
+money and pays the works with the rebuild (`SetCrossSectionCommand.TunnelWorksCents`, `TunnelWorksDays`).
+
+**The tunnel's figures follow the lanes** at once, whatever the change (`TunnelOperationsSystem.ApplyLanes`): the
+bores (and `Dug`), the price of its equipment, which is what a renewal costs, and of its entrances, by what the
+rules give before and after (down as well as up, though only more is charged); its electric load; and the upkeep
+of the whole tunnel, worked out again without waiting for the month's end. Its use, sidewalks walked or closed,
+room for lines and dangerous-goods category are read from the road and the bores, so they follow by themselves.
+
+**Refused**, with the reason in the lane editor and on the card by the cursor, and for every caller of
+`SetCrossSection`:
+
+| Change | Why |
+| --- | --- |
+| Vehicles in a path's underpass | It lies right under the street, too shallow: build a tunnel for them. With #1759 the lane editor cannot ask for it; the road tool's upgrade of a tunnelled path can |
+| To or from a vacuum tube | A sealed pipe of its own |
+| Any other lanes on two decks | The bore is made for its two carriageways |
+| Wider in an immersed tube or a floating tunnel | As for sidewalks |
+| Wider where the tunnel meets others below ground (a chamber, a roundabout's ring), in a box shared with the line beside it, or at a hall dug for platforms | Those are built round the bores as they are |
+| Wider into a basement, a car park, another tunnel, a station or a landmark's foundations | As for a new tunnel (`UndergroundTunnels.WideningClash`); what the standing bores touch already does not count |
+| Another use the tunnel's entrance is not for (a street ramp for cars, daylight screens for trams) | Give it another entrance first |
+| Lanes the rules do not let in the tunnel (two-way traffic in one long bore, too steep for a road) | The rules' own words (`TunnelSafety.Equip`) |
+| Sidewalks removed or narrowed over a gas main or a transmission cable in their trench; a line that may not lie beside the new traffic | #1745: take the line out first |
+| Tunnel works on a tunnel still being built, or on an old tunnel that is one piece with its approaches | Finish it; build it again |
+
+Every other change of use (road, bus road, tram street; one kind of railway to another) is works where the rules
+price it higher, and an ordinary rebuild where they do not. A road's tunnel given to people on foot and bicycles
+keeps its bores.
+
+**Saved** in a section of its own, `core.tunnel-bores` v1 (`TunnelBoresSaveSection`), by segment: an entry for
+each tunnel that keeps bores as dug, or is marked as dug before every strip counted (#1744, above). Every city
+with a tunnel writes the section, with no entries when no tunnel has one; a city without tunnels leaves it out
+and saves as before. `core.tunnels` is unchanged.
+
+**Limits.** The equipment is priced as if the whole tunnel had the changed piece's lanes, at that piece's share;
+pieces changed one by one add up to the whole. A tunnel's bores, use and half-open rule are told by its first
+segment (as everywhere in `TunnelOperationsSystem`), so a tunnel whose pieces differ is judged by that one. With
+the instant-construction cheat nothing closes, and each piece pays the set-up. The dug bore is drawn round the
+road's centre line, so a road narrowed on one side only has its spare room on both.
 
 ## The overhead line (#1757)
 

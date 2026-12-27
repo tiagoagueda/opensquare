@@ -648,7 +648,7 @@ namespace OpenSquare.UI
                     fire |= em.GetComponentData<RoadTunnel>(e).ClosedByFire;
                     if (!em.HasComponent<RoadWorks>(e)) continue;
                     RoadWorks works = em.GetComponentData<RoadWorks>(e);
-                    if (works.Kind != RoadWorksKind.TunnelMaintenance && works.Kind != RoadWorksKind.TunnelFireRepair && works.Kind != RoadWorksKind.TunnelRenewal) continue;
+                    if (works.Kind != RoadWorksKind.TunnelMaintenance && works.Kind != RoadWorksKind.TunnelFireRepair && works.Kind != RoadWorksKind.TunnelRenewal && works.Kind != RoadWorksKind.TunnelWidening) continue;
                     daysLeft = math.max(daysLeft, works.DaysLeft(nowMs));
                     phased |= works.Phased;
                     night |= works.Night && nowMs >= works.DayUntilMs;

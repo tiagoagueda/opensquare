@@ -163,8 +163,11 @@ namespace OpenSquare.Core.Underground
             return method == DigMethod.TunnelBoring ? rates.TunnelBoringSetupCents : method == DigMethod.DrillAndBlast ? rates.DrillAndBlastSetupCents : 0;
         }
 
-        /// <summary>Days the widening takes: the method's set-up and its own pace in that ground; a quarter longer one bore at a time.</summary>
-        public static int WidenDays(DigMethod method, DigClass ground, float length, bool oneBoreAtATime, DigRates rates = null)
+        /// <summary>
+        /// Days the widening takes: the method's set-up and its own pace in that ground; a quarter longer one bore at a time.
+        /// Without <paramref name="setUp"/> the method stands ready in the tunnel (works of the same kind are under way, #1758).
+        /// </summary>
+        public static int WidenDays(DigMethod method, DigClass ground, float length, bool oneBoreAtATime, DigRates rates = null, bool setUp = true)
         {
             rates ??= DigRates.Current;
             int g = Math.Max(0, Math.Min(2, (int)ground));
@@ -176,6 +179,7 @@ namespace OpenSquare.Core.Underground
                 _ => (0, 0f),
             };
             if (pace <= 0f || length <= 0f) return 0;
+            if (!setUp) setup = 0;
             return Math.Max(1, (int)Math.Ceiling((setup + length / pace) * (oneBoreAtATime ? 1.25 : 1.0) - 1e-6));
         }
 
