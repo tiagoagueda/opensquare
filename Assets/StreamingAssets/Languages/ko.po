@@ -1393,6 +1393,7 @@ msgstr "치트, 데모, 시나리오 자체 이벤트는 치트를 켜거나 호
 #: Assets/OpenSquare/Commands/AreaClearUndoWorks.cs
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
 #: Assets/OpenSquare/Commands/StationPresetCommands.cs
 #: Assets/OpenSquare/Commands/UndoCommands.cs
@@ -1406,6 +1407,7 @@ msgstr "실행 취소하기에는 너무 오래전에 건설되었습니다."
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
 #: Assets/OpenSquare/Commands/ClearPlatformsCommand.cs
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
 #: Assets/OpenSquare/Commands/UndoCommands.cs
 #: Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
@@ -1892,6 +1894,20 @@ msgstr "그런 공공서비스가 없습니다."
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs
 msgid "The state runs this service."
 msgstr "이 서비스는 국가가 운영합니다."
+
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+#: Assets/OpenSquare/Presentation/Tools/DrivingSideTool.cs
+msgid "The decks of landmarks keep the side they were built for."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+#: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
+msgid "There is no such municipality on this map."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+msgid "The side of the road can only be changed in the scenario editor or in god mode."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/EconomyCommands.cs
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
@@ -6989,6 +7005,7 @@ msgstr "공공서비스"
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/Core/Economy/BudgetDepartments.cs
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
@@ -7112,6 +7129,7 @@ msgstr "지하철과 경전철"
 #. A text in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/Core/Rail/RailPresets.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Metro"
 msgstr "지하철"
@@ -7122,6 +7140,7 @@ msgstr "지하철"
 #. A text in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/Core/Rail/RailPresets.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Light rail"
@@ -21022,6 +21041,13 @@ msgid "{0} replacement"
 msgid_plural "{0} replacements"
 msgstr[0] "교체 {0}건"
 
+#. A text in the undo button's mouse-over: what undo takes back, whether traffic drives on the left or the right of some roads and tracks (#1729). {0} is the count of stretches of road
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the driving side of {0} stretch"
+msgid_plural "the driving side of {0} stretches"
+msgstr[0] ""
+
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
 msgstr "마지막으로 건설한 것"
@@ -22636,6 +22662,17 @@ msgstr "복사한 역은 이미 있는 선로에 놓이므로 선로는 함께 �
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
 msgid "Station"
 msgstr "역"
+
+#: Assets/OpenSquare/Presentation/Tools/DrivingSideTool.cs
+msgid "Hold the left button over roads and tracks. [ and ] change the brush."
+msgstr ""
+
+#. Hint of the brush that sets whether traffic drives on the left or the right. {0} is the count of stretches of road and track under the brush
+#: Assets/OpenSquare/Presentation/Tools/DrivingSideTool.cs
+#, csharp-format
+msgid "{0} stretch under the brush changes."
+msgid_plural "{0} stretches under the brush change."
+msgstr[0] ""
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
 msgid "Let go to see who would leave."
@@ -26907,6 +26944,11 @@ msgstr "가로 승강기: 운영비"
 msgid "This line's vehicles keep their own times: they are not held to spread out."
 msgstr "이 노선의 차량은 각자 시간대로 운행하며, 간격 조정을 위해 대기하지 않습니다."
 
+#. Why a bus or tram cannot run a line: some of its stops are on the vehicle's right and some on its left, and its doors are on one side only.
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.Sides.cs
+msgid "This line has stops on both sides of the vehicle: it needs doors on both sides."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
 msgid "The national operator runs this line: ask the state for a change."
 msgstr "국가 운영사가 이 노선을 운행합니다. 변경은 국가에 요청하세요."
@@ -27365,6 +27407,14 @@ msgstr "대중교통 차량: 정비 및 보험"
 #, csharp-format
 msgid "{0} {1} does not run: {2}"
 msgstr "{0} {1} 운행 안 함: {2}"
+
+#. A text in the transport system. {0} is a kind of line (Bus, Tram); {1} is its number; {2} is the sentence that says why
+#. A text in the household inspector. {0} is a time; {1} is the t; {2} is the who
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+#, csharp-format
+msgid "{0} {1}: {2}"
+msgstr "{0} {1}: {2}"
 
 #. A text in the transport system. {0} is a value; {1} is a value
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
@@ -33998,8 +34048,8 @@ msgid "Use: surprise, or surprise now film"
 msgstr "사용법: surprise 또는 surprise now film"
 
 #: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
-msgid "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour."
-msgstr "관할 지자체, 인접 지자체, 카메라가 보는 곳(또는 지도상 지점)이 어느 지자체인지 보여 줍니다. 시나리오 편집기에서는 경계를 다시 그립니다(1은 관할 지자체, 2~254는 인접 지자체, 0은 없음). 인접 지자체를 인수해 전체 시뮬레이션하거나 다시 집계 방식으로 되돌리고, 반경 안의 인접 지자체 토지 편입이나 인접 지자체와의 통합을 제안합니다."
+msgid "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour; or shows, or in the scenario editor and in god mode sets, the side of the road and track that what is built in a municipality is laid out for."
+msgstr ""
 
 #. Console output in the territory console. {0} is the governed; {1} is the admin level; {2} is the is null or empty
 #: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
@@ -34053,6 +34103,12 @@ msgstr "지자체 경계는 시나리오 편집기에서만 바꿀 수 있습니
 #, csharp-format
 msgid "Redrawing the boundary within {0} m of {1}, {2}."
 msgstr "{1}, {2}에서 {0} m 이내의 경계를 다시 그립니다."
+
+#. Console output: the side of the road was set for what is built in a municipality from now on. {0} is its name or number
+#: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
+#, csharp-format
+msgid "What is built in {0} from now on keeps to the sides asked for."
+msgstr ""
 
 #. Console output in the territory console. {0} is a name
 #: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
@@ -39715,6 +39771,7 @@ msgstr "토지를 구역에서 빼기"
 #. A text in the hud, beside the minus icon
 #. A button label in the land use legend, beside the minus icon
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Hud/GeologyLegend.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 #: Assets/OpenSquare/UI/Hud/LandUseLegend.cs
@@ -39726,6 +39783,7 @@ msgstr "브러시 작게 ([)"
 #. A text in the hud, beside the plus icon
 #. A button label in the land use legend, beside the plus icon
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Hud/GeologyLegend.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 #: Assets/OpenSquare/UI/Hud/LandUseLegend.cs
@@ -39873,6 +39931,75 @@ msgstr "주택"
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
 msgid "Area"
 msgstr "면적"
+
+#. Mouse-over of a picture button: traffic drives on the left. Short text: keep the translation short too
+#. name of the asset core.europe-signs/keep-left.
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-left/asset.toml
+msgid "Keep left"
+msgstr "좌측 통행"
+
+#. Mouse-over of a picture button: traffic drives on the right. Short text: keep the translation short too
+#. name of the asset core.europe-signs/keep-right.
+#. name of the asset core.region-north-america/na-sign-keep-right.
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-keep-right/asset.toml
+msgid "Keep right"
+msgstr "우측 통행"
+
+#. Mouse-over of a picture button: traffic drives on the other side than is usual in the area (municipality) the road is in. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The other side than the area's"
+msgstr ""
+
+#. Mouse-over of a picture button: traffic drives on the side that is usual in the area (municipality) the road is in. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The area's side"
+msgstr ""
+
+#. A text in the new game page. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Heavy rail"
+msgstr "중철도"
+
+#. name of the asset core.europe-vehicles/tram.
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/tram/asset.toml
+msgid "Tram"
+msgstr "노면전차"
+
+#. A text in the hud. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
+msgid "Brush size"
+msgstr "브러시 크기"
+
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The side of the road traffic keeps to: paint it over roads and tracks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "Has traffic keep to a side on the roads and tracks within a radius of a map point: in the scenario editor and in god mode only."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "Usage: drivingside <left|right|reverse|default> <x> <z> [radius]"
+msgstr ""
+
+#. Console output of the drivingside command: the roads and tracks near a point will keep to the side asked for at the next step of the game
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The roads and tracks there keep to the side asked for."
+msgstr ""
+
+#. Mouse-over of an area's button in the territory tab. {0} is a kind of network ("Roads", "Heavy rail"); {1} is the side its traffic keeps to on what is built in the area ("Keep left")
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#, csharp-format
+msgid "New building here, {0}: {1}. Click for the next."
+msgstr ""
 
 #. A name or label in the lane editor lane rules. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
@@ -41906,11 +42033,6 @@ msgstr "원래 지형 복원"
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Terraforming"
 msgstr "지형 편집"
-
-#. A text in the hud. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
-msgid "Brush size"
-msgstr "브러시 크기"
 
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Pick a class in the legend and paint. Ctrl+Z undoes the last stroke."
@@ -54269,12 +54391,6 @@ msgstr "집이 없어서 출발할 곳이 없습니다."
 msgid "Staying in today."
 msgstr "오늘은 집에 머뭅니다."
 
-#. A text in the household inspector. {0} is a time; {1} is the t; {2} is the who
-#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
-#, csharp-format
-msgid "{0} {1}: {2}"
-msgstr "{0} {1}: {2}"
-
 #. A text in the household inspector. {0} is a length; {1} is the minutes
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 #, csharp-format
@@ -57089,13 +57205,6 @@ msgstr "트레일러 트럭"
 msgid "Bus"
 msgstr "버스"
 
-#. name of the asset core.europe-vehicles/tram.
-#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/tram/asset.toml
-msgid "Tram"
-msgstr "노면전차"
-
 #. A name or label in the vehicle facts. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
 msgid "Train"
@@ -59386,11 +59495,6 @@ msgstr "건축 허가와 공사에 걸리는 시간입니다. 사실적: 집 한
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "TRAFFIC SIDE"
 msgstr "통행 방향"
-
-#. A text in the new game page. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Heavy rail"
-msgstr "중철도"
 
 #. A text in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
@@ -66280,22 +66384,10 @@ msgstr "파란 원에 걷는 흰 사람으로, 보행자만 다닐 수 있습니
 msgid "A white triangle, point down, with a red border: give way to traffic on the road ahead."
 msgstr "빨간 테두리의 꼭짓점이 아래로 향한 흰 삼각형으로, 앞 도로의 차량에 양보해야 합니다."
 
-#. name of the asset core.europe-signs/keep-left.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-left/asset.toml
-msgid "Keep left"
-msgstr "좌측 통행"
-
 #. description of the asset core.europe-signs/keep-left.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-left/asset.toml
 msgid "A white arrow pointing down to the left on a blue disc: pass on the left of an island, the usual island sign where traffic drives on the left."
 msgstr "파란 원에 왼쪽 아래를 가리키는 흰 화살표로, 교통섬의 왼쪽으로 지나가야 합니다. 좌측통행 지역의 일반적인 교통섬 표지입니다."
-
-#. name of the asset core.europe-signs/keep-right.
-#. name of the asset core.region-north-america/na-sign-keep-right.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml
-#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-keep-right/asset.toml
-msgid "Keep right"
-msgstr "우측 통행"
 
 #. description of the asset core.europe-signs/keep-right.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml
@@ -95299,6 +95391,9 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour."
+#~ msgstr "관할 지자체, 인접 지자체, 카메라가 보는 곳(또는 지도상 지점)이 어느 지자체인지 보여 줍니다. 시나리오 편집기에서는 경계를 다시 그립니다(1은 관할 지자체, 2~254는 인접 지자체, 0은 없음). 인접 지자체를 인수해 전체 시뮬레이션하거나 다시 집계 방식으로 되돌리고, 반경 안의 인접 지자체 토지 편입이나 인접 지자체와의 통합을 제안합니다."
 
 #~ msgid "A 31 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge."
 #~ msgstr "동아프리카 대도시의 새 노면 노선용 31 m 5모듈 저상 노면전차로, 직류 750 V, 표준궤입니다."

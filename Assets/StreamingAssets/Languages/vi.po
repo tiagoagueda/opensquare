@@ -1393,6 +1393,7 @@ msgstr "Mã gian lận, bản trình diễn và sự kiện riêng của kịch 
 #: Assets/OpenSquare/Commands/AreaClearUndoWorks.cs
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
 #: Assets/OpenSquare/Commands/StationPresetCommands.cs
 #: Assets/OpenSquare/Commands/UndoCommands.cs
@@ -1406,6 +1407,7 @@ msgstr "Quá muộn để hoàn tác: đã xây từ quá lâu."
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
 #: Assets/OpenSquare/Commands/ClearPlatformsCommand.cs
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
 #: Assets/OpenSquare/Commands/UndoCommands.cs
 #: Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
@@ -1892,6 +1894,20 @@ msgstr "Không có dịch vụ công nào như vậy."
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs
 msgid "The state runs this service."
 msgstr "Nhà nước vận hành dịch vụ này."
+
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+#: Assets/OpenSquare/Presentation/Tools/DrivingSideTool.cs
+msgid "The decks of landmarks keep the side they were built for."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+#: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
+msgid "There is no such municipality on this map."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+msgid "The side of the road can only be changed in the scenario editor or in god mode."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/EconomyCommands.cs
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
@@ -6989,6 +7005,7 @@ msgstr "Dịch vụ công"
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/Core/Economy/BudgetDepartments.cs
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
@@ -7112,6 +7129,7 @@ msgstr "Tàu điện ngầm và đường sắt nhẹ"
 #. A text in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/Core/Rail/RailPresets.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Metro"
 msgstr "Tàu điện ngầm"
@@ -7122,6 +7140,7 @@ msgstr "Tàu điện ngầm"
 #. A text in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/Core/Rail/RailPresets.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Light rail"
@@ -21022,6 +21041,13 @@ msgid "{0} replacement"
 msgid_plural "{0} replacements"
 msgstr[0] "{0} mục thay thế"
 
+#. A text in the undo button's mouse-over: what undo takes back, whether traffic drives on the left or the right of some roads and tracks (#1729). {0} is the count of stretches of road
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the driving side of {0} stretch"
+msgid_plural "the driving side of {0} stretches"
+msgstr[0] ""
+
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
 msgstr "công trình vừa xây"
@@ -22636,6 +22662,17 @@ msgstr "ga sao chép được đặt lên đường ray có sẵn, nên đườn
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
 msgid "Station"
 msgstr "Ga"
+
+#: Assets/OpenSquare/Presentation/Tools/DrivingSideTool.cs
+msgid "Hold the left button over roads and tracks. [ and ] change the brush."
+msgstr ""
+
+#. Hint of the brush that sets whether traffic drives on the left or the right. {0} is the count of stretches of road and track under the brush
+#: Assets/OpenSquare/Presentation/Tools/DrivingSideTool.cs
+#, csharp-format
+msgid "{0} stretch under the brush changes."
+msgid_plural "{0} stretches under the brush change."
+msgstr[0] ""
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
 msgid "Let go to see who would leave."
@@ -26907,6 +26944,11 @@ msgstr "Thang máy đường phố: chi phí vận hành"
 msgid "This line's vehicles keep their own times: they are not held to spread out."
 msgstr "Phương tiện của tuyến này chạy theo giờ riêng: không bị giữ lại để giãn cách."
 
+#. Why a bus or tram cannot run a line: some of its stops are on the vehicle's right and some on its left, and its doors are on one side only.
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.Sides.cs
+msgid "This line has stops on both sides of the vehicle: it needs doors on both sides."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
 msgid "The national operator runs this line: ask the state for a change."
 msgstr "Nhà khai thác quốc gia vận hành tuyến này: hãy đề nghị Nhà nước thay đổi."
@@ -27365,6 +27407,14 @@ msgstr "Phương tiện giao thông công cộng: bảo dưỡng và bảo hiể
 #, csharp-format
 msgid "{0} {1} does not run: {2}"
 msgstr "{0} {1} không chạy: {2}"
+
+#. A text in the transport system. {0} is a kind of line (Bus, Tram); {1} is its number; {2} is the sentence that says why
+#. A text in the household inspector. {0} is a time; {1} is the t; {2} is the who
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+#, csharp-format
+msgid "{0} {1}: {2}"
+msgstr "{0} {1}: {2}"
 
 #. A text in the transport system. {0} is a value; {1} is a value
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
@@ -33998,8 +34048,8 @@ msgid "Use: surprise, or surprise now film"
 msgstr "Cách dùng: surprise, hoặc surprise now film"
 
 #: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
-msgid "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour."
-msgstr "Hiển thị đô thị được quản lý, các đô thị láng giềng và đô thị nào nằm ở nơi camera đang nhìn (hoặc tại một điểm trên bản đồ); hoặc vẽ lại ranh giới trong trình soạn kịch bản (1 là đô thị được quản lý, 2 đến 254 là một láng giềng, 0 là không có); hoặc tiếp quản một láng giềng, mô phỏng đầy đủ nó, hoặc tính gộp nó trở lại; hoặc đề xuất sáp nhập đất của một láng giềng trong một bán kính, hoặc hợp nhất với một láng giềng."
+msgid "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour; or shows, or in the scenario editor and in god mode sets, the side of the road and track that what is built in a municipality is laid out for."
+msgstr ""
 
 #. Console output in the territory console. {0} is the governed; {1} is the admin level; {2} is the is null or empty
 #: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
@@ -34053,6 +34103,12 @@ msgstr "Chỉ có thể thay đổi ranh giới đô thị trong trình soạn k
 #, csharp-format
 msgid "Redrawing the boundary within {0} m of {1}, {2}."
 msgstr "Đang vẽ lại ranh giới trong phạm vi {0} m quanh {1}, {2}."
+
+#. Console output: the side of the road was set for what is built in a municipality from now on. {0} is its name or number
+#: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
+#, csharp-format
+msgid "What is built in {0} from now on keeps to the sides asked for."
+msgstr ""
 
 #. Console output in the territory console. {0} is a name
 #: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
@@ -39715,6 +39771,7 @@ msgstr "Đưa đất ra khỏi quận của nó"
 #. A text in the hud, beside the minus icon
 #. A button label in the land use legend, beside the minus icon
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Hud/GeologyLegend.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 #: Assets/OpenSquare/UI/Hud/LandUseLegend.cs
@@ -39726,6 +39783,7 @@ msgstr "Cọ nhỏ hơn ([)"
 #. A text in the hud, beside the plus icon
 #. A button label in the land use legend, beside the plus icon
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Hud/GeologyLegend.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 #: Assets/OpenSquare/UI/Hud/LandUseLegend.cs
@@ -39873,6 +39931,75 @@ msgstr "Nhà ở"
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
 msgid "Area"
 msgstr "Diện tích"
+
+#. Mouse-over of a picture button: traffic drives on the left. Short text: keep the translation short too
+#. name of the asset core.europe-signs/keep-left.
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-left/asset.toml
+msgid "Keep left"
+msgstr "Đi bên trái"
+
+#. Mouse-over of a picture button: traffic drives on the right. Short text: keep the translation short too
+#. name of the asset core.europe-signs/keep-right.
+#. name of the asset core.region-north-america/na-sign-keep-right.
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-keep-right/asset.toml
+msgid "Keep right"
+msgstr "Đi bên phải"
+
+#. Mouse-over of a picture button: traffic drives on the other side than is usual in the area (municipality) the road is in. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The other side than the area's"
+msgstr ""
+
+#. Mouse-over of a picture button: traffic drives on the side that is usual in the area (municipality) the road is in. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The area's side"
+msgstr ""
+
+#. A text in the new game page. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Heavy rail"
+msgstr "Đường sắt nặng"
+
+#. name of the asset core.europe-vehicles/tram.
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/tram/asset.toml
+msgid "Tram"
+msgstr "Tàu điện mặt đất"
+
+#. A text in the hud. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
+msgid "Brush size"
+msgstr "Cỡ cọ"
+
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The side of the road traffic keeps to: paint it over roads and tracks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "Has traffic keep to a side on the roads and tracks within a radius of a map point: in the scenario editor and in god mode only."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "Usage: drivingside <left|right|reverse|default> <x> <z> [radius]"
+msgstr ""
+
+#. Console output of the drivingside command: the roads and tracks near a point will keep to the side asked for at the next step of the game
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The roads and tracks there keep to the side asked for."
+msgstr ""
+
+#. Mouse-over of an area's button in the territory tab. {0} is a kind of network ("Roads", "Heavy rail"); {1} is the side its traffic keeps to on what is built in the area ("Keep left")
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#, csharp-format
+msgid "New building here, {0}: {1}. Click for the next."
+msgstr ""
 
 #. A name or label in the lane editor lane rules. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
@@ -41906,11 +42033,6 @@ msgstr "Khôi phục mặt đất ban đầu"
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Terraforming"
 msgstr "Tạo hình địa hình"
-
-#. A text in the hud. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
-msgid "Brush size"
-msgstr "Cỡ cọ"
 
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Pick a class in the legend and paint. Ctrl+Z undoes the last stroke."
@@ -54269,12 +54391,6 @@ msgstr "Không có nhà thì không có nơi nào để xuất phát."
 msgid "Staying in today."
 msgstr "Hôm nay ở nhà."
 
-#. A text in the household inspector. {0} is a time; {1} is the t; {2} is the who
-#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
-#, csharp-format
-msgid "{0} {1}: {2}"
-msgstr "{0} {1}: {2}"
-
 #. A text in the household inspector. {0} is a length; {1} is the minutes
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 #, csharp-format
@@ -57089,13 +57205,6 @@ msgstr "Xe đầu kéo"
 msgid "Bus"
 msgstr "Xe buýt"
 
-#. name of the asset core.europe-vehicles/tram.
-#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/tram/asset.toml
-msgid "Tram"
-msgstr "Tàu điện mặt đất"
-
 #. A name or label in the vehicle facts. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
 msgid "Train"
@@ -59386,11 +59495,6 @@ msgstr "Thời gian cấp giấy phép xây dựng và thi công. Thực tế: m
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "TRAFFIC SIDE"
 msgstr "Chiều lưu thông"
-
-#. A text in the new game page. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Heavy rail"
-msgstr "Đường sắt nặng"
 
 #. A text in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
@@ -66280,22 +66384,10 @@ msgstr "Một người đi bộ màu trắng trên nền tròn xanh lam: chỉ d
 msgid "A white triangle, point down, with a red border: give way to traffic on the road ahead."
 msgstr "Một hình tam giác trắng, đỉnh hướng xuống, viền đỏ: nhường đường cho xe trên đường phía trước."
 
-#. name of the asset core.europe-signs/keep-left.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-left/asset.toml
-msgid "Keep left"
-msgstr "Đi bên trái"
-
 #. description of the asset core.europe-signs/keep-left.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-left/asset.toml
 msgid "A white arrow pointing down to the left on a blue disc: pass on the left of an island, the usual island sign where traffic drives on the left."
 msgstr "Một mũi tên trắng chỉ xuống bên trái trên nền tròn xanh lam: đi vòng bên trái đảo giao thông, biển đảo thường gặp ở nơi xe chạy bên trái."
-
-#. name of the asset core.europe-signs/keep-right.
-#. name of the asset core.region-north-america/na-sign-keep-right.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml
-#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-keep-right/asset.toml
-msgid "Keep right"
-msgstr "Đi bên phải"
 
 #. description of the asset core.europe-signs/keep-right.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml
@@ -95299,6 +95391,9 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour."
+#~ msgstr "Hiển thị đô thị được quản lý, các đô thị láng giềng và đô thị nào nằm ở nơi camera đang nhìn (hoặc tại một điểm trên bản đồ); hoặc vẽ lại ranh giới trong trình soạn kịch bản (1 là đô thị được quản lý, 2 đến 254 là một láng giềng, 0 là không có); hoặc tiếp quản một láng giềng, mô phỏng đầy đủ nó, hoặc tính gộp nó trở lại; hoặc đề xuất sáp nhập đất của một láng giềng trong một bán kính, hoặc hợp nhất với một láng giềng."
 
 #~ msgid "A 31 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge."
 #~ msgstr "Một tàu điện sàn thấp năm khoang dài 31 m cho các tuyến phố mới của các thành phố lớn ở Đông Phi, 750 V một chiều, khổ tiêu chuẩn."

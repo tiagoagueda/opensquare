@@ -1393,6 +1393,7 @@ msgstr "चीट, डेमो और परिदृश्य की अपन
 #: Assets/OpenSquare/Commands/AreaClearUndoWorks.cs
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
 #: Assets/OpenSquare/Commands/StationPresetCommands.cs
 #: Assets/OpenSquare/Commands/UndoCommands.cs
@@ -1406,6 +1407,7 @@ msgstr "पूर्ववत करने में बहुत देर ह�
 #: Assets/OpenSquare/Commands/AreaReplaceCommands.cs
 #: Assets/OpenSquare/Commands/CanalLockCommands.cs
 #: Assets/OpenSquare/Commands/ClearPlatformsCommand.cs
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
 #: Assets/OpenSquare/Commands/NetworkEditUndo.cs
 #: Assets/OpenSquare/Commands/UndoCommands.cs
 #: Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
@@ -1893,6 +1895,20 @@ msgstr "ऐसी कोई सार्वजनिक सेवा नही�
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs
 msgid "The state runs this service."
 msgstr "यह सेवा राज्य चलाता है।"
+
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+#: Assets/OpenSquare/Presentation/Tools/DrivingSideTool.cs
+msgid "The decks of landmarks keep the side they were built for."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+#: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
+msgid "There is no such municipality on this map."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/DrivingSideCommands.cs
+msgid "The side of the road can only be changed in the scenario editor or in god mode."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/EconomyCommands.cs
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
@@ -7016,6 +7032,7 @@ msgstr "सार्वजनिक सेवाएँ"
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/Core/Economy/BudgetDepartments.cs
 #: Assets/OpenSquare/UI/Hud/AreaBulldozeHud.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
@@ -7139,6 +7156,7 @@ msgstr "मेट्रो और लाइट रेल"
 #. A text in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/Core/Rail/RailPresets.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Metro"
 msgstr "मेट्रो"
@@ -7149,6 +7167,7 @@ msgstr "मेट्रो"
 #. A text in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Dock/DockDefaults.cs
 #: Assets/OpenSquare/Core/Rail/RailPresets.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Light rail"
@@ -21077,6 +21096,14 @@ msgid_plural "{0} replacements"
 msgstr[0] "{0} बदलाव"
 msgstr[1] "{0} बदलाव"
 
+#. A text in the undo button's mouse-over: what undo takes back, whether traffic drives on the left or the right of some roads and tracks (#1729). {0} is the count of stretches of road
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+#, csharp-format
+msgid "the driving side of {0} stretch"
+msgid_plural "the driving side of {0} stretches"
+msgstr[0] ""
+msgstr[1] ""
+
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
 msgstr "आख़िरी बनाई गई चीज़"
@@ -22698,6 +22725,18 @@ msgstr "कॉपी किया गया स्टेशन पहले स�
 #: Assets/OpenSquare/UI/Inspect/LineStationInspector.cs
 msgid "Station"
 msgstr "स्टेशन"
+
+#: Assets/OpenSquare/Presentation/Tools/DrivingSideTool.cs
+msgid "Hold the left button over roads and tracks. [ and ] change the brush."
+msgstr ""
+
+#. Hint of the brush that sets whether traffic drives on the left or the right. {0} is the count of stretches of road and track under the brush
+#: Assets/OpenSquare/Presentation/Tools/DrivingSideTool.cs
+#, csharp-format
+msgid "{0} stretch under the brush changes."
+msgid_plural "{0} stretches under the brush change."
+msgstr[0] ""
+msgstr[1] ""
 
 #: Assets/OpenSquare/Presentation/Tools/EvacuationTool.cs
 msgid "Let go to see who would leave."
@@ -26991,6 +27030,11 @@ msgstr "सार्वजनिक लिफ़्ट: चलाने की �
 msgid "This line's vehicles keep their own times: they are not held to spread out."
 msgstr "इस लाइन के वाहन अपना समय ख़ुद रखते हैं: उन्हें फैलाने के लिए रोका नहीं जाता।"
 
+#. Why a bus or tram cannot run a line: some of its stops are on the vehicle's right and some on its left, and its doors are on one side only.
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.Sides.cs
+msgid "This line has stops on both sides of the vehicle: it needs doors on both sides."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs
 msgid "The national operator runs this line: ask the state for a change."
 msgstr "इस लाइन को राष्ट्रीय संचालक चलाता है: बदलाव के लिए राज्य से माँगें।"
@@ -27449,6 +27493,14 @@ msgstr "परिवहन वाहन: रखरखाव और बीमा"
 #, csharp-format
 msgid "{0} {1} does not run: {2}"
 msgstr "{0} {1} बंद है: {2}"
+
+#. A text in the transport system. {0} is a kind of line (Bus, Tram); {1} is its number; {2} is the sentence that says why
+#. A text in the household inspector. {0} is a time; {1} is the t; {2} is the who
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
+#, csharp-format
+msgid "{0} {1}: {2}"
+msgstr "{0} {1}: {2}"
 
 #. A text in the transport system. {0} is a value; {1} is a value
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
@@ -34098,8 +34150,8 @@ msgid "Use: surprise, or surprise now film"
 msgstr "उपयोग: surprise, या surprise now film"
 
 #: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
-msgid "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour."
-msgstr "शासित नगरपालिका, उसके पड़ोसी और जहाँ कैमरा देख रहा है (या नक्शे के किसी बिंदु पर) वहाँ कौन-सी है, यह दिखाता है; या परिदृश्य संपादक में सीमा फिर से खींचता है (1 शासित नगरपालिका, 2 से 254 कोई पड़ोसी, 0 कोई नहीं); या किसी पड़ोसी को अपने हाथ में लेकर उसका पूरा सिमुलेशन करता है, या उसे फिर से जोड़कर गिनता है; या एक दायरे के भीतर किसी पड़ोसी की ज़मीन मिलाने, या किसी पड़ोसी के साथ विलय का प्रस्ताव रखता है।"
+msgid "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour; or shows, or in the scenario editor and in god mode sets, the side of the road and track that what is built in a municipality is laid out for."
+msgstr ""
 
 #. Console output in the territory console. {0} is the governed; {1} is the admin level; {2} is the is null or empty
 #: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
@@ -34153,6 +34205,12 @@ msgstr "नगरपालिका सीमा केवल परिदृश
 #, csharp-format
 msgid "Redrawing the boundary within {0} m of {1}, {2}."
 msgstr "{1}, {2} से {0} m के भीतर सीमा फिर से खींची जा रही है।"
+
+#. Console output: the side of the road was set for what is built in a municipality from now on. {0} is its name or number
+#: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
+#, csharp-format
+msgid "What is built in {0} from now on keeps to the sides asked for."
+msgstr ""
 
 #. Console output in the territory console. {0} is a name
 #: Assets/OpenSquare/UI/Console/TerritoryConsole.cs
@@ -39845,6 +39903,7 @@ msgstr "ज़मीन को उसके ज़िले से बाहर 
 #. A text in the hud, beside the minus icon
 #. A button label in the land use legend, beside the minus icon
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Hud/GeologyLegend.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 #: Assets/OpenSquare/UI/Hud/LandUseLegend.cs
@@ -39856,6 +39915,7 @@ msgstr "छोटा ब्रश ([)"
 #. A text in the hud, beside the plus icon
 #. A button label in the land use legend, beside the plus icon
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
 #: Assets/OpenSquare/UI/Hud/GeologyLegend.cs
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 #: Assets/OpenSquare/UI/Hud/LandUseLegend.cs
@@ -40003,6 +40063,75 @@ msgstr "घर"
 #: Assets/OpenSquare/UI/Hud/DistrictsHud.cs
 msgid "Area"
 msgstr "क्षेत्र"
+
+#. Mouse-over of a picture button: traffic drives on the left. Short text: keep the translation short too
+#. name of the asset core.europe-signs/keep-left.
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-left/asset.toml
+msgid "Keep left"
+msgstr "बाएँ रहें"
+
+#. Mouse-over of a picture button: traffic drives on the right. Short text: keep the translation short too
+#. name of the asset core.europe-signs/keep-right.
+#. name of the asset core.region-north-america/na-sign-keep-right.
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-keep-right/asset.toml
+msgid "Keep right"
+msgstr "दाएँ रहें"
+
+#. Mouse-over of a picture button: traffic drives on the other side than is usual in the area (municipality) the road is in. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The other side than the area's"
+msgstr ""
+
+#. Mouse-over of a picture button: traffic drives on the side that is usual in the area (municipality) the road is in. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The area's side"
+msgstr ""
+
+#. A text in the new game page. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Heavy rail"
+msgstr "भारी रेल"
+
+#. name of the asset core.europe-vehicles/tram.
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/tram/asset.toml
+msgid "Tram"
+msgstr "ट्राम"
+
+#. A text in the hud. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
+msgid "Brush size"
+msgstr "ब्रश आकार"
+
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The side of the road traffic keeps to: paint it over roads and tracks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "Has traffic keep to a side on the roads and tracks within a radius of a map point: in the scenario editor and in god mode only."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "Usage: drivingside <left|right|reverse|default> <x> <z> [radius]"
+msgstr ""
+
+#. Console output of the drivingside command: the roads and tracks near a point will keep to the side asked for at the next step of the game
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+msgid "The roads and tracks there keep to the side asked for."
+msgstr ""
+
+#. Mouse-over of an area's button in the territory tab. {0} is a kind of network ("Roads", "Heavy rail"); {1} is the side its traffic keeps to on what is built in the area ("Keep left")
+#: Assets/OpenSquare/UI/Hud/DrivingSideHud.cs
+#, csharp-format
+msgid "New building here, {0}: {1}. Click for the next."
+msgstr ""
 
 #. A name or label in the lane editor lane rules. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
@@ -42038,11 +42167,6 @@ msgstr "मूल ज़मीन वापस लाएँ"
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Terraforming"
 msgstr "भू-आकार बदलना"
-
-#. A text in the hud. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
-msgid "Brush size"
-msgstr "ब्रश आकार"
 
 #: Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Pick a class in the legend and paint. Ctrl+Z undoes the last stroke."
@@ -54461,12 +54585,6 @@ msgstr "बिना घर के, निकलने के लिए को�
 msgid "Staying in today."
 msgstr "आज घर पर हैं।"
 
-#. A text in the household inspector. {0} is a time; {1} is the t; {2} is the who
-#: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
-#, csharp-format
-msgid "{0} {1}: {2}"
-msgstr "{0} {1}: {2}"
-
 #. A text in the household inspector. {0} is a length; {1} is the minutes
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
 #, csharp-format
@@ -57297,13 +57415,6 @@ msgstr "आर्टिकुलेटेड ट्रक"
 msgid "Bus"
 msgstr "बस"
 
-#. name of the asset core.europe-vehicles/tram.
-#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/tram/asset.toml
-msgid "Tram"
-msgstr "ट्राम"
-
 #. A name or label in the vehicle facts. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs
 msgid "Train"
@@ -59603,11 +59714,6 @@ msgstr "भवन अनुमति और काम में कितना 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "TRAFFIC SIDE"
 msgstr "यातायात की दिशा"
-
-#. A text in the new game page. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-msgid "Heavy rail"
-msgstr "भारी रेल"
 
 #. A text in the new game page. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
@@ -66504,22 +66610,10 @@ msgstr "नीले गोले पर पैदल चलता सफ़े�
 msgid "A white triangle, point down, with a red border: give way to traffic on the road ahead."
 msgstr "लाल किनारे वाला सफ़ेद त्रिकोण, नोक नीचे: आगे की सड़क के ट्रैफ़िक को रास्ता दें।"
 
-#. name of the asset core.europe-signs/keep-left.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-left/asset.toml
-msgid "Keep left"
-msgstr "बाएँ रहें"
-
 #. description of the asset core.europe-signs/keep-left.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-left/asset.toml
 msgid "A white arrow pointing down to the left on a blue disc: pass on the left of an island, the usual island sign where traffic drives on the left."
 msgstr "नीले गोले पर नीचे बाईं ओर इशारा करता सफ़ेद तीर: द्वीप के बाईं ओर से निकलें; जहाँ ट्रैफ़िक बाईं ओर चलता है, वहाँ यही सामान्य द्वीप चिह्न है।"
-
-#. name of the asset core.europe-signs/keep-right.
-#. name of the asset core.region-north-america/na-sign-keep-right.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml
-#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-keep-right/asset.toml
-msgid "Keep right"
-msgstr "दाएँ रहें"
 
 #. description of the asset core.europe-signs/keep-right.
 #: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml
@@ -95523,6 +95617,9 @@ msgstr ""
 #: Assets/StreamingAssets/Packages/core.wildlife/assets/animal-zebra/asset.toml
 msgid "A plains zebra, striped black and white from the mane to the rump, 1.3 m at the shoulder."
 msgstr ""
+
+#~ msgid "Shows the governed municipality, its neighbours and which one is where the camera looks (or at a map point); or redraws the boundary in the scenario editor (1 the governed municipality, 2 to 254 a neighbour, 0 none); or takes a neighbour over, simulating it in full, or sums it again; or proposes annexing a neighbour's land within a radius, or merging with a neighbour."
+#~ msgstr "शासित नगरपालिका, उसके पड़ोसी और जहाँ कैमरा देख रहा है (या नक्शे के किसी बिंदु पर) वहाँ कौन-सी है, यह दिखाता है; या परिदृश्य संपादक में सीमा फिर से खींचता है (1 शासित नगरपालिका, 2 से 254 कोई पड़ोसी, 0 कोई नहीं); या किसी पड़ोसी को अपने हाथ में लेकर उसका पूरा सिमुलेशन करता है, या उसे फिर से जोड़कर गिनता है; या एक दायरे के भीतर किसी पड़ोसी की ज़मीन मिलाने, या किसी पड़ोसी के साथ विलय का प्रस्ताव रखता है।"
 
 #~ msgid "A 31 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge."
 #~ msgstr "बड़े पूर्वी अफ़्रीकी शहरों की नई सड़क लाइनों के लिए पाँच हिस्सों वाली 31 m की लो-फ़्लोर ट्राम, 750 V DC, मानक गेज।"
