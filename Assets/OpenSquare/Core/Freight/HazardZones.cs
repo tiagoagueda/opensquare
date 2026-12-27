@@ -112,7 +112,7 @@ namespace OpenSquare.Core.Freight
         }
 
         // A centimetre of grace: sites snapped at exactly the distance pass.
-        static Judgement Judge(Limit limit, float metres) => limit.Judge(metres + 0.01f, FreightPlaceRules.NearDanger, FreightPlaceRules.TooNearDanger);
+        internal static Judgement Judge(Limit limit, float metres) => limit.Judge(metres + 0.01f, FreightPlaceRules.NearDanger, FreightPlaceRules.TooNearDanger);
 
         /// <summary>Metres from a rectangle to a point, 0 inside it.</summary>
         public static float Distance(in Rect2 a, float2 p)

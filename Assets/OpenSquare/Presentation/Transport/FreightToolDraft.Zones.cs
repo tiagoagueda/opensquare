@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
@@ -37,18 +36,12 @@ namespace OpenSquare.Presentation.Transport
             }
         }
 
-        // A ready-made terminal is not built yet: its own parts say only which of them hold dangerous goods. None gets the mark
-        // for them, which the player asks for by drawing: only its racks and tanks count.
+        // A ready-made terminal's parts that can hold dangerous goods, with the marks they get (#1728).
         void Zone(PresetOffer preset)
         {
-            IReadOnlyList<GoodDef> goods = EconomySession.Catalog?.Goods;
-            FreightPlaceRules rules = FreightPlaceRules.Current;
             foreach (PresetOffer.Part part in preset.Parts)
             {
-                DeclaredPart p = part.Declared;
-                uint classes = p.Place != LoadingPlaceKind.None ? rules.ClassesOf(p.Place, PlaceFlags.None, p.Product, goods)
-                    : p.Store != FreightStorageKind.None ? rules.ClassesOf(p.Store, PlaceFlags.None, p.Product, goods) : 0;
-                if (classes != 0) Zones.Add(new HazardSite { Kind = HazardSiteKind.Other, Footprint = part.Ground, Classes = classes, Product = p.Product });
+                if (part.Site.Classes != 0) Zones.Add(part.Site);
             }
         }
 

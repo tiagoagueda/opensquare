@@ -357,6 +357,17 @@ namespace OpenSquare.Tests
             Assert.That(Em.GetComponentData<FreightTerminal>(Only<FreightTerminal>()).Connection, Is.EqualTo(YardConnection.None), "joining the line is the player's");
             Assert.That(Model().NeedsConnection, Is.True);
             Assert.That(Model().Missing, Is.Not.Null, "not open until it is paid for");
+            foreach (Entity e in FreightQueries.All<LoadingPlace>(Em))
+            {
+                LoadingPlace p = Em.GetComponentData<LoadingPlace>(e);
+                Assert.That(p.Flags, Is.EqualTo(rules.FlagsOf(p.Kind)), $"{p.Kind}: every mark it can have, dangerous goods too (#1728)");
+            }
+
+            foreach (Entity e in FreightQueries.All<FreightStorage>(Em))
+            {
+                FreightStorage s = Em.GetComponentData<FreightStorage>(e);
+                Assert.That(s.Flags, Is.EqualTo(rules.FlagsOf(s.Kind)), s.Kind.ToString());
+            }
 
             using (EntityQuery q = Em.CreateEntityQuery(typeof(Core.SimClock)))
             {
@@ -369,6 +380,31 @@ namespace OpenSquare.Tests
             Assert.That(FreightQueries.Any(Em), Is.False);
             Assert.That(FreightQueries.All<RoadSegment>(Em).Count, Is.EqualTo(roads));
             Assert.That(budget.BalanceCents, Is.EqualTo(had), "all of the price comes back");
+        }
+
+        // A good of a mod: its pads and stacks get a zone, which a house beside them is in.
+        [Test]
+        public void AReadyMadeTerminalWithADangerousBoxedGoodIsRefusedByAHouse()
+        {
+            RoadInFront();
+            GoodsCatalog goods = FreightFixtures.ReadGoods();
+            goods.Add(FreightFixtures.Made("batteries", CargoClass.General, UnClass.C9, boxed: true));
+            EconomySession.Prepare(goods, null);
+            PresetOffer offer = FreightQueries.CheckPreset(Em, Sidings, YardAt.xz, 0f, TerraformContext.Game);
+            Assert.That(offer.Allowed, Is.True, offer.Reason);
+            PresetOffer.Part stack = offer.Parts.Single(p => p.Declared.Store == FreightStorageKind.ContainerStack), shed = offer.Parts.Single(p => p.Declared.Store == FreightStorageKind.Shed);
+            Assert.That(stack.Flags & PlaceFlags.DangerousGoods, Is.Not.EqualTo(PlaceFlags.None));
+            Assert.That(stack.Site.Classes, Is.Not.Zero, "the tool draws its zone");
+            Assert.That(shed.Flags & PlaceFlags.DangerousGoods, Is.EqualTo(PlaceFlags.None), "it stands at its dock");
+
+            Entity house = Em.CreateEntity(typeof(Core.Zoning.Building));
+            float4 b = stack.Ground.Bounds();
+            var at = new Core.Zoning.Rect2(new float2(b.x - 3f - 5f, (b.y + b.w) / 2f), new float2(0f, 1f), new float2(5f, 5f));
+            Em.SetComponentData(house, new Core.Zoning.Building { Plot = at, Footprint = at, Floors = 2, GroundFloorHeight = 3f, UpperFloorHeight = 3f });
+            offer = FreightQueries.CheckPreset(Em, Sidings, YardAt.xz, 0f, TerraformContext.Game);
+            Assert.That(offer.Allowed, Is.False);
+            Assert.That(offer.Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers));
+            Assert.That(Do(new PlaceTerminalPresetCommand(Sidings, YardAt.xz, 0f, false)).Reason, Is.EqualTo(offer.Reason), "the click says the same");
         }
 
         [Test]

@@ -1339,7 +1339,7 @@ namespace OpenSquare.UI
         /// <summary>
         /// The plots near a point, to see why nothing grows on zoned land (never fails, #619):
         /// by zone, how many are built and free, and for the free ones each part of a
-        /// developer's daily chance (DevelopmentSystem.Run) and whether the ground is too steep.
+        /// developer's daily chance (DevelopmentSystem.Run), whether the ground is too steep and whether an airport holds it.
         /// </summary>
         static void Plots(float3 at, float radius, Outcome outcome)
         {
@@ -1383,9 +1383,10 @@ namespace OpenSquare.UI
                 Core.Zoning.SlopeSurvey slope = Simulation.Zoning.BuildingPlacement.Survey(map, p.Area);
                 float maxSlope = Core.Zoning.SlopedSite.MaxSlope(use);
                 samples.Add(string.Format(CultureInfo.InvariantCulture,
-                    "{0} at {1:0},{2:0} ({3:0}x{4:0} m): demand {5}‰, broadband {6}‰, ground {7}‰, soil {8}‰, tanker {9}‰, slope {10:0.00} of {11:0.00}{12}",
+                    "{0} at {1:0},{2:0} ({3:0}x{4:0} m): demand {5}‰, broadband {6}‰, ground {7}‰, soil {8}‰, tanker {9}‰, slope {10:0.00} of {11:0.00}{12}{13}",
                     id, c.x, c.y, p.Area.HalfSize.x * 2f, p.Area.HalfSize.y * 2f, mix, band, ground, soil, tanker, slope.Slope, maxSlope,
-                    Core.Zoning.SlopedSite.Fits(slope, maxSlope) ? "" : " TOO STEEP"));
+                    Core.Zoning.SlopedSite.Fits(slope, maxSlope) ? "" : " TOO STEEP",
+                    AirportEditor.GroundsHold(em, p.Area) ? " INSIDE AN AIRPORT" : ""));
             }
 
             var line = new StringBuilder();

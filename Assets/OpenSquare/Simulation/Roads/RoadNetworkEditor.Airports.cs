@@ -13,9 +13,9 @@ using Unity.Mathematics;
 namespace OpenSquare.Simulation.Roads
 {
     /// <summary>
-    /// Roads and tracks at airports (issue #1703, docs/ROADS.md "Airports"): on the ground none runs over what an airport
-    /// takes (<see cref="TakenGround"/>: runways with their strips, taxiways, aprons, stands, buildings), while the empty
-    /// ground inside its outline may be crossed. In a tunnel a road passes under all of it; on a structure the height limits
+    /// Roads and tracks at airports (issue #1703, docs/ROADS.md "Airports"): on the ground none runs over an
+    /// airport's runways with their strips, its taxiways and its buildings (<see cref="TakenGround.StopsRoads"/>), while its
+    /// aprons, stands, apron roads, yards and the empty ground inside its outline may be crossed (issue #1728). In a tunnel a road passes under all of it; on a structure the height limits
     /// judge it (<see cref="CheckHeightLimits"/>), and the bridge designer keeps its deck over the buildings' roofs and its
     /// piers off them (<see cref="AddAirports"/>). What stands already is never asked again, and a city import builds its
     /// roads as mapped (<see cref="ImportsAsMapped"/>).
@@ -23,7 +23,7 @@ namespace OpenSquare.Simulation.Roads
     public static partial class RoadNetworkEditor
     {
         // TRANSLATORS: Why a road or railway cannot be built: it would run over a part of an airport.
-        internal static readonly string AirportInTheWay = Translations.Mark("An airport's runway, taxiway, apron or building is in the way.");
+        internal static readonly string AirportInTheWay = Translations.Mark("An airport's runway, taxiway or building is in the way.");
 
         // A hand's breadth: what was drawn right along a building's wall is beside it.
         const float AirportGrace = 0.1f;
@@ -46,7 +46,7 @@ namespace OpenSquare.Simulation.Roads
             }
         }
 
-        /// <summary>What airports take within some bounds (min x, min z, max x, max z).</summary>
+        /// <summary>What airports keep roads off within some bounds (min x, min z, max x, max z).</summary>
         static List<TakenGround> AirportGround(EntityManager em, float4 box)
         {
             var near = new List<TakenGround>();
@@ -54,7 +54,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 foreach (TakenGround g in a.Taken)
                 {
-                    if (g.MaxX >= box.x && g.MinX <= box.z && g.MaxZ >= box.y && g.MinZ <= box.w) near.Add(g);
+                    if (g.StopsRoads && g.MaxX >= box.x && g.MinX <= box.z && g.MaxZ >= box.y && g.MinZ <= box.w) near.Add(g);
                 }
             }
 
@@ -78,7 +78,7 @@ namespace OpenSquare.Simulation.Roads
             return false;
         }
 
-        /// <summary>Marks a plan refused where it runs on the ground over what an airport takes.</summary>
+        /// <summary>Marks a plan refused where it runs on the ground over what an airport keeps roads off.</summary>
         static void CheckAirports(EntityManager em, TerrainMap map, RoadPlan plan, float halfWidth)
         {
             if (ImportsAsMapped || s_AsItStood || plan.Profile.Count < 2 || (map == null && plan.Mode.Tunnels())) return;
@@ -110,7 +110,7 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>
-        /// Why a road or track of a known curve may not lie there: on the ground over what an airport takes. One built as a
+        /// Why a road or track of a known curve may not lie there: on the ground over what an airport keeps roads off. One built as a
         /// bridge or tunnel (<paramref name="separate"/>) may where it keeps <see cref="Core.Freight.HazardZones.PassClearance"/>
         /// from the ground. Only from <paramref name="inner"/> metres off its middle out: what a wider road adds.
         /// </summary>
@@ -133,7 +133,7 @@ namespace OpenSquare.Simulation.Roads
             return null;
         }
 
-        /// <summary>Why a road or track may not become another section: a wider one would run on to what an airport takes. It may where it is on a bridge or in a tunnel.</summary>
+        /// <summary>Why a road or track may not become another section: a wider one would run on to what an airport keeps roads off. It may where it is on a bridge or in a tunnel.</summary>
         internal static string AirportWideningRefusal(EntityManager em, Entity segment, CrossSection to)
         {
             if (to == null || AirportEditor.Book(em).Count == 0 || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return null;
@@ -144,7 +144,7 @@ namespace OpenSquare.Simulation.Roads
             return AirportRefusal(em, s.Curve, to.HalfWidth, Freight.FreightZones.IsSeparate(em, segment, s), now);
         }
 
-        /// <summary>Why a roundabout may not be built: its ring with its island, or a road carried on to it, would lie over what an airport takes.</summary>
+        /// <summary>Why a roundabout may not be built: its ring with its island, or a road carried on to it, would lie over what an airport keeps roads off.</summary>
         static string AirportRingRefusal(EntityManager em, RoundaboutPlan plan)
         {
             if (plan?.Ring == null || AirportEditor.Book(em).Count == 0) return null;
