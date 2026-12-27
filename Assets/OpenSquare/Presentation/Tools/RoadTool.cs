@@ -282,17 +282,58 @@ namespace OpenSquare.Presentation.Tools
             set => s_Elevation = math.clamp(math.round(value), Vertical.Tunnels() ? -RoadShape.MaxDepth : 0f, RoadShape.MaxElevation);
         }
 
-        /// <summary>Where new road ends stand, in words: so far above or below the ground.</summary>
-        public static string ElevationText() => Elevation < 0f
-            // TRANSLATORS: A text in the road tool. {0} is a length
-            ? Translations.T("New road ends {0} below the ground.", DisplayUnits.Length(-Elevation))
-            // TRANSLATORS: A text in the road tool. {0} is a length
-            : Translations.T("New road ends {0} above the ground.", DisplayUnits.Length(Elevation));
+        /// <summary>
+        /// Where new road ends stand, in words: so far above or below the ground. Once a road's start is clicked it keeps
+        /// its height, so the two ends are said apart when the setting was changed since (#1748).
+        /// </summary>
+        public static string ElevationText()
+        {
+            (float start, float end) = EndHeights;
+            if (start == end)
+            {
+                return end < 0f
+                    // TRANSLATORS: A text in the road tool. {0} is a length
+                    ? Translations.T("New road ends {0} below the ground.", DisplayUnits.Length(-end))
+                    // TRANSLATORS: A text in the road tool. {0} is a length
+                    : Translations.T("New road ends {0} above the ground.", DisplayUnits.Length(end));
+            }
+
+            string from = start < 0f
+                // TRANSLATORS: A text in the road tool, about the road being drawn. {0} is a length
+                ? Translations.T("The road starts {0} below the ground.", DisplayUnits.Length(-start))
+                : start > 0f
+                    // TRANSLATORS: A text in the road tool, about the road being drawn. {0} is a length
+                    ? Translations.T("The road starts {0} above the ground.", DisplayUnits.Length(start))
+                    // TRANSLATORS: A text in the road tool, about the road being drawn
+                    : Translations.T("The road starts on the ground.");
+            string to = end < 0f
+                // TRANSLATORS: A text in the road tool, after "The road starts ...". {0} is a length
+                ? Translations.T("It ends {0} below the ground.", DisplayUnits.Length(-end))
+                : end > 0f
+                    // TRANSLATORS: A text in the road tool, after "The road starts ...". {0} is a length
+                    ? Translations.T("It ends {0} above the ground.", DisplayUnits.Length(end))
+                    // TRANSLATORS: A text in the road tool, after "The road starts ..."
+                    : Translations.T("It ends on the ground.");
+            return from + " " + to;
+        }
 
         static float s_Elevation;
 
+        /// <summary>The height setting when the start of the road being drawn was clicked; null while none is started.</summary>
+        static float? s_StartElevation;
+
+        /// <summary>The heights of the two ends of the road being drawn, or of the next one (#1748).</summary>
+        public static (float Start, float End) EndHeights => RoadShape.EndHeights(s_StartElevation, s_Elevation, Vertical.Tunnels());
+
         /// <summary>What new roads are built with besides their curve, slope and cross-section.</summary>
-        public static RoadShape Shape => new RoadShape(Bridge, Elevation, Elevation) { Walls = Walls, Tunnel = Vertical.Tunnels() ? Tunnel : default };
+        public static RoadShape Shape
+        {
+            get
+            {
+                (float start, float end) = EndHeights;
+                return new RoadShape(Bridge, start, end) { Walls = Walls, Tunnel = Vertical.Tunnels() ? Tunnel : default };
+            }
+        }
 
         /// <summary>
         /// What new roads' tunnels are asked for besides their method and bores (#1679): form, mooring, equipment and
@@ -374,6 +415,7 @@ namespace OpenSquare.Presentation.Tools
             Bridge = BridgeStyle.Auto;
             Walls = false;
             s_Elevation = 0f;
+            s_StartElevation = null;
             s_BeforeTube = (RoadVerticalMode.FollowTerrain, 0f);
             Dig = null;
             Picked = default;
@@ -497,6 +539,7 @@ namespace OpenSquare.Presentation.Tools
         {
             m_Mode = mode;
             m_PointCount = 0;
+            s_StartElevation = null;
             DropLowTraffic(); // the area drawn so far (#735)
             if (mode != Mode.Upgrade)
             {
@@ -545,6 +588,7 @@ namespace OpenSquare.Presentation.Tools
             {
                 m_Mode = Mode.None;
                 m_PointCount = 0;
+                s_StartElevation = null;
                 DropLowTraffic();
                 if (Picked.Has)
                 {
@@ -558,7 +602,7 @@ namespace OpenSquare.Presentation.Tools
         {
             if (m_Mode == Mode.None && m_PointCount == 0) return false;
             if (StepLowTrafficBack()) return true; // one corner at a time (#735)
-            if (m_PointCount > 0) m_PointCount = 0;
+            if (m_PointCount > 0) (m_PointCount, s_StartElevation) = (0, null);
             else if (m_Mode == Mode.Junction && Picked.Has) ClearPick();
             else SetMode(Mode.None);
             return true;
@@ -913,7 +957,7 @@ namespace OpenSquare.Presentation.Tools
             uint version = RoadNetworkEditor.GetVersion(em);
             RoadShape shape = Shape;
             bool same = m_Plan != null && m_PlannedMode == Vertical && m_PlannedVersion == version && m_PlannedDig == Dig && m_PlannedLayout == Layout && m_PlannedServices == Services &&
-                        m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.Walls == shape.Walls && m_PlannedShape.Tunnel.Same(shape.Tunnel) &&
+                        m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.EndElevation == shape.EndElevation && m_PlannedShape.Walls == shape.Walls && m_PlannedShape.Tunnel.Same(shape.Tunnel) &&
                         math.abs(m_PlannedHalfWidth - Section.HalfWidth) < 0.01f &&
                         math.distancesq(m_PlannedCurve.A, m_PreviewCurve.A) < 0.01f && math.distancesq(m_PlannedCurve.B, m_PreviewCurve.B) < 0.25f &&
                         math.distancesq(m_PlannedCurve.C, m_PreviewCurve.C) < 0.25f && math.distancesq(m_PlannedCurve.D, m_PreviewCurve.D) < 0.25f;
@@ -943,6 +987,7 @@ namespace OpenSquare.Presentation.Tools
                 case 0:
                     m_Start = m_Hover;
                     m_PointCount = 1;
+                    s_StartElevation = s_Elevation;   // the start keeps this height whatever is set afterwards (#1748)
                     BeginDirection();
                     World startWorld = World.DefaultGameObjectInjectionWorld;
                     if (startWorld != null && startWorld.IsCreated) StartAtDeckEnd(startWorld.EntityManager);   // #925
@@ -981,6 +1026,7 @@ namespace OpenSquare.Presentation.Tools
                     m_StartAtDeck = false;
                     m_Start = m_Hover;
                     m_PointCount = 1;
+                    s_StartElevation = s_Elevation;   // the next piece starts at the end just set
                     break;
             }
         }

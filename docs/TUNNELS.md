@@ -485,7 +485,7 @@ A road drawn across deep water with this method dives to the depth ships need, n
 
 ### Entrances
 
-Each end gets its own entrance, by the slope of the ground 20 m inwards, the ground there, and whether the first 50 m are dug from the surface. `road portals` sets the player's own. An end that goes on into another tunnel has no entrance and costs nothing. Roads from 80 km/h in tunnels from 1 km get daylight screens.
+Each end gets its own entrance, by the slope of the ground 20 m inwards, the ground there, and whether the first 50 m are dug from the surface. `road portals` sets the player's own. An end that goes on into another tunnel has no entrance and costs nothing. Neither has a dead end 2 m or more below the ground (a tunnel drawn with its end down there and not built on yet, `UndergroundTunnels.PortalAtEnd`): the bore ends in a wall there, and no entrance is drawn, kept up or lit. Roads from 80 km/h in tunnels from 1 km get daylight screens.
 
 ### Two decks in traffic
 

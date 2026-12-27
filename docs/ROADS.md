@@ -724,7 +724,12 @@ join an existing road stands `RoadTool.Elevation` metres above the ground
 ([ and ] in the road tool, Shift for 5 m; the height row of the
 roads menu; `road height`), 0 to 120 m. Elevated roads are drawn in pieces
 from node to node, so this is how a bridge starts high over flat ground or
-water. Where elevated roads meet in the air the junction is drawn as a deck.
+water. The start of a road being drawn keeps the height set when it was
+clicked (#1748): changing the height after the first click moves only the
+end, so click, raise, click gives a ramp up, and in tunnel mode click, lower,
+click gives a ramp down into a tunnel with its way in. The tool's hint then
+says both heights. A piece drawn on from the last one starts at that one's
+end. Where elevated roads meet in the air the junction is drawn as a deck.
 A junction where every road is on the ground lies on the ground, even where
 its node's height is off it now (another road's grading moved the ground,
 #1205); it used to stand in the air as a grey slab with walls round it.

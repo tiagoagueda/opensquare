@@ -70,6 +70,17 @@ namespace OpenSquare.Core.Roads
         /// <summary>Deepest a new end may start below the ground, metres (tunnelling modes only).</summary>
         public const float MaxDepth = 120f;
 
+        /// <summary>
+        /// The heights of a drawn road's two ends over the ground (#1748): the end takes the tool's setting as it is now, the
+        /// start the setting as it was when the start was clicked (<paramref name="atStart"/>; null before a start is
+        /// clicked: both ends take the setting). Below the ground only in a mode that tunnels.
+        /// </summary>
+        public static (float Start, float End) EndHeights(float? atStart, float now, bool tunnels)
+        {
+            float Held(float height) => tunnels ? height : System.Math.Max(0f, height);
+            return (Held(atStart ?? now), Held(now));
+        }
+
         public RoadShape(BridgeStyle bridge, float startElevation = 0f, float endElevation = 0f, bool walls = false)
         {
             Bridge = bridge;

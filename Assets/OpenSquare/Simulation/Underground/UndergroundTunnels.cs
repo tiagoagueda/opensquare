@@ -543,7 +543,9 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// Whether a tunnel stretch comes out of the ground at one of its ends:
         /// no other tunnelled segment goes on from the node there (a stretch
-        /// split by a junction or a toll goes on underground).
+        /// split by a junction or a toll goes on underground), and the node is
+        /// not a dead end below the ground (a tunnel drawn with its end down
+        /// there and not built on yet ends in a wall, not in a mouth).
         /// </summary>
         public static bool PortalAtEnd(EntityManager em, Entity segment, bool atEnd)
         {
@@ -555,9 +557,25 @@ namespace OpenSquare.Simulation.Underground
             }
 
             DynamicBuffer<NodeSegment> arms = em.GetBuffer<NodeSegment>(node);
+            bool alone = true;
             for (int i = 0; i < arms.Length; i++)
             {
-                if (arms[i].Segment != segment && IsInTunnel(em, arms[i].Segment))
+                if (arms[i].Segment == segment)
+                {
+                    continue;
+                }
+
+                alone = false;
+                if (IsInTunnel(em, arms[i].Segment))
+                {
+                    return false;
+                }
+            }
+
+            if (alone && MapSession.HasMap && em.HasComponent<RoadNode>(node))
+            {
+                float3 at = em.GetComponentData<RoadNode>(node).Position;
+                if (MapSession.Current.HeightAt(at.xz) - at.y >= DeadEndDepth)
                 {
                     return false;
                 }
@@ -565,6 +583,9 @@ namespace OpenSquare.Simulation.Underground
 
             return true;
         }
+
+        /// <summary>From this far below the ground a tunnel's free end is a dead end, not a mouth, metres.</summary>
+        public const float DeadEndDepth = 2f;
 
         /// <summary>
         /// Whether a road node lies below ground at a tunnel (#1153): at least
