@@ -58,7 +58,7 @@ namespace OpenSquare.UI
         static void Place()
         {
             Camera camera = Camera.main;
-            if (!Shown || camera == null || s_Layer.panel == null)
+            if (!Shown || camera == null || s_Layer.panel == null || OpenSquare.Presentation.Underground.TunnelPresenter.CameraInside)   // not from inside a tunnel (#1679)
             {
                 if (s_Labels.Count > 0) Clear();
                 return;

@@ -295,10 +295,26 @@ segment is a consumer of the power network (`TunnelPower`). It takes a
 15 kV line within 300 m of either end, for its own transformer room; failing
 that a low-voltage line there that can carry it, the cable the tunnel's own
 street carries included (`UtilitySystem.TunnelFeed`). A line too small is
-left alone: the portal lighting of a road tunnel is 120 kW at each mouth, more
-than a street's 400 V cable carries (200 kW), so a road tunnel needs 15 kV,
-and it no longer trips its street's cable and the homes on it. A foot tunnel
-or a short railway tunnel runs on the street's cable. In a shortage tunnels
+left alone, so a tunnel never trips its street's cable and the homes on it.
+
+The bright zone at a mouth is as long as a driver's stopping distance and
+brighter the faster they come, so its power goes with the square of the
+road's speed and with the lanes going in (`TunnelRules.ThresholdZoneKwFor`):
+`threshold_zone_kw` (120 kW) is a mouth of four lanes at 120 km/h
+(`threshold_zone_lanes`, `threshold_zone_speed`), and a slow road keeps at
+least a tenth of its speed's share.
+
+| Road | Each mouth |
+|------|-----------:|
+| two-lane street, 50 km/h | 10 kW |
+| four-lane avenue, 50 km/h | 21 kW |
+| two-lane road, 80 km/h | 27 kW |
+| four-lane motorway, 120 km/h | 120 kW |
+| six-lane motorway, 120 km/h | 180 kW |
+
+So a street underpass or a short street tunnel runs on its street's 400 V
+cable (200 kW), like a foot tunnel or a short railway tunnel, and a motorway
+tunnel needs 15 kV. In a shortage tunnels
 are shed after homes, shops and traction, before water works. Without power
 a tunnel is dark: its lamps go out, `tunnel` counts it, and its card says so
 with what it draws and the line it needs. The road tool's hint says how many
@@ -718,6 +734,8 @@ and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when 
   low before it and less than 40 m from what it looks at; it follows the bore, comes out at either end, and rises
   out of the ground when zoomed out. In a cavern it moves freely, round a ring too, and turns into the arm it is moved
   towards. Let go of a vehicle on a deck, it stays on that deck, down the ramp too. Moving over a mouth from above never drops it in.
+  While the camera is inside a bore, the names over the map are hidden (streets, districts, contour heights, the
+  connections to the outside): they belong to the surface and would show through the lining.
 - **Junction chambers** (`RoadTunnelBores.AddChamber`) are rooms of their own shape, one for all nodes that share one: a
   ring round its pillar or island, or dug out with columns; a cavern that widens slice by slice along a slip road or
   branch; a rectangle for the others, crossovers too. Lamps hang in rows under the roof as high as it is there.
