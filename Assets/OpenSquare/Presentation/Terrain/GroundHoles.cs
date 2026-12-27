@@ -38,6 +38,37 @@ namespace OpenSquare.Presentation.Terrain
         /// <summary>The ground's own material with holes, for earth laid over a tunnel's crown; null before there is ground.</summary>
         public static Material Material { get; internal set; }
 
+        /// <summary>A bore in sight from inside, and the area it lies under: (min.x, min.z, max.x, max.z).</summary>
+        public struct Under
+        {
+            public TunnelBore Bore;
+            public float4 Bounds;
+        }
+
+        static readonly List<Under> s_Bores = new List<Under>();
+
+        /// <summary>
+        /// The bores whose insides are drawn: where one passes under the edge of a square of drawn ground, the strip that
+        /// hangs below that edge is cut out of it too (<see cref="HolePiece.UnderEdges"/>), or it would stand across the bore.
+        /// </summary>
+        public static IReadOnlyList<Under> Bores => s_Bores;
+
+        /// <summary>Sets the bores whose insides are drawn now; call it only when they are others than before.</summary>
+        public static void InSight(IEnumerable<TunnelBore> bores)
+        {
+            s_Bores.Clear();
+            foreach (TunnelBore b in bores)
+            {
+                if (b.Path == null || b.Path.Length < 2) continue;
+                float side = b.Outline.HalfWidth + 0.5f;
+                var area = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+                foreach (System.Numerics.Vector3 p in b.Path) area = new float4(math.min(area.x, p.X - side), math.min(area.y, p.Z - side), math.max(area.z, p.X + side), math.max(area.w, p.Z + side));
+                s_Bores.Add(new Under { Bore = b, Bounds = area });
+            }
+
+            Version++;
+        }
+
         public static void Replace(IEnumerable<HolePiece> pieces)
         {
             s_All.Clear();
@@ -84,6 +115,7 @@ namespace OpenSquare.Presentation.Terrain
         static void ResetStatics()
         {
             s_All.Clear();
+            s_Bores.Clear();
             Version = 0;
             Material = null;
         }

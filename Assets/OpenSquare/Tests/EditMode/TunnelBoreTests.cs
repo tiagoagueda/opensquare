@@ -838,6 +838,53 @@ namespace OpenSquare.Tests
             Assert.IsFalse(doors.Exists(h => h.Cuts(new Vector3(10f, 2f, 90f))));
         }
 
+        /// <summary>
+        /// The ground is drawn in squares with a strip hanging below each edge; a bore that passes under an edge has that
+        /// strip cut out of it, and only there.
+        /// </summary>
+        [Test]
+        public void TheGroundsEdgeStripsAreCutOutOfABoreThatPassesUnderThem()
+        {
+            // A square of ground from z 0 to 256: the bore runs under its edge at z 256, 13 m down.
+            var bore = new TunnelBore
+            {
+                Path = new[] { new Vector3(40f, -13f, 100f), new Vector3(40f, -13f, 200f), new Vector3(40f, -13f, 252f), new Vector3(40f, -13f, 300f), new Vector3(40f, -13f, 400f) },
+                Outline = BoreOutline.Box(8f, 5f, -0.2f),
+            };
+            var pieces = new List<HolePiece>();
+            HolePiece.UnderEdges(bore, 0f, 0f, 256f, 256f, pieces);
+            Assert.AreEqual(1, pieces.Count, "the straight runs by the edge are one piece");
+            Assert.IsTrue(pieces[0].Cuts(new Vector3(40f, -10f, 256f)), "the strip in the bore");
+            Assert.IsTrue(pieces[0].Cuts(new Vector3(43.5f, -12.9f, 256f)), "down to the floor beside the road");
+            Assert.IsFalse(pieces[0].Cuts(new Vector3(40f, -7f, 256f)), "not over its roof");
+            Assert.IsFalse(pieces[0].Cuts(new Vector3(46f, -10f, 256f)), "not beside it");
+            Assert.IsFalse(pieces[0].Cuts(new Vector3(40f, -10f, 150f)), "not where it is far from an edge");
+
+            // The same from the square beyond the edge, whose own strip hangs there too.
+            pieces.Clear();
+            HolePiece.UnderEdges(bore, 0f, 256f, 256f, 512f, pieces);
+            Assert.IsTrue(pieces.Exists(h => h.Cuts(new Vector3(40f, -10f, 256f))));
+
+            // A bore well inside the square meets no strip.
+            pieces.Clear();
+            HolePiece.UnderEdges(Bore(50f, 200f, x: 100f), 0f, 0f, 256f, 256f, pieces);
+            Assert.IsEmpty(pieces);
+
+            // Along an edge it is cut all the way; a bend makes a piece for each straight run, each on its own slope.
+            var bent = new TunnelBore
+            {
+                Path = new[] { new Vector3(250f, -12f, 20f), new Vector3(254f, -11f, 60f), new Vector3(262f, -10f, 100f), new Vector3(300f, -10f, 110f), new Vector3(400f, -10f, 110f) },
+                Outline = BoreOutline.Box(8f, 5f, -0.2f),
+            };
+            pieces.Clear();
+            HolePiece.UnderEdges(bent, 0f, 0f, 256f, 256f, pieces);
+            Assert.AreEqual(2, pieces.Count);
+            Assert.IsTrue(pieces.Exists(h => h.Cuts(new Vector3(256f, -9f, 70f))));
+            Assert.IsTrue(pieces.Exists(h => h.Cuts(new Vector3(256f, -10.5f, 50f))));
+            Assert.IsFalse(pieces.Exists(h => h.Cuts(new Vector3(256f, -5.5f, 70f))), "the ground over it stays");
+            Assert.IsFalse(pieces.Exists(h => h.Cuts(new Vector3(350f, -9f, 110f))));
+        }
+
         // ---- Caverns with their own shape, ramps, lines ---------------------------------
 
         /// <summary>A roundabout's ring round a pillar, its road at radius 20, and an arm from the south that ends on the ring.</summary>

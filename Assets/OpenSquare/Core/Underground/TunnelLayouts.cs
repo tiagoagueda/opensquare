@@ -431,6 +431,54 @@ namespace OpenSquare.Core.Underground
             return pieces;
         }
 
+        /// <summary>
+        /// The pieces of a bore that pass under the edges of a square of drawn ground. The ground is drawn in squares, each
+        /// with a strip hanging below its edges that hides the gaps to a coarser neighbour; under an edge that strip
+        /// would stand across the bore. Each straight run of the bore's path that comes within its own half width of an
+        /// edge is one piece, cut from just under the bore's floor up.
+        /// </summary>
+        public static void UnderEdges(TunnelBore b, float minX, float minZ, float maxX, float maxZ, List<HolePiece> into)
+        {
+            Vector3[] path = b.Path;
+            if (path == null || path.Length < 2) return;
+            float half = b.Outline.HalfWidth + 0.5f, least = Math.Max(b.FloorLevel, b.Outline.Floor) - 0.02f;
+            var run = default(HolePiece);
+            bool open = false;
+            for (int k = 1; k < path.Length; k++)
+            {
+                Vector3 p = path[k - 1], q = path[k];
+                float dx = q.X - p.X, dz = q.Z - p.Z, length = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (length < 0.01f) continue;
+                float x0 = Math.Min(p.X, q.X) - half, x1 = Math.Max(p.X, q.X) + half, z0 = Math.Min(p.Z, q.Z) - half, z1 = Math.Max(p.Z, q.Z) + half;
+                bool across = z0 <= maxZ && z1 >= minZ && ((x0 <= minX && x1 >= minX) || (x0 <= maxX && x1 >= maxX));
+                across |= x0 <= maxX && x1 >= minX && ((z0 <= minZ && z1 >= minZ) || (z0 <= maxZ && z1 >= maxZ));
+                if (!across)
+                {
+                    if (open) into.Add(run);
+                    open = false;
+                    continue;
+                }
+
+                if (open)
+                {
+                    // Straight on from the run so far: one piece.
+                    float ex = q.X - run.Start.X, ez = q.Z - run.Start.Z, along = ex * run.Way.X + ez * run.Way.Y;
+                    if (along > run.Length && Math.Abs(ex * run.Way.Y - ez * run.Way.X) < 0.1f && Math.Abs(q.Y - run.Start.Y - along * run.Slope) < 0.1f)
+                    {
+                        run.Length = along + 0.05f;
+                        continue;
+                    }
+
+                    into.Add(run);
+                }
+
+                run = new HolePiece { Start = p, Way = new Vector2(dx / length, dz / length), Slope = (q.Y - p.Y) / length, Length = length + 0.05f, Outline = b.Outline, Least = least };
+                open = true;
+            }
+
+            if (open) into.Add(run);
+        }
+
         static void Add(List<HolePiece> pieces, TunnelBore b, float start, float stop)
         {
             Vector3 from = b.At(Math.Max(0f, start), out _), to = b.At(Math.Min(b.Length, stop), out _);

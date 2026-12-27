@@ -522,6 +522,14 @@ namespace OpenSquare.Presentation.Terrain
                 if (Overlaps(chunk.Key, hole.Bounds)) m_HolesHere.Add(hole.Piece);
             }
 
+            // Under the chunk's edges its skirts would stand across a bore seen from inside (the mouths' holes come first).
+            float4 b = ChunkBounds(chunk.Key);
+            foreach (GroundHoles.Under under in GroundHoles.Bores)
+            {
+                if (m_HolesHere.Count >= GroundHoles.Most) break;
+                if (Overlaps(chunk.Key, under.Bounds)) OpenSquare.Core.Underground.HolePiece.UnderEdges(under.Bore, b.x, b.y, b.z, b.w, m_HolesHere);
+            }
+
             chunk.HasHoles = m_HolesHere.Count > 0;
             if (!chunk.HasHoles) return false;
             chunk.HoleValues ??= new MaterialPropertyBlock();

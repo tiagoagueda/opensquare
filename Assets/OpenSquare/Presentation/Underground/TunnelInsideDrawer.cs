@@ -47,6 +47,7 @@ namespace OpenSquare.Presentation.Underground
         readonly List<Vector2> m_F = new List<Vector2>();
         readonly List<int> m_Indices = new List<int>();
         readonly Stopwatch m_Watch = new Stopwatch();
+        HashSet<TunnelBore> m_InSight = new HashSet<TunnelBore>(), m_InSightNow = new HashSet<TunnelBore>();
         uint m_For = uint.MaxValue;
 
         public TunnelInsideDrawer()
@@ -74,6 +75,25 @@ namespace OpenSquare.Presentation.Underground
             foreach (Section s in m_Sections.Values) Forget(s);
             m_Sections.Clear();
             Drawn = 0;
+            NoneInSight();
+        }
+
+        /// <summary>The ground no longer has to be cut for bores seen from inside.</summary>
+        void NoneInSight()
+        {
+            if (m_InSight.Count == 0) return;
+            m_InSight.Clear();
+            GroundHoles.InSight(m_InSight);
+        }
+
+        /// <summary>Tells the ground which bores are seen from inside, when they are others than last frame: its skirts are cut out of them.</summary>
+        void TellGround()
+        {
+            m_InSightNow.Clear();
+            foreach ((TunnelBore bore, float _, float _) in m_Seen) m_InSightNow.Add(bore);
+            if (m_InSightNow.SetEquals(m_InSight)) return;
+            (m_InSight, m_InSightNow) = (m_InSightNow, m_InSight);
+            GroundHoles.InSight(m_InSight);
         }
 
         static void Forget(Section s)
@@ -98,6 +118,7 @@ namespace OpenSquare.Presentation.Underground
             entrances.OpenMouths(m_Mouths);
             foreach ((TunnelBore bore, bool atEnd) in m_Mouths) TunnelBoreRegistry.Reachable(bore, atEnd ? bore.Length : 0f, FromOutside, m_Seen);
             if (m_Seen.Count > 0) AddRooms();
+            TellGround();
 
             m_Watch.Restart();
             int frame = Time.frameCount, drawn = 0;
@@ -141,6 +162,7 @@ namespace OpenSquare.Presentation.Underground
         public void Rest()
         {
             Drawn = 0;
+            NoneInSight();
             SceneDepth.Use(this, false);
             if (m_Sections.Count > 0 && Time.frameCount % 120 == 0) LetGo(Time.frameCount);
         }

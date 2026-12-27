@@ -710,6 +710,9 @@ and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when 
   outline, from the road's surface up (from the bore's floor where that lies well below: a canal's bed, under a hanging train), until the hill covers the crown: colour, shadow and depth passes of
   `Terrain.shader` alike. Only the chunks with a mouth use that variant, at most 16 straight pieces each, the nearest
   mouths first. Reference pictures laid on the ground are cut the same. Further away a mouth is a dark face.
+  The ground is drawn in squares, each with a strip hanging 14 m or more below its edges that hides the gaps to a
+  coarser neighbour; where a bore whose inside is drawn passes under such an edge, the strip is cut out of it as well
+  (`HolePiece.UnderEdges`, from just under the bore's floor up), or it would stand across the bore as a green wall.
 - **Inside** (`TunnelInsides`, `TunnelInsideDrawer`, `TunnelInside.shader`): lining, floor, walkways, lamps, a second
   deck, in sections of 120 m, built when first seen. From outside the first 260 m of open bores; with the camera in a
   tunnel 1.3 km along the bores and through their joints.
