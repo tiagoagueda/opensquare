@@ -108,7 +108,7 @@ namespace OpenSquare.Tests
             Assert.That(build.SegmentsCreated, Is.EqualTo(1));
             Assert.That(Count<SegmentSides>(), Is.EqualTo(0));
             List<SaveChunk> saved = WorldSaver.Capture(Em, s_Sections, new List<string>());
-            Assert.That(saved.ConvertAll(c => c.Id), Is.EquivalentTo(new[] { "core.roads" }), "nothing new in the save");
+            Assert.That(saved.ConvertAll(c => c.Id), Is.EquivalentTo(new[] { WorldSaver.EntitiesChunk, "core.roads" }), "nothing new in the save");
         }
 
         [Test]
@@ -264,7 +264,7 @@ namespace OpenSquare.Tests
             Assert.That(SegmentSides.Of(other.EntityManager, west).Road, Is.EqualTo(TrafficSide.Right));
 
             // A game from before either: the map's own flags, not those of the game played before it.
-            saved.RemoveAll(c => c.Id != "core.roads");
+            saved.RemoveAll(c => c.Id == "core.segment-sides" || c.Id == "core.area-sides");
             using var older = new World("Older Load World");
             WorldSaver.Restore(older.EntityManager, saved, s_Sections, warnings);
             Assert.That(m_Map.Territory.AnySides, Is.False);

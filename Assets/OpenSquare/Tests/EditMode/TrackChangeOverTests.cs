@@ -21,18 +21,19 @@ namespace OpenSquare.Tests
 
         static TrafficSides All(TrafficSide side) => new TrafficSides { Road = side, HeavyRail = side, LightRail = side, Tram = side, Metro = side };
 
-        /// <summary>A line along x in two pieces of <paramref name="length"/> metres that meet at 0, the second mirrored when it <paramref name="changes"/> sides.</summary>
-        static NetworkInput Line(CrossSection section, bool changes, float length = 600f)
+        /// <summary>A line along x in pieces of <paramref name="length"/> metres, as many each side of 0, those beyond it mirrored when it <paramref name="changes"/> sides.</summary>
+        static NetworkInput Line(CrossSection section, bool changes, float length = 600f, int eachSide = 1)
         {
             var input = new NetworkInput();
-            foreach (float x in new[] { -length, 0f, length }) input.Nodes.Add(new NetworkInput.Node { Position = new float3(x, 0f, 0f) });
-            for (int i = 0; i < 2; i++)
+            for (int i = -eachSide; i <= eachSide; i++) input.Nodes.Add(new NetworkInput.Node { Position = new float3(i * length, 0f, 0f) });
+            for (int i = 0; i < 2 * eachSide; i++)
             {
+                bool beyond = changes && i >= eachSide;
                 input.Segments.Add(new NetworkInput.Segment
                 {
                     Key = (ulong)(i + 1), Start = i, End = i + 1, Curve = Bezier3.Line(input.Nodes[i].Position, input.Nodes[i + 1].Position),
-                    Section = changes && i == 1 ? section.Mirrored() : section,
-                    Sides = changes && i == 1 ? All(TrafficSide.Left) : (TrafficSides?)null,
+                    Section = beyond ? section.Mirrored() : section,
+                    Sides = beyond ? All(TrafficSide.Left) : (TrafficSides?)null,
                 });
             }
 
@@ -40,8 +41,8 @@ namespace OpenSquare.Tests
             return input;
         }
 
-        static List<NetTurn> Across(LaneNetwork n) =>
-            n.Turns.Where(t => t.Junction == 1 && t.Type != TurnType.UTurn && n.Lanes[t.From].Type.IsTrack() && n.Lanes[t.To].Type.IsTrack()).ToList();
+        static List<NetTurn> Across(LaneNetwork n, int node = 1) =>
+            n.Turns.Where(t => t.Junction == node && t.Type != TurnType.UTurn && n.Lanes[t.From].Type.IsTrack() && n.Lanes[t.To].Type.IsTrack()).ToList();
 
         static IEnumerable<TestCaseData> Lines()
         {
