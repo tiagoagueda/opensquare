@@ -412,6 +412,10 @@ namespace OpenSquare.UI
                 case "asks":
                     Asks(outcome);
                     return null;
+                case "console":
+                    // A console command, as typed there: what it prints goes into the report on one line (#1679).
+                    outcome.Detail = GameConsole.Run(string.Join(" ", w.Skip(1))).Replace("\r", string.Empty).Replace("\n", " / ");
+                    return null;
                 case "dump-vehicles":
                     DumpVehicles(w[1], outcome);
                     return null;
