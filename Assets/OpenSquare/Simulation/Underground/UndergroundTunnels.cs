@@ -88,6 +88,9 @@ namespace OpenSquare.Simulation.Underground
             public TunnelMooring Mooring;
             public TunnelFittings Fittings;
 
+            /// <summary>Whether the longest tunnel keeps the road's sidewalks (#1744), as built.</summary>
+            public TunnelSidewalks Sidewalks;
+
             /// <summary>Metres of service bore of all the road's tunnels, and metres afloat.</summary>
             public double ServiceBore, Afloat;
 
@@ -139,6 +142,7 @@ namespace OpenSquare.Simulation.Underground
                     Form = bLonger ? b.Form : a.Form,
                     Mooring = bLonger ? b.Mooring : a.Mooring,
                     Fittings = bLonger ? b.Fittings : a.Fittings,
+                    Sidewalks = bLonger ? b.Sidewalks : a.Sidewalks,
                     ServiceBore = a.ServiceBore + b.ServiceBore,
                     Afloat = a.Afloat + b.Afloat,
                     LoadKw = a.LoadKw + b.LoadKw,
@@ -300,9 +304,14 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>The owner detail of a service bore's volumes (#1679): after the running bores' numbers, before the works'.</summary>
         public const int ServiceDetail = 9;
 
-        /// <summary>What runs in a road's tunnel: its traffic lanes, which way, and the clearance of its class.</summary>
-        public static RoadTunnelNeeds NeedsOf(CrossSection section)
+        /// <summary>
+        /// What runs in a road's tunnel: its traffic lanes, which way, and the clearance of its class; with
+        /// <paramref name="sidewalks"/> the road's sidewalks too, where its tunnel can keep them (#1744).
+        /// </summary>
+        public static RoadTunnelNeeds NeedsOf(CrossSection section, bool sidewalks = false)
         {
+            float walkLeft = 0f, walkRight = 0f;
+            if (sidewalks && HasSidewalks(section)) TunnelSidewalkRules.Widths(section, out walkLeft, out walkRight);
             int lanes = 0;
             float width = 0f;
             foreach (LaneSpec lane in section.Lanes)
@@ -320,6 +329,8 @@ namespace OpenSquare.Simulation.Underground
                 OneWay = section.IsOneWay,
                 Divided = !section.IsOneWay && lanes >= 2 && (lanes >= 4 || section.Has(LaneType.Median)),
                 LaneWidth = lanes > 0 ? width / lanes : 3.5f,
+                WalkLeft = walkLeft,
+                WalkRight = walkRight,
                 // Trolleybus wires and tram contact wire hang from the roof: room for the wire and its hangers (#34).
                 Clearance = TunnelProfiles.WiredClearance(RoadEngineering.MinClearance(section.Class),
                     (section.Overhead & OverheadWires.Trolleybus) != 0, (section.Overhead & OverheadWires.TramCatenary) != 0),
@@ -329,11 +340,21 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>Whether the road has a hard shoulder (then a tunnel needs no lay-bys).</summary>
         static bool HasShoulder(CrossSection section) => section.Has(LaneType.Shoulder);
 
-        /// <summary>The bores of a road's or railway's tunnel dug with a method, laid out as asked, for its length and ground.</summary>
+        /// <summary>Whether a tunnel of this road can keep sidewalks (#1744): a road, a bus road or a tram street that has them.</summary>
+        public static bool HasSidewalks(CrossSection section) => section != null && !IsRailway(section) && TunnelSidewalkRules.Applies(section, UseOf(section));
+
+        /// <summary>Whether a built tunnel segment has no sidewalks, so the road's own are closed through it (#1744).</summary>
+        public static bool SidewalksClosed(EntityManager em, Entity segment, CrossSection section) =>
+            em.HasComponent<RoadTunnel>(segment) && !TunnelSidewalkRules.Walked(em.GetComponentData<RoadTunnel>(segment).Sidewalks) && HasSidewalks(section);
+
+        /// <summary>
+        /// The bores of a road's or railway's tunnel dug with a method, laid out as asked, for its length and ground;
+        /// with <paramref name="sidewalks"/> wide enough for the road's sidewalks (#1744).
+        /// </summary>
         public static TunnelSection SectionOf(CrossSection section, DigMethod method, TunnelLayout layout, float length, DigClass ground,
-            TunnelForm form = TunnelForm.Plain)
+            TunnelForm form = TunnelForm.Plain, bool sidewalks = false)
         {
-            RoadTunnelNeeds needs = NeedsOf(section);
+            RoadTunnelNeeds needs = NeedsOf(section, sidewalks);
             needs.JetFans = HasFans(section, length);
             form = TunnelForms.Built(form);
             return TunnelForms.Dress(Bores(section, needs, TunnelForms.ShapeOf(method, form), layout, length, ground, form), form, ground);
@@ -345,7 +366,7 @@ namespace OpenSquare.Simulation.Underground
         /// </summary>
         public static TunnelSection SectionOf(EntityManager em, Entity segment, CrossSection cross, in RoadTunnel how, float length)
         {
-            TunnelSection bores = SectionOf(cross, how.Method, how.Layout, length, DigClass.Soil, how.Form);
+            TunnelSection bores = SectionOf(cross, how, length);
             if (how.Form != TunnelForm.SharedBox || bores.Shape != TunnelShape.Box)
             {
                 return bores;
@@ -376,11 +397,15 @@ namespace OpenSquare.Simulation.Underground
             return bores;
         }
 
+        /// <summary>The bores of a segment as built, in a tunnel of a length: its method, layout and form, and room for its sidewalks where it keeps them (#1744).</summary>
+        public static TunnelSection SectionOf(CrossSection section, in RoadTunnel how, float length) =>
+            SectionOf(section, how.Method, how.Layout, length, DigClass.Soil, how.Form, TunnelSidewalkRules.Sized(how.Sidewalks));
+
         /// <summary>The cells of the other line in a shared box, without their own neighbour.</summary>
         static TunnelSection Neighbour(EntityManager em, Entity segment, float length)
         {
             RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
-            return SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, length, DigClass.Soil);
+            return SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, length, DigClass.Soil, sidewalks: TunnelSidewalkRules.Sized(how.Sidewalks));
         }
 
         /// <summary>Whether jet fans hang from the roof: long tunnels with exhaust in them, not a tram's or a path's (#1679).</summary>
@@ -987,7 +1012,9 @@ namespace OpenSquare.Simulation.Underground
                 }
             }
 
-            RoadTunnelNeeds needs = NeedsOf(section);
+            // As the road unless asked for none (#1744): the bores have room for its sidewalks.
+            bool walks = HasSidewalks(section), kept = walks && !wish.NoSidewalks;
+            RoadTunnelNeeds needs = NeedsOf(section, kept);
             bool hardShoulder = HasShoulder(section);
             var owner = new UndergroundOwner(UndergroundKind.Tunnel, -1);
             foreach ((int first, int last) in runs)
@@ -1056,7 +1083,15 @@ namespace OpenSquare.Simulation.Underground
                     Fittings = design.Equipment.Fittings,
                     ServiceBore = design.Equipment.ServiceBore,
                     Afloat = design.Method == DigMethod.Floating ? design.Dig.LengthAfloat : 0f,
+                    Sidewalks = TunnelSidewalkRules.Built(walks, wish.NoSidewalks, design.Section.Decks > 1),
                 };
+
+                // A bore wider for the sidewalks costs more to keep, by the share it is wider.
+                if (kept && design.Problem == null && design.Method.HasValue && design.Section.Decks < 2)
+                {
+                    TunnelSection narrow = SectionOf(section, design.Method.Value, layout, length, design.Dig.MainGround, design.Form);
+                    run.UpkeepPerYear += TunnelSidewalkRules.UpkeepExtraCents(narrow, design.Section, (float)run.Length, TunnelUpkeep.PerMetreYearCents(TunnelRules.Current, UseOf(section))) / 100.0;
+                }
 
                 if (design.Problem == null) SlowAt(ref run, UseOf(section), SpeedOf(section), joinedStart, joinedEnd);
                 if (priced && design.Problem == null)

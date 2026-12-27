@@ -388,7 +388,7 @@ namespace OpenSquare.Simulation.Roads
         {
             RoadTunnel how = em.HasComponent<RoadTunnel>(host) ? em.GetComponentData<RoadTunnel>(host) : new RoadTunnel { Method = DigMethod.TunnelBoring };
             float length = em.GetComponentData<RoadSegment>(host).Curve.Length();
-            TunnelSection a = UndergroundTunnels.SectionOf(hostSection, how.Method, how.Layout, length, DigClass.Soil, how.Form);
+            TunnelSection a = UndergroundTunnels.SectionOf(hostSection, how, length);
             TunnelSection b = UndergroundTunnels.SectionOf(section, how.Method, how.Layout, length, DigClass.Soil);
             oneBox = a.Shape == TunnelShape.Box;
             room = how.Method != DigMethod.Floating

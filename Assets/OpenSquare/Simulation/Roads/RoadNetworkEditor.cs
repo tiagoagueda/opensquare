@@ -1506,6 +1506,7 @@ namespace OpenSquare.Simulation.Roads
                         Form = s.Run.Form,
                         Mooring = s.Run.Mooring,
                         Fittings = s.Run.Fittings,
+                        Sidewalks = s.Run.Sidewalks, // #1744
                         EquipmentCents = (long)math.round((s.Run.EquipmentCost - s.Run.PortalsCost) * 100.0),
                         PortalsCents = (long)math.round(s.Run.PortalsCost * 100.0),
                     };

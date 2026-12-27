@@ -92,7 +92,7 @@ namespace OpenSquare.Simulation.Underground
         public static TunnelSection BoresOf(Tunnel t) => Bores(t.Section, t.Built, (t.Whole ?? t).Length);
 
         /// <summary>The bores of a segment as built, in a tunnel of a length. The one place here that sizes them.</summary>
-        static TunnelSection Bores(CrossSection section, in RoadTunnel how, float length) => UndergroundTunnels.SectionOf(section, how.Method, how.Layout, length, DigClass.Soil, how.Form);
+        static TunnelSection Bores(CrossSection section, in RoadTunnel how, float length) => UndergroundTunnels.SectionOf(section, how, length);
 
         /// <summary>
         /// Whether works can keep half of it open: a road's lanes (<see cref="Tunnel.Twin"/>); a railway's other bore, where
@@ -569,7 +569,7 @@ namespace OpenSquare.Simulation.Underground
                         how.UpkeepPerYearCents = TunnelUpkeep.PerYearCents(new TunnelUpkeepBrief
                         {
                             Use = t.Use, BoreLength = length * bores.Bores * (how.Form == TunnelForm.DoubleDeck ? 2 : 1) + (how.Form == TunnelForm.ServiceBore ? length * TunnelUpkeep.ServiceBoreShare : 0f), UnderWaterShare = wet, PerDay = perBore, EquipmentCents = how.EquipmentCents, PortalsCents = how.PortalsCents,
-                            EquipmentAge = TunnelRenewal.AgeYears(how.EquipmentDay, day), Hot = hot, ExtraPerYearCents = BuiltExtra(how, length, rules),
+                            EquipmentAge = TunnelRenewal.AgeYears(how.EquipmentDay, day), Hot = hot, ExtraPerYearCents = BuiltExtra(how, length, rules) + SidewalksUpkeep(SegmentCrossSection.Read(em, e), how, whole, length, rules),
                         }, TunnelUpkeep.PerMetreYearCents(rules, t.Use), rules.For(t.Use).RenewalYears);
                         em.SetComponentData(e, how);
                     }
