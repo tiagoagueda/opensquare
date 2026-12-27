@@ -30,7 +30,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "road",
-                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | tunnel-sidewalks [road|none] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | lines [<line> on|off | none] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
+                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | tunnel-sidewalks [road|none] | tunnel-overhead [auto|rail|catenary|wire] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | lines [<line> on|off | none] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
                 Help = "Chooses and composes the cross-section the road tool builds, how it meets the ground (slope), the bridge type of elevated roads, and how high new road ends stand; roundabout picks the roundabout size, or places one where the camera looks (here). cost prices it (default 100 m) and shows the network's upkeep. Supplements: water, gas, fibre, lv, mv, sewer, storm, heating, bus, wide, narrow-pavements, trees, tram, trolleybus. Without arguments, shows it.",
                 Run = Road,
             });
@@ -181,6 +181,11 @@ namespace OpenSquare.UI
             if (word == "tunnel-sidewalks")
             {
                 return TunnelSidewalks(args.Length > 1 ? args[1].ToLowerInvariant() : null);
+            }
+
+            if (word == "tunnel-overhead")
+            {
+                return TunnelOverhead(args.Length > 1 ? args[1].ToLowerInvariant() : null);
             }
 
             if (word is "fittings" or "portals")
@@ -472,6 +477,45 @@ namespace OpenSquare.UI
             }
 
             return Translations.T(Core.Underground.TunnelSidewalkRules.Name(!wish.NoSidewalks));
+        }
+
+        /// <summary>Shows or sets how the road tool's tunnels fix their overhead line to the roof (#1757).</summary>
+        static string TunnelOverhead(string word)
+        {
+            Core.Underground.TunnelWish wish = RoadTool.Tunnel;
+            Core.Underground.TunnelOverhead? design = word switch
+            {
+                null => wish.Overhead,
+                "auto" => Core.Underground.TunnelOverhead.Unchosen,
+                "rail" => Core.Underground.TunnelOverhead.ConductorRail,
+                "catenary" => Core.Underground.TunnelOverhead.Catenary,
+                "wire" => Core.Underground.TunnelOverhead.SingleWire,
+                _ => null,
+            };
+            if (design == null)
+            {
+                // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+                return Translations.T("Overhead line in new tunnels: auto, rail, catenary, wire.");
+            }
+
+            wish.Overhead = design.Value;
+            RoadTool.Tunnel = wish;
+            string name = Translations.T(Core.Underground.TunnelOverheads.Name(wish.Overhead));
+            if (RoadTool.Section == null) return name;
+            // What the line in hand gets: a design it cannot have is built as the game's pick.
+            Core.Underground.OverheadLine line = Core.Underground.TunnelOverheads.Line(RoadTool.Section);
+            if (!line.Wired) return name + ". " + Translations.T("This line has no overhead wires.");
+            Core.Underground.TunnelOverhead built = Core.Underground.TunnelOverheads.Built(wish.Overhead, line);
+            if (wish.Overhead != Core.Underground.TunnelOverhead.Unchosen && built != wish.Overhead)
+            {
+                name += ". " + Translations.T(Core.Underground.TunnelOverheads.Problem(wish.Overhead, line));
+            }
+
+            if (built != wish.Overhead) name += " " + Translations.T(Core.Underground.TunnelOverheads.Name(built)) + ".";
+            float slows = Core.Underground.TunnelOverheads.Slows(built, line.Kmh);
+            return slows > 0f
+                ? name + " " + Translations.T(Core.Underground.TunnelOverheads.SlowsText, Translations.T(Core.Underground.TunnelOverheads.Name(built)), DisplayUnits.Speed(slows))
+                : name;
         }
 
         /// <summary>Shows or sets what holds the road tool's floating tunnels (#1679).</summary>

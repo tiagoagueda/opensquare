@@ -105,6 +105,7 @@ namespace OpenSquare.UI
             if (hot) view.Row(IconKind.Temperature, Translations.T("Hot inside: it wears out faster. Cooling would help."), null, FactTone.Warning);
             FillRenewal(em, tunnel, at, view, shown, rules, today);
             FillSidewalks(em, tunnel, at, view, shown, rules);
+            FillOverhead(em, tunnel, at, view, shown, rules);
             FillEntrances(em, tunnel, at, view, shown, rules);
             FillAdditions(em, tunnel, at, view, shown, rules);
             FillTunnelLines(em, tunnel, at, view, shown);   // what it carries besides its traffic (#1745)
@@ -175,6 +176,49 @@ namespace OpenSquare.UI
             }
 
             view.Add(row);
+        }
+
+        /// <summary>
+        /// A railway with overhead wires: how they are fixed to the tunnel's roof, what that holds trains to, and fitting
+        /// another design at a price (#1757). One that needs a taller bore than the tunnel has says so and cannot be chosen.
+        /// </summary>
+        void FillOverhead(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules)
+        {
+            TunnelOperationsSystem.Tunnel whole = tunnel.Whole ?? tunnel;
+            if (!TunnelOperationsSystem.OverheadOf(em, whole, out TunnelOverhead fitted, out TunnelOverhead drawn, out _, out OverheadLine line) || line.Street) return;
+            bool half = TunnelOperationsSystem.HalfOpen(em, whole);
+            float slows = TunnelOverheads.Slows(fitted, line.Kmh, rules);
+            if (slows > 0f)
+            {
+                view.Row(IconKind.Warning, Translations.T(TunnelOverheads.SlowsText, Translations.T(TunnelOverheads.Name(fitted)), DisplayUnits.Speed(slows)), null, FactTone.Warning);
+            }
+
+            VisualElement row = ButtonRow();
+            foreach (TunnelOverhead each in TunnelOverheads.All)
+            {
+                TunnelOverhead design = each;
+                bool has = fitted == design || (fitted == TunnelOverhead.Unchosen && drawn == design);
+                if (!has && !TunnelOverheads.Allowed(design, line, rules)) continue; // not for this line
+                string problem = TunnelOperationsSystem.PriceOverhead(em, whole, design, rules, out long cents, out int days);
+                Button b = GlyphButton(Hud.OverheadIcon(design), () => SendTunnel(shown, new SetTunnelOverheadCommand(at, design)));
+                b.SetSelected(has);
+                b.SetEnabled(problem == null);
+                string name = Translations.T(TunnelOverheads.Name(design));
+                // The one it has says only what it is; the others their price and days, or why they cannot be.
+                if (fitted == design) b.tooltip = name;
+                else if (problem != null) b.tooltip = name + ". " + Translations.T(problem);
+                else
+                {
+                    b.tooltip = Translations.T("{0}: {1}, {2} days.", name, Cents(cents), days);
+                    if (days > 0) b.tooltip += " " + (half ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile."));
+                    float limit = TunnelOverheads.Slows(design, line.Kmh, rules);
+                    if (limit > 0f) b.tooltip += " " + Translations.T(TunnelOverheads.SlowsText, name, DisplayUnits.Speed(limit));
+                }
+
+                row.Add(b);
+            }
+
+            if (row.childCount > 0) view.Add(row);
         }
 
         void FillEntrances(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules)
@@ -258,6 +302,7 @@ namespace OpenSquare.UI
                 SetTunnelEntranceCommand c => c.Refusal,
                 FitTunnelCommand c => c.Refusal,
                 SetTunnelSidewalksCommand c => c.Refusal,
+                SetTunnelOverheadCommand c => c.Refusal,
                 SetTunnelLineCommand c => c.Refusal,
                 SetPathTunnelHoursCommand c => c.Refusal,
                 BuildTunnelCrossoverCommand c => c.Reason,
