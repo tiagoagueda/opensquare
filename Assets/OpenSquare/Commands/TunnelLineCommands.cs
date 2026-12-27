@@ -7,6 +7,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
+using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Underground;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
@@ -18,7 +19,9 @@ namespace OpenSquare.Commands
     /// Lays a utility line through the standing tunnel nearest a point, from end to end, or takes it out (#1745): a water
     /// main, a cable of some voltage, gas, heating, fibre. The tunnel must have room for it and the line may have to lie
     /// apart from the traffic (<see cref="BoreLines"/>). Its owner pays, more than when the line is built with the
-    /// tunnel; it is laid in the nights, so nothing closes. A line of a layer the ruleset gives the state (a cable of
+    /// tunnel. It is works: the tunnel is closed for days by its length, half at a time where it can be, as for its
+    /// sidewalks; a line being laid carries nothing until they end, and one taken out stops carrying at once
+    /// (<see cref="TunnelOperationsSystem.SetLine"/>). A line of a layer the ruleset gives the state (a cable of
     /// the national grid) is the state's work when <see cref="AsState"/>, with <c>state.grid</c>, at no cost to the city,
     /// as under a road (<see cref="LayRoadUtilityCommand"/>).
     /// </summary>
@@ -36,6 +39,9 @@ namespace OpenSquare.Commands
 
         /// <summary>What its owner paid, in cents.</summary>
         public long CostCents { get; private set; }
+
+        /// <summary>The days of works it started, for which the tunnel is closed; 0 where it was done at once.</summary>
+        public int Days { get; private set; }
 
         /// <summary>Why the command did nothing, in English for the UI to translate; null when applied.</summary>
         public string Refusal { get; private set; }
@@ -67,11 +73,13 @@ namespace OpenSquare.Commands
         /// <summary>
         /// What the command would answer for a tunnel, changing nothing: why it cannot be, in English for the UI to
         /// translate, or null with what the tunnel's owner pays (nothing in the scenario editor, or for the state's
-        /// own work). The card and the console ask it, so they show what the command will do.
+        /// own work) and the days of works the tunnel is closed for (none in the scenario editor). The card and the
+        /// console ask it, so they show what the command will do.
         /// </summary>
-        public static string Check(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line, bool on, bool editor, bool asState, out long cents)
+        public static string Check(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line, bool on, bool editor, bool asState, out long cents, out int days)
         {
             cents = 0;
+            days = 0;
             // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the game's data has no pipe or cable of that kind. On the tunnel's card and in the console
             if (!System.Enum.IsDefined(typeof(BoreLine), line)) return Translations.Mark("No such pipe or cable can be laid in this game.");
 
@@ -84,8 +92,9 @@ namespace OpenSquare.Commands
                 return notOurs;
             }
 
-            string refusal = TunnelOperationsSystem.PriceLine(em, tunnel, line, on, TunnelRules.Current, out cents);
+            string refusal = TunnelOperationsSystem.PriceLine(em, tunnel, line, on, TunnelRules.Current, out cents, out days);
             if (editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type)) cents = 0;
+            if (editor) days = 0;
             return refusal;
         }
 
@@ -93,10 +102,11 @@ namespace OpenSquare.Commands
         {
             Applied = false;
             CostCents = 0;
+            Days = 0;
             TunnelOperationsSystem.Tunnel tunnel = TunnelCommandRules.FindAny(em, Point, out string refusal);
             Refusal = refusal;
             if (tunnel == null) return;
-            Refusal = Check(em, tunnel, Line, On, Editor, AsState, out long cents);
+            Refusal = Check(em, tunnel, Line, On, Editor, AsState, out long cents, out int days);
             if (Refusal != null) return;
             TransportOwner owner = RoadCosts.OwnerOf(tunnel.Section);
             if (!RoadCharges.CanAfford(owner, cents))
@@ -105,7 +115,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            if (!TunnelOperationsSystem.SetLine(em, tunnel, Line, On, Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game))
+            if (!TunnelOperationsSystem.SetLine(em, tunnel, Line, On, days, Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game))
             {
                 // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the road or track in it is too narrow for one more line. On the tunnel's card and in the console
                 Refusal = Translations.Mark("The road or track in the tunnel has no place for that line.");
@@ -113,7 +123,10 @@ namespace OpenSquare.Commands
             }
 
             RoadCharges.Pay(owner, cents, tunnel.Section, RoadCharges.SiteAt(tunnel.At));
+            // The lanes close for the works.
+            RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(tunnel.Segments[0]).Start);
             CostCents = cents;
+            Days = days;
             Applied = true;
         }
     }

@@ -339,6 +339,44 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void LayingALineInAStandingTunnelTakesDaysByItsLengthAndCablesGoFasterThanPipes()
+        {
+            // A 420 m tunnel: a cable is pulled through 200 m a day, a pipe laid through 60 m.
+            Assert.That(BoreLines.ChangeDays(BoreLine.Fibre, true, 420.0, Rules), Is.EqualTo(3));
+            Assert.That(BoreLines.ChangeDays(BoreLine.Water, true, 420.0, Rules), Is.EqualTo(7), "a whole number of days is not rounded up");
+            Assert.That(BoreLines.ChangeDays(BoreLine.Transmission, true, 5000.0, Rules), Is.EqualTo(25));
+            Assert.That(BoreLines.ChangeDays(BoreLine.Gas, true, 5000.0, Rules), Is.EqualTo(84));
+            foreach (BoreLine line in BoreLines.All)
+            {
+                Assert.That(BoreLines.ChangeDays(line, true, 30.0, Rules), Is.EqualTo(1), line + ": a day at least");
+                Assert.That(BoreLines.ChangeDays(line, false, 30.0, Rules), Is.EqualTo(1), line + ": a day at least to take out");
+                Assert.That(BoreLines.ChangeDays(line, true, 3000.0, Rules), Is.EqualTo(BoreLines.IsPipe(line) ? 50 : 15), line.ToString());
+                Assert.That(BoreLines.ChangeDays(line, true, 0.0, Rules), Is.EqualTo(0), line + ": nothing to lay");
+                // Taking it out: about a third of laying it.
+                int laying = BoreLines.ChangeDays(line, true, 3000.0, Rules), out3 = BoreLines.ChangeDays(line, false, 3000.0, Rules);
+                Assert.That(out3, Is.EqualTo((int)Math.Ceiling(laying * 0.33 - 1e-6)), line.ToString());
+                Assert.That(out3, Is.LessThan(laying), line.ToString());
+            }
+
+            Assert.That(BoreLines.ChangeDays(BoreLine.Fibre, false, 420.0, Rules), Is.EqualTo(1));
+            Assert.That(BoreLines.ChangeDays(BoreLine.Water, false, 420.0, Rules), Is.EqualTo(3));
+
+            // A ruleset sets the pace; without one the line is laid at once and nothing closes.
+            var rules = new BoreLineRules();
+            Assert.That(rules.Set("cable_metres_per_day", 100), Is.True);
+            Assert.That(rules.Set("pipe_metres_per_day", 0), Is.True);
+            Assert.That(rules.Set("removal_days_share", 0.5), Is.True);
+            Assert.That(BoreLines.ChangeDays(BoreLine.Fibre, true, 420.0, rules), Is.EqualTo(5));
+            Assert.That(BoreLines.ChangeDays(BoreLine.Fibre, false, 420.0, rules), Is.EqualTo(3));
+            Assert.That(BoreLines.ChangeDays(BoreLine.Water, true, 420.0, rules), Is.EqualTo(0));
+            Assert.That(BoreLines.ChangeDays(BoreLine.Water, false, 420.0, rules), Is.EqualTo(0));
+            Assert.That(rules.Set("cable_metres_per_day", -1), Is.False);
+            Assert.That(Rules.CableMetresPerDay, Is.EqualTo(200.0));
+            Assert.That(Rules.PipeMetresPerDay, Is.EqualTo(60.0));
+            Assert.That(Rules.RemovalDaysShare, Is.EqualTo(0.33).Within(1e-9));
+        }
+
+        [Test]
         public void SidewalksOverAGasMainOrTheGridsCableCannotBeTakenOut()
         {
             Assert.That(BoreLines.SidewalksNeeded(BoreLineSet.None), Is.Null);

@@ -12,34 +12,57 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// What a tunnel carries besides its traffic, on its card (#1745): one pictogram for each utility line, lit for those
-    /// that run through it. A click lays a line in the standing tunnel or takes it out (<see cref="SetTunnelLineCommand"/>);
-    /// the name and the price are on the tooltip, or why it cannot be, and whether it lies under a sidewalk.
+    /// that run through it. A click lays a line in the standing tunnel or takes it out (<see cref="SetTunnelLineCommand"/>),
+    /// which is works that close it; the name, the price and the days are on the tooltip, as for its sidewalks, or why it
+    /// cannot be, and whether it lies under a sidewalk. A line being laid is greyed until its works end.
     /// </summary>
     public sealed partial class RoadInspector
     {
         void FillTunnelLines(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown)
         {
-            BoreLineSet carried = TunnelOperationsSystem.LinesOf(em, tunnel);
+            BoreLineSet carried = TunnelOperationsSystem.LinesOf(em, tunnel), laying = TunnelOperationsSystem.LinesBeingLaid(em, tunnel);
             bool editor = GameSession.IsScenarioEditor, asState = GovernanceSession.LocalMay(Permissions.StateGrid);
+            bool half = TunnelOperationsSystem.HalfOpen(em, tunnel.Whole ?? tunnel);
             VisualElement row = ButtonRow();
             foreach (BoreLine each in BoreLines.All)
             {
                 BoreLine line = each;
                 bool has = carried.Has(line);
                 if (!has && !BoreLines.Offered(line)) continue;
-                string problem = SetTunnelLineCommand.Check(em, tunnel, line, !has, editor, asState, out long cents);
+                string problem = SetTunnelLineCommand.Check(em, tunnel, line, !has, editor, asState, out long cents, out int days);
                 Button b = GlyphButton(BoreLines.Icon(line), () => SendTunnel(shown, new SetTunnelLineCommand(at, line, !has) { AsState = asState }));
                 b.SetSelected(has);
                 b.SetEnabled(problem == null);
                 string name = Translations.T(BoreLines.Name(line));
-                b.tooltip = problem != null
+                if (laying.Has(line))
+                {
+                    // TRANSLATORS: Tooltip of a utility line on a tunnel's card while works lay it: the tunnel is closed for them, and the line carries nothing yet. {0} is the line, such as "Water main"
+                    b.tooltip = Translations.T("{0}: being laid. It carries nothing until the works are done.", name);
+                }
+                else if (problem != null)
+                {
                     // TRANSLATORS: Tooltip of a utility line on a tunnel's card that cannot be laid or taken out. {0} is the line, such as "Water main"; {1} is the reason, a sentence
-                    ? Translations.T("{0}. {1}", name, Translations.T(problem))
-                    : has
+                    b.tooltip = Translations.T("{0}. {1}", name, Translations.T(problem));
+                }
+                else if (days <= 0)
+                {
+                    // Works that take no time (the scenario editor): done at once, nothing closes.
+                    b.tooltip = has
                         // TRANSLATORS: Tooltip of a utility line a tunnel carries, on its card. {0} is the line, such as "Water main"; {1} is an amount of money
                         ? Translations.T("{0}: runs through the tunnel. Take it out for {1}.", name, Cents(cents))
                         // TRANSLATORS: Tooltip of a utility line a tunnel could carry, on its card. {0} is the line, such as "Water main"; {1} is an amount of money
                         : Translations.T("{0}: lay it through the tunnel for {1}.", name, Cents(cents));
+                }
+                else
+                {
+                    b.tooltip = (has
+                        // TRANSLATORS: Tooltip of a utility line a tunnel carries, on its card: taking it out is works. {0} is the line, such as "Water main"; {1} is an amount of money; {2} is a number of days
+                        ? Translations.T("{0}: runs through the tunnel. Take it out for {1}, {2} days.", name, Cents(cents), days)
+                        // TRANSLATORS: Tooltip of a utility line a tunnel could carry, on its card: laying it is works. {0} is the line, such as "Water main"; {1} is an amount of money; {2} is a number of days
+                        : Translations.T("{0}: lay it through the tunnel for {1}, {2} days.", name, Cents(cents), days))
+                        + " " + (half ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile."));
+                }
+
                 // In the trench under a sidewalk: said for the line that lies there, and for the one that would.
                 if (problem == null && TunnelOperationsSystem.LineUnderSidewalk(em, tunnel, line)) b.tooltip += " " + Translations.T(BoreLines.UnderSidewalkNote(line));
                 row.Add(b);

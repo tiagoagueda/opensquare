@@ -19,8 +19,19 @@ namespace OpenSquare.Simulation.Underground
         // v5: RoadTunnel.Adr, Fire, ClosedUntilMs and NextMaintenanceDay (dangerous goods, fires, maintenance; issue #235).
         // v6: entrances and hoods, prices of equipment and entrances, age and planned renewal, form, mooring, fittings (#1679).
         // v7: RoadTunnel.Sidewalks (the road's sidewalks kept in its tunnel, or none; #1744).
-        public override int Version => 7;
+        // v8: RoadTunnel.LinesPending (utility lines being laid while the tunnel is closed for it; #1745).
+        public override int Version => 8;
         public override int Order => 105;
+
+        /// <summary>Every line this game knows.</summary>
+        static readonly BoreLineSet AllLines = Every();
+
+        static BoreLineSet Every()
+        {
+            BoreLineSet all = BoreLineSet.None;
+            foreach (BoreLine line in BoreLines.All) all = all.With(line);
+            return all;
+        }
 
         public override void Write(SaveWriter w)
         {
@@ -53,6 +64,7 @@ namespace OpenSquare.Simulation.Underground
                 w.Out.Write((byte)t.Mooring);
                 w.Out.Write((byte)t.Fittings);
                 w.Out.Write((byte)t.Sidewalks);
+                w.Out.Write((ushort)t.LinesPending);
             }
 
             // v5: tunnel operations (issue #235): the day last checked, the fires so far, what their repairs cost.
@@ -117,6 +129,12 @@ namespace OpenSquare.Simulation.Underground
                     // Older tunnels: no choice was kept, so people walk through as before and the bore is as it was dug.
                     var sidewalks = (TunnelSidewalks)r.In.ReadByte();
                     t.Sidewalks = System.Enum.IsDefined(typeof(TunnelSidewalks), sidewalks) ? sidewalks : TunnelSidewalks.Unchosen;
+                }
+
+                if (r.Version >= 8)
+                {
+                    // Older tunnels: no line is being laid. Bits of lines this game does not know are dropped.
+                    t.LinesPending = (BoreLineSet)r.In.ReadUInt16() & AllLines;
                 }
 
                 if (segment != Entity.Null && r.EntityManager.Exists(segment))

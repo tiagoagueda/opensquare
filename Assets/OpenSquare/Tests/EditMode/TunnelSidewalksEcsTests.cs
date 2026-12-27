@@ -141,13 +141,13 @@ namespace OpenSquare.Tests
             Assert.That(BoreLines.Room(site, rules.Lines).Apart, Is.False, "one bore: no gallery, no service bore");
 
             // Dearer than in a service bore, on top of what laying it later costs.
-            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Gas, true, rules, out long gas), Is.Null);
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Gas, true, rules, out long gas, out _), Is.Null);
             long lay = BoreLines.LayCents(SegmentCrossSection.Read(Em, e), BoreLine.Gas, Em.GetComponentData<RoadSegment>(e).Length);
             Assert.That(gas, Is.EqualTo((long)System.Math.Round(lay * 1.5 * 1.5)));
             Assert.That(TunnelOperationsSystem.LineUnderSidewalk(Em, tunnel, BoreLine.Gas), Is.True, "where it would lie");
             Assert.That(TunnelOperationsSystem.LinesUnderSidewalk(Em, tunnel), Is.EqualTo(BoreLineSet.None), "nothing lies there yet");
 
-            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Gas, true, TerraformContext.ScenarioEditor), Is.True);
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Gas, true, 0, TerraformContext.ScenarioEditor), Is.True);
             tunnel = TunnelOperationsSystem.TunnelOf(Em, e);
             Assert.That(TunnelOperationsSystem.LinesUnderSidewalk(Em, tunnel), Is.EqualTo(BoreLineSet.Gas));
             Assert.That(BoreLines.MajorFireFactor(TunnelOperationsSystem.LinesOf(Em, tunnel), TunnelOperationsSystem.LineSite(Em, tunnel), rules.Lines), Is.GreaterThan(1.0));
@@ -162,17 +162,17 @@ namespace OpenSquare.Tests
             Assert.That(Em.HasComponent<RoadWorks>(e), Is.False, "nothing was started");
 
             // The grid's cable lies under the other sidewalk; then two lines hold the sidewalks.
-            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Transmission, true, rules, out long grid), Is.Null);
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Transmission, true, rules, out long grid, out _), Is.Null);
             Assert.That(grid, Is.EqualTo((long)System.Math.Round(BoreLines.LayCents(SegmentCrossSection.Read(Em, e), BoreLine.Transmission, Em.GetComponentData<RoadSegment>(e).Length) * 1.5)),
                 "no dearer under a sidewalk");
-            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Transmission, true, TerraformContext.ScenarioEditor), Is.True);
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Transmission, true, 0, TerraformContext.ScenarioEditor), Is.True);
             tunnel = TunnelOperationsSystem.TunnelOf(Em, e);
             Assert.That(TunnelOperationsSystem.LinesUnderSidewalk(Em, tunnel), Is.EqualTo(BoreLineSet.Gas | BoreLineSet.Transmission));
             Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, tunnel, false, rules, out _, out _), Does.Contain("lines"));
 
             // Taken out, the sidewalks can go.
-            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Gas, false, TerraformContext.ScenarioEditor), Is.True);
-            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Transmission, false, TerraformContext.ScenarioEditor), Is.True);
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Gas, false, 0, TerraformContext.ScenarioEditor), Is.True);
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Transmission, false, 0, TerraformContext.ScenarioEditor), Is.True);
             tunnel = TunnelOperationsSystem.TunnelOf(Em, e);
             Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, tunnel, false, rules, out cents, out days), Is.Null);
             Assert.That(cents, Is.GreaterThan(0));
@@ -189,10 +189,10 @@ namespace OpenSquare.Tests
                 Assert.That(site.SidewalkLeft + site.SidewalkRight, Is.EqualTo(0f), built + ": its bore has no room for them");
                 foreach (BoreLine line in new[] { BoreLine.Gas, BoreLine.Transmission })
                 {
-                    Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, line, true, new TunnelRules(), out _), Does.Contain("road tunnel with sidewalks"), built + " " + line);
+                    Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, line, true, new TunnelRules(), out _, out _), Does.Contain("road tunnel with sidewalks"), built + " " + line);
                 }
 
-                Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Water, true, new TunnelRules(), out _), Is.Null, built + ": water lies in the bore");
+                Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Water, true, new TunnelRules(), out _, out _), Is.Null, built + ": water lies in the bore");
                 MapSession.Close();
                 m_World.Dispose();
                 m_World = new World("Tunnel Sidewalks Test World");
@@ -200,7 +200,7 @@ namespace OpenSquare.Tests
 
             // Nor a road that has no sidewalks, however its tunnel was built.
             Entity rural = Tunnel(TunnelSidewalks.AsRoad, RoadPresets.RuralRoad);
-            Assert.That(TunnelOperationsSystem.PriceLine(Em, TunnelOperationsSystem.TunnelOf(Em, rural), BoreLine.Gas, true, new TunnelRules(), out _), Does.Contain("road tunnel with sidewalks"));
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, TunnelOperationsSystem.TunnelOf(Em, rural), BoreLine.Gas, true, new TunnelRules(), out _, out _), Does.Contain("road tunnel with sidewalks"));
         }
 
         [Test]

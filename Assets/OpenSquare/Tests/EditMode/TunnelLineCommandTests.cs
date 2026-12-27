@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Commands;
+using OpenSquare.Core;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
@@ -12,7 +15,10 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>Utility lines chosen one by one for a tunnel, and laid in or taken out of one that stands (#1745), on a real (in-memory) map.</summary>
+    /// <summary>
+    /// Utility lines chosen one by one for a tunnel, and laid in or taken out of one that stands (#1745), which is works
+    /// that close it, on a real (in-memory) map.
+    /// </summary>
     public class TunnelLineCommandTests
     {
         /// <summary>Flat ground with a hill 40 m high in the middle.</summary>
@@ -40,6 +46,43 @@ namespace OpenSquare.Tests
         EntityManager Em => m_World.EntityManager;
 
         static readonly Bezier3 ThroughTheHill = Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0));
+        static readonly long Start = GameCalendar.ToMilliseconds(2027, 3, 10, 0);
+
+        /// <summary>Gives the city a calendar, so that works take their days.</summary>
+        Entity Clock()
+        {
+            Entity clock = Em.CreateEntity(typeof(SimClock));
+            Em.SetComponentData(clock, SimClock.Create(7, Start));
+            return clock;
+        }
+
+        /// <summary>Moves the calendar on to a time and lets the road works that are over end.</summary>
+        void PassTo(Entity clock, long ms)
+        {
+            SimClock c = Em.GetComponentData<SimClock>(clock);
+            c.CalendarMs = ms;
+            Em.SetComponentData(clock, c);
+            RoadWorksSystem.Run(Em, ms);
+        }
+
+        /// <summary>Metres of the whole tunnel, and the most days of works any of its segments still has.</summary>
+        float Length(TunnelOperationsSystem.Tunnel tunnel)
+        {
+            float length = 0f;
+            foreach (Entity e in (tunnel.Whole ?? tunnel).Segments) length += Em.GetComponentData<RoadSegment>(e).Length;
+            return length;
+        }
+
+        int DaysLeft(TunnelOperationsSystem.Tunnel tunnel, long now)
+        {
+            int left = 0;
+            foreach (Entity e in (tunnel.Whole ?? tunnel).Segments)
+            {
+                if (Em.HasComponent<RoadWorks>(e)) left = math.max(left, Em.GetComponentData<RoadWorks>(e).DaysLeft(now));
+            }
+
+            return left;
+        }
 
         [SetUp]
         public void SetUp()
@@ -86,13 +129,17 @@ namespace OpenSquare.Tests
             float3 at = BuildTunnel(RoadPresets.Get(RoadPresets.Default), out TunnelOperationsSystem.Tunnel tunnel);
             Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel), Is.EqualTo(BoreLineSet.None), "a bare street carries nothing");
 
-            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Fibre, true, TunnelRules.Current, out long cents), Is.Null);
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Fibre, true, TunnelRules.Current, out long cents, out int days), Is.Null);
             Assert.That(cents, Is.GreaterThan(0));
+            Assert.That(days, Is.GreaterThan(0), "the days the card shows");
             var lay = new SetTunnelLineCommand(at, BoreLine.Fibre, true);
             lay.Apply(Em, 1);
             Assert.That(lay.Applied, Is.True, lay.Refusal);
             Assert.That(lay.CostCents, Is.EqualTo(cents), "the price the card showed");
+            // This city has no calendar, so works take no time: laid at once, and nothing closes.
             Assert.That(Everywhere(tunnel, BoreLine.Fibre), Is.True, "from end to end");
+            Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel), Is.EqualTo(BoreLineSet.None));
+            Assert.That(DaysLeft(tunnel, Start), Is.EqualTo(0));
             Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel), Is.EqualTo(BoreLineSet.Fibre));
 
             var again = new SetTunnelLineCommand(at, BoreLine.Fibre, true);
@@ -105,13 +152,116 @@ namespace OpenSquare.Tests
             new SetTunnelLineCommand(at, BoreLine.MediumVoltage, true).Apply(Em, 4);
             Assert.That(Everywhere(tunnel, BoreLine.LowVoltage) && Everywhere(tunnel, BoreLine.MediumVoltage), Is.True);
 
-            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Fibre, false, TunnelRules.Current, out long removal), Is.Null);
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Fibre, false, TunnelRules.Current, out long removal, out _), Is.Null);
             Assert.That(removal, Is.GreaterThan(0).And.LessThan(cents), "taking it out costs less than laying it");
             var take = new SetTunnelLineCommand(at, BoreLine.Fibre, false);
             take.Apply(Em, 5);
             Assert.That(take.Applied, Is.True, take.Refusal);
             Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel).Has(BoreLine.Fibre), Is.False);
             Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel).Has(BoreLine.MediumVoltage), Is.True, "the others stay");
+        }
+
+        [Test]
+        public void LayingALineInAStandingTunnelIsWorksThatCloseItAndTheLineCarriesNothingUntilTheyEnd()
+        {
+            float3 at = BuildTunnel(RoadPresets.Get(RoadPresets.Default), out TunnelOperationsSystem.Tunnel tunnel);
+            Entity clock = Clock();
+            TunnelRules rules = TunnelRules.Current;
+            float length = Length(tunnel);
+
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Fibre, true, rules, out long cents, out int days), Is.Null);
+            Assert.That(days, Is.EqualTo(BoreLines.ChangeDays(BoreLine.Fibre, true, length, rules.Lines)), "by the tunnel's length");
+            Assert.That(days, Is.GreaterThanOrEqualTo(1));
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Water, true, rules, out _, out int pipeDays), Is.Null);
+            Assert.That(pipeDays, Is.GreaterThanOrEqualTo(days), "a pipe is laid no faster than a cable is pulled");
+
+            var lay = new SetTunnelLineCommand(at, BoreLine.Fibre, true);
+            lay.Apply(Em, 1);
+            Assert.That(lay.Applied, Is.True, lay.Refusal);
+            Assert.That(lay.CostCents, Is.EqualTo(cents));
+            Assert.That(lay.Days, Is.EqualTo(days), "the days the card showed");
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel).Has(BoreLine.Fibre), Is.False, "it carries nothing until the works end");
+            Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel), Is.EqualTo(BoreLineSet.Fibre));
+
+            // The whole tunnel is closed, as for its sidewalks' works.
+            Dictionary<Entity, bool[]> closed = RoadWorksSystem.Closures(Em);
+            foreach (Entity e in (tunnel.Whole ?? tunnel).Segments)
+            {
+                Assert.That(Em.HasComponent<RoadWorks>(e), Is.True);
+                RoadWorks works = Em.GetComponentData<RoadWorks>(e);
+                Assert.That(works.Kind, Is.EqualTo(RoadWorksKind.TunnelMaintenance));
+                Assert.That(works.Days, Is.EqualTo(days));
+                Assert.That(closed.ContainsKey(e), Is.True, "closed to traffic");
+            }
+
+            // Not twice, and not out again before it is in.
+            var again = new SetTunnelLineCommand(at, BoreLine.Fibre, true);
+            again.Apply(Em, 2);
+            Assert.That(again.Applied, Is.False);
+            Assert.That(again.Refusal, Does.Contain("being laid"));
+            var tooSoon = new SetTunnelLineCommand(at, BoreLine.Fibre, false);
+            tooSoon.Apply(Em, 3);
+            Assert.That(tooSoon.Applied, Is.False);
+            Assert.That(tooSoon.Refusal, Does.Contain("still being laid"));
+
+            // A second line follows the first in the same closure: its days are added.
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.MediumVoltage, true, rules, out _, out int more), Is.Null);
+            var second = new SetTunnelLineCommand(at, BoreLine.MediumVoltage, true);
+            second.Apply(Em, 4);
+            Assert.That(second.Applied, Is.True, second.Refusal);
+            Assert.That(DaysLeft(tunnel, Start), Is.EqualTo(days + more));
+            Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel), Is.EqualTo(BoreLineSet.Fibre | BoreLineSet.MediumVoltage));
+
+            // When the first alone would have been done the tunnel is still closed, and nothing is laid.
+            PassTo(clock, Start + days * GameCalendar.MsPerDay);
+            Assert.That(TunnelOperationsSystem.FinishLines(Em), Is.EqualTo(0));
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel), Is.EqualTo(BoreLineSet.None));
+            Assert.That(DaysLeft(tunnel, Start + days * GameCalendar.MsPerDay), Is.EqualTo(more));
+
+            // The works end: the tunnel opens and both lines run from end to end.
+            PassTo(clock, Start + (days + more) * GameCalendar.MsPerDay);
+            Assert.That(DaysLeft(tunnel, Start + (days + more) * GameCalendar.MsPerDay), Is.EqualTo(0));
+            Assert.That(TunnelOperationsSystem.FinishLines(Em), Is.GreaterThan(0));
+            Assert.That(Everywhere(tunnel, BoreLine.Fibre) && Everywhere(tunnel, BoreLine.MediumVoltage), Is.True);
+            Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel), Is.EqualTo(BoreLineSet.None));
+            Assert.That(TunnelOperationsSystem.FinishLines(Em), Is.EqualTo(0), "once");
+        }
+
+        [Test]
+        public void TakingALineOutStopsItAtOnceAndClosesTheTunnelForFewerDays()
+        {
+            float3 at = BuildTunnel(RoadPresets.Get(RoadPresets.Default), out TunnelOperationsSystem.Tunnel tunnel);
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Water, true, 0, TerraformContext.ScenarioEditor), Is.True, "built with it");
+            Entity clock = Clock();
+            TunnelRules rules = TunnelRules.Current;
+            int laying = BoreLines.ChangeDays(BoreLine.Water, true, Length(tunnel), rules.Lines);
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Water, false, rules, out long cents, out int days), Is.Null);
+            Assert.That(cents, Is.GreaterThan(0));
+            Assert.That(days, Is.InRange(1, laying), "about a third of laying it, a day at least");
+
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Water, false, days, TerraformContext.Game), Is.True);
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel).Has(BoreLine.Water), Is.False, "it stops carrying at once");
+            Assert.That(DaysLeft(tunnel, Start), Is.EqualTo(days), "and the tunnel is closed while it is pulled out");
+            PassTo(clock, Start + days * GameCalendar.MsPerDay);
+            Assert.That(DaysLeft(tunnel, Start + days * GameCalendar.MsPerDay), Is.EqualTo(0));
+            Assert.That(TunnelOperationsSystem.FinishLines(Em), Is.EqualTo(0), "nothing was being laid");
+        }
+
+        [Test]
+        public void LinesBeingLaidAreSavedWithTheTunnel()
+        {
+            BuildTunnel(RoadPresets.Get(RoadPresets.Default), out TunnelOperationsSystem.Tunnel tunnel);
+            Clock();
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Fibre, true, 4, TerraformContext.Game), Is.True);
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Water, true, 9, TerraformContext.Game), Is.True);
+            int segments = (tunnel.Whole ?? tunnel).Segments.Count;
+            var sections = new Core.Saving.SaveSection[] { new RoadSaveSection(), new TunnelSaveSection() };
+            using var other = new World("Tunnel Lines Load World");
+            Core.Saving.WorldSaver.Restore(other.EntityManager, Core.Saving.WorldSaver.Capture(Em, sections, new List<string>()), sections, new List<string>());
+            using EntityQuery loaded = other.EntityManager.CreateEntityQuery(typeof(RoadTunnel));
+            using NativeArray<RoadTunnel> after = loaded.ToComponentDataArray<RoadTunnel>(Allocator.Temp);
+            Assert.That(after.Length, Is.EqualTo(segments));
+            foreach (RoadTunnel how in after) Assert.That(how.LinesPending, Is.EqualTo(BoreLineSet.Fibre | BoreLineSet.Water));
         }
 
         [Test]

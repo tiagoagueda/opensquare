@@ -1,18 +1,21 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
+using Unity.Collections;
 using Unity.Entities;
 
 namespace OpenSquare.Simulation.Underground
 {
     /// <summary>
     /// The utility lines a tunnel carries (#1745, docs/TUNNELS.md "Services"): what a planned tunnel may carry, and laying a
-    /// line in, or taking it out of, one that stands. The lines are the utility modules of its segments, so a tunnel carries
-    /// what the road or track in it has under it; the rules are Core's (<see cref="BoreLines"/>).
+    /// line in, or taking it out of, one that stands, which is works that close it for days. The lines are the utility
+    /// modules of its segments, so a tunnel carries what the road or track in it has under it; a line being laid is kept
+    /// on them (<see cref="RoadTunnel.LinesPending"/>) until its works end. The rules are Core's (<see cref="BoreLines"/>).
     /// </summary>
     public partial class TunnelOperationsSystem
     {
@@ -49,7 +52,8 @@ namespace OpenSquare.Simulation.Underground
             if (t == null) return null;
             BoreLineSite site = LineSite(em, t);
             BoreLineRules rules = TunnelRules.Current.Lines;
-            BoreLineSet carried = has & wanted;
+            // What is being laid through the tunnel has its room already.
+            BoreLineSet carried = (has & wanted) | LinesBeingLaid(em, t);
             foreach (BoreLine line in BoreLines.In(wanted & ~has))
             {
                 if (BoreLines.RefusalToAdd(carried, line, site, rules) is string why) return why;
@@ -83,11 +87,22 @@ namespace OpenSquare.Simulation.Underground
             return site;
         }
 
-        /// <summary>The lines of a tunnel that lie in the trenches under its sidewalks (<see cref="BoreLines.UnderSidewalk"/>).</summary>
+        /// <summary>
+        /// The lines of a tunnel that lie in the trenches under its sidewalks (<see cref="BoreLines.UnderSidewalk"/>),
+        /// those being laid there too.
+        /// </summary>
         public static BoreLineSet LinesUnderSidewalk(EntityManager em, Tunnel t)
         {
-            BoreLineSet carried = LinesOf(em, t);
+            BoreLineSet carried = LinesOf(em, t) | LinesBeingLaid(em, t);
             return carried == BoreLineSet.None ? BoreLineSet.None : BoreLines.UnderSidewalk(carried, LineSite(em, t), TunnelRules.Current.Lines);
+        }
+
+        /// <summary>The lines being laid through a tunnel: paid for, carrying nothing until the works that close it for them end.</summary>
+        public static BoreLineSet LinesBeingLaid(EntityManager em, Tunnel t)
+        {
+            BoreLineSet lines = BoreLineSet.None;
+            foreach (Entity e in (t.Whole ?? t).Segments) lines |= em.GetComponentData<RoadTunnel>(e).LinesPending;
+            return lines;
         }
 
         /// <summary>The lines a tunnel carries: those under any of its segments, from end to end of the whole tunnel.</summary>
@@ -100,36 +115,57 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>Whether a line lies in the trench under a sidewalk of a tunnel, or would if it were laid through it now.</summary>
         public static bool LineUnderSidewalk(EntityManager em, Tunnel t, BoreLine line) =>
-            BoreLines.UnderSidewalk(LinesOf(em, t).With(line), LineSite(em, t), TunnelRules.Current.Lines).Has(line);
+            BoreLines.UnderSidewalk((LinesOf(em, t) | LinesBeingLaid(em, t)).With(line), LineSite(em, t), TunnelRules.Current.Lines).Has(line);
 
         /// <summary>
-        /// What laying a line through a standing tunnel costs, or taking it out, over its whole length: more for a gas
-        /// main that lies under a sidewalk (<see cref="BoreLines.SidewalkFactor"/>). Returns why it cannot be, in English
-        /// for the UI to translate, or null.
+        /// What laying a line through a standing tunnel costs, or taking it out, over its whole length, and the days of
+        /// works it takes, for which the tunnel is closed (<see cref="BoreLines.ChangeDays"/>): more money for a gas main
+        /// that lies under a sidewalk (<see cref="BoreLines.SidewalkFactor"/>). Returns why it cannot be, in English for
+        /// the UI to translate, or null.
         /// </summary>
-        public static string PriceLine(EntityManager em, Tunnel t, BoreLine line, bool on, TunnelRules rules, out long cents)
+        public static string PriceLine(EntityManager em, Tunnel t, BoreLine line, bool on, TunnelRules rules, out long cents, out int days)
         {
             cents = 0;
+            days = 0;
             Tunnel whole = t.Whole ?? t;
             // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the game's data has no pipe or cable of that kind. On the tunnel's card and in the console
             if (on && !BoreLines.Offered(line)) return Translations.Mark("No such pipe or cable can be laid in this game.");
-            BoreLineSet others = LinesOf(em, whole).With(line, false);
+            BoreLineSet pending = LinesBeingLaid(em, whole);
+            if (pending.Has(line))
+            {
+                return on
+                    // TRANSLATORS: Why a utility line is not laid through a tunnel: works to lay it are under way. On the tunnel's card and in the console
+                    ? Translations.Mark("That line is being laid in the tunnel already.")
+                    // TRANSLATORS: Why a utility line cannot be taken out of a tunnel yet: works to lay it are under way. On the tunnel's card and in the console
+                    : Translations.Mark("That line is still being laid. Take it out when the works are done.");
+            }
+
+            // What is being laid has its room already, and its place under a sidewalk.
+            BoreLineSet others = (LinesOf(em, whole) | pending).With(line, false);
             BoreLineSite site = LineSite(em, whole);
             if (on && BoreLines.RefusalToAdd(others, line, site, rules.Lines) is string why) return why;
             // Where it lies, or will lie, with the others: in the trench under a sidewalk a gas main costs more.
             bool under = BoreLines.UnderSidewalk(others.With(line), site, rules.Lines).Has(line);
             int changed = 0;
+            double metres = 0.0;
             foreach (Entity e in whole.Segments)
             {
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 if (BoreLines.Of(section).Has(line) == on) continue;
                 // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the road or track in it is too narrow for one more line. On the tunnel's card and in the console
                 if (BoreLines.With(section, line, on).Validate().Count > 0) return Translations.Mark("The road or track in the tunnel has no place for that line.");
-                cents += BoreLines.ChangeCents(section, line, on, em.GetComponentData<RoadSegment>(e).Length, rules.Lines, under);
+                float length = em.GetComponentData<RoadSegment>(e).Length;
+                cents += BoreLines.ChangeCents(section, line, on, length, rules.Lines, under);
+                metres += length;
                 changed++;
             }
 
-            if (changed > 0) return null;
+            if (changed > 0)
+            {
+                days = BoreLines.ChangeDays(line, on, metres, rules.Lines);
+                return null;
+            }
+
             return on
                 // TRANSLATORS: Why a utility line is not laid through a tunnel: it runs through it already. On the tunnel's card and in the console
                 ? Translations.Mark("The tunnel carries that line already.")
@@ -138,20 +174,102 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>
-        /// Lays the line through the whole tunnel, or takes it out, priced by <see cref="PriceLine"/>; the caller paid. It
-        /// is laid in the nights beside the traffic, so nothing closes, and joins its network at the tunnel's ends at once.
+        /// Lays the line through the whole tunnel, or takes it out, priced by <see cref="PriceLine"/>, which gave the
+        /// <paramref name="days"/>; the caller paid, and commits the road network (<see cref="RoadNetworkEditor.Touch"/>).
+        /// It is works: the whole tunnel is closed for the days, half at a time where it can be, as for its sidewalks
+        /// (<see cref="CloseForWorks"/>). A line being laid carries nothing until the works end
+        /// (<see cref="FinishLines"/>); one taken out stops carrying at once. Works already under way in the tunnel go
+        /// on first, and these follow them (<see cref="CloseForLines"/>). Where works take no time (the scenario
+        /// editor, the instant-construction cheat, no calendar, rules without a pace) the line is laid at once and
+        /// nothing closes. Whether anything changed.
         /// </summary>
-        public static bool SetLine(EntityManager em, Tunnel t, BoreLine line, bool on, TerraformContext context)
+        public static bool SetLine(EntityManager em, Tunnel t, BoreLine line, bool on, int days, TerraformContext context)
         {
+            Tunnel whole = t.Whole ?? t;
+            RoadWorksSystem.Schedule(em, context, days, out long nowMs, out int worksDays);
             bool any = false;
-            foreach (Entity e in (t.Whole ?? t).Segments)
+            foreach (Entity e in whole.Segments)
             {
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 if (BoreLines.Of(section).Has(line) == on) continue;
-                any |= RoadNetworkEditor.SetCrossSection(em, e, BoreLines.With(section, line, on), context, out _, out _);
+                if (on && worksDays > 0)
+                {
+                    if (BoreLines.With(section, line, true).Validate().Count > 0) continue;
+                    RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
+                    how.LinesPending = how.LinesPending.With(line);
+                    em.SetComponentData(e, how);
+                    any = true;
+                }
+                else
+                {
+                    any |= RoadNetworkEditor.SetCrossSection(em, e, BoreLines.With(section, line, on), context, out _, out _);
+                }
             }
 
+            if (any && worksDays > 0) CloseForLines(em, whole, worksDays, nowMs);
             return any;
+        }
+
+        /// <summary>
+        /// Closes a whole tunnel for works on its lines of so many days, half at a time where it can be. Works already
+        /// under way in it (other lines being laid or taken out, maintenance, a renewal) go on first and these follow:
+        /// it opens that many days after it would have, counted from the whole days it still had to go. So lines
+        /// ordered one after another are laid one after another in one closure, each adding its own days.
+        /// </summary>
+        static void CloseForLines(EntityManager em, Tunnel whole, int days, long nowMs)
+        {
+            int left = 0;
+            foreach (Entity e in whole.Segments)
+            {
+                if (em.HasComponent<RoadWorks>(e)) left = Math.Max(left, em.GetComponentData<RoadWorks>(e).DaysLeft(nowMs));
+            }
+
+            CloseForWorks(em, whole, left + days, HalfOpen(em, whole));
+        }
+
+        /// <summary>
+        /// Lays the lines whose works are over: on every tunnel segment that is not under works any more, the lines
+        /// that were being laid join the road's or track's own, and so their networks at the tunnel's ends. All the
+        /// lines ordered in one closure join together, when the tunnel opens. A line the road has no place for any more
+        /// (it was narrowed meanwhile) is left out. Segments in persistent-id order, the same on every machine. Returns
+        /// how many segments got their lines.
+        /// </summary>
+        public static int FinishLines(EntityManager em)
+        {
+            List<Entity> done = null;
+            using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadTunnel>()))
+            using (NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp))
+            {
+                foreach (Entity e in entities)
+                {
+                    if (em.GetComponentData<RoadTunnel>(e).LinesPending == BoreLineSet.None || em.HasComponent<RoadWorks>(e)) continue;
+                    (done ??= new List<Entity>()).Add(e);
+                }
+            }
+
+            if (done == null) return 0;
+            done.Sort((a, b) => RoadNetworkEditor.CompareOrder(em, a, b));
+            foreach (Entity e in done)
+            {
+                RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
+                BoreLineSet lines = how.LinesPending;
+                how.LinesPending = BoreLineSet.None;
+                em.SetComponentData(e, how);
+                CrossSection section = SegmentCrossSection.Read(em, e);
+                bool laid = false;
+                foreach (BoreLine line in BoreLines.In(lines))
+                {
+                    if (BoreLines.Of(section).Has(line)) continue;
+                    CrossSection with = BoreLines.With(section, line, true);
+                    if (with.Validate().Count > 0) continue;
+                    section = with;
+                    laid = true;
+                }
+
+                if (laid) RoadNetworkEditor.SetCrossSection(em, e, section, TerraformContext.Game, out _, out _);
+            }
+
+            return done.Count;
         }
     }
 }

@@ -104,6 +104,7 @@ namespace OpenSquare.Simulation.Underground
             CompleteDependency();
             TunnelOperationsSession.FollowMap();
             Reopen(EntityManager, clock.CalendarMs);
+            FinishLines(EntityManager);   // utility lines whose works ended join their networks (#1745, TunnelOperationsSystem.Lines.cs)
             if (TunnelOperationsSession.CheckOldEntrances)
             {
                 TunnelOperationsSession.CheckOldEntrances = false;

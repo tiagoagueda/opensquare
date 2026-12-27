@@ -111,9 +111,9 @@ namespace OpenSquare.Core.Underground
 
     /// <summary>
     /// The numbers behind the lines a tunnel carries (#1745), a ruleset's <c>tunnels.lines</c> table by the keys in
-    /// <see cref="Keys"/>: the room of a bore, what each line takes of it, what each may lie beside, and what changing a
-    /// standing tunnel costs against laying the line when it is built, and what a line under a sidewalk costs and
-    /// risks. All estimates: troughs under a 1 m walkway hold about 0.7 m of cables beside the tunnel's own; pipes take
+    /// <see cref="Keys"/>: the room of a bore, what each line takes of it, what each may lie beside, what changing a
+    /// standing tunnel costs against laying the line when it is built and how many days its works take, and what a
+    /// line under a sidewalk costs and risks. All estimates: troughs under a 1 m walkway hold about 0.7 m of cables beside the tunnel's own; pipes take
     /// their diameter and working room.
     /// </summary>
     public sealed class BoreLineRules
@@ -123,6 +123,7 @@ namespace OpenSquare.Core.Underground
             "cable_room", "cable_room_foot", "pipe_room_share", "service_cable_room", "service_pipe_room", "gallery_cable_room", "gallery_pipe_room",
             "later_premium", "removal_share",
             "sidewalk_trench_share", "sidewalk_gas_factor", "sidewalk_gas_risk",
+            "cable_metres_per_day", "pipe_metres_per_day", "removal_days_share",
         };
 
         /// <summary>The keys of the table: the general ones, then each line's <c>_width</c> and <c>_apart</c>.</summary>
@@ -158,6 +159,9 @@ namespace OpenSquare.Core.Underground
                 0.6,    // the trench under a road tunnel's sidewalk: this share of the sidewalk's width, the rest its kerb, drain and the wall's footing
                 1.5,    // a gas main laid there costs this many times its price in a service bore: a filled trench with leak detection
                 0.1,    // and while it lies there a lorry's fire becomes a major one this much more often (0.1: a tenth more)
+                200.0,  // metres of standing tunnel a day a cable is laid through: troughs opened, the cable pulled and jointed; 0: at once
+                60.0,   // the same for a pipe: lengths carried in, laid in the invert, welded and tested
+                0.33,   // taking a line out takes this share of the days laying it does
             };
             Array.Copy(general, values, general.Length);
             foreach (BoreLine line in BoreLines.All)
@@ -215,6 +219,9 @@ namespace OpenSquare.Core.Underground
         public float SidewalkTrenchShare => (float)m_Values[9];
         public double SidewalkGasFactor => m_Values[10];
         public double SidewalkGasRisk => m_Values[11];
+        public double CableMetresPerDay => m_Values[12];
+        public double PipeMetresPerDay => m_Values[13];
+        public double RemovalDaysShare => m_Values[14];
 
         /// <summary>Metres of trough or invert the line takes.</summary>
         public float Width(BoreLine line) => (float)m_Values[s_General.Length + 2 * (int)line];
@@ -633,6 +640,22 @@ namespace OpenSquare.Core.Underground
             rules ??= TunnelRules.Current.Lines;
             double lay = LayCents(section, line, metres) * (underSidewalk ? SidewalkFactor(line, rules) : 1.0);
             return (long)Math.Round(lay * (on ? 1.0 + rules.LaterPremium : rules.RemovalShare));
+        }
+
+        /// <summary>
+        /// The days of works laying the line through so many metres of a standing tunnel takes, or taking it out; the
+        /// tunnel is closed meanwhile. By the rules' pace for cables and for pipes (a cable is pulled faster than a
+        /// pipe is laid), a whole day at least; taking a line out a share of that, a whole day at least. 0 where the
+        /// rules give no pace: then it is done at once and nothing closes.
+        /// </summary>
+        public static int ChangeDays(BoreLine line, bool on, double metres, BoreLineRules rules = null)
+        {
+            rules ??= TunnelRules.Current.Lines;
+            double pace = IsPipe(line) ? rules.PipeMetresPerDay : rules.CableMetresPerDay;
+            if (pace <= 0.0 || metres <= 0.0) return 0;
+            // A hair over a whole day is that day (rounding must not add one).
+            double days = metres / pace * (on ? 1.0 : rules.RemovalDaysShare);
+            return Math.Max(1, (int)Math.Ceiling(days - 1e-6));
         }
 
         // ------------------------------------------------------------------ names

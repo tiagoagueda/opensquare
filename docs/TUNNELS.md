@@ -505,11 +505,54 @@ locks, a layer another level owns. Laying a line in a tunnel in use costs
 half as much again as when it is built with the tunnel (`later_premium`),
 taking one out a fifth of the laying price (`removal_share`); the tunnel's
 owner pays, the state's own work costs the city nothing and asks
-`state.grid`. The line is laid in the nights beside the traffic, so nothing
-closes, and it joins its network at the tunnel's ends at once.
-`tunnel lines` lists what the tunnel where the camera looks carries;
-`tunnel lines fibre on` and `tunnel lines gas off` change it
+`state.grid`.
+
+Laying a line in a standing tunnel is works that close it (Tiago, 27 Dec
+2026), exactly as the works on its sidewalks do: the tooltip gives the
+price and the days ("Fibre: lay it through the tunnel for 50,400, 3 days.
+It is closed meanwhile."), the whole tunnel is closed for them, half at a
+time where two lanes each way, twin bores or a railway's crossovers allow
+it (`TunnelOperationsSystem.SetLine`, `CloseForWorks`, `HalfOpen`), its card
+shows "Closed for works: 3 days left." and `tunnel` lists it.
+
+- **The days** are by the tunnel's length and the kind of line
+  (`BoreLines.ChangeDays`): a cable is pulled through 200 m of tunnel a day
+  (`cable_metres_per_day`), a pipe laid through 60 m (`pipe_metres_per_day`),
+  one day at least. A 420 m tunnel takes 3 days for fibre and 7 for a water
+  main; a 5 km tunnel 25 and 84. All estimates.
+- **Taking a line out** is works too, a third as long
+  (`removal_days_share`), one day at least: 1 day for that fibre, 3 for the
+  water main.
+- **The line carries nothing until the works end.** It is kept on the
+  tunnel's segments as being laid (`RoadTunnel.LinesPending`) and has its
+  room in the bore from the start, so no other line takes it. When the tunnel
+  opens it joins the road's or track's own lines and so its network at
+  both ends (`TunnelOperationsSystem.FinishLines`, checked every game
+  second). The card shows it greyed ("being laid") and `tunnel lines` lists
+  it under "Being laid". It cannot be taken out before then. A line taken
+  out stops carrying at once; the tunnel is closed while it is pulled out.
+- **Several lines.** A line ordered while works run in the tunnel (other
+  lines, maintenance, a renewal) follows them in the same closure: the
+  tunnel opens later by the new line's days, counted from the whole days
+  still to go. All the lines of one closure join their networks together,
+  when it opens. Three lines ordered one after another are so laid one
+  after another: fibre, a water main and gas through that 420 m tunnel
+  close it for 3 + 7 + 7 = 17 days.
+- **No works** where works take no time: the scenario editor, the
+  instant-construction cheat, a ruleset whose pace is 0. Then the line is
+  laid at once and nothing closes, as before. Lines chosen for a tunnel
+  that is being drawn are built with it and add no days.
+- **Saved** in `core.tunnels` v8 with the tunnel; the closure itself is
+  road works (`core.roadworks`). A save from before has no line being laid.
+
+`tunnel lines` lists what the tunnel where the camera looks carries, what
+lies under its sidewalks and what is being laid; `tunnel lines fibre` says
+what laying or taking out that line would cost and how long the tunnel
+would be closed; `tunnel lines fibre on` and `tunnel lines gas off` do it
 (`SetTunnelLineCommand`).
+
+A line laid under one segment of a tunnel with the utility tool or the
+lane editor is not such works: it is laid at once, as under any road.
 
 ### Drawn in the bore
 
@@ -560,6 +603,9 @@ so the underground view draws twin bores side by side and clash checks see
 both. How entrances and insides are drawn is in "How tunnels are drawn" below.
 v7 adds `Sidewalks`: whether a road's tunnel has the road's sidewalks, none, or
 (older saves) no choice kept (#1744, "Sidewalks in road tunnels").
+v8 adds `LinesPending`: the utility lines being laid through a standing
+tunnel while it is closed for those works (#1745, "Changing a tunnel that
+stands"); none in older saves.
 
 ### Safety works along the tunnel (#226)
 

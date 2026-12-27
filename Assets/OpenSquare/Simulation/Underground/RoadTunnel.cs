@@ -104,6 +104,15 @@ namespace OpenSquare.Simulation.Underground
         /// </summary>
         public TunnelSidewalks Sidewalks;
 
+        // ---- core.tunnels v8 (#1745) ---------------------------------------
+
+        /// <summary>
+        /// The utility lines being laid through the tunnel (<see cref="TunnelOperationsSystem.SetLine"/>): paid for, and
+        /// carrying nothing yet. They join the road's or track's own lines when the works that close the tunnel for
+        /// them end (<see cref="TunnelOperationsSystem.FinishLines"/>). None in saves from before.
+        /// </summary>
+        public BoreLineSet LinesPending;
+
         /// <summary>
         /// The part of this tunnel between two shares of its length (0 to 1), for a segment that is cut:
         /// upkeep, load and prices by length, so that neighbouring parts add up to the whole, and an

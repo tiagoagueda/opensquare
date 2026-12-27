@@ -27,7 +27,7 @@ namespace OpenSquare.UI
                 Name = "tunnel",
                 Usage = "[road <lanes> [oneway] [tbm|box|blast] [one|twin] | rail <kind> <1|2> [overhead|third|none] [gauge] [tbm|box|blast] [one|twin] | rules"
                     + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major|train|leak|breakdown] | hours <from> <to>|always | crossover [build]"
-                    + " | renew [now|<days>|cancel] | hoods | entrance [<kind> [metres]] | fit <ducts|cooling> | lines [<line> on|off]"
+                    + " | renew [now|<days>|cancel] | hoods | entrance [<kind> [metres]] | fit <ducts|cooling> | lines [<line> [on|off]]"
                     + " | sidewalks [road|none]"
                     + " | stop [lanes|bays] [metres] [build] | rescue [build]]",
                 Help = "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. "
@@ -36,7 +36,7 @@ namespace OpenSquare.UI
                     + "crossover shows where trains can change tracks in the railway tunnel where the camera looks, or what a crossover there would cost, and builds it. "
                     + "renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at. "
                     + "sidewalks shows whether people walk through the tunnel there on its road's sidewalks, and what changing that would cost; with road or none it changes it. "
-                    + "lines lists the utility lines that run through the tunnel there, and lays one in it or takes one out. "
+                    + "lines lists the utility lines that run through the tunnel there; with a line it shows what laying it or taking it out would cost and for how many days of works the tunnel would be closed, and with on or off it does it. "
                     + "stop shows what a bus station or tram stop in the road or tram tunnel there would cost, rescue what rescue platforms in the railway tunnel there would, and with build they build it.",
                 Run = Run,
             });
@@ -64,7 +64,7 @@ namespace OpenSquare.UI
                 "lines" => Lines(args),
                 "stop" => Platforms(args, false),
                 "rescue" => Platforms(args, true),
-                _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]], tunnel fit <ducts|cooling>, tunnel lines [<line> on|off], tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."),
+                _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]], tunnel fit <ducts|cooling>, tunnel lines [<line> [on|off]], tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."),
             };
         }
 
@@ -447,26 +447,54 @@ namespace OpenSquare.UI
                 foreach (BoreLine each in BoreLines.In(TunnelOperationsSystem.LinesUnderSidewalk(em, tunnel))) names.Add(Translations.T(BoreLines.Name(each)));
                 // TRANSLATORS: Console output about the tunnel where the camera looks, after the list of what it carries. {0} is a list of utility lines that lie in a trench under a sidewalk, such as "Gas main, Transmission cable"
                 if (names.Count > 0) carries += " " + Translations.T("Under the sidewalks: {0}.", string.Join(", ", names));
+                names.Clear();
+                foreach (BoreLine each in BoreLines.In(TunnelOperationsSystem.LinesBeingLaid(em, tunnel))) names.Add(Translations.T(BoreLines.Name(each)));
+                // TRANSLATORS: Console output about the tunnel where the camera looks, after the list of what it carries. {0} is a list of utility lines that works are laying now, such as "Water main, Fibre"; they carry nothing until the works are done
+                if (names.Count > 0) carries += " " + Translations.T("Being laid: {0}.", string.Join(", ", names));
                 return carries;
             }
 
             string state = args.Length > 2 ? args[2].ToLowerInvariant() : null;
-            if (!BoreLines.TryParse(args[1], out BoreLine line) || (state != "on" && state != "off"))
+            if (!BoreLines.TryParse(args[1], out BoreLine line) || (state != null && state != "on" && state != "off"))
             {
                 // TRANSLATORS: Console output: how to use "tunnel lines". The words in the list are typed as they are: do not translate them
-                return Translations.T("Use: tunnel lines [<line> on|off]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv.");
+                return Translations.T("Use: tunnel lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv.");
             }
 
-            bool on = state == "on", asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
-            string problem = SetTunnelLineCommand.Check(em, tunnel, line, on, Core.GameSession.IsScenarioEditor, asState, out long cents);
-            if (problem != null) return Translations.T(problem);
-            CommandQueue.Enqueue(new SetTunnelLineCommand(tunnel.At, line, on) { AsState = asState });
+            // Without on or off: what changing it would cost and how long the tunnel would be closed, changing nothing.
+            bool has = TunnelOperationsSystem.LinesOf(em, tunnel).Has(line);
+            bool on = state == null ? !has : state == "on", asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
+            string name = Translations.T(BoreLines.Name(line));
+            string problem = SetTunnelLineCommand.Check(em, tunnel, line, on, Core.GameSession.IsScenarioEditor, asState, out long cents, out int days);
+            // TRANSLATORS: Console output about a utility line that cannot be laid through a tunnel or taken out of it. {0} is the line, such as "Water main"; {1} is the reason, a sentence
+            if (problem != null) return state == null ? Translations.T("{0}. {1}", name, Translations.T(problem)) : Translations.T(problem);
             string where = TunnelOperationsSystem.LineUnderSidewalk(em, tunnel, line) ? " " + Translations.T(BoreLines.UnderSidewalkNote(line)) : string.Empty;
+            // Works that take no time (the scenario editor) are done at once and close nothing.
+            string closed = days <= 0 ? string.Empty
+                : " " + (TunnelOperationsSystem.HalfOpen(em, tunnel.Whole ?? tunnel) ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile."));
+            if (state == null)
+            {
+                return (days <= 0
+                    ? has ? Translations.T("{0}: runs through the tunnel. Take it out for {1}.", name, Money(cents)) : Translations.T("{0}: lay it through the tunnel for {1}.", name, Money(cents))
+                    : has ? Translations.T("{0}: runs through the tunnel. Take it out for {1}, {2} days.", name, Money(cents), days)
+                    : Translations.T("{0}: lay it through the tunnel for {1}, {2} days.", name, Money(cents), days)) + closed + where;
+            }
+
+            CommandQueue.Enqueue(new SetTunnelLineCommand(tunnel.At, line, on) { AsState = asState });
+            if (days <= 0)
+            {
+                return (on
+                    // TRANSLATORS: Console output about a utility line laid through a tunnel. {0} is the line, such as "Water main"; {1} is an amount of money
+                    ? Translations.T("Laying it through the tunnel: {0}, for {1}.", name, Money(cents))
+                    // TRANSLATORS: Console output about a utility line taken out of a tunnel. {0} is the line, such as "Water main"; {1} is an amount of money
+                    : Translations.T("Taking it out of the tunnel: {0}, for {1}.", name, Money(cents))) + where;
+            }
+
             return (on
-                // TRANSLATORS: Console output about a utility line laid through a tunnel. {0} is the line, such as "Water main"; {1} is an amount of money
-                ? Translations.T("Laying it through the tunnel: {0}, for {1}.", Translations.T(BoreLines.Name(line)), Money(cents))
-                // TRANSLATORS: Console output about a utility line taken out of a tunnel. {0} is the line, such as "Water main"; {1} is an amount of money
-                : Translations.T("Taking it out of the tunnel: {0}, for {1}.", Translations.T(BoreLines.Name(line)), Money(cents))) + where;
+                // TRANSLATORS: Console output about a utility line laid through a tunnel, which is works. {0} is the line, such as "Water main"; {1} is an amount of money; {2} is a number of days
+                ? Translations.T("Laying it through the tunnel: {0}, for {1}, {2} days.", name, Money(cents), days)
+                // TRANSLATORS: Console output about a utility line taken out of a tunnel, which is works. {0} is the line, such as "Water main"; {1} is an amount of money; {2} is a number of days
+                : Translations.T("Taking it out of the tunnel: {0}, for {1}, {2} days.", name, Money(cents), days)) + closed + where;
         }
 
         static bool Shape(string word, ref TunnelShape shape)

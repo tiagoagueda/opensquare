@@ -1328,6 +1328,8 @@ The table `tunnels.lines` holds the utility lines a tunnel can carry (#1745, [TU
 | `sidewalk_trench_share` | 0.6 | The trench under each sidewalk of a road tunnel dug wider for its sidewalks, as a share of the sidewalk's width; for the lines that must lie apart. 0: no line lies under a sidewalk |
 | `sidewalk_gas_factor` | 1.5 | A gas main laid under a sidewalk costs this many times its price elsewhere (a filled trench with leak detection) |
 | `sidewalk_gas_risk` | 0.1 | While a gas main lies under a sidewalk, a lorry's fire in that tunnel becomes a major one this much more often (0.1: a tenth more) |
+| `cable_metres_per_day`, `pipe_metres_per_day` | 200, 60 | Metres of a standing tunnel a day a cable, and a pipe, is laid through; the tunnel is closed for those days of works, one at least. 0: laid at once, nothing closes |
+| `removal_days_share` | 0.33 | Taking a line out takes this share of the days laying it does, one day at least |
 | `<line>_width` | see TUNNELS.md | Room the line takes, m of trough (cables) or of invert (pipes) |
 | `<line>_apart` | 0; `gas` and `transmission` 2; `high_voltage` 1 | 0: it may lie beside any traffic; 1: not beside a railway's, metro's or tram's track; 2: not beside any traffic. Apart means in a service bore or a box's gallery; a line of 2 may also lie in the trench under a road tunnel's sidewalk |
 
