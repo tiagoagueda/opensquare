@@ -8373,9 +8373,19 @@ msgstr "Trop proche de marchandises dangereuses"
 msgid "Dangerous goods close to a building or a public road"
 msgstr ""
 
-#. why a place or tank for dangerous goods in a railway goods terminal cannot be built there: a building or a street is too near.
+#. why a place or tank for dangerous goods in a railway goods terminal, or an airport's fuel tanks, cannot be built there: a building or a street is too near.
 #: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
 msgid "Dangerous goods would be too close to a building or a public road"
+msgstr ""
+
+#. warning while drawing a place or tank for dangerous goods in a railway goods terminal: a passenger platform is close to it.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "Dangerous goods close to a passenger platform"
+msgstr ""
+
+#. why a place or tank for dangerous goods cannot be built there: a passenger platform is too near.
+#: Assets/OpenSquare/Core/Freight/FreightPlaceRules.cs
+msgid "Dangerous goods would be too close to a passenger platform"
 msgstr ""
 
 #. storage in a railway goods terminal: containers stacked on top of each other.
@@ -18922,7 +18932,6 @@ msgid "There are as many helicopter lines as a city can run."
 msgstr "La ville exploite déjà le nombre maximal de lignes d'hélicoptère."
 
 #: Assets/OpenSquare/Core/Transit/Helicopters.cs
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "The pads are beyond the craft's range."
 msgstr "Les hélistations sont hors de portée de l'appareil."
 
@@ -22280,6 +22289,11 @@ msgstr "Ce bâtiment va à un autre endroit de la rangée : à un angle, à une
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "This building is not offered at this date or in this game's regions."
 msgstr "Ce bâtiment n'est pas proposé à cette date ou dans les régions de cette partie."
+
+#. Also on the card by the cursor, where land inside an airport's grounds is zoned or a plot there is pointed at
+#: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
+msgid "Nothing new is built inside an airport's grounds."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Zoning/GrowableFit.cs
 msgid "The airport is too loud here for new homes."
@@ -26123,7 +26137,7 @@ msgstr "Trop haut pour passer sous le pont : il manque {0} de tirant d'air."
 
 #. Why a road or railway cannot be built: it would run over a part of an airport.
 #: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.Airports.cs
-msgid "An airport's runway, taxiway, apron or building is in the way."
+msgid "An airport's runway, taxiway or building is in the way."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Roads/RoadNetworkEditor.LayAgain.cs
@@ -26791,6 +26805,17 @@ msgstr "Ne peut pas traverser l'eau."
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
 msgid "Another funicular is in the way."
 msgstr "Un autre funiculaire gêne."
+
+#. A notification title: buildings have grown up round a pad that a helicopter line uses. {0} is the line's number
+#: Assets/OpenSquare/Simulation/Transport/HeliShuttleSystem.cs
+#, csharp-format
+msgid "Helicopter line {0}: the town has grown round its pad"
+msgstr ""
+
+#. A notification, under "Helicopter line 3: the town has grown round its pad".
+#: Assets/OpenSquare/Simulation/Transport/HeliShuttleSystem.cs
+msgid "The line flies on. New lines there need a twin-engine helicopter."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs
 msgid "A heliport cannot stand in the water."
