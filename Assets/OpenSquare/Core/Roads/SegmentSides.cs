@@ -1,4 +1,3 @@
-using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using Unity.Entities;
@@ -38,11 +37,17 @@ namespace OpenSquare.Core.Roads
         /// The side a cross-section is laid out for: a railway's its kind's, everything else's the road's. Tram tracks in a
         /// street are laid out with the road, and the lane network turns them to the trams' side (<see cref="LaneNetworkBuilder"/>).
         /// </summary>
-        public static TrafficSide LaidFor(CrossSection section, TrafficSides sides) =>
-            RailSections.RailOf(section) is RailCrossSection rail ? RailRules.SideOf(rail.Kind, sides) : sides.Road;
+        public static TrafficSide LaidFor(CrossSection section, TrafficSides sides) => SideRuns.LaidFor(section, sides);
 
-        /// <summary>A cross-section laid out for some sides, laid out for others: mirrored where its side changes, else the same one.</summary>
-        public static CrossSection Relaid(CrossSection section, TrafficSides from, TrafficSides to) =>
-            section == null || LaidFor(section, from) == LaidFor(section, to) ? section : section.Mirrored();
+        /// <summary>A cross-section laid out for some sides, laid out for others: mirrored where its side changes, else the same one (<see cref="SideRuns.Relaid"/>).</summary>
+        public static CrossSection Relaid(CrossSection section, TrafficSides from, TrafficSides to) => SideRuns.Relaid(section, from, to);
+
+        /// <summary>Whether a segment's strips lie the other way round than those of the same cross-section laid out for the map.</summary>
+        public static bool LaidOtherWay(EntityManager em, Entity segment)
+        {
+            if (!em.HasComponent<SegmentSides>(segment)) return false;
+            CrossSection section = SegmentCrossSection.Read(em, segment);
+            return LaidFor(section, Of(em, segment)) != LaidFor(section, OfMap);
+        }
     }
 }

@@ -498,6 +498,7 @@ namespace OpenSquare.Simulation.Roads
                     Bezier3 piece = cut.Data.Curve.Sub(t0, t1).WithEnds(Position(em, start), Position(em, end));
                     if (cut.Extended) piece = ExtendedHeights(piece, cut.Data.Vertical);
                     Entity kept = CreateSegment(em, start, end, piece, cut.Section, cut.Data.Vertical);
+                    SegmentSides.Set(em, kept, SegmentSides.Of(em, cut.Segment));   // #1729: an arm keeps its road's sides
                     CopyBridges(em, bridges, cut.Own(t0), cut.Own(t1), kept);
                     LaneControlEditor.CarryOverSplit(em, controls, kept, Entity.Null);
                     if (t0 <= 0f || (cut.StartOnRing && firstPiece == Entity.Null)) firstPiece = kept;

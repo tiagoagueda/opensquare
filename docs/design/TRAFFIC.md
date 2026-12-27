@@ -652,7 +652,8 @@ room. Requests are served in the order they were made, then by agent id.
 - **Uncontrolled**: the ruleset's priority rule (`traffic.junction_priority`,
   see [RULESETS.md](../RULESETS.md)). Default (Portugal): priority to the
   right. The road side comes from the game's setup
-  (`GameSetup.TrafficSides.Road`).
+  (`GameSetup.TrafficSides.Road`), or the road's own where it has one
+  (`SegmentSides`, #1729).
   After 4 s of waiting a vehicle stops giving way, which breaks four-way
   stand-offs.
 - **Roundabouts** (`IntersectionControl.Roundabout`): the lanes coming in

@@ -62,6 +62,12 @@ namespace OpenSquare.Core.Roads.Lanes
             /// <summary>Metres of the arm kept for the cut at its far end (#1290, <see cref="FarRoom"/>), so a tram corner here never meets it; 0 when there is none to speak of.</summary>
             public float FarRoom;
 
+            /// <summary>Where trains run towards the junction and away from it (#1729, <see cref="WithRunning"/>): the leftmost and the rightmost track of each, metres right of the centre line looking away. Only with <see cref="HasRunning"/>.</summary>
+            public float2 TracksIn, TracksOut;
+
+            /// <summary>Whether <see cref="TracksIn"/> and <see cref="TracksOut"/> are given.</summary>
+            public bool HasRunning;
+
             public readonly float Angle
             {
                 get
@@ -142,6 +148,7 @@ namespace OpenSquare.Core.Roads.Lanes
             if (trams) RaiseForTrams(arms, result.Trims, order, left, right); // tram corners sized by radius (#1258, IntersectionGeometry.Trams.cs)
             RaiseForTramLoops(arms, result.Trims); // single track into double (#1279, #1324, IntersectionGeometry.TramLoops.cs); always, so a corner at the far end leaves it its room
             RaiseForSideChange(arms, result.Trims); // a road changing the side traffic keeps to (#1729, IntersectionGeometry.Sides.cs)
+            RaiseForChangeOvers(arms, result.Trims); // tracks that change sides (#1729, IntersectionGeometry.ChangeOver.cs)
 
             // Where a tram's curve would cross a pavement's corner, it is rounded off (#1325, IntersectionGeometry.TramKerbs.cs).
             List<List<System.Numerics.Vector2>> tramCurves = trams ? TramCurvesThrough(arms, result.Trims) : null;

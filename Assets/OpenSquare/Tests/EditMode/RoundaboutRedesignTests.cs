@@ -125,6 +125,9 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(RoadNetworkEditor.TurnRingsRound(Em, new[] { (before[0].entity, left) }), Is.Zero, "it keeps left already");
+            Assert.That(RoadNetworkEditor.SetSides(Em, new[] { before[1].entity }, SegmentSides.OfMap), Is.EqualTo(4), "the brush turns it back");
+            Assert.That(Ring().Any(s => RoundaboutDesign.RunsBack(s.section) || Em.HasComponent<SegmentSides>(s.entity)), Is.False);
+            Assert.That(RoadNetworkEditor.SetSides(Em, new[] { before[1].entity }, left), Is.EqualTo(4));
             Assert.That(Build(float3.zero, RoundaboutSize.TwoLane, out _), Is.True);
             AssertRing(RoundaboutSize.TwoLane);
             foreach (var (entity, data, section) in Ring())

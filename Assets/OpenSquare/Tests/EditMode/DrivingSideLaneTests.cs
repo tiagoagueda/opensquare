@@ -65,13 +65,13 @@ namespace OpenSquare.Tests
 
         static NetJunction At(LaneNetwork net, int node) => net.Junctions.Single(j => j.Node == node);
 
-        /// <summary>The turns of motor traffic at a junction.</summary>
+        /// <summary>The turns of motor traffic at a junction, without those only cyclists take between their lane and the road.</summary>
         static List<int> Turns(LaneNetwork net, NetJunction j)
         {
             var turns = new List<int>();
             for (int t = j.TurnStart; t < j.TurnStart + j.TurnCount; t++)
             {
-                if (!net.Turns[t].Type.IsPedestrian() && net.Lanes[net.Turns[t].From].Type != LaneType.Biking) turns.Add(t);
+                if (!net.Turns[t].Type.IsPedestrian() && net.Turns[t].Allowed != VehicleMask.Bike) turns.Add(t);
             }
 
             return turns;
@@ -148,8 +148,12 @@ namespace OpenSquare.Tests
         public void ThePlayersOwnChoiceWinsAtAChangeOfSide()
         {
             NetworkInput input = Through(RoadPresets.LocalStreet, R, L);
-            input.Nodes[1].Junction = new JunctionInput { Settings = JunctionSettings.Of(RoadControl.AllWayStop) };
-            Assert.That(At(LaneNetworkBuilder.Build(input), 1).Control, Is.EqualTo(RoadControl.AllWayStop));
+            input.Nodes[1].Junction = new JunctionInput { Settings = JunctionSettings.Of(RoadControl.Uncontrolled) };
+            Assert.That(At(LaneNetworkBuilder.Build(input), 1).Control, Is.EqualTo(RoadControl.Uncontrolled));
+
+            NetworkInput crossroads = Crossroads(RoadPresets.LocalStreet, L, R, R, R);
+            crossroads.Nodes[0].Junction = new JunctionInput { Settings = JunctionSettings.Of(RoadControl.AllWayStop) };
+            Assert.That(At(LaneNetworkBuilder.Build(crossroads), 0).Control, Is.EqualTo(RoadControl.AllWayStop));
         }
 
         [Test]
@@ -204,6 +208,7 @@ namespace OpenSquare.Tests
                 reached.Add((net.Lanes[turn.From].Segment, net.Lanes[turn.To].Segment));
                 foreach (int lane in new[] { turn.From, turn.To })
                 {
+                    if (net.Lanes[lane].Pocket) continue; // over the median, in the middle of the road
                     Assert.That(math.sign(RightOfMiddle(net, input, lane)), Is.EqualTo(net.Lanes[lane].Segment == 0 ? -1f : 1f));
                 }
             }

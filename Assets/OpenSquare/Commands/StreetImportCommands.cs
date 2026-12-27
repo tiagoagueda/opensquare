@@ -132,8 +132,12 @@ namespace OpenSquare.Commands
             string path = Path.Combine(folder, OsmStreetNetwork.FileName);
             if (!File.Exists(path)) return null;
             float2 min = map.Min, max = map.Max;
+            // Each way as the area it runs in has it (#1729): its lanes are tagged from left to right.
+            TerrainMap ground = MapSession.Current;
+            System.Func<NVector2, bool> leftAt = null;
+            if (ground != null && ground.Territory.AnySides) leftAt = p => Core.Terrain.Layers.TerritoryLayer.SidesAt(ground, new float2(p.X, p.Y)).Road == TrafficSide.Left;
             return OsmStreetNetwork.Load(path, map.CentreLatitude, map.CentreLongitude, new NVector2(min.x, min.y), new NVector2(max.x, max.y),
-                side == TrafficSide.Left, options);
+                side == TrafficSide.Left, options, leftAt);
         }
 
         /// <summary>
@@ -190,6 +194,16 @@ namespace OpenSquare.Commands
         /// </summary>
         public int SystemLinks { get; private set; }
 
+        /// <summary>A street's cross-section laid out for the map, as any road built: its way was read for the side of its area (#1729).</summary>
+        static CrossSection InHand(CrossSection section, OsmStreetProfile profile)
+        {
+            TrafficSides map = SegmentSides.OfMap, read = map;
+            read.Road = profile.LeftHandTraffic ? TrafficSide.Left : TrafficSide.Right;
+            if (profile.Rail != null || read.Road == map.Road) return section;
+            read.Tram = map.Tram == map.Road ? read.Road : map.Road;   // its tram tracks are as OSM has them, whichever side it was read for
+            return SegmentSides.Relaid(section, read, map);
+        }
+
         int BuildAll(EntityManager entityManager)
         {
             s_SteepLinks = 0;   // #1112, StreetImportCommands.Steep.cs
@@ -214,7 +228,7 @@ namespace OpenSquare.Commands
                     ImportPhases.Kind = mapped.Profile?.Rail != null ? "rail" : null;   // a railway's steps also apart (#1100)
                     phase = ImportPhases.Start();   // where the import's time goes (issue #1100)
                     OsmStreetProfile profile = FitCurveSpeed(mapped.Profile, radii[index]);
-                    CrossSection pieceSection = sections.For(profile);
+                    CrossSection pieceSection = InHand(sections.For(profile), profile);
                     OsmStreetPiece piece = FitToDecks(entityManager, mapped, pieceSection, decks, edgeHeights);
                     ImportPhases.Stop("piece: section and landmark decks", phase);
                     if (piece == null) continue; // a landmark's deck is this street

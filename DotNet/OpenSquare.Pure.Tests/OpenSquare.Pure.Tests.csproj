@@ -522,6 +522,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TrainWayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SurfaceFitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CrestSplitsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SideRunsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VehicleSectionsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ArticulatedVehiclePackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NorthAmericaRegionPackTests.cs" />
@@ -867,6 +868,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\DeliveryWindowTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingStylesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerritorySetTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\DrivingSideEditsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourSetTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BoundaryChangeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourTradeTests.cs" />
@@ -1007,6 +1009,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\LaneJointLinkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PathfinderHierarchyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetLiftLinkTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TrackChangeOverTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopTurnTests.cs" />
     <Compile Include="JunctionFixtures\*.cs" />
     <None Include="Fixtures\Osm\*.osm" CopyToOutputDirectory="PreserveNewest" />
     <!-- Height fixtures (#1254): an OSM clip and the surface model under it (Tools/osm/height_clips.tsv). -->

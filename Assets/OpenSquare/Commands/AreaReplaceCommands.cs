@@ -100,7 +100,7 @@ namespace OpenSquare.Commands
         /// <summary>What the city would pay for replacing the road at a point, earthworks and structures included, cents; 0 when it is that already or not the city's.</summary>
         public static long BillCents(EntityManager em, Entity segment, CrossSection old, CrossSection to, TerraformContext context)
         {
-            CrossSection next = AreaReplace.Keeping(old, to);
+            CrossSection next = AreaReplace.Keeping(old, RoadNetworkEditor.ForSegment(em, segment, to));   // #1729: as this road's traffic keeps to its side
             return UndoNetworkEditCommand.SameBuilt(old, next) ? 0 : RoadBills.RebuildCents(em, segment, next, context, asState: false);
         }
 
@@ -137,7 +137,7 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                CrossSection next = AreaReplace.Keeping(was, To);
+                CrossSection next = AreaReplace.Keeping(was, RoadNetworkEditor.ForSegment(em, segment, To));   // #1729
                 if (UndoNetworkEditCommand.SameBuilt(was, next)) continue; // it is that already
                 chosen.Add((p, was, next));
                 bill += RoadBills.RebuildCents(em, segment, next, Context, asState: false);

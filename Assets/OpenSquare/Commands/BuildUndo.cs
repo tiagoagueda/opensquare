@@ -40,6 +40,7 @@ namespace OpenSquare.Commands
             StationPresetUndo.EntryFor, // a station preset put down, as one (#1381)
             ClearPlatformsUndo.EntryFor, // drawn platforms an area bulldoze took with their track (#1580)
             AreaReplaceUndo.EntryFor, // props, trees and woodland swapped over an area (#692)
+            DrivingSideUndo.EntryFor, // a dab of the driving-side brush (#1729)
         };
         static readonly System.Diagnostics.Stopwatch s_Clock = System.Diagnostics.Stopwatch.StartNew();
 

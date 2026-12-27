@@ -272,6 +272,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 int firstTurn = turns.Count;
                 MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0), input.Nodes[n].Hatched);
+                MarkChangeOvers(input, armList, lanes, turns, firstTurn); // #1729: LaneNetworkBuilder.ChangeOver.cs
                 junction.LaneProblem = laneProblem; // the player's lane connections (issue #160)
                 junction.PlayerLanes = settings?.LaneRules != null && settings.LaneRules.Count > 0 && !LaneConnections.IsFatal(laneProblem);
                 int vehicleTurns = turns.Count - firstTurn;
@@ -453,10 +454,11 @@ namespace OpenSquare.Core.Roads.Lanes
         static List<float2> ComputeOutline(NetworkInput input, List<ArmInfo> armList)
         {
             var geometryArms = new List<IntersectionGeometry.Arm>();
+            bool ownSides = armList.Exists(a => input.Segments[a.Segment].Sides.HasValue); // #1729
             foreach (ArmInfo a in armList)
             {
                 NetworkInput.Segment seg = input.Segments[a.Segment];
-                geometryArms.Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
+                geometryArms.Add(WithRunning(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
                 {
                     Centre = IntersectionGeometry.Sample(seg.Curve, !a.AtStart),
                     LeftHalfWidth = a.LeftHalf,
@@ -464,7 +466,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     TrackRadius = TrackJunctionRoom.RadiusOf(seg.Section), // #1154
                     SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(seg.Section), // #1147
                     FarRoom = a.AtStart ? seg.EndTrim : seg.StartTrim, // what its other end was cut back (#1290)
-                }, a.Section)); // tram corners (#1258)
+                }, a.Section), input, seg, a.AtStart, ownSides)); // tram corners (#1258), tracks that change sides (#1729)
             }
 
             AddSides(input, armList, geometryArms); // #1729, LaneNetworkBuilder.Sides.cs

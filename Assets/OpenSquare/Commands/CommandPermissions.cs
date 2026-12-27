@@ -481,6 +481,8 @@ namespace OpenSquare.Commands
             // Governing a neighbour as a municipality of its own (issue #305): the scenario editor's and the console's, and later
             // multiplayer's. In a game the governed way to take land over is annexation or merger (issue #337, politics.territory).
             "GovernNeighbourCommand",
+            // The sides of the road and track (issue #1729): the scenario editor's and god mode's, checked by the commands themselves.
+            "PaintDrivingSideCommand", "UndoDrivingSidesCommand", "SetAreaSidesCommand",
             // Done for a neighbour governed by players (issue #442): checked as the command it carries, against that neighbour's government.
             "InMunicipalityCommand",
             // A neighbour's request for the city's land, once politics approved it (issue #576): the rules' only.
@@ -540,6 +542,9 @@ namespace OpenSquare.Commands
             { "StartTrafficDemoCommand", Core.Setup.Cheats.None },
             { "SetAssetDateOverridesCommand", Core.Setup.Cheats.None }, { "RemoveAssetDateOverridesCommand", Core.Setup.Cheats.None },
             { "GovernNeighbourCommand", Core.Setup.Cheats.GodModeGovernment },
+            // Refused by the commands themselves too without the cheat, to the host as well (issue #1729).
+            { "PaintDrivingSideCommand", Core.Setup.Cheats.GodModeGovernment }, { "UndoDrivingSidesCommand", Core.Setup.Cheats.GodModeGovernment },
+            { "SetAreaSidesCommand", Core.Setup.Cheats.GodModeGovernment },
             { "SeedOutbreakCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartEpidemicCommand", Core.Setup.Cheats.GodModeDisasters },
             { "StartHighWaterCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartTunnelFireCommand", Core.Setup.Cheats.GodModeDisasters },
             { "DisruptAirportFuelCommand", Core.Setup.Cheats.GodModeDisasters },

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
 using Unity.Entities;
 
 namespace OpenSquare.Simulation.Roads
@@ -17,6 +18,8 @@ namespace OpenSquare.Simulation.Roads
             arms.Clear();
             segments.Clear();
             DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(node);
+            bool ownSides = false; // #1729
+            for (int i = 0; i < buffer.Length; i++) ownSides |= em.HasComponent<SegmentSides>(buffer[i].Segment);
             for (int i = 0; i < buffer.Length; i++)
             {
                 Entity s = buffer[i].Segment;
@@ -24,7 +27,8 @@ namespace OpenSquare.Simulation.Roads
                 float half = SegmentCrossSection.HalfWidth(em, s);
                 segments.Add(s);
                 CrossSection tramSection = SegmentCrossSection.Read(em, s);
-                arms.Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
+                CrossSection away = data.Start == node ? tramSection : tramSection?.Reversed();
+                IntersectionGeometry.Arm arm = IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
                 {
                     Centre = IntersectionGeometry.Sample(data.Curve, fromEnd: data.Start != node),
                     LeftHalfWidth = half,
@@ -32,7 +36,14 @@ namespace OpenSquare.Simulation.Roads
                     TrackRadius = TrackJunctionRoom.RadiusOf(em, s), // room for railway curves (#1154)
                     SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(em, s), // and for a branch's switch (#1147)
                     CrossoverRoom = CrossoverRoomAt(em, node, s), // and for a crossover's diagonal (#1116)
-                }, data.Start == node ? tramSection : tramSection?.Reversed())); // and for tram corners, sized by radius (#1258)
+                }, away); // and for tram corners, sized by radius (#1258)
+                if (ownSides)
+                {
+                    TrafficSides sides = SegmentSides.Of(em, s);
+                    arm = IntersectionGeometry.WithRunning(arm, away, sides.Tram != sides.Road); // and for tracks that change sides (#1729)
+                }
+
+                arms.Add(arm);
             }
 
             AddSides(em, node, arms, segments); // and for a road that changes side (#1729)

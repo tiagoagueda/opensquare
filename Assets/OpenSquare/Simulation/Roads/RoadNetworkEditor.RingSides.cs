@@ -39,6 +39,8 @@ namespace OpenSquare.Simulation.Roads
             return SegmentSides.Relaid(ring, SegmentSides.OfMap, plan.Sides);
         }
 
+        static partial void TurnRings(EntityManager em, List<(Entity Segment, TrafficSides Sides)> rings, ref int changed) => changed += TurnRingsRound(em, rings);
+
         /// <summary>
         /// Turns whole roundabouts round (issue #1729): traffic goes the other way about the island on the same lanes, so the
         /// ring stays where it is, with what hangs on it, and only its lanes' direction and arrows change. For

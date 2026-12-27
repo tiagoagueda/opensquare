@@ -34,8 +34,8 @@ namespace OpenSquare.Simulation.Freight
             foreach (YardTrackPlan t in offer.Plan.Tracks)
             {
                 var built = new List<Entity>();
-                FreightQueries.WithYardLimits(t.Curve, t.Role, () => RoadNetworkEditor.BuildRoad(em, t.Curve, offer.Section, RoadVerticalMode.ConstantSlopeGraded, context, out _, out _, null,
-                    TunnelLayout.Auto, FreightQueries.ShapeOf(offer, t.Curve), built));
+                FreightQueries.WithYardLimits(t.Curve, t.Role, () => RoadNetworkEditor.OnOneSide(() => RoadNetworkEditor.BuildRoad(em, t.Curve, offer.Section, RoadVerticalMode.ConstantSlopeGraded, context, out _, out _, null,
+                    TunnelLayout.Auto, FreightQueries.ShapeOf(offer, t.Curve), built)));   // #1729: a yard track is not cut at a boundary
                 if (built.Count == 0)
                 {
                     reason = RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, offer.Section);
