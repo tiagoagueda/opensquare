@@ -251,7 +251,7 @@ them heavy, burns about once every three years, mostly a car. Rolls hash the wor
 |---|---|
 | Car | closes the tunnel for 2 hours |
 | Lorry | closes it for 8 hours (clearing, cleaning, checks) |
-| Major (3 % of lorry fires; 1 % in tunnels of category D or E, which keep fuel out) | damages 200 m of lining (400 m without jet fans, never more than the tunnel) and closes it for repairs: 30 days plus 0.2 a damaged metre, at 30 000 € a metre, paid at once by the road's owner (`repairs:tunnels` for the city's) |
+| Major (3 % of lorry fires; 1 % in tunnels of category D or E, which keep fuel out; a tenth more often while a gas main lies under a sidewalk of the tunnel, #1745) | damages 200 m of lining (400 m without jet fans, never more than the tunnel) and closes it for repairs: 30 days plus 0.2 a damaged metre, at 30 000 € a metre, paid at once by the road's owner (`repairs:tunnels` for the city's) |
 
 A fire's closure is kept on the segments (`RoadTunnel.Fire`,
 `ClosedUntilMs`) and closes their lanes through `RoadWorksSystem.Closures`;
@@ -347,12 +347,12 @@ a road are:
 | Water main | 150 mm | `water` | 0.4 m of pipes | beside any traffic |
 | Sewer | 300 mm | `sewer` | 0.6 m of pipes | beside any traffic |
 | Storm drain | 400 mm | `storm` | 0.7 m of pipes | beside any traffic |
-| Gas main | 110 mm | `gas` | 0.4 m of pipes | apart from all traffic |
+| Gas main | 110 mm | `gas` | 0.4 m of pipes | apart from all traffic, or under a road tunnel's sidewalk |
 | District heating | flow and return, 200 mm | `heating` | 1.0 m of pipes | beside any traffic |
 | Low voltage | 400 V | `lv` | 0.15 m of cables | beside any traffic |
 | Medium voltage | 15 kV | `mv` | 0.25 m of cables | beside any traffic |
 | High voltage | a 60 kV cable | `hv` | 0.45 m of cables | beside road traffic and people on foot; apart from a railway's track |
-| Transmission cable | 220 kV, a link of the national grid | `transmission` | 0.9 m of cables | apart from all traffic |
+| Transmission cable | 220 kV, a link of the national grid | `transmission` | 0.9 m of cables | apart from all traffic, or under a road tunnel's sidewalk |
 | Fibre | a duct | `fibre` | 0.1 m of cables | beside any traffic |
 | Telephone | a duct of copper pairs | `telephone` | 0.1 m of cables | beside any traffic |
 | Cable television | a duct of coax | `cable-tv` | 0.1 m of cables | beside any traffic |
@@ -400,6 +400,15 @@ A bore has only so much room (`BoreLines.Room`, all estimates, the ruleset's
   (`road form service`) 1.0 m of cables and 1.2 m of pipes, as has a box
   with a service passage between its two cells; the 1.5 m gallery between
   the two cells of a plain box 0.6 m and 0.5 m.
+- **The trench under a sidewalk** of a road tunnel dug wider for its road's
+  sidewalks ("Sidewalks in road tunnels" below) is a filled trench below
+  the level of the traffic: 0.6 of the sidewalk's width under each sidewalk
+  (`sidewalk_trench_share`; the rest is the kerb, the drain and the wall's
+  footing). Only the lines that must lie apart go there, and each needs one
+  trench for itself. A 2 m sidewalk has 1.2 m: room for a gas main or for
+  the transmission cable, not for both, so with both one lies under each
+  sidewalk; a sidewalk of 2.5 m takes both, and one of 1 m only the gas
+  main. What lies there takes none of the bores' room.
 
 Twin bores have twice the room of one. A foot tunnel takes low and medium
 voltage and fibre but not a 60 kV cable as well; a single-track metro bore
@@ -412,16 +421,55 @@ service bore."), and the build command refuses what the tool refuses.
 
 - A **gas main** never lies beside traffic, as most tunnel rules have it: a
   leak in a bore with a fire in it has nowhere to go. It needs a service
-  bore, or a box with a gallery between its two cells.
+  bore, a box with a gallery between its two cells, or a road tunnel with
+  sidewalks, where it lies in the trench under one (Tiago, 27 Dec 2026).
+  Few places accept gas there, and only a distribution main in a filled
+  trench, which is what the game's 110 mm main is. So it is dearer there
+  and adds a little risk ("Prices" and "Under a sidewalk" below).
 - A **transmission cable** (the national grid's 220 kV) lies apart from all
-  traffic too, for its heat and for what a fault lets loose. This is the
-  Channel Tunnel's power link: a cable through the service tunnel between
-  the two railway bores. The rules have no direct-current cable, so the
-  link is the alternating-current cable of the utility catalogue.
+  traffic too, for its heat and for what a fault lets loose: in a service
+  bore, or under the sidewalk of a road tunnel, as such cables are laid in
+  real road tunnels. A plain box's gallery is too narrow for it. This is
+  the Channel Tunnel's power link: a cable through the service tunnel
+  between the two railway bores. The rules have no direct-current cable, so
+  the link is the alternating-current cable of the utility catalogue.
 - A **60 kV cable** may lie beside a road's traffic or a foot tunnel's, but
   not beside a railway's, metro's or tram's track, whose signalling and
   rails it disturbs: there it needs the service bore or the gallery.
 - Everything else lies beside any traffic.
+
+#### Under a sidewalk
+
+Only a road's or a bus road's tunnel that really has raised sidewalks
+inside has the trench: one built "as the road" for a road with sidewalks,
+along its whole length. A tunnel without sidewalks, one whose road has
+none, a tunnel with two decks, one from an older save (its bore is as it
+was dug) and every tram, railway, foot and canal tunnel have none, and
+refuse the two lines as before ("A gas main may not lie beside the traffic.
+It needs a service bore, a box with a gallery between its two cells, or a
+road tunnel with sidewalks."). Where the sidewalks are too narrow or the
+trenches full, the tool says "There is not enough room under the sidewalks
+for that. The tunnel needs wider sidewalks or a service bore."
+
+Where a line lies is worked out from what the tunnel carries, not kept
+(`BoreLines.Places`): each line that must lie apart goes to the service
+bore or the gallery while that has room, else under the left sidewalk,
+else under the right, the widest first. So a tunnel with a service bore
+and sidewalks keeps its gas main in the service bore, at the usual price
+and without the added risk.
+
+While a gas main lies under a sidewalk, a lorry's fire in that tunnel
+becomes a major one a tenth more often (`sidewalk_gas_risk`,
+`BoreLines.MajorFireFactor`, `TunnelFires.Roll`): 3.3 % of lorry fires in
+place of 3 %, and 1.1 % in place of 1 % in a tunnel of category D or E.
+Nothing else about the tunnel's fires or its dangerous-goods category
+changes. The tunnel's card says so on the gas main's tooltip.
+
+The sidewalks of such a tunnel cannot be taken out while a line lies
+under them: "A gas main lies under the sidewalks. Take it out of the
+tunnel first." (`BoreLines.SidewalksNeeded`, checked by
+`TunnelOperationsSystem.PriceSidewalks`, so the card's and the console's
+price preview say it and the command refuses).
 
 A ruleset changes each line's rule with `<line>_apart` (0 beside any
 traffic, 1 apart from trains, 2 apart from all traffic), and the room with
@@ -438,6 +486,13 @@ ground, and its upkeep is the same share a year. The two cables no street
 has, 60 kV and the transmission cable, cost what the utility catalogue
 prices that cable at (about EUR 900,000 and EUR 3,000,000 a kilometre);
 before, a tunnel's 60 kV cable was priced as medium voltage.
+
+A gas main under a sidewalk costs one and a half times that along the
+tunnel (`sidewalk_gas_factor`): the trench is filled and has leak
+detection. A tunnel built with it pays the half more with its dig
+(`UndergroundTunnels.LinesUnderSidewalkExtraCents`, in the tunnel's price);
+laid or taken out later, the later prices below are of the dearer main.
+The transmission cable costs the same under a sidewalk as in a service bore.
 
 ### Changing a tunnel that stands
 
@@ -464,7 +519,8 @@ each pipe a tube on the other wall, in the colours such lines have (blue
 water, yellow gas, red medium voltage, orange fibre ducts, silver heating
 pipes in a pair, the grid's three black cables side by side). Lines that lie
 apart are drawn in the service bore, the rest in the first bore with
-traffic; in a box's gallery they are behind the wall. A foot tunnel's lines
+traffic; in a box's gallery they are behind the wall, and under a sidewalk
+below its paving, so neither is drawn. A foot tunnel's lines
 are under its paving and are not drawn, and a bore too low for a line over
 head height leaves it out (`TunnelInsides.Lines`, `TunnelBore.Lines`).
 
@@ -698,6 +754,9 @@ closed for the works (half at a time where two lanes each way or twin bores allo
   half stays open.
 - An immersed tube and a floating tunnel cannot be made wider, and a tunnel with two decks has no room. An old
   tunnel that is one piece with its approaches (from a save before #224) is refused: build it again.
+- The sidewalks cannot be taken out while a gas main or a transmission cable lies in the trench under them (#1745,
+  "Under a sidewalk" above): the price preview says "A gas main lies under the sidewalks. Take it out of the tunnel
+  first." and the command refuses. The player takes the line out, then the sidewalks.
 
 **Saved cities.** `RoadTunnel.Sidewalks` is saved in `core.tunnels` v7. A tunnel from an older save has no choice
 kept (`Unchosen`): people go on walking through it, its bores are sized, priced and kept as they were dug, and

@@ -30,6 +30,13 @@ namespace OpenSquare.Tests
             return site;
         }
 
+        /// <summary>The same tunnel dug wider for its road's sidewalks, so many metres wide on each side.</summary>
+        static BoreLineSite WithSidewalks(BoreLineSite site, float left, float right)
+        {
+            (site.SidewalkLeft, site.SidewalkRight) = (left, right);
+            return site;
+        }
+
         static BoreLineSet Set(params BoreLine[] lines)
         {
             BoreLineSet set = BoreLineSet.None;
@@ -199,6 +206,149 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void GasAndTheGridsCableMayLieUnderTheSidewalksOfARoadTunnel()
+        {
+            BoreLineSite plain = Site(TunnelUse.Road), road = WithSidewalks(plain, 2f, 2f);
+            BoreLineRoom room = BoreLines.Room(road, Rules);
+            Assert.That(room.Apart, Is.False, "sidewalks are no space apart");
+            Assert.That(room.Under, Is.True);
+            Assert.That(room.UnderLeft, Is.EqualTo(1.2f).Within(1e-4f), "0.6 of a 2 m sidewalk");
+            Assert.That(room.UnderRight, Is.EqualTo(1.2f).Within(1e-4f));
+            Assert.That(BoreLines.Room(plain, Rules).Under, Is.False);
+            Assert.That(room.Cables, Is.EqualTo(BoreLines.Room(plain, Rules).Cables), "the bores' own room is what it was");
+
+            // Each alone, and both: 0.4 m and 0.9 m do not fit one 1.2 m trench, so one lies under each sidewalk.
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Gas), road, Rules), Is.Null);
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Transmission), road, Rules), Is.Null);
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Gas, BoreLine.Transmission), road, Rules), Is.Null);
+            BoreLinePlaces places = BoreLines.Places(Set(BoreLine.Gas, BoreLine.Transmission, BoreLine.Water), road, Rules);
+            Assert.That(places.UnderLeft, Is.EqualTo(BoreLineSet.Transmission), "the widest first");
+            Assert.That(places.UnderRight, Is.EqualTo(BoreLineSet.Gas));
+            Assert.That(places.Apart, Is.EqualTo(BoreLineSet.None));
+            Assert.That(BoreLines.UnderSidewalk(Set(BoreLine.Gas, BoreLine.Water), road, Rules), Is.EqualTo(BoreLineSet.Gas), "water lies in the bore as ever");
+
+            // One wide sidewalk takes both; one sidewalk of 2 m takes either, not both.
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Gas, BoreLine.Transmission), WithSidewalks(plain, 2.5f, 0f), Rules), Is.Null, "1.3 m in a 1.5 m trench");
+            BoreLineSite oneSide = WithSidewalks(plain, 0f, 2f);
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Transmission), oneSide, Rules), Is.Null);
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Gas, BoreLine.Transmission), oneSide, Rules), Does.Contain("under the sidewalks"));
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.Transmission), BoreLine.Gas, oneSide, Rules), Does.Contain("under the sidewalks"), "what lies there counts");
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.Transmission), BoreLine.Fibre, oneSide, Rules), Is.Null, "fibre lies in the bore");
+
+            // Narrow sidewalks: 0.6 m of trench under 1 m takes a gas main, not the grid's three cables.
+            BoreLineSite narrow = WithSidewalks(plain, 1f, 1f);
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Gas), narrow, Rules), Is.Null);
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Transmission), narrow, Rules), Does.Contain("under the sidewalks"));
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Gas), WithSidewalks(plain, 0.5f, 0.5f), Rules), Does.Contain("under the sidewalks"));
+
+            // Without sidewalks the refusal names all three kinds of tunnel that can.
+            foreach (BoreLine line in new[] { BoreLine.Gas, BoreLine.Transmission })
+            {
+                string why = BoreLines.Refusal(Set(line), plain, Rules);
+                Assert.That(why, Does.Contain("service bore").And.Contain("gallery").And.Contain("road tunnel with sidewalks"), line.ToString());
+            }
+
+            // Only a road's or a bus road's tunnel: a tram's, a railway's, a footpath's and a canal's have no such trench.
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Gas), WithSidewalks(Site(TunnelUse.BusRoad), 2f, 2f), Rules), Is.Null);
+            foreach (TunnelUse use in new[] { TunnelUse.Tram, TunnelUse.MainLine, TunnelUse.Metro, TunnelUse.FootCycle, TunnelUse.Canal })
+            {
+                BoreLineSite other = WithSidewalks(Site(use, 1, 8f), 2f, 2f);
+                Assert.That(BoreLines.Room(other, Rules).Under, Is.False, use.ToString());
+                Assert.That(BoreLines.Refusal(Set(BoreLine.Gas), other, Rules), Does.Contain("gas main"), use.ToString());
+            }
+
+            // What lies under a sidewalk takes none of the bores' room.
+            BoreLineSite small = Site(TunnelUse.Road, 1, 6f);
+            BoreLineSet pipes = Set(BoreLine.Water, BoreLine.Sewer, BoreLine.Gas);
+            Assert.That(BoreLines.RefusalToAdd(pipes, BoreLine.StormDrain, small, Rules), Does.Contain("pipes"), "2.1 m in 1.8 m of invert");
+            Assert.That(BoreLines.RefusalToAdd(pipes, BoreLine.StormDrain, WithSidewalks(small, 2f, 2f), Rules), Is.Null, "the gas main is out of the invert");
+        }
+
+        [Test]
+        public void ALineLiesInTheServiceBoreOrTheGalleryBeforeItLiesUnderASidewalk()
+        {
+            BoreLineSet both = Set(BoreLine.Gas, BoreLine.Transmission);
+            BoreLinePlaces service = BoreLines.Places(both, WithSidewalks(WithServiceBore(Site(TunnelUse.Road)), 2f, 2f), Rules);
+            Assert.That(service.Apart, Is.EqualTo(both), "a service bore has room for both");
+            Assert.That(service.Under, Is.EqualTo(BoreLineSet.None));
+
+            // A box's gallery takes the gas main; the grid's cable is too wide for it and goes under a sidewalk.
+            BoreLineSite box = Site(TunnelUse.Road, 2, 9f, TunnelShape.Box);
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Transmission), box, Rules), Does.Contain("cables"), "0.9 m in a gallery of 0.6 m");
+            BoreLinePlaces gallery = BoreLines.Places(both, WithSidewalks(box, 2f, 2f), Rules);
+            Assert.That(gallery.Apart, Is.EqualTo(BoreLineSet.Gas));
+            Assert.That(gallery.UnderLeft, Is.EqualTo(BoreLineSet.Transmission));
+            Assert.That(BoreLines.Refusal(both, WithSidewalks(box, 2f, 2f), Rules), Is.Null);
+
+            // A tunnel from before the rules: gas beside the traffic is in no place apart, and stays where it is.
+            BoreLinePlaces old = BoreLines.Places(both, Site(TunnelUse.Road), Rules);
+            Assert.That(old.Apart | old.Under, Is.EqualTo(BoreLineSet.None));
+            Assert.That(BoreLines.Places(BoreLineSet.None, WithSidewalks(Site(TunnelUse.Road), 2f, 2f), Rules).Under, Is.EqualTo(BoreLineSet.None));
+        }
+
+        [Test]
+        public void GasUnderASidewalkCostsMoreAndRaisesTheRiskALittle()
+        {
+            CrossSection street = Street;
+            long gas = BoreLines.LayCents(street, BoreLine.Gas, 1000.0), grid = BoreLines.LayCents(street, BoreLine.Transmission, 1000.0);
+            Assert.That(BoreLines.SidewalkFactor(BoreLine.Gas, Rules), Is.EqualTo(1.5).Within(1e-9));
+            Assert.That(BoreLines.SidewalkFactor(BoreLine.Transmission, Rules), Is.EqualTo(1.0));
+            Assert.That(BoreLines.SidewalkExtraCents(street, BoreLine.Gas, 1000.0, Rules), Is.EqualTo((long)Math.Round(gas * 0.5)), "built with the tunnel: half as much again");
+            Assert.That(BoreLines.SidewalkExtraCents(street, BoreLine.Transmission, 1000.0, Rules), Is.EqualTo(0));
+            Assert.That(BoreLines.ChangeCents(street, BoreLine.Gas, true, 1000.0, Rules, underSidewalk: true), Is.EqualTo((long)Math.Round(gas * 1.5 * 1.5)), "laid later: both premiums");
+            Assert.That(BoreLines.ChangeCents(street, BoreLine.Gas, false, 1000.0, Rules, underSidewalk: true), Is.EqualTo((long)Math.Round(gas * 1.5 * 0.2)));
+            Assert.That(BoreLines.ChangeCents(street, BoreLine.Gas, true, 1000.0, Rules), Is.EqualTo((long)Math.Round(gas * 1.5)), "in a service bore as before");
+            Assert.That(BoreLines.ChangeCents(street, BoreLine.Transmission, true, 1000.0, Rules, underSidewalk: true), Is.EqualTo((long)Math.Round(grid * 1.5)), "the cable costs the same there");
+
+            var rules = new BoreLineRules();
+            Assert.That(rules.Set("sidewalk_gas_factor", 2), Is.True);
+            Assert.That(BoreLines.SidewalkExtraCents(street, BoreLine.Gas, 1000.0, rules), Is.EqualTo(gas));
+            Assert.That(rules.Set("sidewalk_trench_share", 0), Is.True);
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Gas), WithSidewalks(Site(TunnelUse.Road), 2f, 2f), rules), Does.Contain("gas main"), "no trench: as a plain bore");
+
+            // The risk: a lorry's fire becomes major a tenth more often while gas lies under a sidewalk, and only then.
+            BoreLineSite road = WithSidewalks(Site(TunnelUse.Road), 2f, 2f);
+            Assert.That(BoreLines.MajorFireFactor(Set(BoreLine.Gas, BoreLine.Water), road, Rules), Is.EqualTo(1.1).Within(1e-9));
+            Assert.That(BoreLines.MajorFireFactor(Set(BoreLine.Transmission, BoreLine.Water), road, Rules), Is.EqualTo(1.0));
+            Assert.That(BoreLines.MajorFireFactor(Set(BoreLine.Gas), WithSidewalks(WithServiceBore(Site(TunnelUse.Road)), 2f, 2f), Rules), Is.EqualTo(1.0), "in the service bore");
+            Assert.That(BoreLines.MajorFireFactor(Set(BoreLine.Gas), Site(TunnelUse.Road), Rules), Is.EqualTo(1.0));
+
+            // In the rolls: every fire that was major still is, some lorry fires become major, and nothing else changes.
+            var tunnels = new TunnelRules();
+            int majors = 0, more = 0;
+            for (long day = 0; day < 4000; day++)
+            {
+                TunnelFireKind plain = TunnelFires.Roll(tunnels, 11, day, 5, 2e6, 2e6, TunnelAdr.A, 200.0);
+                TunnelFireKind withGas = TunnelFires.Roll(tunnels, 11, day, 5, 2e6, 2e6, TunnelAdr.A, 200.0, majorFactor: 2.0);
+                Assert.That(TunnelFires.Roll(tunnels, 11, day, 5, 2e6, 2e6, TunnelAdr.A, 200.0, majorFactor: 1.0), Is.EqualTo(plain));
+                if (plain == TunnelFireKind.Major)
+                {
+                    majors++;
+                    Assert.That(withGas, Is.EqualTo(TunnelFireKind.Major));
+                }
+                else if (withGas != plain)
+                {
+                    more++;
+                    Assert.That(plain, Is.EqualTo(TunnelFireKind.Lorry));
+                    Assert.That(withGas, Is.EqualTo(TunnelFireKind.Major));
+                }
+            }
+
+            Assert.That(majors, Is.GreaterThan(0));
+            Assert.That(more, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void SidewalksOverAGasMainOrTheGridsCableCannotBeTakenOut()
+        {
+            Assert.That(BoreLines.SidewalksNeeded(BoreLineSet.None), Is.Null);
+            Assert.That(BoreLines.SidewalksNeeded(BoreLineSet.Gas), Does.Contain("gas main").And.Contain("first"));
+            Assert.That(BoreLines.SidewalksNeeded(BoreLineSet.Transmission), Does.Contain("transmission cable").And.Contain("first"));
+            Assert.That(BoreLines.SidewalksNeeded(BoreLineSet.Gas | BoreLineSet.Transmission), Does.Contain("lines").And.Contain("first"));
+            foreach (BoreLine line in BoreLines.All) Assert.That(BoreLines.UnderSidewalkNote(line), Does.Contain("under the sidewalk"), line.ToString());
+        }
+
+        [Test]
         public void AStandingTunnelKeepsWhatItCarriesAndIsJudgedOnWhatIsAdded()
         {
             BoreLineSite road = Site(TunnelUse.Road);
@@ -345,6 +495,11 @@ namespace OpenSquare.Tests
             // An old tunnel with gas beside its traffic shows it where it lies; a box's gallery hides what lies in it.
             Assert.That(BoreLines.DrawnIn(carried, Site(TunnelUse.Road), false, true, Rules), Is.EqualTo(carried));
             Assert.That(BoreLines.DrawnIn(carried, Site(TunnelUse.Road, 2, 9f, TunnelShape.Box), false, true, Rules), Is.EqualTo(Set(BoreLine.Water, BoreLine.Fibre, BoreLine.HighVoltage)));
+
+            // Nor is what lies in the trench under a sidewalk seen in the bore.
+            BoreLineSet withGrid = carried.With(BoreLine.Transmission);
+            Assert.That(BoreLines.DrawnIn(withGrid, WithSidewalks(Site(TunnelUse.Road), 2f, 2f), false, true, Rules), Is.EqualTo(Set(BoreLine.Water, BoreLine.Fibre, BoreLine.HighVoltage)));
+            Assert.That(BoreLines.DrawnIn(withGrid, WithSidewalks(Site(TunnelUse.Road), 2f, 2f), true, false, Rules), Is.EqualTo(BoreLineSet.None));
         }
 
         [Test]

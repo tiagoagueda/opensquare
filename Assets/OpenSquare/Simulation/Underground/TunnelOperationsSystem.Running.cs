@@ -714,7 +714,10 @@ namespace OpenSquare.Simulation.Underground
                     break;
                 case TunnelIncident.Fire when TunnelUses.IsRoad(t.Use):
                     VehicleKm(t, rules, out double light, out double heavy);
-                    incident = TunnelFires.Roll(rules, seed, day, t.Key, light, heavy, CategoryOf(t, rules));
+                    // A gas main under a sidewalk makes a lorry's fire a major one a little more often (#1745).
+                    BoreLineSet carried = LinesOf(em, t);
+                    double major = carried.Has(BoreLine.Gas) ? BoreLines.MajorFireFactor(carried, LineSite(em, t), rules.Lines) : 1.0;
+                    incident = TunnelFires.Roll(rules, seed, day, t.Key, light, heavy, CategoryOf(t, rules), majorFactor: major);
                     break;
                 case TunnelIncident.Fire:
                     incident = TunnelTrainFires.Roll(rules, seed, day, t.Key, KmPerDay(t));

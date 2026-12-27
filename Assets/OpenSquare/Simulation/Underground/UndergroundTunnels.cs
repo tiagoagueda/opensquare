@@ -343,6 +343,38 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>Whether a tunnel of this road can keep sidewalks (#1744): a road, a bus road or a tram street that has them.</summary>
         public static bool HasSidewalks(CrossSection section) => section != null && !IsRailway(section) && TunnelSidewalkRules.Applies(section, UseOf(section));
 
+        /// <summary>
+        /// A tunnel as a place for utility lines (#1745): what runs in it, its bores, and its sidewalks where it is a
+        /// road's tunnel dug wider for them (#1744), under which a gas main or a cable of the grid may lie.
+        /// </summary>
+        public static BoreLineSite LineSite(CrossSection section, TunnelSidewalks sidewalks, in TunnelSection bores)
+        {
+            var site = new BoreLineSite { Use = UseOf(section), Bores = bores };
+            if (TunnelSidewalkRules.Sized(sidewalks) && bores.Decks < 2 && HasSidewalks(section))
+            {
+                TunnelSidewalkRules.Widths(section, out site.SidewalkLeft, out site.SidewalkRight);
+            }
+
+            return site;
+        }
+
+        /// <summary>
+        /// What the lines of a road cost more in so many metres of its tunnel for lying under a sidewalk there, cents
+        /// (#1745, <see cref="BoreLines.SidewalkExtraCents"/>): a gas main's filled trench and leak detection.
+        /// </summary>
+        public static long LinesUnderSidewalkExtraCents(CrossSection section, TunnelSidewalks sidewalks, in TunnelSection bores, double length)
+        {
+            BoreLineSet lines = BoreLines.Of(section);
+            if (lines == BoreLineSet.None || length <= 0.0) return 0;
+            long extra = 0;
+            foreach (BoreLine line in BoreLines.In(BoreLines.UnderSidewalk(lines, LineSite(section, sidewalks, bores))))
+            {
+                extra += BoreLines.SidewalkExtraCents(section, line, length);
+            }
+
+            return extra;
+        }
+
         /// <summary>Whether a built tunnel segment has no sidewalks, so the road's own are closed through it (#1744).</summary>
         public static bool SidewalksClosed(EntityManager em, Entity segment, CrossSection section) =>
             em.HasComponent<RoadTunnel>(segment) && !TunnelSidewalkRules.Walked(em.GetComponentData<RoadTunnel>(segment).Sidewalks) && HasSidewalks(section);
@@ -1122,6 +1154,8 @@ namespace OpenSquare.Simulation.Underground
                     run.PortalsCost = design.Equipment.PortalsCents / 100.0;
                     float wider = WideMouths(owner, profile, first, last, section, design.Section, !joinedStart, !joinedEnd, null);   // two decks (#1679)
                     if (wider > 0f && run.Length > 0.0) run.Cost += (run.Cost - run.EquipmentCost) / run.Length * wider;
+                    // A gas main in the trench under a sidewalk costs more than the same main under the road (#1745).
+                    run.Cost += LinesUnderSidewalkExtraCents(section, run.Sidewalks, design.Section, run.Length) / 100.0;
                 }
 
                 // Joining a tunnel already built below ground: the junction's chamber (#1153).

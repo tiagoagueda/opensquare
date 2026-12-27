@@ -30,10 +30,10 @@ namespace OpenSquare.UI
             BoreLine.MediumVoltage => Translations.Mark("Tunnels carry a medium-voltage cable (15 kV)"),
             // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore. A railway tunnel needs a service bore for it
             BoreLine.HighVoltage => Translations.Mark("Tunnels carry a high-voltage cable (60 kV): beside a road, but apart from a railway's track"),
-            // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries, a cable of the national grid. It needs a service bore
-            BoreLine.Transmission => Translations.Mark("Tunnels carry a transmission cable (220 kV), a power link of the national grid: apart from the traffic, in a service bore"),
-            // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore. It needs a service bore or a gallery
-            BoreLine.Gas => Translations.Mark("Tunnels carry a gas main: apart from the traffic, in a service bore or a box's gallery"),
+            // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries, a cable of the national grid. It needs a service bore, or a road tunnel with sidewalks, where it lies in a trench under one
+            BoreLine.Transmission => Translations.Mark("Tunnels carry a transmission cable (220 kV), a power link of the national grid: apart from the traffic, in a service bore or under a road tunnel's sidewalk"),
+            // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries. It needs a service bore, a gallery, or a road tunnel with sidewalks, where it lies in a trench under one and costs more
+            BoreLine.Gas => Translations.Mark("Tunnels carry a gas main: apart from the traffic, in a service bore, a box's gallery or, at a higher price, under a road tunnel's sidewalk"),
             // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
             BoreLine.Heating => Translations.Mark("Tunnels carry district heating pipes"),
             // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore

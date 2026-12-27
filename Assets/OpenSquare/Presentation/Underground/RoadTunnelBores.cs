@@ -310,9 +310,10 @@ namespace OpenSquare.Presentation.Underground
             List<DrawnBore> drawn = TunnelLayouts.Of(section, m_Ways);
             Decked(e, length, out float deckFrom, out float deckTo);
             long id = ((long)e.Index << 8) | (uint)(run & 255) | 1L << 60;
-            // The utility lines it carries (#1745): drawn in the service bore where they lie apart, else in the first bore with traffic.
+            // The utility lines it carries (#1745): drawn in the service bore where they lie apart, else in the first bore with traffic;
+            // those in the trench under a sidewalk are below the paving.
             BoreLineSet carried = BoreLines.Of(cross);
-            var carries = new BoreLineSite { Use = use, Bores = section };
+            BoreLineSite carries = UndergroundTunnels.LineSite(cross, how.Sidewalks, section);   // under a sidewalk they are not seen
             int traffic = drawn.FindIndex(each => !each.Service);
             for (int i = 0; i < drawn.Count; i++)
             {

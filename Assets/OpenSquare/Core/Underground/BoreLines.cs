@@ -57,15 +57,21 @@ namespace OpenSquare.Core.Underground
         No,
         /// <summary>Not beside a railway's track: in a railway tunnel it needs a service bore or a gallery.</summary>
         FromTrains,
-        /// <summary>Not beside traffic of any kind: it needs a service bore or a gallery.</summary>
+        /// <summary>Not beside traffic of any kind: it needs a service bore, a gallery, or the trench under a road tunnel's sidewalk.</summary>
         FromTraffic,
     }
 
-    /// <summary>The tunnel a set of lines is to lie in: what runs in it and its bores.</summary>
+    /// <summary>The tunnel a set of lines is to lie in: what runs in it, its bores and its sidewalks.</summary>
     public struct BoreLineSite
     {
         public TunnelUse Use;
         public TunnelSection Bores;
+
+        /// <summary>
+        /// Metres of raised sidewalk on each side of a road tunnel dug wider for its road's sidewalks (#1744); 0 on a
+        /// side without one, and in a tunnel that has none: built without, a road that has none, any other use.
+        /// </summary>
+        public float SidewalkLeft, SidewalkRight;
     }
 
     /// <summary>The room a tunnel has for lines, in metres across: beside the traffic, and in a space apart from it.</summary>
@@ -79,13 +85,36 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>The tunnel has a space apart from the traffic.</summary>
         public bool Apart;
+
+        /// <summary>
+        /// The filled trench under the left and under the right sidewalk of a road tunnel, below the level of its
+        /// traffic: for the lines that may not lie beside it. 0 without a sidewalk on that side.
+        /// </summary>
+        public float UnderLeft, UnderRight;
+
+        /// <summary>The tunnel has a trench under a sidewalk.</summary>
+        public readonly bool Under => UnderLeft > 0f || UnderRight > 0f;
+    }
+
+    /// <summary>Where the lines of a tunnel lie that are not in its bores beside the traffic (<see cref="BoreLines.Places"/>).</summary>
+    public struct BoreLinePlaces
+    {
+        /// <summary>In the service bore, or in the gallery between a box's two cells.</summary>
+        public BoreLineSet Apart;
+
+        /// <summary>In the trench under the left and under the right sidewalk of a road tunnel.</summary>
+        public BoreLineSet UnderLeft, UnderRight;
+
+        /// <summary>Under either sidewalk.</summary>
+        public readonly BoreLineSet Under => UnderLeft | UnderRight;
     }
 
     /// <summary>
     /// The numbers behind the lines a tunnel carries (#1745), a ruleset's <c>tunnels.lines</c> table by the keys in
     /// <see cref="Keys"/>: the room of a bore, what each line takes of it, what each may lie beside, and what changing a
-    /// standing tunnel costs against laying the line when it is built. All estimates: troughs under a 1 m walkway hold
-    /// about 0.7 m of cables beside the tunnel's own; pipes take their diameter and working room.
+    /// standing tunnel costs against laying the line when it is built, and what a line under a sidewalk costs and
+    /// risks. All estimates: troughs under a 1 m walkway hold about 0.7 m of cables beside the tunnel's own; pipes take
+    /// their diameter and working room.
     /// </summary>
     public sealed class BoreLineRules
     {
@@ -93,6 +122,7 @@ namespace OpenSquare.Core.Underground
         {
             "cable_room", "cable_room_foot", "pipe_room_share", "service_cable_room", "service_pipe_room", "gallery_cable_room", "gallery_pipe_room",
             "later_premium", "removal_share",
+            "sidewalk_trench_share", "sidewalk_gas_factor", "sidewalk_gas_risk",
         };
 
         /// <summary>The keys of the table: the general ones, then each line's <c>_width</c> and <c>_apart</c>.</summary>
@@ -125,6 +155,9 @@ namespace OpenSquare.Core.Underground
                 0.6, 0.5,   // the gallery between a box's two cells (1.5 m wide)
                 0.5,    // laying a line in a standing tunnel, at night beside the traffic: this much more than when it is built
                 0.2,    // taking one out: this share of what laying it costs
+                0.6,    // the trench under a road tunnel's sidewalk: this share of the sidewalk's width, the rest its kerb, drain and the wall's footing
+                1.5,    // a gas main laid there costs this many times its price in a service bore: a filled trench with leak detection
+                0.1,    // and while it lies there a lorry's fire becomes a major one this much more often (0.1: a tenth more)
             };
             Array.Copy(general, values, general.Length);
             foreach (BoreLine line in BoreLines.All)
@@ -179,6 +212,9 @@ namespace OpenSquare.Core.Underground
         public float GalleryPipeRoom => (float)m_Values[6];
         public double LaterPremium => m_Values[7];
         public double RemovalShare => m_Values[8];
+        public float SidewalkTrenchShare => (float)m_Values[9];
+        public double SidewalkGasFactor => m_Values[10];
+        public double SidewalkGasRisk => m_Values[11];
 
         /// <summary>Metres of trough or invert the line takes.</summary>
         public float Width(BoreLine line) => (float)m_Values[s_General.Length + 2 * (int)line];
@@ -358,8 +394,71 @@ namespace OpenSquare.Core.Underground
                 (room.Apart, room.ApartCables, room.ApartPipes) = (true, rules.GalleryCableRoom, rules.GalleryPipeRoom);
             }
 
+            // A road tunnel dug wider for its sidewalks has a trench under each, below the level of the traffic.
+            if (TunnelUses.IsRoad(site.Use))
+            {
+                room.UnderLeft = rules.SidewalkTrenchShare * Math.Max(0f, site.SidewalkLeft);
+                room.UnderRight = rules.SidewalkTrenchShare * Math.Max(0f, site.SidewalkRight);
+            }
+
             return room;
         }
+
+        /// <summary>
+        /// Where the lines a tunnel carries lie that may not lie beside its traffic: each in the service bore or the
+        /// gallery while it has room, else in the trench under the left sidewalk, else under the right; the widest is
+        /// placed first, so a narrow line does not take the only trench a wide one fits in. A line needs one trench
+        /// for itself: it is not split between two. One that finds no place (a tunnel from before the rules, or from
+        /// other rules) is in none of the sets: it lies in the bore, like every line that may lie beside the traffic.
+        /// Worked out from what the tunnel carries, not kept: the same lines in the same tunnel lie the same way.
+        /// </summary>
+        public static BoreLinePlaces Places(BoreLineSet carried, in BoreLineSite site, BoreLineRules rules = null)
+        {
+            rules ??= TunnelRules.Current.Lines;
+            var places = new BoreLinePlaces();
+            if (carried == BoreLineSet.None) return places;
+            BoreLineRoom room = Room(site, rules);
+            if (!room.Apart && !room.Under) return places;
+
+            // The lines that must lie apart, the widest first; those of one width in the order of All.
+            var apart = new List<BoreLine>();
+            foreach (BoreLine line in In(carried))
+            {
+                if (!MustBeApart(line, site.Use, rules)) continue;
+                int at = apart.Count;
+                while (at > 0 && rules.Width(apart[at - 1]) < rules.Width(line)) at--;
+                apart.Insert(at, line);
+            }
+
+            const float slack = 1e-3f;
+            float cables = room.Apart ? room.ApartCables : 0f, pipes = room.Apart ? room.ApartPipes : 0f, left = room.UnderLeft, right = room.UnderRight;
+            foreach (BoreLine line in apart)
+            {
+                float width = rules.Width(line);
+                bool pipe = IsPipe(line);
+                if (room.Apart && width <= (pipe ? pipes : cables) + slack)
+                {
+                    if (pipe) pipes = Math.Max(0f, pipes - width);
+                    else cables = Math.Max(0f, cables - width);
+                    places.Apart |= Bit(line);
+                }
+                else if (left > 0f && width <= left + slack)
+                {
+                    left = Math.Max(0f, left - width);
+                    places.UnderLeft |= Bit(line);
+                }
+                else if (right > 0f && width <= right + slack)
+                {
+                    right = Math.Max(0f, right - width);
+                    places.UnderRight |= Bit(line);
+                }
+            }
+
+            return places;
+        }
+
+        /// <summary>The lines of a tunnel that lie in the trench under one of its sidewalks.</summary>
+        public static BoreLineSet UnderSidewalk(BoreLineSet carried, in BoreLineSite site, BoreLineRules rules = null) => Places(carried, site, rules).Under;
 
         /// <summary>Whether the line must lie apart from what runs in a tunnel of this use.</summary>
         public static bool MustBeApart(BoreLine line, TunnelUse use, BoreLineRules rules = null)
@@ -383,22 +482,29 @@ namespace OpenSquare.Core.Underground
         {
             rules ??= TunnelRules.Current.Lines;
             BoreLineRoom room = Room(site, rules);
-            float cables = 0f, pipes = 0f, apartCables = 0f, apartPipes = 0f;
+            BoreLinePlaces places = Places(lines, site, rules);
+            BoreLineSet placed = places.Apart | places.Under;
+            float cables = 0f, pipes = 0f;
+            bool cableWithoutPlace = false, pipeWithoutPlace = false;
             foreach (BoreLine line in In(lines))
             {
-                bool apart = MustBeApart(line, site.Use, rules);
-                if (apart && !room.Apart && judged.Has(line)) return ApartText(line, rules.Apart(line));
-                float width = rules.Width(line);
-                if (IsPipe(line))
+                if (judged.Has(line) && !placed.Has(line) && MustBeApart(line, site.Use, rules))
                 {
-                    pipes += width;
-                    if (apart) apartPipes += width;
+                    if (!room.Apart && !room.Under) return ApartText(line, rules.Apart(line));
+                    cableWithoutPlace |= !IsPipe(line);
+                    pipeWithoutPlace |= IsPipe(line);
                 }
-                else
-                {
-                    cables += width;
-                    if (apart) apartCables += width;
-                }
+
+                // Under a sidewalk a line takes none of the bores' room. One with no place apart that is not judged lies in the bore.
+                if (places.Under.Has(line)) continue;
+                if (IsPipe(line)) pipes += rules.Width(line);
+                else cables += rules.Width(line);
+            }
+
+            if ((cableWithoutPlace || pipeWithoutPlace) && !room.Apart)
+            {
+                // TRANSLATORS: Why a road tunnel cannot carry a gas main or a cable of the national grid: such a line lies in a trench under a sidewalk, and the sidewalks are too narrow or the trenches full. Shown in the road tool's hint and on the tunnel's card
+                return Translations.Mark("There is not enough room under the sidewalks for that. The tunnel needs wider sidewalks or a service bore.");
             }
 
             const float slack = 1e-3f;
@@ -409,13 +515,13 @@ namespace OpenSquare.Core.Underground
                 judgesPipes |= IsPipe(line);
             }
 
-            if (judgesCables && ((room.Apart && apartCables > room.ApartCables + slack) || cables > room.Cables + room.ApartCables + slack))
+            if (cableWithoutPlace || (judgesCables && cables > room.Cables + room.ApartCables + slack))
             {
                 // TRANSLATORS: Why a tunnel cannot be built with, or be given, the utility lines chosen for it. Shown in the road tool's hint and on the tunnel's card
                 return Translations.Mark("The tunnel has no room for all these cables. Leave some out, or build twin bores or a service bore.");
             }
 
-            if (judgesPipes && ((room.Apart && apartPipes > room.ApartPipes + slack) || pipes > room.Pipes + room.ApartPipes + slack))
+            if (pipeWithoutPlace || (judgesPipes && pipes > room.Pipes + room.ApartPipes + slack))
             {
                 // TRANSLATORS: Why a tunnel cannot be built with, or be given, the utility lines chosen for it. Shown in the road tool's hint and on the tunnel's card
                 return Translations.Mark("The tunnel has no room for all these pipes. Leave some out, or build twin bores or a service bore.");
@@ -426,31 +532,69 @@ namespace OpenSquare.Core.Underground
 
         static string ApartText(BoreLine line, BoreLineApart apart) => line switch
         {
-            // TRANSLATORS: Why a tunnel cannot carry a gas main. Shown in the road tool's hint and on the tunnel's card
-            BoreLine.Gas => Translations.Mark("A gas main may not lie beside the traffic. The tunnel needs a service bore, or a box with a gallery between its two cells."),
-            // TRANSLATORS: Why a tunnel cannot carry a cable of the national grid. Shown in the road tool's hint and on the tunnel's card
-            BoreLine.Transmission => Translations.Mark("A transmission cable may not lie beside the traffic. The tunnel needs a service bore, or a box with a gallery between its two cells."),
+            // TRANSLATORS: Why a tunnel cannot carry a gas main: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
+            BoreLine.Gas => Translations.Mark("A gas main may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."),
+            // TRANSLATORS: Why a tunnel cannot carry a cable of the national grid: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
+            BoreLine.Transmission => Translations.Mark("A transmission cable may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."),
             // TRANSLATORS: Why a railway tunnel cannot carry a 60 kV cable. Shown in the road tool's hint and on the tunnel's card
             BoreLine.HighVoltage => Translations.Mark("A high-voltage cable may not lie beside a railway's track. The tunnel needs a service bore, or a box with a gallery between its two cells."),
             _ => apart == BoreLineApart.FromTrains
                 // TRANSLATORS: Why a railway tunnel cannot carry one of the utility lines chosen for it. Shown in the road tool's hint and on the tunnel's card
                 ? Translations.Mark("One of these lines may not lie beside a railway's track. The tunnel needs a service bore, or a box with a gallery between its two cells.")
-                // TRANSLATORS: Why a tunnel cannot carry one of the utility lines chosen for it. Shown in the road tool's hint and on the tunnel's card
-                : Translations.Mark("One of these lines may not lie beside the traffic. The tunnel needs a service bore, or a box with a gallery between its two cells."),
+                // TRANSLATORS: Why a tunnel cannot carry one of the utility lines chosen for it: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
+                : Translations.Mark("One of these lines may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."),
         };
 
         /// <summary>
+        /// Why the sidewalks of a tunnel cannot be taken out, in English for the UI to translate, or null:
+        /// <paramref name="under"/> are the lines in the trenches under them (<see cref="UnderSidewalk"/>), which
+        /// would then lie beside the traffic. The player takes those lines out first.
+        /// </summary>
+        public static string SidewalksNeeded(BoreLineSet under)
+        {
+            if (under == BoreLineSet.None) return null;
+            // TRANSLATORS: Why a road tunnel's sidewalks cannot be taken out. The gas main lies in a trench under a sidewalk. On the tunnel's card and in the console
+            if (under == BoreLineSet.Gas) return Translations.Mark("A gas main lies under the sidewalks. Take it out of the tunnel first.");
+            // TRANSLATORS: Why a road tunnel's sidewalks cannot be taken out. The cable of the national grid lies in a trench under a sidewalk. On the tunnel's card and in the console
+            if (under == BoreLineSet.Transmission) return Translations.Mark("A transmission cable lies under the sidewalks. Take it out of the tunnel first.");
+            // TRANSLATORS: Why a road tunnel's sidewalks cannot be taken out. Utility lines (a gas main and a cable of the national grid) lie in trenches under them. On the tunnel's card and in the console
+            return Translations.Mark("Utility lines lie under the sidewalks. Take them out of the tunnel first.");
+        }
+
+        /// <summary>
+        /// What to tell the player about a line that lies, or would lie, in the trench under a sidewalk, in English for
+        /// the UI to translate: where it is, and for a gas main what that costs and risks.
+        /// </summary>
+        public static string UnderSidewalkNote(BoreLine line) => line == BoreLine.Gas
+            // TRANSLATORS: On a tunnel's card and in the console, after the name and price of a gas main that lies, or would lie, in a trench under a sidewalk of a road tunnel
+            ? Translations.Mark("It lies under the sidewalk. That costs more, and a lorry fire in the tunnel becomes a major fire a little more often.")
+            // TRANSLATORS: On a tunnel's card and in the console, after the name and price of a utility line that lies, or would lie, in a trench under a sidewalk of a road tunnel
+            : Translations.Mark("It lies under the sidewalk.");
+
+        /// <summary>
+        /// How many times as often a lorry's fire in a road tunnel becomes a major one for the lines it carries: a
+        /// little more while a gas main lies under a sidewalk (<see cref="BoreLineRules.SidewalkGasRisk"/>), else 1.
+        /// </summary>
+        public static double MajorFireFactor(BoreLineSet carried, in BoreLineSite site, BoreLineRules rules = null)
+        {
+            rules ??= TunnelRules.Current.Lines;
+            return carried.Has(BoreLine.Gas) && UnderSidewalk(carried, site, rules).Has(BoreLine.Gas) ? 1.0 + rules.SidewalkGasRisk : 1.0;
+        }
+
+        /// <summary>
         /// The lines drawn in one bore of a tunnel: those that lie apart from the traffic in its service bore, the rest
-        /// in the first of the bores with traffic. In a box's gallery they lie behind the wall, and none is drawn.
+        /// in the first of the bores with traffic. In a box's gallery they lie behind the wall, and in the trench
+        /// under a sidewalk below the paving: neither is drawn.
         /// </summary>
         public static BoreLineSet DrawnIn(BoreLineSet carried, in BoreLineSite site, bool serviceBore, bool firstTrafficBore, BoreLineRules rules = null)
         {
             rules ??= TunnelRules.Current.Lines;
-            bool hasApart = Room(site, rules).Apart;
+            BoreLinePlaces places = Places(carried, site, rules);
             BoreLineSet drawn = BoreLineSet.None;
             foreach (BoreLine line in In(carried))
             {
-                bool apart = hasApart && MustBeApart(line, site.Use, rules);
+                if (places.Under.Has(line)) continue;
+                bool apart = places.Apart.Has(line);
                 if (serviceBore ? apart : !apart && firstTrafficBore) drawn |= Bit(line);
             }
 
@@ -469,11 +613,26 @@ namespace OpenSquare.Core.Underground
             return Math.Max(0, RoadCosts.Build(with, metres)[RoadCostItem.Utilities] - RoadCosts.Build(without, metres)[RoadCostItem.Utilities]);
         }
 
-        /// <summary>What laying the line in a standing tunnel costs, or taking it out: a share more, or a share, of <see cref="LayCents"/>.</summary>
-        public static long ChangeCents(CrossSection section, BoreLine line, bool on, double metres, BoreLineRules rules = null)
+        /// <summary>
+        /// How many times its price elsewhere a line costs to lay in the trench under a sidewalk: a gas main more
+        /// (<see cref="BoreLineRules.SidewalkGasFactor"/>), for the filled trench and its leak detection; any other line the same.
+        /// </summary>
+        public static double SidewalkFactor(BoreLine line, BoreLineRules rules = null) =>
+            line == BoreLine.Gas ? (rules ?? TunnelRules.Current.Lines).SidewalkGasFactor : 1.0;
+
+        /// <summary>What a line laid under a sidewalk when its tunnel is built costs more than <see cref="LayCents"/>; 0 for most lines.</summary>
+        public static long SidewalkExtraCents(CrossSection section, BoreLine line, double metres, BoreLineRules rules = null) =>
+            (long)Math.Round(LayCents(section, line, metres) * (SidewalkFactor(line, rules) - 1.0));
+
+        /// <summary>
+        /// What laying the line in a standing tunnel costs, or taking it out: a share more, or a share, of
+        /// <see cref="LayCents"/>; of that times <see cref="SidewalkFactor"/> where it lies under a sidewalk.
+        /// </summary>
+        public static long ChangeCents(CrossSection section, BoreLine line, bool on, double metres, BoreLineRules rules = null, bool underSidewalk = false)
         {
             rules ??= TunnelRules.Current.Lines;
-            return (long)Math.Round(LayCents(section, line, metres) * (on ? 1.0 + rules.LaterPremium : rules.RemovalShare));
+            double lay = LayCents(section, line, metres) * (underSidewalk ? SidewalkFactor(line, rules) : 1.0);
+            return (long)Math.Round(lay * (on ? 1.0 + rules.LaterPremium : rules.RemovalShare));
         }
 
         // ------------------------------------------------------------------ names

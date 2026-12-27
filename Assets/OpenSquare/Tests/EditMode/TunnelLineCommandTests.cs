@@ -118,7 +118,7 @@ namespace OpenSquare.Tests
         public void AStandingTunnelRefusesWhatItsBoresCannotCarry()
         {
             float3 at = BuildTunnel(RoadPresets.Get(RoadPresets.Default), out TunnelOperationsSystem.Tunnel tunnel);
-            BoreLineSite site = TunnelOperationsSystem.LineSite(tunnel);
+            BoreLineSite site = TunnelOperationsSystem.LineSite(Em, tunnel);
             foreach (BoreLine line in new[] { BoreLine.Gas, BoreLine.Transmission })
             {
                 string rule = BoreLines.RefusalToAdd(BoreLineSet.None, line, site, TunnelRules.Current.Lines);

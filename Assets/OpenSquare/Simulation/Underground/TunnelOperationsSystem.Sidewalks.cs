@@ -43,7 +43,8 @@ namespace OpenSquare.Simulation.Underground
         /// What giving a whole tunnel its road's sidewalks (<paramref name="keep"/>) or taking them out costs, and the
         /// days it is closed for it, half at a time where it can be. Taking them out rebuilds those strips of the road, at
         /// the road's own price for that; putting them in also widens the bores, at the dig method's price in the ground
-        /// there. Returns why it cannot be, in English for the UI to translate, or null.
+        /// there. They cannot be taken out while a gas main or a cable of the grid lies in the trench under them (#1745):
+        /// the lines are taken out first. Returns why it cannot be, in English for the UI to translate, or null.
         /// </summary>
         public static string PriceSidewalks(EntityManager em, Tunnel t, bool keep, TunnelRules rules, out long cents, out int days)
         {
@@ -74,6 +75,8 @@ namespace OpenSquare.Simulation.Underground
             if (!any) return Translations.Mark("This road has no sidewalks.");
             // TRANSLATORS: Why a tunnel's sidewalks cannot be changed: it has them, or has none, already
             if (changed <= 0f) return Translations.Mark("The tunnel is like that already.");
+            // What lies in the trenches under them would lie beside the traffic (#1745).
+            if (!keep && BoreLines.SidewalksNeeded(LinesUnderSidewalk(em, t)) is string lines) return lines;
 
             bool half = HalfOpen(em, t);
             var setUp = new HashSet<DigMethod>();

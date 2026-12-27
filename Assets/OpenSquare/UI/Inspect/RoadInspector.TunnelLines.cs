@@ -13,7 +13,7 @@ namespace OpenSquare.UI
     /// <summary>
     /// What a tunnel carries besides its traffic, on its card (#1745): one pictogram for each utility line, lit for those
     /// that run through it. A click lays a line in the standing tunnel or takes it out (<see cref="SetTunnelLineCommand"/>);
-    /// the name and the price are on the tooltip, or why it cannot be.
+    /// the name and the price are on the tooltip, or why it cannot be, and whether it lies under a sidewalk.
     /// </summary>
     public sealed partial class RoadInspector
     {
@@ -40,6 +40,8 @@ namespace OpenSquare.UI
                         ? Translations.T("{0}: runs through the tunnel. Take it out for {1}.", name, Cents(cents))
                         // TRANSLATORS: Tooltip of a utility line a tunnel could carry, on its card. {0} is the line, such as "Water main"; {1} is an amount of money
                         : Translations.T("{0}: lay it through the tunnel for {1}.", name, Cents(cents));
+                // In the trench under a sidewalk: said for the line that lies there, and for the one that would.
+                if (problem == null && TunnelOperationsSystem.LineUnderSidewalk(em, tunnel, line)) b.tooltip += " " + Translations.T(BoreLines.UnderSidewalkNote(line));
                 row.Add(b);
             }
 

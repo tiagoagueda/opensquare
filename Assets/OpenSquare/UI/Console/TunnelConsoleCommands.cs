@@ -438,11 +438,16 @@ namespace OpenSquare.UI
             {
                 var names = new System.Collections.Generic.List<string>();
                 foreach (BoreLine each in BoreLines.In(TunnelOperationsSystem.LinesOf(em, tunnel))) names.Add(Translations.T(BoreLines.Name(each)));
-                return names.Count == 0
+                string carries = names.Count == 0
                     // TRANSLATORS: Console output about the tunnel where the camera looks: no water main, cable or other utility line runs through it
                     ? Translations.T("The tunnel carries no utility lines.")
                     // TRANSLATORS: Console output about the tunnel where the camera looks. {0} is a list of utility lines, such as "Water main, Fibre"
                     : Translations.T("The tunnel carries: {0}.", string.Join(", ", names));
+                names.Clear();
+                foreach (BoreLine each in BoreLines.In(TunnelOperationsSystem.LinesUnderSidewalk(em, tunnel))) names.Add(Translations.T(BoreLines.Name(each)));
+                // TRANSLATORS: Console output about the tunnel where the camera looks, after the list of what it carries. {0} is a list of utility lines that lie in a trench under a sidewalk, such as "Gas main, Transmission cable"
+                if (names.Count > 0) carries += " " + Translations.T("Under the sidewalks: {0}.", string.Join(", ", names));
+                return carries;
             }
 
             string state = args.Length > 2 ? args[2].ToLowerInvariant() : null;
@@ -456,11 +461,12 @@ namespace OpenSquare.UI
             string problem = SetTunnelLineCommand.Check(em, tunnel, line, on, Core.GameSession.IsScenarioEditor, asState, out long cents);
             if (problem != null) return Translations.T(problem);
             CommandQueue.Enqueue(new SetTunnelLineCommand(tunnel.At, line, on) { AsState = asState });
-            return on
+            string where = TunnelOperationsSystem.LineUnderSidewalk(em, tunnel, line) ? " " + Translations.T(BoreLines.UnderSidewalkNote(line)) : string.Empty;
+            return (on
                 // TRANSLATORS: Console output about a utility line laid through a tunnel. {0} is the line, such as "Water main"; {1} is an amount of money
                 ? Translations.T("Laying it through the tunnel: {0}, for {1}.", Translations.T(BoreLines.Name(line)), Money(cents))
                 // TRANSLATORS: Console output about a utility line taken out of a tunnel. {0} is the line, such as "Water main"; {1} is an amount of money
-                : Translations.T("Taking it out of the tunnel: {0}, for {1}.", Translations.T(BoreLines.Name(line)), Money(cents));
+                : Translations.T("Taking it out of the tunnel: {0}, for {1}.", Translations.T(BoreLines.Name(line)), Money(cents))) + where;
         }
 
         static bool Shape(string word, ref TunnelShape shape)
