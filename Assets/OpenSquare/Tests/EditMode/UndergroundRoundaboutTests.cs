@@ -308,6 +308,33 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TakingACrossoverAwayLeavesTheWorksALineBeingLaidWaitsFor()
+        {
+            Assume.That(TwoTracks, Is.Not.Null);
+            Tunnel(new float3(-1500f, 0f, 0f), new float3(1500f, 0f, 0f), TwoTracks);
+            var build = new BuildTunnelCrossoverCommand(new float3(200f, 0f, 3f), TerraformContext.ScenarioEditor);
+            build.Apply(Em, 0);
+            Assert.That(build.Built, Is.True, build.Reason);
+            var arms = new List<Entity>();
+            foreach (NodeSegment s in Em.GetBuffer<NodeSegment>(build.Plan.Node, isReadOnly: true)) arms.Add(s.Segment);
+            Assert.That(arms.Count, Is.EqualTo(2));
+
+            // Works as the crossover's own on both arms. On the first a water main is being laid beside the track as well.
+            foreach (Entity arm in arms) Em.AddComponentData(arm, new RoadWorks { Kind = RoadWorksKind.Rebuild, StartMs = 0, Days = 30 });
+            RoadTunnel how = Em.GetComponentData<RoadTunnel>(arms[0]);
+            how.LinesPending = BoreLineSet.Water;
+            Em.SetComponentData(arms[0], how);
+            Assert.That(TunnelOperationsSystem.WorksOnLines(Em, arms[0]), Is.True);
+            Assert.That(TunnelOperationsSystem.WorksOnLines(Em, arms[1]), Is.False);
+
+            float3 at = Em.GetComponentData<RoadNode>(build.Plan.Node).Position;
+            Assert.That(RoadNetworkEditor.RemoveTunnelCrossover(Em, at, 0), Is.Not.EqualTo(Entity.Null));
+            Assert.That(TunnelLine.CrossoverAt(Em, build.Plan.Node, out _, out _), Is.False);
+            Assert.That(Em.HasComponent<RoadWorks>(arms[0]), Is.True, "the line's works go on");
+            Assert.That(Em.HasComponent<RoadWorks>(arms[1]), Is.False, "the crossover's own works stop");
+        }
+
+        [Test]
         public void TwoCrossoversKeepOneTrackOpenBetweenThem()
         {
             Assume.That(TwoTracks, Is.Not.Null);

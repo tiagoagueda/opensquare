@@ -513,18 +513,40 @@ namespace OpenSquare.Core.Underground
         /// Why a new tunnel cannot carry these lines, in English for the UI to translate, or null: a line that may not lie
         /// beside its traffic and has no space apart, or more cables or pipes than its bores have room for.
         /// </summary>
-        public static string Refusal(BoreLineSet lines, in BoreLineSite site, BoreLineRules rules = null) => Refusal(lines, lines, site, rules);
+        public static string Refusal(BoreLineSet lines, in BoreLineSite site, BoreLineRules rules = null) => Refusal(lines, lines, BoreLineSet.None, site, rules);
 
-        /// <summary>The same for one more line in a tunnel that stands: what it carries already is not judged, only counted.</summary>
-        public static string RefusalToAdd(BoreLineSet carried, BoreLine line, in BoreLineSite site, BoreLineRules rules = null) =>
-            carried.Has(line) ? null : Refusal(carried.With(line), BoreLineSet.None.With(line), site, rules);
+        /// <summary>
+        /// The same for one more line in a tunnel that stands: what it carries already is not judged, only counted.
+        /// But what has its place apart from the traffic keeps one (<see cref="Places"/> lays the widest first, so a
+        /// wide new line would take the service bore or the trench of a narrower one that lies there): the new line
+        /// is refused when it leaves such a line no place, whatever the order the lines were laid in.
+        /// </summary>
+        public static string RefusalToAdd(BoreLineSet carried, BoreLine line, in BoreLineSite site, BoreLineRules rules = null)
+        {
+            if (carried.Has(line)) return null;
+            rules ??= TunnelRules.Current.Lines;
+            BoreLinePlaces before = Places(carried, site, rules);
+            return Refusal(carried.With(line), BoreLineSet.None.With(line), before.Apart | before.Under, site, rules);
+        }
 
-        static string Refusal(BoreLineSet lines, BoreLineSet judged, in BoreLineSite site, BoreLineRules rules)
+        /// <summary>
+        /// <paramref name="judged"/> are the lines asked for: each needs its place, and their kind (cables, pipes) its
+        /// room. <paramref name="kept"/> are lines that lie apart from the traffic now and may not lose their place
+        /// to them.
+        /// </summary>
+        static string Refusal(BoreLineSet lines, BoreLineSet judged, BoreLineSet kept, in BoreLineSite site, BoreLineRules rules)
         {
             rules ??= TunnelRules.Current.Lines;
             BoreLineRoom room = Room(site, rules);
             BoreLinePlaces places = Places(lines, site, rules);
             BoreLineSet placed = places.Apart | places.Under;
+            bool judgesCables = false, judgesPipes = false;
+            foreach (BoreLine line in In(judged))
+            {
+                judgesCables |= !IsPipe(line);
+                judgesPipes |= IsPipe(line);
+            }
+
             float cables = 0f, pipes = 0f;
             bool cableWithoutPlace = false, pipeWithoutPlace = false;
             foreach (BoreLine line in In(lines))
@@ -534,6 +556,12 @@ namespace OpenSquare.Core.Underground
                     if (!room.Apart && !room.Under) return ApartText(line, rules.Apart(line));
                     cableWithoutPlace |= !IsPipe(line);
                     pipeWithoutPlace |= IsPipe(line);
+                }
+                else if (kept.Has(line) && !placed.Has(line))
+                {
+                    // Pushed out by what is asked for: there is no room for that, by its kind.
+                    cableWithoutPlace |= judgesCables;
+                    pipeWithoutPlace |= judgesPipes;
                 }
 
                 // Under a sidewalk a line takes none of the bores' room. One with no place apart that is not judged lies in the bore.
@@ -549,13 +577,6 @@ namespace OpenSquare.Core.Underground
             }
 
             const float slack = 1e-3f;
-            bool judgesCables = false, judgesPipes = false;
-            foreach (BoreLine line in In(judged))
-            {
-                judgesCables |= !IsPipe(line);
-                judgesPipes |= IsPipe(line);
-            }
-
             if (cableWithoutPlace || (judgesCables && cables > room.Cables + room.ApartCables + slack))
             {
                 // TRANSLATORS: Why a tunnel cannot be built with, or be given, the utility lines chosen for it. Shown in the road tool's hint and on the tunnel's card

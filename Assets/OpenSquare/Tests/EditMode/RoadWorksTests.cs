@@ -118,6 +118,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ChangingTheConstructionSpeedMovesTheAllDayPartOfNightWorksWithTheRebuild()
+        {
+            // A rebuild of ten days that night works of 21 nights joined: closed all day for the ten, at night only after.
+            Entity road = Street(TerraformContext.ScenarioEditor);
+            long day = GameCalendar.MsPerDay, hour = GameCalendar.MsPerHour;
+            Em.AddComponentData(road, new RoadWorks { Kind = RoadWorksKind.Rebuild, StartMs = Start, Days = 31, NightFrom = 22 * 60, NightTo = 5 * 60, DayUntilMs = Start + 10 * day });
+
+            // A fifth of the time: seven days in all, two of them all day. At noon of the third day the road is open.
+            new Commands.SetConstructionSpeedCommand(ConstructionSpeed.Brisk).Apply(Em, 0);
+            RoadWorks works = Em.GetComponentData<RoadWorks>(road);
+            Assert.That((works.StartMs, works.Days), Is.EqualTo((Start, 7)));
+            Assert.That(works.DayUntilMs, Is.EqualTo(Start + 2 * day), "it moves with the works");
+            Assert.That(works.OpenAt(Start + day + 4 * hour, true), Is.False, "noon of the second day: the rebuild");
+            Assert.That(works.OpenAt(Start + 2 * day + 4 * hour, true), Is.True, "noon of the third: night works");
+            Assert.That(works.OpenAt(Start + 2 * day + 15 * hour, true), Is.False, "eleven at night");
+
+            // And back: the rebuild's part is ten days again.
+            new Commands.SetConstructionSpeedCommand(ConstructionSpeed.Realistic).Apply(Em, 0);
+            works = Em.GetComponentData<RoadWorks>(road);
+            Assert.That(works.DayUntilMs, Is.EqualTo(Start + 10 * day));
+            Assert.That(works.DayUntilMs, Is.LessThan(works.EndMs));
+            Assert.That(works.OpenAt(Start + 9 * day + 4 * hour, true), Is.False, "the rebuild is still running");
+
+            // Works that close the road all day have no such time, and none is made up.
+            Em.SetComponentData(road, new RoadWorks { Kind = RoadWorksKind.Rebuild, StartMs = Start, Days = 10 });
+            new Commands.SetConstructionSpeedCommand(ConstructionSpeed.Brisk).Apply(Em, 0);
+            Assert.That(Em.GetComponentData<RoadWorks>(road).DayUntilMs, Is.EqualTo(0));
+        }
+
+        [Test]
         public void TheConstructionSpeedIsSavedAndOlderSavesAreRealistic()
         {
             GameSetup.Current = new GameSetup { ConstructionSpeed = ConstructionSpeed.Brisk };

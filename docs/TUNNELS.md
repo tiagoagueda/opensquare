@@ -488,6 +488,20 @@ these rules, or under other rules, keeps what it carries; only what is added
 is judged, and what is there counts against the room. The same holds for a
 line laid under a road in a tunnel with the utility tool or the lane editor.
 
+A line that lies apart from the traffic keeps its place. Where the lines lie
+is worked out from what the tunnel carries, the widest first
+(`BoreLines.Places`), so a wide line added later would take the service bore
+or the trench of a narrower one, which would then lie beside the traffic.
+`BoreLines.RefusalToAdd` refuses the new line when it leaves such a line no
+place, with the same words as for no room: the 220 kV cable (0.9 m) is
+refused in a railway tunnel whose service bore (1 m for cables) holds the
+60 kV cable (0.45 m), and in a road tunnel whose one 1.2 m trench holds the
+gas main. So the order the lines are laid in does not matter: the 60 kV
+cable after the 220 kV cable is refused too, and so is a new tunnel with
+both. Where there is a second place the new line is laid and the other
+moves there (a gas main from the left trench to the right). A line that had
+no place before, in a tunnel from before the rules, is not judged.
+
 ### Prices
 
 A line costs by its length what the same line costs under a road
@@ -534,7 +548,11 @@ shows "Closed for works: 3 days left." and `tunnel` lists it.
   (`ConstructionSpeeds.NowDays` in `PriceLine`: a fifth at brisk, a
   fiftieth at fast, a day at least), in the service bore and at night too,
   and the card and the console show the days at that speed. Works under
-  way keep their days when the speed is changed.
+  way keep their days when the speed is changed. Only where they joined
+  works that do follow a change of speed (a rebuilt lane, a hall, a
+  crossover: road works of the kind rebuild) do they follow it with those,
+  and the time up to which the tunnel is closed all day
+  (`RoadWorks.DayUntilMs`) moves with them (`SetConstructionSpeedCommand`).
 - **Taking a line out** is works too, a third as long
   (`removal_days_share`), one day at least: 1 day for that fibre, 3 for the
   water main.
@@ -1181,7 +1199,7 @@ A ramp that leaves or joins a tunnel at less than 30° gets a cavern that widens
 - `BuildTunnelCrossoverCommand(point)` lays a scissors crossover in a railway tunnel with two tracks. Twin bores get a cavern between them (a box when they were dug from the surface); two tracks in one bore need none. Both tracks are closed while the switches go in. The line's owner pays.
 - `TunnelLine.Of(em, segments)` reads a tunnel's crossovers; `KeepsOneOpen(at, out from, out to)` says between which two one track stays open while the other is closed.
 - Turnouts for a branch are the ordinary track junctions; below ground they get the same flared cavern as slip roads.
-- Undo as for roundabouts; the tunnel stays cut in two where the crossover was.
+- Undo as for roundabouts; the tunnel stays cut in two where the crossover was. The works that were laying it stop, unless they have become works on the tunnel's utility lines too (night works, or works a line being laid beside the track waits for, `TunnelOperationsSystem.WorksOnLines`): those are left to run (#1745).
 
 ### Ordinary junctions
 
@@ -1274,7 +1292,7 @@ The leaves of both kinds slide with the doors of the train at their edge, above 
 
 Each station can lie below ground, at least as deep as its hall and the ground over it need, at most 60 m. The hall holds both beams and both platforms; stairs and a lift come up in a small building and are priced as two exit shafts. End stations of a suspended monorail stay above ground, as its trains turn on a loop beyond them. Between a station below ground and the next the beam runs straight unless a dive is asked for.
 
-A stop or a pair of rescue platforms can be undone within the undo minute, for its builder only, unless a line calls there by then.
+A stop or a pair of rescue platforms can be undone within the undo minute, for its builder only, unless a line calls there by then. Its works stop with it. But where a utility line was ordered through the tunnel in that minute, its works joined the hall's, and they are left to run for all their days (`TunnelOperationsSystem.WorksOnLines`, #1745): taken away, the line would join its network on that piece at once while the rest of the tunnel is still closed for it.
 
 ## Over the years (#1679)
 
