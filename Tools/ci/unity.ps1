@@ -44,7 +44,35 @@ if (-not (Test-Path $editor)) {
 
 New-Item -ItemType Directory -Force -Path 'Logs' | Out-Null
 
+# Unity writes down which assemblies it compiled only when it is done. One that was killed on the way (a cancelled
+# run) leaves new assemblies with an old record, and a later run may then take an old OpenSquare.Core for the new one
+# (issue #1740). So a mark stays in Library while Unity runs, and what a killed Unity compiled is thrown away.
+$mark = Join-Path $root 'Library\ci-unity-running'
+
+# False while the Unity that left the mark still runs: the mark is its own then.
+function Clear-HalfCompiled {
+    if (-not (Test-Path $mark)) { return $true }
+    $id = 0
+    if ([int]::TryParse("$(Get-Content $mark -TotalCount 1)", [ref]$id)) {
+        $running = Get-Process -Id $id -ErrorAction SilentlyContinue
+        # Still at work on this project: Unity itself refuses to open it twice.
+        if ($running -and $running.ProcessName -eq [IO.Path]::GetFileNameWithoutExtension($editor)) { return $false }
+    }
+    Write-Host 'An earlier Unity did not end by itself: all scripts are compiled again.'
+    foreach ($folder in 'Library\Bee', 'Library\ScriptAssemblies') {
+        $path = Join-Path $root $folder
+        if (Test-Path $path) { Remove-Item -Recurse -Force $path }
+    }
+    Remove-Item -Force $mark
+    return $true
+}
+
 function Invoke-Unity([string]$log, [string[]]$unityArgs) {
+    $marks = Clear-HalfCompiled
+    if ($marks) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $mark) | Out-Null
+        Set-Content $mark 'starting'
+    }
     Write-Host "Unity ${version}: $($unityArgs -join ' ')"
     # -timestamps: each log line starts with the time, so the log says where a slow run's time went (issue #1301).
     $all = @('-batchmode', '-nographics', '-timestamps', '-projectPath', $root, '-logFile', $log) + $unityArgs |
@@ -54,7 +82,10 @@ function Invoke-Unity([string]$log, [string[]]$unityArgs) {
     # No -NoNewWindow either: those processes would inherit the job's output, and the runner waits until that closes.
     $p = Start-Process -FilePath $editor -ArgumentList $all -PassThru
     $null = $p.Handle # without it, Windows PowerShell 5.1 forgets the exit code
+    if ($marks) { Set-Content $mark $p.Id }
     $p.WaitForExit()
+    # 0 is success, 2 failed tests, 3 a run that could not start. Any other may be a crash or a kill (which gives 1).
+    if ($marks -and $p.ExitCode -in 0, 2, 3) { Remove-Item -Force $mark }
     if ($p.ExitCode -ne 0) {
         Write-Host "Unity exited with $($p.ExitCode). Last lines of ${log}:"
         Get-Content $log -Tail 60 -ErrorAction SilentlyContinue | Out-Host
