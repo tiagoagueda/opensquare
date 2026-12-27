@@ -172,7 +172,6 @@ namespace OpenSquare.Simulation.Freight
             if (tracks.Count == 0) return null;
             Entity terminal = NewTerminal(em, 0);
             var parts = new List<(Entity, long)>();
-            FreightPlaceRules rules = FreightPlaceRules.Current;
             foreach (PresetOffer.Part part in offer.Parts)
             {
                 DeclaredPart p = part.Declared;
@@ -186,7 +185,7 @@ namespace OpenSquare.Simulation.Freight
                     if (p.Track == 0) place = new LoadingPlace { Host = LoadingHost.Ground, Centre = Round(centre), Size = Round(size), Yaw = yaw };
                     else if (!offer.Ground.Beside(em, p, offer.DeclaredTracks[p.Track - 1], out place)) continue;
                     place.Kind = p.Place;
-                    place.Flags = FreightQueries.ReadyMade(rules.FlagsOf(p.Place));
+                    place.Flags = part.Flags;
                     place.Product = p.Product;
                     place.Terminal = terminal;
                     place.ValueCents = part.ValueCents;
@@ -204,7 +203,7 @@ namespace OpenSquare.Simulation.Freight
                 {
                     e = AddStorage(em, new FreightStorage
                     {
-                        Kind = p.Store, Flags = FreightQueries.ReadyMade(rules.FlagsOf(p.Store)), Product = p.Product, Terminal = terminal, Centre = centre, Size = size, Yaw = yaw, Step = p.Size,
+                        Kind = p.Store, Flags = part.Flags, Product = p.Product, Terminal = terminal, Centre = centre, Size = size, Yaw = yaw, Step = p.Size,
                         ValueCents = part.ValueCents, PaidCents = cents,
                     });
                 }

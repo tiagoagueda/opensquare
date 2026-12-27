@@ -688,7 +688,7 @@ service and acts only through commands:
 | Network diagram (the network button, #675) | Opens the lines as a metro map (see "Network diagram") |
 | Line | Number badge; colour (each click the next of the palette); loop or there and back; operator (municipal company, gross or net concession); close |
 | Name and colour | The line's name (Rename; empty takes it off), the palette's colours, and any colour typed as #RRGGBB or #RGB (Set colour). Monorails, ferries, cable cars, funiculars and helicopter shuttles have the same row |
-| Other lines (issues #613, #828) | Ferry, cable car (and ski lift), funicular and helicopter shuttle lines have a chip each: type, colour, show it on the map, close it, and its figures, refreshed each second (ferry: piers, vessels, how often they sail now, riders, cars and fares; cable car: stations, towers, capacity, riders, fares, whether a ski lift runs; funicular: track, climb, capacity, yesterday's riders, fares and costs; helicopter: the last day's flights, passengers, fares and costs, and its totals). A ferry also has the timetable editor (periods 5 minutes or more apart) and "Back to the standard timetable" (`UI/Hud/LinesPanel.Others.cs`) |
+| Other lines (issues #613, #828) | Ferry, cable car (and ski lift), funicular and helicopter shuttle lines have a chip each: type, colour, show it on the map, close it, and its figures, refreshed each second (ferry: piers, vessels, how often they sail now, riders, cars and fares; cable car: stations, towers, capacity, riders, fares, whether a ski lift runs; funicular: track, climb, capacity, yesterday's riders, fares and costs; helicopter: the last day's flights, passengers, fares and costs, its totals, and a warning when the town has grown round its pad). A ferry also has the timetable editor (periods 5 minutes or more apart) and "Back to the standard timetable" (`UI/Hud/LinesPanel.Others.cs`) |
 | Fleet (the bus button; again for the lines) | The municipal company's vehicles (for a concessionaire's player their company's, with a button per fleet when they run several, issue #1412) by type: owned, in service and idle (spares, workshop, age, condition, past their life and worth in the tooltip); buy one, sell an idle one, sell the oldest (a line that loses one buys a new one), sell all past their service life; what replaces each type's worn vehicles (see "Replacing worn vehicles"); and the other types on sale, to buy ahead, with the builds for the gauges of the lines you have (a 1,450 mm low-floor tram where a line has that track, marked with its gauge, #1344) (`UI/Hud/LinesPanel.Fleet.cs`, `UI/Hud/LinesPanel.Builds.cs`, `Core/Transit/FleetSummary.cs`) |
 | Vehicle | A card per vehicle of the line's mode: length, electric, places, fleet needed, yearly cost, CO₂ (tonnes a year), and a battery figure when the range needs more vehicles. The chosen one is lit |
 | Buses | Fewer, the number running, more; what the timetable needs at peak (a warning when fewer run); the round in minutes |
@@ -5386,9 +5386,13 @@ what it holds of each kind, its trains and wagons, its posts and its bill.
 `FreightQueries.CheckPreset`). The same two yards at true size (`preset` in
 their type), put down in one go: every part is checked and priced as if drawn,
 and one that is refused refuses the whole. Parts of a kind the ruleset does not
-enable are left out. Its racks and tanks have their zones (below), also towards each
-other; none of its parts is marked for dangerous goods, which the player asks for by
-drawing one. It is a terminal of its own even beside another, and
+enable are left out. Every part that can have a mark has it, that for dangerous goods
+too (#1728, `PresetMarks`), and keeps the distances of a marked part drawn by hand
+(below), also towards the others: the tool shows the lines round them and the refusal
+before the click. With the goods of the base game all parts have the mark. Where a mod
+adds packaged dangerous goods, a part that would then stand too near its own neighbours
+goes without: the sheds beside their docks and, at the goods shed, the container pad
+across the track. Terminals that stand already keep the marks they have. It is a terminal of its own even beside another, and
 one undo takes it all back at its full price. The way to the line is not part of
 it or of its price: the player joins its tracks and pays for the points
 (`SetTerminalConnectionCommand`, or the next place drawn beside a track), and it
@@ -5457,6 +5461,16 @@ rack never has one.
   imported street is refused under the limit, and so is a landmark put down or moved
   by hand or proposed at its real place; those a new game places are not asked. The
   ground a landmark levels stays as it is under a terminal's parts.
+- **Passenger platforms** (#1728) keep the same distances as buildings, whichever is
+  drawn second (`PlatformZone`, `FreightZones.PlatformJudgement`): a drawn platform,
+  an island's two faces, a platform reshaped and a ready-made station's are refused
+  under the limit and warned about under the better distance, and so is a dangerous
+  part drawn near a platform. One on a viaduct or under the ground follows the rule
+  of roads: it passes 4.5 m or more over or under the goods' ground. A platform or a
+  part reshaped may stay as near as it was. Landmarks' own platforms, those an old
+  station is converted to, a monorail's (its station counts as a building) and the
+  stops of trams and buses in the street are not asked. An undo that puts a part
+  back does not ask about platforms: an older city may have them nearer.
 - **From each other** places and stores keep what the segregation table asks for
   their classes, and food keeps away from poison. Only a rack and a tank of the same
   terminal and the same product may touch; two racks, two tanks or another
@@ -5464,13 +5478,19 @@ rack never has one.
   (`FreightQueries.CheckPlatform`).
 - **Others' dangerous sites** count for a part being drawn, whoever owns them: the
   tank farms and jetties of ports and the fuel farms and fuel racks of airports. A
-  new one of these near a goods terminal is refused too. Among themselves, and
-  towards buildings and roads, ports and airports have only their own rules.
+  new one of these near a goods terminal is refused too. Among themselves ports and
+  airports have only their own rules, and ports also towards buildings and roads.
+- **Airport fuel** (#1728). A fuel farm or fuel rack keeps the 7.6 m to the city's
+  buildings and public roads as a terminal's tank does, whichever comes second
+  (`FreightZones.FuelRefusal`, `FreightQueries.AirportFuel`). Its own airport's
+  buildings and apron roads do not count, nor does the station in its terminal. An
+  older city may have them nearer: they stay, and an undo, a road put back as it was
+  and a city import are not asked about airport fuel at all.
 - **What stands is not asked again.** A converted yard's parts are spared among
   themselves and keep what stands beside them, but have a zone towards what comes. A
-  house whose plot reaches inside the limit is not pulled down for a bigger one, which
-  might not be allowed there; one already coming down may be rebuilt as near as it
-  stood. A road no wider stays, and
+  house near them is pulled down for a bigger one only if that has room no nearer than
+  the old one stood, or outside the limit (`RedevelopmentSystem.Room`, `BuildingRoom`;
+  docs/design/LAND.md). A road no wider stays, and
   a part resized is judged only against what it was not too near to already. An undo
   asks only for the limit, and only of what is not a converted yard's, whether it
   puts back a part, a road or a building (`FreightZones.PuttingBack`).
@@ -6751,7 +6771,8 @@ timetable and are not drawn.
   is refused where a pad's rules say so: a craft longer than the pad (`diameter_m` of
   the type against the pad's D, 13 m for the old pads), a craft that cannot fly
   performance class 1 (`class1 = false`) at a rooftop or congested pad where the
-  region's rule refuses it, and a pad's busy hour past 12 movements (6 warns). A type
+  region's rule refuses it (a line that was there before the town grew round its
+  pad flies on, with a warning, #1728), and a pad's busy hour past 12 movements (6 warns). A type
   that gives no `diameter_m` fits any pad; the old pads and the base game's types
   are unchanged. Heliports and vertiports can also be built from parts.
 
@@ -6805,7 +6826,8 @@ timetable and are not drawn.
   the mean).
 - **The line tool's preview**: the way it would fly is drawn on the map
   (`PathToolSpec.Overlay`), and the quote says whether it goes round by a
-  corridor or over at a height, or why it is refused.
+  corridor or over at a height, or why it is refused, by the pads' own rules
+  too (`HeliLineSet.Refusal`, which the command asks as well).
 
 - **Corridors the player draws**: "Helicopter flight corridor" in the buses
   menu (click the line, Enter draws it; `AddHeliCorridorCommand`, permission

@@ -114,14 +114,14 @@ namespace OpenSquare.Simulation.Zoning
                 float2 c = b.Footprint.Centre;
                 int quality = broadband == null ? 1000 : broadband.FactorPermille(c.x, c.y, DevelopmentSystem.BroadbandSensitivity(zone), expected);
                 if (roll >= Redevelopment.UpperChance(demand, land, quality) * ChanceScale) continue;
-                // Beside dangerous goods (#1363) the bigger building could be refused once the old one is down, and the plot stay empty: what stands there stays.
-                if (Freight.FreightZones.BuildingRefusal(em, b.Plot) != null) continue;
 
                 // Only now work out what the zone would let a developer put up there.
                 layout ??= PlotService.Get(em, map);
                 Plot plot = PlotOf(layout, b, zoneValue);
+                // Beside dangerous goods (#1363) only where it comes no nearer than what stands there (#1728): with no such room the plot would stay empty, so that stays.
+                if (!Room(em, plot, zone, b.Footprint, out Rect2? within)) continue;
                 Random estimate = SimRandom.ForEntity(clock.WorldSeed, EstimateStream, clock.Tick, (int)(plot.Key ^ (plot.Key >> 32)));
-                if (!BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref estimate, out Building bigger, true)) continue;
+                if (!BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref estimate, out Building bigger, true, within)) continue;
                 var weighed = new RedevelopmentCase
                 {
                     FloorArea = b.FloorArea,
@@ -192,19 +192,33 @@ namespace OpenSquare.Simulation.Zoning
         }
 
         /// <summary>
+        /// Where on its plot a building may take the place of one that stood at <paramref name="stood"/>, beside dangerous
+        /// goods: no nearer than that was, or outside their distance (#1728). Null for the whole plot; false when nowhere.
+        /// </summary>
+        internal static bool Room(EntityManager em, in Plot plot, ZoneRules zone, Rect2 stood, out Rect2? within)
+        {
+            within = null;
+            if (Freight.FreightZones.BuildingRefusal(em, plot.Area) == null) return true;
+            if (zone == null || !BuildingRoom.Largest(BuildingGenerator.Buildable(plot, zone), stood, BuildingGenerator.MinSide,
+                    r => Freight.FreightZones.BuildingRefusal(em, r, stood) == null, out Rect2 room)) return false;
+            within = room;
+            return true;
+        }
+
+        /// <summary>
         /// The building a redevelopment puts up: a package model that fits and
         /// is worth the trouble (<see cref="Redevelopment.MinGain"/> times what
         /// it replaces), else the biggest the zone's rules allow (a few tries,
-        /// as footprints vary: the first worth it, or the biggest).
+        /// as footprints vary: the first worth it, or the biggest). Both on the part of the plot it has (<see cref="Room"/>).
         /// </summary>
         public static bool Bigger(in Plot plot, ZoneRules zone, IReadOnlyList<Core.Assets.CatalogAsset> growables, float replacesFloorArea,
-            ref Random random, out Building building)
+            ref Random random, out Building building, Rect2? within = null)
         {
             building = default;
             if (zone == null) return false;
             float worth = replacesFloorArea * Redevelopment.MinGain;
             if (growables != null && PackBuildings.TryPick(plot, zone, ZoneCatalog.Construction, growables, ref random, out Building model) &&
-                model.FloorArea >= worth)
+                model.FloorArea >= worth && (!within.HasValue || BuildingRoom.Holds(within.Value, model.Footprint)))
             {
                 building = model;
                 return true;
@@ -213,7 +227,7 @@ namespace OpenSquare.Simulation.Zoning
             bool any = false;
             for (int attempt = 0; attempt < 4; attempt++)
             {
-                if (!BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref random, out Building b, true)) continue;
+                if (!BuildingGenerator.TryGenerate(plot, zone, ZoneCatalog.Construction, ref random, out Building b, true, within)) continue;
                 if (!any || b.FloorArea > building.FloorArea)
                 {
                     building = b;

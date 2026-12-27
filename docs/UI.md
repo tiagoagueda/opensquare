@@ -628,7 +628,8 @@ older city stays.
   building in hand, and not those that paint speed limits, lorry routes or
   low-traffic neighbourhoods, `HudTool.PutsUpBuildings`), lines on the ground run round
   the sites of dangerous goods: amber at the distance to keep, red at the least
-  one, one line round zones that meet. Round the part in hand run its own. With a
+  one, one line round zones that meet. Round the part in hand run its own, and round
+  each part of a ready-made terminal that can hold dangerous goods. With a
   part in hand the lines round the others are at the distances to that part: more
   than usual where their classes keep apart, one red line where the least is also
   the one to keep, none between a rack and a tank for one product in one terminal.
@@ -3095,7 +3096,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `expect-zone point zone` | Land within 60 m of the point is zoned that way (`residential_low`, `commercial`, `industrial_heavy`...): what a strip or brush click did |
 | `lines` | Each transport line: its vehicles and how many are on the move; since the game was opened, departures from its termini, stop calls and km run on its track (not the day's figures, which start again every midnight: two minutes of movement in a new game, #1332); its headway now, or that there is no service at this hour; and whether it is suspended: to see that lines really run |
 | `economy` | The economy in one line: firms by industry and who works there, the premises firms wanted and did not find, and the demand developers build to (with the full-demand cheat: full, with no limit) |
-| `plots <point> [radius]` | The plots within the radius (150 m if left out) by zone, how many are built and free, and for a few free ones each part of a developer's daily chance and whether the ground is too steep; to see why nothing grows on zoned land. Never fails |
+| `plots <point> [radius]` | The plots within the radius (150 m if left out) by zone, how many are built and free, and for a few free ones each part of a developer's daily chance, whether the ground is too steep and whether it is inside an airport; to see why nothing grows on zoned land. Never fails |
 | `asks` | The city's proposals (a loan, a fee, a line) and where each stands, and the requests to the state (asked, accepted, building, built, refused), with the state's money left this year |
 | `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
 | `fill x z [radius]` | The fill cheat (#879, `cheat.FillBuildings` on the new-game page): the buildings within the radius (50 m) get their households and workers now, as the building card's button does |

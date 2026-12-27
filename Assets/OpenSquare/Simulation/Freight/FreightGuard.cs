@@ -124,7 +124,7 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>The same for a deck built of several segments.</summary>
         public static string SectionRefusal(EntityManager em, IReadOnlyList<Entity> segments, CrossSection to)
         {
-            if (segments == null || !FreightQueries.Any(em)) return null;
+            if (segments == null || !FreightZones.HasDanger(em)) return null;
             foreach (Entity segment in segments)
             {
                 if (SectionRefusal(em, segment, to) is string reason) return reason;

@@ -218,7 +218,8 @@ dense cell of the town, which `AddHeliLineCommand` reads from the helicopters' a
 a craft that cannot fly performance class 1 (`HelicopterServiceType.Class1`, a twin or
 a multi-motor electric craft; `class1 = true` in `helicopters.toml`) is refused
 (`heliport.class1 = 2`), only warned (1) or not asked (0). The EU and the UK refuse; the
-US warns (see the region example below). A craft longer than the pad's D
+US warns (see the region example below). This is asked of a new line; one that is there flies
+on when the town grows round its pad ("Congested pads" below, #1728). A craft longer than the pad's D
 (`HelicopterServiceType.DiameterM`) is refused.
 
 **Movements** (AH3): a shuttle line is a take-off and a landing a headway at each end
@@ -319,10 +320,13 @@ helicopter. A pad on a slope is levelled on a deck.
 
 **Congested pads** are looked at once a day (`HeliShuttleSystem`,
 `HeliportBook.RefreshCongested`) and again when a line is opened: a pad the town has grown
-round becomes congested, and one it left stops being so. Where class 1 is refused, a line
-whose helicopters cannot fly it stops flying until it may again; `heli` says why
-(`HeliLineSet.GroundedReason`). A line of an older save to a rooftop outside such an area flies on
-(`HeliportReview.Grounds`), and `heli pads` marks the congested ones.
+round becomes congested, and one it left stops being so. Where class 1 is refused, no new
+line whose helicopters cannot fly it may use the pad, but a line that is there flies on (#1728).
+The player is told once, the day the pad becomes congested (`HeliLineSet.Outgrown`), and the
+line's figures, the pad's card and `heli` say so as long as it lasts (`HeliLineSet.OutgrownWarning`).
+A line that an older save has stopped for this flies again from the next day, without a notice.
+A rooftop outside such an area warns of nothing (`HeliportReview.Outgrown`), and `heli pads`
+marks the congested ones.
 
 ### Parts
 
@@ -966,7 +970,11 @@ and `fuel.public_distance_m` (100 m; the US asks 30.5 m) from the terminal
 (warns). `AirportFuelSurroundings.Check` looks at the map round the farm (issue
 #1442): homes, and public places (shops, service buildings, stations), within
 `fuel.public_distance_m`, and surface roads and railways within
-`fuel.road_distance_m`. It warns, naming the nearest of each: in the tool before the
+`fuel.road_distance_m`. Both only warn; the limit is the 7.6 m (`dangerous_zone` in `freight_places`) that
+dangerous goods keep everywhere (#1728, docs/TRANSIT.md "Dangerous goods"): a new fuel farm or rack is refused
+nearer to a building or a public road than that, and so is a building or a road nearer to it, but not the
+airport's own buildings, its apron roads and the station in its terminal. What stands is not asked again. The
+check of the surroundings warns, naming the nearest of each: in the tool before the
 farm is built and in `airport check`.
 
 **The farm drawn** — the farm's model (three tanks, pump house and tanker
@@ -1123,8 +1131,20 @@ landside ones, car parks, truck docks and lorry yards included. An old airport
 takes what the parts it would become take. What lies under the ground (rail
 hubs, walkway tunnels, fuel pipes), what planes may roll over (windsocks,
 landing aids, lights) and the kerb take none. The rest inside the outline
-(`AirportLayout.Area`) is empty, and roads may cross it (docs/ROADS.md,
-"Airports").
+(`AirportLayout.Area`) is empty. A city road may cross that, and the aprons,
+stands, apron roads, lorry yards, de-icing pads and car parks of one level;
+only the runways with their strips, the taxiways and the buildings stop it
+(`TakenGround.StopsRoads`, issue #1728; docs/ROADS.md, "Airports").
+
+Nothing new grows on zoned land inside an airport's grounds, from the day it
+is ordered (issue #1728): the outline, and the footprints of what stands
+outside it (car parks, hotels, truck docks, radars), `Airport.GroundsMeet`. A
+plot partly inside counts. An old airport has its grounds too; heliports and
+seaplane bases standing alone have none. What stands there stays, and may be
+redeveloped as elsewhere. The land may still be zoned: the zoning tool
+outlines such free plots in red, and the card by the cursor says "Nothing new
+is built inside an airport's grounds." A dam's new village is refused with
+the same words where any of its land would lie there.
 
 A new airport needs its whole outline free. One that stands is asked only
 about what is added (`AirportEditor.CheckSite` with the airport itself): the
@@ -1545,7 +1565,10 @@ airport's land, as many as 85 % of the rooms take, and spend their days in
 town as the city's hotel guests do (`AirportHotels`, `Tourism.PlanDays`):
 sights, meals, shops and events, counted among the tourists. They come and leave by
 plane. The parties are drawn again from the seed and the day, so nothing is
-saved. Their room price is the hotel firm's and pays the city no tax yet.
+saved. They pay the city's tourist tax as the guests of its other hotels do
+(#1728, [ECONOMY.md](ECONOMY.md) "Hotels and tourism"): each night they sleep there,
+a room a party at the world price of a night, which a city hotel opens with; these
+hotels are no firms with a price of their own. What the rooms earn is the hotel's.
 
 **Staff by employer** (#1452). `airport staff` and a row of the submenu, there
 with any airport tool in hand as the inside view's is, show the posts of the airport in view by employer, with an icon and
@@ -1769,9 +1792,10 @@ places come from `AirportCargo.LoadingPlaces`, in the freight terminals' terms
 **The trade** (`AirFreightBook`, set by the traffic as the city runs) is in
 [ECONOMY.md](ECONOMY.md), "Air cargo": which goods fly, what each room takes, the
 lorries to the truck docks and what happens to goods whose plane, room or airport
-goes. A day in `UseOf` counts what went through the sheds, the little that left by
-road after 3 days without a plane with it. The airport earns `AirCargoCharges`:
-rent and handling, `tariff:airport_cargo`, or the concession's fee on them.
+goes. A day in `UseOf` counts what went through the sheds, since that is what fills
+them: the little that left by road after 3 days without a plane is in it, and by
+itself in `ByRoadKg`; `FlownKgPerDay` is without it. The airport earns `AirCargoCharges`:
+rent, and handling on what flew (#1728), `tariff:airport_cargo`, or the concession's fee on them.
 
 ### Noise, curfews and zoning (issue #1422)
 

@@ -692,7 +692,7 @@ namespace OpenSquare.Simulation.Roads
             bool separate = mode.Elevates() || mode.Tunnels();
             if (plan.Valid && (Stations.PlatformGuard.CrossingRefusal(em, curve, start.y, end.y, separate) ??
                                Freight.FreightGuard.CrossingRefusal(em, curve, start.y, end.y, separate, section) ??
-                               (section.Network == TrackNetwork.Road ? Freight.FreightZones.RoadRefusal(em, curve, start.y, end.y, separate, section.HalfWidth) : null)) is string across)
+                               (section.Network == TrackNetwork.Road ? Freight.FreightZones.RoadRefusal(em, curve, start.y, end.y, separate, section.HalfWidth, s_AsItStood || ImportsAsMapped) : null)) is string across)
             {
                 plan.Issue = RoadPlan.Problem.Platform;
                 plan.PlatformReason = across;

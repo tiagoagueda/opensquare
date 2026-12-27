@@ -408,7 +408,7 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// The class 1 rule at a pad (decision AH2): a craft that cannot fly performance class 1 at an elevated or
         /// congested pad is refused or warned of as the region says; null when it may fly there. Asked of a new
-        /// line, and every day of the lines there are, since the town grows round a pad (issue #1444).
+        /// line; those there are fly on when the town grows round a pad (<see cref="Outgrown"/>).
         /// </summary>
         public static AirportFinding? Class1Finding(in HeliPad pad, HelicopterServiceType type, HeliportRules rules = null)
         {
@@ -419,10 +419,11 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>
-        /// Whether the class 1 rule stops a line that is there from flying to a pad: only while the pad is in a
-        /// congested area. A rooftop was one when the line opened, so a line of an older save goes on flying to it.
+        /// Whether the town has closed in on a pad so that the class 1 rule refuses a new line of
+        /// <paramref name="type"/> there. A line that is there flies on and the player is warned (issue #1728).
+        /// A rooftop alone says nothing: it was one when the line opened.
         /// </summary>
-        public static bool Grounds(in HeliPad pad, HelicopterServiceType type, HeliportRules rules = null) =>
+        public static bool Outgrown(in HeliPad pad, HelicopterServiceType type, HeliportRules rules = null) =>
             pad.Congested && Class1Finding(pad, type, rules) is AirportFinding f && f.Level == FindingLevel.Refuse;
 
         /// <summary>

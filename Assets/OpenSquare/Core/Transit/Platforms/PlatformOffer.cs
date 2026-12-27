@@ -69,6 +69,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Why the carrier cannot be built (English, marked for translation), or null.</summary>
         public string Refusal;
 
+        /// <summary>How near dangerous goods it stands (#1728).</summary>
+        public Judgement Danger = Judgement.Ok;
+
         public bool Allowed => Refusal == null;
 
         /// <summary>What the offer is, for the card by the cursor (English, marked for translation); empty on the ground.</summary>
@@ -199,10 +202,12 @@ namespace OpenSquare.Core.Transit
             return costs.Part(StationPartKeys.Platform).UpkeepCentsPerYear(Math.Max(0L, own), factors) + (offer?.StructureUpkeepCentsPerYear ?? 0);
         }
 
-        /// <summary>Adds the offer's refusal to the plan's judgements over the whole platform (<see cref="PlatformCheck.Structure"/>), so the plan is refused with it.</summary>
+        /// <summary>Adds the offer's refusal to the plan's judgements over the whole platform (<see cref="PlatformCheck.Structure"/>), so the plan is refused with it, and what it says of dangerous goods.</summary>
         public static void Judge(PlatformPlan plan, PlatformOffer offer)
         {
-            if (plan == null || offer == null || offer.Allowed) return;
+            if (plan == null || offer == null) return;
+            if (!offer.Danger.IsOk) plan.Judgements.Add(new PlatformJudgement(PlatformCheck.Danger, offer.Danger, plan.From, plan.To));
+            if (offer.Allowed) return;
             plan.Judgements.Add(new PlatformJudgement(PlatformCheck.Structure, new Judgement(LimitVerdict.Refuse, offer.Refusal, 0f, 0f), plan.From, plan.To));
         }
 

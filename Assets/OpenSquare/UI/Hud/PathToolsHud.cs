@@ -195,12 +195,13 @@ namespace OpenSquare.UI
                 if (points.Count == 0 || !system.NearestPad(em, points[0].x, points[0].z, PadPickMetres, out HeliPad from)) return (Translations.Mark("Click on a helipad."), null);
                 if (points.Count < 2) return (null, null);
                 if (!system.NearestPad(em, points[1].x, points[1].z, PadPickMetres, out HeliPad to)) return (Translations.Mark("Click on a helipad."), null);
-                string reason = HeliShuttles.Refusal(from, to, type);
+                // The way it would fly over the town (#425), shown on the map by the overlay; refused as the command does, by the pads' own rules too (#1728).
+                HeliAirspace town = Airspace(em);
+                from.Congested = HeliShuttleSystem.IsDense(town, from);
+                to.Congested = HeliShuttleSystem.IsDense(town, to);
+                HeliRoute route = HeliShuttles.Refusal(from, to, type) == null ? HeliCorridors.Plan(town, from, to, TransitRules.Current.Helicopters) : null;
+                string reason = system.Lines.Refusal(typeId, from, to, type, route, id => OpenSquare.Core.Transport.TransportContent.Current.Helicopters.Find(id));
                 if (reason != null) return (reason, null);
-                // The way it would fly over the town (#425), shown on the map by the overlay.
-                HeliRoute route = HeliCorridors.Plan(Airspace(em), from, to, TransitRules.Current.Helicopters);
-                if (!route.Ok) return (route.Refusal, null);
-                if (route.Km > type.RangeKm) return (Translations.Mark("The pads are beyond the craft's range."), null);
                 double km = route.Km;
                 // TRANSLATORS: A text in the path tools hud. {0} is the kilometres; {1} is the departures per day; {2} is an amount of money
                 string quote = Translations.T("{0}, up to {1} flights a day each way, {2} a seat.", DisplayUnits.Kilometres(km * 1000.0, "0.0"),
