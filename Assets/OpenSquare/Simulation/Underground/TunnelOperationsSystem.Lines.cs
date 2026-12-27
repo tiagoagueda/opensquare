@@ -4,6 +4,7 @@ using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
@@ -148,7 +149,8 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// What laying a line through a standing tunnel costs, or taking it out, over its whole length, the days of
-        /// works it takes (<see cref="BoreLines.ChangeDays"/>) and how they go (<see cref="BoreLines.Works"/>): the
+        /// works it takes (<see cref="BoreLines.ChangeDays"/>, at the game's construction speed,
+        /// <see cref="ConstructionSpeeds.NowDays"/>) and how they go (<see cref="BoreLines.Works"/>): the
         /// tunnel is closed for them, at night only where it has twin bores or a service bore, but for a line in its
         /// service bore or gallery. More money for a gas main that
         /// lies under a sidewalk (<see cref="BoreLines.SidewalkFactor"/>). Returns why it cannot be, in English for
@@ -195,7 +197,8 @@ namespace OpenSquare.Simulation.Underground
 
             if (changed > 0)
             {
-                days = BoreLines.ChangeDays(line, on, metres, rules.Lines, works);
+                // At the game's construction speed, as all building; none with the instant-construction cheat.
+                days = ConstructionSpeeds.NowDays(BoreLines.ChangeDays(line, on, metres, rules.Lines, works));
                 return null;
             }
 

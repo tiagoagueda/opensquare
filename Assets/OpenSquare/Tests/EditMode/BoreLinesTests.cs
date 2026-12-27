@@ -7,6 +7,7 @@ using OpenSquare.Core.Networks;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
 
@@ -413,6 +414,36 @@ namespace OpenSquare.Tests
             Assert.That(BoreLines.WorksNote(BoreLineWorks.Apart, true), Is.EqualTo(BoreLines.WorksNote(BoreLineWorks.Apart, false)));
             Assert.That(BoreLines.WorksNote(BoreLineWorks.Closed, false), Does.Contain("closed"));
             Assert.That(BoreLines.WorksNote(BoreLineWorks.Closed, true), Does.Contain("Half"));
+        }
+
+        [Test]
+        public void TheDaysOfWorksOnALineFollowTheGamesConstructionSpeed()
+        {
+            GameSetup before = GameSetup.Current;
+            try
+            {
+                GameSetup.Current = new GameSetup();
+                int cable = BoreLines.ChangeDays(BoreLine.Transmission, true, 50_000.0, Rules, BoreLineWorks.Apart);
+                int night = BoreLines.ChangeDays(BoreLine.Fibre, true, 420.0, Rules, BoreLineWorks.Night);
+                Assert.That((cable, night), Is.EqualTo((250, 7)));
+                Assert.That((ConstructionSpeeds.NowDays(cable), ConstructionSpeeds.NowDays(night)), Is.EqualTo((250, 7)), "realistic");
+
+                GameSetup.Current.ConstructionSpeed = ConstructionSpeed.Brisk;
+                Assert.That((ConstructionSpeeds.NowDays(cable), ConstructionSpeeds.NowDays(night)), Is.EqualTo((50, 2)), "a fifth, rounded up");
+                GameSetup.Current.ConstructionSpeed = ConstructionSpeed.Fast;
+                Assert.That((ConstructionSpeeds.NowDays(cable), ConstructionSpeeds.NowDays(night)), Is.EqualTo((5, 1)), "a fiftieth, a day at least");
+                Assert.That(ConstructionSpeeds.NowDays(0), Is.EqualTo(0), "no works stay no works");
+
+                // The cheat builds at once, at any speed.
+                GameSetup.Current.Cheats = Cheats.InstantConstruction;
+                Assert.That((ConstructionSpeeds.NowDays(cable), ConstructionSpeeds.NowDays(night)), Is.EqualTo((0, 0)));
+                GameSetup.Current.ConstructionSpeed = ConstructionSpeed.Realistic;
+                Assert.That(ConstructionSpeeds.NowDays(cable), Is.EqualTo(0));
+            }
+            finally
+            {
+                GameSetup.Current = before;
+            }
         }
 
         [Test]

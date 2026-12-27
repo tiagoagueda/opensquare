@@ -104,6 +104,8 @@ namespace OpenSquare.Simulation.Underground
                 days = Math.Max(days, TunnelSidewalkRules.WidenDays(how.Method, ground, changed, half));
             }
 
+            // At the game's construction speed, as all building; none with the instant-construction cheat.
+            days = Core.Setup.ConstructionSpeeds.NowDays(days);
             return null;
         }
 

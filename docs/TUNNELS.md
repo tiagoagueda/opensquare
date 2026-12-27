@@ -522,7 +522,12 @@ shows "Closed for works: 3 days left." and `tunnel` lists it.
   (`BoreLines.ChangeDays`): a cable is pulled through 200 m of tunnel a day
   (`cable_metres_per_day`), a pipe laid through 60 m (`pipe_metres_per_day`),
   one day at least. A 420 m tunnel takes 3 days for fibre and 7 for a water
-  main; a 5 km tunnel 25 and 84. All estimates.
+  main; a 5 km tunnel 25 and 84. All estimates. These are the realistic
+  days: they follow the game's construction speed like all building
+  (`ConstructionSpeeds.NowDays` in `PriceLine`: a fifth at brisk, a
+  fiftieth at fast, a day at least), in the service bore and at night too,
+  and the card and the console show the days at that speed. Works under
+  way keep their days when the speed is changed.
 - **Taking a line out** is works too, a third as long
   (`removal_days_share`), one day at least: 1 day for that fibre, 3 for the
   water main.
@@ -604,7 +609,8 @@ shows "Closed for works: 3 days left." and `tunnel` lists it.
   - While any works are under way in a tunnel, night works too, it has no
     maintenance closure, renewal or fire, as before.
 - **No works** where works take no time: the scenario editor, the
-  instant-construction cheat, a ruleset whose pace is 0. Then the line is
+  instant-construction cheat (the price preview then shows no days), a
+  ruleset whose pace is 0. Then the line is
   laid at once and nothing closes, as before. Lines chosen for a tunnel
   that is being drawn are built with it and add no days.
 - **Saved** in `core.tunnels` with the tunnel: the lines being laid in v8,
@@ -863,6 +869,10 @@ be added later.
 days on mouse-over (`SetTunnelSidewalksCommand`, `roads.build`; `tunnel sidewalks [road|none]` from the console;
 `TunnelOperationsSystem.PriceSidewalks`, `SetSidewalks`). It is paid at once by the road's owner, the tunnel is
 closed for the works (half at a time where two lanes each way or twin bores allow it), and the lanes change at once.
+The days below are the realistic ones: they follow the game's construction speed like all building
+(`ConstructionSpeeds.NowDays` in `PriceSidewalks`), on the card and in the console too, and with the
+instant-construction cheat there are none and nothing closes. Works under way keep their days when the speed is
+changed.
 
 - Taking the sidewalks out is priced as rebuilding those strips of the road (`RoadCosts.Upgrade`), and takes the
   days of such a rebuild (`RoadWorksRules.RebuildDays`).

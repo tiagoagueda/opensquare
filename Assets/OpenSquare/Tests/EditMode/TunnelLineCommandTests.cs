@@ -5,6 +5,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
@@ -420,6 +421,52 @@ namespace OpenSquare.Tests
             Assert.That(Closed(tunnel), Is.False, "the streets have no night at this pace");
             RoadWorksSystem.Run(Em, Start + 23 * GameCalendar.MsPerHour, RoadWorksSystem.Nights(Em));
             Assert.That(Closed(tunnel), Is.False);
+        }
+
+        [Test]
+        public void TheDaysOfLineWorksFollowTheConstructionSpeedAndTheCheatLaysAtOnce()
+        {
+            GameSetup before = GameSetup.Current;
+            try
+            {
+                GameSetup.Current = new GameSetup();
+                float3 at = BuildTunnel(RoadPresets.Get(RoadPresets.Default), out TunnelOperationsSystem.Tunnel tunnel);
+                Clock();
+                TunnelRules rules = TunnelRules.Current;
+                int realistic = BoreLines.ChangeDays(BoreLine.Water, true, Length(tunnel), rules.Lines);
+                Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Water, true, rules, out long cents, out int days), Is.Null);
+                Assert.That(days, Is.EqualTo(realistic), "at realistic construction speed");
+
+                // Faster building: fewer days, the same price; the command and the closure take the days shown.
+                GameSetup.Current.ConstructionSpeed = ConstructionSpeed.Brisk;
+                Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Water, true, rules, out long briskCents, out int brisk), Is.Null);
+                Assert.That(briskCents, Is.EqualTo(cents), "the price does not follow it");
+                Assert.That(brisk, Is.EqualTo(ConstructionSpeeds.Days(realistic, ConstructionSpeed.Brisk)));
+                Assert.That(brisk, Is.LessThanOrEqualTo(realistic));
+                Assert.That(SetTunnelLineCommand.Check(Em, tunnel, BoreLine.Water, true, false, false, out _, out int shown), Is.Null);
+                Assert.That(shown, Is.EqualTo(brisk), "the card and the console show the same days");
+                var lay = new SetTunnelLineCommand(at, BoreLine.Water, true);
+                lay.Apply(Em, 1);
+                Assert.That(lay.Applied, Is.True, lay.Refusal);
+                Assert.That(lay.Days, Is.EqualTo(brisk));
+                Assert.That(DaysLeft(tunnel, Start), Is.EqualTo(brisk));
+                Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel), Is.EqualTo(BoreLineSet.Water));
+
+                // The instant-construction cheat: no days, the line runs at once and nothing more closes.
+                GameSetup.Current.Cheats = Cheats.InstantConstruction;
+                Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Fibre, true, rules, out _, out int none), Is.Null);
+                Assert.That(none, Is.EqualTo(0));
+                var atOnce = new SetTunnelLineCommand(at, BoreLine.Fibre, true);
+                atOnce.Apply(Em, 2);
+                Assert.That(atOnce.Applied, Is.True, atOnce.Refusal);
+                Assert.That(atOnce.Days, Is.EqualTo(0));
+                Assert.That(Everywhere(tunnel, BoreLine.Fibre), Is.True);
+                Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel), Is.EqualTo(BoreLineSet.Water), "only the first is still works");
+            }
+            finally
+            {
+                GameSetup.Current = before;
+            }
         }
 
         [Test]

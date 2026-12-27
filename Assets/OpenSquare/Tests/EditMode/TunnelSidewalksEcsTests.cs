@@ -4,6 +4,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
@@ -127,6 +128,41 @@ namespace OpenSquare.Tests
 
             TunnelOperationsSystem.SetSidewalks(Em, tunnel, true, 0);
             Assert.That(How(e).Sidewalks, Is.EqualTo(TunnelSidewalks.AsRoad));
+        }
+
+        [Test]
+        public void TheDaysOfSidewalkWorksFollowTheConstructionSpeed()
+        {
+            GameSetup before = GameSetup.Current;
+            try
+            {
+                GameSetup.Current = new GameSetup();
+                Entity e = Tunnel(TunnelSidewalks.AsRoad);
+                var rules = new TunnelRules();
+                TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.TunnelOf(Em, e);
+                Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, tunnel, false, rules, out long cents, out int days), Is.Null);
+                Assert.That(days, Is.GreaterThan(0), "at realistic construction speed");
+
+                // The instant-construction cheat: no days, nothing closes.
+                GameSetup.Current.Cheats = Cheats.InstantConstruction;
+                Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, tunnel, false, rules, out long cheated, out int none), Is.Null);
+                Assert.That((cheated, none), Is.EqualTo((cents, 0)));
+                GameSetup.Current.Cheats = Cheats.None;
+
+                // Faster building: fewer days, the same price, and the tunnel is closed for the days shown.
+                GameSetup.Current.ConstructionSpeed = ConstructionSpeed.Brisk;
+                Assert.That(TunnelOperationsSystem.PriceSidewalks(Em, tunnel, false, rules, out long briskCents, out int brisk), Is.Null);
+                Assert.That(briskCents, Is.EqualTo(cents), "the price does not follow it");
+                Assert.That(brisk, Is.EqualTo(ConstructionSpeeds.Days(days, ConstructionSpeed.Brisk)));
+                Assert.That(brisk, Is.LessThanOrEqualTo(days));
+                TunnelOperationsSystem.SetSidewalks(Em, tunnel, false, brisk);
+                Assert.That(Em.HasComponent<RoadWorks>(e), Is.True);
+                Assert.That(Em.GetComponentData<RoadWorks>(e).Days, Is.EqualTo(brisk));
+            }
+            finally
+            {
+                GameSetup.Current = before;
+            }
         }
 
         [Test]
