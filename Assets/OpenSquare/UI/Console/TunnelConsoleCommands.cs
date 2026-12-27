@@ -37,7 +37,7 @@ namespace OpenSquare.UI
                     + "renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at. "
                     + "sidewalks shows whether people walk through the tunnel there on its road's sidewalks, and what changing that would cost; with road or none it changes it. "
                     + "overhead shows how the overhead line is fixed to the roof of the tunnel there, what that holds trains to, and what fitting each other design would cost; with a design it fits it, and auto is what the game picks for the line. "
-                    + "lines lists the utility lines that run through the tunnel there; with a line it shows what laying it or taking it out would cost and for how many days of works the tunnel would be closed, and with on or off it does it. "
+                    + "lines lists the utility lines that run through the tunnel there; with a line it shows what laying it or taking it out would cost, how many days of works it takes and what they do to the traffic, and with on or off it does it. "
                     + "stop shows what a bus station or tram stop in the road or tram tunnel there would cost, rescue what rescue platforms in the railway tunnel there would, and with build they build it.",
                 Run = Run,
             });
@@ -255,6 +255,13 @@ namespace OpenSquare.UI
         }
 
         static string Money(long cents) => DisplayUnits.Money(cents / 100.0);
+
+        /// <summary>The calendar time now; 0 before the clock runs.</summary>
+        static long NowMs(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Core.SimClock>());
+            return q.IsEmpty ? 0 : q.GetSingleton<Core.SimClock>().CalendarMs;
+        }
 
         /// <summary>The age of the equipment of the tunnel where the camera looks and what renewing it costs; plans or cancels it (#1679).</summary>
         static string Renew(string[] args)
@@ -505,8 +512,14 @@ namespace OpenSquare.UI
                 // TRANSLATORS: Console output about the tunnel where the camera looks, after the list of what it carries. {0} is a list of utility lines that lie in a trench under a sidewalk, such as "Gas main, Transmission cable"
                 if (names.Count > 0) carries += " " + Translations.T("Under the sidewalks: {0}.", string.Join(", ", names));
                 names.Clear();
-                foreach (BoreLine each in BoreLines.In(TunnelOperationsSystem.LinesBeingLaid(em, tunnel))) names.Add(Translations.T(BoreLines.Name(each)));
-                // TRANSLATORS: Console output about the tunnel where the camera looks, after the list of what it carries. {0} is a list of utility lines that works are laying now, such as "Water main, Fibre"; they carry nothing until the works are done
+                long nowMs = NowMs(em);
+                foreach (BoreLine each in BoreLines.In(TunnelOperationsSystem.LinesBeingLaid(em, tunnel)))
+                {
+                    // TRANSLATORS: Console output, one utility line that works are laying through a tunnel. {0} is the line, such as "Water main"; {1} is a number of days
+                    names.Add(Translations.T("{0} ({1} days left)", Translations.T(BoreLines.Name(each)), TunnelOperationsSystem.LineDaysLeft(em, tunnel, each, nowMs)));
+                }
+
+                // TRANSLATORS: Console output about the tunnel where the camera looks, after the list of what it carries. {0} is a list of utility lines that works are laying now, each with its days left, such as "Water main (3 days left), Fibre (3 days left)"; they carry nothing until the works are done
                 if (names.Count > 0) carries += " " + Translations.T("Being laid: {0}.", string.Join(", ", names));
                 return carries;
             }
@@ -522,13 +535,12 @@ namespace OpenSquare.UI
             bool has = TunnelOperationsSystem.LinesOf(em, tunnel).Has(line);
             bool on = state == null ? !has : state == "on", asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
             string name = Translations.T(BoreLines.Name(line));
-            string problem = SetTunnelLineCommand.Check(em, tunnel, line, on, Core.GameSession.IsScenarioEditor, asState, out long cents, out int days);
+            string problem = SetTunnelLineCommand.Check(em, tunnel, line, on, Core.GameSession.IsScenarioEditor, asState, out long cents, out int days, out BoreLineWorks works);
             // TRANSLATORS: Console output about a utility line that cannot be laid through a tunnel or taken out of it. {0} is the line, such as "Water main"; {1} is the reason, a sentence
             if (problem != null) return state == null ? Translations.T("{0}. {1}", name, Translations.T(problem)) : Translations.T(problem);
             string where = TunnelOperationsSystem.LineUnderSidewalk(em, tunnel, line) ? " " + Translations.T(BoreLines.UnderSidewalkNote(line)) : string.Empty;
             // Works that take no time (the scenario editor) are done at once and close nothing.
-            string closed = days <= 0 ? string.Empty
-                : " " + (TunnelOperationsSystem.HalfOpen(em, tunnel.Whole ?? tunnel) ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile."));
+            string closed = days <= 0 ? string.Empty : " " + Translations.T(BoreLines.WorksNote(works, TunnelOperationsSystem.HalfOpen(em, tunnel.Whole ?? tunnel)));
             if (state == null)
             {
                 return (days <= 0

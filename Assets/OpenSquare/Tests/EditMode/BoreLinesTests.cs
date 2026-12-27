@@ -377,6 +377,45 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WorksOnALineInTheServiceBoreOrTheGalleryAreApartFromTheTraffic()
+        {
+            BoreLineSite plain = Site(TunnelUse.Road), service = WithServiceBore(plain), box = Site(TunnelUse.Road, 2, 9f, TunnelShape.Box);
+            BoreLineSite railway = WithServiceBore(Site(TunnelUse.MainLine, 2, 8f));
+
+            // What must lie apart lies in the service bore or the gallery: its works leave the traffic alone.
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Gas, service, Rules), Is.EqualTo(BoreLineWorks.Apart));
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Transmission, service, Rules), Is.EqualTo(BoreLineWorks.Apart));
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Gas, box, Rules), Is.EqualTo(BoreLineWorks.Apart), "a box's gallery");
+            Assert.That(BoreLines.Works(Set(BoreLine.Fibre, BoreLine.Water), BoreLine.Transmission, railway, Rules), Is.EqualTo(BoreLineWorks.Apart), "the grid's cable through a railway's service bore");
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.HighVoltage, railway, Rules), Is.EqualTo(BoreLineWorks.Apart), "60 kV keeps away from the track");
+            // Laying it and taking it out: the same place, so the same works.
+            Assert.That(BoreLines.Works(Set(BoreLine.Gas), BoreLine.Gas, service, Rules), Is.EqualTo(BoreLineWorks.Apart));
+
+            // Everything else lies beside the traffic, service bore or not, and so does a line under a sidewalk.
+            foreach (BoreLine line in new[] { BoreLine.Water, BoreLine.Fibre, BoreLine.MediumVoltage, BoreLine.HighVoltage, BoreLine.Heating })
+            {
+                Assert.That(BoreLines.Works(BoreLineSet.None, line, service, Rules), Is.Not.EqualTo(BoreLineWorks.Apart), line + " beside a road");
+                Assert.That(BoreLines.Works(BoreLineSet.None, line, plain, Rules), Is.EqualTo(BoreLineWorks.Closed), line + " in a plain bore");
+            }
+
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Fibre, railway, Rules), Is.Not.EqualTo(BoreLineWorks.Apart));
+            BoreLineSite sidewalks = WithSidewalks(plain, 2f, 2f);
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Gas, sidewalks, Rules), Is.EqualTo(BoreLineWorks.Closed), "the trench is dug from the road");
+            // A service bore that is full sends the next line under a sidewalk: those works are at the road again.
+            BoreLineSite both = WithSidewalks(service, 2f, 2f);
+            var tight = new BoreLineRules();
+            Assert.That(tight.Set("service_pipe_room", 0.0), Is.True);
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Gas, both, Rules), Is.EqualTo(BoreLineWorks.Apart));
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Gas, both, tight), Is.Not.EqualTo(BoreLineWorks.Apart));
+
+            // The player is told which.
+            Assert.That(BoreLines.WorksNote(BoreLineWorks.Apart, false), Does.Contain("stays open"));
+            Assert.That(BoreLines.WorksNote(BoreLineWorks.Apart, true), Is.EqualTo(BoreLines.WorksNote(BoreLineWorks.Apart, false)));
+            Assert.That(BoreLines.WorksNote(BoreLineWorks.Closed, false), Does.Contain("closed"));
+            Assert.That(BoreLines.WorksNote(BoreLineWorks.Closed, true), Does.Contain("Half"));
+        }
+
+        [Test]
         public void SidewalksOverAGasMainOrTheGridsCableCannotBeTakenOut()
         {
             Assert.That(BoreLines.SidewalksNeeded(BoreLineSet.None), Is.Null);

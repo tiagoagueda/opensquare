@@ -531,8 +531,8 @@ shows "Closed for works: 3 days left." and `tunnel` lists it.
   room in the bore from the start, so no other line takes it. When the tunnel
   opens it joins the road's or track's own lines and so its network at
   both ends (`TunnelOperationsSystem.FinishLines`, checked every game
-  second). The card shows it greyed ("being laid") and `tunnel lines` lists
-  it under "Being laid". It cannot be taken out before then. A line taken
+  second). The card shows it greyed ("being laid, 3 days left") and
+  `tunnel lines` lists it under "Being laid" with its days left. It cannot be taken out before then. A line taken
   out stops carrying at once; the tunnel is closed while it is pulled out.
 - **Several lines.** A line ordered while works run in the tunnel (other
   lines, maintenance, a renewal) follows them in the same closure: the
@@ -541,12 +541,32 @@ shows "Closed for works: 3 days left." and `tunnel` lists it.
   when it opens. Three lines ordered one after another are so laid one
   after another: fibre, a water main and gas through that 420 m tunnel
   close it for 3 + 7 + 7 = 17 days.
+- **In the service bore, the traffic stays** (Tiago, 27 Dec 2026). A line
+  that lies in the service bore or in a box's gallery, apart from the
+  traffic, is laid from there: the works take their days and close nothing
+  (`BoreLines.Works`, `BoreLineWorks.Apart`; where a line lies is
+  `BoreLines.Places`). With the game's rules those are the gas main and the
+  transmission cable, and a 60 kV cable in a railway's, metro's or tram's
+  tunnel; every other line lies beside the traffic even where there is a
+  service bore, and so does a line under a sidewalk, whose trench is dug
+  from the road. The tooltip says "The works are apart from the traffic:
+  the tunnel stays open." The line still carries nothing until its days
+  are over, and taking it out stops it at once and takes its days there.
+  Works in the service bore neither wait for works that close the tunnel
+  nor lengthen them: they have their own time
+  (`RoadTunnel.LinesApartDoneMs`). Lines laid there one after another
+  follow each other, each adding its days, and all of them join their
+  networks when the last is done; a line taken out keeps the service bore
+  busy for its days, so one laid after it starts then.
 - **No works** where works take no time: the scenario editor, the
   instant-construction cheat, a ruleset whose pace is 0. Then the line is
   laid at once and nothing closes, as before. Lines chosen for a tunnel
   that is being drawn are built with it and add no days.
-- **Saved** in `core.tunnels` v8 with the tunnel; the closure itself is
-  road works (`core.roadworks`). A save from before has no line being laid.
+- **Saved** in `core.tunnels` with the tunnel: the lines being laid in v8,
+  which of them are in the service bore and when its works end in v10. The
+  closure itself is road works (`core.roadworks`). A save from before v8
+  has no line being laid; one from v8 or v9 keeps its lines waiting for the
+  tunnel to open, as they did.
 
 `tunnel lines` lists what the tunnel where the camera looks carries, what
 lies under its sidewalks and what is being laid; `tunnel lines fibre` says
@@ -609,7 +629,9 @@ v7 adds `Sidewalks`: whether a road's tunnel has the road's sidewalks, none, or
 (older saves) no choice kept (#1744, "Sidewalks in road tunnels").
 v8 adds `LinesPending`: the utility lines being laid through a standing
 tunnel while it is closed for those works (#1745, "Changing a tunnel that
-stands"); none in older saves.
+stands"); none in older saves. v10 adds `LinesPendingApart` and
+`LinesApartDoneMs`: which of them are being laid in the service bore, whose
+works close nothing, and when those works end.
 
 ### Safety works along the tunnel (#226)
 

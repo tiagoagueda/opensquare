@@ -214,17 +214,19 @@ namespace OpenSquare.Tests
 
             // When the first alone would have been done the tunnel is still closed, and nothing is laid.
             PassTo(clock, Start + days * GameCalendar.MsPerDay);
-            Assert.That(TunnelOperationsSystem.FinishLines(Em), Is.EqualTo(0));
+            Assert.That(TunnelOperationsSystem.FinishLines(Em, Start + days * GameCalendar.MsPerDay), Is.EqualTo(0));
             Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel), Is.EqualTo(BoreLineSet.None));
+            Assert.That(TunnelOperationsSystem.LineDaysLeft(Em, tunnel, BoreLine.Fibre, Start + days * GameCalendar.MsPerDay), Is.EqualTo(more), "the card's days left");
             Assert.That(DaysLeft(tunnel, Start + days * GameCalendar.MsPerDay), Is.EqualTo(more));
 
             // The works end: the tunnel opens and both lines run from end to end.
             PassTo(clock, Start + (days + more) * GameCalendar.MsPerDay);
             Assert.That(DaysLeft(tunnel, Start + (days + more) * GameCalendar.MsPerDay), Is.EqualTo(0));
-            Assert.That(TunnelOperationsSystem.FinishLines(Em), Is.GreaterThan(0));
+            long end = Start + (days + more) * GameCalendar.MsPerDay;
+            Assert.That(TunnelOperationsSystem.FinishLines(Em, end), Is.GreaterThan(0));
             Assert.That(Everywhere(tunnel, BoreLine.Fibre) && Everywhere(tunnel, BoreLine.MediumVoltage), Is.True);
             Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel), Is.EqualTo(BoreLineSet.None));
-            Assert.That(TunnelOperationsSystem.FinishLines(Em), Is.EqualTo(0), "once");
+            Assert.That(TunnelOperationsSystem.FinishLines(Em, end), Is.EqualTo(0), "once");
         }
 
         [Test]
@@ -244,7 +246,87 @@ namespace OpenSquare.Tests
             Assert.That(DaysLeft(tunnel, Start), Is.EqualTo(days), "and the tunnel is closed while it is pulled out");
             PassTo(clock, Start + days * GameCalendar.MsPerDay);
             Assert.That(DaysLeft(tunnel, Start + days * GameCalendar.MsPerDay), Is.EqualTo(0));
-            Assert.That(TunnelOperationsSystem.FinishLines(Em), Is.EqualTo(0), "nothing was being laid");
+            Assert.That(TunnelOperationsSystem.FinishLines(Em, Start + days * GameCalendar.MsPerDay), Is.EqualTo(0), "nothing was being laid");
+        }
+
+        /// <summary>Gives every segment of the tunnel a service bore, as if it had been built with one, and finds the tunnel again.</summary>
+        TunnelOperationsSystem.Tunnel WithServiceBore(float3 at)
+        {
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment), typeof(RoadTunnel)))
+            using (NativeArray<Entity> segments = q.ToEntityArray(Allocator.Temp))
+            {
+                foreach (Entity e in segments)
+                {
+                    RoadTunnel how = Em.GetComponentData<RoadTunnel>(e);
+                    how.Form = TunnelForm.ServiceBore;
+                    Em.SetComponentData(e, how);
+                }
+            }
+
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.FindTunnel(Em, at, 12f);
+            Assert.That(BoreLines.Room(TunnelOperationsSystem.LineSite(Em, tunnel), TunnelRules.Current.Lines).Apart, Is.True, "it has a space apart from the traffic");
+            return tunnel;
+        }
+
+        [Test]
+        public void ALineInTheServiceBoreIsLaidWithoutClosingTheTunnel()
+        {
+            float3 at = BuildTunnel(RoadPresets.Get(RoadPresets.Default), out _);
+            TunnelOperationsSystem.Tunnel tunnel = WithServiceBore(at);
+            Clock();
+            TunnelRules rules = TunnelRules.Current;
+
+            // A gas main may not lie beside the traffic: it goes in the service bore, and its works are there.
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Gas, true, rules, out long cents, out int days, out BoreLineWorks works), Is.Null);
+            Assert.That(works, Is.EqualTo(BoreLineWorks.Apart));
+            Assert.That(days, Is.GreaterThanOrEqualTo(1), "it still takes its days");
+            Assert.That(cents, Is.GreaterThan(0));
+            var lay = new SetTunnelLineCommand(at, BoreLine.Gas, true);
+            lay.Apply(Em, 1);
+            Assert.That(lay.Applied, Is.True, lay.Refusal);
+            Assert.That(lay.Works, Is.EqualTo(BoreLineWorks.Apart));
+            Assert.That(lay.Days, Is.EqualTo(days));
+            foreach (Entity e in (tunnel.Whole ?? tunnel).Segments) Assert.That(Em.HasComponent<RoadWorks>(e), Is.False, "nothing closes");
+            Assert.That(RoadWorksSystem.Closures(Em), Is.Empty);
+            Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel), Is.EqualTo(BoreLineSet.Gas));
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel).Has(BoreLine.Gas), Is.False, "it carries nothing until its days are over");
+            Assert.That(TunnelOperationsSystem.LineDaysLeft(Em, tunnel, BoreLine.Gas, Start), Is.EqualTo(days));
+
+            // Not out again before it is in, as beside the traffic.
+            var tooSoon = new SetTunnelLineCommand(at, BoreLine.Gas, false);
+            tooSoon.Apply(Em, 2);
+            Assert.That(tooSoon.Applied, Is.False);
+
+            // The grid's cable follows it in the service bore: its days are added there, and still nothing closes.
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Transmission, true, rules, out _, out int more, out BoreLineWorks second), Is.Null);
+            Assert.That(second, Is.EqualTo(BoreLineWorks.Apart));
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Transmission, true, more, TerraformContext.Game), Is.True);
+            Assert.That(TunnelOperationsSystem.LineDaysLeft(Em, tunnel, BoreLine.Transmission, Start), Is.EqualTo(days + more));
+            Assert.That(RoadWorksSystem.Closures(Em), Is.Empty);
+
+            // A line beside the traffic is other works: they close the tunnel, and the service bore's neither wait for them nor lengthen them.
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Water, true, rules, out _, out int water, out BoreLineWorks beside), Is.Null);
+            Assert.That(beside, Is.Not.EqualTo(BoreLineWorks.Apart));
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Water, true, water, TerraformContext.Game), Is.True);
+            Assert.That(DaysLeft(tunnel, Start), Is.EqualTo(water), "only its own days");
+            Assert.That(TunnelOperationsSystem.LineDaysLeft(Em, tunnel, BoreLine.Transmission, Start), Is.EqualTo(days + more), "as before");
+
+            // A day short of the service bore's works nothing is laid there; when they end both lines run, whatever the closure does.
+            long end = Start + (days + more) * GameCalendar.MsPerDay;
+            TunnelOperationsSystem.FinishLines(Em, end - GameCalendar.MsPerDay);
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel) & (BoreLineSet.Gas | BoreLineSet.Transmission), Is.EqualTo(BoreLineSet.None));
+            Assert.That(TunnelOperationsSystem.FinishLines(Em, end), Is.GreaterThan(0));
+            Assert.That(Everywhere(tunnel, BoreLine.Gas) && Everywhere(tunnel, BoreLine.Transmission), Is.True);
+            Assert.That(Everywhere(tunnel, BoreLine.Water), Is.False, "the water main waits for its own works");
+            Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel), Is.EqualTo(BoreLineSet.Water));
+
+            // Taking the gas main out of the service bore stops it at once, takes its days there and closes nothing more.
+            int closedFor = DaysLeft(tunnel, end);
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Gas, false, rules, out _, out int removal, out BoreLineWorks takingOut), Is.Null);
+            Assert.That(takingOut, Is.EqualTo(BoreLineWorks.Apart));
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Gas, false, removal, TerraformContext.Game), Is.True);
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel).Has(BoreLine.Gas), Is.False);
+            Assert.That(DaysLeft(tunnel, end), Is.EqualTo(closedFor));
         }
 
         [Test]
@@ -254,6 +336,16 @@ namespace OpenSquare.Tests
             Clock();
             Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Fibre, true, 4, TerraformContext.Game), Is.True);
             Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Water, true, 9, TerraformContext.Game), Is.True);
+            // And one in a service bore, with the time its works there end.
+            foreach (Entity e in (tunnel.Whole ?? tunnel).Segments)
+            {
+                RoadTunnel how = Em.GetComponentData<RoadTunnel>(e);
+                how.LinesPending |= BoreLineSet.Gas;
+                how.LinesPendingApart = BoreLineSet.Gas;
+                how.LinesApartDoneMs = Start + 12 * GameCalendar.MsPerDay;
+                Em.SetComponentData(e, how);
+            }
+
             int segments = (tunnel.Whole ?? tunnel).Segments.Count;
             var sections = new Core.Saving.SaveSection[] { new RoadSaveSection(), new TunnelSaveSection() };
             using var other = new World("Tunnel Lines Load World");
@@ -261,7 +353,12 @@ namespace OpenSquare.Tests
             using EntityQuery loaded = other.EntityManager.CreateEntityQuery(typeof(RoadTunnel));
             using NativeArray<RoadTunnel> after = loaded.ToComponentDataArray<RoadTunnel>(Allocator.Temp);
             Assert.That(after.Length, Is.EqualTo(segments));
-            foreach (RoadTunnel how in after) Assert.That(how.LinesPending, Is.EqualTo(BoreLineSet.Fibre | BoreLineSet.Water));
+            foreach (RoadTunnel how in after)
+            {
+                Assert.That(how.LinesPending, Is.EqualTo(BoreLineSet.Fibre | BoreLineSet.Water | BoreLineSet.Gas));
+                Assert.That(how.LinesPendingApart, Is.EqualTo(BoreLineSet.Gas));
+                Assert.That(how.LinesApartDoneMs, Is.EqualTo(Start + 12 * GameCalendar.MsPerDay));
+            }
         }
 
         [Test]

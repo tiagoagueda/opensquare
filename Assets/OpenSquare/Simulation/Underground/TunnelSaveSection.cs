@@ -21,7 +21,8 @@ namespace OpenSquare.Simulation.Underground
         // v7: RoadTunnel.Sidewalks (the road's sidewalks kept in its tunnel, or none; #1744).
         // v8: RoadTunnel.LinesPending (utility lines being laid while the tunnel is closed for it; #1745).
         // v9: RoadTunnel.Overhead and OverheadBore (how the overhead line is fixed to the roof, and the design the bores were dug for; #1757).
-        public override int Version => 9;
+        // v10: RoadTunnel.LinesPendingApart and LinesApartDoneMs (lines being laid in the service bore, whose works close nothing; #1745).
+        public override int Version => 10;
         public override int Order => 105;
 
         /// <summary>Every line this game knows.</summary>
@@ -68,6 +69,8 @@ namespace OpenSquare.Simulation.Underground
                 w.Out.Write((ushort)t.LinesPending);
                 w.Out.Write((byte)t.Overhead);
                 w.Out.Write((byte)t.OverheadBore);
+                w.Out.Write((ushort)t.LinesPendingApart);
+                w.Out.Write(t.LinesApartDoneMs);
             }
 
             // v5: tunnel operations (issue #235): the day last checked, the fires so far, what their repairs cost.
@@ -145,6 +148,13 @@ namespace OpenSquare.Simulation.Underground
                     // Older tunnels: no choice was kept, so the bores stay as dug, a wired line is drawn with what fits them and its trains keep their speed.
                     t.Overhead = Overhead(r.In.ReadByte());
                     t.OverheadBore = Overhead(r.In.ReadByte());
+                }
+
+                if (r.Version >= 10)
+                {
+                    // Older tunnels: no works in a service bore. Every line being laid waits for the tunnel to open, as it did.
+                    t.LinesPendingApart = (BoreLineSet)r.In.ReadUInt16() & t.LinesPending;
+                    t.LinesApartDoneMs = System.Math.Max(0L, r.In.ReadInt64());
                 }
 
                 if (segment != Entity.Null && r.EntityManager.Exists(segment))

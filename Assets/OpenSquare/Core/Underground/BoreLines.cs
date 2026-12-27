@@ -109,6 +109,16 @@ namespace OpenSquare.Core.Underground
         public readonly BoreLineSet Under => UnderLeft | UnderRight;
     }
 
+    /// <summary>How the works go that lay a line through a standing tunnel, or take it out (<see cref="BoreLines.Works"/>).</summary>
+    public enum BoreLineWorks : byte
+    {
+        /// <summary>Beside the traffic, or under a sidewalk: the tunnel is closed for the days, half at a time where it can be.</summary>
+        Closed,
+
+        /// <summary>In the service bore or a box's gallery, apart from the traffic: the works take their days and close nothing.</summary>
+        Apart,
+    }
+
     /// <summary>
     /// The numbers behind the lines a tunnel carries (#1745), a ruleset's <c>tunnels.lines</c> table by the keys in
     /// <see cref="Keys"/>: the room of a bore, what each line takes of it, what each may lie beside, what changing a
@@ -641,6 +651,30 @@ namespace OpenSquare.Core.Underground
             double lay = LayCents(section, line, metres) * (underSidewalk ? SidewalkFactor(line, rules) : 1.0);
             return (long)Math.Round(lay * (on ? 1.0 + rules.LaterPremium : rules.RemovalShare));
         }
+
+        /// <summary>
+        /// How the works go that lay a line through a standing tunnel, or take it out, among the <paramref name="others"/>
+        /// it carries and is being given: where the line lies, or will lie, decides (<see cref="Places"/>). In the
+        /// service bore or a box's gallery the works are apart from the traffic and close nothing; beside the traffic
+        /// or under a sidewalk they close the tunnel.
+        /// </summary>
+        public static BoreLineWorks Works(BoreLineSet others, BoreLine line, in BoreLineSite site, BoreLineRules rules = null) =>
+            Places(others.With(line), site, rules).Apart.Has(line) ? BoreLineWorks.Apart : BoreLineWorks.Closed;
+
+        /// <summary>
+        /// What to tell the player the works on a line do to the tunnel's traffic, in English for the UI to translate,
+        /// after the price and the days. <paramref name="half"/>: works that close it can keep half of it open.
+        /// </summary>
+        public static string WorksNote(BoreLineWorks works, bool half) => works switch
+        {
+            // TRANSLATORS: On a tunnel's card and in the console, after the price and the days of laying a utility line or taking it out: the line lies in the tunnel's service bore or gallery, away from the road or track, so the works do not close the tunnel
+            BoreLineWorks.Apart => Translations.Mark("The works are apart from the traffic: the tunnel stays open."),
+            _ => half
+                // TRANSLATORS: On a tunnel's card and in the console, after the price and the days of works: half the tunnel's lanes or one of its bores stays open during them
+                ? Translations.Mark("Half of it stays open.")
+                // TRANSLATORS: On a tunnel's card and in the console, after the price and the days of works: the tunnel is closed to traffic during them
+                : Translations.Mark("It is closed meanwhile."),
+        };
 
         /// <summary>
         /// The days of works laying the line through so many metres of a standing tunnel takes, or taking it out; the

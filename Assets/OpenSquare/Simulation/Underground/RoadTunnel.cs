@@ -124,6 +124,23 @@ namespace OpenSquare.Simulation.Underground
         /// </summary>
         public TunnelOverhead Overhead, OverheadBore;
 
+        // ---- core.tunnels v10 (#1745) --------------------------------------
+
+        /// <summary>
+        /// Those of <see cref="LinesPending"/> that are being laid in the service bore or in a box's gallery, apart
+        /// from the traffic: their works close nothing, and they join the road's or track's own lines at
+        /// <see cref="LinesApartDoneMs"/>, whatever works close the tunnel meanwhile. None in saves from before:
+        /// there every line being laid waits for the tunnel to open.
+        /// </summary>
+        public BoreLineSet LinesPendingApart;
+
+        /// <summary>
+        /// The calendar time the works on lines in the service bore or the gallery end; 0 when there are none. Lines
+        /// laid there or taken out of it one after another follow each other: each adds its days. The same on every
+        /// segment of a tunnel.
+        /// </summary>
+        public long LinesApartDoneMs;
+
         /// <summary>
         /// The part of this tunnel between two shares of its length (0 to 1), for a segment that is cut:
         /// upkeep, load and prices by length, so that neighbouring parts add up to the whole, and an

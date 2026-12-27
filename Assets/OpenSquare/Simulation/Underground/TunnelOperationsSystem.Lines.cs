@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -13,9 +14,10 @@ namespace OpenSquare.Simulation.Underground
 {
     /// <summary>
     /// The utility lines a tunnel carries (#1745, docs/TUNNELS.md "Services"): what a planned tunnel may carry, and laying a
-    /// line in, or taking it out of, one that stands, which is works that close it for days. The lines are the utility
-    /// modules of its segments, so a tunnel carries what the road or track in it has under it; a line being laid is kept
-    /// on them (<see cref="RoadTunnel.LinesPending"/>) until its works end. The rules are Core's (<see cref="BoreLines"/>).
+    /// line in, or taking it out of, one that stands, which is works of days: they close the tunnel, but for a line in
+    /// its service bore or gallery, whose works leave the traffic alone. The lines are the utility modules of its
+    /// segments, so a tunnel carries what the road or track in it has under it; a line being laid is kept on them
+    /// (<see cref="RoadTunnel.LinesPending"/>) until its works end. The rules are Core's (<see cref="BoreLines"/>).
     /// </summary>
     public partial class TunnelOperationsSystem
     {
@@ -97,12 +99,38 @@ namespace OpenSquare.Simulation.Underground
             return carried == BoreLineSet.None ? BoreLineSet.None : BoreLines.UnderSidewalk(carried, LineSite(em, t), TunnelRules.Current.Lines);
         }
 
-        /// <summary>The lines being laid through a tunnel: paid for, carrying nothing until the works that close it for them end.</summary>
+        /// <summary>The lines being laid through a tunnel: paid for, carrying nothing until their works end.</summary>
         public static BoreLineSet LinesBeingLaid(EntityManager em, Tunnel t)
         {
             BoreLineSet lines = BoreLineSet.None;
             foreach (Entity e in (t.Whole ?? t).Segments) lines |= em.GetComponentData<RoadTunnel>(e).LinesPending;
             return lines;
+        }
+
+        /// <summary>
+        /// How the works on a line of a tunnel go, laying it or taking it out: where it lies, or would lie, with what
+        /// the tunnel carries and is being given (<see cref="BoreLines.Works"/>).
+        /// </summary>
+        public static BoreLineWorks LineWorks(EntityManager em, Tunnel t, BoreLine line, TunnelRules rules = null) =>
+            BoreLines.Works((LinesOf(em, t) | LinesBeingLaid(em, t)).With(line, false), line, LineSite(em, t), (rules ?? TunnelRules.Current).Lines);
+
+        /// <summary>
+        /// The whole days until a line being laid through a tunnel carries: what is left of its works in the service
+        /// bore, or of the works that close the tunnel for it. 0 for a line that is not being laid.
+        /// </summary>
+        public static int LineDaysLeft(EntityManager em, Tunnel t, BoreLine line, long nowMs)
+        {
+            long day = GameCalendar.MsPerDay;
+            int left = 0;
+            foreach (Entity e in (t.Whole ?? t).Segments)
+            {
+                RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
+                if (!how.LinesPending.Has(line)) continue;
+                if (how.LinesPendingApart.Has(line)) left = Math.Max(left, how.LinesApartDoneMs <= nowMs ? 0 : (int)((how.LinesApartDoneMs - nowMs + day - 1) / day));
+                else if (em.HasComponent<RoadWorks>(e)) left = Math.Max(left, em.GetComponentData<RoadWorks>(e).DaysLeft(nowMs));
+            }
+
+            return left;
         }
 
         /// <summary>The lines a tunnel carries: those under any of its segments, from end to end of the whole tunnel.</summary>
@@ -118,15 +146,17 @@ namespace OpenSquare.Simulation.Underground
             BoreLines.UnderSidewalk((LinesOf(em, t) | LinesBeingLaid(em, t)).With(line), LineSite(em, t), TunnelRules.Current.Lines).Has(line);
 
         /// <summary>
-        /// What laying a line through a standing tunnel costs, or taking it out, over its whole length, and the days of
-        /// works it takes, for which the tunnel is closed (<see cref="BoreLines.ChangeDays"/>): more money for a gas main
-        /// that lies under a sidewalk (<see cref="BoreLines.SidewalkFactor"/>). Returns why it cannot be, in English for
+        /// What laying a line through a standing tunnel costs, or taking it out, over its whole length, the days of
+        /// works it takes (<see cref="BoreLines.ChangeDays"/>) and how they go (<see cref="BoreLines.Works"/>): the
+        /// tunnel is closed for them, but for a line in its service bore or gallery. More money for a gas main that
+        /// lies under a sidewalk (<see cref="BoreLines.SidewalkFactor"/>). Returns why it cannot be, in English for
         /// the UI to translate, or null.
         /// </summary>
-        public static string PriceLine(EntityManager em, Tunnel t, BoreLine line, bool on, TunnelRules rules, out long cents, out int days)
+        public static string PriceLine(EntityManager em, Tunnel t, BoreLine line, bool on, TunnelRules rules, out long cents, out int days, out BoreLineWorks works)
         {
             cents = 0;
             days = 0;
+            works = BoreLineWorks.Closed;
             Tunnel whole = t.Whole ?? t;
             // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the game's data has no pipe or cable of that kind. On the tunnel's card and in the console
             if (on && !BoreLines.Offered(line)) return Translations.Mark("No such pipe or cable can be laid in this game.");
@@ -146,6 +176,7 @@ namespace OpenSquare.Simulation.Underground
             if (on && BoreLines.RefusalToAdd(others, line, site, rules.Lines) is string why) return why;
             // Where it lies, or will lie, with the others: in the trench under a sidewalk a gas main costs more.
             bool under = BoreLines.UnderSidewalk(others.With(line), site, rules.Lines).Has(line);
+            works = BoreLines.Works(others, line, site, rules.Lines);
             int changed = 0;
             double metres = 0.0;
             foreach (Entity e in whole.Segments)
@@ -173,19 +204,26 @@ namespace OpenSquare.Simulation.Underground
                 : Translations.Mark("The tunnel does not carry that line.");
         }
 
+        /// <summary>As <see cref="PriceLine(EntityManager, Tunnel, BoreLine, bool, TunnelRules, out long, out int, out BoreLineWorks)"/>, for a caller that does not ask how the works go.</summary>
+        public static string PriceLine(EntityManager em, Tunnel t, BoreLine line, bool on, TunnelRules rules, out long cents, out int days) =>
+            PriceLine(em, t, line, on, rules, out cents, out days, out _);
+
         /// <summary>
         /// Lays the line through the whole tunnel, or takes it out, priced by <see cref="PriceLine"/>, which gave the
         /// <paramref name="days"/>; the caller paid, and commits the road network (<see cref="RoadNetworkEditor.Touch"/>).
-        /// It is works: the whole tunnel is closed for the days, half at a time where it can be, as for its sidewalks
-        /// (<see cref="CloseForWorks"/>). A line being laid carries nothing until the works end
-        /// (<see cref="FinishLines"/>); one taken out stops carrying at once. Works already under way in the tunnel go
-        /// on first, and these follow them (<see cref="CloseForLines"/>). Where works take no time (the scenario
-        /// editor, the instant-construction cheat, no calendar, rules without a pace) the line is laid at once and
-        /// nothing closes. Whether anything changed.
+        /// It is works. Beside the traffic or under a sidewalk the whole tunnel is closed for the days, half at a time
+        /// where it can be, as for its sidewalks (<see cref="CloseForWorks"/>); works already under way in the tunnel
+        /// go on first, and these follow them (<see cref="CloseForLines"/>). In the service bore or a box's gallery
+        /// the works take their days and close nothing (<see cref="WorkApart"/>). A line being laid carries nothing
+        /// until its works end (<see cref="FinishLines"/>); one taken out stops carrying at once. Where works take no
+        /// time (the scenario editor, the instant-construction cheat, no calendar, rules without a pace) the line is
+        /// laid at once and nothing closes. Whether anything changed.
         /// </summary>
         public static bool SetLine(EntityManager em, Tunnel t, BoreLine line, bool on, int days, TerraformContext context)
         {
             Tunnel whole = t.Whole ?? t;
+            // Where the line lies, or will lie: asked before anything changes.
+            BoreLineWorks works = LineWorks(em, whole, line);
             RoadWorksSystem.Schedule(em, context, days, out long nowMs, out int worksDays);
             bool any = false;
             foreach (Entity e in whole.Segments)
@@ -197,6 +235,7 @@ namespace OpenSquare.Simulation.Underground
                     if (BoreLines.With(section, line, true).Validate().Count > 0) continue;
                     RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
                     how.LinesPending = how.LinesPending.With(line);
+                    if (works == BoreLineWorks.Apart) how.LinesPendingApart = how.LinesPendingApart.With(line);
                     em.SetComponentData(e, how);
                     any = true;
                 }
@@ -206,8 +245,32 @@ namespace OpenSquare.Simulation.Underground
                 }
             }
 
-            if (any && worksDays > 0) CloseForLines(em, whole, worksDays, nowMs);
+            if (any && worksDays > 0)
+            {
+                if (works == BoreLineWorks.Apart) WorkApart(em, whole, worksDays, nowMs);
+                else CloseForLines(em, whole, worksDays, nowMs);
+            }
+
             return any;
+        }
+
+        /// <summary>
+        /// Works of so many days on a line in the service bore or the gallery of a tunnel. They close nothing, and
+        /// neither wait for works that close the tunnel nor lengthen them. Works already under way in the service
+        /// bore go on first and these follow: lines laid there one after another each add their days, and all of
+        /// them join their networks when the last is done.
+        /// </summary>
+        static void WorkApart(EntityManager em, Tunnel whole, int days, long nowMs)
+        {
+            long until = nowMs;
+            foreach (Entity e in whole.Segments) until = Math.Max(until, em.GetComponentData<RoadTunnel>(e).LinesApartDoneMs);
+            until += days * GameCalendar.MsPerDay;
+            foreach (Entity e in whole.Segments)
+            {
+                RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
+                how.LinesApartDoneMs = until;
+                em.SetComponentData(e, how);
+            }
         }
 
         /// <summary>
@@ -228,33 +291,49 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>
-        /// Lays the lines whose works are over: on every tunnel segment that is not under works any more, the lines
-        /// that were being laid join the road's or track's own, and so their networks at the tunnel's ends. All the
-        /// lines ordered in one closure join together, when the tunnel opens. A line the road has no place for any more
-        /// (it was narrowed meanwhile) is left out. Segments in persistent-id order, the same on every machine. Returns
-        /// how many segments got their lines.
+        /// Lays the lines whose works are over, on every tunnel segment: those being laid in the service bore or the
+        /// gallery when their days there have passed, the others when the segment is not under works any more. They
+        /// join the road's or track's own lines, and so their networks at the tunnel's ends. All the lines of one
+        /// closure join together when the tunnel opens, and all those of the service bore when its works end. A line
+        /// the road has no place for any more (it was narrowed meanwhile) is left out. Segments in persistent-id
+        /// order, the same on every machine. Returns how many segments got their lines.
         /// </summary>
-        public static int FinishLines(EntityManager em)
+        public static int FinishLines(EntityManager em, long nowMs)
         {
-            List<Entity> done = null;
+            List<Entity> due = null;
             using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadTunnel>()))
             using (NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp))
             {
                 foreach (Entity e in entities)
                 {
-                    if (em.GetComponentData<RoadTunnel>(e).LinesPending == BoreLineSet.None || em.HasComponent<RoadWorks>(e)) continue;
-                    (done ??= new List<Entity>()).Add(e);
+                    RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
+                    if (how.LinesPending == BoreLineSet.None && how.LinesApartDoneMs == 0) continue;
+                    if (ApartDone(how, nowMs) || ((how.LinesPending & ~how.LinesPendingApart) != BoreLineSet.None && !em.HasComponent<RoadWorks>(e)))
+                    {
+                        (due ??= new List<Entity>()).Add(e);
+                    }
                 }
             }
 
-            if (done == null) return 0;
-            done.Sort((a, b) => RoadNetworkEditor.CompareOrder(em, a, b));
-            foreach (Entity e in done)
+            if (due == null) return 0;
+            due.Sort((a, b) => RoadNetworkEditor.CompareOrder(em, a, b));
+            int done = 0;
+            foreach (Entity e in due)
             {
                 RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
-                BoreLineSet lines = how.LinesPending;
-                how.LinesPending = BoreLineSet.None;
+                BoreLineSet apart = how.LinesPendingApart & how.LinesPending, lines = BoreLineSet.None;
+                if (ApartDone(how, nowMs))
+                {
+                    lines |= apart;
+                    how.LinesPendingApart = BoreLineSet.None;
+                    how.LinesApartDoneMs = 0;
+                }
+
+                if (!em.HasComponent<RoadWorks>(e)) lines |= how.LinesPending & ~apart;
+                how.LinesPending &= ~lines;
                 em.SetComponentData(e, how);
+                if (lines == BoreLineSet.None) continue; // only a line taken out of the service bore: its days are over
+                done++;
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 bool laid = false;
                 foreach (BoreLine line in BoreLines.In(lines))
@@ -269,7 +348,11 @@ namespace OpenSquare.Simulation.Underground
                 if (laid) RoadNetworkEditor.SetCrossSection(em, e, section, TerraformContext.Game, out _, out _);
             }
 
-            return done.Count;
+            return done;
         }
+
+        /// <summary>Whether a segment's works in the service bore or the gallery are over: their time has come, or (it should not be) lines wait there without one.</summary>
+        static bool ApartDone(in RoadTunnel how, long nowMs) =>
+            how.LinesApartDoneMs != 0 ? nowMs >= how.LinesApartDoneMs : how.LinesPendingApart != BoreLineSet.None;
     }
 }

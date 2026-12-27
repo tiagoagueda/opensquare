@@ -104,7 +104,8 @@ namespace OpenSquare.Simulation.Underground
             CompleteDependency();
             TunnelOperationsSession.FollowMap();
             Reopen(EntityManager, clock.CalendarMs);
-            FinishLines(EntityManager);   // utility lines whose works ended join their networks (#1745, TunnelOperationsSystem.Lines.cs)
+            // Utility lines whose works ended join their networks (#1745, TunnelOperationsSystem.Lines.cs); with the instant-construction cheat all are done.
+            FinishLines(EntityManager, GameSetup.Current.Has(Cheats.InstantConstruction) ? long.MaxValue : clock.CalendarMs);
             if (TunnelOperationsSession.CheckOldEntrances)
             {
                 TunnelOperationsSession.CheckOldEntrances = false;
