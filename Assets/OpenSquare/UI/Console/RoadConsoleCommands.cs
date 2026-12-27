@@ -30,7 +30,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "road",
-                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
+                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | tunnel-sidewalks [road|none] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
                 Help = "Chooses and composes the cross-section the road tool builds, how it meets the ground (slope), the bridge type of elevated roads, and how high new road ends stand; roundabout picks the roundabout size, or places one where the camera looks (here). cost prices it (default 100 m) and shows the network's upkeep. Supplements: water, gas, fibre, lv, mv, sewer, storm, heating, bus, wide, narrow-pavements, trees, tram, trolleybus. Without arguments, shows it.",
                 Run = Road,
             });
@@ -171,6 +171,11 @@ namespace OpenSquare.UI
             {
                 string arg = args.Length > 1 ? args[1].ToLowerInvariant() : null;
                 return word == "form" ? Form(arg) : Mooring(arg);
+            }
+
+            if (word == "tunnel-sidewalks")
+            {
+                return TunnelSidewalks(args.Length > 1 ? args[1].ToLowerInvariant() : null);
             }
 
             if (word is "fittings" or "portals")
@@ -443,6 +448,25 @@ namespace OpenSquare.UI
             wish.Form = form.Value;
             RoadTool.Tunnel = wish;
             return Translations.T(Core.Underground.TunnelForms.Name(wish.Form));
+        }
+
+        /// <summary>Shows or sets whether the road tool's tunnels have their road's sidewalks (#1744).</summary>
+        static string TunnelSidewalks(string word)
+        {
+            Core.Underground.TunnelWish wish = RoadTool.Tunnel;
+            if (word != null && word != "road" && word != "none")
+            {
+                // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+                return Translations.T("Sidewalks in new tunnels: road, none.");
+            }
+
+            if (word != null)
+            {
+                wish.NoSidewalks = word == "none";
+                RoadTool.Tunnel = wish;
+            }
+
+            return Translations.T(Core.Underground.TunnelSidewalkRules.Name(!wish.NoSidewalks));
         }
 
         /// <summary>Shows or sets what holds the road tool's floating tunnels (#1679).</summary>
