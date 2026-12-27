@@ -597,6 +597,7 @@ namespace OpenSquare.UI
             }
             else if (args.Length > 0)
             {
+                // TRANSLATORS: Console output: how to use "road lines". The words in the list are typed as they are: do not translate them
                 return Translations.T("Usage: road lines [<line> on|off | none]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv.");
             }
 

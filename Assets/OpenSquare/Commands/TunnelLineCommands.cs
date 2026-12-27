@@ -72,6 +72,7 @@ namespace OpenSquare.Commands
         public static string Check(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line, bool on, bool editor, bool asState, out long cents)
         {
             cents = 0;
+            // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the game's data has no pipe or cable of that kind. On the tunnel's card and in the console
             if (!System.Enum.IsDefined(typeof(BoreLine), line)) return Translations.Mark("No such pipe or cable can be laid in this game.");
 
             // Who may lay it is what holds under a road: unlocked in the scenario, and the municipality's to build or
@@ -106,6 +107,7 @@ namespace OpenSquare.Commands
 
             if (!TunnelOperationsSystem.SetLine(em, tunnel, Line, On, Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game))
             {
+                // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the road or track in it is too narrow for one more line. On the tunnel's card and in the console
                 Refusal = Translations.Mark("The road or track in the tunnel has no place for that line.");
                 return;
             }

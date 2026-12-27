@@ -413,6 +413,7 @@ namespace OpenSquare.UI
                 var names = new System.Collections.Generic.List<string>();
                 foreach (BoreLine each in BoreLines.In(TunnelOperationsSystem.LinesOf(em, tunnel))) names.Add(Translations.T(BoreLines.Name(each)));
                 return names.Count == 0
+                    // TRANSLATORS: Console output about the tunnel where the camera looks: no water main, cable or other utility line runs through it
                     ? Translations.T("The tunnel carries no utility lines.")
                     // TRANSLATORS: Console output about the tunnel where the camera looks. {0} is a list of utility lines, such as "Water main, Fibre"
                     : Translations.T("The tunnel carries: {0}.", string.Join(", ", names));
@@ -421,6 +422,7 @@ namespace OpenSquare.UI
             string state = args.Length > 2 ? args[2].ToLowerInvariant() : null;
             if (!BoreLines.TryParse(args[1], out BoreLine line) || (state != "on" && state != "off"))
             {
+                // TRANSLATORS: Console output: how to use "tunnel lines". The words in the list are typed as they are: do not translate them
                 return Translations.T("Use: tunnel lines [<line> on|off]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv.");
             }
 

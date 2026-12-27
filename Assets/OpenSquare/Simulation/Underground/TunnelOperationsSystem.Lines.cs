@@ -77,6 +77,7 @@ namespace OpenSquare.Simulation.Underground
         {
             cents = 0;
             Tunnel whole = t.Whole ?? t;
+            // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the game's data has no pipe or cable of that kind. On the tunnel's card and in the console
             if (on && !BoreLines.Offered(line)) return Translations.Mark("No such pipe or cable can be laid in this game.");
             BoreLineSet others = LinesOf(em, whole).With(line, false);
             if (on && BoreLines.RefusalToAdd(others, line, LineSite(whole), rules.Lines) is string why) return why;
@@ -85,13 +86,18 @@ namespace OpenSquare.Simulation.Underground
             {
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 if (BoreLines.Of(section).Has(line) == on) continue;
+                // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the road or track in it is too narrow for one more line. On the tunnel's card and in the console
                 if (BoreLines.With(section, line, on).Validate().Count > 0) return Translations.Mark("The road or track in the tunnel has no place for that line.");
                 cents += BoreLines.ChangeCents(section, line, on, em.GetComponentData<RoadSegment>(e).Length, rules.Lines);
                 changed++;
             }
 
             if (changed > 0) return null;
-            return on ? Translations.Mark("The tunnel carries that line already.") : Translations.Mark("The tunnel does not carry that line.");
+            return on
+                // TRANSLATORS: Why a utility line is not laid through a tunnel: it runs through it already. On the tunnel's card and in the console
+                ? Translations.Mark("The tunnel carries that line already.")
+                // TRANSLATORS: Why a utility line is not taken out of a tunnel: none of that kind runs through it. On the tunnel's card and in the console
+                : Translations.Mark("The tunnel does not carry that line.");
         }
 
         /// <summary>

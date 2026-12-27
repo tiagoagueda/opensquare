@@ -358,6 +358,7 @@ namespace OpenSquare.Presentation.Tools
         {
             (Core.Networks.UtilityKind kind, ushort rating) = BoreLines.Module(line);
             Core.Utilities.LineType type = Core.Utilities.UtilityCatalog.ForModule(kind, rating);
+            // TRANSLATORS: Why a utility line cannot be chosen for a tunnel: the game's data has no pipe or cable of that kind. Tooltip of a greyed button in the roads menu
             if (type == null) return Translations.Mark("No such pipe or cable can be laid in this game.");
             World world = World.DefaultGameObjectInjectionWorld;
             return world == null || !world.IsCreated
