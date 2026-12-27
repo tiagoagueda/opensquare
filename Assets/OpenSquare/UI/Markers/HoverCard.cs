@@ -206,8 +206,13 @@ namespace OpenSquare.UI
             {
                 // Its lamps, fans and pumps are off (#572, #1679): say so, and what it takes to feed it.
                 Line(Translations.T("Tunnel without electricity: dark, fans and pumps stopped"), "os-econ-bad");
-                // TRANSLATORS: A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a length
-                Line(Translations.T("It needs a live power line within {0} of one end", DisplayUnits.Length(TunnelPower.Reach)), "os-dim");
+                // What it draws: its trains' extra traction, cooling and pumps too (TunnelRunning).
+                double kw = tunnel.LoadKw + (em.HasComponent<TunnelRunning>(segment) ? em.GetComponentData<TunnelRunning>(segment).ExtraKw : 0f);
+                Line(TunnelPower.NeedsMediumVoltage(kw)
+                    // TRANSLATORS: A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a power in kW; {1} is a length
+                    ? Translations.T("It draws {0} kW: more than a street's cable carries. It needs a live 15 kV line within {1} of one end", kw.ToString("0", System.Globalization.CultureInfo.InvariantCulture), DisplayUnits.Length(TunnelPower.Reach))
+                    // TRANSLATORS: A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a power in kW; {1} is a length
+                    : Translations.T("It draws {0} kW and needs a live power line within {1} of one end", kw.ToString("0", System.Globalization.CultureInfo.InvariantCulture), DisplayUnits.Length(TunnelPower.Reach)), "os-dim");
             }
             else if (RoadWearSession.SpeedLossPermilleOf(segment) > 0)
             {

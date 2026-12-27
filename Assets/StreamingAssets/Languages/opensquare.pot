@@ -57258,10 +57258,16 @@ msgstr ""
 msgid "Tunnel without electricity: dark, fans and pumps stopped"
 msgstr ""
 
-#. A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a length
+#. A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a power in kW; {1} is a length
 #: Assets/OpenSquare/UI/Markers/HoverCard.cs
 #, csharp-format
-msgid "It needs a live power line within {0} of one end"
+msgid "It draws {0} kW: more than a street's cable carries. It needs a live 15 kV line within {1} of one end"
+msgstr ""
+
+#. A text in the hover card (element os-dim), under "Tunnel without electricity". {0} is a power in kW; {1} is a length
+#: Assets/OpenSquare/UI/Markers/HoverCard.cs
+#, csharp-format
+msgid "It draws {0} kW and needs a live power line within {1} of one end"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Markers/HoverCard.cs

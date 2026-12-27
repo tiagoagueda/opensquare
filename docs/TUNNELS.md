@@ -291,12 +291,18 @@ tunnel's category, closure and next maintenance, and the fires so far.
 Open roads draw nothing; a tunnel draws all the time: lighting (the bright
 threshold zones at the portals, day and night inside), jet fans and shaft
 fans at their duty, drainage pumps and the safety systems. Each tunnelled
-segment is a consumer of the power network (`TunnelPower`), fed from a
-medium- or low-voltage line within 300 m of either end, or from the lines
-the tunnel carries itself. In a shortage tunnels are shed after homes, shops
-and traction, before water works. Without power a tunnel is dark: its lamps
-go out, and `tunnel` counts it. The road tool's hint says how many kW a
-tunnel will draw.
+segment is a consumer of the power network (`TunnelPower`). It takes a
+15 kV line within 300 m of either end, for its own transformer room; failing
+that a low-voltage line there that can carry it, the cable the tunnel's own
+street carries included (`UtilitySystem.TunnelFeed`). A line too small is
+left alone: the portal lighting of a road tunnel is 120 kW at each mouth, more
+than a street's 400 V cable carries (200 kW), so a road tunnel needs 15 kV,
+and it no longer trips its street's cable and the homes on it. A foot tunnel
+or a short railway tunnel runs on the street's cable. In a shortage tunnels
+are shed after homes, shops and traction, before water works. Without power
+a tunnel is dark: its lamps go out, `tunnel` counts it, and its card says so
+with what it draws and the line it needs. The road tool's hint says how many
+kW a tunnel will draw.
 
 ## Services: utility lines through the tunnel
 
@@ -696,7 +702,7 @@ and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when 
   falls with the square of the way to the three nearest lamps of each row. Beyond 320 m from the camera the pools are
   evened out. Rooms (stations, junction chambers) and bores with two decks have rows of lamps and an even light. A
   tunnel without power, or of a road whose lamps the player turned off, is dark. The card of a tunnel without
-  power says so and what it needs: a live power line within 300 m of one end (`HoverCard.FillRoad`).
+  power says so and what it needs (`HoverCard.FillRoad`; see Power).
 - **Darkness** (`TunnelDark.shader`): what stands in a bore (road, vehicles, wires) is drawn in the light of the open
   sky, then multiplied by the light there over the light outside. Daylight falls to 37 % over 18 m from a mouth; a lit
   tunnel keeps a level of its own, day and night. Lamp and headlight glows are drawn after it. It needs the camera's

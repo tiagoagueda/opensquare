@@ -196,6 +196,9 @@ namespace OpenSquare.Simulation.Utilities
             public ushort Rating;
             public bool Service;
 
+            /// <summary>What the line of this piece carries, in its network's unit (watts for power).</summary>
+            public long Capacity;
+
             /// <summary>
             /// The piece runs closed in, out of reach from the surface: in a
             /// tunnel bore (or, later, a utility gallery). Its line still
@@ -213,6 +216,22 @@ namespace OpenSquare.Simulation.Utilities
 
             /// <summary>Whether a building's service connection can be made to this piece.</summary>
             public readonly bool Taps => Service && !Enclosed;
+        }
+
+        /// <summary>
+        /// Where a tunnel drawing <paramref name="watts"/> joins the power network: a 15 kV line within
+        /// <see cref="TunnelPower.Reach"/> of either end, for its own transformer room; failing that a low-voltage
+        /// line there that can carry it. A line too small is left alone and the tunnel stays dark (-1): the
+        /// portal lighting of a road tunnel alone is more than a street's 400 V cable carries, and a tunnel that
+        /// joined the nearest line, its own street's cable, tripped it and took the street's homes down with it (#1679).
+        /// </summary>
+        static int TunnelFeed(Builder power, float3 a, float3 d, long watts)
+        {
+            int node = power.Attach(a, TunnelPower.Reach, e => e.Rating == MediumVoltageRating);
+            if (node < 0) node = power.Attach(d, TunnelPower.Reach, e => e.Rating == MediumVoltageRating);
+            if (node < 0) node = power.Attach(a, TunnelPower.Reach, e => e.Rating < MediumVoltageRating && e.Capacity >= watts);
+            if (node < 0) node = power.Attach(d, TunnelPower.Reach, e => e.Rating < MediumVoltageRating && e.Capacity >= watts);
+            return node;
         }
 
         /// <summary>Longest straight piece a road's curve is cut into for buildings to connect to, metres.</summary>
@@ -599,6 +618,7 @@ namespace OpenSquare.Simulation.Utilities
                 b.Edges.Add(new Edge
                 {
                     NodeA = na, NodeB = nb, PosA = points[ia].Position, PosB = points[ib].Position, Rating = type.Rating, Service = type.ServiceConnections,
+                    Capacity = type.Capacity,
                     HighPressure = gasHigh, TA = 0f, TB = 1f, Length = line.Length, Operator = TelecomOperatorOf(lineEntities[i]),
                 });
             }
@@ -647,6 +667,7 @@ namespace OpenSquare.Simulation.Utilities
                             NodeA = na, NodeB = nb, PosA = a, PosB = pb,
                             Rating = module.Kind == UtilityKind.Power ? module.Rating : type.Rating,
                             Service = type.ServiceConnections,
+                            Capacity = type.Capacity,
                             Enclosed = enclosed != null && enclosed[piece],
                             HighPressure = gasHigh,
                             TA = ta, TB = tb, Length = seg.Length,
@@ -933,13 +954,8 @@ namespace OpenSquare.Simulation.Utilities
                         continue;
                     }
 
-                    int node = power.Attach(seg.Curve.A, TunnelPower.Reach, e => e.Rating <= PlantMaxRating);
-                    if (node < 0)
-                    {
-                        node = power.Attach(seg.Curve.D, TunnelPower.Reach, e => e.Rating <= PlantMaxRating);
-                    }
-
                     long watts = math.max(1L, (long)math.round(kw * 1000.0));
+                    int node = TunnelFeed(power, seg.Curve.A, seg.Curve.D, watts);
                     tunnels.Add((segment, node < 0 ? -1 : power.Graph.AddConsumer(node, watts, TunnelPower.Priority, tag: segment.Index)));
                 }
             }

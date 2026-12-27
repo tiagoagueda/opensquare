@@ -160,6 +160,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATunnelTakes15KvInReachAndNeverOverloadsAStreetsCable()
+        {
+            // The portal lighting of a road tunnel alone is more than a 400 V cable carries (#1679).
+            Town();
+            Entity homes = Homes(new float3(-50, 0, -50));
+            Entity heavy = Tunnel(new float3(-50, 0, -100), 300f);
+            // A street out of the town with its cable, beyond the reach of the town's 15 kV line.
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(100, 0, 100), new float3(450, 0, 100))));
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(450, 0, 100), new float3(700, 0, 100))));
+            Apply(new LayRoadUtilityCommand(new float3(300, 0, 100), UtilityKind.Power, 4));
+            Apply(new LayRoadUtilityCommand(new float3(600, 0, 100), UtilityKind.Power, 4));
+            Entity outOfReach = Tunnel(new float3(575, 0, 100), 300f);
+            m_System.SolveNow();
+
+            Assert.That(TunnelPower.IsPowered(heavy), Is.True, "the 15 kV line to the kiosk is within reach: its own transformer takes it");
+            Assert.That(TunnelPower.Draws(outOfReach), Is.True);
+            Assert.That(TunnelPower.IsPowered(outOfReach), Is.False, "only a 400 V cable in reach, too small for 300 kW: left alone, dark");
+            Assert.That(Em.GetComponentData<UtilityService>(homes).Power, Is.EqualTo(PowerService.On), "no tunnel trips the street's cable");
+            Assert.That(TunnelPower.NeedsMediumVoltage(300), Is.True);
+            Assert.That(TunnelPower.NeedsMediumVoltage(80), Is.False);
+        }
+
+        [Test]
         public void HomesFarFromAnyLineAreNotConnected()
         {
             Town();
