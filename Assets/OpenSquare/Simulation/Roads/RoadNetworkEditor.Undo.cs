@@ -118,6 +118,7 @@ namespace OpenSquare.Simulation.Roads
             RoadBuilt built = dated ? em.GetComponentData<RoadBuilt>(first) : default;
             RoadWorks works = underWorks ? em.GetComponentData<RoadWorks>(first) : default;
             LorryBan lorries = LorriesOn(em, first);
+            Core.Setup.TrafficSides sides = SegmentSides.Of(em, first);   // #1729
             string name = StreetNameEditor.Get(em, first);
             uint street = StreetEditor.StreetOf(em, first);
 
@@ -133,6 +134,7 @@ namespace OpenSquare.Simulation.Roads
             if (dated) em.AddComponentData(joined, built);   // as old as it was, and paid for as it was
             else if (em.HasComponent<RoadBuilt>(joined)) em.RemoveComponent<RoadBuilt>(joined);
             if (underWorks) em.AddComponentData(joined, works);
+            SegmentSides.Set(em, joined, sides);
             StreetNameEditor.Carry(em, name, street, joined);
             if (lorries != LorryBan.None) MapSession.Current.LorryBans.SetRoad(LaneNetworkSystem.SegmentKey(em, joined), lorries);
             Commit(em, touched);
@@ -149,7 +151,7 @@ namespace OpenSquare.Simulation.Roads
         static readonly HashSet<Type> s_PlainRoad = new HashSet<Type>
         {
             typeof(RoadSegment), typeof(PersistentId), typeof(RoadBuilt), typeof(RoadCrossSectionInfo), typeof(SegmentLane), typeof(Core.Networks.SegmentUndergroundModule),
-            typeof(RoadStreet), typeof(RoadName), typeof(RoadWorks), typeof(RoadBridgeSpan), typeof(LaneControlEntry),
+            typeof(RoadStreet), typeof(RoadName), typeof(RoadWorks), typeof(RoadBridgeSpan), typeof(LaneControlEntry), typeof(SegmentSides),
         };
 
         /// <summary>Whether an entity has nothing of the game's beyond <paramref name="plain"/>: a kind of thing nobody thought of here keeps the road split.</summary>
@@ -178,6 +180,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             return SameOn<RoadCrossSectionInfo>(em, first, second) && SameOn<RoadBuilt>(em, first, second) && SameOn<RoadWorks>(em, first, second)
+                && SegmentSides.Of(em, first).Equals(SegmentSides.Of(em, second))
                 && LaneDraft.Same(SegmentCrossSection.Read(em, first), SegmentCrossSection.Read(em, second))
                 && StreetEditor.StreetOf(em, first) == StreetEditor.StreetOf(em, second) && StreetNameEditor.Get(em, first) == StreetNameEditor.Get(em, second)
                 && LorriesOn(em, first) == LorriesOn(em, second);

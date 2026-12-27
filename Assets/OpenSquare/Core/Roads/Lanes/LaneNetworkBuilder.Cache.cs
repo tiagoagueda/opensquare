@@ -72,6 +72,7 @@ namespace OpenSquare.Core.Roads.Lanes
             public float3 Centre;
             public float Angle, LeftHalf, RightHalf, HalfWidth, SpeedLimit, TrackRadius;
             public VehicleMask Filter;
+            public TrafficSides? Sides; // #1729
             public Bezier3 Curve;
             public string SectionId;
             public RoadClass Class;
@@ -169,6 +170,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     SpeedLimit = arm.Section.SpeedLimit,
                     TrackRadius = TrackJunctionRoom.RadiusOf(seg.Section),
                     Filter = arm.Filter,
+                    Sides = seg.Sides,
                     Curve = seg.Curve,
                     SectionId = arm.Section.Id,
                     Class = arm.Section.Class,
@@ -449,7 +451,7 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             if (a.AtStart != b.AtStart || !Same(a.Direction, b.Direction) || !Same(a.Centre, b.Centre) || !Same(a.Angle, b.Angle) ||
                 !Same(a.LeftHalf, b.LeftHalf) || !Same(a.RightHalf, b.RightHalf) || !Same(a.HalfWidth, b.HalfWidth) ||
-                !Same(a.SpeedLimit, b.SpeedLimit) || !Same(a.TrackRadius, b.TrackRadius) || a.Filter != b.Filter || !Same(a.Curve, b.Curve) ||
+                !Same(a.SpeedLimit, b.SpeedLimit) || !Same(a.TrackRadius, b.TrackRadius) || a.Filter != b.Filter || !Nullable.Equals(a.Sides, b.Sides) || !Same(a.Curve, b.Curve) ||
                 !string.Equals(a.SectionId, b.SectionId, StringComparison.Ordinal) || a.Class != b.Class || a.Network != b.Network ||
                 a.Specs.Length != b.Specs.Length || a.Lanes.Length != b.Lanes.Length)
             {

@@ -43,6 +43,9 @@ namespace OpenSquare.Core.Roads.Lanes
             public CrossSection Section;
             public float LeftHalf, RightHalf;
 
+            /// <summary>The side traffic keeps to on the road (#1729).</summary>
+            public TrafficSide Side;
+
             /// <summary>The vehicles a modal filter stops where this road meets the junction (issue #168); none for no filter.</summary>
             public VehicleMask Filter;
 
@@ -116,14 +119,14 @@ namespace OpenSquare.Core.Roads.Lanes
                     float offset = seg.Section.LaneOffset(i);
 
                     // Trams keep to their own side: where it is not the road's, each track carries the other direction.
-                    if (spec.Type == LaneType.LightRail && input.TramSide != input.Side && spec.Direction != LaneDirection.Both)
+                    if (spec.Type == LaneType.LightRail && input.TramSideOf(seg) != input.SideOf(seg) && spec.Direction != LaneDirection.Both)
                     {
                         spec.Direction = spec.Direction == LaneDirection.Forward ? LaneDirection.Backward : LaneDirection.Forward;
                     }
 
                     bool backward = spec.Direction == LaneDirection.Backward;
                     Bezier3 curve = backward ? centre.Reversed().Offset(-offset) : centre.Offset(offset);
-                    int fromOffside = FromOffside(seg.Section.Lanes, i, input.Side, out int lanesThatWay);
+                    int fromOffside = FromOffside(seg.Section.Lanes, i, input.SideOf(seg), out int lanesThatWay);
                     // Bicycles off motorways; lorries out of the overtaking lane where the rules say (issue #166),
                     // and off the road or in for access only under a heavy-traffic ban (issue #167).
                     VehicleMask allowed = Core.Traffic.LorryRules.AllowedOn(Core.Traffic.BikeRules.AllowedOn(spec.Type, seg.Section.Class),
@@ -200,10 +203,10 @@ namespace OpenSquare.Core.Roads.Lanes
             for (int s = 0; s < input.Segments.Count; s++)
             {
                 NetworkInput.Segment seg = input.Segments[s];
-                AddArm(nodeArms[seg.Start], s, seg, true, segmentStart, lanes);
+                AddArm(nodeArms[seg.Start], s, seg, true, segmentStart, lanes, input.SideOf(seg));
                 if (seg.End != seg.Start)
                 {
-                    AddArm(nodeArms[seg.End], s, seg, false, segmentStart, lanes);
+                    AddArm(nodeArms[seg.End], s, seg, false, segmentStart, lanes, input.SideOf(seg));
                 }
             }
 
@@ -268,7 +271,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 int firstTurn = turns.Count;
-                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0), input.Side, input.Nodes[n].Hatched);
+                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0), input.Nodes[n].Hatched);
+                MarkChangeOvers(input, armList, lanes, turns, firstTurn); // #1729: LaneNetworkBuilder.ChangeOver.cs
                 junction.LaneProblem = laneProblem; // the player's lane connections (issue #160)
                 junction.PlayerLanes = settings?.LaneRules != null && settings.LaneRules.Count > 0 && !LaneConnections.IsFatal(laneProblem);
                 int vehicleTurns = turns.Count - firstTurn;
@@ -319,9 +323,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
                     junction.StageCount = stages.Count - junction.StageStart;
                     junction.SignalMode = settings != null ? settings.Settings.Mode : default;
-                    if (junction.SignalMode == Core.Traffic.SignalMode.FixedTime && !junction.PlayerControl && IsTramExit(armList))
+                    if (junction.SignalMode == Core.Traffic.SignalMode.FixedTime && !junction.PlayerControl && ActuatedByItself(armList))
                     {
-                        junction.SignalMode = Core.Traffic.SignalMode.Actuated; // a tram's own signal: cars rest on green until a tram calls (#1259)
+                        junction.SignalMode = Core.Traffic.SignalMode.Actuated; // a tram's own signal: cars rest on green until a tram calls (#1259); a change of side (#1729)
                     }
                     junction.SignalOffsetMs = settings != null && settings.Settings.OffsetMs >= 0
                         ? settings.Settings.OffsetMs
@@ -383,6 +387,7 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 RoadVersion = input.RoadVersion,
                 Side = input.Side,
+                SegmentSides = SidesOf(input), // #1729
                 Lanes = laneArray,
                 Turns = turnArray,
                 LaneTurns = laneTurns.ToArray(),
@@ -413,10 +418,10 @@ namespace OpenSquare.Core.Roads.Lanes
                 else keepEnd = math.max(keepEnd, room);
             }
 
-            return Transit.TramStopShape.Of(seg.Section, seg.Curve, t0, t1, seg.Stops, input.Side, input.TramSide, keepStart, keepEnd);
+            return Transit.TramStopShape.Of(seg.Section, seg.Curve, t0, t1, seg.Stops, input.SideOf(seg), input.TramSideOf(seg), keepStart, keepEnd);
         }
 
-        static void AddArm(List<ArmInfo> list, int s, NetworkInput.Segment seg, bool atStart, int[] segmentStart, List<NetLane> lanes)
+        static void AddArm(List<ArmInfo> list, int s, NetworkInput.Segment seg, bool atStart, int[] segmentStart, List<NetLane> lanes, TrafficSide side)
         {
             float length = seg.Curve.Length();
             float trim = atStart ? seg.StartTrim : seg.EndTrim;
@@ -431,6 +436,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 Section = atStart ? seg.Section : seg.Section.Reversed(),
                 LeftHalf = seg.Section.HalfWidth,
                 RightHalf = seg.Section.HalfWidth,
+                Side = side,
                 Filter = ModalFilters.Normalize(atStart ? seg.FilterAtStart : seg.FilterAtEnd),
             };
             arm.Angle = math.atan2(arm.Direction.y, arm.Direction.x);
@@ -448,10 +454,11 @@ namespace OpenSquare.Core.Roads.Lanes
         static List<float2> ComputeOutline(NetworkInput input, List<ArmInfo> armList)
         {
             var geometryArms = new List<IntersectionGeometry.Arm>();
+            bool ownSides = armList.Exists(a => input.Segments[a.Segment].Sides.HasValue); // #1729
             foreach (ArmInfo a in armList)
             {
                 NetworkInput.Segment seg = input.Segments[a.Segment];
-                geometryArms.Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
+                geometryArms.Add(WithRunning(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
                 {
                     Centre = IntersectionGeometry.Sample(seg.Curve, !a.AtStart),
                     LeftHalfWidth = a.LeftHalf,
@@ -459,9 +466,10 @@ namespace OpenSquare.Core.Roads.Lanes
                     TrackRadius = TrackJunctionRoom.RadiusOf(seg.Section), // #1154
                     SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(seg.Section), // #1147
                     FarRoom = a.AtStart ? seg.EndTrim : seg.StartTrim, // what its other end was cut back (#1290)
-                }, a.Section)); // tram corners (#1258)
+                }, a.Section), input, seg, a.AtStart, ownSides)); // tram corners (#1258), tracks that change sides (#1729)
             }
 
+            AddSides(input, armList, geometryArms); // #1729, LaneNetworkBuilder.Sides.cs
             return IntersectionGeometry.Compute(geometryArms).Polygon;
         }
 
@@ -540,7 +548,7 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         static void MakeVehicleTurns(int node, List<ArmInfo> armList, List<NetLane> lanes, List<float2> outline, List<NetTurn> output,
-            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0, TrafficSide side = TrafficSide.Right, List<float2[]> hatched = null)
+            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0, List<float2[]> hatched = null)
         {
             int drivingArms = 0, tramArms = 0, tramArm = -1, railArms = 0;
             for (int a = 0; a < armList.Count; a++)
@@ -686,13 +694,13 @@ namespace OpenSquare.Core.Roads.Lanes
             // Lane markings first, then no merging left and right turns; keep the result only if it orphans no lane.
             var filtered = laid.FindAll(t => PermittedByLane(lanes[t.turn.From], t.turn.Type) || unmarked != null && unmarked.Contains(t.turn.From));
             filtered = MatchTracksInLine(filtered, lanes, armList, node); // each track runs on into its own (#1147)
-            filtered = MatchRoadLanesInLine(filtered, lanes, armList, side, out HashSet<long> inLine); // where two roads meet, lane i runs on into lane i (#1251)
+            filtered = MatchRoadLanesInLine(filtered, lanes, armList, out HashSet<long> inLine); // where two roads meet, lane i runs on into lane i (#1251)
             filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Right, inLine);
             filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Left, inLine);
             filtered = KeepToRingLanes(filtered, lanes, armList, node);
             // Should the markings orphan a lane, every turn that could be laid is the way on, but still in order where two roads meet.
-            var chosen = VerifyConnectivity(filtered, node, armList, lanes) ? filtered : MatchRoadLanesInLine(laid, lanes, armList, side, out _);
-            chosen = LinkLanesThrough(chosen, MatchRoadLanesInLine(laid, lanes, armList, side, out _), lanes, armList, node); // no lane ends at a joint between two pieces (#1106)
+            var chosen = VerifyConnectivity(filtered, node, armList, lanes) ? filtered : MatchRoadLanesInLine(laid, lanes, armList, out _);
+            chosen = LinkLanesThrough(chosen, MatchRoadLanesInLine(laid, lanes, armList, out _), lanes, armList, node); // no lane ends at a joint between two pieces (#1106)
 
             // Then the player's lane connections (issue #160, LaneNetworkBuilder.LaneRules.cs).
             chosen = ApplyLaneRules(all, chosen, laneRules, lanes, armList, out laneProblem);
@@ -1397,6 +1405,11 @@ namespace OpenSquare.Core.Roads.Lanes
             if (LevelCrossing(ref junction, armList, arms))
             {
                 return;
+            }
+
+            if (SidesMeet(ref junction, armList, arms))
+            {
+                return; // #1729, LaneNetworkBuilder.Sides.cs
             }
 
             AutoControl(ref junction, armList, arms, movements, vehicleArms);

@@ -92,15 +92,17 @@ namespace OpenSquare.Presentation.Roads
             m_Models.Draw();
         }
 
+        /// <summary>Whether traffic keeps left on a road (#1729): its signs stand on the drivers' side of it.</summary>
+        static bool KeepsLeft(EntityManager em, Entity segment) => SegmentSides.Of(em, segment).Road == Core.Setup.TrafficSide.Left;
+
         static uint Key(string fullId) => AssetCatalog.Current?.Find(fullId)?.Key ?? 0;
 
         void Build(EntityManager em)
         {
             m_Models.Clear();
             SignCount = FilterCount = 0;
-            bool leftHand = Core.Setup.GameSetup.Current?.TrafficSides.Road == Core.Setup.TrafficSide.Left;
             // The region kit's models where it names them (#962, [models]); a left-hand turn-on-red sign stays the game's own.
-            uint allowed = Key(leftHand ? TurnOnRedLeftModel : Core.Regions.RegionKitCatalog.Model("turn_on_red", TurnOnRedModel));
+            uint allowedLeft = Key(TurnOnRedLeftModel), allowedRight = Key(Core.Regions.RegionKitCatalog.Model("turn_on_red", TurnOnRedModel));
             uint forbidden = Key(Core.Regions.RegionKitCatalog.Model("no_turn_on_red", NoTurnOnRedModel));
             uint busGate = Key(Core.Regions.RegionKitCatalog.Model("bus_gate", BusGateModel)), closed = Key(Core.Regions.RegionKitCatalog.Model("road_closed", RoadClosedModel));
             uint bollard = Key(Core.Regions.RegionKitCatalog.Model("bollard", BollardModel));
@@ -114,7 +116,8 @@ namespace OpenSquare.Presentation.Roads
                     foreach (JunctionArmSetting a in em.GetBuffer<JunctionArmSetting>(node, isReadOnly: true))
                     {
                         if (a.Arm.TurnOnRed == TurnOnRedSign.None || !Mouth(em, node, a.Segment, out Approach ap)) continue;
-                        uint key = a.Arm.TurnOnRed == TurnOnRedSign.Allowed ? allowed : forbidden;
+                        bool leftHand = KeepsLeft(em, a.Segment);
+                        uint key = a.Arm.TurnOnRed != TurnOnRedSign.Allowed ? forbidden : leftHand ? allowedLeft : allowedRight;
                         if (key == 0) continue;
                         // Traffic comes up on its right (left, where it keeps left): the sign stands outside that edge, facing it.
                         float offset = leftHand ? ap.Carriageway.y + SignAside : ap.Carriageway.x - SignAside;
@@ -157,8 +160,8 @@ namespace OpenSquare.Presentation.Roads
                 if (kind == ModalFilterKind.Closed && closed != 0) AddSign(closed, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away, ap.Lift);
             }
 
-            PlaceSpeedSigns(em, leftHand);
-            PlaceLorrySigns(em, leftHand); // #736
+            PlaceSpeedSigns(em);
+            PlaceLorrySigns(em); // #736
             PlaceTrackRestrictionBoards(em); // a board at each end of a speed restriction on railway track (#1002)
         }
 
@@ -168,7 +171,7 @@ namespace OpenSquare.Presentation.Roads
         /// for the traffic turning into it (<see cref="SpeedZones.NeedsSign"/>).
         /// The look of the signs is the place's (<see cref="SpeedSignStyles.InForce"/>); nothing is drawn for a limit the style has no model of.
         /// </summary>
-        void PlaceSpeedSigns(EntityManager em, bool leftHand)
+        void PlaceSpeedSigns(EntityManager em)
         {
             var keys = new Dictionary<string, uint>();
             SpeedSignStyle style = SpeedSignStyles.InForce(Core.Setup.DisplayUnits.System);
@@ -198,6 +201,7 @@ namespace OpenSquare.Presentation.Roads
                     }
 
                     float limit = arms[i].section.SpeedLimit;
+                    bool leftHand = KeepsLeft(em, arms[i].segment);
                     if (style.LaneSigns) PlaceLaneSigns(em, node, arms[i].segment, arms[i].section, style, keys, leftHand); // issue #923
                     if (!SpeedZones.NeedsSign(limit, others)) continue;
                     // Entering a zone with a plate of its own is signed with it; any other limit with the style's round or rectangular sign.
@@ -220,11 +224,13 @@ namespace OpenSquare.Presentation.Roads
         /// some lorries there could drive into, and a lorry route where it starts or leaves other
         /// roads, for the traffic turning in (<see cref="LorryBans.NeedsSign"/>).
         /// </summary>
-        void PlaceLorrySigns(EntityManager em, bool leftHand)
+        void PlaceLorrySigns(EntityManager em)
         {
-            uint route = Key(Core.Regions.RegionKitCatalog.Model("lorry_route", leftHand ? LorryRouteLeftModel : LorryRouteModel));
-            uint access = Key(Core.Regions.RegionKitCatalog.Model("no_through_lorries", leftHand ? NoThroughLorriesLeftModel : NoThroughLorriesModel));
-            uint none = Key(Core.Regions.RegionKitCatalog.Model("no_lorries", leftHand ? NoLorriesLeftModel : NoLorriesModel));
+            (uint route, uint access, uint none) SignsFor(bool leftHand) => (
+                Key(Core.Regions.RegionKitCatalog.Model("lorry_route", leftHand ? LorryRouteLeftModel : LorryRouteModel)),
+                Key(Core.Regions.RegionKitCatalog.Model("no_through_lorries", leftHand ? NoThroughLorriesLeftModel : NoThroughLorriesModel)),
+                Key(Core.Regions.RegionKitCatalog.Model("no_lorries", leftHand ? NoLorriesLeftModel : NoLorriesModel)));
+            (uint route, uint access, uint none) keepingRight = SignsFor(false), keepingLeft = SignsFor(true);
             bool routes = LaneNetworkSystem.AnyLorryRoute(em);
             var arms = new List<(Entity segment, CrossSection section, LorryBan ban)>();
             var others = new List<LorryBan>();
@@ -253,6 +259,8 @@ namespace OpenSquare.Presentation.Roads
                     }
 
                     if (!LorryBans.NeedsSign(arms[i].ban, others)) continue;
+                    bool leftHand = KeepsLeft(em, arms[i].segment);
+                    (uint route, uint access, uint none) = leftHand ? keepingLeft : keepingRight;
                     uint key = arms[i].ban switch { LorryBan.Route => route, LorryBan.ExceptAccess => access, _ => none };
                     if (key == 0 || !Mouth(em, node, arms[i].segment, out Approach ap) || !MayEnter(em, node, arms[i].segment, arms[i].section)) continue;
                     float offset = leftHand ? ap.Carriageway.x - SignAside : ap.Carriageway.y + SignAside;
@@ -278,7 +286,6 @@ namespace OpenSquare.Presentation.Roads
         {
             var keys = new Dictionary<string, uint>();
             Core.Rail.RailBoardStyle boards = Core.Rail.RailBoardStyles.InForce(Core.Setup.DisplayUnits.System);
-            bool leftRunning = Core.Setup.GameSetup.Current?.TrafficSides.HeavyRail != Core.Setup.TrafficSide.Right;
             var arms = new List<(Entity segment, float kmh)>();
             var others = new List<float>();
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>(), ComponentType.ReadOnly<NodeSegment>());
@@ -315,7 +322,7 @@ namespace OpenSquare.Presentation.Roads
                     if (key == 0 || !TrackMouth(em, node, arms[i].segment, out float3 end, out float3 away, out float halfWidth, out float lift)) continue;
                     // Trains entering head away from the node: the board stands on their running side, facing them.
                     float3 right = Bezier3.RightOf(away);
-                    float side = leftRunning ? -1f : 1f;
+                    float side = SegmentSides.Of(em, arms[i].segment).HeavyRail != Core.Setup.TrafficSide.Right ? -1f : 1f; // #1729
                     AddSign(key, end + away * BoardBack + right * side * (halfWidth + BoardAside), -away, lift);
                 }
             }

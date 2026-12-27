@@ -1427,6 +1427,7 @@ namespace OpenSquare.Simulation.Roads
             List<Entity> worksSegments = takesTime ? new List<Entity>() : null;
 
             int created = 0;
+            List<(Entity, float, float)> bySides = SidesMatter ? new List<(Entity, float, float)>() : null;   // #1729
             for (int i = 1; i < stops.Count; i++)
             {
                 (float t0, Entity n0) = stops[i - 1];
@@ -1491,6 +1492,7 @@ namespace OpenSquare.Simulation.Roads
                 touched.Add(n0);
                 touched.Add(n1);
                 created++;
+                bySides?.Add((segment, t0, t1));
             }
 
             if (worksSegments != null && worksSegments.Count > 0)
@@ -1507,6 +1509,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            created += LayBySides(em, curve, section, bySides, createdSegments, touched);   // #1729: each stretch laid out for its area's sides
             phase = ImportPhases.Start();
             Commit(em, touched);
             ImportPhases.Stop("road: junction shapes of the touched nodes", phase);
@@ -2361,6 +2364,7 @@ namespace OpenSquare.Simulation.Roads
             uint street = StreetEditor.StreetOf(em, segment); // #627: and stay on its street
             bool landmark = em.HasComponent<LandmarkDeck>(segment);   // #591: both pieces stay the landmark's deck
             LandmarkDeck owner = landmark ? em.GetComponentData<LandmarkDeck>(segment) : default;
+            TrafficSides sides = SegmentSides.Of(em, segment);   // #1729: and traffic keeps to the same sides on them
 
             Entity node = CreateNode(em, left.D);
             ulong oldId = RoadId(em, segment);
@@ -2423,6 +2427,7 @@ namespace OpenSquare.Simulation.Roads
                 else if (em.HasComponent<RoadBuilt>(piece)) em.RemoveComponent<RoadBuilt>(piece);
                 if (underWorks) em.AddComponentData(piece, works);
                 if (landmark) em.AddComponentData(piece, owner);
+                SegmentSides.Set(em, piece, sides);
                 if (lorries != Core.Traffic.LorryBan.None) MapSession.Current.LorryBans.SetRoad(LaneNetworkSystem.SegmentKey(em, piece), lorries); // #736: a lorry route or ban runs on past a new junction
             }
             touched.Add(node);

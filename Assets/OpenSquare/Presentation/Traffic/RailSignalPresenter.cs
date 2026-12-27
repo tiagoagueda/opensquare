@@ -752,7 +752,7 @@ namespace OpenSquare.Presentation.Traffic
         {
             float3 right = new float3(d.z, 0f, -d.x);
             RailKind kind = lane.RailKind > 0 ? (RailKind)(lane.RailKind - 1) : RailKind.Heavy;
-            bool runOnLeft = RailRules.SideOf(kind, Core.Setup.GameSetup.Current?.TrafficSides ?? Core.Setup.TrafficSides.Default) == Core.Setup.TrafficSide.Left;
+            bool runOnLeft = RailRules.SideOf(kind, TrafficPresenter.SidesOfLane(lane.Id)) == Core.Setup.TrafficSide.Left;
             float nearRight = NearestTrack((at + right * aside).xz, aside), nearLeft = NearestTrack((at - right * aside).xz, aside);
             return right * TrackEnds.SignalSide(runOnLeft, nearRight, nearLeft, aside);
         }

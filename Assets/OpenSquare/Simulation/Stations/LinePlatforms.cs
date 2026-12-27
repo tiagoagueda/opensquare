@@ -771,7 +771,7 @@ namespace OpenSquare.Simulation.Stations
 
         /// <summary>
         /// Whether trains coming through an island's face going <paramref name="travel"/> run on the track their kind keeps
-        /// to in this game (#1397), so a line on a two-way pair picks the face beside the track it keeps to. False for a
+        /// to there (#1397, #1729), so a line on a two-way pair picks the face beside the track it keeps to. False for a
         /// side platform and for a call whose way is not known.
         /// </summary>
         static bool OnRunningSide(EntityManager em, in Platform p, PlatformTrack track, float2? travel)
@@ -781,7 +781,7 @@ namespace OpenSquare.Simulation.Stations
             float2 along = math.normalizesafe(track.Curve.Direction(t).xz);
             float d = math.dot(along, math.normalizesafe(way));
             if (math.abs(d) < 0.2f) return false;
-            OpenSquare.Core.Setup.TrafficSides sides = OpenSquare.Core.Setup.GameSetup.Current?.TrafficSides ?? OpenSquare.Core.Setup.TrafficSides.Default;
+            OpenSquare.Core.Setup.TrafficSides sides = SegmentSides.Of(em, p.Segment); // the track's own (#1729)
             OpenSquare.Core.Setup.TrafficSide keeps = p.Kind == PlatformKind.Tram ? sides.Tram : RailRules.SideOf(RailSections.RailOf(track.Section)?.Kind ?? RailKind.Heavy, sides);
             return LineCalls.OnRunningSide(p.Side, d > 0f, keeps == OpenSquare.Core.Setup.TrafficSide.Right);
         }

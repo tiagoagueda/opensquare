@@ -55,6 +55,9 @@ namespace OpenSquare.Core.Traffic
             /// <summary>The way the road leaves the junction, radians from +X towards +Z (anticlockwise seen from above).</summary>
             public double Angle;
 
+            /// <summary>The side traffic keeps to on the road, where it is not the junction's (#1729).</summary>
+            public TrafficSide? Side;
+
             /// <summary>Lanes for cars coming in, a turn pocket not counted; 0 for a road one way out.</summary>
             public int LanesIn;
 
@@ -85,6 +88,7 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Under fixed-time lights: the cycle, seconds.</summary>
         public double CycleSeconds;
 
+        /// <summary>The side traffic keeps to, but on roads with their own (<see cref="Approach.Side"/>); the way round a ring built here.</summary>
         public TrafficSide Side = TrafficSide.Right;
 
         /// <summary>Vehicles the flows were counted from.</summary>
@@ -604,8 +608,11 @@ namespace OpenSquare.Core.Traffic
             double left = Wrap(input.Approaches[to].Angle - input.Approaches[from].Angle - Math.PI); // to the left, seen by the driver
             if (left > Math.PI) left -= 2 * Math.PI;
             if (Math.Abs(left) < Math.PI / 4) return Way.Straight;
-            return left > 0 == (input.Side == TrafficSide.Right) ? Way.Across : Way.Near;
+            return left > 0 == (SideOf(input, from) == TrafficSide.Right) ? Way.Across : Way.Near;
         }
+
+        /// <summary>The side traffic keeps to on one of the roads (#1729).</summary>
+        static TrafficSide SideOf(JunctionAdviceInput input, int road) => input.Approaches[road].Side ?? input.Side;
 
         static bool Opposite(JunctionAdviceInput input, int a, int b) => Turning(input, a, b) == Way.Straight;
 
@@ -615,9 +622,10 @@ namespace OpenSquare.Core.Traffic
             if (from == otherFrom) return false;
             if (to == otherTo) return true;
             const double beside = 0.02;
-            double into = input.Side == TrafficSide.Right ? beside : -beside;
-            double a = input.Approaches[from].Angle + into, b = input.Approaches[to].Angle - into;
-            return Between(a, input.Approaches[otherFrom].Angle + into, b) != Between(a, input.Approaches[otherTo].Angle - into, b);
+            double In(int road) => input.Approaches[road].Angle + (SideOf(input, road) == TrafficSide.Right ? beside : -beside);
+            double Out(int road) => input.Approaches[road].Angle - (SideOf(input, road) == TrafficSide.Right ? beside : -beside);
+            double a = In(from), b = Out(to);
+            return Between(a, In(otherFrom), b) != Between(a, Out(otherTo), b);
         }
 
         /// <summary>Whether going anticlockwise from <paramref name="a"/> one meets <paramref name="x"/> before <paramref name="b"/>.</summary>

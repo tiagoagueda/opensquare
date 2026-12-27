@@ -67,7 +67,8 @@ are marked **Open**.
   red, speed limits per road class, and similar rules come from the
   ruleset script. The default ruleset follows Portugal.
 - Traffic side is a setting per mode: road vehicles on the right by
-  default.
+  default. It is the map's default; areas and stretches may have another
+  side (#1729, "Sides by place" in [ROADS.md](../ROADS.md)).
 
 ### From A/B Street
 

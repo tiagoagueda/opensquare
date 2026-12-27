@@ -128,7 +128,8 @@ each join (`FreePaths`, plain .NET); a release builds them all with one
 road drawn by hand, and one undo takes them back. A stroke is at most 1 km.
 
 **Presets** (`RoadPresets`) are written for right-hand traffic and mirrored for
-left-hand traffic (`CrossSection.Mirrored`, strip order reversed). Built in:
+left-hand traffic (`CrossSection.Mirrored`, strip order reversed); which side
+that is may differ from place to place ("Sides by place" below). Built in:
 local street (12 m, the original road), local street with parking, one-way
 street, collector, avenue, rural road, country lane, motorway, pedestrian
 street, narrow street (9 m, setts, 30 km/h), serviced street (local street
@@ -587,6 +588,81 @@ that several kits share.
 
 Not yet: the end of a zone sign, traffic calming, and a zone that streets built later inside it
 join.
+
+## Sides by place
+
+A map has a side of the road for each kind of network (roads, heavy rail,
+light rail, trams, metro), chosen when the game is set up
+(`GameSetup.TrafficSides`). Since issue #1729 that is the map's **default**,
+and places on it may keep to another, as at a border between two countries:
+
+- **An administrative area** (a municipality of the map's territory;
+  [MAPS.md](MAPS.md)) can ask for sides of its own, per kind of network:
+  the default, right, left, or the reverse of the default
+  (`Municipality.Sides`, `DrivingSides`). What is built in the area is laid
+  out for them, by its players too (`TerritoryLayer.SidesAt`).
+- **A stretch** of road or track has its own sides (`SegmentSides`), fixed
+  when it is built. A stretch without any has the map's, so a map with no
+  such area and no painted road works exactly as one always has.
+
+**What stands stays.** Changing an area's sides, or annexing land from an
+area with others, turns no road that stands: only what is built from then
+on. The brush below turns those.
+
+**Across a boundary.** A road or track drawn from one area into another
+whose side differs for its kind of network is cut at the boundary, so there
+is a node for the traffic to change over at; a one-way road too, for its
+kerbs, signs and lamps change sides. Footpaths are not cut. A stretch between
+two boundaries shorter than 48 m, and an end shorter than
+`RoadSpec.MinSegmentLength`, keep their neighbour's side (`SideRuns`), so a
+road along a boundary does not change at each of its steps.
+
+**Where two sides meet**, traffic changes over at the node:
+
+- on a **road**, a junction with traffic lights by itself: the two ways
+  cross each other in turns, each with its lanes side by side in their
+  order, on curves of 40 m radius that the two ends of the road are cut back
+  for ("Junction shapes" says how far). A junction of three or more roads of
+  different sides gets lights by itself too. A control the player chooses
+  there wins. One-way roads and footpaths just go on, and a roundabout keeps
+  its own rule whatever side its roads keep to;
+- on **double track** (railway or tram), each track crosses to the other side
+  at grade, on curves as wide as the line's switches (26 m for trams), and a
+  train waits for the other way's. Single track needs nothing.
+
+A change without waiting, one way over the other on a flyover, is built by
+hand from one-way roads or single tracks.
+
+**The brush** (roads menu, the two crossing arrows; `DrivingSideTool`) is
+only in the scenario editor and in a game with god mode
+(`Cheats.GodModeGovernment`), and leaves the menu in any other game. Hold
+the left button, and every road and track the round brush takes keeps to
+the side chosen: left, right, the default of the place, or its reverse. It
+takes what the speed zone brush would (`SpeedZones.Covers`:
+whole stretches between nodes), and `[` and `]` size it the same way (16 to
+500 m). On a street it sets the road and the trams in it together, on a
+railway that railway's kind. The default is the side a road built there now
+would get, its area's or else the map's (`RoadNetworkEditor.SidesAsked`, at
+the stretch's middle). "Reverse" is the other one, worked out as it is
+painted: the stretch keeps the outcome. Footpaths have
+no side, and the deck of a landmark keeps the one it was built for. A dab
+can be undone for a minute like a build (`UndoDrivingSidesCommand`).
+
+While the brush is open, arrows lie on the roads and tracks in view, each in
+the half its traffic keeps to: a pair on a two-way road, one on a one-way
+road. Those off the map's default are in another colour as well. They grow
+with the height they are seen from, one pair to a patch of ground
+(`DrivingSideArrows`), so a whole city shows no more of them than a street.
+
+**An area's sides** are in the Places manager's Territory tab, under each
+municipality: a button for each kind of network with the picture of its
+choice; a click goes to the next. There too only in the scenario editor and
+in god mode.
+
+Both go through commands that check this themselves
+(`PaintDrivingSideCommand`, `SetAreaSidesCommand`), so neither the console
+(`drivingside`, `territory sides`), a replay nor another player gets round
+it.
 
 ## Heights and slopes
 
@@ -1381,6 +1457,14 @@ merges into its neighbour: on the kerb side (the right where traffic keeps right
 edges say otherwise. Bus lanes run on into bus lanes, or into the nearest car lane. Cars change lanes along the road, not at the
 joint, wherever the road allows it. Tracks and a junction with three or more roads are laid as before.
 
+Where a road carrying cars or buses both ways meets one whose traffic keeps to the other side (#1729, `SideChanges`), each way
+crosses to the other half of the road, all its lanes side by side in their order. The two ends are cut back until that S has a
+40 m radius (`IntersectionGeometry.RaiseForSideChange`): about 29 m between them on a two-lane street and 41 m where the lanes
+step 7 m sideways, half off each road, never more than 40 m off one, and more off the other where one is short. The two ways
+cross, so the junction gets traffic lights by itself, actuated where only the two roads meet; so does a junction of three or
+more roads of different sides. A control the player sets there wins, a level crossing keeps its own, and a roundabout's nodes
+keep the rule of the ring. A one-way road, a footpath and a cycle track have no side to change and just go on.
+
 A junction's surface stops at its kerbs (#1126, #1127, #1131;
 `JunctionCorners`, `RoadMeshBuilder.Corners.cs`). Between two arms at a
 sharp angle the kerbs run on until they meet, at a nose, and the space
@@ -1710,7 +1794,9 @@ above the footway, behind a kerb, from the circle's centre to the inner edge
 of the apron, so the island closes into a disc.
 
 Traffic goes round anticlockwise where it drives on the right and clockwise
-where it drives on the left, the footway always outside. Each ring segment
+where it drives on the left (by the area the ring's centre lies in, #1729), the footway always outside. A standing ring whose
+side is changed is turned round where it is (`RoadNetworkEditor.TurnRingsRound`): its roads and kerbs stay, its lanes run the
+other way. Each ring segment
 spans at most a quarter turn (a cubic Bezier is then a circle to 0.03 %), so
 bend nodes are added between roads that join far apart.
 
@@ -2148,7 +2234,7 @@ lorry button goes round the same orders for one road.
   closed roads, with their lengths. Clicking a row takes up the brush with it.
 - **Signs** stand where a road's order starts: the route sign, no through
   lorries, no lorries (`JunctionFurniturePresenter`, `LorryBans.NeedsSign`),
-  behind the speed sign and mirrored where traffic keeps left.
+  behind the speed sign and mirrored on roads where traffic keeps left.
 
 How the lanes and routes read the orders is in
 [design/TRAFFIC.md](design/TRAFFIC.md), "Lorry bans".
@@ -3093,7 +3179,7 @@ kerb and a closed sign at both ends. The closed strips lie dug up to their
 gravel bed: during a rebuild and repairs, and for the first half of a new
 road's construction, whose surface is then laid. When the works go over to the
 other half, all of it does. `RoadWorksLayout` (Core, tested without the game)
-says what stands where, and mirrors the signs where traffic keeps left.
+says what stands where, and mirrors the signs on a road where traffic keeps left.
 Nothing is drawn in tunnels or on railway track.
 
 Each segment under works has a `RoadWorks` component (kind, start, days,

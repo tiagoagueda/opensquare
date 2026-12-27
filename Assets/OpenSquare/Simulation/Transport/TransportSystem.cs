@@ -312,6 +312,8 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
+                NoticeDoors(em, e, line, depot.Position); // #1729
+
                 var input = new BusLineInput
                 {
                     Powered = DepotPowered(em, line.Depot),
@@ -1618,6 +1620,29 @@ namespace OpenSquare.Simulation.Transport
             NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning,
                 // TRANSLATORS: A text in the transport system. {0} is a value; {1} is a value; {2} is a value
                 new Core.Politics.LocalText("{0} {1} does not run: {2}", new Core.Politics.LocalText(LineKinds.Name(line.Mode)), line.Number, new Core.Politics.LocalText(reason)),
+                location: at, source: "transport");
+        }
+
+        /// <summary>Lines told about that call at stops on both sides with doors on one (#1729), until they do not.</summary>
+        readonly HashSet<int> m_OneSided = new HashSet<int>();
+
+        /// <summary>Says once that a line's street was turned to the other side and its vehicles have doors on one (#1729): it keeps running.</summary>
+        void NoticeDoors(EntityManager em, Entity lineEntity, BusLine line, float3 at)
+        {
+            var stops = new List<Entity>();
+            foreach (BusLineStop s in em.GetBuffer<BusLineStop>(lineEntity, true)) stops.Add(s.Stop);
+            if (TransportEditor.DoorsRefusal(em, stops, TransitVehicleCatalog.Type(line.VehicleTypeId)) is not string doors)
+            {
+                m_OneSided.Remove(line.Number);
+                return;
+            }
+
+            if (!m_OneSided.Add(line.Number)) return;
+            using EntityQuery clockQuery = em.CreateEntityQuery(typeof(SimClock));
+            long now = clockQuery.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
+            NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning,
+                // TRANSLATORS: A text in the transport system. {0} is a kind of line (Bus, Tram); {1} is its number; {2} is the sentence that says why
+                new Core.Politics.LocalText("{0} {1}: {2}", new Core.Politics.LocalText(LineKinds.Name(line.Mode)), line.Number, new Core.Politics.LocalText(doors)),
                 location: at, source: "transport");
         }
 

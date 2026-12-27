@@ -195,7 +195,6 @@ namespace OpenSquare.Presentation.Roads
             m_StillWhite.Clear();
             m_StillDark.Clear();
             m_FootbridgeKey = AssetCatalog.Current?.Find(FootbridgeModel)?.Key ?? 0;
-            bool leftHand = Core.Setup.GameSetup.Current?.TrafficSides.Road == Core.Setup.TrafficSide.Left;
             using EntityQuery nodes = em.CreateEntityQuery(typeof(RoadNode), typeof(NodeSegment));
             using NativeArray<Entity> entities = nodes.ToEntityArray(Allocator.Temp);
             using NativeArray<RoadNode> data = nodes.ToComponentDataArray<RoadNode>(Allocator.Temp);
@@ -222,6 +221,7 @@ namespace OpenSquare.Presentation.Roads
                     if (section.Network != TrackNetwork.Road) continue;
                     RoadSegment s = em.GetComponentData<RoadSegment>(a.Segment);
                     bool atStart = s.Start == entities[i];
+                    bool leftHand = SegmentSides.Of(em, a.Segment).Road == Core.Setup.TrafficSide.Left; // #1729
                     float3 end = s.Curve.Position(atStart ? s.StartT : s.EndT);
                     float3 away = math.normalizesafe(new float3(RoadGeometry.ArmDirection(s.Curve, atStart).x, 0f, RoadGeometry.ArmDirection(s.Curve, atStart).z));
                     float3 right = Bezier3.RightOf(away);

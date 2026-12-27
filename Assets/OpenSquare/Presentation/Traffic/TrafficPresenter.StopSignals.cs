@@ -88,13 +88,13 @@ namespace OpenSquare.Presentation.Traffic
         {
             m_StopHeads.Clear();
             var steel = new List<Matrix4x4>();
-            TrafficSides sides = GameSetup.Current.TrafficSides;
             foreach ((Entity e, TransportFacility _) in TransportEditor.Facilities(em))
             {
                 if (!em.HasComponent<KerbsideStop>(e) || !TransportEditor.IsDrawnStreetStop(em, e)) continue;
                 StreetStopLook look = TransportEditor.StopLookOf(em, e);
                 if (!look.HoldSignal) continue;
                 Entity segment = em.GetComponentData<StreetStop>(e).Segment;
+                TrafficSides sides = SegmentSides.Of(em, segment); // #1729
                 RoadSegment road = em.GetComponentData<RoadSegment>(segment);
                 CrossSection section = SegmentCrossSection.Read(em, segment);
                 var arc = new ArcLength(road.Curve);

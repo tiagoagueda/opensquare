@@ -431,6 +431,7 @@ namespace OpenSquare.Simulation.Transport
             if (way.Out.Count < 2 || way.Back.Count < 2) return places;
             var there = new WayMeasure(way.Out);
             var back = new WayMeasure(way.Back);
+            bool track = TransitSystems.Of(mode).StreetTrack, left = (track ? GameSetup.Current.TrafficSides.Tram : GameSetup.Current.TrafficSides.Road) == TrafficSide.Left;
             float2 lo = float.MaxValue, hi = float.MinValue;
             foreach (IReadOnlyList<float3> path in new[] { way.Out, way.Back })
             {
@@ -455,6 +456,7 @@ namespace OpenSquare.Simulation.Transport
                 {
                     Key = (long)PersistentIds.Of(em, e), At = f.Position,
                     EitherSide = type.OffStreet || type.Kind != TransportFacilityKind.BusStop || StopForm(em, e) == TramStopForm.CentralPlatform,
+                    OtherSide = OtherSideThan(em, left, f.Position, track), // #1729
                 });
             }
 
@@ -481,7 +483,8 @@ namespace OpenSquare.Simulation.Transport
                     return known.ok;
                 }
 
-                float2 kerb = left ? new float2(-direction.y, direction.x) : new float2(direction.y, -direction.x);
+                bool there = left != OtherSideThan(em, left, onWay, system.StreetTrack); // #1729: the street's own side
+                float2 kerb = there ? new float2(-direction.y, direction.x) : new float2(direction.y, -direction.x);
                 bool ok = false;
                 foreach (float off in s_KerbLooks)
                 {

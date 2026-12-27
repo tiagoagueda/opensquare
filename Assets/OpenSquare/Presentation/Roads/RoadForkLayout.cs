@@ -25,6 +25,7 @@ namespace OpenSquare.Presentation.Roads
             public CrossSection Section; // seen from the node
             public float3 Direction;
             public float Half;
+            public Core.Setup.TrafficSide Keeps; // the side its traffic keeps to (#1729)
         }
 
         sealed class NodePlan
@@ -216,6 +217,7 @@ namespace OpenSquare.Presentation.Roads
                 Carriageway = carriageway,
                 Outer = new float2(-arm.Half, arm.Half),
                 Track = arm.Section.Network != TrackNetwork.Road,
+                OtherSide = arm.Keeps != SegmentSides.OfMap.Road,
                 Surface = RoadMeshBuilder.CarriagewaySurface(arm.Section),
                 Section = RoundaboutDesign.IsRing(arm.Section) ? null : arm.Section,
                 Stub = arm.AtStart ? arm.Data.Curve.Sub(0f, t) : arm.Data.Curve.Sub(1f - t, 1f).Reversed(), // the junction's surface follows it (#1200)
@@ -312,6 +314,7 @@ namespace OpenSquare.Presentation.Roads
                     Section = atStart ? section : section.Reversed(),
                     Direction = RoadGeometry.ArmDirection(data.Curve, atStart),
                     Half = section.HalfWidth,
+                    Keeps = SegmentSides.Of(em, segment).Road,
                 };
                 plan.Arms.Add(arm);
                 m_ForkArms.Add(new RoadForks.Arm
@@ -434,11 +437,11 @@ namespace OpenSquare.Presentation.Roads
                     TrackRadius = TrackJunctionRoom.RadiusOf(arm.Section),
                 }, arm.Section);
                 if (a.TramRadius > 0f) trams++;
-                arms.Add(a);
+                arms.Add(IntersectionGeometry.WithSide(a, arm.Section, arm.Keeps)); // and where a road changes side (#1729)
             }
 
-            if (trams < 2) return new float[plan.Arms.Count];
-            float[] trims = IntersectionGeometry.TramTrims(arms);
+            float[] trims = trams < 2 ? new float[plan.Arms.Count] : IntersectionGeometry.TramTrims(arms);
+            IntersectionGeometry.RaiseForSideChange(arms, trims);
             for (int i = 0; i < trims.Length; i++)
             {
                 trims[i] = math.min(trims[i], plan.Arms[i].AtStart ? plan.Arms[i].Data.StartTrim : plan.Arms[i].Data.EndTrim);

@@ -362,7 +362,8 @@ for rail vehicles and above the road for road vehicles, empty, at the doors.
   with a `lift`.
 - `door_sides`: `both` unless only one side has doors (single-ended trams
   such as Toronto's and Hong Kong's). A road vehicle's doors are on its kerb
-  side, from `traffic_side`, unless it says otherwise.
+  side, from `traffic_side`, unless it says otherwise. A line through streets
+  that keep right and streets that keep left takes only `both` (#1729).
 - `[[vehicle_doors]]`, optional, for a car whose doorways differ in floor or
   width (a partly low-floor tram, the RER NG's narrower first door): one
   table per kind of doorway, each with `count` (a side), `floor_mm`,
@@ -3750,7 +3751,7 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   An asset made for one side says so with `traffic_side = "right"` or
   `"left"`; its counterpart is the same id with or without `-lh`
   (`AssetCatalog.ForSide`). Traffic draws the version for the rules' road
-  side, a line keeps its base vehicle (the `-lh` buses are not extra line
+  side (a line's bus the one for the street of its first stop, #1729), a line keeps its base vehicle (the `-lh` buses are not extra line
   types), and role picks leave out the other side's models. The props menu
   offers only the props that fit the road side (`roundabout` with right-hand
   traffic, `roundabout-lh` with left-hand), and lists them again when the

@@ -30,7 +30,7 @@ namespace OpenSquare.Core.Roads.Osm
                     profile.TrackSurface, profile.Rail.SpeedLimit.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 : profile.Rail != null
                 ? "rail " + profile.Rail.Id + " " + profile.Rail.SpeedLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : profile.ToString();
+                : profile.LeftHandTraffic ? profile + " left" : profile.ToString();
             if (m_Made.TryGetValue(key, out CrossSection made)) return made;
             made = tram ? MakeTramTrack(profile, RailSides) : profile.Rail != null ? MakeRail(profile.Rail, RailSides) : Make(profile);
             m_Made[key] = made;
