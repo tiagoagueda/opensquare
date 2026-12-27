@@ -301,7 +301,10 @@ of any of its segments, for its own transformer room; failing that a
 low-voltage line there that can carry the whole tunnel, the cable the
 tunnel's own street carries included (`UtilitySystem.TunnelFeed`). A line
 too small is left alone, so a tunnel never trips its street's cable and the
-homes on it.
+homes on it. A 15 kV cable laid through the tunnel itself (see "Services: utility
+lines through the tunnel") is not the line it takes: that cable is the nearest of
+all and may lead nowhere, and where it does come from the network, its
+piece outside the mouth is in reach.
 
 The bright zone at a mouth is as long as a driver's stopping distance and
 brighter the faster they come, so its power goes with the square of the
