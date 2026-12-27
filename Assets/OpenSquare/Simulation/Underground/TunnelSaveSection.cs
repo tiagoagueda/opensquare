@@ -18,7 +18,8 @@ namespace OpenSquare.Simulation.Underground
         // v4: RoadTunnel.WorksStartMs and WorksDays (construction over time).
         // v5: RoadTunnel.Adr, Fire, ClosedUntilMs and NextMaintenanceDay (dangerous goods, fires, maintenance; issue #235).
         // v6: entrances and hoods, prices of equipment and entrances, age and planned renewal, form, mooring, fittings (#1679).
-        public override int Version => 6;
+        // v7: RoadTunnel.Sidewalks (the road's sidewalks kept in its tunnel, or none; #1744).
+        public override int Version => 7;
         public override int Order => 105;
 
         public override void Write(SaveWriter w)
@@ -51,6 +52,7 @@ namespace OpenSquare.Simulation.Underground
                 w.Out.Write((byte)t.Form);
                 w.Out.Write((byte)t.Mooring);
                 w.Out.Write((byte)t.Fittings);
+                w.Out.Write((byte)t.Sidewalks);
             }
 
             // v5: tunnel operations (issue #235): the day last checked, the fires so far, what their repairs cost.
@@ -108,6 +110,13 @@ namespace OpenSquare.Simulation.Underground
                     t.Form = (TunnelForm)r.In.ReadByte();
                     t.Mooring = (TunnelMooring)r.In.ReadByte();
                     t.Fittings = (TunnelFittings)r.In.ReadByte();
+                }
+
+                if (r.Version >= 7)
+                {
+                    // Older tunnels: no choice was kept, so people walk through as before and the bore is as it was dug.
+                    var sidewalks = (TunnelSidewalks)r.In.ReadByte();
+                    t.Sidewalks = System.Enum.IsDefined(typeof(TunnelSidewalks), sidewalks) ? sidewalks : TunnelSidewalks.Unchosen;
                 }
 
                 if (segment != Entity.Null && r.EntityManager.Exists(segment))

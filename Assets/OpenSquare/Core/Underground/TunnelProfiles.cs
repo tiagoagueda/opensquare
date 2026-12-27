@@ -118,6 +118,12 @@ namespace OpenSquare.Core.Underground
         /// <summary>The directions are kept apart: a median, or two lanes and more each way.</summary>
         public bool Divided;
 
+        /// <summary>
+        /// The road's sidewalks kept in the tunnel (#1744), metres wide on each side; 0 for none. Each takes the
+        /// place of the walkway on its side where it is wider; twin bores have the one of their side.
+        /// </summary>
+        public float WalkLeft, WalkRight;
+
         public int LanesEachWay => OneWay ? Lanes : Math.Max(1, (Lanes + 1) / 2);
     }
 
@@ -314,8 +320,14 @@ namespace OpenSquare.Core.Underground
             float lane = road.LaneWidth > 0f ? road.LaneWidth : 3.5f;
             float carriageway = perBore * lane + 2f * rules.RoadEdgeStrip;
             float height = road.Clearance + rules.EquipmentSpace + (road.JetFans ? rules.JetFanSpace : 0f);
-            float half = carriageway * 0.5f;
-            float walk = half + rules.WalkwayWidth;
+            // A kept sidewalk (#1744) is the walkway of its side, as wide as the road has it; a bore of a pair has the
+            // one of its outer side, and both bores are alike, so the wider one counts.
+            float left = twin ? rules.WalkwayWidth : Math.Max(rules.WalkwayWidth, road.WalkLeft);
+            float right = Math.Max(rules.WalkwayWidth, twin ? Math.Max(road.WalkLeft, road.WalkRight) : road.WalkRight);
+            float least = Math.Min(left, right), most = Math.Max(left, right);
+            // The bore's middle is the middle of all it holds: the carriageway lies off it by half of what one side has more.
+            float half = carriageway * 0.5f + (most - least) * 0.5f;
+            float walk = half + least;
             var points = new List<(float x, float y)>
             {
                 (half, height),

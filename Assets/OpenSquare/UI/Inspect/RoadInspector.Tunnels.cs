@@ -104,6 +104,7 @@ namespace OpenSquare.UI
             if (upkeep > 0) view.Row(IconKind.Money, Translations.T("Upkeep {0} a year", Cents(upkeep)));
             if (hot) view.Row(IconKind.Temperature, Translations.T("Hot inside: it wears out faster. Cooling would help."), null, FactTone.Warning);
             FillRenewal(em, tunnel, at, view, shown, rules, today);
+            FillSidewalks(em, tunnel, at, view, shown, rules);
             FillEntrances(em, tunnel, at, view, shown, rules);
             FillAdditions(em, tunnel, at, view, shown, rules);
         }
@@ -145,6 +146,31 @@ namespace OpenSquare.UI
                     later.tooltip = Translations.T("In {0} days.", due) + " " + price;
                     row.Add(later);
                 }
+            }
+
+            view.Add(row);
+        }
+
+        /// <summary>A road with sidewalks: whether its tunnel has them, and changing that at a price (#1744).</summary>
+        void FillSidewalks(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules)
+        {
+            if (!TunnelOperationsSystem.HasSidewalks(em, tunnel)) return;
+            bool kept = TunnelOperationsSystem.SidewalksKept(em, tunnel), half = TunnelOperationsSystem.HalfOpen(em, tunnel);
+            VisualElement row = ButtonRow();
+            foreach (bool each in new[] { true, false })
+            {
+                bool keep = each;
+                string problem = TunnelOperationsSystem.PriceSidewalks(em, tunnel, keep, rules, out long cents, out int days);
+                Button b = GlyphButton(Hud.SidewalksIcon(keep), () => SendTunnel(shown, new SetTunnelSidewalksCommand(at, keep)));
+                b.SetSelected(kept == keep);
+                b.SetEnabled(problem == null);
+                string name = Translations.T(TunnelSidewalkRules.Name(keep));
+                // The one it has says only what it is; the other its price and days, or why it cannot be.
+                if (kept == keep) b.tooltip = name;
+                else if (problem != null) b.tooltip = name + ". " + Translations.T(problem);
+                // TRANSLATORS: A tooltip on a tunnel's card. {0} is what is built, such as "No sidewalks"; {1} is an amount of money; {2} is a number of days
+                else b.tooltip = Translations.T("{0}: {1}, {2} days.", name, Cents(cents), days) + " " + (half ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile."));
+                row.Add(b);
             }
 
             view.Add(row);
@@ -230,6 +256,7 @@ namespace OpenSquare.UI
                 PlanTunnelRenewalCommand c => c.Refusal,
                 SetTunnelEntranceCommand c => c.Refusal,
                 FitTunnelCommand c => c.Refusal,
+                SetTunnelSidewalksCommand c => c.Refusal,
                 SetPathTunnelHoursCommand c => c.Refusal,
                 BuildTunnelCrossoverCommand c => c.Reason,
                 _ => null,

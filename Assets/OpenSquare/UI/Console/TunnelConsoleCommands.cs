@@ -28,12 +28,14 @@ namespace OpenSquare.UI
                 Usage = "[road <lanes> [oneway] [tbm|box|blast] [one|twin] | rail <kind> <1|2> [overhead|third|none] [gauge] [tbm|box|blast] [one|twin] | rules"
                     + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major|train|leak|breakdown] | hours <from> <to>|always | crossover [build]"
                     + " | renew [now|<days>|cancel] | hoods | entrance [<kind> [metres]] | fit <ducts|cooling>"
+                    + " | sidewalks [road|none]"
                     + " | stop [lanes|bays] [metres] [build] | rescue [build]]",
                 Help = "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. "
                     + "adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire. "
                     + "hours sets when the foot or cycle tunnel there is shut at night. "
                     + "crossover shows where trains can change tracks in the railway tunnel where the camera looks, or what a crossover there would cost, and builds it. "
                     + "renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at. "
+                    + "sidewalks shows whether people walk through the tunnel there on its road's sidewalks, and what changing that would cost; with road or none it changes it. "
                     + "stop shows what a bus station or tram stop in the road or tram tunnel there would cost, rescue what rescue platforms in the railway tunnel there would, and with build they build it.",
                 Run = Run,
             });
@@ -57,6 +59,7 @@ namespace OpenSquare.UI
                 "hoods" => Hoods(),
                 "entrance" => EntranceHere(args),
                 "fit" => Fit(args),
+                "sidewalks" => Sidewalks(args),
                 "stop" => Platforms(args, false),
                 "rescue" => Platforms(args, true),
                 _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]], tunnel fit <ducts|cooling>, tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."),
@@ -399,6 +402,29 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new FitTunnelCommand(tunnel.At, wanted));
             // TRANSLATORS: Console output about ducts or cooling in a railway tunnel. {0} is an amount of money; {1} is a number of days
             return Translations.T("Fitting them for {0}, in {1} days.", Money(cents), days);
+        }
+
+        /// <summary>Whether the tunnel where the camera looks has its road's sidewalks and what changing that costs; changes it (#1744).</summary>
+        static string Sidewalks(string[] args)
+        {
+            TunnelOperationsSystem.Tunnel tunnel = AnyHere(out EntityManager em);
+            if (tunnel == null) return Translations.T("Look at a tunnel first.");
+            if (!TunnelOperationsSystem.HasSidewalks(em, tunnel)) return Translations.T("This road has no sidewalks.");
+            bool kept = TunnelOperationsSystem.SidewalksKept(em, tunnel);
+            string word = args.Length > 1 ? args[1].ToLowerInvariant() : null;
+            if (word != null && word != "road" && word != "none") return Translations.T("Use: tunnel sidewalks [road|none].");
+            bool keep = word == null ? !kept : word == "road";
+            string problem = TunnelOperationsSystem.PriceSidewalks(em, tunnel, keep, TunnelRules.Current, out long cents, out int days);
+            string now = Translations.T(TunnelSidewalkRules.Name(kept)) + ".";
+            if (word == null)
+            {
+                // TRANSLATORS: Console output about a tunnel's sidewalks, after what it has now. {0} is the other choice, such as "No sidewalks"; {1} is an amount of money; {2} is a number of days
+                return now + " " + (problem != null ? Translations.T(problem) : Translations.T("{0}: {1}, {2} days.", Translations.T(TunnelSidewalkRules.Name(keep)), Money(cents), days));
+            }
+
+            if (problem != null) return Translations.T(problem);
+            CommandQueue.Enqueue(new SetTunnelSidewalksCommand(tunnel.At, keep));
+            return Translations.T("{0}: {1}, {2} days.", Translations.T(TunnelSidewalkRules.Name(keep)), Money(cents), days);
         }
 
         static bool Shape(string word, ref TunnelShape shape)

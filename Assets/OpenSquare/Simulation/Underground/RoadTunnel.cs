@@ -95,6 +95,15 @@ namespace OpenSquare.Simulation.Underground
         public TunnelMooring Mooring;
         public TunnelFittings Fittings;
 
+        // ---- core.tunnels v7 (#1744) ---------------------------------------
+
+        /// <summary>
+        /// Whether the road's sidewalks go on through the tunnel: as the road, in a bore wide enough for them, or
+        /// none, so nobody walks through. <see cref="TunnelSidewalks.Unchosen"/> in saves from before: people walk
+        /// through as they did, and the bore stays as it was dug. The same on every segment of a tunnel.
+        /// </summary>
+        public TunnelSidewalks Sidewalks;
+
         /// <summary>
         /// The part of this tunnel between two shares of its length (0 to 1), for a segment that is cut:
         /// upkeep, load and prices by length, so that neighbouring parts add up to the whole, and an

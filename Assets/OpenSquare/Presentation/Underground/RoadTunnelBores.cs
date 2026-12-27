@@ -263,7 +263,7 @@ namespace OpenSquare.Presentation.Underground
             float3[] profile = RoadGrading.CurveProfile(s.Curve);
             bool[] tunnel = UndergroundTunnels.InTunnel(em, e, map, profile);
             bool stretch = UndergroundTunnels.IsStretch(em, e);
-            Ways(cross);
+            Ways(cross, how);
             TunnelRunning running = TunnelRunning.Of(em, e);
             int run = 0;
             foreach ((int first, int last) in UndergroundTunnels.Runs(tunnel))
@@ -373,11 +373,15 @@ namespace OpenSquare.Presentation.Underground
             return ramps.Count > 0 ? ramps.ToArray() : null;
         }
 
-        /// <summary>What runs in the tunnel, across it: every strip vehicles move on, and in a foot tunnel the walkways.</summary>
-        void Ways(CrossSection cross)
+        /// <summary>
+        /// What runs in the tunnel, across it: every strip vehicles move on, in a foot tunnel the walkways, and in a
+        /// road's tunnel the sidewalks people walk on through it (#1744).
+        /// </summary>
+        void Ways(CrossSection cross, in RoadTunnel how)
         {
             m_Ways.Clear();
             bool foot = UndergroundTunnels.UseOf(cross) == TunnelUse.FootCycle;
+            bool walked = !foot && TunnelSidewalkRules.Walked(how.Sidewalks) && TunnelForms.Built(how.Form) != TunnelForm.DoubleDeck && UndergroundTunnels.HasSidewalks(cross);
             for (int i = 0; i < cross.Lanes.Count; i++)
             {
                 LaneSpec lane = cross.Lanes[i];
@@ -394,6 +398,22 @@ namespace OpenSquare.Presentation.Underground
                         m_Ways.Add(new RunningWay { Offset = cross.LaneOffset(i), Width = lane.Width, Way = way });
                         break;
                 }
+            }
+
+            // Each sidewalk goes with the lanes nearest to it, so that twin bores each take the one of their side.
+            int vehicles = m_Ways.Count;
+            for (int i = 0; walked && i < cross.Lanes.Count; i++)
+            {
+                if (cross.Lanes[i].Type != LaneType.Sidewalk) continue;
+                float at = cross.LaneOffset(i), near = float.MaxValue;
+                int way = 0;
+                for (int k = 0; k < vehicles; k++)
+                {
+                    float d = math.abs(m_Ways[k].Offset - at);
+                    if (d < near) (near, way) = (d, m_Ways[k].Way);
+                }
+
+                m_Ways.Add(new RunningWay { Offset = at, Width = cross.Lanes[i].Width, Way = way, Walk = true });
             }
         }
 

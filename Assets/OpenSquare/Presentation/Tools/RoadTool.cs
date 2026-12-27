@@ -1490,6 +1490,12 @@ namespace OpenSquare.Presentation.Tools
                     line += " " + Translations.T(TunnelForms.Name(plan.Tunnel.Form)) + ".";
                 }
 
+                if (Simulation.Underground.UndergroundTunnels.HasSidewalks(Section))
+                {
+                    // Whether people walk through (#1744): as the road, unless switched off or on two decks.
+                    line += " " + Translations.T(TunnelSidewalkRules.Name(TunnelSidewalkRules.Walked(plan.Tunnel.Sidewalks))) + ".";
+                }
+
                 line += EntranceLine(plan.Tunnel);
 
                 string safety = SafetyLine(plan.Tunnel);

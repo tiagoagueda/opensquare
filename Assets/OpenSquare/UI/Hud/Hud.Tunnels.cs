@@ -37,6 +37,9 @@ namespace OpenSquare.UI
 
         internal static string FittingIcon(TunnelFittings fitting) => fitting == TunnelFittings.Cooling ? "thermometer" : "arrow-left-right";
 
+        /// <summary>The glyph for a tunnel with its road's sidewalks, or without any (#1744); the card uses it too.</summary>
+        internal static string SidewalksIcon(bool kept) => kept ? "footprints" : "ban";
+
         /// <summary>What the road tool's tunnel is for, with the road or track in hand.</summary>
         static TunnelUse UseInHand() => RoadTool.Section == null ? TunnelUse.Road : UndergroundTunnels.UseOf(RoadTool.Section);
 
@@ -64,6 +67,26 @@ namespace OpenSquare.UI
                 () => UseInHand() != TunnelUse.FootCycle);
             Form("road.tunnel.form.decks", "Tunnel form: one carriageway over the other, for a divided road", "layers", TunnelForm.DoubleDeck, 315, () => UseInHand() == TunnelUse.Road);
             Form("road.tunnel.form.arch", "Tunnel form: one wide flat arch, blasted in rock", "unfold-horizontal", TunnelForm.FlatArch, 315);
+
+            // Sidewalks through the tunnel (#1744): only for a road that has them, and not on two decks.
+            void Sidewalks(string id, [Localised] string name, bool none) =>
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = id, Group = "Roads", Row = "tunnel-sidewalks", Order = 315, Name = name, LucideIcon = SidewalksIcon(!none),
+                    IsSelected = () => RoadTool.Tunnel.NoSidewalks == none,
+                    Select = () =>
+                    {
+                        TunnelWish wish = RoadTool.Tunnel;
+                        wish.NoSidewalks = none;
+                        RoadTool.Tunnel = wish;
+                    },
+                    Shown = () => TunnelRowShown(road, "tunnel-form") && RoadTool.Section != null && UndergroundTunnels.HasSidewalks(RoadTool.Section)
+                        && RoadTool.Tunnel.Form != TunnelForm.DoubleDeck,
+                });
+            // TRANSLATORS: A choice of the road tool for a new tunnel, shown on mouse-over: the tunnel is dug wide enough for the sidewalks the road has
+            Sidewalks("road.tunnel.sidewalks.road", "Tunnel with the road's sidewalks: wider, and people walk through", false);
+            // TRANSLATORS: A choice of the road tool for a new tunnel, shown on mouse-over: the road's sidewalks end at the tunnel's entrances
+            Sidewalks("road.tunnel.sidewalks.none", "Tunnel without sidewalks: narrower, and people on foot go another way", true);
 
             void Mooring(string id, [Localised] string name, string lucide, TunnelMooring mooring) =>
                 Option(id, "tunnel-mooring", 316, name, lucide, () => RoadTool.Tunnel.Mooring == mooring, () =>

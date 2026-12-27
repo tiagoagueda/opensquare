@@ -68,6 +68,8 @@ edge strips, clear height and equipment space, jet fans when ventilated),
 the walkways (1 m wide, 2.25 m headroom) and the deck, plus a segment lining
 of 4 % of the diameter and a grouted gap. Boxes (cut and cover, immersed
 tubes) and horseshoes (drill and blast) are the same envelope with walls.
+A road's tunnel that keeps the road's sidewalks has them in place of the
+walkways, as wide as the road has them (see "Sidewalks in road tunnels").
 
 | Tunnel | Inside | Real examples |
 |---|---|---|
@@ -370,6 +372,8 @@ presenter draws a stretch's portals at its ends unless another tunnelled
 segment goes on from there (`PortalAtEnd`). The underground index holds one envelope per bore,
 so the underground view draws twin bores side by side and clash checks see
 both. How entrances and insides are drawn is in "How tunnels are drawn" below.
+v7 adds `Sidewalks`: whether a road's tunnel has the road's sidewalks, none, or
+(older saves) no choice kept (#1744, "Sidewalks in road tunnels").
 
 ### Safety works along the tunnel (#226)
 
@@ -523,6 +527,53 @@ Millions of euros a kilometre in today's money, against what the game asks for a
 The game's road bores are larger than most (4.7 m of clear height, fans, a walkway each side), which is most of the difference at Westerschelde and Rennsteig.
 
 Old prices were brought to today by construction costs: about 2.0 times from 1995-99, 1.85 from 2003, 1.65 from 2007, 1.5 from 2012 and 1.4 from 2015. These factors are estimates.
+
+## Sidewalks in road tunnels (#1744)
+
+A road with sidewalks has its tunnel with them or without (`TunnelSidewalks`, `TunnelSidewalkRules` in
+`Core/Underground/TunnelSidewalks.cs`). A new tunnel is as its road: the sidewalks go on inside unless the player
+switches them off. The choice is for roads, bus roads and tram streets that have a sidewalk and a strip for
+vehicles; a foot tunnel is its walkways, and a railway has none.
+
+| | With the road's sidewalks | Without |
+| --- | --- | --- |
+| Bores | Wider: each sidewalk takes the place of the 1 m walkway of its side, as wide as the road has it. Of twin bores each has the sidewalk of its side (both bores are alike, so the wider one counts). | As for the vehicles alone, with the 1 m walkways |
+| Price | The wider bore is dug at the method's own price, so the tunnel is dearer | As before |
+| Upkeep | The bores' upkeep grows by the share their inside is wider (`UpkeepExtraCents`) | As before |
+| Drawn | The bore goes round the sidewalks, which are raised behind their kerbs as on the street; no raised walkway on a side with a sidewalk | The sidewalks end at the mouths, behind the lining |
+| People on foot | Walk through on the sidewalks | The tunnel's sidewalks are closed: nobody walks in, and routes on foot go another way. At each mouth the street's two sidewalks are joined by a crossing. |
+
+Strips between the lanes and a sidewalk (parking, planting, a cycle lane) do not make the dug bore wider; the
+drawn bore goes round all of them.
+
+**Where it is chosen.** While drawing in tunnel mode the roads menu has a row with two pictures, shown only when
+the road in hand has sidewalks: footprints (as the road) and a ban sign (none). `road tunnel-sidewalks [road|none]`
+does the same from the console. The road tool's hint says which the tunnel gets, and its price and upkeep are for
+that bore. It travels with the build command in `TunnelWish.NoSidewalks`.
+
+**Two decks** have no room for sidewalks: such a tunnel is built without them, the row is hidden, and they cannot
+be added later.
+
+**A built tunnel** shows the same two pictures on its card, the one it has selected, the other with its price and
+days on mouse-over (`SetTunnelSidewalksCommand`, `roads.build`; `tunnel sidewalks [road|none]` from the console;
+`TunnelOperationsSystem.PriceSidewalks`, `SetSidewalks`). It is paid at once by the road's owner, the tunnel is
+closed for the works (half at a time where two lanes each way or twin bores allow it), and the lanes change at once.
+
+- Taking the sidewalks out is priced as rebuilding those strips of the road (`RoadCosts.Upgrade`), and takes the
+  days of such a rebuild (`RoadWorksRules.RebuildDays`).
+- Putting them in costs the same rebuild and the widening of the bores (`WidenCents`, `WidenSetupCents`,
+  `WidenDays`): the ground between the narrow and the wide bores at the dig method's own price a cubic metre in the
+  ground there, a box's wider slabs, and the method set up again (a boring machine with its shafts, or a blasting
+  site), once for the tunnel. The days are the method's set-up and its pace in that ground, a quarter longer when
+  half stays open.
+- An immersed tube and a floating tunnel cannot be made wider, and a tunnel with two decks has no room. An old
+  tunnel that is one piece with its approaches (from a save before #224) is refused: build it again.
+
+**Saved cities.** `RoadTunnel.Sidewalks` is saved in `core.tunnels` v7. A tunnel from an older save has no choice
+kept (`Unchosen`): people go on walking through it, its bores are sized, priced and kept as they were dug, and
+nothing is billed. It is drawn with its bore round the sidewalks. On its card it shows as having sidewalks; taking
+them out is priced as above, and putting them back afterwards widens the bores at the full price. Roundabouts
+below ground and lines added to a shared tunnel are `Unchosen` as well.
 
 ## Roundabouts, slip roads and crossovers below ground (#1679)
 
@@ -823,6 +874,13 @@ Do not change a `TunnelBore` after handing it over: make a new one and change `B
   whole tunnel's.
 - The cell added to a shared tunnel is not checked against what is already
   underground.
+- Sidewalks (#1744): the depth a road goes into its tunnel at, junction chambers,
+  roundabouts below ground and the bore of a line beside a shared one are sized
+  without the sidewalks. Shoulders, which people also walk on, are not part of
+  the choice. A parking lane between the lanes and a kept sidewalk is drawn
+  inside the bore. The works of a change are road works over the tunnel's days;
+  nothing is drawn of the widening. Taking the sidewalks out of a tunnel dug
+  with them gives nothing back, and its bores count as narrow from then on.
 - Two decks (#1679): the median and the shoulders end at the mouths, and there
   is no road sign for the height limit, only its line on the card.
 - A platform hall is kept by its place: a road relaid through one is refused,

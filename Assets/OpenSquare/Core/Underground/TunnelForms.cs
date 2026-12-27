@@ -24,12 +24,18 @@ namespace OpenSquare.Core.Underground
         /// <summary>The track runs in a street at that end, so a tram goes down a ramp in it.</summary>
         public bool InStreetStart, InStreetEnd;
 
+        /// <summary>
+        /// A road's tunnel without the road's sidewalks (#1744): the bore is for the vehicles alone and nobody walks
+        /// through. Left false, the tunnel is as the road: its sidewalks go on inside.
+        /// </summary>
+        public bool NoSidewalks;
+
         public readonly bool Same(in TunnelWish o) => Form == o.Form && Mooring == o.Mooring && Fittings == o.Fittings
             && PortalStart == o.PortalStart && PortalEnd == o.PortalEnd && HoodStart == o.HoodStart && HoodEnd == o.HoodEnd
-            && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd;
+            && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd && NoSidewalks == o.NoSidewalks;
 
-        /// <summary>The layout <see cref="Write"/> writes, its first byte.</summary>
-        const byte Layout = 1;
+        /// <summary>The layout <see cref="Write"/> writes, its first byte: 2 adds <see cref="NoSidewalks"/> (#1744).</summary>
+        const byte Layout = 2;
 
         /// <summary>Longest hood read back, metres: beyond any real one.</summary>
         const float MaxHood = 1_000f;
@@ -47,6 +53,7 @@ namespace OpenSquare.Core.Underground
             o.Write(HoodEnd);
             o.Write(InStreetStart);
             o.Write(InStreetEnd);
+            o.Write(NoSidewalks);
         }
 
         /// <summary>
@@ -57,7 +64,7 @@ namespace OpenSquare.Core.Underground
         {
             if (i.BaseStream.Position >= i.BaseStream.Length) return default;
             byte layout = i.ReadByte();
-            if (layout != Layout) throw new InvalidDataException("a tunnel's wishes in layout " + layout + ", not " + Layout);
+            if (layout < 1 || layout > Layout) throw new InvalidDataException("a tunnel's wishes in layout " + layout + ", not 1 to " + Layout);
             var w = new TunnelWish
             {
                 Form = Known((TunnelForm)i.ReadInt32()),
@@ -70,6 +77,8 @@ namespace OpenSquare.Core.Underground
                 InStreetStart = i.ReadBoolean(),
                 InStreetEnd = i.ReadBoolean(),
             };
+            // Asked for before the choice was kept: as the road.
+            if (layout >= 2) w.NoSidewalks = i.ReadBoolean();
             return w;
         }
 
