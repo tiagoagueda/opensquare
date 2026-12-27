@@ -206,7 +206,6 @@ namespace OpenSquare.Tests
             }),
             ["Sky/StreetLampPresenter.cs"] = ("street lamp poles, heads and pools of light", new[]
             {
-                @"m_FixtureMaterial = CityMaterials.Unlit(new Color(1f, 0.93f, 0.8f));",
                 @"m_PoleMaterial = CityMaterials.Lit(new Color(0.24f, 0.25f, 0.27f), 0.3f);",
                 @"m_PoolMaterial.SetColor(""_Color"", new Color(1f, 0.78f, 0.52f));",
                 @"m_HeadMaterial.SetColor(""_Color"", new Color(1f, 0.86f, 0.66f));",
@@ -315,6 +314,10 @@ namespace OpenSquare.Tests
                 @"Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),",
                 @"view.Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);",   // a depot's trains in their line's colour (#1145)
             }),
+            ["Transport/CanalTunnelView.cs"] = ("the dark water and the towpaths in canal tunnels (#1679)", new[]
+            {
+                @"m_Materials = new[] { CityMaterials.Lit(new Color(0.10f, 0.20f, 0.22f), 0.9f), CityMaterials.Lit(new Color(0.55f, 0.52f, 0.47f)) };",
+            }),
             ["Transport/RopewayView.cs"] = ("ropeway towers, cable and cabins, and each line's own colour (data)", new[]
             {
                 @"CityMaterials.Lit(new Color(0.78f, 0.77f, 0.74f)),",
@@ -349,7 +352,9 @@ namespace OpenSquare.Tests
             {
                 @"CityMaterials.Lit(new Color(0.66f, 0.65f, 0.62f)),",
                 @"CityMaterials.Unlit(new Color(0.04f, 0.04f, 0.05f)),",
+                @"CityMaterials.Lit(new Color(0.36f, 0.38f, 0.40f), 0.4f),",
                 @"CityMaterials.Unlit(new Color(1.0f, 0.86f, 0.55f)),",
+                @"parts[(int)TunnelPart.Stone] = CityMaterials.Lit(new Color(0.52f, 0.48f, 0.42f));",
             }),
             ["Underground/UndergroundView.cs"] = ("each kind of works' own colour, as utility maps mark them (water blue, power yellow), and the cut's soil and rock", new[]
             {

@@ -18,7 +18,7 @@ sets them); only what a check needs must be set:
     WEBSITE_URL        the published website
     RELAY_URL          the report relay
     WEBLATE_URL        the translation server; WEBLATE_COMPONENT is project/component (default opensquare/game),
-                       WEBLATE_SOURCE_LANGUAGE the template's language (default en), TEMPLATE the .pot file
+                       WEBLATE_SOURCE_LANGUAGE the template's language as Weblate writes it (default en_GB), TEMPLATE the .pot file
     WEBLATE_TOKEN      a Weblate token that may view the project (secret); needed while the server asks everyone to log in
 
 Standard library only.
@@ -283,7 +283,7 @@ def weblate_access_problem(status, has_token, what):
 def check_weblate():
     server = env("WEBLATE_URL").rstrip("/")
     component = env("WEBLATE_COMPONENT", "opensquare/game")
-    language = env("WEBLATE_SOURCE_LANGUAGE", "en")
+    language = env("WEBLATE_SOURCE_LANGUAGE", "en_GB")
     template = env("TEMPLATE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
                                             "Assets", "StreamingAssets", "Languages", "opensquare.pot"))
     with open(template, encoding="utf-8") as f:

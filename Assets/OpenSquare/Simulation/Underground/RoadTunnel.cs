@@ -1,3 +1,4 @@
+using System;
 using OpenSquare.Core.Underground;
 using Unity.Entities;
 
@@ -68,6 +69,59 @@ namespace OpenSquare.Simulation.Underground
         /// Saved in <c>core.tunnels</c> v5.
         /// </summary>
         public long NextMaintenanceDay;
+
+        // ---- core.tunnels v6 (#1679) ---------------------------------------
+
+        /// <summary>
+        /// The entrance at this segment's start and at its end, as built: only where the tunnel opens
+        /// there. <see cref="TunnelPortalKind.Auto"/> where none was built, and in saves from before,
+        /// which are drawn with the entrance the game would pick, without a hood.
+        /// </summary>
+        public TunnelPortalKind PortalStart, PortalEnd;
+
+        /// <summary>Metres of entrance hood built at each end; 0 for none. Trains slow down to what it allows (<see cref="PressureWave"/>).</summary>
+        public float HoodStart, HoodEnd;
+
+        /// <summary>This segment's share of what the equipment, and the entrances with their hoods, cost, in euro cents; 0 in saves from before.</summary>
+        public long EquipmentCents, PortalsCents;
+
+        /// <summary>The calendar day the equipment was new or last renewed; 0 to be counted as new when next checked.</summary>
+        public long EquipmentDay;
+
+        /// <summary>The calendar day its renewal is planned to start; 0 when none is planned.</summary>
+        public long RenewalDay;
+
+        public TunnelForm Form;
+        public TunnelMooring Mooring;
+        public TunnelFittings Fittings;
+
+        /// <summary>
+        /// The part of this tunnel between two shares of its length (0 to 1), for a segment that is cut:
+        /// upkeep, load and prices by length, so that neighbouring parts add up to the whole, and an
+        /// entrance only on the part that still reaches that end.
+        /// </summary>
+        public readonly RoadTunnel Part(double from, double to)
+        {
+            static long Cut(long whole, double from, double to) => (long)Math.Round(whole * to) - (long)Math.Round(whole * from);
+            RoadTunnel part = this;
+            part.UpkeepPerYearCents = Cut(UpkeepPerYearCents, from, to);
+            part.EquipmentCents = Cut(EquipmentCents, from, to);
+            part.PortalsCents = Cut(PortalsCents, from, to);
+            part.LoadKw = (float)(LoadKw * (to - from));
+            if (from > 1e-6)
+            {
+                part.PortalStart = TunnelPortalKind.Auto;
+                part.HoodStart = 0f;
+            }
+
+            if (to < 1.0 - 1e-6)
+            {
+                part.PortalEnd = TunnelPortalKind.Auto;
+                part.HoodEnd = 0f;
+            }
+
+            return part;
+        }
 
         /// <summary>Whether the tunnel is still being built (closed to traffic).</summary>
         public readonly bool UnderConstruction => WorksDays > 0;

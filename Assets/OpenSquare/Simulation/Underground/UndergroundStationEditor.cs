@@ -167,7 +167,7 @@ namespace OpenSquare.Simulation.Underground
         public static Rect2 BoxFootprint(in Plan plan) => new Rect2(plan.Position.xz, plan.Forward, new float2(plan.BoxLength, plan.BoxWidth) * 0.5f);
 
         /// <summary>Why a stair head cannot stand here, or null.</summary>
-        static string EntranceProblem(EntityManager em, in Rect2 footprint)
+        internal static string EntranceProblem(EntityManager em, in Rect2 footprint)
         {
             if (MapSession.HasMap)
             {
@@ -207,6 +207,9 @@ namespace OpenSquare.Simulation.Underground
                     }
                 }
             }
+
+            // Stairs of stops in tunnels (#1679).
+            if (TunnelHallEditor.WayOutAt(em, footprint)) return Translations.Mark("Its entrances have no room.");
 
             if (!UndergroundMallEditor.StreetWithinReach(em, footprint, UndergroundStations.StreetReach))
             {

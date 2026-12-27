@@ -31,7 +31,7 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>Whether the roundabout planned is asked of the state rather than built: it takes in or becomes a state road, or would take a line of the state's.</summary>
         static bool RoundaboutAsksTheState(RoundaboutPlan plan) =>
-            plan != null && plan.Valid && StateAsks.MayAsk &&
+            plan != null && plan.Valid && StateAsks.MayAsk && RoundaboutDepth <= 0f && // the state is asked for one on the ground only
             ((plan.StateRoad && !GovernanceSession.LocalMay(Permissions.StateRoads)) || RoundaboutStateRefusal(plan) != null);
 
         /// <summary>Leaves the roundabout planned at <paramref name="at"/> to be asked of the state, priced with its earthworks.</summary>

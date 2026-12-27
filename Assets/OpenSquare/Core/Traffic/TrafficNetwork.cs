@@ -331,6 +331,12 @@ namespace OpenSquare.Core.Traffic
         public bool NoLaneChange { get; internal set; }
 
         /// <summary>
+        /// Metres along the lane before which vehicles may not change out of it (#1679): a tunnel's solid line, broken
+        /// on the last stretch before a junction below ground, where drivers must reach the lane of their turn. 0: from its start.
+        /// </summary>
+        public float ChangesFrom { get; internal set; }
+
+        /// <summary>
         /// Sides vehicles may not change to out of this lane, as its drivers see them (a
         /// solid line on that side: OSM's change:lanes, issue #566). Changing into it is
         /// still allowed from a neighbour without its own ban.
@@ -370,6 +376,15 @@ namespace OpenSquare.Core.Traffic
         /// only those bound for (or starting) there drive in. Set by the road code.
         /// </summary>
         public VehicleClasses AccessOnlyFor { get; internal set; }
+
+        /// <summary>
+        /// The tallest vehicle that fits on this lane, metres; 0 for no limit (#1679, a tunnel with two decks). Lorries and
+        /// buses are closed out of it by class; fire engines and other tall service vehicles, which drive as cars, by this.
+        /// </summary>
+        public float MaxHeight { get; internal set; }
+
+        /// <summary>Whether a fire engine or a refuse lorry fits: some 3.3 m high, with a little room over it.</summary>
+        public bool FitsTall => MaxHeight <= 0f || MaxHeight >= 3.5f;
 
         /// <summary>
         /// Time gap road vehicles keep on this lane against the open road (1; longer in
@@ -1212,6 +1227,7 @@ namespace OpenSquare.Core.Traffic
             }
 
             Lane a = LaneList[from], b = LaneList[to];
+            if (distance < a.ChangesFrom) return false; // a tunnel's solid line, before the stretch by its junction (#1679)
             float start = b.PocketOf == from ? b.PocketChangeFrom : a.PocketOf == to ? a.PocketChangeFrom : 0f;
             if (distance < start) return false;
             // Onto a tram track buses use, or off it, not along the island's boarding (#1558): the island stands between.
@@ -1430,6 +1446,13 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Forbids changing lanes into or out of a lane (a solid line, as in tunnels).</summary>
         public void SetNoLaneChange(int lane, bool noChange = true) => m_Network.LaneList[lane].NoLaneChange = noChange;
 
+        /// <summary>Vehicles may change out of the lane only on its last <paramref name="metres"/> (<see cref="Lane.ChangesFrom"/>, #1679).</summary>
+        public void SetChangesAtEnd(int lane, float metres)
+        {
+            Lane l = m_Network.LaneList[lane];
+            l.ChangesFrom = math.max(0f, l.Length - metres);
+        }
+
         /// <summary>Says traffic on a lane keeps to the other side than the map's (<see cref="Lane.OtherSide"/>, #1729).</summary>
         public void SetOtherSide(int lane) => m_Network.LaneList[lane].OtherSide = true;
 
@@ -1485,6 +1508,9 @@ namespace OpenSquare.Core.Traffic
             m_Network.LaneList[lane].AccessOnlyFor = accessOnly;
             m_Network.ClosedClasses |= accessOnly;
         }
+
+        /// <summary>Limits the height of the vehicles on a lane, metres (<see cref="Lane.MaxHeight"/>).</summary>
+        public void SetLaneMaxHeight(int lane, float metres) => m_Network.LaneList[lane].MaxHeight = metres;
 
         /// <summary>Keeps bicycles off a lane (<see cref="Lane.NoBikes"/>).</summary>
         public void SetNoBikes(int lane, bool noBikes = true) => m_Network.LaneList[lane].NoBikes = noBikes;

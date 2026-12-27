@@ -27,6 +27,7 @@ namespace OpenSquare.Simulation.Roads
         RoadCostRules m_Rules;
         MunicipalBudget m_Budget;
         int m_Assets = -1;
+        uint m_Tunnels;
 
         protected override void OnCreate()
         {
@@ -41,7 +42,8 @@ namespace OpenSquare.Simulation.Roads
             RoadCostRules rules = RoadCostRules.Current;
             // God mode buying or selling a road class or rail kind changes who pays (issue #330).
             int assets = Core.Politics.NationalAssets.Stamp;
-            if (version == m_Version && rules == m_Rules && budget == m_Budget && assets == m_Assets)
+            uint tunnels = Underground.TunnelOperationsSession.UpkeepVersion; // worked out again each month (#1679)
+            if (version == m_Version && rules == m_Rules && budget == m_Budget && assets == m_Assets && tunnels == m_Tunnels)
             {
                 return;
             }
@@ -53,6 +55,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             m_Assets = assets;
+            m_Tunnels = tunnels;
             m_Version = version;
             m_Rules = rules;
             m_Budget = budget;

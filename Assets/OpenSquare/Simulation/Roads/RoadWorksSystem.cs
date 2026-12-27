@@ -225,6 +225,12 @@ namespace OpenSquare.Simulation.Roads
                 closures[e] = null;
             }
 
+            // Foot and cycle tunnels shut for the night (#1679).
+            foreach (Entity e in PathTunnelHoursSystem.Shut(em))
+            {
+                closures[e] = null;
+            }
+
             // Roads closed just ahead of a dam's flood (issue #584).
             foreach (Entity e in OpenSquare.Simulation.Utilities.DamSafetySession.ClosedRoads(em))
             {

@@ -34,6 +34,9 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>A road blocked until it is cleared: trees a storm threw across it, lava setting on it (#580).</summary>
         DebrisClearance,
+
+        /// <summary>Renewing a tunnel's worn-out equipment (#1679).</summary>
+        TunnelRenewal,
     }
 
     /// <summary>
