@@ -40,6 +40,15 @@ namespace OpenSquare.UI
         /// <summary>The glyph for a tunnel with its road's sidewalks, or without any (#1744); the card uses it too.</summary>
         internal static string SidewalksIcon(bool kept) => kept ? "footprints" : "ban";
 
+        /// <summary>The glyph for how a tunnel's overhead line is fixed to its roof (#1757); the card uses it too.</summary>
+        internal static string OverheadIcon(TunnelOverhead design) => design switch
+        {
+            TunnelOverhead.ConductorRail => "minus",
+            TunnelOverhead.Catenary => "spline",
+            TunnelOverhead.SingleWire => "cable",
+            _ => "sparkles",
+        };
+
         /// <summary>What the road tool's tunnel is for, with the road or track in hand.</summary>
         static TunnelUse UseInHand() => RoadTool.Section == null ? TunnelUse.Road : UndergroundTunnels.UseOf(RoadTool.Section);
 
@@ -88,6 +97,34 @@ namespace OpenSquare.UI
             Sidewalks("road.tunnel.sidewalks.road", "Tunnel with the road's sidewalks: wider, and people walk through", false);
             // TRANSLATORS: A choice of the road tool for a new tunnel, shown on mouse-over: the road's sidewalks end at the tunnel's entrances
             Sidewalks("road.tunnel.sidewalks.none", "Tunnel without sidewalks: narrower, and people on foot go another way", true);
+
+            // The overhead line fixed to the roof (#1757): only for a line with wires, and only the designs it can have.
+            void Overhead(string id, [Localised] string name, TunnelOverhead design) =>
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = id, Group = "Roads", Row = "tunnel-overhead", Order = 315, Name = name, LucideIcon = OverheadIcon(design),
+                    IsSelected = () => RoadTool.Tunnel.Overhead == design,
+                    Select = () =>
+                    {
+                        TunnelWish wish = RoadTool.Tunnel;
+                        wish.Overhead = design;
+                        RoadTool.Tunnel = wish;
+                    },
+                    Shown = () =>
+                    {
+                        if (!TunnelRowShown(road, "tunnel-form") || RoadTool.Section == null) return false;
+                        OverheadLine line = TunnelOverheads.Line(RoadTool.Section);
+                        return line.Wired && !line.Street && TunnelOverheads.Allowed(design, line);
+                    },
+                });
+            // TRANSLATORS: A choice of the rail tool for a new tunnel, shown on mouse-over: the game decides how the overhead wires are fixed to the tunnel's roof
+            Overhead("road.tunnel.overhead.auto", "Overhead line in the tunnel: as the tunnel rules suggest", TunnelOverhead.Unchosen);
+            // TRANSLATORS: A choice of the rail tool for a new tunnel, shown on mouse-over: a rigid metal bar under the roof holds the contact wire; trains must not run fast under it
+            Overhead("road.tunnel.overhead.rail", "Overhead line in the tunnel: a conductor rail under the roof, with a speed limit", TunnelOverhead.ConductorRail);
+            // TRANSLATORS: A choice of the rail tool for a new tunnel, shown on mouse-over: wires as on the open line but lower, which need a taller tunnel
+            Overhead("road.tunnel.overhead.catenary", "Overhead line in the tunnel: catenary for fast trains, in a taller and dearer bore", TunnelOverhead.Catenary);
+            // TRANSLATORS: A choice of the rail tool for a new tunnel, shown on mouse-over: one wire hanging from the roof, as for trams
+            Overhead("road.tunnel.overhead.wire", "Overhead line in the tunnel: a single wire on hangers, for trams and slow trains", TunnelOverhead.SingleWire);
 
             void Mooring(string id, [Localised] string name, string lucide, TunnelMooring mooring) =>
                 Option(id, "tunnel-mooring", 316, name, lucide, () => RoadTool.Tunnel.Mooring == mooring, () =>

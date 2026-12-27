@@ -73,6 +73,10 @@ walkways, as wide as the road has them (see "Sidewalks in road tunnels").
 The envelope of a road is as wide as all the tunnel carries, not its
 traffic lanes alone: see "Every strip counts" there.
 
+A railway's bore under an overhead line is as tall as the design that fixes
+the line to its roof needs (see "The overhead line"); the sizes below are
+with a conductor rail, as tunnels were dug before there was the choice.
+
 | Tunnel | Inside | Real examples |
 |---|---|---|
 | Road, 1 lane, one way | 8.0 m | |
@@ -602,7 +606,8 @@ drainage network still lets buildings over the bore connect to them.
 
 Each tunnelled segment keeps `RoadTunnel` (method and layout), saved in the
 `core.tunnels` section; v3 adds `Stretch`, set on segments split from their
-approaches (the whole segment is in the tunnel). Older saves keep their
+approaches (the whole segment is in the tunnel), and v9 how its overhead line
+is fixed to the roof (#1757). Older saves keep their
 roads as built, one segment from approach to approach, its tunnel part found
 from the ground above it. `UndergroundTunnels.IsInTunnel(em, segment)` says
 whether a segment's lanes run in a tunnel (a tunnelled segment with its
@@ -686,8 +691,9 @@ brackets on the roof, lower than in the street (4.7 m for trolleybus wires,
 4.5 m for tram contact wire, as in underpasses), with 0.4 m for hangers and
 insulators above them; the bore's clear height grows to fit
 (`TunnelProfiles.WiredClearance`, read by `UndergroundTunnels.NeedsOf`).
-Railway catenary in a tunnel hangs from roof brackets too, lowered by the
-rules' `overhead_reduction`.
+A railway's overhead line is fixed to the bore's roof by one of three
+designs, lowered by the rules' `overhead_reduction`: see "The overhead line"
+below (#1757). A street's wires in a road tunnel stay as here.
 
 A tunnel stretch can carry a second cell beside its own (`structure add
 <preset> right|left`): a railway beside a road, each joining its own network
@@ -963,6 +969,96 @@ pieces changed one by one add up to the whole. A tunnel's bores, use and half-op
 segment (as everywhere in `TunnelOperationsSystem`), so a tunnel whose pieces differ is judged by that one. With
 the instant-construction cheat nothing closes, and each piece pays the set-up. The dug bore is drawn round the
 road's centre line, so a road narrowed on one side only has its spare room on both.
+
+## The overhead line (#1757)
+
+In the open a railway's contact wire hangs from a carrying wire about 1.2 m above it, on masts. That does not fit under
+a tunnel's roof, so in a tunnel the line is fixed to the roof by one of three designs (`TunnelOverhead`,
+`TunnelOverheadRules`, `TunnelOverheads` in `Core/Underground/TunnelOverhead.cs`). The contact wire runs lower than
+outside: the kind's `contact_wire` less the rules' `overhead_reduction` (0.4 m), so 5.1 m above the rails on a main
+line.
+
+| Design | What it is | Room above the contact wire | Supports | Trains inside |
+| --- | --- | --- | --- | --- |
+| Overhead conductor rail | A rigid aluminium bar, 110 mm high, that clamps the contact wire; no carrying wire, no tension | 0.30 m up to 1.5 kV, 0.35 m at 3 kV, 0.42 m at 15 kV, 0.50 m at 25 kV | Every 10 m, every 8 m on lines faster than 160 km/h | 250 km/h at most |
+| Tunnel catenary | The open line's wires made low: a carrying wire 0.75 m above the contact wire, on brackets that drop from the roof | 0.75 m and 0.25 / 0.30 / 0.35 / 0.45 m of air above the carrying wire | Every 40 m | No limit |
+| Single wire on hangers | One contact wire on short hangers, as trams and trolleybuses have | 0.25 m | Every 12 m | 100 km/h at most |
+
+All of these are the ruleset's `tunnels.overhead` (docs/RULESETS.md). **The clearances are the game's defaults, set to
+look and price about right; they are not quoted from a standard.** Real electrical clearances depend on the voltage,
+the standard in force and the railway, and a mod can set its own.
+
+**What the game picks** (`TunnelOverheads.Pick`): no wires, nothing; a street's wires (tram street, trolleybus road)
+and light rail, the single wire; a railway up to 250 km/h, the conductor rail; a faster railway, tunnel catenary. The
+speed is the line's own limit.
+
+**What the player may choose** (`TunnelOverheads.Problem`): a railway may have the conductor rail or tunnel catenary;
+the single wire is for light rail and for railways up to 1.5 kV (`wire_max_volts`). A street's wires always hang as
+single wires and have no choice. A design the line cannot have is built as the game's pick (`Built`).
+
+**The bore** (`TunnelOverheads.ClearHeight`, `TunnelProfiles.Rail`) is as tall as the design needs, and never lower
+than tunnels were dug before the choice (the kind's `overhead_clearance` less `overhead_reduction`). With the default
+rules the conductor rail and the single wire fit that bore on every railway the game has, so they dig the same bore at
+the same price. Tunnel catenary digs taller: 6.3 m in place of 5.6 m above the rails on a 25 kV main line, 6.1 m at
+1.5 kV, and the tunnel costs what that bore costs to dig. Two things soften that on fast lines:
+
+- A high-speed line's bore is sized by the air its trains push, not by its wires. With the default rules its box
+  comes out the same with either design, and its round bore is never dug smaller for a taller design (the track only
+  sits lower in the circle). The game picks tunnel catenary there, so a high-speed tunnel's bores are the size they
+  were.
+- A tunnel must also lie a little deeper for a taller bore (`UndergroundTunnels.TunnelFrom`), where the road tool
+  works out how deep it starts.
+
+**The speed** (`TunnelOverheads.Slows`, `UndergroundTunnels.WithOverheadLimit`, read by the lane network): a line
+faster than its tunnel's design allows runs at the design's limit inside, 250 km/h under a conductor rail and 100 km/h
+under a single wire. The limit is on the tunnel's lanes only while the design is fitted; the line's own limit is kept,
+and the bore's free area and its entrances' hoods are still sized for the line's own speed. A street's lanes for cars
+are not slowed, only its tram lanes.
+
+**Where it is chosen.** While drawing a railway with overhead wires in tunnel mode, the tunnels menu has a row with
+a picture for the game's pick and one for each design the line may have (`road tunnel-overhead
+[auto|rail|catenary|wire]` from the console). The road tool's hint names the design the tunnel gets; when that holds
+the line's trains back it says so in place of the name ("Overhead conductor rail: trains run at most 250 km/h
+inside."). The price shown is for that bore. It travels with the build command in `TunnelWish.Overhead`.
+
+**A built tunnel** shows a picture for each design its line may have on its card, the fitted one selected, the others
+with their price and days on mouse-over, and a warning line while its design holds the line's trains back
+(`SetTunnelOverheadCommand`, `roads.build`; `tunnel overhead [auto|rail|catenary|wire]` from the console;
+`TunnelOperationsSystem.PriceOverhead`, `SetOverhead`).
+
+- Fitting another design costs EUR 500 (conductor rail), 400 (tunnel catenary) or 200 (single wire) a metre of track,
+  paid at once by the line's owner. These are estimates.
+- It takes a day for every 150 m of tunnel at realistic construction speed, one at least, and follows the game's
+  construction speed like other works (no days with instant construction). The tunnel is closed for those days, one
+  bore at a time where maintenance closes it so (`HalfOpen`: twin bores, a railway's with crossovers to pass the closed
+  one). The new design, and its speed limit, apply at once.
+- A design that needs a taller bore than was dug is refused: "The bore is too low for that. Build the tunnel again for
+  it." A tunnel dug for tunnel catenary can be fitted with a conductor rail and with catenary again later; one dug for
+  a conductor rail cannot get catenary.
+- Refused as well: while works are under way in the tunnel, and an old tunnel that is one piece with its approaches.
+
+**Drawn** (`OverheadWirePresenter`, `OverheadWirePresenter.Tunnels.cs`). In a railway's tunnel the wires are fixed to
+the roof the bore really has there (`TunnelBoreRegistry`: its own bore, or the chamber or hall it runs through), never
+through it; where the roof is lower than the design asks for, everything comes down under it. There are no masts, no
+stagger and no pull-off arms inside.
+
+- Conductor rail: a bar over each track with the contact wire under it, on posts with an insulator every 10 m.
+- Tunnel catenary: the carrying wire close above the contact wire with droppers between, on a drop post with an
+  insulator and a short arm every 40 m.
+- Single wire: the contact wire on hangers with an insulator every 12 m; the open line's carrying wire ends at the
+  mouth.
+
+The supports follow curves and slopes, since each is placed and measured where it stands. The open line's last mast
+stands 30 m before each mouth (`transition`), and over that span the wires come down from the open line's height to
+the tunnel's; a hood before the mouth counts as tunnel. Trains' pantographs are not drawn following the wire: they
+stay at their own height.
+
+**Saved cities.** `RoadTunnel.Overhead` (the design fitted) and `RoadTunnel.OverheadBore` (the one the bores were dug
+for) are saved in `core.tunnels` v9. A tunnel from an older save has neither (`Unchosen`): its bores are sized, priced
+and kept as they were dug, its trains keep their speed, and nothing is billed. It is drawn with a conductor rail, or
+with single wires on light rail. On its card the player can keep that as its design at no cost and without works; from
+then on its speed limit applies. A line that got its wires after its tunnel was dug, tracks added to a shared tunnel
+and roundabouts below ground are `Unchosen` as well.
 
 ## Roundabouts, slip roads and crossovers below ground (#1679)
 

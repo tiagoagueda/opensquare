@@ -74,9 +74,9 @@ namespace OpenSquare.Tests
                 Assert.That(i.BaseStream.Position, Is.EqualTo(written.Length));
             }
 
-            // A request of layout 1, from before the choice: the same bytes without the last one.
-            byte[] old = written.Take(written.Length - 1).ToArray();
-            Assert.That(old[0], Is.EqualTo(2));
+            // A request of layout 1, from before the choice: the same bytes without the last two (the sidewalks, and the overhead line of #1757).
+            byte[] old = written.Take(written.Length - 2).ToArray();
+            Assert.That(old[0], Is.EqualTo(3));
             old[0] = 1;
             using (var i = new BinaryReader(new MemoryStream(old)))
             {

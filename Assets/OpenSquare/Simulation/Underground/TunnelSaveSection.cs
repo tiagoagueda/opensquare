@@ -20,7 +20,8 @@ namespace OpenSquare.Simulation.Underground
         // v6: entrances and hoods, prices of equipment and entrances, age and planned renewal, form, mooring, fittings (#1679).
         // v7: RoadTunnel.Sidewalks (the road's sidewalks kept in its tunnel, or none; #1744).
         // v8: RoadTunnel.LinesPending (utility lines being laid while the tunnel is closed for it; #1745).
-        public override int Version => 8;
+        // v9: RoadTunnel.Overhead and OverheadBore (how the overhead line is fixed to the roof, and the design the bores were dug for; #1757).
+        public override int Version => 9;
         public override int Order => 105;
 
         /// <summary>Every line this game knows.</summary>
@@ -65,6 +66,8 @@ namespace OpenSquare.Simulation.Underground
                 w.Out.Write((byte)t.Fittings);
                 w.Out.Write((byte)t.Sidewalks);
                 w.Out.Write((ushort)t.LinesPending);
+                w.Out.Write((byte)t.Overhead);
+                w.Out.Write((byte)t.OverheadBore);
             }
 
             // v5: tunnel operations (issue #235): the day last checked, the fires so far, what their repairs cost.
@@ -137,6 +140,13 @@ namespace OpenSquare.Simulation.Underground
                     t.LinesPending = (BoreLineSet)r.In.ReadUInt16() & AllLines;
                 }
 
+                if (r.Version >= 9)
+                {
+                    // Older tunnels: no choice was kept, so the bores stay as dug, a wired line is drawn with what fits them and its trains keep their speed.
+                    t.Overhead = Overhead(r.In.ReadByte());
+                    t.OverheadBore = Overhead(r.In.ReadByte());
+                }
+
                 if (segment != Entity.Null && r.EntityManager.Exists(segment))
                 {
                     r.EntityManager.AddComponentData(segment, t);
@@ -162,6 +172,10 @@ namespace OpenSquare.Simulation.Underground
                 TunnelOperationsSession.RepairsPaidCents = r.In.ReadInt64();
             }
         }
+
+        /// <summary>A design read back; one this game does not know is no choice.</summary>
+        static TunnelOverhead Overhead(byte saved) =>
+            System.Enum.IsDefined(typeof(TunnelOverhead), saved) ? (TunnelOverhead)saved : TunnelOverhead.Unchosen;
 
         /// <summary>A save without tunnels' section: tunnel operations start afresh.</summary>
         public override void ReadMissing(SaveReader r) => TunnelOperationsSession.Reset();

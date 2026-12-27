@@ -758,7 +758,8 @@ namespace OpenSquare.Simulation.Roads
                 var bends = new List<(float t, float height)>();
                 for (int i = 1; i < stops.Count; i++)
                 {
-                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.MaxGrade, bends, dig, shape.Tunnel.Form);
+                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.MaxGrade, bends, dig, shape.Tunnel.Form,
+                        UndergroundTunnels.OverheadOf(section, shape.Tunnel)); // #1757: a bore dug for its overhead line
                 }
 
                 foreach ((float t, float height) bend in bends)
@@ -782,7 +783,7 @@ namespace OpenSquare.Simulation.Roads
 
                 Bezier3 piece = curve.Sub(stops[i - 1].t, stops[i].t);
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
-                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section, dig, shape.Tunnel.Form) : new bool[profile.Length];
+                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section, dig, shape.Tunnel.Form, UndergroundTunnels.OverheadOf(section, shape.Tunnel)) : new bool[profile.Length];
                 bool[] structure = map != null && Bridged(mode)
                     ? PlanBridges(em, map, piece, profile, section, plan, tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
                     : new bool[profile.Length];
@@ -1515,6 +1516,8 @@ namespace OpenSquare.Simulation.Roads
                         Mooring = s.Run.Mooring,
                         Fittings = s.Run.Fittings,
                         Sidewalks = s.Run.Sidewalks, // #1744
+                        Overhead = s.Run.Overhead, // #1757
+                        OverheadBore = s.Run.Overhead,
                         EquipmentCents = (long)math.round((s.Run.EquipmentCost - s.Run.PortalsCost) * 100.0),
                         PortalsCents = (long)math.round(s.Run.PortalsCost * 100.0),
                     };

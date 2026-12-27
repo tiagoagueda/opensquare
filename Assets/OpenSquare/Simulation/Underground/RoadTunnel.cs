@@ -113,6 +113,17 @@ namespace OpenSquare.Simulation.Underground
         /// </summary>
         public BoreLineSet LinesPending;
 
+        // ---- core.tunnels v9 (#1757) ---------------------------------------
+
+        /// <summary>
+        /// How the overhead line is fixed to the roof now, and the design the bores were dug for: a railway's bore
+        /// is as tall as that one needs, and can be fitted with any that needs no more. Both
+        /// <see cref="TunnelOverhead.Unchosen"/> in saves from before, on a line without overhead wires and in works
+        /// that have no choice: the bores stay as they were dug, a wired line is drawn with what fits them, and its
+        /// trains keep their speed. The same on every segment of a tunnel.
+        /// </summary>
+        public TunnelOverhead Overhead, OverheadBore;
+
         // ---- core.tunnel-bores (#1758) -------------------------------------
 
         /// <summary>

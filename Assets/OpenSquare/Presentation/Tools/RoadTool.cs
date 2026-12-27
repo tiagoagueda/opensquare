@@ -1550,6 +1550,15 @@ namespace OpenSquare.Presentation.Tools
                     line += " " + Translations.T(TunnelSidewalkRules.Name(TunnelSidewalkRules.Walked(plan.Tunnel.Sidewalks))) + ".";
                 }
 
+                if (plan.Tunnel.Overhead != TunnelOverhead.Unchosen && (Section.Network == TrackNetwork.Rail || plan.Tunnel.OverheadLimitKmh > 0f))
+                {
+                    // How the overhead line is fixed to the roof (#1757), and a warning where that holds the line's trains to less than it is signed at.
+                    string overhead = Translations.T(TunnelOverheads.Name(plan.Tunnel.Overhead));
+                    line += " " + (plan.Tunnel.OverheadLimitKmh > 0f
+                        ? Translations.T(TunnelOverheads.SlowsText, overhead, DisplayUnits.Speed(plan.Tunnel.OverheadLimitKmh))
+                        : overhead + ".");
+                }
+
                 line += EntranceLine(plan.Tunnel);
 
                 string safety = SafetyLine(plan.Tunnel);

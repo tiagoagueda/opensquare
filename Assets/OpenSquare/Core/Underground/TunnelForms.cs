@@ -30,12 +30,18 @@ namespace OpenSquare.Core.Underground
         /// </summary>
         public bool NoSidewalks;
 
+        /// <summary>
+        /// How the overhead line is fixed to the roof (#1757); <see cref="TunnelOverhead.Unchosen"/> for what the game
+        /// picks for the line. A design the line cannot have is built as the game's pick.
+        /// </summary>
+        public TunnelOverhead Overhead;
+
         public readonly bool Same(in TunnelWish o) => Form == o.Form && Mooring == o.Mooring && Fittings == o.Fittings
             && PortalStart == o.PortalStart && PortalEnd == o.PortalEnd && HoodStart == o.HoodStart && HoodEnd == o.HoodEnd
-            && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd && NoSidewalks == o.NoSidewalks;
+            && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd && NoSidewalks == o.NoSidewalks && Overhead == o.Overhead;
 
-        /// <summary>The layout <see cref="Write"/> writes, its first byte: 2 adds <see cref="NoSidewalks"/> (#1744).</summary>
-        const byte Layout = 2;
+        /// <summary>The layout <see cref="Write"/> writes, its first byte: 2 adds <see cref="NoSidewalks"/> (#1744), 3 <see cref="Overhead"/> (#1757).</summary>
+        const byte Layout = 3;
 
         /// <summary>Longest hood read back, metres: beyond any real one.</summary>
         const float MaxHood = 1_000f;
@@ -54,6 +60,7 @@ namespace OpenSquare.Core.Underground
             o.Write(InStreetStart);
             o.Write(InStreetEnd);
             o.Write(NoSidewalks);
+            o.Write((byte)Overhead);
         }
 
         /// <summary>
@@ -79,6 +86,8 @@ namespace OpenSquare.Core.Underground
             };
             // Asked for before the choice was kept: as the road.
             if (layout >= 2) w.NoSidewalks = i.ReadBoolean();
+            // Asked for before there was a choice: the game picks.
+            if (layout >= 3) w.Overhead = Known((TunnelOverhead)i.ReadByte());
             return w;
         }
 

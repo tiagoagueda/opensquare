@@ -28,7 +28,7 @@ namespace OpenSquare.UI
                 Usage = "[road <lanes> [oneway] [tbm|box|blast] [one|twin] | rail <kind> <1|2> [overhead|third|none] [gauge] [tbm|box|blast] [one|twin] | rules"
                     + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major|train|leak|breakdown] | hours <from> <to>|always | crossover [build]"
                     + " | renew [now|<days>|cancel] | hoods | entrance [<kind> [metres]] | fit <ducts|cooling> | lines [<line> [on|off]]"
-                    + " | sidewalks [road|none]"
+                    + " | sidewalks [road|none] | overhead [auto|rail|catenary|wire]"
                     + " | stop [lanes|bays] [metres] [build] | rescue [build]]",
                 Help = "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. "
                     + "adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire. "
@@ -36,6 +36,7 @@ namespace OpenSquare.UI
                     + "crossover shows where trains can change tracks in the railway tunnel where the camera looks, or what a crossover there would cost, and builds it. "
                     + "renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at. "
                     + "sidewalks shows whether people walk through the tunnel there on its road's sidewalks, and what changing that would cost; with road or none it changes it. "
+                    + "overhead shows how the overhead line is fixed to the roof of the tunnel there, what that holds trains to, and what fitting each other design would cost; with a design it fits it, and auto is what the game picks for the line. "
                     + "lines lists the utility lines that run through the tunnel there; with a line it shows what laying it or taking it out would cost and for how many days of works the tunnel would be closed, and with on or off it does it. "
                     + "stop shows what a bus station or tram stop in the road or tram tunnel there would cost, rescue what rescue platforms in the railway tunnel there would, and with build they build it.",
                 Run = Run,
@@ -61,6 +62,7 @@ namespace OpenSquare.UI
                 "entrance" => EntranceHere(args),
                 "fit" => Fit(args),
                 "sidewalks" => Sidewalks(args),
+                "overhead" => Overhead(args),
                 "lines" => Lines(args),
                 "stop" => Platforms(args, false),
                 "rescue" => Platforms(args, true),
@@ -427,6 +429,61 @@ namespace OpenSquare.UI
             if (problem != null) return Translations.T(problem);
             CommandQueue.Enqueue(new SetTunnelSidewalksCommand(tunnel.At, keep));
             return Translations.T("{0}: {1}, {2} days.", Translations.T(TunnelSidewalkRules.Name(keep)), Money(cents), days);
+        }
+
+        /// <summary>How the overhead line of the tunnel where the camera looks is fixed to its roof and what another design costs; fits one (#1757).</summary>
+        static string Overhead(string[] args)
+        {
+            TunnelOperationsSystem.Tunnel tunnel = AnyHere(out EntityManager em);
+            if (tunnel == null) return Translations.T("Look at a tunnel first.");
+            tunnel = tunnel.Whole ?? tunnel;
+            if (!TunnelOperationsSystem.OverheadOf(em, tunnel, out TunnelOverhead fitted, out TunnelOverhead drawn, out TunnelOverhead bore, out OverheadLine line))
+            {
+                return Translations.T("This line has no overhead wires.");
+            }
+
+            string word = args.Length > 1 ? args[1].ToLowerInvariant() : null;
+            TunnelOverhead? asked = word switch
+            {
+                "auto" => TunnelOverhead.Unchosen,
+                "rail" => TunnelOverhead.ConductorRail,
+                "catenary" => TunnelOverhead.Catenary,
+                "wire" => TunnelOverhead.SingleWire,
+                _ => null,
+            };
+            // TRANSLATORS: Console output: how to use "tunnel overhead". The words in brackets are typed as they are: do not translate them
+            if (word != null && asked == null) return Translations.T("Use: tunnel overhead [auto|rail|catenary|wire].");
+            TunnelRules rules = TunnelRules.Current;
+            if (asked == null)
+            {
+                var text = new System.Text.StringBuilder(Translations.T(TunnelOverheads.Name(drawn))).Append('.');
+                // TRANSLATORS: Console output about the overhead line of a tunnel from an older saved city: the game draws one, but the player never chose it, so it has no speed limit
+                if (fitted == TunnelOverhead.Unchosen) text.Append(' ').Append(Translations.T("No choice was kept for this tunnel: trains keep their speed."));
+                float slows = TunnelOverheads.Slows(fitted, line.Kmh, rules);
+                if (slows > 0f) text.Append(' ').Append(Translations.T(TunnelOverheads.SlowsText, Translations.T(TunnelOverheads.Name(fitted)), DisplayUnits.Speed(slows)));
+                if (!line.Street)
+                {
+                    // TRANSLATORS: Console output about a railway tunnel's height. {0} is the clear height of the tunnel above the rails; {1} the height its overhead line needs
+                    text.Append(' ').Append(Translations.T("The bore is {0} high above the rails; this needs {1}.",
+                        DisplayUnits.Height(TunnelOverheads.ClearHeight(bore, line, rules)), DisplayUnits.Height(TunnelOverheads.Need(drawn, line, rules))));
+                }
+
+                foreach (TunnelOverhead each in TunnelOverheads.All)
+                {
+                    if (each == fitted || (each == drawn && fitted != TunnelOverhead.Unchosen)) continue;
+                    string why = TunnelOperationsSystem.PriceOverhead(em, tunnel, each, rules, out long price, out int closed);
+                    string name = Translations.T(TunnelOverheads.Name(each));
+                    text.Append('\n').Append(why != null ? Translations.T("{0}. {1}", name, Translations.T(why)) : Translations.T("{0}: {1}, {2} days.", name, Money(price), closed));
+                }
+
+                return text.ToString();
+            }
+
+            string problem = TunnelOperationsSystem.PriceOverhead(em, tunnel, asked.Value, rules, out long cents, out int days);
+            if (problem != null) return Translations.T(problem);
+            CommandQueue.Enqueue(new SetTunnelOverheadCommand(tunnel.At, asked.Value));
+            TunnelOverhead to = asked.Value == TunnelOverhead.Unchosen ? TunnelOverheads.Pick(line, rules) : asked.Value;
+            return Translations.T("{0}: {1}, {2} days.", Translations.T(TunnelOverheads.Name(to)), Money(cents), days);
         }
 
         /// <summary>What the tunnel where the camera looks carries besides its traffic; lays a utility line through it or takes one out (#1745).</summary>

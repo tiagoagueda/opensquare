@@ -25,7 +25,7 @@ namespace OpenSquare.Simulation.Underground
             TunnelForm form = TunnelForms.Built(how.Form);
             RoadTunnelNeeds needs = NeedsOf(section, TunnelSidewalkRules.Sized(how.Sidewalks), before: before);
             needs.JetFans = HasFans(section, length);
-            return Bores(section, needs, TunnelForms.ShapeOf(how.Method, form), how.Layout, length, DigClass.Soil, form, before);
+            return Bores(section, needs, TunnelForms.ShapeOf(how.Method, form), how.Layout, length, DigClass.Soil, form, how.OverheadBore, before);
         }
 
         /// <summary>
