@@ -193,7 +193,14 @@ namespace OpenSquare.UI
             {
                 RoadWorks works = em.GetComponentData<RoadWorks>(segment);
                 Line(Translations.T(ProblemFacts.RoadWorks(works.Kind)), "os-lines-warn");
-                Line(works.Phased ? Translations.T("Half the road is closed at a time") : Translations.T("Closed to traffic"), "os-dim");
+                bool night = works.Night && nowMs >= works.DayUntilMs;
+                Line(night
+                    ? works.Phased
+                        // TRANSLATORS: A line on the card shown over a road or tunnel under works: they are done at night, when half of it is closed; by day it is open. Short text: keep the translation short too
+                        ? Translations.T("Night works: half is closed at night")
+                        // TRANSLATORS: A line on the card shown over a road or tunnel under works: they are done at night, when it is closed; by day it is open. Short text: keep the translation short too
+                        : Translations.T("Night works: closed at night")
+                    : works.Phased ? Translations.T("Half the road is closed at a time") : Translations.T("Closed to traffic"), "os-dim");
                 DaysLeft(works.EndMs, nowMs);
             }
             else if (tunnel.ClosedByFire)

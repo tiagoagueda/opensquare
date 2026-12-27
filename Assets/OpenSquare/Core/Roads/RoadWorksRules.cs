@@ -229,6 +229,22 @@ namespace OpenSquare.Core.Roads
         public static int PhaseAt(int days, double elapsedDays) => days > 0 && elapsedDays * 2.0 >= days ? 1 : 0;
 
         /// <summary>
+        /// Whether night works leave the road open at a calendar moment (#1745). Night works close it only from
+        /// minute <paramref name="nightFrom"/> of the day up to minute <paramref name="nightTo"/>, over midnight when
+        /// that is earlier; the same minute twice is works that close it all day, which never leave it open. Other
+        /// works that joined them close it all day until <paramref name="dayUntilMs"/>. Without
+        /// <paramref name="nights"/> (a calendar pace whose day lasts a few minutes only, where the streets have no
+        /// night) night works close nothing.
+        /// </summary>
+        public static bool NightWorksOpen(int nightFrom, int nightTo, long dayUntilMs, long nowMs, bool nights = true)
+        {
+            if (nightFrom == nightTo || nowMs < dayUntilMs) return false;
+            if (!nights) return true;
+            long ofDay = nowMs - Calendar.GameCalendar.DayNumber(nowMs) * Calendar.GameCalendar.MsPerDay;
+            return !Underground.NightClosing.IsShut(nightFrom, nightTo, (int)(ofDay / Calendar.GameCalendar.MsPerMinute));
+        }
+
+        /// <summary>
         /// The strips of a cross-section (left to right) closed in phase
         /// <paramref name="phase"/> (0 or 1) of phased works. A direction with two
         /// or more running lanes keeps half of them open in each phase (its

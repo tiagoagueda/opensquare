@@ -147,5 +147,37 @@ namespace OpenSquare.Tests
             Assert.That(shut, Is.EqualTo(22));
             Assert.That(open, Is.EqualTo(28), "27.5 days");
         }
+
+        [Test]
+        public void NightWorksLeaveTheRoadOpenByDay()
+        {
+            long day = Core.Calendar.GameCalendar.ToMilliseconds(2027, 3, 10, 0), hour = Core.Calendar.GameCalendar.MsPerHour;
+            int from = 22 * 60, to = 5 * 60;
+            // Closed from ten at night to five in the morning, over midnight.
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, 0, day + 12 * hour), Is.True, "noon");
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, 0, day + 21 * hour + 59 * 60_000), Is.True, "a minute before");
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, 0, day + 22 * hour), Is.False, "ten at night");
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, 0, day + 24 * hour), Is.False, "midnight");
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, 0, day + 28 * hour + 59 * 60_000), Is.False, "a minute before five");
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, 0, day + 29 * hour), Is.True, "five in the morning");
+            // Hours within one day.
+            Assert.That(RoadWorksRules.NightWorksOpen(60, 240, 0, day + 2 * hour), Is.False);
+            Assert.That(RoadWorksRules.NightWorksOpen(60, 240, 0, day + 5 * hour), Is.True);
+
+            // Works with no hours close the road all day: they never leave it open.
+            Assert.That(RoadWorksRules.NightWorksOpen(0, 0, 0, day + 12 * hour), Is.False);
+            Assert.That(RoadWorksRules.NightWorksOpen(600, 600, 0, day + 12 * hour), Is.False);
+
+            // Works that close it all day joined them: closed all day until those end, at night only after.
+            long until = day + 36 * hour;
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, until, day + 12 * hour), Is.False, "by day, but the other works go on");
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, until, day + 36 * hour), Is.True, "noon of the day after");
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, until, day + 47 * hour), Is.False, "the night after");
+
+            // Where the calendar's day lasts a few minutes the streets have no night: night works close nothing.
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, 0, day + 24 * hour, nights: false), Is.True);
+            Assert.That(RoadWorksRules.NightWorksOpen(from, to, until, day + 24 * hour, nights: false), Is.False, "the other works still close it");
+            Assert.That(RoadWorksRules.NightWorksOpen(0, 0, 0, day + 24 * hour, nights: false), Is.False);
+        }
     }
 }

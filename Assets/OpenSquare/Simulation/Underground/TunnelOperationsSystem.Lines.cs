@@ -14,8 +14,9 @@ namespace OpenSquare.Simulation.Underground
 {
     /// <summary>
     /// The utility lines a tunnel carries (#1745, docs/TUNNELS.md "Services"): what a planned tunnel may carry, and laying a
-    /// line in, or taking it out of, one that stands, which is works of days: they close the tunnel, but for a line in
-    /// its service bore or gallery, whose works leave the traffic alone. The lines are the utility modules of its
+    /// line in, or taking it out of, one that stands, which is works of days: they close the tunnel, at night only
+    /// where it has twin bores or a service bore, but for a line in its service bore or gallery, whose works leave
+    /// the traffic alone. The lines are the utility modules of its
     /// segments, so a tunnel carries what the road or track in it has under it; a line being laid is kept on them
     /// (<see cref="RoadTunnel.LinesPending"/>) until its works end. The rules are Core's (<see cref="BoreLines"/>).
     /// </summary>
@@ -148,7 +149,8 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// What laying a line through a standing tunnel costs, or taking it out, over its whole length, the days of
         /// works it takes (<see cref="BoreLines.ChangeDays"/>) and how they go (<see cref="BoreLines.Works"/>): the
-        /// tunnel is closed for them, but for a line in its service bore or gallery. More money for a gas main that
+        /// tunnel is closed for them, at night only where it has twin bores or a service bore, but for a line in its
+        /// service bore or gallery. More money for a gas main that
         /// lies under a sidewalk (<see cref="BoreLines.SidewalkFactor"/>). Returns why it cannot be, in English for
         /// the UI to translate, or null.
         /// </summary>
@@ -193,7 +195,7 @@ namespace OpenSquare.Simulation.Underground
 
             if (changed > 0)
             {
-                days = BoreLines.ChangeDays(line, on, metres, rules.Lines);
+                days = BoreLines.ChangeDays(line, on, metres, rules.Lines, works);
                 return null;
             }
 
@@ -212,8 +214,9 @@ namespace OpenSquare.Simulation.Underground
         /// Lays the line through the whole tunnel, or takes it out, priced by <see cref="PriceLine"/>, which gave the
         /// <paramref name="days"/>; the caller paid, and commits the road network (<see cref="RoadNetworkEditor.Touch"/>).
         /// It is works. Beside the traffic or under a sidewalk the whole tunnel is closed for the days, half at a time
-        /// where it can be, as for its sidewalks (<see cref="CloseForWorks"/>); works already under way in the tunnel
-        /// go on first, and these follow them (<see cref="CloseForLines"/>). In the service bore or a box's gallery
+        /// where it can be, as for its sidewalks (<see cref="CloseForWorks"/>), in a tunnel with twin bores or a
+        /// service bore only in the hours of the night (<see cref="BoreLineWorks.Night"/>); works already under way
+        /// in the tunnel go on first, and these follow them (<see cref="CloseForLines"/>). In the service bore or a box's gallery
         /// the works take their days and close nothing (<see cref="WorkApart"/>). A line being laid carries nothing
         /// until its works end (<see cref="FinishLines"/>); one taken out stops carrying at once. Where works take no
         /// time (the scenario editor, the instant-construction cheat, no calendar, rules without a pace) the line is
@@ -248,7 +251,7 @@ namespace OpenSquare.Simulation.Underground
             if (any && worksDays > 0)
             {
                 if (works == BoreLineWorks.Apart) WorkApart(em, whole, worksDays, nowMs);
-                else CloseForLines(em, whole, worksDays, nowMs);
+                else CloseForLines(em, whole, worksDays, nowMs, works == BoreLineWorks.Night);
             }
 
             return any;
@@ -278,8 +281,11 @@ namespace OpenSquare.Simulation.Underground
         /// under way in it (other lines being laid or taken out, maintenance, a renewal) go on first and these follow:
         /// it opens that many days after it would have, counted from the whole days it still had to go. So lines
         /// ordered one after another are laid one after another in one closure, each adding its own days.
+        /// <paramref name="night"/> works close it in the rules' hours of the night only; where works that close it
+        /// all day are under way they go on all day, and the night works follow them
+        /// (<see cref="RoadWorksSystem.Start"/>).
         /// </summary>
-        static void CloseForLines(EntityManager em, Tunnel whole, int days, long nowMs)
+        static void CloseForLines(EntityManager em, Tunnel whole, int days, long nowMs, bool night)
         {
             int left = 0;
             foreach (Entity e in whole.Segments)
@@ -287,7 +293,9 @@ namespace OpenSquare.Simulation.Underground
                 if (em.HasComponent<RoadWorks>(e)) left = Math.Max(left, em.GetComponentData<RoadWorks>(e).DaysLeft(nowMs));
             }
 
-            CloseForWorks(em, whole, left + days, HalfOpen(em, whole));
+            BoreLineRules rules = TunnelRules.Current.Lines;
+            if (night) CloseForWorks(em, whole, left + days, HalfOpen(em, whole), RoadWorksKind.TunnelMaintenance, rules.NightWorksFromMinute, rules.NightWorksToMinute);
+            else CloseForWorks(em, whole, left + days, HalfOpen(em, whole));
         }
 
         /// <summary>

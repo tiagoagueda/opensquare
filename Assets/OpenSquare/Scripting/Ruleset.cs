@@ -2372,7 +2372,9 @@ namespace OpenSquare.Scripting
 
                 if (!rules.Set(key, t.Fixed(key, 1000, 0, 0, 1_000_000) / 1000.0))
                 {
-                    throw t.Error($"'{key}' must be 0 (beside any traffic), 1 (not beside a railway's track) or 2 (not beside any traffic)");
+                    throw t.Error(key.EndsWith("_apart", System.StringComparison.Ordinal)
+                        ? $"'{key}' must be 0 (beside any traffic), 1 (not beside a railway's track) or 2 (not beside any traffic)"
+                        : $"'{key}' must be an hour of the day, 0 to 24");
                 }
             }
         }

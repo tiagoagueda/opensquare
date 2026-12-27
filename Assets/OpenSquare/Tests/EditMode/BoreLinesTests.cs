@@ -416,6 +416,68 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WorksBesideTheTrafficOfATunnelWithTwinBoresOrAServiceBoreAreNightWorks()
+        {
+            BoreLineSite single = Site(TunnelUse.Road), twin = Site(TunnelUse.Road, 2), service = WithServiceBore(Site(TunnelUse.Road));
+            BoreLineSite railway = WithServiceBore(Site(TunnelUse.MainLine, 2, 8f)), box = Site(TunnelUse.Road, 2, 9f, TunnelShape.Box);
+
+            // One bore and no service bore: closed for the days, as built.
+            Assert.That(BoreLines.NightWorks(single.Bores, Rules), Is.False);
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Fibre, single, Rules), Is.EqualTo(BoreLineWorks.Closed));
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Gas, WithSidewalks(single, 2f, 2f), Rules), Is.EqualTo(BoreLineWorks.Closed), "under a sidewalk of a single bore");
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Fibre, Site(TunnelUse.MainLine, 1, 11f), Rules), Is.EqualTo(BoreLineWorks.Closed), "two tracks in one bore");
+
+            // Twin bores, a box's two cells or a service bore: at night.
+            foreach (BoreLineSite site in new[] { twin, service, railway, box })
+            {
+                Assert.That(BoreLines.NightWorks(site.Bores, Rules), Is.True);
+                Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Fibre, site, Rules), Is.EqualTo(BoreLineWorks.Night));
+                Assert.That(BoreLines.Works(Set(BoreLine.Water), BoreLine.Water, site, Rules), Is.EqualTo(BoreLineWorks.Night), "taking one out too");
+            }
+
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Gas, WithSidewalks(twin, 2f, 2f), Rules), Is.EqualTo(BoreLineWorks.Night), "under a sidewalk of twin bores");
+            // What lies in the service bore is still laid from there, by day, with nothing closed.
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Transmission, railway, Rules), Is.EqualTo(BoreLineWorks.Apart));
+
+            // Three times as long: a few hours a night. A day at least, and a third of that to take it out.
+            Assert.That(BoreLines.ChangeDays(BoreLine.Fibre, true, 420.0, Rules, BoreLineWorks.Night), Is.EqualTo(7), "2.1 days by day");
+            Assert.That(BoreLines.ChangeDays(BoreLine.Fibre, true, 420.0, Rules, BoreLineWorks.Closed), Is.EqualTo(3));
+            Assert.That(BoreLines.ChangeDays(BoreLine.Fibre, true, 420.0, Rules, BoreLineWorks.Apart), Is.EqualTo(3), "by day in the service bore");
+            Assert.That(BoreLines.ChangeDays(BoreLine.Fibre, true, 50_000.0, Rules, BoreLineWorks.Night), Is.EqualTo(750), "a cable through 50 km of railway tunnel");
+            Assert.That(BoreLines.ChangeDays(BoreLine.Transmission, true, 50_000.0, Rules, BoreLineWorks.Apart), Is.EqualTo(250));
+            Assert.That(BoreLines.ChangeDays(BoreLine.Water, false, 420.0, Rules, BoreLineWorks.Night), Is.EqualTo(7), "2.31 days by day");
+            Assert.That(BoreLines.ChangeDays(BoreLine.Fibre, true, 30.0, Rules, BoreLineWorks.Night), Is.EqualTo(1));
+
+            // From ten at night to five in the morning.
+            Assert.That(Rules.NightWorksFromMinute, Is.EqualTo(22 * 60));
+            Assert.That(Rules.NightWorksToMinute, Is.EqualTo(5 * 60));
+            Assert.That(Rules.NightWorks, Is.True);
+
+            // A ruleset sets the factor and the hours; without a factor, or with hours that are none, there are no night works.
+            var rules = new BoreLineRules();
+            Assert.That(rules.Set("night_works_factor", 2), Is.True);
+            Assert.That(rules.Set("night_works_from", 0.5), Is.True);
+            Assert.That(rules.Set("night_works_to", 4.5), Is.True);
+            Assert.That(rules.NightWorksFromMinute, Is.EqualTo(30));
+            Assert.That(rules.NightWorksToMinute, Is.EqualTo(270));
+            Assert.That(BoreLines.ChangeDays(BoreLine.Fibre, true, 420.0, rules, BoreLineWorks.Night), Is.EqualTo(5));
+            Assert.That(rules.Set("night_works_from", 25), Is.False, "not an hour of the day");
+            Assert.That(rules.Set("night_works_to", 24), Is.True);
+            Assert.That(rules.NightWorksToMinute, Is.EqualTo(0), "midnight");
+            Assert.That(rules.Set("night_works_factor", 0), Is.True);
+            Assert.That(rules.NightWorks, Is.False);
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Fibre, twin, rules), Is.EqualTo(BoreLineWorks.Closed));
+            var allDay = new BoreLineRules();
+            Assert.That(allDay.Set("night_works_from", 6), Is.True);
+            Assert.That(allDay.Set("night_works_to", 6), Is.True);
+            Assert.That(BoreLines.Works(BoreLineSet.None, BoreLine.Fibre, twin, allDay), Is.EqualTo(BoreLineWorks.Closed), "no hours: no night works");
+
+            // The player is told.
+            Assert.That(BoreLines.WorksNote(BoreLineWorks.Night, false), Does.Contain("night works").And.Contain("closed at night"));
+            Assert.That(BoreLines.WorksNote(BoreLineWorks.Night, true), Does.Contain("night works").And.Contain("half"));
+        }
+
+        [Test]
         public void SidewalksOverAGasMainOrTheGridsCableCannotBeTakenOut()
         {
             Assert.That(BoreLines.SidewalksNeeded(BoreLineSet.None), Is.Null);

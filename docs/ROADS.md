@@ -3188,9 +3188,11 @@ says what stands where, and mirrors the signs on a road where traffic keeps left
 Nothing is drawn in tunnels or on railway track.
 
 Each segment under works has a `RoadWorks` component (kind, start, days,
-phased, the half being worked on), saved in `core.roadworks`.
+phased, the half being worked on, and for night works their hours), saved
+in `core.roadworks`.
 `RoadWorksSystem` checks the calendar every game second: it moves phased
-works on to their second half halfway through and ends works whose days
+works on to their second half halfway through, opens night works in the
+morning and closes them at night, and ends works whose days
 are up, rebuilding the lanes and posting "Road open" or "Roadworks
 finished". A segment split by a new junction or cut by a roundabout keeps
 its works on both pieces. `RoadWorksSystem.Closures` is the one set of
@@ -3209,6 +3211,17 @@ and `TunnelFireRepair`, see "Dangerous goods, fires and closures" in
 segments closed while out of use and half at a time while only damaged, see
 "Damage, rebuilding and recovery funds" in [design/DISASTERS.md](design/DISASTERS.md))
 and commit the network.
+Night works (#1745) are started with two more arguments, the minutes of the
+day they close the segment from and to (`Start(..., nightFrom, nightTo)`,
+over midnight when the second is earlier): the segment is closed in those
+hours only and open the rest of the day (`RoadWorks.Open`, which
+`Closures` leaves out). Only the works on a tunnel's utility lines use
+them so far ("Changing a tunnel that stands" in [TUNNELS.md](TUNNELS.md)).
+Where they meet works that close the segment all day it is closed all day
+for as long as those take and at night only after
+(`RoadWorks.DayUntilMs`). At the calendar paces whose day lasts a few
+minutes only they close nothing. `RoadWorksRules.NightWorksOpen` is the
+rule, tested without the game.
 Works already under way carry on to the later end. The scenario editor, the
 instant-construction cheat (which also finishes works under way when turned
 on) and worlds without a calendar build at once.

@@ -773,7 +773,10 @@ namespace OpenSquare.UI
                 else if (em.HasComponent<RoadWorks>(t.Segments[0]))
                 {
                     RoadWorks w = em.GetComponentData<RoadWorks>(t.Segments[0]);
-                    line += " " + (w.Kind == Core.Roads.RoadWorksKind.TunnelFireRepair
+                    line += " " + (w.Night && now >= w.DayUntilMs
+                        // TRANSLATORS: Console output, one tunnel: works are done in it at night, when it is closed or half closed; by day it is open. {0} is the days left
+                        ? Translations.T("Night works, {0} days to go.", w.DaysLeft(now))
+                        : w.Kind == Core.Roads.RoadWorksKind.TunnelFireRepair
                         // TRANSLATORS: Console output in the tunnel console commands. {0} is the days left
                         ? Translations.T("Closed for repairs after a fire, {0} days to go.", w.DaysLeft(now))
                         // TRANSLATORS: Console output in the tunnel console commands. {0} is the days left

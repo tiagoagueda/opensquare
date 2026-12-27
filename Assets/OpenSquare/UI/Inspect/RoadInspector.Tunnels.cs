@@ -43,17 +43,26 @@ namespace OpenSquare.UI
             }
 
             long nowMs = NowMs(em);
-            bool shut = false;
+            bool shut = false, night = false;
             int daysLeft = 0;
             foreach (Entity e in tunnel.Segments)
             {
                 shut |= em.GetComponentData<RoadTunnel>(e).ClosedByFire;
-                if (em.HasComponent<RoadWorks>(e)) daysLeft = math.max(daysLeft, em.GetComponentData<RoadWorks>(e).DaysLeft(nowMs));
+                if (!em.HasComponent<RoadWorks>(e)) continue;
+                RoadWorks works = em.GetComponentData<RoadWorks>(e);
+                daysLeft = math.max(daysLeft, works.DaysLeft(nowMs));
+                night |= works.Night && nowMs >= works.DayUntilMs;
             }
 
             if (shut) view.Row(IconKind.Warning, Translations.T("Closed: something went wrong inside."), null, FactTone.Bad);
             // TRANSLATORS: A row in a panel in the road inspector, beside the construction icon. {0} is the days left
-            if (daysLeft > 0) view.Row(IconKind.Construction, Translations.T("Works in the tunnel: {0} days left.", daysLeft), null, FactTone.Warning);
+            if (daysLeft > 0)
+            {
+                view.Row(IconKind.Construction, night
+                    // TRANSLATORS: A row on a tunnel's card, beside the construction icon: works done at night only; by day the tunnel is open. {0} is the days left
+                    ? Translations.T("Night works in the tunnel: {0} days left.", daysLeft)
+                    : Translations.T("Works in the tunnel: {0} days left.", daysLeft), null, FactTone.Warning);
+            }
             if (tunnel.Use == TunnelUse.FootCycle) FillNightHours(em, segment, at, view, shown);
             FillTunnelRunning(em, tunnel, at, view, shown);
             ShowTunnelRefusal(view, shown);
@@ -171,7 +180,13 @@ namespace OpenSquare.UI
                 if (kept == keep) b.tooltip = name;
                 else if (problem != null) b.tooltip = name + ". " + Translations.T(problem);
                 // TRANSLATORS: A tooltip on a tunnel's card. {0} is what is built, such as "No sidewalks"; {1} is an amount of money; {2} is a number of days
-                else b.tooltip = Translations.T("{0}: {1}, {2} days.", name, Cents(cents), days) + " " + (half ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile."));
+                else
+                {
+                    b.tooltip = Translations.T("{0}: {1}, {2} days.", name, Cents(cents), days);
+                    // Works that take no time (the instant-construction cheat) close nothing.
+                    if (days > 0) b.tooltip += " " + (half ? Translations.T("Half of it stays open.") : Translations.T("It is closed meanwhile."));
+                }
+
                 row.Add(b);
             }
 

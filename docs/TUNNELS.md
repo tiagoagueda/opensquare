@@ -558,20 +558,66 @@ shows "Closed for works: 3 days left." and `tunnel` lists it.
   follow each other, each adding its days, and all of them join their
   networks when the last is done; a line taken out keeps the service bore
   busy for its days, so one laid after it starts then.
+- **Night works where the tunnel has twin bores or a service bore**
+  (Tiago, 27 Dec 2026). There a line that lies beside the traffic or under
+  a sidewalk is laid in night closures (`BoreLineWorks.Night`,
+  `BoreLines.NightWorks`): the tunnel is open by day and closed from 22:00
+  to 05:00 (`night_works_from`, `night_works_to`, the usual window of night
+  closures of road tunnels), one bore at a time where the half-open rule
+  allows it (`HalfOpen`: twin bores of a road, a railway's bores with
+  crossovers on each side), so with twin bores one bore stays open at
+  night. A single bore with a service bore, and a railway's twin bores
+  without crossovers, are closed whole at night. The works take three
+  times the days (`night_works_factor`): a few hours' work a night between
+  closing the bore and clearing it. So fibre through a 420 m twin-bore
+  tunnel takes 7 nights in place of 3 days, and a cable through a 50 km
+  twin-bore railway tunnel 750 nights with a bore open every night, in
+  place of 250 days closed; the transmission cable through its service
+  bore takes 250 days and closes nothing. Taking a line out goes the same
+  way. A tunnel with one bore and no service bore stays as built: closed
+  for the days by its length (`BoreLineWorks.Closed`). The tooltip says
+  which: "These are night works: the tunnel is open by day, and half of it
+  stays open at night." or "... open by day and closed at night."; the card
+  then shows "Night works, half its lanes closed at night: 7 days left."
+  (a railway's: "Night works in the tunnel: 7 days left."), the card under
+  the pointer "Night works: half is closed at night", and `tunnel` "Night
+  works, 7 days to go.". A ruleset with `night_works_factor = 0`, or with
+  the same hour twice, has no night works: every such line closes its
+  tunnel for the days.
+  - Night works are road works with hours (`RoadWorks.NightFrom`,
+    `NightTo`, `Open`; `RoadWorksSystem.Start` with two minutes of the day,
+    `TunnelOperationsSystem.CloseForWorks`). `RoadWorksSystem` opens them in
+    the morning and closes them at night, every game second by the
+    calendar, the same on every machine, and `RoadWorksSystem.Closures`
+    leaves a segment out while its night works are outside their hours. No
+    such closure existed before: foot tunnels' night closing
+    (`PathTunnelHours`) is the player's own opening hours, not works.
+  - Where night works meet works that close the tunnel all day
+    (maintenance, a renewal, a rebuilt lane, `tunnel close`), it is closed
+    all day for as long as those take and at night only after
+    (`RoadWorks.DayUntilMs`). A line ordered during such works so follows
+    them: all day until they end, then its nights.
+  - At the calendar paces whose day lasts a few minutes only (a month or
+    a quarter in an hour of play, `StreetClock.IsDecoupled`) the streets
+    have no night, and night works close nothing, as foot tunnels stay
+    open there; the works still take their days.
+  - While any works are under way in a tunnel, night works too, it has no
+    maintenance closure, renewal or fire, as before.
 - **No works** where works take no time: the scenario editor, the
   instant-construction cheat, a ruleset whose pace is 0. Then the line is
   laid at once and nothing closes, as before. Lines chosen for a tunnel
   that is being drawn are built with it and add no days.
 - **Saved** in `core.tunnels` with the tunnel: the lines being laid in v8,
   which of them are in the service bore and when its works end in v10. The
-  closure itself is road works (`core.roadworks`). A save from before v8
+  closure itself is road works (`core.roadworks`, whose v2 keeps the hours
+  of night works). A save from before v8
   has no line being laid; one from v8 or v9 keeps its lines waiting for the
   tunnel to open, as they did.
 
 `tunnel lines` lists what the tunnel where the camera looks carries, what
 lies under its sidewalks and what is being laid; `tunnel lines fibre` says
-what laying or taking out that line would cost and how long the tunnel
-would be closed; `tunnel lines fibre on` and `tunnel lines gas off` do it
+what laying or taking out that line would cost, how many days of works it
+takes and what they do to the traffic (closed, night works, or nothing); `tunnel lines fibre on` and `tunnel lines gas off` do it
 (`SetTunnelLineCommand`).
 
 A line laid under one segment of a tunnel with the utility tool or the

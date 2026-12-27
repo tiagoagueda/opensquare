@@ -243,7 +243,7 @@ namespace OpenSquare.Simulation.People
             return units;
         }
 
-        /// <summary>The middle of every road segment closed whole for works (phased works leave it open), sorted for a stable answer.</summary>
+        /// <summary>The middle of every road segment closed whole for works (phased works and night works leave it open), sorted for a stable answer.</summary>
         static List<float2> ClosedWorks(EntityManager em)
         {
             var list = new List<float2>();
@@ -252,7 +252,7 @@ namespace OpenSquare.Simulation.People
             using Unity.Collections.NativeArray<Roads.RoadWorks> works = q.ToComponentDataArray<Roads.RoadWorks>(Unity.Collections.Allocator.Temp);
             for (int i = 0; i < segments.Length; i++)
             {
-                if (works[i].Phased) continue;
+                if (works[i].Phased || works[i].Night) continue;
                 float3 mid = segments[i].Curve.Position(0.5f);
                 list.Add(new float2(mid.x, mid.z));
             }

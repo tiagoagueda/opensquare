@@ -329,6 +329,99 @@ namespace OpenSquare.Tests
             Assert.That(DaysLeft(tunnel, end), Is.EqualTo(closedFor));
         }
 
+        bool Closed(TunnelOperationsSystem.Tunnel tunnel)
+        {
+            Dictionary<Entity, bool[]> closed = RoadWorksSystem.Closures(Em);
+            foreach (Entity e in (tunnel.Whole ?? tunnel).Segments)
+            {
+                if (closed.ContainsKey(e)) return true;
+            }
+
+            return false;
+        }
+
+        [Test]
+        public void InATunnelWithAServiceBoreALineBesideTheTrafficIsLaidAtNightAndTheTunnelIsOpenByDay()
+        {
+            float3 at = BuildTunnel(RoadPresets.Get(RoadPresets.Default), out TunnelOperationsSystem.Tunnel plain);
+            TunnelRules rules = TunnelRules.Current;
+            float length = Length(plain);
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, plain, BoreLine.Fibre, true, rules, out _, out int byDay, out BoreLineWorks asBuilt), Is.Null);
+            Assert.That(asBuilt, Is.EqualTo(BoreLineWorks.Closed), "one bore and no service bore: closed for the days");
+
+            TunnelOperationsSystem.Tunnel tunnel = WithServiceBore(at);
+            Entity clock = Clock(); // midnight
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Fibre, true, rules, out long cents, out int days, out BoreLineWorks works), Is.Null);
+            Assert.That(works, Is.EqualTo(BoreLineWorks.Night));
+            Assert.That(days, Is.EqualTo(BoreLines.ChangeDays(BoreLine.Fibre, true, length, rules.Lines, BoreLineWorks.Night)));
+            Assert.That(days, Is.GreaterThanOrEqualTo(byDay), "night works take longer");
+
+            var lay = new SetTunnelLineCommand(at, BoreLine.Fibre, true);
+            lay.Apply(Em, 1);
+            Assert.That(lay.Applied, Is.True, lay.Refusal);
+            Assert.That(lay.Works, Is.EqualTo(BoreLineWorks.Night));
+            Assert.That(lay.Days, Is.EqualTo(days));
+            Assert.That(lay.CostCents, Is.EqualTo(cents));
+            foreach (Entity e in (tunnel.Whole ?? tunnel).Segments)
+            {
+                RoadWorks under = Em.GetComponentData<RoadWorks>(e);
+                Assert.That(under.Night, Is.True);
+                Assert.That(under.NightFrom, Is.EqualTo(rules.Lines.NightWorksFromMinute));
+                Assert.That(under.NightTo, Is.EqualTo(rules.Lines.NightWorksToMinute));
+                Assert.That(under.Days, Is.EqualTo(days));
+                Assert.That(under.Open, Is.False, "it is midnight");
+            }
+
+            Assert.That(Closed(tunnel), Is.True, "closed at night");
+            Assert.That(TunnelOperationsSystem.LinesBeingLaid(Em, tunnel), Is.EqualTo(BoreLineSet.Fibre));
+
+            // Six in the morning: open to traffic, the works still under way and the line carrying nothing.
+            long day = GameCalendar.MsPerDay, hour = GameCalendar.MsPerHour;
+            PassTo(clock, Start + 6 * hour);
+            Assert.That(Closed(tunnel), Is.False, "open by day");
+            Assert.That(DaysLeft(tunnel, Start + 6 * hour), Is.EqualTo(days));
+            Assert.That(TunnelOperationsSystem.FinishLines(Em, Start + 6 * hour), Is.EqualTo(0));
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel).Has(BoreLine.Fibre), Is.False);
+            PassTo(clock, Start + 21 * hour);
+            Assert.That(Closed(tunnel), Is.False);
+            // Ten at night: closed again.
+            PassTo(clock, Start + 22 * hour);
+            Assert.That(Closed(tunnel), Is.True);
+
+            // A second line ordered by day follows in the same night works, and the tunnel stays open until the night.
+            PassTo(clock, Start + day + 12 * hour);
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.MediumVoltage, true, rules, out _, out int more, out BoreLineWorks second), Is.Null);
+            Assert.That(second, Is.EqualTo(BoreLineWorks.Night));
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.MediumVoltage, true, more, TerraformContext.Game), Is.True);
+            Assert.That(Closed(tunnel), Is.False, "still by day");
+            int left = DaysLeft(tunnel, Start + day + 12 * hour);
+            Assert.That(left, Is.InRange(days - 1 + more, days + more), "the whole days left, and its own");
+
+            // The works end: both lines run, and nothing closes any more.
+            long end = Start + (days + more + 1) * day;
+            PassTo(clock, end);
+            Assert.That(DaysLeft(tunnel, end), Is.EqualTo(0));
+            Assert.That(TunnelOperationsSystem.FinishLines(Em, end), Is.GreaterThan(0));
+            Assert.That(Everywhere(tunnel, BoreLine.Fibre) && Everywhere(tunnel, BoreLine.MediumVoltage), Is.True);
+            Assert.That(Closed(tunnel), Is.False);
+        }
+
+        [Test]
+        public void WhereADayLastsAFewMinutesNightWorksCloseNothing()
+        {
+            float3 at = BuildTunnel(RoadPresets.Get(RoadPresets.Default), out _);
+            TunnelOperationsSystem.Tunnel tunnel = WithServiceBore(at);
+            Entity clock = Em.CreateEntity(typeof(SimClock));
+            Em.SetComponentData(clock, SimClock.Create(7, Start, CalendarPace.MonthPerHour)); // midnight, a day in two minutes
+            Assert.That(TunnelOperationsSystem.PriceLine(Em, tunnel, BoreLine.Fibre, true, TunnelRules.Current, out _, out int days, out BoreLineWorks works), Is.Null);
+            Assert.That(works, Is.EqualTo(BoreLineWorks.Night));
+            Assert.That(TunnelOperationsSystem.SetLine(Em, tunnel, BoreLine.Fibre, true, days, TerraformContext.Game), Is.True);
+            Assert.That(DaysLeft(tunnel, Start), Is.EqualTo(days), "the works take their days");
+            Assert.That(Closed(tunnel), Is.False, "the streets have no night at this pace");
+            RoadWorksSystem.Run(Em, Start + 23 * GameCalendar.MsPerHour, RoadWorksSystem.Nights(Em));
+            Assert.That(Closed(tunnel), Is.False);
+        }
+
         [Test]
         public void LinesBeingLaidAreSavedWithTheTunnel()
         {

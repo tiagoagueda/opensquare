@@ -117,13 +117,20 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>In the service bore or a box's gallery, apart from the traffic: the works take their days and close nothing.</summary>
         Apart,
+
+        /// <summary>
+        /// Beside the traffic or under a sidewalk of a tunnel with twin bores or a service bore: night works. The
+        /// tunnel stays open by day and is closed in the hours of the night only, one bore at a time where it can
+        /// be, and the works take several times as long.
+        /// </summary>
+        Night,
     }
 
     /// <summary>
     /// The numbers behind the lines a tunnel carries (#1745), a ruleset's <c>tunnels.lines</c> table by the keys in
     /// <see cref="Keys"/>: the room of a bore, what each line takes of it, what each may lie beside, what changing a
-    /// standing tunnel costs against laying the line when it is built and how many days its works take, and what a
-    /// line under a sidewalk costs and risks. All estimates: troughs under a 1 m walkway hold about 0.7 m of cables beside the tunnel's own; pipes take
+    /// standing tunnel costs against laying the line when it is built, how many days its works take and when they
+    /// are night works, and what a line under a sidewalk costs and risks. All estimates: troughs under a 1 m walkway hold about 0.7 m of cables beside the tunnel's own; pipes take
     /// their diameter and working room.
     /// </summary>
     public sealed class BoreLineRules
@@ -134,6 +141,7 @@ namespace OpenSquare.Core.Underground
             "later_premium", "removal_share",
             "sidewalk_trench_share", "sidewalk_gas_factor", "sidewalk_gas_risk",
             "cable_metres_per_day", "pipe_metres_per_day", "removal_days_share",
+            "night_works_factor", "night_works_from", "night_works_to",
         };
 
         /// <summary>The keys of the table: the general ones, then each line's <c>_width</c> and <c>_apart</c>.</summary>
@@ -172,6 +180,9 @@ namespace OpenSquare.Core.Underground
                 200.0,  // metres of standing tunnel a day a cable is laid through: troughs opened, the cable pulled and jointed; 0: at once
                 60.0,   // the same for a pipe: lengths carried in, laid in the invert, welded and tested
                 0.33,   // taking a line out takes this share of the days laying it does
+                3.0,    // night works take this many times the days: a few hours' work a night between closing the bore and clearing it; 0: no night works
+                22.0,   // the hour of the day night works close the tunnel from, and
+                5.0,    // the hour they open it again: the usual window of night closures of road tunnels
             };
             Array.Copy(general, values, general.Length);
             foreach (BoreLine line in BoreLines.All)
@@ -211,6 +222,7 @@ namespace OpenSquare.Core.Underground
             int i = IndexOf(key);
             if (i < 0 || double.IsNaN(value) || double.IsInfinity(value) || value < 0.0) return false;
             if (key.EndsWith("_apart", StringComparison.Ordinal) && value != 0.0 && value != 1.0 && value != 2.0) return false;
+            if ((key == "night_works_from" || key == "night_works_to") && value > 24.0) return false;
             m_Values[i] = value;
             return true;
         }
@@ -232,6 +244,18 @@ namespace OpenSquare.Core.Underground
         public double CableMetresPerDay => m_Values[12];
         public double PipeMetresPerDay => m_Values[13];
         public double RemovalDaysShare => m_Values[14];
+
+        /// <summary>How many times the days night works take; 0 for none: every works that closes a tunnel closes it all day.</summary>
+        public double NightWorksFactor => m_Values[15];
+
+        /// <summary>The minute of the day night works close the tunnel from, and the minute they open it again (over midnight when that is earlier).</summary>
+        public int NightWorksFromMinute => Minute(m_Values[16]);
+        public int NightWorksToMinute => Minute(m_Values[17]);
+
+        /// <summary>Whether the rules have night works at all: a factor, and hours that are not the whole day or none of it.</summary>
+        public bool NightWorks => NightWorksFactor > 0.0 && NightWorksFromMinute != NightWorksToMinute;
+
+        static int Minute(double hour) => (int)Math.Round(hour * 60.0) % (24 * 60);
 
         /// <summary>Metres of trough or invert the line takes.</summary>
         public float Width(BoreLine line) => (float)m_Values[s_General.Length + 2 * (int)line];
@@ -656,10 +680,23 @@ namespace OpenSquare.Core.Underground
         /// How the works go that lay a line through a standing tunnel, or take it out, among the <paramref name="others"/>
         /// it carries and is being given: where the line lies, or will lie, decides (<see cref="Places"/>). In the
         /// service bore or a box's gallery the works are apart from the traffic and close nothing; beside the traffic
-        /// or under a sidewalk they close the tunnel.
+        /// or under a sidewalk they close the tunnel: at night only where it has twin bores or a service bore
+        /// (<see cref="NightWorks"/>), else for all their days.
         /// </summary>
-        public static BoreLineWorks Works(BoreLineSet others, BoreLine line, in BoreLineSite site, BoreLineRules rules = null) =>
-            Places(others.With(line), site, rules).Apart.Has(line) ? BoreLineWorks.Apart : BoreLineWorks.Closed;
+        public static BoreLineWorks Works(BoreLineSet others, BoreLine line, in BoreLineSite site, BoreLineRules rules = null)
+        {
+            rules ??= TunnelRules.Current.Lines;
+            if (Places(others.With(line), site, rules).Apart.Has(line)) return BoreLineWorks.Apart;
+            return NightWorks(site.Bores, rules) ? BoreLineWorks.Night : BoreLineWorks.Closed;
+        }
+
+        /// <summary>
+        /// Whether works on a line beside the traffic of a tunnel are night works: it has twin bores (or a box's two
+        /// cells) or a service bore, so the works can be reached and cleared between two days' traffic. A tunnel with
+        /// one bore and no service bore is closed for the days.
+        /// </summary>
+        public static bool NightWorks(in TunnelSection bores, BoreLineRules rules = null) =>
+            (rules ?? TunnelRules.Current.Lines).NightWorks && (bores.Bores >= 2 || bores.HasService || bores.ServiceCell > 0f);
 
         /// <summary>
         /// What to tell the player the works on a line do to the tunnel's traffic, in English for the UI to translate,
@@ -669,6 +706,11 @@ namespace OpenSquare.Core.Underground
         {
             // TRANSLATORS: On a tunnel's card and in the console, after the price and the days of laying a utility line or taking it out: the line lies in the tunnel's service bore or gallery, away from the road or track, so the works do not close the tunnel
             BoreLineWorks.Apart => Translations.Mark("The works are apart from the traffic: the tunnel stays open."),
+            BoreLineWorks.Night => half
+                // TRANSLATORS: On a tunnel's card and in the console, after the price and the days of laying a utility line or taking it out: the works are done at night, and one bore or half the lanes stay open then
+                ? Translations.Mark("These are night works: the tunnel is open by day, and half of it stays open at night.")
+                // TRANSLATORS: On a tunnel's card and in the console, after the price and the days of laying a utility line or taking it out: the works are done at night, when the tunnel is closed
+                : Translations.Mark("These are night works: the tunnel is open by day and closed at night."),
             _ => half
                 // TRANSLATORS: On a tunnel's card and in the console, after the price and the days of works: half the tunnel's lanes or one of its bores stays open during them
                 ? Translations.Mark("Half of it stays open.")
@@ -677,18 +719,21 @@ namespace OpenSquare.Core.Underground
         };
 
         /// <summary>
-        /// The days of works laying the line through so many metres of a standing tunnel takes, or taking it out; the
-        /// tunnel is closed meanwhile. By the rules' pace for cables and for pipes (a cable is pulled faster than a
-        /// pipe is laid), a whole day at least; taking a line out a share of that, a whole day at least. 0 where the
-        /// rules give no pace: then it is done at once and nothing closes.
+        /// The days of works laying the line through so many metres of a standing tunnel takes, or taking it out. By
+        /// the rules' pace for cables and for pipes (a cable is pulled faster than a pipe is laid), a whole day at
+        /// least; taking a line out a share of that, a whole day at least; night works
+        /// (<see cref="BoreLineWorks.Night"/>) several times as long (<see cref="BoreLineRules.NightWorksFactor"/>).
+        /// 0 where the rules give no pace: then it is done at once and nothing closes. Realistic days: the game's
+        /// construction speed shortens them.
         /// </summary>
-        public static int ChangeDays(BoreLine line, bool on, double metres, BoreLineRules rules = null)
+        public static int ChangeDays(BoreLine line, bool on, double metres, BoreLineRules rules = null, BoreLineWorks works = BoreLineWorks.Closed)
         {
             rules ??= TunnelRules.Current.Lines;
             double pace = IsPipe(line) ? rules.PipeMetresPerDay : rules.CableMetresPerDay;
             if (pace <= 0.0 || metres <= 0.0) return 0;
             // A hair over a whole day is that day (rounding must not add one).
             double days = metres / pace * (on ? 1.0 : rules.RemovalDaysShare);
+            if (works == BoreLineWorks.Night && rules.NightWorksFactor > 0.0) days *= rules.NightWorksFactor;
             return Math.Max(1, (int)Math.Ceiling(days - 1e-6));
         }
 
