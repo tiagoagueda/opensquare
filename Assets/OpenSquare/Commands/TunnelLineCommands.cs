@@ -1,0 +1,118 @@
+using OpenSquare.Core;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Networks;
+using OpenSquare.Core.Politics;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transport;
+using OpenSquare.Core.Underground;
+using OpenSquare.Core.Utilities;
+using OpenSquare.Simulation.Underground;
+using OpenSquare.Simulation.Utilities;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Commands
+{
+    /// <summary>
+    /// Lays a utility line through the standing tunnel nearest a point, from end to end, or takes it out (#1745): a water
+    /// main, a cable of some voltage, gas, heating, fibre. The tunnel must have room for it and the line may have to lie
+    /// apart from the traffic (<see cref="BoreLines"/>). Its owner pays, more than when the line is built with the
+    /// tunnel; it is laid in the nights, so nothing closes. A line of a layer the ruleset gives the state (a cable of
+    /// the national grid) is the state's work when <see cref="AsState"/>, with <c>state.grid</c>, at no cost to the city,
+    /// as under a road (<see cref="LayRoadUtilityCommand"/>).
+    /// </summary>
+    public sealed class SetTunnelLineCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand
+    {
+        public readonly float3 Point;
+        public readonly BoreLine Line;
+        public readonly bool On;
+        [Net.RulesOnly] public readonly bool Editor;
+
+        /// <summary>Asked of the state (see <see cref="PlaceUtilityFacilityCommand.AsState"/>).</summary>
+        public bool AsState { get; set; }
+
+        public bool Applied { get; private set; }
+
+        /// <summary>What its owner paid, in cents.</summary>
+        public long CostCents { get; private set; }
+
+        /// <summary>Why the command did nothing, in English for the UI to translate; null when applied.</summary>
+        public string Refusal { get; private set; }
+
+        public SetTunnelLineCommand(float3 point, BoreLine line, bool on)
+        {
+            Point = point;
+            Line = line;
+            On = on;
+            Editor = GameSession.IsScenarioEditor;
+        }
+
+        /// <summary>A line this game knows, checked again for a peer's copy (issue #500).</summary>
+        public string Validate() => CommandLimits.Range("Line", (long)Line, 0, BoreLines.All.Length - 1);
+
+        /// <summary>The pipe or cable a line is in the utility catalogue, or null.</summary>
+        static LineType TypeOf(BoreLine line)
+        {
+            (UtilityKind kind, ushort rating) = BoreLines.Module(line);
+            return UtilityCatalog.ForModule(kind, rating);
+        }
+
+        /// <summary><c>state.grid</c> for the state's line asked of the state; else the permission of the road or railway in the tunnel.</summary>
+        public string PermissionIn(EntityManager em) =>
+            Transmission.IsStateWork(UtilityRules.Current, AsState, Editor, TypeOf(Line))
+                ? Permissions.StateGrid
+                : RoadCharges.PermissionAt(em, Point, TunnelCommandRules.Radius, Permissions.RoadsBuild);
+
+        /// <summary>
+        /// What the command would answer for a tunnel, changing nothing: why it cannot be, in English for the UI to
+        /// translate, or null with what the tunnel's owner pays (nothing in the scenario editor, or for the state's
+        /// own work). The card and the console ask it, so they show what the command will do.
+        /// </summary>
+        public static string Check(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line, bool on, bool editor, bool asState, out long cents)
+        {
+            cents = 0;
+            if (!System.Enum.IsDefined(typeof(BoreLine), line)) return Translations.Mark("No such pipe or cable can be laid in this game.");
+
+            // Who may lay it is what holds under a road: unlocked in the scenario, and the municipality's to build or
+            // asked of the state. Another level's line is not the municipality's to take out either.
+            LineType type = TypeOf(line);
+            if (type != null && (on || Transmission.StateOwns(UtilityRules.Current, type)) &&
+                UtilityEditor.ModuleTypeRefusal(em, type, editor, asState) is string notOurs)
+            {
+                return notOurs;
+            }
+
+            string refusal = TunnelOperationsSystem.PriceLine(em, tunnel, line, on, TunnelRules.Current, out cents);
+            if (editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type)) cents = 0;
+            return refusal;
+        }
+
+        public void Apply(EntityManager em, ulong tick)
+        {
+            Applied = false;
+            CostCents = 0;
+            TunnelOperationsSystem.Tunnel tunnel = TunnelCommandRules.FindAny(em, Point, out string refusal);
+            Refusal = refusal;
+            if (tunnel == null) return;
+            Refusal = Check(em, tunnel, Line, On, Editor, AsState, out long cents);
+            if (Refusal != null) return;
+            TransportOwner owner = RoadCosts.OwnerOf(tunnel.Section);
+            if (!RoadCharges.CanAfford(owner, cents))
+            {
+                Refusal = Translations.Mark("The city cannot pay for that.");
+                return;
+            }
+
+            if (!TunnelOperationsSystem.SetLine(em, tunnel, Line, On, Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game))
+            {
+                Refusal = Translations.Mark("The road or track in the tunnel has no place for that line.");
+                return;
+            }
+
+            RoadCharges.Pay(owner, cents, tunnel.Section, RoadCharges.SiteAt(tunnel.At));
+            CostCents = cents;
+            Applied = true;
+        }
+    }
+}

@@ -310,6 +310,10 @@ namespace OpenSquare.Presentation.Underground
             List<DrawnBore> drawn = TunnelLayouts.Of(section, m_Ways);
             Decked(e, length, out float deckFrom, out float deckTo);
             long id = ((long)e.Index << 8) | (uint)(run & 255) | 1L << 60;
+            // The utility lines it carries (#1745): drawn in the service bore where they lie apart, else in the first bore with traffic.
+            BoreLineSet carried = BoreLines.Of(cross);
+            var carries = new BoreLineSite { Use = use, Bores = section };
+            int traffic = drawn.FindIndex(each => !each.Service);
             for (int i = 0; i < drawn.Count; i++)
             {
                 DrawnBore d = drawn[i];
@@ -324,6 +328,7 @@ namespace OpenSquare.Presentation.Underground
                     Lit = TunnelPower.IsPowered(e) && !cross.Unlit, LampSpacing = foot ? FootLamps : road ? RoadLamps : RailLamps, RingLength = how.Method == DigMethod.TunnelBoring ? Ring : 0f,
                     DeckUnder = deckTo > 0f ? d.DeckUnder : 0f, DeckTop = deckTo > 0f ? d.DeckTop : 0f, DeckFrom = d.DeckTop > 0f ? deckFrom : 0f, DeckTo = d.DeckTop > 0f ? deckTo : 0f,
                     Gaps = gaps.Count > 0 ? gaps.ToArray() : null, Ramps = d.DeckTop > 0f ? Ramps(e, cross, length, d.Offset) : null,
+                    Lines = BoreLines.DrawnIn(carried, carries, d.Service, i == traffic),
                 };
                 Keep(e, run, i, bore);
             }

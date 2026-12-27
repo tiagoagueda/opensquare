@@ -327,19 +327,146 @@ kW a tunnel will draw.
 ## Services: utility lines through the tunnel
 
 Tunnels carry utility lines in cable troughs under the walkways and pipes in
-the invert. In tunnel mode the roads menu row and `road services` choose a
-preset; it adds lines to the road's own (`TunnelServicePresets`):
+the invert, as real tunnels under rivers and hills do. Every tunnel drawn
+with the road tool can: a road's, a bus road's, a tram's, a metro's, a
+railway's of any kind, and a foot or cycle tunnel (#1745). Funicular,
+monorail and canal tunnels carry none.
 
-| Preset | Lines |
+### Line by line
+
+Each line is chosen on its own (`BoreLines`, `BoreLine`), as the lines under
+a road are:
+
+| Line | What it is | Console word | Room it takes | May lie |
+|---|---|---|---|---|
+| Water main | 150 mm | `water` | 0.4 m of pipes | beside any traffic |
+| Sewer | 300 mm | `sewer` | 0.6 m of pipes | beside any traffic |
+| Storm drain | 400 mm | `storm` | 0.7 m of pipes | beside any traffic |
+| Gas main | 110 mm | `gas` | 0.4 m of pipes | apart from all traffic |
+| District heating | flow and return, 200 mm | `heating` | 1.0 m of pipes | beside any traffic |
+| Low voltage | 400 V | `lv` | 0.15 m of cables | beside any traffic |
+| Medium voltage | 15 kV | `mv` | 0.25 m of cables | beside any traffic |
+| High voltage | a 60 kV cable | `hv` | 0.45 m of cables | beside road traffic and people on foot; apart from a railway's track |
+| Transmission cable | 220 kV, a link of the national grid | `transmission` | 0.9 m of cables | apart from all traffic |
+| Fibre | a duct | `fibre` | 0.1 m of cables | beside any traffic |
+| Telephone | a duct of copper pairs | `telephone` | 0.1 m of cables | beside any traffic |
+| Cable television | a duct of coax | `cable-tv` | 0.1 m of cables | beside any traffic |
+
+While drawing in tunnel mode, the roads menu (and the tracks menu, with a
+track in hand) has a row with one pictogram for each line: a click switches
+it on or off, the tooltip has its name and the price of a kilometre. A line
+the road or track in hand has under it anyway is lit too: the tunnel carries
+it. A line the player may not lay (its utility locked by the scenario, or a
+layer another level owns, such as the national grid's cable outside god
+mode) is greyed with the reason and left out of what is built. `road lines`
+shows the lines chosen, `road lines water on`, `road lines gas off` and
+`road lines none` change them. The tool's hint lists what the tunnel being
+drawn will carry.
+
+The five bundles of before are shortcuts for sets of lines
+(`TunnelServicePresets`): the first row of the menu and `road services`
+still set them, and one is lit when the lines chosen are exactly its own.
+
+| Bundle | Lines |
 |---|---|
-| road | only the road's own lines |
+| road | none besides the road's own |
 | own | low voltage and fibre: the tunnel's own supply and control network |
 | utilities | medium and low voltage, fibre, a water main |
 | energy | a 60 kV cable with 15 kV beside it, fibre, gas main, district heating |
 | all | 60 kV and 15 kV, fibre, water, gas, district heating |
 
+The lines chosen are laid beside the road's own: nothing the road has is
+taken out, and cables of several voltages lie side by side. They run the
+whole road or track drawn in tunnel mode, its open approaches too, so they
+reach the networks at its ends; the rules below are the bore's and hold
+only where it is in a tunnel.
+
+### Room in the bore
+
+A bore has only so much room (`BoreLines.Room`, all estimates, the ruleset's
+`tunnels.lines`):
+
+- **Cables** lie in the troughs under the walkways: 1.4 m of trough in each
+  bore (two walkways, 0.7 m of each beside the tunnel's own cables); 0.6 m
+  in a foot or cycle tunnel, in ducts under the paving along one wall.
+- **Pipes** lie in the invert, under the deck or the track bed: 0.3 of each
+  bore's inside width.
+- **A space apart from the traffic** has room of its own: a service bore
+  (`road form service`) 1.0 m of cables and 1.2 m of pipes, as has a box
+  with a service passage between its two cells; the 1.5 m gallery between
+  the two cells of a plain box 0.6 m and 0.5 m.
+
+Twin bores have twice the room of one. A foot tunnel takes low and medium
+voltage and fibre but not a 60 kV cable as well; a single-track metro bore
+has no room for every pipe; a two-lane road's bore takes everything that may
+lie beside its traffic. The tool says so before the click ("The tunnel has
+no room for all these cables. Leave some out, or build twin bores or a
+service bore."), and the build command refuses what the tool refuses.
+
+### What may share a bore
+
+- A **gas main** never lies beside traffic, as most tunnel rules have it: a
+  leak in a bore with a fire in it has nowhere to go. It needs a service
+  bore, or a box with a gallery between its two cells.
+- A **transmission cable** (the national grid's 220 kV) lies apart from all
+  traffic too, for its heat and for what a fault lets loose. This is the
+  Channel Tunnel's power link: a cable through the service tunnel between
+  the two railway bores. The rules have no direct-current cable, so the
+  link is the alternating-current cable of the utility catalogue.
+- A **60 kV cable** may lie beside a road's traffic or a foot tunnel's, but
+  not beside a railway's, metro's or tram's track, whose signalling and
+  rails it disturbs: there it needs the service bore or the gallery.
+- Everything else lies beside any traffic.
+
+A ruleset changes each line's rule with `<line>_apart` (0 beside any
+traffic, 1 apart from trains, 2 apart from all traffic), and the room with
+the keys in [RULESETS.md](RULESETS.md#tunnels). A tunnel that stood before
+these rules, or under other rules, keeps what it carries; only what is added
+is judged, and what is there counts against the room. The same holds for a
+line laid under a road in a tunnel with the utility tool or the lane editor.
+
+### Prices
+
+A line costs by its length what the same line costs under a road
+(`RoadCostRules`, the ruleset's road costs), with the trench factor of the
+ground, and its upkeep is the same share a year. The two cables no street
+has, 60 kV and the transmission cable, cost what the utility catalogue
+prices that cable at (about EUR 900,000 and EUR 3,000,000 a kilometre);
+before, a tunnel's 60 kV cable was priced as medium voltage.
+
+### Changing a tunnel that stands
+
+A tunnel's card has a row of pictograms, one for each line, lit for those
+that run through it: that is the list of what it carries. A click on a dark
+one lays the line through the whole tunnel, from end to end; a click on a
+lit one takes it out. The tooltip has the name and the price, or why it
+cannot be: no room, a line that must lie apart, a utility the scenario
+locks, a layer another level owns. Laying a line in a tunnel in use costs
+half as much again as when it is built with the tunnel (`later_premium`),
+taking one out a fifth of the laying price (`removal_share`); the tunnel's
+owner pays, the state's own work costs the city nothing and asks
+`state.grid`. The line is laid in the nights beside the traffic, so nothing
+closes, and it joins its network at the tunnel's ends at once.
+`tunnel lines` lists what the tunnel where the camera looks carries;
+`tunnel lines fibre on` and `tunnel lines gas off` change it
+(`SetTunnelLineCommand`).
+
+### Drawn in the bore
+
+Inside, the lines are on the walls over head height (2.3 m over the walkway
+or the floor): each cable a run on brackets on the wall with the walkway,
+each pipe a tube on the other wall, in the colours such lines have (blue
+water, yellow gas, red medium voltage, orange fibre ducts, silver heating
+pipes in a pair, the grid's three black cables side by side). Lines that lie
+apart are drawn in the service bore, the rest in the first bore with
+traffic; in a box's gallery they are behind the wall. A foot tunnel's lines
+are under its paving and are not drawn, and a bore too low for a line over
+head height leaves it out (`TunnelInsides.Lines`, `TunnelBore.Lines`).
+
+### How they join the networks
+
 The lines are the road's utility modules, so they join the networks at the
-road's ends like any other road's, and a tunnel with `own` or `utilities`
+road's ends like any other road's, and a tunnel with low or medium voltage
 powers itself once its lines reach the grid. Every network flows through
 them: power, water, gas, district heating, fibre, telephone and cable TV
 each join their own network at the portals, so a gate, plant or exchange
@@ -695,6 +822,7 @@ a day through a bore times its kilometres gets hot without cooling: a quarter mo
 
 `TunnelOperationsSystem.FindEntrance`, `PriceEntrance` and `ChangeEntrance` build another entrance or a hood on a finished tunnel; `PriceFittings`
 and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when the works end (20 days and one a metre of hood).
+`PriceLine` and `SetLine` lay a utility line through a standing tunnel or take it out (#1745, "Services" above): paid at once, laid at once, nothing closes.
 
 ## How tunnels are drawn (#1679)
 
@@ -778,6 +906,7 @@ One `TunnelBore` is one tube between two ends:
 | `WalkwayLeft/Right/Width/Height` | raised walkways, stairs or a towpath along the walls |
 | `Lit`, `LampSpacing` | whether the lamps burn, metres between them (0: no lamps) |
 | `RingLength` | joints of a bored lining; 0 for a smooth wall |
+| `Lines` | the utility lines drawn along its walls (`BoreLineSet`, #1745): cables on brackets on the wall with the walkway, pipes on the other |
 | `Gaps` | stretches without lining: a station box or chamber drawn by others |
 | `DeckUnder`, `DeckTop` | a second deck across the bore: its underside and its surface |
 | `DeckFrom`, `DeckTo` | the stretch that deck reaches across, metres along the path; `DeckTo` 0 for all of it |

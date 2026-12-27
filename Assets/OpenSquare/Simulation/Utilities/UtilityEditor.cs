@@ -429,6 +429,17 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            // Under a road or track in a tunnel it lies in the bore (#1745): there must be room, and some lines may not lie beside the traffic.
+            if (add)
+            {
+                Entity segment = RoadNetworkEditor.FindSegment(em, point, RoadSpec.SnapRadius, out _);
+                if (segment != Entity.Null && OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(em, segment))
+                {
+                    CrossSection section = SegmentCrossSection.Read(em, segment);
+                    return OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(em, segment, section, section.WithModule(kind, true, rating));
+                }
+            }
+
             return null;
         }
 

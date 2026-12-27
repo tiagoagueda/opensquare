@@ -30,7 +30,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "road",
-                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
+                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | lines [<line> on|off | none] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
                 Help = "Chooses and composes the cross-section the road tool builds, how it meets the ground (slope), the bridge type of elevated roads, and how high new road ends stand; roundabout picks the roundabout size, or places one where the camera looks (here). cost prices it (default 100 m) and shows the network's upkeep. Supplements: water, gas, fibre, lv, mv, sewer, storm, heating, bus, wide, narrow-pavements, trees, tram, trolleybus. Without arguments, shows it.",
                 Run = Road,
             });
@@ -154,6 +154,11 @@ namespace OpenSquare.UI
             if (word == "services")
             {
                 return Services(args.Length > 1 ? args[1].ToLowerInvariant() : null);
+            }
+
+            if (word == "lines")
+            {
+                return Lines(args.Skip(1).Select(a => a.ToLowerInvariant()).ToArray());
             }
 
             if (word == "bores")
@@ -576,7 +581,41 @@ namespace OpenSquare.UI
                     return Translations.T("Tunnel services: road, own, utilities, energy, all.");
             }
 
-            return TunnelServicePresets.Name(RoadTool.Services) + ".";
+            return RoadTool.Services == TunnelServicePresets.Mixed ? LinesNow() : TunnelServicePresets.Name(RoadTool.Services) + ".";
+        }
+
+        /// <summary>Shows or sets, one by one, the utility lines the road tool's tunnels carry (#1745).</summary>
+        static string Lines(string[] args)
+        {
+            if (args.Length == 1 && args[0] == "none")
+            {
+                RoadTool.Lines = Core.Underground.BoreLineSet.None;
+            }
+            else if (args.Length == 2 && Core.Underground.BoreLines.TryParse(args[0], out Core.Underground.BoreLine line) && (args[1] == "on" || args[1] == "off"))
+            {
+                RoadTool.Lines = Core.Underground.BoreLines.With(RoadTool.Lines, line, args[1] == "on");
+            }
+            else if (args.Length > 0)
+            {
+                return Translations.T("Usage: road lines [<line> on|off | none]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv.");
+            }
+
+            return LinesNow();
+        }
+
+        /// <summary>The lines the road tool's tunnels carry besides the road's own, in a sentence.</summary>
+        static string LinesNow()
+        {
+            var names = new System.Collections.Generic.List<string>();
+            foreach (Core.Underground.BoreLine each in Core.Underground.BoreLines.In(RoadTool.Lines))
+            {
+                names.Add(Translations.T(Core.Underground.BoreLines.Name(each)));
+            }
+
+            return names.Count == 0
+                ? TunnelServicePresets.Name(TunnelServices.AsTheRoad) + "."
+                // TRANSLATORS: Console output of "road lines" and "road services". {0} is a list of utility lines, such as "Water main, Fibre"
+                : Translations.T("Tunnels carry: {0}.", string.Join(", ", names));
         }
 
         static ushort DefaultRating(UtilityKind kind) => kind switch

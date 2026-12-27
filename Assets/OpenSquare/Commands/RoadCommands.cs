@@ -207,6 +207,19 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // The lines its tunnels are to carry need room in the bores, and some may not lie beside the traffic
+            // (#1745): refused as the road tool says before the click. Planned once more, only for a tunnel with lines.
+            if (Vertical.Tunnels() && Section != null && Section.Modules.Count > 0)
+            {
+                RoadPlan carrying = RoadNetworkEditor.Plan(entityManager, Curve, Section, Vertical, Context, Dig, Layout, Shape);
+                if (carrying.Issue == RoadPlan.Problem.Tunnel && OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(carrying, Section) != null)
+                {
+                    Reason = RoadPlanText.Why(carrying, Section);
+                    Problem = RoadPlan.Problem.Tunnel;
+                    return;
+                }
+            }
+
             CrossSection section = Section ?? RoadNetworkEditor.DefaultCrossSection();
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(section);
             bool free = Context == TerraformContext.ScenarioEditor;
@@ -534,6 +547,13 @@ namespace OpenSquare.Commands
                 OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))
             {
                 Reason = Core.Rail.TubeView.GlazedUnderground;
+                return;
+            }
+
+            // Lines added under a road or track in a tunnel need room in its bores, and some may not lie beside its traffic (#1745).
+            if (OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(entityManager, segment, old, becomes) is string lines)
+            {
+                Reason = lines;
                 return;
             }
 

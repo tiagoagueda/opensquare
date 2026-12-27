@@ -331,14 +331,64 @@ namespace OpenSquare.Presentation.Tools
         public static TunnelLayout Layout { get; set; }
 
         /// <summary>
-        /// The utility lines a tunnelled road carries besides its own (power,
-        /// fibre, water, gas, heating). Set by the roads menu and the
-        /// <c>road services</c> console command; used in tunnel mode only.
+        /// The utility lines a tunnel of the road or track in hand carries besides its own, each chosen on its own
+        /// (#1745): water, power by voltage, gas, heating, fibre, drains. Set by the roads menu and the
+        /// <c>road lines</c> console command; used in tunnel mode only.
         /// </summary>
-        public static TunnelServices Services { get; set; }
+        public static BoreLineSet Lines { get; set; }
 
-        /// <summary>The cross-section new roads are built with: <see cref="Section"/>, with the tunnel's services in tunnel mode.</summary>
-        public static CrossSection BuildSection => Vertical.Tunnels() ? TunnelServicePresets.Apply(Section, Services) : Section;
+        /// <summary>
+        /// The same as one of the old bundles, a shortcut for a set of lines (the menu's first row and the
+        /// <c>road services</c> console command); <see cref="TunnelServicePresets.Mixed"/> when the lines in hand are no bundle.
+        /// </summary>
+        public static TunnelServices Services
+        {
+            get => TunnelServicePresets.Of(Lines);
+            set => Lines = TunnelServicePresets.Lines(value);
+        }
+
+        /// <summary>The cross-section new roads are built with: <see cref="Section"/>, with the tunnel's lines in tunnel mode.</summary>
+        public static CrossSection BuildSection => Vertical.Tunnels() && Lines != BoreLineSet.None ? BoreLines.Apply(Section, AllowedLines()) : Section;
+
+        /// <summary>
+        /// Why the player may not lay this line in a tunnel now (marked English), or null: the catalogue has no such pipe
+        /// or cable, a scenario locks its utility, or another level owns it, as for a line under a road.
+        /// </summary>
+        public static string LineRefusal(BoreLine line)
+        {
+            (Core.Networks.UtilityKind kind, ushort rating) = BoreLines.Module(line);
+            Core.Utilities.LineType type = Core.Utilities.UtilityCatalog.ForModule(kind, rating);
+            if (type == null) return Translations.Mark("No such pipe or cable can be laid in this game.");
+            World world = World.DefaultGameObjectInjectionWorld;
+            return world == null || !world.IsCreated
+                ? null
+                : Simulation.Utilities.UtilityEditor.ModuleTypeRefusal(world.EntityManager, type, GameSession.IsScenarioEditor, ActsAsState);
+        }
+
+        static BoreLineSet s_AllowedOf, s_Allowed;
+        static int s_AllowedFrame = -1;
+
+        /// <summary>The chosen lines the player may lay now (<see cref="LineRefusal"/>); worked out once a frame.</summary>
+        static BoreLineSet AllowedLines()
+        {
+            if (s_AllowedFrame == Time.frameCount && s_AllowedOf == Lines) return s_Allowed;
+            BoreLineSet allowed = Lines;
+            foreach (BoreLine line in BoreLines.In(Lines))
+            {
+                if (LineRefusal(line) != null) allowed = allowed.With(line, false);
+            }
+
+            (s_AllowedFrame, s_AllowedOf, s_Allowed) = (Time.frameCount, Lines, allowed);
+            return allowed;
+        }
+
+        /// <summary>The lines a tunnel drawn now would carry: the chosen ones and those of the road or track in hand, as a list of names; empty for none.</summary>
+        public static string LinesText()
+        {
+            var names = new System.Collections.Generic.List<string>();
+            foreach (BoreLine line in BoreLines.In(BoreLines.Of(BuildSection))) names.Add(Translations.T(BoreLines.Name(line)));
+            return string.Join(", ", names);
+        }
 
         /// <summary>The next bore layout: as the rules suggest, one bore, twin bores.</summary>
         public static TunnelLayout NextLayout(TunnelLayout layout) => layout switch
@@ -372,6 +422,8 @@ namespace OpenSquare.Presentation.Tools
             RoundaboutDepth = 0f;
             VerticalChanged = null;
             Bridge = BridgeStyle.Auto;
+            Lines = BoreLineSet.None;
+            s_AllowedFrame = -1;
             Walls = false;
             s_Elevation = 0f;
             s_BeforeTube = (RoadVerticalMode.FollowTerrain, 0f);
@@ -404,7 +456,7 @@ namespace OpenSquare.Presentation.Tools
         float m_PlannedHalfWidth;
         DigMethod? m_PlannedDig;
         TunnelLayout m_PlannedLayout;
-        TunnelServices m_PlannedServices;
+        BoreLineSet m_PlannedLines, m_PlannedOwnLines;
         bool m_HasPreviewCurve;
 
         /// <summary>Why the planned line may not cross water now (#652, <see cref="BuildRoadCommand.BridgeRefusal"/>), or be a motorway (#654), or null.</summary>
@@ -912,7 +964,7 @@ namespace OpenSquare.Presentation.Tools
             // Planning grades a corridor, so only plan again when something changed.
             uint version = RoadNetworkEditor.GetVersion(em);
             RoadShape shape = Shape;
-            bool same = m_Plan != null && m_PlannedMode == Vertical && m_PlannedVersion == version && m_PlannedDig == Dig && m_PlannedLayout == Layout && m_PlannedServices == Services &&
+            bool same = m_Plan != null && m_PlannedMode == Vertical && m_PlannedVersion == version && m_PlannedDig == Dig && m_PlannedLayout == Layout && m_PlannedLines == Lines && m_PlannedOwnLines == BoreLines.Of(Section) &&
                         m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.Walls == shape.Walls && m_PlannedShape.Tunnel.Same(shape.Tunnel) &&
                         math.abs(m_PlannedHalfWidth - Section.HalfWidth) < 0.01f &&
                         math.distancesq(m_PlannedCurve.A, m_PreviewCurve.A) < 0.01f && math.distancesq(m_PlannedCurve.B, m_PreviewCurve.B) < 0.25f &&
@@ -923,7 +975,8 @@ namespace OpenSquare.Presentation.Tools
                 m_PlannedShape = shape;
                 m_PlannedDig = Dig;
                 m_PlannedLayout = Layout;
-                m_PlannedServices = Services;
+                m_PlannedLines = Lines;
+                m_PlannedOwnLines = BoreLines.Of(Section);
                 m_PlannedCurve = m_PreviewCurve;
                 m_PlannedMode = Vertical;
                 m_PlannedVersion = version;
@@ -1465,7 +1518,9 @@ namespace OpenSquare.Presentation.Tools
                         plan.Tunnel.LoadKw.ToString("0", System.Globalization.CultureInfo.InvariantCulture), DisplayUnits.Length(Simulation.Underground.TunnelPower.Reach));
                 }
 
-                line += " " + TunnelServicePresets.Name(Services) + ".";
+                string carried = LinesText();
+                // TRANSLATORS: A text in the road tool, about the tunnel being drawn. {0} is a list of utility lines, such as "Water main, Fibre"
+                if (carried.Length > 0) line += " " + Translations.T("Carries: {0}.", carried);
 
                 if (plan.Tunnel.RelocateCost > 0.0)
                 {
