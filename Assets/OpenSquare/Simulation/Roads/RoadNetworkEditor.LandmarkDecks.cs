@@ -498,11 +498,12 @@ namespace OpenSquare.Simulation.Roads
         /// the same node, except a landmark deck's middle out of reach of that
         /// level, which is passed over for the nearest other (#591).
         /// </summary>
-        static Entity FindJoinableNode(EntityManager em, float3 p, float radius, float height)
+        static Entity FindJoinableNode(EntityManager em, float3 p, float radius, float height, float? chosen = null)
         {
             // Right at a deck's end, the deck at that height: a road over a railway (#925, RoadNetworkEditor.DeckEnds.cs).
             Entity deckEnd = DeckEndAt(em, p, height);
             if (deckEnd != Entity.Null) return deckEnd;
+            if (chosen is float level) return NodeAtLevel(em, p, radius, level); // #1765: the level the player drew it at
             Entity node = FindNode(em, p, radius);
             if (!LandmarkMiddleOutOfReach(em, node, height)) return node;
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>());
@@ -528,8 +529,9 @@ namespace OpenSquare.Simulation.Roads
         /// road's end at <paramref name="height"/>: a landmark's deck is passed over
         /// unless it runs within <see cref="LandmarkDeckJoinHeight"/> of that level there (#591).
         /// </summary>
-        static Entity FindJoinableSegment(EntityManager em, float3 p, float radius, float height, out float t)
+        static Entity FindJoinableSegment(EntityManager em, float3 p, float radius, float height, out float t, float? chosen = null)
         {
+            if (chosen is float level) return SegmentAtLevel(em, p, radius, level, out t); // #1765
             Entity segment = FindSegment(em, p, radius, out t);
             if (segment == Entity.Null || !em.HasComponent<LandmarkDeck>(segment)
                 || math.abs(em.GetComponentData<RoadSegment>(segment).Curve.Position(t).y - height) <= LandmarkDeckJoinHeight)

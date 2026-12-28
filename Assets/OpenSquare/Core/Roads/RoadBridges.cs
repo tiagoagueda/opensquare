@@ -21,6 +21,22 @@ namespace OpenSquare.Core.Roads
     }
 
     /// <summary>
+    /// A pier of a segment's bridge placed for the street or track below it (#1765), where its curve is at
+    /// <see cref="T"/> (the end of one span and the start of the next, or an end in the air): one column off the deck's
+    /// middle, or a portal. The piers not listed are the bridge's ordinary ones. Saved by roads.bridge-supports.
+    /// </summary>
+    [InternalBufferCapacity(0)]
+    public struct RoadBridgePier : IBufferElementData
+    {
+        public float T;
+        public PierForm Form;
+
+        /// <summary>Where its legs stand, metres right of the deck's centre line; the same for a column.</summary>
+        public float Left;
+        public float Right;
+    }
+
+    /// <summary>
     /// A deck carried by another segment's bridge or tunnel (issue #34): a
     /// railway beside a road on one wider deck or in a second cell of its
     /// tunnel, or a second level under or over it. The segment is a road or
@@ -56,10 +72,23 @@ namespace OpenSquare.Core.Roads
         public float EndElevation;
 
         /// <summary>
+        /// The levels its ends take where roads lie over each other, world Y (#1765): an end joins only what lies there,
+        /// else it stands on its own. The road tool sets them; null, an end joins the nearest road in plan.
+        /// </summary>
+        public float? StartLevel;
+        public float? EndLevel;
+
+        /// <summary>
         /// Cuttings and embankments held by retaining walls instead of slopes
         /// (issue #571): the road takes only its own width, at the walls' price.
         /// </summary>
         public bool Walls;
+
+        /// <summary>
+        /// Where the straight line between its ends is too low over a shipping channel, it climbs over it and comes down again
+        /// (#1765, <see cref="BridgeCrest"/>). The road tool asks for it; without, such a road is refused.
+        /// </summary>
+        public bool Crest;
 
         /// <summary>What its tunnels are asked for besides their dig method and bores (#1679): form, mooring, equipment, entrances.</summary>
         public Underground.TunnelWish Tunnel;
@@ -87,6 +116,8 @@ namespace OpenSquare.Core.Roads
             StartElevation = startElevation;
             EndElevation = endElevation;
             Walls = walls;
+            StartLevel = EndLevel = null;
+            Crest = false;
             Tunnel = default;
         }
     }

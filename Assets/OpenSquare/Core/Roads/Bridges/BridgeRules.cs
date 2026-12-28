@@ -32,6 +32,12 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>A pier keeps at least this far from a road, rail, building or channel it may not stand on.</summary>
         public float PierMargin = 2f;
 
+        /// <summary>
+        /// Widest clear distance between the legs of a portal over a street or track, metres, and its greatest height: the
+        /// Delhi metro's were 12 to 19 m clear and up to about 16 m high (Indian Concrete Journal, concrete bridges, section 13).
+        /// </summary>
+        public float PortalClear = 19f, PortalHeight = 16f;
+
         /// <summary>Headroom over a roof, so a deck never rests on a building.</summary>
         public float BuildingClearance = 2.5f;
 
@@ -41,6 +47,10 @@ namespace OpenSquare.Core.Roads.Bridges
         /// underbridge 23 m long or more (CD 195, table E/4.35, desirable minimum; walkers need 2.6 m there, CD 143).
         /// </summary>
         public float PathClearance = 2.7f;
+
+        /// <summary>The steepest a path for walking and cycling climbs on a bridge, rise over run: 1 in 12, past which the United
+        /// Kingdom's design manual permits no footbridge ramp (CD 353). Steps are not held to it.</summary>
+        public float PathMaxGrade = 1f / 12f;
 
         /// <summary>Least gap between still water and the deck's underside where boats do not pass.</summary>
         public float Freeboard = 1f;

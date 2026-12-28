@@ -252,6 +252,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            if (Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.Of(type, layout.Supports)) is string road) return road; // #1765
             return HeightRefusal(em, type, points, layout);
         }
 

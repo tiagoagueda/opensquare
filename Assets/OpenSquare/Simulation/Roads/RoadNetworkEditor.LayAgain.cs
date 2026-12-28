@@ -49,7 +49,7 @@ namespace OpenSquare.Simulation.Roads
         static readonly SaveSection[] s_LayAgain =
         {
             new RoadSaveSection(), new JunctionSaveSection(), new TunnelSaveSection(), new RoadWorksSaveSection(), new ModalFilterSaveSection(), new LaneControlSaveSection(),
-            new SharedStructureSaveSection(), new PathTunnelHoursSaveSection(),
+            new SharedStructureSaveSection(), new PathTunnelHoursSaveSection(), new BridgeSupportSaveSection(),
         };
 
         /// <summary>Writes <paramref name="segments"/>, still built, for <see cref="LayAgain"/>.</summary>

@@ -158,9 +158,28 @@ namespace OpenSquare.Simulation.Underground
             bool rail = with.Rail || HasRails(em, segment);
             long id = UndergroundIndex.OwnerId(em, segment);
             Func<double, double, double> ground = map != null ? (x, z) => MapSession.GroundHeight((float)x, (float)z) : (Func<double, double, double>)null;
+            List<PlacedPier> placed = RoadNetworkEditor.PlacedOf(em, segment, path);
+            float length = path.Length;
             for (int i = 0; i < s_Footings.Count; i++)
             {
                 BridgeFooting f = s_Footings[i];
+                if (f.Support == BridgeSupport.Pier)
+                {
+                    // Pieces of one bridge that meet in the air share a pier, and one of them has it (#1765).
+                    if ((f.Along < 0.01f && !BridgeSupports.OwnsEnd(em, segment, atStart: true)) || (f.Along > length - 0.01f && !BridgeSupports.OwnsEnd(em, segment, atStart: false))) continue;
+                    int at = placed.FindIndex(x => math.abs(x.Along - f.Along) < 0.05f);
+                    if (at >= 0)
+                    {
+                        // One foundation under each leg, no wider than the pier that would have stood there.
+                        PlacedPier legs = placed[at];
+                        BridgeFoundationSize under = BridgeFoundations.Size(s_Footings, s_Stands, i, right - left, rail);
+                        float across = math.min(under.Across, math.max(2f * PlacedPier.HalfAcross, under.Along));
+                        AddLeg(id, path, f.Along, legs.Left, new BridgeFoundationSize(across, under.Along, under.Depth), ground, into);
+                        if (legs.Form == PierForm.Portal) AddLeg(id, path, f.Along, legs.Right, new BridgeFoundationSize(across, under.Along, under.Depth), ground, into);
+                        continue;
+                    }
+                }
+
                 BridgeFoundationSize size = BridgeFoundations.Size(s_Footings, s_Stands, i, right - left, rail);
                 float3 along = path.DirectionAt(f.Along);
                 float3 p = path.PositionAt(f.Along) + Bezier3.RightOf(along) * ((left + right) * 0.5f);
@@ -172,6 +191,13 @@ namespace OpenSquare.Simulation.Underground
 
                 into.Add(BridgeUnderground.Volume(id, p.x, p.z, new Vector2(along.x, along.z), size, ground));
             }
+        }
+
+        /// <summary>The foundation of one leg of a pier placed for the street below it (#1765), <paramref name="offset"/> metres right of the deck's middle.</summary>
+        static void AddLeg(long id, BridgePath path, float along, float offset, in BridgeFoundationSize size, Func<double, double, double> ground, List<UndergroundVolume> into)
+        {
+            float3 dir = path.DirectionAt(along), p = path.PositionAt(along) + Bezier3.RightOf(dir) * offset;
+            into.Add(BridgeUnderground.Volume(id, p.x, p.z, new Vector2(dir.x, dir.z), size, ground));
         }
 
         /// <summary>

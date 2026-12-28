@@ -103,6 +103,7 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>A pier from the ground (or river bed) to the deck's underside: one wall, or two columns under a wide deck.</summary>
         void AddPier(BridgePath path, float along, float depth, float halfWidth, int subMesh)
         {
+            if (AddPlacedPier(path, along, depth, halfWidth, subMesh)) return; // #1765: placed for the street below, or another piece's
             float3 p = path.PositionAt(along);
             float top = p.y - depth;
             float ground = MapSession.GroundHeight(p.x, p.z);

@@ -98,6 +98,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// a deck below its top runs into it, so the refusal says so rather than "raise the road".
         /// </summary>
         Support,
+
+        /// <summary>A monorail's beam, a funicular's track or a cable car's rope, with what runs on it (#1765).</summary>
+        Line,
     }
 
     /// <summary>
@@ -174,6 +177,9 @@ namespace OpenSquare.Core.Roads.Bridges
         public float To;
         public readonly List<BridgeSpan> Spans = new List<BridgeSpan>();
 
+        /// <summary>Piers placed for the street or track below them (#1765); the others are the bridge's ordinary ones.</summary>
+        public readonly List<PlacedPier> Placed = new List<PlacedPier>();
+
         /// <summary>Piers standing in water (each needs a foundation in the river or sea bed).</summary>
         public int PiersInWater;
 
@@ -232,6 +238,15 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>The bridge type the player chose cannot span the gap.</summary>
         StyleCannotSpan,
+
+        /// <summary>The road ends in the air where the pier under its end would stand on <see cref="BridgeIssue.Over"/> (#1765).</summary>
+        EndOnObstacle,
+
+        /// <summary>It runs along a street or track with no room for a pier beside or between its lanes, further than any span reaches (#1765).</summary>
+        NoRoomForPiers,
+
+        /// <summary>The bridge type the player chose opens, and a maglev or a vacuum tube cannot run over a span that opens (#1765).</summary>
+        CannotOpen,
     }
 
     /// <summary>Why a bridge cannot be built as drawn, and by how much.</summary>

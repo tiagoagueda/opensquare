@@ -6,7 +6,9 @@ using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Transport;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -312,6 +314,218 @@ namespace OpenSquare.Tests
             RoadPlan high = RoadNetworkEditor.Plan(Em, line, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game,
                 shape: new RoadShape(BridgeStyle.Auto, 25f, 25f));
             Assert.That(high.Valid, Is.True);
+        }
+
+        /// <summary>A level elevated road <paramref name="up"/> metres over flat ground.</summary>
+        static RoadShape Up(float up, BridgeStyle style = BridgeStyle.Auto) => new RoadShape(style, up, up);
+
+        [Test]
+        public void AViaductAlongAnAvenueStandsOffItsLanes()
+        {
+            Open(50f, 0f);
+            CrossSection avenue = Preset(RoadPresets.Avenue);
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0)), avenue, RoadVerticalMode.FollowTerrain, TerraformContext.Game, out _, out _);
+            var along = Bezier3.Line(new float3(-280, 0, 10), new float3(280, 0, 10));
+            RoadPlan plan = RoadNetworkEditor.Plan(Em, along, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: Up(12f));
+            Assert.That(plan.Valid, Is.True, plan.Issue + " " + plan.BridgeIssue.Kind);
+            Assert.That(plan.Bridges[0].Structures[0].Placed.Count, Is.GreaterThan(5));
+
+            Assert.That(Build(along, RoadVerticalMode.ConstantSlopeElevated, Up(12f)), Is.EqualTo(1));
+            (Entity e, RoadSegment road) = At(0f, 10f);
+            var supports = new List<SupportBox>();
+            BridgeSupports.Of(Em, e, road, SegmentCrossSection.HalfWidth(Em, e), supports);
+            Assert.That(supports.Count, Is.GreaterThan(5));
+            float kerb = avenue.CarriagewayEdges().y;
+            foreach (SupportBox s in supports)
+            {
+                Assert.That(s.Placed, Is.True);
+                Assert.That(math.abs(s.Plan.Centre.Y) > kerb || math.abs(s.Plan.Centre.Y) < 0.5f, Is.True, $"a leg at {s.Plan.Centre.Y} m from the avenue's middle");
+            }
+
+            // The placed piers come back from a save, and stay where they are when the viaduct is cut.
+            int placed = Em.GetBuffer<RoadBridgePier>(e).Length;
+            var sections = new SaveSection[] { new RoadSaveSection(), new BridgeSupportSaveSection() };
+            using (var other = new World("Placed Pier Load World"))
+            {
+                WorldSaver.Restore(other.EntityManager, WorldSaver.Capture(Em, sections, new List<string>()), sections, new List<string>());
+                using EntityQuery q = other.EntityManager.CreateEntityQuery(typeof(RoadBridgePier));
+                using NativeArray<Entity> loaded = q.ToEntityArray(Allocator.Temp);
+                Assert.That(loaded.Length, Is.EqualTo(1));
+                Assert.That(other.EntityManager.GetBuffer<RoadBridgePier>(loaded[0]).Length, Is.EqualTo(placed));
+            }
+
+            Assert.That(RoadNetworkEditor.NodeAt(Em, new float3(5f, 0f, 10f), 2f), Is.Not.EqualTo(Entity.Null));
+            var after = new List<SupportBox>();
+            foreach ((Entity piece, RoadSegment s) in Segments()) BridgeSupports.Of(Em, piece, s, SegmentCrossSection.HalfWidth(Em, piece), after);
+            foreach (SupportBox s in supports) Assert.That(after.Exists(x => x.Placed && (x.Plan.Centre - s.Plan.Centre).Length() < 0.5f), Is.True);
+        }
+
+        [Test]
+        public void AStreetAlongUnderAViaductKeepsClearOfItsPiers()
+        {
+            Open(50f, 0f);
+            Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, Up(12f));
+            RoadPlan Street(float z) => RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-300, 0, z), new float3(300, 0, z)), null, RoadVerticalMode.FollowTerrain, TerraformContext.Game);
+            Assert.That(Street(10f).Issue, Is.EqualTo(RoadPlan.Problem.Pier), "through every pier on the way");
+            Assert.That(Street(40f).Valid, Is.True, "beside it");
+        }
+
+        [Test]
+        public void AStreetUnderABridgeIsNotWidenedIntoItsPier()
+        {
+            Open(50f, 0f);
+            Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, Up(12f));
+            (Entity e, RoadSegment road) = Segments()[0];
+            List<RoadBridgeSpan> spans = Spans(e);
+            float pier = road.Curve.Position(spans[spans.Count / 2].T0).x;
+            CrossSection path = Preset(RoadPresets.Footpath), avenue = Preset(RoadPresets.Avenue);
+            float x = pier + path.HalfWidth + 1f + BridgeRules.Current.PierMargin + 1f;
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(x, 0, -200), new float3(x, 0, 200)), path, RoadVerticalMode.FollowTerrain, TerraformContext.Game, out _, out _);
+            Entity below = At(x, 150f).entity;
+            Assert.That(RoadNetworkEditor.BridgeSectionRefusal(Em, below, path), Is.Null);
+            Assert.That(RoadNetworkEditor.BridgeSectionRefusal(Em, below, avenue), Is.EqualTo(BridgeRefusals.PierUnder));
+            Assert.That(RoadNetworkEditor.SetCrossSection(Em, below, avenue, TerraformContext.Game, out _), Is.False);
+        }
+
+        [Test]
+        public void AnEndJoinsTheLevelChosenForIt()
+        {
+            Open(50f, 0f);
+            Build(Bezier3.Line(new float3(-300, 0, 0), new float3(300, 0, 0)), RoadVerticalMode.FollowTerrain);
+            Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, Up(15f));
+            var levels = new List<RoadLevel>();
+            var middle = new float3(0f, 0f, 0f);
+            RoadNetworkEditor.LevelsAt(Em, middle, 0f, levels);
+            Assert.That(levels.Count, Is.EqualTo(2));
+            Assert.That(levels[0].Height, Is.EqualTo(50f).Within(0.5f));
+            Assert.That(levels[1].Height, Is.EqualTo(65f).Within(0.5f));
+            RoadNetworkEditor.LevelsAt(Em, middle, 30f, levels);
+            Assert.That(levels.Count, Is.EqualTo(3), "and a new end over both");
+            Assert.That(levels[2].Joins, Is.False);
+
+            float EndOf(float? level, float up)
+            {
+                RoadShape shape = Up(up);
+                shape.StartLevel = level;
+                RoadPlan plan = RoadNetworkEditor.Plan(Em, Bezier3.Line(middle, new float3(0, 0, 300)), null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: shape);
+                return plan.StartHeight;
+            }
+
+            Assert.That(EndOf(50f, 0f), Is.EqualTo(50f).Within(0.5f), "the street");
+            Assert.That(EndOf(65f, 0f), Is.EqualTo(65f).Within(0.5f), "the viaduct, whatever the tool's height");
+            Assert.That(EndOf(80f, 30f), Is.EqualTo(80f).Within(0.5f), "neither");
+        }
+
+        [Test]
+        public void NothingJoinsTheMiddleOfAnArch()
+        {
+            Open(60f, -40f);
+            Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, new RoadShape(BridgeStyle.Arch));
+            (Entity e, RoadSegment _) = Segments()[0];
+            RoadBridgeSpan arch = Spans(e).Find(s => s.Type == BridgeType.Arch);
+            Assert.That(RoadNetworkEditor.BridgeSplitRefusal(Em, e, (arch.T0 + arch.T1) * 0.5f), Is.EqualTo(BridgeRefusals.NoJunction));
+            Assert.That(RoadNetworkEditor.BridgeSplitRefusal(Em, e, arch.T0), Is.Null, "at its support");
+            Assert.That(RoadNetworkEditor.BridgeSplitRefusal(Em, e, 0.05f), Is.Null, "on the approach");
+        }
+
+        [Test]
+        public void ABridgeDoesNotEndOnABuilding()
+        {
+            Open(20f, 0f);
+            Entity building = Em.CreateEntity(typeof(Core.Zoning.Building));
+            Em.SetComponentData(building, new Core.Zoning.Building
+            {
+                Footprint = new Core.Zoning.Rect2(new float2(200f, 0f), new float2(0f, 1f), new float2(10f, 10f)),
+                GroundLevel = 20f, Floors = 1, GroundFloorHeight = 4f, UpperFloorHeight = 3f, RoofHeight = 1f,
+            });
+            RoadPlan plan = RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-200, 0, 0), new float3(200, 0, 0)), null, RoadVerticalMode.ConstantSlopeElevated,
+                TerraformContext.Game, shape: Up(20f));
+            Assert.That(plan.Issue, Is.EqualTo(RoadPlan.Problem.Bridge));
+            Assert.That(plan.BridgeIssue.Kind, Is.EqualTo(BridgeIssueKind.EndOnObstacle));
+        }
+
+        [Test]
+        public void RoadsPassOverOrUnderAMonorailAndNeverThroughIt()
+        {
+            Open(50f, 0f);
+            Entity line = MonorailEditor.AddLine(Em, MonorailCatalog.Straddle, new[] { new float3(0, 0, -300), new float3(0, 0, 300) }, null, 1, true, out string reason, out _);
+            Assert.That(line, Is.Not.EqualTo(Entity.Null), reason);
+            RoadPlan Road(float up) => RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-300, 0, 20), new float3(300, 0, 20)), null,
+                up > 0f ? RoadVerticalMode.ConstantSlopeElevated : RoadVerticalMode.FollowTerrain, TerraformContext.Game, shape: Up(up));
+            Assert.That(Road(0f).Valid, Is.True, "under the beam");
+            Assert.That(Road(9f).PlatformReason, Is.EqualTo(OtherLines.RoadMeetsMonorail), "into the beam");
+            RoadPlan low = Road(12f);
+            Assert.That(low.BridgeIssue.Kind, Is.EqualTo(BridgeIssueKind.LowClearance), "into the trains");
+            Assert.That(low.BridgeIssue.Over, Is.EqualTo(ObstacleKind.Line));
+            Assert.That(Road(25f).Valid, Is.True, "over the trains");
+        }
+
+        [Test]
+        public void AMonorailDoesNotRunThroughAViaduct()
+        {
+            Open(50f, 0f);
+            Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, Up(10f));
+            string Line() => MonorailEditor.Check(Em, MonorailCatalog.Type(MonorailCatalog.Straddle), new[] { new float3(12, 0, -300), new float3(12, 0, 300) }, null, true, out _);
+            Assert.That(Line(), Is.EqualTo(OtherLines.LineMeetsRoad));
+            Assert.That(RoadNetworkEditor.Bulldoze(Em, Segments()[0].entity), Is.True);
+            Assert.That(Line(), Is.Null);
+        }
+
+        [Test]
+        public void ABridgeBetweenLowBanksClimbsOverTheChannelWhenAsked()
+        {
+            // The sea lies in the valley: water some 300 m wide between banks a few metres high.
+            var map = MapDefinition.Create(2048f, 2048f, 8f);
+            map.SeaLevel = 40f;
+            MapSession.Open(new TerrainMap(map, new Bump(44f, -30f)), "Strait");
+            float2 middle = default;
+            Assume.That(MapSession.Current.IsWater(middle), Is.True);
+            var across = Bezier3.Line(new float3(-900, 0, 0), new float3(900, 0, 0));
+            RoadShape shape = default;
+            RoadPlan flat = RoadNetworkEditor.Plan(Em, across, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: shape);
+            Assert.That(flat.Issue, Is.EqualTo(RoadPlan.Problem.Bridge));
+            Assert.That(flat.BridgeIssue.Over, Is.EqualTo(ObstacleKind.Channel));
+
+            shape.Crest = true;
+            RoadPlan crest = RoadNetworkEditor.Plan(Em, across, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: shape);
+            Assert.That(crest.Valid, Is.True, crest.Issue + " " + crest.BridgeIssue.Kind);
+            Assert.That(crest.Crest, Is.True);
+            Assert.That(crest.Grade, Is.LessThanOrEqualTo(crest.MaxGrade + 0.001f));
+            Assert.That(Build(across, RoadVerticalMode.ConstantSlopeElevated, shape), Is.EqualTo(crest.Underpass.Count + 1), "a piece between each two bends");
+        }
+
+        [Test]
+        public void TheBankReachesTheAbutment()
+        {
+            Open(60f, -40f);
+            Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated);
+            (Entity e, RoadSegment road) = Segments()[0];
+            float3 wall = road.Curve.Position(Spans(e)[0].T0);
+            Assert.That(wall.y - MapSession.GroundHeight(wall.x - 2.5f, wall.z), Is.LessThan(0.6f), "behind the wall");
+            Assert.That(wall.y - MapSession.GroundHeight(wall.x + 4f, wall.z), Is.GreaterThan(1f), "in front of it");
+        }
+
+        [Test]
+        public void AFootbridgeClimbsOneInTwelve()
+        {
+            Open(50f, 0f);
+            CrossSection path = Preset(RoadPresets.Footpath);
+            RoadPlan Ramp(float length) => RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(0, 0, 0), new float3(length, 0, 0)), path,
+                RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: new RoadShape(BridgeStyle.Auto, 0f, 20f));
+            Assert.That(Ramp(200f).Issue, Is.EqualTo(RoadPlan.Problem.TooSteep), "10 % on a bridge");
+            Assert.That(Ramp(250f).Valid, Is.True, "8 %");
+        }
+
+        [Test]
+        public void AMaglevTakesNoSpanThatOpens()
+        {
+            Assert.That(RoadNetworkEditor.CanOpen(Preset(RoadPresets.LocalStreet)), Is.True);
+            Assert.That(RoadNetworkEditor.CanOpen(Preset(RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current))), Is.True);
+            foreach (RailKind kind in System.Enum.GetValues(typeof(RailKind)))
+            {
+                if (RailRules.Current.LookOf(kind) == TrackLook.Ballasted) continue;
+                Assert.That(RoadNetworkEditor.CanOpen(Preset(RailPresets.DefaultId(kind, 2, Electrification.None, RailRules.Current))), Is.False, kind.ToString());
+            }
         }
     }
 }

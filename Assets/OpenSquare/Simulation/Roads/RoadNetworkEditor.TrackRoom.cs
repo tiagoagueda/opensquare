@@ -195,8 +195,8 @@ namespace OpenSquare.Simulation.Roads
 
             float2 drawn = new float2(curve.A.y, curve.D.y);
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
-            Entity startNode = PeekEndpoint(em, curve.A, out _, out bool startFree, EndElevation(mode, shape.StartElevation), drawn.x);
-            Entity endNode = PeekEndpoint(em, curve.D, out _, out bool endFree, EndElevation(mode, shape.EndElevation), drawn.y);
+            Entity startNode = PeekEndpoint(em, curve.A, out _, out bool startFree, EndElevation(mode, shape.StartElevation), drawn.x, out _, out _, shape.StartLevel);
+            Entity endNode = PeekEndpoint(em, curve.D, out _, out bool endFree, EndElevation(mode, shape.EndElevation), drawn.y, out _, out _, shape.EndLevel);
             if (startFree && endFree)
             {
                 return 0;

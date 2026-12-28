@@ -138,7 +138,7 @@ namespace OpenSquare.Presentation.Roads
                 for (int s = 0; s <= steps; s++)
                 {
                     float along = math.lerp(start, end, s / (float)steps);
-                    bool inside = whole || MountAt(segments[i], tunnelFrom[p], F(path.PositionAt(along))) == Mount.Tunnel;
+                    bool inside = whole || MountAt(em, entities[i], segments[i], tunnelFrom[p], F(path.PositionAt(along))) == Mount.Tunnel;
                     if (inside)
                     {
                         if (float.IsNaN(from)) from = along;

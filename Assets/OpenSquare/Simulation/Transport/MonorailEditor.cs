@@ -580,6 +580,10 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            // Roads and bridges (#1765): over or under them with room to spare; its piers may stand in a street. What it shares with another line stands already.
+            List<MonorailSupport> beams = layout.Shared > 0 || layout.EndShared > 0 ? s.GetRange(layout.Shared, layout.OwnLast + 1 - layout.Shared) : s;
+            if (Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.Of(type, beams, layout.Tunnels)) is string road) return road;
+
             // Buildings under the beam, the stations or the piers (only those near the line are looked at).
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>());
             using NativeArray<Building> all = query.ToComponentDataArray<Building>(Allocator.Temp);

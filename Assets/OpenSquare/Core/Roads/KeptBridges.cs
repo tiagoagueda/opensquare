@@ -49,6 +49,24 @@ namespace OpenSquare.Core.Roads
         static bool High(in RoadSegment road, float t, float ground) =>
             road.Curve.Position(t).y - ground >= BridgeRules.Current.ViaductFrom;
 
+        /// <summary>A segment's piers placed for what is below them, read only; a buffer that is not created when it has none.</summary>
+        public static DynamicBuffer<RoadBridgePier> PiersOf(EntityManager em, Entity segment) =>
+            em.HasBuffer<RoadBridgePier>(segment) ? em.GetBuffer<RoadBridgePier>(segment, isReadOnly: true) : default;
+
+        /// <summary>The placed pier at <paramref name="t"/> of the segment's curve; false where the pier there is an ordinary one.</summary>
+        public static bool TryPier(DynamicBuffer<RoadBridgePier> piers, float t, out RoadBridgePier pier)
+        {
+            pier = default;
+            for (int i = 0; piers.IsCreated && i < piers.Length; i++)
+            {
+                if (Math.Abs(piers[i].T - t) > Tolerance) continue;
+                pier = piers[i];
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>A kept span in metres along its segment, <paramref name="length"/> long, for the designer's rules.</summary>
         public static BridgeSpan InMetres(in RoadBridgeSpan span, float length) =>
             new BridgeSpan(span.T0 * length, span.T1 * length, span.Type, span.Above != 0);

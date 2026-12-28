@@ -96,6 +96,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>Tunnel: the tunnel's problem in English (marked for translation), and how much deeper would clear it (NaN or 0: no hint).</summary>
         public string TunnelProblem;
         public float TunnelDeeper;
+
+        /// <summary>Water: it was drawn on the ground, and carried on a bridge it could cross.</summary>
+        public bool BridgeCrosses;
     }
 
     /// <summary>
@@ -148,9 +151,10 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>
         /// The sentence for <paramref name="f"/>. <paramref name="bridgeKey"/> is the key that
-        /// changes the bridge type, named in the tool's hint; null where no key applies (a command's reason).
+        /// changes the bridge type and <paramref name="slopeKey"/> the one that changes how it meets the ground, named in
+        /// the tool's hint; null where no key applies (a command's reason).
         /// </summary>
-        public static string Sentence(in BuildProblemFacts f, string bridgeKey = null)
+        public static string Sentence(in BuildProblemFacts f, string bridgeKey = null, string slopeKey = null)
         {
             bool track = IsTrack(f.Noun);
             switch (f.Problem)
@@ -169,7 +173,12 @@ namespace OpenSquare.Core.Roads
                 }
 
                 case BuildProblem.Water:
-                    return Translations.T("Cannot run through water here.");
+                    if (!f.BridgeCrosses) return Translations.T("Cannot run through water here.");
+                    return slopeKey != null
+                        // TRANSLATORS: why a road, path or railway drawn on the ground is refused, and the way out: another way of meeting the ground. {0} is a key
+                        ? Translations.T("Cannot run through water here. Elevated, it crosses on a bridge ({0} to change).", slopeKey)
+                        // TRANSLATORS: why a road, path or railway drawn on the ground is refused, and the way out: another way of meeting the ground
+                        : Translations.T("Cannot run through water here. Elevated, it crosses on a bridge.");
                 case BuildProblem.CrossingHeight:
                     if (f.ClearanceShort > 0f)
                     {
@@ -283,6 +292,11 @@ namespace OpenSquare.Core.Roads
                 // TRANSLATORS: why a railway or road is refused; {0} is a bridge type in lower case (arch, suspension), {1} a length.
                 : Translations.T("A {0} bridge cannot span this gap: {1} too long.",
                     BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
+            // TRANSLATORS: why a bridge is refused where it ends in the air; {0} is what is below it (the shipping channel, a road, a building).
+            BridgeIssueKind.EndOnObstacle => Translations.T("The pier at its end would stand on {0}: end it before or after.", ObstacleName(issue.Over)),
+            // TRANSLATORS: why a viaduct along a street or railway is refused
+            BridgeIssueKind.NoRoomForPiers => Translations.T("No room for piers along the street or track below: move it to one side, raise it, or give the street a wide median."),
+            BridgeIssueKind.CannotOpen => Translations.T(BridgeRefusals.CannotOpen),
             // TRANSLATORS: A text in the build problem text. {0} is a length
             _ => Translations.T("No bridge spans this gap: {0} too long.", DisplayUnits.Length(issue.Short)),
         };
@@ -299,6 +313,8 @@ namespace OpenSquare.Core.Roads
             ObstacleKind.Rail => Translations.T("a railway"),
             // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             ObstacleKind.Building => Translations.T("a building"),
+            // TRANSLATORS: what a bridge would be too low over, inside a sentence such as "Too low over {0}: raise the road 2 m."
+            ObstacleKind.Line => Translations.T("a monorail, funicular or cable car"),
             // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             _ => Translations.T("a structure"),
         };

@@ -42,16 +42,17 @@ namespace OpenSquare.Simulation.Roads
             Bridge = plan.BridgeIssue,
             TunnelProblem = plan.Tunnel.Problem,
             TunnelDeeper = plan.Tunnel.Deeper,
+            BridgeCrosses = !plan.Mode.Elevates(),
         };
 
         /// <summary>
         /// Why <paramref name="plan"/> of <paramref name="section"/> cannot be built, translated;
         /// the plain refusal for a null or valid plan. <paramref name="bridgeKey"/>: the key that
-        /// changes the bridge type, for the tool's hint, or null.
+        /// changes the bridge type, for the tool's hint, or null; <paramref name="slopeKey"/>: the one that changes how it meets the ground.
         /// </summary>
-        public static string Why(RoadPlan plan, CrossSection section, string bridgeKey = null) =>
+        public static string Why(RoadPlan plan, CrossSection section, string bridgeKey = null, string slopeKey = null) =>
             plan == null || plan.Valid
                 ? BuildProblemText.CannotBuild(NounOf(section))
-                : BuildProblemText.Sentence(Facts(plan, section), bridgeKey);
+                : BuildProblemText.Sentence(Facts(plan, section), bridgeKey, slopeKey);
     }
 }

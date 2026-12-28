@@ -35,6 +35,7 @@ namespace OpenSquare.Simulation.Roads
         public static void Collect(EntityManager em, float4 bounds, List<OverheadDeck> decks, List<PlanBox> supports)
         {
             BridgeRules rules = BridgeRules.Current;
+            var boxes = new List<SupportBox>();
             using EntityQuery query = em.CreateEntityQuery(typeof(RoadSegment));
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
@@ -77,19 +78,12 @@ namespace OpenSquare.Simulation.Roads
                         under0 = under1;
                     }
 
-                    if (supports == null)
-                    {
-                        continue;
-                    }
-
-                    // A support where each span starts, and where the last of a run of spans ends (an abutment).
-                    supports.Add(Support(s.Curve, span.T0, half));
-                    bool runEnds = k == spans.Length - 1 || math.abs(spans[k + 1].T0 - span.T1) > 1e-4f;
-                    if (runEnds)
-                    {
-                        supports.Add(Support(s.Curve, span.T1, half));
-                    }
                 }
+
+                if (supports == null) continue;
+                boxes.Clear();
+                BridgeSupports.Of(em, e, s, half, boxes); // #1765: placed legs and towers' as they stand
+                foreach (SupportBox box in boxes) supports.Add(box.Plan);
             }
 
             CollectLandmarks(em, bounds, decks, supports);
@@ -177,13 +171,6 @@ namespace OpenSquare.Simulation.Roads
                     yield return (default, p, false);
                 }
             }
-        }
-
-        static PlanBox Support(in Bezier3 curve, float t, float half)
-        {
-            float3 at = curve.Position(t);
-            float2 along = math.normalizesafe(curve.Direction(t).xz, new float2(1f, 0f));
-            return new PlanBox(new Vector2(at.x, at.z), new Vector2(along.x, along.y), PierHalfThickness, half);
         }
 
         /// <summary>

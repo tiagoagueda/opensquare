@@ -594,7 +594,8 @@ namespace OpenSquare.Commands
             // Track under a drawn platform (#1388, A8, X2): the edit that would break it is refused; remove the platform first.
             if ((OpenSquare.Simulation.Stations.PlatformGuard.SectionRefusal(entityManager, segment, becomes) ??
                  OpenSquare.Simulation.Freight.FreightGuard.SectionRefusal(entityManager, segment, becomes) ??  // #1363: or beside a loading place
-                 RoadNetworkEditor.AirportWideningRefusal(entityManager, segment, becomes)) is string platform)  // #1703: or beside an airport
+                 RoadNetworkEditor.AirportWideningRefusal(entityManager, segment, becomes) ??  // #1703: or beside an airport
+                 RoadNetworkEditor.BridgeSectionRefusal(entityManager, segment, becomes)) is string platform)  // #1765: or under a bridge, or on one
             {
                 Reason = platform;
                 return;

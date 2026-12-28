@@ -505,6 +505,7 @@ namespace OpenSquare.Simulation.Roads
             foreach (RoundaboutCut cut in cuts)
             {
                 List<RoadBridgeSpan> bridges = ReadBridgeSpans(em, cut.Segment);
+                List<RoadBridgePier> bridgePiers = ReadBridgePiers(em, cut.Segment);
                 bool dated = em.HasComponent<RoadBuilt>(cut.Segment);
                 RoadBuilt built = dated ? em.GetComponentData<RoadBuilt>(cut.Segment) : default;
                 bool tunnelled = em.HasComponent<RoadTunnel>(cut.Segment);
@@ -541,6 +542,7 @@ namespace OpenSquare.Simulation.Roads
                     Entity kept = CreateSegment(em, start, end, piece, cut.Section, cut.Data.Vertical);
                     SegmentSides.Set(em, kept, SegmentSides.Of(em, cut.Segment));   // #1729: an arm keeps its road's sides
                     CopyBridges(em, bridges, cut.Own(t0), cut.Own(t1), kept);
+                    CopyPiers(em, bridgePiers, cut.Own(t0), cut.Own(t1), kept);
                     LaneControlEditor.CarryOverSplit(em, controls, kept, Entity.Null);
                     if (t0 <= 0f || (cut.StartOnRing && firstPiece == Entity.Null)) firstPiece = kept;
                     if (t1 >= 1f || cut.EndOnRing) lastPiece = kept;

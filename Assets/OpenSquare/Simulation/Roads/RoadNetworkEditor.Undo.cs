@@ -151,7 +151,7 @@ namespace OpenSquare.Simulation.Roads
         static readonly HashSet<Type> s_PlainRoad = new HashSet<Type>
         {
             typeof(RoadSegment), typeof(PersistentId), typeof(RoadBuilt), typeof(RoadCrossSectionInfo), typeof(SegmentLane), typeof(Core.Networks.SegmentUndergroundModule),
-            typeof(RoadStreet), typeof(RoadName), typeof(RoadWorks), typeof(RoadBridgeSpan), typeof(LaneControlEntry), typeof(SegmentSides),
+            typeof(RoadStreet), typeof(RoadName), typeof(RoadWorks), typeof(RoadBridgeSpan), typeof(RoadBridgePier), typeof(LaneControlEntry), typeof(SegmentSides),
         };
 
         /// <summary>Whether an entity has nothing of the game's beyond <paramref name="plain"/>: a kind of thing nobody thought of here keeps the road split.</summary>

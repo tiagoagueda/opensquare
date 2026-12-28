@@ -41,9 +41,14 @@ namespace OpenSquare.Simulation.Roads
         /// <paramref name="inTunnel"/>: the profile points in a tunnel (null for none).
         /// </summary>
         static bool[] PlanBridges(EntityManager em, TerrainMap map, in Bezier3 piece, float3[] profile, CrossSection section, RoadPlan plan,
-            bool[] inTunnel = null)
+            BridgeEnds ends, bool[] inTunnel = null)
         {
-            BridgeDesign design = DesignBridges(em, map, piece, profile, section.HalfWidth, plan.Bridge, Entity.Null, out BridgePath path, inTunnel);
+            BridgeDesign design = DesignBridges(em, map, piece, profile, section.HalfWidth, plan.Bridge, Entity.Null, out BridgePath path, inTunnel, ends);
+            if (plan.Bridge.IsMovable() && design.Structures.Count > 0 && !CanOpen(section))
+            {
+                design.Issues.Add(new BridgeIssue { Kind = BridgeIssueKind.CannotOpen });
+            }
+
             plan.Bridges.Add(design);
             if (!design.Valid && plan.Valid)
             {
@@ -54,12 +59,13 @@ namespace OpenSquare.Simulation.Roads
             return Flags(path, design);
         }
 
-        /// <summary>The issue to tell the player about: the biggest shortfall.</summary>
+        /// <summary>The issue to tell the player about: a type that cannot be used at all (#1765), else the biggest shortfall.</summary>
         static BridgeIssue Worst(BridgeDesign design)
         {
             BridgeIssue worst = design.Issues[0];
             foreach (BridgeIssue issue in design.Issues)
             {
+                if (issue.Kind == BridgeIssueKind.CannotOpen) return issue;
                 if (issue.Short > worst.Short) worst = issue;
             }
 
@@ -109,14 +115,33 @@ namespace OpenSquare.Simulation.Roads
         /// segment <paramref name="self"/> (when the road is already built).
         /// <paramref name="inTunnel"/> marks the profile points in a tunnel (null
         /// for none): what stands on the ground over them is not in the way (#1001).
+        /// With <paramref name="ends"/> the deck is held against what lies under its whole width, its piers
+        /// find places along a street, and those at its ends count (#1765); without, as roads were built before.
         /// </summary>
         static BridgeDesign DesignBridges(EntityManager em, TerrainMap map, in Bezier3 curve, float3[] profile, float halfWidth,
-            BridgeStyle style, Entity self, out BridgePath path, bool[] inTunnel = null)
+            BridgeStyle style, Entity self, out BridgePath path, bool[] inTunnel = null, BridgeEnds? ends = null)
         {
             path = new BridgePath(profile);
             BridgeStation[] stations = path.Stations(map);
-            List<BridgeObstacle> obstacles = Obstacles(em, curve, path, halfWidth, self, inTunnel);
-            return BridgeDesigner.Design(stations, obstacles, halfWidth * 2f, style, BridgeRules.Current);
+            if (ends == null || ImportsAsMapped)
+            {
+                return BridgeDesigner.Design(stations, Obstacles(em, curve, path, halfWidth, self, inTunnel), halfWidth * 2f, style, BridgeRules.Current);
+            }
+
+            var near = new List<RoadNear>();
+            List<Rect2> were = s_Footprints, footprints = s_Footprints = new List<Rect2>();
+            List<BridgeObstacle> obstacles;
+            try
+            {
+                obstacles = Obstacles(em, curve, path, halfWidth, self, inTunnel, near);
+            }
+            finally
+            {
+                s_Footprints = were;
+            }
+
+            var sites = new PierSites(path, map, halfWidth, inTunnel, near, obstacles, footprints);
+            return BridgeDesigner.Design(stations, obstacles, halfWidth * 2f, style, BridgeRules.Current, sites, ends, WaterUnder(s_Crossing, path));
         }
 
         /// <summary>
@@ -125,71 +150,18 @@ namespace OpenSquare.Simulation.Roads
         /// pier on them). Crossings at the road's own ends are junctions, not obstacles.
         /// Where the road is in a tunnel (<paramref name="inTunnel"/>, per profile point;
         /// null for none) what stands on the ground over it is not in its way (issue #1001):
-        /// a tunnel passes deep under a building or a landmark's pier.
+        /// a tunnel passes deep under a building or a landmark's pier. With a list in <paramref name="near"/> the roads
+        /// that run along or slant under it count too, and are given there (<see cref="AddRoadsBelow"/>).
         /// </summary>
-        static List<BridgeObstacle> Obstacles(EntityManager em, in Bezier3 curve, BridgePath path, float halfWidth, Entity self, bool[] inTunnel = null)
+        static List<BridgeObstacle> Obstacles(EntityManager em, in Bezier3 curve, BridgePath path, float halfWidth, Entity self, bool[] inTunnel = null, List<RoadNear> near = null)
         {
             var obstacles = new List<BridgeObstacle>();
-            float length = path.Length;
-            if (length <= 0f)
+            if (path.Length <= 0f)
             {
                 return obstacles;
             }
 
-            // Roads below: under the spatial index (#566) only the segments whose bounds meet the road's (FindCrossings
-            // finds no others), else every segment; in the order of their entity index either way, so both give the same.
-            var found = new List<RoadGeometry.Crossing>();
-            var candidates = new List<(Entity entity, RoadSegment data)>();
-            if (Indexed(em))
-            {
-                float4 box = curve.BoundsXZ();
-                var nearby = new List<int>();
-                s_SegmentGrid.Query(box.x - IndexPad, box.y - IndexPad, box.z + IndexPad, box.w + IndexPad, nearby);
-                foreach (int key in nearby)
-                {
-                    Entity e = s_SegmentOf[key];
-                    if (em.Exists(e) && em.HasComponent<RoadSegment>(e)) candidates.Add((e, em.GetComponentData<RoadSegment>(e)));
-                }
-            }
-            else
-            {
-                using var query = em.CreateEntityQuery(typeof(RoadSegment));
-                using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-                using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
-                for (int i = 0; i < segments.Length; i++) candidates.Add((entities[i], segments[i]));
-            }
-
-            candidates.Sort((x, y) => CompareOrder(em, x.entity, y.entity)); // the same on every machine (#1017)
-            foreach ((Entity other, RoadSegment data) in candidates)
-            {
-                if (other == self || (self != Entity.Null && SameStructure(em, self, other)))
-                {
-                    continue; // Itself, or another deck of its own structure (#34).
-                }
-
-                found.Clear();
-                RoadGeometry.FindCrossings(curve, length, data.Curve, data.Length, found);
-                foreach (RoadGeometry.Crossing c in found)
-                {
-                    float along = path.AlongAt(c.TA);
-                    if (along < RoadSpec.SnapRadius || length - along < RoadSpec.SnapRadius)
-                    {
-                        continue;
-                    }
-
-                    float below = data.Curve.Position(c.TB).y;
-                    if (path.PositionAt(along).y - below <= RoadEngineering.JoinTolerance)
-                    {
-                        continue; // A junction, or this road passes under that one.
-                    }
-
-                    CrossSection section = SegmentCrossSection.Read(em, other);
-                    float half = KeptBridges.HalfAlong(SegmentCrossSection.HalfWidth(em, other), Sine(path.DirectionAt(along), data.Curve.Direction(c.TB)));
-                    obstacles.Add(new BridgeObstacle(section?.Network == TrackNetwork.Rail ? ObstacleKind.Rail : ObstacleKind.Road, along - half, along + half,
-                        below + ClearanceUnderNew(em, other, section), noPiers: true));
-                }
-            }
-
+            AddRoadsBelow(em, curve, path, halfWidth, self, inTunnel, near != null, obstacles, near);
             AddRoadsToCome(curve, path, obstacles);   // the import's streets still to come under it (#1246)
 
             // Buildings under it.
@@ -250,6 +222,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             AddAirports(em, path, inTunnel, bounds, reach, obstacles);   // #1703
+            AddOtherLines(em, path, inTunnel, bounds, reach, obstacles); // monorails, funiculars, cable cars (#1765)
 
             // Landmark structures that declare their parts ([clearance], issue #571): a new bridge keeps clear of
             // their towers and piers, and over their deck where it passes above it. One passing under their deck is
@@ -258,8 +231,8 @@ namespace OpenSquare.Simulation.Roads
             // one is clear of it, as of a building.
             var solids = new List<Core.Assets.ClearanceSolid>();
             var pieces = new List<Core.Assets.ClearanceDeckPiece>();
-            float4 near = new float4(bounds.x - halfWidth, bounds.y - halfWidth, bounds.z + halfWidth, bounds.w + halfWidth);
-            foreach ((Core.Assets.ClearanceSolid solid, Core.Assets.ClearanceDeckPiece piece, bool isSolid) in OverheadStructures.LandmarkParts(em, near, solids, pieces))
+            float4 around = Padded(bounds, halfWidth);
+            foreach ((Core.Assets.ClearanceSolid solid, Core.Assets.ClearanceDeckPiece piece, bool isSolid) in OverheadStructures.LandmarkParts(em, around, solids, pieces))
             {
                 if (isSolid)
                 {
@@ -350,6 +323,7 @@ namespace OpenSquare.Simulation.Roads
             ObstacleKind kind = ObstacleKind.Building)
         {
             float radius = math.length(f.HalfSize) + reach;
+            if (s_Footprints != null && Holds(bounds, f.Centre, radius + BridgeRules.Current.PortalClear)) s_Footprints.Add(f);
             if (f.Centre.x + radius < bounds.x || f.Centre.x - radius > bounds.z || f.Centre.y + radius < bounds.y || f.Centre.y - radius > bounds.w)
             {
                 return;
@@ -427,7 +401,7 @@ namespace OpenSquare.Simulation.Roads
             TerraformContext context, out RoadGrading.StructureResult price, bool[] inTunnel = null)
         {
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
-            BridgeDesign design = DesignBridges(em, map, data.Curve, profile, halfWidth, style, segment, out BridgePath path, inTunnel);
+            BridgeDesign design = DesignBridges(em, map, data.Curve, profile, halfWidth, style, segment, out BridgePath path, inTunnel, EndsOf(em, segment));
             StoreBridges(em, segment, path, design);
             price = Priced(design, context);
             return Flags(path, design);
@@ -481,6 +455,51 @@ namespace OpenSquare.Simulation.Roads
                 {
                     buffer.Add(KeptBridges.Keep(span, path.TAt(span.From), path.TAt(span.To)));
                 }
+            }
+
+            KeepPiers(em, segment, path, design);
+        }
+
+        /// <summary>Keeps the piers placed for what is below them (#1765); a segment without any has no buffer.</summary>
+        static void KeepPiers(EntityManager em, Entity segment, BridgePath path, BridgeDesign design)
+        {
+            var piers = new List<RoadBridgePier>();
+            foreach (BridgeStructure structure in design.Structures)
+            {
+                foreach (PlacedPier p in structure.Placed) piers.Add(new RoadBridgePier { T = path.TAt(p.Along), Form = p.Form, Left = p.Left, Right = p.Right });
+            }
+
+            if (piers.Count == 0)
+            {
+                if (em.HasBuffer<RoadBridgePier>(segment)) em.RemoveComponent<RoadBridgePier>(segment);
+                return;
+            }
+
+            CopyPiers(em, piers, 0f, 1f, segment);
+        }
+
+        /// <summary>A segment's placed piers, or null when it has none.</summary>
+        static List<RoadBridgePier> ReadBridgePiers(EntityManager em, Entity segment)
+        {
+            DynamicBuffer<RoadBridgePier> piers = KeptBridges.PiersOf(em, segment);
+            if (!piers.IsCreated || piers.Length == 0) return null;
+            var list = new List<RoadBridgePier>(piers.Length);
+            foreach (RoadBridgePier p in piers) list.Add(p);
+            return list;
+        }
+
+        /// <summary>Gives the piece of a cut road between t0 and t1 the placed piers that stand on it, one at the cut to both pieces.</summary>
+        static void CopyPiers(EntityManager em, List<RoadBridgePier> piers, float t0, float t1, Entity piece)
+        {
+            if (piers == null) return;
+            DynamicBuffer<RoadBridgePier> kept = em.HasBuffer<RoadBridgePier>(piece) ? em.GetBuffer<RoadBridgePier>(piece) : em.AddBuffer<RoadBridgePier>(piece);
+            kept.Clear();
+            foreach (RoadBridgePier p in piers)
+            {
+                if (p.T < t0 - KeptBridges.Tolerance || p.T > t1 + KeptBridges.Tolerance) continue;
+                RoadBridgePier part = p;
+                part.T = math.saturate((p.T - t0) / (t1 - t0));
+                kept.Add(part);
             }
         }
 
@@ -579,6 +598,7 @@ namespace OpenSquare.Simulation.Roads
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             DynamicBuffer<RoadBridgeSpan> spans = em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true);
+            DynamicBuffer<RoadBridgePier> placed = KeptBridges.PiersOf(em, segment);
             float room = halfWidth + 1f + BridgeRules.Current.PierMargin;
             for (int i = 1; i < spans.Length; i++)
             {
@@ -587,6 +607,7 @@ namespace OpenSquare.Simulation.Roads
                     continue; // An abutment: the end of one bridge, the start of the next.
                 }
 
+                if (KeptBridges.TryPier(placed, spans[i].T0, out _)) continue; // its legs are looked at as they stand (CheckUnderBridges)
                 if (math.abs(spans[i].T0 - tOnSegment) * data.Length < room)
                 {
                     return true;

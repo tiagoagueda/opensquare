@@ -859,7 +859,20 @@ long it must be (its rise over the grade limit). Where a bridge ends in the
 air, at a junction or a dead end, it stands on a pier rather than an
 abutment wall (`RoadMeshBuilder.AddBridges`); the junction is a deck at the
 node's height. Slip ramps are ordinary one-way roads joined this way: the
-junction's corners are worked out like any other's.
+junction's corners are worked out like any other's. No junction is made in
+the middle of an arch, a stayed or suspension span or a span that opens, which
+hang or turn as one piece (`RoadNetworkEditor.BridgeSplitRefusal`, #1765):
+join such a bridge at a support or on its approach.
+
+**Which level an end joins** (#1765, `RoadLevels`, `RoadNetworkEditor.LevelsAt`).
+Where roads lie over each other, an end takes the one at the height the tool
+is set to over the ground, else a road that ends there, else one less than
+6 m up or down, else none: a street drawn under a viaduct joins the street there, and a
+viaduct raised over a street starts above it. **N** steps through the levels;
+rings in the air show them, the wide one where the end goes, and the hint says
+which it is. The choice goes with the road (`RoadShape.StartLevel`,
+`EndLevel`): that end joins only what lies within 2 m of it. Imports,
+scripts and roads asked of the state carry none and join the nearest in plan.
 
 `RoadNetworkEditor.Plan` works all this out without changing anything: the
 profile with its viaduct parts, the grade against the limit, the earthworks
@@ -902,10 +915,35 @@ Elevated roads are carried on bridges designed from the road's profile by
    small rivers), 9.1 m from 80 m (barges), 25 m from 300 m (coasters), 45 m
    from 1 km (ships). Piers may stand in water outside the channel, each with
    a foundation in the bed (EUR 900,000).
+   **One crossing** (#1765, `WaterCrossing`): the class and the channel are the
+   whole river's for every piece of a bridge over it, with the pieces already built past
+   a joint of two arms and, from an end in the air, the water straight ahead (up
+   to 3 km). A joint in the channel is refused.
+   **Crest** (`BridgeCrest`, `RoadShape.Crest`): where the straight line between a
+   drawn road's ends is too low over the channel, the road tool lets it climb over it and
+   come down again within its grade limit: the lowest line over everything it must
+   clear, its bends nodes of their own on supports outside the channel. With no room to climb the
+   refusal says by how much it is too low. Not in tunnel mode, which dives instead.
 3. **Piers.** Zones no pier may stand in (with a 2 m margin) become single
    spans; the free stretches between them get evenly spaced piers, 30 m apart
    low down and up to 70 m apart for tall piers. Spans under 12 m are folded
-   into their neighbours.
+   into their neighbours. A road, railway or path below is followed along its
+   whole way under the deck, so one that runs along or slants under it counts as well as
+   one that crosses.
+   **Along a street** (#1765, `PierRoom`, `PierGaps`): where the stretch no
+   pier may stand in is longer than a plain span, each pier in it looks for room between the
+   carriageways and tracks: a column in a median or verge under the middle half
+   of the deck; else a portal, a beam across the street on two legs outside
+   the kerbs, up to `portal_clear` (19 m) between them and only where the deck is no
+   more than `portal_height` (16 m) up; else the span grows; else the bridge is refused, saying so
+   (`BridgeIssueKind.NoRoomForPiers`). Those piers are kept
+   (`RoadBridgePier`, saved in `roads.bridge-supports`), so what is drawn,
+   the foundations and what may stand below all read the same ones.
+   **Ends.** The support at each end of a piece is checked against what it
+   stands on (a building, a road below: `EndOnObstacle`), priced and seen by
+   roads passing below; two pieces that meet share one, drawn, counted and
+   paid once (`BridgeSupports.OwnsEnd`). The bank runs up to the back of each abutment
+   (`RoadGrading.BankToAbutments`).
 4. **Type per span** (`BridgeType`), the cheapest that does it: viaduct (beams,
    up to 50 m), girder (haunched box girder, up to 260 m), arch (up to 550 m,
    only where the valley has room for the arch under the deck), cable-stayed
@@ -917,6 +955,8 @@ Elevated roads are carried on bridges designed from the road's profile by
    over the deck where there is no room under it); cable-stayed and
    suspension take in neighbouring spans up to their preferred main span
    (300 m, 600 m). A type that cannot span the gap is refused, with by how much.
+   A span that opens carries roads and ballasted track, never a maglev or a
+   vacuum tube (`RoadNetworkEditor.CanOpen`, #1765).
 6. **Clearance.** The deck's underside (1.5 m for a viaduct; girders span/40
    at mid-span and span/20 over their piers; 2.5 m cable-stayed; span/120,
    3 to 8 m, suspension) must clear every obstacle; the plan says what it is
@@ -929,8 +969,10 @@ Elevated roads are carried on bridges designed from the road's profile by
 
 The spans are kept on the segment (`RoadBridgeSpan`, curve parameters, saved
 since `core.roads` version 4), so piers stay put: splitting a road maps them
-onto both pieces, widening a road prices the extra deck on the same spans,
-and a new road may not pass under a bridge where one of its piers stands
+onto both pieces, widening a road prices the extra deck on the same spans
+(refused where the wider or heavier-railed section would no longer clear what is
+below, or the road under a bridge would reach a pier or need more height than it has:
+`RoadNetworkEditor.BridgeSectionRefusal`, #1765; what was already short stays allowed), and a new road may not pass under a bridge where one of its piers stands
 (`RoadPlan.Problem.Pier`); a road tunnel deep enough may, below the piers'
 foundations or between them ([design/UNDERGROUND.md](design/UNDERGROUND.md)). Elevated roads saved before version 4 get their
 bridges designed afresh when drawn.
@@ -1045,7 +1087,8 @@ deck and 2 m thick, kept 2 m clear (`pier_margin`).
 - **Roads and railways** under a bridge are checked where they cross it: they
   pass where the deck clears the height they need ("Crossings" above) and no pier stands
   (`RoadPlan.Problem.Pier`); too close under it, the tool says by how much
-  (`RoadPlan.ClearanceShort`).
+  (`RoadPlan.ClearanceShort`). One that runs along under a bridge is checked
+  over its whole way, its sides as well as its middle (`CheckUnderBridges`, #1765).
 - **Transport facilities** (car parks, depots, stations, lay-bys),
   **public services** and **utility works** are no longer refused merely
   because a road runs overhead in plan: only road on the ground or on an
@@ -1066,6 +1109,17 @@ Over what is there: a new bridge keeps its clearance over roads and viaducts
 below (the height they need over their deck, no pier on them) and over
 buildings, services, transport facilities and utility works (their roofs plus
 `building_clearance`).
+
+**Monorails, funiculars and cable cars** (#1765, `OtherLines`) and roads keep
+clear of each other both ways. A new road passes under a monorail's beam (or
+its hanging cars) with the height it needs, or over its trains; its bridge
+clears them with `building_clearance` to spare and puts no pier in the
+line. A new monorail or funicular is held to the roads, bridges and piers there in
+the same way. A funicular and a road may still cross on the level, within
+1.5 m, as in a street, and a monorail's piers may stand in a street. A cable car minds
+roads and bridges raised off the ground; over the ground its type's own
+clearance holds, and near its stations its cabins come down over the street
+as before.
 
 **Landmark bridges** (issue #571) take part when their asset declares
 `[clearance]` (docs/ASSETS.md): their towers, piers and anchorages are
@@ -4012,7 +4066,7 @@ junctions, and broken the same way.
 - Under bridges (#35): landmark bridges (placed assets such as the Ponte 25
   de Abril) do not yet declare their solid parts (towers, piers, anchorages)
   or their deck's underside in asset.toml, so nothing keeps clear of them or
-  under them; a new bridge does not yet see a landmark deck below it. A
+  under them. A
   utility facility's footprint is checked as an unturned square. Rail-only
   clearances follow the line's road class as roads do.
 - Vertical clearance under viaducts over water for shipping.

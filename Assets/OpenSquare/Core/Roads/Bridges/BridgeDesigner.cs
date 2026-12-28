@@ -18,10 +18,14 @@ namespace OpenSquare.Core.Roads.Bridges
         /// The bridges along a road. <paramref name="stations"/> run along the road
         /// in order; <paramref name="obstacles"/> are what it passes over besides
         /// water (the stations already say where the water is). <paramref name="width"/>
-        /// is the deck's width.
+        /// is the deck's width. <paramref name="sites"/> finds places for piers among the
+        /// streets below (null: none are looked for), and <paramref name="ends"/> says what
+        /// stands at the road's own ends (left out: they are the caller's to check, as with <see cref="BridgeEnds.BothStanding"/>).
+        /// <paramref name="water"/> is the water under it when it is a piece of a longer crossing (<see cref="WaterCrossing.On"/>), read from its own stations when null.
         /// </summary>
         public static BridgeDesign Design(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float width,
-            BridgeStyle style = BridgeStyle.Auto, BridgeRules rules = null)
+            BridgeStyle style = BridgeStyle.Auto, BridgeRules rules = null, IPierSites sites = null, BridgeEnds? ends = null,
+            IReadOnlyList<BridgeObstacle> water = null)
         {
             rules ??= BridgeRules.Current;
             var design = new BridgeDesign();
@@ -37,7 +41,8 @@ namespace OpenSquare.Core.Roads.Bridges
                 all.AddRange(obstacles);
             }
 
-            AddWater(stations, rules, all);
+            if (water != null) all.AddRange(water);
+            else AddWater(stations, rules, all);
             if (style.IsMovable())
             {
                 OpenForBoats(all, rules);
@@ -45,7 +50,8 @@ namespace OpenSquare.Core.Roads.Bridges
 
             foreach ((float from, float to) in Runs(stations, all, rules))
             {
-                BridgeStructure structure = Structure(stations, all, from, to, width, style, rules, design.Issues);
+                BridgeStructure structure = Structure(stations, all, from, to, width, style, rules, design.Issues, sites);
+                AddEnds(stations, all, structure, ends ?? BridgeEnds.BothStanding, rules, design.Issues, sites);
                 design.Structures.Add(structure);
             }
 
@@ -208,7 +214,7 @@ namespace OpenSquare.Core.Roads.Bridges
         }
 
         static BridgeStructure Structure(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, float from, float to, float width,
-            BridgeStyle style, BridgeRules rules, List<BridgeIssue> issues)
+            BridgeStyle style, BridgeRules rules, List<BridgeIssue> issues, IPierSites sites)
         {
             // A chosen arch springs from where the ground is low enough: its span is fixed first.
             BridgeType? forced = Forced(style);
@@ -224,11 +230,31 @@ namespace OpenSquare.Core.Roads.Bridges
 
             // Free stretches get evenly spaced piers; gaps are one span each.
             var spans = new List<(float from, float to)>();
+            var placed = new List<PlacedPier>();
+            var cramped = new List<(float from, float to)>(); // stretches along a street where places were looked for
             foreach (Stretch s in stretches)
             {
                 if (s.Gap)
                 {
-                    spans.Add((s.From, s.To));
+                    float most = forced == BridgeType.Girder ? rules.PreferredMainOf(BridgeType.Girder) : rules.MaxSpanOf(BridgeType.Viaduct);
+                    if (sites == null || s.Length <= most + 1e-3f || !OverRoads(obstacles, s.From, s.To))
+                    {
+                        spans.Add((s.From, s.To));
+                        continue;
+                    }
+
+                    // Along a street or slanting over one: piers in its median, beside it or astride it (#1765).
+                    int before = placed.Count;
+                    PierGaps.Fill(s.From, s.To, Spacing(style, MeanHeight(stations, s.From, s.To), rules), most, rules.MinSpan, sites, placed);
+                    float at = s.From;
+                    for (int k = before; k < placed.Count; k++)
+                    {
+                        spans.Add((at, placed[k].Along));
+                        at = placed[k].Along;
+                    }
+
+                    spans.Add((at, s.To));
+                    cramped.Add((s.From, s.To));
                     continue;
                 }
 
@@ -266,7 +292,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 if (forced.HasValue && (forced.Value <= BridgeType.Girder || i == main))
                 {
                     type = forced.Value;
-                    if (length > rules.MaxSpanOf(type) + 1e-3f)
+                    if (length > rules.MaxSpanOf(type) + 1e-3f && !NoRoom(cramped, a, b, length - rules.MaxSpanOf(type), issues))
                     {
                         issues.Add(new BridgeIssue { Kind = BridgeIssueKind.StyleCannotSpan, At = (a + b) * 0.5f, Short = length - rules.MaxSpanOf(type), Type = type });
                     }
@@ -276,7 +302,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 else
                 {
                     type = AutoType(stations, obstacles, a, b, rules);
-                    if (length > rules.MaxSpanOf(type) + 1e-3f)
+                    if (length > rules.MaxSpanOf(type) + 1e-3f && !NoRoom(cramped, a, b, length - rules.MaxSpanOf(type), issues))
                     {
                         issues.Add(new BridgeIssue { Kind = BridgeIssueKind.SpanTooLong, At = (a + b) * 0.5f, Short = length - rules.MaxSpanOf(type), Type = type });
                     }
@@ -297,6 +323,12 @@ namespace OpenSquare.Core.Roads.Bridges
 
             foreach (float pier in structure.Piers)
             {
+                // A main span may have grown over some of the placed piers: only those still standing are kept.
+                foreach (PlacedPier p in placed)
+                {
+                    if (Math.Abs(p.Along - pier) < 1e-3f) structure.Placed.Add(p);
+                }
+
                 structure.PierMetres += Math.Max(0f, DeckAt(stations, pier) - GroundAt(stations, pier));
                 if (WetAt(stations, pier))
                 {
@@ -306,6 +338,93 @@ namespace OpenSquare.Core.Roads.Bridges
 
             structure.Cost += structure.PiersInWater * rules.WaterPierCost;
             return structure;
+        }
+
+        /// <summary>Whether only roads and tracks keep piers out of a stretch, not water, a building or anything else.</summary>
+        static bool OverRoads(List<BridgeObstacle> obstacles, float from, float to)
+        {
+            bool road = false;
+            foreach (BridgeObstacle o in obstacles)
+            {
+                if (o.NoPiers && o.To > from && o.From < to) road |= o.Kind == ObstacleKind.Road || o.Kind == ObstacleKind.Rail;
+            }
+
+            return road;
+        }
+
+        /// <summary>Adds the issue for a span too long over a street where no place for a pier was found; false when the span is not over one.</summary>
+        static bool NoRoom(List<(float from, float to)> cramped, float a, float b, float over, List<BridgeIssue> issues)
+        {
+            foreach ((float from, float to) in cramped)
+            {
+                if (a < to - 1e-3f && b > from + 1e-3f)
+                {
+                    issues.Add(new BridgeIssue { Kind = BridgeIssueKind.NoRoomForPiers, At = (a + b) * 0.5f, Short = over, Over = ObstacleKind.Road });
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The piers under a bridge's ends in the air (#1765), where the road is drawn on from later or meets another: a pier
+        /// that would stand on a building or in the shipping channel, or on a road or railway with no room for one beside or
+        /// between its lanes, is an issue, and one is counted and priced as any other, once where two pieces meet. An end on the bank has its abutment, in the price of the deck.
+        /// </summary>
+        static void AddEnds(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, BridgeStructure structure, BridgeEnds ends,
+            BridgeRules rules, List<BridgeIssue> issues, IPierSites sites)
+        {
+            void End(float along, BridgeEnd stands)
+            {
+                float height = DeckAt(stations, along) - GroundAt(stations, along);
+                if (stands == BridgeEnd.Standing || !ViaductRamps.Aloft(height, 0f, rules)) return;
+                foreach (BridgeObstacle o in obstacles)
+                {
+                    // Water too narrow for boats may have a pier at the end of what is drawn so far.
+                    if (!o.NoPiers || o.Kind == ObstacleKind.Water || along <= o.From - rules.PierMargin || along >= o.To + rules.PierMargin) continue;
+                    if (sites != null && sites.At(along, out PlacedPier placed)) structure.Placed.Add(placed);
+                    else issues.Add(new BridgeIssue { Kind = BridgeIssueKind.EndOnObstacle, At = along, Over = o.Kind });
+                    break;
+                }
+
+                if (stands != BridgeEnd.New) return;
+                structure.PierMetres += height;
+                if (!WetAt(stations, along)) return;
+                structure.PiersInWater++;
+                structure.Cost += rules.WaterPierCost;
+            }
+
+            if (Math.Abs(structure.From - stations[0].Along) < 1e-3f) End(structure.From, ends.Start);
+            if (Math.Abs(structure.To - stations[stations.Count - 1].Along) < 1e-3f) End(structure.To, ends.End);
+        }
+
+        /// <summary>
+        /// What is wrong with a bridge that stands (#1765): the obstacles it is too low over, and those one of its piers stands on
+        /// (<see cref="BridgeIssueKind.EndOnObstacle"/>). For a change of what it carries or of what passes below.
+        /// </summary>
+        public static List<BridgeIssue> Recheck(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, BridgeDesign built, BridgeRules rules = null)
+        {
+            rules ??= BridgeRules.Current;
+            var all = new List<BridgeObstacle>(obstacles);
+            var check = new BridgeDesign();
+            check.Structures.AddRange(built.Structures);
+            CheckClearances(stations, all, check, rules);
+            foreach (BridgeStructure s in built.Structures)
+            {
+                foreach (float pier in s.Piers)
+                {
+                    if (s.Placed.Exists(p => Math.Abs(p.Along - pier) < 0.05f)) continue; // it stands where the street leaves room
+                    foreach (BridgeObstacle o in obstacles)
+                    {
+                        if (!o.NoPiers || pier <= o.From - rules.PierMargin + 0.05f || pier >= o.To + rules.PierMargin - 0.05f) continue;
+                        check.Issues.Add(new BridgeIssue { Kind = BridgeIssueKind.EndOnObstacle, At = pier, Over = o.Kind,
+                            Short = Math.Min(pier - o.From, o.To - pier) + rules.PierMargin });
+                    }
+                }
+            }
+
+            return check.Issues;
         }
 
         /// <summary>

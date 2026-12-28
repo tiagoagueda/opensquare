@@ -567,7 +567,11 @@ namespace OpenSquare.Presentation.Roads
                     }
                     else
                     {
+                        m_Builder.PlacedPiers.AddRange(RoadNetworkEditor.PlacedOf(em, entities[i], path));
+                        m_Builder.SkipStartPier = !BridgeSupports.OwnsEnd(em, entities[i], atStart: true);
+                        m_Builder.SkipEndPier = !BridgeSupports.OwnsEnd(em, entities[i], atStart: false);
                         m_Builder.AddBridges(path, spans, section.HalfWidth);
+                        m_Builder.ClearPiers();
                     }
                 }
 

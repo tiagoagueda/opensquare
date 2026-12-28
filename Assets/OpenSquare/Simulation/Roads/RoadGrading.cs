@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
 using Unity.Mathematics;
@@ -122,6 +123,44 @@ namespace OpenSquare.Simulation.Roads
             }
 
             return result;
+        }
+
+        /// <summary>Half the thickness of an abutment, metres (as <c>RoadMeshBuilder.AddAbutment</c> draws it).</summary>
+        public const float AbutmentHalf = 1.5f;
+
+        /// <summary>
+        /// A profile whose bank runs up to the back of each abutment (#1765). The step a bridge starts or ends in is a
+        /// structure's from end to end otherwise, and the ground would fall away a whole step (4 m) behind the wall. Points on
+        /// structures stay flagged; without any, the profile is given back as it is.
+        /// </summary>
+        public static void BankToAbutments(ref float3[] profile, ref bool[] onStructure, ref bool[] inTunnel)
+        {
+            if (onStructure == null || System.Array.IndexOf(onStructure, true) < 0 || System.Array.IndexOf(onStructure, false) < 0) return;
+            var points = new List<float3>(profile.Length + 4);
+            var structure = new List<bool>(profile.Length + 4);
+            List<bool> tunnel = inTunnel != null ? new List<bool>(profile.Length + 4) : null;
+            for (int k = 0; k < profile.Length; k++)
+            {
+                if (k > 0 && onStructure[k] != onStructure[k - 1])
+                {
+                    int wall = onStructure[k] ? k : k - 1, bank = onStructure[k] ? k - 1 : k;
+                    float step = math.distance(profile[wall].xz, profile[bank].xz);
+                    if (step > AbutmentHalf + 0.5f)
+                    {
+                        points.Add(math.lerp(profile[wall], profile[bank], AbutmentHalf / step));
+                        structure.Add(false);
+                        tunnel?.Add(inTunnel[bank]);
+                    }
+                }
+
+                points.Add(profile[k]);
+                structure.Add(onStructure[k]);
+                tunnel?.Add(inTunnel[k]);
+            }
+
+            profile = points.ToArray();
+            onStructure = structure.ToArray();
+            if (tunnel != null) inTunnel = tunnel.ToArray();
         }
 
         /// <summary>Steepest grade between neighbouring profile points, as a fraction.</summary>

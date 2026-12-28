@@ -454,6 +454,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            if (Roads.OtherLines.RoadRefusal(em, Roads.OtherLines.Of(type, track, bottom, top, tunnels)) is string road) return road; // #1765
             if (tunnels?.Problem != null) return tunnels.Problem;
             if (tunnels != null && LineCuttings.Refusal(em, track.Route(3f), tunnels, -1f, ClearHalfWidthM) is string low) return low;
             if (HeightRefusal(type, bottom, top, track) is string tall) return tall;

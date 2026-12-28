@@ -1513,7 +1513,9 @@ gives every road its kind's lamps ([ROADS.md](ROADS.md), "Automatic street lamps
 bridges = {
   viaduct_from = 6.0,        -- metres above the ground from which a road goes on a bridge
   path_clearance = 2.7,      -- clear metres over a path for walking and cycling under a bridge
+  path_max_grade = 0.0833,   -- the steepest such a path climbs on a bridge (1 in 12), steps left out
   min_span = 12, viaduct_spacing = 30, pier_margin = 2.0,   -- metres
+  portal_clear = 19, portal_height = 16,                    -- metres between a portal's legs; the highest deck on one
   building_clearance = 2.5, freeboard = 1.0,                -- metres over roofs and still water
   per_metre_high = 60,       -- EUR per square metre of deck for each metre of pier height
   water_pier = 900000,       -- EUR per pier standing in water
@@ -1542,6 +1544,12 @@ class's `min_clearance` holds then). Its default is the United Kingdom's: Nation
 Highways CD 195, table E/4.35, asks 2.7 m over a cycle track in an underbridge
 23 m long or more (2.4 m in a shorter one, 2.2 m at the very least); walkers alone
 need 2.6 m there (CD 143, table E/1.3).
+`path_max_grade` is the same manual's: National Highways CD 353 asks 1 in 20 of a
+footbridge's ramps, allows 1 in 15 and, in extreme difficulty, 1 in 12, and permits
+nothing steeper. On the ground a path keeps its class's `max_grade`.
+`portal_clear` and `portal_height` bound the portals that carry a bridge over
+the street it runs along: the Delhi Metro's stand 12 to 19 m clear and up to
+about 16 m high (Indian Concrete Journal, on the metro's viaducts).
 `navigation` replaces the whole list when given. How bridges use them is in
 [ROADS.md](ROADS.md), "Bridges".
 

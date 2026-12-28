@@ -469,6 +469,7 @@ namespace OpenSquare.Presentation.Tools
             Walls = false;
             s_Elevation = 0f;
             s_StartElevation = null;
+            s_StartLevel = null;
             s_BeforeTube = (RoadVerticalMode.FollowTerrain, 0f);
             Dig = null;
             Picked = default;
@@ -593,6 +594,7 @@ namespace OpenSquare.Presentation.Tools
             m_Mode = mode;
             m_PointCount = 0;
             s_StartElevation = null;
+            s_StartLevel = null;
             DropLowTraffic(); // the area drawn so far (#735)
             if (mode != Mode.Upgrade)
             {
@@ -642,6 +644,7 @@ namespace OpenSquare.Presentation.Tools
                 m_Mode = Mode.None;
                 m_PointCount = 0;
                 s_StartElevation = null;
+                s_StartLevel = null;
                 DropLowTraffic();
                 if (Picked.Has)
                 {
@@ -902,9 +905,13 @@ namespace OpenSquare.Presentation.Tools
             }
 
             m_RoundaboutPlan = null;
-            if (!SnapToDeckEnd(em, pointer, ground))   // a landmark deck's end first, at its height (#925, RoadTool.DeckEnds.cs)
+            if (SnapToDeckEnd(em, pointer, ground))   // a landmark deck's end first, at its height (#925, RoadTool.DeckEnds.cs)
             {
-                m_Hover = RoadNetworkEditor.SnapPoint(em, ground, out m_HoverSnapped);
+                s_EndLevel = m_Hover.y;
+            }
+            else
+            {
+                SnapToLevel(em, keyboard, ground);   // N steps through roads over each other (#1765, RoadTool.Levels.cs)
             }
 
             ApplyDrawAids(keyboard);   // Shift snaps the angle, Alt keeps it straight on (RoadTool.Aims.cs)
@@ -1008,9 +1015,9 @@ namespace OpenSquare.Presentation.Tools
 
             // Planning grades a corridor, so only plan again when something changed.
             uint version = RoadNetworkEditor.GetVersion(em);
-            RoadShape shape = Shape;
+            RoadShape shape = DrawnShape;
             bool same = m_Plan != null && m_PlannedMode == Vertical && m_PlannedVersion == version && m_PlannedDig == Dig && m_PlannedLayout == Layout && m_PlannedLines == Lines && m_PlannedOwnLines == BoreLines.Of(Section) &&
-                        m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.EndElevation == shape.EndElevation && m_PlannedShape.Walls == shape.Walls && m_PlannedShape.Tunnel.Same(shape.Tunnel) &&
+                        m_PlannedShape.Bridge == shape.Bridge && m_PlannedShape.StartElevation == shape.StartElevation && m_PlannedShape.EndElevation == shape.EndElevation && m_PlannedShape.Walls == shape.Walls && m_PlannedShape.StartLevel == shape.StartLevel && m_PlannedShape.EndLevel == shape.EndLevel && m_PlannedShape.Tunnel.Same(shape.Tunnel) &&
                         math.abs(m_PlannedHalfWidth - Section.HalfWidth) < 0.01f &&
                         math.distancesq(m_PlannedCurve.A, m_PreviewCurve.A) < 0.01f && math.distancesq(m_PlannedCurve.B, m_PreviewCurve.B) < 0.25f &&
                         math.distancesq(m_PlannedCurve.C, m_PreviewCurve.C) < 0.25f && math.distancesq(m_PlannedCurve.D, m_PreviewCurve.D) < 0.25f;
@@ -1041,6 +1048,7 @@ namespace OpenSquare.Presentation.Tools
                 case 0:
                     m_Start = m_Hover;
                     m_PointCount = 1;
+                    StartAtLevel();
                     s_StartElevation = s_Elevation;   // the start keeps this height whatever is set afterwards (#1748)
                     BeginDirection();
                     World startWorld = World.DefaultGameObjectInjectionWorld;
@@ -1070,13 +1078,14 @@ namespace OpenSquare.Presentation.Tools
                     }
                     else
                     {
-                        CommandQueue.Enqueue(new BuildRoadCommand(m_PreviewCurve, BuildSection, Vertical, Dig, Layout, Shape));
+                        CommandQueue.Enqueue(new BuildRoadCommand(m_PreviewCurve, BuildSection, Vertical, Dig, Layout, DrawnShape));
                         LaneControlDraft.SendFor(m_PreviewCurve, Section, BuildSection); // #926: its reversible lanes or turns, set in the lane editor
                         SendSwitchChoice(m_PreviewCurve); // #1147: the switch size chosen in the tool, on the junction it branches at
                     }
 
                     // Keep drawing from where this road ended.
                     ChainDirection();
+                    ChainLevel(m_Plan);
                     m_StartAtDeck = false;
                     m_Start = m_Hover;
                     m_PointCount = 1;
@@ -1192,8 +1201,15 @@ namespace OpenSquare.Presentation.Tools
                     var points = new float3[to - from];
                     m_Plan.Profile.CopyTo(from, points, 0, points.Length);
                     var spans = new System.Collections.Generic.List<BridgeSpan>();
-                    foreach (BridgeStructure structure in m_Plan.Bridges[piece].Structures) spans.AddRange(structure.Spans);
+                    foreach (BridgeStructure structure in m_Plan.Bridges[piece].Structures)
+                    {
+                        spans.AddRange(structure.Spans);
+                        m_Builder.PlacedPiers.AddRange(structure.Placed);
+                    }
+
+                    m_Builder.SkipStartPier = piece > 0; // the piece before it draws the pier they share
                     m_Builder.AddBridges(new BridgePath(points), spans, Section.HalfWidth, RoadMeshBuilder.MarkingSubMesh, RoadMeshBuilder.MarkingSubMesh);
+                    m_Builder.ClearPiers();
                 }
 
                 material = m_PreviewValid ? m_ValidMaterial : m_InvalidMaterial;
@@ -1213,6 +1229,7 @@ namespace OpenSquare.Presentation.Tools
             if (m_Mode != Mode.Bulldoze && m_Mode != Mode.Upgrade && m_Mode != Mode.Junction && m_Mode != Mode.Roundabout)
             {
                 m_Builder.AddDisc(m_Hover, m_HoverSnapped ? 3f : 2f, PreviewY + 0.02f);
+                if (m_Mode is Mode.StraightRoad or Mode.CurvedRoad) AddLevelRings();
                 if (m_PointCount == 2)
                 {
                     m_Builder.AddDisc(m_Control, 1.2f, PreviewY + 0.02f);
@@ -1449,6 +1466,10 @@ namespace OpenSquare.Presentation.Tools
                 // TRANSLATORS: A text in the road tool. {0} is the bridge name; {1} is the display
                 mode += " " + Translations.T("{0} ({1} to change).", BridgeName(Bridge), KeyInput.Display(KeyIds.RoadBridge));
             }
+
+            if (LevelLine() is string levels) mode += " " + levels;
+            // TRANSLATORS: shown while a bridge is drawn over a river whose ships need more height than its ends have
+            if (m_PointCount > 0 && m_Plan is { Crest: true }) mode += " " + Translations.T("It climbs over the shipping channel and comes down again.");
 
             if (SwitchKind != null)
             {
@@ -1718,6 +1739,6 @@ namespace OpenSquare.Presentation.Tools
         }
 
         /// <summary>Why the plan cannot be built: the sentence a refused build command gives too (#1181), with the bridge key's hint.</summary>
-        static string Problem(RoadPlan plan) => RoadPlanText.Why(plan, BuildSection, KeyInput.Display(KeyIds.RoadBridge));
+        static string Problem(RoadPlan plan) => RoadPlanText.Why(plan, BuildSection, KeyInput.Display(KeyIds.RoadBridge), KeyInput.Display(KeyIds.RoadVertical));
     }
 }

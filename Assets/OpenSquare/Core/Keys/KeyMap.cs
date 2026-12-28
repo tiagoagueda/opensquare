@@ -65,6 +65,9 @@ namespace OpenSquare.Core.Keys
         /// <summary>The track tool's switch size where a railway drawn branches off track (#1147).</summary>
         public const string RoadSwitch = "road.switch";
 
+        /// <summary>The next of the roads lying over each other under the cursor, for the end of a new one (#1765).</summary>
+        public const string RoadLevel = "road.level";
+
         // Terrain tools
         public const string TerrainRaise = "terrain.raise", TerrainLower = "terrain.lower", TerrainFlatten = "terrain.flatten",
             TerrainSmooth = "terrain.smooth", TerrainRestore = "terrain.restore", ScenarioEditor = "terrain.scenarioEditor";
@@ -218,6 +221,8 @@ namespace OpenSquare.Core.Keys
             // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.RoadLayout, Translations.Mark("Tunnel layout"), R, "M", shift: true);
             Add(KeyIds.RoadSwitch, Translations.Mark("Size of the switches where a railway branches off"), R, "X");
+            // TRANSLATORS: a key of the road tool, used where bridges and roads lie over each other
+            Add(KeyIds.RoadLevel, Translations.Mark("Next level to join, where roads lie over each other"), R, "N");
 
             string E = KeyContexts.Terrain;
             Add(KeyIds.TerrainRaise, Translations.Mark("Raise the ground"), E, "Digit4");

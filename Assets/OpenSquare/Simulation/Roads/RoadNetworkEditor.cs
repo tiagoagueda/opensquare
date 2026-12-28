@@ -567,9 +567,9 @@ namespace OpenSquare.Simulation.Roads
             ImportPhases.Stop("plan: section, curve, map edge", phase);
             phase = ImportPhases.Start();
             Entity startNode = PeekEndpoint(em, curve.A, out float3 start, out bool startFree, EndElevation(mode, shape.StartElevation), drawn.x,
-                out Entity startSplit, out float startSplitT);
+                out Entity startSplit, out float startSplitT, shape.StartLevel);
             Entity endNode = PeekEndpoint(em, curve.D, out float3 end, out bool endFree, EndElevation(mode, shape.EndElevation), drawn.y,
-                out Entity endSplit, out float endSplitT);
+                out Entity endSplit, out float endSplitT, shape.EndLevel);
 
             // A new end at a drawn platform (#1388, A7): no switch or junction on its stretch, nor within a switch's length of it.
             if (PlatformEndRefusal(em, startNode, startFree, startSplit, startSplitT) is string atStart)
@@ -664,6 +664,9 @@ namespace OpenSquare.Simulation.Roads
             var stops = new List<(float t, float height)> { (0f, start.y), (1f, end.y) };
             var crossings = CollectCrossings(em, curve, curve.Length(), startNode, endNode);
             PlanUnderpass(em, plan, curve, section, mode, crossings);   // a path dips under the streets it meets (#1679)
+            TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
+            plan.Water = Bridged(mode) ? CrossingOf(em, map, curve, startNode, startSplit, endNode, endSplit) : null; // #1765
+            PlanCrest(plan, map, curve, section, mode);
             foreach (var crossing in crossings)
             {
                 (float startY, float endY) = UnderpassEnds(plan, crossing.tOnRoad, start.y, end.y);
@@ -675,7 +678,8 @@ namespace OpenSquare.Simulation.Roads
                         break;
                     case CrossingKind.Junction when (Stations.PlatformGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment) ??
                                                      Freight.FreightGuard.SplitRefusal(em, crossing.segment, crossing.tOnSegment) ??
-                                                     UndergroundTunnels.DeckSplitRefusal(em, crossing.segment)) is string platform: // #1363: or on a loading place
+                                                     UndergroundTunnels.DeckSplitRefusal(em, crossing.segment) ??
+                                                     BridgeSplitRefusal(em, crossing.segment, crossing.tOnSegment)) is string platform: // #1363: or on a loading place
                         // A junction or a level crossing on a drawn platform's stretch (#1388, A7).
                         plan.Issue = RoadPlan.Problem.Platform;
                         plan.PlatformReason = platform;
@@ -722,7 +726,6 @@ namespace OpenSquare.Simulation.Roads
             stops.Sort((x, y) => x.t.CompareTo(y.t));
             ImportPhases.Stop("plan: crossings", phase);
             phase = ImportPhases.Start();
-            TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             bool tunnels = map != null && mode.Tunnels();
             List<UndergroundVolume> underground = null;
             if (tunnels && Indexed(em))
@@ -735,6 +738,13 @@ namespace OpenSquare.Simulation.Roads
             else if (tunnels)
             {
                 underground = UndergroundIndex.Collect(em);
+            }
+
+            if (plan.Crest)
+            {
+                stops.AddRange(plan.Underpass);
+                plan.Breaks.AddRange(plan.Underpass);
+                stops.Sort((x, y) => x.t.CompareTo(y.t));
             }
 
             if (tunnels)
@@ -774,6 +784,7 @@ namespace OpenSquare.Simulation.Roads
 
             // A tunnel runs on through a dive's bends: the pieces between junctions are assessed together.
             var group = new TunnelDives.Group();
+            s_Crossing = plan.Water; // for the bridge of each piece (#1765)
             for (int i = 1; i < stops.Count; i++)
             {
                 if (stops[i].t - stops[i - 1].t < 1e-4f)
@@ -785,7 +796,7 @@ namespace OpenSquare.Simulation.Roads
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
                 bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section, dig, shape.Tunnel.Form, UndergroundTunnels.OverheadOf(section, shape.Tunnel)) : new bool[profile.Length];
                 bool[] structure = map != null && Bridged(mode)
-                    ? PlanBridges(em, map, piece, profile, section, plan, tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
+                    ? PlanBridges(em, map, piece, profile, section, plan, PlanEnds(em, stops, i, crossings, startNode, startSplit, startSplitT, endNode, endSplit, endSplitT), tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
                     : new bool[profile.Length];
                 if (tunnels)
                 {
@@ -824,12 +835,15 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 bool[] graded = mode == RoadVerticalMode.FollowTerrain ? null : structure;
-                TerraformResult earth = RoadGrading.GradeOutsideTunnels(map, profile, graded, tunnel, section.HalfWidth, context, apply: false, walls: plan.Shape.Walls);
+                float3[] bed = profile;
+                bool[] dug = tunnel;
+                RoadGrading.BankToAbutments(ref bed, ref graded, ref dug); // #1765
+                TerraformResult earth = RoadGrading.GradeOutsideTunnels(map, bed, graded, dug, section.HalfWidth, context, apply: false, walls: plan.Shape.Walls);
 
                 // Retaining walls instead of slopes (issue #571): priced with the road's structures.
                 if (plan.Shape.Walls)
                 {
-                    plan.Structures += new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, profile, graded, tunnel, section.HalfWidth, context, 0, apply: false) / 100.0 };
+                    plan.Structures += new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, bed, graded, dug, section.HalfWidth, context, 0, apply: false) / 100.0 };
                 }
 
                 plan.Earthworks.Volume += earth.Volume;
@@ -840,6 +854,8 @@ namespace OpenSquare.Simulation.Roads
                     ? Priced(plan.Bridges[plan.Bridges.Count - 1], context)
                     : RoadGrading.Structures(map, profile, structure, section.HalfWidth * 2f, context);
             }
+
+            s_Crossing = null;
 
             // A last piece too short to plan leaves its group unassessed.
             group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel);
@@ -874,6 +890,8 @@ namespace OpenSquare.Simulation.Roads
                 else if (!s_ImportOverLimit && !IgnoreDesignRules) plan.Issue = RoadPlan.Problem.TooSteep;
             }
 
+            CheckPathOnBridge(plan, section); // #1765
+
             // How long it would have to be to climb from end to end within the limit (a ramp off a viaduct, #164).
             if (plan.Issue == RoadPlan.Problem.TooSteep)
             {
@@ -891,6 +909,17 @@ namespace OpenSquare.Simulation.Roads
             if (plan.Valid)
             {
                 CheckUnderLandmarks(em, plan, section.HalfWidth, SectionClearance.Over(section));
+            }
+
+            // Under the bridges built with the road tools, all along it and over its whole width (#1765).
+            if (plan.Valid)
+            {
+                CheckUnderBridges(em, plan, section);
+            }
+
+            if (plan.Valid)
+            {
+                CheckOtherLines(em, plan, section, mode); // monorails, funiculars, cable cars (#1765)
             }
 
             // On the ground not over what an airport uses (issue #1703).
@@ -1272,21 +1301,21 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>As the other, and the segment an end on a segment's middle would split, and where (#1388); null when it splits none.</summary>
         static Entity PeekEndpoint(EntityManager em, float3 p, out float3 position, out bool free, float elevation, float drawnHeight,
-            out Entity splits, out float splitT)
+            out Entity splits, out float splitT, float? chosen = null)
         {
             free = false;
             splits = Entity.Null;
             splitT = 0f;
             // The same choice as ResolveEndpoint: a landmark deck's middle overhead is not joined (#591).
             float level = OnGround(p).y + elevation;
-            Entity node = FindJoinableNode(em, new float3(p.x, drawnHeight, p.z), s_EndpointSnap, level);
+            Entity node = FindJoinableNode(em, new float3(p.x, drawnHeight, p.z), s_EndpointSnap, level, chosen);
             if (node != Entity.Null)
             {
                 position = Position(em, node);
                 return node;
             }
 
-            Entity segment = FindJoinableSegment(em, p, s_EndpointSnap, level, out float t);
+            Entity segment = FindJoinableSegment(em, p, s_EndpointSnap, level, out float t, chosen);
             if (segment != Entity.Null)
             {
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
@@ -1322,7 +1351,7 @@ namespace OpenSquare.Simulation.Roads
         {
             if (free) return null;
             if (node != Entity.Null) return Stations.PlatformGuard.NodeRefusal(em, node) ?? Freight.FreightGuard.NodeRefusal(em, node) ?? UndergroundTunnels.DeckNodeRefusal(em, node);
-            return splits != Entity.Null ? Stations.PlatformGuard.SplitRefusal(em, splits, splitT) ?? Freight.FreightGuard.SplitRefusal(em, splits, splitT) ?? UndergroundTunnels.DeckSplitRefusal(em, splits) : null;
+            return splits != Entity.Null ? Stations.PlatformGuard.SplitRefusal(em, splits, splitT) ?? Freight.FreightGuard.SplitRefusal(em, splits, splitT) ?? UndergroundTunnels.DeckSplitRefusal(em, splits) ?? BridgeSplitRefusal(em, splits, splitT) : null;
         }
 
         static bool InsideMap(in Bezier3 curve)
@@ -1388,8 +1417,8 @@ namespace OpenSquare.Simulation.Roads
             GetOrCreateNetwork(em);
             var touched = new HashSet<Entity>();
 
-            Entity startNode = ResolveEndpoint(em, curve.A, touched, EndElevation(mode, shape.StartElevation), drawn.x);
-            Entity endNode = ResolveEndpoint(em, curve.D, touched, EndElevation(mode, shape.EndElevation), drawn.y);
+            Entity startNode = ResolveEndpoint(em, curve.A, touched, EndElevation(mode, shape.StartElevation), drawn.x, shape.StartLevel);
+            Entity endNode = ResolveEndpoint(em, curve.D, touched, EndElevation(mode, shape.EndElevation), drawn.y, shape.EndLevel);
             if (startNode == endNode)
             {
                 Commit(em, touched);
@@ -1465,6 +1494,7 @@ namespace OpenSquare.Simulation.Roads
             List<Entity> worksSegments = takesTime ? new List<Entity>() : null;
 
             int created = 0;
+            s_Crossing = checkedPlan.Water; // each piece's bridge is designed as planned (#1765)
             List<(Entity, float, float)> bySides = SidesMatter ? new List<(Entity, float, float)>() : null;   // #1729
             for (int i = 1; i < stops.Count; i++)
             {
@@ -1548,6 +1578,7 @@ namespace OpenSquare.Simulation.Roads
                 bySides?.Add((segment, t0, t1));
             }
 
+            s_Crossing = null;
             if (worksSegments != null && worksSegments.Count > 0)
             {
                 // Built over the days its works take, closed to traffic meanwhile (RoadWorksSystem); tunnels have their own.
@@ -1598,7 +1629,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Track under a drawn platform changes only as the platform allows (#1388, A8, X2); and none grows over an airport (#1703).
-            if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section) ?? AirportWideningRefusal(em, segment, section)) != null)
+            if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section) ?? AirportWideningRefusal(em, segment, section) ?? BridgeSectionRefusal(em, segment, section)) != null)
             {
                 return false;
             }
@@ -1677,7 +1708,7 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
-            if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section) ?? AirportWideningRefusal(em, segment, section)) != null)
+            if ((Stations.PlatformGuard.SectionRefusal(em, segment, section) ?? Freight.FreightGuard.SectionRefusal(em, segment, section) ?? AirportWideningRefusal(em, segment, section) ?? BridgeSectionRefusal(em, segment, section)) != null)
             {
                 return false;   // #1388: as SetCrossSection refuses it
             }
@@ -1901,6 +1932,7 @@ namespace OpenSquare.Simulation.Roads
                     structures += price;
                 }
 
+                RoadGrading.BankToAbutments(ref profile, ref structure, ref tunnel); // #1765
                 if (walls)
                 {
                     structures += apply
@@ -2067,7 +2099,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // No toll or crossing put on a drawn platform's stretch (#1388, A7).
-            if ((Stations.PlatformGuard.SplitRefusal(em, segment, t) ?? Freight.FreightGuard.SplitRefusal(em, segment, t) ?? UndergroundTunnels.DeckSplitRefusal(em, segment)) != null)
+            if ((Stations.PlatformGuard.SplitRefusal(em, segment, t) ?? Freight.FreightGuard.SplitRefusal(em, segment, t) ?? UndergroundTunnels.DeckSplitRefusal(em, segment) ?? BridgeSplitRefusal(em, segment, t)) != null)
             {
                 return Entity.Null;
             }
@@ -2176,17 +2208,17 @@ namespace OpenSquare.Simulation.Roads
 
         static float3 Position(EntityManager em, Entity node) => em.GetComponentData<RoadNode>(node).Position;
 
-        static Entity ResolveEndpoint(EntityManager em, float3 p, HashSet<Entity> touched, float elevation = 0f, float drawnHeight = 0f)
+        static Entity ResolveEndpoint(EntityManager em, float3 p, HashSet<Entity> touched, float elevation = 0f, float drawnHeight = 0f, float? chosen = null)
         {
             // The level the new end stands at: a landmark's deck is joined there only at that level (#591).
             float level = OnGround(p).y + elevation;
-            Entity node = FindJoinableNode(em, new float3(p.x, drawnHeight, p.z), s_EndpointSnap, level);
+            Entity node = FindJoinableNode(em, new float3(p.x, drawnHeight, p.z), s_EndpointSnap, level, chosen);
             if (node != Entity.Null)
             {
                 return node;
             }
 
-            Entity segment = FindJoinableSegment(em, p, s_EndpointSnap, level, out float t);
+            Entity segment = FindJoinableSegment(em, p, s_EndpointSnap, level, out float t, chosen);
             if (segment != Entity.Null)
             {
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
@@ -2423,6 +2455,7 @@ namespace OpenSquare.Simulation.Roads
             RoadBuilt built = dated ? em.GetComponentData<RoadBuilt>(segment) : default;
 
             List<RoadBridgeSpan> bridges = ReadBridgeSpans(em, segment);
+            List<RoadBridgePier> bridgePiers = ReadBridgePiers(em, segment);
             List<Stations.StationEditor.Taken> platforms = Stations.StationEditor.TakeFrom(em, segment);   // #1388: they go to the pieces
             Freight.FreightTaken freight = Freight.FreightEditor.TakeFrom(em, segment);   // #1363: so do its freight role and loading places
             List<Transport.TransportEditor.TakenStreetStop> streetStops = Transport.TransportEditor.TakeStreetStops(em, segment);   // #1401: drawn street stops too
@@ -2460,6 +2493,8 @@ namespace OpenSquare.Simulation.Roads
                 SplitRoadWalls(em, oldId, leftSegment, rightSegment);
             }
             SplitBridges(em, bridges, t, leftSegment, rightSegment);
+            CopyPiers(em, bridgePiers, 0f, t, leftSegment);
+            CopyPiers(em, bridgePiers, t, 1f, rightSegment);
             if (platforms.Count > 0)
             {
                 // Drawn platforms (#1388): their stretches move onto the pieces, as bridge spans do.
