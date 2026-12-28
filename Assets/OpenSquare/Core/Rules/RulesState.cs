@@ -47,6 +47,15 @@ namespace OpenSquare.Core.Rules
         public bool PlayingOn;
     }
 
+    /// <summary>A power link of the scenario's (<see cref="ScenarioPowerLink"/>, issue #1414) that has opened: it does so once.</summary>
+    [InternalBufferCapacity(0)]
+    public struct OpenedPowerLink : IBufferElementData
+    {
+        /// <summary><see cref="ScenarioPowerLink.Id"/>.</summary>
+        public FixedString64Bytes Id;
+        public long CalendarMs;
+    }
+
     /// <summary>A feature the scenario locked at the start ("service.police", "transport.metro").</summary>
     [InternalBufferCapacity(0)]
     public struct LockedFeature : IBufferElementData
@@ -99,7 +108,7 @@ namespace OpenSquare.Core.Rules
                 return entity;
             }
 
-            entity = em.CreateEntity(typeof(RulesState), typeof(LockedFeature), typeof(UnlockedFeature), typeof(ObjectiveResult), typeof(TaxRateSetting), typeof(ScenarioLoser));
+            entity = em.CreateEntity(typeof(RulesState), typeof(LockedFeature), typeof(UnlockedFeature), typeof(ObjectiveResult), typeof(TaxRateSetting), typeof(ScenarioLoser), typeof(OpenedPowerLink));
             em.SetName(entity, "RulesState");
             return entity;
         }
@@ -110,6 +119,23 @@ namespace OpenSquare.Core.Rules
         /// <summary>The players who lost with their company while the scenario goes on, to change; added when the singleton has no list yet.</summary>
         public static DynamicBuffer<ScenarioLoser> Losers(EntityManager em, Entity rules) =>
             em.HasBuffer<ScenarioLoser>(rules) ? em.GetBuffer<ScenarioLoser>(rules) : em.AddBuffer<ScenarioLoser>(rules);
+
+        /// <summary>The scenario's power links that have opened, to change; added when the singleton has no list yet.</summary>
+        public static DynamicBuffer<OpenedPowerLink> PowerLinks(EntityManager em, Entity rules) =>
+            em.HasBuffer<OpenedPowerLink>(rules) ? em.GetBuffer<OpenedPowerLink>(rules) : em.AddBuffer<OpenedPowerLink>(rules);
+
+        /// <summary>Whether the scenario's power link <paramref name="id"/> has opened.</summary>
+        public static bool HasOpened(EntityManager em, string id)
+        {
+            if (!TryGet(em, out Entity e) || !em.HasBuffer<OpenedPowerLink>(e)) return false;
+            var key = new FixedString64Bytes(id);
+            foreach (OpenedPowerLink l in em.GetBuffer<OpenedPowerLink>(e, true))
+            {
+                if (l.Id == key) return true;
+            }
+
+            return false;
+        }
 
         /// <summary>Whether <paramref name="player"/> lost with their company while the scenario went on for the others.</summary>
         public static bool TryGetLoser(EntityManager em, int player, out ScenarioLoser loser)

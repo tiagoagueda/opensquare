@@ -251,6 +251,32 @@ namespace OpenSquare.Tests
             Assert.That(Map.HeightAt(new float2(2.5f, 0f)), Is.EqualTo(20f).Within(0.8f), "cut open again");
         }
 
+        [Test]
+        public void ACompanysTunnelStaysItsOwnWhenItsMouthMoves()
+        {
+            OpenHillside();
+            Build(Preset("double-track railway"), MouthApproach.Cutting);
+            var rules = new TunnelRules();
+            void Give(Entity e) => OpenSquare.Simulation.Transport.InfrastructureOwners.Give(Em, e, "shuttle");
+            foreach (Entity e in TunnelOperationsSystem.TunnelOf(Em, AtMouth(out _)).Segments) Give(e);
+
+            RoadNetworkEditor.ChangeMouth(Em, RoadNetworkEditor.PlanMouthChange(Em, AtMouth(out _), false, MouthApproach.Straight, rules), rules);
+            OnlyTheTunnelIsOwned("made longer");
+            RoadNetworkEditor.ChangeMouth(Em, RoadNetworkEditor.PlanMouthChange(Em, AtMouth(out _), false, MouthApproach.Cutting, rules), rules);
+            OnlyTheTunnelIsOwned("made shorter");
+
+            void OnlyTheTunnelIsOwned(string when)
+            {
+                using EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment));
+                using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
+                foreach (Entity e in all)
+                {
+                    string owner = OpenSquare.Simulation.Transport.InfrastructureOwners.OwnerOf(Em, e);
+                    Assert.That(owner, Is.EqualTo(Em.HasComponent<RoadTunnel>(e) ? "shuttle" : null), when);
+                }
+            }
+        }
+
         // ---- what the works on a mouth touch ---------------------------------------
 
         TunnelMouthChange Turn(Entity e, MouthApproach asked) => RoadNetworkEditor.PlanMouthChange(Em, e, false, asked, TunnelRules.Current);

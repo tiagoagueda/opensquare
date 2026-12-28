@@ -1386,7 +1386,12 @@ Other voltages and sizes are left out: no source gives all their figures.
 - **In a tunnel** the cable is one of the tunnel's lines
   ([TUNNELS.md](../TUNNELS.md#services-utility-lines-through-the-tunnel)):
   beside the trains, one link a bore. It is the tunnel's, which pays its
-  upkeep; the stations decide whose the link is.
+  upkeep; the stations decide whose the link is. In a tunnel that belongs to
+  a company only that company orders and pays it (`TunnelOwner`).
+- **Opened by a scenario** (issue #1414, `PowerLinkOpening`): a scenario's
+  `power_links` ([RULESETS.md](../RULESETS.md)) opens a whole link on a date,
+  through a tunnel, at no cost. What it builds is as if drawn: the owner pays
+  its upkeep and gets what it earns from the next month on.
 - **Single points of failure.** A link counts as one element: a district
   that hangs on it alone is told so.
 

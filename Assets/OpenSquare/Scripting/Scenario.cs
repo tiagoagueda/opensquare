@@ -306,7 +306,10 @@ namespace OpenSquare.Scripting
         /// <summary>When no ferry sails (<c>ferry_stoppages</c>, issue #1414), in date order.</summary>
         public IReadOnlyList<FerryStoppage> FerryStoppages { get; private set; } = Array.Empty<FerryStoppage>();
 
-        /// <summary>The keys of <see cref="ExtraRules"/> to <see cref="FerryStoppages"/> as Lua text: the editor cannot show them, and writes them back as they were.</summary>
+        /// <summary>The power links that open by themselves (<c>power_links</c>, issue #1414), in the file's order.</summary>
+        public IReadOnlyList<ScenarioPowerLink> PowerLinks { get; private set; } = Array.Empty<ScenarioPowerLink>();
+
+        /// <summary>The keys of <see cref="ExtraRules"/> to <see cref="PowerLinks"/> as Lua text: the editor cannot show them, and writes them back as they were.</summary>
         string m_Extra = string.Empty;
 
         /// <summary>Every key a scenario file may have.</summary>
@@ -314,11 +317,11 @@ namespace OpenSquare.Scripting
         {
             "id", "name", "description", "ruleset", "continue_with", "map", "city", "picture", "region", "challenges", "start", "pace",
             "construction_speed", "unlocks", "objectives", Core.Assets.AssetDateOverrides.ManifestTable, "on_new_day", "on_new_month", "on_new_year",
-            "rules", "neighbours", "seat", "lose_on_insolvency", "ferry_stoppages",
+            "rules", "neighbours", "seat", "lose_on_insolvency", "ferry_stoppages", "power_links",
         };
 
         /// <summary>Those the scenario editor cannot show (<see cref="m_Extra"/>), as it writes them.</summary>
-        static readonly string[] s_ExtraKeys = { "rules", "neighbours", "seat", "lose_on_insolvency", "ferry_stoppages" };
+        static readonly string[] s_ExtraKeys = { "rules", "neighbours", "seat", "lose_on_insolvency", "ferry_stoppages", "power_links" };
 
         /// <summary>Features locked when the scenario starts.</summary>
         public IReadOnlyList<string> LockedFeatures => Unlocks.Select(u => u.Feature).ToList();
@@ -634,13 +637,56 @@ namespace OpenSquare.Scripting
             stoppages.Sort((a, b) => a.FromMs.CompareTo(b.FromMs));
             s.FerryStoppages = stoppages;
 
+            var links = new List<ScenarioPowerLink>();
+            foreach (LuaTableReader t in reader.List("power_links")) links.Add(ReadPowerLink(t));
+            problem = ScenarioPowerLink.Problem(links);
+            if (problem != null) throw reader.Error($"power_links: {problem}");
+            s.PowerLinks = links;
+
             s.m_Extra = ScenarioLuaWriter.Fields(s_ExtraKeys.Where(reader.Has).Select(k => (k, LuaData.ToTree(reader.Raw(k), $"{reader.Where}: {k}"))));
+        }
+
+        static ScenarioPowerLink ReadPowerLink(LuaTableReader t)
+        {
+            t.RejectUnknown("id", "on", "company", "tunnel", "stations");
+            LuaTableReader on = t.Table("on") ?? throw t.Error("'on' must be a date: { year = 2022, month = 5, day = 25 }");
+            on.RejectUnknown("year", "month", "day");
+            LuaTableReader tunnel = t.Table("tunnel") ?? throw t.Error("'tunnel' must be a place over it: { x = 0, z = 0 }");
+            tunnel.RejectUnknown("x", "z");
+            var stations = new List<ScenarioPowerStation>();
+            foreach (LuaTableReader s in t.List("stations"))
+            {
+                s.RejectUnknown("x", "z", "turn", "type", "cable", "grid");
+                float turn = s.Has("turn") ? s.Fixed("turn", 10, 0, 0, 3600) / 10f : ScenarioPowerStation.FacingItsCable;
+                stations.Add(new ScenarioPowerStation(ReadPlace(s), turn, s.String("type", null), ReadPlaces(s, "cable"), ReadPlaces(s, "grid")));
+            }
+
+            return new ScenarioPowerLink(t.String("id"), ScenarioDay.FromMilliseconds(ReadDate(on)), t.String("company", null), ReadPlace(tunnel), stations.ToArray());
+        }
+
+        static ScenarioPlace[] ReadPlaces(LuaTableReader t, string key)
+        {
+            var places = new List<ScenarioPlace>();
+            foreach (LuaTableReader p in t.List(key))
+            {
+                p.RejectUnknown("x", "z");
+                places.Add(ReadPlace(p));
+            }
+
+            return places.ToArray();
+        }
+
+        /// <summary>A table's <c>x</c> and <c>z</c>, metres to the tenth.</summary>
+        static ScenarioPlace ReadPlace(LuaTableReader t)
+        {
+            if (!t.Has("x") || !t.Has("z")) throw t.Error("a place has 'x' and 'z', in metres");
+            return new ScenarioPlace(t.Fixed("x", 10, 0, -10_000_000, 10_000_000) / 10f, t.Fixed("z", 10, 0, -10_000_000, 10_000_000) / 10f);
         }
 
         /// <summary>
         /// Checks what the scenario's keys say against its ruleset, <paramref name="ruleset"/>, putting its own rules
         /// in force there: its company fits, the seat is a playable office, the company that must not fail
-        /// exists and is not the town's, and every neighbour's ruleset can be read. Throws <see cref="ScriptException"/>.
+        /// exists and is not the town's, its power links' companies exist, and every neighbour's ruleset can be read. Throws <see cref="ScriptException"/>.
         /// </summary>
         public void ApplyTo(Ruleset ruleset, IEnumerable<ModPackage> packages, in SimClock clock)
         {
@@ -658,6 +704,12 @@ namespace OpenSquare.Scripting
                 }
             }
 
+            foreach (ScenarioPowerLink link in PowerLinks)
+            {
+                if (link.Company != null && ruleset.Governance.OwnerOf(Core.Politics.Owners.PowerLink(link.Company)) == null)
+                    throw new ScriptException($"{where}: 'power_links': no organisation of its government owns '{Core.Politics.Owners.PowerLink(link.Company)}'");
+            }
+
             foreach (string id in Neighbours.Select(n => n.RulesetId).Distinct())
             {
                 Ruleset own = NeighbourRules.Load(packages, id, clock)
@@ -667,7 +719,7 @@ namespace OpenSquare.Scripting
         }
 
         /// <summary>Whether <see cref="ApplyTo"/> has anything to do or check.</summary>
-        internal bool HasOwnRules => ExtraRules != null || Seat != null || LoseOnInsolvency != null || Neighbours.Count > 0;
+        internal bool HasOwnRules => ExtraRules != null || Seat != null || LoseOnInsolvency != null || Neighbours.Count > 0 || PowerLinks.Count > 0;
 
         /// <summary>The longest name <c>neighbours</c> gives a town.</summary>
         public const int MaxTownName = 100;

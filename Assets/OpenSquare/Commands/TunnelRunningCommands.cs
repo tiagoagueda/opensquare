@@ -126,10 +126,10 @@ namespace OpenSquare.Commands
 
     /// <summary>
     /// Changes how the road or railway comes to the entrance of a finished tunnel nearest a point (#1763): in a cutting, or straight
-    /// into the hillside; <see cref="MouthApproach.Auto"/> for what the game picks for the ground. Paid now by the owner; traffic
-    /// runs on, and the tunnel is longer or shorter when the works end.
+    /// into the hillside; <see cref="MouthApproach.Auto"/> for what the game picks for the ground. Paid now by the owner, a company
+    /// in its own tunnel (<see cref="TunnelOwner"/>); traffic runs on, and the tunnel is longer or shorter when the works end.
     /// </summary>
-    public sealed class SetTunnelMouthCommand : ISimCommand, IWorldGovernedCommand
+    public sealed class SetTunnelMouthCommand : ISimCommand, IWorldGovernedCommand, IOwnedCommand, IIssuedCommand
     {
         public readonly float3 Point;
         public readonly MouthApproach Approach;
@@ -139,13 +139,22 @@ namespace OpenSquare.Commands
         /// <summary>Why the command did nothing, in English for the UI to translate; null when applied.</summary>
         public string Refusal { get; private set; }
 
+        /// <summary>Who ordered it: only its company's team does in a company's tunnel (<see cref="TunnelOwner"/>).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public SetTunnelMouthCommand(float3 point, MouthApproach approach)
         {
             Point = point;
             Approach = approach <= MouthApproach.Straight ? approach : MouthApproach.Auto;
         }
 
-        public string PermissionIn(EntityManager em) => RoadCharges.PermissionAt(em, Point, TunnelCommandRules.Radius, Permissions.RoadsBuild);
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Infrastructure(em, SegmentIn(em));
+
+        public string PermissionIn(EntityManager em) => TunnelOwner.PermissionOn(em, SegmentIn(em), RoadCharges.PermissionAt(em, Point, TunnelCommandRules.Radius, Permissions.RoadsBuild));
+
+        /// <summary>The piece of tunnel behind the entrance.</summary>
+        Entity SegmentIn(EntityManager em) =>
+            TunnelOperationsSystem.FindEntrance(em, Point, TunnelCommandRules.Radius, TunnelRules.Current, out TunnelOperationsSystem.Entrance e) ? e.Segment : Entity.Null;
 
         public void Apply(EntityManager em, ulong tick)
         {
@@ -157,18 +166,16 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            TunnelOwner owner = TunnelOwner.Of(em, entrance.Segment);
+            Refusal = owner.Refusal(Issuer);
+            if (Refusal != null) return;
             TunnelMouthChange change = RoadNetworkEditor.PlanMouthChange(em, entrance.Segment, entrance.AtEnd, Approach, rules);
             Refusal = change.Problem;
             if (Refusal != null) return;
-            CrossSection section = SegmentCrossSection.Read(em, entrance.Segment);
-            TransportOwner owner = RoadCosts.OwnerOf(section);
-            if (!RoadCharges.CanAfford(owner, change.Cents))
-            {
-                Refusal = Translations.Mark("The city cannot pay for that.");
-                return;
-            }
+            Refusal = owner.CannotPay(change.Cents);
+            if (Refusal != null) return;
 
-            RoadCharges.Pay(owner, change.Cents, section, RoadCharges.SiteAt(entrance.At));
+            owner.Pay(em, change.Cents, RoadCharges.SiteAt(entrance.At));
             TunnelOperationsSystem.ChangeApproach(em, change, rules, change.Cents);
             Applied = true;
         }

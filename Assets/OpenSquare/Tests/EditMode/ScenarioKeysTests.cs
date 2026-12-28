@@ -50,6 +50,15 @@ namespace OpenSquare.Tests
     { from = { year = 2030, month = 3, day = 2 }, to = { year = 2030, month = 3, day = 4 }, reason = 'storm' },
   },";
 
+        const string Links = @"
+  power_links = {
+    { id = 'link', on = { year = 2030, month = 5, day = 25 }, company = 'shuttle', tunnel = { x = 10, z = -20.5 },
+      stations = {
+        { x = -900, z = 300, turn = 90, grid = { { x = -1200, z = 300 }, { x = -1500, z = 310 } } },
+        { x = 900, z = 300, type = 'power.converter_vsc', cable = { { x = 800, z = 100 } } },
+      } },
+  },";
+
         static string PackagesFolder => Path.Combine(Application.streamingAssetsPath, "Packages");
 
         static SimClock Clock(int month = 1, int day = 1) => SimClock.Create(42, GameCalendar.ToMilliseconds(2030, month, day, 6));
@@ -119,12 +128,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ItsPowerLinksAreRead()
+        {
+            using Scenario s = Make(Links);
+            ScenarioPowerLink link = s.PowerLinks.Single();
+            Assert.That((link.Id, link.Company), Is.EqualTo(("link", "shuttle")));
+            Assert.That(link.On, Is.EqualTo(new ScenarioDay(2030, 5, 25)));
+            Assert.That((link.Tunnel.X, link.Tunnel.Z), Is.EqualTo((10f, -20.5f)));
+            ScenarioPowerStation first = link.Stations[0], second = link.Stations[1];
+            Assert.That((first.At.X, first.Turn, first.Type), Is.EqualTo((-900f, 90f, ScenarioPowerStation.UsualType)));
+            Assert.That(first.Grid.Select(p => p.X), Is.EqualTo(new[] { -1200f, -1500f }));
+            Assert.That((second.Turn, second.Cable.Length, second.Grid.Length), Is.EqualTo((ScenarioPowerStation.FacingItsCable, 1, 0)));
+            Assert.That(s.ToDraft().Extra, Does.Contain("power_links"), "the editor writes them back");
+        }
+
+        [Test]
         public void AScenarioWithoutThemIsAsBefore()
         {
             using Scenario s = Make("");
             Assert.That((s.ExtraRules, s.Seat, s.LoseOnInsolvency), Is.EqualTo(((ScenarioRules)null, (string)null, (string)null)));
             Assert.That(s.Neighbours, Is.Empty);
             Assert.That(s.FerryStoppages, Is.Empty);
+            Assert.That(s.PowerLinks, Is.Empty);
             Assert.That(s.ToDraft().Extra, Is.Empty);
         }
 
@@ -147,6 +172,11 @@ namespace OpenSquare.Tests
         [TestCase("ferry_stoppages = { { from = { year = 2030 }, reason = 'fog' } }", "reason")]
         [TestCase("ferry_stoppages = { { from = { year = 2030, week = 3 }, reason = 'storm' } }", "week")]
         [TestCase("ferry_stoppages = { { from = { year = 2030, month = 2 }, to = { year = 2030 }, reason = 'storm' } }", "before it starts")]
+        [TestCase("power_links = { { id = 'a', tunnel = { x = 0, z = 0 } } }", "'on'")]
+        [TestCase("power_links = { { id = 'a', on = { year = 2030 } } }", "'tunnel'")]
+        [TestCase("power_links = { { id = 'a', on = { year = 2030 }, tunnel = { x = 0 } } }", "'z'")]
+        [TestCase("power_links = { { id = 'a', on = { year = 2030 }, tunnel = { x = 0, z = 0 }, stations = { { x = 1, z = 1 } } } }", "'stations'")]
+        [TestCase("power_links = { { id = 'a', on = { year = 2030 }, tunnel = { x = 0, z = 0 }, stations = { { x = 1, z = 1, yaw = 3 } } } }", "yaw")]
         public void AMistakeInAKeyIsAnErrorThatNamesIt(string keys, string named) => Assert.That(Error(keys), Does.Contain(named));
 
         // ---- over a ruleset ----------------------------------------------------------------
@@ -181,6 +211,7 @@ namespace OpenSquare.Tests
         [TestCase("lose_on_insolvency = 'shuttle_company'", "no organisation")]
         [TestCase("lose_on_insolvency = 'council_buses'", "public company")]
         [TestCase("neighbours = { { number = 16, ruleset = 'core.rules-france/paris' } }", "core.rules-france/paris")]
+        [TestCase("power_links = { { id = 'a', on = { year = 2030 }, company = 'nobody', tunnel = { x = 0, z = 0 }, stations = { { x = 1, z = 1 }, { x = 2, z = 2 } } } }", "power_link:nobody")]
         [TestCase("rules = { transit = { operators = { concession = {} } } }", "already has")]
         [TestCase("rules = { governance = { organisations = { { id = 'x', kind = 'company', owns = { 'transit_operator:nobody' }, offices = { { id = 'x_head', playable = true, permissions = { 'transport.lines' } } } } } } }", "nobody")]
         public void WhatDoesNotFitTheRulesetIsAnError(string keys, string named)
@@ -271,6 +302,69 @@ namespace OpenSquare.Tests
             Assert.That(sail.Validate(), Is.Null);
             sail.Apply(world.EntityManager, 2);
             Assert.That(crossings.FerryStopped, Is.False);
+        }
+
+        /// <summary>The clock on a day as it begins.</summary>
+        static SimClock NewDay(int month, int day)
+        {
+            SimClock clock = Clock(month, day);
+            clock.PreviousCalendarMs = clock.CalendarMs - GameCalendar.MsPerDay;
+            return clock;
+        }
+
+        [Test]
+        public void ItsPowerLinkIsAskedForFromItsDayUntilItOpened()
+        {
+            World world = NewWorld(NewDay(5, 24));
+            EntityManager em = world.EntityManager;
+            Scenarios.Activate(Make(Links));
+            Assert.That(Tick(world), Is.Empty);
+            ClockSaveSection.Set(em, NewDay(5, 25));
+            Assert.That(Tick(world), Is.Empty, "the scenario has not begun");
+            new BeginRulesCommand(UnlockMode.ScenarioUnlocks).Apply(em, 1);
+
+            var open = (OpenPowerLinkCommand)Tick(world).Single();
+            Assert.That(open.Link.Id, Is.EqualTo("link"));
+            Assert.That(open.Validate(), Is.Null);
+            open.Apply(em, 2);
+            Assert.That(open.Refusal, Is.Not.Null, "there is no map here, so no tunnel");
+            Assert.That(RulesStateAccess.HasOpened(em, "link"), Is.False);
+
+            ClockSaveSection.Set(em, NewDay(5, 26));
+            Assert.That(Tick(world).Single(), Is.TypeOf<OpenPowerLinkCommand>(), "again the next day");
+            new PlayOnAfterScenarioCommand(UnlockMode.AllUnlocked).Apply(em, 3);
+            Assert.That(Tick(world).Single(), Is.TypeOf<OpenPowerLinkCommand>(), "after its end too");
+            Assert.That(em.HasComponent<RulesState>(RulesStateAccess.GetOrCreate(em)), Is.True);
+            RulesStateAccess.PowerLinks(em, RulesStateAccess.GetOrCreate(em)).Add(new OpenedPowerLink { Id = "link", CalendarMs = 5 });
+            Assert.That(Tick(world), Is.Empty, "once");
+        }
+
+        [Test]
+        public void WhichPowerLinksOpenedIsSaved()
+        {
+            World world = NewWorld(Clock());
+            EntityManager em = world.EntityManager;
+            SaveSection[] sections = { new ClockSaveSection(), new RulesSaveSection() };
+            new BeginRulesCommand(UnlockMode.ScenarioUnlocks, new[] { Features.Metro }).Apply(em, 1);
+            List<SaveChunk> before = WorldSaver.Capture(em, sections, new List<string>());
+            RulesStateAccess.PowerLinks(em, RulesStateAccess.GetOrCreate(em)).Add(new OpenedPowerLink { Id = "link", CalendarMs = 5 });
+            List<SaveChunk> after = WorldSaver.Capture(em, sections, new List<string>());
+
+            World loaded = NewWorld(Clock());
+            var warnings = new List<string>();
+            WorldSaver.Restore(loaded.EntityManager, after, sections, warnings);
+            Assert.That(warnings, Is.Empty);
+            Assert.That(RulesStateAccess.HasOpened(loaded.EntityManager, "link"), Is.True);
+            Assert.That(RulesStateAccess.HasOpened(loaded.EntityManager, "other"), Is.False);
+
+            // Version 3 ended after the players who lost.
+            byte[] data = before.Single(c => c.Id == "rules.state").Data;
+            var old = before.Where(c => c.Id != "rules.state").ToList();
+            old.Add(new SaveChunk("rules.state", 3, data.Take(data.Length - 4).ToArray()));
+            WorldSaver.Restore(loaded.EntityManager, old, sections, warnings);
+            Assert.That(warnings, Is.Empty);
+            Assert.That(RulesStateAccess.HasOpened(loaded.EntityManager, "link"), Is.False);
+            Assert.That(RulesStateAccess.IsUnlocked(loaded.EntityManager, Features.Metro), Is.False);
         }
 
         [Test]
@@ -412,7 +506,7 @@ namespace OpenSquare.Tests
             // Version 2 ended after the tax rates: nobody had lost alone. Read over the game above, it forgets who had.
             byte[] data = before.Single(c => c.Id == "rules.state").Data;
             var old = before.Where(c => c.Id != "rules.state").ToList();
-            old.Add(new SaveChunk("rules.state", 2, data.Take(data.Length - 9).ToArray()));
+            old.Add(new SaveChunk("rules.state", 2, data.Take(data.Length - 13).ToArray()));
             WorldSaver.Restore(loaded.EntityManager, old, sections, warnings);
             Assert.That(warnings, Is.Empty);
             Assert.That(Lost(loaded.EntityManager, Director), Is.False);

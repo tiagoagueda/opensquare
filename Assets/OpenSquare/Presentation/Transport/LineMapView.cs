@@ -371,9 +371,7 @@ namespace OpenSquare.Presentation.Transport
                 }
                 else
                 {
-                    // Not running (yet): straight from stop to stop, round the loop or there and back.
-                    drawn.Path.AddRange(drawn.Stops);
-                    if (line.Shape == (byte)LineShape.Loop && drawn.Stops.Count > 2) drawn.Path.Add(drawn.Stops[0]);
+                    drawn.Path.AddRange(TransportEditor.StraightPath(line, drawn.Stops)); // not running (yet)
                 }
 
                 foreach (float3 p in drawn.Path) drawn.Ground.Add((p.x, p.z));

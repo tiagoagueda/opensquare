@@ -406,6 +406,7 @@ namespace OpenSquare.UI
             }
 
             if (change.Problem != null) return Translations.T(change.Problem);
+            if (Whose(TunnelOwner.Of(em, e.Segment)) is { } whose) return whose;
             CommandQueue.Enqueue(new SetTunnelMouthCommand(e.At, asked));
             // TRANSLATORS: Console output. {0} is an amount of money; {1} is a number of days
             return Translations.T("Building the entrance for {0}, in {1} days.", Money(change.Cents), change.Days);
@@ -586,7 +587,8 @@ namespace OpenSquare.UI
 
             // Without on or off: what changing it would cost and how long the tunnel would be closed, changing nothing.
             bool has = TunnelOperationsSystem.LinesOf(em, tunnel).Has(line);
-            bool on = state == null ? !has : state == "on", asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
+            bool on = state == null ? !has : state == "on";
+            bool asState = TunnelOwner.Of(em, tunnel).AsState(Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid));
             string name = Translations.T(BoreLines.Name(line));
             string problem = SetTunnelLineCommand.Check(em, tunnel, line, on, Core.GameSession.IsScenarioEditor, asState, out long cents, out int days, out BoreLineWorks works);
             // TRANSLATORS: Console output about a utility line that cannot be laid through a tunnel or taken out of it. {0} is the line, such as "Water main"; {1} is the reason, a sentence

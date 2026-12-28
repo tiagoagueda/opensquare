@@ -259,7 +259,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A warning on a tunnel's card, after the kind of entrance. {0} and {1} are speeds; a hood is a long roof before the entrance, {2} its length
                 view.Row(IconKind.Underground, e.SlowKmh > 0f ? name + ". " + Translations.T("Trains slow from {0} to {1}: a hood of {2} lets them run on.",
                     DisplayUnits.Speed(e.LineKmh), DisplayUnits.Speed(e.SlowKmh), DisplayUnits.Length(e.NeedsHood)) : name, null, e.SlowKmh > 0f ? FactTone.Warning : FactTone.Normal);
-                FillApproach(em, e, view, shown, rules);
+                FillApproach(em, e, view, shown, rules, whose);
                 VisualElement row = ButtonRow();
                 for (TunnelPortalKind kind = TunnelPortalKind.Headwall; kind <= TunnelPortalKind.TubeCollar; kind++)
                 {
@@ -284,7 +284,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>How the line comes to an entrance (#1763): what it is, and the other way with its price and days, or why the ground does not allow it.</summary>
-        void FillApproach(EntityManager em, TunnelOperationsSystem.Entrance e, InspectView view, InspectTarget shown, TunnelRules rules)
+        void FillApproach(EntityManager em, TunnelOperationsSystem.Entrance e, InspectView view, InspectTarget shown, TunnelRules rules, string whose)
         {
             MouthApproach now = TunnelOperationsSystem.ApproachOf(em, e);
             VisualElement row = ButtonRow();
@@ -297,12 +297,13 @@ namespace OpenSquare.UI
                 bool present = approach == now;
                 b.SetSelected(present);
                 TunnelMouthChange change = present ? null : RoadNetworkEditor.PlanMouthChange(em, e.Segment, e.AtEnd, approach, rules);
-                b.SetEnabled(change != null && change.Problem == null);
+                string problem = change == null ? null : change.Problem ?? whose;
+                b.SetEnabled(change != null && problem == null);
                 b.tooltip = change == null ? name
-                    : change.Problem != null ? name + ". " + Translations.T(change.Problem)
+                    : problem != null ? name + ". " + Translations.T(problem)
                     : Translations.T("{0}: {1}, {2} days.", name, Cents(change.Cents), change.Days);
                 // TRANSLATORS: Added to a tooltip on a tunnel's card, after a way for the road to come to the entrance: it is what the game would choose there
-                if (change != null && change.Problem == null && change.Pick == approach) b.tooltip += " " + Translations.T("The ground suggests this one.");
+                if (change != null && problem == null && change.Pick == approach) b.tooltip += " " + Translations.T("The ground suggests this one.");
                 row.Add(b);
             }
 

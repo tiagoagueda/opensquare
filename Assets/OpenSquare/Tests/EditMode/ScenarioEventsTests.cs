@@ -44,6 +44,47 @@ namespace OpenSquare.Tests
             Map(("id", id), ("name", "The " + id), ("kind", "company"), ("owns", List(owns)),
                 ("offices", List(Map(("id", id + "_director"), ("playable", true), ("permissions", List("transport.lines"))))));
 
+        // ---- power links -------------------------------------------------------------------
+
+        static ScenarioPowerStation Station(float x, float turn = ScenarioPowerStation.FacingItsCable, ScenarioPlace[] grid = null) =>
+            new ScenarioPowerStation(new ScenarioPlace(x, 10f), turn, null, null, grid);
+
+        static ScenarioPowerLink Link(string id = "link", string company = "shuttle", ScenarioDay? on = null, params ScenarioPowerStation[] stations) =>
+            new ScenarioPowerLink(id, on ?? new ScenarioDay(2022, 5, 25), company, new ScenarioPlace(0f, 0f), stations.Length == 0 ? new[] { Station(-500f), Station(500f) } : stations);
+
+        [Test]
+        public void APowerLinkIsDueFromItsDayUntilItHasOpened()
+        {
+            var links = new[] { Link("first"), Link("later", on: new ScenarioDay(2030, 1, 1)) };
+            Assert.That(ScenarioPowerLink.Problem(links), Is.Null);
+            long day = new ScenarioDay(2022, 5, 25).ToMilliseconds();
+            string[] Due(long ms, params string[] opened) => ScenarioPowerLink.Due(links, ms, opened.Contains).Select(l => l.Id).ToArray();
+            Assert.That(Due(day - 1), Is.Empty);
+            Assert.That(Due(day), Is.EqualTo(new[] { "first" }));
+            Assert.That(Due(day + 40L * 86_400_000L), Is.EqualTo(new[] { "first" }), "each day until it could");
+            Assert.That(Due(day, "first"), Is.Empty);
+            Assert.That(Due(new ScenarioDay(2031, 1, 1).ToMilliseconds()), Is.EqualTo(new[] { "first", "later" }));
+            Assert.That(ScenarioPowerLink.Due(null, day, id => false), Is.Empty);
+
+            Assert.That(new[] { day - 1, day, day + 86_400_000L - 1, day + 86_400_000L }.Select(links[0].IsItsDay), Is.EqualTo(new[] { false, true, true, false }), "told on its day only");
+        }
+
+        [Test]
+        public void APowerLinkThatCannotBeIsNamed()
+        {
+            Assert.That(Link(company: null).Problem(), Is.Null, "the state's");
+            Assert.That(Link(stations: new[] { Station(1f, 0f), Station(2f, 360f, new[] { new ScenarioPlace(5f, 5f) }) }).Problem(), Is.Null);
+            Assert.That(Link(id: "Link 1").Problem(), Does.Contain("'id'"));
+            Assert.That(Link(company: "*").Problem(), Does.Contain("'company'"));
+            Assert.That(Link(company: "The Company").Problem(), Does.Contain("'company'"));
+            Assert.That(Link(on: new ScenarioDay(2022, 2, 30)).Problem(), Does.Contain("'on'"));
+            Assert.That(Link(stations: new[] { Station(1f) }).Problem(), Does.Contain("'stations'"));
+            Assert.That(Link(stations: new[] { Station(1f), Station(2f, 400f) }).Problem(), Does.Contain("'turn'"));
+            Assert.That(Link(stations: new[] { Station(1f), Station(float.NaN) }).Problem(), Does.Contain("not on a map"));
+            Assert.That(Link(stations: new[] { Station(1f), Station(2f, grid: new ScenarioPlace[ScenarioPowerLink.MaxPlaces + 1]) }).Problem(), Does.Contain("places"));
+            Assert.That(ScenarioPowerLink.Problem(new[] { Link(), Link() }), Does.Contain("same id"));
+        }
+
         static DataTable Added(params object[] organisations) => new DataTable(Map(("organisations", List(organisations))), "scenario");
 
         static GovernanceDefinition WithShuttles() => GovernanceReader.WithOrganisations(Town(), Added(Company("shuttles", "transit_operator:shuttle")));

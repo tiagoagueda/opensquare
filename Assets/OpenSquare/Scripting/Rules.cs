@@ -524,6 +524,7 @@ namespace OpenSquare.Scripting
             EntityManager em = EntityManager;
             FollowFerries(scenario, clock);
             FollowCompany(scenario, em);
+            FollowPowerLinks(scenario, clock, em);
             if (scenario == null || !clock.StartedNewDay)
             {
                 return;
@@ -563,6 +564,19 @@ namespace OpenSquare.Scripting
             FerryStoppage? now = FerryStoppage.At(scenario?.FerryStoppages, clock.CalendarMs);
             if (now.HasValue == crossings.FerryStopped) return;
             CommandQueue.EnqueueFromRules(now is FerryStoppage s ? new SetFerryStoppedCommand(true, s.Reason, s.To.ToMilliseconds()) : new SetFerryStoppedCommand(false));
+        }
+
+        /// <summary>
+        /// The scenario's power links open on their dates (<c>power_links</c>, issue #1414), won or lost or not: their day may
+        /// be years after its end. Asked again each day until the save says it opened.
+        /// </summary>
+        static void FollowPowerLinks(Scenario scenario, in SimClock clock, EntityManager em)
+        {
+            if (scenario == null || scenario.PowerLinks.Count == 0 || !clock.StartedNewDay || !RulesStateAccess.TryGet(em, out _)) return;
+            foreach (ScenarioPowerLink link in ScenarioPowerLink.Due(scenario.PowerLinks, clock.CalendarMs, id => RulesStateAccess.HasOpened(em, id)))
+            {
+                CommandQueue.EnqueueFromRules(new OpenPowerLinkCommand(link));
+            }
         }
 
         /// <summary>Each insolvency of the company the scenario names is settled once: its players lose (<c>lose_on_insolvency</c>, issue #1414).</summary>

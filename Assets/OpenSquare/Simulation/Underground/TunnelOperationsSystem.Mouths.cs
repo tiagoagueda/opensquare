@@ -1,6 +1,7 @@
 using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transport;
@@ -8,7 +9,9 @@ using OpenSquare.Core.Underground;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Economy;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Transport;
 using Unity.Collections;
 using Unity.Entities;
 
@@ -79,7 +82,7 @@ namespace OpenSquare.Simulation.Underground
                 Unity.Mathematics.float3 at = em.GetComponentData<RoadSegment>(segment).Curve.Position(atEnd ? 1f : 0f);
                 if (change.Problem != null)
                 {
-                    PayBack(RoadCosts.OwnerOf(SegmentCrossSection.Read(em, segment)), paid);
+                    PayBack(em, segment, paid);
                     PostGivenUp(nowMs, change.Problem, paid, at);
                     continue;
                 }
@@ -89,11 +92,17 @@ namespace OpenSquare.Simulation.Underground
             }
         }
 
-        /// <summary>Gives a road's owner back what was paid for works that were not done, on the lines it was paid from.</summary>
-        static void PayBack(TransportOwner owner, long cents)
+        /// <summary>Gives the owner of a piece of tunnel, its company (#1414) or whoever its road is, back what was paid for works that were not done, on the lines it was paid from.</summary>
+        internal static void PayBack(EntityManager em, Entity segment, long cents)
         {
             if (cents <= 0) return;
-            if (owner != TransportOwner.Municipal)
+            if (InfrastructureOwners.CompanyOf(em, segment) is { } company)
+            {
+                CompanyAccounts.Current.Refund(company.Id, CompanyBooks.Month(em), CompanyMoney.Works, cents);
+                return;
+            }
+
+            if (RoadCosts.OwnerOf(SegmentCrossSection.Read(em, segment)) != TransportOwner.Municipal)
             {
                 GameSession.StateRoadSpent -= cents / 100.0;
                 return;

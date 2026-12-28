@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Rules;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Traffic;
@@ -26,6 +27,24 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Whether lines of this kind may run through the map: trains that may leave it, and goods trains.</summary>
         public static bool RunsThrough(TransitMode mode) => TransitSystems.Of(mode).Freight || (OutsideLinks.CanLeaveMap(mode) && OutsideLinks.ByRail(mode));
+
+        static readonly string GoodsKeepTheirTrain = Translations.Mark("A goods line keeps its train: open another for a different one.");
+
+        /// <summary>
+        /// The way a line is drawn while it does not run: straight from stop to stop, from its near end beyond the map and to its
+        /// far one where it has them, round the loop where it is one.
+        /// </summary>
+        public static List<float3> StraightPath(in BusLine line, IReadOnlyList<float3> stops)
+        {
+            var path = new List<float3>();
+            if (line.IsThrough) path.Add(OnGround(line.NearAt));
+            path.AddRange(stops);
+            if (line.LeavesMap) path.Add(OnGround(line.OutsideAt));
+            else if (line.Shape == (byte)LineShape.Loop && stops.Count > 2) path.Add(stops[0]);
+            return path;
+
+            static float3 OnGround(float2 at) => new float3(at.x, MapSession.HasMap ? MapSession.GroundHeight(at.x, at.y) : 0f, at.y);
+        }
 
         /// <summary>Whether a line is a goods line through the map.</summary>
         public static bool IsThroughFreight(in BusLine line) => line.IsThrough && TransitSystems.Of(line.Mode).Freight;
@@ -238,7 +257,7 @@ namespace OpenSquare.Simulation.Transport
             if (shape == LineShape.Loop) return Translations.Mark("A line through the map runs there and back.");
             if (IsThroughFreight(line))
             {
-                if (vehicleType != null) return Translations.Mark("A goods line keeps its train: open another for a different one.");
+                if (vehicleType != null) return GoodsKeepTheirTrain;
                 return operatorId != null && operatorId != line.OperatorId ? Translations.Mark("Goods trains through the map belong to a railway beyond it.") : null;
             }
 

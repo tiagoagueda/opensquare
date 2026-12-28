@@ -75,6 +75,138 @@ namespace OpenSquare.Core.Rules
         }
     }
 
+    /// <summary>A place on the map a scenario file names (X east, Z north, metres).</summary>
+    public readonly struct ScenarioPlace
+    {
+        public readonly float X;
+        public readonly float Z;
+
+        public ScenarioPlace(float x, float z)
+        {
+            X = x;
+            Z = z;
+        }
+
+        internal bool IsOnAMap => Math.Abs(X) <= ScenarioPowerLink.Farthest && Math.Abs(Z) <= ScenarioPowerLink.Farthest; // false for NaN too
+    }
+
+    /// <summary>A converter station of a <see cref="ScenarioPowerLink"/>.</summary>
+    public sealed class ScenarioPowerStation
+    {
+        /// <summary>The station a scenario gets when it names no type.</summary>
+        public const string UsualType = "power.converter_vsc";
+
+        /// <summary><see cref="Turn"/> of a station whose cable side faces its cable's way to the tunnel.</summary>
+        public const float FacingItsCable = -1f;
+
+        /// <summary>Where it stands; the nearest free ground to it when something is there by then.</summary>
+        public readonly ScenarioPlace At;
+
+        /// <summary>The way its cable side faces, degrees clockwise from north, or <see cref="FacingItsCable"/>.</summary>
+        public readonly float Turn;
+
+        /// <summary>Its id in the utility catalogue.</summary>
+        public readonly string Type;
+
+        /// <summary>Where its cable bends on the way to the tunnel's entrance; empty for straight there.</summary>
+        public readonly ScenarioPlace[] Cable;
+
+        /// <summary>The way of an overhead line from its back to the grid, which its last place joins; empty for none.</summary>
+        public readonly ScenarioPlace[] Grid;
+
+        public ScenarioPowerStation(ScenarioPlace at, float turn = FacingItsCable, string type = null, ScenarioPlace[] cable = null, ScenarioPlace[] grid = null)
+        {
+            At = at;
+            Turn = turn;
+            Type = type ?? UsualType;
+            Cable = cable ?? Array.Empty<ScenarioPlace>();
+            Grid = grid ?? Array.Empty<ScenarioPlace>();
+        }
+    }
+
+    /// <summary>
+    /// A direct-current link through a tunnel that opens by itself on a date (<c>power_links</c>, issue #1414), finished and
+    /// at no cost to anybody: the cable in the tunnel's first bore, or in the second when a link lies in the first
+    /// already, a converter station at each end and the cables between. The date and the places are the scenario's, so
+    /// it is the same on every machine and in every replay.
+    /// </summary>
+    public sealed class ScenarioPowerLink
+    {
+        /// <summary>The farthest from a map's middle a place can be, metres.</summary>
+        internal const float Farthest = 1_000_000f;
+
+        /// <summary>The longest id, and the most places on one way of cable or line.</summary>
+        public const int MaxId = 60, MaxPlaces = 50;
+
+        /// <summary>Its name in the save, which says it has opened.</summary>
+        public readonly string Id;
+
+        /// <summary>The day it opens, or the first day after it that it can.</summary>
+        public readonly ScenarioDay On;
+
+        /// <summary>The company it belongs to, as after <c>power_link:</c>, or null for whoever the ruleset gives the national grid.</summary>
+        public readonly string Company;
+
+        /// <summary>A place over the tunnel.</summary>
+        public readonly ScenarioPlace Tunnel;
+
+        /// <summary>Its two stations; each cable goes to the nearer of the tunnel's entrances.</summary>
+        public readonly ScenarioPowerStation[] Stations;
+
+        public ScenarioPowerLink(string id, ScenarioDay on, string company, ScenarioPlace tunnel, params ScenarioPowerStation[] stations)
+        {
+            Id = id;
+            On = on;
+            Company = company;
+            Tunnel = tunnel;
+            Stations = stations;
+        }
+
+        /// <summary>What is wrong with it, in English for the scenario's author, or null.</summary>
+        public string Problem()
+        {
+            if (string.IsNullOrEmpty(Id) || Id.Length > MaxId || !Id.All(c => c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-'))
+                return $"'id' has 1 to {MaxId} lower-case letters, digits, '_' or '-'";
+            if (!On.IsValid) return "'on' is not a day";
+            if (Company != null && (Company.Length > MaxId || Company == "*" || !Owners.IsWellFormed(Owners.PowerLink(Company))))
+                return $"'company' is the id after \"{Owners.PowerLinkKind}:\" in what a company owns";
+            if (!Tunnel.IsOnAMap) return "'tunnel' is not on a map";
+            if (Stations == null || Stations.Length != 2 || Stations.Contains(null)) return "'stations' lists the two at its ends";
+            foreach (ScenarioPowerStation s in Stations)
+            {
+                if (string.IsNullOrEmpty(s.Type)) return "a station has no type";
+                if (!(s.Turn >= 0f && s.Turn <= 360f) && s.Turn != ScenarioPowerStation.FacingItsCable) return "a station's 'turn' is from 0 to 360 degrees";
+                if (!s.At.IsOnAMap || !Way(s.Cable) || !Way(s.Grid)) return $"a station, its cable or its line is not on a map, or has more than {MaxPlaces} places";
+            }
+
+            return null;
+        }
+
+        static bool Way(ScenarioPlace[] places) => places != null && places.Length <= MaxPlaces && places.All(p => p.IsOnAMap);
+
+        /// <summary>What is wrong with a scenario's links, or null: one of them, or an id used twice.</summary>
+        public static string Problem(IReadOnlyList<ScenarioPowerLink> links)
+        {
+            for (int i = 0; i < links.Count; i++)
+            {
+                if (links[i].Problem() is string problem) return $"entry {i + 1}: {problem}";
+                for (int k = 0; k < i; k++)
+                {
+                    if (links[k].Id == links[i].Id) return $"entries {k + 1} and {i + 1} have the same id";
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>The links whose day has come at <paramref name="calendarMs"/> and that <paramref name="opened"/> does not know, in the scenario's order.</summary>
+        public static IEnumerable<ScenarioPowerLink> Due(IReadOnlyList<ScenarioPowerLink> links, long calendarMs, Func<string, bool> opened) =>
+            links == null ? Enumerable.Empty<ScenarioPowerLink>() : links.Where(l => calendarMs >= l.On.ToMilliseconds() && !opened(l.Id));
+
+        /// <summary>Whether it is its own day: the only one on which the player is told that it cannot open yet.</summary>
+        public bool IsItsDay(long calendarMs) => calendarMs >= On.ToMilliseconds() && calendarMs < On.ToMilliseconds() + GameCalendar.MsPerDay;
+    }
+
     /// <summary>A neighbour town a scenario gives institutions of its own (<c>neighbours</c>, issue #1414).</summary>
     public sealed class ScenarioTown
     {

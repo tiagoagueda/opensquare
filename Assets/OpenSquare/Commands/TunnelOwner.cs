@@ -54,6 +54,9 @@ namespace OpenSquare.Commands
         /// <summary>The company that owns it, or null: nobody's company, or no company of this game's.</summary>
         public OrganisationDefinition Company => CompanyBooks.OfOperator(m_Operator);
 
+        /// <summary>Whether works asked of the state are the state's here: in a company's tunnel it does none, and pays for none. The card and the console ask too.</summary>
+        public bool AsState(bool asked) => asked && !IsCompanys;
+
         TransportOwner Public => RoadCosts.OwnerOf(m_Section);
 
         // ------------------------------------------------------------------ before the command applies

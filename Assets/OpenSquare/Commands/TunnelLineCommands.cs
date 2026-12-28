@@ -26,7 +26,7 @@ namespace OpenSquare.Commands
     /// carrying at once (<see cref="TunnelOperationsSystem.SetLine"/>). A line of a layer the ruleset gives the state (a cable of
     /// the national grid) is the state's work when <see cref="AsState"/>, with <c>state.grid</c>, at no cost to the city,
     /// as under a road (<see cref="LayRoadUtilityCommand"/>), but not in a company's tunnel, where only the company orders
-    /// works (<see cref="TunnelOwner"/>).
+    /// works (<see cref="TunnelOwner"/>), a direct-current link of its own among them.
     /// </summary>
     public sealed class SetTunnelLineCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand, IOwnedCommand, IIssuedCommand
     {
@@ -99,7 +99,7 @@ namespace OpenSquare.Commands
             // Who may lay it is what holds under a road: unlocked in the scenario, and the municipality's to build or
             // asked of the state. Another level's line is not the municipality's to take out either.
             // In a company's tunnel the state does no works of its own (#1414).
-            asState &= !TunnelOwner.Of(em, tunnel).IsCompanys;
+            asState = TunnelOwner.Of(em, tunnel).AsState(asState);
             LineType type = TypeOf(line);
             if (OwnersOwnLink(em, tunnel, line))
             {
@@ -118,11 +118,11 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>
-        /// Whether the line is a direct-current link the company that owns the tunnel may order in it itself (#1756, the
-        /// Channel Tunnel's way of working, #1414), whoever builds the national grid. No tunnel has a company for its owner
-        /// yet: the rule that gives it one answers here, and in <see cref="PermissionIn"/> asks for that company's permission.
+        /// Whether the line is a direct-current link the company that owns the tunnel orders and pays in it itself (#1756, the
+        /// Channel Tunnel's way of working, #1414), whoever builds the national grid. Nobody else may, in its tunnel
+        /// (<see cref="TunnelOwner.Refusal"/>).
         /// </summary>
-        static bool OwnersOwnLink(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line) => false;
+        static bool OwnersOwnLink(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line) => BoreLines.IsDirectCurrent(line) && TunnelOwner.Of(em, tunnel).IsCompanys;
 
         /// <summary>As <see cref="Check(EntityManager, TunnelOperationsSystem.Tunnel, BoreLine, bool, bool, bool, out long, out int, out BoreLineWorks)"/>, for a caller that does not ask how the works go.</summary>
         public static string Check(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, BoreLine line, bool on, bool editor, bool asState, out long cents, out int days) =>

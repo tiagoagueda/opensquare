@@ -478,6 +478,7 @@ namespace OpenSquare.Simulation.Roads
             RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
             float width = UndergroundTunnels.SectionOf(em, segment, section, how, data.Length).TotalWidth;
             Entity last = segment;   // the piece that opens at the new mouth
+            string company = OpenSquare.Simulation.Transport.InfrastructureOwners.OwnerOf(em, segment);   // #1414: what becomes tunnel is its company's too, what stops being one is not
             // The old entrance goes with its price before the tunnel is cut and shared out: what is left is another entrance's.
             TakeEntrance(em, segment, atEnd, rules, width);
             how = em.GetComponentData<RoadTunnel>(segment);
@@ -534,6 +535,7 @@ namespace OpenSquare.Simulation.Roads
                         if (em.HasComponent<RoadTunnel>(piece)) em.SetComponentData(piece, part);
                         else em.AddComponentData(piece, part);
                         if (hours is Underground.PathTunnelHours h) em.AddComponentData(piece, h);
+                        OpenSquare.Simulation.Transport.InfrastructureOwners.Give(em, piece, company);
                         touched.Add(p.Start);
                         touched.Add(p.End);
                         last = piece;
@@ -560,6 +562,7 @@ namespace OpenSquare.Simulation.Roads
                         if (em.HasComponent<TunnelRunning>(piece)) em.RemoveComponent<TunnelRunning>(piece);
                         if (em.HasComponent<Underground.PathTunnelHours>(piece)) em.RemoveComponent<Underground.PathTunnelHours>(piece);
                         em.RemoveComponent<RoadTunnel>(piece);
+                        OpenSquare.Simulation.Transport.InfrastructureOwners.Give(em, piece, null);
                         RoadSegment p = em.GetComponentData<RoadSegment>(piece);
                         p.Vertical = RoadVerticalMode.ConstantSlopeElevated;
                         em.SetComponentData(piece, p);

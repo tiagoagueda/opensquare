@@ -53,6 +53,34 @@ namespace OpenSquare.Tests
             TransportEditor.AddThroughLine(Em, West, far ?? East, stops ?? new float3[0], mode, null, null, null, trains, 0, 200, 15f, true, out reason);
 
         [Test]
+        public void AGoodsLineTakesNoOtherTrains()
+        {
+            MapWithRailway();
+            BusLine goods = Em.GetComponentData<BusLine>(Open(TransitMode.Freight, out _)), people = Em.GetComponentData<BusLine>(Open(TransitMode.HeavyRail, out _));
+            string refusal = TransportEditor.SetLineMix(Em, goods.Number, new[] { (people.VehicleTypeId, 1) });
+            Assert.That(refusal, Does.Contain("goods line keeps its train"));
+            Assert.That(TransportEditor.SetLineMix(Em, goods.Number, null), Is.EqualTo(refusal));
+            Assert.That(TransportEditor.SetLineMix(Em, people.Number, null), Is.Null, "a passenger line may");
+        }
+
+        [Test]
+        public void WhileItDoesNotRunItIsDrawnFromEdgeToEdge()
+        {
+            MapWithRailway();
+            BusLine line = Em.GetComponentData<BusLine>(Open(TransitMode.HeavyRail, out _));
+            Assert.That(TransportEditor.StraightPath(line, new float3[0]).Select(p => p.xz), Is.EqualTo(new[] { line.NearAt, line.OutsideAt }));
+            float3 stop = new float3(5f, 10f, 6f);
+            List<float3> path = TransportEditor.StraightPath(line, new[] { stop });
+            Assert.That(path.Count, Is.EqualTo(3));
+            Assert.That(path[1], Is.EqualTo(stop));
+            Assert.That(path[0].y, Is.EqualTo(10f).Within(0.5f), "on the ground");
+
+            var inTown = new BusLine { Shape = (byte)LineShape.Loop };
+            var stops = new[] { float3.zero, stop, new float3(9f, 0f, 9f) };
+            Assert.That(TransportEditor.StraightPath(inTown, stops), Is.EqualTo(stops.Append(stops[0])), "round the loop");
+        }
+
+        [Test]
         public void ALineIsOpenedBetweenTwoRailwayEnds()
         {
             MapWithRailway();

@@ -560,7 +560,9 @@ organisations = {
   one over or back (`SetInfrastructureOwnerCommand`) is the town's or the
   state's, and is refused while someone plays the company that has it.
   A company's direct-current links (`PlacePowerLinkStationCommand`,
-  `BuildPowerLinkCableCommand`, issue #1756) name that company likewise.
+  `BuildPowerLinkCableCommand`, issue #1756) name that company likewise. The
+  link's cable in a tunnel is works in the tunnel: in a company's own, its
+  office with `company.tunnels` orders it.
   Handing a line to another operator (`SetBusLineServiceCommand.Operator`) is
   the town's tender and names no owner. So is a concession's contract
   (`SetLineContractCommand`, issue #1412), within which its company runs the

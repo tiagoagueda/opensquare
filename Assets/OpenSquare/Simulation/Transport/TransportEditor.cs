@@ -1719,6 +1719,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             BusLine line = em.GetComponentData<BusLine>(e);
+            if (IsThroughFreight(line)) return GoodsKeepTheirTrain; // #1414
             mix ??= new List<(string, int)>();
             if (mix.Count > FleetMix.MaxTypes - 1)
             {

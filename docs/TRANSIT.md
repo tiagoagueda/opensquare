@@ -2217,7 +2217,9 @@ is chosen; "Goods trains through the map" is a kind of its own there. `[` and
 politics as any new line does (`transit_line`). On the card the two globe rows
 set how far each town is (`SetBusLineOutsideCommand` with `near` for the first
 end), and stations may be added and taken off down to none; a goods line's card has its
-trains, timetable and ends. To give a goods line another train, open another line.
+trains, timetable and ends. To give a goods line another train, open another line:
+it takes no second kind of train either (`SetLineMix`). While a line does not run, the
+map draws it straight from edge to edge by its stops (`TransportEditor.StraightPath`).
 
 Saved with the line (`BusLine.NearAt`, `BusLine.NearKm`;
 `transport.facilities` version 20).

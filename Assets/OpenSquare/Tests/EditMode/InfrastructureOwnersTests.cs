@@ -9,15 +9,18 @@ using OpenSquare.Core.Politics;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Rules;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Underground;
+using OpenSquare.Simulation.Utilities;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -46,7 +49,7 @@ namespace OpenSquare.Tests
 
         static IReadOnlyList<object> List(params object[] items) => items;
 
-        static IReadOnlyDictionary<string, object> TunnelCo => Map(("id", "tunnel"), ("name", "Tunnel Co"), ("capital", 1_000_000.0), ("owns", List("transit_operator:" + Op)),
+        static IReadOnlyDictionary<string, object> TunnelCo => Map(("id", "tunnel"), ("name", "Tunnel Co"), ("capital", 1_000_000.0), ("owns", List("transit_operator:" + Op, "power_link:" + Op)),
             ("offices", List(Map(("id", "ceo"), ("playable", true), ("permissions", List("transport.lines", "transport.remove", "company.tunnels"))))));
 
         /// <summary>The town's own transport company and a concessionaire, each with books.</summary>
@@ -96,6 +99,7 @@ namespace OpenSquare.Tests
             CompanyTerms.Reset();
             EconomySession.Reset();
             TransitRules.Current = null;
+            UtilityRules.Current = null;
             GameSession.IsScenarioEditor = m_Editor;
             m_World.Dispose();
         }
@@ -279,6 +283,10 @@ namespace OpenSquare.Tests
             Assert.That(Apply(new PlanTunnelRenewalCommand(float3.zero, 0)).Refusal, Does.Contain("Tunnel Co"));
             float3 mouth = TunnelOperationsSystem.Entrances(Em, new List<TunnelOperationsSystem.Tunnel> { tunnel }, TunnelRules.Current, slowOnly: false)[0].At;
             Assert.That(Apply(new SetTunnelEntranceCommand(mouth, TunnelPortalKind.Arch)).Refusal, Does.Contain("Tunnel Co"));
+            var way = new SetTunnelMouthCommand(mouth, MouthApproach.Straight);
+            Assert.That(way.PermissionIn(Em), Is.EqualTo(Permissions.CompanyTunnels));
+            Assert.That(way.OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator(Op) }));
+            Assert.That(Apply(way).Refusal, Does.Contain("Tunnel Co"));
             Assert.That(Apply(new SetTunnelOverheadCommand(float3.zero, TunnelOverhead.Catenary)).Refusal, Does.Contain("Tunnel Co"));
             Assert.That(Apply(new SetTunnelLineCommand(float3.zero, BoreLine.Fibre, true) { AsState = true }).Refusal, Does.Contain("Tunnel Co"));
             Assert.That(Apply(new BuildTunnelCrossoverCommand(float3.zero, TerraformContext.Game)).Reason, Does.Contain("Tunnel Co"));
@@ -299,8 +307,106 @@ namespace OpenSquare.Tests
             owner.Pay(Em, -500);
             Assert.That(Booked("tunnel", CompanyMoney.Works), Is.EqualTo(price));
 
+            // So do works on the way to an entrance that could not be done after all.
+            owner.Pay(Em, 700);
+            TunnelOperationsSystem.PayBack(Em, e, 700);
+            Assert.That(Booked("tunnel", CompanyMoney.Works), Is.EqualTo(price));
+            Assert.That(GameSession.StateRoadSpent, Is.EqualTo(state));
+
             // More than it has is refused.
             Assert.That(owner.CannotPay(long.MaxValue / 4), Is.Not.Null);
+        }
+
+        void Date(int year, int month, int day)
+        {
+            using EntityQuery q = Em.CreateEntityQuery(typeof(SimClock));
+            q.SetSingleton(SimClock.Create(7, GameCalendar.ToMilliseconds(year, month, day)));
+        }
+
+        int Count<T>() where T : unmanaged, IComponentData
+        {
+            using EntityQuery q = Em.CreateEntityQuery(typeof(T));
+            return q.CalculateEntityCount();
+        }
+
+        [Test]
+        public void OnlyItsCompanyLaysADirectCurrentCableInItsTunnel()
+        {
+            Govern(played: true);
+            Entity e = CompanysTunnel();
+            UtilityRules.Current = s_StatesGrid;
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.UnitOf(Em, e);
+            double state = GameSession.StateRoadSpent;
+            SetTunnelLineCommand Cable(BoreLine line, int issuer) => new SetTunnelLineCommand(float3.zero, line, true) { Issuer = issuer, AsState = true };
+            Assert.That(Apply(Cable(BoreLine.DirectCurrent, 1)).Refusal, Is.EqualTo(UtilityEditor.NotInService), "none in 1998");
+
+            Date(2022, 6, 1);
+            SetTunnelLineCommand byMayor = Cable(BoreLine.DirectCurrent, 0);
+            Assert.That(byMayor.PermissionIn(Em), Is.EqualTo(Permissions.CompanyTunnels), "not the state's, though asked of it");
+            Assert.That(Apply(byMayor).Refusal, Does.Contain("Tunnel Co"));
+            Assert.That(TunnelOwner.Of(Em, tunnel).AsState(true), Is.False, "the state pays for nothing in it");
+            Assert.That(SetTunnelLineCommand.Check(Em, tunnel, BoreLine.DirectCurrent, true, false, true, out long price, out _), Is.Null);
+            Assert.That(price, Is.GreaterThan(0));
+
+            SetTunnelLineCommand byCompany = Apply(Cable(BoreLine.DirectCurrent, 1));
+            Assert.That(byCompany.Refusal, Is.Null);
+            Assert.That(byCompany.CostCents, Is.EqualTo(price));
+            Assert.That(CompanyAccounts.Current.Of("tunnel").Of((int)GameCalendar.MonthNumber(GameCalendar.ToMilliseconds(2022, 6, 1)))[CompanyMoney.Works], Is.EqualTo(price));
+            Assert.That(GameSession.StateRoadSpent, Is.EqualTo(state));
+
+            // Another cable of the national grid stays the state's, which does no works in it.
+            Assert.That(Apply(Cable(BoreLine.Transmission, 1)).Refusal, Is.Not.Null);
+        }
+
+        static readonly UtilityRules s_StatesGrid = UtilityRules.FromOwners((network, part) => network == "power" && part == "transmission" ? UtilityOwner.State : UtilityOwner.Municipal);
+
+        static ScenarioPowerLink Link(params ScenarioPlace[] grid) => new ScenarioPowerLink("link", new ScenarioDay(2022, 5, 25), Op, new ScenarioPlace(0f, 0f),
+            new ScenarioPowerStation(new ScenarioPlace(-1_100f, 300f)), new ScenarioPowerStation(new ScenarioPlace(1_100f, 300f), 180f, grid: grid));
+
+        [Test]
+        public void AScenariosPowerLinkOpensByItselfInTheTunnelAndIsItsCompanys()
+        {
+            Govern(played: true);
+            Entity e = CompanysTunnel();
+            UtilityRules.Current = s_StatesGrid;
+            Date(2022, 5, 25);
+            new BeginRulesCommand(UnlockMode.ScenarioUnlocks).Apply(Em, 1);
+            // Something stands where the first station was to be.
+            var there = Apply(new PlaceUtilityFacilityCommand("power.substation", new float3(-1_100f, 0f, 300f), 0f, editor: true));
+            Assert.That(there.Placed, Is.Not.EqualTo(Entity.Null), there.Reason);
+            int facilities = Count<UtilityFacility>(), points = Count<UtilityPoint>();
+            double state = GameSession.StateRoadSpent;
+
+            // One part that cannot be leaves the rest unbuilt.
+            Assert.That(Apply(new OpenPowerLinkCommand(Link(new ScenarioPlace(50_000f, 0f)))).Refusal, Is.EqualTo("Outside the map."));
+            Assert.That((Count<UtilityFacility>(), Count<UtilityLine>(), Count<UtilityPoint>()), Is.EqualTo((facilities, 0, points)));
+            Assert.That(RulesStateAccess.HasOpened(Em, "link"), Is.False);
+
+            OpenPowerLinkCommand open = Apply(new OpenPowerLinkCommand(Link(new ScenarioPlace(1_500f, 600f))));
+            Assert.That(open.Refusal, Is.Null);
+            Assert.That(RulesStateAccess.HasOpened(Em, "link"), Is.True);
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.UnitOf(Em, e);
+            Assert.That(TunnelOperationsSystem.LinesOf(Em, tunnel).Has(BoreLine.DirectCurrent), Is.True, "laid, with no works");
+            Assert.That(Count<UtilityFacility>(), Is.EqualTo(facilities + 2));
+            Assert.That(Count<UtilityLine>(), Is.EqualTo(3), "two cables, and one line to the grid");
+            Assert.That(Count<PowerLinkOwned>(), Is.EqualTo(4), "the line to the grid is not the company's");
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(UtilityFacility), typeof(PowerLinkOwned)))
+            using (NativeArray<UtilityFacility> stations = q.ToComponentDataArray<UtilityFacility>(Allocator.Temp))
+            {
+                float aside = stations.Min(s => math.distance(s.Position.xz, new float2(-1_100f, 300f)));
+                Assert.That(aside, Is.InRange(PowerLinkOpening.Ring, PowerLinkOpening.Farthest), "on free ground near its place");
+                Assert.That(stations.Min(s => math.distance(s.Position.xz, new float2(1_100f, 300f))), Is.Zero, "the other where it was to be");
+            }
+
+            Assert.That(CompanyAccounts.Current.Of("tunnel").Of((int)GameCalendar.MonthNumber(GameCalendar.ToMilliseconds(2022, 5, 25)))?[CompanyMoney.Works] ?? 0, Is.Zero, "at no cost");
+            Assert.That(GameSession.StateRoadSpent, Is.EqualTo(state));
+
+            Apply(new OpenPowerLinkCommand(Link()));
+            Assert.That(Count<UtilityFacility>(), Is.EqualTo(facilities + 2), "once");
+
+            // The second link is the company's own to order.
+            Assert.That(SetTunnelLineCommand.Check(Em, tunnel, BoreLine.SecondDirectCurrent, true, false, false, out long price, out _), Is.Null);
+            Assert.That(price, Is.GreaterThan(0));
         }
 
         [Test]

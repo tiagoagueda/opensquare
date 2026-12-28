@@ -1971,8 +1971,8 @@ holds for the file's own table, `start` and the tables of the next section.
 ### A scenario's own rules, towns and events
 
 A scenario can add a company to its ruleset, give the towns on its map rules
-of their own, seat the player in an office other than the mayor's and stop
-the ferries for a few days (issue #1414). Every key is optional; a scenario
+of their own, seat the player in an office other than the mayor's, stop
+the ferries for a few days and open a power link through a tunnel (issue #1414). Every key is optional; a scenario
 without them plays as before.
 
 ```lua
@@ -2007,6 +2007,14 @@ return {
   ferry_stoppages = {                              -- days on which no ferry sails
     { from = { year = 2030, month = 3, day = 2 }, to = { year = 2030, month = 3, day = 4 }, reason = "storm" },
     { from = { year = 2030, month = 9, day = 14 }, reason = "strike" },
+  },
+  power_links = {                                  -- direct-current links that open by themselves
+    { id = "link", on = { year = 2035, month = 5, day = 25 }, company = "shuttle",
+      tunnel = { x = 0, z = 0 },                   -- a place over the tunnel
+      stations = {
+        { x = -1100, z = 300, grid = { { x = -1500, z = 600 } } },
+        { x = 1100, z = 300, turn = 180, grid = { { x = 1500, z = 600 } } },
+      } },
   },
 }
 ```
@@ -2062,13 +2070,39 @@ return {
   replay stops it at the same tick; the change is a command
   (`SetFerryStoppedCommand`) and is saved with the crossing. A notice says when
   the ferries stop, until which day, and when they sail again.
+- **`power_links`** opens direct-current links
+  ([NETWORKS.md](design/NETWORKS.md#direct-current-links-issue-1756-28-december-2026))
+  through a tunnel on the day `on`, finished and paid for by nobody
+  (`OpenPowerLinkCommand`, `PowerLinkOpening`). Places are map metres.
+  - The cable lies in the first bore, to the left as the tunnel was built. When
+    a link lies there already it takes the second bore, and when both have one
+    nothing is built. Further links are the players' to build.
+  - `tunnel` is a place over the tunnel, on the map within the reach of a
+    tunnel command.
+  - `stations` are the two converter stations. Each has `x` and `z`, `turn`
+    (the way its cable side faces, degrees clockwise from north; left out, it
+    faces its cable's way), `type` (`power.converter_vsc` when left out),
+    `cable` (where its cable bends on the way to the nearer tunnel entrance)
+    and `grid` (the way of an overhead line of its own voltage from its back;
+    the last place joins the pole, substation or grid connection within 12 m).
+    Without `grid` nothing feeds the station until somebody connects it.
+  - Where buildings, roads or other works stand on a station's place by then, it
+    takes the nearest free ground within 600 m.
+  - `company` is the id after `power_link:` in what an organisation of the
+    government `owns`: it gets the stations and cables, their upkeep and what
+    the link earns. Left out, they are the national grid's owner's. The line to
+    the grid always is.
+  - It opens whole or not at all. When it cannot (another cable being laid in the
+    tunnel, no free ground), the player is told why on its day, and it is tried
+    again each day. It opens even after the scenario was won or lost, as long
+    as the game goes on, and once: the save says which have.
 
 What depends on the ruleset (the seat, the company, the towns' rulesets) is
 checked as the scenario starts, before the running game is touched; the game
 does not start when it does not fit. A loaded game puts `rules` back over its
 ruleset (`Scenarios.Resume`); the towns' rulesets, the seats and the ferry are
 in the save. `ScenarioRules` (`Scripting/ScenarioRules.cs`) holds what `rules`
-adds, `Core/Rules/ScenarioEvents.cs` the towns, the seat and the stoppages.
+adds, `Core/Rules/ScenarioEvents.cs` the towns, the seat, the stoppages and the power links.
 
 ### A scenario's map and city
 

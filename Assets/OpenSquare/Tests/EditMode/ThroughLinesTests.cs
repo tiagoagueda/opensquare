@@ -22,6 +22,41 @@ namespace OpenSquare.Tests
             return line.RoundStops();
         }
 
+        static ThroughLineOrder Order(string words) => ThroughLineOrder.Read(words.Split(' '), 2);
+
+        [TestCase("bus through kind freight train loco wagon trains 4 km 80 300")]
+        [TestCase("bus through train loco wagon trains 4 km 80 300 kind freight")]
+        [TestCase("bus through km 80 300 train loco wagon KIND Freight trains 4")]
+        public void TheConsoleTakesAGoodsLinesOptionsInAnyOrder(string words)
+        {
+            ThroughLineOrder order = Order(words);
+            Assert.That(order.IsFreight, Is.True);
+            Assert.That((order.Train, order.Wagons), Is.EqualTo(("loco", "wagon")));
+            Assert.That((order.Trains, order.NearKm, order.FarKm), Is.EqualTo((4, 80, 300)));
+            Assert.That(order.Stops, Is.Empty);
+        }
+
+        [Test]
+        public void AConsolePassengerLineTakesOneTrainAndItsStops()
+        {
+            ThroughLineOrder order = Order("bus through #3 train tgv 4 kind high_speed");
+            Assert.That((order.IsFreight, order.Kind), Is.EqualTo((false, "high_speed")));
+            Assert.That((order.Train, order.Wagons), Is.EqualTo(("tgv", (string)null)));
+            Assert.That(order.Stops, Is.EqualTo(new[] { "#3", "4" }), "the word after its train is a stop");
+
+            ThroughLineOrder usual = Order("bus through");
+            Assert.That((usual.Kind, usual.Train), Is.EqualTo(((string)null, (string)null)));
+            Assert.That((usual.Trains, usual.NearKm, usual.FarKm), Is.EqualTo((2, 0, 0)));
+        }
+
+        [TestCase("bus through train loco kind freight")]
+        [TestCase("bus through kind freight train loco")]
+        [TestCase("bus through train")]
+        [TestCase("bus through kind")]
+        [TestCase("bus through trains many")]
+        [TestCase("bus through km 80")]
+        public void AConsoleLineWithAWordMissingIsNotOpened(string words) => Assert.That(Order(words), Is.Null);
+
         [Test]
         public void TheTwoEndsOfEveryLineHaveKeysOfTheirOwn()
         {

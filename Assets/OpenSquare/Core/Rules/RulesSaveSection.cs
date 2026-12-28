@@ -9,8 +9,8 @@ namespace OpenSquare.Core.Rules
     /// The game's rule state (<see cref="RulesState"/>): sandbox or scenario
     /// unlocks, the scenario's outcome, the features it locked and those
     /// unlocked since, the objectives met or failed, the tax rates the
-    /// municipality set, and who lost with their company. A singleton nothing refers to, so the section owns
-    /// no entities: it writes the values and sets them on read. Lists are
+    /// municipality set, who lost with their company, and the scenario's power links that opened. A singleton nothing
+    /// refers to, so the section owns no entities: it writes the values and sets them on read. Lists are
     /// written in the order the commands added them, which is the same on
     /// every replay.
     /// </summary>
@@ -20,7 +20,8 @@ namespace OpenSquare.Core.Rules
         public override string Id => "rules.state";
         // 2: whether the player kept playing after the scenario ended (RulesState.PlayingOn).
         // 3: who lost with the company they ran, and the insolvencies settled (issue #1414), after the lists of version 2.
-        public override int Version => 3;
+        // 4: the scenario's power links that have opened (issue #1414), after those.
+        public override int Version => 4;
         public override int Order => 550;
 
         /// <summary>
@@ -79,12 +80,23 @@ namespace OpenSquare.Core.Rules
             o.Write(state.LostWithCompany);
             bool any = em.HasBuffer<ScenarioLoser>(e);
             o.Write(any ? em.GetBuffer<ScenarioLoser>(e, true).Length : 0);
-            if (!any) return;
-            foreach (ScenarioLoser l in em.GetBuffer<ScenarioLoser>(e, true))
+            if (any)
             {
-                o.Write(l.Player);
+                foreach (ScenarioLoser l in em.GetBuffer<ScenarioLoser>(e, true))
+                {
+                    o.Write(l.Player);
+                    o.Write(l.CalendarMs);
+                    o.Write(l.PlayingOn);
+                }
+            }
+
+            any = em.HasBuffer<OpenedPowerLink>(e);
+            o.Write(any ? em.GetBuffer<OpenedPowerLink>(e, true).Length : 0);
+            if (!any) return;
+            foreach (OpenedPowerLink l in em.GetBuffer<OpenedPowerLink>(e, true))
+            {
+                o.Write(l.Id.ToString());
                 o.Write(l.CalendarMs);
-                o.Write(l.PlayingOn);
             }
         }
 
@@ -133,6 +145,7 @@ namespace OpenSquare.Core.Rules
             n = r.ReadCount(5, MaxEntries, "the tax rates");
             for (int k = 0; k < n; k++) taxes.Add(new TaxRateSetting { TaxId = new FixedString64Bytes(i.ReadString()), RateBp = i.ReadInt32() });
 
+            RulesStateAccess.PowerLinks(em, e).Clear();
             DynamicBuffer<ScenarioLoser> losers = RulesStateAccess.Losers(em, e);
             losers.Clear();
             if (r.Version < 3) return; // nobody had lost alone before version 3
@@ -141,6 +154,10 @@ namespace OpenSquare.Core.Rules
             n = r.ReadCount(13, MaxEntries, "the players who lost");
             for (int k = 0; k < n; k++) losers.Add(new ScenarioLoser { Player = i.ReadInt32(), CalendarMs = i.ReadInt64(), PlayingOn = i.ReadBoolean() });
             em.SetComponentData(e, state);
+            if (r.Version < 4) return; // no scenario had links before version 4
+            DynamicBuffer<OpenedPowerLink> links = RulesStateAccess.PowerLinks(em, e);
+            n = r.ReadCount(9, MaxEntries, "the scenario's power links");
+            for (int k = 0; k < n; k++) links.Add(new OpenedPowerLink { Id = new FixedString64Bytes(i.ReadString()), CalendarMs = i.ReadInt64() });
         }
 
         /// <summary>A save from before rule state was saved: unlocks, objectives and tax rates start afresh, as they did then.</summary>

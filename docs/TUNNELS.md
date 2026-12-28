@@ -562,7 +562,9 @@ service bore."), and the build command refuses what the tool refuses.
   under a sidewalk. It carries nothing without a converter station of its
   voltage at each end ([NETWORKS.md](design/NETWORKS.md#direct-current-links-issue-1756-28-december-2026)).
   Its works go like any line's: night works where the tunnel has twin bores
-  or a service bore.
+  or a service bore. In a company's tunnel the company orders and pays it
+  ("Works in a company's tunnel"), and a scenario can have a whole link open
+  by itself on a date (`power_links` in [RULESETS.md](RULESETS.md)).
 - A **60 kV cable** may lie beside a road's traffic or a foot tunnel's, but
   not beside a railway's, metro's or tram's track, whose signalling and
   rails it disturbs: there it needs the service bore or the gallery.
@@ -1677,10 +1679,14 @@ tunnel belongs to {0}."). One rule says so for every command, `TunnelOwner` in `
 | Who orders | `TunnelOwner.Of(...).Refusal(Issuer)`, before anything else is checked; the card, the tools and the console ask it too, and offer no button for what they would refuse |
 | Who pays | `CannotPay(cents)`, then `Pay(em, cents)`: the company's books (`CompanyMoney.Works`), else the municipality's budget or the state's total; negative for an undo |
 
-It holds for the renewal (planned and cancelled), entrances and hoods, ducts and cooling, the overhead line, sidewalks, utility lines, crossovers, rescue
-platforms and the undo of the last two, and for a speed restriction on one stretch. The state lays none of its own cables there. The scenario editor is
-free and refused nothing. A company's tunnel has no road in it, so closing for works, dangerous goods and night hours have no such case;
+It holds for the renewal (planned and cancelled), entrances and hoods, the way to an entrance, ducts and cooling, the overhead line, sidewalks, utility lines, crossovers, rescue
+platforms and the undo of the last two, and for a speed restriction on one stretch. The state lays none of its own cables there, and the card and the console do not say it pays
+(`TunnelOwner.AsState`). A direct-current cable is the company's to order and pay, whoever the ruleset gives the national grid
+(`SetTunnelLineCommand.OwnersOwnLink`); the year and a scenario's locks bind it too. The scenario editor is free and refused nothing. A company's tunnel has no road in it, so closing for works, dangerous goods and night hours have no such case;
 rebuilding or pulling it down is refused to everyone (`InfrastructureOwners.ChangeRefusal`).
+
+When works on an entrance make the tunnel longer, the pieces that join it are the company's too; the metres taken down go back to
+whoever the rules give the railway. Works that cannot be done after all are paid back to the company's books.
 
 What the tunnel spends by itself is the company's too: a renewal when its works start, put off 30 days while the company cannot
 pay; the repairs after a fire, paid whether or not it can (`CompanyMoney.Repairs`). While nobody plays the company, it plans the

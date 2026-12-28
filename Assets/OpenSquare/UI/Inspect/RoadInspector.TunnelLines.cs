@@ -21,7 +21,7 @@ namespace OpenSquare.UI
         void FillTunnelLines(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, string whose)
         {
             BoreLineSet carried = TunnelOperationsSystem.LinesOf(em, tunnel), laying = TunnelOperationsSystem.LinesBeingLaid(em, tunnel);
-            bool editor = GameSession.IsScenarioEditor, asState = GovernanceSession.LocalMay(Permissions.StateGrid);
+            bool editor = GameSession.IsScenarioEditor, asState = TunnelOwner.Of(em, tunnel).AsState(GovernanceSession.LocalMay(Permissions.StateGrid));
             bool half = TunnelOperationsSystem.HalfOpen(em, tunnel.Whole ?? tunnel);
             long nowMs = NowMs(em);
             VisualElement row = ButtonRow();

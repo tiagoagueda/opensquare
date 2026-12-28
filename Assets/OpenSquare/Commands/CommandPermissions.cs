@@ -521,8 +521,8 @@ namespace OpenSquare.Commands
             "MoveDiagramStationCommand", "ResetDiagramCommand",
             // The state's challenges (issue #651): offered and settled by the rules only.
             "OfferChallengeCommand", "ChallengeResultCommand",
-            // A scenario's ferry strikes and storms, and its loss when its company fails (issue #1414): the rules' only.
-            "SetFerryStoppedCommand", "LoseScenarioCommand",
+            // A scenario's ferry strikes and storms, its power links, and its loss when its company fails (issue #1414): the rules' only.
+            "SetFerryStoppedCommand", "OpenPowerLinkCommand", "LoseScenarioCommand",
             // A player who lost with their company keeps playing (issue #1414): each answers for themselves.
             "PlayOnAfterLosingCommand",
             // The city's score and the plugins' goals (issues #658, #811): booked by the rules only.
@@ -570,7 +570,7 @@ namespace OpenSquare.Commands
             // The state's challenges (issue #651): the rules offer and settle them, never a player.
             { "OfferChallengeCommand", Core.Setup.Cheats.None }, { "ChallengeResultCommand", Core.Setup.Cheats.None },
             // A scenario's events (issue #1414), the same.
-            { "SetFerryStoppedCommand", Core.Setup.Cheats.None }, { "LoseScenarioCommand", Core.Setup.Cheats.None },
+            { "SetFerryStoppedCommand", Core.Setup.Cheats.None }, { "OpenPowerLinkCommand", Core.Setup.Cheats.None }, { "LoseScenarioCommand", Core.Setup.Cheats.None },
             { "RecordScoreCommand", Core.Setup.Cheats.None }, { "GoalResultCommand", Core.Setup.Cheats.None },
         };
 
@@ -584,7 +584,7 @@ namespace OpenSquare.Commands
             "OfferChallengeCommand", "ChallengeResultCommand", "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "RecordScoreCommand", "GoalResultCommand",
             "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "LeaveOutClashingLandmarksCommand", "UnlockFeatureCommand",
-            "SetFerryStoppedCommand", "LoseScenarioCommand",
+            "SetFerryStoppedCommand", "OpenPowerLinkCommand", "LoseScenarioCommand",
         };
 
         /// <summary>

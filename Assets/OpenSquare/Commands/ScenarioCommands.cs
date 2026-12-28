@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Rules;
 using OpenSquare.Simulation.Transport;
+using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 
 namespace OpenSquare.Commands
@@ -57,6 +59,51 @@ namespace OpenSquare.Commands
                 // TRANSLATORS: A notification title: a strike stops the ferries that compete with the player's car trains (issue #1414). {0} is the last day without ferries, like 2030-07-14
                 : new LocalText("The ferry crews are on strike until {0}", lastDay);
             NotificationFeed.Post(now, NotificationArea.Transport, Importance.Notable, title, source: "scenario");
+        }
+    }
+
+    /// <summary>
+    /// A scenario's power link opens on its date (<c>power_links</c>, issue #1414, <see cref="PowerLinkOpening"/>): cable, stations and
+    /// all, at no cost to anybody. Queued by the rules each day until it has; when it cannot (works in the tunnel, no
+    /// free ground) nothing changes, and the player is told on its own day only.
+    /// </summary>
+    public sealed class OpenPowerLinkCommand : ISimCommand, IValidatedCommand
+    {
+        public readonly ScenarioPowerLink Link;
+
+        /// <summary>Why it did not open, in English for the UI to translate; null when it did.</summary>
+        public string Refusal { get; private set; }
+
+        public OpenPowerLinkCommand(ScenarioPowerLink link)
+        {
+            Link = link ?? throw new ArgumentNullException(nameof(link));
+        }
+
+        public string Validate() => CommandLimits.Given("Link", Link) ?? (Link.Problem() is string problem ? "Link: " + problem : null);
+
+        public void Apply(EntityManager em, ulong tick)
+        {
+            if (!RulesStateAccess.TryGet(em, out Entity e) || RulesStateAccess.HasOpened(em, Link.Id)) return;
+            long now = RulesCommandUtil.CalendarMs(em);
+            var at = new Unity.Mathematics.float3(Link.Tunnel.X, 0f, Link.Tunnel.Z);
+            Refusal = PowerLinkOpening.Open(em, Link, TunnelCommandRules.Radius, out bool opened);
+            if (Refusal != null)
+            {
+                if (!Link.IsItsDay(now)) return;
+                NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning,
+                    // TRANSLATORS: A notification title: a power cable between two countries was to start work through a tunnel today, by itself, and cannot. The reason follows (issue #1414)
+                    new LocalText("The power link through the tunnel cannot open yet"), Translations.T(Refusal), at, "scenario");
+                return;
+            }
+
+            RulesStateAccess.PowerLinks(em, e).Add(new OpenedPowerLink { Id = new Unity.Collections.FixedString64Bytes(Link.Id), CalendarMs = now });
+            if (!opened) return; // the player has laid two links of their own already
+            OrganisationDefinition company = PowerLinkCompanies.CompanyOf(Link.Company);
+            NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Notable,
+                // TRANSLATORS: A notification title: a direct-current power cable between two countries starts work through a tunnel, by itself, on its date in the scenario (issue #1414)
+                new LocalText("A power link opens through the tunnel"),
+                // TRANSLATORS: The text under "A power link opens through the tunnel" (issue #1414). {0} is the name of the company that owns the link
+                company == null ? null : Translations.T("It belongs to {0}, which earns the difference in price between its two ends.", company.Name), at, "scenario");
         }
     }
 
