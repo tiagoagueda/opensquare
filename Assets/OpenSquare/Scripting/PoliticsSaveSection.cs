@@ -117,6 +117,8 @@ namespace OpenSquare.Scripting
             // Version 18 (#1679): a road asked of the state keeps what is asked of its tunnels, within its own
             // payload, which knows by its length whether it has it. The rest is as it was.
             SaveMigrations.RegisterSection("politics", 17, bytes => bytes);
+            // Version 19 (#1790) adds the mayor's partners and the parties that left the government, two counted lists.
+            SaveMigrations.RegisterSection("politics", 18, bytes => AppendEmptyCounts(bytes, 2));
         }
 
         static byte[] AppendEmptyCounts(byte[] bytes, int counts)

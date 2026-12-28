@@ -237,6 +237,21 @@ contested. Dams decide it themselves (a large dam, or one drowning homes
 or much farmland, see [design/DAMS.md](design/DAMS.md)), and quarries and
 mines need an `environmental_permit` instead.
 
+#### Proposals that were turned down
+
+`proposals` says how long a proposal waits before the same one may be put
+forward again by the same side (issue #1789): after an elected body, the
+mayor, the state or the region turned it down or a court annulled it, and
+after a local referendum said no. See "A proposal that was turned down" in
+[POLITICS.md](POLITICS.md).
+
+```lua
+proposals = {
+  retry_months = 6,              -- 0 to 60 (default 6; 0: at once)
+  referendum_retry_months = 12,  -- 0 to 60 (default 12)
+}
+```
+
 #### Public works
 
 The `works` tiers apply to what the municipality builds and pays for

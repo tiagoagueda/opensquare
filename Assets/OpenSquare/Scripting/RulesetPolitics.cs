@@ -36,6 +36,8 @@ namespace OpenSquare.Scripting
         public int TermYears => m_Ruleset.Elections.TermYears;
         public IReadOnlyList<TaxView> MunicipalTaxes => m_Taxes;
         public IReadOnlyList<string> ContestedProjects => m_Ruleset.ContestedProjects;
+        public int RetryMonths => m_Ruleset.RetryMonths;
+        public int ReferendumRetryMonths => m_Ruleset.ReferendumRetryMonths;
 
         public CalendarDate NextElection(CalendarDate from, int gameStartYear) => m_Ruleset.Elections.NextElection(from, gameStartYear);
 

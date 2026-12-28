@@ -121,6 +121,9 @@ namespace OpenSquare.Scripting
                 services.Areas = new OpenSquare.Simulation.People.PoliticalAreas(World);
             }
 
+            // The departments its coalition partners ask to run are the government's own offices (issue #1790).
+            services.Offices ??= new GovernanceOffices(() => GovernanceSession.Current);
+
             // A loaded game rebuilds its saved politics; a new one starts fresh.
             m_World = PoliticsSession.Start(m_Rules, clock.WorldSeed, clock.CalendarMs);
             m_World.PlayerKeepsOffice = GameSetup.Current.Has(Cheats.TakeMunicipalityWithoutElection);

@@ -183,8 +183,7 @@ namespace OpenSquare.Tests
                 if (w.CoalitionHasMajority) break;
                 if (!p.IsPlayer)
                 {
-                    p.TrustBp = 5_000;
-                    w.PlayerParty.TrustBp = 9_500;
+                    p.Ideology = w.PlayerParty.Ideology; // of one mind with the player: any party would join (issue #1790)
                     w.ProposeCoalition(p.Id, out _);
                 }
             }

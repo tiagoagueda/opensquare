@@ -11,7 +11,7 @@ namespace OpenSquare.Core.Politics
         /// <summary>Not raise a tax (<see cref="PromiseSpec.Target"/>) this term. Broken the day it goes up.</summary>
         FreezeTax,
 
-        /// <summary>Lower a tax by the end of the term.</summary>
+        /// <summary>Lower a tax by the end of the term, by a twentieth of its rate at least (<see cref="PoliticsWorld.CutTargetBp"/>).</summary>
         CutTax,
 
         /// <summary>Build something: a park, a transit line, social housing, a school (<see cref="PromiseSpec.Target"/> is the tag building systems report).</summary>
@@ -20,7 +20,7 @@ namespace OpenSquare.Core.Politics
         /// <summary>Make residents happier on a topic (<see cref="PromiseSpec.Topic"/>) by the end of the term.</summary>
         Improve,
 
-        /// <summary>Bring unemployment down by the end of the term.</summary>
+        /// <summary>Bring unemployment down by the end of the term, by half a point at least (<see cref="PoliticsWorld.JobsTargetBp"/>).</summary>
         MoreJobs,
 
         /// <summary>No more debt at the end of the term than at the start. Broken the day debt grows by a tenth.</summary>
@@ -77,7 +77,7 @@ namespace OpenSquare.Core.Politics
         public PromiseSpec Spec;
         public long MadeDay;
 
-        /// <summary>The day it is judged at the latest (the next election's eve).</summary>
+        /// <summary>The day it is judged at the latest: the next election (on its eve), or the deadline a coalition partner gave.</summary>
         public long DueDay;
 
         /// <summary>The measure when it was made: a tax rate, a satisfaction, unemployment, debt or a count of builds.</summary>
@@ -122,6 +122,12 @@ namespace OpenSquare.Core.Politics
         /// <summary>How much happier on its topic an "improve" promise asks residents to be, in basis points.</summary>
         public const int ImproveTargetBp = 300;
 
+        /// <summary>How far unemployment must fall for a "more jobs" promise to be kept, in basis points (issue #1789).</summary>
+        public const int JobsTargetBp = 50;
+
+        /// <summary>The rate a tax must be down to for a promised cut to be real (issue #1789): a twentieth less, and one basis point at least.</summary>
+        public static long CutTargetBp(long baselineBp) => baselineBp - Math.Max(1, (baselineBp + 19) / 20);
+
         /// <summary>The debt a "no new debt" promise tolerates: a tenth more, and 100 000 on top.</summary>
         static long DebtLimitCents(long baselineCents) => baselineCents + baselineCents / 10 + 10_000_000;
 
@@ -164,18 +170,18 @@ namespace OpenSquare.Core.Politics
 
                 case PromiseKind.CutTax:
                 {
-                    bool cut = now < p.Baseline;
+                    bool cut = now <= CutTargetBp(p.Baseline);
                     return new PromiseProgress(cut ? 10_000 : 0, cut, false,
-                        // TRANSLATORS: A text in the politics world. {0} is the share percent; {1} is the share percent
-                        Translations.T("The rate is {0}; it was {1}", MunicipalBudget.SharePercent((int)now), MunicipalBudget.SharePercent((int)p.Baseline)));
+                        // TRANSLATORS: How far a promise to cut a tax has come. {0} is the rate now, a percentage; {1} is the rate it must be down to, a percentage
+                        Translations.T("The rate is {0}, aiming for {1}", MunicipalBudget.SharePercent((int)now), MunicipalBudget.SharePercent((int)CutTargetBp(p.Baseline))));
                 }
 
                 case PromiseKind.MoreJobs:
                 {
-                    bool fewer = now < p.Baseline;
-                    return new PromiseProgress(fewer ? 10_000 : 0, fewer, false,
-                        // TRANSLATORS: A text in the politics world. {0} is the share percent; {1} is the share percent
-                        Translations.T("Unemployment is {0}; it was {1}", MunicipalBudget.SharePercent((int)now), MunicipalBudget.SharePercent((int)p.Baseline)));
+                    long fall = p.Baseline - now;
+                    return new PromiseProgress((int)(Math.Max(0, Math.Min(JobsTargetBp, fall)) * 10_000 / JobsTargetBp), fall >= JobsTargetBp, false,
+                        // TRANSLATORS: How far a promise of more jobs has come. {0} is unemployment now, a percentage; {1} is what it must fall to, a percentage
+                        Translations.T("Unemployment is {0}, aiming for {1}", MunicipalBudget.SharePercent((int)now), MunicipalBudget.SharePercent((int)Math.Max(0, p.Baseline - JobsTargetBp))));
                 }
 
                 case PromiseKind.FreezeTax:
@@ -206,6 +212,51 @@ namespace OpenSquare.Core.Politics
                             ? Translations.T("It was approved") : Translations.T("Still undecided"));
                 }
             }
+        }
+
+        /// <summary>
+        /// Whether keeping this promise would take a real change from today (issue #1789): a tax already at its legal
+        /// maximum cannot be "frozen" (nothing could raise it), one at its minimum cannot be cut, and nobody can be
+        /// promised jobs where unemployment is already next to nothing. Null when it would; otherwise why not.
+        /// </summary>
+        public string EmptyPromise(PromiseSpec spec)
+        {
+            switch (spec.Kind)
+            {
+                case PromiseKind.FreezeTax:
+                case PromiseKind.CutTax:
+                    foreach (TaxView tax in m_Rules.MunicipalTaxes)
+                    {
+                        if (tax.Id != spec.Target) continue;
+                        int now = m_Services.City.TaxRateBp(tax.Id);
+                        if (spec.Kind == PromiseKind.FreezeTax) return now >= tax.MaxRateBp ? Translations.Mark("This tax is at its legal maximum already") : null;
+                        return CutTargetBp(now) < tax.MinRateBp ? Translations.Mark("This tax is at its legal minimum already") : null;
+                    }
+
+                    return null;
+                case PromiseKind.MoreJobs:
+                    return m_Services.City.UnemploymentRateBp < JobsTargetBp ? Translations.Mark("Nearly everyone has work already") : null;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>Two promises about one thing: the same one, or two about the same tax (a cut also keeps a freeze).</summary>
+        static bool SameSubject(in PromiseSpec a, in PromiseSpec b)
+        {
+            bool tax(PromiseKind k) => k == PromiseKind.FreezeTax || k == PromiseKind.CutTax;
+            return a.Equals(b) || (tax(a.Kind) && tax(b.Kind) && a.Target == b.Target);
+        }
+
+        /// <summary>A party was already paid in trust this term for keeping a promise about the same thing (issue #1789): voters thank it once.</summary>
+        bool ThankedThisTerm(Promise p)
+        {
+            foreach (Promise q in m_Promises)
+            {
+                if (q != p && q.PartyId == p.PartyId && q.Status == PromiseStatus.Kept && q.SettledDay >= m_TermStartDay && SameSubject(q.Spec, p.Spec)) return true;
+            }
+
+            return false;
         }
 
         /// <summary>The player's party's promises still to be judged, in the order made.</summary>

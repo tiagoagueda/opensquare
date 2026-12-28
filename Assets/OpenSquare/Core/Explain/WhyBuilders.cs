@@ -80,7 +80,7 @@ namespace OpenSquare.Core.Explain
         public static WhyParts ApprovalNow(PoliticsWorld world)
         {
             Electorate electorate = world.Electorate;
-            long total = 0, trust = 0, closeness = 0, news = 0, local = 0, groups = 0;
+            long total = 0, closeness = 0, news = 0, local = 0, groups = 0;
             var moodByTopic = new double[Topics.Count];
             for (int i = 0; i < electorate.Opinions.Count; i++)
             {
@@ -90,7 +90,6 @@ namespace OpenSquare.Core.Explain
                 if (e == 0) continue;
                 ApprovalParts a = Electorate.ApprovalOf(o, v, world);
                 total += e;
-                trust += (long)a.Trust * e;
                 closeness += (long)a.Closeness * e;
                 news += (long)a.News * e;
                 local += (long)a.Local * e;
@@ -111,7 +110,6 @@ namespace OpenSquare.Core.Explain
             }
 
             return why
-                .AddPart("Trust", Translations.Mark("Trust in the mayor's party"), trust / (double)total, "politics.panel")
                 .AddPart("Party", Translations.Mark("How close they stand to the mayor's party"), closeness / (double)total, "politics.panel")
                 // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Megaphone", Translations.Mark("The news"), news / (double)total, "politics.panel")

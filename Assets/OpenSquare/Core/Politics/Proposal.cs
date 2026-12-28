@@ -528,7 +528,7 @@ namespace OpenSquare.Core.Politics
         /// <summary>How the proposal fits its programme.</summary>
         public int Programme;
 
-        /// <summary>Whether the residents are for it or against it.</summary>
+        /// <summary>Whether its own voters, and a little the whole town, are for it or against it (issue #1790).</summary>
         public int Voters;
 
         /// <summary>The neighbours' opposition, when most are against.</summary>
@@ -571,7 +571,7 @@ namespace OpenSquare.Core.Politics
 
             Add(b.Government, LoyaltyReason(b.Loyalty));
             Add(b.Programme, b.Programme > 0 ? Translations.T("it fits their programme") : Translations.T("it goes against their programme"));
-            Add(b.Voters, b.Voters > 0 ? Translations.T("more residents are for it than against") : Translations.T("more residents are against it than for"));
+            Add(b.Voters, b.Voters > 0 ? Translations.T("more of their voters are for it than against") : Translations.T("more of their voters are against it than for"));
             Add(b.Neighbours, Translations.T("most of its neighbours are against it"));
             if (factors.Count == 0) return Translations.T("Nothing moved them either way");
 
@@ -653,6 +653,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>How many more electors are for, and against, in that count because of their interest groups (issue #756; fewer when negative). Not saved: 0 until the next day's count.</summary>
         public long GroupsFor, GroupsAgainst;
+
+        /// <summary>The same count by the party each household would vote for (issue #1790), by party id: for, against and all its electors. Not saved: null until the next count.</summary>
+        internal long[] VotersFor, VotersAgainst, VotersOf;
 
         /// <summary>The side each interest group took at the last count (issue #756), by group id: 1 for, -1 against; one with no side is not listed. Counted again each day, not saved.</summary>
         public readonly System.Collections.Generic.SortedDictionary<int, int> GroupSides = new System.Collections.Generic.SortedDictionary<int, int>();

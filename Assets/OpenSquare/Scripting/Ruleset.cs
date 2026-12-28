@@ -200,6 +200,25 @@ namespace OpenSquare.Scripting
         /// </summary>
         public IReadOnlyList<string> ContestedProjects { get; private set; } = Core.Politics.ContestedProjects.Defaults;
 
+        /// <summary>
+        /// Months a proposal waits after it was turned down before the same one may be put forward again
+        /// (<c>proposals.retry_months</c>, issue #1789), and after a referendum said no
+        /// (<c>proposals.referendum_retry_months</c>). 0: at once.
+        /// </summary>
+        public int RetryMonths { get; private set; } = DefaultRetryMonths;
+
+        public int ReferendumRetryMonths { get; private set; } = DefaultReferendumRetryMonths;
+
+        public const int DefaultRetryMonths = 6, DefaultReferendumRetryMonths = 12;
+
+        void ReadProposals(LuaTableReader root)
+        {
+            LuaTableReader p = root.Table("proposals");
+            if (p == null) return;
+            RetryMonths = (int)p.Integer("retry_months", DefaultRetryMonths, 0, 60);
+            ReferendumRetryMonths = (int)p.Integer("referendum_retry_months", DefaultReferendumRetryMonths, 0, 60);
+        }
+
         /// <summary>Loads every ruleset the packages declare, in load order.</summary>
         public static List<Ruleset> LoadAll(IEnumerable<ModPackage> loadOrder, in SimClock clock, List<string> errors = null)
         {
@@ -301,6 +320,7 @@ namespace OpenSquare.Scripting
                 r.Construction = ZoneRulesReader.ReadConstruction(reader);
                 r.ReadApprovals(reader);
                 r.ContestedProjects = ReadContestedProjects(reader);
+                r.ReadProposals(reader);
                 r.Services = ReadServices(reader);
                 r.ReadNetworks(reader);
                 r.Concessions = ReadConcessions(reader);

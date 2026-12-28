@@ -77,11 +77,15 @@ namespace OpenSquare.Core.Politics
     // 18 adds nothing here: a road asked of the state keeps, at the end of its
     // own payload (state.works, #1679), what is asked of its tunnels; a payload
     // from before ends without it and leaves its tunnels to the game.
+    // 19 adds, at the end, the mayor's partners (issue #1790, WriteCoalition):
+    // since when, whether they warned, the department and office they asked
+    // for; then the parties that left the government and when. Older saves
+    // have none: their partners are noted from the next quarter's review.
 
     public sealed partial class PoliticsWorld
     {
         /// <summary>The layout version of <see cref="Write"/>; bump it when the layout changes.</summary>
-        public const int SaveVersion = 18;
+        public const int SaveVersion = 19;
 
         readonly List<string> m_LoadWarnings = new List<string>();
 
@@ -171,6 +175,7 @@ namespace OpenSquare.Core.Politics
             WriteLobbyAnswerers(o); // version 15: who answers the town's requests for the state (#1413)
             WriteGroups(o); // version 16: the interest groups (#756)
             WriteLegacy(o); // version 17: the mayors' terms (#656) and the term under way (#764)
+            WriteCoalition(o); // version 19: the mayor's partners and the parties that left (#1790)
         }
 
         void WriteReferendumReasons(BinaryWriter o)
@@ -554,6 +559,11 @@ namespace OpenSquare.Core.Politics
             else
             {
                 w.RebuildTerms();
+            }
+
+            if (version >= 19)
+            {
+                w.ReadCoalition(i);
             }
 
             // The open index, and (a save from before version 6) proposals settled long ago into the history.

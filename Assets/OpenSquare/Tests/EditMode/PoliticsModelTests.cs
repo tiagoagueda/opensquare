@@ -59,8 +59,7 @@ namespace OpenSquare.Tests
                 if (w.CoalitionHasMajority) break;
                 if (!p.IsPlayer)
                 {
-                    p.TrustBp = 5_000;
-                    w.PlayerParty.TrustBp = 9_500;
+                    p.Ideology = w.PlayerParty.Ideology; // of one mind with the player: any party would join (issue #1790)
                     w.ProposeCoalition(p.Id, out _);
                 }
             }
@@ -177,6 +176,8 @@ namespace OpenSquare.Tests
             public string MayorFrom => Inner.MayorFrom;
             public int MaxConsecutiveTerms => Inner.MaxConsecutiveTerms;
             public int TermYears => Inner.TermYears;
+            public int RetryMonths => Inner.RetryMonths;
+            public int ReferendumRetryMonths => Inner.ReferendumRetryMonths;
             public IReadOnlyList<TaxView> MunicipalTaxes => Inner.MunicipalTaxes;
             public IReadOnlyList<string> ContestedProjects => Inner.ContestedProjects;
             public CalendarDate NextElection(CalendarDate from, int gameStartYear) => Inner.NextElection(from, gameStartYear);
@@ -640,10 +641,12 @@ namespace OpenSquare.Tests
             Assert.IsTrue(w.SetCampaignSpending(w.PlayerParty.FundsCents / 2));
             Assert.Greater(w.CampaignReachBp(w.PlayerParty), 3_000);
 
-            // Force a win so the promises are tested.
-            foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 9_000 : 1_000;
+            // Force a win so the promises are tested: trust alone wins none (issue #1789).
+            w.PlayerKeepsOffice = true;
             RunUntil(w, w.NextElectionDay);
-            Assume.That(w.PlayerIsMayor, "the player won");
+            Assert.IsTrue(w.PlayerIsMayor, "the player won");
+            w.PlayerKeepsOffice = false;
+            w.PlayerParty.TrustBp = 6_000;
             int trust = w.PlayerParty.TrustBp;
 
             w.ReportBuilt("park");
@@ -1003,7 +1006,7 @@ namespace OpenSquare.Tests
         {
             var ballot = new PartyBallot { Programme = -50, Voters = -20, Government = 120, Loyalty = VoteLoyalty.Partner };
             Assert.AreEqual("They govern with the mayor", VoteExplanation.Why(ballot, Vote.For), "only what spoke for it");
-            Assert.AreEqual("It goes against their programme; more residents are against it than for", VoteExplanation.Why(ballot, Vote.Against));
+            Assert.AreEqual("It goes against their programme; more of their voters are against it than for", VoteExplanation.Why(ballot, Vote.Against));
             Assert.AreEqual("Not enough either way: they govern with the mayor; it goes against their programme", VoteExplanation.Why(ballot, Vote.Abstain));
             Assert.AreEqual("Nothing moved them either way", VoteExplanation.Why(default, Vote.Abstain));
             Assert.AreEqual("You chose this vote", VoteExplanation.Why(new PartyBallot { Basis = VoteBasis.PlayersChoice }, Vote.For));
@@ -1030,7 +1033,9 @@ namespace OpenSquare.Tests
             Assert.IsTrue(w.ProgressOf(debt).Met);
             Assert.IsNotEmpty(w.ProgressOf(debt).Detail);
 
-            city.Rates[cut.Spec.Target] = (int)cut.Baseline - 1;
+            city.Rates[cut.Spec.Target] = (int)PoliticsWorld.CutTargetBp(cut.Baseline) + 1;
+            Assert.IsFalse(w.ProgressOf(cut).Met, "less than a twentieth off is no cut (issue #1789)");
+            city.Rates[cut.Spec.Target] = (int)PoliticsWorld.CutTargetBp(cut.Baseline);
             Assert.AreEqual(10_000, w.ProgressOf(cut).Bp);
             Assert.IsTrue(w.ProgressOf(cut).Met);
 
