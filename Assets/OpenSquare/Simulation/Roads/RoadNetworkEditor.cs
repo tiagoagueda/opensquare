@@ -1756,7 +1756,9 @@ namespace OpenSquare.Simulation.Roads
             if (newHalfWidth > oldHalfWidth + 0.01f)
             {
                 if (walled && apply) OpenSquare.Simulation.Utilities.WaterworksSession.Current?.RemoveRoadWalls(RoadId(em, segment), forget: false);
-                GradeSegment(em, segment, newHalfWidth, extraDeck, context, ref grading, ref structures, new BridgeWish { Loads = loads }, walls: walled, apply: apply);
+                RoadSegment road = em.GetComponentData<RoadSegment>(segment);
+                GradeSegment(em, segment, newHalfWidth, extraDeck, context, ref grading, ref structures, new BridgeWish { Loads = loads }, walls: walled, apply: apply,
+                    atBridge: (BridgeGoesOn(em, road.Start, segment), BridgeGoesOn(em, road.End, segment)));
             }
             else if (walled && newHalfWidth < oldHalfWidth - 0.01f)
             {
@@ -1974,7 +1976,6 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 float[] depths = structure != null ? RoadGrading.StructureDepths(profile, spans) : null;
-                if (!newRoad) atBridge = (BridgeGoesOn(em, data.Start, segment), BridgeGoesOn(em, data.End, segment));
                 RoadGrading.StopAtBridges(ref profile, ref structure, ref tunnel, ref depths, atBridge.start, atBridge.end); // #1765
                 result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls, depths: depths);
             }
