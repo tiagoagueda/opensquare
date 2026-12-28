@@ -783,10 +783,11 @@ namespace OpenSquare.Core.Roads.Bridges
         }
 
         /// <summary>Steps every bridge one second, in id order, each with its traffic (<paramref name="traffic"/>; none when null).</summary>
-        public void Step(int minuteOfDay, Func<MovableBridge, MovableTraffic> traffic = null)
+        public void Step(int minuteOfDay, Func<MovableBridge, MovableTraffic> traffic = null, Func<MovableBridge, bool> stuck = null)
         {
             foreach (MovableBridge b in m_Bridges)
             {
+                if (stuck != null && stuck(b)) continue; // it stands as it is until its machinery is mended (#1765)
                 b.Step(minuteOfDay, traffic != null ? traffic(b) : MovableTraffic.None);
             }
         }

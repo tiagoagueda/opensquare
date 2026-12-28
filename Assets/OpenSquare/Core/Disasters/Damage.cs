@@ -197,6 +197,9 @@ namespace OpenSquare.Core.Disasters
 
         /// <summary>Whether the city pays its repairs (its streets, networks, public and municipal buildings); else its owners do.</summary>
         public bool CityPays;
+
+        /// <summary>Days building it anew takes, where that is known (a bridge, #1765); 0 to go by its kind and size (<see cref="DamageRules.RepairDays"/>).</summary>
+        public int RebuildDays;
     }
 
     /// <summary>A damaged thing being assessed or repaired. Kept until repaired; saved.</summary>
@@ -794,7 +797,7 @@ namespace OpenSquare.Core.Disasters
             r.PeakPermille = after;
             r.DamagedDay = day;
             r.CostLeftCents = Math.Max(costBefore, DamageRules.RepairCostCents(r.ValueCents, after));
-            r.WorkDays = Math.Max(1, DamageRules.RepairDays(r.Target, after, r.Size));
+            r.WorkDays = Math.Max(1, Math.Max(DamageRules.RepairDays(r.Target, after, r.Size), (int)Math.Ceiling(hit.RebuildDays * (after / 1000.0))));
             r.WorkDaysLeft = r.WorkDays;
             r.StartDay = day + DamageRules.AssessDays(r.Target, after);
             long added = r.CostLeftCents - costBefore;

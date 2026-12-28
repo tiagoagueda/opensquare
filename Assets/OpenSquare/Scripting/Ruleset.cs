@@ -317,6 +317,7 @@ namespace OpenSquare.Scripting
                 r.RooftopSolar = ReadRooftopSolar(reader);
                 r.RoadCosts = ReadRoadCosts(reader);
                 r.Bridges = ReadBridges(reader);
+                r.ReadBridgeLife(reader); // #1765: bridges.upkeep and road_works (RulesetBridges.cs)
                 r.Tunnels = ReadTunnels(reader);
                 r.Transit = ReadTransit(reader);
                 r.ReadPlatformTables(reader); // #1384, #1385: platforms, price_factors and the part cost tables (RulesetPlatforms.cs)

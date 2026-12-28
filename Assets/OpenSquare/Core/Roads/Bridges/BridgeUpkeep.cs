@@ -82,8 +82,71 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>A principal inspection: under-bridge units and lane closures for a day or a few.</summary>
         Inspection,
 
-        /// <summary>Structural repairs: bearings, joints, concrete, corrosion protection.</summary>
+        /// <summary>Structural repairs: concrete, steel, corrosion protection.</summary>
         Repair,
+
+        /// <summary>Worn parts renewed (<see cref="BridgeCell.Renewing"/>, #1765).</summary>
+        Renewal,
+
+        /// <summary>Its deck and structure being made wider (#1765).</summary>
+        Widening,
+
+        /// <summary>A new bridge being built in its place (#1765).</summary>
+        Replacement,
+
+        /// <summary>Being taken down: the road goes when the works end (#1765).</summary>
+        Demolition,
+
+        /// <summary>Closed for works of the player's (#1765): nothing of it changes when they end.</summary>
+        Closure,
+    }
+
+    /// <summary>What wears out on a bridge and is renewed as a whole (#1765). Saved as a byte: flags, append only.</summary>
+    [Flags]
+    public enum BridgeParts : byte
+    {
+        None = 0,
+
+        /// <summary>The deck slab, with the bearings under it.</summary>
+        Deck = 1,
+
+        /// <summary>The expansion joints at its ends.</summary>
+        Joints = 2,
+
+        /// <summary>What moves a bascule, swing or lift span.</summary>
+        Machinery = 4,
+
+        All = Deck | Joints | Machinery,
+    }
+
+    /// <summary>How much a bridge is kept from carrying (#1765), in rising order. Saved as a byte: append only.</summary>
+    public enum BridgeLimit : byte
+    {
+        None,
+
+        /// <summary>No lorries, and everyone slowly (<see cref="BridgeUpkeep.LimitedKmh"/>).</summary>
+        NoLorries,
+
+        /// <summary>As <see cref="NoLorries"/>, and only half of its lanes or tracks.</summary>
+        Half,
+
+        /// <summary>Closed.</summary>
+        Closed,
+    }
+
+    /// <summary>Why a bridge is shut for some hours (#1765). Saved as a byte: append only.</summary>
+    public enum BridgeShut : byte
+    {
+        None,
+
+        /// <summary>Strong wind over its deck.</summary>
+        Wind,
+
+        /// <summary>Its movable span stuck.</summary>
+        Machinery,
+
+        /// <summary>Wind over its deck too strong for lorries: open to the rest.</summary>
+        WindLorries,
     }
 
     /// <summary>The state of one segment's bridges. Part of the save.</summary>
@@ -103,6 +166,90 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>Works under way on it (the road works, #152, close its lanes).</summary>
         public BridgeWorksKind Works;
+
+        // From here on #1765; version 2 of the save.
+
+        /// <summary>Calendar days its deck, its joints and its machinery were last renewed (the day it was built until the first time).</summary>
+        public long DeckDay, JointsDay, MachineryDay;
+
+        /// <summary>The parts the works under way renew, and those a renewal planned for <see cref="RenewalDay"/> will.</summary>
+        public BridgeParts Renewing, Planned;
+
+        /// <summary>Calendar day a renewal is planned for; 0 for none.</summary>
+        public long RenewalDay;
+
+        /// <summary>The limit the player put on it, and the one its condition asks for (<see cref="BridgeUpkeep.LimitAt"/>).</summary>
+        public BridgeLimit Posted, Found;
+
+        /// <summary>Calendar ms it is shut until, and why (<see cref="Shut"/>); 0 when it is not.</summary>
+        public long ShutUntilMs;
+        public BridgeShut Shut;
+
+        /// <summary>The widest its deck was built, metres, once it was made narrower than that; 0 when it is as wide as built.</summary>
+        public float BuiltWidth;
+
+        /// <summary>Calendar day the guards that keep ships off its piers in water are ready; 0 for none.</summary>
+        public long GuardsDay;
+
+        /// <summary>The hole a flood left at its worst pier, metres, until the next repairs.</summary>
+        public float Scour;
+
+        /// <summary>
+        /// Of a save from before bridges had upkeep: it costs nothing and does not age, as in that save, until works ordered
+        /// on it are done (<see cref="Takes"/>). Its days move on with the calendar (<see cref="Pass"/>).
+        /// </summary>
+        public bool Frozen;
+
+        /// <summary>Whether works of a kind bring a bridge of such a save into the upkeep: those that look after its structure.</summary>
+        public static bool Takes(BridgeWorksKind done) =>
+            done == BridgeWorksKind.Inspection || done == BridgeWorksKind.Repair || done == BridgeWorksKind.Renewal || done == BridgeWorksKind.Replacement;
+
+        /// <summary>Lets days go by without making it older.</summary>
+        public void Pass(int days)
+        {
+            BuiltDay += days;
+            InspectedDay += days;
+            DeckDay += days;
+            JointsDay += days;
+            MachineryDay += days;
+        }
+
+        /// <summary>The state of a bridge built on <paramref name="day"/>.</summary>
+        public static BridgeCell New(long day) => new BridgeCell { BuiltDay = day, InspectedDay = day, DeckDay = day, JointsDay = day, MachineryDay = day };
+
+        /// <summary>Whether its piers are guarded against ships by <paramref name="day"/>.</summary>
+        public readonly bool Guarded(long day) => GuardsDay != 0 && day >= GuardsDay;
+
+        /// <summary>
+        /// The state of one bridge that two pieces are part of: the worse of the two. The older days, the lesser condition,
+        /// the stricter limits, and any works, repairs or renewal waiting on either.
+        /// </summary>
+        public static BridgeCell Worse(in BridgeCell a, in BridgeCell b)
+        {
+            BridgeCell c = a;
+            c.BuiltDay = Math.Min(a.BuiltDay, b.BuiltDay);
+            c.InspectedDay = Math.Min(a.InspectedDay, b.InspectedDay);
+            c.DeckDay = Math.Min(a.DeckDay, b.DeckDay);
+            c.JointsDay = Math.Min(a.JointsDay, b.JointsDay);
+            c.MachineryDay = Math.Min(a.MachineryDay, b.MachineryDay);
+            c.Decay = Math.Max(a.Decay, b.Decay);
+            c.RepairFound = a.RepairFound || b.RepairFound;
+            if (a.Works == BridgeWorksKind.None) c.Works = b.Works;
+            c.Renewing = a.Renewing | b.Renewing;
+            c.Planned = a.Planned | b.Planned;
+            c.RenewalDay = a.RenewalDay == 0 ? b.RenewalDay : b.RenewalDay == 0 ? a.RenewalDay : Math.Min(a.RenewalDay, b.RenewalDay);
+            c.Posted = a.Posted > b.Posted ? a.Posted : b.Posted;
+            c.Found = a.Found > b.Found ? a.Found : b.Found;
+            if (b.ShutUntilMs > a.ShutUntilMs) (c.ShutUntilMs, c.Shut) = (b.ShutUntilMs, b.Shut);
+            c.BuiltWidth = Math.Max(a.BuiltWidth, b.BuiltWidth);
+            c.GuardsDay = a.GuardsDay == 0 ? b.GuardsDay : b.GuardsDay == 0 ? a.GuardsDay : Math.Max(a.GuardsDay, b.GuardsDay);
+            c.Scour = Math.Max(a.Scour, b.Scour);
+            c.Frozen = a.Frozen && b.Frozen;
+            return c;
+        }
+
+        /// <summary>The stricter of the two limits on it.</summary>
+        public readonly BridgeLimit Limit => Posted > Found ? Posted : Found;
     }
 
     /// <summary>
@@ -120,7 +267,7 @@ namespace OpenSquare.Core.Roads.Bridges
     /// Deterministic plain arithmetic; the simulation keeps a cell per
     /// segment (<c>Simulation.Roads.BridgeUpkeepSystem</c>).
     /// </summary>
-    public sealed class BridgeUpkeep
+    public sealed partial class BridgeUpkeep
     {
         /// <summary>Yearly upkeep of a new bridge, cents per square metre of deck, by <see cref="BridgeType"/> (about 0.8 % of building it).</summary>
         public long[] UpkeepPerSquareMetreYearCents = { 2_000, 3_000, 4_500, 6_000, 8_000, 12_000, 10_000, 12_000 }; // movable spans: their machinery too (#39)
@@ -134,7 +281,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Years from new to the end of its life with no repairs (decay 1).</summary>
         public double LifeYears = 60.0;
 
-        /// <summary>Years between principal inspections.</summary>
+        /// <summary>Years between principal inspections, where the country has no interval of its own (<see cref="InspectionYearsHere"/>).</summary>
         public int InspectionYears = 6;
 
         /// <summary>An inspection that finds the condition below this calls for repairs.</summary>
@@ -155,8 +302,14 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Deck repaired a day, square metres; long spans (cables, hangers, bearings of big spans) take twice as long.</summary>
         public double RepairedSquareMetresPerDay = 60.0;
 
-        /// <summary>The rules in force.</summary>
-        public static BridgeUpkeep Current { get; set; } = new BridgeUpkeep();
+        /// <summary>The rules in force: the ruleset's (<c>bridges.upkeep</c>), or the defaults. Setting null puts the defaults back.</summary>
+        public static BridgeUpkeep Current
+        {
+            get => s_Current;
+            set => s_Current = value ?? new BridgeUpkeep();
+        }
+
+        static BridgeUpkeep s_Current = new BridgeUpkeep();
 
         public const double DaysPerYear = 365.0;
 
@@ -186,7 +339,7 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>Whether a principal inspection is due on <paramref name="day"/> (none while works are under way or repairs are already called for).</summary>
         public bool InspectionDue(in BridgeCell c, long day) =>
-            c.Works == BridgeWorksKind.None && !c.RepairFound && day - c.InspectedDay >= InspectionYears * (long)DaysPerYear;
+            c.Works == BridgeWorksKind.None && !c.RepairFound && day - c.InspectedDay >= InspectionYearsOf(c) * (long)DaysPerYear;
 
         /// <summary>What an inspection on <paramref name="day"/> finds: records it, and calls for repairs when the condition is below <see cref="RepairBelow"/>.</summary>
         public void Inspect(ref BridgeCell c, long day)
@@ -201,6 +354,7 @@ namespace OpenSquare.Core.Roads.Bridges
             c.Decay = 0f;
             c.RepairFound = false;
             c.InspectedDay = day;
+            c.Scour = 0f;
             c.Works = BridgeWorksKind.None;
         }
 
@@ -223,7 +377,7 @@ namespace OpenSquare.Core.Roads.Bridges
             return Math.Max(1, (int)Math.Ceiling(days - 1e-9));
         }
 
-        /// <summary>Repair crews: one bridge at a time, one more per 20 bridged segments.</summary>
+        /// <summary>Repair crews: one bridge at a time, one more per 20 bridges.</summary>
         public static int MaxConcurrentRepairs(int bridges) => 1 + Math.Max(0, bridges) / 20;
     }
 }
