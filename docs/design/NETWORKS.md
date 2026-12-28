@@ -2078,7 +2078,9 @@ basin outlets in `UtilitySystem.Drainage.cs`; Unity tests in
   each per cent ruined (a game figure); the rest of the repair is paid and
   finished meanwhile. Not harmed: outfalls, basins, tanks and towers, pipes
   from outside the map, wind turbines and hydropower stations. A tsunami's
-  blow is its own, and the worse of the two counts.
+  blow is its own damage: it is reckoned with what is there already, as every blow (`DisasterDamage.Where`), so
+  water that stood on the site at a solve before the largest wave counts a little on top of it; after the blow
+  the flood only raises the damage to its own share, if that is more.
 - **Crops (#1815).** `CropFlood`, after the USDA's Economics Technical Note
   200-ECN-7 (2023), whose figures are for corn and wheat: fully under water (50 cm) they lose 75 % in four days
   from 21 °C and half in four cooler days; waterlogged ground (from 5 cm)
