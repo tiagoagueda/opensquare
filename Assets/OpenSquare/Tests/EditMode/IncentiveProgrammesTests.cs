@@ -115,6 +115,49 @@ namespace OpenSquare.Tests
             Assert.That(Spent(w, IncentiveProgrammes.TrainingLine), Is.EqualTo(w.Budget.Programmes.TrainedTotal * 1500_00L), "every course paid for");
         }
 
+        /// <summary>Issue #1786: relief draws firms by what it waives, not by its percentage alone.</summary>
+        [Test]
+        public void TaxReliefDrawsFirmsByTheTaxItWaives()
+        {
+            var rules = new FixedFiscalRules();
+            for (int i = 0; i < rules.TaxList.Count; i++)
+            {
+                TaxRate t = rules.TaxList[i];
+                t.MinRateBp = 0;
+                rules.TaxList[i] = t;
+            }
+
+            var b = new MunicipalBudget(rules, Start);
+            var relief = new Incentive { IndustryId = "*", TaxReliefBp = 10_000, Years = 5 };
+            void Rates(int business, int profit)
+            {
+                Assert.That(b.SetTaxRate("property_business", business), Is.Null);
+                Assert.That(b.SetTaxRate("business_profit", profit), Is.Null);
+            }
+
+            Rates(80, 150);
+            Assert.That(b.IncentiveBoostBp(relief), Is.EqualTo(10_000), "taxes at the most the law allows");
+            Rates(8, 15);
+            Assert.That(b.IncentiveBoostBp(relief), Is.EqualTo(1_000));
+            Rates(0, 0);
+            Assert.That(b.IncentiveBoostBp(relief), Is.EqualTo(0), "nothing to waive");
+            relief.RentSubsidyBp = 2_500;
+            Assert.That(b.IncentiveBoostBp(relief), Is.EqualTo(2_500), "rent help is worth the same whatever the taxes");
+            relief.Years = 0;
+            Assert.That(b.IncentiveBoostBp(relief), Is.EqualTo(0));
+            Assert.That(b.IncentiveBoostBp(null), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ACourseHasALeastCost()
+        {
+            var p = new IncentiveProgrammes();
+            p.SetTraining(5, 0);
+            Assert.That(p.TrainingCostCents, Is.EqualTo(IncentiveProgrammes.MinTrainingCostCents));
+            p.SetTraining(0, 0);
+            Assert.That(p.TrainingCostCents, Is.EqualTo(0));
+        }
+
         [Test]
         public void NoTrainingWithoutMoney()
         {

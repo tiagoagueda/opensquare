@@ -312,6 +312,9 @@ namespace OpenSquare.Commands
             if (CostCents < 0 || CostCents > IncentiveProgrammes.MaxTrainingCostCents)
                 // TRANSLATORS: A text in the set training programme command. {0} is an amount of money
                 return Translations.T("A course may cost up to {0}.", MunicipalBudget.Money(IncentiveProgrammes.MaxTrainingCostCents));
+            if (Seats > 0 && CostCents < IncentiveProgrammes.MinTrainingCostCents)
+                // TRANSLATORS: A text in the set training programme command. {0} is an amount of money
+                return Translations.T("A course costs at least {0}.", MunicipalBudget.Money(IncentiveProgrammes.MinTrainingCostCents));
             if (world.Budget.UnderOversight && Seats > 0)
                 return Translations.T("Under the state's recovery programme there are no new incentives.");
             world.Budget.Programmes.SetTraining(Seats, CostCents);

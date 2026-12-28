@@ -69,6 +69,9 @@ namespace OpenSquare.Core.Economy
         /// <summary>Most a training course may cost, cents.</summary>
         public const long MaxTrainingCostCents = 100_000_00;
 
+        /// <summary>Least a training course may cost, cents (issue #1786): a teacher, a room and the materials are never free.</summary>
+        public const long MinTrainingCostCents = 500_00;
+
         public const int MaxYears = 20;
 
         readonly SortedDictionary<string, LandOffer> m_Land = new SortedDictionary<string, LandOffer>(StringComparer.Ordinal);
@@ -112,7 +115,7 @@ namespace OpenSquare.Core.Economy
         public void SetTraining(int seatsPerMonth, long costCents)
         {
             TrainingSeats = Math.Max(0, Math.Min(seatsPerMonth, MaxTrainingSeats));
-            TrainingCostCents = Math.Max(0, Math.Min(costCents, MaxTrainingCostCents));
+            TrainingCostCents = Math.Max(TrainingSeats > 0 ? MinTrainingCostCents : 0, Math.Min(costCents, MaxTrainingCostCents));
         }
 
         public void SetRenovationGrant(int grantBp) => RenovationGrantBp = Math.Max(0, Math.Min(grantBp, EconomyMath.BasisPoints));
@@ -254,6 +257,7 @@ namespace OpenSquare.Core.Economy
 
             TrainingSeats = r.ReadInt32();
             TrainingCostCents = r.ReadInt64();
+            if (TrainingSeats > 0) TrainingCostCents = Math.Max(MinTrainingCostCents, TrainingCostCents); // free courses of older saves
             TrainedLastMonth = r.ReadInt32();
             TrainedTotal = r.ReadInt32();
             RenovationGrantBp = r.ReadInt32();

@@ -1946,7 +1946,7 @@ namespace OpenSquare.Core.Economy
                 {
                     long rent = site.MonthlyRentCents;
                     Incentive inc = Budget.IncentiveFor(f.Industry.Id);
-                    if (relieved && inc != null && inc.RentSubsidyBp > 0)
+                    if (NowMs < f.TaxReliefUntilMs && inc != null && inc.RentSubsidyBp > 0)
                     {
                         long subsidy = EconomyMath.ApplyBp(rent, inc.RentSubsidyBp);
                         Budget.Pay("incentive:rent", subsidy);
@@ -2342,7 +2342,7 @@ namespace OpenSquare.Core.Economy
                 if (signal * 2 < expected && chanceBp < 1000) continue;
 
                 Incentive incentive = Budget.IncentiveFor(i.Id);
-                if (incentive != null) chanceBp += EconomyMath.ApplyBp(chanceBp, incentive.TaxReliefBp + incentive.RentSubsidyBp);
+                chanceBp += EconomyMath.ApplyBp(chanceBp, Budget.IncentiveBoostBp(incentive));
                 chanceBp += EconomyMath.ApplyBp(chanceBp, Budget.Programmes.FoundingBoostBp(i.LandUse)); // cheap land (issue #312)
                 if (!rng.Chance(chanceBp)) continue;
 

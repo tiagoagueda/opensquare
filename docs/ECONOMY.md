@@ -1482,7 +1482,11 @@ All need the `finance.incentives` permission, are saved with the economy
 - **Tax relief and rent subsidy by industry** (`SetIncentiveCommand`,
   `Incentive`): firms of the industry (or every industry, `*`) founded while
   it is on pay a share of their business taxes for its years, and the budget
-  pays a share of their rent then (`incentive:rent`).
+  pays a share of their rent then (`incentive:rent`). Such firms are
+  founded more often, by the rent share and by the relief times how high the
+  municipality's own business taxes stand within the law's range
+  (`MunicipalBudget.IncentiveBoostBp`, issue #1786): waiving next to nothing
+  draws next to nobody.
 - **Cheap or free land by land use** (`SetLandIncentiveCommand`,
   `IncentiveProgrammes.LandOffer`, issue #312): a firm founded on premises
   of the land-use group (`industrial`, `commercial`, `office`...) while the
@@ -1492,7 +1496,8 @@ All need the `finance.incentives` permission, are saved with the economy
   more often, by the discount's share of their chance.
 - **Training** (`SetTrainingProgrammeCommand`, issue #312): each month, up
   to the seats given, unskilled job seekers (in person-id order) take a
-  course at the given cost (`incentive:training`) and come out skilled. The
+  course at the given cost (`incentive:training`, at least 500 each:
+  `MinTrainingCostCents`) and come out skilled. The
   people model (`ISkillTraining`, `HouseholdDirectory.Train`) gives them a
   secondary-level vocational qualification and counts the course as three
   years' experience, so the monthly skill update keeps them skilled. No

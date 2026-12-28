@@ -31,6 +31,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TrainingIsNeverFree()
+        {
+            Assert.That(Refusal(new SetTrainingProgrammeCommand(10, 0)), Is.Not.Null);
+            Assert.That(Refusal(new SetTrainingProgrammeCommand(10, IncentiveProgrammes.MinTrainingCostCents - 1)), Is.Not.Null);
+            Assert.That(m_Budget.Programmes.TrainingSeats, Is.EqualTo(0));
+            Assert.That(Refusal(new SetTrainingProgrammeCommand(10, IncentiveProgrammes.MinTrainingCostCents)), Is.Null);
+            Assert.That(Refusal(new SetTrainingProgrammeCommand(0, 0)), Is.Null, "stopping costs nothing");
+        }
+
+        [Test]
         public void TheRecoveryProgrammeAllowsNoNewIncentives()
         {
             long now = GameCalendar.DefaultStartMs;

@@ -359,6 +359,29 @@ namespace OpenSquare.Core.Economy
         public Incentive IncentiveFor(string industryId) =>
             m_Incentives.FirstOrDefault(i => i.IndustryId == industryId) ?? m_Incentives.FirstOrDefault(i => i.IndustryId == "*");
 
+        /// <summary>
+        /// How much likelier a firm is to be founded for an incentive, bp of
+        /// its chance (issue #1786): the share of its rent paid, and of its
+        /// taxes waived as far as they are worth anything. Relief from taxes
+        /// at the most the law allows counts whole, from taxes at a tenth of
+        /// it a tenth, and nothing where the state sets them all.
+        /// </summary>
+        public int IncentiveBoostBp(Incentive incentive)
+        {
+            if (incentive == null || incentive.Years <= 0) return 0;
+            long rates = 0, most = 0;
+            foreach (TaxRate t in Rules.Taxes)
+            {
+                bool business = t.Base == TaxBase.BusinessProfit || t.Base == TaxBase.Property && t.Scope != PropertyScope.Homes;
+                if (!business || t.SetByState || t.MaxRateBp <= 0) continue;
+                rates += TaxRateBp(t.Id);
+                most += t.MaxRateBp;
+            }
+
+            long relief = most > 0 ? EconomyMath.MulDiv(incentive.TaxReliefBp, Math.Min(rates, most), most) : 0;
+            return (int)relief + incentive.RentSubsidyBp;
+        }
+
         /// <summary>Whole currency units, in the language's number style, for messages.</summary>
         public static string Money(long cents) => DisplayUnits.Money(cents / 100.0);
 

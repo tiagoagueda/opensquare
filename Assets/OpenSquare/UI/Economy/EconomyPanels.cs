@@ -836,7 +836,7 @@ namespace OpenSquare.UI.Economy
             m_Body.Add(Section(IconKind.Graduate, "Training: courses for unskilled job seekers, a month"));
             var training = Ui.Box("os-row");
             const int SeatStep = 10;
-            long cost = p.TrainingCostCents > 0 ? p.TrainingCostCents : 1_500_00;
+            long cost = p.TrainingCostCents >= IncentiveProgrammes.MinTrainingCostCents ? p.TrainingCostCents : 1_500_00;
             // TRANSLATORS: "Fewer courses": A text in the economy panels, beside the minus icon. Short text: keep the translation short too
             training.Add(Small(IconKind.Minus, "Fewer courses", () => CommandQueue.Enqueue(new SetTrainingProgrammeCommand(Math.Max(0, p.TrainingSeats - SeatStep), cost))));
             training.Add(Cell(p.TrainingSeats.ToString("#,0", Inv), "os-econ-strong"));
