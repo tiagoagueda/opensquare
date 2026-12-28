@@ -583,9 +583,10 @@ namespace OpenSquare.Core.Utilities
             }
 
             // A cell whose water finds no way on is no river's: it takes in what still water does, so nothing piles up in it.
-            void Carry(int cell, float amount)
+            // From one stretch into the next, a tributary into its river, it mixes into the flow there.
+            void Carry(int stretch, int cell, float amount)
             {
-                if (IsRiver(cell)) coming[Slot(cell)] += amount;
+                if (IsRiver(cell)) coming[Slot(cell)] += amount * m_Course.MixInto(stretch, m_Lines[cell].Stretch);
                 else Still(cell, amount);
             }
 
@@ -599,16 +600,17 @@ namespace OpenSquare.Core.Utilities
                     load[s] = 0f;
                     if (v <= least) continue;
                     RiverCell c = info[s];
+                    int stretch = m_Lines[cells[s]].Stretch;
                     float moved = v * c.Share, moved2 = v * c.Share2, stay = v - moved - moved2;
                     if (c.IntoStill) Still(c.Down, moved);
-                    else if (c.Down >= 0) Carry(c.Down, moved);
-                    if (c.Down2 >= 0) Carry(c.Down2, moved2);
+                    else if (c.Down >= 0) Carry(stretch, c.Down, moved);
+                    if (c.Down2 >= 0) Carry(stretch, c.Down2, moved2);
 
                     float beside = v * RiverSpread;
                     for (int n = 0; n < c.Sides; n++)
                     {
                         stay -= beside;
-                        Carry(c.Side(n), beside);
+                        Carry(stretch, c.Side(n), beside);
                     }
 
                     coming[s] += stay;

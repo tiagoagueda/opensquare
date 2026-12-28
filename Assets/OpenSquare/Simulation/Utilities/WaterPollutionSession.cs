@@ -17,6 +17,7 @@ namespace OpenSquare.Simulation.Utilities
     {
         static SurfaceWaterPollution s_Model;
         static TerrainMap s_Map;
+        static RiverFlow s_Flow;
         static uint s_WaterRevision;
 
         /// <summary>The model over the open map; null without a map.</summary>
@@ -29,10 +30,12 @@ namespace OpenSquare.Simulation.Utilities
 
                 // Asked for each time: a lookup, and a load or a changed cell size hands back another layer object.
                 NumberLayer layer = SurfaceWaterPollution.LayerOf(map.NumberLayers);
-                if (s_Model == null || s_Map != map || s_Model.Layer != layer)
+                // So do the rivers, whose flows the dirt mixes into.
+                RiverFlow flow = RiverFlowSession.Current;
+                if (s_Model == null || s_Map != map || s_Flow != flow || s_Model.Layer != layer)
                 {
                     s_Map = map;
-                    RiverFlow flow = RiverFlowSession.Current;
+                    s_Flow = flow;
                     var lakes = map.WaterSource as ILakeSource;
                     s_Model = new SurfaceWaterPollution(layer, (x, z) => map.WaterSurfaceAt(new float2(x, z)),
                         flow == null ? null : new RiverCourse(flow), (x, z) => StillAt(map, lakes, x, z));
@@ -83,6 +86,7 @@ namespace OpenSquare.Simulation.Utilities
         {
             s_Model = null;
             s_Map = null;
+            s_Flow = null;
             s_WaterRevision = 0;
         }
 

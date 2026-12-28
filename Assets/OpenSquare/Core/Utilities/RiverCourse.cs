@@ -81,6 +81,28 @@ namespace OpenSquare.Core.Utilities
         }
 
         /// <summary>
+        /// Share of a stretch's dirt that is left once its water has mixed
+        /// into the stretch it goes to: its flow over the flow there now. 1
+        /// between stretches that do not follow one another.
+        /// </summary>
+        public float MixInto(int from, int to)
+        {
+            if (from == to || from < 0 || to < 0) return 1f;
+            // A tributary's mouth may lie nearest the stretch just above the one it is taken to join.
+            if (!Follows(from, to) && !Follows(to, m_Flow.Reach(from).Down)) return 1f;
+            double least = SurfaceWaterPollution.MinDilutionM3PerS;
+            return (float)Math.Min(1d, Math.Max(least, m_Flow.Reach(from).FlowM3s) / Math.Max(least, m_Flow.Reach(to).FlowM3s));
+        }
+
+        /// <summary>Whether a stretch's water goes to another, at most a few short stretches on that may have no cell of their own.</summary>
+        bool Follows(int from, int to)
+        {
+            int down = m_Flow.Reach(from).Down;
+            for (int k = 0; k < 4 && down >= 0 && down != to; k++) down = m_Flow.Reach(down).Down;
+            return down >= 0 && down == to;
+        }
+
+        /// <summary>
         /// The point of the rivers' lines <paramref name="further"/> metres
         /// below one with <paramref name="metresLeft"/> left on a stretch, on
         /// into the stretches below; false past the river's end.

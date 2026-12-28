@@ -289,6 +289,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATributarysDirtMixesIntoItsRiver()
+        {
+            // A river of 100 m along z = 1000 and a stream of 40 m from the north into it at x = 6000, all level.
+            float Water(float x, float z) => Math.Abs(z - 1000f) <= 50f || (Math.Abs(x - 6000f) <= 20f && z >= 1000f && z <= 3800f) ? 3f : float.NaN;
+            var lines = new[]
+            {
+                new OpenSquare.Core.Terrain.RiverLine(100f, new[] { 0f, 6000f, Long }, new[] { 1000f, 1000f, 1000f }),
+                new OpenSquare.Core.Terrain.RiverLine(8f, new[] { 6000f, 6000f }, new[] { 3800f, 1000f }),
+            };
+            var flow = new OpenSquare.Core.Terrain.RiverFlow(lines, 0f, 0f, Long, Side, -100f, (x, z) => 3f);
+            flow.WarmStart(1000);
+            int above = flow.ReachAt(6000f, 1300f, 100f), below = flow.ReachAt(6600f, 1000f, 100f);
+            var course = new RiverCourse(flow);
+            float mix = course.MixInto(above, below);
+            Assert.That(mix, Is.GreaterThan(0f).And.LessThan(0.1f), "the river is far bigger than the stream");
+            Assert.That(course.MixInto(below, above), Is.EqualTo(1f));
+
+            var m = new SurfaceWaterPollution(SurfaceWaterPollution.LayerOf(new NumberLayerSet(0f, 0f, Long, Side, MapCell)), Water, course);
+            Run(m, 48, new WaterSpill(6000f, 3000f, 50_000, 5f));
+            float stream = Most(m, 5900f, 6100f), river = Most(m, 6200f, 6800f);
+            Assert.That(stream, Is.GreaterThan(SurfaceWaterPollution.BathingLimitPpm));
+            Assert.That(river, Is.GreaterThan(0f).And.LessThan(stream * mix * 1.5f), "the river's own water thins it");
+        }
+
+        [Test]
         public void EffectsFollowTheThresholds()
         {
             Assert.That(SurfaceWaterPollution.ExtraTreatmentPermille(50f), Is.EqualTo(0));

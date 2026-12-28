@@ -767,7 +767,9 @@ the steps in `UtilitySystem.cs` / `UtilitySystem.Drainage.cs` (`WaterSpills`,
   the map. Up to 400 m of dry line (a dam, a culvert, a wide bridge) does not stop it. Lakes and reservoirs over a
   line stay still water. A river that leaves one, over a dam too, starts as dirty as the water it comes from,
   and so does a river whose line starts from a stream without one. Such a stream that joins a river further down
-  only adds a little, as its flow is not known.
+  only adds a little, as its flow is not known. From one stretch of the river flow (`RiverFlow`) into the next the
+  dirt thins by the flow of the first over the second's now, so a tributary's dirt mixes into the river it joins
+  (`RiverCourse.MixInto`).
 - **Other water.** Every 5 game minutes, a cell whose neighbour's water
   surface is at least 2 cm lower (a stream without a line) carries half of what it holds to the
   lowest such neighbour and spreads 4 % to each water neighbour; still water
