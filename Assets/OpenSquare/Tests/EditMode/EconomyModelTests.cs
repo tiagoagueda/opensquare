@@ -1265,22 +1265,24 @@ namespace OpenSquare.Tests
         {
             // #619: nobody in a small town buys gravel, so no import signals a quarry; a permitted deposit
             // with empty premises over it (here: sites that reach aggregates) does.
-            EconomyWorld Run(bool deposit, int readyBp)
+            // A founding is a draw each month, so one town may miss it: most of twenty must not.
+            EconomyWorld Run(bool deposit, int readyBp, uint seed)
             {
                 GoodsCatalog c = SmallCatalog();
                 c.Add(new GoodDef { Id = "aggregates", Sector = GoodSector.Primary, Cargo = CargoClass.Bulk, WorldPriceCents = 15_00 });
                 var quarry = new IndustryDef { Id = "quarry", Resource = "aggregates", PollutionClass = 2, SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 2 };
                 quarry.Outputs.Add(new GoodRate(c.Goods.Count - 1, 30_000));
                 c.Add(quarry);
-                EconomyWorld w = World(c);
+                EconomyWorld w = World(c, seed: seed);
                 w.Tuning.ReadyDepositFoundingBp = readyBp;
                 if (deposit) ((VirtualSites)w.Services.Sites).Resources.Add("aggregates");
                 RunHours(w, 24 * 92);
                 return w;
             }
 
-            Assert.That(Run(deposit: true, readyBp: 5000).ActiveFirms.Count(f => f.Industry.Id == "quarry"), Is.GreaterThanOrEqualTo(1), "a quarry within a quarter");
-            Assert.That(Run(deposit: false, readyBp: 5000).ActiveFirms.Count(f => f.Industry.Id == "quarry"), Is.EqualTo(0), "none without a deposit");
+            int Towns(bool deposit) => Enumerable.Range(1, 20).Count(seed => Run(deposit, 5000, (uint)seed).ActiveFirms.Any(f => f.Industry.Id == "quarry"));
+            Assert.That(Towns(deposit: true), Is.GreaterThanOrEqualTo(11), "a quarry within a quarter in most towns");
+            Assert.That(Towns(deposit: false), Is.EqualTo(0), "none without a deposit");
         }
 
         [Test]
