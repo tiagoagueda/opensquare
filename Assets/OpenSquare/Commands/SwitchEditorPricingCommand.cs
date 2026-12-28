@@ -12,17 +12,17 @@ namespace OpenSquare.Commands
     /// </summary>
     public sealed class SwitchEditorPricingCommand : ISimCommand
     {
-        /// <summary>True for the editor's pricing (building is free), false for the game's.</summary>
-        public readonly bool Editor;
+        /// <summary>True for the editor's pricing (building is free), false for the game's. What is asked for, not a privilege of who asks: only the host may send it.</summary>
+        public readonly bool EditorPricing;
 
-        public SwitchEditorPricingCommand(bool editor)
+        public SwitchEditorPricingCommand(bool editorPricing)
         {
-            Editor = editor;
+            EditorPricing = editorPricing;
         }
 
         public void Apply(EntityManager em, ulong tick)
         {
-            GameSession.IsScenarioEditor = Editor;
+            GameSession.IsScenarioEditor = EditorPricing;
             if (GameSetup.Current != null) GameSetup.Current.UsedScenarioEditor = true; // both ways: leaving it, what stands there was free
         }
     }

@@ -22,19 +22,7 @@ namespace OpenSquare.Tests
     /// <summary>A flood over a substation and farm fields in a running world (issue #1815): off, damaged, back after it; crops lost; saved.</summary>
     public class FloodSparesSystemTests
     {
-        sealed class Flat : IHeightSource
-        {
-            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
-            {
-                for (int i = 0; i < heights.Length; i++) heights[i] = 10f;
-            }
-
-            public void Dispose()
-            {
-            }
-        }
-
-        /// <summary>Flood water of one depth west of x = 200.</summary>
+        /// <summary>Flood water of one depth within 200 m of the middle, east-west and north-south.</summary>
         sealed class Water : IFloodDepthSource
         {
             float m_Depth;
@@ -69,7 +57,7 @@ namespace OpenSquare.Tests
             m_System.TestWeather = Warm;
             UtilityRules.Current = null;
             UtilityStatus.Clear();
-            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new Flat()), "Flat");
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new FlatHeightSource(10f)), "Flat");
             FloodDamageSession.Reset();
             DisasterDamage.Reset();
             FarmingSession.Reset();
@@ -160,7 +148,7 @@ namespace OpenSquare.Tests
         public void OpenWaterworksStopWhereASubstationRunsOn()
         {
             Entity substation = Substation(WetSite);
-            var worksAt = new float3(-200f, 10f, 200f);
+            var worksAt = new float3(-120f, 10f, 120f);
             new PlaceUtilityFacilityCommand("water.treatment_works", worksAt, 0f, editor: true).Apply(Em, 0);
             Entity works = Find(Em, worksAt);
             Assume.That(works, Is.Not.EqualTo(Entity.Null));
