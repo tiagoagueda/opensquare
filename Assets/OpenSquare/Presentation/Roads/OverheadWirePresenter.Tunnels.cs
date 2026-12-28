@@ -218,18 +218,18 @@ namespace OpenSquare.Presentation.Roads
                     case TunnelOverhead.ConductorRail:
                         Post(Mast, at, upper, roof, 0.07f, yaw);
                         Post(Mast, at, math.lerp(upper, roof, 0.3f), math.lerp(upper, roof, 0.8f), 0.14f, yaw);   // the insulator
-                        m_Builder.AddBoxAt(Mast, at, upper - 0.03f, yaw, new float3(0.26f, 0.05f, 0.1f));           // the clamp round the bar
+                        m_Builder.AddBoxAt(Mast, at, upper - 0.03f, yaw, new float3(0.26f, 0.05f, 0.1f), bottom: true);   // the clamp round the bar
                         break;
                     case TunnelOverhead.Catenary:
                         Post(Mast, at, upper, roof, 0.09f, yaw);
                         Post(Mast, at, math.lerp(upper, roof, 0.35f), math.lerp(upper, roof, 0.85f), 0.16f, yaw);  // the insulator
-                        m_Builder.AddSpan(Mast, at + across * -0.35f + new float3(0f, hang.Upper - 0.03f, 0f), at + across * 0.35f + new float3(0f, hang.Upper - 0.03f, 0f), 0.025f, true);
+                        m_Builder.AddBar(Mast, at + across * -0.35f + new float3(0f, hang.Upper - 0.03f, 0f), at + across * 0.35f + new float3(0f, hang.Upper - 0.03f, 0f), 0.025f, 0.025f, ends: true);
                         Post(Wire, at, contact, upper, 0.02f, yaw);   // the dropper
                         break;
                     default:
                         Post(Mast, at, contact + 0.04f, roof, 0.03f, yaw);
                         Post(Mast, at, math.lerp(contact, roof, 0.45f), math.lerp(contact, roof, 0.8f), 0.08f, yaw);  // the insulator
-                        m_Builder.AddBoxAt(Mast, at, contact, yaw, new float3(0.05f, 0.05f, 0.25f));                // the clamp on the wire
+                        m_Builder.AddBoxAt(Mast, at, contact, yaw, new float3(0.05f, 0.05f, 0.25f), bottom: true);   // the clamp on the wire
                         break;
                 }
             }
@@ -249,12 +249,25 @@ namespace OpenSquare.Presentation.Roads
             return float.IsNaN(wire) ? open : wire - at.y;
         }
 
-        /// <summary>An upright piece between two heights; nothing where they are the same.</summary>
+        /// <summary>An upright piece between two heights, with its underside (it hangs overhead); nothing where they are the same.</summary>
         void Post(int bucket, float3 at, float fromY, float toY, float width, float yaw)
         {
             if (toY - fromY < 0.01f) return;
-            m_Builder.AddBoxAt(bucket, at, fromY, yaw, new float3(width, toY - fromY, width));
+            m_Builder.AddBoxAt(bucket, at, fromY, yaw, new float3(width, toY - fromY, width), bottom: true);
         }
+
+        /// <summary>Half the thickness a wire is drawn with, metres.</summary>
+        const float WireHalf = 0.02f;
+
+        /// <summary>Half the width of a conductor rail's bar as drawn, metres: the aluminium profile is narrower than it is tall.</summary>
+        const float RailBarHalfWidth = 0.045f;
+
+        /// <summary>
+        /// A piece of wire under a tunnel's roof: closed all round (<see cref="UtilityMeshBuilder.AddBar"/>), because
+        /// it is looked at from below and from both sides, where the open line's two bands (one facing up, one to the
+        /// right of the way it runs) show nothing.
+        /// </summary>
+        void RoofWire(int bucket, float3 from, float3 to, float half = WireHalf) => m_Builder.AddBar(bucket, from, to, half, half);
 
         /// <summary>
         /// One wire between two supports that both fix it to a tunnel's roof: the contact wire straight from one to the
@@ -264,17 +277,18 @@ namespace OpenSquare.Presentation.Roads
         {
             if (openHeight != RailMessengerHeight)
             {
-                m_Builder.AddSpan(Wire, from, to, 0.02f, true);
+                RoofWire(Wire, from, to);
                 return;
             }
 
             switch (a.Design)
             {
                 case TunnelOverhead.ConductorRail:
-                    m_Builder.AddSpan(Mast, from, to, math.max(0.03f, (a.Upper - a.Contact) * 0.5f), true);
+                    // The bar: a solid body over each track, whichever side it is seen from.
+                    m_Builder.AddBar(Mast, from, to, RailBarHalfWidth, math.max(0.03f, (a.Upper - a.Contact) * 0.5f), ends: true);
                     break;
                 case TunnelOverhead.Catenary:
-                    m_Builder.AddSpan(Wire, from, to, 0.02f, true);
+                    RoofWire(Wire, from, to);
                     for (int d = 1; d < 4; d++)
                     {
                         float f = d / 4f;

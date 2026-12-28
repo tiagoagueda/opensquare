@@ -652,7 +652,10 @@ shows "Closed for works: 3 days left." and `tunnel` lists it.
 lies under its sidewalks and what is being laid; `tunnel lines fibre` says
 what laying or taking out that line would cost, how many days of works it
 takes and what they do to the traffic (closed, night works, or nothing); `tunnel lines fibre on` and `tunnel lines gas off` do it
-(`SetTunnelLineCommand`).
+(`SetTunnelLineCommand`). A line that is the state's own work (a transmission
+cable where the ruleset gives that layer to the state, asked of the state:
+`BoreLines.StatePays`) costs the tunnel's owner nothing: the card and the
+console show the price 0 and say "The state pays for it."
 
 The tunnel's card is the only way (#1758). The utility tool, the mains
 tool and a street's features page refuse to lay a tunnel line under a road
@@ -1200,6 +1203,13 @@ stagger and no pull-off arms inside.
 - Single wire: the contact wire on hangers with an insulator every 12 m; the open line's carrying wire ends at the
   mouth.
 
+Everything under a roof is drawn as closed bodies (`UtilityMeshBuilder.AddBar`, `OverheadSpans.Bar`; posts and clamps
+with their undersides): the bar, the wires, the catenary's arm, and a street's wires with their beam and hangers in a
+road tunnel. In a tunnel they are looked at from below and from both sides. The open line's span
+(`UtilityMeshBuilder.AddSpan`) is two bands, one facing up and one facing the right of the way it runs, which from
+below or from the left show nothing: so a conductor rail was a solid body over one track and two thin lines over the
+other. Wires in the open are still drawn as spans.
+
 What hangs in the wires where tracks part or cross in a tunnel (a section insulator, a crossing piece, a tram's
 frog, a neutral section between two power systems) hangs at the contact wire as it is drawn there
 (`TunnelOverheads.HeightOnWire`), not at the open line's height: under a metro's roof that is 3.9 m above the rails,
@@ -1432,7 +1442,7 @@ and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when 
 - **Floating tunnels**: tube, cables or floats are drawn where the tube hangs in open water.
 - **Camera** (`TunnelCamera`, `RtsCameraController`): chase and orbit views up to 60 m from their target go into the
   bore with it, come nearer when there is no room, and level out. The free camera goes in through a mouth when it is
-  low before it and less than 40 m from what it looks at; it follows the bore, turning with it round a bend when moved by the keys (`TunnelCamera.Turn`), so forward stays along the tunnel, goes down and up with its slope, comes out at either end (looking back through the mouth from over the road until the ordinary view takes over; what it looks at lies on the ground there, so `TunnelCamera.Reach` lets the way back start that low), and rises
+  low before it and less than 40 m from what it looks at; it follows the bore, turning with it round a bend when moved by the keys (`TunnelCamera.Turn`), so forward stays along the tunnel, goes down and up with its slope, comes out at either end (looking back through the mouth from over the road until the ordinary view takes over; what it looks at lies on the ground there, so `TunnelCamera.Reach` lets the way back start that low), stays in the tunnel while its own place is in the bore still (`TunnelCamera.Stays`: stopped just outside a mouth, as in a short cutting between two tunnels, it looks out of the mouth however long, where it used to jump onto the hill after four seconds and from there was too high to walk into the next tunnel; with both it and what it looks at outside and the ground in its way it gives up after `GivesUpAfter`, 4 s), and rises
   out of the ground when zoomed out. In a cavern it moves freely, round a ring too, and turns into the arm it is moved
   towards. Let go of a vehicle on a deck, it stays on that deck, down the ramp too. Moving over a mouth from above never drops it in.
   While the camera is inside a bore, the names over the map are hidden (streets, districts, contour heights, the

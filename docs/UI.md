@@ -1019,7 +1019,7 @@ pieces' cards, in the card's frame and slot; none places itself:
 | road | Lanes | the road's lanes in place, with the price of the rebuild (#733, `LaneEditorHud`, `LaneDraft`) |
 | road | Toll or crossing | a toll or a crossing at the point the junction tool picked on it, while it is picked |
 | railway | Electrification | overhead wires, a third rail or no power, as the ruleset offers its kind; the price on mouse-over (`TrackPowerPage`, `SetTrackElectrificationCommand`) |
-| road, tram or rail track | Features | street lighting (roads only), noise walls, and the pipes, cables and ducts in the trench under it, each a picture lit when it has it; a click adds or takes it away, the name and price on mouse-over (`PieceFeaturesPage`, `SetPieceFeatureCommand`) |
+| road, tram or rail track | Features | street lighting (roads only), noise walls, and the pipes, cables and ducts in the trench under it, each a picture lit when it has it, going on in a second line where they are more than the card is wide (a railway's are a dozen); a click adds or takes it away, the name and price on mouse-over (`PieceFeaturesPage`, `SetPieceFeatureCommand`) |
 | pipe, cable or wire | Upgrade | the types it may become where it lies: another size, or another cable of the same voltage; then, for power, each other voltage; what it carries and costs on mouse-over (`ChangeUtilityLinesCommand`) |
 
 The junction tool (J) opens the card on what it picks, on its page, and
@@ -2586,7 +2586,10 @@ its own; the choices are this machine's (`UserSettings`), not the city's.
   and jobs, then its site's stage and days left or its most urgent problem, in
   the inspect panel's words (and how many more). A road: its name, class,
   speed limit and length, then its works, a tunnel being dug or closed by a
-  fire, or a worn surface. A vehicle in front gets no card.
+  fire, or a worn surface. A piece with no street name is headed as its own
+  card is (`RoadInspector.Unnamed`, `IconOf`): "Unnamed road", "Tram track",
+  or its railway's kind ("Suburban railway") beside a train. A vehicle in
+  front gets no card.
 
 The cost does not grow with the screen: 200 buildings are looked at a frame,
 in rounds at least a second apart; five times a second `MarkerSelector` picks

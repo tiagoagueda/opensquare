@@ -121,6 +121,28 @@ namespace OpenSquare.Core.Underground
             return reached;
         }
 
+        /// <summary>
+        /// How long a camera that was in a tunnel goes on as in it once neither what it looks at nor its own place is in
+        /// a bore, seconds: mostly it gets out by itself in that time, else the ordinary view from above takes over.
+        /// </summary>
+        public const float GivesUpAfter = 4f;
+
+        /// <summary>
+        /// Whether a camera that has been in a tunnel is in it still. While what it looks at is in a bore, it is. Once
+        /// that has come out of a mouth, it is for as long as the camera's own place is in the bore still
+        /// (<see cref="Reach"/> ends in one): stopped just outside a mouth, with the hill over the tunnel where the
+        /// camera would stand at its distance, it looks out of the mouth and does not jump onto the hill, however long
+        /// it stays there (a short cutting between two tunnels, #1757). With both outside it goes on for
+        /// <see cref="GivesUpAfter"/> seconds more. Never when it was not in the tunnel's view, nor from too far away.
+        /// </summary>
+        /// <param name="focusInside">What it looks at is in a bore.</param>
+        /// <param name="cameraInside">Its own place, as near as it could come to where it wants to be, is in a bore.</param>
+        /// <param name="within">It was in the tunnel's view until now.</param>
+        /// <param name="near">It is close enough to what it looks at to fit in a bore.</param>
+        /// <param name="secondsOut">Seconds since what it looks at, or its own place, was last in a bore.</param>
+        public static bool Stays(bool focusInside, bool cameraInside, bool within, bool near, float secondsOut) =>
+            focusInside || (within && near && (cameraInside || secondsOut <= GivesUpAfter));
+
         static bool AtMouth(in BoreSpot s) => (s.Bore.Start.Open && s.Along < 2f) || (s.Bore.End.Open && s.Along > s.Bore.Length - 2f);
 
         /// <summary>A place kept <paramref name="clearance"/> inside the outline of a bore it is in (a driver's eyes on a bend): unchanged when it is in none.</summary>
