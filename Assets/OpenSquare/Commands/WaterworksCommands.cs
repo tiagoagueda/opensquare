@@ -58,6 +58,23 @@ namespace OpenSquare.Commands
             foreach ((float x, float z) in WorksLimits.Places(Pairs(line), left, right)) yield return new float2(x, z);
         }
 
+        /// <summary>A canal's line and all the ground it moves either side, for the widest of its widths (issue #1810).</summary>
+        public static IEnumerable<float2> CanalPlaces(float2[] line, params float[][] widths)
+        {
+            float half = 0f;
+            foreach (float[] some in widths)
+            {
+                if (some == null || some.Length == 0) half = math.max(half, 5f); // the usual width's
+                else foreach (float w in some) half = math.max(half, w * 0.5f);
+            }
+
+            float reach = WorksLimits.CanalReachM(half, Cell);
+            return Places(line, (x, z) => reach, (x, z) => reach);
+        }
+
+        /// <summary>Metres between the open map's samples; 0 with none open.</summary>
+        public static float Cell => MapSession.Current?.Definition.CellSize ?? 0f;
+
         /// <summary>A canal's widths or depths within their limits, as the plan takes them (a missing one stays missing).</summary>
         public static float[] Clamped(float[] values, float min, float max)
         {
@@ -140,6 +157,7 @@ namespace OpenSquare.Commands
             float high = band, low = Kind == WallKind.Retaining && float.IsNaN(Foot) ? 0f : band; // a low side left as it is asks nobody
             return WaterworksCommandRules.Places(Line, (x, z) => HighSideLeft ? high : low, (x, z) => HighSideLeft ? low : high);
         }
+            band = WorksLimits.BandReachM(band, WaterworksCommandRules.Cell);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -355,14 +373,7 @@ namespace OpenSquare.Commands
         public IEnumerable<float2> PlacesIn(EntityManager em)
         {
             if (Validate() != null) return System.Array.Empty<float2>(); // refused before it is asked
-            float half = 5f; // the usual width's
-            if (Widths != null && Widths.Length > 0)
-            {
-                half = 0f;
-                foreach (float w in Widths) half = math.max(half, w * 0.5f);
-            }
-
-            return WaterworksCommandRules.Places(Line, (x, z) => half, (x, z) => half);
+            return WaterworksCommandRules.CanalPlaces(Line, Widths);
         }
 
         public void Apply(EntityManager entityManager, ulong tick)
@@ -399,7 +410,7 @@ namespace OpenSquare.Commands
     /// cost the city nothing); as digging it, <c>utilities.build</c> or
     /// <c>state.grid</c>.
     /// </summary>
-    public sealed class ReprofileCanalCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand
+    public sealed class ReprofileCanalCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IValidatedCommand
     {
         /// <summary>The limits a peer's copy is checked against (issue #500): a width and depth per point at most, each within the canal's limits.</summary>
         public string Validate()
@@ -442,6 +453,15 @@ namespace OpenSquare.Commands
         }
 
         static float[] Clamped(float[] values, float min, float max)
+        /// <summary>The canal's line and all it moves either side, as it is or as it will be (issue #1810).</summary>
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            if (Validate() != null || !(WaterworksSession.Current?.Canal(CanalId) is WaterCanal canal)) return System.Array.Empty<float2>(); // refused before it is asked
+            var line = new float2[math.min(canal.Xs.Length, canal.Zs.Length)];
+            for (int k = 0; k < line.Length; k++) line[k] = new float2(canal.Xs[k], canal.Zs[k]);
+            return WaterworksCommandRules.CanalPlaces(line, canal.Widths, Widths);
+        }
+
         {
             if (values == null) return new float[0];
             var r = new float[math.min(values.Length, WaterworksDesign.MaxPoints)];

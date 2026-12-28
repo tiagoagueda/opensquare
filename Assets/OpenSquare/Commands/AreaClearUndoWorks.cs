@@ -219,7 +219,11 @@ namespace OpenSquare.Commands
             }
         }
 
-        public IEnumerable<float2> PlacesIn(EntityManager em) => Points;
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            foreach (BuildWallCommand build in Builds())
+            foreach (float2 at in build.PlacesIn(em)) yield return at;
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -323,7 +327,11 @@ namespace OpenSquare.Commands
             }
         }
 
-        public IEnumerable<float2> PlacesIn(EntityManager em) => Points;
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            foreach (DigCanalCommand dig in Digs())
+            foreach (float2 at in dig.PlacesIn(em)) yield return at;
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {

@@ -74,6 +74,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnOlderWallIsLookedUpWithThePadItHoldsOnTheRight()
+        {
+            // Two plots share an edge: the wall there is the one's whose pad lies on its low side.
+            foreach (bool outerLeft in new[] { true, false })
+            {
+                var works = new Waterworks();
+                WallPlan plan = Waterworks.PlanStepWalls(new[] { 0f, 2f, 4f, 6f }, new[] { 0f, 0f, 0f, 0f }, new[] { 1f, 1f, 1f, 1f }, new[] { 3f, 3f, 3f, 3f }, outerLeft, null, cutsOnly: true).Single();
+                WaterWall wall = works.BuildWall(plan, null, 0, false, true);
+                works.KeepBuildingWalls(b => true, (a, b) => a.x < b.x ? First : Second);
+
+                // Along +x the left is +z: the ground outside is there, so the pad is on the right as the wall runs.
+                Assert.That(wall.BuildingId, Is.EqualTo(outerLeft ? First : Second));
+            }
+        }
+
+        [Test]
         public void TheCitysOwnWallsAndARoadsAreLeftAlone()
         {
             var works = new Waterworks();

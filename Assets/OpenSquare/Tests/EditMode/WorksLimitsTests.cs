@@ -89,6 +89,40 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACanalMovesNoGroundPastThePlacesItAsksAbout()
+        {
+            foreach (float width in new[] { 1f, 10f, 41f })
+            {
+                CanalPlan plan = Waterworks.PlanCanal(new Flat(64), null, new[] { 101f, 301f }, new[] { 203f, 203f }, new[] { width }, new[] { 2f }, CanalBank.Earth, CanalUse.Drainage);
+                Assert.That(plan.Reason, Is.Null);
+                float reach = WorksLimits.CanalReachM(width * 0.5f, 8f), most = 0f;
+                foreach (List<(int i, int j)> samples in plan.Channels.Concat(plan.Barriers))
+                foreach ((int i, int j) in samples) most = Math.Max(most, Math.Abs(j * 8f - 203f));
+                Assert.That(most, Is.GreaterThan(width * 0.5f), "its bank lies beyond its water");
+                Assert.That(reach, Is.GreaterThanOrEqualTo(most));
+                List<(float x, float z)> places = WorksLimits.Places(new[] { (101f, 203f), (301f, 203f) }, (x, z) => reach, (x, z) => reach).ToList();
+                Assert.That(places, Has.Member((101f, 203f + reach)));
+                Assert.That(places, Has.Member((101f - reach, 203f)), "before its first point");
+                Assert.That(places, Has.Member((301f + reach, 203f)), "past its last");
+            }
+
+            Assert.That(WorksLimits.BandReachM(0f, 8f), Is.EqualTo(8f), "no band levels one sample still");
+            Assert.That(WorksLimits.BandReachM(24f, 8f), Is.EqualTo(24f));
+        }
+
+        [Test]
+        public void ACanalIsNotWidenedPastWhatANewOneMayMove()
+        {
+            var g = new Flat(4096) { CellSize = 1f };
+            var works = new Waterworks();
+            CanalPlan plan = Waterworks.PlanCanal(g, null, new[] { 40f, 4_040f }, new[] { 200f, 200f }, new[] { 10f }, new[] { 2f }, CanalBank.Earth, CanalUse.Drainage);
+            Assert.That(plan.Reason, Is.Null);
+            int id = works.BuildCanal(plan, g, 0, false).Id;
+            Assert.That(works.PlanReprofile(g, null, id, new[] { 200f }, new[] { 2f }).Reason, Does.Contain("too much ground"));
+            Assert.That(works.PlanReprofile(g, null, id, new[] { 12f }, new[] { 2f }).Reason, Is.Null);
+        }
+
+        [Test]
         public void ASlantedLineTouchesTheSamplesWithinItsReachAndNoOthers()
         {
             // The row's narrowed walk (issue #1810) finds just what the whole box did.

@@ -69,9 +69,16 @@ namespace OpenSquare.Simulation.Zoning
             return works.KeepBuildingWalls(standing.Contains, OwnerAt);
         }
 
-        /// <summary>Whether both points lie on one of the plot's walled edges: its back or a side (never the street's).</summary>
+        /// <summary>
+        /// Whether both points lie on one of the plot's walled edges, its back
+        /// or a side (never the street's), with the plot to the right on the way
+        /// from <paramref name="a"/> to <paramref name="b"/>: two plots share an
+        /// edge, and a wall there holds the ground back for one of them.
+        /// </summary>
         public static bool AlongEdge(in Rect2 plot, float2 a, float2 b)
         {
+            float2 on = b - a, to = plot.Centre - a;
+            if (on.y * to.x - on.x * to.y <= 0f) return false;
             if (!plot.Contains(a, EdgeToleranceM) || !plot.Contains(b, EdgeToleranceM)) return false;
             float2 p = Local(plot, a), q = Local(plot, b), half = plot.HalfSize;
             bool Near(float u, float v, float edge) => math.abs(u - edge) <= EdgeToleranceM && math.abs(v - edge) <= EdgeToleranceM;

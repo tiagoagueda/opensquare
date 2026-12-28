@@ -1417,7 +1417,8 @@ namespace OpenSquare.Core.Terrain
         /// Keeps the developers' walls to the buildings that stand (issue
         /// #1810): one with no building noted (an older save's) goes to the one
         /// whose plot's edge it runs along (<paramref name="ownerAt"/>, from the
-        /// wall's first and last point; 0 for none), and those whose building
+        /// wall's two ends, in the order that has the pad it holds, its low
+        /// side, on the right; 0 for none), and those whose building
         /// is gone (<paramref name="stands"/>) are taken away. Returns how many went.
         /// </summary>
         public int KeepBuildingWalls(Func<ulong, bool> stands, Func<(float x, float z), (float x, float z), ulong> ownerAt)
@@ -1426,7 +1427,8 @@ namespace OpenSquare.Core.Terrain
             {
                 if (!w.Private || w.BuildingId != 0) continue;
                 int last = Math.Min(w.Xs.Length, w.Zs.Length) - 1;
-                if (last >= 1) w.BuildingId = ownerAt((w.Xs[0], w.Zs[0]), (w.Xs[last], w.Zs[last]));
+                int from = w.HighSideLeft ? 0 : last;
+                if (last >= 1) w.BuildingId = ownerAt((w.Xs[from], w.Zs[from]), (w.Xs[last - from], w.Zs[last - from]));
             }
 
             return m_Walls.RemoveAll(w => w.Private && (w.BuildingId == 0 || !stands(w.BuildingId)));
@@ -1974,6 +1976,13 @@ namespace OpenSquare.Core.Terrain
             foreach (CanalPound p in canal.Pounds) own.Add(p.BodyId);
             PlayWater water = g.Water;
             Func<int, int, float> outside = waterAt == null ? null : (i, j) => water != null && own.Contains(water.BodyAt(i, j)) ? float.NaN : waterAt(i, j);
+            // As a new canal (issue #1810), but one already that wide may always be made narrower or deeper.
+            if (Max(plan.Widths) > Max(canal.Widths) && !WorksLimits.FitsCells(plan.LengthM, Max(plan.Widths) * 0.5f, g.CellSize))
+            {
+                plan.Reason = Translations.Mark("That canal would move too much ground at once: dig it in shorter pieces.");
+                return plan;
+            }
+
             float[] along = WorksLine.Cumulative(plan.Xs, plan.Zs);
             double digCents = DigChannel(g, geology, plan, along, outside);
 

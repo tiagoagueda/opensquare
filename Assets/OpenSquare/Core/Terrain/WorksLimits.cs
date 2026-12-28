@@ -45,8 +45,19 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>
+        /// How far from its line a canal moves ground on a map of that cell,
+        /// metres: its channel, one sample wide at least, and the bank on the
+        /// samples next to it.
+        /// </summary>
+        public static float CanalReachM(float halfWidthM, float cellM) => cellM > 0f ? Math.Max(halfWidthM, 0.71f * cellM) + 1.4143f * cellM : halfWidthM;
+
+        /// <summary>How far from its line a wall levels ground on a map of that cell, metres: its band, one sample at least.</summary>
+        public static float BandReachM(float bandM, float cellM) => Math.Max(bandM, cellM);
+
+        /// <summary>
         /// The places works along a line touch: each point, one at least every
-        /// <see cref="PlaceStepM"/> between them, and both edges there, as far
+        /// <see cref="PlaceStepM"/> between them, both edges there, and as far
+        /// again beyond both ends. The edges are as far
         /// from the line as <paramref name="left"/> and <paramref name="right"/>
         /// say at that point. Nothing for a line out of its limits.
         /// </summary>
@@ -72,7 +83,9 @@ namespace OpenSquare.Core.Terrain
                     yield return (x, z);
                     if (len < 1e-3) continue;
                     float nx = (float)(-dz / len), nz = (float)(dx / len); // to the left
-                    float l = Edge(left, x, z), r = Edge(right, x, z);
+                    float l = Edge(left, x, z), r = Edge(right, x, z), beyond = Math.Max(l, r);
+                    if (beyond > 0f && k == 0 && p == 0) yield return (x - nz * beyond, z + nx * beyond);
+                    if (beyond > 0f && last) yield return (x + nz * beyond, z - nx * beyond);
                     if (l > 0f) yield return (x + nx * l, z + nz * l);
                     if (r > 0f) yield return (x - nx * r, z - nz * r);
                 }
