@@ -472,6 +472,20 @@ namespace OpenSquare.Simulation.Roads
             }
         }
 
+        /// <summary>How a segment's deck hangs below its curve between the supports of a stress ribbon bridge (#1765); null for every other road. Only spans kept with the road.</summary>
+        public static HungDeck HungDeckOf(EntityManager em, Entity segment)
+        {
+            if (!em.HasBuffer<RoadBridgeSpan>(segment)) return null;
+            DynamicBuffer<RoadBridgeSpan> spans = em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true);
+            bool ribbon = false;
+            for (int i = 0; i < spans.Length; i++) ribbon |= spans[i].Form == BridgeForm.StressRibbon;
+            if (!ribbon) return null;
+            var path = new BridgePath(RoadGrading.CurveProfile(em.GetComponentData<RoadSegment>(segment).Curve));
+            var along = new List<BridgeSpan>(spans.Length);
+            for (int i = 0; i < spans.Length; i++) along.Add(spans[i].Along(path.AlongAt(spans[i].T0), path.AlongAt(spans[i].T1)));
+            return path.HungBy(along, BridgeRules.Current);
+        }
+
         /// <summary>A segment's kept bridge spans, or null when it has none.</summary>
         static List<RoadBridgeSpan> ReadBridgeSpans(EntityManager em, Entity segment)
         {

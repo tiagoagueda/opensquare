@@ -119,7 +119,7 @@ namespace OpenSquare.Presentation.Roads
         /// A road-built movable span as it moves: the pieces the roads' presenter built from the road itself
         /// (<see cref="MovableOpenings.LeavesOf"/>, #1765), tipped about their hinges, turned about the pivot pier or lifted.
         /// </summary>
-        static void DrawSpan(MovableBridge b)
+        void DrawSpan(MovableBridge b)
         {
             List<MovableOpenings.Leaf> leaves = MovableOpenings.LeavesOf(b.Site.Key);
             Material[] materials = MovableOpenings.Materials;
@@ -127,7 +127,7 @@ namespace OpenSquare.Presentation.Roads
             (float3 _, float3 right, float3 _) = Frame(b.Site);
             foreach (MovableOpenings.Leaf leaf in leaves)
             {
-                Matrix4x4 moved = b.Site.Kind switch
+                Matrix4x4 moved = leaf.Piece >= 0 ? leaf.Frame * Posed(MovableMotion.Pose(leaf.Span, leaf.Piece, b.Openness)) * leaf.Frame.inverse : b.Site.Kind switch
                 {
                     MovableKind.Bascule => About(leaf.Hinge, Quaternion.AngleAxis(leaf.End * b.MotionNow, right)),
                     MovableKind.Swing => About(leaf.Hinge, Quaternion.AngleAxis(b.MotionNow, Vector3.up)),
@@ -140,6 +140,42 @@ namespace OpenSquare.Presentation.Roads
                         leaf.Mesh, m, moved);
                 }
             }
+
+            if (leaves.Count > 0 && leaves[0].Piece >= 0 && m_Cube != null) DrawCables(leaves[0], b.Openness, materials[RoadMeshBuilder.CableSubMesh]);
+        }
+
+        readonly List<(System.Numerics.Vector3 From, System.Numerics.Vector3 To)> m_Cables = new();
+
+        /// <summary>The cables that pull a folding bridge up, from its masts to its panels where they are now.</summary>
+        void DrawCables(MovableOpenings.Leaf leaf, float open, Material material)
+        {
+            if (material == null) return;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                MovableMotion.Cables(leaf.Span, open, side, m_Cables);
+                foreach ((System.Numerics.Vector3 from, System.Numerics.Vector3 to) in m_Cables)
+                {
+                    Vector3 a = leaf.Frame.MultiplyPoint3x4(Of(from)), b = leaf.Frame.MultiplyPoint3x4(Of(to)), way = b - a;
+                    if (way.sqrMagnitude < 1e-4f) continue;
+                    float half = RoadMeshBuilder.MovingCableHalf * 2f;
+                    Graphics.RenderMesh(new RenderParams(material), m_Cube, 0, Matrix4x4.TRS((a + b) * 0.5f, Quaternion.LookRotation(way, leaf.Frame.GetColumn(0)), new Vector3(half, half, way.magnitude)));
+                }
+            }
+        }
+
+        static Vector3 Of(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
+
+        /// <summary>A pose as a matrix in the span's own frame.</summary>
+        static Matrix4x4 Posed(MovablePose pose)
+        {
+            Vector4 Way(System.Numerics.Vector3 v)
+            {
+                Vector3 turned = Of(pose.Turn(v));
+                return new Vector4(turned.x, turned.y, turned.z, 0f);
+            }
+
+            Vector3 at = Of(pose.At(System.Numerics.Vector3.Zero));
+            return new Matrix4x4(Way(System.Numerics.Vector3.UnitX), Way(System.Numerics.Vector3.UnitY), Way(System.Numerics.Vector3.UnitZ), new Vector4(at.x, at.y, at.z, 1f));
         }
 
         /// <summary>A turn about a point.</summary>

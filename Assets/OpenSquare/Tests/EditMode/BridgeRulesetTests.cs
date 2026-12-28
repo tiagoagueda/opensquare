@@ -37,6 +37,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void HowLongASpanMovesAndWhetherItsRoadMustBowAreRead()
+        {
+            using Ruleset r = Read("forms = { tilt = { move_seconds = 300, bent_only = false } }");
+            BridgeFormSpec tilt = r.Bridges.FormByKey("tilt");
+            Assert.That(tilt.MoveSeconds, Is.EqualTo(300));
+            Assert.That(tilt.BentOnly, Is.False);
+            Assert.That(r.Bridges.FormByKey("folding").MoveSeconds, Is.EqualTo(BridgeRules.Default().FormByKey("folding").MoveSeconds));
+        }
+
+        [Test]
         public void AnUnknownDesignAndPierHeightsOutOfOrderAreErrors()
         {
             Assert.Throws<ScriptException>(() => Read("forms = { rope = { max_span = 20 } }").Dispose());

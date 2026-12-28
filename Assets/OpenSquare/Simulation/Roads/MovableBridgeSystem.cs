@@ -296,9 +296,14 @@ namespace OpenSquare.Simulation.Roads
                         float water = map != null && map.WaterDepthAt(p.xz) > 0f ? map.WaterSurfaceAt(p.xz) : map?.HeightAt(p.xz) ?? 0f;
                         float closed = math.max(0f, underside - water);
                         string key = $"road:{LaneNetworkSystem.SegmentKey(em, e)}:{k}";
-                        sites.Add(MovableBridgeSite.Of(span.Type.Movable(), key, p.x, p.y, p.z,
-                            math.degrees(math.atan2(d.x, d.z)), length, section != null ? section.HalfWidth * 2f : 12f, closed,
-                            rules.OpenClearance(span.Type, closed)));
+                        float width = section != null ? section.HalfWidth * 2f : 12f;
+                        float3 a = segment.Curve.Position(span.T0), chord = math.normalizesafe(Bezier3.RightOf(segment.Curve.Position(span.T1) - a));
+                        MovableBridgeSite site = MovableBridgeSite.Of(span.Type.Movable(), key, p.x, p.y, p.z,
+                            math.degrees(math.atan2(d.x, d.z)), length, width, closed,
+                            rules.OpenClearance(span.Along(0f, length), closed, width, math.dot((p - a).xz, chord.xz)));
+                        int seconds = rules.FormOf(span.Type, span.Form).MoveSeconds;
+                        if (seconds > 0) site.RaiseSeconds = site.LowerSeconds = seconds;
+                        sites.Add(site);
                         crossings[key] = new List<long> { crossing };
                     }
                 }

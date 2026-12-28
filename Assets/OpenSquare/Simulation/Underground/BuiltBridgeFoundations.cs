@@ -140,7 +140,8 @@ namespace OpenSquare.Simulation.Underground
 
             s_Footings.Clear();
             s_Stands.Clear();
-            BridgeFoundations.Footings(s_Spans, s_Footings);
+            float half = SegmentCrossSection.HalfWidth(em, segment);
+            BridgeFoundations.Footings(s_Spans, s_Footings, 2f * half);
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             for (int i = 0; i < s_Footings.Count; i++)
             {
@@ -152,7 +153,6 @@ namespace OpenSquare.Simulation.Underground
                 if (ViaductRamps.Aloft(p.y, bed, BridgeRules.Current)) s_Footings[i] = s_Footings[i].InTheAir();
             }
 
-            float half = SegmentCrossSection.HalfWidth(em, segment);
             carried.TryGetValue(segment, out Carries with);
             float left = math.min(-half, with.Left), right = math.max(half, with.Right);
             bool rail = with.Rail || HasRails(em, segment);
@@ -161,6 +161,7 @@ namespace OpenSquare.Simulation.Underground
             for (int i = 0; i < s_Footings.Count; i++)
             {
                 BridgeFooting f = s_Footings[i];
+                if (map != null && BridgePontoon.Floats(s_Spans, f.Along, 2f * half, map.WaterDepthAt(path.PositionAt(f.Along).xz))) continue; // a pontoon floats there (#1765)
                 BridgeFoundationSize size = BridgeFoundations.Size(s_Footings, s_Stands, i, right - left, rail);
                 float3 along = path.DirectionAt(f.Along);
                 float3 p = path.PositionAt(f.Along) + Bezier3.RightOf(along) * ((left + right) * 0.5f);

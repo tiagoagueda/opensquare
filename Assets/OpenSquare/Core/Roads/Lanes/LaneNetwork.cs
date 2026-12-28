@@ -55,6 +55,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// <summary>In a two-deck tunnel (#1679): where each carriageway runs, and the tallest vehicle let in; null for every other road.</summary>
             public Underground.DeckLayout Decks;
 
+            /// <summary>On a stress ribbon bridge (#1765): how its deck hangs below its curve, which everybody on it follows; null for every other road.</summary>
+            public HungDeck Hung;
+
             /// <summary>
             /// The vehicles a modal filter stops where the segment meets its start node and its
             /// end node (issue #168, <see cref="ModalFilters"/>); none for no filter.

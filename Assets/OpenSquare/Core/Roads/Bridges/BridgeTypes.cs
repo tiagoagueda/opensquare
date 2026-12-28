@@ -205,7 +205,10 @@ namespace OpenSquare.Core.Roads.Bridges
         public float To;
         public BridgeType Type;
 
-        /// <summary>For an arch: the arch rises over the deck (a tied arch) because there is no room under it.</summary>
+        /// <summary>
+        /// For an arch: the arch rises over the deck (a tied arch) because there is no room under it. For the design with one
+        /// pylon: the pylon is at the span's far end. In a row of pylons: a side span, which hangs from the pylon beside it (<see cref="BridgeTowers"/>).
+        /// </summary>
         public bool Above;
 
         /// <summary>Its design within the family (#1765).</summary>
@@ -313,6 +316,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>The design is an arch under the deck, and there is no room for it there.</summary>
         NoRoomUnder,
+
+        /// <summary>The design turns about the line between its ends, and the road does not bow far enough beside it (<see cref="BridgeFormSpec.BentOnly"/>).</summary>
+        NotBent,
     }
 
     /// <summary>Why a bridge cannot be built as drawn, and by how much.</summary>

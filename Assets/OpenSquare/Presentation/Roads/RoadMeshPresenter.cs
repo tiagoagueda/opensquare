@@ -541,6 +541,7 @@ namespace OpenSquare.Presentation.Roads
 
                 List<RoadBridgeSpan> bridges = elevated ? RoadNetworkEditor.BridgeSpans(em, entities[i]) : null;
                 // A maglev on planned spans is its beams on their piers, or on a slab where another structure carries them (#1765).
+                HungDeck hung = null;
                 bool guideway = bridges != null && bridges.Count > 0 && RoadMeshBuilder.IsMaglevGuideway(section);
                 // Where pieces still overlap at a node, the main road lies on top (#1203).
                 m_Builder.SurfaceBias = SurfaceBias(section);
@@ -561,7 +562,9 @@ namespace OpenSquare.Presentation.Roads
                         m_Builder.DeckEdgeDepth = RoadMeshBuilder.SlabDepth;
                     }
 
-                    m_Builder.AddSegment(s.TrimmedCurve, trimmedLength, section, deck: elevated, piers: bridges == null || bridges.Count == 0);
+                    hung = bridges != null && bridges.Count > 0 ? RoadNetworkEditor.HungDeckOf(em, entities[i]) : null;
+                    if (hung != null) AddHungRoad(s, section, hung);
+                    else m_Builder.AddSegment(s.TrimmedCurve, trimmedLength, section, deck: elevated, piers: bridges == null || bridges.Count == 0);
                     if (m_StopLooks.TryGetValue(entities[i], out List<OpenSquare.Core.Transit.StreetStopLook> looks)) m_Builder.AddStreetStops(s.Curve, section, looks, elevated); // #1550
                 }
 
@@ -576,6 +579,7 @@ namespace OpenSquare.Presentation.Roads
                         spans.Add(b.Along(path.AlongAt(b.T0), path.AlongAt(b.T1)));
                     }
 
+                    path = path.Hanging(hung);
                     if (RoadNetworkEditor.IsCarriedDeck(em, entities[i], out SharedStructure share))
                     {
                         // A deck carried by another structure (#34): the structure's towers, cables and arches are drawn

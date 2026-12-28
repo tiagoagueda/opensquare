@@ -118,6 +118,117 @@ namespace OpenSquare.Tests
             else Assert.That(high, Is.LessThanOrEqualTo(height));
         }
 
+        static BridgeFormSpec Spec(BridgeForm form)
+        {
+            foreach (BridgeFormSpec spec in BridgeRules.Current.Forms) if (spec.Form == form) return spec;
+            return null;
+        }
+
+        static IEnumerable<Vector3> Points(RoadMeshBuilder mesh, float from, float to)
+        {
+            foreach (int subMesh in new[] { RoadMeshBuilder.PavementSubMesh, RoadMeshBuilder.PaintedSteelSubMesh, RoadMeshBuilder.WeatheringSteelSubMesh, RoadMeshBuilder.CableSubMesh })
+            {
+                foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(mesh, from, to, subMesh))
+                {
+                    yield return a;
+                    yield return b;
+                    yield return c;
+                    yield return (a + b + c) / 3f;
+                }
+            }
+        }
+
+        [TestCase(BridgeForm.Extradosed, 134f, false)]
+        [TestCase(BridgeForm.OnePylon, 200f, false)]
+        [TestCase(BridgeForm.OnePylon, 200f, true)]
+        [TestCase(BridgeForm.SeveralPylons, 200f, false)]
+        [TestCase(BridgeForm.SelfAnchored, 219f, false)]
+        [TestCase(BridgeForm.SuspensionFootbridge, 60f, false)]
+        public void ACableBridgeReachesAsHighAndAsDeepAsItIsCheckedAndLeavesTheRoadFree(BridgeForm form, float length, bool above)
+        {
+            const float height = 60f, side = 60f;
+            BridgeRules rules = BridgeRules.Current;
+            BridgeType type = Spec(form).Family;
+            RoadMeshBuilder mesh = Draw(height, length + 2f * side, new BridgeSpan(0f, side, BridgeType.Viaduct), new BridgeSpan(side, side + length, type, above, form),
+                new BridgeSpan(side + length, length + 2f * side, BridgeType.Viaduct));
+            float high = float.MinValue;
+            foreach (Vector3 p in Points(mesh, 0f, length + 2f * side))
+            {
+                high = math.max(high, p.y);
+                Assert.That(math.abs(p.x) < Half - 0.01f && p.y > height + 0.05f && p.y < height + 5.7f, Is.False, $"{p} stands in the road");
+            }
+
+            Assert.That(high, Is.EqualTo(height + rules.TowerHeight(type, length, form)).Within(0.6f));
+            float at = side + length * 0.5f, low = height - rules.DepthAt(type, length, form);
+            // A footbridge's deck is the path's own slab; its hangers end in it.
+            if (form == BridgeForm.SuspensionFootbridge) foreach (Vector3 p in Points(mesh, at - 5f, at + 5f)) Assert.That(p.y, Is.GreaterThan(low));
+            else Assert.That(Lowest(Solid(mesh, at - 5f, at + 5f)), Is.EqualTo(low).Within(0.05f));
+        }
+
+        [Test]
+        public void ABridgeWithOnePylonHasNoneAtItsOtherEnd()
+        {
+            foreach (bool above in new[] { false, true })
+            {
+                RoadMeshBuilder mesh = Draw(40f, 300f, new BridgeSpan(0f, 50f, BridgeType.Viaduct), new BridgeSpan(50f, 250f, BridgeType.CableStayed, above, BridgeForm.OnePylon), new BridgeSpan(250f, 300f, BridgeType.Viaduct));
+                float near = float.MinValue, far = float.MinValue;
+                foreach (Vector3 p in Points(mesh, 40f, 60f)) near = math.max(near, p.y);
+                foreach (Vector3 p in Points(mesh, 240f, 260f)) far = math.max(far, p.y);
+                Assert.That(above ? far : near, Is.GreaterThan(70f));
+                Assert.That(above ? near : far, Is.LessThan(56f));
+            }
+        }
+
+        [Test]
+        public void EverySpanThatOpensInItsOwnWayLeavesNothingBehindItOnTheRoadAndItsPiecesTogetherAreItsDeck()
+        {
+            const float height = 12f;
+            CrossSection section = RoadPresets.Get(RoadPresets.LocalStreet);
+            foreach (BridgeFormSpec spec in BridgeRules.Current.Forms)
+            {
+                if (!MovableMotion.Has(spec.Form)) continue;
+                float length = spec.MainSpan, total = length + 60f;
+                var span = new BridgeSpan(30f, 30f + length, spec.Family, form: spec.Form);
+                BridgePath path = Straight(height, total);
+                Bezier3 curve = Bezier3.Line(new float3(0f, height, 0f), new float3(0f, height, total));
+                var frame = new MovableFrame(spec.Form, length, Half, spec.DepthAt(length));
+                var pieces = new List<(float From, float To)>();
+                MovableMotion.Pieces(frame, pieces);
+                float low = float.MaxValue;
+                for (int i = 0; i < pieces.Count; i++)
+                {
+                    (float from, float to) = pieces[i];
+                    var piece = new RoadMeshBuilder();
+                    piece.AddMovablePiece(path, curve.Sub((30f + from) / total, (30f + to) / total), section, span, i, from, to);
+                    Assert.That(piece.Vertices.Count, Is.GreaterThan(0), $"{spec.Key}, piece {i}");
+                    foreach (Vector3 v in piece.Vertices) Assert.That(float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z), Is.True, spec.Key);
+                    foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(piece, 30f + from, 30f + to)) low = math.min(low, math.min(a.y, math.min(b.y, c.y)));
+                }
+
+                Assert.That(low, Is.LessThanOrEqualTo(height - spec.DepthAt(length) + 0.05f), spec.Key);
+
+                // What stays when it is open: nothing over the road that a boat's mast or a lorry would meet.
+                var open = new RoadMeshBuilder { DeckEdgeDepth = RoadEngineering.DeckDepth };
+                open.OpenSpans.Add(1);
+                open.AddBridges(path, new[] { new BridgeSpan(0f, 30f, BridgeType.Viaduct), span, new BridgeSpan(30f + length, total, BridgeType.Viaduct) }, Half);
+                foreach (Vector3 p in Points(open, 0f, total)) Assert.That(math.abs(p.x) < Half - 0.01f && p.y > height + 0.05f && p.y < height + 5.7f, Is.False, $"{spec.Key}: {p} stands in the road");
+                float middle = 30f + length * 0.5f, reach = length * 0.15f;
+                foreach (Vector3 p in Points(open, middle - reach, middle + reach)) Assert.That(math.abs(p.x) < Half && p.y > height - spec.DepthAt(length) - 0.5f, Is.False, $"{spec.Key}: {p} stays over the water");
+            }
+        }
+
+        [Test]
+        public void AStressRibbonHangsBetweenItsEnds()
+        {
+            const float height = 20f, length = 85f;
+            var spans = new[] { new BridgeSpan(0f, length, BridgeType.Girder, form: BridgeForm.StressRibbon) };
+            BridgePath path = Straight(height, length);
+            path = path.Hanging(path.HungBy(spans, BridgeRules.Current));
+            Assert.That(path.PositionAt(length * 0.5f).y, Is.EqualTo(height - length / 50f).Within(0.02f));
+            Assert.That(path.PositionAt(0f).y, Is.EqualTo(height).Within(1e-3f));
+            Assert.That(path.PositionAt(length).y, Is.EqualTo(height).Within(1e-3f));
+        }
+
         [Test]
         public void ADesignWithoutADrawingLooksAsItsFamilyDoes()
         {

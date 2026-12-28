@@ -274,7 +274,9 @@ namespace OpenSquare.Core.Roads.Bridges
                 case BridgeType.VerticalLift:
                     return atTower ? tower : 0f;
                 default:
-                    return FormOf(span.Type, span.Form).HeightAt(length); // trusses beside the deck
+                    BridgeFormSpec spec = FormOf(span.Type, span.Form);
+                    float beside = spec.HeightAt(length); // trusses beside the deck
+                    return MovableMotion.Has(span.Form) ? Math.Max(beside, MovableMotion.Highest(new MovableFrame(span.Form, length, 0f, spec.DepthAt(length)))) : beside;
             }
         }
 
@@ -289,6 +291,15 @@ namespace OpenSquare.Core.Roads.Bridges
             BridgeType.VerticalLift => closedClearance + LiftRise,
             _ => closedClearance,
         };
+
+        /// <summary>
+        /// The same for a design that opens in a way of its own (#1765): a tilting bridge lifts its deck so far and no further, by how far
+        /// the road bows (<see cref="MovableMotion.Gain"/>). <paramref name="bow"/>: how far the road's middle lies beside the line between the span's ends.
+        /// </summary>
+        public float OpenClearance(in BridgeSpan span, float closedClearance, float width, float bow) =>
+            span.Form == BridgeForm.Tilt
+                ? closedClearance + MovableMotion.Gain(new MovableFrame(span.Form, span.Length, width * 0.5f, DepthAt(span.Type, span.Length, span.Form), bow))
+                : OpenClearance(span.Type, closedClearance);
 
         /// <summary>The navigation class of water this wide, or null for water too narrow for boats.</summary>
         public NavigationClass? NavigationFor(float width)

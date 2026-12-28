@@ -1567,6 +1567,8 @@ name the game does not have is an error. Both take the same keys:
 | `first_year` | The first year it can be built in; 0: always |
 | `carries` | A list of `foot`, `road`, `tram`, `rail`, `high_speed`, `maglev`, `tube`, `canal`, `ground` (the first five) or `all` (all but `canal`) |
 | `straight_only` | It carries only a road that is straight over its span |
+| `bent_only` | It carries only a road that bows over its span, wholly beside the line between its ends (a tilting bridge) |
+| `move_seconds` | For a span that opens: seconds it takes to open, and to shut; 0: as its type |
 | `auto` | Whether the game picks it by itself where it is the cheapest that fits |
 
 `navigation` replaces the whole list when given. How bridges use them is in
@@ -1701,19 +1703,26 @@ from another design, and is used only where there is nothing better.
   (weak). A plain one in Ethiopia cost 755 USD/m² ([107]). Spans to 120 m ([108]), usual 85 ([107]). Sag 1/9.5,
   between 1/8 and 1/11 ([109]). 50 years ([109]); upkeep 2.5 % as an open timber deck ([5]).
 - `single_bascule`: Price 5.0: over 2,500 USD/sq ft for any span that opens ([17]) against the middle of 400 to 600,
-  Alaska 2023 ([17]). The machinery is in it and the game adds its own to that, which brings a span of 60 m to about
-  7: inside the 4.2 to 14 of the sources ([110]). Spans 3 to 61 m ([111]), usual 32, the middle. 75 years ([112]).
-  Upkeep as its type.
+  Alaska 2023 ([17]). The machinery is in it and the game adds its own to that, which brings a span of 60 m to about 7:
+  inside the 4.2 to 14 of the sources ([110]). Spans 3 to 61 m ([111]), usual 32, the middle. 75 years ([112]). Upkeep
+  as its type. Moves in 70 seconds, the most a leaf may need in normal use ([110]).
 - `rolling_bascule`: Price as above. Most to 30 m, up to 61 ([111]). 120 years (the Gull Wing in Lowestoft: Suffolk
-  County Council, presentation of 8 May 2024). From 1893.
+  County Council, presentation of 8 May 2024). From 1893. Moves in 116 seconds, as the Gull Wing going up (the same
+  presentation).
 - `double_swing`: Price as the game's swing bridge: 18,770 and 24,100 USD/m² for two arms, 21,585 for one, in the same
-  study ([113], [113]). Between pivots 130 to 340 m ([114], [115]), usual 235, the middle.
-- `retractable`: Price as the single bascule ([17]). Spans 19 to 50 m ([116] weak, [117]), usual 35, the middle.
-- `folding`: Price as the single bascule ([17]). Span 26 m ([118]). From 1891.
-- `curling`: Price as the single bascule ([17]). Span 12 m ([119]). From 2004.
-- `tilt`: Price as the single bascule ([17]). Span 105 m ([120]). From 2001.
+  study ([113], [113]). Between pivots 130 to 340 m ([114], [115]), usual 235, the middle. Trusses 1/5.67 of the span
+  between pivots high over them: 60 against 340 m ([115]). Turns in 12 minutes ([115]).
+- `retractable`: Price as the single bascule ([17]). Spans 19 to 50 m ([116] weak, [117]), usual 35, the middle. Moves
+  in a minute ([125]).
+- `folding`: Price as the single bascule ([17]). Span 26 m ([118]). From 1891. Moves in 2 minutes ([118]).
+- `curling`: Price as the single bascule ([17]). Span 12 m ([119]). From 2004. Moves in 2.5 minutes, the middle of 2 and
+  3 ([126] weak).
+- `tilt`: Price as the single bascule ([17]). Span 105 m ([120]). From 2001. Turns 40 degrees ([127]) in 4 minutes
+  ([128] weak). The top of its arch is 0.48 of the span over the water ([129] weak: only seen quoted). Its deck's depth
+  is the stress ribbon's (weak).
 - `floating_draw`: No present price: the floating bridge's, with the machinery the game adds (weak). Opens 183 m
-  ([121]). 75 years as the floating bridge ([47] weak).
+  ([121]). 75 years as the floating bridge ([47] weak). Moves in 4.5 minutes: the shortest stop of the traffic, 10
+  minutes ([130]), less the minute the barriers take, one half each way (weak).
 
 Left out, for want of a price or of anything in the game that would use them: the submersible bridge and the concrete
 trough for a metro (no price), the transporter bridge (it has no deck, and its cost is known only per metre of span), the
@@ -1846,6 +1855,12 @@ Sources:
 122. <https://victoryepes.blogs.upv.es/wp-content/uploads/2018/12/Yepes-et-al-2011.pdf>
 123. <https://wisconsindot.gov/dtsdManuals/strct/manuals/bridge/utxt1-15.pdf>
 124. <https://etd.aau.edu.et/bitstreams/37202601-79a9-42a7-bb32-20ec6453a718/download>
+125. <https://ribaj.com/products/sliding-bridge>
+126. <https://en.wikipedia.org/wiki/The_Rolling_Bridge>
+127. <https://research.ncl.ac.uk/northerninnovation/exhibits/gatesheadmillenniumbridge>
+128. <https://en.wikipedia.org/wiki/Gateshead_Millennium_Bridge>
+129. <https://www.gateshead.gov.uk/article/4596/Gateshead-Millennium-Bridge-facts>
+130. <https://wsdot.wa.gov/travel/roads-bridges/hood-canal-bridge>
 
 [ABBV]: https://www.gesetze-im-internet.de/abbv/anlage.html
 [BBSR]: https://www.bbsr.bund.de/BBSR/DE/veroeffentlichungen/ministerien/bmvi/bmvi-online/2016/bmvi-online-01-16-dl.pdf?__blob=publicationFile&v=1

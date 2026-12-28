@@ -2247,6 +2247,8 @@ namespace OpenSquare.Scripting
             form.LifeYears = (int)t.Integer("life_years", form.LifeYears, 0, 1_000);
             form.FirstYear = (int)t.Integer("first_year", form.FirstYear, 0, 3_000);
             form.StraightOnly = t.Bool("straight_only", form.StraightOnly);
+            form.BentOnly = t.Bool("bent_only", form.BentOnly);
+            form.MoveSeconds = (int)t.Integer("move_seconds", form.MoveSeconds, 0, 3_600);
             form.Auto = t.Bool("auto", form.Auto);
             if (form.DepthMost < form.DepthLeast) throw t.Error("'depth_most' must be at least 'depth_least'");
             if (!t.Has("carries")) return;

@@ -135,6 +135,12 @@ namespace OpenSquare.Core.Roads.Lanes
                         if (backward) path = Underground.DeckLayout.Reversed(path);
                         curve = Underground.DeckLayout.Whole(path, curve);
                     }
+                    else if (seg.Hung != null)
+                    {
+                        // Down with a hanging deck and up again (#1765).
+                        path = seg.Hung.Lines(centre.Offset(offset), t0, math.max(t0, t1));
+                        if (backward) path = Underground.DeckLayout.Reversed(path);
+                    }
 
                     float laneLength = LengthOf(curve, path);
                     int fromOffside = FromOffside(seg.Section.Lanes, i, input.SideOf(seg), out int lanesThatWay);

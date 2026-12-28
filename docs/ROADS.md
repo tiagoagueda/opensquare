@@ -963,6 +963,30 @@ wide one, a tenth of the span deep, braced against each other. Bays are as long
 as makes the diagonals lean 55 degrees. Far off, only chords and diagonals are
 drawn.
 
+**Cables** (`RoadMeshBuilder.BridgeCables.cs`). Which end of a span stands on a
+tower, how high, and what the span beside it hangs from is `BridgeTowers`, for
+the drawing, the foundations and the height limits alike. Stays are held on
+brackets beyond the deck's edge, so 6 m over the road stays free. An
+**extradosed** bridge has short stout towers, flat stays and a deck deeper over
+its piers. **One pylon** stands at the end of the main span with more bridge
+behind it (`BridgeSpan.Above`: the far end), its stays back to that part, or to
+blocks in the ground. **Several pylons** share the main spans between them, and
+a side span up to 0.6 of a main one hangs from the pylon beside it (`Above`
+again). A **self-anchored** suspension bridge holds its cables in blocks at the
+ends of its own deck, and needs no anchorages. A **suspension footbridge** has
+slender posts, thin cables and hangers, and an open deck.
+
+A **stress ribbon** is a band of concrete that hangs between its abutments: the
+segment's curve stays the line between them, and the deck, its edges, the
+preview and the lanes on it hang below by the sag (`HungDeck`, `HungBy`: a
+fiftieth of the span at the middle), which the height limits under it count.
+
+A **floating bridge** lies on pontoons where two spans meet (`BridgePontoon`):
+hulls across the road, on anchor lines, with columns up to the deck. Where the
+water is shallower than a pontoon's draught and a metre it stands on piers. A
+pontoon costs no foundation and counts as no pier in the water. Its size is
+worked out from the deck it carries, not from a source.
+
 **The menu** (`Hud.Bridges.cs`, #1765) is the same for roads and tracks, shown
 while drawing with a slope that elevates: a row of families (`BridgeGroup`:
 beams, trusses, arches, cable-stayed, suspension, spans that open), then the designs of
@@ -1054,6 +1078,32 @@ numbers; Shift+B, `road bridge bascule|swing|lift`):
 - **Vertical lift:** the span rises level between two towers, 40 m
   (`LiftRise`); up to 170 m, EUR 13,000. Its towers are drawn with the road.
 
+Eight more designs (#1765) open in ways of their own. `MovableMotion` (plain
+.NET) cuts their deck into pieces and says where each is when the span is so far
+open; `RoadMeshBuilder.BridgeMovables.cs` draws what stands and what moves, and
+`MovableBridgePresenter` places the pieces:
+
+- **Single leaf:** tips up 80 degrees at one bank, its counterweight in a
+  chamber under the fixed deck behind it.
+- **Rolling leaf:** rolls back on rounded heels along tracks, its counterweight
+  over the road, at least 5.7 m up at any moment.
+- **Double swing:** two trussed arms turn on a round pier each.
+- **Sliding (`retractable`):** the two halves drop and slide back under their
+  own fixed ends.
+- **Folding:** three panels fold up like an N on cables from two masts.
+- **Curling:** eight panels close to a ring; its triangular railings do it.
+- **Tilting:** an arch and a bowed deck turn 40 degrees together about the line
+  between their ends. Its road must bow, with its middle wholly beside that
+  line (`NotBent` else), and it opens only as high as the bow lifts it
+  (`MovableMotion.Gain`), which must be enough for the channel's class.
+- **Floating draw span:** the fixed ends lift, and the two floating halves of
+  the middle slide back under them.
+
+All stay over their own span, but for a rolling leaf and the corners of turning
+arms. A leaf's chamber, the pivots of a double swing bridge and the ends that a
+sliding deck goes under take a part of the channel's width. Each has its own
+time to open and to shut (`move_seconds`).
+
 Each movable span also costs its machinery (EUR 4 million,
 `MovableMachineryCost`) and more upkeep (EUR 100 to 120 a square metre a
 year). The designer (`BridgeDesigner.OpenForBoats`) lowers the navigation
@@ -1074,7 +1124,7 @@ such as Tower Bridge; see [ASSETS.md](ASSETS.md)) and runs each once a
 simulated second: shut, it carries traffic and boats that fit under it pass;
 when a boat that does not fit asks (or the console opens it), it lowers its
 barriers and flashes its lights (60 s, Tower Bridge 120 s), waits until
-nobody is on the span, opens (90 s; a lift 120 s), stays open while the boats
+nobody is on the span, opens (90 s; a lift 120 s; other designs their own time), stays open while the boats
 pass, and shuts. Road and rail traffic and people on foot wait at the
 barriers: the lanes on the movable span are barred (`TrafficSim.SetLaneBarred`,
 the same `WaitReason.Barrier` as at level crossings), and those already on
@@ -1108,8 +1158,7 @@ hinges, a swing span turning, a lift span rising). Saved by
 `roads.movable-bridges` (version 1, see [SAVES.md](SAVES.md)).
 
 **Not yet:** the bridge tool's panel shows no opening
-rules (the console sets them); retractable, pontoon,
-tilting and rolling bridges.
+rules (the console sets them).
 
 ### Building under bridges
 

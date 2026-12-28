@@ -27,6 +27,11 @@ namespace OpenSquare.Presentation.Roads
 
             /// <summary>For a bascule: which end of the span its hinge is at, -1 the start, 1 the end; else 0.</summary>
             public int End;
+
+            /// <summary>For a design that opens in a way of its own (<see cref="MovableMotion"/>): which of its pieces this is, or -1; and with it the span and its frame in the world (X to the right, Y up, Z along).</summary>
+            public int Piece = -1;
+            public MovableFrame Span;
+            public Matrix4x4 Frame;
         }
 
         static readonly List<MovableBridgeSite> s_Sites = new List<MovableBridgeSite>();

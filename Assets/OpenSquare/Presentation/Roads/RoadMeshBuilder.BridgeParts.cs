@@ -113,7 +113,7 @@ namespace OpenSquare.Presentation.Roads
             {
                 for (int i = 0; i < spans.Count; i++)
                 {
-                    if (OpenSpans.Contains(i)) continue;
+                    if (OpenSpans.Contains(i) || !HasRailings(spans[i].Form)) continue;
                     AddDeckEdges(path, section, math.max(from, spans[i].From), math.min(to, spans[i].To), left, right);
                 }
             }
