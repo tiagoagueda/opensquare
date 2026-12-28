@@ -963,6 +963,32 @@ wide one, a tenth of the span deep, braced against each other. Bays are as long
 as makes the diagonals lean 55 degrees. Far off, only chords and diagonals are
 drawn.
 
+**Arches** (`RoadMeshBuilder.BridgeArches.cs`) follow one line, `BridgeArchShape`:
+the drawing, what may pass under them, the height limit and the foundations
+all ask it. A family's first arch is a parabola without thickness there, as it
+always was; the others count their ribs too (`rib_ratio`).
+- A **stone or brick arch** is a vault as wide as the road, a piece of a circle,
+  or half an ellipse where it rises more than half its width, with its ring of
+  voussoirs or bricks, solid walls over it and a parapet in the same masonry
+  instead of a railing. A row of them stands on piers of its own masonry, which
+  widen towards the ground, with an impost where the arches spring and
+  cutwaters in water; the pier form a player chose does not apply.
+- **Deck arches** of concrete, steel or glued timber have two ribs, more under
+  wide decks, from springings on the ground or the valley's side, with columns
+  up to the deck and struts between them. Steel ribs over spans of 305 m and
+  more are trusses, a quarter deeper.
+- A **half-through arch** springs 0.4 of its rise under the road (`below_share`),
+  or from the ground where that is nearer, and passes the deck at its edges. The
+  part under the road counts in `OverheadClearance.DepthUnder`, and
+  `ArchFitsUnder` refuses one that would come down on what it crosses.
+- **Tied** and **network arches** stand over the deck with a tie at each edge,
+  the one with upright hangers, the other with hangers that cross.
+- **Canal bridges** are troughs: the water is level with the path the bridge is
+  given, in its own submesh (`WaterSubMesh`), with a towpath and a railing each
+  side, on girders and cross beams. Nothing in the game carries a canal over a
+  bridge yet, so no menu offers them (`BridgeFormSpec.Offered`) and only a look
+  at the drawing shows them.
+
 **The menu** (`Hud.Bridges.cs`, #1765) is the same for roads and tracks, shown
 while drawing with a slope that elevates: a row of families (`BridgeGroup`:
 beams, trusses, arches, cable-stayed, suspension, spans that open), then the designs of

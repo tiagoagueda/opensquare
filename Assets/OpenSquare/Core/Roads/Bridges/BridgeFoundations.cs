@@ -275,7 +275,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 case BridgeType.CableStayed:
                 case BridgeType.Suspension:
                     return BridgeSupport.Tower;
-                case BridgeType.Arch when !span.Above: // a tied arch over the deck does not push outwards: ordinary piers
+                case BridgeType.Arch when BridgeArchShape.Springs(span.Form, span.Above): // a tied arch over the deck does not push outwards: ordinary piers
                     return BridgeSupport.Springing;
                 default:
                     return span.Type.IsMovable() ? BridgeSupport.Movable : BridgeSupport.Pier;

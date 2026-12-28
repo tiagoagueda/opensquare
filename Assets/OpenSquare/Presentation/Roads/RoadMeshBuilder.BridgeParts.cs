@@ -114,7 +114,7 @@ namespace OpenSquare.Presentation.Roads
                 for (int i = 0; i < spans.Count; i++)
                 {
                     if (OpenSpans.Contains(i)) continue;
-                    AddDeckEdges(path, section, math.max(from, spans[i].From), math.min(to, spans[i].To), left, right);
+                    AddDeckEdges(path, section, math.max(from, spans[i].From), math.min(to, spans[i].To), left, right, IsVaultSpan(spans[i]) ? spans[i].Form : BridgeForm.Standard);
                 }
             }
             finally
@@ -123,18 +123,25 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        void AddDeckEdges(BridgePath path, CrossSection section, float from, float to, bool left, bool right)
+        void AddDeckEdges(BridgePath path, CrossSection section, float from, float to, bool left, bool right, BridgeForm vault = BridgeForm.Standard)
         {
             if (to - from < 0.5f) return;
-            if (left) AddDeckEdge(path, BridgeEdges.Of(section, right: false), -(section.HalfWidth - EdgeInset), from, to);
-            if (right) AddDeckEdge(path, BridgeEdges.Of(section, right: true), section.HalfWidth - EdgeInset, from, to);
+            if (left) AddDeckEdge(path, BridgeEdges.Of(section, right: false), -(section.HalfWidth - EdgeInset), from, to, vault);
+            if (right) AddDeckEdge(path, BridgeEdges.Of(section, right: true), section.HalfWidth - EdgeInset, from, to, vault);
         }
 
-        /// <summary>One edge of a deck, <paramref name="across"/> metres right of the road's middle.</summary>
-        void AddDeckEdge(BridgePath path, BridgeEdge edge, float across, float from, float to)
+        /// <summary>One edge of a deck, <paramref name="across"/> metres right of the road's middle; on a <paramref name="vault"/> of stone or brick, a wall of it under a coping.</summary>
+        void AddDeckEdge(BridgePath path, BridgeEdge edge, float across, float from, float to, BridgeForm vault = BridgeForm.Standard)
         {
             if (edge == BridgeEdge.None) return;
             int posts = math.max(1, (int)math.round((to - from) / EdgePosts));
+            if (vault != BridgeForm.Standard)
+            {
+                Run(vault == BridgeForm.BrickArch ? BrickSubMesh : StoneSubMesh, (RailingHeight - 0.12f) * 0.5f, 0.17f, (RailingHeight - 0.12f) * 0.5f, 2);
+                Run(StoneSubMesh, RailingHeight - 0.06f, 0.21f, 0.06f, 2);
+                return;
+            }
+
             float height = edge == BridgeEdge.Walkway ? OpenSquare.Core.Rail.ThirdRailLayout.FenceHeight : RailingHeight;
             float foot = edge == BridgeEdge.Parapet ? ParapetWall : edge == BridgeEdge.Walkway ? WalkwayUpstand : 0f;
             if (foot > 0f) Run(PavementSubMesh, foot * 0.5f, edge == BridgeEdge.Parapet ? 0.16f : 0.1f, foot * 0.5f, 4);

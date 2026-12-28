@@ -197,11 +197,17 @@ namespace OpenSquare.Presentation.Roads
                 if (math.abs(before - after) > 0.05f) AddBearing(f, along, before, after, 0.9f * TowerLegHalf(tower));
             }
 
+            if (tower <= 0f && (IsVaultSpan(span) || IsVaultSpan(other)))
+            {
+                AddVaultSupport(f, along, end, !joined && !ViaductRamps.Aloft(p.y, MapSession.GroundHeight(p.x, p.z), f.Rules), other);
+                return;
+            }
+
             // An arch under the deck stands on a pier of its own up to its springing, however deep the valley.
             float springing = math.max(SpringingDepth(f.Rules, span), SpringingDepth(f.Rules, other));
             if (springing > 0f)
             {
-                float rib = math.max(RibHalfOf(span), RibHalfOf(other));
+                float rib = math.max(ShaftRib(f.Rules, span), ShaftRib(f.Rules, other));
                 AddShaft(f, along, rib * 2f, f.HalfWidth * 0.6f + rib * 1.5f, p.y - springing + rib);
             }
 
@@ -237,7 +243,15 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>How far under the road an arch under the deck springs; 0 for any other span.</summary>
         static float SpringingDepth(BridgeRules rules, in BridgeSpan span) =>
-            span.Type == BridgeType.Arch && !span.Above ? rules.DepthAt(BridgeType.Arch, span.Length, span.Form) + rules.ArchRise(span.Length, span.Form) : 0f;
+            span.Type == BridgeType.Arch && !span.Above ? BridgeArchShape.Under(rules.FormOf(BridgeType.Arch, span.Form), span.Length, false, 1f) : 0f;
+
+        /// <summary>Half of what an arch under the deck is thick, upright, where it springs: its pier there goes by it.</summary>
+        static float ShaftRib(BridgeRules rules, in BridgeSpan span)
+        {
+            if (span.Type != BridgeType.Arch || span.Above || span.Form == BridgeForm.Standard) return RibHalfOf(span);
+            BridgeFormSpec spec = rules.FormOf(BridgeType.Arch, span.Form);
+            return math.min(4f, 0.5f * RibHeightAt(spec, span.Length, spec.RiseAt(span.Length), 1f));
+        }
 
         /// <summary>Where a deeper deck meets a shallower one, the block that carries the shallower from the pier's top.</summary>
         void AddBearing(SpanFrame f, float along, float before, float after, float half)

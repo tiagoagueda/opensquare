@@ -61,6 +61,7 @@ namespace OpenSquare.Presentation.Roads
             new List<int>(), // 13: the glass tube's glass (#1179, RoadMeshBuilder.Tubes.cs)
             new List<int>(), new List<int>(), new List<int>(), // 14 to 16: red, green and blue lanes (#1406, RoadMeshBuilder.LanePaint.cs)
             new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(), // 17 to 22: bridges (#1765, RoadMeshBuilder.BridgeParts.cs)
+            new List<int>(), // 23: the water of canal bridges (RoadMeshBuilder.BridgeArches.cs)
         };
 
         /// <summary>While true, points carry their own heights (a viaduct deck) instead of being laid on the ground.</summary>

@@ -336,6 +336,15 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>An arch's rise from its springings to its crown: the span divided by this.</summary>
         public float RiseRatio;
 
+        /// <summary>
+        /// How deep an arch's ribs are at the crown: the span divided by this, and a quarter more where they are trusses
+        /// (<see cref="TrussRibsFrom"/>). 0: not counted in what passes under it, as in a family's first design and in vaults.
+        /// </summary>
+        public float RibRatio;
+
+        /// <summary>The share of an arch's rise that is under the road, for one that rises through the deck.</summary>
+        public float BelowShare;
+
         /// <summary>A main cable's sag under its towers' tops: the span divided by this.</summary>
         public float SagRatio;
 
@@ -385,6 +394,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>It has a drawing of its own. Without one it looks as its family's first design does, and neither the menu nor the game's own pick offers it.</summary>
         public bool Drawn;
 
+        /// <summary>The road and track tools show it: it is drawn, and roads or tracks may run on it (a canal's trough is not theirs).</summary>
+        public bool Offered => Drawn && (Carries & BridgeLoads.All) != 0;
+
         public BridgeFormSpec(string key, BridgeType family, BridgeForm form = BridgeForm.Standard)
         {
             Key = key;
@@ -408,6 +420,15 @@ namespace OpenSquare.Core.Roads.Bridges
         public float DepthOverPier(float span) => PierDepthRatio > 0f ? Math.Max(DepthLeast, Math.Min(DepthMost, span / PierDepthRatio)) : DepthAt(span);
 
         public float RiseAt(float span) => RiseRatio > 0f ? span / RiseRatio : 0f;
+
+        /// <summary>Steel ribs under the road are trusses over this span, metres (1,000 ft: docs/RULESETS.md).</summary>
+        public const float TrussRibsFrom = 305f;
+
+        /// <summary>Whether its ribs are trusses at this span.</summary>
+        public bool TrussRibsAt(float span) => Form == BridgeForm.SteelDeckArch && span > TrussRibsFrom;
+
+        /// <summary>How deep an arch's ribs are at the crown, metres.</summary>
+        public float RibAt(float span) => RibRatio > 0f ? span / RibRatio * (TrussRibsAt(span) ? 1.25f : 1f) : 0f;
 
         public float SagAt(float span) => SagRatio > 0f ? span / SagRatio : 0f;
 
