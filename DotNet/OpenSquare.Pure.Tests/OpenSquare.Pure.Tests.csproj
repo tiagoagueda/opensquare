@@ -122,6 +122,15 @@
     <Compile Include="$(OsDir)Tests\EditMode\FreightToolDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalStandsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerminalStandRunTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BusBaysTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TrackChangeOverTests.Trains.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramTrainBlocksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RailJunctionRoutesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PassingLoopTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ParcelTrainRunTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MovingBlockRunTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundFrameRunTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FirmLotsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightRoutingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RollingRoadLinesTests.cs" />
@@ -271,6 +280,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TunisiaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SubSaharanAfricaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionAfricaPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RegionMiddleEastPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CaucasusLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AustraliaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaLandmarksPackTests.cs" />
@@ -336,6 +346,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LorryLoadsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LivestockTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WagonChoiceTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AsiaLivestockPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VehicleCarrierTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ChannelTunnelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CarShuttleTests.cs" />

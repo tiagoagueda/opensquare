@@ -7,7 +7,8 @@ namespace OpenSquare.Core.Transport
     /// How a road lorry shows what it carries (#944, #943): the share of its payload aboard, for the
     /// <c>load-*</c> parts of its model (<see cref="Assets.ModelMotion.LoadShown"/>), and the timber
     /// lorries logs go in. Ordinary lorries, vans, tankers and refuse lorries carry what cannot be seen
-    /// (a box body, a tank) and have no load parts; only the timber lorries show a load, layer by layer.
+    /// (a box body, a tank) and have no load parts; the timber lorries show theirs layer by layer and the
+    /// livestock lorries (#1365) pen by pen.
     /// </summary>
     public static class LorryLoads
     {
@@ -82,13 +83,14 @@ namespace OpenSquare.Core.Transport
             return Math.Min(1f, massKg / (float)payload);
         }
 
-        /// <summary>The part of a lorry's loading (or unloading), from its start (0) to its end (1), over which its crane lifts into work and, at the end, folds away again (#943).</summary>
+        /// <summary>The part of a lorry's loading (or unloading), from its start (0) to its end (1), over which its crane lifts into work, or its ramp or doors open, and at the end fold away again (#943, #1365).</summary>
         public const float CraneEase = 0.08f;
 
         /// <summary>
         /// How far its crane is out while a timber lorry is loaded or unloaded, 0 folded to 1 working, at <paramref name="progress"/>
         /// of the way through the handling (0 to 1): unfolds over the first <see cref="CraneEase"/>, works, folds again over the last.
-        /// A lorry not being handled (outside 0 to 1) has it folded.
+        /// A lorry not being handled (outside 0 to 1) has it folded. The same for whatever else a lorry works with that follows its
+        /// doors (<see cref="Assets.ModelMotion.FollowsDoors"/>): a livestock lorry's ramp (#1365) is down before the first animal walks and up after the last.
         /// </summary>
         public static float CraneWork(float progress)
         {
@@ -107,10 +109,17 @@ namespace OpenSquare.Core.Transport
             return unloading ? 1f - p : p;
         }
 
+        /// <summary>
+        /// Whether a part of a lorry's model shows that it is being loaded or unloaded: a stage of its load, or something that opens
+        /// for it (#1365). A lorry drawn as a model with any such part stands beside the road while it is worked; one without
+        /// (a tank lorry) would only stand there, and is not shown.
+        /// </summary>
+        public static bool ShowsWork(Assets.PartMotion part) => part == Assets.PartMotion.Load || Assets.ModelMotion.FollowsDoors(part);
+
         /// <summary>The most lorries shown standing beside the road at one firm at once, loading or unloading (#1358); the others are handled unseen.</summary>
         public const int BaySlots = 3;
 
-        /// <summary>The room each of them has along the road, metres: the longest lorry (16.5 m) and a gap.</summary>
+        /// <summary>The room each of them has along the road, metres: the longest lorry (16.5 m) and a gap, in which a ramp at its back (3 m) lies.</summary>
         public const float BaySlotMetres = 20f;
 
         /// <summary>How far along the road from the firm's own point the lorry in <paramref name="slot"/> stands: there (0), then one place behind it (1), then one ahead (2).</summary>

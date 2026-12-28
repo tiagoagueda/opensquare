@@ -22,6 +22,8 @@ namespace OpenSquare.Tests
     /// </summary>
     public class LineStopPickTests
     {
+        const sbyte Left = -1, Right = 1;
+
         World m_World;
         EntityManager Em => m_World.EntityManager;
 
@@ -57,10 +59,10 @@ namespace OpenSquare.Tests
             return Em.GetComponentData<TransportFacility>(place.Placed).Position;
         }
 
-        /// <summary>A platform on the left (+z) of the track between two places along it, measured from its west end.</summary>
-        Entity Platform(float from, float to)
+        /// <summary>A platform on the left (+z) of the track, or the right, between two places along it, measured from its west end.</summary>
+        Entity Platform(float from, float to, sbyte side = Left)
         {
-            var draw = new DrawPlatformCommand(new float3(-400f + (from + to) * 0.5f, 0f, 0f), from, to, -1, 8f);
+            var draw = new DrawPlatformCommand(new float3(-400f + (from + to) * 0.5f, 0f, 0f), from, to, side, 8f);
             draw.Apply(Em, 0);
             Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
             return draw.Platform;
@@ -83,8 +85,8 @@ namespace OpenSquare.Tests
             foreach (Entity platform in new[] { west, east })
             {
                 LineStopPick pick = TransportEditor.PickLineStop(Em, depot, null, stops.Count, Deck(platform));
-                Assert.That(pick.Reason, Is.Null);
-                Assert.That(pick.Valid, Is.True);
+                Assert.That(pick.Reason, Is.Null, $"click {stops.Count + 1}");
+                Assert.That(pick.Valid, Is.True, $"click {stops.Count + 1}");
                 Assert.That(pick.Stop, Is.EqualTo(StationOf(platform)));
                 Assert.That(pick.Platform, Is.EqualTo(platform));
                 stops.Add(pick.At);
@@ -103,6 +105,43 @@ namespace OpenSquare.Tests
             Assert.That(Em.GetBuffer<BusLineStop>(line)[0].Stop, Is.EqualTo(StationOf(east)));
             Assert.That(TransportEditor.NearestLineStop(Em, Deck(west) + new float3(0f, 0f, 60f), 300f, TransitMode.HeavyRail, out float3 nearest), Is.True);
             Assert.That(math.distance(nearest, w), Is.LessThan(0.01f));
+        }
+
+        /// <summary>Each track of the line runs one way; neither the side a platform is drawn on nor the order of the clicks decides whether a line opens.</summary>
+        [Test]
+        public void ALineOpensWhicheverSideThePlatformsAreOnAndWhicheverIsClickedFirst([Values(Left, Right)] sbyte westSide, [Values(Left, Right)] sbyte eastSide, [Values] bool eastFirst)
+        {
+            float3 depot = Railway();
+            Entity west = Platform(500f, 750f, westSide), east = Platform(1050f, 1300f, eastSide);
+            Entity[] clicked = eastFirst ? new[] { east, west } : new[] { west, east };
+            var stops = new List<float3>();
+            foreach (Entity platform in clicked)
+            {
+                LineStopPick pick = TransportEditor.PickLineStop(Em, depot, null, stops.Count, Deck(platform));
+                Assert.That(pick.Valid, Is.True, $"click {stops.Count + 1}: {pick.Reason}");
+                stops.Add(pick.At);
+            }
+
+            Entity line = TransportEditor.AddLine(Em, depot, stops, 1, 4f, true, out string reason);
+            Assert.That(line, Is.Not.EqualTo(Entity.Null), $"lit green at both clicks, then refused: {reason}");
+            Assert.That(Em.GetBuffer<LineCall>(line).AsNativeArray().Select(c => c.Platform), Is.EqualTo(clicked), "it calls at the platforms clicked");
+        }
+
+        [Test]
+        public void WithAPlatformOnEachTrackTheLineCallsAtTheOneOfItsWay()
+        {
+            float3 depot = Railway();
+            Entity west = Platform(60f, 310f), left = Platform(560f, 810f), right = Platform(560f, 810f, Right), east = Platform(1060f, 1310f);
+            Assert.That(StationOf(left), Is.EqualTo(StationOf(right)), "one station, a platform beside each track");
+            Entity line = TransportEditor.AddLine(Em, depot, new[] { west, left, east }.Select(Deck).ToList(), 1, 4f, true, out string reason, thereAndBack: true);
+            Assert.That(line, Is.Not.EqualTo(Entity.Null), reason);
+            LineCall middle = Em.GetBuffer<LineCall>(line)[1];
+            // Trains keep right: the eastbound track is the right one.
+            Assert.That(middle.Platform, Is.EqualTo(right), "going east");
+            Assert.That(middle.PlatformBack, Is.EqualTo(left), "coming back");
+            Assert.That(LinePlatforms.PinRefusal(Em, line, 1, left), Is.EqualTo(LineCalls.OffRoute), "a pin on the wrong track of the two");
+            Assert.That(LinePlatforms.PinRefusal(Em, line, 1, right), Is.Null);
+            Assert.That(LinePlatforms.PinRefusal(Em, line, 0, west), Is.Null, "the only one there");
         }
 
         [Test]

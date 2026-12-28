@@ -770,6 +770,21 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
+        /// <summary>In saves from before #1760 a train beyond the map may hold the track on from where it comes in: a terminal's, where another stands.</summary>
+        void LetGoAway()
+        {
+            foreach (Line line in m_Lines)
+            {
+                foreach (Run run in line.Runs)
+                {
+                    if (line.Travel != TravelMode.Train || !line.IsAway(run)) continue;
+                    run.Onward.Clear();
+                    run.Tail.Clear();
+                    Release(run);
+                }
+            }
+        }
+
         /// <summary>
         /// The tracks of loaded trains, from what they hold and where they stand. In a save from before (#1760) several may
         /// stand in one place holding nothing: the first keeps it, the others go to free tracks, and one there is none for waits

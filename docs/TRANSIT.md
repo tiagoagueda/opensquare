@@ -2962,18 +2962,30 @@ track is), `bus line` and `bus stops` all use it. For each call the line keeps t
 `Simulation/Stations/LinePlatforms.cs`; the Unity-free rules are
 `Core/Transit/Platforms/LineCalls.cs`):
 
-- **The game picks** (A1) a platform that takes the line's trains and lies on
-  their route (its track runs the way the trains come through the station:
-  a train going east does not stand at the westbound track's platform), the
-  freest first (fewest other lines), then the shortest that fits (longer
+- **The game picks** (A1) a platform that takes the line's trains: one whose
+  track runs the way the trains come through the station first (a train going
+  east stands at the eastbound track's platform where there is one), then the
+  freest (fewest other lines), then the shortest that fits (longer
   ones stay free for longer trains), then the first drawn. It **keeps** it
   while it still takes the line; one removed, or no longer taking the line
-  (longer trains, a new end), is chosen again when the lines are next built.
+  (longer trains, a new end), is chosen again when the lines are next built,
+  and so is one on a track against the line's way once a better one is drawn.
   A line there and back has a platform for each way at every stop but its
   ends.
+- **The track's direction never refuses a line** (#1764). The player need not
+  know which track runs which way, so a station with a platform beside the
+  other track only still serves the line. Trains stand at the platforms' own
+  tracks wherever there is a way (round a loop, over a crossover). At a stop
+  they cannot reach or leave so, the station's other tracks (the same kind of
+  track side by side with the platform's, within `StopReach`) serve too, as at
+  an old station: the train comes in on one, level with the platform, changes
+  ends and leaves on the other (`BusService.OtherTracks.cs`). Only the stops
+  that need it get this, found when the lines are built. A terminal's trains
+  keep to its own tracks (#1760). Tested by `OtherTrackServiceTests` (Unity).
 - **The player pins** another (`PinLinePlatformCommand`, `bus pin`): kept
   whatever happens to the others, until unpinned; a pin the platform refuses
-  is refused with its reason.
+  is refused with its reason, and so is one on a track against the line's way
+  where the station has a platform on the right one.
 - **What a platform must take** (`LineCalls.Judge`): trains no longer than
   it (with the 0.5 m allowance for buffers); a line of another kind than the
   platform's track judged by its own kind's limits too (A6: a high-speed line
@@ -5100,7 +5112,8 @@ drawn along the ways they take, as bands on the ground
   pipelines. Above 800 m the bands double in width each time the camera's height
   doubles.
 - **Lorries** follow their own routes in the traffic, from where they set off to
-  where they stop, loading and unloading included. A lorry to or from a freight
+  where they stop, from the start of their loading until they are there. One being
+  unloaded has no band, at a bay or standing in its lane. A lorry to or from a freight
   yard, a port or an airport is a lorry like any other: its road is orange, and
   its load counts in the road's tonnes as well as in the train's, ship's or
   plane's, because each figure is what that carrier has to do.
@@ -5455,17 +5468,23 @@ it is: a terminal holds as many trains as it has loading tracks that take one.
   fewest free tracks, the longest first. It stands there in rakes
   (`TrainRakes.Cuts`), is drawn so, and is whole again when it leaves. A track's
   room is its length less the buffer stop's clearance or the ramp, whichever is
-  more.
+  more. A terminal's own train is as long as all its loading tracks with places
+  together, up to the region's longest (`FreightTrackRules.TrainLength`): beside
+  one another, short tracks are filled by one train, not by one each.
 - **While all are taken** a train waits whole on a free arrival, holding or
   departure track, or a loading track without a place (`TerminalStands.Wait`), and
-  goes on to a loading track when one is free. It never waits on the only way out
+  goes on to a loading track when one is free. An arrival track is waited on only
+  where it leads on to a loading track with no turning back, so joined at both ends
+  or lying before the points: a dead end beside the loading tracks is no use for it.
+  A train never waits on the only way out
   of the others (`BusService.WayOutPast`). With nowhere to wait it stays beyond the
   map, where it holds no track, and never stops on the running line to wait. Trains
   are served in the order they asked, those already at the terminal first.
 - **Its track is held** (`BusService.KeepStand`) from when the train sets out for it
   until it has left, by the blocks saved in `transport.runs`. After an edit of the
   tracks each train keeps the track it is on where that still exists, else takes a
-  free one, else goes beyond the map with its goods.
+  free one, else goes beyond the map with its goods. A train that leaves the map
+  claims nothing for its way back until it has a track to come to.
 - **A loading place beside a through track** (`FreightQueries.KeepsLineWaiting`):
   where both ends of the track lead on and no other way joins them, the other trains
   wait while one is loaded there. The tool warns while such a place is drawn and the

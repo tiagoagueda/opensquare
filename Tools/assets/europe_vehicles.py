@@ -918,7 +918,7 @@ def tail_ramp(m, W, z, floor, top, liv):
 def livestock_rigid(L=10.0, W=2.55, H=3.3, paint="paint_white", liv=None, decks=1, pens=3, animal=None, floor=1.0,
                     cab_length=2.2, cab_height=2.9, axles=None, wheel=0.5, tyre=0.3, cab_build=None, ramp=True, roof=True):
     """A rigid livestock lorry of any size, as a builder. axles: where its wheels are along z (default two); cab_build
-    (m, W, z0, z1, H) draws another cab than the plain one, for a region's own."""
+    (m, W, z0, z1, H) draws another cab than the plain one, for a region's own; roof False leaves the body open above."""
     liv = liv or dict(body="aluminium", frame="paint_grey", roof="paint_white")
 
     def build(m):
