@@ -580,10 +580,14 @@ namespace OpenSquare.UI
 
             if (good != null) goods = Translations.T(good.Name);
 
+            long real = load.Load.StandsFor;
+            // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
+            string takes = Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) * real / 1000.0));
+            // At a fast pace one lorry at a freight yard is drawn for several (#1694).
+            // TRANSLATORS: On mouse-over of a lorry's load: at a fast game pace one lorry is drawn for many. {0} is how many real ones it is drawn for, with their loads together.
+            if (real > 1) takes += "\n" + Translations.N(real, "Drawn for {0} vehicle", "Drawn for {0} vehicles", DisplayUnits.Number(real));
             // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
-            view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)),
-                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
-                Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) / 1000.0)));
+            view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)), takes);
             DangerousLoadCard.Delivery(good, load.Load.MassKg, view);
 
             Firm firm = null;

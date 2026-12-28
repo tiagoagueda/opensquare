@@ -63,7 +63,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>Ordered and on the way, per good, in milli-units.</summary>
         public long[] InTransit { get; internal set; }
 
-        /// <summary>Calendar days the last order of each good needs to arrive (<see cref="Freight.DeliveryTimes"/>, #1694), for which the firm orders ahead; 0: within the day.</summary>
+        /// <summary>Calendar days the firm reckons an order of each good takes to arrive (<see cref="Freight.DeliveryTimes"/>, #1694), for which it orders ahead; 0: within the day.</summary>
         public int[] DeliveryDays { get; internal set; }
 
         /// <summary>Asking price per good this firm offers, cents per unit.</summary>

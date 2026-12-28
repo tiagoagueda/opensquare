@@ -5168,6 +5168,16 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   next train in, comes off at the yard and goes on by lorry to the buyer
   (loaded at the yard's docks); an export goes by lorry to the yard and is
   handed in there as each lorry is unloaded, then out on the next train.
+- **Lorries that stand for several** (issue #1694): where the calendar runs faster
+  than the traffic, a lorry between a yard and a firm is drawn for up to as many
+  real ones (`TrafficFreightCarrier.Pace`; 720 at a month an hour) and carries what
+  they do (`Deliveries.Split`, `DeliveryLoad.StandsFor`). It is of the kind the
+  goods would go by, and stands at a bay as long as they all would one after the
+  other in calendar time (`Deliveries.HandlingSeconds` with the pace), so a gate
+  handles the same tonnes a calendar day at every pace. The goods one buyer has more of the
+  same off one train share its lorries and arrive with them (`TrafficEconomy.Supply.cs`,
+  saved in `freight.supply`). Lorries straight by road, to a port or to an airport
+  stand for themselves.
   Trains load first come first served up to what they carry (960 t for the
   container train, the wagons' payload for a yard's own); what does not fit is split
   and the rest waits for the next train (the shipment arrives in one more
@@ -5926,8 +5936,10 @@ with these differences. Old yards keep everything above.
   full load on its way, so trains keep coming while the last load is fetched.
   Goods share a stockpile, a stack or a shed; a silo or tank holds one good
   until it is empty, and the largest loads have them first. Old yards and
-  stations have no limit. Nothing of this is saved: it is counted each time
-  the economy turns, from the trains' goods and the lorries.
+  stations have no limit. When the calendar runs faster than the trains, all
+  this room counts once for each calendar day goods are on the way and once more
+  (`TerminalStock.SetTurns`, issue #1694). Nothing of this is saved: it is counted
+  each time the economy turns, from the trains' goods and the lorries.
 - **A full terminal** (`TerminalRooms`): a firm's goods go to its own siding,
   else the nearest gate that takes them and has room; with none at that
   railway end, by the firm's next best link or seller; and when none pays,

@@ -1020,6 +1020,8 @@ namespace OpenSquare.Core.Economy
         /// <summary>
         /// Orders up to <paramref name="usual"/>, the stock a firm likes to keep, and as many days' use more as its last order
         /// was on the way (#1694), whenever two fifths of the usual are gone. What it orders for the way comes after the usual.
+        /// A quicker order than the last halves the days it reckons with: one seller in town with some to spare is no reason to
+        /// let the stock for a slow railway run down.
         /// </summary>
         void Order(Firm f, int good, long daily, long usual)
         {
@@ -1028,7 +1030,7 @@ namespace OpenSquare.Core.Economy
             if (have * 10 >= target * 10 - usual * 4) return;
             m_OrderDays = -1;
             Buy(f, good, target - have, usual, Math.Max(0, usual - have));
-            if (m_OrderDays >= 0) f.DeliveryDays[good] = m_OrderDays;
+            if (m_OrderDays >= 0) f.DeliveryDays[good] = Math.Max(m_OrderDays, f.DeliveryDays[good] / 2);
         }
 
         // The longest any part of the order being made is on its way, in calendar days; -1: nothing was bought yet.
