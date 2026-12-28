@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
+using OpenSquare.Presentation.Terrain;
 using OpenSquare.Simulation.Roads;
 using Unity.Mathematics;
 using UnityEngine;
@@ -125,6 +127,7 @@ namespace OpenSquare.Presentation.Roads
             Material[] materials = MovableOpenings.Materials;
             if (leaves == null || materials == null) return;
             (float3 _, float3 right, float3 _) = Frame(b.Site);
+            float tide = MapSession.HasMap ? TideClock.RiseNow(MapSession.Current.Definition) : 0f;
             foreach (MovableOpenings.Leaf leaf in leaves)
             {
                 Matrix4x4 moved = leaf.Piece >= 0 ? leaf.Frame * Posed(MovableMotion.Pose(leaf.Span, leaf.Piece, b.Openness)) * leaf.Frame.inverse : b.Site.Kind switch
@@ -133,15 +136,21 @@ namespace OpenSquare.Presentation.Roads
                     MovableKind.Swing => About(leaf.Hinge, Quaternion.AngleAxis(b.MotionNow, Vector3.up)),
                     _ => Matrix4x4.Translate(new Vector3(0f, b.MotionNow, 0f)),
                 };
-                foreach (int m in leaf.SubMeshes)
-                {
-                    if (m >= materials.Length || materials[m] == null) continue;
-                    Graphics.RenderMesh(new RenderParams(materials[m]) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, receiveShadows = true },
-                        leaf.Mesh, m, moved);
-                }
+                // A floating span leaves the fixed road's height for the sea's as it opens; its hulls are always on it (#1765).
+                DrawPiece(leaf.Mesh, leaf.SubMeshes, leaf.OnTide ? Matrix4x4.Translate(new Vector3(0f, tide * b.Openness, 0f)) * moved : moved, materials);
+                if (leaf.Hull != null) DrawPiece(leaf.Hull, leaf.HullSubMeshes, Matrix4x4.Translate(new Vector3(0f, tide, 0f)) * moved, materials);
             }
 
             if (leaves.Count > 0 && leaves[0].Piece >= 0 && m_Cube != null) DrawCables(leaves[0], b.Openness, materials[RoadMeshBuilder.CableSubMesh]);
+        }
+
+        static void DrawPiece(Mesh mesh, List<int> subMeshes, Matrix4x4 at, Material[] materials)
+        {
+            foreach (int m in subMeshes)
+            {
+                if (m >= materials.Length || materials[m] == null) continue;
+                Graphics.RenderMesh(new RenderParams(materials[m]) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, receiveShadows = true }, mesh, m, at);
+            }
         }
 
         readonly List<(System.Numerics.Vector3 From, System.Numerics.Vector3 To)> m_Cables = new();

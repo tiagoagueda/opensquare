@@ -121,17 +121,18 @@ namespace OpenSquare.Simulation.Roads
             {
                 float2 xz = Points[k].xz;
                 float ground = map != null ? map.HeightAt(xz) : 0f;
-                float water = float.NaN;
+                float water = float.NaN, fall = 0f;
                 if (map != null && Points[k].y >= ground)
                 {
                     water = map.WaterSurfaceAt(xz);
                     if (map.Definition.IsTidal(water))
                     {
                         water += map.Definition.Tide.MaxRise;
+                        fall = 2f * map.Definition.Tide.MaxRise;
                     }
                 }
 
-                stations[k] = new BridgeStation(Along[k], Points[k].y, ground, water, xz.x, xz.y);
+                stations[k] = new BridgeStation(Along[k], Points[k].y, ground, water, xz.x, xz.y, fall);
             }
 
             return stations;

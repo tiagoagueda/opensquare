@@ -1172,7 +1172,10 @@ fiftieth of the span at the middle), which the height limits under it count.
 
 A **floating bridge** lies on pontoons where two spans meet (`BridgePontoon`):
 hulls across the road, on anchor lines, with columns up to the deck. Where the
-water is shallower than a pontoon's draught and a metre it stands on piers. A
+water is shallower at the lowest tide than a pontoon's draught and a metre it
+stands on piers. On the sea the hulls, their lines and the posts on them go up
+and down with the tide (`TideClock.RiseNow`); the deck stays at the road's
+height, and its columns reach down to the hull at every tide. A
 pontoon costs no foundation and counts as no pier in the water. Its size is
 worked out from the deck it carries, not from a source.
 
@@ -1441,7 +1444,8 @@ open; `RoadMeshBuilder.BridgeMovables.cs` draws what stands and what moves, and
   line (`NotBent` else), and it opens only as high as the bow lifts it
   (`MovableMotion.Gain`), which must be enough for the channel's class.
 - **Floating draw span:** the fixed ends lift, and the two floating halves of
-  the middle slide back under them.
+  the middle slide back under them. On the sea it goes from the road's height to
+  the water's as it opens, and back as it shuts; its hulls always lie on the water.
 
 All stay over their own span, but for a rolling leaf and the corners of turning
 arms. A leaf's chamber, the pivots of a double swing bridge and the ends that a
@@ -3875,7 +3879,7 @@ bridges and tunnels alike.
   looked at each hour at the deck's own height.
 - **Floods** dig at piers in the river (HEC-18). The hole is on the card and
   calls for an inspection; a bridge rated 3 or less may come down, by how rare
-  the flood is. Repairs fill the hole.
+  the flood is. Repairs fill the hole. None is dug under a pontoon.
 - **Ships**: a bridge over water that ships of 1 000 t or more, or cruise
   ships, pass under may be struck, once in a thousand years. Guards end that.
 - **Tsunamis** wash a deck away only when the water reaches its girders;

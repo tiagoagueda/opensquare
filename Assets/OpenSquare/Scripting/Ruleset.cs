@@ -2272,6 +2272,7 @@ namespace OpenSquare.Scripting
             form.Pick.LeastSpan = Hundredths("pick_least_span", form.Pick.LeastSpan, 0f, 5_000f);
             form.Pick.MostSpan = Hundredths("pick_most_span", form.Pick.MostSpan, 0f, 5_000f);
             if (form.Pick.Until > 0 && form.Pick.Until < form.Pick.From) throw t.Error("'pick_until' must not be before 'pick_from'");
+            if (form.Pick.MostSpan > 0f && form.Pick.MostSpan < form.Pick.LeastSpan) throw t.Error("'pick_most_span' must not be below 'pick_least_span'");
             if (t.Has("deck_space")) form.Space = t.Enum<Core.Roads.Bridges.BridgeDeckSpace>("deck_space");
             if (form.DepthMost < form.DepthLeast) throw t.Error("'depth_most' must be at least 'depth_least'");
             Core.Roads.Bridges.BridgeLoads Loads(string key, Core.Roads.Bridges.BridgeLoads fallback)

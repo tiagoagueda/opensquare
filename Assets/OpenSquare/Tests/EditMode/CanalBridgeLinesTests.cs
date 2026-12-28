@@ -150,6 +150,24 @@ namespace OpenSquare.Tests
             Assert.That(CanalBridgeLines.All(Em), Is.Empty);
         }
 
+        /// <summary>A slide at one end of a long bridge reaches it, though its middle is far from there; one beside it does not (#1765).</summary>
+        [Test]
+        public void ABlowAtItsEndReachesItsPiersThere()
+        {
+            CanalBridgeShape shape = CanalBridgeLines.Shape(Em, Build());
+            float3 end = shape.Path.PositionAt(shape.Spans[0].From);
+            int Reaches(float x, float z)
+            {
+                const float r = 20f;
+                int At(float px, float pz) => math.abs(px - x) < r && math.abs(pz - z) < r ? 900 : 0;
+                return DisasterDamage.Where(Em, At, DisasterHazard.Ground, 1, DamageTargets.All, x - r, z - r, x + r, z + r, e => BridgeDamage.AtSupports(Em, e, At)).Others;
+            }
+
+            Assert.That(math.abs(end.x), Is.GreaterThan(60f), "far from its middle");
+            Assert.That(Reaches(end.x, end.z + 300f), Is.Zero);
+            Assert.That(Reaches(end.x, end.z), Is.EqualTo(1));
+        }
+
         [Test]
         public void ItIsSavedAsItWasBuilt()
         {

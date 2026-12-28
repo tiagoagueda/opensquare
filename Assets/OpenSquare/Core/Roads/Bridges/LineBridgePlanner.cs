@@ -255,7 +255,7 @@ namespace OpenSquare.Core.Roads.Bridges
             var line = new List<BridgeStation> { At(stations, gap.From, gap.From, beamDepth) };
             foreach (BridgeStation s in stations)
             {
-                if (s.Along > gap.From + 0.05f && s.Along < gap.To - 0.05f) line.Add(new BridgeStation(s.Along - gap.From, s.Deck - beamDepth, s.Ground, s.Water, s.X, s.Z));
+                if (s.Along > gap.From + 0.05f && s.Along < gap.To - 0.05f) line.Add(new BridgeStation(s.Along - gap.From, s.Deck - beamDepth, s.Ground, s.Water, s.X, s.Z, s.Fall));
             }
 
             line.Add(At(stations, gap.To, gap.From, beamDepth));
@@ -326,7 +326,7 @@ namespace OpenSquare.Core.Roads.Bridges
             BridgeStation a = stations[k - 1], b = stations[k];
             float f = b.Along - a.Along > 1e-4f ? Math.Max(0f, Math.Min(1f, (along - a.Along) / (b.Along - a.Along))) : 0f;
             BridgeStation near = f < 0.5f ? a : b;
-            return new BridgeStation(along - zero, a.Deck + (b.Deck - a.Deck) * f - beamDepth, a.Ground + (b.Ground - a.Ground) * f, near.Water, a.X + (b.X - a.X) * f, a.Z + (b.Z - a.Z) * f);
+            return new BridgeStation(along - zero, a.Deck + (b.Deck - a.Deck) * f - beamDepth, a.Ground + (b.Ground - a.Ground) * f, near.Water, a.X + (b.X - a.X) * f, a.Z + (b.Z - a.Z) * f, near.Fall);
         }
     }
 }

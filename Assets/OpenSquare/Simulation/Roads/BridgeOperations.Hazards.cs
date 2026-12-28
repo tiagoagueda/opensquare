@@ -99,7 +99,7 @@ namespace OpenSquare.Simulation.Roads
         {
             RiverFlow flow = RiverFloodSession.Active ? RiverFlowSession.Current : null;
             RiverFloods floods = flow != null ? RiverFloodSession.Current : null;
-            if (floods == null) return 0;
+            if (floods == null || !MapSession.HasMap) return 0;
             long day = nowMs / GameCalendar.MsPerDay;
             int fell = 0;
             foreach (Bridge b in bridges)
@@ -110,11 +110,12 @@ namespace OpenSquare.Simulation.Roads
                     RoadSegment s = em.GetComponentData<RoadSegment>(p.Segment);
                     double hole = 0.0;
                     RiverFloodReach worst = null;
+                    Func<float, bool> wetAt = WetPierAt(em, p, s);
                     for (int k = 1; k < p.Spans.Count; k++)
                     {
                         if (math.abs(p.Spans[k].T0 - p.Spans[k - 1].T1) > 1e-4f) continue;
+                        if (!wetAt(p.Spans[k].T0)) continue;
                         float2 pier = s.Curve.Position(p.Spans[k].T0).xz;
-                        if (!MapSession.HasMap || !MapSession.Current.IsWater(pier)) continue;
                         int index = flow.ReachAt(pier.x, pier.y, RiverReachM);
                         RiverFloodReach reach = index >= 0 ? floods.Of(index) : null;
                         if (reach == null || reach.Stage != RiverFloodStage.Flooding || !(reach.FlowM3s > 0.0)) continue;

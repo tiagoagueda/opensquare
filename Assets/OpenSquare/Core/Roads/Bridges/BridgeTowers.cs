@@ -101,7 +101,13 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Whether a road of this design lies on pontoons where the water is deep enough.</summary>
         public static bool Of(in BridgeSpan span) => span.Form == BridgeForm.Floating || span.Form == BridgeForm.FloatingDraw;
 
-        /// <summary>Whether a support <paramref name="a"/> and <paramref name="b"/> share is a pontoon in water this deep.</summary>
+        /// <summary>
+        /// The top of its hull at mean water, for one that rises and falls <paramref name="rise"/> metres with the tide under a deck that stays where
+        /// it is, whose underside is at <paramref name="under"/>: even at the highest tide it does not touch it.
+        /// </summary>
+        public float TopAt(float water, float under, float rise) => Math.Min(water + Freeboard, under - 0.3f - rise);
+
+        /// <summary>Whether a support <paramref name="a"/> and <paramref name="b"/> share is a pontoon in water this deep at the lowest tide.</summary>
         public static bool Floats(in BridgeSpan a, in BridgeSpan b, float width, float depth) =>
             (Of(a) || Of(b)) && depth >= new BridgePontoon(width, Math.Min(a.Length, b.Length)).LeastDepth;
 

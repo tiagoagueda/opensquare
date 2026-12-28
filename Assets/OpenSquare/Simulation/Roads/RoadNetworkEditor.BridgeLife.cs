@@ -61,7 +61,7 @@ namespace OpenSquare.Simulation.Roads
                 if (stations == null) continue;
                 int k = 0;
                 while (k < stations.Length - 1 && stations[k].Along < a) k++;
-                if (stations[k].Wet && BridgePontoon.Floats(spans[i - 1].Along(path.AlongAt(spans[i - 1].T0), a), spans[i].Along(a, b), width, stations[k].Water - stations[k].Ground)) continue; // a pontoon, no pier
+                if (stations[k].Wet && BridgePontoon.Floats(spans[i - 1].Along(path.AlongAt(spans[i - 1].T0), a), spans[i].Along(a, b), width, stations[k].LowWaterDepth)) continue; // a pontoon, no pier
                 q.PierMetres += math.max(0f, stations[k].Deck - stations[k].Ground);
                 if (stations[k].Wet) q.PiersInWater++;
             }

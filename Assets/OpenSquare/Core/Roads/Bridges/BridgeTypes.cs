@@ -188,8 +188,12 @@ namespace OpenSquare.Core.Roads.Bridges
         public float Ground;
         public float Water;
 
-        public BridgeStation(float along, float deck, float ground, float water = float.NaN, float x = 0f, float z = 0f)
+        /// <summary>How far the lowest tide lies below <see cref="Water"/>, which is the highest; 0 where the water has no tide, metres.</summary>
+        public float Fall;
+
+        public BridgeStation(float along, float deck, float ground, float water = float.NaN, float x = 0f, float z = 0f, float fall = 0f)
         {
+            Fall = fall;
             X = x;
             Z = z;
             Along = along;
@@ -199,6 +203,9 @@ namespace OpenSquare.Core.Roads.Bridges
         }
 
         public readonly bool Wet => !float.IsNaN(Water) && Water > Ground + 0.05f;
+
+        /// <summary>How deep the water is at the lowest tide, metres: what a pontoon there has to float in at all times.</summary>
+        public readonly float LowWaterDepth => Wet ? System.Math.Max(0f, Water - Fall - Ground) : 0f;
     }
 
     /// <summary>One span of a bridge, between two supports (piers or abutments), in metres along the road.</summary>

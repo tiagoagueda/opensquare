@@ -48,6 +48,7 @@ namespace OpenSquare.UI
             bool Shown() => Funicular() is FunicularType f ? !f.Street : Monorail() is MonorailType m && !m.Suspended;
             Hud.BridgeMenu Menu()
             {
+                if (!tool.Begun) s_LineBridges = null;   // the last line's bridges say nothing of the next
                 float gap = s_LineBridges?.LongestGap ?? 0f;
                 bool straight = s_LineBridges?.GapStraight ?? true;
                 return Funicular() is FunicularType f ? s_LineBridgeMenu.Fresh(BridgeLoads.Funicular, Funiculars.BridgeWidth(f), gap, straight)

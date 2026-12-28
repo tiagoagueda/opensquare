@@ -240,12 +240,16 @@ namespace OpenSquare.Presentation.Roads
                 {
                     float3 p = Beside(f, middle, side * (f.HalfWidth + GuideOffset + 0.6f), 0f), dir = f.Path.DirectionAt(middle), right = Bezier3.RightOf(dir);
                     bool floats = Afloat(p, size, out float water);
-                    float top = floats ? math.min(water + size.Freeboard, p.y - frame.Depth - 0.3f) : 0f;
-                    if (floats) AddHull(f.Solid, p, dir, right, (to - from) * 0.5f, SideHullHalf, water - size.Draught, top);
+                    float rise = 0f;
+                    RoadMeshBuilder sea = floats ? Floating(water, out rise) : this;
+                    float top = floats ? size.TopAt(water, p.y - frame.Depth, rise) : 0f;
+                    // Posts on a hull go down with it: at the lowest tide they still reach the deck that lies shut.
+                    float over = math.max(MovableMotion.Drop(frame) + 0.8f, rise);
+                    if (floats) sea.AddHull(f.Solid, p, dir, right, (to - from) * 0.5f, SideHullHalf, water - size.Draught, top);
                     foreach (float z in new[] { from + 1.5f, to - 1.5f })
                     {
                         float3 q = Beside(f, Along(z), side * (f.HalfWidth + GuideOffset), 0f);
-                        AddSolid(f.Deck, new float3(q.x, 0f, q.z), dir * 0.4f, right * 0.4f, floats ? top - 0.2f : MapSession.GroundHeight(q.x, q.z) - 0.5f, q.y + MovableMotion.Drop(frame) + 0.8f);
+                        sea.AddSolid(f.Deck, new float3(q.x, 0f, q.z), dir * 0.4f, right * 0.4f, floats ? top - 0.2f : MapSession.GroundHeight(q.x, q.z) - 0.5f, q.y + over);
                     }
                 }
 
@@ -257,7 +261,7 @@ namespace OpenSquare.Presentation.Roads
         static bool Afloat(float3 p, in BridgePontoon size, out float water)
         {
             water = MapSession.HasMap ? MapSession.Current.WaterSurfaceAt(p.xz) : 0f;
-            return MapSession.HasMap && MapSession.Current.WaterDepthAt(p.xz) >= size.LeastDepth;
+            return MapSession.HasMap && MapSession.Current.LowWaterDepthAt(p.xz) >= size.LeastDepth;
         }
 
         /// <summary>Half the length along the road of the pontoon or pier a floating draw span ends on.</summary>
@@ -569,16 +573,17 @@ namespace OpenSquare.Presentation.Roads
             float3 p = f.Path.PositionAt(middle), dir = f.Path.DirectionAt(middle), right = Bezier3.RightOf(dir);
             var size = new BridgePontoon(f.HalfWidth * 2f, f.Length);
             if (to - from < 4f || !Afloat(p, size, out float water)) return;
-            float top = math.min(water + size.Freeboard, p.y - depth - 0.3f), halfAcross = f.HalfWidth + 0.8f;
+            RoadMeshBuilder sea = Floating(water, out float rise);
+            float top = size.TopAt(water, p.y - depth, rise), halfAcross = f.HalfWidth + 0.8f;
             var c = new float3(p.x, 0f, p.z);
-            AddSolid(f.Solid, c, dir * ((to - from) * 0.5f), right * halfAcross, water - size.Draught, top);
+            sea.AddSolid(f.Solid, c, dir * ((to - from) * 0.5f), right * halfAcross, water - size.Draught, top);
             int rows = math.max(2, (int)math.round((to - from) / 14f) + 1);
             if (p.y - depth - top < 0.1f) return;
             for (int k = 0; k < rows; k++)
             {
                 float along = start + math.lerp(from + 1.5f, to - 1.5f, k / (rows - 1f));
                 float3 q = Beside(f, along, 0f, 0f);
-                AddSolid(f.Solid, new float3(q.x, 0f, q.z), dir * 0.4f, right * (f.HalfWidth * MovableBoxShare), top - 0.1f, q.y - depth);
+                AddSolid(f.Solid, new float3(q.x, 0f, q.z), dir * 0.4f, right * (f.HalfWidth * MovableBoxShare), top - 0.1f - rise, q.y - depth); // down to the hull at the lowest tide too
             }
         }
     }

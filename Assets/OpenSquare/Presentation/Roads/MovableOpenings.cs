@@ -32,6 +32,13 @@ namespace OpenSquare.Presentation.Roads
             public int Piece = -1;
             public MovableFrame Span;
             public Matrix4x4 Frame;
+
+            /// <summary>The hull under this piece where it floats on the sea, drawn at mean water and moved with the tide; null for none. With what of its submeshes holds anything.</summary>
+            public Mesh Hull;
+            public readonly List<int> HullSubMeshes = new List<int>();
+
+            /// <summary>Whether its span floats on the sea: shut, it lies at the road's height; open, all of it goes up and down with the tide.</summary>
+            public bool OnTide;
         }
 
         static readonly List<MovableBridgeSite> s_Sites = new List<MovableBridgeSite>();
@@ -39,7 +46,7 @@ namespace OpenSquare.Presentation.Roads
         static readonly Dictionary<string, List<Leaf>> s_Leaves = new Dictionary<string, List<Leaf>>();
         static readonly List<string> s_Shut = new List<string>();
 
-        /// <summary>What the leaves are drawn with: the roads' own materials, by submesh.</summary>
+        /// <summary>What the leaves and the bridges under lines are drawn with: the roads' own materials, by submesh, from when the roads' presenter wakes.</summary>
         public static Material[] Materials;
 
         /// <summary>Changes when a span leaves its place or is shut again: views that cut things there draw them again.</summary>
@@ -96,7 +103,12 @@ namespace OpenSquare.Presentation.Roads
         {
             if (s_Leaves.TryGetValue(key, out List<Leaf> old))
             {
-                foreach (Leaf leaf in old) Object.Destroy(leaf.Mesh);
+                foreach (Leaf leaf in old)
+                {
+                    Object.Destroy(leaf.Mesh);
+                    if (leaf.Hull != null) Object.Destroy(leaf.Hull);
+                }
+
                 s_Leaves.Remove(key);
             }
 

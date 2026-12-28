@@ -124,7 +124,7 @@ namespace OpenSquare.Simulation.Roads
             public readonly float Tower => math.max(BridgeTowers.HeightAt(BridgeRules.Current, Span, end: Last), Joined ? BridgeTowers.HeightAt(BridgeRules.Current, Other, end: true) : 0f);
 
             /// <summary>Whether a pontoon floats there and no pier stands (<see cref="BridgePontoon"/>).</summary>
-            public readonly bool Afloat(float width) => MapSession.HasMap && BridgePontoon.Floats(Span, Other, width, MapSession.Current.WaterDepthAt(At.xz));
+            public readonly bool Afloat(float width) => MapSession.HasMap && BridgePontoon.Floats(Span, Other, width, MapSession.Current.LowWaterDepthAt(At.xz));
         }
 
         static IEnumerable<Joint> Joints(DynamicBuffer<RoadBridgeSpan> kept, RoadSegment data, bool carried, float half)

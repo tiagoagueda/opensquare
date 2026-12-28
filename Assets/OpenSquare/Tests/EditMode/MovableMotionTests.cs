@@ -160,7 +160,7 @@ namespace OpenSquare.Tests
         // ------------------------------------------------------------------ in a crossing
 
         /// <summary>A road 20 m over the ground, or over water from 100 m to 100 m before its end; it bows out by <paramref name="bow"/>.</summary>
-        static List<BridgeStation> Crossing(float length, float deck, float bed, bool water, float bow = 0f)
+        static List<BridgeStation> Crossing(float length, float deck, float bed, bool water, float bow = 0f, float fall = 0f)
         {
             var list = new List<BridgeStation>();
             int n = (int)(length / 5f);
@@ -168,7 +168,7 @@ namespace OpenSquare.Tests
             {
                 float x = length * k / n, u = x / length;
                 bool wet = water && x > 100f && x < length - 100f;
-                list.Add(new BridgeStation(x, deck, k == 0 || k == n ? deck : wet ? bed : 0f, wet ? 0f : float.NaN, x, 4f * bow * u * (1f - u)));
+                list.Add(new BridgeStation(x, deck, k == 0 || k == n ? deck : wet ? bed : 0f, wet ? 0f : float.NaN, x, 4f * bow * u * (1f - u), fall));
             }
 
             return list;
@@ -248,6 +248,21 @@ namespace OpenSquare.Tests
             Assert.That(BridgePontoon.Floats(deep.Spans, wet, 10f, 25f), Is.True);
             Assert.That(BridgePontoon.Floats(deep.Spans, wet, 10f, 2f), Is.False);
             Assert.That(BridgePontoon.Floats(new[] { new BridgeSpan(0f, 30f, BridgeType.Viaduct) }, 0f, 10f, 25f), Is.False);
+        }
+
+        [Test]
+        public void APontoonNeedsItsDepthAtTheLowestTideAndNeverTouchesTheDeckAtTheHighest()
+        {
+            // 6 m deep at the highest tide; the tide takes 3 m of it.
+            Assert.That(Design(BridgeForm.Floating, Crossing(800f, 60f, -6f, true)).Structures[0].PiersInWater, Is.Zero);
+            Assert.That(Design(BridgeForm.Floating, Crossing(800f, 60f, -6f, true, fall: 3f)).Structures[0].PiersInWater, Is.GreaterThan(2));
+            Assert.That(new BridgeStation(0f, 10f, -6f, 0f, fall: 3f).LowWaterDepth, Is.EqualTo(3f));
+            Assert.That(new BridgeStation(0f, 10f, -6f, 0f, fall: 8f).LowWaterDepth, Is.Zero, "it falls dry");
+            Assert.That(new BridgeStation(0f, 10f, 2f).LowWaterDepth, Is.Zero);
+
+            var size = new BridgePontoon(10f, 100f);
+            Assert.That(size.TopAt(4f, 40f, 3f), Is.EqualTo(4f + size.Freeboard).Within(1e-4f), "with room, as it lies");
+            Assert.That(size.TopAt(4f, 8f, 3f) + 3f, Is.LessThan(8f));
         }
 
         [Test]

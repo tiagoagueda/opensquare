@@ -400,6 +400,7 @@ namespace OpenSquare.UI
             Instructions = Translations.Mark("Click one station, then the other: the lower becomes the bottom station. Shift-click between them for a bend the track curves round. Right click takes a point back."),
             Check = (em, points, stops) =>
             {
+                s_LineBridges = null;
                 FunicularType type = Funiculars.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of funicular is not in the loaded content."), null);
                 if (FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) is string wrong) return (wrong, null);

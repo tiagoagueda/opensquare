@@ -82,13 +82,13 @@ namespace OpenSquare.Core.Roads.Bridges
             {
                 BridgeStation best = stations[0];
                 foreach (BridgeStation x in stations) if (Math.Abs(x.Along - s) < Math.Abs(best.Along - s)) best = x;
-                return new BridgeStation(s - a.s, DeckAt(s), best.Ground, best.Water, best.X, best.Z);
+                return new BridgeStation(s - a.s, DeckAt(s), best.Ground, best.Water, best.X, best.Z, best.Fall);
             }
 
             piece.Add(Near(a.s));
             foreach (BridgeStation x in stations)
             {
-                if (x.Along > a.s + 0.5f && x.Along < b.s - 0.5f) piece.Add(new BridgeStation(x.Along - a.s, DeckAt(x.Along), x.Ground, x.Water, x.X, x.Z));
+                if (x.Along > a.s + 0.5f && x.Along < b.s - 0.5f) piece.Add(new BridgeStation(x.Along - a.s, DeckAt(x.Along), x.Ground, x.Water, x.X, x.Z, x.Fall));
             }
 
             piece.Add(Near(b.s));

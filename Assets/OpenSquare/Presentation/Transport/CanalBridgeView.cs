@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Shipping;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Roads;
 using OpenSquare.Presentation.Utilities;
 using OpenSquare.Simulation.Disasters;
@@ -19,6 +21,7 @@ namespace OpenSquare.Presentation.Transport
     {
         readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder();
         readonly UtilityMeshBuilder m_Water = new UtilityMeshBuilder(1);
+        readonly GroundWatch m_Ground = new GroundWatch();   // their piers stand on the ground, which can be dug or come in later
         Mesh m_Mesh, m_WaterMesh;
         Material[] m_Materials;
         World m_World;
@@ -46,7 +49,8 @@ namespace OpenSquare.Presentation.Transport
         {
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
-            bool changed = world != m_World || CanalBridgeLines.Version != m_Version;
+            TerrainMap map = MapSession.Current;
+            bool changed = world != m_World || CanalBridgeLines.Version != m_Version || m_Ground.Moved(map);
             if (changed || Time.unscaledTime >= m_NextLook)
             {
                 // Once a second, how far their works are and whether one fell.
@@ -62,7 +66,7 @@ namespace OpenSquare.Presentation.Transport
                 {
                     m_Drawn.Clear();
                     m_Drawn.AddRange(m_Stages);
-                    Rebuild(em);
+                    using (m_Ground.Watching(map)) Rebuild(em);
                 }
             }
 

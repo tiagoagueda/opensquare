@@ -553,6 +553,14 @@ namespace OpenSquare.Core.Terrain
             return float.IsNaN(surface) ? 0f : math.max(0f, surface - HeightAt(xz));
         }
 
+        /// <summary>The same at the lowest tide, where the water is the sea's: what is always there for something to float in (#1765).</summary>
+        public float LowWaterDepthAt(float2 xz)
+        {
+            float surface = WaterSurfaceAt(xz);
+            if (Definition.IsTidal(surface)) surface -= Definition.Tide.MaxRise;
+            return float.IsNaN(surface) ? 0f : math.max(0f, surface - HeightAt(xz));
+        }
+
         /// <summary>Whether there is water standing over the ground at a world position.</summary>
         public bool IsWater(float2 xz)
         {

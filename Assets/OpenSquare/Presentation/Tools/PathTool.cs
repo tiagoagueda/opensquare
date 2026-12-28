@@ -155,6 +155,9 @@ namespace OpenSquare.Presentation.Tools
 
         public bool IsActive => Spec != null;
 
+        /// <summary>Whether a line is being drawn: it has a point at least.</summary>
+        public bool Begun => m_Points.Count > 0;
+
         public bool Is(string id) => Spec != null && Spec.Id == id;
 
         void Awake()
