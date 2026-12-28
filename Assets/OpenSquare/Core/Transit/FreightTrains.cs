@@ -197,10 +197,42 @@ namespace OpenSquare.Core.Transit
             _ => string.Empty,
         };
 
+        /// <summary>The package of wagons for everywhere (#1363): what the game takes only where no other package has one.</summary>
+        public const string GeneralPack = "core.freight-parts";
+
+        /// <summary>
+        /// Whether the game, choosing stock by itself, takes <paramref name="a"/> before <paramref name="b"/> (#1365): what is made
+        /// for the map's country (<see cref="Regions.ActiveRegions.IsOfCountry"/>), then what is the active regions' own (as for
+        /// lorries; not where every region is active), then other stock, then that of <see cref="GeneralPack"/>; by full id among equals.
+        /// </summary>
+        public static bool ComesBefore(CatalogAsset a, CatalogAsset b)
+        {
+            int x = Rank(a), y = Rank(b);
+            return x != y ? x < y : string.CompareOrdinal(a.FullId, b.FullId) < 0;
+        }
+
+        static int Rank(CatalogAsset a)
+        {
+            if (Regions.ActiveRegions.IsOfCountry(a.Definition)) return 0;
+            if (Regions.ActiveRegions.PreferTagged && Regions.ActiveRegions.IsOwn(a.Definition)) return 1;
+            return a.Package?.Id == GeneralPack ? 3 : 2;
+        }
+
+        static CatalogAsset FirstOf(List<CatalogAsset> stock, Func<CatalogAsset, bool> fits)
+        {
+            CatalogAsset first = null;
+            foreach (CatalogAsset a in stock)
+            {
+                if (fits(a) && (first == null || ComesBefore(a, first))) first = a;
+            }
+
+            return first;
+        }
+
         /// <summary>
         /// The wagon a yard on a <paramref name="gaugeMm"/> track takes for goods of
         /// <paramref name="cargoKind"/> (#939): of the wagons it may choose
-        /// (<see cref="Wagons"/>), the first by full id that carries that kind (the
+        /// (<see cref="Wagons"/>), the first (<see cref="ComesBefore"/>) that carries that kind (the
         /// stanchion wagon for timber); null when none does.
         /// </summary>
         public static CatalogAsset WagonFor(AssetCatalog catalog, int gaugeMm, string cargoKind, long? calendarMs = null) =>
@@ -210,30 +242,20 @@ namespace OpenSquare.Core.Transit
         public static CatalogAsset WagonFor(AssetCatalog catalog, YardTrack track, string cargoKind, long? calendarMs = null)
         {
             if (string.IsNullOrEmpty(cargoKind)) return null;
-            foreach (CatalogAsset a in Wagons(catalog, track, calendarMs))
-            {
-                if (a.Definition.Spec.CargoKind == cargoKind) return a;
-            }
-
-            return null;
+            return FirstOf(Wagons(catalog, track, calendarMs), a => a.Definition.Spec.CargoKind == cargoKind);
         }
 
         /// <summary>
-        /// The wagon a yard takes for goods of a class (#1363): the first by full id that carries it
+        /// The wagon a yard takes for goods of a class (#1363): the first (<see cref="ComesBefore"/>) that carries it
         /// (<see cref="StockClasses.Fits"/>: a food-grade tank for food liquids, and for them alone); null when none does.
         /// </summary>
         public static CatalogAsset WagonFor(AssetCatalog catalog, YardTrack track, StockClass stock, long? calendarMs = null)
         {
             if (stock == StockClass.None) return null;
-            foreach (CatalogAsset a in Wagons(catalog, track, calendarMs))
-            {
-                if (StockClasses.Fits(stock, a.Definition.Spec)) return a;
-            }
-
-            return null;
+            return FirstOf(Wagons(catalog, track, calendarMs), a => StockClasses.Fits(stock, a.Definition.Spec));
         }
 
-        /// <summary>The wagon of a rolling road on <paramref name="track"/> (#1363): the first by full id that lorries drive onto; null when there is none.</summary>
+        /// <summary>The wagon of a rolling road on <paramref name="track"/> (#1363): the first (<see cref="ComesBefore"/>) that lorries drive onto; null when there is none.</summary>
         public static CatalogAsset RollingRoadWagon(AssetCatalog catalog, YardTrack track, long? calendarMs = null)
         {
             CatalogAsset first = null;
@@ -241,7 +263,7 @@ namespace OpenSquare.Core.Transit
             {
                 if (!IsWagon(a.Definition) || !OnTrack(a.Definition, track) || !OnSale(a, calendarMs)) continue;
                 if (!Array.Exists(a.Definition.Spec.CarriesVehicles, w => ShuttlePlaces.Parse(w) == ShuttleVehicle.Lorry)) continue;
-                if (first == null || string.CompareOrdinal(a.FullId, first.FullId) < 0) first = a;
+                if (first == null || ComesBefore(a, first)) first = a;
             }
 
             return first;
@@ -316,7 +338,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// The locomotive the game puts before a wagon on <paramref name="track"/>: the player's when it fits the track, else the
-        /// first that fits from the wagon's own package, else the first that fits; null when none does.
+        /// first that fits from the wagon's own package, else the first that fits (<see cref="ComesBefore"/>); null when none does.
         /// </summary>
         public static CatalogAsset LocomotiveFor(AssetCatalog catalog, YardTrack track, CatalogAsset wagon, string chosenLocomotive, long? calendarMs = null)
         {
@@ -329,7 +351,7 @@ namespace OpenSquare.Core.Transit
                 if (l.Package != null && wagon.Package != null && l.Package.Id == wagon.Package.Id) return l;
             }
 
-            return locos.Count > 0 ? locos[0] : null;
+            return FirstOf(locos, _ => true);
         }
 
         /// <summary>

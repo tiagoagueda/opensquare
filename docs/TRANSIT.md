@@ -5327,6 +5327,15 @@ tools"). What follows holds for the yards of older cities.
   that cannot reach the map edge (no wires on the way) leaves the service to
   the next yard, as for any yard out of reach. Its wagons are worked by
   their cargo kind and payload (see Handling above).
+- **Which wagons the game takes by itself** (`FreightTrains.ComesBefore`,
+  #1365), for a class of goods, a timber train or a rolling road: of those on
+  sale that fit the gauge and the goods, the ones made for the map's country
+  (their package's `country`, or a country they name) come first, then the
+  active regions' own (`ActiveRegions.IsOwn`, as for lorries; not where every
+  region is active), then any other package's, then the general ones of
+  `core.freight-parts`; by full id among equals. The locomotive is still one of
+  the wagon's own package where there is one, else chosen in the same order. A
+  train in a save keeps its own stock; the next one made up follows the rule.
 - **Its timber train** (#939): a yard sends a timber train instead of the
   player's when timber is the largest share by mass of the goods waiting
   there for the service, ready or not (`FreightTrains.SendsTimber`; a tie, or
@@ -5334,7 +5343,7 @@ tools"). What follows holds for the yards of older cities.
   (`FreightTrains.TimberTrain`, made when the services are rebuilt) is the
   stanchion wagon on the yard's gauge (`FreightTrains.WagonFor`) behind the
   player's locomotive when it fits the yard's track, else the first that fits
-  from the wagon's own package, else the first that fits; a yard has none
+  from the wagon's own package, else the first that fits in the order above; a yard has none
   when no stanchion wagon or no locomotive runs on its gauge, or when the
   player's wagons are stanchion wagons already. The choice is made each time
   a train is emptied at its yard, before it is loaded (`BusService.ServeFreight`):
