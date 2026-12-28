@@ -376,6 +376,28 @@ given to `-osnewmap` ([COMMANDS.md](COMMANDS.md)). The preview shows them;
 since #960 the small pictures of the sea sides show the coast chosen too
 (cliffs and rocky shores as a dark band, inlets cut into the land).
 
+### The code of a map (issue #1822)
+
+The New game page copies a generated map as a short text (`MapCode`,
+Unity-free): `width,length,seed`, then the parts of `-osnewmap` through the
+climate and the grid, then the generator's `Shape`. Pasted there it sets the
+size, seed, ground, climate and grid, and the same text works after
+`-osnewmap` (which leaves the last part out of account and always uses the
+newest generator). A text with a size, climate or generator this game does
+not make is refused. A **challenge code** ([design/GOALS.md](design/GOALS.md))
+carries the rules too; since #1822 it says whether the map has landforms, and
+a code shared before, which did not, means none, as it always has.
+
+### The picture of a new map (issue #1822)
+
+`UI/Menu/MapPreview` draws the generator's ground with no tiles: every pixel
+of the relief, and for each four pixels the land cover and reserves by the
+same rules as the map's plan (`GeneratedLandUseSource`, whose rock is here
+reckoned from the cover's coarse grid, so single pixels at the edge of a rock
+can differ). Rivers come from their lines (`PictureLines`). `MapSurvey` reads
+the same ground for the figures under the picture, the note on a poor map and
+the dice ([UI.md](UI.md) "Main menu").
+
 ### Worn by water: rivers and lakes where the water drains (issues #958, #959)
 
 A map laid out by the seed made from now on (`ProceduralSettings.Shape` 1,
@@ -580,7 +602,9 @@ land-use plan (`Core/Terrain/LandCover.cs`, tested in .NET by
   tree come from the climate, as on real maps ([design/FORESTRY.md](design/FORESTRY.md)).
 - **Saved as changes only**: the plan from the seed is worked out again when
   the map opens (`GeneratedLandUseSource`), as the geology is; a map made
-  with woods is `map.json` version 3 (4 with reserves). `-osnewmap` maps stay bare unless its
+  with woods is `map.json` version 3 (4 with reserves). A map exported after terraforming has no
+  generator any more, so its plan, reserves and cover are written whole (`MapStorage.WriteEdited`,
+  issue #1821). `-osnewmap` maps stay bare unless its
   `woods` part asks.
 
 #### Nature reserves (issue #956)
@@ -714,7 +738,9 @@ main under any road joined there are fed; the player still lays both under
 the streets, in an unbroken run back to that junction. (Buildings take only
 400 V, which the 15 kV connection never feeds without a transformer.) All
 are ordinary commands issued as the rules, so they are saved with the city,
-replayed with it and not counted by tutorials.
+replayed with it and not counted by tutorials. A dedicated server started
+with `-osnewmap`, and any `-osnewmap` with `-osoutsideroad`, gets the same
+road (issue #1822, `UI/CommandLineCity.cs`); other scripted maps stay bare.
 
 `Core/Setup/OutsideRoadPlan` (tested in .NET) finds the route from the
 ground's heights alone, so the same map gets the same road: a cheapest-path
@@ -745,7 +771,11 @@ set to homes on one side (100 to 300 m along the road, up to 230 m from it),
 shops on the other near the end and light industry 420 to 520 m out
 (`OutsideRoadPlan.StarterArea`, tested in .NET;
 `MapCreation.QueueStarterArea`). Only the plan: no streets or zoning, which
-are the player's to lay. Patches over water are left out. The changes are
+are the player's to lay. A patch keeps to dry ground no steeper than 15 %,
+which any building takes (issue #1822): where its usual place is wet or
+steep it moves farther along the road, then across it, to the first place
+with room for all of it, or the most; only where nothing is that level does it
+take ground its own buildings can still stand on, and else it is left out. The changes are
 `ChangeLandUsePlanCommand`s issued as the rules, saved in the map's layers,
 and a notification leads there; L shows the plan.
 

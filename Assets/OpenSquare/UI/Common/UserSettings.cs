@@ -308,6 +308,11 @@ namespace OpenSquare.UI
         /// <summary>The layout of the last generated map (issue #892): the four sides, the middle and the sliders; its seed is not used.</summary>
         public Core.Terrain.ProceduralSettings LastGround = Core.Terrain.ProceduralSettings.PageDefault(0); // some woods, a few reserves (#956)
 
+        /// <summary>The size, metres, and climate type of the last generated map (issue #1822); read through <see cref="Core.Terrain.MapCode.CleanSide"/>.</summary>
+        public float LastGeneratedWidth = 8_000f;
+        public float LastGeneratedLength = 8_000f;
+        public string LastGeneratedClimate = Core.Sky.ClimateCatalog.DefaultTypeId;
+
         /// <summary>Last real place picked: latitude, longitude, width and length in metres.</summary>
         public double LastLatitude = 38.7223;
         public double LastLongitude = -9.1393;

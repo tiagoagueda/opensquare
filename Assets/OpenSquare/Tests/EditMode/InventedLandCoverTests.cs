@@ -75,6 +75,19 @@ namespace OpenSquare.Tests
         }
 
         // Big enough for reserves well away from the middle, where the town grows.
+        // The shores of a new map read its cover before the climate was set, so its woods were the default climate's until it was saved and opened (#1822).
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void ANewMapHasTheWoodsOfItsClimateAtOnceAndWhenOpened()
+        {
+            ProceduralSettings s = ProceduralSettings.Fresh(2026);
+            using TerrainMap made = OpenSquare.UI.MapCreation.Generate(4000f, 4000f, 8f, s, "desert"), mild = OpenSquare.UI.MapCreation.Generate(4000f, 4000f, 8f, s, "temperate");
+            using TerrainMap opened = MapStorage.FromDescription(MapStorage.Describe(made, "Desert"), null, out _);
+            int[] a = Count(made, out _), b = Count(opened, out _), c = Count(mild, out _);
+            Assert.That(b, Is.EqualTo(a), "as it was made");
+            Assert.That(c, Is.Not.EqualTo(a), "another climate, other woods");
+        }
+
         // Terraformed ground is written out without its generator, and the woods, reserves and cover with it (#1821).
         [Test]
         [Category(TestCategories.Slow)]

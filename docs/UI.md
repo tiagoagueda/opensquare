@@ -3378,10 +3378,31 @@ the highlighted button while there is no save to continue.
   visit still reads everything, and the player's own maps folder is listed
   each time.
 - **The generated map's preview is computed off the main thread** (issue
-  #815): `MapCreation.PreviewPixels` runs on a worker through
+  #815): `MapPreview.Make` runs on a worker through
   `UI/Common/LatestJob`, where a newer choice cancels the one before, and
   the picture is made on the main thread when it is ready; the previous one
   stays until then.
+- **What the picture says** (issue #1822, `UI/Menu/MapPreview`,
+  `NewGamePage.Map.cs`): relief, water, woods, heath, wetland and rock,
+  nature reserves as green hatching, bare ground and lasting snow where the
+  climate makes them, rivers never thinner than a pixel and a half (dry
+  beds in sand), and, a moment later, the main road out with a ring at its
+  town end. A click enlarges it (`newgame.map-enlarged`), with a swatch for
+  each colour, named on mouse-over; a click closes it. Under it
+  (`newgame.map-facts`), named on mouse-over: the dry land and the land
+  level enough for every kind of building (15 %, the steepest a factory
+  takes), as shares of the map, and whether a road leads out.
+- **A poor map is said, not refused** (`Core/Setup/MapSurvey`): beside Start
+  (`newgame.map-note`) when less than a quarter of the map is dry, when no
+  dry land of 1 km² (a tenth of the map, on a small one) reaches near the
+  middle, or when no road can lead out. Start stays open.
+- **The seed row**: the dice (`newgame.seed-roll`) pass over up to 20 such
+  seeds without a word and keep the first good one, or the best of them; a
+  typed seed is kept. Beside them, the seed before (`newgame.seed-before`),
+  the map's code to copy and paste (`newgame.map-copy`, `newgame.map-paste`;
+  [MAPS.md](MAPS.md) "The code of a map") and the usual size, climate and
+  ground again (`newgame.map-reset`). The size and climate are remembered
+  with the ground (`UserSettings.LastGeneratedWidth`...).
 - **The generated map's ground** (issue #892): under the climate, the
   preview framed by four rows of small pictures, one on each of its sides,
   of what that side becomes: land, sea, a river or mountains (named on
@@ -3401,7 +3422,7 @@ the highlighted button while there is no save to continue.
   on, `newgame.landforms`; on by default; issue #961: the preview shows sand,
   salt and lava). Every change redraws
   the preview; since #960 the pictures of the sea sides show the coast
-  chosen. The choices last while the page is open; see
+  chosen. The choices are remembered with the game started; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips

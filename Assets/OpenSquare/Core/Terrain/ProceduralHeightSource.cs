@@ -232,13 +232,15 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// An invented map with these settings: its ground, and with rivers
-        /// their water (<see cref="InventedWaterSource"/>) and lines.
+        /// their water (<see cref="InventedWaterSource"/>) and lines. <paramref name="climateName"/> is the climate it
+        /// takes: its shores read the land cover, which is worked out once, so it has to be known here (issue #1822).
         /// </summary>
-        public static TerrainMap NewMap(in MapDefinition definition, ProceduralSettings settings, LandformSet landforms = null)
+        public static TerrainMap NewMap(in MapDefinition definition, ProceduralSettings settings, LandformSet landforms = null, string climateName = null)
         {
             var source = new ProceduralHeightSource(settings, landforms);
             var map = new TerrainMap(definition, source, source.WaterFor(definition));
             map.WaterLines = source.RiverLines(definition);
+            map.ClimateName = string.IsNullOrEmpty(climateName) ? null : climateName;
             MapStorage.BuildShoreDetail(map); // finer ground along its shores (issue #1085)
             return map;
         }
@@ -279,6 +281,12 @@ namespace OpenSquare.Core.Terrain
             InventedRivers rivers = RiversFor(map);
             if (rivers != null) rivers.Apply(map, key, heights, new float[heights.Length], true);
         }
+
+        /// <summary>
+        /// The ground before water wears it and rivers cut it: quick, and near enough to pass over seeds that are nearly
+        /// all sea (<see cref="Setup.MapSurvey.Roll"/>, issue #1822).
+        /// </summary>
+        public float RoughHeightAt(in MapDefinition map, float2 xz) => Evaluate(Settings, map, xz);
 
         /// <summary>Height of the ground at a world position (rivers carved in), for tests and tools.</summary>
         public float HeightAt(in MapDefinition map, float2 xz) => GroundAt(map, xz, out _);
