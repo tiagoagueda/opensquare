@@ -503,12 +503,7 @@ namespace OpenSquare.Core.Politics
         {
             Proposal p = Draft(r);
             p.Id = m_NextProposalId++;
-            bool mayorsSide = p.SponsorParty < 0 || p.SponsorParty == MayorPartyId;
-            bool asState = p.Rule.By == Approver.State && HeadActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
-            bool decree = RuleByDecree && p.Rule.By != Approver.State && p.Kind != Decisions.NoConfidence
-                && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
-            bool opinions = p.Rule.StateOpinion || p.Rule.RegionOpinion;
-            bool atOnce = (p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !opinions && mayorsSide) || asState || decree;
+            bool atOnce = DecidedAtOnce(p);
             if (!atOnce && p.Kind != Decisions.NoConfidence && RetryDay(p) is long until && until > 0)
             {
                 p.Stage = ProposalStage.Rejected;
@@ -546,6 +541,17 @@ namespace OpenSquare.Core.Politics
             return p;
         }
 
+        /// <summary>Nobody else is asked: the mayor's own decision, the state's in the player's hands, or a decree.</summary>
+        bool DecidedAtOnce(Proposal p)
+        {
+            bool mayorsSide = p.SponsorParty < 0 || p.SponsorParty == MayorPartyId;
+            bool asState = p.Rule.By == Approver.State && HeadActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
+            bool decree = RuleByDecree && p.Rule.By != Approver.State && p.Kind != Decisions.NoConfidence
+                && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
+            bool opinions = p.Rule.StateOpinion || p.Rule.RegionOpinion;
+            return (p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !opinions && mayorsSide) || asState || decree;
+        }
+
         /// <summary>A request as a proposal under the ruleset, not on any agenda and with no number yet.</summary>
         Proposal Draft(ProposalRequest r)
         {
@@ -562,6 +568,7 @@ namespace OpenSquare.Core.Politics
                 Effect = r.Effect,
                 Payload = r.Payload,
                 SponsorParty = r.SponsorParty,
+                Matter = r.Matter,
                 SubmittedDay = Day,
             };
             if (r.LocalImpactBp != null) Array.Copy(r.LocalImpactBp, p.LocalImpactBp, Math.Min(Topics.Count, r.LocalImpactBp.Length));
@@ -1896,6 +1903,9 @@ namespace OpenSquare.Core.Politics
                 if (now <= 0) now = tax.DefaultRateBp;
                 int target = TargetRate(tax, line.Ideology.Economy);
                 int step = (target - now) / 2;
+                // Nobody in the mayor's government raises what the mayor promised to freeze.
+                if (step > 0 && m_Promises.Any(x => x.PartyId == MayorPartyId && x.Status == PromiseStatus.Open
+                    && x.Spec.Kind == PromiseKind.FreezeTax && x.Spec.Target == tax.Id && now + step > x.Baseline)) continue;
                 if (Math.Abs(step) < 1 || m_Proposals.Any(x => x.IsOpen && x.Effect.Kind == Decisions.TaxRate && x.Effect.Target == tax.Id))
                 {
                     continue;

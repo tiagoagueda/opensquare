@@ -190,7 +190,7 @@ namespace OpenSquare.Tests
             RunDays(w, 70);
             byte[] current = Save(w);
             using var tail = new MemoryStream();
-            using (var o = new BinaryWriter(tail)) { w.WriteLegacy(o); w.WriteCoalition(o); }
+            using (var o = new BinaryWriter(tail)) { w.WriteLegacy(o); w.WriteCoalition(o); w.WriteMatters(o); }
             byte[] older = current.Take(current.Length - (int)tail.ToArray().Length).ToArray();
             PoliticsWorld b = Load(older, 16);
             Assert.That(b.FinishedTerms.Count, Is.EqualTo(2));
@@ -213,7 +213,7 @@ namespace OpenSquare.Tests
             Win(w);
             w.Elections[0].MayorParty = 99;
             using var tail = new MemoryStream();
-            using (var o = new BinaryWriter(tail)) { w.WriteLegacy(o); w.WriteCoalition(o); }
+            using (var o = new BinaryWriter(tail)) { w.WriteLegacy(o); w.WriteCoalition(o); w.WriteMatters(o); }
             byte[] current = Save(w);
             PoliticsWorld b = Load(current.Take(current.Length - tail.ToArray().Length).ToArray(), 16);
             Assert.That(b.LegacyTerms().All(t => t.PartyId >= 0 && t.PartyId < b.Parties.Count), Is.True);

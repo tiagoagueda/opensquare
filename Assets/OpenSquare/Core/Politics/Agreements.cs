@@ -429,6 +429,7 @@ namespace OpenSquare.Core.Politics
                 {
                     Kind = Decisions.Agreement, Target = terms.Partner.ToString(System.Globalization.CultureInfo.InvariantCulture), Value = ValueCents(terms),
                 },
+                Matter = new ProposalMatter { Id = FormattableString.Invariant($"agreement:{terms.Partner}:{(int)terms.Kind}:{(int)terms.Side}:{terms.Tag}") },
                 Payload = payload,
             };
         }

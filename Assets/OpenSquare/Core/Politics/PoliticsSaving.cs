@@ -79,8 +79,10 @@ namespace OpenSquare.Core.Politics
     // from before ends without it and leaves its tunnels to the game.
     // 19 adds, at the end, the mayor's partners (issue #1790, WriteCoalition):
     // since when, whether they warned, the department and office they asked
-    // for; then the parties that left the government and when. Older saves
-    // have none: their partners are noted from the next quarter's review.
+    // for; then the parties that left the player's government and when; then,
+    // for each proposal that names it, what it is about (issue #1789,
+    // WriteMatters: id, name, figures). Older saves have none: their partners
+    // are noted from the next quarter's review.
 
     public sealed partial class PoliticsWorld
     {
@@ -176,6 +178,7 @@ namespace OpenSquare.Core.Politics
             WriteGroups(o); // version 16: the interest groups (#756)
             WriteLegacy(o); // version 17: the mayors' terms (#656) and the term under way (#764)
             WriteCoalition(o); // version 19: the mayor's partners and the parties that left (#1790)
+            WriteMatters(o); // version 19: what the proposals are about (#1789)
         }
 
         void WriteReferendumReasons(BinaryWriter o)
@@ -564,6 +567,7 @@ namespace OpenSquare.Core.Politics
             if (version >= 19)
             {
                 w.ReadCoalition(i);
+                w.ReadMatters(i);
             }
 
             // The open index, and (a save from before version 6) proposals settled long ago into the history.

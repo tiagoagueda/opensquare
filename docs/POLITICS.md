@@ -171,11 +171,19 @@ may not come back for `proposals.retry_months` (6 by default), or
 ([RULESETS.md](RULESETS.md#proposals-that-were-turned-down)); one a court
 annulled waits alike. "The same" is its kind and subject, whatever the exact
 figure, near the same place for one with a place; asking a quarter less money
-or more is a new offer. `PoliticsWorld.RetryDay` gives the day, the vote's
+or more is a new offer. The opposite is never the same: where the kind and
+title do not tell, the request names its matter
+(`Core/Politics/ProposalMatter.cs`): fares raised or cut, each choice of a
+policy, the one building expropriated, sold, listed or pulled down, the kind
+and side of an agreement, the person put forward for an office. A line is the
+same while three quarters of its stops are (within 200 m), and a budget while
+it moves at least three quarters of what the one turned down moved.
+`PoliticsWorld.RetryDay` gives the day, the vote's
 preview says it, and one submitted before it comes back refused with a
 message, never on the agenda. What the mayor decides alone and motions of no
-confidence on a new scandal do not wait. It is read from the settled
-proposals, so nothing is saved for it.
+confidence on a new scandal do not wait. An AI mayor does something else that
+month. It is read from the settled proposals, whose matter is saved with them
+(version 19).
 
 **Votes explained** (issue #763). A vote of an elected body records, for
 each party, its seats that day and why it voted as it did
@@ -353,10 +361,12 @@ On the first day of each quarter every partner judges the mayor
 (`PoliticsWorld.MoodOf`, on mouse-over of its face): its terms kept, on the way
 or late, what the mayor's side carried against its line or for it, the mayor's
 approval, and the department (a wait of more than 90 days counts against the
-mayor). Below -25 it warns; still below a quarter later, it leaves and its
+mayor, unless its colleague was put to the vote for the office and the elected
+body has not agreed). Below -25 it warns; still below a quarter later, it leaves and its
 colleague leaves the office. A coalition that ends before the election,
 whoever ends it, costs the mayor's party 6 points of trust, and that party
-does not talk about another for a year. An AI mayor's partners judge alike.
+does not talk about another for a year; one that left another mayor's
+government has nothing against the player. An AI mayor's partners judge alike.
 
 **Scandals.** There is no corruption to exploit. Scandals come only from
 real failures other systems report with `ReportFailure`: a cost overrun of
@@ -452,7 +462,9 @@ merger weighs as a quarter of its land and people: a union, not a loss),
 leaning with a draw of its own (the world seed, the neighbour, the year), so
 every machine decides the same. The draw holds for a year (issue #1789):
 asking again next day gets the same answer, unless relations or the land
-asked for are others. A governed neighbour's players decide in politics
+asked for are others. Each time it is asked costs 3 points of relations
+(`AgreementBook.AskForLand`), whatever it answers; it is not asked while the
+city's own politics would turn the proposal away (above). A governed neighbour's players decide in politics
 instead.
 
 **Neighbours propose too** (issue #576, `Commands/BoundaryCommands.cs`).
@@ -460,7 +472,7 @@ Once a month (`GovernanceSystem`) `BoundaryVotes.Plan` may have one summed
 neighbour, each about once in five years, come with an offer: a small
 (5 000 residents or fewer) or shrinking town offers land of its own
 bordering the city (an annexation proposal of 200 m around a border cell,
-its assembly having agreed), a large growing one (1.5 % a year or more)
+its assembly having agreed; not where the city turned one down lately), a large growing one (1.5 % a year or more)
 asks for land of the city's bordering it (`BoundaryVotes.Cession`, decision
 kind `annexation`, the city giving up the land). The city's politics
 decides either under the ruleset's `annexation` approvals. Ceding
@@ -484,7 +496,8 @@ the player leads the opposition: voting, petitions, motions, the next
 campaign.
 
 **The AI mayor** moves municipal taxes each January halfway towards what
-its party believes in, through the assembly when the ruleset requires,
+its party believes in, but none above what it promised to freeze, through
+the assembly when the ruleset requires,
 and publishes its agenda (`MayorAgenda`: `build:park`,
 `stance:growth:40`...) for systems that act for it. Opposition parties
 table tax motions each March.
@@ -1180,7 +1193,8 @@ tenants stay, paying their new landlord. Planning's permission
 **Saved games.** The `politics` section (`Scripting/PoliticsSaveSection.cs`)
 writes the whole state with `PoliticsWorld.Write`: parties, seats, the
 coalition (from version 19 with each partner's warning, department and office,
-and when parties left the government), proposals, promises, elections, the
+and when parties left the player's government), proposals (from version 19 with
+what they are about), promises, elections, the
 news and every household's opinion. A load keeps the bytes in `PoliticsSession.PendingLoad` until the
 game's first tick, when `PoliticsSystem` rebuilds politics under the loaded
 ruleset. Bytes that cannot be read start politics afresh

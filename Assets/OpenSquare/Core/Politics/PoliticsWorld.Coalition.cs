@@ -95,7 +95,7 @@ namespace OpenSquare.Core.Politics
 
         readonly SortedDictionary<int, CoalitionPartner> m_Partners = new SortedDictionary<int, CoalitionPartner>();
 
-        /// <summary>The day each party last left the mayor's government before an election.</summary>
+        /// <summary>The day each party last left the player's government before an election; one that left another mayor's bears the player no grudge.</summary>
         readonly SortedDictionary<int, long> m_LeftGovernment = new SortedDictionary<int, long>();
 
         /// <summary>The mayor's partners, by party id.</summary>
@@ -227,13 +227,13 @@ namespace OpenSquare.Core.Politics
         }
 
         /// <summary>A party goes, with its terms and its colleague in office; false when it was not in the government.</summary>
-        bool LeaveGovernment(int partyId)
+        internal bool LeaveGovernment(int partyId)
         {
             if (partyId == MayorPartyId || !m_Coalition.Remove(partyId)) return false;
             DropCoalitionTerms(partyId);
             VacateOfficeOf(PartnerOf(partyId));
             m_Partners.Remove(partyId);
-            m_LeftGovernment[partyId] = Day;
+            if (PlayerIsMayor) m_LeftGovernment[partyId] = Day;
             return true;
         }
 
@@ -324,10 +324,19 @@ namespace OpenSquare.Core.Politics
             mood.Votes = PMath.Clamp(mood.Votes, -45, 30);
             if (partner.Department != PartnerDepartment.None)
             {
-                mood.Department = RunsItsDepartment(partner) ? 15 : Day - partner.SinceDay < DepartmentPatienceDays ? 0 : -20;
+                mood.Department = RunsItsDepartment(partner) ? 15 : Day - partner.SinceDay < DepartmentPatienceDays || ColleaguePutToVote(partner) ? 0 : -20;
             }
 
             return mood;
+        }
+
+        /// <summary>The mayor put the partner's colleague up for the office, and it is the elected body that has not agreed (yet): no fault of the mayor's.</summary>
+        bool ColleaguePutToVote(CoalitionPartner partner)
+        {
+            string colleague = ProposalMatter.OfficePrefix(partner.Office, 0, GovernanceActors.Ai);
+            return m_Proposals.Concat(m_SettledHistory).Any(p => p.Kind == GovernanceDecisions.Appointment && p.SubmittedDay >= partner.SinceDay
+                && (p.IsOpen || p.Stage == ProposalStage.Rejected || p.Stage == ProposalStage.StruckDown)
+                && p.Matter.Id != null && p.Matter.Id.StartsWith(colleague, StringComparison.Ordinal));
         }
 
         /// <summary>

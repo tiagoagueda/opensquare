@@ -169,10 +169,12 @@ namespace OpenSquare.Commands
                 long cells = CountWithin(change, plan.Neighbour, centre, Radius);
                 int residents = NeighbourSet.ShareOf(change.Record.Population, cells, before);
                 var annex = new AnnexTerritoryCommand(plan.Neighbour, centre, Radius, approved: true);
-                if (PoliticsSession.Gate(PlayerRequests.Annexation(-1, change.Name, plan.Neighbour, BoundaryChanges.Hectares(cells, layer.CellSize), residents, at, (int)Radius, annex), out _))
+                if (PoliticsSession.Gate(PlayerRequests.Annexation(-1, change.Name, plan.Neighbour, BoundaryChanges.Hectares(cells, layer.CellSize), residents, at, (int)Radius, annex), out Proposal offered))
                 {
                     CommandQueue.EnqueueFromRules(annex);
                 }
+
+                if (offered?.Stage == ProposalStage.Rejected) return; // turned down here not long ago (issue #1789): nothing came of it
 
                 // TRANSLATORS: A text in the boundary offers. {0} is the name text
                 Post(change, Translations.T("{0} offers land to the municipality", change.NameText));
@@ -181,10 +183,12 @@ namespace OpenSquare.Commands
             {
                 long cells = CityCellsBordering(change, plan.Neighbour, centre, Radius).Count;
                 var cede = new CedeTerritoryCommand(plan.Neighbour, centre, Radius);
-                if (PoliticsSession.Gate(BoundaryVotes.Cession(change.Name, plan.Neighbour, BoundaryChanges.Hectares(cells, layer.CellSize), 0, at, (int)Radius, cede), out _))
+                if (PoliticsSession.Gate(BoundaryVotes.Cession(change.Name, plan.Neighbour, BoundaryChanges.Hectares(cells, layer.CellSize), 0, at, (int)Radius, cede), out Proposal cession))
                 {
                     CommandQueue.EnqueueFromRules(cede);
                 }
+
+                if (cession?.Stage == ProposalStage.Rejected) return;
 
                 // TRANSLATORS: A text in the boundary offers. {0} is the name text
                 Post(change, Translations.T("{0} asks for land of the municipality", change.NameText));

@@ -6,6 +6,8 @@ using NUnit.Framework;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Politics.Policies;
+using OpenSquare.Core.Zoning;
 
 namespace OpenSquare.Tests
 {
@@ -285,6 +287,163 @@ namespace OpenSquare.Tests
             Assert.That(b.RetryDay(merger), Is.EqualTo(0), "another neighbour");
         }
 
+        /// <summary>Everything goes to the elected body.</summary>
+        static SimpleRules AllToTheBody()
+        {
+            var rules = new SimpleRules();
+            foreach (string kind in new[] { Decisions.Fees, Decisions.Policy, Decisions.Budget, Decisions.TransitLine, Decisions.Agreement, Decisions.SellLand,
+                Decisions.Expropriation, Decisions.HeritageDemolition, Decisions.LandUsePlanChange, GovernanceDecisions.Appointment })
+            {
+                rules.Approvals[kind] = new ApprovalRule { By = Approver.Body, BodyId = "assembly" };
+            }
+
+            return rules;
+        }
+
+        /// <summary>Puts a request forward and has it turned down there and then, whatever the parties make of it.</summary>
+        static Proposal TurnedDown(PoliticsWorld w, ProposalRequest r)
+        {
+            Proposal p = w.Submit(r);
+            Assert.That(p.IsOpen, Is.True, p.ToString());
+            p.Stage = ProposalStage.Rejected;
+            p.SettledDay = w.Day;
+            return p;
+        }
+
+        static void Waits(PoliticsWorld w, ProposalRequest r, string why) => Assert.That(w.RetryDay(r), Is.GreaterThan(w.Day), why);
+
+        static void MayBePut(PoliticsWorld w, ProposalRequest r, string why) => Assert.That(w.RetryDay(r), Is.EqualTo(0), why);
+
+        [Test]
+        public void TheOppositeOfWhatWasRefusedDoesNotWait()
+        {
+            PoliticsWorld w = World(rules: AllToTheBody());
+            int me = w.PlayerPartyId;
+            TurnedDown(w, PlayerRequests.TransitFares(me, 200, 250, 4_000, null, 4_000));
+            Waits(w, PlayerRequests.TransitFares(me, 200, 230, 4_000, null, 4_000), "a smaller rise is a rise");
+            MayBePut(w, PlayerRequests.TransitFares(me, 200, 150, 4_000, null, 4_000), "cheaper tickets were not refused");
+            MayBePut(w, PlayerRequests.TransitFares(me, 200, 200, 3_000, null, 4_000), "nor a cheaper pass");
+            Waits(w, PlayerRequests.TransitFares(me, 200, 200, 5_000, null, 4_000), "a dearer pass is a rise too");
+
+            PolicyCatalog policies = PolicyCatalog.WithDefaults();
+            PolicyDefinition cars = policies.Find(PolicyDefaults.AutonomousVehicles);
+            TurnedDown(w, PolicyRequests.Enact(cars, PolicyPlace.City, 2, null, me, null));
+            Waits(w, PolicyRequests.Enact(cars, PolicyPlace.City, 2, null, me, null), "the same choice");
+            MayBePut(w, PolicyRequests.Enact(cars, PolicyPlace.City, 0, null, me, null), "a ban is the opposite of leave to drive alone");
+
+            PolicyDefinition focus = policies.Find(PolicyDefaults.DistrictFocus);
+            var place = new PolicyPlace { District = 3, Name = "Harbour", Centre = new MapPoint(500, 500), RadiusM = 400 };
+            TurnedDown(w, PolicyRequests.Enact(focus, place, 1, null, me, null));
+            Waits(w, PolicyRequests.Enact(focus, place, 1, null, me, null), "the same focus");
+            MayBePut(w, PolicyRequests.Enact(focus, place, 2, null, me, null), "another focus");
+
+            PolicyDefinition speed = policies.Find(PolicyDefaults.SpeedLimit);
+            TurnedDown(w, PolicyRequests.Enact(speed, place, 30, 40, me, null));
+            Waits(w, PolicyRequests.Enact(speed, place, 20, 40, me, null), "lower still");
+            MayBePut(w, PolicyRequests.Enact(speed, place, 50, 40, me, null), "higher");
+        }
+
+        [Test]
+        public void ARefusalIsOfOneBuildingNotOfItsNeighbours()
+        {
+            PoliticsWorld w = World(rules: AllToTheBody());
+            int me = w.PlayerPartyId;
+            MapPoint here = new MapPoint(100, 100), next = new MapPoint(120, 100);
+            var requests = new Func<MapPoint, ProposalRequest>[]
+            {
+                at => Expropriation.Request(me, 4, 4, 0, 50_000_000, at, false, null),
+                at => LandSale.Request(me, 4, 50_000_000, at, null),
+                at => HeritageDemolition.Request(me, 1890, 4, 50_000_000, at, null),
+                at => HeritageListing.ListRequest(me, 1890, at, null),
+                at => HeritageListing.DelistRequest(me, 1890, at, null),
+            };
+            foreach (Func<MapPoint, ProposalRequest> request in requests)
+            {
+                TurnedDown(w, request(here));
+                Waits(w, request(here), request(here).Title);
+                MayBePut(w, request(next), request(next).Title);
+            }
+        }
+
+        [Test]
+        public void ARefusedLineIsKnownByItsStopsNotItsDepot()
+        {
+            PoliticsWorld w = World(rules: AllToTheBody());
+            var depot = new MapPoint(0, 0);
+            ProposalRequest Line(params MapPoint[] stops) => PlayerRequests.TransitLine(w.PlayerPartyId, stops.Length, depot, null, stops);
+            MapPoint a = new MapPoint(500, 0), b = new MapPoint(1_000, 0), c = new MapPoint(1_500, 0), d = new MapPoint(2_000, 0);
+            TurnedDown(w, Line(a, b, c, d));
+            Waits(w, Line(a, b, c, d), "the same line");
+            Waits(w, Line(a, b, c, new MapPoint(2_000, 900)), "with one stop moved");
+            Waits(w, Line(new MapPoint(550, 0), new MapPoint(1_050, 0), new MapPoint(1_550, 0), new MapPoint(2_050, 0)), "with every stop moved along the street");
+            MayBePut(w, Line(new MapPoint(-500, 0), new MapPoint(-1_000, 0), new MapPoint(-1_500, 0)), "the other way out of the depot");
+            MayBePut(w, Line(a, b, new MapPoint(1_000, 900), new MapPoint(1_000, 1_800)), "half of it elsewhere");
+        }
+
+        [Test]
+        public void AgreementsAndPeopleAreTurnedDownOneByOne()
+        {
+            PoliticsWorld w = World(rules: AllToTheBody());
+            int me = w.PlayerPartyId;
+            ProposalRequest Agreement(AgreementKind kind, AgreementSide side) =>
+                Agreements.Request(me, new AgreementTerms { Kind = kind, Partner = 3, Side = side, Quantity = 100, PriceCents = 5_000, SharePermille = 500, Months = 24 }, "Northport", null);
+            TurnedDown(w, Agreement(AgreementKind.WasteDisposal, AgreementSide.PartnerProvides));
+            Waits(w, Agreement(AgreementKind.WasteDisposal, AgreementSide.PartnerProvides), "the same agreement");
+            MayBePut(w, Agreement(AgreementKind.WasteDisposal, AgreementSide.CityProvides), "the other way round");
+            MayBePut(w, Agreement(AgreementKind.SharedTransit, AgreementSide.PartnerProvides), "another matter with the same neighbour");
+
+            ProposalRequest Appoint(int person) => new ProposalRequest
+            {
+                Kind = GovernanceDecisions.Appointment, Title = "Fill the office of {0}", TitleArgs = new object[] { "Deputy" }, SponsorParty = me,
+                Matter = ProposalMatter.Office("deputy", 0, person),
+            };
+            TurnedDown(w, Appoint(1));
+            Waits(w, Appoint(1), "the same person");
+            MayBePut(w, Appoint(2), "somebody else");
+        }
+
+        [Test]
+        public void ABudgetTurnedDownDoesNotComeBackAStepAway()
+        {
+            PoliticsWorld w = World(rules: AllToTheBody());
+            int[] now = { 2_500, 2_500, 2_500, 2_500 };
+            ProposalRequest Budget(params int[] shares) => PlayerRequests.BudgetShares(w.PlayerPartyId, now, shares, null);
+            TurnedDown(w, Budget(3_500, 2_500, 2_500, 1_500));
+            Waits(w, Budget(3_500, 2_500, 2_500, 1_500), "the same");
+            Waits(w, Budget(3_400, 2_600, 2_500, 1_500), "a step away");
+            Waits(w, Budget(4_000, 2_500, 2_500, 1_000), "more of the same");
+            MayBePut(w, Budget(3_000, 2_500, 2_500, 2_000), "half of what was asked");
+            MayBePut(w, Budget(1_500, 2_500, 2_500, 3_500), "the opposite");
+        }
+
+        [Test]
+        public void WhatWasTurnedDownIsKnownAgainAfterALoad()
+        {
+            PoliticsWorld w = World(rules: AllToTheBody());
+            MapPoint a = new MapPoint(500, 0), b = new MapPoint(1_000, 0);
+            ProposalRequest Line(params MapPoint[] stops) => PlayerRequests.TransitLine(w.PlayerPartyId, stops.Length, new MapPoint(0, 0), null, stops);
+            TurnedDown(w, Line(a, b));
+            byte[] saved = Save(w);
+            using var r = new BinaryReader(new MemoryStream(saved));
+            PoliticsWorld loaded = PoliticsWorld.Read(r, AllToTheBody(), new PoliticsServices { Voters = new Town(600, 3), City = new City() });
+            Assert.That(Save(loaded), Is.EqualTo(saved));
+            Waits(loaded, Line(a, b), "the same line");
+            MayBePut(loaded, Line(new MapPoint(-500, 0), new MapPoint(-1_000, 0)), "another");
+        }
+
+        [Test]
+        public void WhatTheMayorNowDecidesAloneDoesNotWait()
+        {
+            var rules = AllToTheBody();
+            PoliticsWorld w = World(rules: rules);
+            ProposalRequest fares = PlayerRequests.TransitFares(w.PlayerPartyId, 200, 250, 4_000, null);
+            TurnedDown(w, fares);
+            Waits(w, fares, "the assembly said no");
+            rules.Approvals[Decisions.Fees] = new ApprovalRule { By = Approver.Mayor };
+            MayBePut(w, fares, "nobody else is asked");
+            Assert.That(w.Submit(fares).Stage, Is.EqualTo(ProposalStage.Enacted));
+        }
+
         // ------------------------------------------------------------------ how parties vote (#1790)
 
         [Test]
@@ -451,6 +610,60 @@ namespace OpenSquare.Tests
             Assert.That(cut.Effect.Value, Is.LessThan(40));
         }
 
+        [Test]
+        public void ThePartnerInTheTreasuryKeepsTheMayorsFreeze([Values] bool frozen)
+        {
+            var offices = new Offices();
+            offices.Free.Remove(PartnerDepartment.Services);
+            PoliticsWorld w = World(offices: offices);
+            Party partner = Kindred(w);
+            if (frozen)
+            {
+                partner.Goals.Insert(0, new PromiseSpec { Kind = PromiseKind.FreezeTax, Target = "property_residential", Topic = Topic.Taxes, Text = "Freeze {0}" });
+            }
+
+            Assert.That(w.ProposeCoalition(partner.Id, out string reason), Is.True, reason);
+            Assert.That(w.OpenPlayerPromises().Any(p => p.Spec.Kind == PromiseKind.FreezeTax), Is.EqualTo(frozen));
+            offices.Held.Add(PartnerDepartment.Treasury);
+            foreach (Promise p in w.Promises.Where(p => p.CoalitionTerm && p.Spec.Kind == PromiseKind.Build).ToList()) w.ReportBuilt(p.Spec.Target);
+            partner.Ideology = new Ideology(-100, 0, 0, 0); // high taxes
+            RunUntil(w, GameCalendar.DaysFromCivil(2027, 1, 2));
+            Assert.That(w.Coalition.Contains(partner.Id), Is.True);
+            Assert.That(w.Proposals.Any(p => p.Kind == Decisions.TaxRate && p.SponsorParty == w.PlayerPartyId), Is.EqualTo(!frozen));
+        }
+
+        [Test]
+        public void APartyThatLeftAnotherMayorHasNothingAgainstThePlayer()
+        {
+            PoliticsWorld w = World();
+            Party partner = Kindred(w), other = w.Parties.First(p => !p.IsPlayer && p != partner);
+            void Seat(int party) => typeof(PoliticsWorld).GetProperty(nameof(PoliticsWorld.MayorPartyId)).SetValue(w, party);
+            Assert.That(w.ProposeCoalition(partner.Id, out string reason), Is.True, reason);
+            // The same government under another mayor, whose partner has had enough; then the player is back in office.
+            Seat(other.Id);
+            Assert.That(w.LeaveGovernment(partner.Id), Is.True);
+            Seat(w.PlayerPartyId);
+            Assert.That(w.ProposeCoalition(partner.Id, out reason), Is.True, reason);
+        }
+
+        [Test]
+        public void AColleagueTheAssemblyRefusesIsNotTheMayorsFault()
+        {
+            PoliticsWorld w = World(rules: AllToTheBody(), offices: new Offices());
+            Party party = Kindred(w);
+            Assert.That(w.ProposeCoalition(party.Id, out string reason), Is.True, reason);
+            CoalitionPartner partner = w.PartnerOf(party.Id);
+            ProposalRequest colleague = new ProposalRequest
+            {
+                Kind = GovernanceDecisions.Appointment, Title = "Fill the office of {0}", TitleArgs = new object[] { partner.Office }, SponsorParty = w.PlayerPartyId,
+                Matter = ProposalMatter.Office(partner.Office, 0, GovernanceActors.Ai, new[] { "finance.taxes" }),
+            };
+            RunDays(w, PoliticsWorld.DepartmentPatienceDays);
+            Assert.That(w.MoodOf(partner).Department, Is.LessThan(0), "nobody was put forward");
+            TurnedDown(w, colleague);
+            Assert.That(w.MoodOf(partner).Department, Is.EqualTo(0), "the mayor did their part");
+        }
+
         // ------------------------------------------------------------------ the town's own offices
 
         static GovernanceState Government(bool treasurer)
@@ -542,7 +755,12 @@ namespace OpenSquare.Tests
 
             // Version 18 ends before them.
             using var tail = new MemoryStream();
-            using (var o = new BinaryWriter(tail)) w.WriteCoalition(o);
+            using (var o = new BinaryWriter(tail))
+            {
+                w.WriteCoalition(o);
+                w.WriteMatters(o);
+            }
+
             byte[] older = saved.Take(saved.Length - tail.ToArray().Length).ToArray();
             PoliticsWorld old = Load(older, 18, offices);
             Assert.That(old.Coalition.Contains(stays.Id), Is.True);

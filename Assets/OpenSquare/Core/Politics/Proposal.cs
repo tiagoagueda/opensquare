@@ -97,6 +97,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>Who proposes it: a party id, or -1 for the mayor's office.</summary>
         public int SponsorParty;
+
+        /// <summary>What it is about, where the rest does not tell it from other proposals of its kind (issue #1789).</summary>
+        public ProposalMatter Matter;
     }
 
     /// <summary>
@@ -284,6 +287,7 @@ namespace OpenSquare.Core.Politics
                 Stance = new Ideology(moreOrLess > 0 ? -20 : moreOrLess < 0 ? 20 : 0, 0, 0, 0),
                 CityImpactBp = city,
                 Effect = new ProposalEffect { Kind = Decisions.Budget, Target = Departments.Format(shares), Value = total },
+                Matter = ProposalMatter.Budget(nowShares, shares),
                 Payload = payload,
             };
         }
@@ -293,10 +297,12 @@ namespace OpenSquare.Core.Politics
         /// fees are): the single ticket and the monthly pass. It has no
         /// <see cref="ProposalRequest.Effect"/>: the fares and zones are only in
         /// <paramref name="payload"/> (the player's command, kept by saved games).
+        /// <paramref name="nowPassCents"/> is the pass now, which tells a rise from a cut when the ticket stays (-1: not known).
         /// </summary>
-        public static ProposalRequest TransitFares(int sponsor, long nowSingleCents, long singleCents, long passCents, object payload)
+        public static ProposalRequest TransitFares(int sponsor, long nowSingleCents, long singleCents, long passCents, object payload, long nowPassCents = -1)
         {
-            bool raise = singleCents > nowSingleCents;
+            bool byPass = singleCents == nowSingleCents && nowPassCents >= 0;
+            bool raise = byPass ? passCents > nowPassCents : singleCents > nowSingleCents;
             var city = new int[Topics.Count];
             city[(int)Topic.Commute] = raise ? -600 : 600;
             city[(int)Topic.Services] = raise ? 300 : -300;
@@ -309,6 +315,7 @@ namespace OpenSquare.Core.Politics
                 SponsorParty = sponsor,
                 Stance = new Ideology(raise ? -30 : 30, 0, 0, 0),
                 CityImpactBp = city,
+                Matter = byPass ? ProposalMatter.Change("fares", nowPassCents, passCents) : ProposalMatter.Change("fares", nowSingleCents, singleCents),
                 Payload = payload,
             };
         }
@@ -317,8 +324,9 @@ namespace OpenSquare.Core.Politics
         /// A new transit line from a depot. It has no <see cref="ProposalRequest.Effect"/>:
         /// the line is only in <paramref name="payload"/>, which saved games keep
         /// when it is an <see cref="IProposalPayload"/> (the player's command is).
+        /// <paramref name="stopsAt"/> tells it from other lines of the depot (<see cref="ProposalMatter.Line"/>).
         /// </summary>
-        public static ProposalRequest TransitLine(int sponsor, int stops, MapPoint depot, object payload)
+        public static ProposalRequest TransitLine(int sponsor, int stops, MapPoint depot, object payload, IReadOnlyList<MapPoint> stopsAt = null)
         {
             var city = new int[Topics.Count];
             city[(int)Topic.Commute] = 1_000;
@@ -334,6 +342,7 @@ namespace OpenSquare.Core.Politics
                 SponsorParty = sponsor,
                 Stance = new Ideology(-10, 30, 20, 0),
                 CityImpactBp = city,
+                Matter = ProposalMatter.Line(stopsAt),
                 Payload = payload,
             };
         }
@@ -620,6 +629,9 @@ namespace OpenSquare.Core.Politics
         /// <summary>See <see cref="ProposalRequest.Payload"/>; null after a load when it could not be saved or read back.</summary>
         public object Payload;
         public int SponsorParty;
+
+        /// <summary>See <see cref="ProposalRequest.Matter"/>.</summary>
+        public ProposalMatter Matter;
 
         public ApprovalRule Rule;
         public ProposalStage Stage;

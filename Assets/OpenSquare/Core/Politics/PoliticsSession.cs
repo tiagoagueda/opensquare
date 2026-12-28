@@ -108,6 +108,9 @@ namespace OpenSquare.Core.Politics
             return proposal.Stage == ProposalStage.Enacted;
         }
 
+        /// <summary>Politics would turn <paramref name="request"/> away unheard, because the same was turned down not long ago (issue #1789).</summary>
+        public static bool Waits(ProposalRequest request) => Current != null && Current.RetryDay(request) > 0;
+
         /// <summary>Who a player action is proposed by: the player's party, or the mayor's office when nothing runs.</summary>
         public static int PlayerSponsor => Current?.PlayerPartyId ?? -1;
 

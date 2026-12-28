@@ -22,19 +22,20 @@ namespace OpenSquare.Tests
             return (int)bytes.Length + Legacy(w);
         }
 
-        /// <summary>The version 17 block and all after it: the coalition's of version 19 (issue #1790).</summary>
+        /// <summary>The version 17 block and all after it: those of version 19, the coalition's (issue #1790) and what proposals are about (#1789).</summary>
         internal static int Legacy(PoliticsWorld w)
         {
             using var bytes = new MemoryStream();
             using var o = new BinaryWriter(bytes);
             w.WriteLegacy(o);
             w.WriteCoalition(o);
+            w.WriteMatters(o);
             o.Flush();
             return (int)bytes.Length;
         }
 
-        /// <summary>An upgraded save's version 19 block: no partners, nobody who left.</summary>
-        internal const int EmptyCoalition = 4 + 4;
+        /// <summary>An upgraded save's version 19 blocks: no partners, nobody who left, no proposal that says what it is about.</summary>
+        internal const int EmptyCoalition = 4 + 4 + 4;
     }
 
     /// <summary>Interest groups (issue #756): who belongs, what they ask, their mood, the sides they take and whom they endorse.</summary>

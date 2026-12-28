@@ -93,14 +93,15 @@ namespace OpenSquare.Commands
             PoliticsSession.Gate(PlayerRequests.BudgetShares(CommandSponsor.Of(command), nowShares, command.SharesBp, command.AsApproved()), out _);
 
         /// <summary>True when the fares may be set now; otherwise they are on their way as a proposal (kind <c>fees</c>).</summary>
-        public static bool TransitFares(SetTransitFaresCommand command, long nowSingleCents, long singleCents, long passCents) =>
-            PoliticsSession.Gate(PlayerRequests.TransitFares(CommandSponsor.Of(command), nowSingleCents, singleCents, passCents, command.AsApproved()), out _);
+        public static bool TransitFares(SetTransitFaresCommand command, long nowSingleCents, long singleCents, long passCents, long nowPassCents = -1) =>
+            PoliticsSession.Gate(PlayerRequests.TransitFares(CommandSponsor.Of(command), nowSingleCents, singleCents, passCents, command.AsApproved(), nowPassCents), out _);
 
         /// <summary>True when the line may open now; otherwise it is on its way as a proposal (kind <c>transit_line</c>).</summary>
         public static bool TransitLine(AddBusLineCommand command)
         {
             var depot = new Core.Economy.MapPoint((int)Math.Round(command.Depot.x), (int)Math.Round(command.Depot.z));
-            return PoliticsSession.Gate(PlayerRequests.TransitLine(CommandSponsor.Of(command), command.Stops.Length, depot, command.AsApproved()), out _);
+            return PoliticsSession.Gate(PlayerRequests.TransitLine(CommandSponsor.Of(command), command.Stops.Length, depot, command.AsApproved(),
+                command.Stops.Select(s => new Core.Economy.MapPoint((int)Math.Round(s.x), (int)Math.Round(s.z))).ToList()), out _);
         }
 
         /// <summary>

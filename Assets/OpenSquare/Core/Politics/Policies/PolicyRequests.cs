@@ -102,6 +102,14 @@ namespace OpenSquare.Core.Politics.Policies
             return Request(policy, place, -policy.EffectScaleBp(nowValue), title, args, false, 0, nowValue, sponsor, payload);
         }
 
+        /// <summary>What a refusal is of (issue #1789): each choice is a matter of its own, and so is raising a figure in force or lowering it.</summary>
+        static ProposalMatter MatterOf(PolicyDefinition policy, byte district, bool enact, int value, int? nowValue)
+        {
+            string target = EffectTarget(enact, policy.Id, district);
+            if (enact && policy.Value.IsChoice) return new ProposalMatter { Id = FormattableString.Invariant($"{target}={value}") };
+            return enact && nowValue.HasValue ? ProposalMatter.Change(target, nowValue.Value, value) : new ProposalMatter { Id = target };
+        }
+
         static ProposalRequest Request(PolicyDefinition policy, PolicyPlace place, int scaleBp, string title, object[] args,
             bool enact, int value, int? nowValue, int sponsor, object payload)
         {
@@ -140,6 +148,7 @@ namespace OpenSquare.Core.Politics.Policies
                 CityImpactBp = city,
                 LocalImpactBp = near,
                 Effect = new ProposalEffect { Kind = EffectKind, Target = EffectTarget(enact, policy.Id, place.District), Value = value },
+                Matter = MatterOf(policy, place.District, enact, value, nowValue),
                 Payload = payload,
             };
         }
