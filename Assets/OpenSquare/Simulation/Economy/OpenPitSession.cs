@@ -159,19 +159,26 @@ namespace OpenSquare.Simulation.Economy
             var bounds = new float4(minX, minZ, maxX, maxZ);
             if (!MapSession.HasMap) return null;
             // The one check every tool that moves the ground asks (issue #1808).
-            GroundStanding standing = StandingOnGround.Near(m_EntityManager, bounds);
+            GroundStanding standing = StandingOnGround.NearWithLines(m_EntityManager, bounds);
             TerrainMap map = MapSession.Current;
             List<Building> plots = Buildings(b =>
             {
                 float4 p = b.Plot.Bounds();
                 return !Position(b).Equals(at) && p.x <= maxX && p.z >= minX && p.y <= maxZ && p.w >= minZ;
             });
+            var index = new GroundIndex();
+            foreach (Building b in plots)
+            {
+                float4 box = b.Plot.Bounds();
+                index.Add(box.x, box.y, box.z, box.w);
+            }
+
             return (x, z) =>
             {
                 var p = new float2(x, z);
-                foreach (Building b in plots)
+                foreach ((int thing, _) in index.Near(x, z))
                 {
-                    if (b.Plot.Contains(p)) return false;
+                    if (plots[thing].Plot.Contains(p)) return false;
                 }
 
                 return map.WaterDepthAt(p) <= 0f && ProtectedAreas.ZoneRefusal(map, "industrial", p) == null &&
