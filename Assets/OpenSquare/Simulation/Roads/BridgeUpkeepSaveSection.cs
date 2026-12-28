@@ -72,6 +72,7 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(c.Scour);
                 w.Out.Write(c.Frozen);
                 w.Out.Write(c.Old);
+                w.Out.Write(c.Tapped);
                 w.Out.Write((ushort)c.LinesPending);
             }
 
@@ -135,6 +136,7 @@ namespace OpenSquare.Simulation.Roads
                     c.Scour = r.In.ReadSingle();
                     c.Frozen = r.In.ReadBoolean();
                     c.Old = r.In.ReadBoolean();
+                    c.Tapped = r.In.ReadBoolean();
                     c.LinesPending = BridgeOperations.Known((Core.Underground.BoreLineSet)r.In.ReadUInt16());
                 }
 

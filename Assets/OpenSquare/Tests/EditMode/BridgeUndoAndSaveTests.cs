@@ -338,7 +338,7 @@ namespace OpenSquare.Tests
             WorldSaver.Restore(other.EntityManager, saved, new SaveSection[] { new RoadSaveSection(), new BridgeUpkeepSaveSection() }, new List<string>());
             Assert.That(BridgeUpkeepSession.CheckOldSpans, Is.True);
             Assert.That(BridgeUpkeepSession.Cells.Count, Is.EqualTo(1));
-            foreach (BridgeCell read in BridgeUpkeepSession.Cells.Values) Assert.That(read.AsBefore, Is.True);
+            foreach (BridgeCell read in BridgeUpkeepSession.Cells.Values) Assert.That(read.AsBefore && read.Tapped, Is.True);
         }
 
         [Test]

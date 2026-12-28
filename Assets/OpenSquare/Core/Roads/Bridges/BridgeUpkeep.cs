@@ -238,6 +238,12 @@ namespace OpenSquare.Core.Roads.Bridges
         /// </summary>
         public bool Frozen;
 
+        /// <summary>
+        /// Of a save from before bridges' lines were their own (#1765): the buildings beside it take from the lines on it as they
+        /// did, so none loses its supply. Works on it do not change that; a new bridge in its place has no taps.
+        /// </summary>
+        public bool Tapped;
+
         /// <summary>The utility lines being laid over it: paid for, carrying nothing until their works end.</summary>
         public Underground.BoreLineSet LinesPending;
 
@@ -314,6 +320,7 @@ namespace OpenSquare.Core.Roads.Bridges
             c.Scour = Math.Max(a.Scour, b.Scour);
             c.Old = a.Old || b.Old;
             c.Frozen = a.Frozen && b.Frozen;
+            c.Tapped = a.Tapped || b.Tapped;
             c.LinesPending = a.LinesPending | b.LinesPending;
             return c;
         }

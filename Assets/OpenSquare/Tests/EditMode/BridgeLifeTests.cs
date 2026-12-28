@@ -109,8 +109,10 @@ namespace OpenSquare.Tests
             Assert.That(rules.InspectionYearsOf(c), Is.EqualTo(1), "a renewal is ordered");
             c.RenewalDay = 0;
             Assert.That(c.AsBefore, Is.True, "and cancelled");
+            c.Tapped = true;
             c.Ordered();
             Assert.That(rules.InspectionYearsOf(c), Is.EqualTo(1));
+            Assert.That(c.Tapped, Is.True, "works on it take no building's supply away");
         }
 
         [Test]

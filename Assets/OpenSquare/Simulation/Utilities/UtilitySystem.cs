@@ -290,7 +290,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 float t = (ta + tb) * 0.5f;
                 float3 p = seg.Curve.Position(t);
-                bool inside = (tunnels && seg.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), tunnelFrom)) || BridgeOperations.OnSpan(em, segment, t);
+                bool inside = (tunnels && seg.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), tunnelFrom)) || BridgeOperations.NoTaps(em, segment, t);
                 enclosed.Add(inside);
                 any |= inside;
             }

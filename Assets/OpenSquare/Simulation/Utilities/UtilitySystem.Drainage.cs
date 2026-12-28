@@ -344,7 +344,7 @@ namespace OpenSquare.Simulation.Utilities
                         b.Edges.Add(new DrainEdge
                         {
                             NodeA = na, NodeB = nb, PosA = a, PosB = pb, TA = ta, TB = tb,
-                            Service = !Roads.BridgeOperations.OnSpan(em, segmentEntities[i], (ta + tb) * 0.5f),   // under a street, every size takes gullies and house drains; under a deck only its gullies (#1765)
+                            Service = !Roads.BridgeOperations.NoTaps(em, segmentEntities[i], (ta + tb) * 0.5f),   // under a street, every size takes gullies and house drains; under a deck only its gullies (#1765)
                         });
                     }
 

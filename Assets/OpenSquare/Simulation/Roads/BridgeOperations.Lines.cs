@@ -376,7 +376,14 @@ namespace OpenSquare.Simulation.Roads
             return works == RoadWorksKind.Construction || works == RoadWorksKind.BridgeReplacement || works == RoadWorksKind.BridgeDemolition;
         }
 
-        /// <summary>Whether a point along a segment is on a span, where nothing taps the lines under the deck.</summary>
+        /// <summary>
+        /// Whether nothing taps the lines of a segment at a point: they hang under a deck there. The bridges of older saves
+        /// keep the taps they had (<see cref="BridgeCell.Tapped"/>).
+        /// </summary>
+        public static bool NoTaps(EntityManager em, Entity segment, float t) =>
+            OnSpan(em, segment, t) && !(BridgeUpkeepSession.TryGet(segment, out BridgeCell c) && c.Tapped);
+
+        /// <summary>Whether a point along a segment is on a span, its lines under the deck and not in the ground.</summary>
         public static bool OnSpan(EntityManager em, Entity segment, float t)
         {
             if (!em.HasBuffer<RoadBridgeSpan>(segment)) return false;

@@ -405,7 +405,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (!IsBridged(em, e)) continue;
                 if (!BridgeUpkeepSession.TryGet(e, out BridgeCell c)) c = BridgeCell.New(day);
-                c.Old = true;
+                c.Old = c.Tapped = true;
                 BridgeUpkeepSession.Put(e, c);
             }
         }
@@ -440,7 +440,7 @@ namespace OpenSquare.Simulation.Roads
                 kept++;
                 if (BridgeUpkeepSession.TryGet(e, out _)) continue;
                 BridgeCell c = BridgeCell.New(Today(em));
-                c.Old = c.Frozen = true;
+                c.Old = c.Frozen = c.Tapped = true;
                 BridgeUpkeepSession.Put(e, c);
             }
 

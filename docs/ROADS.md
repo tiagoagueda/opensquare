@@ -1327,6 +1327,8 @@ the works; taking the line out again is works too.
 replaced or taken down (`BridgeOperations.LinesCut`); a closure to traffic, or
 an open span, stops nothing. No building taps the lines on a span, and no house
 drains into them; the deck's own rain still runs into a storm drain it carries.
+On the bridges of a save from before this the buildings beside them keep their
+taps (`BridgeCell.Tapped`), until another bridge is built in their place.
 
 **Changes.** A piece split off or joined keeps its lines, also those being
 laid. Widening keeps them. A design that may not carry them is refused as a

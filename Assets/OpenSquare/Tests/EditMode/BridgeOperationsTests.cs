@@ -385,7 +385,7 @@ namespace OpenSquare.Tests
         {
             Entity road = Viaduct();
             BridgeCell c = State(road);
-            c.Old = c.Frozen = true;
+            c.Old = c.Frozen = c.Tapped = true;
             (c.Decay, c.DeckDay, c.Planned, c.RenewalDay, c.Posted, c.BuiltWidth, c.GuardsDay, c.Scour) = (0.4f, Today - 9, BridgeParts.Deck, Today + 90, BridgeLimit.NoLorries, 21.5f, Today + 3, 1.25f);
             BridgeUpkeepSession.Put(road, c);
             var sections = new SaveSection[] { new RoadSaveSection(), new BridgeUpkeepSaveSection() };
