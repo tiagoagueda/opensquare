@@ -27,7 +27,7 @@ namespace OpenSquare.Core.Freight
         {
             if (route.Service == TerminalServiceKind.Parcels) return StockClass.Parcels;
             if (shipment.Stock != StockClass.None && shipment.Stock != StockClass.Parcels) return shipment.Stock;
-            StockClass there = route.Work?.StockOf(good, DirectionOf(shipment), null) ?? StockClass.None;
+            StockClass there = route.Work?.StockOf(good, DirectionOf(shipment), null, route.TooLong) ?? StockClass.None;
             return there != StockClass.None ? there : StockClasses.Of(good, false);
         }
 
@@ -109,9 +109,13 @@ namespace OpenSquare.Core.Freight
             goods = released;
             FreightDirection direction = released.IsImport ? FreightDirection.Import : FreightDirection.Export;
             if (!book.TryRoute(link, good, firm, direction, out FreightRoute route)) return false;
-            if (route.Work != null && !route.Work.Takes(good, direction)) return false;
-            StockClass there = route.Work?.StockOf(good, direction, null) ?? StockClass.None;
-            if (there != StockClass.None) goods.Stock = there;
+            if (route.Work != null)
+            {
+                StockClass there = route.Work.StockOf(good, direction, null, route.TooLong);
+                if (there == StockClass.None) return false;
+                goods.Stock = there;
+            }
+
             goods.Line = route.Line;
             goods.Yard = route.Yard;
             goods.BoardKey = released.IsImport ? route.EdgeKey : route.YardKey;

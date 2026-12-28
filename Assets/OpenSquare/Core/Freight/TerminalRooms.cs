@@ -41,8 +41,9 @@ namespace OpenSquare.Core.Freight
         readonly Dictionary<int, List<RouteCandidate>> m_AtLink = new Dictionary<int, List<RouteCandidate>>();
         readonly Dictionary<long, TerminalModel> m_Works = new Dictionary<long, TerminalModel>();
 
-        // The question being answered: the two functions read it, so that asking makes no garbage.
+        // The question being answered: the functions read it, so that asking makes no garbage.
         TerminalModel m_Asked;
+        List<RouteCandidate> m_AskedOf;
         GoodDef m_Good;
         FreightDirection m_Direction;
         readonly Func<long, GoodDef, long> m_RoomAt;
@@ -54,7 +55,7 @@ namespace OpenSquare.Core.Freight
             m_Book = book ?? throw new ArgumentNullException(nameof(book));
             m_LinkAt = linkAt ?? throw new ArgumentNullException(nameof(linkAt));
             m_HandlingCents = handlingCents ?? throw new ArgumentNullException(nameof(handlingCents));
-            m_RoomAt = (key, good) => m_Works.TryGetValue(key, out TerminalModel work) ? Room(work, ClassWithRoom(work), good) : 0;
+            m_RoomAt = RoomAt;
             m_RoomFor = stock => Room(m_Asked, stock, m_Good);
         }
 
@@ -139,11 +140,23 @@ namespace OpenSquare.Core.Freight
             }
         }
 
-        // What the good asked about travels as from a terminal: the first class with room, else the first taken.
-        StockClass ClassWithRoom(TerminalModel work)
+        // What the good asked about travels as from a terminal: the first class with room, else the first taken. Never one whose
+        // wagons are too long for the trains that go there, for the choice, the room and the booking alike.
+        StockClass ClassWithRoom(in RouteCandidate c)
         {
-            m_Asked = work;
-            return work.StockOf(m_Good, m_Direction, m_RoomFor);
+            m_Asked = c.Work;
+            return c.Work.StockOf(m_Good, m_Direction, m_RoomFor, c.TooLong);
+        }
+
+        // Room at the candidate with a key, of those asked about: one terminal may have other trains to another railway end.
+        long RoomAt(long key, GoodDef good)
+        {
+            foreach (RouteCandidate c in m_AskedOf)
+            {
+                if (c.Key == key && c.Work != null) return Room(c.Work, ClassWithRoom(c), good);
+            }
+
+            return 0;
         }
 
         static readonly Predicate<RouteCandidate> s_ForAll = c => c.Work == null || c.Work.Firm == 0;
@@ -164,6 +177,7 @@ namespace OpenSquare.Core.Freight
             taken = false;
             List<RouteCandidate> at = At(linkId);
             if (at.Count == 0) return false;
+            m_AskedOf = at;
             m_Good = good;
             m_Direction = direction;
             int i = FreightRouting.Choose(at, good, firm, building, direction, withRoom ? m_RoomAt : null);
@@ -196,7 +210,7 @@ namespace OpenSquare.Core.Freight
                 booking.Days = DaysBy(c, firm, linkId);
                 if (c.Work != null)
                 {
-                    booking.Stock = ClassWithRoom(c.Work);
+                    booking.Stock = ClassWithRoom(c);
                     m_Stock.AddOnTheWay(c.Key, booking.Stock, good.Id, kg);
                 }
             }

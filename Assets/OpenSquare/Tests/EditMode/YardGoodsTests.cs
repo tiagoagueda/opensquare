@@ -396,6 +396,63 @@ namespace OpenSquare.Tests
             Assert.That(book.Waiting.Single(w => w.Shipment == 3).Line, Is.EqualTo(Direct), "however little");
         }
 
+        // Containers or loose, by a direct train to the near end and by the yard to the far one.
+        static TerminalRooms Mixed(StockClass tooLong, long boxesKg, out RailFreightBook book)
+        {
+            FreightRoute[] all = TwoEnds();
+            TerminalModel work = Terminal(Pad, PadGate, 760f, Place(LoadingPlaceKind.ContainerPad), Place(LoadingPlaceKind.GoodsDockRail));
+            all[0].Work = all[1].Work = work;
+            all[1].TooLong = 1u << (int)tooLong;
+            book = Book(all);
+            if (boxesKg > 0)
+            {
+                Consignment boxes = Import(9, boxesKg);
+                boxes.Stock = StockClass.Box;
+                book.Consign(boxes);
+            }
+
+            var rooms = new TerminalRooms(book, (int id, out MapPoint at) => { at = id == 1 ? End : Far; return true; }, () => 1_000);
+            rooms.Refresh(0);
+            return rooms;
+        }
+
+        [Test]
+        public void GoodsAreBookedInWagonsThatFitTheTrainsToTheirEnd()
+        {
+            GoodDef good = Good("electronics");
+            Assert.That(StockClasses.Of(good, false), Is.EqualTo(StockClass.General));
+            StockClass Booked(TerminalRooms rooms, int link)
+            {
+                Assert.That(rooms.RoomKg(link, good, PadGate, -1, FreightDirection.Export, 5_000), Is.GreaterThan(5_000));
+                var into = new List<TerminalBooking>();
+                rooms.Book(link, good, PadGate, -1, FreightDirection.Export, 5_000, into);
+                Assert.That(into.Single().Terminal, Is.EqualTo(Pad), $"link {link}");
+                return into.Single().Stock;
+            }
+
+            // Containers do not fit the trips: loose to the far end, in one to the near end.
+            TerminalRooms boxesTooLong = Mixed(StockClass.Box, 0, out RailFreightBook book);
+            Assert.That((Booked(boxesTooLong, 1), Booked(boxesTooLong, 2)), Is.EqualTo((StockClass.Box, StockClass.General)));
+            var shipment = new Shipment { Id = 1, MassKg = 5_000, FromFirm = 0, ToFirm = -1, From = PadGate, To = Far, LinkId = 2, Terminal = Pad };
+            Assert.That(RailDispatch.TryRoute(book, shipment, good, out FreightRoute way), Is.True);
+            Assert.That(RailDispatch.StockOf(shipment, good, way), Is.EqualTo(StockClass.General), "one booked as nothing in particular too");
+            book.Consign(RailDispatch.Goods(shipment, good, good.Cargo, way, 0));
+            Assert.That((book.Waiting.Single().Line, book.Waiting.Single().EndKey), Is.EqualTo((Trip, FarEnd)));
+        }
+
+        [Test]
+        public void WhereTheClassThatFitsIsFullNoOtherIsBooked()
+        {
+            GoodDef good = Good("electronics");
+            TerminalRooms rooms = Mixed(StockClass.General, 50_000_000, out _);
+            Assert.That(rooms.RoomKg(1, good, PadGate, -1, FreightDirection.Export, 5_000), Is.GreaterThan(5_000), "loose by the direct train");
+            Assert.That(rooms.RoomKg(2, good, PadGate, -1, FreightDirection.Export, 5_000), Is.Zero, "loose goods do not fit the trips");
+            Assert.That(rooms.Carries(2, good, PadGate, -1, FreightDirection.Export), Is.True, "they wait for room");
+            var into = new List<TerminalBooking>();
+            rooms.Book(2, good, PadGate, -1, FreightDirection.Export, 5_000, into);
+            Assert.That(into.Single().Terminal, Is.Zero, "and are not sent to the other end");
+        }
+
         [Test]
         public void TheDaysOfADeliveryAreThoseToTheEndAskedFor()
         {

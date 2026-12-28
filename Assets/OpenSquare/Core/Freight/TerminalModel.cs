@@ -251,7 +251,8 @@ namespace OpenSquare.Core.Freight
         }
 
         /// <summary>The same, one way only: an unloading pit takes no exports.</summary>
-        public StockClass StockOf(GoodDef good, FreightDirection direction, Func<StockClass, long> roomKg)
+        /// <param name="without">Classes left out, as bits (1 &lt;&lt; class): those the service asked about has no wagon for (<see cref="RouteCandidate.TooLong"/>).</param>
+        public StockClass StockOf(GoodDef good, FreightDirection direction, Func<StockClass, long> roomKg, uint without = 0)
         {
             if (good == null || Parcels) return StockClass.None;
             StockClass first = StockClass.None;
@@ -259,7 +260,7 @@ namespace OpenSquare.Core.Freight
             for (int i = 0; i < 3; i++)
             {
                 StockClass s = i == 0 ? StockClass.Box : i == 1 ? StockClass.Trailer : own;
-                if (!TakesAs(good, s, direction)) continue;
+                if ((without & (1u << (int)s)) != 0 || !TakesAs(good, s, direction)) continue;
                 if (roomKg == null || roomKg(s) > 0) return s;
                 if (first == StockClass.None) first = s;
             }
