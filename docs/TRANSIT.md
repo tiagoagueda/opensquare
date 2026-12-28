@@ -4844,6 +4844,11 @@ Where railway track meets at a node, the lane network
   straight from its switch up to 30° (with half a degree of slack, so a
   branch at exactly 30° joins everywhere), and sharper where the junction has
   room for its curve; a sharper branch with no room is left out.
+  The track tool refuses a track with no room for its curves before the
+  click. The arm a branch leaves alongside does not count
+  (`TrackJunctionRoom.IsBesideItsSwitch`): a branch at 9° makes a hairpin of
+  171° with it, which no train takes. Where only two tracks meet, a hairpin
+  is the only way through, and is refused without its room.
 - **Trams** turn street corners, up to 120°, never round a hairpin between
   nearly parallel arms, and never U-turn at a junction: they come round on the
   turning loop where their track ends (#193), or at a dead end. A tram's
