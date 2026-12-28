@@ -208,7 +208,7 @@ namespace OpenSquare.Simulation.Underground
         {
             var footings = new List<BridgeFooting>();
             var stands = new List<BridgeStand>();
-            BridgeFoundations.Footings(spans, footings);
+            BridgeFoundations.Footings(spans, footings, 2f * half);
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             Func<double, double, double> ground = map != null ? (x, z) => MapSession.GroundHeight((float)x, (float)z) : (Func<double, double, double>)null;
             for (int i = 0; i < footings.Count; i++)
@@ -227,7 +227,7 @@ namespace OpenSquare.Simulation.Underground
                 BridgeFoundationSize size = BridgeFoundations.Size(footings, stands, i, 2f * half, rail: true);
                 if (f.Support == BridgeSupport.Pier && BridgePiers.SpansAt(spans, f.Along, out BridgeSpan span, out BridgeSpan other))
                 {
-                    size = BridgePiers.Foundation(BridgePiers.Between(span, other, half, stands[i].Height, BridgeRules.Current, out PierBrief brief), brief, size);
+                    size = BridgePiers.Foundation(BridgePiers.Between(span, other, half, stands[i].Height, BridgeRules.Current, out PierBrief brief, BridgePiers.TowerAt(spans, f.Along)), brief, size);
                 }
 
                 float3 along = path.DirectionAt(f.Along), p = path.PositionAt(f.Along);
