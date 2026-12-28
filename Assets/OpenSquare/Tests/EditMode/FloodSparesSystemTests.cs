@@ -140,7 +140,7 @@ namespace OpenSquare.Tests
             DamageRecord damage = DisasterDamage.RecordOf(Em, wet);
             Assert.That(damage, Is.Not.Null, "it is damaged through the shared model");
             Assert.That(damage.Cause, Is.EqualTo(DisasterHazard.Water));
-            Assert.That(damage.SeverityPermille, Is.EqualTo(FacilityFlood.DamagePermille(2000)));
+            Assert.That(damage.SeverityPermille, Is.EqualTo(FacilityFlood.DamagePermille(FloodSite.Substation, 2000)));
             Assert.That(FloodDamageSession.Event.Facilities, Is.EqualTo(1));
             long cost = FloodDamageSession.Event.CityCents;
             Assert.That(cost, Is.GreaterThan(0));
@@ -154,6 +154,21 @@ namespace OpenSquare.Tests
             Assert.That(FloodDamageSession.IsStopped(wet), Is.False);
             Hours(1);
             Assert.That(UtilityStatus.Facilities.ContainsKey(wet), Is.True, "back on the network");
+        }
+
+        [Test]
+        public void OpenWaterworksStopWhereASubstationRunsOn()
+        {
+            Entity substation = Substation(WetSite);
+            var worksAt = new float3(-200f, 10f, 200f);
+            new PlaceUtilityFacilityCommand("water.treatment_works", worksAt, 0f, editor: true).Apply(Em, 0);
+            Entity works = Find(Em, worksAt);
+            Assume.That(works, Is.Not.EqualTo(Entity.Null));
+            m_Water.Depth = 0.61f;
+            Hours(2);
+            Assert.That(FloodDamageSession.IsStopped(substation), Is.False);
+            Assert.That(FloodDamageSession.IsStopped(works), Is.True);
+            Assert.That(DisasterDamage.RecordOf(Em, works).SeverityPermille, Is.InRange(75, 85), "8 % at 2 ft");
         }
 
         [Test]

@@ -2056,12 +2056,25 @@ basin outlets in `UtilitySystem.Drainage.cs`; Unity tests in
   (#1642, `ReliefFund.Pay`).
 - **Power stations, substations and waterworks (#1815).** `FacilityFlood`,
   `UtilitySystem.FloodSpares.cs`. The flood depth raster (or a dam break's
-  wave) 1.2 m or more over a site's ground stops it: the network solve leaves
+  wave) stops a site once it is deep enough over its ground: the network solve leaves
   it out (`FloodDamageSession.IsStopped`). Its damage goes through the shared
   disaster damage (`DisasterDamage.Hit`, cause water, raised to the depth's
-  share and never added twice): 7 % at 1.2 m, 15 % at 3 m, straight on above,
-  the HAZUS substation figures quoted in arXiv 2504.20056 (2025), used for the
-  other works too. It runs again 3 days after the water has gone plus one for
+  share and never added twice). Each kind of site has its own figures
+  (`FacilityFlood.SiteOf`):
+
+  | Site | Stops at | Ruined at 4 ft (1.2 m) | at 10 ft (3 m) | Which |
+  |---|---|---|---|---|
+  | Substation | 4 ft | 7 % | 15 % | substations, switching yards, transformers; also exchanges, masts and gas stations |
+  | Power station | 4 ft | 10 % | 30 % | all power plants that are harmed, solar farms; also heating plants |
+  | Open works | water on the site (3 cm) | 17 % | 40 % | sewage and water treatment works, river works: their settling tanks and clarifiers stand open |
+  | Closed works | 4 ft | 15 % | 40 % | intakes, wells, desalination, pumping and lift stations |
+
+  From FEMA's Hazus-MH Flood Technical Manual 2.1, tables 7.4, 7.5 and 7.9 (7.9 for substations, whose figures
+  Karagiannakis, Panteli and Argyroudis quote too, arXiv 2504.20056, 2024). Open works follow the whole curve of the Hazus Flood
+  Model Technical Manual 5.1, figure 10-1 (0, 5, 8, 10, 17, 24, 30, 30, 30, 30
+  and 40 % at 0 to 10 ft). The same manual ends damage at 10 ft, and so does the game. The game's own:
+  the straight line between 4 and 10 ft for the other three, no damage to them below 4 ft, and the figures for the
+  sites named after "also", for wells, intakes and desalination, and for pumping and lift stations. A site runs again 3 days after the water has gone plus one for
   each per cent ruined (a game figure); the rest of the repair is paid and
   finished meanwhile. Not harmed: outfalls, basins, tanks and towers, pipes
   from outside the map, wind turbines and hydropower stations. A tsunami's
