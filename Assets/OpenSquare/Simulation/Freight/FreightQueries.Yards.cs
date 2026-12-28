@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Roads;
 using Unity.Entities;
