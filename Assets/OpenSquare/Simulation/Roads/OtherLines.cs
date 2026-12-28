@@ -18,6 +18,9 @@ namespace OpenSquare.Simulation.Roads
         Monorail,
         Funicular,
         CableCar,
+
+        /// <summary>A pier or tower of a bridge that a monorail or funicular runs on (#1765).</summary>
+        BridgePier,
     }
 
     /// <summary>A short stretch of a monorail's beam, a funicular's track or a cable car's rope in the open, and the room it takes.</summary>
@@ -33,6 +36,9 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>A pier or tower stands at its start.</summary>
         public bool PierAtA;
+
+        /// <summary>A bridge carries it here (#1765).</summary>
+        public bool OnBridge;
 
         public readonly float Low => math.min(A.y, B.y) - Below;
         public readonly float Top => math.max(A.y, B.y) + Over;
@@ -89,7 +95,7 @@ namespace OpenSquare.Simulation.Roads
                 MonorailType type = MonorailCatalog.Type(line.TypeId);
                 if (type == null) continue;
                 bool tunnels = LineTunnels.Has(em, e);
-                AddMonorail(type, MonorailEditor.Supports(em, e), at => tunnels && LineTunnels.Holds(em, e, at), box, parts);
+                AddMonorail(type, MonorailEditor.Supports(em, e), at => tunnels && LineTunnels.Holds(em, e, at), LineBridges.Of(em, e), box, parts);
             }
 
             AddDepotBeams(em, box, parts);
@@ -98,7 +104,7 @@ namespace OpenSquare.Simulation.Roads
                 FunicularType type = line.TypeInfo;
                 if (type == null) continue;
                 bool tunnels = LineTunnels.Has(em, e);
-                AddFunicular(type, FunicularLines.Track(em, e, line), line.Bottom, line.Top, at => tunnels && LineTunnels.Holds(em, e, at), box, parts);
+                AddFunicular(type, FunicularLines.Track(em, e, line), line.Bottom, line.Top, at => tunnels && LineTunnels.Holds(em, e, at), LineBridges.Of(em, e), box, parts);
             }
 
             foreach ((Entity e, CableCarLine line) in RopewayEditor.Lines(em))
@@ -113,18 +119,18 @@ namespace OpenSquare.Simulation.Roads
         static readonly float4 s_Everywhere = new float4(float.MinValue, float.MinValue, float.MaxValue, float.MaxValue);
 
         /// <summary>A planned monorail's parts, all of them in the open.</summary>
-        public static List<OtherLinePart> Of(MonorailType type, List<MonorailSupport> supports, LineTunnelPlan tunnels)
+        public static List<OtherLinePart> Of(MonorailType type, List<MonorailSupport> supports, LineTunnelPlan tunnels, LineBridgePlan bridges = null)
         {
             var parts = new List<OtherLinePart>();
-            AddMonorail(type, supports, at => tunnels != null && tunnels.Holds(at), s_Everywhere, parts);
+            AddMonorail(type, supports, at => tunnels != null && tunnels.Holds(at), LineBridges.Of(bridges), s_Everywhere, parts);
             return parts;
         }
 
         /// <summary>A planned funicular's parts, all of them in the open.</summary>
-        public static List<OtherLinePart> Of(FunicularType type, FunicularTrack track, float3 bottom, float3 top, LineTunnelPlan tunnels)
+        public static List<OtherLinePart> Of(FunicularType type, FunicularTrack track, float3 bottom, float3 top, LineTunnelPlan tunnels, LineBridgePlan bridges = null)
         {
             var parts = new List<OtherLinePart>();
-            AddFunicular(type, track, bottom, top, at => tunnels != null && tunnels.Holds(at), s_Everywhere, parts);
+            AddFunicular(type, track, bottom, top, at => tunnels != null && tunnels.Holds(at), LineBridges.Of(bridges), s_Everywhere, parts);
             return parts;
         }
 
@@ -136,7 +142,7 @@ namespace OpenSquare.Simulation.Roads
             return parts;
         }
 
-        static void AddMonorail(MonorailType type, List<MonorailSupport> s, System.Func<float, bool> inTunnel, float4 box, List<OtherLinePart> parts)
+        static void AddMonorail(MonorailType type, List<MonorailSupport> s, System.Func<float, bool> inTunnel, List<LineBridgeSpan> bridges, float4 box, List<OtherLinePart> parts)
         {
             float half = type.BeamGaugeM * 0.5f + 1f; // as MonorailEditor's own footprint of the beam
             var part = new OtherLinePart
@@ -152,12 +158,12 @@ namespace OpenSquare.Simulation.Roads
                 part.A = new float3(s[i - 1].X, s[i - 1].Y, s[i - 1].Z);
                 part.B = new float3(s[i].X, s[i].Y, s[i].Z);
                 part.PierAtA = s[i - 1].Pier;
-                Cut(part, along, inTunnel, 0f, box, parts);
+                Cut(part, along, inTunnel, 0f, box, parts, bridges, BeamDepth);
                 along += math.distance(part.A.xz, part.B.xz);
             }
         }
 
-        static void AddFunicular(FunicularType type, FunicularTrack track, float3 bottom, float3 top, System.Func<float, bool> inTunnel, float4 box, List<OtherLinePart> parts)
+        static void AddFunicular(FunicularType type, FunicularTrack track, float3 bottom, float3 top, System.Func<float, bool> inTunnel, List<LineBridgeSpan> bridges, float4 box, List<OtherLinePart> parts)
         {
             float length = track.HorizontalM;
             if (length <= 0f) return;
@@ -183,7 +189,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 part.A = part.B;
                 part.B = At(length * i / steps);
-                Cut(part, length * (i - 1) / steps, inTunnel, 0f, box, parts);
+                Cut(part, length * (i - 1) / steps, inTunnel, 0f, box, parts, bridges, 0f);
             }
         }
 
@@ -207,7 +213,8 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>Adds a span in short parts, each with its own height, those in a tunnel or outside the box left out; a rope hangs down between its ends.</summary>
-        static void Cut(in OtherLinePart span, float along, System.Func<float, bool> inTunnel, float sagRatio, float4 box, List<OtherLinePart> parts)
+        static void Cut(in OtherLinePart span, float along, System.Func<float, bool> inTunnel, float sagRatio, float4 box, List<OtherLinePart> parts,
+            List<LineBridgeSpan> bridges = null, float beam = 0f)
         {
             float reach = span.Half;
             if (math.max(span.A.x, span.B.x) + reach < box.x || math.min(span.A.x, span.B.x) - reach > box.z ||
@@ -230,6 +237,15 @@ namespace OpenSquare.Simulation.Roads
                 part.A = At(from);
                 part.B = At(to);
                 part.PierAtA = span.PierAtA && k == 0;
+                for (int j = 0; bridges != null && bridges.Count > 0 && j <= 2; j++)
+                {
+                    // On a bridge its deck, and what stands over it, take room too (#1765).
+                    if (!LineBridges.RoomAt(bridges, along + length * math.lerp(from, to, j * 0.5f), beam, out float under, out float over)) continue;
+                    part.OnBridge = true;
+                    part.Below = math.max(part.Below, under);
+                    part.Over = math.max(part.Over, over);
+                }
+
                 parts.Add(part);
             }
         }

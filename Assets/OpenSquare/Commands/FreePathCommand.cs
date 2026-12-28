@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transport;
@@ -16,7 +17,8 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Builds a path drawn freehand (issue #701; <see cref="FreePaths"/>): its pieces end to end, each
     /// priced, paid and joined to what it meets like one drawn with the road tool
-    /// (<see cref="BuildRoadCommand"/>), following the ground. Only roads of the footway class: paths,
+    /// (<see cref="BuildRoadCommand"/>), following the ground, and on a bridge with its ramps over water and what it cannot
+    /// meet on the level, or over every road and railway (#1765, <see cref="RoadNetworkEditor.PlanFreePath"/>). Only roads of the footway class: paths,
     /// trails, cycle routes, stairs. Refused whole when the city cannot pay for it; a piece that cannot
     /// be built where it runs is left out, and <see cref="Reason"/> says so.
     /// </summary>
@@ -27,6 +29,16 @@ namespace OpenSquare.Commands
         /// <summary>The path's cross-section; null for the footpath.</summary>
         public readonly CrossSection Section;
         [Net.RulesOnly(TerraformContext.Game)] public readonly TerraformContext Context;
+
+        /// <summary>It passes over every road and railway it crosses (#1765), not only those it cannot meet on the level.</summary>
+        public readonly bool Over;
+
+        /// <summary>The design and piers of its bridges; <see cref="Core.Roads.Bridges.BridgeStyle.Auto"/> for the game's own pick.</summary>
+        public readonly BridgeStyle BridgeStyle;
+        public readonly BridgeForm BridgeForm;
+        public readonly BridgePierForm BridgePiers;
+
+        BridgeAsk Bridges => new BridgeAsk(BridgeStyle, BridgeForm, BridgePiers);
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
@@ -56,8 +68,12 @@ namespace OpenSquare.Commands
         {
         }
 
-        public BuildFreePathCommand(Bezier3[] pieces, CrossSection section, TerraformContext context)
+        public BuildFreePathCommand(Bezier3[] pieces, CrossSection section, TerraformContext context, bool over = false, BridgeAsk bridges = default)
         {
+            Over = over;
+            BridgeStyle = bridges.Style;
+            BridgeForm = bridges.Form;
+            BridgePiers = bridges.Pier;
             Pieces = pieces;
             Section = section?.Clone();
             Context = context;
@@ -78,15 +94,15 @@ namespace OpenSquare.Commands
                 if (problem != null) return problem;
             }
 
-            return null;
+            return Bridges.Wrong();
         }
 
-        /// <summary>What the municipality would pay for the pieces, each with its earthworks; 0 in the scenario editor.</summary>
-        public static long BillCents(EntityManager em, IReadOnlyList<Bezier3> pieces, CrossSection section, TerraformContext context)
+        /// <summary>What the municipality would pay for the pieces, each with its earthworks and bridges; 0 in the scenario editor.</summary>
+        public static long BillCents(EntityManager em, IReadOnlyList<FreePathRoad> pieces, CrossSection section, TerraformContext context)
         {
             section ??= Footpath;
             long cents = 0;
-            foreach (Bezier3 piece in pieces) cents += RoadBills.RoadCents(em, piece, section, RoadVerticalMode.FollowTerrain, context);
+            foreach (FreePathRoad piece in pieces) cents += RoadBills.RoadCents(em, piece.Curve, section, piece.Vertical, context, shape: piece.Shape);
             return cents;
         }
 
@@ -94,7 +110,14 @@ namespace OpenSquare.Commands
         {
             CrossSection section = Section ?? Footpath;
             if (Pieces == null || Pieces.Length == 0 || !Takes(section)) return;
-            if (Context != TerraformContext.ScenarioEditor && !RoadCharges.CanAfford(RoadCosts.OwnerOf(section), BillCents(entityManager, Pieces, section, Context)))
+            List<FreePathRoad> pieces = RoadNetworkEditor.PlanFreePath(entityManager, Pieces, section, Bridges, Over, Context, out string reason);
+            if (reason != null)
+            {
+                Reason = reason;
+                return;
+            }
+
+            if (Context != TerraformContext.ScenarioEditor && !RoadCharges.CanAfford(RoadCosts.OwnerOf(section), BillCents(entityManager, pieces, section, Context)))
             {
                 Reason = RoadCharges.Refuse(entityManager, Issuer, Translations.Mark("The city cannot afford this path."));
                 return;
@@ -103,9 +126,9 @@ namespace OpenSquare.Commands
             var points = new List<float3>();
             var splits = new List<float3>();
             string first = null;
-            foreach (Bezier3 piece in Pieces)
+            foreach (FreePathRoad piece in pieces)
             {
-                var road = new BuildRoadCommand(piece, Context, section) { Issuer = Issuer };
+                var road = new BuildRoadCommand(piece.Curve, Context, section, piece.Vertical, shape: piece.Shape) { Issuer = Issuer };
                 road.Apply(entityManager, tick);
                 SegmentsCreated += road.SegmentsCreated;
                 CostCents += road.CostCents;

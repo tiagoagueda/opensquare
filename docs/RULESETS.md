@@ -1524,6 +1524,8 @@ bridges = {
   },
   rail_factor = 1.23, foot_factor = 1.57,                   -- a deck for trains, or for people on foot and cycles only, against a road's
   water_pier = 900000,       -- EUR per pier standing in water
+  track_beam_span = 48, track_beam_width = 0.85,            -- a monorail's steel track beam: longest span, width of each, metres
+  track_beam_depth = 3.3, track_beam_depth_least = 2.25,    -- its depth at that span, and at the least
   types = {                  -- max_span and main_span in metres, cost_per_m2 in EUR
     viaduct = { max_span = 50, cost_per_m2 = 2500 },
     girder = { max_span = 260, main_span = 80, cost_per_m2 = 3800 },
@@ -1562,6 +1564,10 @@ the street it runs along. No design manual gives a limit; the defaults are the l
 built example with both figures published: the portal beam of the Mumbai to Ahmedabad high-speed
 railway at Maninagar, Ahmedabad, 34 m long on piers about 15 m high (DeshGujarat,
 8 April 2026), which leaves 29 m between two legs of the 2.5 m the game draws.
+`track_beam_*` is the steel beam a straddle monorail runs on where its concrete beam is too short
+(#1765), as Osaka Monorail's: up to 48 m as single spans, 2.25 to 3.3 m deep, beams 0.85 m wide (Osaka
+Prefecture, pref.osaka.lg.jp, "track"; its continuous ones, up to 212 m, are not built in the game). It costs
+what `girder` does.
 `portal_beam` is the straddle bent of Indianapolis' North Split, 9 ft deep for a span
 of about 93 ft (ASPIRE magazine, summer 2024).
 
@@ -1586,7 +1592,7 @@ name the game does not have is an error. Both take the same keys:
 | `upkeep_per_m2`, `upkeep_percent` | Yearly upkeep in EUR per square metre of deck, or, where that is 0, per cent of its price; both 0: as its type |
 | `life_years` | Years it lasts; 0: as all bridges |
 | `first_year` | The first year it can be built in; 0: always |
-| `carries` | A list of `foot`, `road`, `tram`, `rail`, `high_speed`, `maglev`, `tube`, `canal`, `ground` (the first five) or `all` (all but `canal`) |
+| `carries` | A list of `foot`, `road`, `tram`, `rail`, `high_speed`, `maglev`, `tube`, `monorail`, `funicular` (a design for `rail` that does not open carries one anyway), `canal`, `ground` (the first five) or `all` (all but `canal`) |
 | `straight_only` | It carries only a road that is straight over its span |
 | `auto` | Whether the game picks it by itself where it is the cheapest that fits |
 

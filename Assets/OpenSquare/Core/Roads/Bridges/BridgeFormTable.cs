@@ -7,8 +7,11 @@ namespace OpenSquare.Core.Roads.Bridges
     /// </summary>
     public sealed partial class BridgeFormSpec
     {
-        /// <summary>Everything but an evacuated tube, which cannot be opened, and a maglev, whose guideway has no movable joint.</summary>
-        const BridgeLoads Opening = BridgeLoads.All & ~(BridgeLoads.Maglev | BridgeLoads.Tube);
+        /// <summary>
+        /// Everything but an evacuated tube, which cannot be opened, a maglev and a monorail, whose beams have no movable
+        /// joint over a span that opens, and a funicular, whose cable runs through.
+        /// </summary>
+        const BridgeLoads Opening = BridgeLoads.All & ~(BridgeLoads.Maglev | BridgeLoads.Tube | BridgeLoads.Monorail | BridgeLoads.Funicular);
 
         /// <summary>Everything on the ground but high-speed trains, and roads and paths without rails.</summary>
         const BridgeLoads Slow = BridgeLoads.Ground & ~BridgeLoads.HighSpeed, Light = BridgeLoads.Foot | BridgeLoads.Road;

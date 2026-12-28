@@ -67,6 +67,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            if (s_AsIfGone.Count > 0) near.RemoveAll(n => s_AsIfGone.Contains(n.entity));   // #1765
             near.Sort((x, y) => CompareOrder(em, x.entity, y.entity));
             return near;
         }

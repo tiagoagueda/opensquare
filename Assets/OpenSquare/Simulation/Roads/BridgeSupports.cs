@@ -115,7 +115,6 @@ namespace OpenSquare.Simulation.Roads
         static void Add(in RoadSegment data, DynamicBuffer<RoadBridgePier> piers, in Joint joint, float half, bool guideway, List<SupportBox> into)
         {
             float3 at = joint.At;
-            BridgeRules rules = BridgeRules.Current;
             float2 along = Along(data, joint.T);
             float tower = joint.Tower;
             if (tower <= 0f && KeptBridges.TryPier(piers, joint.T, out RoadBridgePier pier))
@@ -125,6 +124,27 @@ namespace OpenSquare.Simulation.Roads
                 return;
             }
 
+            AddUnplaced(joint, along, half, guideway, into);
+        }
+
+        /// <summary>Adds the piers and towers of a bridge that carries a funicular or a monorail (#1765): where its spans meet, not its two ends.</summary>
+        public static void OfLine(BridgePath path, IReadOnlyList<BridgeSpan> spans, float half, List<SupportBox> into)
+        {
+            for (int i = 1; i < spans.Count; i++)
+            {
+                float3 at = path.PositionAt(spans[i].From);
+                float2 along = math.normalizesafe(path.DirectionAt(spans[i].From).xz, new float2(1f, 0f));
+                var joint = new Joint { At = at, Ground = MapSession.HasMap ? MapSession.GroundHeight(at.x, at.z) : 0f, Span = spans[i], Other = spans[i - 1], Joined = true };
+                AddUnplaced(joint, along, half, false, into);
+            }
+        }
+
+        /// <summary>Adds the support at a joint where no pier was placed for the street below.</summary>
+        static void AddUnplaced(in Joint joint, float2 along, float half, bool guideway, List<SupportBox> into)
+        {
+            float3 at = joint.At;
+            float tower = joint.Tower;
+            BridgeRules rules = BridgeRules.Current;
             if (BridgePiers.ArchBlock(joint.Span, joint.Other, half, rules, out PierFoot block, out float under) && at.y - under - joint.Ground >= 0.5f) into.Add(Foot(at, along, block, at.y - under));
             var whole = new PierFoot(0f, 0f, tower > 0f ? half + TowerOutside : half, OverheadStructures.PierHalfThickness);
             bool plain = joint.Span.Type == BridgeType.Viaduct && joint.Other.Type == BridgeType.Viaduct;

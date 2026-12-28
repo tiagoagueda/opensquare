@@ -199,6 +199,42 @@ namespace OpenSquare.Simulation.Underground
             }
         }
 
+        /// <summary>
+        /// The foundations of a bridge that carries a funicular or a monorail (#1765), for one run of its spans along
+        /// <paramref name="path"/>. With <paramref name="ownEnds"/> the piers at its two ends are the line's own, and listed with it.
+        /// </summary>
+        internal static void AddLine(long id, BridgePath path, IReadOnlyList<BridgeSpan> spans, float half, bool ownEnds, List<UndergroundVolume> into)
+        {
+            var footings = new List<BridgeFooting>();
+            var stands = new List<BridgeStand>();
+            BridgeFoundations.Footings(spans, footings);
+            TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
+            Func<double, double, double> ground = map != null ? (x, z) => MapSession.GroundHeight((float)x, (float)z) : (Func<double, double, double>)null;
+            for (int i = 0; i < footings.Count; i++)
+            {
+                float3 p = path.PositionAt(footings[i].Along);
+                float bed = map != null ? MapSession.GroundHeight(p.x, p.z) : 0f;
+                stands.Add(Stand(p, bed));
+                if (ViaductRamps.Aloft(p.y, bed, BridgeRules.Current)) footings[i] = footings[i].InTheAir();
+            }
+
+            for (int i = 0; i < footings.Count; i++)
+            {
+                BridgeFooting f = footings[i];
+                bool end = f.Along < spans[0].From + 0.05f || f.Along > spans[spans.Count - 1].To - 0.05f;
+                if (ownEnds && end && f.Support != BridgeSupport.Anchorage) continue;
+                BridgeFoundationSize size = BridgeFoundations.Size(footings, stands, i, 2f * half, rail: true);
+                if (f.Support == BridgeSupport.Pier && BridgePiers.SpansAt(spans, f.Along, out BridgeSpan span, out BridgeSpan other))
+                {
+                    size = BridgePiers.Foundation(BridgePiers.Between(span, other, half, stands[i].Height, BridgeRules.Current, out PierBrief brief), brief, size);
+                }
+
+                float3 along = path.DirectionAt(f.Along), p = path.PositionAt(f.Along);
+                if (f.Support == BridgeSupport.Anchorage) p += along * (size.Along * (f.Starts ? -0.5f : 0.5f));
+                into.Add(BridgeUnderground.Volume(id, p.x, p.z, new Vector2(along.x, along.z), size, ground));
+            }
+        }
+
         /// <summary>The foundation of one leg of a pier placed for the street below it (#1765), <paramref name="offset"/> metres right of the deck's middle.</summary>
         static void AddLeg(long id, BridgePath path, float along, float offset, in BridgeFoundationSize size, Func<double, double, double> ground, List<UndergroundVolume> into)
         {

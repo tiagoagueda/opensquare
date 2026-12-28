@@ -39,7 +39,14 @@ namespace OpenSquare.Commands
         /// <summary>Metres below the ground at each of <see cref="Bends"/>, where the grade then changes; NaN keeps the grade. Empty for one even grade.</summary>
         public readonly float[] BendDepths;
 
-        public FunicularDig Dig => new FunicularDig { Tunnel = Tunnel, BottomDepth = FromDepth, TopDepth = ToDepth, BendDepths = BendDepths };
+        /// <summary>The design and piers of the bridges it needs (#1765); <see cref="Core.Roads.Bridges.BridgeStyle.Auto"/> for the game's own pick.</summary>
+        public readonly Core.Roads.Bridges.BridgeStyle BridgeStyle;
+        public readonly Core.Roads.Bridges.BridgeForm BridgeForm;
+        public readonly Core.Roads.Bridges.BridgePierForm BridgePiers;
+
+        Core.Roads.Bridges.BridgeAsk Bridges => new Core.Roads.Bridges.BridgeAsk(BridgeStyle, BridgeForm, BridgePiers);
+
+        public FunicularDig Dig => new FunicularDig { Tunnel = Tunnel, BottomDepth = FromDepth, TopDepth = ToDepth, BendDepths = BendDepths, Bridges = Bridges };
 
         public Entity Placed { get; private set; }
         public string Reason { get; private set; }
@@ -74,6 +81,9 @@ namespace OpenSquare.Commands
             FromDepth = dig.BottomDepth;
             ToDepth = dig.TopDepth;
             BendDepths = dig.BendDepths ?? new float[0];
+            BridgeStyle = dig.Bridges.Style;
+            BridgeForm = dig.Bridges.Form;
+            BridgePiers = dig.Bridges.Pier;
             Type = type;
             From = from;
             To = to;
@@ -93,7 +103,7 @@ namespace OpenSquare.Commands
                 if (!float.IsNaN(BendDepths[i])) wrong = CommandLimits.Range("BendDepths", BendDepths[i], -100f, 2_000f);
             }
 
-            return wrong;
+            return wrong ?? Bridges.Wrong();
         }
 
         public void Apply(EntityManager entityManager, ulong tick)
@@ -102,7 +112,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (type != null && !Editor && budget != null)
             {
-                long estimate = FunicularLines.CostCents(entityManager, type, From, To, Bends, Dig);
+                long estimate = FunicularLines.CostCents(entityManager, type, From, To, Bends, Dig, inGame: true);
                 if (estimate > 0 && !budget.CanAfford(estimate))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");

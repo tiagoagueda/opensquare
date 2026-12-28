@@ -305,6 +305,7 @@ namespace OpenSquare.Simulation.Roads
         static void TrySegment(EntityManager em, Entity segment, in Bezier3 curve, float3 p, float radius, Core.Roads.Lanes.TrackNetwork? network,
             ref Entity best, ref ulong bestKey, ref float bestDistance, ref float t)
         {
+            if (s_AsIfGone.Contains(segment)) return;   // #1765
             float4 bounds = curve.BoundsXZ();
             if (p.x < bounds.x - radius || p.x > bounds.z + radius || p.z < bounds.y - radius || p.z > bounds.w + radius)
             {
@@ -2269,6 +2270,7 @@ namespace OpenSquare.Simulation.Roads
 
             void Cross(Entity other, in RoadSegment data)
             {
+                if (s_AsIfGone.Contains(other)) return;   // #1765
                 found.Clear();
                 RoadGeometry.FindCrossings(road, length, data.Curve, data.Length, found);
                 foreach (RoadGeometry.Crossing c in found)

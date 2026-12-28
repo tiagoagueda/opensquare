@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Surfaces;
@@ -134,6 +135,16 @@ namespace OpenSquare.UI
             SizeButton("surface.stamp.turn", "stamp-size", 513, "Turn 15° (R; Shift+R turns 1°)", "rotate-ccw", stamping, () => Turn(15f), () => DisplayUnits.Angle(s_Turn));
 
             RegisterPaths(path);
+            if (path == null) return;
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "road.freepath.over", Group = Group, Row = "freepath-bridge", Order = 700, LucideIcon = "arrow-up-from-line",
+                Name = "The path passes over every road and railway it crosses (lit), or only over water and what it cannot cross on the level",
+                Shown = () => path.Active, IsSelected = () => FreePathTool.Over, Select = () => FreePathTool.Over = !FreePathTool.Over,
+            });
+            var menu = new Hud.BridgeMenu();
+            PathToolsHud.BridgeOptions(Group, "road.freepath.", "freepath-bridge", 701, () => path.Active,
+                () => menu.Fresh(BridgeTraffic.Of(FreePathTool.Section), FreePathTool.Section.HalfWidth * 2f, path.Gap, path.GapStraight), () => FreePathTool.Bridges, ask => FreePathTool.Bridges = ask);
         }
 
         /// <summary>The row of paths the freehand tool draws, one of each preset of the footway class; again when a player saves one of their own.</summary>

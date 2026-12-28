@@ -5031,7 +5031,8 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
 - **Footbridges** (`footbridge`, #436, `LevelCrossingPresenter`): where a
   footpath (two or more footway arms) crosses a motorway or trunk road at
   a node, a footbridge stands over it along the path. Drawn only: people
-  still cross on the level. Across railway track the path is drawn
+  still cross on the level, until the player builds a real bridge there from
+  the crossing's card (#1765, [ROADS.md](ROADS.md), "A bridge in place of a level crossing"). Across railway track the path is drawn
   crossing on the level instead, as people walk it, between two
   staggered gates on each side (#1141): one or the other, never both.
 - **Trains obey them** (#1148, `BusService.Interlocking`, `RouteClaims`). A
@@ -6330,11 +6331,25 @@ grade, at most 20 m above or below the ground (embankments, short viaducts,
 cuttings), and the further it is from the ground the dearer its track
 (15 % more a metre per metre of average height). Gentler than the type's
 least gradient, a tram would do and it is refused. The track may not cross
-water, buildings (3 m either side) or another funicular, and protected land
+buildings (3 m either side) or another funicular, nor, for a street type, water, and protected land
 refuses its stations as it does other transport buildings. It costs its
 track by the metre, two stations and two cars (`PlaceFunicularCommand`,
 permission `transport.facilities`; `RemoveFunicularCommand`,
 `transport.remove`).
+
+**Bridges and viaducts (#1765).** A line on its own formation stands on a viaduct wherever it is 6 m or
+more over the ground (`viaduct_from`), and on a bridge over water, roads and
+tracks it does not meet on the level, at its own grade (`LineBridgePlanner.OnGrade`,
+`LineBridges`); the earthworks are counted without those stretches. The design and
+piers are chosen in the same rows as a road's, or the game picks by span; any
+design that carries trains carries a funicular, but none that opens, as the cable runs
+through. The price is by the length of the slope at the rate of a railway's deck, shown in the
+line's price before the click; the upkeep is the design's yearly share, with
+the line's own costs. The stations stay on dry land. A bridge stands from the day the line does and goes with
+it. As real ones: the Hungerburgbahn at Innsbruck climbs a viaduct of about 472 m
+with spans of 10.5 to 16 m on piers up to 21 m tall, and crosses the Inn on a cable-stayed bridge
+with a main span of 100 m (structurae.net, "Hungerburgbahn Viaduct", "Neue Hungerburgbahnbrücke"); the
+Mendola's longest viaduct has seven arches in 100 m (funimag.com, no. 14).
 
 **Running.** Where the cars are follows from the movement clock and the
 tick the line opened: both stand for the dwell, then the cable runs (speeding
@@ -7039,6 +7054,20 @@ loops at its ends and any switches (below) and the trains
 `RemoveMonorailLineCommand`, `transport.remove`; paid as
 `construction:transport`, reported as a transport and transit project). The
 line is kept as built: later terraforming does not move its piers.
+
+**Long spans (#1765, `MonorailBridges`).** No pier of a straddle-beam line stands in a shipping
+channel, in water too narrow for one, or on a railway it crosses. Where its ordinary
+beam is too short for such a gap it runs on a steel track beam up to
+`track_beam_span` (48 m), 2.25 to 3.3 m deep, as Osaka's; over a longer gap, or where
+the player picked a design in the bridge rows, a bridge stands under its beams, with a deck
+as wide as they and the trains' room need, as Putrajaya's suspension bridge and
+the Caiyuanba arch at Chongqing carry theirs. The line rises, within its grade, until the
+beam or bridge clears what is below. The first design of each family that does not open carries a monorail. The steel beam is priced
+as a steel girder as wide as its two beams, the bridge as any deck, both in the line's price
+before the click, and their yearly upkeep with the line's. A
+suspended monorail hangs under its beam, so it has none and a chosen design is
+refused; so is one on a line that starts or ends on another's beam. The ordinary piers still stand in streets and wide
+shallow water. Lines built before keep their piers as they are.
 
 **Stations as platforms** (#1400, plan I4; `Core/Transit/Platforms/MonorailPlatforms.cs`,
 `Simulation/Stations/MonorailStations.cs`; `MonorailPlatformTests`,

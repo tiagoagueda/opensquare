@@ -164,8 +164,14 @@ namespace OpenSquare.Simulation.Roads
             AddRoadsBelow(em, curve, path, halfWidth, self, inTunnel, near != null, obstacles, near);
             AddRoadsToCome(curve, path, obstacles);   // the import's streets still to come under it (#1246)
 
+            AddOthersUnder(em, path, inTunnel, curve.BoundsXZ(), halfWidth, obstacles);
+            return obstacles;
+        }
+
+        /// <summary>What a deck passes over besides water, roads and tracks: buildings, works, other lines and landmarks.</summary>
+        static void AddOthersUnder(EntityManager em, BridgePath path, bool[] inTunnel, float4 bounds, float halfWidth, List<BridgeObstacle> obstacles)
+        {
             // Buildings under it.
-            float4 bounds = curve.BoundsXZ();
             float reach = math.max(1f, halfWidth - 0.5f); // Under the deck, not merely beside it.
             using (var query = em.CreateEntityQuery(typeof(Building)))
             using (NativeArray<Building> buildings = query.ToComponentDataArray<Building>(Allocator.Temp))
@@ -251,8 +257,6 @@ namespace OpenSquare.Simulation.Roads
                     AddUnder(path, inTunnel, bounds, reach, deck, piece.Top, obstacles);
                 }
             }
-
-            return obstacles;
         }
 
         /// <summary>

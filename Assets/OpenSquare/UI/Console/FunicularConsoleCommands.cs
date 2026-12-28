@@ -20,9 +20,9 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "funicular",
-                Usage = "[street | hill <heading> <length> | street | hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2> [tunnel [<from depth> <to depth> [<bend depth>|- ...]]] | remove]",
+                Usage = "[street | hill <heading> <length> | street | hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2> [tunnel [<from depth> <to depth> [<bend depth>|- ...]]] [bridge <design> [<piers>]] | remove]",
                 // TRANSLATORS: the funicular console command's help, in the console's list of commands.
-                Help = "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there. With tunnel, a hill line goes into the ground: metres below it at each station, and at each bend, where the grade changes.",
+                Help = "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there. With tunnel, a hill line goes into the ground: metres below it at each station, and at each bend, where the grade changes. With bridge and a design's name as road bridge takes them, its bridges are of that design, on piers as road piers takes them.",
                 Run = Run,
             });
         }
@@ -48,8 +48,10 @@ namespace OpenSquare.UI
                 case "street":
                 case "hill":
                 {
+                    if (LineBridgeWords(ref args, out Core.Roads.Bridges.BridgeAsk bridges) is string wrong) return wrong;   // #1765
+
                     // "tunnel" and its depths after the points (#1679).
-                    var dig = new FunicularDig();
+                    var dig = new FunicularDig { Bridges = bridges };
                     int points = System.Array.FindIndex(args, x => x.ToLowerInvariant() == "tunnel");
                     if (points > 0)
                     {
@@ -124,7 +126,7 @@ namespace OpenSquare.UI
                 return Translations.T("There is no '{0}'.", typeId);
             }
 
-            string check = FunicularLines.Check(Em, type, from, to, bends, dig, Core.GameSession.IsScenarioEditor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack _, out Core.Underground.LineTunnelPlan _);
+            string check = FunicularLines.Check(Em, type, from, to, bends, dig, Core.GameSession.IsScenarioEditor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack _, out Core.Underground.LineTunnelPlan _, out Core.Roads.Bridges.LineBridgePlan over);
             if (check != null)
             {
                 return Translations.T(check);
@@ -141,8 +143,39 @@ namespace OpenSquare.UI
                 text += " " + Translations.T("{0:0} m in tunnel for {1}, dug in {2} days.", p.TunnelM, MunicipalBudget.Money(p.TunnelCents), p.TunnelDays);
             }
 
-            return text;
+            return text + BridgesText(over);
         }
+
+        /// <summary>Takes "bridge &lt;design&gt; [&lt;piers&gt;]" off the end of a line's words (#1765); what is wrong with it, or null.</summary>
+        internal static string LineBridgeWords(ref string[] args, out Core.Roads.Bridges.BridgeAsk ask)
+        {
+            ask = default;
+            int at = System.Array.FindIndex(args, x => x.ToLowerInvariant() == "bridge");
+            if (at < 0) return null;
+            string design = at + 1 < args.Length ? args[at + 1].ToLowerInvariant() : null;
+            if (!RoadConsoleCommands.TryDesign(design, out Core.Roads.Bridges.BridgeStyle style, out Core.Roads.Bridges.BridgeForm form))
+            {
+                // TRANSLATORS: a console answer: the words "road bridge" takes. {0} is a list of them, which stay as they are.
+                return Translations.T("Bridges: {0}.", "auto, " + RoadConsoleCommands.DesignWords());
+            }
+
+            int pier = at + 2 < args.Length ? RoadConsoleCommands.PierForm(args[at + 2].ToLowerInvariant()) : 0;
+            if (pier < 0)
+            {
+                var forms = (Core.Roads.Bridges.BridgePierForm[])System.Enum.GetValues(typeof(Core.Roads.Bridges.BridgePierForm));
+                // TRANSLATORS: a console answer: the words "road piers" takes. {0} is a list of them, which stay as they are.
+                return Translations.T("Piers: {0}.", string.Join(", ", System.Linq.Enumerable.Select(forms, Core.Roads.Bridges.BridgePiers.Word)));
+            }
+
+            ask = new Core.Roads.Bridges.BridgeAsk(style, form, (Core.Roads.Bridges.BridgePierForm)pier);
+            System.Array.Resize(ref args, at);
+            return null;
+        }
+
+        /// <summary>What a line's bridges add to the sentence with its price, or nothing.</summary>
+        internal static string BridgesText(Core.Roads.Bridges.LineBridgePlan plan) => plan == null || plan.Pieces.Count == 0 ? string.Empty
+            // TRANSLATORS: Console output: the part of a monorail or funicular on bridges. {0} is a length in metres, {1} the longest span in metres, {2} an amount of money (part of the price before)
+            : " " + Translations.T("{0:0} m on bridges, spans up to {1:0} m, for {2}.", plan.Length, plan.Main.Length, MunicipalBudget.Money(plan.CostCents));
 
         static string Remove()
         {

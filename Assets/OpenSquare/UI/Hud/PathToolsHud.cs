@@ -113,6 +113,7 @@ namespace OpenSquare.UI
             AddPathTool(RemoveLift(), buses, 45, "Take down a street lift", IconKind.Remove);
             AddPathTool(CloseAirport(), buses, 45, "Close an airport", IconKind.Remove, OpenSquare.Core.Rules.Features.Airport);
             LineTunnelOptions(buses, tool);
+            LineBridgeOptions(buses, tool);   // #1765
             TunnelPlatformTools(buses, AddPathTool);
             AirportOptions(buses);
             AirportPartTools(buses, AddPathTool);   // airports from parts (#1415)
@@ -397,7 +398,8 @@ namespace OpenSquare.UI
                 FunicularType type = Funiculars.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of funicular is not in the loaded content."), null);
                 if (FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) is string wrong) return (wrong, null);
-                string reason = FunicularLines.Check(em, type, from, to, bends, FunicularDepth(), Editor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack track, out Core.Underground.LineTunnelPlan tunnels);
+                string reason = FunicularLines.Check(em, type, from, to, bends, FunicularDepth(typeId), Editor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack track, out Core.Underground.LineTunnelPlan tunnels, out Core.Roads.Bridges.LineBridgePlan bridges);
+                s_LineBridges = bridges;
                 if (reason != null) return (reason, null);
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is a height; {2} is a number; {3} is the capacity per hour; {4} is an amount of money
                 string quote = Translations.T("{0} of track climbing {1}, {2} % on average, {3} riders an hour, {4}.",
@@ -405,10 +407,10 @@ namespace OpenSquare.UI
                     Funiculars.CapacityPerHour(type, p.LengthM), Money(Funiculars.BuildCostCents(type, p)));
                 // TRANSLATORS: a funicular's track curving round bends; {0} the number of bends, {1} a radius such as "30 m".
                 if (bends.Count > 0) quote += " " + Translations.N(bends.Count, "Round {0} bend of {1} radius.", "Round {0} bends of {1} radius.", bends.Count, DisplayUnits.Length(type.MinRadiusM));
-                return (null, quote + TunnelQuote(tunnels, p.TunnelCents));
+                return (null, quote + TunnelQuote(tunnels, p.TunnelCents) + BridgeQuote(bridges));
             },
             Make = (points, stops) => FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) == null
-                ? new PlaceFunicularCommand(typeId, from, to, bends, FunicularDepth(), Editor)
+                ? new PlaceFunicularCommand(typeId, from, to, bends, FunicularDepth(typeId), Editor)
                 : null,
             Result = c => c is PlaceFunicularCommand place && (place.Placed != Entity.Null || place.Reason != null)
                 ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The funicular is open.") + Cost(place.CostCents)
@@ -445,12 +447,14 @@ namespace OpenSquare.UI
             {
                 MonorailType type = MonorailCatalog.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of monorail is not in the loaded content."), null);
-                string reason = MonorailEditor.Check(em, type, points, stops, MonorailDepths(), Editor, out MonorailLayout layout, MonorailStationDepths(stops));
+                string reason = MonorailEditor.Check(em, type, points, stops, MonorailDepths(), Editor, out MonorailLayout layout, MonorailStationDepths(stops), LineBridgeAsk(type));
+                s_LineBridges = layout?.Bridges;
                 if (reason != null) return (reason, null);
                 int trains = MonorailEditor.TrainsFor(em, type, layout, 0);
                 // #1400: a station on a tighter curve than its platforms should have (A16) is built, with the warning.
                 string warned = (layout.Warnings.Count > 0 ? " " + Translations.T(layout.Warnings[0]) : "")
-                    + TunnelQuote(layout.Tunnels, layout.Tunnels == null ? 0 : layout.Tunnels.CostCents + layout.CuttingCents); // #1679
+                    + TunnelQuote(layout.Tunnels, layout.Tunnels == null ? 0 : layout.Tunnels.CostCents + layout.CuttingCents) // #1679
+                    + BridgeQuote(layout.Bridges);
                 if (layout.Shared > 0 && layout.EndShared > 0)
                 {
                     // A line linking two others at its ends (#1145).
@@ -475,12 +479,12 @@ namespace OpenSquare.UI
             },
             // The switches, crossovers and loops already built: where a branch may and may not start.
             Overlay = (em, _) => MonorailSwitchMarks(em),
-            Make = (points, stops) => new AddMonorailLineCommand(typeId, points, stops, MonorailDepths(), 0, Editor, MonorailStationDepths(stops)),
+            Make = (points, stops) => new AddMonorailLineCommand(typeId, points, stops, MonorailDepths(), 0, Editor, MonorailStationDepths(stops), LineBridgeAsk(MonorailCatalog.Type(typeId))),
             // More than the city has: asked of the state's national transport programme (#887).
             Ask = (em, points, stops) =>
             {
                 MonorailType type = MonorailCatalog.Type(typeId);
-                if (type == null || !AsksTheState || s_LineTunnel) return null; // the state is asked for lines above ground only
+                if (type == null || !AsksTheState || s_LineTunnel || LineBridgeAsk(type).Chosen) return null; // the state is asked for lines above ground only, with the bridges the game picks
                 MonorailLayout layout = MonorailEditor.Plan(em, type, points, stops);
                 if (!layout.Ok) return null;
                 long cents = layout.BuildCents(type, MonorailEditor.TrainsFor(em, type, layout, 0));

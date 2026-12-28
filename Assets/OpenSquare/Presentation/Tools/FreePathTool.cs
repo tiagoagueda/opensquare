@@ -4,6 +4,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Draw;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -36,6 +37,21 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The path it lays, by preset id.</summary>
         public static string PresetId { get; private set; } = RoadPresets.Footpath;
 
+        /// <summary>It passes over every road and railway it crosses (#1765), not only those it cannot meet on the level.</summary>
+        public static bool Over;
+
+        /// <summary>The design and piers of its bridges.</summary>
+        public static BridgeAsk Bridges;
+
+        /// <summary>The longest stretch of the path being drawn that no pier may stand in, metres, and whether it is straight there.</summary>
+        public float Gap { get; private set; }
+        public bool GapStraight { get; private set; } = true;
+
+        /// <summary>Metres of it that are raised, ramps included, and the longest span and its design.</summary>
+        float m_Raised;
+        BridgeSpan m_Main;
+
+        List<FreePathRoad> m_Roads = new List<FreePathRoad>();
         readonly List<float2> m_Trail = new List<float2>();
         List<Bezier3> m_Pieces = new List<Bezier3>();
         string m_Reason;
@@ -101,6 +117,9 @@ namespace OpenSquare.Presentation.Tools
             Drawing = false;
             m_Trail.Clear();
             m_Pieces.Clear();
+            m_Roads.Clear();
+            m_Raised = Gap = 0f;
+            m_Main = default;
             m_Reason = null;
             m_Cents = 0;
         }
@@ -116,7 +135,10 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>What to do now, for the hint line.</summary>
         public string Hint() => Drawing
             // TRANSLATORS: Hint of the free path tool while drawing. {0} is a distance with its unit: the path's length so far
-            ? Translations.T("{0}. Let go to build the path.", DisplayUnits.Length(FreePaths.LengthOf(m_Pieces)))
+            ? Translations.T("{0}. Let go to build the path.", DisplayUnits.Length(FreePaths.LengthOf(m_Pieces))) + (m_Raised <= 0f || m_Main.Length <= 0f ? string.Empty
+                // TRANSLATORS: Added to the hint of the free path tool while the path being drawn crosses something on a bridge. {0} is the length of the bridge with its ramps; {1} the design with the longest span, such as "Arch"; {2} that span, a length
+                : " " + Translations.T("{0} of it on a bridge and its ramps ({1}, spans up to {2}).", DisplayUnits.Length(m_Raised), BuildProblemText.BridgeFormName(m_Main.Type, m_Main.Form),
+                    DisplayUnits.Length(m_Main.Length)))
             // TRANSLATORS: Hint of the free path tool (#701). {0} is a distance with its unit: the longest path
             : Translations.T("Hold the mouse button and draw the path, up to {0}.", DisplayUnits.Length(FreePaths.MaxLength));
 
@@ -162,7 +184,7 @@ namespace OpenSquare.Presentation.Tools
             }
 
             if (!letGo) return;
-            if (m_Pieces.Count > 0 && m_Reason == null) SentCommands.Send(new BuildFreePathCommand(m_Pieces.ToArray(), Section));
+            if (m_Pieces.Count > 0 && m_Reason == null) SentCommands.Send(new BuildFreePathCommand(m_Pieces.ToArray(), Section, GameSession.TerraformContext, Over, Bridges));
             else if (m_Reason != null) SentCommands.Tell(m_Reason);
             Drop();
         }
@@ -174,16 +196,39 @@ namespace OpenSquare.Presentation.Tools
             m_PlannedAt = Time.unscaledTime;
             m_Reason = null;
             m_Cents = 0;
+            m_Raised = Gap = 0f;
+            m_Main = default;
+            m_Roads.Clear();
             CrossSection section = Section;
             foreach (Bezier3 piece in m_Pieces)
             {
-                if (!BuildRoadCommand.OnMap(piece))
+                if (BuildRoadCommand.OnMap(piece)) continue;
+                m_Reason = Translations.T("The road runs off the map.");
+                return;
+            }
+
+            m_Roads = RoadNetworkEditor.PlanFreePath(em, m_Pieces, section, Bridges, Over, GameSession.TerraformContext, out m_Reason);
+            if (m_Reason != null) return;
+            foreach (FreePathRoad road in m_Roads)
+            {
+                Bezier3 piece = road.Curve;
+                if (BuildRoadCommand.BridgeRefusal(em, piece, GameSession.TerraformContext == TerraformContext.ScenarioEditor) is string locked)
                 {
-                    m_Reason = Translations.T("The road runs off the map.");
+                    m_Reason = Translations.T(locked);
                     return;
                 }
 
-                RoadPlan plan = RoadNetworkEditor.Plan(em, piece, section, RoadVerticalMode.FollowTerrain, GameSession.TerraformContext);
+                RoadPlan plan = RoadNetworkEditor.Plan(em, piece, section, road.Vertical, GameSession.TerraformContext, shape: road.Shape);
+                if (road.Vertical != RoadVerticalMode.FollowTerrain) m_Raised += piece.Length();
+                foreach (BridgeDesign design in plan.Bridges)
+                {
+                    if (design.LongestGap > Gap) (Gap, GapStraight) = (design.LongestGap, design.GapStraight);
+                    foreach (BridgeStructure s in design.Structures)
+                    {
+                        foreach (BridgeSpan span in s.Spans) if (span.Length > m_Main.Length) m_Main = span;
+                    }
+                }
+
                 if (!plan.Valid)
                 {
                     m_Reason = RoadPlanText.Why(plan, section);
@@ -200,13 +245,14 @@ namespace OpenSquare.Presentation.Tools
             m_Builder.Clear();
             float half = math.max(1f, Section.HalfWidth);
             int bucket = m_Reason == null ? 0 : 1;
-            foreach (Bezier3 piece in m_Pieces)
+            foreach (FreePathRoad road in Shown())
             {
+                Bezier3 piece = road.Curve;
                 int steps = math.max(2, (int)math.ceil(piece.Length() / 3f));
-                float3 last = piece.A;
+                float3 last = Lifted(road, piece.A, 0f);
                 for (int i = 1; i <= steps; i++)
                 {
-                    float3 next = piece.Position(i / (float)steps);
+                    float3 next = Lifted(road, piece.Position(i / (float)steps), i / (float)steps);
                     m_Builder.AddRibbon(bucket, last, next, half, 0.5f);
                     last = next;
                 }
@@ -227,10 +273,26 @@ namespace OpenSquare.Presentation.Tools
             }
         }
 
+        /// <summary>The path as it would be built, or as drawn while it is not planned yet or cannot be.</summary>
+        IEnumerable<FreePathRoad> Shown()
+        {
+            if (m_Roads.Count > 0 && !m_Unplanned) return m_Roads;
+            var drawn = new List<FreePathRoad>(m_Pieces.Count);
+            foreach (Bezier3 piece in m_Pieces) drawn.Add(new FreePathRoad { Curve = piece });
+            return drawn;
+        }
+
+        /// <summary>A point of a piece at the height it will have: on the ground (as the ribbon lies), or on its slope.</summary>
+        static float3 Lifted(in FreePathRoad road, float3 p, float t)
+        {
+            if (road.Shape.StartLevel is float from && road.Shape.EndLevel is float to) p.y = math.lerp(from, to, t);
+            return p;
+        }
+
         static float3 At(float2 p) => new float3(p.x, 0f, p.y);
 
         // Enter Play Mode runs without a domain reload, so static state must be reset by hand.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => PresetId = RoadPresets.Footpath;
+        static void ResetStatics() => (PresetId, Over, Bridges) = (RoadPresets.Footpath, false, default);
     }
 }

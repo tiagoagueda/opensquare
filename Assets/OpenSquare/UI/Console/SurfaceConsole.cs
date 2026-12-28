@@ -23,7 +23,9 @@ namespace OpenSquare.UI
     {
         const string SurfaceUsage = "list | plaza <paving> <x> <z> ... | area <surface> <x> <z> ... | strip <surface> <width> <x> <z> ... | stamp <stamp> <x> <z> [turn] [size] | remove <number>";
         const string PaintUsage = "box <x> <z> | hatching <x> <z> ... | clear <x> <z> <x> <z> | lane <red|green|blue|yellow|none> <x> <z> | text <word> <x> <z> [size] | symbol <picture> <x> <z> [size]";
-        const string PathUsage = "<preset> <x> <z> <x> <z> ...";
+        const string PathUsage = "<preset> <x> <z> <x> <z> ... [over] [bridge <design> [<piers>]]";
+
+        const string CrossingUsage = "<x> <z> ramps|stairs|lifts [bridge <design> [<piers>]]";
 
         public static void Register()
         {
@@ -42,8 +44,14 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "path", Usage = PathUsage,
-                Help = "Builds a smooth path through map points (metres), as the free path tool does with a stroke. The preset is a path's: footpath, trail, steps.",
+                Help = "Builds a smooth path through map points (metres), as the free path tool does with a stroke. The preset is a path's: footpath, trail, steps. With 'over' it passes over every road and railway; 'bridge' chooses the design of its bridges.",
                 Run = Path,
+            });
+            ConsoleCommands.Register(new ConsoleCommand
+            {
+                Name = "crossing-bridge", Usage = CrossingUsage,
+                Help = "Builds a footbridge or cycle bridge in place of the level crossing of a path at a map point (metres), with ramps, stairs, or stairs and lifts at its ends, as the crossing's card does.",
+                Run = CrossingBridge,
             });
         }
 
@@ -132,10 +140,31 @@ namespace OpenSquare.UI
                 string.Format(CultureInfo.InvariantCulture, "{0}: {1} {2} ({3:0}, {4:0})", i.Id, i.Kind, i.Material, i.World[0].x, i.World[0].y)));
         }
 
+        static string CrossingBridge(string[] args)
+        {
+            // TRANSLATORS: Console output. {0} is how a console command is typed: its name and words, not translated
+            string usage = Translations.T("Usage: {0}", "crossing-bridge " + CrossingUsage);
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return Translations.T("No map is open.");
+            if (FunicularConsoleCommands.LineBridgeWords(ref args, out Core.Roads.Bridges.BridgeAsk bridges) is string wrong) return wrong;
+            if (args.Length != 3 || !Points(args, 0, 2, out float2[] at) || !System.Enum.TryParse(args[2], true, out Simulation.Roads.CrossingEnds ends) || !System.Enum.IsDefined(typeof(Simulation.Roads.CrossingEnds), ends)) return usage;
+            var command = new BuildCrossingBridgeCommand(new float3(at[0].x, 0f, at[0].y), ends, bridges);
+            EntityManager em = world.EntityManager;
+            Entity node = Simulation.Roads.RoadNetworkEditor.FindNode(em, command.Point, BuildCrossingBridgeCommand.Radius);
+            Simulation.Roads.CrossingBridgePlan plan = BuildCrossingBridgeCommand.Plan(em, node, ends, bridges, command.Context);
+            if (plan.Reason != null) return plan.Reason;
+            SentCommands.Send(command);
+            // TRANSLATORS: Console output: a footbridge is being built. {0} is its length with its ramps or stairs; {1} an amount of money
+            return Translations.T("Building {0} of footbridge for {1}.", DisplayUnits.Length(plan.Length), DisplayUnits.Money(BuildCrossingBridgeCommand.BillCents(em, plan, command.Context) / 100.0));
+        }
+
         static string Path(string[] args)
         {
             // TRANSLATORS: Console output. {0} is how a console command is typed: its name and words, not translated
             string usage = Translations.T("Usage: {0}", "path " + PathUsage);
+            if (FunicularConsoleCommands.LineBridgeWords(ref args, out Core.Roads.Bridges.BridgeAsk bridges) is string wrong) return wrong;   // #1765
+            bool over = args.Length > 0 && string.Equals(args[args.Length - 1], "over", System.StringComparison.OrdinalIgnoreCase);
+            if (over) System.Array.Resize(ref args, args.Length - 1);
             if (args.Length < 5 || !Points(args, 1, args.Length, out float2[] points)) return usage;
             CrossSection section = RoadPresets.Get(args[0].Contains('.') ? args[0] : "core." + args[0]);
             if (!BuildFreePathCommand.Takes(section)) return Translations.T("That is not a path.");
@@ -143,7 +172,7 @@ namespace OpenSquare.UI
             foreach (float2 p in points) FreePaths.Extend(trail, p);
             List<Bezier3> pieces = FreePaths.Fit(trail);
             if (pieces.Count == 0) return Translations.T("It is too short.");
-            SentCommands.Send(new BuildFreePathCommand(pieces.ToArray(), section));
+            SentCommands.Send(new BuildFreePathCommand(pieces.ToArray(), section, Core.GameSession.TerraformContext, over, bridges));
             // TRANSLATORS: Console output: a path is being built. {0} is a distance with its unit
             return Translations.T("Building {0} of path.", DisplayUnits.Length(FreePaths.LengthOf(pieces)));
         }

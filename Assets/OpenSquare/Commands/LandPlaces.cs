@@ -69,6 +69,8 @@ namespace OpenSquare.Commands
                     return CommandPermissions.Circle(roundabout.Point.xz, 40f);
                 case BuildRoadGridCommand grid:
                     return Corners(grid.Grid);
+                case BuildCrossingBridgeCommand crossing:
+                    return CommandPermissions.Circle(crossing.Point.xz, BuildCrossingBridgeCommand.Radius); // #1765
                 case BuildFreePathCommand path:
                     return Ends(path.Pieces); // #701
                 case PaintZoneCommand zone:

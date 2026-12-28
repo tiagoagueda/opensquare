@@ -177,6 +177,47 @@ namespace OpenSquare.Simulation.Transport
             return HeightRefusal(type, bottom, top) ?? Freight.FreightZones.BuildingRefusal(em, TowerGround(type, bottom, top)); // #1363
         }
 
+        /// <summary>
+        /// Why a lift with its foot at <paramref name="bottom"/> cannot go up to a footbridge's deck at <paramref name="deck"/> (#1765), or
+        /// null: as <see cref="Check"/>, but its landing is on the deck, not the ground, and the streets it links are the
+        /// bridge's own ends, <paramref name="stairs"/> where it is back on the ground.
+        /// </summary>
+        public static string DeckRefusal(EntityManager em, StreetLiftType type, float3 bottom, float3 deck, float3 stairs)
+        {
+            if (deck.y < bottom.y) return Translations.Mark("The two ends are nearly level: a lift needs a climb.");
+            if (StreetLifts.Check(type, V(bottom), V(deck)) is string reason) return reason;
+            if (MapSession.HasMap)
+            {
+                if (!MapSession.Current.Definition.Contains(bottom.xz)) return Translations.Mark("Outside the map.");
+                if (MapSession.Current.IsWater(bottom.xz)) return Translations.Mark("Cannot stand in the water.");
+            }
+
+            stairs.y = GroundAt(stairs);
+            if (StreetLifts.Anchor(V(bottom), new[] { V(stairs) }) < 0) return Translations.Mark("Its foot must be near a street with a sidewalk.");
+            foreach ((Entity _, StreetLift other) in Lifts(em))
+            {
+                if (math.distance(other.Bottom.xz, bottom.xz) < 10f) return Translations.Mark("Another lift stands there.");
+            }
+
+            return HeightRefusal(type, bottom, deck) ?? Freight.FreightZones.BuildingRefusal(em, TowerGround(type, bottom, deck));
+        }
+
+        /// <summary>Builds a lift up to a footbridge's deck (#1765), checked by <see cref="DeckRefusal"/>.</summary>
+        public static Entity PlaceAtDeck(EntityManager em, StreetLiftType type, float3 bottom, float3 deck, bool editor, out long costCents)
+        {
+            costCents = editor ? 0 : StreetLifts.BuildCostCents(type, deck.y - bottom.y, math.distance(bottom.xz, deck.xz));
+            return Stand(em, type, bottom, deck, costCents);
+        }
+
+        static Entity Stand(EntityManager em, StreetLiftType type, float3 bottom, float3 top, long costCents)
+        {
+            Entity e = em.CreateEntity(typeof(StreetLift));
+            PersistentIds.Assign(em, e);
+            em.SetComponentData(e, new StreetLift { Type = new FixedString64Bytes(type.Id), Bottom = bottom, Top = top, CostCents = costCents });
+            Touch();
+            return e;
+        }
+
         /// <summary>The ground of a lift's tower, facing its footbridge.</summary>
         internal static Core.Zoning.Rect2 TowerGround(StreetLiftType type, float3 bottom, float3 top)
         {
@@ -230,17 +271,7 @@ namespace OpenSquare.Simulation.Transport
 
             (float3 bottom, float3 top) = Ends(a, b);
             costCents = editor ? 0 : StreetLifts.BuildCostCents(type, top.y - bottom.y, math.distance(bottom.xz, top.xz));
-            Entity e = em.CreateEntity(typeof(StreetLift));
-            PersistentIds.Assign(em, e);
-            em.SetComponentData(e, new StreetLift
-            {
-                Type = new FixedString64Bytes(type.Id),
-                Bottom = bottom,
-                Top = top,
-                CostCents = costCents,
-            });
-            Touch();
-            return e;
+            return Stand(em, type, bottom, top, costCents);
         }
 
         /// <summary>The lift whose foot or top landing is nearest a point on the map, within <paramref name="radius"/>, or Entity.Null.</summary>

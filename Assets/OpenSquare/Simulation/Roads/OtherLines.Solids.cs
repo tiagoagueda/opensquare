@@ -37,8 +37,12 @@ namespace OpenSquare.Simulation.Roads
         // TRANSLATORS: why a road or railway cannot be built; shown by the cursor in the road tool
         public static readonly string RoadMeetsCableCarTower = Translations.Mark("A cable car's station or tower is in the way.");
 
+        // TRANSLATORS: why a road or railway cannot be built; shown by the cursor in the road tool
+        public static readonly string RoadMeetsLinePier = Translations.Mark("A pier of a monorail's or funicular's bridge is in the way.");
+
         /// <summary>What a new road is told that runs into a station, depot or tower of a line of this kind.</summary>
-        public static string RoadMeetsSolid(OtherLineKind kind) => kind == OtherLineKind.CableCar ? RoadMeetsCableCarTower : RoadMeetsMonorailStation;
+        public static string RoadMeetsSolid(OtherLineKind kind) =>
+            kind == OtherLineKind.BridgePier ? RoadMeetsLinePier : kind == OtherLineKind.CableCar ? RoadMeetsCableCarTower : RoadMeetsMonorailStation;
 
         // ------------------------------------------------------------------ what there is
 
@@ -88,7 +92,33 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            // The piers and towers of the bridges that monorails and funiculars run on (#1765).
+            foreach (Entity e in LineBridges.Lines(em))
+            {
+                List<(float, List<BridgeSpan>)> decks = LineBridges.Decks(LineBridges.Of(em, e));
+                if (decks.Count > 0) AddPiers(LineBridges.DeckPath(em, e), decks, box, solids);
+            }
+
             return solids;
+        }
+
+        /// <summary>The piers and towers of a line's bridges as planned, along the path of its deck.</summary>
+        public static List<OtherLineSolid> PiersOf(BridgePath deck, LineBridgePlan bridges)
+        {
+            var solids = new List<OtherLineSolid>();
+            if (bridges != null) AddPiers(deck, LineBridges.Decks(LineBridges.Of(bridges)), s_Everywhere, solids);
+            return solids;
+        }
+
+        static void AddPiers(BridgePath path, List<(float, List<BridgeSpan>)> decks, float4 box, List<OtherLineSolid> solids)
+        {
+            var feet = new List<SupportBox>();
+            foreach ((float half, List<BridgeSpan> spans) in decks) BridgeSupports.OfLine(path, spans, half, feet);
+            foreach (SupportBox s in feet)
+            {
+                var foot = new Rect2(new float2(s.Plan.Centre.X, s.Plan.Centre.Y), new float2(s.Plan.Axis.X, s.Plan.Axis.Y), new float2(s.Plan.HalfAcross, s.Plan.HalfAlong));
+                Add(new OtherLineSolid { Kind = OtherLineKind.BridgePier, Foot = foot, Bottom = float.MinValue, Top = s.Top }, box, solids);
+            }
         }
 
         /// <summary>A planned monorail's own stations, from support <paramref name="first"/> to <paramref name="last"/>.</summary>
@@ -104,7 +134,7 @@ namespace OpenSquare.Simulation.Roads
         {
             foreach ((Entity e, MonorailDepot depot) in MonorailDepotEditor.Depots(em))
             {
-                if (DepotType(em, depot) is MonorailType type) AddMonorail(type, MonorailDepotEditor.Built(em, e).Access, _ => false, box, parts);
+                if (DepotType(em, depot) is MonorailType type) AddMonorail(type, MonorailDepotEditor.Built(em, e).Access, _ => false, null, box, parts);
             }
         }
 

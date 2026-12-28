@@ -124,6 +124,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<NetworkLinesView>(city);   // oil pipelines, walls, canals and irrigation canals on the map (#569)
             AddIfMissing<CanalLockView>(city);   // canal locks and weirs, and the canal tool's preview of them (#842)
             AddIfMissing<MonorailView>(city);   // monorails (#199)
+            AddIfMissing<LineBridgeView>(city);   // the bridges under monorails and funiculars (#1765)
             AddIfMissing<CanalTunnelView>(city);   // the water in canal tunnels (#1679)
             AddIfMissing<ZoningTool>(city);
             AddIfMissing<AreaBulldozeTool>(city); // rectangle demolition with filters (#689)
