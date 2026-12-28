@@ -92,7 +92,7 @@ the buyer uses the goods. By rail, the economy reckons with that:
 - **With what it can spare.** What is ordered for the way comes after the usual
   stock and is bought only with cash beyond a month's wages and rent. From a
   seller in town it is at most one usual stock at a time, and a link that does not
-  go by the calendar (road, sea, air, pipelines) brings only the usual.
+  go by the calendar (sea, air, pipelines) brings only the usual.
 - **Terminals take more.** Between two drawn trains many real ones would come and go,
   so the caps of a drawn terminal count once for each day on the way and once more
   (`TerminalStock.SetTurns`), as the airports' sheds do.
@@ -114,6 +114,14 @@ to become a month:
   not drawn takes its turn at the same bays, keeps to the same delivery windows and bans, and
   is on the way as long as its own route takes at the speeds of today
   (`TrafficEconomy.Reckoned.cs`). Goods and money know no difference.
+- **Firms order the days on the way ahead**, as by rail. The carrier tells them as the
+  goods leave (`IDeliveryDays`): loading, the wait for a delivery window, the drive, the queue
+  at the buyer's bay as it is then, and unloading, of the slowest load, in whole calendar
+  days. Goods that wait for a haulier's lorry say so when it sets off. At a day an hour it is
+  0 and firms order as ever.
+
+`RoadSupplyTests` holds that a small town supplied by road alone works at a week, a month and
+a quarter an hour. `RoadDeliveryDaysBenchmarks` writes the figures.
 
 ## Goods and industries
 

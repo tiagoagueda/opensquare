@@ -133,6 +133,41 @@ namespace OpenSquare.Tests
             Assert.That(c.Mill.DeliveryDays[Coal], Is.LessThan(30), "each quick order halves what it reckons with");
         }
 
+        /// <summary>A town whose coal comes by road: its only terminal takes boxes.</summary>
+        static FreightCity ByRoad(int days)
+        {
+            FreightRoute boxes = Route(1, NearEnd, Terminal(11, new MapPoint(200, 0), 410f, Place(LoadingPlaceKind.ContainerPad)));
+            FreightCity c = City(Month, boxes, new ExternalLinkView { Id = 2, Mode = TransportMode.Road, Position = NearEnd });
+            c.Carrier.RoadDays = days;
+            return c;
+        }
+
+        [Test]
+        public void ByRoadAFirmOrdersForTheDaysOnTheWayToo()
+        {
+            FreightCity c = ByRoad(5);
+            c.Hours(72);
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.EqualTo(5));
+            long target = Usual(c) + 5 * Daily(c);
+            Assert.That(Has(c), Is.InRange(target - Usual(c) * 4 / 10, target));
+
+            // A quicker road: each order halves the days, down to what it takes now.
+            c.Carrier.RoadDays = 1;
+            c.Hours(24 * 20);
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.EqualTo(1));
+            Assert.That(Has(c), Is.LessThanOrEqualTo(Usual(c) + Daily(c)));
+        }
+
+        [Test]
+        public void WhatIsForTheWayByRoadIsBoughtWithWhatItCanSpareToo()
+        {
+            FreightCity poor = ByRoad(5);
+            PayAMonth(poor.Mill, 6_000_000_00);
+            poor.Hours(49);
+            Assert.That(poor.Mill.DeliveryDays[Coal], Is.EqualTo(5));
+            Assert.That(Has(poor), Is.InRange(1, Usual(poor)));
+        }
+
         [Test]
         public void WithNobodyToBuyFromItIsShortOfItsUsualStockAlone()
         {

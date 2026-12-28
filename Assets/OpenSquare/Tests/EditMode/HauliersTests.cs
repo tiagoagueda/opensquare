@@ -183,6 +183,31 @@ namespace OpenSquare.Tests
             Assert.That(w.TryGetShipment(shipment, out Shipment onTheWay) && onTheWay.DispatchedMs == w.NowMs, "it leaves this hour");
         }
 
+        /// <summary>Lorries that say how many days they are on the way (#1694), and are there as soon as others.</summary>
+        sealed class SlowLorries : IFreightCarrier, IDeliveryDays
+        {
+            readonly DirectFreight m_Lorries = new DirectFreight();
+            public int Days;
+            public bool RoadTakesDays => Days > 0;
+            public int DaysOnTheWay(long shipment) => Days;
+            public void Dispatch(in Shipment shipment) => m_Lorries.Dispatch(shipment);
+            public void CollectDelivered(long calendarMs, List<long> deliveredIds) => m_Lorries.CollectDelivered(calendarMs, deliveredIds);
+        }
+
+        [Test]
+        public void ABuyerLearnsTheDaysOnTheWayWhenTheLorryLeaves()
+        {
+            (EconomyWorld w, _, _, List<Firm> bakeries) = Town(new[] { 0, 500, 0 }, 60_000, 1);
+            w.Services.Freight = new SlowLorries { Days = 3 };
+            Firm bakery = bakeries[0];
+            bakery.DeliveryDays[Grain] = 2;
+            for (int h = 0; h < 48 && w.ShipmentsWaitingForVehicles == 0; h++) RunHours(w, 1);
+            Assert.That(w.ShipmentsWaitingForVehicles, Is.GreaterThan(0));
+            Assert.That(bakery.DeliveryDays[Grain], Is.EqualTo(2), "nothing learnt yet, and nothing forgotten");
+            for (int h = 0; h < 24 && w.ShipmentsWaitingForVehicles > 0; h++) RunHours(w, 1);
+            Assert.That(bakery.DeliveryDays[Grain], Is.EqualTo(3));
+        }
+
         [Test]
         public void HauliersAreSavedAndTheGameGoesOnTheSame()
         {

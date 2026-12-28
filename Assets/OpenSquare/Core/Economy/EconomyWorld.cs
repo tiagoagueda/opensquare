@@ -519,10 +519,26 @@ namespace OpenSquare.Core.Economy
             };
             if (toFirm >= 0) m_InTransit.Add(s.Id, s);
             else m_Leaving.Add(s.Id, s);
-            if (mode == TransportMode.Road && payer != null && ArrangeHaulage(s, payer, freightPaid, out long pickupMs) && WaitForVehicles(s, pickupMs)) return s.Id;
+            if (mode == TransportMode.Road && payer != null && ArrangeHaulage(s, payer, freightPaid, out long pickupMs) && WaitForVehicles(s, pickupMs))
+            {
+                // How long it takes is known when it leaves: until then the buyer reckons with the days it did.
+                if (toFirm >= 0 && RoadTakesDays) m_OrderDays = Math.Max(m_OrderDays, m_Firms[toFirm].DeliveryDays[good]);
+                return s.Id;
+            }
+
             Services.Freight.Dispatch(s);
+            m_OrderDays = Math.Max(m_OrderDays, DaysByRoad(s));
             return s.Id;
         }
+
+        /// <summary>Whether goods by road are days on the way (<see cref="IDeliveryDays"/>, #1694).</summary>
+        bool RoadTakesDays => Services.Freight is IDeliveryDays d && d.RoadTakesDays;
+
+        /// <summary>The days a shipment by road just dispatched to a firm is on the way; -1 for any other.</summary>
+        int DaysByRoad(in Shipment s) => s.ToFirm >= 0 && s.Mode == TransportMode.Road && RoadTakesDays ? ((IDeliveryDays)Services.Freight).DaysOnTheWay(s.Id) : -1;
+
+        /// <summary>Whether firms order ahead by a link (#1694): its goods are days on the way, by a terminal's trains or by road.</summary>
+        bool OrdersAhead(ExternalLink l) => ByTerminal(l) || (l.View.Mode == TransportMode.Road && RoadTakesDays);
 
         readonly List<Freight.TerminalBooking> m_Bookings = new List<Freight.TerminalBooking>();
 
@@ -1165,10 +1181,10 @@ namespace OpenSquare.Core.Economy
                 qty = Math.Min(qty, affordable);
                 if (qty > sure)
                 {
-                    if (sure <= 0 && bestLink != null && !ByTerminal(bestLink)) break;
+                    if (sure <= 0 && bestLink != null && !OrdersAhead(bestLink)) break;
                     long spare = buyer.Cash - KeptCash(buyer), ahead = spare > 0 ? EconomyMath.Affordable(spare, bestCost) : 0;
                     if (bestFirm != null) ahead = Math.Min(ahead, usual);
-                    qty = bestLink != null && !ByTerminal(bestLink) ? sure : Math.Min(qty, Math.Max(sure, ahead));
+                    qty = bestLink != null && !OrdersAhead(bestLink) ? sure : Math.Min(qty, Math.Max(sure, ahead));
                 }
 
                 if (bestFirm != null)
@@ -1242,7 +1258,7 @@ namespace OpenSquare.Core.Economy
                     ShipByLink(good, qty, buyer, bestLink, Freight.FreightDirection.Import, freightCost);
                 }
 
-                m_OrderDays = Math.Max(m_OrderDays, 0); // by a link that knows better, ShipByLink has said so
+                m_OrderDays = Math.Max(m_OrderDays, 0); // by a way that knows better, Ship or ShipByLink has said so
                 need -= qty;
                 sure = Math.Max(0, sure - qty);
                 if (buyer.Cash <= 0) break;

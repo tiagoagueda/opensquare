@@ -94,7 +94,7 @@ namespace OpenSquare.Simulation.Traffic
     /// railway with no freight service, or sea, air and pipelines) arrive
     /// after an estimate. Times run on the movement clock, like the vehicles.
     /// </summary>
-    public sealed partial class TrafficFreightCarrier : IFreightCarrier
+    public sealed partial class TrafficFreightCarrier : IFreightCarrier, IDeliveryDays
     {
         /// <summary>Furthest a firm may be from the road it ships from, in metres.</summary>
         public const float MaxAccessMetres = 2000f;
@@ -651,7 +651,9 @@ namespace OpenSquare.Simulation.Traffic
                             CountDepartWait(windowWait);
                             Sampling.Count(load.Vehicle, 0);
                             Stats.Reckoned++;
-                            AddReckoned(new ReckonedLoad { Tick = depart + (ulong)math.ceil(seconds * SimConstants.TicksPerSecond), Sequence = m_Sequence++, Shipment = shipment.Id, Load = load,
+                            ulong there = depart + (ulong)math.ceil(seconds * SimConstants.TicksPerSecond);
+                            NoteWay(shipment, load, cargo, there - now);
+                            AddReckoned(new ReckonedLoad { Tick = there, Sequence = m_Sequence++, Shipment = shipment.Id, Load = load,
                                 Cargo = cargo, ToFirm = shipment.ToFirm, LinkId = shipment.LinkId, To = shipment.To });
                             sent++;
                             continue;
@@ -666,6 +668,7 @@ namespace OpenSquare.Simulation.Traffic
 
                         CountDepartWait(windowWait);
                         Sampling.Count(load.Vehicle, standsFor);
+                        NoteWay(shipment, load, cargo, depart - now + (ulong)math.ceil(m_Bound.DrivingSeconds(agent) * SimConstants.TicksPerSecond));
                         sent++;
                         m_InTransit[agent] = new Vehicle { Shipment = shipment.Id, Load = load, Cargo = cargo, ToFirm = shipment.ToFirm, LinkId = shipment.LinkId, To = shipment.To,
                             Good = GoodOf(shipment.Good)?.Id ?? string.Empty, Origin = shipment.From, LoadFrom = loaded - handling, LoadTo = loaded };
@@ -702,7 +705,9 @@ namespace OpenSquare.Simulation.Traffic
                 seconds += Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId), RoadPace) + Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId), RoadPace);
             }
 
-            m_Arrivals.Add((now + (ulong)math.ceil(seconds * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
+            ulong ticks = (ulong)math.ceil(seconds * SimConstants.TicksPerSecond);
+            if (shipment.Mode == TransportMode.Road) NoteWay(shipment.Id, ticks);
+            m_Arrivals.Add((now + ticks, m_Sequence++, shipment.Id));
         }
 
         // ---------------------------------------------------------------- freight trains (#207)
