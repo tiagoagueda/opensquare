@@ -1037,7 +1037,7 @@ namespace OpenSquare.Simulation.Transport
             var locator = new LaneLocator(sim.Network);
             Line line = Build(locator, input);
             OpenOtherTracks(sim, input, line, locator);
-            if (LegsRun(sim, line, out int from, out int to) == AllLegs(line)) return true;
+            if (LegsRun(sim, input, line, out int from, out int to) == AllLegs(line)) return true;
             List<long> keys = line.Def.RoundStops();
             fromKey = from < 0 ? input.Depot.key : keys[from];
             toKey = to < 0 ? input.Depot.key : keys[to];
@@ -1048,29 +1048,34 @@ namespace OpenSquare.Simulation.Transport
         static int AllLegs(Line line) => 2 * line.Round.Count + 2;
 
         /// <summary>How many legs a line's vehicles run before the first that is cut (<see cref="Reachable"/>), whose ends are places of the round, -1 for the depot; <see cref="AllLegs"/> when none is.</summary>
-        static int LegsRun(TrafficSim sim, Line line, out int cutFrom, out int cutTo)
+        static int LegsRun(TrafficSim sim, BusLineInput input, Line line, out int cutFrom, out int cutTo)
         {
             cutFrom = cutTo = -1;
             int n = line.Round.Count;
 
+            // Whether this leg itself has a way: where vehicles come in at a stop from elsewhere (the first one, from the depot) says nothing of it (#1764).
             bool Leg(Point from, IEnumerable<(int lane, float along)> starts, Point to, HashSet<(int, float)> arrivals)
             {
+                bool runs = false;
                 foreach ((int lane, float along) s in starts)
                 {
                     foreach ((int lane, float along) q in to.Candidates)
                     {
-                        if (arrivals.Contains(q)) continue;
-                        if (Routes(sim, line, s.lane, s.along, q.lane, q.along)) arrivals.Add(q);
+                        if (runs && arrivals.Contains(q)) continue;
+                        if (!Routes(sim, line, s.lane, s.along, q.lane, q.along)) continue;
+                        arrivals.Add(q);
+                        runs = true;
                     }
                 }
 
                 // A coach crosses where there is no road by a car shuttle that takes coaches (#1197, BusService.Shuttles.cs).
-                if (arrivals.Count == 0 && line.Mode == TransitMode.Coach && CoachBridge != null && CoachBridge(from.Position, to.Position))
+                if (!runs && line.Mode == TransitMode.Coach && CoachBridge != null && CoachBridge(from.Position, to.Position))
                 {
                     foreach ((int lane, float along) q in to.Candidates) arrivals.Add(q);
+                    runs = arrivals.Count > 0;
                 }
 
-                return arrivals.Count > 0;
+                return runs;
             }
 
             IEnumerable<(int, float)> StartsAt(Point p, int index, HashSet<(int, float)> arrived, bool stuck) =>
@@ -1089,6 +1094,8 @@ namespace OpenSquare.Simulation.Transport
             for (int step = 0; step < 2 * n; step++)
             {
                 int i = step % n, j = (i + 1) % n;
+                if (i == j) continue; // one stop only: it is there
+                if (j == 0 && input.Stands != null) continue; // back to a terminal's tracks, not to its stop (#1760): StandsOf asks for the way
                 bool any = Leg(line.Round[i], arrivals[i], line.Round[j], arrivals[j]) ||
                            (ReverseHere(line, i) && Leg(line.Round[i], StartsAt(line.Round[i], i, arrivals[i], true), line.Round[j], arrivals[j]));
                 if (!any)
