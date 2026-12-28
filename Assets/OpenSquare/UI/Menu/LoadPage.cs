@@ -51,7 +51,8 @@ namespace OpenSquare.UI
     {
         public const string SaveExtension = ".ossave";
 
-        public static string SavesFolder => System.IO.Path.Combine(Application.persistentDataPath, "Saves");
+        /// <summary>Where saved games are: the player's Saves folder, or the one <c>-ossavesfolder</c> names.</summary>
+        public static string SavesFolder => Core.Saving.SavesFolder.Active ?? System.IO.Path.Combine(Application.persistentDataPath, "Saves");
 
         /// <summary>Saved games, newest first.</summary>
         public static System.Func<List<GameEntry>> ListSaves = () => new List<GameEntry>();

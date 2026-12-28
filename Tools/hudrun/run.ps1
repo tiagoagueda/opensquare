@@ -10,7 +10,9 @@
 # output folder (default Logs\hudrun). Exit code: the player's (0 when every
 # step was ok, 1 when some were not, 2 when the script could not be read).
 # A player still running after -Minutes (default 120: a normal game's half
-# year of waiting takes over an hour) is stopped.
+# year of waiting takes over an hour) is stopped. -Saves <folder> keeps the
+# run's saved games in that folder instead of the player's own (-NoSave
+# writes none).
 param(
     [Parameter(Mandatory = $true, Position = 0)][string]$Script,
     [Parameter(Position = 1)][string]$Out,
@@ -22,6 +24,7 @@ param(
     [switch]$Offscreen,
     [switch]$NoSave,
     [switch]$TickLog,
+    [string]$Saves,
     [string]$Page = 'new',
     [string]$Tab = 'generated'
 )
@@ -49,7 +52,7 @@ $windowArgs = @(if ($Offscreen) { '-batchmode', '-force-d3d11', '-osshotwidth', 
     else { @(if ($Borderless) { '-popupwindow' }) + @('-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height") })
 $p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList ($windowArgs + @(
     '-logFile', ('"' + (Join-Path $Out 'player.log') + '"'),
-    '-osfreshsettings') + @(if ($NoSave) { '-osnoautosave' }) + @(if ($TickLog) { '-osticklog' }) + @('-osuipage', $Page, '-osuitab', $Tab,
+    '-osfreshsettings') + @(if ($NoSave) { '-osnoautosave' }) + @(if ($TickLog) { '-osticklog' }) + @(if ($Saves) { '-ossavesfolder', ('"' + $Saves + '"') }) + @('-osuipage', $Page, '-osuitab', $Tab,
     '-osuiscript', ('"' + (Join-Path $Out $name) + '"')))
 if (-not $p.WaitForExit($Minutes * 60000)) { $p.Kill(); Write-Host "Timed out after $Minutes minutes." }
 if (Test-Path $report) { Get-Content $report } else { Write-Host "No report: see $(Join-Path $Out 'player.log')" }

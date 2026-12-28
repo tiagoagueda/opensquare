@@ -14,8 +14,8 @@ namespace OpenSquare.Core.Saving
         /// <summary>The launch switch.</summary>
         public const string Flag = "-osnoautosave";
 
-        /// <summary>Whether a launch with these arguments writes no saves.</summary>
-        public static bool Asked(string[] args) => args != null && Array.IndexOf(args, Flag) >= 0;
+        /// <summary>Whether a launch with these arguments writes no saves; also where <see cref="SavesFolder"/>'s switch names no folder.</summary>
+        public static bool Asked(string[] args) => (args != null && Array.IndexOf(args, Flag) >= 0) || SavesFolder.Unnamed(args);
 
         static bool? s_Cached;
 
