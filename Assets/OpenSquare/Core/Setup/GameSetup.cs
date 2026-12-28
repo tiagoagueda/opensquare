@@ -211,6 +211,15 @@ namespace OpenSquare.Core.Setup
             realisticDays <= 0 ? 0 : (int)Math.Max(1L, ((long)realisticDays * Permille(speed) + 999) / 1000);
 
         /// <summary>
+        /// The days works ordered now take in this game: their realistic days at the game's construction speed
+        /// (<see cref="Days"/>), none (done at once) with the instant-construction cheat. For works that are priced
+        /// and shown before they are ordered, such as those on a standing tunnel's sidewalks and utility lines
+        /// (#1744, #1745).
+        /// </summary>
+        public static int NowDays(int realisticDays) =>
+            GameSetup.Current.Has(Cheats.InstantConstruction) ? 0 : Days(realisticDays, GameSetup.Current.ConstructionSpeed);
+
+        /// <summary>
         /// The calendar day something ordered on day <paramref name="today"/> opens, after its realistic build days at the
         /// game's speed; <see cref="long.MinValue"/>, open at once, for the scenario editor, with the instant-construction
         /// cheat and before the clock runs (<paramref name="today"/> is then <see cref="long.MinValue"/>).

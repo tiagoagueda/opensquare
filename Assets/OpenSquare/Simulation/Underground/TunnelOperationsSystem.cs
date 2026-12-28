@@ -104,6 +104,8 @@ namespace OpenSquare.Simulation.Underground
             CompleteDependency();
             TunnelOperationsSession.FollowMap();
             Reopen(EntityManager, clock.CalendarMs);
+            // Utility lines whose works ended join their networks (#1745, TunnelOperationsSystem.Lines.cs); with the instant-construction cheat all are done.
+            FinishLines(EntityManager, GameSetup.Current.Has(Cheats.InstantConstruction) ? long.MaxValue : clock.CalendarMs);
             if (TunnelOperationsSession.CheckOldEntrances)
             {
                 TunnelOperationsSession.CheckOldEntrances = false;
@@ -229,7 +231,7 @@ namespace OpenSquare.Simulation.Underground
                     }
                 }
 
-                tunnel.Twin |= tunnel.Built.Layout == TunnelLayout.TwinBore;
+                tunnel.Twin |= tunnel.Built.Layout == TunnelLayout.TwinBore || tunnel.Built.Dug.Bores >= 2;   // or dug as two, whatever runs in them now (#1758)
                 if (!tunnel.Road && tunnel.Segments.Count > 0)
                 {
                     tunnel.At = em.GetComponentData<RoadSegment>(tunnel.Segments[0]).Curve.Position(0.5f);
@@ -505,14 +507,17 @@ namespace OpenSquare.Simulation.Underground
         /// Closes a tunnel for maintenance works of <paramref name="days"/>, all of it or (with
         /// <paramref name="phased"/>) half its lanes at a time. Whether it is now under works (false
         /// when works take no time: the instant-construction cheat, no calendar). The caller
-        /// commits the road network (<see cref="RoadNetworkEditor.Touch"/>).
+        /// commits the road network (<see cref="RoadNetworkEditor.Touch"/>). With two different minutes
+        /// of the day they are night works (#1745): closed from the one up to the other only
+        /// (<see cref="RoadWorksSystem.Start"/>).
         /// </summary>
-        public static bool CloseForWorks(EntityManager em, Tunnel t, int days, bool phased, RoadWorksKind kind = RoadWorksKind.TunnelMaintenance)
+        public static bool CloseForWorks(EntityManager em, Tunnel t, int days, bool phased, RoadWorksKind kind = RoadWorksKind.TunnelMaintenance,
+            int nightFrom = 0, int nightTo = 0)
         {
             bool any = false;
             foreach (Entity e in t.Segments)
             {
-                any |= RoadWorksSystem.Start(em, e, kind, days, phased, TerraformContext.Game);
+                any |= RoadWorksSystem.Start(em, e, kind, days, phased, TerraformContext.Game, nightFrom, nightTo);
             }
 
             return any;

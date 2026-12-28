@@ -46,6 +46,75 @@ namespace OpenSquare.Core.Roads.Lanes
             LaneType.Shoulder,
         };
 
+        /// <summary>
+        /// The types a strip of a separate path can be made or added as (#1759): a cycle track, footpath, shared
+        /// path or trail (a cross-section of class <see cref="RoadClass.Footway"/>) is for walking and cycling, with
+        /// trees and buffers between. A path becomes a street by upgrading it with the road tool, which gives it
+        /// the street's class, price, upkeep and priority.
+        /// </summary>
+        public static readonly LaneType[] PathPalette = { LaneType.Biking, LaneType.Sidewalk, LaneType.Planting, LaneType.Buffer };
+
+        /// <summary>Whether a cross-section is a separate path's: its strips are the path's only (#1759).</summary>
+        public static bool IsPath(CrossSection section) => section != null && section.Class == RoadClass.Footway;
+
+        /// <summary>Whether a strip of this type has no place on a separate path: lanes and track for vehicles, parking, turn lanes, medians and shoulders.</summary>
+        public static bool NotOnPaths(LaneType type) =>
+            type == LaneType.Driving || type == LaneType.Bus || type == LaneType.Parking || type == LaneType.LightRail || type == LaneType.Rail
+            || type == LaneType.SharedLeftTurn || type == LaneType.Median || type == LaneType.Shoulder;
+
+        /// <summary>
+        /// The types the editor shows for a strip of this cross-section, in its order: a path's own on a path
+        /// (<see cref="PathPalette"/>), with whatever else it has already (a tram track through a pedestrian street
+        /// stays what it is), else <see cref="Palette"/>.
+        /// </summary>
+        public static IReadOnlyList<LaneType> PaletteFor(CrossSection section)
+        {
+            if (!IsPath(section)) return Palette;
+            var types = new List<LaneType>(PathPalette);
+            foreach (LaneType type in Palette)
+            {
+                if (!types.Contains(type) && section.Has(type)) types.Add(type);
+            }
+
+            return types;
+        }
+
+        /// <summary>Whether the editor offers the type for a new strip of this cross-section: on a path only a path's strips.</summary>
+        public static bool OfferedOn(CrossSection section, LaneType type) => IsPath(section) ? System.Array.IndexOf(PathPalette, type) >= 0 : Offered(type);
+
+        /// <summary>
+        /// Why a built road cannot be given these strips, in English for the UI to translate, or null: a separate
+        /// path (<see cref="IsPath"/>) gets no strip for vehicles, parking, turning, a median or a shoulder that it
+        /// did not have (#1759). What it has already it keeps: no more of them.
+        /// </summary>
+        public static string PathRefusal(CrossSection old, CrossSection becomes)
+        {
+            if (!IsPath(becomes)) return null;
+            foreach (LaneType type in System.Enum.GetValues(typeof(LaneType)))
+            {
+                if (!NotOnPaths(type)) continue;
+                if (Count(becomes, type) > Count(old, type))
+                {
+                    // TRANSLATORS: Why a strip for cars, buses, trams or parking cannot be added to a footpath or cycle track in the lane editor. The upgrade tool (road tool) turns a path into a street
+                    return Translations.Mark("A path is for walking and cycling. To make it a street, upgrade it with the road tool.");
+                }
+            }
+
+            return null;
+        }
+
+        static int Count(CrossSection section, LaneType type)
+        {
+            int count = 0;
+            if (section?.Lanes == null) return 0;
+            foreach (LaneSpec lane in section.Lanes)
+            {
+                if (lane.Type == type) count++;
+            }
+
+            return count;
+        }
+
         /// <summary>Turn markings offered on a lane, left to right as painted.</summary>
         public static readonly TurnMask[] Turns =
         {

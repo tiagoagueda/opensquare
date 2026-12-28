@@ -514,12 +514,12 @@ namespace OpenSquare.Simulation.Roads
         /// a tunnel runs into the pier's foundation instead, or passes below it (#1686).
         /// </summary>
         static bool PierBlocks(EntityManager em, Entity segment, float tOnSegment, float tOnRoad, float3 point,
-            float startHeight, float endHeight, RoadVerticalMode mode, CrossSection section)
+            float startHeight, float endHeight, RoadVerticalMode mode, CrossSection section, in Core.Underground.TunnelWish wish)
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
             float mine = mode == RoadVerticalMode.FollowTerrain ? ground : math.lerp(startHeight, endHeight, tOnRoad);
-            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section)) return false;
+            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish))) return false;   // in a tunnel as the plan has it (#1757)
             return existing.Curve.Position(tOnSegment).y > mine && PierInTheWay(em, segment, tOnSegment, section.HalfWidth);
         }
 

@@ -441,6 +441,14 @@ namespace OpenSquare.Simulation.Roads
             RoadPlan plan = Plan(em, curve, section, mode, context, estimate: true, dig, layout, shape);
             section ??= DefaultCrossSection();
             plan.StateRoad = RoadCosts.IsState(section);
+            // The lines its tunnels are to carry need room in the bores, and some may not lie beside the traffic (#1745).
+            if (plan.Valid && OpenSquare.Simulation.Underground.TunnelOperationsSystem.LinesRefusal(plan, section) is string lines)
+            {
+                plan.Tunnel.Problem = lines;
+                plan.Tunnel.Deeper = float.NaN;
+                plan.Issue = RoadPlan.Problem.Tunnel;
+            }
+
             if (plan.Valid && context != TerraformContext.ScenarioEditor)
             {
                 Bezier3 flat = curve;
@@ -660,7 +668,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 (float startY, float endY) = UnderpassEnds(plan, crossing.tOnRoad, start.y, end.y);
                 switch (DecideCrossing(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                            startY, endY, section, mode, out float height))
+                            startY, endY, section, mode, shape.Tunnel, out float height))
                 {
                     case CrossingKind.Junction when KeepsApart(em, section, crossing.segment, plan):
                         plan.Issue = RoadPlan.Problem.SystemsApart;
@@ -681,7 +689,7 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
                         if (plan.Valid && PierBlocks(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                                startY, endY, mode, section))
+                                startY, endY, mode, section, shape.Tunnel))
                         {
                             plan.Issue = RoadPlan.Problem.Pier;
                         }
@@ -750,7 +758,8 @@ namespace OpenSquare.Simulation.Roads
                 var bends = new List<(float t, float height)>();
                 for (int i = 1; i < stops.Count; i++)
                 {
-                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.MaxGrade, bends, dig, shape.Tunnel.Form);
+                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.MaxGrade, bends, dig, shape.Tunnel.Form,
+                        UndergroundTunnels.OverheadOf(section, shape.Tunnel)); // #1757: a bore dug for its overhead line
                 }
 
                 foreach ((float t, float height) bend in bends)
@@ -774,7 +783,7 @@ namespace OpenSquare.Simulation.Roads
 
                 Bezier3 piece = curve.Sub(stops[i - 1].t, stops[i].t);
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
-                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section, dig, shape.Tunnel.Form) : new bool[profile.Length];
+                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section, dig, shape.Tunnel.Form, UndergroundTunnels.OverheadOf(section, shape.Tunnel)) : new bool[profile.Length];
                 bool[] structure = map != null && Bridged(mode)
                     ? PlanBridges(em, map, piece, profile, section, plan, tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
                     : new bool[profile.Length];
@@ -1016,7 +1025,7 @@ namespace OpenSquare.Simulation.Roads
         /// crossing too close to pass and too far apart to join, is refused.
         /// </summary>
         static CrossingKind DecideCrossing(EntityManager em, Entity segment, float tOnSegment, float tOnRoad, float3 point,
-            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, out float height)
+            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, in TunnelWish wish, out float height)
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
@@ -1033,7 +1042,9 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Tunnels pass under what is above them, and roads pass over tunnels, with the tunnel's roof between.
-            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section)
+            // In a tunnel as the plan has it: from the depth of the bores asked for (their form, and the design a
+            // railway's overhead line is fixed with, #1757). Shallower, the new road is in an open cutting there.
+            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish))
                 && -over >= UndergroundTunnels.PassesUnder(section))
             {
                 return CrossingKind.Separate;
@@ -1398,7 +1409,7 @@ namespace OpenSquare.Simulation.Roads
                 (float startY, float endY) = UnderpassEnds(checkedPlan, crossing.tOnRoad, startHeight, endHeight);
                 if (crossed != Entity.Null &&
                     DecideCrossing(em, crossed, tCrossed, crossing.tOnRoad, crossing.point,
-                        startY, endY, section, mode, out _) == CrossingKind.Separate)
+                        startY, endY, section, mode, shape.Tunnel, out _) == CrossingKind.Separate)
                 {
                     continue;
                 }
@@ -1506,6 +1517,9 @@ namespace OpenSquare.Simulation.Roads
                         Form = s.Run.Form,
                         Mooring = s.Run.Mooring,
                         Fittings = s.Run.Fittings,
+                        Sidewalks = s.Run.Sidewalks, // #1744
+                        Overhead = s.Run.Overhead, // #1757
+                        OverheadBore = s.Run.Overhead,
                         EquipmentCents = (long)math.round((s.Run.EquipmentCost - s.Run.PortalsCost) * 100.0),
                         PortalsCents = (long)math.round(s.Run.PortalsCost * 100.0),
                     };
@@ -1562,7 +1576,10 @@ namespace OpenSquare.Simulation.Roads
         /// As <see cref="SetCrossSection(EntityManager, Entity, CrossSection, TerraformContext, out TerraformResult)"/>;
         /// a wider viaduct also costs the extra deck, in <paramref name="structures"/>. The works
         /// keep half the road open at a time, or with <paramref name="closeRoad"/> close it all and
-        /// are done sooner (issue #730).
+        /// are done sooner (issue #730). In a tunnel that stands the lanes must fit its bores or be
+        /// tunnel works (#1758, <see cref="Underground.TunnelOperationsSystem.PlanLanes"/>): what no works can
+        /// make is refused here, for every caller; the works close the tunnel, and its figures follow the lanes.
+        /// The caller pays the works (<see cref="Underground.TunnelLanePlan.Cents"/>).
         /// </summary>
         public static bool SetCrossSection(EntityManager em, Entity segment, CrossSection section, TerraformContext context,
             out TerraformResult grading, out RoadGrading.StructureResult structures, bool closeRoad = false)
@@ -1595,8 +1612,22 @@ namespace OpenSquare.Simulation.Roads
                 return false;
             }
 
+            // A separate path gets no strips for vehicles (#1759): it is upgraded to a street, which gives it the street's class.
+            if (LaneStripChoices.PathRefusal(old, section) != null)
+            {
+                return false;
+            }
+
+            // In a tunnel: lanes its bores hold, or tunnel works, or not at all (#1758).
+            bool paint = RoadPaintEdits.OnlyPaintDiffers(old, section);
+            Underground.TunnelLanePlan tunnel = paint ? default : Underground.TunnelOperationsSystem.PlanLanes(em, segment, old, section, context);
+            if (tunnel.Problem != null)
+            {
+                return false;
+            }
+
             SegmentCrossSection.Write(em, segment, section);
-            if (RoadPaintEdits.OnlyPaintDiffers(old, section))
+            if (paint)
             {
                 Repaint(em, segment); // #1406: no ground to move, nothing to dig up, no lanes to make again
                 return true;
@@ -1607,9 +1638,12 @@ namespace OpenSquare.Simulation.Roads
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
 
+            // The tunnel's figures follow its lanes; tunnel works close it, the road's own rebuild being part of them.
+            bool closed = Underground.TunnelOperationsSystem.ApplyLanes(em, segment, tunnel, context);
+
             // Rebuilding the strips takes roadworks (#152), half the road at a time so the rest stays open unless it is closed.
             float reworked = RoadWorksSystem.ReworkedWidth(old, section);
-            if (reworked > 0f && context == TerraformContext.Game)
+            if (!closed && reworked > 0f && context == TerraformContext.Game)
             {
                 bool phased = !closeRoad && section.Lanes.Count >= 2;
                 int days = RoadWorksRules.Current.RebuildDays(section.Class, data.Length, reworked, phased);

@@ -9,6 +9,9 @@ namespace OpenSquare.Core.Underground
     {
         public float Offset, Width;
         public int Way;
+
+        /// <summary>A sidewalk kept in a road's tunnel (#1744): the bore goes round it too, and it is the walkway of its side.</summary>
+        public bool Walk;
     }
 
     /// <summary>One bore of a tunnel as it is drawn: where its middle is, its outline, its lining and a second deck.</summary>
@@ -96,7 +99,34 @@ namespace OpenSquare.Core.Underground
                 bores.Add(new DrawnBore { Offset = float.IsNaN(at) ? outer + 1f + s.ServiceOuter * 0.5f : at, Outline = service, Lining = lining, Service = true });
             }
 
+            NoWalkwayOverSidewalks(bores, ways);
             return bores;
+        }
+
+        /// <summary>Width of the raised walkway drawn along a wall, metres.</summary>
+        public const float Walkway = 0.7f;
+
+        /// <summary>
+        /// A sidewalk kept in the tunnel (#1744) is the walkway of its side: no raised walkway is drawn along the wall
+        /// of a bore on the side it has a sidewalk.
+        /// </summary>
+        static void NoWalkwayOverSidewalks(List<DrawnBore> bores, IReadOnlyList<RunningWay> ways)
+        {
+            for (int i = 0; i < bores.Count; i++)
+            {
+                DrawnBore d = bores[i];
+                if (d.Service || (!d.WalkwayLeft && !d.WalkwayRight)) continue;
+                float from = d.Offset - d.Outline.HalfWidth, to = d.Offset + d.Outline.HalfWidth;
+                foreach (RunningWay w in ways)
+                {
+                    float a = w.Offset - w.Width * 0.5f, b = w.Offset + w.Width * 0.5f;
+                    if (!w.Walk || b <= from || a >= to) continue;
+                    if (w.Offset < d.Offset) d.WalkwayLeft = false;
+                    else d.WalkwayRight = false;
+                }
+
+                bores[i] = d;
+            }
         }
 
         /// <summary>One bore round everything that runs in it, never narrower than the section has it.</summary>
@@ -114,7 +144,7 @@ namespace OpenSquare.Core.Underground
             return new DrawnBore
             {
                 Offset = at, Outline = half > own.HalfWidth ? new BoreOutline(half, own.Floor, own.Roof, Math.Min(own.RoofRise, half * 0.4f)) : own,
-                WalkwayLeft = left - (at - half) > 0.7f, WalkwayRight = at + half - right > 0.7f,
+                WalkwayLeft = left - (at - half) > Walkway, WalkwayRight = at + half - right > Walkway,
             };
         }
 

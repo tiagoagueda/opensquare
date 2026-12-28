@@ -118,6 +118,20 @@ namespace OpenSquare.Core.Underground
         /// <summary>The directions are kept apart: a median, or two lanes and more each way.</summary>
         public bool Divided;
 
+        /// <summary>
+        /// The road's sidewalks kept in the tunnel (#1744), metres wide on each side with the strips between them
+        /// and the lanes (<see cref="TunnelCarried.Left"/>); 0 for none. Each takes the place of the walkway on its
+        /// side where it is wider; twin bores have the one of their side.
+        /// </summary>
+        public float WalkLeft, WalkRight;
+
+        /// <summary>
+        /// Metres across all the tunnel carries between its outermost strips for vehicles and bicycles (#1744,
+        /// <see cref="TunnelStrips"/>): in one bore, and in each of twin bores or on each deck. 0, or less than the
+        /// lanes: the lanes alone.
+        /// </summary>
+        public float Carried, CarriedEachWay;
+
         public int LanesEachWay => OneWay ? Lanes : Math.Max(1, (Lanes + 1) / 2);
     }
 
@@ -312,10 +326,17 @@ namespace OpenSquare.Core.Underground
 
             int perBore = twin ? road.LanesEachWay : Math.Max(1, road.Lanes);
             float lane = road.LaneWidth > 0f ? road.LaneWidth : 3.5f;
-            float carriageway = perBore * lane + 2f * rules.RoadEdgeStrip;
+            // Every strip the bore carries counts (#1744): a median, parking or a cycle lane as much as the traffic lanes.
+            float carriageway = Math.Max(perBore * lane, twin ? road.CarriedEachWay : road.Carried) + 2f * rules.RoadEdgeStrip;
             float height = road.Clearance + rules.EquipmentSpace + (road.JetFans ? rules.JetFanSpace : 0f);
-            float half = carriageway * 0.5f;
-            float walk = half + rules.WalkwayWidth;
+            // A kept sidewalk (#1744) is the walkway of its side, as wide as the road has it; a bore of a pair has the
+            // one of its outer side, and both bores are alike, so the wider one counts.
+            float left = twin ? rules.WalkwayWidth : Math.Max(rules.WalkwayWidth, road.WalkLeft);
+            float right = Math.Max(rules.WalkwayWidth, twin ? Math.Max(road.WalkLeft, road.WalkRight) : road.WalkRight);
+            float least = Math.Min(left, right), most = Math.Max(left, right);
+            // The bore's middle is the middle of all it holds: the carriageway lies off it by half of what one side has more.
+            float half = carriageway * 0.5f + (most - least) * 0.5f;
+            float walk = half + least;
             var points = new List<(float x, float y)>
             {
                 (half, height),
@@ -339,7 +360,7 @@ namespace OpenSquare.Core.Underground
             rules ??= TunnelRules.Current;
             int perDeck = road.LanesEachWay;
             float lane = road.LaneWidth > 0f ? road.LaneWidth : 3.5f;
-            float half = perDeck * lane * 0.5f + rules.RoadEdgeStrip;
+            float half = Math.Max(perDeck * lane, road.CarriedEachWay) * 0.5f + rules.RoadEdgeStrip;
             float walk = half + rules.WalkwayWidth;
             float clear = rules.DoubleDeckClearance + DeckEquipment;
             float rise = clear + DeckSlabThickness;
@@ -422,10 +443,13 @@ namespace OpenSquare.Core.Underground
         /// <summary>
         /// The bores of a rail tunnel for a kind of line, its tracks (1 or 2),
         /// electrification and gauge, dug with a method's shape. Twin bores
-        /// carry one track each.
+        /// carry one track each. Under an overhead line the bore is as tall as
+        /// the design fixed to its roof needs at the line's voltage (#1757,
+        /// <see cref="TunnelOverheads.ClearHeight"/>); without a design, as
+        /// tunnels were dug before there was the choice.
         /// </summary>
         public static TunnelSection Rail(RailKind kind, int tracks, Electrification electrification, int gaugeMm, TunnelShape shape, TunnelLayout layout,
-            float length, DigClass ground, RailRules railRules = null, TunnelRules rules = null)
+            float length, DigClass ground, RailRules railRules = null, TunnelRules rules = null, TunnelOverhead overhead = TunnelOverhead.Unchosen, int volts = 0)
         {
             rules ??= TunnelRules.Current;
             railRules ??= RailRules.Current;
@@ -435,17 +459,20 @@ namespace OpenSquare.Core.Underground
             int perBore = twin ? 1 : tracks;
 
             float width = TrainWidth(gaugeMm > 0 ? gaugeMm : k.GaugeMm);
-            float height = electrification == Electrification.Overhead
-                ? Math.Max(k.Clearance, k.OverheadClearance - rules.OverheadReductionInTunnel)
-                : k.Clearance;
+            var line = new OverheadLine
+            {
+                Wired = electrification == Electrification.Overhead, Light = kind == RailKind.LightRail, Volts = volts,
+                Clearance = k.Clearance, OverheadClearance = k.OverheadClearance, ContactWire = k.ContactWireHeight,
+            };
+            float height = TunnelOverheads.ClearHeight(overhead, line, rules);
             float spacing = perBore == 2 ? k.TrackSpacing : 0f;
             float half = spacing * 0.5f + width * 0.5f;
             float shoulder = half;
             float walk = half + 0.3f + rules.WalkwayWidth;   // walkway clear of the envelope
-            var points = new List<(float x, float y)>
+            List<(float x, float y)> Envelope(float top) => new List<(float x, float y)>
             {
-                (spacing * 0.5f + width * 0.3f, height),   // pantograph or roof, narrower at the top
-                (shoulder, height * 0.65f),
+                (spacing * 0.5f + width * 0.3f, top),   // pantograph or roof, narrower at the top
+                (shoulder, top * 0.65f),
                 (shoulder, -rules.RailTrackBed),
                 (walk, rules.WalkwayHeadroom),
                 (walk, 0f),
@@ -453,7 +480,22 @@ namespace OpenSquare.Core.Underground
 
             // Only what pushes air needs room for it: a vacuum tube has none to push (#1679).
             float area = kind == RailKind.VacuumTube ? 0f : rules.FreeAreaFor(k.DesignSpeed * 3.6f, perBore);
-            TunnelSection s = Build(shape, points, area, rules);
+            TunnelSection s = Build(shape, Envelope(height), area, rules);
+            float plain = TunnelOverheads.ClearHeight(TunnelOverhead.Unchosen, line, rules);
+            if (shape == TunnelShape.Circular && height > plain)
+            {
+                // Where the air a fast train pushes sizes a round bore, a taller envelope sits lower in the circle and
+                // would leave it a little smaller: a design that needs more height never digs less (#1757).
+                TunnelSection least = Build(shape, Envelope(plain), area, rules);
+                if (least.InnerWidth > s.InnerWidth)
+                {
+                    s.InnerWidth = s.InnerHeight = least.InnerWidth;
+                    s.Lining = least.Lining;
+                    s.OuterWidth = s.OuterHeight = least.OuterWidth;
+                    s.FreeArea = AreaAbove(s.CentreAbove, s.InnerWidth * 0.5f);
+                }
+            }
+
             s.PerBore = perBore;
             return Twin(s, twin ? 2 : 1, ground, rules);
         }
@@ -465,8 +507,9 @@ namespace OpenSquare.Core.Underground
         /// two.
         /// </summary>
         public static TunnelSection Rail(RailCrossSection rail, TunnelShape shape, TunnelLayout layout, float length, DigClass ground,
-            RailRules railRules = null, TunnelRules rules = null) =>
-            Rail(rail.Kind, rail.TrackCount, rail.Electrification, Math.Max(rail.GaugeMm, rail.SecondGaugeMm), shape, layout, length, ground, railRules, rules);
+            RailRules railRules = null, TunnelRules rules = null, TunnelOverhead overhead = TunnelOverhead.Unchosen) =>
+            Rail(rail.Kind, rail.TrackCount, rail.Electrification, Math.Max(rail.GaugeMm, rail.SecondGaugeMm), shape, layout, length, ground, railRules, rules,
+                overhead, rail.Power.Volts);
 
         internal static TunnelSection Twin(TunnelSection s, int bores, DigClass ground, TunnelRules rules)
         {

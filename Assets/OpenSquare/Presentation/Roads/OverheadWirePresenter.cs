@@ -48,7 +48,7 @@ namespace OpenSquare.Presentation.Roads
     /// registration arm at each support (#1143).
     /// </para>
     /// </summary>
-    public sealed class OverheadWirePresenter : MonoBehaviour
+    public sealed partial class OverheadWirePresenter : MonoBehaviour
     {
         /// <summary>Usual distance between mast pairs along a street, metres.</summary>
         public const float MastSpacing = 30f;
@@ -266,7 +266,8 @@ namespace OpenSquare.Presentation.Roads
             bool build = m_LaneLag.ShouldBuild(version != m_BuiltVersion, lanes?.Network != m_BuiltLanes,
                 lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount)
                          || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map) // the ground, where it was read (issue #1028)
-                         || FrontsMoved(em); // a building its wires hang from, or could (#1281)
+                         || FrontsMoved(em) // a building its wires hang from, or could (#1281)
+                         || (m_InTunnels && TunnelBoreRegistry.Version != m_BuiltBores); // the roofs its tunnel wires are fixed to (#1757)
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
             if (build && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
@@ -331,6 +332,8 @@ namespace OpenSquare.Presentation.Roads
 
         void Rebuild(EntityManager em, LaneNetworkSingleton lanes)
         {
+            m_InTunnels = false;
+            m_BuiltBores = TunnelBoreRegistry.Version;
             m_Builder.Clear();
             m_Masts.Clear();
             m_RailMasts.Clear();
@@ -884,7 +887,11 @@ namespace OpenSquare.Presentation.Roads
             float lowest = float.MaxValue;
             foreach ((float _, float h, float _) in wires) lowest = math.min(lowest, h);
             bool rail = sections[first].Network == TrackNetwork.Rail;
-            List<float> stations = path.PullOffs(path.AroundStops(path.Stations(rail ? RailSpacing(path) : MastSpacing, lowest, MaxAddedMasts), stops, MastSpacing), Contact(wires), Sweep(sections[first]));
+            // In its tunnels the supports are the roof's, at the design's own spacing, and the open line's keep clear of the mouths (#1757).
+            var tunnelWires = new List<TunnelWires>();
+            List<(float from, float to, float spacing)> tunnels = TunnelsAlong(em, path, line, entities, segments, sections, tunnelFrom, tunnelWires);
+            List<float> open = path.AroundStops(path.Stations(rail ? RailSpacing(path) : MastSpacing, lowest, MaxAddedMasts), stops, MastSpacing);
+            List<float> stations = path.PullOffs(TunnelOverheads.Stations(open, tunnels, path.Length, path.Closed, TunnelRules.Current.Overhead.Transition), Contact(wires), Sweep(sections[first]));
             // At a level crossing the masts nearest the road stand just clear of it and its pavements, the wires spanning it (#1141).
             List<float> feet = rail && !line.Closed ? MastFeet(sections[first], line.Reversed[0]) : null;
             bool clearAtFirst = true, clearAtLast = true;
@@ -900,7 +907,7 @@ namespace OpenSquare.Presentation.Roads
                 clearAtLast = path.ClearAt(path.Length, MastFeet(sections[line.Segments[count - 1]], line.Reversed[count - 1]), lastRoads);
             }
 
-            var mounts = new Mount[stations.Count];
+            var hangs = new Hang[stations.Count];
             (int start, int end) anchors = rail ? Anchors(line, stations) : (-1, -1);
             for (int k = 0; k < stations.Count; k++)
             {
@@ -909,10 +916,13 @@ namespace OpenSquare.Presentation.Roads
                 int i = line.Segments[p];
                 float3 centre = F(path.PositionAt(along));
                 float3 right = Flat(path.RightAt(along));
-                mounts[k] = MountAt(segments[i], tunnelFrom[p], centre);
+                int tunnel = TunnelAt(tunnels, along);
+                Mount mount = tunnel >= 0 ? Mount.Tunnel : MountAt(segments[i], tunnelFrom[p], centre);
+                hangs[k] = mount != Mount.Tunnel ? mount
+                    : TunnelHang(tunnel >= 0 ? tunnelWires[tunnel] : TunnelWiresOf(em, entities[i], sections[i]), centre, right, wires);
                 if (path.InJunction(along))
                 {
-                    AddPullOff(centre, right, Flat(path.OutsideAt(along)), sections[i], line.Reversed[p], mounts[k], wires, WirePoints(path, stations, k, wires, mounts[k]));
+                    AddPullOff(centre, right, Flat(path.OutsideAt(along)), sections[i], line.Reversed[p], hangs[k], wires, WirePoints(path, stations, k, wires, hangs[k]));
                     continue;
                 }
 
@@ -921,11 +931,11 @@ namespace OpenSquare.Presentation.Roads
                                              (k == stations.Count - 1 && m_LevelCrossings.Contains(line.Last) && !clearAtLast))) continue;
 
                 // A segment's own cross-section lies across its own direction: the line's left where it runs the segment backward.
-                AddSupport(sections[i], centre, line.Reversed[p] ? -right : right, mounts[k], rail && TensionAt(line, stations, k, anchors), lines[i],
+                AddSupport(sections[i], centre, line.Reversed[p] ? -right : right, hangs[k], rail && TensionAt(line, stations, k, anchors), lines[i],
                     StopShapeOf(entities[i]), StreetMetres(path, line, p, segments[i], StopShapeOf(entities[i]), along));
             }
 
-            DrawWires(path, stations, wires, mounts);
+            DrawWires(path, stations, wires, hangs);
         }
 
         /// <summary>The shapes of the streets rebuilt round their tram stops (#1286), by segment; none for the others.</summary>
@@ -1039,7 +1049,7 @@ namespace OpenSquare.Presentation.Roads
         /// wire at an open path's first and last support across (x, z), and its
         /// contact wire up (y): a turnout's branch wire at its switch (#1149).
         /// </remarks>
-        void DrawWires(ContactWireLine path, List<float> stations, List<(float offset, float height, float stagger)> wires, Mount[] mounts,
+        void DrawWires(ContactWireLine path, List<float> stations, List<(float offset, float height, float stagger)> wires, Hang[] hangs,
             float3 startShift = default, float3 endShift = default)
         {
             int n = stations.Count;
@@ -1052,14 +1062,22 @@ namespace OpenSquare.Presentation.Roads
                 {
                     if (path.Closed || (k != 0 && k != n - 1)) return at;
                     float3 shift = k == 0 ? startShift : endShift;
-                    return at + new float3(shift.x, stagger > 0f ? shift.y : 0f, shift.z);
+                    // Under a tunnel's roof a branch wire is not lifted: there is no room over it (#1757).
+                    return at + new float3(shift.x, stagger > 0f && !hangs[k].Fixed ? shift.y : 0f, shift.z);
                 }
 
                 for (int k = 0; k < spans; k++)
                 {
                     int next = (k + 1) % n;
-                    NVector3 from = N(Shifted(k, WirePoint(path, stations, k, wire, height, mounts[k])));
-                    NVector3 to = N(Shifted(next, WirePoint(path, stations, next, wire, height, mounts[next])));
+                    NVector3 from = N(Shifted(k, WirePoint(path, stations, k, wire, height, hangs[k])));
+                    NVector3 to = N(Shifted(next, WirePoint(path, stations, next, wire, height, hangs[next])));
+                    if (hangs[k].Fixed && hangs[next].Fixed)
+                    {
+                        // Fixed to a tunnel's roof at both ends (#1757): straight under it, by the tunnel's design.
+                        DrawFixedSpan(F(from), F(to), height, hangs[k], hangs[next]);
+                        continue;
+                    }
+
                     float3 previous = F(from);
                     for (int p = 1; p <= WirePieces; p++)
                     {
@@ -1072,8 +1090,8 @@ namespace OpenSquare.Presentation.Roads
                 if (stagger <= 0f) continue;
                 for (int k = 0; k < n; k++)
                 {
-                    if (path.Side(k, n) == 0) continue;
-                    float3 at = WirePoint(path, stations, k, wire, height, mounts[k]);
+                    if (path.Side(k, n) == 0 || hangs[k].Fixed) continue;   // no arm under a tunnel's roof: the wire runs over its track there (#1757)
+                    float3 at = WirePoint(path, stations, k, wire, height, hangs[k]);
                     float3 over = F(path.WireAt(stations[k], offset));
                     over.y = at.y + RegistrationRise;
                     m_Builder.AddSpan(Mast, over, at, 0.015f, true);
@@ -1084,15 +1102,20 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>How far above the contact wire a registration arm starts, over the track's centre, metres.</summary>
         const float RegistrationRise = 0.35f;
 
-        /// <summary>Where a wire meets support <paramref name="k"/>: zigzagged larger than life (<see cref="ContactWireLine.DrawnStagger"/>), lower in a tunnel.</summary>
-        static float3 WirePoint(ContactWireLine path, List<float> stations, int k, ContactWireLine.Wire wire, float height, Mount mount) =>
-            F(path.Registered(stations, k, wire, ContactWireLine.DrawnStagger)) + new float3(0f, mount == Mount.Tunnel ? TunnelHeight(height) : height, 0f);
+        /// <summary>
+        /// Where a wire meets support <paramref name="k"/>: zigzagged larger than life (<see cref="ContactWireLine.DrawnStagger"/>), lower in a tunnel.
+        /// A railway's wire fixed to a tunnel's roof (#1757) is over its own track there, at the height its design and the roof give it.
+        /// </summary>
+        static float3 WirePoint(ContactWireLine path, List<float> stations, int k, ContactWireLine.Wire wire, float height, in Hang hang) =>
+            hang.Fixed
+                ? F(path.WireAt(stations[k], wire.Offset)) + new float3(0f, FixedHeight(height, hang), 0f)
+                : F(path.Registered(stations, k, wire, ContactWireLine.DrawnStagger)) + new float3(0f, hang.Mount == Mount.Tunnel ? TunnelHeight(height) : height, 0f);
 
         /// <summary>Every wire's point at support <paramref name="k"/>.</summary>
-        static List<float3> WirePoints(ContactWireLine path, List<float> stations, int k, List<(float offset, float height, float stagger)> wires, Mount mount)
+        static List<float3> WirePoints(ContactWireLine path, List<float> stations, int k, List<(float offset, float height, float stagger)> wires, in Hang hang)
         {
             var points = new List<float3>(wires.Count);
-            foreach ((float offset, float height, float stagger) in wires) points.Add(WirePoint(path, stations, k, new ContactWireLine.Wire(offset, stagger), height, mount));
+            foreach ((float offset, float height, float stagger) in wires) points.Add(WirePoint(path, stations, k, new ContactWireLine.Wire(offset, stagger), height, hang));
             return points;
         }
 
@@ -1218,12 +1241,13 @@ namespace OpenSquare.Presentation.Roads
         /// masts with a span wire between them; a bracket on a tunnel's roof.
         /// <paramref name="across"/> is the segment's own right there.
         /// </summary>
-        void AddSupport(CrossSection section, float3 centre, float3 across, Mount mount, bool tension, List<(float offset, float height, float stagger)> lines,
+        void AddSupport(CrossSection section, float3 centre, float3 across, in Hang hang, bool tension, List<(float offset, float height, float stagger)> lines,
             OpenSquare.Core.Transit.TramStopShape shape = null, float metres = 0f)
         {
+            Mount mount = hang.Mount;
             if (mount == Mount.Tunnel)
             {
-                AddRoofBracket(centre, across, lines);
+                AddRoofSupport(centre, across, lines, hang);
                 return;
             }
 
@@ -1708,12 +1732,13 @@ namespace OpenSquare.Presentation.Roads
         /// and a pull-off wire across to the wires so they follow the turn. A
         /// bracket on the roof in a tunnel.
         /// </summary>
-        void AddPullOff(float3 centre, float3 lineRight, float3 outside, CrossSection section, bool reversed, Mount mount,
+        void AddPullOff(float3 centre, float3 lineRight, float3 outside, CrossSection section, bool reversed, in Hang hang,
             List<(float offset, float height, float stagger)> wires, List<float3> points)
         {
+            Mount mount = hang.Mount;
             if (mount == Mount.Tunnel)
             {
-                AddRoofBracket(centre, lineRight, wires);
+                AddRoofSupport(centre, lineRight, wires, hang);
                 return;
             }
 
@@ -1833,20 +1858,26 @@ namespace OpenSquare.Presentation.Roads
         /// Returns where the contact wire meets each support, as drawn.
         /// </summary>
         List<float3> HangTurn(Entity node, NVector3[] samples, List<(float offset, float height, float stagger)> wires, float sweep, bool rail, Mount mount,
-            float3 startShift = default, float3 endShift = default)
+            float3 startShift = default, float3 endShift = default, TunnelWires tunnel = default)
         {
             var path = new ContactWireLine(new[] { samples }, false);
             float lowest = float.MaxValue;
             foreach ((float _, float h, float _) in wires) lowest = math.min(lowest, h);
             bool span = rail && m_LevelCrossings.Contains(node) && mount != Mount.Tunnel;
-            List<float> stations = path.Stations(rail ? RailMastSpacing : MastSpacing, lowest, 0);
+            // In a tunnel the wires are fixed to its roof, at the spacing of its design (#1757).
+            bool roofed = mount == Mount.Tunnel && tunnel.Spacing > 0f;
+            List<float> stations = path.Stations(roofed ? tunnel.Spacing : rail ? RailMastSpacing : MastSpacing, lowest, 0);
             if (!span) stations = path.PullOffs(stations, Contact(wires), sweep);
-            var mounts = new Mount[stations.Count];
-            for (int k = 0; k < mounts.Length; k++) mounts[k] = mount;
-            DrawWires(path, stations, wires, mounts, startShift, endShift);
+            var hangs = new Hang[stations.Count];
+            for (int k = 0; k < hangs.Length; k++)
+            {
+                hangs[k] = roofed ? TunnelHang(tunnel, F(path.PositionAt(stations[k])), Flat(path.RightAt(stations[k])), wires) : mount;
+            }
+
+            DrawWires(path, stations, wires, hangs, startShift, endShift);
             for (int k = 1; k + 1 < stations.Count && !span; k++)
             {
-                if (mount == Mount.Tunnel) AddRoofBracket(F(path.PositionAt(stations[k])), Flat(path.RightAt(stations[k])), wires);
+                if (mount == Mount.Tunnel) AddRoofSupport(F(path.PositionAt(stations[k])), Flat(path.RightAt(stations[k])), wires, hangs[k]);
                 else HangFromCorner(node, WirePoints(path, stations, k, wires, mount), rail);
             }
 
@@ -1855,9 +1886,10 @@ namespace OpenSquare.Presentation.Roads
             var wire = new ContactWireLine.Wire(first.offset, first.stagger);
             for (int k = 0; k < stations.Count; k++)
             {
-                float3 at = WirePoint(path, stations, k, wire, first.height, mounts[k]);
-                if (k == 0) at += startShift;
-                else if (k == stations.Count - 1) at += endShift;
+                float3 at = WirePoint(path, stations, k, wire, first.height, hangs[k]);
+                float3 shift = k == 0 ? startShift : k == stations.Count - 1 ? endShift : float3.zero;
+                if (hangs[k].Fixed) shift.y = 0f;   // not lifted under a tunnel's roof, as it is drawn
+                at += shift;
                 contact.Add(at);
             }
 
@@ -1871,6 +1903,9 @@ namespace OpenSquare.Presentation.Roads
             public NVector3[] Path;
             public bool Rail;
             public Mount Mount;
+
+            /// <summary>In a tunnel: how its wires are fixed to the roof (#1757).</summary>
+            public TunnelWires Tunnel;
             public float3 StartShift, EndShift;
 
             /// <summary>Where its contact wire meets its supports, as drawn.</summary>
@@ -1925,14 +1960,18 @@ namespace OpenSquare.Presentation.Roads
                     int seg = SegmentOf(from);
                     if (seg < 0 || SegmentOf(to) < 0 || Drawn(drawn, net, turn)) continue;
                     Mount mount = MountAt(segments[seg], UndergroundTunnels.TunnelFrom(em, entities[seg]), turn.Curve.Position(0.5f));
-                    drawn.Add(new TrackTurn { Turn = t, Path = Sample(turn.Curve, false), Rail = rail, Mount = mount });
+                    drawn.Add(new TrackTurn
+                    {
+                        Turn = t, Path = Sample(turn.Curve, false), Rail = rail, Mount = mount,
+                        Tunnel = mount == Mount.Tunnel ? TunnelWiresOf(em, entities[seg], sections[seg]) : default,
+                    });
                 }
 
                 FindTurnouts(net, drawn, turnouts);
                 foreach (TrackTurn way in drawn)
                 {
                     way.Wire = HangTurn(node, way.Path, way.Rail ? s_RailTurnWires : s_TramTurnWires, way.Rail ? ContactWireLine.RailSweep : ContactWireLine.TramSweep,
-                        way.Rail, way.Mount, way.StartShift, way.EndShift);
+                        way.Rail, way.Mount, way.StartShift, way.EndShift, way.Tunnel);
                 }
 
                 AddTrackFittings(net, drawn, turnouts);
@@ -2013,13 +2052,13 @@ namespace OpenSquare.Presentation.Roads
                     if (ContactWireLine.Crossing(N(branch.Wire), N(main.Wire), out NVector3 clamp))
                         AddFitting(F(clamp) - new float3(0f, RailContactHeight, 0f), along, new float3(0.5f, 0.12f, 1.4f), RailContactHeight);
                     else if (ContactWireLine.Parting(branch.Path, main.Path, FrogApart, s.Trailing, out NVector3 at))
-                        AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), RailContactHeight);
+                        AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), FittingHeight(branch, F(at), RailContactHeight));
                 }
 
                 if (PowerChanges(net, b) || !insulated.Add((s.Branch, s.Trailing))) continue;
                 if (ContactWireLine.Parting(branch.Path, main.Path, ContactWireLine.InsulatorApart, s.Trailing, out NVector3 insulator))
                 {
-                    AddFitting(F(insulator), along, new float3(0.3f, 0.12f, 1.8f), RailContactHeight);
+                    AddFitting(F(insulator), along, new float3(0.3f, 0.12f, 1.8f), FittingHeight(branch, F(insulator), RailContactHeight));
                 }
             }
 
@@ -2038,24 +2077,27 @@ namespace OpenSquare.Presentation.Roads
                     if (a.From == b.From && a.To != b.To)
                     {
                         // A tram's turnout: one frog for each way out but the first (a railway's switches are above).
-                        if (!rail && !turnout && ContactWireLine.Parting(pj, pi, FrogApart, false, out NVector3 at)) AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), height);
+                        if (!rail && !turnout && ContactWireLine.Parting(pj, pi, FrogApart, false, out NVector3 at))
+                            AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), FittingHeight(drawn[j], F(at), height));
                         turnout = true;
                     }
                     else if (a.To == b.To && a.From != b.From)
                     {
-                        if (!rail && !merge && ContactWireLine.Parting(pj, pi, FrogApart, true, out NVector3 at)) AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), height);
+                        if (!rail && !merge && ContactWireLine.Parting(pj, pi, FrogApart, true, out NVector3 at))
+                            AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), FittingHeight(drawn[j], F(at), height));
                         merge = true;
                     }
                     else if (a.From != b.From && a.To != b.To && ContactWireLine.Crossing(pi, pj, out NVector3 cross) && !NearEnds(cross, pi) && !NearEnds(cross, pj))
                     {
-                        AddFitting(F(cross), along, new float3(1.1f, 0.1f, 1.1f), height);
+                        AddFitting(F(cross), along, new float3(1.1f, 0.1f, 1.1f), FittingHeight(drawn[j], F(cross), height));
                     }
                 }
 
                 // Two power systems meet: a neutral section, a length of insulated wire, in the middle of the turn.
                 if (rail && PowerChanges(net, b))
                 {
-                    AddFitting(F(pj[pj.Length / 2]), b.Curve.D - b.Curve.A, new float3(0.25f, 0.15f, 3f), height);
+                    float3 middle = F(pj[pj.Length / 2]);
+                    AddFitting(middle, b.Curve.D - b.Curve.A, new float3(0.25f, 0.15f, 3f), FittingHeight(drawn[j], middle, height));
                 }
             }
         }
