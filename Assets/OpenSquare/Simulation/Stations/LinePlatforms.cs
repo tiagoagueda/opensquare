@@ -91,10 +91,31 @@ namespace OpenSquare.Simulation.Stations
         /// The stop a train line takes for a click on a drawn platform within <paramref name="radius"/> (the line tool, and
         /// commands given points): its station's old facility where it stands for one, else the station; null for none.
         /// </summary>
-        public static Entity StopAt(EntityManager em, float3 point, float radius)
+        public static Entity StopAt(EntityManager em, float3 point, float radius) => StopAt(em, point, radius, out _, out _);
+
+        /// <summary>A point this near a stop's own place names it, metres: a command given the place a stop has, whatever its radius (#1764).</summary>
+        public const float NamedWithin = 0.5f;
+
+        /// <summary>The distance of a stop a point names: nearer than one it only lies in.</summary>
+        public const float Named = -1f;
+
+        /// <summary>
+        /// As above, with the platform and how far the point is from it: 0 on it, <see cref="Named"/> when the point is the
+        /// middle of its track, where <see cref="PositionOf(EntityManager, Entity, out float3)"/> puts a drawn station (beside
+        /// the platform, so a small radius would miss it; of platforms over each other the one at the point's height).
+        /// </summary>
+        public static Entity StopAt(EntityManager em, float3 point, float radius, out Entity platform, out float away)
         {
+            platform = Entity.Null;
+            away = float.PositiveInfinity;
             if (!StationQueries.Any(em)) return Entity.Null;
-            Entity platform = StationQueries.PlatformAt(em, point, radius);
+            platform = StationQueries.PlatformNamed(em, point, NamedWithin);
+            if (platform != Entity.Null) away = Named;
+            else
+            {
+                platform = StationQueries.PlatformAt(em, point, radius, out away);
+            }
+
             Entity station = StationQueries.StationOf(em, platform);
             if (station == Entity.Null) return Entity.Null;
             Entity facility = em.GetComponentData<Station>(station).Facility;
@@ -337,11 +358,7 @@ namespace OpenSquare.Simulation.Stations
                 }
 
                 // Lines call only at an open station (#1362, B3): every underground platform with a way to the street and two ways out.
-                if (refused == null && NotOpen(em, stops[i]) is string shut)
-                {
-                    // TRANSLATORS: A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why its station is not open.
-                    refused = Translations.T("Stop {0}: {1}", i + 1, Translations.T(shut));
-                }
+                if (refused == null && NotOpen(em, stops[i]) is string shut) refused = AtStop(i, shut);
 
                 bool terminus = LineCalls.IsTerminus(i, stops.Count, shape);
                 CallNeeds needs = NeedsOf(types, terminus);
@@ -394,9 +411,23 @@ namespace OpenSquare.Simulation.Stations
         static string Said(in Choice c, int call)
         {
             if (c.Platform != Entity.Null && c.Why == null) return null;
-            string why = c.Why?.Judgement.Reason ?? LineCalls.TrainTooLong;
-            // TRANSLATORS: A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why no platform there takes the line's trains.
-            return Translations.T("Stop {0}: {1}", call + 1, Translations.T(why));
+            return AtStop(call, c.Why?.Judgement.Reason ?? LineCalls.TrainTooLong);
+        }
+
+        static string AtStop(int call, string why) =>
+            // TRANSLATORS: A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why its station is not open, or why no platform there takes the line's trains.
+            Translations.T("Stop {0}: {1}", call + 1, Translations.T(why));
+
+        /// <summary>
+        /// Why a line of <paramref name="type"/> cannot call at the drawn platforms of <paramref name="stop"/> as its stop number
+        /// <paramref name="call"/> (from 0, where it ends), whichever way it comes; null when it can, or the stop has none. The
+        /// line tool asks before a click (#1764); <see cref="Refusal"/> asks the whole line.
+        /// </summary>
+        public static string CallRefusal(EntityManager em, Entity stop, TransitVehicleType type, int call, Uses uses = null)
+        {
+            if (type == null || !AtPlatforms(em, stop)) return null;
+            if (NotOpen(em, stop) is string shut) return AtStop(call, shut);
+            return Said(Choose(em, stop, NeedsOf(new[] { type }, call == 0), null, Entity.Null, Entity.Null, uses ?? new Uses(em, Entity.Null), int.MaxValue), call);
         }
 
         /// <summary>The longest train a line can take, and which call and platform set it (#1346; the lines panel shows it).</summary>

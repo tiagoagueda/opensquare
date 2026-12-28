@@ -2950,8 +2950,14 @@ out; `StationPresetTests.ConvertedStationsOpen`).
 
 A line's call still names a station: a drawn station, or an old station's
 facility whose station has platforms (the legacy platforms, A4). Clicking a
-drawn platform with the line tool (or giving a command its point) takes its
-station. For each call the line keeps the platform its trains stand at
+drawn platform with the line tool takes its station (#1764): every platform of
+the station under the cursor is outlined first, green, or red with the reason
+in the hint when no vehicle of the line's kind can call there (too short,
+another kind's limits, not open). One look-up gives a stop for a point
+(`TransportEditor.FindLineStop`): the nearer of an old stop and a drawn
+platform. The line tool, the wizard's ends and added stops, the lines panel's
+stop list, lines asked of the state (a drawn station is the state's when its
+track is), `bus line` and `bus stops` all use it. For each call the line keeps the platform its trains stand at
 (`LineCall`, beside the line's stops and in their order,
 `Simulation/Stations/LinePlatforms.cs`; the Unity-free rules are
 `Core/Transit/Platforms/LineCalls.cs`):

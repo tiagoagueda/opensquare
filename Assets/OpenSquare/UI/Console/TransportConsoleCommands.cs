@@ -86,7 +86,7 @@ namespace OpenSquare.UI
                 case "stats":
                     return BusStats();
                 case "list":
-                    return List(t => !t.IsParking) + "\n" + Lines();
+                    return List(t => !t.IsParking, drawn: true) + "\n" + Lines();
                 case "place":
                 {
                     string what = args.Length > 1 ? args[1].ToLowerInvariant() : "stop";
@@ -633,7 +633,7 @@ namespace OpenSquare.UI
                 return Translations.T("Use: bus stops <line> <stop #> <stop #>..., numbers from bus list.");
             }
 
-            List<(Entity e, TransportFacility f)> all = TransportEditor.Facilities(Em);
+            List<(Entity place, float3 at)> all = TransportEditor.NumberedPlaces(Em);
             var points = new List<float3>();
             for (int i = 2; i < args.Length; i++)
             {
@@ -644,7 +644,7 @@ namespace OpenSquare.UI
                     return Translations.T("'{0}' is not a number from bus list.", args[i]);
                 }
 
-                points.Add(all[n - 1].f.Position);
+                points.Add(all[n - 1].at);
             }
 
             CommandQueue.Enqueue(new SetBusLineStopsCommand(number, points, 1f));
@@ -971,8 +971,8 @@ namespace OpenSquare.UI
             return Translations.T("Removing what stands where the camera looks.");
         }
 
-        /// <summary>The facilities of the kind asked, numbered as <c>bus line</c> takes them (by the order they were built).</summary>
-        static string List(System.Func<TransportFacilityType, bool> which)
+        /// <summary>The facilities of the kind asked, numbered as <c>bus line</c> takes them (by the order they were built); then with <paramref name="drawn"/> the stations drawn with the station tool (#1764).</summary>
+        static string List(System.Func<TransportFacilityType, bool> which, bool drawn = false)
         {
             var sb = new StringBuilder();
             int number = 0;
@@ -1002,6 +1002,18 @@ namespace OpenSquare.UI
                 sb.Append(Translations.T(" at {0:0}, {1:0}", f.Position.x, f.Position.z)).Append('\n');
             }
 
+            if (drawn)
+            {
+                List<(Entity place, float3 at)> places = TransportEditor.NumberedPlaces(Em);
+                for (; number < places.Count; number++)
+                {
+                    (Entity station, float3 at) = places[number];
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the position; {1} is the position
+                    sb.Append('#').Append(number + 1).Append(' ').Append(Em.GetComponentData<Simulation.Stations.Station>(station).Name.ToString())
+                        .Append(Translations.T(" at {0:0}, {1:0}", at.x, at.z)).Append('\n');
+                }
+            }
+
             // TRANSLATORS: Console output in the transport console commands. Short text: keep the translation short too
             return sb.Length == 0 ? Translations.T("None yet.") : sb.ToString().TrimEnd();
         }
@@ -1022,7 +1034,7 @@ namespace OpenSquare.UI
 
         static string NewLine(string[] args)
         {
-            List<(Entity e, TransportFacility f)> all = TransportEditor.Facilities(Em);
+            List<(Entity place, float3 at)> all = TransportEditor.NumberedPlaces(Em);
             var points = new List<float3>();
             int buses = 2;
             Core.Transit.TransitMode? kind = null;
@@ -1055,7 +1067,7 @@ namespace OpenSquare.UI
                     return Translations.T("'{0}' is not a number from bus list.", args[i]);
                 }
 
-                points.Add(all[n - 1].f.Position);
+                points.Add(all[n - 1].at);
             }
 
             if (points.Count < 3)
