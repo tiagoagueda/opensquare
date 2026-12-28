@@ -191,6 +191,19 @@ namespace OpenSquare.Tests
             Assert.That((off[0].Goods.Shipment, off[0].Goods.MassKg, off[0].Released), Is.EqualTo((9L, 100_000L, false)));
         }
 
+        /// <summary>#1694: what a train stands for is saved with it (transport.runs 9); until something says otherwise it is itself.</summary>
+        [Test]
+        public void ASavedTrainStillStandsForAsManyRealOnes()
+        {
+            var site = new Site(YardConnection.Signalled);
+            Assert.That(site.Train.RealTrains, Is.EqualTo(1));
+            site.SaveAndLoad();
+            Assert.That(site.Train.RealTrains, Is.EqualTo(1));
+            site.Train.RealTrains = 7;
+            site.SaveAndLoad();
+            Assert.That(site.Train.RealTrains, Is.EqualTo(7));
+        }
+
         [Test]
         public void ASignalledTerminalKeepsTheLineForNobody()
         {

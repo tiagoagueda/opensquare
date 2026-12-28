@@ -41,12 +41,14 @@ namespace OpenSquare.Simulation.Transport
     /// made up for, its hold at a ground frame), and each consignment's good and class
     /// (<see cref="Core.Transit.RailFreightBook.BookLayout"/> 2); older saves read with every train its
     /// service's own and the class its goods' cargo says.
+    /// Version 9 (#1364, #1694) adds, at the end of the lines' block, the wagons of each mixed freight train and how many
+    /// real trains each stands for; older saves read with trains of one class that stand for themselves.
     /// </summary>
     [SaveSection]
     public sealed class TransitRunsSaveSection : SaveSection
     {
         public override string Id => "transport.runs";
-        public override int Version => 8;
+        public override int Version => 9;
 
         /// <summary>After the traffic (520).</summary>
         public override int Order => 530;

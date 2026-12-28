@@ -93,7 +93,7 @@ namespace OpenSquare.Presentation.Traffic
         static float[] CarrierCarLoads(int cars, float share, float stop)
         {
             if (float.IsNaN(share) || cars < 1 || s_ConsistModels.Length < cars) return null;
-            s_DoorsValid = false;
+            s_DoorsValid = s_CarKeysValid = false;
             if (s_Carries.Length < cars) s_Carries = new bool[cars];
             if (s_CarLoads.Length < cars) s_CarLoads = new float[cars];
             for (int k = 0; k < cars; k++) s_Carries[k] = s_ConsistModels[k] != null && AssetModels.HasLoadParts(s_ConsistModels[k].Key);
@@ -130,7 +130,7 @@ namespace OpenSquare.Presentation.Traffic
         /// </summary>
         static float[] CarLoads(BusService buses, BusService.Line line, int index, int cars, bool standing, ulong tick)
         {
-            s_DoorsValid = false;
+            s_DoorsValid = s_CarKeysValid = false;
             if (buses?.FreightBook == null || line == null || !line.Freight || index < 0 || index >= line.Runs.Count || cars < 2) return null;
             BusService.Run run = line.Runs[index];
             if (BusService.IsRollingRoad(line)) return LorryLoadsOf(line, run, index, cars, standing);
@@ -138,6 +138,7 @@ namespace OpenSquare.Presentation.Traffic
             long aboard = buses.FreightAboardKg(line, run);
             // Going out from the yard, the first wagon is behind the locomotive; coming back (and standing at the yard as it came in), the last.
             bool homeward = line.OutsideIndex > 0 && (run.At >= line.OutsideIndex || (standing && run.At == 0));
+            if (line.TypeOf(run)?.WagonGroups is Core.Freight.WagonGroup[] groups) return MixedLoads(buses, line, run, groups, cars, homeward, standing, tick);
             FreightCall call = run.FreightCall;
             bool atCall = standing && call.IsSet && call.ArrivedTick == run.ArrivedTick;
             double seconds = tick > run.ArrivedTick ? (tick - run.ArrivedTick) / (double)SimConstants.TicksPerSecond : 0.0;
@@ -153,6 +154,37 @@ namespace OpenSquare.Presentation.Traffic
             s_DoorsValid = true;
             return s_CarLoads;
         }
+
+        /// <summary>The model of each wagon of the mixed freight train being drawn (#1364), valid while <see cref="s_CarKeysValid"/>; reused from train to train.</summary>
+        static string[] s_CarKeys = System.Array.Empty<string>();
+        static bool s_CarKeysValid;
+
+        /// <summary>The same as <see cref="CarLoads"/> for a mixed train (#1364): each class's goods in its own wagons, and which wagon each car is.</summary>
+        static float[] MixedLoads(BusService buses, BusService.Line line, BusService.Run run, Core.Freight.WagonGroup[] groups, int cars, bool homeward, bool standing, ulong tick)
+        {
+            FreightCall[] calls = run.GroupCalls;
+            bool atCall = standing && calls != null && calls.Length == groups.Length && calls[0].ArrivedTick == run.ArrivedTick;
+            double seconds = tick > run.ArrivedTick ? (tick - run.ArrivedTick) / (double)SimConstants.TicksPerSecond : 0.0;
+            if (s_CarLoads.Length < cars) s_CarLoads = new float[cars];
+            if (s_CarDoors.Length < cars) s_CarDoors = new float[cars];
+            if (s_CarKeys.Length < cars) s_CarKeys = new string[cars];
+            for (int k = 0; k < cars; k++)
+            {
+                int wagon = WagonLoads.WagonOf(k, cars, homeward), group = Core.Freight.WagonGroups.Of(groups, wagon, out int place);
+                s_CarKeys[k] = group < 0 ? null : groups[group].Wagon;
+                s_CarLoads[k] = group < 0 ? float.NaN
+                    : atCall ? WagonLoads.AtCall(calls[group], place, seconds)
+                    : WagonLoads.Filled(buses.FreightAboardKg(line, run, groups[group].Stock), groups[group].WagonKg, place);
+                s_CarDoors[k] = atCall && group >= 0 ? WagonLoads.Working(calls[group], place, seconds) : 0f;
+            }
+
+            s_DoorsValid = s_CarKeysValid = true;
+            return s_CarLoads;
+        }
+
+        /// <summary>The model of a car of the mixed freight train these loads are of (#1364); null for every other train.</summary>
+        static string MixedCarKey(float[] loads, int k) =>
+            s_CarKeysValid && loads != null && ReferenceEquals(loads, s_CarLoads) && k < s_CarKeys.Length ? s_CarKeys[k] : null;
 
         /// <summary>A rolling road's wagons (#1363): each with the lorry really on it, which drives off and on by the simulation; null when nothing is known of its train.</summary>
         static float[] LorryLoadsOf(BusService.Line line, BusService.Run run, int index, int cars, bool standing)

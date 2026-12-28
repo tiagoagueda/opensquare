@@ -922,6 +922,7 @@ namespace OpenSquare.Presentation.Traffic
                 bool end = locoBehind || pushPullBack ? inUnit == uCars - 1 : inUnit == 0 || reversed;
                 string key = uMiddle;
                 if (end) key = uEnd;
+                else if (MixedCarKey(loads, k) is string wagon) key = wagon; // a mixed freight train's own (#1364)
                 else if (uFormation != null)
                 {
                     // The formation's car at this place between the end cars; a unit with a cab each end has its back half turned round.

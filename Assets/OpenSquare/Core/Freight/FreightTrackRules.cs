@@ -47,7 +47,8 @@ namespace OpenSquare.Core.Freight
         }
 
         const int LengthField = 0, Parking = 1, LoopGrade = 2, BowlGrade = 3, HumpDescent = 4, Radius_ = 5, LoopRadius = 6, HumpRadius = 7,
-            SpacingField = 8, LadderField = 9, Buffer = 10, Respot = 11, FlatPerTrack = 12, FlatMost = 13, HumpPerTrack = 14, HumpMost = 15;
+            SpacingField = 8, LadderField = 9, Buffer = 10, Respot = 11, FlatPerTrack = 12, FlatMost = 13, HumpPerTrack = 14, HumpMost = 15,
+            DirectShare = 16, SortingWait = 17;
 
         /// <summary>
         /// Every field. In a ruleset <c>min_radius</c> is the limit and <c>preferred_min_radius</c> the preferred value; a
@@ -71,6 +72,8 @@ namespace OpenSquare.Core.Freight
             new TableField("sorted_flat_most", false, 0, 100_000),
             new TableField("sorted_hump_per_track", false, 0, 10_000),
             new TableField("sorted_hump_most", false, 0, 100_000),
+            new TableField("wagonload_direct_share", false, 0, 10),
+            new TableField("sorting_wait_hours", false, 0, 1_000),
         };
 
         /// <summary>A ruleset key ("min_radius", "preferred_min_radius") as a field and whether it is its limit; false for a name that is no field.</summary>
@@ -165,6 +168,8 @@ namespace OpenSquare.Core.Freight
             Heavy(FlatMost, 1_500);
             Heavy(HumpPerTrack, 75);
             Heavy(HumpMost, 3_000);
+            Heavy(DirectShare, 0.5);
+            Heavy(SortingWait, 24);
             r.SetInherits(RailKind.Commuter, RailKind.Heavy);
 
             FreightTrackRegion Region(string id, params string[] countries)
@@ -312,6 +317,12 @@ namespace OpenSquare.Core.Freight
                 : Math.Min(Math.Max(0, flatTracks) * Heavy_(FlatPerTrack), Heavy_(FlatMost));
             return (int)Math.Round(sorted);
         }
+
+        /// <summary>The share of a whole train of one class from which goods go by a direct train and not by a sorting yard (#1364, <see cref="WagonloadChoice"/>).</summary>
+        public double WagonloadDirectShare => Heavy_(DirectShare);
+
+        /// <summary>The longest a sorting yard may be behind, seconds of the trains' clock, before new goods go direct where they can (#1364).</summary>
+        public long SortingWaitSeconds => (long)Math.Round(Heavy_(SortingWait) * 3_600);
 
         // ---- regions ---------------------------------------------------------------
 
