@@ -207,6 +207,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>The overhead line fixed to the roof (#1757): the room each design needs, its supports, its speed limit and what fitting it costs. The ruleset's <c>tunnels.overhead</c>.</summary>
         public TunnelOverheadRules Overhead = new TunnelOverheadRules();
 
+        /// <summary>Where mouths stand and how the line comes to them (#1763): the slopes a mouth goes straight into, and what changing one costs. The ruleset's <c>tunnels.mouths</c>.</summary>
+        public TunnelMouthRules Mouths = new TunnelMouthRules();
+
         /// <summary>
         /// Relief ducts between twin railway bores, a metre of tunnel (not of bore): an estimate. The Channel Tunnel
         /// has one 2 m wide every 250 m; at a quarter of a cross-passage's price and some 30 m long, about €450 000 each.
@@ -433,6 +436,7 @@ namespace OpenSquare.Core.Underground
             copy.Running = Running.Clone();
             copy.Lines = Lines.Clone();
             copy.Overhead = Overhead.Clone();
+            copy.Mouths = Mouths.Clone();
             return copy;
         }
     }

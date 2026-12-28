@@ -773,7 +773,9 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // A tunnel runs on through a dive's bends: the pieces between junctions are assessed together.
+            // Its mouths are put in the ground first (#1763): what is bridged and graded is what lies outside them.
             var group = new TunnelDives.Group();
+            TunnelMouthPlans mouths = tunnels ? PlaceMouths(em, map, curve, stops, dives, section, mode, plan.MaxGrade, dig, shape.Tunnel, startNode, startSplit, endNode, endSplit) : null;
             for (int i = 1; i < stops.Count; i++)
             {
                 if (stops[i].t - stops[i - 1].t < 1e-4f)
@@ -783,7 +785,7 @@ namespace OpenSquare.Simulation.Roads
 
                 Bezier3 piece = curve.Sub(stops[i - 1].t, stops[i].t);
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
-                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section, dig, shape.Tunnel.Form, UndergroundTunnels.OverheadOf(section, shape.Tunnel)) : new bool[profile.Length];
+                bool[] tunnel = tunnels ? mouths.Tunnel[i] : new bool[profile.Length];
                 bool[] structure = map != null && Bridged(mode)
                     ? PlanBridges(em, map, piece, profile, section, plan, tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
                     : new bool[profile.Length];
@@ -792,7 +794,7 @@ namespace OpenSquare.Simulation.Roads
                     group.Add(profile, tunnel, stops[i - 1].t, stops[i].t);
                     if (i == stops.Count - 1 || !dives.Contains(stops[i].t))
                     {
-                        group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel);
+                        group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel, mouths.Next());
                     }
                 }
 
@@ -842,7 +844,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // A last piece too short to plan leaves its group unassessed.
-            group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel);
+            group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game, shape.Tunnel, mouths?.Next());
             ImportPhases.Stop("plan: profiles, bridges, tunnels, water", phase);
             phase = ImportPhases.Start();
 
@@ -1050,7 +1052,7 @@ namespace OpenSquare.Simulation.Roads
                 return CrossingKind.Separate;
             }
 
-            if (existing.InTunnelAt(tOnSegment, ground, UndergroundTunnels.TunnelFrom(em, segment))
+            if (existing.InTunnelAt(tOnSegment, ground, UndergroundTunnels.ClearFrom(em, segment))
                 && over >= UndergroundTunnels.PassesUnder(SegmentCrossSection.Read(em, segment)))
             {
                 return CrossingKind.Separate;
@@ -1524,6 +1526,7 @@ namespace OpenSquare.Simulation.Roads
                         PortalsCents = (long)math.round(s.Run.PortalsCost * 100.0),
                     };
                     em.AddComponentData(segment, whole.Part(from, to));
+                    KeepApproaches(em, segment, opensAtStart && from <= 1e-6 ? s.Run.ApproachStart : MouthApproach.Auto, opensAtEnd && to >= 1.0 - 1e-6 ? s.Run.ApproachEnd : MouthApproach.Auto);   // #1763
                 }
                 else if (worksSegments != null)
                 {

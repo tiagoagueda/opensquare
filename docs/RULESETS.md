@@ -1367,6 +1367,23 @@ design needs: the kind's `contact_wire` less `overhead_reduction`, plus the room
 single wire fit every railway's bore as it was dug before, and tunnel catenary digs a main line's bore 0.7 m taller at 25 kV.
 For example `overhead = { rail_speed_limit = 200, catenary_spacing = 30 }`.
 
+The table `tunnels.mouths` holds where a tunnel's mouths stand (#1763, [TUNNELS.md](TUNNELS.md#where-a-mouth-stands)); every key may be left
+out. The numbers are the game's estimates. Slopes are rise over run:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `straight_from` | 0.5 | The game goes straight into a hillside from this slope of its face; gentler ground gets a cutting |
+| `straight_least` | 0.25 | The player may from this one (never more than `straight_from`) |
+| `skew`, `skew_most` | 1, 2 | How many times as steep the hillside may be across the line as along it: when the game picks, and when the player does |
+| `straight_depth` | 1 | How deep the road or rails lie under the ground at a straight mouth, m |
+| `built_out`, `built_out_box` | 40, 60 | How far the tunnel may stand out of the hillside before a bored or blasted one, and before a box all the way, m; at most 76 |
+| `cover` | 1 | Earth laid over that part, m |
+| `alter_share` | 0.25 | Changing a built mouth costs this share more than building it |
+| `removal_share` | 0.3 | Taking the box down costs this share of building it |
+| `alter_days`, `alter_days_per_metre` | 60, 2 | Days a change takes at realistic construction speed, and for each metre built or taken down |
+
+For example `mouths = { straight_from = 0.7, built_out = 25 }`.
+
 And its keys for rescue platforms:
 
 | Key | Default | Meaning |

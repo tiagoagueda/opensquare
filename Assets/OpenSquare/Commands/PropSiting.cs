@@ -172,7 +172,7 @@ namespace OpenSquare.Commands
                 float4 b = s.Curve.BoundsXZ();
                 if (Outside(bounds, b.x - half, b.y - half, b.z + half, b.w + half)) continue;
                 Core.Roads.Lanes.CrossSection section = SegmentCrossSection.Read(em, e);
-                float tunnelFrom = OpenSquare.Simulation.Underground.UndergroundTunnels.TunnelFrom(em, e);
+                float tunnelFrom = OpenSquare.Simulation.Underground.UndergroundTunnels.ClearFrom(em, e);   // a mouth straight in a hillside stands out of the ground (#1763)
                 float2 edges = section.CarriagewayEdges();
                 if (edges.y <= edges.x) continue;
                 DynamicBuffer<RoadBridgeSpan> spans = em.HasBuffer<RoadBridgeSpan>(e) ? em.GetBuffer<RoadBridgeSpan>(e, isReadOnly: true) : default;

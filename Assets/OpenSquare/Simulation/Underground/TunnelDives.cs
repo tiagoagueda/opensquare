@@ -89,6 +89,14 @@ namespace OpenSquare.Simulation.Underground
             return 1f;
         }
 
+        /// <summary>How far between a point <paramref name="a"/> outside a tunnel and <paramref name="b"/> inside it (0 to 1) the road is exactly <paramref name="from"/> under the ground.</summary>
+        internal static float DeepEnough(TerrainMap map, float3 a, float3 b, float from)
+        {
+            float da = map.HeightAt(a.xz) - a.y - from;
+            float db = map.HeightAt(b.xz) - b.y - from;
+            return db - da > 1e-6f ? math.saturate(-da / (db - da)) : 1f;
+        }
+
         /// <summary>
         /// The profile of consecutive pieces of a road between two junctions, which
         /// a tunnel runs through as one (a dive's bends are not junctions): assessed
@@ -115,7 +123,7 @@ namespace OpenSquare.Simulation.Underground
 
             /// <summary>Assesses the group's tunnels into the plan, records their stretches and portals, and empties it.</summary>
             public void Assess(TerrainMap map, RoadPlan plan, CrossSection section, DigMethod? dig, TunnelLayout layout,
-                IReadOnlyList<UndergroundVolume> underground, HashSet<long> exempt, bool priced, in TunnelWish wish = default)
+                IReadOnlyList<UndergroundVolume> underground, HashSet<long> exempt, bool priced, in TunnelWish wish = default, TunnelMouthPlan mouths = null)
             {
                 if (m_Points.Count < 2 || map == null)
                 {
@@ -126,7 +134,7 @@ namespace OpenSquare.Simulation.Underground
                 float3[] profile = m_Points.ToArray();
                 bool[] tunnel = m_Tunnel.ToArray();
                 var runs = new List<UndergroundTunnels.Result>();
-                plan.Tunnel += UndergroundTunnels.Assess(profile, tunnel, section, dig, layout, underground, exempt, priced, runs, wish);
+                plan.Tunnel += UndergroundTunnels.Assess(profile, tunnel, section, dig, layout, underground, exempt, priced, runs, wish, mouths);
                 float from = UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish));
                 List<(int first, int last)> found = UndergroundTunnels.Runs(tunnel);
                 for (int j = 0; j < found.Count && j < runs.Count; j++)
@@ -135,14 +143,14 @@ namespace OpenSquare.Simulation.Underground
                     var stretch = new RoadPlan.TunnelStretch { From = m_T[first], To = m_T[last], Run = runs[j] };
                     if (first > 0)
                     {
-                        (float t, float height) portal = Portal(map, first - 1, first, from);
+                        (float t, float height) portal = Portal(map, first - 1, first, from, mouths, mouths?.StartAt(first) ?? default);
                         stretch.From = portal.t;
                         plan.Breaks.Add(portal);
                     }
 
                     if (last < profile.Length - 1)
                     {
-                        (float t, float height) portal = Portal(map, last + 1, last, from);
+                        (float t, float height) portal = Portal(map, last + 1, last, from, mouths, mouths?.EndAt(last) ?? default);
                         stretch.To = portal.t;
                         plan.Breaks.Add(portal);
                     }
@@ -153,13 +161,11 @@ namespace OpenSquare.Simulation.Underground
                 Clear();
             }
 
-            /// <summary>Where, between a point outside and one inside, the road is exactly deep enough for the tunnel.</summary>
-            (float t, float height) Portal(TerrainMap map, int outside, int inside, float from)
+            /// <summary>Where, between a point outside and one inside, the road is exactly deep enough for the tunnel, or where its mouth was put in a hillside's foot (#1763).</summary>
+            (float t, float height) Portal(TerrainMap map, int outside, int inside, float from, TunnelMouthPlan mouths, in MouthPlace mouth)
             {
                 float3 a = m_Points[outside], b = m_Points[inside];
-                float da = map.HeightAt(a.xz) - a.y - from;
-                float db = map.HeightAt(b.xz) - b.y - from;
-                float f = db - da > 1e-6f ? math.saturate(-da / (db - da)) : 1f;
+                float f = mouth.Approach == MouthApproach.Straight ? mouths.ShareBetween(outside, inside, mouth.Along) : DeepEnough(map, a, b, from);
                 return (math.lerp(m_T[outside], m_T[inside], f), math.lerp(a.y, b.y, f));
             }
 

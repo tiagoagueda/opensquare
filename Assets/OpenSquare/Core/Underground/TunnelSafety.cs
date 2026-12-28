@@ -17,6 +17,9 @@ namespace OpenSquare.Core.Underground
         public bool Box;
         public bool InStreet;
 
+        /// <summary>The line goes straight into the hillside, without a cutting (#1763).</summary>
+        public bool Straight;
+
         /// <summary>The player's entrance and hood; Auto and 0 for the game's.</summary>
         public TunnelPortalKind Asked;
         public float AskedHood;
@@ -283,7 +286,7 @@ namespace OpenSquare.Core.Underground
                 var site = new PortalSite
                 {
                     Use = use, Length = length, SpeedKmh = t.SpeedKmh, FreeArea = t.Section.FreeArea,
-                    GroundSlope = end.GroundSlope, Ground = end.Ground, Box = end.Box, InStreet = end.InStreet,
+                    GroundSlope = end.GroundSlope, Ground = end.Ground, Box = end.Box, InStreet = end.InStreet, Straight = end.Straight,
                 };
                 if (!TunnelPortals.Choose(site, end.Asked, end.AskedHood, out TunnelPortalKind kind, out float hood))
                 {
