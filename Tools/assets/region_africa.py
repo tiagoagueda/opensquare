@@ -229,6 +229,22 @@ cv.wagon(AF, "af-container-flat-sgr", "Container flat wagon, standard gauge", "A
          cv.flat_wagon(19.74, 2.8, 1.17, STD, COUPLER, [(12.19, 2.59, BOX[4]), (6.06, 2.59, BOX[2])], r=0.46, inset=2.7, spacing=1.8),
          speed=100, gauge=STD, tare=20.0, payload=70.0, kind="container", m3=101.0, loading=20, available="2016", units=40, price=110_000)
 
+# Live animals (#1365). The Cape-gauge wagon is after South Africa's livestock wagon GZ-10, built 1971 to 1974 and still in
+# Namibia afterwards (rrpicturearchives.net, picture 624978): 13.07 m over couplers, 9.29 m between bogie centres, 2.53 m wide,
+# 3.56 m high, a door of 1.45 m, 28 m2 of floor, 61 m3, 20.2 t empty. Its rated load is 29 t, but 17 cattle of 0.6 t fill the
+# floor. The metre-gauge one is after the wagons with which Kenya's railway took up cattle again (announced May 2021: up to 30
+# cows a wagon, kenyans.co.ke; two compartments and a grooved floor, krc.co.ke, June 2023); its sizes, its mass and the
+# 0.35 t of the region's smaller cattle are estimates, as are the speeds and prices of both.
+cv.wagon(AF, "af-livestock-wagon", "Livestock wagon, Cape gauge", "A four-axle wagon with slatted sides and a door each side for 17 cattle, 10 tonnes, on 1067 mm gauge.",
+         cv.livestock_wagon(13.07, 2.52, 1.05, 3.56, CAPE, COUPLER, dict(body="timber", frame="paint_black", door="af_rust", roof="paint_grey"), pens=4, door=1.45, end=0.65,
+                            r=0.43, inset=1.89),
+         speed=90, gauge=CAPE, tare=20.2, payload=10.2, kind="livestock", m3=61.0, loading=30, available="1971", units=40, price=95_000, turn=60.0)
+cv.wagon(AF, "af-livestock-wagon-metre", "Livestock wagon, metre gauge",
+         "A four-axle wagon with slatted sides and two compartments for up to 30 of the region's smaller cattle, 10 tonnes, on metre gauge.",
+         cv.livestock_wagon(13.4, 2.6, 1.0, 3.5, METRE, COUPLER, dict(body="af_green", frame="paint_grey", roof="af_cream"), pens=2, door=1.8, end=0.65,
+                            r=0.4, inset=1.9, spacing=1.7),
+         speed=80, gauge=METRE, tare=15.0, payload=10.5, kind="livestock", m3=65.0, loading=30, available="2021", units=30, price=90_000, turn=60.0)
+
 # =============================================================================
 # Trams and light rail
 # =============================================================================
@@ -661,6 +677,12 @@ road("af-artic-lorry", "Articulated lorry", "A tractor unit with a 13.6 m box se
      artic_box, "articulated-lorry", "lorry", 85, **DIESEL, cargo_t=25.0, cargo_m3=80.0, price=130000, available="1975")
 road("af-container-lorry", "Container lorry", "A tractor unit with a skeletal trailer carrying a 40 ft container, for the corridors from the ports.",
      artic_container, "articulated-lorry", "lorry", 85, **DIESEL, cargo_t=26.0, cargo_m3=67.0, cargo_kind="container", price=130000, available="1975")
+# Livestock (#1365): of the cattle lorries at six markets in Kenya 94 % had an open roof (AJFAND 16(4), 2016). An ordinary lorry
+# with a slatted timber body, open above and without a ramp of its own; sizes, load and year are estimates.
+road("af-livestock-lorry", "Livestock lorry", "A two-axle lorry with a slatted timber body open to the sky for 15 cattle, 6 tonnes, loaded from a bank at the market.",
+     ev.livestock_rigid(L=9.0, W=2.4, H=2.95, paint="af_paint_blue", liv=dict(body="timber", frame="timber_dark"), floor=1.15, cab_length=2.1, cab_height=2.7,
+                        axles=(-2.7, 3.2), wheel=0.46, tyre=0.28, ramp=False, roof=False),
+     "livestock-lorry", "other", 80, **DIESEL, cargo_t=6.0, cargo_m3=26.0, price=68000, available="1960")
 road("af-tanker", "Tank lorry", "A three-axle tanker for fuel and water, in plain silver with orange hazard plates.",
      tanker, "tank-lorry", "lorry", 85, **DIESEL, cargo_t=14.0, cargo_m3=18.0, price=110000, available="1960")
 road("af-refuse-truck", "Refuse lorry", "A three-axle refuse collection lorry with a rear loader, in the green of the city cleaning department.",

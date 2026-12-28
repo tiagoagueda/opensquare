@@ -594,6 +594,21 @@ road("me-artic-container", "Container lorry, Middle East", "A tractor unit with 
      "lorry", 90, artic_container, cargo_t=26.0, cargo_m3=67.0, cargo_kind="container", **_ARTIC)
 
 
+# Live animals (#1365): sheep above all, on two levels in the lorry and three in the trailer, as inspectors saw in Turkey in
+# 2013 and at its border in 2012 (eyesonanimals.com). No type with published figures was found, so both are typical lorries: all
+# sizes, masses, loads and years are estimates (a sheep of 50 kg on a quarter of a square metre). No rail wagon of the
+# region was found either; its railways use the general livestock wagon of core.freight-parts.
+road("me-livestock-lorry", "Livestock lorry, Middle East", "A three-axle lorry with a slatted body open to the sky and two decks for 130 sheep, 6.5 tonnes, with a ramp at its back.",
+     "other", 90, ev.livestock_rigid(L=9.5, W=2.5, H=3.3, paint="me_cairo_blue", liv=dict(body="me_rust", frame="paint_grey", ramp="me_rust"), decks=2, animal="sheep",
+                                     floor=1.1, axles=(-3.45, -2.15, 3.45), roof=False),
+     seats=1, kw=200, empty=9.0, gross=22.0, fuel="diesel", per_km=0.26, rng=1000, co2=690, price=90_000, available="1980", cargo_t=6.5, cargo_m3=34.0,
+     cargo_kind="livestock", doors=1, axles=3, turn=9.5, grade=18.0, nox=0.42, pm=10, noise=78, life_y=15, life_km=700_000, maint_km=0.13, maint_y=3_000)
+road("me-livestock-artic", "Livestock lorry with trailer, Middle East",
+     "A tractor and a slatted semi-trailer with three decks for 380 sheep, 19 tonnes, with a ramp at its back, 16.5 m, for the long roads between the pastures and the cities.",
+     "other", 90, ev.livestock_artic(paint="me_sand", liv=dict(body="paint_white", frame="me_olive", roof="paint_white", ramp="paint_grey"), decks=3, animal="sheep"),
+     cargo_t=19.0, cargo_m3=90.0, cargo_kind="livestock", **_ARTIC)
+
+
 def refuse(m):
     L, W = 9.5, 2.5
     hl = L / 2
