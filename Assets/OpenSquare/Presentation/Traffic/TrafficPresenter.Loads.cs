@@ -195,7 +195,8 @@ namespace OpenSquare.Presentation.Traffic
             int carriers = 0;
             float[] fill = shuttles?.CarrierFill(line.Number, index, line.TypeOf(run), out carriers);
             if (fill == null) return null;
-            bool homeward = line.OutsideIndex > 0 && (run.At >= line.OutsideIndex || (standing && run.At == 0));
+            // At its ramp the locomotive has run round already (#2069), so each lorry stays where it stood.
+            bool homeward = line.OutsideIndex > 0 && (run.At >= line.OutsideIndex || (standing && run.At == 0 && !BusService.TurnedAtRamp(run)));
             if (s_CarLoads.Length < cars) s_CarLoads = new float[cars];
             for (int k = 0; k < cars; k++)
             {

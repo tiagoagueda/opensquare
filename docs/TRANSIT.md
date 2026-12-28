@@ -7756,8 +7756,11 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
 - **Drawn**: each wagon with the lorry on it, and lorries on the waiting area's
   bays as the queue fills it. The ramp lies on the last 30 m of its track, in
   line with it, and the train stands with its last wagon at the ramp's foot
-  (#1695); there is no buffer stop. The strip beside the track is the lorries' way
-  to it; lorries are not drawn driving over it.
+  (#1695); there is no buffer stop. A train comes in locomotive first. Once it
+  stands, its locomotive has run round and is at the end away from the ramp
+  (`BusService.TurnedAtRamp`, #2069), so the lorries drive straight onto the
+  wagons and the train leaves forwards. The strip beside the track is the
+  lorries' way to it; lorries are not drawn driving over it.
 - **Saves**: in the car shuttles' section and the trains' own, both unchanged.
 
 ## Car shuttles
