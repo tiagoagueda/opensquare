@@ -674,7 +674,7 @@ namespace OpenSquare.UI
             CatalogAsset model = profile.AssetKey != null ? AssetCatalog.Current.Find(profile.AssetKey) : null;
             if (model == null)
             {
-                CatalogAsset[] models = TrafficPresenter.ModelsFor(profile);
+                CatalogAsset[] models = TrafficPresenter.ModelsFor(profile, world.GetExistingSystemManaged<TrafficSystem>()?.Freight?.StockOf(spot.Agent.Id));
                 if (kind == VehicleKind.ElectricCar)
                 {
                     CatalogAsset[] electric = Array.FindAll(models, m => m.Definition.Spec != null && m.Definition.Spec.Primary == EnergySource.Battery);

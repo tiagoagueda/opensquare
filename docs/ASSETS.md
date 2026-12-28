@@ -2622,6 +2622,11 @@ over the load while it drives. Shipments of timber by road go in them
 (`LorryLoads.TimberAsset`), and each is drawn as full as its payload (`LorryLoads.Share`), so a lorry
 that leaves a camp shows its logs. They have the role `other`, so ordinary lorry traffic never picks
 them. Box lorries, vans, tankers and refuse lorries carry what cannot be seen and have no load parts.
+The other lorries and vans are picked among those that fit the vehicle's length by their `cargo_kind`
+(`LorryCargo.Keep`): one built for a kind of goods (`liquid`, `bulk`, `livestock`, `vehicles` and so on; a
+`food_grade` tank for food liquids alone) is drawn with those goods only, and wherever none is
+loaded for a delivery's goods, and for ordinary goods, it goes in one of `general`, `container`,
+`parcels`, `mail` or no kind. So a lorry model for one kind of goods must name its `cargo_kind`.
 While a timber lorry loads it stands beside the road where its route starts, on the side of the firm
 it loads at (3.4 m off the lane, `DrawLoadingLorries`), from the start of its loading at the bay to the
 tick it sets off: the crane unfolds over the first 8 % of the loading, works, and folds over the last

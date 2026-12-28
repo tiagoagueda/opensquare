@@ -560,7 +560,7 @@ road("lat-bitrem", "Bitrem, two trailers", "A tractor and two semi-trailers coup
      "lorry", 80, bitrem, seats=1, kw=380, empty=21.0, gross=57.0, axles=8, price=190_000, per_km=0.46, available="1998", fuel="diesel", cargo_t=36.0, cargo_m3=100.0, turn=16.0, grade=12.0,
      noise=81, doors=2, boarding=4.0, nox=2.0, pm=36, life_km=1_500_000, life_y=15, maint_km=0.25, maint_y=3500, mdbf=40_000)
 road("lat-tanker", "Tank lorry", "A three-axle tanker for fuel and ethanol, 26 tonnes.",
-     "lorry", 85, tanker, seats=1, kw=250, empty=9.5, gross=26.0, axles=3, price=95_000, per_km=0.32, available="1975", fuel="diesel", cargo_t=16.0, cargo_m3=20.0, turn=10.0, grade=18.0,
+     "lorry", 85, tanker, seats=1, kw=250, empty=9.5, gross=26.0, axles=3, price=95_000, per_km=0.32, available="1975", fuel="diesel", cargo_t=16.0, cargo_m3=20.0, cargo_kind="liquid", turn=10.0, grade=18.0,
      noise=80, doors=2, boarding=4.0, nox=1.4, pm=28, life_km=1_000_000, life_y=20, maint_km=0.18, maint_y=2500, mdbf=35_000)
 road("lat-refuse-truck", "Refuse lorry", "A two-axle refuse collection lorry with a rear loader, yellow.",
      "refuse", 70, refuse, seats=3, kw=190, empty=9.0, gross=16.0, price=110_000, per_km=0.4, available="1985", fuel="diesel", cargo_t=7.0, cargo_m3=12.0, turn=9.0, grade=15.0,

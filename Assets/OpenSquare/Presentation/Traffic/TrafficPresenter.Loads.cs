@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
@@ -175,6 +176,10 @@ namespace OpenSquare.Presentation.Traffic
 
         /// <summary>The freight carrier of this frame, whose delivery vehicles show their loads (#943); null before there is one.</summary>
         TrafficFreightCarrier m_RoadFreight;
+
+        /// <summary>What a delivery lorry or van without a model of its own carries, for the choice of one (<see cref="ModelsFor"/>); null for all other traffic, which costs no lookup.</summary>
+        StockClass? LoadOf(TrafficAgent agent) =>
+            agent.Profile.AssetKey == null && ((agent.Profile.Class & VehicleClasses.Lorry) != 0 || agent.Profile.Role == "van") ? m_RoadFreight?.StockOf(agent.Id) : null;
 
         /// <summary>
         /// A delivery lorry's pose with its load (#943, #944): the share of its payload it carries
