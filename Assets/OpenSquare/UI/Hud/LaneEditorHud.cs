@@ -813,6 +813,9 @@ namespace OpenSquare.UI
                 }
             }
 
+            // The ground beside it and its bridge's wider deck (#1765): paid with the rest, so in the price.
+            WideningPlan wider = changed && worksWorld != null && worksWorld.IsCreated ? WideningOf(worksWorld.EntityManager, street) : default;
+            cents += wider.Cents;
             var rebuild = new Button(Rebuild);
             rebuild.AddToClassList("os-primary");
             rebuild.AddToClassList("os-lane-rebuild-button");
@@ -820,7 +823,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the lane editor hud. Short text: keep the translation short too
             rebuild.Add(Ui.Raw(changed ? DisplayUnits.Money(cents / 100.0) : Translations.T("As built")));
             Ui.LocaliseTooltip(rebuild, "Rebuild the road with these lanes, priced and phased like any rebuild");
-            rebuild.SetEnabled(changed && m_BuiltMay && m_Pending == null && tunnel.Problem == null);
+            rebuild.SetEnabled(changed && m_BuiltMay && m_Pending == null && tunnel.Problem == null && wider.Refusal == null);
             row.Add(rebuild);
             body.Add(row);
 
@@ -840,9 +843,14 @@ namespace OpenSquare.UI
                 body.Add(Ui.Text("The tunnel stays as wide as it was dug.", "os-note"));
             }
 
-            if (changed && m_Draft.Widens)
+            if (wider.Refusal != null)
             {
-                body.Add(Ui.Text("Wider: the ground beside it is graded too, at a price of its own.", "os-note"));
+                body.Add(Ui.Raw(Translations.T(wider.Refusal), "os-note", "os-lane-refusal"));
+            }
+            else if (wider.BridgeCents > 0)
+            {
+                // TRANSLATORS: A note under the lane editor's price when the new lanes need a wider bridge. {0} is an amount of money (already in the price above); {1} is a number of days
+                body.Add(Ui.Raw(Translations.T("The bridge is made wider: {0}, {1} days.", DisplayUnits.Money(wider.BridgeCents / 100.0), wider.BridgeDays), "os-note"));
             }
 
             if (m_PendingRefusal != null)
@@ -892,6 +900,24 @@ namespace OpenSquare.UI
             }
 
             sum.HalfOpen &= sum.Works;
+            return sum;
+        }
+
+        /// <summary>The ground works and wider bridges of the rebuild, over the stretch or the street's pieces; the first refusal (#1765).</summary>
+        WideningPlan WideningOf(EntityManager em, bool street)
+        {
+            WideningPlan sum = BridgeBills.Widening(em, m_Segment, m_Draft.Draft, GameSession.TerraformContext, RoadTool.CloseRoadForWorks);
+            if (!street) return sum;
+            foreach (Entity piece in m_StreetPieces)
+            {
+                if (piece == m_Segment || !em.Exists(piece) || !em.HasComponent<RoadSegment>(piece)) continue;
+                WideningPlan one = BridgeBills.Widening(em, piece, RoadNetworkEditor.ForSegment(em, piece, RoadNetworkEditor.InHand(em, m_Segment, m_Draft.Draft)), GameSession.TerraformContext, RoadTool.CloseRoadForWorks);
+                sum.Refusal ??= one.Refusal;
+                sum.Cents += one.Cents;
+                sum.BridgeCents += one.BridgeCents;
+                sum.BridgeDays = math.max(sum.BridgeDays, one.BridgeDays);
+            }
+
             return sum;
         }
 

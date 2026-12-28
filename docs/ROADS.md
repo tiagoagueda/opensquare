@@ -1340,15 +1340,15 @@ structure where the camera looks (`AddStructureDeckCommand`,
 
 Splitting the structure's segment (a junction on it) hands the decks it
 carries to the piece nearest them; a carried deck split in two stays
-carried. Demolishing the structure leaves the deck standing as a bridge of
-its own.
+carried. The structure cannot be demolished while it carries another deck
+(#1765): that deck goes first. Adding a deck is works on the structure: the new
+deck is closed until it is built, and the bridge under it half closed.
 
 The Roads menu has four "Second deck" tools (issue #569, `PathToolsHud`):
 beside on the right, beside on the left, below and above. Click a bridge or
 tunnel: the deck takes the road tool's chosen cross-section
 (`RoadTool.Section`), the hint says where it goes, how long it is and what
-its paving costs (`RoadCosts.Build` over the structure's length; the
-structure's share is added when it is built), or why it cannot go there, and
+it costs with its share of the structure and the days it takes, or why it cannot go there, and
 the click sends `AddStructureDeckCommand` as the console's `structure add`
 does. Before the click the road tool's preview draws the deck at its own
 heights, along the line the command would build (`RoadNetworkEditor.PlanDeck`,
@@ -1359,8 +1359,7 @@ when not. Not yet: a single cross-section holding road lanes and tracks (each de
 its own segment); the barrier is drawn, not a lane strip; carried decks are
 not drawn in the road tool's preview, and a lower deck under the same plan
 line is hard to pick with the mouse (bulldozing or upgrading takes the
-nearer in plan); double-deck tunnels; the structure's upkeep is not shared
-between its decks (each pays for its own deck area); a roundabout cutting a
+nearer in plan); double-deck tunnels; a roundabout cutting a
 structure does not hand its decks on.
 
 ## Junction shapes
@@ -3240,38 +3239,117 @@ on) and worlds without a calendar build at once.
 
 ## Bridge upkeep
 
-Bridges and viaducts cost upkeep and are inspected and repaired (issue
-#153; `Core/Roads/Bridges/BridgeUpkeep.cs`, `Simulation/Roads/BridgeUpkeepSystem.cs`).
-Once a calendar day, for every segment carried on bridges (`RoadBridgeSpan`)
-once it is open:
+Bridges and viaducts cost upkeep, wear, and are inspected, repaired, renewed
+and limited (issues #153 and #1765; `Core/Roads/Bridges/BridgeUpkeep.cs`,
+`BridgeLife.cs` and `BridgeHazards.cs`, `Simulation/Roads/BridgeOperations*.cs`,
+`BridgeUpkeepSystem.cs`). Every figure is the ruleset's, with its source, in
+[RULESETS.md](RULESETS.md), "Bridges: upkeep, parts and works".
+
+**One bridge as a whole** (`BridgeOperations.Bridge`). The bridged segments
+(`RoadBridgeSpan`) that run into each other end to end, and the second decks
+they carry, are one bridge: one condition, one set of works, one card. Where
+only two decks meet at a junction they are one bridge whatever the bend; where
+more do, those that run straight on (within 45 degrees) are, and a slip road
+is a bridge of its own (`BridgeStretches`). The state is kept by segment, so a
+bridge split by a junction keeps its age, and two pieces joined again keep the
+worse of theirs.
+
+Once a calendar day, for every bridge that is open:
 
 - **Upkeep** by deck area and span type, EUR 20 a m² a year for a
-  viaduct, 30 girder, 45 arch, 60 cable-stayed, 80 suspension (about
-  0.8 % of building it), growing with age to twice that at 50 years. The
+  viaduct, 30 girder, 45 arch, 60 cable-stayed, 80 suspension, growing with
+  the age of its deck to twice that at 50 years. A second deck pays a plain
+  deck's rate: the structure is kept with the deck it was built for. The
   city's bridges are a monthly cost of the roads department, "Bridges and
   viaducts" (`roads.bridges`); the state's are the state's. The road tool's
   upkeep for a new road includes its bridges.
 - **Decay**: a bridge reaches the end of its life in 60 years without
   repairs, faster (up to twice) while the roads department has maintenance
-  put off, as roads wear.
-- **Inspections** every 6 years: phased road works
-  (`RoadWorksKind.BridgeInspection`, a day per 5 000 m² of deck) costing
-  EUR 3 a m². An inspection that finds the bridge under 60 % condition calls
-  for repairs (a notification says so).
-- **Structural repairs**: phased road works (`RoadWorksKind.BridgeRepair`)
-  of 14 days set-up plus the deck at 60 m² a day (long spans half that),
-  costing 12 % of building the deck anew; afterwards the bridge is sound
-  again (its age, and so its upkeep, stays). One bridge at a time, one more
-  per 20 bridged segments, the most decayed first.
-- Inspections and repairs are paid up front on `repairs:bridges`; the city's
-  wait while it cannot pay (repairs also while the department has a
-  backlog). The `bridges` console command sums it all up. Saved in
-  `roads.bridges` (see SAVES.md); bridges in older saves count as new from
-  the day they are loaded.
+  put off, and twice as fast under a worn deck or worn joints.
+- **Inspections** as often as the map's country asks (1 to 6 years), every
+  year once the bridge is in serious condition: phased road works costing
+  EUR 3 a m². One that finds the bridge under 60 % condition calls for repairs.
+- **Structural repairs**: phased road works of 14 days set-up plus the deck at
+  60 m² a day (long spans half that), costing 12 % of building the deck anew;
+  afterwards the bridge is sound again (its age stays). One bridge at a time,
+  one more per 20 bridges, the most decayed first.
+- **Parts** that wear out by themselves: the deck with its bearings (40
+  years), the joints (20) and a movable span's machinery (25). A notice says
+  when they are due. The player renews them on the card; the state renews its own.
+- Works are paid up front on `repairs:bridges`; the city's wait while it cannot
+  pay (repairs also while the department has a backlog).
 
-Not yet: a segment split by a new junction starts its bridges' age afresh;
-bridges' condition does not limit loads or close them; no inspection or
-condition in the road inspector; widened decks are priced but not timed.
+**Condition has effects.** On the scale bridges are rated on, 9 as new to 0
+failed: at 3 no lorries and at most 60 km/h, at 2 only half of the lanes too,
+at 1 or less closed, until it is repaired or replaced
+(`BridgeUpkeep.LimitAt`). Lorries are kept off through the lorry bans, the
+lanes through the road works' closures. The player can put a stricter limit on
+any bridge, never a laxer one. Trains take the speed limit; buses still cross.
+
+**The card** (`RoadInspector.Bridges.cs`). A click on a deck, not only on the
+ground under it, opens the road's card with the bridge's part: type, length,
+main span, height, clearance, condition, age, inspections, repairs waiting,
+parts, upkeep and limits. The card by the pointer has its condition in one
+line, and *Bridges* in the City group lists the city's from the worst.
+Everything is ordered there, price and days on mouse-over, through
+`OrderBridgeWorksCommand` (the `bridges` console command does the same):
+
+- how works close it: all of it, half at a time (a quarter longer, with traffic
+  management to pay) or at night only (the tunnels' night hours and factor);
+- inspect now, repair now, renew a part now or on the day it is due;
+- close it for works of the player's own, and open it again;
+- another design in its place: a new bridge on the same line at full price,
+  the old one taken down first, closed for the days of both;
+- guards against ships at the piers in water.
+
+Inspections and repairs the department starts keep their time; what the player
+orders follows the game's construction speed.
+
+**Made wider.** A wider road on a bridge is works on the structure: its extra
+deck costs 1.45 times the same deck on a new bridge and takes as long as
+building that much bridge, half of it open where the rebuild keeps a lane open.
+Refused, with the reason, for a movable span, a bridge rated under 5, or one
+whose second deck would lose its room. A deck made narrower stays as wide as it
+was built, so widening it again up to that pays no new deck. The lane editor
+shows the bridge's price and days within its own.
+
+**Taken down.** A bridge older than the day it can be handed back for is
+taken down as works: closed, priced by its deck and dearer over water, and gone
+when they end. A bridge that carries a second deck stays until that deck is
+gone. An undo gives back all that was paid: road, structure and walls, for
+bridges and tunnels alike.
+
+**What happens to bridges.**
+
+- **Wind**: at 21 m/s of mean wind over the deck no lorries, at 25 closed,
+  looked at each hour at the deck's own height.
+- **Floods** dig at piers in the river (HEC-18). The hole is on the card and
+  calls for an inspection; a bridge rated 3 or less may come down, by how rare
+  the flood is. Repairs fill the hole.
+- **Ships**: a bridge over water that ships of 1 000 t or more, or cruise
+  ships, pass under may be struck, once in a thousand years. Guards end that.
+- **Tsunamis** wash a deck away only when the water reaches its girders;
+  landslides and lava are judged at the supports, not under the middle of a span.
+- **Movable machinery** sticks at some of its openings, more as it ages; the
+  bridge is shut for the hours it takes to mend.
+- Damage closes and rebuilds a bridge by the days of its own structure and adds
+  to its decay ([design/DISASTERS.md](design/DISASTERS.md)).
+
+**Drawn as it is** (`BridgeStages`): over a new bridge's works its piers rise in
+the first half and its spans are laid from both ends in the second; a bridge a
+disaster destroyed has its longest span lying under it until its rebuilding is
+half done.
+
+Saved in `roads.bridges` (see SAVES.md). Bridges of older saves stay as they
+are built, with parts as old as themselves; elevated roads of saves from
+before spans were kept are designed once and keep those spans. They cost no
+upkeep and do not age, as before, until an inspection, repair, renewal or
+replacement ordered on the card brings them into the upkeep.
+
+Not yet: paint, stay cables, hangers and suspender ropes have no life or price
+of their own, and fire and ice do nothing to a bridge: no open source gives
+figures. A movable bridge is drawn whole while it is built or down.
+Utility lines on bridges have no price of their own.
 
 ## The network audit
 

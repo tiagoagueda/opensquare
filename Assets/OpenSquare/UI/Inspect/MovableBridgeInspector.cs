@@ -19,7 +19,7 @@ namespace OpenSquare.UI
     /// <see cref="SetMovableBridgeRulesCommand"/>: whether it opens on a
     /// boat's request, whether a waiting train and an emergency vehicle hold
     /// an opening back, and for how long at most (5 minutes by default).
-    /// Bans and timetables stay with the console (<c>bridge rules</c>).
+    /// Bans and timetables stay with the console (<c>movable &lt;id&gt; …</c>).
     /// </summary>
     public sealed class MovableBridgeInspector : IInspector
     {
@@ -86,6 +86,28 @@ namespace OpenSquare.UI
                 view.Add(open);
             }
 
+            BridgeOperations.Bridge whole = BridgeOperations.Find(em, at, OrderBridgeWorksCommand.Radius);
+            if (whole != null)
+            {
+                long day = BridgeOperations.Today(em);
+                BridgeCell state = BridgeOperations.StateOf(whole, day);
+                double age = BridgeUpkeep.PartYears(state, BridgeParts.Machinery, day), life = BridgeUpkeep.Current.MachineryYears;
+                VisualElement row = view.Row(IconKind.Settings,
+                    // TRANSLATORS: A row on a movable bridge's card. {0} is the age of its machinery in years; {1} is how many years it lasts
+                    Translations.T("Machinery {0} years old, lasts {1}", age.ToString("0", System.Globalization.CultureInfo.InvariantCulture), life.ToString("0", System.Globalization.CultureInfo.InvariantCulture)),
+                    // TRANSLATORS: A tooltip on a movable bridge's card. {0} is a number
+                    Translations.T("Of 1,000 openings it sticks at about {0}", DisplayUnits.Number(BridgeUpkeep.Current.StuckShare(age) * 1000.0, "0")), age >= life ? FactTone.Bad : FactTone.Normal);
+                if (state.Shut == BridgeShut.Machinery) view.Note(Translations.T("Closed: its movable span is stuck."));
+                Entity on = whole.First;
+                foreach (BridgeOperations.Piece p in whole.Pieces)
+                {
+                    if (p.MovableSpan) on = p.Segment;
+                }
+
+                // TRANSLATORS: A link on a movable bridge's card to the card of the whole bridge. Short text: keep the translation short too
+                row.Add(NetworkPieceCard.Link(Translations.T("The bridge"), Translations.T("Its condition, works and limits"), RoadInspector.Instance, new InspectTarget(on)));
+            }
+
             view.Section(IconKind.Clock, Translations.T("When it opens"));
             OpeningRules rules = b.Rules;
             // TRANSLATORS: A row in a panel in the movable bridge inspector, beside the water icon. Short text: keep the translation short too
@@ -107,7 +129,7 @@ namespace OpenSquare.UI
             if (rules.Bans.Count > 0 || rules.Timetable.Count > 0)
             {
                 // TRANSLATORS: A text in the movable bridge inspector. {0} is the count; {1} is the count
-                view.Note(Translations.T("It has {0} bans and {1} timetabled openings a day; the console's bridge commands change them.", rules.Bans.Count, rules.Timetable.Count));
+                view.Note(Translations.T("It has {0} bans and {1} timetabled openings a day; the console's movable command changes them.", rules.Bans.Count, rules.Timetable.Count));
             }
         }
 

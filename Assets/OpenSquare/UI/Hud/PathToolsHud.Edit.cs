@@ -342,7 +342,7 @@ namespace OpenSquare.UI
         // ---------- A second deck ----------
 
         static PathToolSpec Deck(StructureLevel level, bool left) => PickSpec("road.deck." + level.ToString().ToLowerInvariant() + (left ? ".left" : string.Empty),
-            Translations.Mark("Click a bridge or tunnel to add a deck in the road tool's cross-section: its paving is priced here, and its share of the structure is added."),
+            Translations.Mark("Click a bridge or tunnel to add a deck in the road tool's cross-section: the price is its paving and its share of the structure."),
             (em, p) =>
             {
                 CrossSection section = RoadTool.Section;
@@ -353,8 +353,6 @@ namespace OpenSquare.UI
                 if (!RoadNetworkEditor.StructureRange(em, segment, out float t0, out float t1, out bool tunnel)) return (Translations.T("There is no bridge or tunnel there to carry it."), null);
                 if (tunnel && level != StructureLevel.Beside) return (Translations.T("This structure cannot carry a deck there."), null);
                 float metres = (t1 - t0) * em.GetComponentData<RoadSegment>(segment).Length;
-                long paving = RoadCosts.Build(section, metres).Total;
-
                 // The deck drawn in the road tool's preview, as the command would add it (worked out again only when the structure or the section changes).
                 RoadNetworkEditor.ShareOutcome plan = PlannedDeck(em, segment, section, level, left);
                 if (plan.HasLine) RoadTool.ShowDeck(plan.Line, section.HalfWidth, plan.Problem == ShareProblem.None);
@@ -367,8 +365,14 @@ namespace OpenSquare.UI
                     StructureLevel.Above => Translations.T("above"),
                     _ => left ? Translations.T("beside, on the left") : Translations.T("beside, on the right"),
                 };
-                // TRANSLATORS: A text in the path tools hud. {0} is the t; {1} is the where; {2} is a length; {3} is an amount of money
-                return (Translations.T("{0} {1}, {2}: paving {3}.", Translations.T(section.Name ?? string.Empty), where, DisplayUnits.Length(metres), Money(paving)),
+                long price = AddStructureDeckCommand.PriceCents(section, plan);
+                if (plan.Length > 0.0) metres = (float)plan.Length;
+                int days = Core.Setup.ConstructionSpeeds.NowDays(plan.Days);
+                string name = Translations.T(section.Name ?? string.Empty);
+                // TRANSLATORS: A second deck on a bridge or in a tunnel, by the cursor. {0} is a kind of road or railway; {1} is where it goes: below, above or beside; {2} is a length; {3} is an amount of money; {4} is a number of days
+                return (days > 0 ? Translations.T("{0} {1}, {2}: {3}, {4} days.", name, where, DisplayUnits.Length(metres), Money(price), days)
+                        // TRANSLATORS: A second deck on a bridge or in a tunnel, by the cursor. {0} is a kind of road or railway; {1} is where it goes: below, above or beside; {2} is a length; {3} is an amount of money
+                        : Translations.T("{0} {1}, {2}: {3}.", name, where, DisplayUnits.Length(metres), Money(price)),
                     new AddStructureDeckCommand(p, section, level, left));
             },
             c => c is AddStructureDeckCommand d && (d.Outcome.Built || d.Reason != null)
