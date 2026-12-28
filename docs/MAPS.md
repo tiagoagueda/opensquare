@@ -542,7 +542,9 @@ first seconds, of the bare ground that shows through the grass:
 **Ground below sea level** is painted as a sea bed only where water stands over
 it (`DryLand`, issue #1820): a polder, the Dead Sea shore and Death Valley have
 their grass, bare ground, woods and winter snow. The depth is measured from the
-mean sea level, so what the tide lays bare keeps the bed's colour.
+mean sea level, so what the tide lays bare keeps the bed's colour. The bed ends
+where the ground comes out of the drawn water (`WaterShoreLevels.OverGround`),
+also in the coarse chunks seen from afar.
 
 **Lasting snow** lies above the height where the year's mean is under
 -4 °C, from the map's own climate rather than at a fixed 1,800 m: about

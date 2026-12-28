@@ -2,7 +2,7 @@
 // and the bare bank a play-time reservoir leaves as it falls (uv1.x, issue #392).
 // uv1.y is the depth of water standing over the ground (lakes, rivers, reservoirs and the sea), for the
 // contour lines drawn on their beds (issue #413). Ground below sea level is a bed only with water over it: a polder or
-// a dry basin is land (issue #1820).
+// a dry basin is land (issue #1820). uv1.z is how far the drawn water stands over the ground, under 0 on dry ground.
 // The bores of tunnels are cut out of it near their mouths (#1679, TunnelHoles.hlsl): in every pass, so neither the ground's
 // colour, its shadow nor its depth stands in an open mouth. TerrainRenderer draws only the chunks with a mouth near the
 // camera with _OS_GROUND_HOLES.
@@ -98,8 +98,9 @@ Shader "OpenSquare/Terrain"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 // x: bare bank of play-time water, 0 to 1; y: depth of water over the ground, metres
-                // (TerrainRenderer sets both on every chunk).
-                float2 uv1 : TEXCOORD1;
+                // z: how far the drawn water stands over the ground, metres, under 0 on dry ground
+                // (TerrainRenderer sets them on every chunk).
+                float3 uv1 : TEXCOORD1;
             };
 
             struct Varyings
@@ -110,6 +111,7 @@ Shader "OpenSquare/Terrain"
                 float fogFactor : TEXCOORD2;
                 float bank : TEXCOORD3;
                 float waterDepth : TEXCOORD4;
+                float waterOver : TEXCOORD5;
             };
 
             Varyings Vert(Attributes input)
@@ -122,6 +124,7 @@ Shader "OpenSquare/Terrain"
                 output.fogFactor = ComputeFogFactor(position.positionCS.z);
                 output.bank = saturate(input.uv1.x);
                 output.waterDepth = max(input.uv1.y, 0.0);
+                output.waterOver = input.uv1.z;
                 return output;
             }
 
@@ -153,9 +156,10 @@ Shader "OpenSquare/Terrain"
                 float2 xz = input.positionWS.xz;
                 float variation = ValueNoise(xz * 0.02) * 0.6 + ValueNoise(xz * 0.13) * 0.4;
 
-                // Under water below the sea. The depth is from the mean sea level, whatever the tide, so the shore the tide
-                // lays bare stays a bed; on dry ground it is exactly 0.
-                bool bed = h < 0.0 && input.waterDepth > 0.001;
+                // Under water below the sea. The water is at the mean sea level, whatever the tide, so the shore the tide lays
+                // bare stays a bed. Its height over the ground is under 0 at a dry vertex, so the bed ends where the ground
+                // comes out of the water and not at the next vertex, which is 64 m or more away in a coarse chunk.
+                bool bed = h < 0.0 && input.waterOver > 0.0;
 
                 half3 seabed = lerp(half3(0.42, 0.40, 0.32), half3(0.20, 0.24, 0.22), saturate(input.waterDepth / 30.0));
                 half3 sand = half3(0.76, 0.70, 0.52);

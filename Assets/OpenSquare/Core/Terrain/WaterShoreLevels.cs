@@ -71,6 +71,13 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>
+        /// How far the drawn surface stands over a sample's ground, metres, for the ground's look (issue #1820): under 0 on
+        /// a dry sample, so between it and a wet one it passes 0 exactly where the ground comes out of the water, however
+        /// far apart the samples are. <paramref name="surface"/> is a height of <see cref="Fill"/>.
+        /// </summary>
+        public static float OverGround(float surface, float ground) => float.IsNaN(surface) ? -UnderGround : surface - ground;
+
+        /// <summary>
         /// Whether a sample of the surface moves with the tide. The sea is stored at mean sea level and drawn at
         /// the tide's level; a dry sample beside it whose ground is under high water (low land behind a dyke or
         /// a ridge, which the sea does not reach) keeps the stored level, or the tide would lift the sea over it.

@@ -18,6 +18,46 @@ namespace OpenSquare.Tests
             return (heights, isWet);
         }
 
+        // ------------------------------------------------------------------ the ground's look below the sea (#1820)
+
+        [Test]
+        public void ABedBelowTheSeaEndsWhereTheGroundComesOutOfTheWater()
+        {
+            // A polder at -4 m with a canal one sample wide along the middle column: surface -4.5 m, bed -6.5 m.
+            const int cells = 4;
+            var wet = new float[(cells + 3) * (cells + 3)];
+            var ground = new float[wet.Length];
+            for (int k = 0; k < wet.Length; k++)
+            {
+                bool canal = k % (cells + 3) == 3;
+                wet[k] = canal ? -4.5f : N;
+                ground[k] = canal ? -6.5f : -4f;
+            }
+
+            (float[] heights, bool[] _) = Surface(wet, ground, cells);
+            float Over(int i) => WaterShoreLevels.OverGround(heights[i], ground[(cells + 3) + i + 1]);
+            Assert.That(Over(2), Is.EqualTo(2f), "the canal");
+            Assert.That(Over(1), Is.EqualTo(-0.5f), "its bank, not 0");
+            Assert.That(Over(3), Is.EqualTo(-0.5f));
+            Assert.That(Over(0), Is.LessThan(0f), "the polder");
+
+            // Between the canal and its bank, as the triangles blend it: a bed just where the ground is under the water.
+            for (float t = 0.01f; t < 1f; t += 0.02f)
+            {
+                float over = Over(2) + (Over(1) - Over(2)) * t, height = -6.5f + 2.5f * t;
+                Assert.That(over > 0f, Is.EqualTo(height < -4.5f), "at " + t);
+            }
+        }
+
+        [Test]
+        public void LandBesideHigherWaterIsNoBed()
+        {
+            // A polder at -4 m whose next sample is the sea: its own sample stays dry.
+            Assert.That(WaterShoreLevels.OverGround(WaterShoreLevels.DryLevel(-4f, 0f, N), -4f), Is.LessThan(0f));
+            Assert.That(WaterShoreLevels.OverGround(N, -4f), Is.LessThan(0f), "no water round it");
+            Assert.That(WaterShoreLevels.OverGround(0f, -0.4f), Is.GreaterThan(0f), "the sea bed, also where the tide lays it bare");
+        }
+
         // ------------------------------------------------------------------ the A2 at Almada, junctions 252 to 254
 
         // A block of level 3 of the #1188 test's 78 km Lisbon map (64 m between samples), the first sample with
