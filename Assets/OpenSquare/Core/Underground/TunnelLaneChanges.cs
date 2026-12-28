@@ -242,11 +242,14 @@ namespace OpenSquare.Core.Underground
         /// Why what runs in a standing tunnel cannot become something else by a change of lanes, in English for the UI
         /// to translate, or null: an underpass for people on foot and bicycles lies right under the street, too shallow
         /// for vehicles, and a vacuum tube is a sealed pipe. Every other change is works by the rules of the new use.
+        /// <paramref name="holds"/>: the bores that stand were dug for more than the path in them and hold the new
+        /// lanes (<see cref="Holds"/> of <see cref="TunnelDugBore"/>). That is a road's tunnel that was made a street
+        /// for people, not an underpass: it takes vehicles again.
         /// </summary>
-        public static string UseProblem(TunnelUse from, TunnelUse to)
+        public static string UseProblem(TunnelUse from, TunnelUse to, bool holds = false)
         {
             if (from == to) return null;
-            if (from == TunnelUse.FootCycle)
+            if (from == TunnelUse.FootCycle && !holds)
             {
                 // TRANSLATORS: Why lanes for vehicles cannot be put on a path that runs in an underpass: the underpass was dug for people only. Shown in the lane editor and on the card by the cursor
                 return Translations.Mark("An underpass for people on foot and bicycles lies too shallow for vehicles. Build a tunnel for them.");

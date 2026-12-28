@@ -97,11 +97,15 @@ namespace OpenSquare.Commands
         public static string PermissionAt(EntityManager em, float3 point, CrossSection to) =>
             RoadCharges.PermissionAt(em, point, RoadSpec.SnapRadius, Permissions.RoadsBuild, to);
 
-        /// <summary>What the city would pay for replacing the road at a point, earthworks and structures included, cents; 0 when it is that already or not the city's.</summary>
-        public static long BillCents(EntityManager em, Entity segment, CrossSection old, CrossSection to, TerraformContext context)
+        /// <summary>
+        /// What the city would pay for replacing the road at a point, earthworks and structures included, cents; 0 when it is that already or not the city's.
+        /// With <paramref name="tunnels"/>, as one of the roads replaced together, in their order: pieces of one tunnel that
+        /// must be made wider pay the set-up of its works once, as the command charges it (#1758).
+        /// </summary>
+        public static long BillCents(EntityManager em, Entity segment, CrossSection old, CrossSection to, TerraformContext context, RoadBills.TunnelRebuild tunnels = null)
         {
             CrossSection next = AreaReplace.Keeping(old, RoadNetworkEditor.ForSegment(em, segment, to));   // #1729: as this road's traffic keeps to its side
-            return UndoNetworkEditCommand.SameBuilt(old, next) ? 0 : RoadBills.RebuildCents(em, segment, next, context, asState: false);
+            return UndoNetworkEditCommand.SameBuilt(old, next) ? 0 : RoadBills.PieceCents(em, segment, next, context, asState: false, closeRoad: false, tunnels);
         }
 
         public void Apply(EntityManager entityManager, ulong tick)
@@ -119,6 +123,7 @@ namespace OpenSquare.Commands
         {
             var chosen = new List<(float3 point, CrossSection was, CrossSection next)>();
             var seen = new HashSet<Entity>();
+            var tunnels = new RoadBills.TunnelRebuild();   // the set-up of a tunnel's works is charged once in each tunnel (#1758)
             long bill = 0;
             foreach (float3 p in Points)
             {
@@ -140,7 +145,7 @@ namespace OpenSquare.Commands
                 CrossSection next = AreaReplace.Keeping(was, RoadNetworkEditor.ForSegment(em, segment, To));   // #1729
                 if (UndoNetworkEditCommand.SameBuilt(was, next)) continue; // it is that already
                 chosen.Add((p, was, next));
-                bill += RoadBills.RebuildCents(em, segment, next, Context, asState: false);
+                bill += RoadBills.PieceCents(em, segment, next, Context, asState: false, closeRoad: false, tunnels);
             }
 
             if (chosen.Count > 0 && !RoadCharges.CanAfford(RoadCosts.OwnerOf(To), bill))
