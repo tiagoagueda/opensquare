@@ -782,7 +782,18 @@ lower than sea level elsewhere (a polder behind its dyke, the Dead Sea
 shore, Death Valley) stays land below sea level, and neither the sea nor
 the tide (`TidalMask` starts only from the sea) floods it. Longitudes are
 wrapped to [-180, 180) everywhere (`Longitudes`, issue #531), and a map
-across the antimeridian finds its tiles on both sides. Every imported map records the Copernicus attribution its licence
+across the antimeridian finds its tiles on both sides.
+
+25 squares of Armenia, Azerbaijan and Georgia (N38 E045, E046, E048 and E049,
+N39 E044 to E049, N40 E043 to E050, N41 E043 to E049; the two buckets'
+`tileList.txt`, 28 December 2026) are public only at 90 m, Yerevan, Baku and
+Tbilisi among them. Where the 30 m tile does not exist the 90 m one of the same
+square (Copernicus GLO-90, 1,200 samples a side) is asked for, and only a
+square with neither is open sea (`ElevationTiles`, issue #1820). The two sizes
+measure the same slope differently by some metres, so a 90 m tile is bent to
+its finer neighbour over its last four samples and the seam is no step
+(`ElevationSeams`). The map's attribution then says that part of its heights are
+90 m apart. Every imported map records the Copernicus attribution its licence
 requires in `map.json`.
 
 ```
@@ -801,8 +812,8 @@ Maps > Import Elevation Data.
 `RealMapBuilder` makes a map of any place from a centre and a size alone: it
 works out which GLO-30 tiles and which OSM water the rectangle needs,
 downloads whatever is not cached yet (under the game's data folder,
-`Cache/`), and imports. Tiles that do not exist (open sea) are skipped and
-remembered for 30 days; only S3's own answer (its `NoSuchKey` or
+`Cache/`), and imports. Squares with no tile at 30 or 90 m (open sea) are
+skipped; what does not exist is remembered for 30 days, each size on its own; only S3's own answer (its `NoSuchKey` or
 `AccessDenied` XML) counts, so a proxy's 403 or 404 fails the build rather
 than marking land as sea. Downloads use the system's curl, which ships with Windows 10 and
 later, macOS and Linux, because overpass-api.de now accepts only TLS 1.3 and
@@ -911,6 +922,7 @@ project is; it never names a person.
 | Geofabrik, `download.geofabrik.de` | water, land use, boundaries, buildings, streets, rails, transit and plots from OpenStreetMap: one extract per region, downloaded once and cut on this computer ("OpenStreetMap from Geofabrik" below) | [Geofabrik downloads](https://download.geofabrik.de/) (data: ODbL) | `ExtractIndex` |
 | Overpass: `overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee` | off by default (issue #1099); with `OverpassForRealMaps` on, the same data by query: status read before a batch, one query at a time per server, 1 to 4 random seconds between requests, busy answers waited for ("Busy servers" below), every answer cached | [Overpass commons](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) | `OverpassServers` (a list), `OverpassForRealMaps` |
 | Geological surveys (EGDI, LNEG) and cadastres (IGN, DGT) | geology and plots where they exist ([GEOLOGY.md](GEOLOGY.md), "Plots" below); cached | each source's terms | none yet |
+| Copernicus GLO-90 on AWS, `copernicus-dem-90m.s3.amazonaws.com` | elevation of the 25 squares with no public 30 m tile, and whether any other square without one is the sea (issue #1820); cached the same way | the same licence | none |
 
 The player can change the tile, search, elevation and Overpass addresses
 on the Settings page (General, "Map data servers"); `ExtractIndex`,

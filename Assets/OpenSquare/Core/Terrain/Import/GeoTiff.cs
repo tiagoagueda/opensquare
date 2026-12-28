@@ -24,6 +24,9 @@ namespace OpenSquare.Core.Terrain.Import
 
         public readonly float NoData;
 
+        /// <summary>Whether the file says its samples are points at the grid lines (GTRasterTypeGeoKey 2), as Copernicus's do; <see cref="Sample"/> reads every file as cells.</summary>
+        public readonly bool PixelIsPoint;
+
         readonly FileStream m_File;
         readonly bool m_BigEndian;
         readonly int m_BlockWidth, m_BlockHeight, m_BlocksAcross;
@@ -172,6 +175,16 @@ namespace OpenSquare.Core.Terrain.Import
                     !IsFinite(OriginLon) || !IsFinite(OriginLat) || !IsFinite(MaxLon) || !IsFinite(MinLat))
                 {
                     throw new InvalidDataException($"{path} has a broken georeference.");
+                }
+
+                // The GeoKey directory: groups of four, key 1025 is the raster type.
+                if (tags.TryGetValue(34735, out Tag keys) && keys.Type == 3 && keys.Count <= 4096)
+                {
+                    byte[] data = Bytes(keys);
+                    for (int i = 8; i + 8 <= data.Length; i += 8)
+                    {
+                        if (U16(data, i) == 1025 && U16(data, i + 2) == 0) PixelIsPoint = U16(data, i + 6) == 2;
+                    }
                 }
 
                 // GDAL_NODATA is stored as ASCII.

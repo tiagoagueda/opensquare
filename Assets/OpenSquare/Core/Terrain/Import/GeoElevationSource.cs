@@ -192,7 +192,7 @@ namespace OpenSquare.Core.Terrain.Import
             double2 geo = ToGeographic(map, xz);
             double lon = geo.x;
             GeoTiff tile = FindWrapped(ref lon, geo.y);
-            return tile == null ? float.NaN : tile.Sample(lon, geo.y);
+            return tile == null ? float.NaN : ElevationSeams.Sample(tile, m_Tiles, lon, geo.y);
         }
 
         bool SeaAt(in MapDefinition map, float2 xz, float raw)
@@ -500,7 +500,9 @@ namespace OpenSquare.Core.Terrain.Import
 
             WaterFeatures water = null;
             WaterGround land = null;
-            string attribution = CopernicusAttribution + (tideCredit != null ? " " + tideCredit : "");
+            bool coarse = false;
+            foreach (GeoTiff tile in elevation.Tiles) coarse |= ElevationTiles.IsCoarseFile(tile.Path);
+            string attribution = CopernicusAttribution + (coarse ? " " + ElevationTiles.CoarseAttribution : "") + (tideCredit != null ? " " + tideCredit : "");
             if (seaFloor != null)
             {
                 attribution += " " + AttachSeaFloor(elevation, definition, seaFloor);
