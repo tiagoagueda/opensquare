@@ -332,7 +332,7 @@ namespace OpenSquare.Tests
         [Test]
         public void EveryOlderSaveStillLoadsAndFliesOn()
         {
-            Assert.That(AirTraffic.FormatVersion, Is.EqualTo(5));
+            Assert.That(AirTraffic.FormatVersion, Is.EqualTo(6));   // 5 is in FreighterFlightsTests
             var fields = new[] { Field(), Field(8, 2000, 6000) };
             var t = new AirTraffic { Seed = 3, HourOfDay = 9 };
             Run(t, fields, 2 * 3600);

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Vilniaus televizijos bokštas", "unique": true, "location": {"latitude": 54.6871468, "longitude": 25.214721, "osm": "node/4515277514"}},
+  "landmark": {"real_name": "Vilniaus televizijos bokštas", "unique": true, "location": {"latitude": 54.6871468, "longitude": 25.214721, "osm": "node/4515277514"}, "since": "1980", "build_price_eur": 80000000, "rebuild_price_eur": 80000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-21.11, -21.11], [21.11, -21.11], [21.11, 21.11], [-21.11, 21.11]], "blend_m": 6.0}
   ],

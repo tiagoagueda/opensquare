@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Останкинская телебашня", "unique": true, "location": {"latitude": 55.8197298, "longitude": 37.6116555, "osm": "relation/3440930"}},
+  "landmark": {"real_name": "Останкинская телебашня", "unique": true, "location": {"latitude": 55.8197298, "longitude": 37.6116555, "osm": "relation/3440930"}, "since": "1967-11", "build_price_eur": 330000000, "rebuild_price_eur": 330000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-35.69, -35.63], [35.69, -35.63], [35.69, 35.63], [-35.69, 35.63]], "blend_m": 6.0}
   ],

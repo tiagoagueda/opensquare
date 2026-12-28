@@ -115,6 +115,8 @@ namespace OpenSquare.Presentation.Transport
             Offer = null;
             Command = null;
             Shapes.Clear();
+            Zones.Clear();
+            Looks++;
             FirmBuilding = 0;
         }
 
@@ -611,6 +613,7 @@ namespace OpenSquare.Presentation.Transport
             }
 
             Strip(m_Track, m_Side, plan);
+            Zone(plan);
             Lot(em, plan);
         }
 
@@ -652,6 +655,7 @@ namespace OpenSquare.Presentation.Transport
             Command = draw;
             Offer = OfferOf(plan);
             Square(ground, ColourOf(plan));
+            Zone(plan);
         }
 
         // Where the parts that lie the same way begin and end along a line.
@@ -745,6 +749,7 @@ namespace OpenSquare.Presentation.Transport
             else Offer.Allowed = true;   // Nothing to build, and nothing to refuse.
             if (onGround) Square(plan.Request.Ground, ColourOf(plan));
             else Strip(m_Track, m_Side, plan);
+            Zone(plan);
             Lot(em, plan);
         }
 
@@ -776,10 +781,12 @@ namespace OpenSquare.Presentation.Transport
 
             var place = new PlaceFreightStorageCommand(ground.Centre, ground.HalfSize * 2f, FreightDrawing.YawOf(m_Forward), m_Store, Step,
                 ProductOf(m_Store == FreightStorageKind.Tank, m_Store == FreightStorageKind.GasTank), m_Flags & FreightPlaceRules.Current.FlagsOf(m_Store));
-            FreightPartPlan plan = FreightQueries.CheckStorage(em, new StorageRequest
+            var request = new StorageRequest
             {
                 Kind = place.Kind, Flags = place.Flags, Product = place.Product, Step = place.Step, Ground = FreightQueries.GroundOf(place.Centre, place.Size, place.Yaw),
-            });
+            };
+            FreightPartPlan plan = FreightQueries.CheckStorage(em, request);
+            Zones.Add(FreightQueries.SiteOf(em, request));
             Command = place;
             Offer = OfferOf(plan, Translations.T(FreightStorageKinds.Name(m_Store)) + "\n" + FreightToolText.Size(plan.Ground.HalfSize.x * 2f, plan.Ground.HalfSize.y * 2f));
             long holds = FreightQueries.HoldsKg(em, m_Store, plan.Ground, place.Step, place.Product);
@@ -832,6 +839,7 @@ namespace OpenSquare.Presentation.Transport
             Offer = new FreightToolOffer { Allowed = preset.Allowed, Reason = preset.Reason, CostCents = preset.CostCents, Note = Translations.T(type.Name) };
             if (preset.Tracks != null) Lines(preset.Tracks);
             foreach (PresetOffer.Part part in preset.Parts) Square(part.Ground, ColourOf(part.Verdict));
+            Zone(preset);
         }
 
         void Removing(EntityManager em, float3 hit)

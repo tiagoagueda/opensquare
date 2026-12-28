@@ -514,8 +514,11 @@ moves a shore.
 **Kept with the map.** `map.json` keeps a copy of the landforms the map
 was made with and the climate they came from (`"Landforms"`), so a package
 changed later never moves the ground of a map made before. Such a map is
-version 5, which older games refuse; one with none stays as it was. Maps made
-before have the choice off, and `-osnewmap` maps have none unless its
+version 5, which older games refuse; one with none stays as it was. Since
+#1651 the block also says that the dunes, salt pans and fresh lava bear no
+trees in the simulation (`"TreelessGround"`,
+[design/FORESTRY.md](design/FORESTRY.md)); a map made before keeps its woods
+there. Maps made before landforms have the choice off, and `-osnewmap` maps have none unless its
 `landforms` part says `on`; its `climate` part picks the climate
 ([COMMANDS.md](COMMANDS.md)). The console's `landforms` lists them and where
 the volcanoes, dry beds and pans lie.
@@ -626,7 +629,9 @@ Every map draws its land cover (`Presentation/Terrain/WoodsPresenter.cs`):
   Protected land in the plan is drawn, so zoning or planning the land takes
   its trees away from the view.
 - **What hides them**: roads (with 2.5 m either side), building plots,
-  service buildings and placed things larger than 25 m² hide the trees
+  service buildings, placed things larger than 25 m², airports
+  (`AirportClearing`, #1703) and the loading places, stores, gates and hump
+  towers of goods terminals (`FreightQueries.Clear`, #1749) hide the trees
   where they stand (`GroundClearing`); the stands are not felled by it.
 - **How far**: one tree in three and every lone tree are drawn out to 2 km
   (1 km at the lowest graphics detail, 2.5 and 3 km at the highest), the
@@ -643,8 +648,8 @@ Every map draws its land cover (`Presentation/Terrain/WoodsPresenter.cs`):
   `natural=dune` and `natural=beach` are sand in the cover, and Natural in
   the plan. A beach whose `surface` says something else than sand (pebbles,
   shingle, rock) is not, by the one rule the geology uses too
-  (`GeologyHints.IsSand`); it has no cover of its own and still counts as
-  woods. A forest planted on sand (`landuse=forest`) stays woods, also
+  (`GeologyHints.IsSand`): it is rock in the cover (issue #1652), drawn with a
+  boulder here and there. A forest planted on sand (`landuse=forest`) stays woods, also
   when it is an element of its own with the same outline; otherwise the
   smaller area wins where two overlap. Sand
   bears a bush here and there and no stand of trees
@@ -654,8 +659,14 @@ Every map draws its land cover (`Presentation/Terrain/WoodsPresenter.cs`):
   changed, and land near it is worth more, as near other open land. An
   OSM beach draws no tourists by itself: only beach buildings of a package
   do ([ECONOMY.md](ECONOMY.md)).
-- **Maps imported before #1628** keep what they have: trees on their beaches
-  and dunes, until they are imported again. The game opens a finished map of
+- **Rock with and without trees** (issue #1652): a beach of pebbles holds no
+  stand of trees either. Its cells carry a mark (`LandCover.Treeless`) that
+  bare rock and scree do not: those keep thin stands on their poor soil, as
+  the rock of invented maps does, so games on maps imported before lose
+  none. Bare rock and scree mapped as multipolygon relations are imported
+  too; before, they stayed unplanned.
+- **Maps imported before #1628 or #1652** keep what they have: trees on their
+  beaches and dunes, or on those of pebbles, until they are imported again. The game opens a finished map of
   the same place as it is, so delete its folder first, or give the new one
   another name.
 
@@ -666,7 +677,8 @@ as tiles load; nothing a frame.
 Not yet: a tint of autumn and winter for broadleaf woods seen from afar
 (their models change with the season, the tint does not); region kits' own
 biomes (#962). Sand and salt are covers of their own since #961, natural land
-in the plan: a bush here and there on sand, nothing on salt.
+in the plan: a bush here and there on sand, nothing on salt, and no stands
+of trees on either (#1628, #1651).
 
 The road to the outside finds dry land on every combination of sides (all
 512 with or without the lake are tested in .NET, at two map shapes): with no
@@ -842,9 +854,12 @@ geological survey's map downloaded into `Cache/geology/` (EGDI 1:1 million
 for Europe, LNEG 1:500 000 for Portugal; `includeGeology: false` skips it). Lisbon builds this way in about three minutes on
 the first run; its land use alone is a 73 MB download, so very large maps
 will need the land-use query split into pieces. The answer is cached as
-`Cache/osm/landuse2_*.osm`; since #1628 it has the beaches, sand and dunes
+`Cache/osm/landuse3_*.osm`; since #1628 it has the beaches, sand and dunes
 mapped as multipolygon relations too (small: 1.2 MB over 45 by 50 km of
-Dubai, 32 kB round the Dune of Pilat). A `landuse_*.osm` from before is not
+Dubai, 32 kB round the Dune of Pilat), and since #1652 bare rock and scree
+(50 by 50 km of the Bernese Alps: 148 relations with 62,000 points, 7 % more
+than the 878,000 points of the land use and natural areas already asked for, about 3 MB).
+A `landuse_*.osm` or `landuse2_*.osm` from before is not
 read again and can be deleted, so the first import of its place afterwards
 downloads the land use anew, and with `-osoffline` needs `-osextract`. In game, the new-game
 screen's "A real place" tab does the same: point at a place, draw the
@@ -1746,7 +1761,7 @@ console commands ([COMMANDS.md](COMMANDS.md)), and click tools in the
 a flood wall, a levee, a retaining wall, a quay, a navigation canal, a
 drainage channel, a mill race and a storm channel (#617); click the line, Enter builds, the length, height and price
 show as it is drawn (`WaterworksSession.PlanWall`, `PlanCanal`). The
-submenu's "sizes" row sets them within the commands' limits
+submenu's "sizes" row sets those the tool in hand reads, within the commands' limits
 (`WaterworksDesign`): the height of flood walls and levees over the ground (1
 to 10 m; a flood wall stops at 8), a quay's berth depth (3 to 25 m), which
 side a retaining wall holds the high ground on, a canal's width (2 to 40 m)
@@ -2208,6 +2223,22 @@ neighbours. Code: `Core/Territory` (`TerritorySet`, `Municipality`,
   carries it.
 - **Older maps and saves** (no `territory.json`, no `"Territory"`) are
   governed everywhere, so nothing they had becomes refused.
+- **Sides of the road and track** (issue #1729): a municipality in
+  `territory.json` may say which side its traffic keeps to, as
+  `"Sides": "road:left, tram:left"`. The networks are `road`,
+  `heavy_rail`, `light_rail`, `tram` and `metro`; the sides are `right`,
+  `left` and `reverse` (the other side than the map's); a network left
+  out keeps to the map's side. An invented map or one governed everywhere
+  gets a `territory.json` only when it has such flags, with
+  `"Kind": "default"` or `"whole"` and its areas by number. What a road or
+  track is built for is settled when it is built: changing an area's
+  flags turns no standing road round. A road drawn over the boundary of
+  two areas whose sides differ for it is cut there; stretches between two
+  boundaries shorter than 48 m, and ends shorter than 8 m, keep their
+  neighbour's side (`Core/Roads/SideRuns.cs`). Flags changed in a game are
+  in its save (`core.area-sides`). They are set in the Territory tab or with
+  `territory sides`, only in the scenario editor and in god mode. See "Sides
+  by place" in [ROADS.md](ROADS.md).
 - **Drawing it**: the scenario editor may redraw the boundary
   (`PaintTerritoryCommand`, console `territory paint`); in a game it
   changes only through politics, by annexation or merger

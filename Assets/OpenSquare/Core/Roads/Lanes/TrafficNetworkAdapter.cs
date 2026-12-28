@@ -125,9 +125,10 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 // Sidewalks run Start to End; vehicle lanes run in their travel direction. Both match From and To.
                 trafficLane[i] = builder.AddLane(kind, fromJunction, lane.ToJunction,
-                    lane.Pocket ? PocketPath(lanes, lane) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
+                    lane.Pocket ? PocketPath(lanes, lane) : lane.Path != null ? DeckPath(lane.Path) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
                 builder.SetCurves(trafficLane[i], tramCurves);
                 if (lane.OnSurface) builder.SetOnSurface(trafficLane[i]); // #1329
+                if (lanes.SideOf(lane.Segment) != lanes.Side) builder.SetOtherSide(trafficLane[i]); // #1729
                 if (lane.StairPace > 0f && kind == LaneKind.Sidewalk) builder.SetWalkSpeedLimit(trafficLane[i], lane.StairPace); // #701
                 if (!lane.Type.IsTrack()) builder.SetMud(trafficLane[i], OpenSquare.Core.Sky.RoadMud.ClassOf(lane.Surface)); // mud in the rain (#1138)
                 if (lane.Pocket && trafficLane[lane.PocketParent] >= 0)
@@ -172,6 +173,8 @@ namespace OpenSquare.Core.Roads.Lanes
                         builder.SetLaneOpenTo(trafficLane[i], VehicleClasses.Motorcycle);
                     }
 
+                    if (lane.MaxHeight > 0f) builder.SetLaneMaxHeight(trafficLane[i], lane.MaxHeight); // #1679
+
                     // Lorries drive in only to reach a place on a road banned to through lorries (issue #167, LorryBans).
                     VehicleClasses accessOnly = ClassesOf(lane.AccessOnly & lane.Allowed) & ~VehicleClasses.Bike;
                     if (accessOnly != VehicleClasses.None)
@@ -204,7 +207,9 @@ namespace OpenSquare.Core.Roads.Lanes
                     Underground.TunnelRules tunnel = Underground.TunnelRules.Current;
                     if (tunnel.NoLaneChanges && kind != LaneKind.Bike)
                     {
-                        builder.SetNoLaneChange(trafficLane[i]);
+                        // Broken before a junction below ground, or nobody could reach the lane of their turn (#1679).
+                        if (TunnelApproaches.LeadsToChoice(lanes, lane)) builder.SetChangesAtEnd(trafficLane[i], TunnelApproaches.LaneChoiceMetres);
+                        else builder.SetNoLaneChange(trafficLane[i]);
                     }
 
                     builder.SetHeadwayFactor(trafficLane[i], TunnelHeadwayFactor(tunnel));
@@ -295,7 +300,10 @@ namespace OpenSquare.Core.Roads.Lanes
                 // the track it stands for the turning loop or crossover the vehicle turns on, not a curve to measure.
                 if (!turn.Type.IsPedestrian() && turn.Type != TurnType.UTurn && lanes.Lanes[turn.From].Type.IsTrack() && lanes.Lanes[turn.To].Type.IsTrack())
                 {
-                    builder.SetTurnTrackRadius(trafficTurn[t], RailSections.MinRadius(turn.Curve, 16));
+                    float drawn = RailSections.MinRadius(turn.Curve, 16);
+                    // Tracks that change sides on a piece too short for their curves still carry the line's trains (#1729), slowly.
+                    if (turn.ChangesOver) drawn = math.max(drawn, lanes.Lanes[turn.From].Type == LaneType.LightRail ? IntersectionGeometry.TramLoopRadius : ChangeOverRadius);
+                    builder.SetTurnTrackRadius(trafficTurn[t], drawn);
                 }
 
                 // No way into a turn pocket from the junction before (#563): vehicles come in by the lane it
@@ -321,9 +329,14 @@ namespace OpenSquare.Core.Roads.Lanes
             network.TramBlocks = TramBlockMap.Of(TramSections.Of(lanes), roadLane);
             BendRoundStops(lanes, network, trafficLane, reverseLane); // TrafficNetworkAdapter.Stops.cs (#1286)
             SlowOverRaisedRoads(lanes, network, trafficLane, reverseLane); // the same file (#1562)
+            SlowBeforeTunnelJunctions(lanes, network, trafficLane); // TunnelApproaches.cs (#1679)
+            SlowAtTunnelMouths(lanes, network, trafficLane, reverseLane); // the same file (#1679)
             SetStopLines(lanes, network, trafficLane, style ?? Markings.RoadMarkingStyles.Active); // TrafficNetworkAdapter.Lines.cs (#1625)
             return new Result { Network = network, TrafficLane = trafficLane, RoadLane = roadLane.ToArray() };
         }
+
+        /// <summary>The curve a railway's track counts as laid to where it changes sides (#1729), metres, however short the piece: a 1:9 switch's.</summary>
+        const float ChangeOverRadius = 190f;
 
         /// <summary>
         /// Tram track's turns are as wide as the track there is laid to (<see cref="OpenSquare.Core.Rail.TramCurves.LaidRadius"/>,
@@ -592,6 +605,19 @@ namespace OpenSquare.Core.Roads.Lanes
                 float t = d / total;
                 float ramp = pocketStart > taperStart ? math.smoothstep(taperStart, pocketStart, d) : 1f;
                 points.Add(parent.Curve.Position(t) + parent.Curve.Right(t) * (across * ramp));
+            }
+
+            return new Polyline(points.ToArray());
+        }
+
+        /// <summary>The line of a lane on its deck of a two-deck tunnel (#1679), piece after piece.</summary>
+        static Polyline DeckPath(Bezier3[] path)
+        {
+            var points = new List<float3> { path[0].A };
+            foreach (Bezier3 piece in path)
+            {
+                int steps = math.clamp((int)math.ceil(piece.Length() / Spacing), 1, 128);
+                for (int i = 1; i <= steps; i++) points.Add(piece.Position(i / (float)steps));
             }
 
             return new Polyline(points.ToArray());

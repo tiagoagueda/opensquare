@@ -586,10 +586,10 @@ namespace OpenSquare.Tests
                 parts.Add(new PresetHallWays.Part { Kind = p.Kind, Level = p.Level, Platform = p.Platform, LinkPlatforms = new List<int>(p.LinkPlatforms), LinkParts = new List<int>(p.LinkParts) });
             }
 
-            Assert.That(PresetHallWays.For(parts, _ => false, 1), Is.Empty, "nothing changes on the surface");
+            Assert.That(PresetHallWays.For(parts, _ => StationLevel.Surface, 1), Is.Empty, "nothing changes on the surface");
             Assert.That(parts[0].LinkPlatforms, Has.Member(0), "where the hall opens onto the platform");
 
-            List<PresetHallWays.Way> ways = PresetHallWays.For(parts, _ => true, 1);
+            List<PresetHallWays.Way> ways = PresetHallWays.For(parts, _ => StationLevel.Underground, 1);
             Assert.That(ways.FindAll(w => w.Kind == StationPartKind.Escalator).Count, Is.EqualTo(2));
             Assert.That(ways.FindAll(w => w.Kind == StationPartKind.Lift).Count, Is.EqualTo(1));
 
@@ -616,12 +616,154 @@ namespace OpenSquare.Tests
             Assert.That(routes.HasWayOut(platform, stepFree: true), Is.True, "and a step-free one (B2)");
         }
 
+        /// <summary>
+        /// #1708: off the ground the three presets with a station building bring their own ways: every platform is reached from
+        /// the street, step-free too, by the station's routes and by its walk graph, and in a tunnel by two separate ways out.
+        /// </summary>
+        [TestCase("ordinary", StationLevel.Underground)]
+        [TestCase("ordinary", StationLevel.Elevated)]
+        [TestCase("main", StationLevel.Underground)]
+        [TestCase("main", StationLevel.Elevated)]
+        [TestCase("high-speed", StationLevel.Underground)]
+        [TestCase("high-speed", StationLevel.Elevated)]
+        public void OffTheGroundEveryPlatformOfAPresetIsReached(string preset, StationLevel level)
+        {
+            Blueprint b = Blueprint.Parse(File.ReadAllText(Path.Combine(Presets(), preset + ".json")), new List<string>());
+            var parts = new List<PresetHallWays.Part>();
+            foreach (Blueprint.Part p in b.Parts)
+            {
+                parts.Add(new PresetHallWays.Part
+                {
+                    Kind = p.Kind, Level = p.Level, Platform = p.Platform, Relative = p.Relative,
+                    LinkPlatforms = new List<int>(p.LinkPlatforms), LinkParts = new List<int>(p.LinkParts),
+                });
+            }
+
+            Assert.That(PresetHallWays.For(parts, _ => StationLevel.Surface, b.Platforms.Count), Is.Empty, "nothing is added on the ground");
+            for (int i = 0; i < parts.Count; i++)
+            {
+                Assert.That(parts[i].Kind, Is.EqualTo(b.Parts[i].Kind));
+                Assert.That(parts[i].Level, Is.EqualTo(b.Parts[i].Level));
+                Assert.That(parts[i].LinkPlatforms, Is.EqualTo(b.Parts[i].LinkPlatforms), "nor changed");
+                Assert.That(parts[i].LinkParts, Is.EqualTo(b.Parts[i].LinkParts));
+            }
+
+            foreach (PresetHallWays.Way w in PresetHallWays.For(parts, _ => level, b.Platforms.Count))
+            {
+                parts.Add(new PresetHallWays.Part { Kind = w.Kind, Platform = w.Platform, Relative = true, LinkPlatforms = new List<int> { w.Platform }, LinkParts = new List<int> { w.Hall } });
+            }
+
+            // As StationPartPlacer.Routes and StationWalks build them once placed.
+            var routes = new StationRoutes();
+            var platforms = new List<int>();
+            var walkPlatforms = new List<WalkPlatform>();
+            foreach (Blueprint.Platform _ in b.Platforms)
+            {
+                platforms.Add(routes.AddPlatform(level));
+                walkPlatforms.Add(new WalkPlatform { Kind = PlatformKind.Heavy, HeightMm = 760 });
+            }
+
+            var nodes = new List<int>();
+            var walkParts = new List<WalkPart>();
+            foreach (PresetHallWays.Part p in parts) nodes.Add(routes.AddPart(p.Kind, p.Level));
+            for (int i = 0; i < parts.Count; i++)
+            {
+                PresetHallWays.Part part = parts[i];
+                var onto = part.LinkPlatforms.FindAll(_ => StationPartChecks.OpensOnto(part.Kind, level));
+                if (part.Platform >= 0 && (StationPartChecks.IsVertical(part.Kind) || StationPartChecks.IsCrossing(part.Kind)) && !onto.Contains(part.Platform)) onto.Insert(0, part.Platform);
+                foreach (int p in onto) routes.Link(nodes[i], platforms[p]);
+                foreach (int q in part.LinkParts) routes.Link(nodes[i], nodes[q]);
+                walkParts.Add(new WalkPart { Kind = part.Kind, Level = part.Level, Rise = 15f, Platforms = onto.ToArray(), Parts = part.LinkParts.ToArray() });
+                Assert.That(part.Kind == StationPartKind.Underpass || part.Kind == StationPartKind.Footbridge, Is.False, "those join platforms on the ground only");
+            }
+
+            Assert.That(routes.Opening().IsOk, Is.True, routes.Opening().Reason);
+            StationWalk walk = StationWalk.Build(walkPlatforms, walkParts, PlatformRules.Default());
+            Assert.That(walk.Entrances.Count, Is.EqualTo(1), "the building alone");
+            for (int p = 0; p < platforms.Count; p++)
+            {
+                Assert.That(routes.HasWayOut(platforms[p], stepFree: true), Is.True, "routes, platform " + p);
+                Assert.That(walk.StepFreeRoute(p), Is.True, "walk, platform " + p);
+                if (level == StationLevel.Underground) Assert.That(routes.WaysOut(platforms[p], escape: true), Is.EqualTo(2), "two ways out (B3), platform " + p);
+            }
+        }
+
+        /// <summary>#1708: the ways stand with one end at the platform and the other in the building, and are out of reach only where they are too long for both.</summary>
+        [Test]
+        public void TheWaysToAPresetsBuildingReachItOrSayTheyCannot()
+        {
+            const float at = 80f, wide = 18.8f, platform = 160f; // the ordinary station
+            foreach (bool tunnel in new[] { true, false })
+            foreach (int toward in new[] { 1, -1 })
+            foreach (float length in new[] { 20f, 50f, 70f })
+            {
+                Assert.That(PresetHallWays.AtBuilding(toward, tunnel, length, at, wide, platform, out float along, out float behind), Is.True);
+                float foot = along - toward * length * 0.5f, end = along + toward * length * 0.5f;
+                Assert.That(foot, Is.InRange(-0.01f, platform + 0.01f), "its foot is at the platform");
+                Assert.That(end, Is.InRange(at - wide * 0.5f - 0.01f, at + wide * 0.5f + 0.01f), "and its other end in the building");
+                Assert.That(behind, Is.GreaterThan(0.8f), "behind the platform, not on it");
+            }
+
+            Assert.That(PresetHallWays.AtBuilding(1, true, 100f, at, wide, platform, out _, out _), Is.False, "far too deep");
+            Assert.That(PresetHallWays.AtBuilding(-1, false, 85f, at, wide, platform, out _, out _), Is.False, "far too high");
+            Assert.That(PresetHallWays.AtBuilding(0, true, 7.8f, at, wide, platform, out float lift, out _), Is.True, "a lift goes straight up");
+            Assert.That(lift, Is.EqualTo(at));
+
+            // To a crossing 12 m wide at 104 m: a 20 m stair from each side ends at its edges, the lift at its middle.
+            Assert.That(PresetHallWays.AtCrossing(1, 20f, 104f, 12f, 240f), Is.EqualTo(88f));
+            Assert.That(PresetHallWays.AtCrossing(-1, 20f, 104f, 12f, 240f), Is.EqualTo(120f));
+            Assert.That(PresetHallWays.AtCrossing(0, 7.8f, 104f, 12f, 240f), Is.EqualTo(104f));
+
+            // Along the platform: a line to the north with its platform on the right (outward is east), leading north.
+            Assert.That(PresetHallWays.YawAlong(1, 1), Is.EqualTo(-90f));
+            Assert.That(PresetHallWays.YawAlong(1, -1), Is.EqualTo(90f));
+            Assert.That(PresetHallWays.YawAlong(-1, 1), Is.EqualTo(90f));
+        }
+
         [Test]
         public void AHallDeepDownIsNoWayToTheStreet()
         {
             Assert.That(StationPartChecks.ReachesStreet(StationPartKind.UnitConcourseHall, 0), Is.True);
             Assert.That(StationPartChecks.ReachesStreet(StationPartKind.UnitConcourseHall, -1), Is.False);
             Assert.That(StationPartChecks.ReachesStreet(StationPartKind.Concourse, 0), Is.False);
+        }
+
+        /// <summary>#1605: the station building of the ordinary, main and high-speed presets (a facade unit) is their way in from the street.</summary>
+        [TestCase("ordinary")]
+        [TestCase("main")]
+        [TestCase("high-speed")]
+        public void AStationBuildingLetsPeopleInFromTheStreet(string preset)
+        {
+            Blueprint b = Blueprint.Parse(File.ReadAllText(Path.Combine(Presets(), preset + ".json")), new List<string>());
+            StationRoutes routes = RoutesOf(b, StationLevel.Surface);
+            foreach (int p in routes.Platforms()) Assert.That(routes.HasWayOut(p, stepFree: true), Is.True, "routes, platform " + p);
+
+            var platforms = new List<WalkPlatform>();
+            foreach (Blueprint.Platform _ in b.Platforms) platforms.Add(new WalkPlatform { Kind = PlatformKind.Heavy, HeightMm = 760 });
+            var parts = new List<WalkPart>();
+            foreach (Blueprint.Part part in b.Parts)
+            {
+                parts.Add(new WalkPart { Kind = part.Kind, Level = part.Level, Rise = part.Rise, Platforms = new List<int>(part.LinkPlatforms).ToArray(), Parts = new List<int>(part.LinkParts).ToArray() });
+            }
+
+            StationWalk walk = StationWalk.Build(platforms, parts, PlatformRules.Default());
+            Assert.That(walk.Entrances.Count, Is.EqualTo(1), "the building alone");
+            for (int p = 0; p < walk.PlatformCount; p++) Assert.That(walk.StepFreeRoute(p), Is.True, "walk, platform " + p);
+        }
+
+        /// <summary>#1605: a building below or above the street is no way in, and none opens straight onto a platform in a tunnel or on a viaduct.</summary>
+        [Test]
+        public void AStationBuildingOffTheStreetIsNoWayIn()
+        {
+            Assert.That(StationPartChecks.ReachesStreet(StationPartKind.UnitFacade, 0), Is.True);
+            Assert.That(StationPartChecks.ReachesStreet(StationPartKind.UnitFacade, 1), Is.False);
+            var raised = new[] { new WalkPart { Kind = StationPartKind.UnitFacade, Level = 1, Platforms = new[] { 0 } } };
+            Assert.That(StationWalk.Build(new[] { new WalkPlatform { Kind = PlatformKind.Heavy, HeightMm = 760 } }, raised, PlatformRules.Default()).Reachable(0), Is.False);
+
+            Assert.That(StationPartChecks.OpensOnto(StationPartKind.UnitFacade, StationLevel.Surface), Is.True);
+            Assert.That(StationPartChecks.OpensOnto(StationPartKind.UnitFacade, StationLevel.Underground), Is.False);
+            Assert.That(StationPartChecks.OpensOnto(StationPartKind.UnitFacade, StationLevel.Elevated), Is.False);
+            Assert.That(StationPartChecks.OpensOnto(StationPartKind.Lift, StationLevel.Underground), Is.True);
         }
 
         [Test]

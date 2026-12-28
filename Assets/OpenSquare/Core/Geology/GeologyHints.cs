@@ -23,8 +23,12 @@ namespace OpenSquare.Core.Geology
         {
             if (!tags.TryGetValue("natural", out string natural)) return false;
             if (natural == "sand" || natural == "dune") return true;
-            return natural == "beach" && (!tags.TryGetValue("surface", out string surface) || surface == "sand");
+            return natural == "beach" && !IsStonyBeach(tags);
         }
+
+        /// <summary>Whether an OSM area is a beach whose surface is said to be something else than sand (pebbles, shingle, rock; issue #1652).</summary>
+        public static bool IsStonyBeach(IReadOnlyDictionary<string, string> tags) =>
+            tags.TryGetValue("natural", out string natural) && natural == "beach" && tags.TryGetValue("surface", out string surface) && surface != "sand";
 
         /// <summary>The unit an OSM element's tags point to, and how far around it to spread it (0 = just the area), or null.</summary>
         public static (GeologyUnit unit, float halo)? Classify(IReadOnlyDictionary<string, string> tags)

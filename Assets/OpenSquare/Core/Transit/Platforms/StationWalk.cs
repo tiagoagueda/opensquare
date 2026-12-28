@@ -178,6 +178,14 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public float GateSeconds;
 
+        /// <summary>
+        /// Seconds at the ticket gates of a stop people walk to, off the street or to change lines (#1520): those of a drawn
+        /// station with its gates shut (<see cref="GateSeconds"/>); 0 at any other stop (<paramref name="to"/> null), and from
+        /// a stop of the same hub, whose changes pass no gate. The one rule for the riders' routes (<c>RouteGraphBuilder</c>)
+        /// and the times a stop's card shows (<see cref="StopTransfers"/>, #1613).
+        /// </summary>
+        public static float GateSecondsInto(StationWalk to, bool withinHub) => to == null || withinHub ? 0f : to.GateSeconds;
+
         public IReadOnlyList<WalkNode> Nodes => m_Nodes;
         public IReadOnlyList<WalkEdge> Edges => m_Edges;
         public IReadOnlyList<WalkPlatform> Platforms => m_Platforms;
@@ -344,11 +352,11 @@ namespace OpenSquare.Core.Transit
         public static bool IsStreetEntrance(StationPartKind kind) =>
             kind == StationPartKind.StreetEntrance || kind == StationPartKind.StreetEntranceStairs || kind == StationPartKind.UnitEntrance || kind == StationPartKind.EndRamp;
 
-        /// <summary>Spaces people walk across (a node of their own), and so a way in when at street level (a hall, a concourse at the street).</summary>
+        /// <summary>Spaces people walk across (a node of their own), and so a way in when at street level (a hall, a concourse at the street, a preset's station building: its facade, #1605).</summary>
         public static bool IsSpace(StationPartKind kind) =>
             kind == StationPartKind.Footbridge || kind == StationPartKind.Underpass || kind == StationPartKind.Concourse ||
             kind == StationPartKind.ConcourseOverTracks || kind == StationPartKind.Building || kind == StationPartKind.UnitConcourseHall ||
-            kind == StationPartKind.UnitTrainShed;
+            kind == StationPartKind.UnitFacade || kind == StationPartKind.UnitTrainShed;
 
         /// <summary>Parts that climb from what they join to the next: stairs, escalators, lifts and ramps.</summary>
         public static bool IsClimb(StationPartKind kind) =>

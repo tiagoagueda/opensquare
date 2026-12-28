@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "25 de Abril Bridge (1999)",
+  "author": "OpenSquare",
+  "description": "The suspension bridge over the Tagus since the railway came in 1999: six lanes on the deck, a double-track electrified railway in the truss under it and in a red truss under the viaduct, and a second pair of main cables to carry it.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ponte 25 de Abril", "unique": true, "location": {"latitude": 38.6894977, "longitude": -9.1770581, "elevation_m": 0.0, "osm": "way/485215103"}, "stands_in_for": ["core.landmarks-portugal/blueprints/ponte-25-de-abril-1966"], "since": "1999-07", "build_price_eur": 1100000000, "rebuild_price_eur": 1100000000, "upgrade_price_eur": 250000000},
+  "units": [
+    {"id": "viaduto-norte", "asset": "core.landmarks-portugal/ponte-25-de-abril-viaduto-norte", "at": {"latitude": 38.7042343, "longitude": -9.1786786, "heading_deg": 170.2}},
+    {"id": "main", "asset": "core.landmarks-portugal/ponte-25-de-abril", "at": {"latitude": 38.6894977, "longitude": -9.1770581, "heading_deg": 170.2}}
+  ]
+}

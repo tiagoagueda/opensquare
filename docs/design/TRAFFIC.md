@@ -625,7 +625,8 @@ room. Requests are served in the order they were made, then by agent id.
   `TrafficSim.SignalState` puts any pre-emption over it.
 - **Turning on red** (`traffic.turn_on_red`): a car, bus or bike facing red
   may turn to the near side (right where traffic keeps right, left where it
-  keeps left; `TrafficNetwork.NearSideTurn` follows the lanes' side) once it
+  keeps left; `TrafficNetwork.NearSideOf` goes by the road the driver comes
+  from, and between roads of different sides only a sign allows it, #1729) once it
   has stood a second at the line. It then gives way to everyone the signal
   lets go: those waiting at the junction (pedestrians with a walk included)
   and vehicles on a green lane that would reach the node within 3.5 s and
@@ -651,7 +652,8 @@ room. Requests are served in the order they were made, then by agent id.
 - **Uncontrolled**: the ruleset's priority rule (`traffic.junction_priority`,
   see [RULESETS.md](../RULESETS.md)). Default (Portugal): priority to the
   right. The road side comes from the game's setup
-  (`GameSetup.TrafficSides.Road`).
+  (`GameSetup.TrafficSides.Road`), or the road's own where it has one
+  (`SegmentSides`, #1729).
   After 4 s of waiting a vehicle stops giving way, which breaks four-way
   stand-offs.
 - **Roundabouts** (`IntersectionControl.Roundabout`): the lanes coming in

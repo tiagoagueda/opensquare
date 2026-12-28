@@ -162,9 +162,15 @@ namespace OpenSquare.Simulation.Underground
                     continue;
                 }
 
+                if (BridgeUnderground.MeetsAt(existing[c.Index], a.x, a.z) || BridgeUnderground.MeetsAt(existing[c.Index], b.x, b.z))
+                {
+                    // It ends at the bridge (#1686).
+                    continue;
+                }
+
                 if (c.Owner.Kind != UndergroundKind.UtilityLine)
                 {
-                    return Blocked(c.Owner.Kind);
+                    return AssetUnderground.IsNamed(c.Owner) ? UndergroundIndex.BlockedText(c.Owner) : Blocked(c.Owner.Kind); // #1684, #1686
                 }
 
                 relocate += c.Length + 2f * ClashCheck.RelocateTransition;

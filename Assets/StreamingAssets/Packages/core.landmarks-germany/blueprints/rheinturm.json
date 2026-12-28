@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Rheinturm", "unique": true, "location": {"latitude": 51.2179516, "longitude": 6.76165, "osm": "way/161648930"}},
+  "landmark": {"real_name": "Rheinturm", "unique": true, "location": {"latitude": 51.2179516, "longitude": 6.76165, "osm": "way/161648930"}, "since": "1981-12", "build_price_eur": 55000000, "rebuild_price_eur": 55000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-25.05, -25.05], [25.05, -25.05], [25.05, 25.05], [-25.05, 25.05]], "blend_m": 6.0}
   ],

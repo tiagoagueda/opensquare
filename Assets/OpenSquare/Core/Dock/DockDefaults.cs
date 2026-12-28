@@ -168,6 +168,8 @@ namespace OpenSquare.Core.Dock
             DockSectionOf(dock, Air, "navigation-aids", "Navigation and airspace", "radio-tower", 2, null, "transport.airport.ils", "transport.airport.lights", "transport.airport.papi",
                 "transport.airport.rvr", "transport.airport.rnav", "transport.airport.gbas", "transport.airport.vor", "transport.airport.radar", "transport.airport.mlat",
                 "transport.airport.groundradar", "transport.airport.metstation", "transport.airport.afis", "transport.airport.remotetower", "transport.airport.restricted*").Picture = "glyph:radio-tower"; // until a scene of its own is rendered
+            // TRANSLATORS: A section of the airport tools: the sheds, rooms, truck docks and stands of the airport's freight (#1421). Short text: keep the translation short too
+            DockSectionOf(dock, Air, "air-cargo", "Air cargo", "package", 3, null, "transport.airport.cargo-*").Picture = "glyph:package"; // until a scene of its own is rendered
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Air, "helicopters", "Helicopters", "plane-landing", 3, null, "transport.heli.*");
             // TRANSLATORS: A section of the transport dock: seaplane bases and lines (#1437). Short text: keep the translation short too

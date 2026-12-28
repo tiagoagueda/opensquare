@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Gran Teatro de La Habana", "unique": true, "location": {"latitude": 23.1368924, "longitude": -82.3595827, "osm": "relation/19355360"}},
+  "landmark": {"real_name": "Gran Teatro de La Habana", "unique": true, "location": {"latitude": 23.1368924, "longitude": -82.3595827, "osm": "relation/19355360"}, "since": "1915", "build_price_eur": 110000000, "rebuild_price_eur": 110000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-52.36, 32.55], [-39.74, -47.14], [52.36, -32.55], [39.74, 47.14]], "blend_m": 6.7}
   ],

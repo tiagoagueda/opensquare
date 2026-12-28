@@ -47,7 +47,7 @@ namespace OpenSquare.Simulation.Transport
         ulong m_MapTick = ulong.MaxValue;
         bool m_Linked;
         uint m_LinkedBook;
-        int m_LinkedPipes, m_LinkedPorts;
+        int m_LinkedPipes, m_LinkedPorts, m_LinkedFreight;
 
         public AirportFuelSupply Supply { get; } = new AirportFuelSupply();
 
@@ -76,10 +76,17 @@ namespace OpenSquare.Simulation.Transport
             if (m_Map == null || m_MapTick != tick)
             {
                 m_Map = Gather();
+                AddRail(EntityManager, m_Map, Plans(AirportSystem.Of(World)?.Book));
                 m_MapTick = tick;
             }
 
             return m_Map;
+        }
+
+        static IEnumerable<AirportPlan> Plans(AirportBook book)
+        {
+            if (book == null) yield break;
+            foreach (Airport a in book.All) yield return a.Plan;
         }
 
         static FuelMap Gather()
@@ -127,21 +134,22 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>
-        /// What each pipeline comes out at, again when an airport, an oil pipeline or
-        /// a jetty changed and after a load: for the reports and the checks only
+        /// What each pipeline comes out at and what comes by rail, again when an airport, an oil pipeline,
+        /// a jetty or a freight terminal changed and after a load: for the reports and the checks only
         /// (each day's step looks it up for itself), as of tomorrow, nothing taken yet.
         /// </summary>
         void LinkForTheReports(AirportBook book, ulong tick)
         {
-            int pipes = OilPipelineSession.Current.Version, ports = PortSession.Sites?.Version ?? 0;
-            if (m_Linked && m_LinkedBook == book.Revision && m_LinkedPipes == pipes && m_LinkedPorts == ports) return;
+            int pipes = OilPipelineSession.Current.Version, ports = PortSession.Sites?.Version ?? 0, freight = Freight.FreightQueries.Version;
+            if (m_Linked && m_LinkedFreight == freight && m_LinkedBook == book.Revision && m_LinkedPipes == pipes && m_LinkedPorts == ports) return;
             m_Linked = true;
             m_LinkedBook = book.Revision;
             m_LinkedPipes = pipes;
             m_LinkedPorts = ports;
+            m_LinkedFreight = freight;
             foreach (Airport a in book.All)
             {
-                if (a.Plan != null && AirportFuelSupply.HasOpen(a.Plan, AirportPartKind.FuelPipeline, long.MaxValue)) MapAt(tick).Link(a.Plan, book.Day + 1);
+                if (a.Plan != null && (AirportFuelSupply.HasOpen(a.Plan, AirportPartKind.FuelPipeline, long.MaxValue) || AirportFuel.HasFarm(a.Plan, long.MaxValue))) MapAt(tick).Link(a.Plan, book.Day + 1);
             }
         }
 

@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Services;
 
 namespace OpenSquare.Tests
@@ -13,7 +15,7 @@ namespace OpenSquare.Tests
     /// Tools/assets/landmarks_north_europe.py): the Atomium, the Erasmusbrug, the Euromast, the Turning Torso,
     /// the Maeslantkering, the Oresund Bridge in five pieces, the Great Belt East Bridge in four, the
     /// Hallgrimskirkja, the Oslo Opera House, the Gerbrandytoren, Kaknastornet and Nasinneula (docs/LANDMARKS.md
-    /// entries 91, 44, 19, 88, 100, 40, 41, 65, 93, 20, 23 and 24).
+    /// entries 91, 44, 19, 88, 100, 40, 41, 65, 93, 20, 23 and 24). The Euromast has an earlier stage, of 1960 (#1667).
     /// </summary>
     public class NorthEuropeLandmarksPackTests
     {
@@ -21,6 +23,7 @@ namespace OpenSquare.Tests
         const string Atomium = "nine-sphere-pavilion";   // generic since #917: no real place, no real name
         const string Erasmus = "erasmusbrug";
         const string Euromast = "euromast";
+        const string Euromast1960 = "euromast-1960";
         const string Torso = "twisting-tower";   // generic since #917: no real place, no real name
         const string Maeslant = "maeslantkering";
         const string Hallgrim = "hallgrimskirkja";
@@ -96,7 +99,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
-                Assert.That(count, Is.EqualTo(19));
+                Assert.That(count, Is.EqualTo(20));
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -110,18 +113,20 @@ namespace OpenSquare.Tests
             Assert.That(a[Atomium].HeightMetres, Is.EqualTo(102).Within(0.1));
             Assert.That(a[Erasmus].HeightMetres, Is.EqualTo(139).Within(1));
             Assert.That(a[Euromast].HeightMetres, Is.EqualTo(185).Within(0.1));
+            Assert.That(a[Euromast1960].HeightMetres, Is.EqualTo(107).Within(0.1), "with its flagpole, before the Space Tower");
             Assert.That(a[Torso].HeightMetres, Is.EqualTo(190).Within(0.1));
-            // The Erasmusbrug is 802 m long and 33.8 m wide; the Euromast's base is the OSM ring, 26.4 m across.
-            Assert.That(a[Erasmus].DepthMetres, Is.EqualTo(802).Within(1));
-            Assert.That(a[Erasmus].WidthMetres, Is.EqualTo(33.8).Within(0.5));
+            // The Erasmusbrug's 720 m between its abutments, 45 degrees round at the city end; the Euromast's base is the OSM ring, 26.4 m across.
+            Assert.That(a[Erasmus].DepthMetres, Is.EqualTo(708).Within(2));
+            Assert.That(a[Erasmus].WidthMetres, Is.EqualTo(119).Within(2));
             Assert.That(a[Euromast].WidthMetres, Is.EqualTo(26.4).Within(1));
+            Assert.That(a[Euromast1960].WidthMetres, Is.EqualTo(a[Euromast].WidthMetres), "the same tower");
             // The Atomium's lower spheres: a footprint of about 84 by 94 m.
             Assert.That(a[Atomium].WidthMetres, Is.EqualTo(84).Within(3));
             Assert.That(a[Atomium].DepthMetres, Is.EqualTo(94).Within(3));
 
             (string id, double lat, double lon)[] places =
             {
-                (Erasmus, 51.9093, 4.4860), (Euromast, 51.9054, 4.4666),
+                (Erasmus, 51.9096, 4.4862), (Euromast, 51.9054, 4.4666), (Euromast1960, 51.9054, 4.4666),
                 (Maeslant, 51.9547, 4.1634), (OresundMain, 55.5751, 12.8269), (BeltMain, 55.3419, 11.0357),
                 (Hallgrim, 64.1417, -21.9266), (Opera, 59.9075, 10.7526),
             };
@@ -147,6 +152,7 @@ namespace OpenSquare.Tests
             Assert.That(a[Atomium].Location, Is.Null, "a generic building stands for no real place");
             Assert.That(a[Erasmus].Location.Osm, Is.EqualTo("way/315069701"));
             Assert.That(a[Euromast].Location.Osm, Is.EqualTo("way/238220164"));
+            Assert.That(a[Euromast1960].Location.Osm, Is.EqualTo("way/238220164"));
             Assert.That(a[Torso].Location, Is.Null, "a generic building stands for no real place");
             Assert.That(a[Maeslant].Location.Osm, Is.EqualTo("relation/279919"));
         }
@@ -167,10 +173,45 @@ namespace OpenSquare.Tests
             // OSM: the trams' maxspeed 60 on the road's 50 (issue #923).
             Assert.That(road.LaneSpeeds.Single(), Is.EqualTo((Core.Roads.Lanes.LaneType.LightRail, 60)));
             Assert.That(a.Structure.RoadSpeedKmh, Is.EqualTo(50));
-            Assert.That(road.Line[road.Line.Count - 1].Z - road.Line[0].Z, Is.EqualTo(802).Within(0.5), "abutment to abutment");
+            double length = 0;
+            for (int i = 1; i < road.Line.Count; i++)
+            {
+                length += Math.Sqrt(Math.Pow(road.Line[i].X - road.Line[i - 1].X, 2) + Math.Pow(road.Line[i].Z - road.Line[i - 1].Z, 2));
+            }
+
+            Assert.That(length, Is.EqualTo(720).Within(3), "abutment to abutment; the published 802 m count the ramps");
             Assert.That(a.Decks.Count(d => d.Preset == "core.footpath"), Is.EqualTo(2));
             Assert.That(a.Lights.Count(l => l.Kind == AssetLightKind.Beacon), Is.EqualTo(1));
             Assert.That(a.Clearance, Is.Not.Null);
+        }
+
+        [Test]
+        public void TheErasmusbrugsPylonStandsNearTheSouthBankWithItsBasculeBehindIt()
+        {
+            // Issue #1705: the pylon stood at the city end, the wrong way round. +Z runs from the city bank to the Kop van Zuid.
+            AssetDefinition a = Assets()[Erasmus];
+            var solids = a.Clearance.Solids.OrderBy(s => s.Z).ToList();
+            // The ramp's three blocks, pier 1, pier 2, the pylon's pier (its lowest box), the bascule cellar, pier 5, the south abutment.
+            double pier1 = solids[3].Z, pier2 = solids[4].Z;
+            double pylon = solids.Where(s => s.HalfX > 25).Min(s => s.Z);
+            double tower = solids.Single(s => s.Top > 130).Z;
+            double cellar = solids[solids.Count - 3].Z, pier5 = solids[solids.Count - 2].Z;
+            Assert.That(pier2 - pier1, Is.EqualTo(51.5).Within(0.1), "published");
+            Assert.That(pylon - pier2, Is.EqualTo(284).Within(2), "the main span, on the city side of the pylon");
+            Assert.That(tower, Is.GreaterThan(pylon), "it leans away from the main span, to the south");
+            Assert.That(cellar - pylon, Is.EqualTo(100).Within(5), "the back stays reach the bascule cellar");
+            Assert.That(pier5, Is.GreaterThan(cellar + 50), "the bascule opens between the cellar and pier 5");
+
+            MovableSpec m = a.Movable;
+            Assert.That(m, Is.Not.Null);
+            Assert.That(m.Kind, Is.EqualTo(MovableKind.Bascule));
+            Assert.That(m.SpanMetres, Is.EqualTo(55).Within(3), "the leaf, published");
+            Assert.That(m.CentreZ, Is.InRange(cellar, pier5));
+            Assert.That(float.IsPositiveInfinity(m.OpenClearance), Is.True, "nothing over the opening");
+            Assert.That(a.Animation.Parts.Select(p => p.Node), Is.EqualTo(new[] { "bascule+z" }));
+            using ModPackage package = ModPackage.Open(PackageFolder(Pack));
+            GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+            Assert.That(model.NodeNames, Has.Member("bascule+z"));
         }
 
         [Test]
@@ -198,6 +239,7 @@ namespace OpenSquare.Tests
                 Assert.That(rail.SpeedKmh, Is.EqualTo(200), id);
                 Assert.That(piece.Clearance, Is.Not.Null, id);
                 Assert.That(piece.Clearance.Deck.Count, Is.GreaterThan(2), id);
+                Assert.That(piece.Clearance.Solids.Where(c => c.Top < 100).All(c => c.HalfX == 9 && (c.HalfZ == 3 || c.HalfZ == 1.5)), Is.True, $"{id}: piers 18 by 6 m at the sea bed (#1705)");
                 Assert.That(piece.Location.Osm, Does.StartWith("way/"), id);
             }
 
@@ -213,7 +255,22 @@ namespace OpenSquare.Tests
                 StructureDeck from = a[OresundPieces[i]].Decks.First(d => d.Network == DeckNetwork.Road);
                 StructureDeck to = a[OresundPieces[i + 1]].Decks.First(d => d.Network == DeckNetwork.Road);
                 Assert.That(from.Line[from.Line.Count - 1].Y, Is.EqualTo(to.Line[0].Y).Within(0.1), $"{OresundPieces[i]} to {OresundPieces[i + 1]}");
+                AssertPierShared(a[OresundPieces[i]], a[OresundPieces[i + 1]], 1.5);
             }
+
+            // The spans from Sweden to Denmark, by the deck's line from pier to pier (a half pier's middle is 1.5 m inside the joint): 3 of
+            // 120 m and 24 of 140; 160, 141, 490, 141 and 160 with the pylons; 18 of 140 and 4 of 120 (#1705).
+            var spans = new List<double>();
+            foreach (string id in OresundPieces)
+            {
+                List<double> piers = a[id].Clearance.Solids.Select(s => Math.Round((double)s.Z, 1)).Distinct().OrderBy(z => z).ToList();
+                spans.AddRange(piers.Zip(piers.Skip(1), (p, q) => q - p));
+            }
+
+            double[] real = Enumerable.Repeat(120.0, 3).Concat(Enumerable.Repeat(140.0, 24)).Concat(new[] { 160.0, 141, 490, 141, 160 })
+                .Concat(Enumerable.Repeat(140.0, 18)).Concat(Enumerable.Repeat(120.0, 4)).ToArray();
+            Assert.That(spans.Count, Is.EqualTo(real.Length));
+            for (int i = 0; i < real.Length; i++) Assert.That(spans[i], Is.EqualTo(real[i]).Within(3), $"span {i + 1} from the Swedish shore");
         }
 
         [Test]
@@ -237,6 +294,31 @@ namespace OpenSquare.Tests
             Assert.That(main.HeightMetres, Is.EqualTo(254).Within(1));
             Assert.That(main.DepthMetres, Is.EqualTo(2694).Within(5), "anchorage to anchorage");
             Assert.That(main.Clearance.Solids.Max(s => s.Top), Is.EqualTo(254).Within(1));
+
+            // Each anchor block (caisson 121.5 by 54.5 m) is shared at the joint: 27 m of its base with the front legs on the
+            // suspension bridge, 81 m with the long back legs on the approach (OSM way/378892119, way/379382569). #1705
+            Assert.That(main.Clearance.Solids.Count(s => Math.Abs(s.HalfZ - 13.5) < 0.1 && Math.Abs(s.HalfX - 25) < 0.1),
+                Is.EqualTo(2), "a front base at each end");
+            foreach (string id in new[] { "great-belt-east-bridge-zealand-2", "great-belt-east-bridge-sprogoe" })
+            {
+                double end = a[id].DepthMetres / 2;
+                Assert.That(a[id].Clearance.Solids.Count(s => Math.Abs(s.HalfZ - 40.5) < 0.1 && Math.Abs(s.HalfX - 25) < 0.1
+                    && Math.Abs(Math.Abs(s.Z) + s.HalfZ - end) < 0.5), Is.EqualTo(1), $"{id}: a back base at the joint");
+            }
+
+            AssertPierShared(a["great-belt-east-bridge-zealand-1"], a["great-belt-east-bridge-zealand-2"], 1.2);
+        }
+
+        /// <summary>The pier where two pieces meet: each draws the half under its own deck, up to its end (#1705).</summary>
+        static void AssertPierShared(AssetDefinition from, AssetDefinition to, double halfOfTheHalf)
+        {
+            var last = from.Clearance.Solids.OrderBy(s => s.Z).Last();
+            var first = to.Clearance.Solids.OrderBy(s => s.Z).First();
+            Assert.That(last.HalfZ, Is.EqualTo(halfOfTheHalf).Within(0.01), $"{from.Id}: half a pier at its end");
+            Assert.That(first.HalfZ, Is.EqualTo(halfOfTheHalf).Within(0.01), $"{to.Id}: half a pier at its start");
+            Assert.That(last.HalfX, Is.EqualTo(first.HalfX).Within(0.01), $"{from.Id} to {to.Id}");
+            Assert.That(last.Z + last.HalfZ, Is.EqualTo(from.DepthMetres / 2).Within(1.5), $"{from.Id}: no pier past its deck");
+            Assert.That(first.Z - first.HalfZ, Is.EqualTo(-to.DepthMetres / 2).Within(1.5), $"{to.Id}: no pier past its deck");
         }
 
         [Test]

@@ -44,7 +44,7 @@ namespace OpenSquare.Core.Achievements
 
         public static ContentUnlock Asset(string fullId) => new ContentUnlock(UnlockKind.Asset, fullId);
 
-        public static ContentUnlock Feature(string id) => new ContentUnlock(UnlockKind.Feature, id);
+        public static ContentUnlock Feature(string id) => new ContentUnlock(UnlockKind.Feature, Services.ServiceIds.Canonical(id));
 
         /// <summary>Reads <c>"asset:package/asset"</c> or <c>"feature:family.id"</c>; throws <see cref="FormatException"/> otherwise.</summary>
         public static ContentUnlock Parse(string text)

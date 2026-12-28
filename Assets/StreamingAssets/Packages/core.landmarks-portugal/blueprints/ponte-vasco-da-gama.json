@@ -7,7 +7,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Ponte Vasco da Gama", "unique": true, "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0, "osm": "way/405372510"}},
+  "landmark": {"real_name": "Ponte Vasco da Gama", "unique": true, "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0, "osm": "way/405372510"}, "since": "1998-03", "build_price_eur": 1540000000, "rebuild_price_eur": 1540000000},
   "units": [
     {"id": "north", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-viaduto-norte", "at": {"latitude": 38.7862279, "longitude": -9.1032992, "heading_deg": 83.34}},
     {"id": "expo", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-viaduto-expo", "at": {"latitude": 38.7865661, "longitude": -9.096651, "heading_deg": 90.77}},

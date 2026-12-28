@@ -16,7 +16,7 @@ available = "0001"
 
 [capacity]
 households = 0
-jobs = 25
+jobs = 12
 visitors = 0
 
 [underground]
@@ -39,7 +39,7 @@ warm = [[-47.71, 3.0, -5.22], [-38.57, 3.0, 17.65], [-23.97, 3.0, 34.74], [12.16
 
 [attraction]
 kind = "landmark"
-points = "auto"
-capacity = 800
+points = 96
+capacity = 500
 stay = 90
 outdoor = true

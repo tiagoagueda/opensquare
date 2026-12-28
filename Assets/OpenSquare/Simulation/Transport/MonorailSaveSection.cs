@@ -22,6 +22,7 @@ namespace OpenSquare.Simulation.Transport
     /// edge offset and speed, and the two platforms it was built with), and every line's calls in line order (the
     /// station, the platform out and the platform back, and the flags of each). A save before version 5 opens with
     /// none: its stations get legacy, exempt platforms (<see cref="Stations.MonorailStations.AdoptAll"/>).
+    /// Then (version 6, #1679) every line's tunnels in line order (<see cref="Underground.LineTunnels.Write"/>); before it, none.
     /// Trains' places are not saved: they follow from the clock. A save
     /// without the section opens with none.
     /// </summary>
@@ -29,7 +30,7 @@ namespace OpenSquare.Simulation.Transport
     public sealed class MonorailSaveSection : SaveSection
     {
         public override string Id => "transport.monorails";
-        public override int Version => 5;
+        public override int Version => 6;
 
         /// <summary>After the transport facilities (160) and the cable cars (161).</summary>
         public override int Order => 163;
@@ -150,6 +151,9 @@ namespace OpenSquare.Simulation.Transport
                     w.Out.Write((byte)c.Flags);
                 }
             }
+
+            // Version 6 (#1679): the lines' tunnels.
+            foreach (Entity e in lines) Underground.LineTunnels.Write(w, e);
         }
 
         public override void Read(SaveReader r)
@@ -293,6 +297,12 @@ namespace OpenSquare.Simulation.Transport
                     DynamicBuffer<LineCall> buffer = em.AddBuffer<LineCall>(e);
                     foreach (LineCall c in list) buffer.Add(c);
                 }
+            }
+
+            if (r.Version >= 6)
+            {
+                foreach (Entity e in read) Underground.LineTunnels.Read(r, e);
+                Underground.LineTunnels.Loaded();
             }
 
             em.SetComponentData(network, net);

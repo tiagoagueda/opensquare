@@ -90,6 +90,7 @@ namespace OpenSquare.UI
             setup.Pace = plan.Pace;
             setup.Disasters = DisasterSetting.Off;
             setup.CityName = plan.Towns[0].Name;
+            setup.TrafficSides = TrafficSides.Default; // roads on the right; the British areas' own below
             var errors = new List<string>();
             if (!GameFlow.StartGame(setup, map, mapName, errors, mapFolder, editor: true))
             {
@@ -113,6 +114,15 @@ namespace OpenSquare.UI
             {
                 byte at = Core.Terrain.Layers.TerritoryLayer.At(map, new float2(town.X, town.Z));
                 if (at != town.Municipality) Debug.LogWarning(LogPrefix + $"{town.Name} stands in municipality {at}; the plan says {town.Municipality}");
+            }
+
+            // Driving on the left in Britain (#1729): what is laid from here on takes the side of the area it lies in.
+            foreach (byte area in plan.LeftHandAreas)
+            {
+                var sides = new SetAreaSidesCommand(area, DrivingSides.All(DrivingSide.Left), inScenarioEditor: true);
+                CommandQueue.EnqueueFromRules(sides);
+                yield return Settle();
+                if (!sides.Done) Refused($"driving on the left in municipality {area}", sides.Reason);
             }
 
             // The shuttle company's operator. The scenario's own rules will add it, with the company that owns it, under the same id.
@@ -191,7 +201,7 @@ namespace OpenSquare.UI
             bool rail = route.Kind == TunnelRouteKind.Railway || route.Kind == TunnelRouteKind.Tunnel;
             string preset = rail ? RailPresets.DefaultId(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current)
                 : route.Kind == TunnelRouteKind.Motorway ? RoadPresets.Motorway : RoadPresets.Collector;
-            // Step 9 of #1414 (driving on the left in Britain) gives the side here, by TunnelTownsPlan.LeftOf of the piece; the towns' streets take theirs in TownLayout.Streets.
+            // Laid out for the map's sides, as every road in hand; the game turns it to its area's (#1729).
             CrossSection section = RoadPresets.Get(preset, GameSetup.Current.TrafficSides);
             if (section == null)
             {

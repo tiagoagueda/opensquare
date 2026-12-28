@@ -211,6 +211,7 @@ namespace OpenSquare.Core.Air
             copy.Heliport = Heliport.Clone();
             copy.Runways = Runways.Clone();
             copy.Atc = Atc.Clone();   // issue #1418
+            copy.Cargo = Cargo.Clone();   // issue #1421
             return copy;
         }
 
@@ -297,11 +298,18 @@ namespace OpenSquare.Core.Air
                         break;
                     }
 
+                    // Air cargo's (aerodrome_rules.cargo, issue #1421) as "cargo.<field>".
+                    if (key.StartsWith(AirCargoRules.Prefix, StringComparison.Ordinal))
+                    {
+                        Cargo.Apply(key.Substring(AirCargoRules.Prefix.Length), value);
+                        break;
+                    }
+
                     // Ground handling's (aerodrome_rules.handling, #1417 follow-up) as "handling.<field>"; the terminals' (#1416).
                     if (ApplyHandling(key, value)) break;
                     if (ApplyTerminals(key, value)) break;
                     if (ApplyLight(key, value)) break;
-                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, {string.Join(", ", GradientKeys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or atc.<field>, or {string.Join(", ", HandlingKeys)}, or {string.Join(", ", TerminalKeys)}, or {string.Join(", ", LightKeys)})");
+                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, {string.Join(", ", GradientKeys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or atc.<field>, or cargo.<field>, or {string.Join(", ", HandlingKeys)}, or {string.Join(", ", TerminalKeys)}, or {string.Join(", ", LightKeys)})");
             }
         }
 

@@ -42,7 +42,7 @@ refused ("cannot run through water"); then lower its ends (Page Up and Page
 Down) or start further back.
 
 - **M** cycles the dig method: the one the ground suggests, cut and cover,
-  tunnel boring machine, drill and blast, immersed tube.
+  tunnel boring machine, drill and blast, immersed tube, floating tunnel.
 - **Shift+M** cycles the bore layout: as the rules suggest, one bore, twin bores.
   The roads menu's bores row picks it too (#617).
 - The hint gives length, ground, method, days, water table, metres under
@@ -68,6 +68,14 @@ edge strips, clear height and equipment space, jet fans when ventilated),
 the walkways (1 m wide, 2.25 m headroom) and the deck, plus a segment lining
 of 4 % of the diameter and a grouted gap. Boxes (cut and cover, immersed
 tubes) and horseshoes (drill and blast) are the same envelope with walls.
+A road's tunnel that keeps the road's sidewalks has them in place of the
+walkways, as wide as the road has them (see "Sidewalks in road tunnels").
+The envelope of a road is as wide as all the tunnel carries, not its
+traffic lanes alone: see "Every strip counts" there.
+
+A railway's bore under an overhead line is as tall as the design that fixes
+the line to its roof needs (see "The overhead line"); the sizes below are
+with a conductor rail, as tunnels were dug before there was the choice.
 
 | Tunnel | Inside | Real examples |
 |---|---|---|
@@ -105,7 +113,7 @@ direction and a 1.5 m gallery between.
 | Method | Where | Notes |
 |---|---|---|
 | Cut and cover | dry land, floor no deeper than 25 m | closes the surface while it lasts |
-| Tunnel boring machine | needs a diameter of ground above; one machine per bore | under open water, +25 % for face pressure; the shallow approaches (up to half the length) are dug as boxes |
+| Tunnel boring machine | needs a diameter of ground above; one machine per bore | under open water, +25 % for face pressure; the shallow approaches are dug as boxes: up to half the length where the whole could be dug from the surface, as long as they must where it could not (a hill too deep at its middle, open water) |
 | Drill and blast | rock only, half a diameter above; 25 m of rock under water | the approaches as boxes too |
 | Immersed tube | needs open water on the route, 1.5 m of backfill over it on the bed, its floor no more than 30 m under the bed | elements cast in a basin (60 M€, 300 days), sunk into a dredged trench (6 m a day); the land approaches are cut and cover |
 
@@ -249,7 +257,7 @@ them heavy, burns about once every three years, mostly a car. Rolls hash the wor
 |---|---|
 | Car | closes the tunnel for 2 hours |
 | Lorry | closes it for 8 hours (clearing, cleaning, checks) |
-| Major (3 % of lorry fires; 1 % in tunnels of category D or E, which keep fuel out) | damages 200 m of lining (400 m without jet fans, never more than the tunnel) and closes it for repairs: 30 days plus 0.2 a damaged metre, at 30 000 € a metre, paid at once by the road's owner (`repairs:tunnels` for the city's) |
+| Major (3 % of lorry fires; 1 % in tunnels of category D or E, which keep fuel out; a tenth more often while a gas main lies under a sidewalk of the tunnel, #1745) | damages 200 m of lining (400 m without jet fans, never more than the tunnel) and closes it for repairs: 30 days plus 0.2 a damaged metre, at 30 000 € a metre, paid at once by the road's owner (`repairs:tunnels` for the city's) |
 
 A fire's closure is kept on the segments (`RoadTunnel.Fire`,
 `ClosedUntilMs`) and closes their lanes through `RoadWorksSystem.Closures`;
@@ -291,29 +299,389 @@ tunnel's category, closure and next maintenance, and the fires so far.
 Open roads draw nothing; a tunnel draws all the time: lighting (the bright
 threshold zones at the portals, day and night inside), jet fans and shaft
 fans at their duty, drainage pumps and the safety systems. Each tunnelled
-segment is a consumer of the power network (`TunnelPower`), fed from a
-medium- or low-voltage line within 300 m of either end, or from the lines
-the tunnel carries itself. In a shortage tunnels are shed after homes, shops
-and traction, before water works. Without power a tunnel is dark: its lamps
-go out, and `tunnel` counts it. The road tool's hint says how many kW a
-tunnel will draw.
+segment is a consumer of the power network (`TunnelPower`), and a tunnel of
+several segments joined end to end (a ramp down, a bend, a level piece, a
+ramp up) is fed as one: its own cable runs through it, so a line near one
+mouth lights it to the other. It takes a 15 kV line within 300 m of an end
+of any of its segments, for its own transformer room; failing that a
+low-voltage line there that can carry the whole tunnel, the cable the
+tunnel's own street carries included (`UtilitySystem.TunnelFeed`). A line
+too small is left alone, so a tunnel never trips its street's cable and the
+homes on it. A 15 kV cable laid through the tunnel itself (see "Services: utility
+lines through the tunnel") is not the line it takes: that cable is the nearest of
+all and may lead nowhere, and where it does come from the network, its
+piece outside the mouth is in reach.
+
+The bright zone at a mouth is as long as a driver's stopping distance and
+brighter the faster they come, so its power goes with the square of the
+road's speed and with the lanes going in (`TunnelRules.ThresholdZoneKwFor`):
+`threshold_zone_kw` (120 kW) is a mouth of four lanes at 120 km/h
+(`threshold_zone_lanes`, `threshold_zone_speed`), and a slow road keeps at
+least a tenth of its speed's share.
+
+| Road | Each mouth |
+|------|-----------:|
+| two-lane street, 50 km/h | 10 kW |
+| four-lane avenue, 50 km/h | 21 kW |
+| two-lane road, 80 km/h | 27 kW |
+| four-lane motorway, 120 km/h | 120 kW |
+| six-lane motorway, 120 km/h | 180 kW |
+
+So a street underpass or a short street tunnel runs on its street's 400 V
+cable (200 kW), like a foot tunnel or a short railway tunnel, and a motorway
+tunnel needs 15 kV. In a shortage tunnels
+are shed after homes, shops and traction, before water works. Without power
+a tunnel is dark: its lamps go out, `tunnel` counts it, and its card says so
+with what it draws and the line it needs. The road tool's hint says how many
+kW a tunnel will draw.
 
 ## Services: utility lines through the tunnel
 
 Tunnels carry utility lines in cable troughs under the walkways and pipes in
-the invert. In tunnel mode the roads menu row and `road services` choose a
-preset; it adds lines to the road's own (`TunnelServicePresets`):
+the invert, as real tunnels under rivers and hills do. Every tunnel drawn
+with the road tool can: a road's, a bus road's, a tram's, a metro's, a
+railway's of any kind, and a foot or cycle tunnel (#1745). Funicular,
+monorail and canal tunnels carry none.
 
-| Preset | Lines |
+### Line by line
+
+Each line is chosen on its own (`BoreLines`, `BoreLine`), as the lines under
+a road are:
+
+| Line | What it is | Console word | Room it takes | May lie |
+|---|---|---|---|---|
+| Water main | 150 mm | `water` | 0.4 m of pipes | beside any traffic |
+| Sewer | 300 mm | `sewer` | 0.6 m of pipes | beside any traffic |
+| Storm drain | 400 mm | `storm` | 0.7 m of pipes | beside any traffic |
+| Gas main | 110 mm | `gas` | 0.4 m of pipes | apart from all traffic, or under a road tunnel's sidewalk |
+| District heating | flow and return, 200 mm | `heating` | 1.0 m of pipes | beside any traffic |
+| Low voltage | 400 V | `lv` | 0.15 m of cables | beside any traffic |
+| Medium voltage | 15 kV | `mv` | 0.25 m of cables | beside any traffic |
+| High voltage | a 60 kV cable | `hv` | 0.45 m of cables | beside road traffic and people on foot; apart from a railway's track |
+| Transmission cable | 220 kV, a link of the national grid | `transmission` | 0.9 m of cables | apart from all traffic, or under a road tunnel's sidewalk |
+| Fibre | a duct | `fibre` | 0.1 m of cables | beside any traffic |
+| Telephone | a duct of copper pairs | `telephone` | 0.1 m of cables | beside any traffic |
+| Cable television | a duct of coax | `cable-tv` | 0.1 m of cables | beside any traffic |
+
+While drawing in tunnel mode, the roads menu (and the tracks menu, with a
+track in hand) has a row with one pictogram for each line: a click switches
+it on or off, the tooltip has its name and the price of a kilometre. A line
+the road or track in hand has under it anyway is lit too: the tunnel carries
+it. A line the player may not lay (its utility locked by the scenario, or a
+layer another level owns, such as the national grid's cable outside god
+mode) is greyed with the reason and left out of what is built. `road lines`
+shows the lines chosen, `road lines water on`, `road lines gas off` and
+`road lines none` change them. The tool's hint lists what the tunnel being
+drawn will carry.
+
+The five bundles of before are shortcuts for sets of lines
+(`TunnelServicePresets`): the first row of the menu and `road services`
+still set them, and one is lit when the lines chosen are exactly its own.
+
+| Bundle | Lines |
 |---|---|
-| road | only the road's own lines |
+| road | none besides the road's own |
 | own | low voltage and fibre: the tunnel's own supply and control network |
 | utilities | medium and low voltage, fibre, a water main |
 | energy | a 60 kV cable with 15 kV beside it, fibre, gas main, district heating |
 | all | 60 kV and 15 kV, fibre, water, gas, district heating |
 
+The lines chosen are laid beside the road's own: nothing the road has is
+taken out, and cables of several voltages lie side by side. They run the
+whole road or track drawn in tunnel mode, its open approaches too, so they
+reach the networks at its ends; the rules below are the bore's and hold
+only where it is in a tunnel.
+
+### Room in the bore
+
+A bore has only so much room (`BoreLines.Room`, all estimates, the ruleset's
+`tunnels.lines`):
+
+- **Cables** lie in the troughs under the walkways: 1.4 m of trough in each
+  bore (two walkways, 0.7 m of each beside the tunnel's own cables); 0.6 m
+  in a foot or cycle tunnel, in ducts under the paving along one wall.
+- **Pipes** lie in the invert, under the deck or the track bed: 0.3 of each
+  bore's inside width.
+- **A space apart from the traffic** has room of its own: a service bore
+  (`road form service`) 1.0 m of cables and 1.2 m of pipes, as has a box
+  with a service passage between its two cells; the 1.5 m gallery between
+  the two cells of a plain box 0.6 m and 0.5 m.
+- **The trench under a sidewalk** of a road tunnel dug wider for its road's
+  sidewalks ("Sidewalks in road tunnels" below) is a filled trench below
+  the level of the traffic: 0.6 of the sidewalk's width under each sidewalk
+  (`sidewalk_trench_share`; the rest is the kerb, the drain and the wall's
+  footing). Only the lines that must lie apart go there, and each needs one
+  trench for itself. A 2 m sidewalk has 1.2 m: room for a gas main or for
+  the transmission cable, not for both, so with both one lies under each
+  sidewalk; a sidewalk of 2.5 m takes both, and one of 1 m only the gas
+  main. What lies there takes none of the bores' room.
+
+Twin bores have twice the room of one. A foot tunnel takes low and medium
+voltage and fibre but not a 60 kV cable as well; a single-track metro bore
+has no room for every pipe; a two-lane road's bore takes everything that may
+lie beside its traffic. The tool says so before the click ("The tunnel has
+no room for all these cables. Leave some out, or build twin bores or a
+service bore."), and the build command refuses what the tool refuses.
+
+### What may share a bore
+
+- A **gas main** never lies beside traffic, as most tunnel rules have it: a
+  leak in a bore with a fire in it has nowhere to go. It needs a service
+  bore, a box with a gallery between its two cells, or a road tunnel with
+  sidewalks, where it lies in the trench under one (Tiago, 27 Dec 2026).
+  Few places accept gas there, and only a distribution main in a filled
+  trench, which is what the game's 110 mm main is. So it is dearer there
+  and adds a little risk ("Prices" and "Under a sidewalk" below).
+- A **transmission cable** (the national grid's 220 kV) lies apart from all
+  traffic too, for its heat and for what a fault lets loose: in a service
+  bore, or under the sidewalk of a road tunnel, as such cables are laid in
+  real road tunnels. A plain box's gallery is too narrow for it. It stands
+  in for the Channel Tunnel's power link until the game has a
+  direct-current cable (issue #1756). The real link, ElecLink (1,000 MW of
+  direct current at ±320 kV, in service since 2022), runs through the
+  north running tunnel, fixed to its wall beside the trains, not through
+  the service tunnel. The game's stand-in is the 220 kV alternating-current
+  cable of the utility catalogue, and by the rule above it lies in the
+  service bore between the two railway bores.
+- A **60 kV cable** may lie beside a road's traffic or a foot tunnel's, but
+  not beside a railway's, metro's or tram's track, whose signalling and
+  rails it disturbs: there it needs the service bore or the gallery.
+- Everything else lies beside any traffic.
+
+#### Under a sidewalk
+
+Only a road's or a bus road's tunnel that really has raised sidewalks
+inside has the trench: one built "as the road" for a road with sidewalks,
+along its whole length. A tunnel without sidewalks, one whose road has
+none, a tunnel with two decks, one from an older save (its bore is as it
+was dug) and every tram, railway, foot and canal tunnel have none, and
+refuse the two lines as before ("A gas main may not lie beside the traffic.
+It needs a service bore, a box with a gallery between its two cells, or a
+road tunnel with sidewalks."). Where the sidewalks are too narrow or the
+trenches full, the tool says "There is not enough room under the sidewalks
+for that. The tunnel needs wider sidewalks or a service bore."
+
+Where a line lies is worked out from what the tunnel carries, not kept
+(`BoreLines.Places`): each line that must lie apart goes to the service
+bore or the gallery while that has room, else under the left sidewalk,
+else under the right, the widest first. So a tunnel with a service bore
+and sidewalks keeps its gas main in the service bore, at the usual price
+and without the added risk.
+
+While a gas main lies under a sidewalk, a lorry's fire in that tunnel
+becomes a major one a tenth more often (`sidewalk_gas_risk`,
+`BoreLines.MajorFireFactor`, `TunnelFires.Roll`): 3.3 % of lorry fires in
+place of 3 %, and 1.1 % in place of 1 % in a tunnel of category D or E.
+Nothing else about the tunnel's fires or its dangerous-goods category
+changes. The tunnel's card says so on the gas main's tooltip.
+
+The sidewalks of such a tunnel cannot be taken out while a line lies
+under them: "A gas main lies under the sidewalks. Take it out of the
+tunnel first." (`BoreLines.SidewalksNeeded`, checked by
+`TunnelOperationsSystem.PriceSidewalks`, so the card's and the console's
+price preview say it and the command refuses).
+
+A ruleset changes each line's rule with `<line>_apart` (0 beside any
+traffic, 1 apart from trains, 2 apart from all traffic), and the room with
+the keys in [RULESETS.md](RULESETS.md#tunnels). A tunnel that stood before
+these rules, or under other rules, keeps what it carries; only what is added
+is judged, and what is there counts against the room. The same holds for a
+line laid under a road in a tunnel with the utility tool or the lane editor.
+
+A line that lies apart from the traffic keeps its place. Where the lines lie
+is worked out from what the tunnel carries, the widest first
+(`BoreLines.Places`), so a wide line added later would take the service bore
+or the trench of a narrower one, which would then lie beside the traffic.
+`BoreLines.RefusalToAdd` refuses the new line when it leaves such a line no
+place, with the same words as for no room: the 220 kV cable (0.9 m) is
+refused in a railway tunnel whose service bore (1 m for cables) holds the
+60 kV cable (0.45 m), and in a road tunnel whose one 1.2 m trench holds the
+gas main. So the order the lines are laid in does not matter: the 60 kV
+cable after the 220 kV cable is refused too, and so is a new tunnel with
+both. Where there is a second place the new line is laid and the other
+moves there (a gas main from the left trench to the right). A line that had
+no place before, in a tunnel from before the rules, is not judged.
+
+### Prices
+
+A line costs by its length what the same line costs under a road
+(`RoadCostRules`, the ruleset's road costs), with the trench factor of the
+ground, and its upkeep is the same share a year. The two cables no street
+has, 60 kV and the transmission cable, cost what the utility catalogue
+prices that cable at (about EUR 900,000 and EUR 3,000,000 a kilometre);
+before, a tunnel's 60 kV cable was priced as medium voltage.
+
+A gas main under a sidewalk costs one and a half times that along the
+tunnel (`sidewalk_gas_factor`): the trench is filled and has leak
+detection. A tunnel built with it pays the half more with its dig
+(`UndergroundTunnels.LinesUnderSidewalkExtraCents`, in the tunnel's price);
+laid or taken out later, the later prices below are of the dearer main.
+The transmission cable costs the same under a sidewalk as in a service bore.
+
+### Changing a tunnel that stands
+
+A tunnel's card has a row of pictograms, one for each line, lit for those
+that run through it: that is the list of what it carries. A click on a dark
+one lays the line through the whole tunnel, from end to end; a click on a
+lit one takes it out. The tooltip has the name and the price, or why it
+cannot be: no room, a line that must lie apart, a utility the scenario
+locks, a layer another level owns. Laying a line in a tunnel in use costs
+half as much again as when it is built with the tunnel (`later_premium`),
+taking one out a fifth of the laying price (`removal_share`); the tunnel's
+owner pays, the state's own work costs the city nothing and asks
+`state.grid`.
+
+Laying a line in a standing tunnel is works that close it (Tiago, 27 Dec
+2026), exactly as the works on its sidewalks do: the tooltip gives the
+price and the days ("Fibre: lay it through the tunnel for 50,400, 3 days.
+It is closed meanwhile."), the whole tunnel is closed for them, half at a
+time where two lanes each way, twin bores or a railway's crossovers allow
+it (`TunnelOperationsSystem.SetLine`, `CloseForWorks`, `HalfOpen`), its card
+shows "Closed for works: 3 days left." and `tunnel` lists it.
+
+- **The days** are by the tunnel's length and the kind of line
+  (`BoreLines.ChangeDays`): a cable is pulled through 200 m of tunnel a day
+  (`cable_metres_per_day`), a pipe laid through 60 m (`pipe_metres_per_day`),
+  one day at least. A 420 m tunnel takes 3 days for fibre and 7 for a water
+  main; a 5 km tunnel 25 and 84. All estimates. These are the realistic
+  days: they follow the game's construction speed like all building
+  (`ConstructionSpeeds.NowDays` in `PriceLine`: a fifth at brisk, a
+  fiftieth at fast, a day at least), in the service bore and at night too,
+  and the card and the console show the days at that speed. Works under
+  way keep their days when the speed is changed. Only where they joined
+  works that do follow a change of speed (a rebuilt lane, a hall, a
+  crossover: road works of the kind rebuild) do they follow it with those,
+  and the time up to which the tunnel is closed all day
+  (`RoadWorks.DayUntilMs`) moves with them (`SetConstructionSpeedCommand`).
+- **Taking a line out** is works too, a third as long
+  (`removal_days_share`), one day at least: 1 day for that fibre, 3 for the
+  water main.
+- **The line carries nothing until the works end.** It is kept on the
+  tunnel's segments as being laid (`RoadTunnel.LinesPending`) and has its
+  room in the bore from the start, so no other line takes it. When the tunnel
+  opens it joins the road's or track's own lines and so its network at
+  both ends (`TunnelOperationsSystem.FinishLines`, checked every game
+  second). The card shows it greyed ("being laid, 3 days left") and
+  `tunnel lines` lists it under "Being laid" with its days left. It cannot be taken out before then. A line taken
+  out stops carrying at once; the tunnel is closed while it is pulled out.
+- **Several lines.** A line ordered while works run in the tunnel (other
+  lines, maintenance, a renewal) follows them in the same closure: the
+  tunnel opens later by the new line's days, counted from the whole days
+  still to go. All the lines of one closure join their networks together,
+  when it opens. Three lines ordered one after another are so laid one
+  after another: fibre, a water main and gas through that 420 m tunnel
+  close it for 3 + 7 + 7 = 17 days.
+- **In the service bore, the traffic stays** (Tiago, 27 Dec 2026). A line
+  that lies in the service bore or in a box's gallery, apart from the
+  traffic, is laid from there: the works take their days and close nothing
+  (`BoreLines.Works`, `BoreLineWorks.Apart`; where a line lies is
+  `BoreLines.Places`). With the game's rules those are the gas main and the
+  transmission cable, and a 60 kV cable in a railway's, metro's or tram's
+  tunnel; every other line lies beside the traffic even where there is a
+  service bore, and so does a line under a sidewalk, whose trench is dug
+  from the road. The tooltip says "The works are apart from the traffic:
+  the tunnel stays open." The line still carries nothing until its days
+  are over, and taking it out stops it at once and takes its days there.
+  Works in the service bore neither wait for works that close the tunnel
+  nor lengthen them: they have their own time
+  (`RoadTunnel.LinesApartDoneMs`). Lines laid there one after another
+  follow each other, each adding its days, and all of them join their
+  networks when the last is done; a line taken out keeps the service bore
+  busy for its days, so one laid after it starts then.
+- **Night works where the tunnel has twin bores or a service bore**
+  (Tiago, 27 Dec 2026). There a line that lies beside the traffic or under
+  a sidewalk is laid in night closures (`BoreLineWorks.Night`,
+  `BoreLines.NightWorks`): the tunnel is open by day and closed from 22:00
+  to 05:00 (`night_works_from`, `night_works_to`, the usual window of night
+  closures of road tunnels), one bore at a time where the half-open rule
+  allows it (`HalfOpen`: twin bores of a road, a railway's bores with
+  crossovers on each side), so with twin bores one bore stays open at
+  night. A single bore with a service bore, and a railway's twin bores
+  without crossovers, are closed whole at night. The works take three
+  times the days (`night_works_factor`): a few hours' work a night between
+  closing the bore and clearing it. So fibre through a 420 m twin-bore
+  tunnel takes 7 nights in place of 3 days, and a cable through a 50 km
+  twin-bore railway tunnel 750 nights with a bore open every night, in
+  place of 250 days closed; the transmission cable through its service
+  bore takes 250 days and closes nothing. Taking a line out goes the same
+  way. A tunnel with one bore and no service bore stays as built: closed
+  for the days by its length (`BoreLineWorks.Closed`). The tooltip says
+  which: "These are night works: the tunnel is open by day, and half of it
+  stays open at night." or "... open by day and closed at night."; the card
+  then shows "Night works, half its lanes closed at night: 7 days left."
+  (a railway's: "Night works in the tunnel: 7 days left."), the card under
+  the pointer "Night works: half is closed at night", and `tunnel` "Night
+  works, 7 days to go.". A ruleset with `night_works_factor = 0`, or with
+  the same hour twice, has no night works: every such line closes its
+  tunnel for the days.
+  - Night works are road works with hours (`RoadWorks.NightFrom`,
+    `NightTo`, `Open`; `RoadWorksSystem.Start` with two minutes of the day,
+    `TunnelOperationsSystem.CloseForWorks`). `RoadWorksSystem` opens them in
+    the morning and closes them at night, every game second by the
+    calendar, the same on every machine, and `RoadWorksSystem.Closures`
+    leaves a segment out while its night works are outside their hours. No
+    such closure existed before: foot tunnels' night closing
+    (`PathTunnelHours`) is the player's own opening hours, not works.
+  - Where night works meet works that close the tunnel all day
+    (maintenance, a renewal, a rebuilt lane, `tunnel close`), it is closed
+    all day for as long as those take and at night only after
+    (`RoadWorks.DayUntilMs`). A line ordered during such works so follows
+    them: all day until they end, then its nights. Lanes rebuilt as tunnel
+    works while a line's night works run ("Lanes in a tunnel that stands",
+    #1758) close the tunnel all day for their own days only; the nights go
+    on after and end that many days later.
+  - At the calendar paces whose day lasts a few minutes only (a month or
+    a quarter in an hour of play, `StreetClock.IsDecoupled`) the streets
+    have no night, and night works close nothing, as foot tunnels stay
+    open there; the works still take their days.
+  - While any works are under way in a tunnel, night works too, it has no
+    maintenance closure, renewal or fire, as before.
+- **No works** where works take no time: the scenario editor, the
+  instant-construction cheat (the price preview then shows no days), a
+  ruleset whose pace is 0. Then the line is
+  laid at once and nothing closes, as before. Lines chosen for a tunnel
+  that is being drawn are built with it and add no days.
+- **Saved** in `core.tunnels` with the tunnel: the lines being laid in v8,
+  which of them are in the service bore and when its works end in v10. The
+  closure itself is road works (`core.roadworks`, whose v2 keeps the hours
+  of night works). A save from before v8
+  has no line being laid; one from v8 or v9 keeps its lines waiting for the
+  tunnel to open, as they did.
+
+`tunnel lines` lists what the tunnel where the camera looks carries, what
+lies under its sidewalks and what is being laid; `tunnel lines fibre` says
+what laying or taking out that line would cost, how many days of works it
+takes and what they do to the traffic (closed, night works, or nothing); `tunnel lines fibre on` and `tunnel lines gas off` do it
+(`SetTunnelLineCommand`).
+
+The tunnel's card is the only way (#1758). The utility tool, the mains
+tool and a street's features page refuse to lay a tunnel line under a road
+or track in a tunnel, or to take one out ("In a tunnel, lay lines from the
+tunnel's card: the works close it.", `TunnelOperationsSystem.LineToolRefusal`
+in `UtilityEditor.CheckRoadModule`). A rebuild of the road (the lane editor,
+the road tool's upgrade) leaves the tunnel's lines as they are
+(`TunnelOperationsSystem.KeepLines`) and changes the lanes; one that asks
+for nothing but other lines is refused with the same words. The scenario
+editor lays what the bores have room for, as before. A line of the same
+kind in another size is still replaced by a rebuild.
+
+### Drawn in the bore
+
+Inside, the lines are on the walls over head height (2.3 m over the walkway
+or the floor): each cable a run on brackets on the wall with the walkway,
+each pipe a tube on the other wall, in the colours such lines have (blue
+water, yellow gas, red medium voltage, orange fibre ducts, silver heating
+pipes in a pair, the grid's three black cables side by side). Lines that lie
+apart are drawn in the service bore, the rest in the first bore with
+traffic; in a box's gallery they are behind the wall, and under a sidewalk
+below its paving, so neither is drawn. A foot tunnel's lines
+are under its paving and are not drawn, and a bore too low for a line over
+head height leaves it out (`TunnelInsides.Lines`, `TunnelBore.Lines`).
+
+### How they join the networks
+
 The lines are the road's utility modules, so they join the networks at the
-road's ends like any other road's, and a tunnel with `own` or `utilities`
+road's ends like any other road's, and a tunnel with low or medium voltage
 powers itself once its lines reach the grid. Every network flows through
 them: power, water, gas, district heating, fibre, telephone and cable TV
 each join their own network at the portals, so a gate, plant or exchange
@@ -335,7 +703,8 @@ drainage network still lets buildings over the bore connect to them.
 
 Each tunnelled segment keeps `RoadTunnel` (method and layout), saved in the
 `core.tunnels` section; v3 adds `Stretch`, set on segments split from their
-approaches (the whole segment is in the tunnel). Older saves keep their
+approaches (the whole segment is in the tunnel), and v9 how its overhead line
+is fixed to the roof (#1757). Older saves keep their
 roads as built, one segment from approach to approach, its tunnel part found
 from the ground above it. `UndergroundTunnels.IsInTunnel(em, segment)` says
 whether a segment's lanes run in a tunnel (a tunnelled segment with its
@@ -343,8 +712,14 @@ whether a segment's lanes run in a tunnel (a tunnelled segment with its
 presenter draws a stretch's portals at its ends unless another tunnelled
 segment goes on from there (`PortalAtEnd`). The underground index holds one envelope per bore,
 so the underground view draws twin bores side by side and clash checks see
-both. `TunnelPresenter` draws portals (headwall, wing walls, a dark mouth
-per bore) and the strip of lights in each bore's crown.
+both. How entrances and insides are drawn is in "How tunnels are drawn" below.
+v7 adds `Sidewalks`: whether a road's tunnel has the road's sidewalks, none, or
+(older saves) no choice kept (#1744, "Sidewalks in road tunnels").
+v8 adds `LinesPending`: the utility lines being laid through a standing
+tunnel while it is closed for those works (#1745, "Changing a tunnel that
+stands"); none in older saves. v10 adds `LinesPendingApart` and
+`LinesApartDoneMs`: which of them are being laid in the service bore, whose
+works close nothing, and when those works end.
 
 ### Safety works along the tunnel (#226)
 
@@ -415,8 +790,9 @@ brackets on the roof, lower than in the street (4.7 m for trolleybus wires,
 4.5 m for tram contact wire, as in underpasses), with 0.4 m for hangers and
 insulators above them; the bore's clear height grows to fit
 (`TunnelProfiles.WiredClearance`, read by `UndergroundTunnels.NeedsOf`).
-Railway catenary in a tunnel hangs from roof brackets too, lowered by the
-rules' `overhead_reduction`.
+A railway's overhead line is fixed to the bore's roof by one of three
+designs, lowered by the rules' `overhead_reduction`: see "The overhead line"
+below (#1757). A street's wires in a road tunnel stay as here.
 
 A tunnel stretch can carry a second cell beside its own (`structure add
 <preset> right|left`): a railway beside a road, each joining its own network
@@ -436,6 +812,685 @@ between the platforms (`UndergroundStations.RunsThrough`, #16: "A metro
 underground" in TRANSIT.md). The underground view draws the box open with
 its platforms and the trains below ground.
 
+## Forms, floating tunnels and entrances (#1679)
+
+A tunnel has a form (`TunnelForm`, `Core/Underground/TunnelForms.cs`), picked by the game or asked for with `road form`.
+
+| Form | What it is | Where |
+| --- | --- | --- |
+| Plain | Bores for the road or track alone | Everywhere |
+| Service bore | A 4.8 m bore between twin bores, or beside a single one, as in the Channel Tunnel. Cross-passages lead to it and it replaces the escape gallery. In a box it is a 3 m passage between the two cells. | Roads and railways; not afloat; a box needs two cells |
+| Shared box | One box with a road and a railway side by side and one wall between, as at Øresund | Made with `structure add` beside a tunnel dug from the surface or sunk; beside a bored one the new line gets a bore of its own |
+| Two decks | One bore or box with a carriageway over the other, as the A86 Duplex and the Eurasia Tunnel. 3 m of clear height, vehicles up to 2.8 m, 70 km/h. | Divided roads (four lanes, or a median), bored or as a box |
+| Flat arch | One wide arch, its rise 0.45 of half its width, at most 25 m wide | Blasted in rock |
+
+Left to the game, main, high-speed and maglev lines from 30 km get a service bore when bored or blasted. Everything else gets plain bores. A method that cannot have the form says why, and the game recommends another.
+
+Tunnels saved before forms were kept have plain bores.
+
+### Floating tunnels
+
+`road dig floating`. A tube hanging in open water at least 100 m deep, 25 m under the surface for ships and 5 m clear of the bed. Its ends are bored in the ground or dug from the surface; at most 400 m in one piece may lie between the ground and the open water. Cables hold it in water up to 600 m deep, floats in deeper water; `road mooring` picks. No floating tunnel has ever been built, so all its prices are estimates.
+
+A road drawn across deep water with this method dives to the depth ships need, not under the bed.
+
+### Entrances
+
+Each end gets its own entrance, by the slope of the ground 20 m inwards, the ground there, and whether the first 50 m are dug from the surface. `road portals` sets the player's own. An end that goes on into another tunnel has no entrance and costs nothing. Neither has a dead end 2 m or more below the ground (a tunnel drawn with its end down there and not built on yet, `UndergroundTunnels.PortalAtEnd`): the bore ends in a wall there, and no entrance is drawn, kept up or lit. Roads from 80 km/h in tunnels from 1 km get daylight screens.
+
+### Two decks in traffic
+
+Forward traffic runs on the lower deck, backward traffic on the upper one, both on the tunnel's axis. Outside the two carriageways are side by side at one height. The change happens inside the tunnel, at each mouth:
+
+1. The upper carriageway climbs beside the lower one by the deck's rise (about 3.7 m). It never gets steeper than a road tunnel may be, the tunnel's own slope included, nor bends tighter than a 1,500 m crest (an estimate): about 180 m.
+2. Then both move across onto the axis, over the speed in km/h times the root of a third of the metres moved, the usual length for a lane shift.
+
+A plan is refused when the tunnel is too short or too steep for this at both ends, when the road is not divided, or when it has bus lanes, trams or overhead wires. No road can join a two-deck tunnel between its mouths, and no toll or crossing can be put there. A tunnel already built that no longer has the room has its ramps shortened.
+
+`DeckLayout` (`Core/Underground/TunnelDecks.cs`) holds the lines of both decks. `LaneNetworkBuilder` puts the lanes on them (`NetLane.Path`), once, when the lanes are rebuilt; traffic, picking, arrows and the drawn road read them from there. `LaneNetwork.Decks` has them by segment. A tunnel of several segments, as under a river, is laid out as one.
+
+Lorries and buses do not route through: their lanes are closed to them as by a lorry ban. Vans count as cars and fit. Every heavy vehicle is taken to be over the limit; fire engines and refuse lorries, which drive as cars, go round by the lane's own height limit (`Lane.MaxHeight`). `TunnelDecks.HeightLine` gives the line for a card; the road inspector and `tunnel` in the console show it.
+
+### A tunnel built by the state
+
+A request to the state keeps the whole tunnel wish, the dig method and the bore layout (payload `state.works`, politics save version 18). Older requests leave them to the game, as before.
+
+### Dig prices against real tunnels
+
+Changed: boring in soil from 900 to 600 € a m³ and in soft rock from 800 to 550 €; blasting in soft rock from 450 to 500 €; immersed elements from 900 to 750 € a m³ of their true outside. Cut and cover, boring and blasting in hard rock are unchanged. Tunnels already built keep what they cost.
+
+Millions of euros a kilometre in today's money, against what the game asks for a tunnel of the same length and lanes (`TunnelFormsTests.DiggingCostsAboutWhatRealTunnelsDid`). The sources and the original prices are in the comment of `DigRates`.
+
+| Tunnel | Real | Game |
+| --- | --- | --- |
+| Westerschelde, 2+2, bored in soil | 172 | 244 |
+| Katzenberg, two tracks, bored | 97 | 121 |
+| HS2's guide, two tracks, bored in soft ground | 118 | 132 |
+| Rennsteig, 2+2, blasted | 49 | 99 |
+| Hamburg-Altona, 4+4, cut and cover, with the motorway's widening | 354 | 252 |
+| Warnow, 2+2, immersed, 790 m | 527 | 294 |
+| Drogden, scaled to 2+2 without its railway, immersed | 185 | 235 |
+
+The game's road bores are larger than most (4.7 m of clear height, fans, a walkway each side), which is most of the difference at Westerschelde and Rennsteig.
+
+Old prices were brought to today by construction costs: about 2.0 times from 1995-99, 1.85 from 2003, 1.65 from 2007, 1.5 from 2012 and 1.4 from 2015. These factors are estimates.
+
+## Sidewalks in road tunnels (#1744)
+
+A road with sidewalks has its tunnel with them or without (`TunnelSidewalks`, `TunnelSidewalkRules` in
+`Core/Underground/TunnelSidewalks.cs`). A new tunnel is as its road: the sidewalks go on inside unless the player
+switches them off. The choice is for roads, bus roads and tram streets that have a sidewalk and a strip for
+vehicles; a foot tunnel is its walkways, and a railway has none.
+
+| | With the road's sidewalks | Without |
+| --- | --- | --- |
+| Bores | Wider: each sidewalk takes the place of the 1 m walkway of its side, as wide as the road has it, with the strips between it and the lanes. Of twin bores each has the sidewalk of its side (both bores are alike, so the wider one counts). | As for the moving strips and what lies between them, with the 1 m walkways |
+| Price | The wider bore is dug at the method's own price, so the tunnel is dearer | As before |
+| Upkeep | The bores' upkeep grows by the share their inside is wider than the traffic lanes alone need (`UpkeepExtraCents`) | The same share, for the strips between the lanes |
+| Drawn | The bore goes round the sidewalks, which are raised behind their kerbs as on the street; no raised walkway on a side with a sidewalk | The sidewalks end at the mouths, behind the lining |
+| People on foot | Walk through on the sidewalks | The tunnel's sidewalks are closed: nobody walks in, and routes on foot go another way. At each mouth the street's two sidewalks are joined by a crossing. |
+
+**Every strip counts** (Tiago, 27 Dec 2026: the bore is priced as it is drawn). The bore is dug, priced and kept
+for all the tunnel carries inside, not for its traffic lanes alone (`TunnelStrips` in
+`Core/Underground/TunnelStrips.cs`, `UndergroundTunnels.NeedsOf`, `RoadTunnelNeeds.Carried`):
+
+- From the outer edge of its outermost strip for vehicles or bicycles on one side to that on the other: the
+  traffic, bus and tram lanes, cycle lanes, a turn lane, and everything between them (a median, parking,
+  planting). The 0.5 m edge strips and the walkways come on top, as before.
+- With the road's sidewalks: on each side also from the last moving strip out to the far edge of the sidewalk,
+  so the sidewalk and what lies between it and the lanes (kerb parking, a row of trees, a buffer).
+- Without sidewalks, strips outside the last moving strip (kerb parking, a verge) end at the mouths with the
+  sidewalks: they are not in the bore and not paid for.
+- Twin bores have a direction each: the strips of that direction, the wider of the two, and a median between the
+  directions is the ground between the bores. Where the directions are not side by side (a shared turn lane),
+  each bore is taken as half of it all.
+- A path's underpass is as wide as its strips for walking and cycling and what lies between them.
+- The upkeep grows by the share the inside is wider than the traffic lanes alone would need (`UpkeepExtraCents`
+  against `UndergroundTunnels.LanesOnly`), for every such strip and for the sidewalks alike. The share is taken
+  bore by bore (`WidthShare`: one bore's inside against one bore's for the lanes alone) and charged for every bore
+  the tunnel has. The base upkeep counts each bore already, so a second bore kept as dug where the lanes alone
+  would have one (#1758) is paid for once, not once more here.
+
+So the envelope of a local street with kerb parking and sidewalks (2.5 + 2.2 + 3.25 + 3.25 + 2.2 + 2.5 m) is
+16.9 m across (6.5 m of lanes, 0.5 m at each edge, 4.7 m on each side) where its lanes and sidewalks alone had
+12.5 m; without its sidewalks it is 9.5 m as before, the parking ending at the mouths.
+
+**Tunnels built before this stay as they were dug** (Tiago, 27 Dec 2026: they keep the price they were dug at).
+Bores are worked out from the road, not kept, so the tunnels of a city saved before this rule are marked when it
+is loaded (`TunnelDugBore.Pinned` on `RoadTunnel.Dug`), and a marked tunnel is measured by the rule of then, kept
+by name for this alone (`TunnelStrips.Before`, `PathBefore`): the traffic lanes alone, with its sidewalks' own
+width where it has room for them, and a path's strips added up. So its bores, its upkeep, its room below ground
+(the clash check), the chamber or cavern where it meets others, its entrances and its room for lines are what they
+were, nothing is billed, and works on its sidewalks are priced as they were. It is drawn as it always was, the
+bore going round every strip that moves.
+
+- **Which tunnels.** `core.tunnel-bores` is written by every city that has a tunnel. A save with tunnels and
+  without that section is from before the rule: every tunnel in it is marked, whatever its sidewalks
+  (`Unchosen`, as the road, none), finished or still being built. The mark is saved, so it holds through later
+  saves. A tunnel built since is never marked.
+- **Its lanes later** ("Lanes in a tunnel that stands" below, `TunnelLaneChanges.ChangePinned`). It holds the
+  strips it carries: a change that needs no more than they do by today's rule, nor more than its bores by the
+  rule of then, is an ordinary rebuild, and the tunnel stays as dug and marked (narrower lanes, the parking made
+  a row of trees). A change that needs more is tunnel works **from the bores as they stand** to the ones today's
+  rule gives the new lanes, so the strips nobody paid a bore for are paid for then: a cycle lane added beside
+  the parking, or the parking made traffic lanes (no wider across, but four lanes had a wider bore by the rule
+  of then too). After such works the mark is gone and it is a tunnel like any other; so it is once its bores
+  hold its lanes by today's rule.
+
+**Where it is chosen.** While drawing in tunnel mode the roads menu has a row with two pictures, shown only when
+the road in hand has sidewalks: footprints (as the road) and a ban sign (none). `road tunnel-sidewalks [road|none]`
+does the same from the console. The road tool's hint says which the tunnel gets, and its price and upkeep are for
+that bore. It travels with the build command in `TunnelWish.NoSidewalks`.
+
+**Two decks** have no room for sidewalks: such a tunnel is built without them, the row is hidden, and they cannot
+be added later.
+
+**A built tunnel** shows the same two pictures on its card, the one it has selected, the other with its price and
+days on mouse-over (`SetTunnelSidewalksCommand`, `roads.build`; `tunnel sidewalks [road|none]` from the console;
+`TunnelOperationsSystem.PriceSidewalks`, `SetSidewalks`). It is paid at once by the road's owner, the tunnel is
+closed for the works (half at a time where two lanes each way or twin bores allow it), and the lanes change at once.
+The days below are the realistic ones: they follow the game's construction speed like all building
+(`ConstructionSpeeds.NowDays` in `PriceSidewalks`), on the card and in the console too, and with the
+instant-construction cheat there are none and nothing closes. Works under way keep their days when the speed is
+changed.
+
+- Taking the sidewalks out is priced as rebuilding those strips of the road (`RoadCosts.Upgrade`), and takes the
+  days of such a rebuild (`RoadWorksRules.RebuildDays`).
+- Putting them in costs the same rebuild and the widening of the bores (`WidenCents`, `WidenSetupCents`,
+  `WidenDays`): the ground between the narrow and the wide bores at the dig method's own price a cubic metre in the
+  ground there, a box's wider slabs, and the method set up again (a boring machine with its shafts, or a blasting
+  site), once for the tunnel. The days are the method's set-up and its pace in that ground, a quarter longer when
+  half stays open.
+- An immersed tube and a floating tunnel cannot be made wider, and a tunnel with two decks has no room. An old
+  tunnel that is one piece with its approaches (from a save before #224) is refused: build it again.
+- Bores that must grow are checked below ground as bores that grow for wider lanes are (#1758,
+  `TunnelOperationsSystem.WideningProblem`, the table under "Lanes in a tunnel that stands"): not into a
+  basement, a car park, another tunnel or a station ("Runs into an underground car park."), not where the tunnel
+  meets others below ground, shares its box with the line beside it or has a hall for platforms. Utility lines of
+  others in the way are moved, at their price, which is in the price shown. A refusal shows no price or days.
+- Bores kept as dug that hold the sidewalks already (`RoadTunnel.Dug`: sidewalks taken out of a tunnel built
+  with them and then the lanes changed, or bores dug for a wider road) are not widened: putting the sidewalks
+  back is the rebuild of the strips alone, in a rebuild's days, with no dig and no set-up. So an immersed tube
+  gets its sidewalks back where its bores hold them, and only there.
+- Works that widen the bores are road works of the kind a widening for lanes is (`RoadWorksKind.TunnelWidening`):
+  the dig method they set up serves lanes widened in the tunnel meanwhile. Taking sidewalks out, or putting them
+  into bores that hold them, is `TunnelMaintenance` as before.
+- The sidewalks cannot be taken out while a gas main or a transmission cable lies in the trench under them (#1745,
+  "Under a sidewalk" above): the price preview says "A gas main lies under the sidewalks. Take it out of the tunnel
+  first." and the command refuses. The player takes the line out, then the sidewalks.
+
+**Saved cities.** `RoadTunnel.Sidewalks` is saved in `core.tunnels` v7. A tunnel from an older save has no choice
+kept (`Unchosen`): people go on walking through it, its bores are sized, priced and kept as they were dug, and
+nothing is billed. It is drawn with its bore round the sidewalks. On its card it shows as having sidewalks; taking
+them out is priced as above, and putting them back afterwards widens the bores at the full price. Roundabouts
+below ground and lines added to a shared tunnel are `Unchosen` as well.
+
+The same holds for the strips between the lanes and the sidewalks: a tunnel from a save made before every strip
+counted, chosen or `Unchosen`, keeps the bore of the rule of then (the lanes alone, and the sidewalks where it
+has room for them), with its upkeep and its room below ground, and putting its sidewalks back widens it for the
+sidewalks alone, as it did ("Tunnels built before this stay as they were dug" above).
+
+## Lanes in a tunnel that stands (#1758)
+
+The lane editor, the road tool's upgrade and every other change of a built road's cross-section go through
+`RoadNetworkEditor.SetCrossSection`, which asks the tunnel first (`TunnelOperationsSystem.PlanLanes`, the rules in
+`Core/Underground/TunnelLaneChanges.cs`). Tiago's rules of 27 Dec 2026:
+
+| The new lanes | What it is | Price and works |
+| --- | --- | --- |
+| Need the bores that are dug | As on any road | The road's rebuild price and its road works |
+| Need less (narrower or fewer strips) | As on any road; **the bores stay as dug** | The road's rebuild; nothing is paid back |
+| Need more: wider, higher or more bores | **Tunnel works** | The road's rebuild and the works below; the tunnel is closed |
+| Need equipment or safety works the rules price higher (another use, more lanes in bores that hold them) | **Tunnel works** | The same, without digging |
+
+What the bores must hold is the whole cross-section the tunnel carries ("Every strip counts" above), with its
+sidewalks where the tunnel keeps them. So widening a sidewalk of a tunnel built "as the road" is tunnel works, as
+is adding sidewalks to a road that had none; in a tunnel without sidewalks they change nothing of the bore.
+
+**The bores as dug.** Bores are worked out from the road, so a tunnel whose road got narrower keeps the ones it
+was dug with in `RoadTunnel.Dug` (`TunnelDugBore`: number of bores, inside and outside sizes, spacing; and the
+mark of a tunnel from before every strip counted, whose own need is told by the rule of then). They are
+the tunnel's bores for everything: its volumes below ground, its entrances, its upkeep by width, the room for
+lines, the cavern of a crossover dug at it (`UndergroundTunnels.BoresAt`), and what is drawn. The spare width is drawn as it is: the lining stands where it was dug, the lanes keep
+their places on the road's centre line, and the floor between them and the raised walkway along each wall is
+flat. A second bore that its lanes no longer need stays, with the lanes spread over both.
+Widening the road again later costs only what goes beyond the dug bores. `Dug` is unset on every other tunnel.
+
+**Tunnel works** are priced for the segment changed (`TunnelLanePlan`):
+
+- the ground between the dug bores and the new ones at the dig method's price in the ground there, and a box's
+  wider slabs: the same sum as the widening for sidewalks (`TunnelLaneChanges.WidenCents`,
+  `TunnelSidewalkRules.WidenCents`), so nearly a new tunnel for the part added;
+- the method set up again (a boring machine with its shafts, a blasting site), once in each whole tunnel: not
+  while a widening is already under way in it, so the pieces of a whole street pay it once for each tunnel they
+  run through. A widening is known by the works' kind, which it gives to whatever works it joins
+  (`RoadWorksRules.Joined`): maintenance or line works under way do not hide it, and works that only fit the
+  tunnel out are not taken for one;
+- what the rules' equipment and safety works cost more for the tunnel with the new lanes and bores
+  (`TunnelSafety.Equip` before and after, at this segment's share of the tunnel's length);
+- each entrance the segment has, as wide as the new bores and at the new use's share
+  (`TunnelEntranceWorks.PriceCents`), where that is more;
+- utility lines of others in the way of the wider bores, moved at their price (`ClashCheck.Resolve`).
+
+Nothing is paid back for less. The days are the method's set-up and pace in that ground, by the segment's length
+(`WidenDays`), or a renewal's days where only equipment is fitted (`TunnelRenewal.Days`), the longer of the two,
+a quarter longer with half open, and at the game's construction speed like every construction. In the scenario
+editor nothing costs and nothing closes.
+
+**What closes: the whole tunnel, for the changed piece's days.** A change is made piece by piece, as the lane
+editor works everywhere ("This stretch" or "Whole street", one command a piece), and only the pieces changed are
+widened and paid. But a tunnel is one closure: the whole tunnel (a metro's stretch between two stations) is closed
+for the works, half at a time where two lanes each way, twin bores or a railway's crossovers allow it
+(`CloseForWorks`, `HalfOpen`), as for its sidewalks and its lines. Works already under way in it go on first and
+these follow, each piece adding its own days (as lines do, #1745; `RoadWorksSystem.StartAfter`). Night works
+under way (a line laid at night) keep their nights: the tunnel is closed all day for the lane works' own days,
+after the days of whatever closes it all day already, and at night only for the rest, which ends that many days
+later. Sixty nights of line works and a widening of twenty days are twenty days closed and then the sixty
+nights, not eighty days closed. The works are road works of their own kind: `RoadWorksKind.TunnelWidening`
+("Tunnel being rebuilt for its lanes" on the card by the cursor) where bores are dug wider, and
+`RoadWorksKind.TunnelRenewal` ("Tunnel equipment being renewed") where the tunnel is only fitted out for its
+new lanes. The road's own rebuild is part of them: no lane is kept open at a price, so the lane editor's choice
+between a lane open and the road closed is not offered for them.
+
+**Shown before the rebuild.** The lane editor's price is the whole bill, and under it a note says "Tunnel works:
+{price}, {n} days." with "It is closed meanwhile." or "Half of it stays open.", summed over the pieces of the whole
+street; narrower lanes get "The tunnel stays as wide as it was dug."; a change that cannot be made shows why and
+the rebuild button is off. The road tool's upgrade shows the same bill and days on the card by the cursor, or the
+refusal (`RoadBills.TunnelPlan`, `RoadBills.RebuildCents`). The command checks the same sum against the city's
+money and pays the works with the rebuild (`SetCrossSectionCommand.TunnelWorksCents`, `TunnelWorksDays`).
+
+A rebuild of several pieces (a whole street in the road tool or the lane editor, the roads of an area) is
+priced as its commands will charge it one after another (`RoadBills.TunnelRebuild`, `RoadBills.PieceCents`):
+the set-up once in each whole tunnel, by the first piece widened there, and the area tool's check of the
+city's money is made on that sum. The days shown are those of the tunnel closed longest: the pieces of one
+tunnel follow one another, tunnels apart are worked on together. In the lane editor the traffic management of
+keeping a lane open is shown for the pieces that are not tunnel works only (`RoadWorksRules.OpenRoadCents`, by
+length), and not at all when every piece is.
+
+**The tunnel's figures follow the lanes** at once, whatever the change (`TunnelOperationsSystem.ApplyLanes`): the
+bores (and `Dug`), the price of its equipment, which is what a renewal costs, and of its entrances, by what the
+rules give before and after (down as well as up, though only more is charged); its electric load; and the upkeep
+of the whole tunnel, worked out again without waiting for the month's end. Its use, sidewalks walked or closed,
+room for lines and dangerous-goods category are read from the road and the bores, so they follow by themselves.
+
+**Refused**, with the reason in the lane editor and on the card by the cursor, and for every caller of
+`SetCrossSection`:
+
+| Change | Why |
+| --- | --- |
+| Vehicles in a path's underpass | It lies right under the street, too shallow: build a tunnel for them. With #1759 the lane editor cannot ask for it; the road tool's upgrade of a tunnelled path can. Not a road's tunnel that was made a street for people: see below |
+| To or from a vacuum tube | A sealed pipe of its own |
+| Any other lanes on two decks | The bore is made for its two carriageways |
+| Wider in an immersed tube or a floating tunnel | As for sidewalks |
+| Wider where the tunnel meets others below ground (a chamber, a roundabout's ring), in a box shared with the line beside it, or at a hall dug for platforms | Those are built round the bores as they are |
+| Wider into a basement, a car park, another tunnel, a station or a landmark's foundations | As for a new tunnel (`UndergroundTunnels.WideningClash`); what the standing bores touch already does not count |
+| Another use the tunnel's entrance is not for (a street ramp for cars, daylight screens for trams) | Give it another entrance first |
+| Lanes the rules do not let in the tunnel (two-way traffic in one long bore, too steep for a road) | The rules' own words (`TunnelSafety.Equip`) |
+| Sidewalks removed or narrowed over a gas main or a transmission cable in their trench; a line that may not lie beside the new traffic | #1745: take the line out first |
+| Tunnel works on a tunnel still being built, or on an old tunnel that is one piece with its approaches | Finish it; build it again |
+
+Every other change of use (road, bus road, tram street; one kind of railway to another) is works where the rules
+price it higher, and an ordinary rebuild where they do not. A road's tunnel given to people on foot and bicycles
+keeps its bores, and so takes vehicles again: where the bores kept as dug hold the new lanes
+(`TunnelLaneChanges.UseProblem` with `Holds`), it is no underpass dug for people, and the change back, or the
+undo of the change, is made like any other (nothing is dug; the equipment a road needs more is tunnel works).
+An undo that a tunnel does refuse says why (`UndoNetworkEditCommand.Reason`) and leaves that piece as it is.
+
+**Saved** in a section of its own, `core.tunnel-bores` v1 (`TunnelBoresSaveSection`), by segment: an entry for
+each tunnel that keeps bores as dug, or is marked as dug before every strip counted (#1744, above). Every city
+with a tunnel writes the section, with no entries when no tunnel has one; a city without tunnels leaves it out
+and saves as before. `core.tunnels` is unchanged.
+
+**Limits.** The equipment is priced as if the whole tunnel had the changed piece's lanes, at that piece's share;
+pieces changed one by one add up to the whole. A tunnel's bores, use and half-open rule are told by its first
+segment (as everywhere in `TunnelOperationsSystem`), so a tunnel whose pieces differ is judged by that one. With
+the instant-construction cheat nothing closes, and each piece pays the set-up (and is shown so). The dug bore is
+drawn round the road's centre line, so a road narrowed on one side only has its spare room on both. The pieces of
+a whole street are priced on the tunnel as it stands before any of them is changed: where an earlier piece's new
+lanes change what the tunnel can keep open, a later piece's days can differ from those shown. Putting a road
+back by undo into a tunnel made a street for people fits the tunnel out again without a bill for it, as an undo
+bills nothing.
+
+## The overhead line (#1757)
+
+In the open a railway's contact wire hangs from a carrying wire about 1.2 m above it, on masts. That does not fit under
+a tunnel's roof, so in a tunnel the line is fixed to the roof by one of three designs (`TunnelOverhead`,
+`TunnelOverheadRules`, `TunnelOverheads` in `Core/Underground/TunnelOverhead.cs`). The contact wire runs lower than
+outside: the kind's `contact_wire` less the rules' `overhead_reduction` (0.4 m), so 5.1 m above the rails on a main
+line.
+
+| Design | What it is | Room above the contact wire | Supports | Trains inside |
+| --- | --- | --- | --- | --- |
+| Overhead conductor rail | A rigid aluminium bar, 110 mm high, that clamps the contact wire; no carrying wire, no tension | 0.30 m up to 1.5 kV, 0.35 m at 3 kV, 0.42 m at 15 kV, 0.50 m at 25 kV | Every 10 m, every 8 m on lines faster than 160 km/h | 250 km/h at most |
+| Tunnel catenary | The open line's wires made low: a carrying wire 0.75 m above the contact wire, on brackets that drop from the roof | 0.75 m and 0.25 / 0.30 / 0.35 / 0.45 m of air above the carrying wire | Every 40 m | No limit |
+| Single wire on hangers | One contact wire on short hangers, as trams and trolleybuses have | 0.25 m | Every 12 m | 100 km/h at most |
+
+All of these are the ruleset's `tunnels.overhead` (docs/RULESETS.md). **The clearances are the game's defaults, set to
+look and price about right; they are not quoted from a standard.** Real electrical clearances depend on the voltage,
+the standard in force and the railway, and a mod can set its own.
+
+**What the game picks** (`TunnelOverheads.Pick`): no wires, nothing; a street's wires (tram street, trolleybus road)
+and light rail, the single wire; a railway up to 250 km/h, the conductor rail; a faster railway, tunnel catenary. The
+speed is the line's own limit.
+
+**What the player may choose** (`TunnelOverheads.Problem`): a railway may have the conductor rail or tunnel catenary;
+the single wire is for light rail and for railways up to 1.5 kV (`wire_max_volts`). A street's wires always hang as
+single wires and have no choice. A design the line cannot have is built as the game's pick (`Built`).
+
+**The bore** (`TunnelOverheads.ClearHeight`, `TunnelProfiles.Rail`) is as tall as the design needs, and never lower
+than tunnels were dug before the choice (the kind's `overhead_clearance` less `overhead_reduction`). With the default
+rules the conductor rail and the single wire fit that bore on every railway the game has, so they dig the same bore at
+the same price. Tunnel catenary digs taller: 6.3 m in place of 5.6 m above the rails on a 25 kV main line, 6.1 m at
+1.5 kV, and the tunnel costs what that bore costs to dig. Two things soften that on fast lines:
+
+- A high-speed line's bore is sized by the air its trains push, not by its wires. With the default rules its box
+  comes out the same with either design, and its round bore is never dug smaller for a taller design (the track only
+  sits lower in the circle). The game picks tunnel catenary there, so a high-speed tunnel's bores are the size they
+  were.
+- A tunnel must also lie a little deeper for a taller bore (`UndergroundTunnels.TunnelFrom`), where the road tool
+  works out how deep it starts. The same depth decides where the new line passes under a road it crosses
+  (`RoadNetworkEditor.DecideCrossing`, and the piers of a bridge above, `PierBlocks`): shallower than its own bore
+  needs it is in an open cutting there, and a cutting does not pass under a street, so the crossing is refused as it
+  is for any road drawn through another at the wrong height.
+
+**The speed** (`TunnelOverheads.Slows`, `UndergroundTunnels.WithOverheadLimit`, read by the lane network): a line
+faster than its tunnel's design allows runs at the design's limit inside, 250 km/h under a conductor rail and 100 km/h
+under a single wire. The limit is on the tunnel's lanes only while the design is fitted; the line's own limit is kept,
+and the bore's free area and its entrances' hoods are still sized for the line's own speed. A street's lanes for cars
+are not slowed, only its tram lanes: a road with trolleybus wires and no tram track has nothing its wire holds back,
+whatever it is signed at, and the tool says nothing of trains there (`OverheadLine.Kmh` is the fastest tram track's
+limit, 0 without one).
+
+**Where it is chosen.** While drawing a railway with overhead wires in tunnel mode, the tunnels menu has a row with
+a picture for the game's pick and one for each design the line may have (`road tunnel-overhead
+[auto|rail|catenary|wire]` from the console). The road tool's hint names the design the tunnel gets; when that holds
+the line's trains back it says so in place of the name ("Overhead conductor rail: trains run at most 250 km/h
+inside."). The price shown is for that bore. It travels with the build command in `TunnelWish.Overhead`.
+
+**A built tunnel** shows a picture for each design its line may have on its card, the fitted one selected, the others
+with their price and days on mouse-over, and a warning line while its design holds the line's trains back
+(`SetTunnelOverheadCommand`, `roads.build`; `tunnel overhead [auto|rail|catenary|wire]` from the console;
+`TunnelOperationsSystem.PriceOverhead`, `SetOverhead`).
+
+- Fitting another design costs EUR 500 (conductor rail), 400 (tunnel catenary) or 200 (single wire) a metre of track,
+  paid at once by the line's owner. These are estimates.
+- It takes a day for every 150 m of tunnel at realistic construction speed, one at least, and follows the game's
+  construction speed like other works (no days with instant construction). The tunnel is closed for those days, one
+  bore at a time where maintenance closes it so (`HalfOpen`: twin bores, a railway's with crossovers to pass the closed
+  one). The new design, and its speed limit, apply at once.
+- A design that needs a taller bore than was dug is refused: "The bore is too low for that. Build the tunnel again for
+  it." A tunnel dug for tunnel catenary can be fitted with a conductor rail and with catenary again later; one dug for
+  a conductor rail cannot get catenary.
+- Refused as well: while works are under way in the tunnel, and an old tunnel that is one piece with its approaches.
+- Lines that join below ground are one tunnel on the card, each with the bore it was dug with, so each segment is
+  judged by itself (`TunnelOverheads.Refit`, used for the price, the days and the change alike). A segment whose
+  bore is too low for the design, or whose line cannot have it, keeps what it has and is not paid for; the others
+  are fitted. A fast line dug for catenary gets its catenary back although a slower branch dug for a conductor rail
+  joins it in the tunnel. The reason is given, and nothing is done, only when no segment has or can take the
+  design. The card shows the design of the tunnel's first segment with wires.
+
+**Drawn** (`OverheadWirePresenter`, `OverheadWirePresenter.Tunnels.cs`). In a railway's tunnel the wires are fixed to
+the roof the bore really has there (`TunnelBoreRegistry`: its own bore, or the chamber or hall it runs through), never
+through it; where the roof is lower than the design asks for, everything comes down under it. There are no masts, no
+stagger and no pull-off arms inside.
+
+- Conductor rail: a bar over each track with the contact wire under it, on posts with an insulator every 10 m.
+- Tunnel catenary: the carrying wire close above the contact wire with droppers between, on a drop post with an
+  insulator and a short arm every 40 m.
+- Single wire: the contact wire on hangers with an insulator every 12 m; the open line's carrying wire ends at the
+  mouth.
+
+What hangs in the wires where tracks part or cross in a tunnel (a section insulator, a crossing piece, a tram's
+frog, a neutral section between two power systems) hangs at the contact wire as it is drawn there
+(`TunnelOverheads.HeightOnWire`), not at the open line's height: under a metro's roof that is 3.9 m above the rails,
+not 5.5 m.
+
+The supports follow curves and slopes, since each is placed and measured where it stands. The open line's last mast
+stands 30 m before each mouth (`transition`), and over that span the wires come down from the open line's height to
+the tunnel's; a hood before the mouth counts as tunnel. Trains' pantographs are not drawn following the wire: they
+stay at their own height.
+
+**Saved cities.** `RoadTunnel.Overhead` (the design fitted) and `RoadTunnel.OverheadBore` (the one the bores were dug
+for) are saved in `core.tunnels` v9. A tunnel from an older save has neither (`Unchosen`): its bores are sized, priced
+and kept as they were dug, its trains keep their speed, and nothing is billed. It is drawn with a conductor rail, or
+with single wires on light rail. On its card the player can keep that as its design at no cost and without works; from
+then on its speed limit applies. A line that got its wires after its tunnel was dug, tracks added to a shared tunnel
+and roundabouts below ground are `Unchosen` as well.
+
+## Roundabouts, slip roads and crossovers below ground (#1679)
+
+### Roundabouts
+
+A roundabout can lie in a tunnel, as in the Eysturoy tunnel (Faroe Islands) and at Karmøy (Norway). Its ring is level.
+
+- **On a tunnel or a junction of tunnels**: the roundabout tool finds the tunnel under the point when no road on the ground is there. `BuildRoundaboutCommand.Depth` (metres below the ground) picks the level where several lie over each other.
+- **Anew**: a depth where there is no tunnel puts a ring there; tunnels drawn to it later join it.
+- **What is dug** (`Core/Underground/RoundaboutCaverns.cs`): a cavern round a pillar of rock where there is rock from its floor to well over its crown; else, dry and shallow enough for cut and cover, a concrete box, round an island of ground or, when that is small, dug out whole with columns.
+- **Refused, with the reason**: too soft and deep, too little ground or rock over it, under water without enough rock, something else in its way, or tunnels that would get too steep to reach the level ring. Lines in the way are moved at a price.
+- **Price, days, upkeep and power**: one bill for the cavern, shared over the ring's segments by length (`RoadTunnel` with `Part`). Fans come from the length at which the tunnel rules ask for ventilation, an emergency exit (a shaft, or a gallery where it is too deep) from the length at which they ask for exits.
+- The ring has a kerb strip instead of a pavement when none of its tunnels has a pavement.
+- **Undo** within the undo minute, for its builder only. The tunnels it cut are laid as they were. What was set at the far junctions for those tunnels alone (lane rules, signal stages) is not put back. A ring that took another ring's place is not undone.
+
+### Slip roads
+
+A ramp that leaves or joins a tunnel at less than 30° gets a cavern that widens along it until the tubes part (at most 250 m), not a long rectangle. Its slope limit is that of its use (`TunnelUses`). It is drawn with the road tool in tunnel mode, to its own entrance or to another tunnel.
+
+### Railway crossovers and branches
+
+- `BuildTunnelCrossoverCommand(point)` lays a scissors crossover in a railway tunnel with two tracks. Twin bores get a cavern between them (a box when they were dug from the surface); two tracks in one bore need none. Both tracks are closed while the switches go in. The line's owner pays.
+- `TunnelLine.Of(em, segments)` reads a tunnel's crossovers; `KeepsOneOpen(at, out from, out to)` says between which two one track stays open while the other is closed.
+- Turnouts for a branch are the ordinary track junctions; below ground they get the same flared cavern as slip roads.
+- Undo as for roundabouts; the tunnel stays cut in two where the crossover was. The works that were laying it stop, unless they have become works on the tunnel's utility lines too (night works, or works a line being laid beside the track waits for, `TunnelOperationsSystem.WorksOnLines`): those are left to run (#1745).
+
+### Ordinary junctions
+
+- Lights, give-way rules, lane connections and stages work as on the ground.
+- **Crossings**: none where the tunnels have no pavements. Where they do, no zebra of the game's own at a junction without lights: people cross without one. A crossing the player marks, or one with lights, is painted.
+- **Turn pockets** are not added in tunnels: between twin bores the median is rock.
+- **Changing lanes** is allowed over the last 300 m (estimate) before a junction of three or more roads, or drivers could not reach the lane of their turn. Everywhere else the tunnel rules' solid line holds.
+- **Speed**: at most 60 km/h over the last 150 m (estimates) before lights, a roundabout or a line to give way at. Not for traffic with the right of way, nor where roads fork and join without stopping.
+- Signals stand at the road's height in tunnels and on bridges, not on the ground above or below.
+
+### Estimates
+
+The least rock over a cavern for its span, the least pillar and island, the 300 m, 150 m and 60 km/h on the way to a junction, 10 m of plain track beside a crossover, and 14 days of works on its switches.
+
+## Tunnels of other transport (#1679)
+
+A funicular, a monorail and a canal tunnel keep their tunnels on their own entity (`LineTunnels`): pieces of bore with
+their entrances, price, equipment and works. They use the same ground, water, dig methods, prices, days, clash checks,
+upkeep rules and tunnel view as roads and railways. The approaches are graded as open cuttings down to each entrance; a
+road or railway in the way of a cutting, or water, refuses the line. A line does not run while its tunnels are dug.
+Equipment is renewed when the rules say so. Electricity is booked with the upkeep.
+
+A shift in the bore (a passing loop, a station cavern) is priced by its extra cross-section: an estimate.
+
+### Funiculars
+
+- Each station and each bend may lie at a depth, so the line can end inside the hill or go right through it.
+- The grade is even between those points; the line must climb all the way, within its type's steepest grade.
+- The passing loop may be below ground, in a wider bore. A station 5 m down or more has an entrance building, stairs and a
+  lift, priced as two exit shafts. 60 m is the deepest.
+- Street funiculars never go into a tunnel.
+
+### Monorails
+
+- Between two stations the beam goes straight on through a hill, or dives under the lowest ground between them.
+- Both beams share one bore. No piers stand in the tunnel or in its cuttings.
+- Stations stay above ground. No switch, branch or depot can leave a beam that runs in the ground, and a line with a
+  tunnel has stations of its own at both ends.
+
+### Canals
+
+- A canal tunnel joins two still waters whose levels differ by 0.3 m at most, for boats up to a waterway class (CEMT I to Va).
+- Boats go one way at a time in turns; a tunnel made for two lets them pass. One way at a time, 3 km is the longest.
+- Boats sail at 4 km/h inside (an estimate). Boats too wide, deep or tall for the class are routed another way.
+- Its water is a level stretch of its own. It takes no part in the water simulation: nothing flows through it, floods do
+  not pass, and it feeds no lock.
+
+### Foot and cycle tunnels
+
+Drawn with the road tool's tunnel mode and a footway section. They are always lit, have no car limits, may be 8 % steep
+and need 0.6 m of ground over them. A path drawn across a street or railway dives under it and comes up again.
+They may be shut at night; the hours follow the calendar only at paces where a day lasts 8 minutes or more.
+
+### Trams and bus roads
+
+Texts, grades and limits follow the use; the length limits of road tunnels and the fans are for roads. Wires hang from the
+roof as in road tunnels. `StreetEnds.Of` tells whether an end lies in a street, for the ramp entrance.
+
+## Platforms in tunnels (#1679)
+
+### Seen from inside
+
+Where platforms lie below ground, the bores that run through leave their lining out (`TunnelBore.Gaps`) and the station is a room of its own (`TunnelBore.Room`) with walls, floor, ceiling lamps and end walls with openings for the bores. The camera goes from tunnel through station to tunnel.
+
+- `Core/Underground/StationRooms.cs` works out rooms and gaps; `Simulation/Underground/StationHalls.cs` gives it the halls: boxes and caverns of drawn platforms, old station boxes, stops and rescue platforms in tunnels.
+- Boxes that overlap at one level (two facing platforms) become one room.
+- Drawn platforms and their furniture are drawn as before. Old stations and halls dug at tunnels get plain platforms along the walls.
+
+### Stops in road and tram tunnels
+
+A bus station or tram stop at a road, bus road or tram tunnel already dug (`Core/Underground/TunnelHalls.cs`, `Simulation/Underground/TunnelHallEditor.cs`): a cavern in rock, a concrete box in soil, with a platform for each direction and stairs and lifts to the street.
+
+- **Stop lanes** (buses and trams stop in their lane) or **bays** beside the road (buses only).
+- **Refused, with the reason**: no tunnel, two decks, an immersed or floating tube, too short a stretch, a road where stopping is not allowed, bays in a tram tunnel, too little ground over it, soft ground, something in the way, more than 105 m deep, or no room for stairs in the street.
+- The tunnel closes for the works, one bore at a time where the other can carry both ways. The city pays. The equipment joins the tunnel's, so upkeep, electricity and renewal follow.
+- The stops are ordinary bus stops for lines and passengers. Passengers walk in by the stairs; the time inside counts.
+- Taking away the last stop fills the hall in. Nothing is paid back.
+
+### Rescue platforms
+
+For railway tunnels of 20 km and more with a second bore or a service bore: a pair of narrow platforms, as in the Gotthard and Lötschberg base tunnels. Nobody gets on or off there in normal running.
+
+A burning train that reaches a platform, or gets out, does less harm: a smaller chance of major damage, a shorter closure and a faster evacuation, by the share of the tunnel within reach. Old saves have none and change nothing. The line's owner pays.
+
+### Platform screen doors
+
+The leaves of both kinds slide with the doors of the train at their edge, above and below ground and in the inside view (`Core/Assets/ScreenDoorOpening.cs`). Every section beside the train opens; sections are 5 m apart whatever the train's doors. Rules are unchanged: one door layout at a platform, none for buses. They have no effect on ventilation cost or drag: no simple rule with a source was found.
+
+### Monorail stations below ground
+
+Each station can lie below ground, at least as deep as its hall and the ground over it need, at most 60 m. The hall holds both beams and both platforms; stairs and a lift come up in a small building and are priced as two exit shafts. End stations of a suspended monorail stay above ground, as its trains turn on a loop beyond them. Between a station below ground and the next the beam runs straight unless a dive is asked for.
+
+A stop or a pair of rescue platforms can be undone within the undo minute, for its builder only, unless a line calls there by then. Its works stop with it. But where a utility line was ordered through the tunnel in that minute, its works joined the hall's, and they are left to run for all their days (`TunnelOperationsSystem.WorksOnLines`, #1745): taken away, the line would join its network on that piece at once while the rest of the tunnel is still closed for it.
+
+## Over the years (#1679)
+
+The rules are in `Core/Underground/TunnelRunning.cs` and `TunnelMouths.cs`; `TunnelOperationsSystem` runs them.
+
+### Fast trains at an entrance
+
+A main line, high-speed or maglev train slows down to `PressureWave.SafeSpeedKmh` at an entrance whose hood is too short for
+the line (`TunnelMouths.SlowTo`; within 5 km/h the line's own speed is kept). It is down to that speed at the front of the hood
+and keeps it until its last car is inside. Trains coming out are not held: the wave starts where a train goes in.
+Where a tunnel goes on into another there is no entrance.
+
+The entrances are read when the lane network is built (`NetworkInput.Segment.Mouths`, `LaneNetwork.TunnelMouths`) and laid as slow
+stretches on the tracks (`Lane.Curves`, `TrafficNetworkAdapter.SlowAtTunnelMouths`), on wrong-line tracks too. `TrafficSim` looks at
+them only in a city that has any (`TrafficSim.TunnelMouths.cs`). The timetable learns running times from real runs, so it follows.
+
+A save without `core.tunnel-running` that has tunnels gets one notice, if trains slow down now: how many entrances, the
+slowest, what hoods cost, the lines' names. No hood is given.
+
+### Upkeep, renewal, breakdowns
+
+Each month a segment's upkeep is worked out again from its bores, traffic (`NoiseSession.Average`), water, equipment, entrances and
+age (`TunnelUpkeep`), and `RoadUpkeepSystem` adds the roads up again. The first check sets the equipment's day; an older save's equipment is
+priced once from the rules, and nothing is charged.
+
+When the equipment reaches its life (`RenewalYears`) one notice says so for all such tunnels, again every five years. The player plans the
+renewal; its owner pays when it starts (put off 30 days when the city cannot). Works are `RoadWorksKind.TunnelRenewal`: 10 days a
+kilometre, 7 to 240, a quarter longer one bore at a time. Overdue equipment costs more and fails more often each year (closed for 6 hours).
+
+One bore stays open where a railway has twin bores on one line and `TunnelLine.KeepsOneOpen` finds a crossover on each side within the 2 km
+wrong-line running reaches. Tram, light rail, metro and monorail tunnels are closed, maintained and renewed by the stretch between
+junctions; the others whole. Railway tunnels from 1 km have a yearly maintenance closure of 0.2 days a kilometre.
+
+### Incidents
+
+| Kind | Where | What it does |
+|---|---|---|
+| Train fire | any railway but a tube | closed for 12 hours and the time to walk out |
+| Major fire | the same, 30 % | 500 m of lining, repairs as a road tunnel's; one bore stays open where it can |
+| Air leak | vacuum tube | one section between safety valves (5 km) closes: repair 48 h, pumping 6 h a kilometre |
+| Equipment failure | any, when overdue | closed for 6 hours |
+
+The game closes whole segments: in a tube, those with their middle between the two valves.
+
+### Power, ducts, cooling
+
+Worked out each day and drawn with the tunnel's own load: the extra drag of trains in tunnels from 2 km (relief ducts, or a second track in
+the same bore, leave 30 % of it), a tube's pumps (10 kW a kilometre), cooling plants (60 kW a kilometre). A tunnel with 5000 or more trains
+a day through a bore times its kilometres gets hot without cooling: a quarter more upkeep, and equipment that wears faster.
+
+### Changing entrances and fittings
+
+`TunnelOperationsSystem.FindEntrance`, `PriceEntrance` and `ChangeEntrance` build another entrance or a hood on a finished tunnel; `PriceFittings`
+and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when the works end (20 days and one a metre of hood).
+`PriceLine` and `SetLine` lay a utility line through a standing tunnel or take it out (#1745, "Services" above): paid at once, laid at once, nothing closes.
+
+## How tunnels are drawn (#1679)
+
+- **Entrances** (`TunnelEntrances`, `SharedEntrance` in Core; `TunnelEntranceDrawer`): a model for each kind of
+  entrance, made from the bores' outlines, so any shape of bore fits. Mouths of one tunnel, or closer than 4 m, share
+  one. Built when the camera comes within 5 km, again only when its bores or the ground round it change. Where the
+  ground behind a mouth is lower than the bore (the approach's cutting does that), earth is laid over the crown.
+  An open box and a street ramp have walls on both sides for as long as the road lies more than 0.5 m under the ground
+  beside it (followed up to 250 m, to the next junction), 1 m over that ground, with earth behind them where the
+  cutting's slope was dug away. While an entrance or hood is being built, scaffolding stands beside the mouth, and a
+  new hood's ribs stand over the track.
+- **The opening** (`GroundHoles`, `TunnelHoles.hlsl`): within 800 m of the camera the ground is cut in the bore's own
+  outline, from the road's surface up (from the bore's floor where that lies well below: a canal's bed, under a hanging train), until the hill covers the crown: colour, shadow and depth passes of
+  `Terrain.shader` alike. Only the chunks with a mouth use that variant, at most 16 straight pieces each, the nearest
+  mouths first. Reference pictures laid on the ground are cut the same. Further away a mouth is a dark face.
+  The ground is drawn in squares, each with a strip hanging 14 m or more below its edges that hides the gaps to a
+  coarser neighbour; where a bore whose inside is drawn passes under such an edge, the strip is cut out of it as well
+  (`HolePiece.UnderEdges`, from just under the bore's floor up), or it would stand across the bore as a green wall.
+- **Inside** (`TunnelInsides`, `TunnelInsideDrawer`, `TunnelInside.shader`): lining, floor, walkways, lamps, a second
+  deck, in sections of 120 m, built when first seen. From outside the first 260 m of open bores; with the camera in a
+  tunnel 1.3 km along the bores and through their joints.
+- **Lamps** (`TunnelInsides.Row`, `LampPlace`; `OsTunnelPools` in `TunnelLight.hlsl`): each lamp is fixed to the
+  lining. Over a road, a path or a canal it hangs under the crown; a road's bore 12 m wide or more has two rows, one
+  over each side; by a track the lamps are on the right-hand wall, 3.2 m up at most. They are 12 m apart over a road,
+  5 m over a path, 20 m by a track. Each one lights what is near it: the lining beside it, the floor and the road
+  under it, the roofs of vehicles passing below, so pools of light follow one another along the bore, lighter under a
+  lamp and darker between two. 35 % of the lamps' level is there everywhere (light thrown back by the lining); the rest
+  falls with the square of the way to the three nearest lamps of each row. Beyond 320 m from the camera the pools are
+  evened out. Rooms (stations, junction chambers) and bores with two decks have rows of lamps and an even light. A
+  tunnel without power, or of a road whose lamps the player turned off, is dark. The card of a tunnel without
+  power says so and what it needs (`HoverCard.FillRoad`; see Power).
+- **Darkness** (`TunnelDark.shader`): what stands in a bore (road, vehicles, wires) is drawn in the light of the open
+  sky, then multiplied by the light there over the light outside. Daylight falls to 37 % over 18 m from a mouth; a lit
+  tunnel keeps a level of its own, day and night. Lamp and headlight glows are drawn after it. It needs the camera's
+  depth texture, asked for only while an inside is drawn. Nothing outside a bore is touched.
+- **Bores as drawn** (`TunnelLayouts`): vehicles keep to their road's lanes and tracks, which do not spread apart
+  before a tunnel with twin bores as real ones do. So the drawn bores stand round the lanes, with a wall between. The
+  underground view still shows the works at their true distance. Two decks are drawn as one bore wide enough for both
+  carriageways side by side, as they are near the mouths, with the slab across it from where the upper one has climbed
+  (`DeckLayout`), and a wall with a parapet beside the climbing road. The roads on both decks are the road presenter's; the camera keeps to the deck it is on.
+- **Floating tunnels**: tube, cables or floats are drawn where the tube hangs in open water.
+- **Camera** (`TunnelCamera`, `RtsCameraController`): chase and orbit views up to 60 m from their target go into the
+  bore with it, come nearer when there is no room, and level out. The free camera goes in through a mouth when it is
+  low before it and less than 40 m from what it looks at; it follows the bore, turning with it round a bend when moved by the keys (`TunnelCamera.Turn`), so forward stays along the tunnel, goes down and up with its slope, comes out at either end (looking back through the mouth from over the road until the ordinary view takes over; what it looks at lies on the ground there, so `TunnelCamera.Reach` lets the way back start that low), and rises
+  out of the ground when zoomed out. In a cavern it moves freely, round a ring too, and turns into the arm it is moved
+  towards. Let go of a vehicle on a deck, it stays on that deck, down the ramp too. Moving over a mouth from above never drops it in.
+  While the camera is inside a bore, the names over the map are hidden (streets, districts, contour heights, the
+  connections to the outside): they belong to the surface and would show through the lining.
+- **Junction chambers** (`RoadTunnelBores.AddChamber`) are rooms of their own shape, one for all nodes that share one: a
+  ring round its pillar or island, or dug out with columns; a cavern that widens slice by slice along a slip road or
+  branch; a rectangle for the others, crossovers too. Lamps hang in rows under the roof as high as it is there.
+- **Lines** (`LineTunnelBores`): a funicular's walkway is steps where it is steep; a hanging monorail's lies at the
+  train's floor; over a canal the camera stays above the water. A foot or cycle tunnel has light tiles, a coloured
+  band, a white ceiling, and lamps every 5 m nearly twice as bright as a road tunnel's.
+
+### For any system with a bore: `ITunnelBores`
+
+`Assets/OpenSquare/Core/Underground/TunnelBores.cs` and `TunnelBoreRegistry.cs`, Unity-free. Whoever has tunnels
+says what they are; `TunnelPresenter` draws the entrance, the hole in the ground, the inside and its darkness, and lets
+the camera in. Nothing else is needed.
+
+```csharp
+sealed class FunicularBores : ITunnelBores
+{
+    public uint BoresVersion => /* changes when the bores do */;
+    public void AddBores(List<TunnelBore> into) { /* the same object for a bore that has not changed */ }
+}
+TunnelBoreRegistry.Register(new FunicularBores());   // once, main thread
+```
+
+One `TunnelBore` is one tube between two ends:
+
+| Field | What |
+|---|---|
+| `Path` | the running surface along that bore's own middle (top of rails, path, water), world metres |
+| `Outline` | `BoreOutline.Round`, `.Box`, `.Arched`, or `BoreOutline.Of(TunnelSection)`; heights are above the running surface |
+| `Lining`, `Use` | wall thickness; what runs inside |
+| `Start`, `End` | `TunnelMouth.Opens(kind, hood)` where it comes out; leave the default where it goes on underground (ends within 5 m of each other are joined by themselves) |
+| `Tunnel` | the same number on bores that come out side by side, so they get one entrance; 0 for none |
+| `FloorLevel` | the flat floor drawn, against the running surface (a canal: minus its depth) |
+| `WalkwayLeft/Right/Width/Height` | raised walkways, stairs or a towpath along the walls |
+| `Lit`, `LampSpacing` | whether the lamps burn, metres between them (0: no lamps) |
+| `RingLength` | joints of a bored lining; 0 for a smooth wall |
+| `Lines` | the utility lines drawn along its walls (`BoreLineSet`, #1745): cables on brackets on the wall with the walkway, pipes on the other |
+| `Gaps` | stretches without lining: a station box or chamber drawn by others |
+| `DeckUnder`, `DeckTop` | a second deck across the bore: its underside and its surface |
+| `DeckFrom`, `DeckTo` | the stretch that deck reaches across, metres along the path; `DeckTo` 0 for all of it |
+| `Room` | a chamber other bores run into: a junction, a cavern. Its path is its middle line, its walls are opened where the others' `Gaps` lie in it |
+| `Shapes` | a room that is not alike all along: its outline at each point of `Path`; `Outline` then encloses them |
+| `Closed`, `OpenLeft` | a room whose path ends where it starts (a ring); one without a wall on its left (dug out to the middle) |
+| `Columns`, `ColumnHalf` | columns in a room, on the ground plane |
+| `Ramps` | where the upper of two roads climbs beside the lower one: its height along the way, its edge, its side and the wall between |
+
+`TunnelMouth` also takes `Approach` and `ApproachHalf` (the running surface from the mouth outwards, for the walls of an open
+box or a street ramp) and `Building`, `BuildingHood` (what is being built there now).
+
+`TunnelBoreRegistry.Through(room)` says which bores run in a room, `Rooms(bore)` and `RoomAt(bore, along)` the other way round.
+
+In a gap there is no lining and no darkness: whoever draws the room there gives both, most simply as a `Room` bore.
+
+Do not change a `TunnelBore` after handing it over: make a new one and change `BoresVersion`.
+
 ## Open
 
 - The lane rules and longer gaps go by the segment's vertical mode, which
@@ -454,18 +1509,26 @@ its platforms and the trains below ground.
   reopen a tunnel before its works end;
   fires hurt nobody and call no fire engines, and are not drawn (no smoke);
   half-open works close half the lanes each way rather than one bore with
-  traffic both ways in the other; rail tunnels have no fires or maintenance
-  closures.
+  traffic both ways in the other.
 - Construction (#225) is not yet drawn: a tunnel being built looks finished
   (portals, lights) apart from its roadworks lanes, and the cut and cover
   trench is not dug out of the ground. Buildings over a cut and cover trench
   stay; the land approaches of an immersed tube do not close the surface.
   Progress is per tunnel by time; split pieces of one tunnel each show the
   whole tunnel's.
-- A shared tunnel's cells are sized, drawn and checked for clashes as two
-  bores side by side, not one wider box with a dividing wall; the cell
-  added is not checked against what is already underground; there are no
-  double-deck tunnels.
+- The cell added to a shared tunnel is not checked against what is already
+  underground.
+- Sidewalks (#1744): the depth a road goes into its tunnel at, junction chambers,
+  roundabouts below ground and the bore of a line beside a shared one are sized
+  without the sidewalks. Shoulders, which people also walk on, are not part of
+  the choice. A parking lane between the lanes and a kept sidewalk is drawn
+  inside the bore. The works of a change are road works over the tunnel's days;
+  nothing is drawn of the widening. Taking the sidewalks out of a tunnel dug
+  with them gives nothing back, and its bores count as narrow from then on.
+- Two decks (#1679): the median and the shoulders end at the mouths, and there
+  is no road sign for the height limit, only its line on the card.
+- A platform hall is kept by its place: a road relaid through one is refused,
+  but a junction made later inside a hall is not checked.
 - The safety works are placed on built tunnels only: a planned road's
   clash check sees its bores, not yet its shafts. An escape gallery and
   emergency stations are priced but not drawn; a tunnel split into
@@ -475,4 +1538,6 @@ its platforms and the trains below ground.
   when a road's end joins a tunnel, not when a road is laid through the
   middle of one, and it is not checked for clashes before it is built (the
   tubes are). Construction does not draw it.
-
+- Drawing (#1679): at most 16 openings are cut in the ground per terrain
+  chunk; only roads and railways have walls along their approach; screen
+  doors open by 5 m section, whatever the train's doors.

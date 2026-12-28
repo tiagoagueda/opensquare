@@ -15,9 +15,9 @@ namespace OpenSquare.Simulation.Freight
     {
         /// <summary>
         /// What is said against a part as it stands, English, translated when shown (the amber mark on its card): narrower,
-        /// steeper or more sloping than it should be, wires over a crane, or a front that no longer faces a road. Null when
+        /// steeper or more sloping than it should be, wires over a crane, too near dangerous goods, or a front that no longer faces a road. Null when
         /// nothing is, and for the parts of a converted yard, which are not judged. The same checks as when it was drawn,
-        /// without what stands around it.
+        /// without the buildings and roads around it.
         /// </summary>
         public static string WarningOf(EntityManager em, Entity part)
         {
@@ -51,8 +51,8 @@ namespace OpenSquare.Simulation.Freight
             {
                 FreightStorage s = em.GetComponentData<FreightStorage>(part);
                 if ((s.Flags & PlaceFlags.Exempt) != 0) return null;
-                float slope = SlopeOf(GroundOf(s.Centre, s.Size, s.Yaw));
-                Judgement j = FreightPartChecks.Slope(slope, FreightPlaceRules.Current);
+                Rect2 on = GroundOf(s.Centre, s.Size, s.Yaw);
+                Judgement j = Judgement.Worst(FreightPartChecks.Slope(SlopeOf(on), FreightPlaceRules.Current), ZoneOf(em, part, s, on));
                 return j.Verdict == LimitVerdict.Ok ? null : j.Reason;
             }
 

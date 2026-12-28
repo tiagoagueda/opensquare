@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Story Bridge", "unique": true, "location": {"latitude": -27.4637061, "longitude": 153.0357455, "osm": "way/507264554"}},
+  "landmark": {"real_name": "Story Bridge", "unique": true, "location": {"latitude": -27.4637061, "longitude": 153.0357455, "osm": "way/507264554"}, "since": "1940-07", "build_price_eur": 90000000, "rebuild_price_eur": 90000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-au/story-bridge", "at": {"latitude": -27.4637061, "longitude": 153.0357455, "heading_deg": 358.7}}
   ]

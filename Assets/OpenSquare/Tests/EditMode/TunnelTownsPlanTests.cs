@@ -107,8 +107,8 @@ namespace OpenSquare.Tests
             Assert.That(ToEdge(french[french.Count - 1]), Is.LessThan(40f));
             Assert.That(ToEdge(Plan.Route("uk-motorway").Points[0]), Is.LessThan(40f));
             Assert.That(ToEdge(Plan.Route("fr-motorway").Points[0]), Is.LessThan(40f));
-            Assert.That(TunnelTownsPlan.LeftOf(Plan.RailEdges.british.x), Is.True);
-            Assert.That(TunnelTownsPlan.LeftOf(Plan.RailEdges.french.x), Is.False);
+            Assert.That(Plan.RailEdges.british.x, Is.LessThan(0f));
+            Assert.That(Plan.RailEdges.french.x, Is.GreaterThan(0f));
         }
 
         [Test]
@@ -323,6 +323,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheBritishTownDrivesOnTheLeftAndTheFrenchOneOnTheRight()
+        {
+            // By the municipality each stands in (#1729): Britain's three on the map, and no French one.
+            Assert.That(Plan.LeftHandAreas, Does.Contain(Plan.Towns[0].Municipality));
+            Assert.That(Plan.LeftHandAreas, Has.None.EqualTo(Plan.Towns[1].Municipality));
+            Assert.That(Plan.LeftHandAreas, Is.EquivalentTo(new byte[] { 1, 32, 33 }));
+        }
+
+        [Test]
         public void EachTownHasRoomForItsResidentsAndItsConnections()
         {
             Assert.That(Plan.Towns.Select(t => t.Town.Residents), Is.EqualTo(new[] { 8000, 3000 }));
@@ -422,8 +431,8 @@ namespace OpenSquare.Tests
         public void TheCompanyOwnsBothTerminalsAndItsLinesFitTheDepot()
         {
             Assert.That(Plan.Facilities.Where(f => f.Company).Select(f => f.Type), Is.EqualTo(new[] { "rail.shuttle.terminal", "rail.shuttle.terminal" }));
-            Assert.That(TunnelTownsPlan.LeftOf(Plan.Facilities[0].Beside.x), Is.True);
-            Assert.That(TunnelTownsPlan.LeftOf(Plan.Facilities[1].Beside.x), Is.False);
+            Assert.That(Plan.Facilities[0].Beside.x, Is.LessThan(0f), "the British one first");
+            Assert.That(Plan.Facilities[1].Beside.x, Is.GreaterThan(0f));
             Assert.That(Plan.Facilities.Count(f => f.Type == "rail.shuttle.depot"), Is.EqualTo(1));
             Assert.That(Plan.Shuttles.Sum(s => s.Trains), Is.LessThanOrEqualTo(6), "the depot holds six trains");
             Assert.That(TunnelTownsPlan.CompanyId, Does.Match("^[a-z0-9_-]{1,29}$"));

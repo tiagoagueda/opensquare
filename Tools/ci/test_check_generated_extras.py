@@ -85,7 +85,7 @@ class PictureTests(Temp):
 
     def test_every_asset_that_ships_a_picture_is_rendered(self):
         keys = asset_pictures.keys()
-        self.assertEqual(len(keys), 24 + 45 + 5)
+        self.assertEqual(len(keys), 26 + 45 + 6 + 9)
         self.assertEqual(check_pictures.unrendered({"pictures": {k: {} for k in keys}}), [])
         self.assertEqual(len(check_pictures.unrendered({"pictures": {k: {} for k in keys[1:]}})), 1)
         self.assertEqual(check_pictures.unrendered(ps.load()), [])

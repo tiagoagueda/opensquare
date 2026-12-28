@@ -33,6 +33,42 @@ namespace OpenSquare.Core.Roads
         public static Bezier3 FromQuadratic(float3 a, float3 control, float3 d) =>
             new Bezier3(a, a + (control - a) * (2f / 3f), d + (control - d) * (2f / 3f), d);
 
+        /// <summary>
+        /// The curve that is at <paramref name="p1"/>, <paramref name="p2"/>, <paramref name="p3"/> and <paramref name="p4"/> at
+        /// t = 1/8, 3/8, 5/8 and 7/8: a curve noted by those four of its points, back again (#1604).
+        /// </summary>
+        public static Bezier3 Through(float3 p1, float3 p2, float3 p3, float3 p4) => new Bezier3(
+            (35f * p1 - 35f * p2 + 21f * p3 - 5f * p4) / 16f,
+            (-253f * p1 + 813f * p2 - 555f * p3 + 139f * p4) / 144f,
+            (139f * p1 - 555f * p2 + 813f * p3 - 253f * p4) / 144f,
+            (-5f * p1 + 21f * p2 - 35f * p3 + 35f * p4) / 16f);
+
+        /// <summary>
+        /// The one curve that <see cref="Split"/> at <paramref name="t"/> makes <paramref name="left"/> and
+        /// <paramref name="right"/> of, or false when they are not such a pair, within <paramref name="tolerance"/> metres on XZ
+        /// (#1604). Its inner heights carry on from the longer of the two.
+        /// </summary>
+        public static bool TryJoin(in Bezier3 left, in Bezier3 right, float tolerance, out Bezier3 whole, out float t)
+        {
+            // A split leaves its two inner points in line with the joint, as far from it as the two parts are long.
+            float before = math.distance(left.C.xz, left.D.xz), after = math.distance(right.A.xz, right.B.xz);
+            whole = left;
+            t = 0f;
+            if (!(before > 1e-3f && after > 1e-3f)) return false;
+
+            // The longer part is carried on over the other: the shorter one says little of the whole.
+            t = before / (before + after);
+            if (t >= 0.5f) left.Split(1f / t, out whole, out _);
+            else right.Split(-t / (1f - t), out _, out whole);
+            whole.A = left.A;
+            whole.D = right.D;
+
+            whole.Split(t, out Bezier3 a, out Bezier3 b);
+            float most = tolerance * tolerance;
+            return DistanceSqXZ(a.B, left.B) <= most && DistanceSqXZ(a.C, left.C) <= most && DistanceSqXZ(a.D, left.D) <= most
+                && DistanceSqXZ(b.A, right.A) <= most && DistanceSqXZ(b.B, right.B) <= most && DistanceSqXZ(b.C, right.C) <= most;
+        }
+
         public readonly float3 Position(float t)
         {
             float u = 1f - t;

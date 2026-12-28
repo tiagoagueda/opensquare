@@ -17,14 +17,20 @@ namespace OpenSquare.Simulation.Roads
     /// </summary>
     public static partial class RoadNetworkEditor
     {
-        // The least radius of the imported track being built, and whether it is a turnout's piece (issue #1116).
-        static (float least, bool turnout)? s_ImportRail;
+        // The least radius of the imported track being built, whether it is a turnout's piece (issue #1116), and whether it is
+        // mapped: a player's yard track, let off the same way, is not (#1703).
+        static (float least, bool turnout, bool mapped)? s_ImportRail;
 
         /// <summary>Runs <paramref name="build"/> holding an imported piece of track to <paramref name="leastRadius"/>, read as a turnout's piece when <paramref name="turnout"/>.</summary>
-        public static T WithImportRailCurve<T>(float leastRadius, bool turnout, System.Func<T> build)
+        public static T WithImportRailCurve<T>(float leastRadius, bool turnout, System.Func<T> build) => WithRailCurve(leastRadius, turnout, true, build);
+
+        /// <summary>The same least radius for a goods yard's track (#1363), which the player lays: only its curve is let off, not what stands in its way (<see cref="ImportsAsMapped"/>).</summary>
+        internal static T WithYardCurve<T>(float leastRadius, System.Func<T> build) => WithRailCurve(leastRadius, false, false, build);
+
+        static T WithRailCurve<T>(float leastRadius, bool turnout, bool mapped, System.Func<T> build)
         {
-            (float, bool)? was = s_ImportRail;
-            s_ImportRail = (leastRadius, turnout);
+            (float, bool, bool)? was = s_ImportRail;
+            s_ImportRail = (leastRadius, turnout, mapped);
             try
             {
                 return build();
@@ -39,7 +45,7 @@ namespace OpenSquare.Simulation.Roads
         static void ImportRailCurve(in Bezier3 curve, RoadPlan plan)
         {
             if (!s_ImportRail.HasValue) return;
-            (float least, bool turnout) import = s_ImportRail.Value;
+            (float least, bool turnout, bool _) import = s_ImportRail.Value;
             plan.LeastRadius = System.Math.Min(plan.LeastRadius, import.least);
             if (!import.turnout) return;
             float mean = ImportCurves.MeanRadius(new System.Numerics.Vector2(curve.A.x, curve.A.z), new System.Numerics.Vector2(curve.B.x, curve.B.z),
@@ -126,7 +132,7 @@ namespace OpenSquare.Simulation.Roads
         /// <see cref="Core.Rail.RailSwitches.CrossoverLength"/>, on each side, for the junction's chosen
         /// switch or the line's own, so both switches keep their radius.
         /// </summary>
-        static float CrossoverRoomAt(EntityManager em, Entity node, Entity segment)
+        internal static float CrossoverRoomAt(EntityManager em, Entity node, Entity segment)
         {
             if (!em.HasBuffer<JunctionLaneRule>(node) || TrackJunctionRoom.RadiusOf(em, segment) <= 0f)
             {

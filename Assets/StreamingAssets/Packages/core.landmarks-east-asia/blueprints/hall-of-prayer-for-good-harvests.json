@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Hall of Prayer for Good Harvests", "unique": true, "location": {"latitude": 39.8822511, "longitude": 116.4066238, "osm": "way/43921139"}},
+  "landmark": {"real_name": "Hall of Prayer for Good Harvests", "unique": true, "location": {"latitude": 39.8822511, "longitude": 116.4066238, "osm": "way/43921139"}, "since": "1896", "build_price_eur": 60000000, "rebuild_price_eur": 60000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[56.4, 60.91], [-60.91, 56.4], [-56.4, -60.91], [60.91, -56.4]], "blend_m": 9.8}
   ],

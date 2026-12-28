@@ -96,8 +96,9 @@ game's prices are in.
 | `price_scale` | Optional, default 1, above 0 and at most 1 000 000 (to 4 decimals): how many units of this currency are shown for one of the base money, as 160 for a yen ruleset. Prices keep their real-world proportions; only the numbers shown change |
 
 The thousands and decimal separators are the player's language's. Portugal and
-France show euros, the North American ruleset US dollars, the English ones pounds; the default ruleset declares no currency and shows bare
-numbers. Policies' charges ("€/h" in their definition) show in the currency
+France show euros, the North American ruleset US dollars, the English ones pounds; the default ruleset declares no currency. A game whose
+ruleset declares none shows its region kit's `[currency]` ([MODDING.md](MODDING.md), "Region kits and names
+per culture"), and bare numbers when the kit has none either (#1629). Policies' charges ("€/h" in their definition) show in the currency
 too. Not scaled: the scenario editor's money fields, the console's arguments,
 and amounts written into content texts (an achievement's "25 million euros").
 
@@ -465,7 +466,7 @@ the road included, are the default ruleset's or the game's.
 services = {
   health = "state",
   police = { owner = "state", municipal_option = true },   -- the town may add its own
-  education_primary = { owner = "shared", municipal_cost_share = 0.4 },
+  ["education.primary"] = { owner = "shared", municipal_cost_share = 0.4 },
 },
 networks = {
   power = { transmission = "state", high = "state", medium = "state", low = "municipality" },
@@ -482,8 +483,8 @@ private service in god mode (permission `state.services`; the others need
 the owner of the entry with its id, see "Services by who runs them" in
 [GOVERNANCE.md](GOVERNANCE.md)). Services and network
 parts the ruleset leaves out are the municipality's. The service ids the
-game uses: `police`, `fire`, `health` (clinics), `hospitals` (hospitals and their ambulances), `education_primary`,
-`education_secondary`, `higher_education`, `garbage`, `parks`,
+game uses: `police`, `fire`, `health` (clinics), `hospitals` (hospitals and their ambulances), `education.primary`,
+`education.secondary`, `education.higher` (in Lua, a key with a dot is written `["education.primary"]`), `garbage`, `parks`,
 `deathcare`, `civil_protection`, `social_housing`, `post`, `courts`,
 `prisons` (`social_housing`'s owner and `municipal_cost_share` decide whether the player takes buildings into social housing and the city's share of its costs; see "Social housing" in [PEOPLE.md](PEOPLE.md)). Network parts: `power` (`generation`, `transmission`, `high`,
 `medium`, `low`), `gas` (`transmission`: city gate stations and high-pressure pipelines,
@@ -1003,7 +1004,8 @@ vehicles and timber (#939) from published rates or estimates, with the
 sources in its comments (see docs/TRANSIT.md, Handling); other kinds go as
 general.
 Running sides come from the game's setup (`traffic.sides` is where the
-new-game screen starts).
+new-game screen starts); an area or a stretch of track may have others
+("Sides by place" in [ROADS.md](ROADS.md), #1729).
 
 ### Platforms
 
@@ -1251,8 +1253,11 @@ A region has `countries` (ISO 3166 codes, each in one region only), may
 `us = { countries = { "US", "CA" }, heavy = { train_length = 2400 } }`.
 
 **`freight_places`** has the loading places, the stores and what is around
-them: `dangerous_zone` and `preferred_dangerous_zone` (metres kept clear around
-dangerous goods), `siding_handling` (euros a tonne on a firm's own siding),
+them: `dangerous_zone` and `preferred_dangerous_zone` (metres kept clear of
+buildings, public roads and passenger platforms around dangerous goods, and the first
+also around an airport's fuel farms and racks: under the first nothing is
+built, under the second a loading place or a platform is warned about; what stands
+already stays when a scenario changes them), `siding_handling` (euros a tonne on a firm's own siding),
 `trailer_drop_minutes`, `parcel_t_per_m2`, `shunt_minutes`,
 `parcel_shunt_minutes`, and `rolling_road` (`train_length`, `stand_minutes`,
 `fare`, `lorry_per_km`, `beyond_kmh`, `lane_buffer_m`; the fare and the
@@ -1312,7 +1317,9 @@ tunnels = {
   cross_passage_per_metre = 60000, exit_shaft = 800000, exit_shaft_per_metre_deep = 20000,
   escape_gallery_per_metre = 25000, lay_by = 1500000, portal = 2500000,
   upkeep_per_metre = 150,                   -- euros a year per metre of bore, before energy
-  lighting_kw_per_metre = 0.05, threshold_zone_kw = 120, jet_fan_pair_kw = 60, shaft_fans_kw = 600,
+  lighting_kw_per_metre = 0.05, jet_fan_pair_kw = 60, shaft_fans_kw = 600,
+  threshold_zone_kw = 120,                  -- bright zone at one mouth of a road of ...
+  threshold_zone_speed = 120, threshold_zone_lanes = 4,   -- ... this speed and these lanes; less for slower and narrower roads
   ventilation_duty = 0.15,                  -- share of the time the fans run
   one_way_speed_limit = 100, two_way_speed_limit = 80,   -- km/h inside
   no_lane_changes = true,                   -- solid lines: traffic keeps its lane in road tunnels
@@ -1328,12 +1335,102 @@ tunnels = {
   fire_repair_days = 30, fire_repair_days_per_metre = 0.2, fire_repair_per_metre = 30000,
   maintenance_interval_days = 365,          -- 0: no maintenance closures
   maintenance_days_per_km = 1,              -- closed this long a km (at least a day)
+  -- Forms, floating tunnels and fittings (issue #1679)
+  relief_duct_per_metre = 2000, cooling_per_metre = 4750,
+  rail_service_bore_from = 30000,           -- fast lines this long get a service bore
+  service_bore_inner = 4.8, service_cell_width = 3,
+  service_bore_setup = 10000000, service_bore_per_metre = 22000,
+  double_deck_clearance = 3, double_deck_per_metre = 8000, double_deck_speed_limit = 70,
+  flat_arch_max_span = 25, flat_arch_premium = 0.2,
+  immersed_max_water_depth = 60,
+  floating_from_water_depth = 100, floating_ship_depth = 25, floating_bed_clearance = 5,
+  floating_max_landfall = 400, floating_tether_max_water = 600,
+  floating_upkeep_per_metre = 3000,         -- euros a year
+  hood_per_metre = 60000,                   -- a metre of entrance hood for fast trains, for a 12 m wide bore
+  uses = {                                  -- rules of each other use; roads take the keys above
+    metro = {                               -- also bus_road, tram, light_rail, main_line, high_speed, rack, maglev, vacuum_tube, monorail, funicular, foot_cycle, canal
+      max_grade = 0,                        -- steepest grade inside; 0 leaves it to the line's own rules
+      exits_from = 600, exit_spacing = 600, -- metres
+      fit_out_per_metre = 4000,             -- euros a metre of bore; scaled with the table's own fit_out_per_metre
+      upkeep_per_metre = 200,               -- euros a year a metre of bore, likewise
+      renewal_years = 20, renewal_share = 0.6, -- the equipment's life, and the share of its price a renewal costs
+    },
+  },
 }
 ```
 
 Money in euros, lengths in metres. Defaults follow the EU road tunnel
 directive (2004/54/EC) and the rail tunnel TSI; every key is optional. See
 [TUNNELS.md](TUNNELS.md) for what each one does.
+
+The table `tunnels.running` holds how tunnels run over the years; every key may be left out: `train_fires` (a hundred million train-km), `train_major_share`, `train_fire_hours`,
+`train_fire_damage` (m), `rail_maintenance_from` (m), `rail_maintenance_days_per_km`, `breakdowns_per_year` (for each year overdue), `breakdown_hours`,
+`renewal_days_per_km`, `renewal_days_least`, `renewal_days_most`, `tube_leaks` (a year in 100 km), `tube_valve_spacing` (m), `tube_repair_hours`,
+`tube_pump_hours_per_km`, `tube_repair_cost` (euros), `tube_pump_kw_per_km`, `hot_train_km`, `cooling_kw_per_km`, `drag_from` (m),
+`entrance_alter_share`, `entrance_days`, `hood_days_per_metre`. All are estimates; train fires are set after the Channel Tunnel's four.
+
+The table `tunnels.lines` holds the utility lines a tunnel can carry (#1745, [TUNNELS.md](TUNNELS.md#services-utility-lines-through-the-tunnel)); every key may be left out, and all are estimates:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `cable_room` | 1.4 | Cable trough in each bore, m: under two walkways, beside the tunnel's own cables |
+| `cable_room_foot` | 0.6 | The same in a foot or cycle tunnel, m |
+| `pipe_room_share` | 0.3 | Room for pipes in the invert, as a share of each bore's inside width |
+| `service_cable_room`, `service_pipe_room` | 1.0, 1.2 | Room in a service bore or a box's service passage, apart from the traffic, m |
+| `gallery_cable_room`, `gallery_pipe_room` | 0.6, 0.5 | Room in the gallery between a plain box's two cells, m |
+| `later_premium` | 0.5 | Laying a line in a standing tunnel costs this much more than with the tunnel |
+| `removal_share` | 0.2 | Taking a line out costs this share of laying it |
+| `sidewalk_trench_share` | 0.6 | The trench under each sidewalk of a road tunnel dug wider for its sidewalks, as a share of the sidewalk's width; for the lines that must lie apart. 0: no line lies under a sidewalk |
+| `sidewalk_gas_factor` | 1.5 | A gas main laid under a sidewalk costs this many times its price elsewhere (a filled trench with leak detection) |
+| `sidewalk_gas_risk` | 0.1 | While a gas main lies under a sidewalk, a lorry's fire in that tunnel becomes a major one this much more often (0.1: a tenth more) |
+| `cable_metres_per_day`, `pipe_metres_per_day` | 200, 60 | Metres of a standing tunnel a day a cable, and a pipe, is laid through, at realistic construction speed; the tunnel is closed for those days of works, one at least. 0: laid at once, nothing closes |
+| `removal_days_share` | 0.33 | Taking a line out takes this share of the days laying it does, one day at least |
+| `night_works_factor` | 3 | In a tunnel with twin bores or a service bore, a line beside the traffic or under a sidewalk is laid in night works: the tunnel is open by day, and the works take this many times the days. 0: no night works, the tunnel is closed for the days |
+| `night_works_from`, `night_works_to` | 22, 5 | The hour of the day night works close the tunnel from, and the hour they open it again, over midnight when that is earlier; 0 to 24, with decimals (22.5 is 22:30). The same hour twice: no night works |
+| `<line>_width` | see TUNNELS.md | Room the line takes, m of trough (cables) or of invert (pipes) |
+| `<line>_apart` | 0; `gas` and `transmission` 2; `high_voltage` 1 | 0: it may lie beside any traffic; 1: not beside a railway's, metro's or tram's track; 2: not beside any traffic. Apart means in a service bore or a box's gallery; a line of 2 may also lie in the trench under a road tunnel's sidewalk |
+
+`<line>` is one of `water`, `sewer`, `storm`, `low_voltage`, `medium_voltage`, `high_voltage` (60 kV), `transmission` (the national grid's cable), `gas`, `heating`, `fibre`, `telephone`, `cable_tv`.
+For example `lines = { gas_apart = 0, cable_room = 2 }` lets a gas main lie beside the traffic and widens the troughs.
+
+The key `tunnels.overhead_reduction` (0.4 m, 0 to 3) is how much lower the contact wire runs in a tunnel than in the open. The table
+`tunnels.overhead` holds how the overhead line is fixed to a tunnel's roof (#1757, [TUNNELS.md](TUNNELS.md#the-overhead-line-1757)); every key
+may be left out. The clearances are the game's defaults for a mod to change, not figures quoted from a standard, and the prices and the pace
+are estimates:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `volts_1`, `volts_2`, `volts_3` | 1500, 3000, 15000 | Lines are grouped by voltage: up to `volts_1`, up to `volts_2`, up to `volts_3`, and above (25 kV). A line whose voltage is not known counts in the highest group |
+| `rail_room_1` … `rail_room_4` | 0.30, 0.35, 0.42, 0.50 | Conductor rail: room from the contact wire up to the roof for each voltage group, m (the bar, its insulators and the air gap) |
+| `rail_bar_height` | 0.11 | Height of the conductor rail's bar, m (drawn) |
+| `rail_spacing`, `rail_spacing_fast`, `rail_fast_from` | 10, 8, 160 | Metres between the conductor rail's supports, and between them on lines faster than `rail_fast_from` km/h |
+| `rail_speed_limit` | 250 | Trains run at most this fast under a conductor rail, km/h; faster lines get tunnel catenary when the game picks. 0: no limit, and the game always picks the conductor rail |
+| `catenary_height` | 0.75 | Tunnel catenary: from the contact wire up to the carrying wire, m |
+| `catenary_clearance_1` … `catenary_clearance_4` | 0.25, 0.30, 0.35, 0.45 | Tunnel catenary: from the carrying wire up to the roof for each voltage group, m |
+| `catenary_spacing` | 40 | Metres between the roof brackets of tunnel catenary |
+| `catenary_speed_limit` | 0 | Speed limit under tunnel catenary, km/h; 0: none |
+| `wire_room` | 0.25 | Single wire: room from the contact wire up to the roof of a railway's bore, m. A road tunnel's street wires keep the room of `tunnel-profiles.toml` |
+| `wire_spacing` | 12 | Metres between the hangers of a single wire |
+| `wire_speed_limit` | 100 | Trains and trams run at most this fast under a single wire, km/h; 0: no limit |
+| `wire_max_volts` | 1500 | A railway other than light rail may have a single wire only up to this voltage |
+| `rail_price`, `catenary_price`, `wire_price` | 500, 400, 200 | Fitting the design in a standing tunnel, euros a metre of track |
+| `metres_per_day` | 150 | Metres of a standing tunnel a day another design is fitted through, at realistic construction speed; the tunnel is closed for those days, one at least. 0: fitted at once, nothing closes |
+| `transition` | 30 | Metres before a mouth over which the open line's wires come down to the tunnel's height; the open line's last mast stands that far out |
+
+A bore is dug as tall as the kind's `clearance` or, under wires, the taller of its `overhead_clearance` less `overhead_reduction` and what the
+design needs: the kind's `contact_wire` less `overhead_reduction`, plus the room above. With the defaults the conductor rail and the
+single wire fit every railway's bore as it was dug before, and tunnel catenary digs a main line's bore 0.7 m taller at 25 kV.
+For example `overhead = { rail_speed_limit = 200, catenary_spacing = 30 }`.
+
+And its keys for rescue platforms:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `rescue_platform_from` | 20000 | Tunnel length from which they are offered, m |
+| `rescue_platform_length` | 450 | Platform length, m |
+| `rescue_platform_reach` | 20000 | How far a burning train still runs, m |
+| `rescue_fire_share` | 0.5 | Closure and evacuation time left where a platform is in reach |
+| `rescue_damage_share` | 0.5 | Chance of major damage left there |
 
 ### The road code
 
@@ -1537,7 +1634,8 @@ holiday_regions = { "Alsace-Moselle" }  -- the regions and municipalities the ci
 ```
 
 At most 400. Each needs a `name` (in English; the shipped rulesets' names are
-translated with the game) and one of `date`, `easter`, or `month`, `weekday`
+translated with the game, so two different holidays need two names: "Memorial
+Day" is the United States', "Korean Memorial Day" Korea's) and one of `date`, `easter`, or `month`, `weekday`
 and `week`, or `islamic`, or `chinese_new_year`, or `diwali`. `festival = true` marks a
 day of celebrations. Left out, the game's default is New Year's Day only; an
 empty list means none. Easter is the Gregorian one. `substitute` (`"none"`,
@@ -1668,7 +1766,10 @@ votes: placing services, utility works and dams, expropriating, and listing
 or delisting heritage skip contested-project consent and the other approvals
 altogether. Rulesets need nothing extra
 for this; the game reads it through `Rules.GodMode`, `PlayerBuilds`,
-`PlayerControlsNetwork` and `PlayerApprovalFor`.
+`PlayerControlsNetwork` and `PlayerApprovalFor`. It follows the setup of the
+game being played (`GovernmentGodMode`, issue #1676): a save keeps it, a game
+from a scenario's starting city has the new game's choice, not the city
+author's, and it ends when the game is left.
 
 **What god mode does not lift** (decided for issue #616, and said on the
 new-game screen):
@@ -1714,7 +1815,7 @@ return {
   unlocks = {
     { feature = "service.fire", at_least = { population = 1000 }, message = "A fire station can now be built." },
     { feature = "transport.bus", at_least = { population = 3000, road_length_m = 20000 } },
-    { feature = "service.education_secondary", at_least = { population = 4000 }, after = { "service.fire" } },
+    { feature = "service.education.secondary", at_least = { population = 4000 }, after = { "service.fire" } },
     { feature = "zone.industria_pesada", at_least = { jobs = 1500 }, date = { year = 2028 } },
     { feature = "service.parks", condition = "population >= 500 or households >= 200" },
     { feature = "service.deathcare", when = function() return game.stat("households") >= 800 end },
@@ -2019,6 +2120,10 @@ and the municipalities.
   than 1.21 %, and has at least 20 m of ground over the rails under the sea.
   It runs under the low coast rather than the hills behind it: a new
   track's end may be at most 120 m below the ground.
+- Britain drives on the left: the builder gives the map's British
+  municipalities (`TunnelTownsPlan.LeftHandAreas`) sides of their own before it
+  lays anything ([ROADS.md](ROADS.md), "Sides by place"). They are saved with
+  the city. Trains keep to the left on both shores and in the tunnel.
 - The terminals, the tunnel and the two shuttle lines belong to the operator
   `shuttle`. The builder adds it for its own run; the scenario's `rules` must
   define an operator and a company with that id.
@@ -2136,11 +2241,19 @@ draft with `ScenarioLuaWriter`.
 ### Features
 
 Feature ids name what a scenario can lock: `service.<service id>`
-(`service.police`), `transport.<mode>` (`transport.bus`, `transport.tram`,
+(`service.police`, `service.education.primary`), `transport.<mode>` (`transport.bus`, `transport.tram`,
 `transport.metro`, `transport.monorail`, `transport.airport`, `transport.ferry`, `transport.cable_car`, `transport.port` and `transport.parking` for car parks), `utility.<network>` (`utility.electricity`,
 `utility.water`, `utility.sewage`), `zone.<land-use class id>`,
 `policy.<id>` and `tool.<id>` (`tool.terraform`). Systems check them with
 `RulesStateAccess.IsUnlocked`.
+
+**Old names of schools and universities** (#1583). `education_primary`,
+`education_secondary` and `higher_education` are other names for
+`education.primary`, `education.secondary` and `education.higher`, in a
+ruleset's `services` and, after `service.`, wherever a feature id is written
+(scenarios, career tables, achievements, `game.is_unlocked`). Before #1583 they
+were read but nothing followed them. When a file has both, today's name counts
+in a ruleset. `Core/Services/ServiceIds.cs` holds the list. Use today's names in new content.
 
 `tool.bridge` (#652) is roads, streets and tracks over water: locked, no
 line may cross water (see "The shipped scenarios' towns" above).

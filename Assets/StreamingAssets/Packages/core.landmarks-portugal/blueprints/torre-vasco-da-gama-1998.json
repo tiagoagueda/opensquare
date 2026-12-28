@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Vasco da Gama Tower (1998)",
+  "author": "OpenSquare",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Torre Vasco da Gama", "unique": true, "location": {"latitude": 38.774738, "longitude": -9.0911907, "osm": "way/1387098203"}, "since": "1998-05", "build_price_eur": 55000000, "rebuild_price_eur": 55000000},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-52.86, 20.74], [-54.35, -16.43], [52.86, -20.74], [54.35, 16.43]], "blend_m": 6.0}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-portugal/torre-vasco-da-gama-1998", "at": {"latitude": 38.774738, "longitude": -9.0911907, "heading_deg": 92.3}}
+  ]
+}

@@ -1,6 +1,7 @@
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Draw;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
@@ -29,6 +30,8 @@ namespace OpenSquare.Presentation.Tools
         uint m_PricedVersion;
         bool m_PricedClosed;
         long m_RebuildBill;
+        int m_RebuildTunnelDays;
+        string m_RebuildTunnelRefusal;
 
         /// <summary>
         /// The upgrade tool and the lane editor close the road for its works: sooner and cheaper, with
@@ -79,16 +82,23 @@ namespace OpenSquare.Presentation.Tools
                 m_PricedClosed = CloseRoadForWorks;
                 m_RebuildBill = 0;
                 TerraformContext context = GameSession.TerraformContext;
+                // In a tunnel (#1758): lanes that need wider bores are works that close it for days, or cannot be. Each
+                // tunnel of the street pays its set-up once, as the commands charge it piece after piece.
+                var tunnels = new RoadBills.TunnelRebuild();
                 foreach (Entity piece in street ? StreetPieces(em, m_HoverSegment) : new System.Collections.Generic.List<Entity> { m_HoverSegment })
                 {
                     CrossSection old = SegmentCrossSection.Read(em, piece);
-                    CrossSection next = KeepingPaint(old, chosen);
+                    CrossSection next = KeepingPaint(old, RoadNetworkEditor.ForSegment(em, piece, chosen));
                     if (LaneDraft.Same(old, next) || RebuildAsksTheState(old, next)) continue;   // nothing to do, or the state's to pay
-                    m_RebuildBill += RoadBills.RebuildCents(em, piece, next, context, ActsAsState, CloseRoadForWorks);
+                    m_RebuildBill += RoadBills.PieceCents(em, piece, next, context, ActsAsState, CloseRoadForWorks, tunnels);
                 }
+
+                m_RebuildTunnelDays = tunnels.Days;
+                m_RebuildTunnelRefusal = tunnels.Problem;
             }
 
-            if (m_RebuildBill > 0) CostPreview.Show(new CostQuote { CostCents = m_RebuildBill }, Time.frameCount);
+            if (m_RebuildTunnelRefusal != null) CostPreview.Show(new CostQuote { Refusal = Translations.T(m_RebuildTunnelRefusal) }, Time.frameCount);
+            else if (m_RebuildBill > 0) CostPreview.Show(new CostQuote { CostCents = m_RebuildBill, BuildDays = m_RebuildTunnelDays }, Time.frameCount);
         }
     }
 }

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Radiostacja Gliwice, drewniana wieza", "unique": true, "location": {"latitude": 50.3133397, "longitude": 18.6887633, "osm": "way/89954086"}},
+  "landmark": {"real_name": "Radiostacja Gliwice, drewniana wieza", "unique": true, "location": {"latitude": 50.3133397, "longitude": 18.6887633, "osm": "way/89954086"}, "since": "1935-12", "build_price_eur": 6000000, "rebuild_price_eur": 6000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-10.17, -10.17], [10.17, -10.17], [10.17, 10.17], [-10.17, 10.17]], "blend_m": 6.0}
   ],

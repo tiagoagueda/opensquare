@@ -341,19 +341,9 @@ namespace OpenSquare.UI
         static string Money(double cents) => DisplayUnits.Money(cents / 100.0);
 
         /// <summary>Large numbers kept short for an axis: 12 k, 3.5 M, 1.2 bn.</summary>
-        static string Short(double value)
-        {
-            double a = Math.Abs(value);
-            // TRANSLATORS: short forms of numbers on a chart's axis: thousands, millions, billions.
-            if (a >= 1e9) return Translations.T("{0} bn", DisplayUnits.Number(value / 1e9, "0.#"));
-            // TRANSLATORS: A text in the statistics window. {0} is a number
-            if (a >= 1e6) return Translations.T("{0} M", DisplayUnits.Number(value / 1e6, "0.#"));
-            // TRANSLATORS: A text in the statistics window. {0} is a number
-            if (a >= 1e4) return Translations.T("{0} k", DisplayUnits.Number(value / 1e3, "0.#"));
-            return DisplayUnits.Number(value, "#,0.##");
-        }
+        static string Short(double value) => DisplayUnits.AxisNumber(value);
 
-        static string ShortMoney(double cents) => DisplayUnits.ShortMoney(cents / 100.0, Short); // the ruleset's currency (#772)
+        static string ShortMoney(double cents) => DisplayUnits.ShortMoney(cents / 100.0, Short); // the game's currency (#772)
 
         static string Percent(double value) => DisplayUnits.Permille((int)Math.Round(value * 10));
 

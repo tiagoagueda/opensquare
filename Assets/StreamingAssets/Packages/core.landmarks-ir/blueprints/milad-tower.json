@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Milad Tower", "unique": true, "location": {"latitude": 35.7447016, "longitude": 51.3752738, "osm": "relation/8122457"}},
+  "landmark": {"real_name": "Milad Tower", "unique": true, "location": {"latitude": 35.7447016, "longitude": 51.3752738, "osm": "relation/8122457"}, "since": "2008-10", "build_price_eur": 390000000, "rebuild_price_eur": 390000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-53.9, -53.83], [53.9, -53.83], [53.9, 53.83], [-53.9, 53.83]], "blend_m": 9.0}
   ],

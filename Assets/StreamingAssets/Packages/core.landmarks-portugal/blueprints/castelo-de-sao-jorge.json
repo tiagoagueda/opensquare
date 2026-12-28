@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Castelo de São Jorge", "unique": true, "location": {"latitude": 38.7130815, "longitude": -9.1335723, "osm": "way/83388539"}},
+  "landmark": {"real_name": "Castelo de São Jorge", "unique": true, "location": {"latitude": 38.7130815, "longitude": -9.1335723, "osm": "way/83388539"}, "since": "1147", "build_price_eur": 70000000, "rebuild_price_eur": 70000000},
   "ground": [
     {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 93.2, "outline": [[114.84, 155.53], [-86.09, 173.11], [-114.84, -155.53], [86.09, -173.11]], "blend_m": 30.0}
   ],

@@ -434,6 +434,7 @@ namespace OpenSquare.Tests
         /// </summary>
         [TestCase(true, TestName = "EverySection_CityWithShortage_EverySystem")]
         [TestCase(false, TestName = "EverySection_CityWithShortage_SmallSet")]
+        [Timeout(TestTimeouts.Slow)]
         public void AShortageGoesOnAlikeAfterASnapshot(bool everySystem)
         {
             End = SnapshotTick + 900;
@@ -656,6 +657,7 @@ namespace OpenSquare.Tests
                 {
                     Dictionary<string, byte[]> ours = Sections(b);
                     List<string> all = SaveRegistry.Sections.Select(s => s.Id).Prepend(WorldSaver.EntitiesChunk)
+                        .Where(id => theirs.ContainsKey(id) || ours.ContainsKey(id))   // one with nothing to say is in neither (SaveSection.LeftOutWhenEmpty)
                         .Where(id => !(theirs.TryGetValue(id, out byte[] x) && ours.TryGetValue(id, out byte[] y) && x.SequenceEqual(y)))
                         .ToList();
 

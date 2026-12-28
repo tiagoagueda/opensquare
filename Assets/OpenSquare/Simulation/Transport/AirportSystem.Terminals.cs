@@ -28,15 +28,15 @@ namespace OpenSquare.Simulation.Transport
         /// Why the landside parts of an airport laid out as <paramref name="layout"/>
         /// may not stand where they are (untranslated), or null: a car park, hotel or
         /// rail hub over roads (but tunnels), buildings or utilities; a kerb with no
-        /// road beside it (<see cref="ForecourtReachM"/>).
+        /// road beside it (<see cref="ForecourtReachM"/>). What <paramref name="self"/> has already is not asked again (issue #1703).
         /// </summary>
-        public static string CheckLandside(EntityManager em, AirportLayout layout)
+        public static string CheckLandside(EntityManager em, AirportLayout layout, Airport self = null)
         {
             AirportPlan plan = layout?.Plan;
             if (plan == null) return null;
             foreach (AirportPart p in plan.Parts)
             {
-                if (!AirportTerminals.IsLandside(p.Kind)) continue;
+                if (!AirportTerminals.IsLandside(p.Kind) || !IsNew(self, p.Id)) continue;
                 if (p.Kind == AirportPartKind.Kerb)
                 {
                     if (p.Points.Count < 2) continue;

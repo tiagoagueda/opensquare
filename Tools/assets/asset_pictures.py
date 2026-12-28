@@ -27,7 +27,7 @@ _GSE_ONE = ("baggage-cart", "pallet-dolly", "uld-dolly")
 
 VIEWS = {
     "core.europe-vehicles": {
-        "wide-body-airliner": FROM_LEFT, "air-freighter": FROM_LEFT, "floatplane": FROM_LEFT,
+        "wide-body-airliner": FROM_LEFT, "air-freighter": FROM_LEFT, "narrow-body-freighter": FROM_LEFT, "floatplane": FROM_LEFT,
         "light-aircraft": FROM_LEFT, "light-trainer": FROM_LEFT,
     },
     "core.vehicles-airport": {
@@ -37,8 +37,12 @@ VIEWS = {
     "core.europe-airports": {a: FROM_LEFT for a in (
         "ils-localiser", "ils-glide-path", "papi", "approach-lights", "vor-beacon", "surveillance-radar", "ground-radar", "met-station",
         "rvr-sensor", "adsb-mlat-mast", "windsock-mast", "afis-hut", "control-tower-small", "remote-tower-mast",
-        "airport-fire-station-small", "fuel-tank", "fuel-farm", "hydrant-pit", "bowser-bay", "cargo-shed", "terminal-pier",
+        "airport-fire-station-small", "fuel-tank", "fuel-farm", "hydrant-pit", "bowser-bay", "cargo-shed", "cargo-shed-manual", "cargo-shed-automated", "terminal-pier",
         "terminal-pier-wide", "gse-chocks-cones", "gse-tail-stand")},
+    # What an airport's cargo tools place, and the rooms of its sheds (#1421).
+    "core.freight-parts": {a: FROM_LEFT for a in (
+        "air-truck-dock", "air-uld-rack", "air-sort-hub", "air-mail-centre", "air-cargo-room", "air-dangerous-goods-room",
+        "air-animal-centre", "air-vault", "air-bonded-zone")},
 }
 
 

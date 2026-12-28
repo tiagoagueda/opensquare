@@ -137,7 +137,9 @@ namespace OpenSquare.Simulation.Shipping
             }
 
             s_RoadVersion = version;
-            net.SetCrossings(CollectCrossings(em, MapSession.Current));
+            List<WaterwayCrossing> over = CollectCrossings(em, MapSession.Current);
+            CanalTunnelLines.AddRoofs(em, over);   // #1679
+            net.SetCrossings(over);
         }
 
         /// <summary>

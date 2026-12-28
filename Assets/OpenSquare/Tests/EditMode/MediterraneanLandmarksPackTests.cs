@@ -14,6 +14,8 @@ namespace OpenSquare.Tests
     /// Tools/assets/landmarks_mediterranean.py): the Colosseum, St Peter's Basilica, the Leaning Tower of Pisa,
     /// Florence Cathedral, the Parthenon and the Acropolis, Hagia Sophia, Milan Cathedral, the Ponte Vecchio and
     /// the Rion-Antirion Bridge in three pieces (docs/LANDMARKS.md entries 70, 59, 71, 61, 72, 64, 60, 46 and 49).
+    /// Pisa's cathedral square, St Peter's with its square, Florence's cathedral square and the Acropolis are sites of several
+    /// assets (issue #1682).
     /// </summary>
     public class MediterraneanLandmarksPackTests
     {
@@ -29,6 +31,18 @@ namespace OpenSquare.Tests
         const string RionRio = "rion-antirion-bridge-rio";
         const string RionCentre = "rion-antirion-bridge-centre";
         const string RionAntirrio = "rion-antirion-bridge-antirrio";
+        const string PisaCathedral = "pisa-cathedral";
+        const string PisaBaptistery = "pisa-baptistery";
+        const string Camposanto = "camposanto-of-pisa";
+        const string PetersSquare = "st-peters-square";
+        const string PetersNorth = "st-peters-square-north-colonnade";
+        const string PetersSouth = "st-peters-square-south-colonnade";
+        const string Campanile = "giottos-campanile";
+        const string FlorenceBaptistery = "florence-baptistery";
+        const string Propylaea = "propylaea";
+        const string Nike = "temple-of-athena-nike";
+        const string Erechtheion = "erechtheion";
+        const string AcropolisWalls = "acropolis-walls";
 
         static string PackageFolder(string id)
         {
@@ -78,7 +92,7 @@ namespace OpenSquare.Tests
                     Assert.That(asset.Description, Is.Not.Empty);
                 }
 
-                Assert.That(count, Is.EqualTo(11));
+                Assert.That(count, Is.EqualTo(23));
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -105,9 +119,36 @@ namespace OpenSquare.Tests
             Assert.That(a[Milan].DepthMetres, Is.EqualTo(158.6).Within(3));
             Assert.That(a[Milan].WidthMetres, Is.EqualTo(90).Within(4));
             Assert.That(a[Vecchio].DepthMetres, Is.EqualTo(95).Within(0.5));
-            Assert.That(a[Acropolis].DepthMetres, Is.EqualTo(318).Within(25), "the rock's 337 m is on the diagonal of the axes");
-            // The cathedral of Florence is 153 m long; with the Baptistery in front of its facade the complex is 220 m.
-            Assert.That(a[Florence].DepthMetres, Is.EqualTo(220).Within(6));
+            Assert.That(a[AcropolisWalls].DepthMetres, Is.EqualTo(318).Within(25), "the rock's 337 m is on the diagonal of the axes");
+            // The cathedral of Florence is 153 m long (OSM 156 with its steps).
+            Assert.That(a[Florence].DepthMetres, Is.EqualTo(157).Within(6));
+        }
+
+        [Test]
+        public void ThePiecesOfTheSitesAreTrueToScale()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            (string id, double width, double depth, double height)[] sizes =
+            {
+                (PisaCathedral, 72.0, 101.4, 51.2),
+                (PisaBaptistery, 38.8, 38.8, 54.9),
+                (Camposanto, 143.7, 45.9, 22.4),
+                (PetersSquare, 192.6, 274.0, 41.0),
+                (PetersNorth, 76.0, 282.8, 24.5),
+                (PetersSouth, 76.0, 283.4, 24.5),
+                (Campanile, 17.1, 17.1, 84.7),
+                (FlorenceBaptistery, 35.4, 38.8, 38.7),
+                (Acropolis, 34.0, 73.0, 19.0),
+                (Propylaea, 47.4, 32.1, 13.3),
+                (Nike, 6.0, 8.9, 7.3),
+                (Erechtheion, 23.9, 28.6, 11.3),
+            };
+            foreach ((string id, double width, double depth, double height) in sizes)
+            {
+                Assert.That(a[id].WidthMetres, Is.EqualTo(width).Within(0.6), id);
+                Assert.That(a[id].DepthMetres, Is.EqualTo(depth).Within(0.6), id);
+                Assert.That(a[id].HeightMetres, Is.EqualTo(height).Within(0.5), id);
+            }
         }
 
         [Test]
@@ -133,11 +174,23 @@ namespace OpenSquare.Tests
                 (Colosseum, 41.8903, 12.4924, 82, "relation/1834818"),
                 (Peters, 41.9022, 12.4537, 89, "way/244159210"),
                 (Pisa, 43.7230, 10.3966, 180, "relation/12982355"),
-                (Florence, 43.7731, 11.2562, 271, "way/43768260"),
-                (Acropolis, 37.9716, 23.7264, 77, "relation/4423249"),
+                (Florence, 43.7731, 11.2566, 271, "way/43768260"),
+                (Acropolis, 37.9715, 23.7266, 77, "way/910010406"),
                 (Hagia, 41.0087, 28.9802, 304, "way/109862851"),
                 (Milan, 45.4642, 9.1916, 270, "relation/18017026"),
                 (Vecchio, 43.7680, 11.2531, 25, "relation/5342094"),
+                (PisaCathedral, 43.7233, 10.3957, 270, "way/22945163"),
+                (PisaBaptistery, 43.7233, 10.3942, 90, "way/22945162"),
+                (Camposanto, 43.7240, 10.3950, 185.7, "relation/154289"),
+                (PetersSquare, 41.9022, 12.4566, 89, "relation/7012828"),
+                (PetersNorth, 41.9030, 12.4566, 89, "way/255907697"),
+                (PetersSouth, 41.9015, 12.4566, 89, "way/149958437"),
+                (Campanile, 43.7728, 11.2557, 271, "way/251650632"),
+                (FlorenceBaptistery, 43.7731, 11.2550, 91, "way/166821303"),
+                (Propylaea, 37.9718, 23.7251, 77, "relation/12352555"),
+                (Nike, 37.9715, 23.7249, 95, "relation/12352554"),
+                (Erechtheion, 37.9721, 23.7264, 86, "way/910010334"),
+                (AcropolisWalls, 37.9716, 23.7264, 77, "relation/4423249"),
             };
             foreach ((string id, double lat, double lon, double heading, string osm) in places)
             {
@@ -215,7 +268,11 @@ namespace OpenSquare.Tests
         public void TheOpenOnesAreAttractionsAndHagiaSophiaKeepsItsOsmHours()
         {
             Dictionary<string, AssetDefinition> a = Assets();
-            foreach (string id in new[] { Colosseum, Peters, Pisa, Florence, Acropolis, Hagia, Milan })
+            foreach (string id in new[]
+            {
+                Colosseum, Peters, Pisa, Florence, Acropolis, Hagia, Milan, PisaCathedral, PisaBaptistery, Camposanto, PetersSquare, Campanile,
+                FlorenceBaptistery, Propylaea, Nike, Erechtheion,
+            })
             {
                 Assert.That(a[id].Attraction, Is.Not.Null, id);
                 Assert.That(a[id].Attraction.None, Is.False, id);
@@ -223,6 +280,43 @@ namespace OpenSquare.Tests
 
             Assert.That(a[Hagia].Attraction.Spec.Kind, Is.EqualTo(AttractionKind.Landmark));
             Assert.That(a[Peters].Attraction.Spec.TicketCents, Is.EqualTo(0), "the basilica is free");
+        }
+
+        [Test]
+        public void ASiteIsOneAttractionAtItsMainBuilding()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            (string main, string[] others, string[] unvisited)[] sites =
+            {
+                (Pisa, new[] { PisaCathedral, PisaBaptistery, Camposanto }, new string[0]),
+                (Peters, new[] { PetersSquare }, new[] { PetersNorth, PetersSouth }),
+                (Florence, new[] { Campanile, FlorenceBaptistery }, new string[0]),
+                (Acropolis, new[] { Propylaea, Nike, Erechtheion }, new[] { AcropolisWalls }),
+            };
+            foreach ((string main, string[] others, string[] unvisited) in sites)
+            {
+                // The main building says how much it draws; a wall or a colonnade says it draws nobody, or its size would speak for it.
+                Assert.That(File.ReadAllText(Path.Combine(PackageFolder(Pack), "assets", main, "asset.toml")), Does.Match(@"points = \d+"), main);
+                foreach (string id in others)
+                {
+                    Assert.That(a[id].Attraction.None, Is.False, id);
+                }
+
+                foreach (string id in unvisited)
+                {
+                    Assert.That(a[id].Attraction, Is.Not.Null, id);
+                    Assert.That(a[id].Attraction.None, Is.True, id);
+                }
+            }
+
+            // One ticket covers Florence's square and one the Acropolis: it is the main building's.
+            foreach (string id in new[] { Campanile, FlorenceBaptistery, Propylaea, Nike, Erechtheion, PetersSquare })
+            {
+                Assert.That(a[id].Attraction.Spec.TicketCents, Is.EqualTo(0), id);
+            }
+
+            Assert.That(a[Florence].Attraction.Spec.TicketCents, Is.EqualTo(3000));
+            Assert.That(a[Acropolis].Attraction.Spec.TicketCents, Is.EqualTo(3000));
         }
     }
 }

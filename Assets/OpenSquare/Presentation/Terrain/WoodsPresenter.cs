@@ -11,12 +11,15 @@ using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Services;
+using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Zoning;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
+using AirportBook = OpenSquare.Core.Air.AirportBook;
 
 namespace OpenSquare.Presentation.Terrain
 {
@@ -28,8 +31,8 @@ namespace OpenSquare.Presentation.Terrain
     /// (<see cref="TerrainMap.GeneratedCover"/>); on real maps the import's <c>cover</c> layer, or Natural and
     /// Protected land in the plan where an older map has none. Only natural and protected land is drawn, and open
     /// land not yet planned gets a lone tree now and then. Trees follow their stands (<see cref="ForestStands"/>):
-    /// young ones small, felled ones gone. Roads, buildings, services and placed things hide the trees where they
-    /// stand (<see cref="GroundClearing"/>); building does not fell the stand.
+    /// young ones small, felled ones gone. Roads, buildings, services, airports and placed things hide the trees where
+    /// they stand (<see cref="GroundClearing"/>); building does not fell the stand.
     /// The map is drawn in blocks of <see cref="BlockSize"/> metres, each two still model sets (one tree in three
     /// out to <see cref="WoodsLayout.FarDistance"/>, the rest to <see cref="WoodsLayout.NearShare"/> of it, both
     /// set by the graphics detail), filled a few at a time, nearest first, and filled again when what they show
@@ -69,7 +72,9 @@ namespace OpenSquare.Presentation.Terrain
         Biome m_Biome;
         int m_AssetCatalog = -1;
         uint m_Plan = uint.MaxValue, m_Ground = uint.MaxValue, m_Stands = uint.MaxValue;
-        uint m_Roads = uint.MaxValue, m_Buildings = uint.MaxValue, m_Services = uint.MaxValue, m_Placed = uint.MaxValue;
+        uint m_Roads = uint.MaxValue, m_Buildings = uint.MaxValue, m_Services = uint.MaxValue, m_Placed = uint.MaxValue, m_Airports = uint.MaxValue;
+        int m_Terminals = int.MinValue;
+        AirportBook m_AirportBook;
         readonly uint[][] m_Keys = new uint[6][];
 
         // The tint: one texel per TintCell metres, filled a few rows a frame.
@@ -125,7 +130,8 @@ namespace OpenSquare.Presentation.Terrain
             m_TintPixels = null;
             m_TintRow = -1;
             m_Plan = m_Ground = m_Stands = uint.MaxValue;
-            m_Roads = m_Buildings = m_Services = m_Placed = uint.MaxValue;
+            m_Roads = m_Buildings = m_Services = m_Placed = m_Airports = uint.MaxValue;
+            m_Terminals = int.MinValue;
             Shader.SetGlobalFloat(s_CoverActive, 0f);
         }
 
@@ -163,8 +169,13 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             uint roads = RoadVersion(em), buildings = BuildingPlacement.Version(em), services = ServiceBuildings.Version(em), placed = PlacedAssets.Version(em);
-            if (roads != m_Roads || buildings != m_Buildings || services != m_Services || placed != m_Placed)
+            AirportBook book = AirportSystem.Of(em.World)?.Book;
+            uint airports = book?.Revision ?? 0u;
+            if (roads != m_Roads || buildings != m_Buildings || services != m_Services || placed != m_Placed || airports != m_Airports || book != m_AirportBook || m_Terminals != FreightQueries.Version)
             {
+                m_Terminals = FreightQueries.Version;
+                m_Airports = airports;
+                m_AirportBook = book;
                 m_Roads = roads;
                 m_Buildings = buildings;
                 m_Services = services;
@@ -203,6 +214,12 @@ namespace OpenSquare.Presentation.Terrain
 
         // ---------- What hides the trees ----------
 
+        /// <summary>Metres of ground over a tunnel's road from which trees stand over it (estimate: the bore, two metres of cover and their roots).</summary>
+        const float WoodsOverTunnel = 12f;
+
+        /// <summary>Metres of clearing to each side for each metre a tunnelled road lies under the ground before its mouth (estimate: a cutting's slope).</summary>
+        const float CuttingSlope = 1.5f;
+
         void Clear(TerrainMap map, EntityManager em)
         {
             m_Clearing.Clear();
@@ -219,7 +236,12 @@ namespace OpenSquare.Presentation.Terrain
                     for (int p = 1; p <= pieces; p++)
                     {
                         float3 to = s.Curve.Position(p / (float)pieces);
-                        m_Clearing.AddSegment(from.x, from.z, to.x, to.z, half);
+                        // Woods grow on over a tunnel with a hill above it (#1679).
+                        float overFrom = map.HeightAt(from.xz) - from.y, overTo = map.HeightAt(to.xz) - to.y;
+                        bool deep = s.Vertical.Tunnels() && overFrom > WoodsOverTunnel && overTo > WoodsOverTunnel;
+                        // Towards a mouth the road lies in a cutting, between walls or under an entrance: no tree stands on its slopes.
+                        float cutting = s.Vertical.Tunnels() ? (math.clamp(overFrom, 0f, WoodsOverTunnel) + math.clamp(overTo, 0f, WoodsOverTunnel)) * 0.5f * CuttingSlope : 0f;
+                        if (!deep) m_Clearing.AddSegment(from.x, from.z, to.x, to.z, half + cutting);
                         from = to;
                     }
                 }
@@ -244,6 +266,12 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             foreach (PlacedAsset a in PlacedAssets.All(em)) ClearAsset(a.AssetKey, a.Position, a.Yaw, a.SizeFactor, 25f);
+
+            FreightQueries.Clear(em, m_Clearing, BuildingMargin); // goods terminals (#1749)
+
+            // Airports, from the day they are ordered (issue #1703).
+            if (m_AirportBook == null) return;
+            foreach (Core.Air.Airport a in m_AirportBook.All) Core.Air.AirportClearing.Add(a, m_Clearing);
         }
 
         /// <summary>Hides the trees under a model at a place: its width and depth, turned with it; none smaller than <paramref name="minArea"/> m² (a bench, a planted tree).</summary>
@@ -276,7 +304,7 @@ namespace OpenSquare.Presentation.Terrain
             LandCoverKind kind;
             GeneratedLandUseSource generated = map.GeneratedCover;
             if (generated != null) kind = generated.CoverAt(x, z);
-            else if (coverLayer != null && coverLayer.At(p) is byte value && value > 0) kind = (LandCoverKind)(value - 1);
+            else if (coverLayer != null && coverLayer.At(p) is byte value && value > 0) kind = LandCover.KindOf(value);
             else kind = natural ? LandCoverKind.Woods : LandCoverKind.Open;
             if (natural) return kind == LandCoverKind.Open || kind == LandCoverKind.Water ? LandCoverKind.Woods : kind;
             return kind == LandCoverKind.Open ? LandCoverKind.Open : LandCoverKind.Water;

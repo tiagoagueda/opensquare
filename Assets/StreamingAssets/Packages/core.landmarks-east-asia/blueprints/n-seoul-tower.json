@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "N Seoul Tower", "unique": true, "location": {"latitude": 37.5512605, "longitude": 126.98822, "osm": "relation/16474080"}},
+  "landmark": {"real_name": "N Seoul Tower", "unique": true, "location": {"latitude": 37.5512605, "longitude": 126.98822, "osm": "relation/16474080"}, "since": "1975-08", "build_price_eur": 60000000, "rebuild_price_eur": 60000000},
   "ground": [
     {"id": "hill", "mode": "shape", "datum": "sea", "absolute": true, "height_m": 261.3, "outline": [[-55.9, -57.8], [55.9, -57.8], [55.9, 57.8], [-55.9, 57.8]], "blend_m": 20.0}
   ],

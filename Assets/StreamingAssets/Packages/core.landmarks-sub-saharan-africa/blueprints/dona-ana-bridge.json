@@ -7,7 +7,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Dona Ana Bridge", "unique": true, "location": {"latitude": -17.4436974, "longitude": 35.0452892, "osm": "way/32776288"}},
+  "landmark": {"real_name": "Dona Ana Bridge", "unique": true, "location": {"latitude": -17.4436974, "longitude": 35.0452892, "osm": "way/32776288"}, "since": "1934", "build_price_eur": 125000000, "rebuild_price_eur": 125000000},
   "units": [
     {"id": "sena", "asset": "core.landmarks-sub-saharan-africa/dona-ana-bridge-sena", "at": {"latitude": -17.4436974, "longitude": 35.0452892, "heading_deg": 74.2}},
     {"id": "mutarara", "asset": "core.landmarks-sub-saharan-africa/dona-ana-bridge-mutarara", "at": {"latitude": -17.4400328, "longitude": 35.058864, "heading_deg": 74.2}}

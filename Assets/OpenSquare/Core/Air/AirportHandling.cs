@@ -420,6 +420,13 @@ namespace OpenSquare.Core.Air
             return (long)Math.Round(fee);
         }
 
+        /// <summary>The handling fee of a freighter's turn, cents: by the tonnes it can carry (<see cref="AirCargoRules.FreighterHandlingEurT"/>, issue #1421).</summary>
+        public static long FreighterFeeCents(AircraftDesign d, AerodromeRules rules = null)
+        {
+            AerodromeRules r = rules ?? AerodromeRules.Current;
+            return (long)Math.Round(AirportCargo.HoldKg(d, r) / 1_000.0 * r.Cargo.FreighterHandlingEurT * 100);
+        }
+
         /// <summary>
         /// Books a landed plane's handling at an airport of parts (decision AC7): the
         /// fee for its turn goes to its stand's handler. The airport company's is the
@@ -434,7 +441,7 @@ namespace OpenSquare.Core.Air
             AerodromeRules r = rules ?? AerodromeRules.Current;
             AircraftDesign d = plane.Type.Design;
             int seats = d.Seats > 0 ? d.Seats : Airports.AircraftOfLength(plane.Type.Length)?.Seats ?? 0;
-            long fee = FeeCents(seats, d.Letter >= CodeLetter.D, r);
+            long fee = d.Freighter ? FreighterFeeCents(d, r) : FeeCents(seats, d.Letter >= CodeLetter.D, r);   // a freighter's by the tonne (issue #1421)
             if (fee <= 0) return 0;
             AirportLayout layout = airport.Layout;
             AirportHandler handler = layout?.Ground?.HandlerOf(plane.Stand) ?? airport.Plan.Handler(0);

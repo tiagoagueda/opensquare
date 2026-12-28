@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Näsinneula", "unique": true, "location": {"latitude": 61.5048929, "longitude": 23.7429113, "osm": "way/680725378"}},
+  "landmark": {"real_name": "Näsinneula", "unique": true, "location": {"latitude": 61.5048929, "longitude": 23.7429113, "osm": "way/680725378"}, "since": "1971-05", "build_price_eur": 30000000, "rebuild_price_eur": 30000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-39.35, -26.61], [39.35, -26.61], [39.35, 26.61], [-39.35, 26.61]], "blend_m": 6.0}
   ],

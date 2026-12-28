@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Las Lajas Sanctuary", "unique": true, "location": {"latitude": 0.8054524, "longitude": -77.5861914, "osm": "way/531600820"}},
+  "landmark": {"real_name": "Las Lajas Sanctuary", "unique": true, "location": {"latitude": 0.8054524, "longitude": -77.5861914, "osm": "way/531600820"}, "since": "1949-08", "build_price_eur": 25000000, "rebuild_price_eur": 25000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-south-america/santuario-de-las-lajas", "at": {"latitude": 0.8054524, "longitude": -77.5861914, "heading_deg": 220.3}}
   ]

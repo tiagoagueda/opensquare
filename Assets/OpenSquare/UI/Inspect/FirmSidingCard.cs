@@ -43,6 +43,8 @@ namespace OpenSquare.UI
                 List<string> taken = new List<string>(), not = new List<string>();
                 FirmLots.GoodsOf(siding, firm.Industry, economy.Catalog.Goods, taken, not);
                 tiles.Add(FreightTerminalInspector.Shown(null, IconKind.Box, FirmSidingFacts.Goods(taken, not), taken.Count == 0));
+                string dangerous = HazardFacts.Siding(siding, firm.Industry, economy.Catalog.Goods, out bool all);
+                if (dangerous != null) tiles.Add(FreightTerminalInspector.Shown(FreightGlyphs.Of(PlaceFlags.DangerousGoods), IconKind.Warning, dangerous, !all));
             }
 
             view.Add(tiles);

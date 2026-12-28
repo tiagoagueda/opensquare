@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Maputo Railway Station", "unique": true, "location": {"latitude": -25.9707267, "longitude": 32.5640134, "osm": "way/248970809"}},
+  "landmark": {"real_name": "Maputo Railway Station", "unique": true, "location": {"latitude": -25.9707267, "longitude": 32.5640134, "osm": "way/248970809"}, "since": "1916", "build_price_eur": 10500000, "rebuild_price_eur": 10500000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-42.04, 83.81], [-93.46, 7.59], [42.04, -83.81], [93.46, -7.59]], "blend_m": 7.7}
   ],

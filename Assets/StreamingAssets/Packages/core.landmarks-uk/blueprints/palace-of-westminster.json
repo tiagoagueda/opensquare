@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Palace of Westminster", "unique": true, "location": {"latitude": 51.4994725, "longitude": -0.1247604, "osm": "relation/1567699"}},
+  "landmark": {"real_name": "Palace of Westminster", "unique": true, "location": {"latitude": 51.4994725, "longitude": -0.1247604, "osm": "relation/1567699"}, "since": "1870", "build_price_eur": 3200000000, "rebuild_price_eur": 3200000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-54.67, 165.27], [-93.02, -147.13], [54.67, -165.27], [93.02, 147.13]], "blend_m": 12.4}
   ],

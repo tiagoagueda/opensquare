@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Petronas Towers", "unique": true, "location": {"latitude": 3.1580035, "longitude": 101.7117192, "osm": "way/279944536"}},
+  "landmark": {"real_name": "Petronas Towers", "unique": true, "location": {"latitude": 3.1580035, "longitude": 101.7117192, "osm": "way/279944536"}, "since": "1999-08", "build_price_eur": 2750000000, "rebuild_price_eur": 2750000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[36.6, 97.42], [-101.82, -21.52], [-36.6, -97.42], [101.82, 21.52]], "blend_m": 8.3}
   ],

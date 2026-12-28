@@ -247,6 +247,10 @@ namespace OpenSquare.Simulation.Transport
 
             // The city's curfew and movement cap (#1422): the planes keep to them, and the contours follow them.
             if (AirportNoiseSession.Refresh(clock.CalendarMs)) NoiseSession.Stale = true;
+            // The sort hubs' express firms come and go by the airport, the day and the curfew (#1421); the flights read a change in the next step.
+            book?.StepIntegrators(AirportNoiseSession.Curfew);
+            // A drawn plane carries the goods of the real flights it stands for: the economy's day is the calendar's.
+            traffic.StandsFor = Core.Transit.TransitSampling.Factor(clock.CalendarMsPerTick, 1);
             traffic.Gate = AirportNoiseSession.Gate;
             // The day's quieter hours bring fewer planes, and each movement is logged by its hour (#1436).
             traffic.ArrivalShare = AirportNoiseSession.ArrivalShare;

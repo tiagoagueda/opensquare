@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Castillo San Felipe del Morro", "unique": true, "location": {"latitude": 18.4707731, "longitude": -66.1241645, "osm": "way/561634537"}},
+  "landmark": {"real_name": "Castillo San Felipe del Morro", "unique": true, "location": {"latitude": 18.4707731, "longitude": -66.1241645, "osm": "way/561634537"}, "since": "1787", "build_price_eur": 160000000, "rebuild_price_eur": 160000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-90.84, 130.47], [-139.38, -76.48], [90.84, -130.47], [139.38, 76.48]], "blend_m": 17.7}
   ],

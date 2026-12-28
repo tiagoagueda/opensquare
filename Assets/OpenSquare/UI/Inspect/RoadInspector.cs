@@ -28,7 +28,7 @@ namespace OpenSquare.UI
     /// at its ends it splits the street or joins another to it.
     /// It picks only where nothing else is nearer (a building, a vehicle).
     /// </summary>
-    public sealed class RoadInspector : IInspector
+    public sealed partial class RoadInspector : IInspector
     {
         /// <summary>The lengths of works offered, days. Declared before <see cref="Instance"/>, whose construction reads it.</summary>
         static readonly int[] WorksDays = { 1, 7, 30, 90 };
@@ -594,12 +594,18 @@ namespace OpenSquare.UI
         void FillTunnel(EntityManager em, Entity segment, float3 at, InspectView view)
         {
             TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.TunnelOf(em, segment);
-            if (tunnel != null && !tunnel.Road && Simulation.Transport.InfrastructureOwners.CanBeOwned(SegmentCrossSection.Read(em, segment)))
+            if (tunnel == null) return;
+            if (!tunnel.Road)
             {
-                InfrastructureOwnerCard.Fill(em, segment, em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f), true, view);
+                FillLineTunnel(em, segment, at, view);
+                if (Simulation.Transport.InfrastructureOwners.CanBeOwned(SegmentCrossSection.Read(em, segment)))
+                {
+                    InfrastructureOwnerCard.Fill(em, segment, em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f), true, view); // #1414
+                }
+
+                return;
             }
 
-            if (tunnel == null || !tunnel.Road) return;
             // TRANSLATORS: A text in the road inspector, beside the underground icon. {0} is a length
             view.Section(IconKind.Underground, Translations.T("Tunnel {0} long", DisplayUnits.Length(tunnel.Length)));
             if (tunnel.UnderConstruction)
@@ -607,6 +613,9 @@ namespace OpenSquare.UI
                 view.Note(Translations.T("The tunnel is still being built."));
                 return;
             }
+
+            string height = TunnelDecks.HeightLine(UndergroundTunnels.HeightLimitOf(em, segment)); // #1679
+            if (height != null) view.Row(IconKind.Warning, height);
 
             // Dangerous goods: the rules' category, or one the traffic office sets.
             TunnelAdr now = TunnelOperationsSystem.CategoryOf(tunnel);
@@ -638,19 +647,28 @@ namespace OpenSquare.UI
             {
                 long nowMs = q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
                 int daysLeft = 0;
-                bool fire = false, phased = false;
+                bool fire = false, phased = false, night = false;
                 foreach (Entity e in tunnel.Segments)
                 {
                     fire |= em.GetComponentData<RoadTunnel>(e).ClosedByFire;
                     if (!em.HasComponent<RoadWorks>(e)) continue;
                     RoadWorks works = em.GetComponentData<RoadWorks>(e);
-                    if (works.Kind != RoadWorksKind.TunnelMaintenance && works.Kind != RoadWorksKind.TunnelFireRepair) continue;
+                    if (works.Kind != RoadWorksKind.TunnelMaintenance && works.Kind != RoadWorksKind.TunnelFireRepair && works.Kind != RoadWorksKind.TunnelRenewal && works.Kind != RoadWorksKind.TunnelWidening) continue;
                     daysLeft = math.max(daysLeft, works.DaysLeft(nowMs));
                     phased |= works.Phased;
+                    night |= works.Night && nowMs >= works.DayUntilMs;
                 }
 
-                if (fire) view.Row(IconKind.Warning, Translations.T("Closed after a fire."), null, FactTone.Bad);
-                if (daysLeft > 0)
+                if (fire) view.Row(IconKind.Warning, tunnel.Built.Fire == TunnelFireKind.Breakdown ? Translations.T("Closed: its equipment failed.") : Translations.T("Closed after a fire."), null, FactTone.Bad);
+                if (daysLeft > 0 && night)
+                {
+                    view.Row(IconKind.Construction, phased
+                        // TRANSLATORS: A row on a road tunnel's card, beside the construction icon: works done at night, when half the tunnel's lanes are closed; by day it is open. {0} is the days left
+                        ? Translations.T("Night works, half its lanes closed at night: {0} days left.", daysLeft)
+                        // TRANSLATORS: A row on a road tunnel's card, beside the construction icon: works done at night, when the tunnel is closed; by day it is open. {0} is the days left
+                        : Translations.T("Night works, closed at night: {0} days left.", daysLeft), null, FactTone.Warning);
+                }
+                else if (daysLeft > 0)
                 {
                     view.Row(IconKind.Construction, phased
                         // TRANSLATORS: A row in a panel in the road inspector, beside the construction icon. {0} is the days left
@@ -678,14 +696,8 @@ namespace OpenSquare.UI
             }
 
             view.Add(close);
-
-            if (m_Sent != null && m_SentFor.Same(shown))
-            {
-                ISimCommand result = SentCommands.Result(m_Sent);
-                string refusal = result is SetTunnelDangerousGoodsCommand adrCommand ? adrCommand.Refusal
-                    : result is CloseTunnelForWorksCommand works ? works.Refusal : null;
-                if (refusal != null) view.Note(Translations.T(refusal));
-            }
+            FillTunnelRunning(em, tunnel, at, view, shown);
+            ShowTunnelRefusal(view, shown);
         }
 
         void SendTunnel(InspectTarget shown, ISimCommand command)

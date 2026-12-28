@@ -423,6 +423,7 @@ namespace OpenSquare.Simulation.Stations
                 Width = width,
                 Rise = rise,
             };
+            if (Freight.FreightZones.StationRefusal(m_Em, m_Plan.Part) is string goods) Checks.Refuse(PartCheck.Overlap, goods); // #1363
 
             switch (kind)
             {

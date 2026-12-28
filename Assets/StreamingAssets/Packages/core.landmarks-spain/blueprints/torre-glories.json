@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Torre Glòries", "unique": true, "location": {"latitude": 41.4035197, "longitude": 2.1895204, "osm": "way/44213122"}},
+  "landmark": {"real_name": "Torre Glòries", "unique": true, "location": {"latitude": 41.4035197, "longitude": 2.1895204, "osm": "way/44213122"}, "since": "2004", "build_price_eur": 200000000, "rebuild_price_eur": 200000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-26.38, -26.89], [24.83, -28.32], [26.38, 26.89], [-24.83, 28.32]], "blend_m": 6.0}
   ],

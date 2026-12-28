@@ -65,8 +65,11 @@ namespace OpenSquare.Core.Terrain.Layers
         }
 
         /// <summary>The cover at a point of the map.</summary>
-        public LandCoverKind CoverAt(float x, float z)
+        public LandCoverKind CoverAt(float x, float z) => CoverAt(x, z, out _);
+
+        LandCoverKind CoverAt(float x, float z, out byte bareCell)
         {
+            bareCell = 0;
             LandCoverGround g = Ground();
             ProceduralSettings s = m_Source.Settings;
             float height = g.HeightAt(x, z), grade = g.GradeAt(x, z);
@@ -76,15 +79,33 @@ namespace OpenSquare.Core.Terrain.Layers
             float water = g.WaterDistanceAt(x, z);
             LandCoverKind kind = LandCover.At(x, z, s.Seed, s.Woods, m_Climate, height, grade, water, fertility, unit, g.WaterAt(x, z));
             // Dunes, pans, young lava and swamps (issue #961) lie over what the climate alone would grow.
-            return m_Landforms == null ? kind : m_Landforms.CoverAt(x, z, height + m_Map.Definition.SeaLevel, grade, water, kind);
+            return m_Landforms == null ? kind : m_Landforms.CoverAt(x, z, height + m_Map.Definition.SeaLevel, grade, water, kind, out bareCell);
+        }
+
+        /// <summary>
+        /// The dunes, salt pans and fresh lava of the map as cover cells for the simulation's trees (issue #1651,
+        /// <see cref="LandformField.BareCell"/>); null on a map with none, or made before they were bare to it.
+        /// </summary>
+        public ICategorySource BareGround()
+        {
+            LandformField field = m_Source.LandformsFor(m_Map.Definition);
+            return field != null && field.Set.TreelessGround && field.HasBareGround ? new BareGroundSource(this) : null;
+        }
+
+        byte BareCellAt(float x, float z)
+        {
+            LandCoverGround g = Ground();
+            return g.WaterAt(x, z) ? (byte)0 : m_Landforms.BareCell(x, z, g.HeightAt(x, z) + m_Map.Definition.SeaLevel);
         }
 
         /// <summary>True where the land at a point is natural and lies in a nature reserve.</summary>
         public bool ReserveAt(float x, float z) => PlanAt(x, z) == (byte)LandUse.Protected;
 
-        byte PlanAt(float x, float z)
+        byte PlanAt(float x, float z) => PlanAt(x, z, out _);
+
+        byte PlanAt(float x, float z, out byte bareCell)
         {
-            byte plan = LandCover.PlanClass(CoverAt(x, z));
+            byte plan = LandCover.PlanClass(CoverAt(x, z, out bareCell));
             if (plan != (byte)LandUse.Natural) return plan;
             ProceduralSettings s = m_Source.Settings;
             if (s.Reserves == ReserveAmount.None) return plan;
@@ -92,9 +113,50 @@ namespace OpenSquare.Core.Terrain.Layers
             return LandCover.ReserveAt(x, z, s.Seed, s.Reserves, d.Min.x, d.Min.y, d.Width, d.Length) ? (byte)LandUse.Protected : plan;
         }
 
-        public void FillTile(CategoryLayer layer, TileKey key, byte[] cells) => Fill(layer, key, cells, false);
+        // The bare cells of the plan's tiles, found while the plan was worked out, until the trees read them: working
+        // them out again takes about as long as half the plan. A tile with none is the shared empty one.
+        const int MaxBareTiles = 256;
+        static readonly byte[] s_NoneBare = new byte[CategoryLayer.Size * CategoryLayer.Size];
+        readonly System.Collections.Generic.Dictionary<TileKey, byte[]> m_BareTiles = new System.Collections.Generic.Dictionary<TileKey, byte[]>();
 
-        void Fill(CategoryLayer layer, TileKey key, byte[] cells, bool reserves)
+        public void FillTile(CategoryLayer layer, TileKey key, byte[] cells)
+        {
+            // The trees read the finest cells only.
+            if (key.Level != 0 || m_Source.Landforms == null || !m_Source.Landforms.TreelessGround)
+            {
+                Fill(layer, key, cells, PlanAt);
+                return;
+            }
+
+            byte[] bare = null;
+            int at = 0; // Fill goes through the cells in their order
+            Fill(layer, key, cells, (x, z) =>
+            {
+                byte plan = PlanAt(x, z, out byte cell);
+                if (cell != 0) (bare ??= new byte[cells.Length])[at] = cell;
+                at++;
+                return plan;
+            });
+            lock (m_BareTiles)
+            {
+                if (m_BareTiles.Count >= MaxBareTiles) m_BareTiles.Clear();
+                m_BareTiles[key] = bare ?? s_NoneBare;
+            }
+        }
+
+        void FillBareGround(CategoryLayer layer, TileKey key, byte[] cells)
+        {
+            byte[] found;
+            lock (m_BareTiles)
+            {
+                if (m_BareTiles.TryGetValue(key, out found)) m_BareTiles.Remove(key);
+            }
+
+            if (found != null) Array.Copy(found, cells, cells.Length);
+            else Fill(layer, key, cells, BareCellAt);
+        }
+
+        static void Fill(CategoryLayer layer, TileKey key, byte[] cells, Func<float, float, byte> cellAt)
         {
             int size = CategoryLayer.Size;
             int i0 = key.X * size, j0 = key.Z * size;
@@ -103,8 +165,7 @@ namespace OpenSquare.Core.Terrain.Layers
                 for (int i = 0; i < size; i++)
                 {
                     float2 p = layer.CellPosition(key.Level, math.min(i0 + i, layer.CellsX(key.Level) - 1), math.min(j0 + j, layer.CellsZ(key.Level) - 1));
-                    byte plan = PlanAt(p.x, p.y);
-                    cells[j * size + i] = !reserves ? plan : plan == (byte)LandUse.Protected ? (byte)ProtectedKind.Nature : (byte)0;
+                    cells[j * size + i] = cellAt(p.x, p.y);
                 }
             }
         }
@@ -115,7 +176,15 @@ namespace OpenSquare.Core.Terrain.Layers
         {
             readonly GeneratedLandUseSource m_Owner;
             public ReserveSource(GeneratedLandUseSource owner) => m_Owner = owner;
-            public void FillTile(CategoryLayer layer, TileKey key, byte[] cells) => m_Owner.Fill(layer, key, cells, true);
+            public void FillTile(CategoryLayer layer, TileKey key, byte[] cells) => Fill(layer, key, cells, (x, z) => m_Owner.ReserveAt(x, z) ? (byte)ProtectedKind.Nature : (byte)0);
+            public void Dispose() { }
+        }
+
+        sealed class BareGroundSource : ICategorySource
+        {
+            readonly GeneratedLandUseSource m_Owner;
+            public BareGroundSource(GeneratedLandUseSource owner) => m_Owner = owner;
+            public void FillTile(CategoryLayer layer, TileKey key, byte[] cells) => m_Owner.FillBareGround(layer, key, cells);
             public void Dispose() { }
         }
     }

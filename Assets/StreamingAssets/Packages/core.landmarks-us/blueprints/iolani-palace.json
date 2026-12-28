@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "ʻIolani Palace", "unique": true, "location": {"latitude": 21.3068155, "longitude": -157.8587646, "osm": "way/67136074"}},
+  "landmark": {"real_name": "ʻIolani Palace", "unique": true, "location": {"latitude": 21.3068155, "longitude": -157.8587646, "osm": "way/67136074"}, "since": "1882-11", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[35.06, -6.19], [-1.05, 35.58], [-35.06, 6.19], [1.05, -35.58]], "blend_m": 6.0}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Gur-e-Amir", "unique": true, "location": {"latitude": 39.6486352, "longitude": 66.9691482, "osm": "relation/17849587"}},
+  "landmark": {"real_name": "Gur-e-Amir", "unique": true, "location": {"latitude": 39.6486352, "longitude": 66.9691482, "osm": "relation/17849587"}, "since": "1404", "build_price_eur": 40000000, "rebuild_price_eur": 40000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-16.62, -47.32], [39.82, -30.49], [16.62, 47.32], [-39.82, 30.49]], "blend_m": 6.0}
   ],

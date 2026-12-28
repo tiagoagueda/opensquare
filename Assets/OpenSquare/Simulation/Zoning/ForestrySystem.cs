@@ -107,7 +107,7 @@ namespace OpenSquare.Simulation.Zoning
                 Climate climate = SkySession.Climate;
                 NumberLayer soil = SoilFertilitySession.Layer(map);
                 float half = ForestStands.CellMetres * 0.5f;
-                CategoryLayer cover = map.ImportedCover; // no stands on a real map's beaches and dunes (#1628)
+                CategoryLayer cover = map.CoverForTrees; // no stands on beaches and dunes (#1628), nor on an invented map's salt and fresh lava (#1651)
                 Func<float, float, float> fertility = null;
                 if (soil != null) fertility = (x, z) => soil.Mean(new LayerArea(x - half, z - half, x + half, z + half));
                 stands.Sync((x, z) => TerrainMap.TreePlanAt(plan, cover, new float2(x, z)), fertility, climate, stands.PaintedWoods(PaintedTrees(EntityManager)));

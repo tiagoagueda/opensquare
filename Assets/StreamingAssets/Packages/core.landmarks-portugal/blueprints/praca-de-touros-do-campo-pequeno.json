@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Praça de Touros do Campo Pequeno", "unique": true, "location": {"latitude": 38.7425782, "longitude": -9.1452114, "osm": "relation/8872281"}},
+  "landmark": {"real_name": "Praça de Touros do Campo Pequeno", "unique": true, "location": {"latitude": 38.7425782, "longitude": -9.1452114, "osm": "relation/8872281"}, "since": "1892", "build_price_eur": 65000000, "rebuild_price_eur": 65000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[65.07, -64.8], [65.06, 64.81], [-65.07, 64.8], [-65.06, -64.81]], "blend_m": 10.8}
   ],

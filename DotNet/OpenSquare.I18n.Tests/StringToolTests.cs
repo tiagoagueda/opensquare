@@ -75,6 +75,45 @@ class Screen
             CollectionAssert.IsEmpty(s.Findings);
         }
 
+        /// <summary>Many methods share a name such as Add: a call takes the [Localised] parameters of its own only (issue #1647).</summary>
+        [Test]
+        public void ACallTakesOnlyItsOwnMethodsParameters()
+        {
+            StringScanner s = Scan(("Stamps.cs", @"
+using OpenSquare.Core.Localization;
+static class Stamps
+{
+    static Stamps() { Add(""stamp.manhole"", Translations.Mark(""Manhole cover""), ""circle-dot""); }
+    static void Add(string key, [Localised] string name, string icon) { }
+}
+class Lights
+{
+    protected static void Add(string key, int count, [Localised] string english) { }
+}
+class StreetLights : Lights
+{
+    void Build() { Add(""lamp-key"", 2, ""Street lamp""); this.Add(""post-key"", 2, ""Lamp post""); }
+}
+class Checks
+{
+    void Run()
+    {
+        void Add(string code, string field, [Localised] string message) { }
+        Add(""name_units"", ""field-a"", ""The name is too long."");
+    }
+    void Fill(object list)
+    {
+        void Add(string a, string b, string c) { }
+        Add(""x-a"", ""x-b"", ""x-c"");
+        Lights.Add(""by-type"", 1, ""Flood light"");
+        list.Add(""unknown-key"", ""Unknown second"", ""Unknown third"");
+    }
+}"));
+            CollectionAssert.AreEquivalent(
+                new[] { "Manhole cover", "Street lamp", "Lamp post", "The name is too long.", "Flood light", "Unknown second", "Unknown third" },
+                s.Texts.Select(t => t.Id).Distinct().ToList());
+        }
+
         [Test]
         public void ReportsHardCodedText()
         {
@@ -244,6 +283,28 @@ class Screen
             Assert.AreEqual(13, texts.Count);
             Assert.IsTrue(texts.Any(t => t.Id == "Freedom Day"));
             Assert.IsTrue(PackageTexts.Find(s_Root).Any(t => t.Id == "Bastille Day"));
+        }
+
+        /// <summary>Different holidays need different texts, as one text has one translation; ids are not texts (issue #1647).</summary>
+        [Test]
+        public void TheTemplateTellsHolidaysApartAndHasNoIconIds()
+        {
+            PoFile pot = PoFile.Parse(File.ReadAllText(Program.TemplatePath(s_Root)));
+            var ids = new HashSet<string>(pot.Messages.Where(m => m.Context == null).Select(m => m.Id));
+            foreach (string holiday in new[] { "National Foundation Day", "Korean National Foundation Day", "Memorial Day", "Korean Memorial Day" })
+            {
+                Assert.IsTrue(ids.Contains(holiday), holiday);
+            }
+
+            foreach (string id in new[] { "circle-dot", "rows-3", "zap", "droplet", "droplets", "leaf", "footprints", "car", "runway-threshold", "name_units", "\n" })
+            {
+                Assert.IsFalse(ids.Contains(id), id);
+            }
+
+            string rules = Path.Combine(PackageTexts.PackagesFolder(s_Root), "core.rules");
+            List<FoundText> texts = PackageTexts.HolidayTexts(s_Root, rules).ToList();
+            Assert.AreEqual(1, texts.Count(t => t.Id == "National Foundation Day"), "Japan's only");
+            Assert.AreEqual(1, texts.Count(t => t.Id == "Memorial Day"), "the United States' only");
         }
 
         [Test]

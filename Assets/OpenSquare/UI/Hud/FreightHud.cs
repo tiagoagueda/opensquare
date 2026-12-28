@@ -103,7 +103,7 @@ namespace OpenSquare.UI
             {
                 Id = StorageId, Order = 5, LucideIcon = FreightGlyphs.Of(FreightStorageKind.ContainerStack),
                 // TRANSLATORS: Tooltip of the tool that builds the places where goods wait at a railway goods terminal (#1363).
-                Name = "Goods storage: stacks, piles, silos, sheds",
+                Name = "Goods storage: stacks, piles, silos, tanks, sheds",
             });
             Tool(tool, FreightToolMode.Gate, new HudTool
             {
@@ -263,7 +263,7 @@ namespace OpenSquare.UI
                 FreightStorageKind kind = store;
                 FreightOption(tool, StorageId + "." + FreightStorageKinds.Key(kind).Replace('_', '-'), "freight-storage", order++, () => On() && Rules.Of(kind)?.Enabled == true, new HudMenuOption
                 {
-                    Name = FreightStorageKinds.Name(kind), LucideIcon = FreightGlyphs.Of(kind), Price = () => StorePrice(kind, 0), IsSelected = () => draft.Store == kind, Select = () => draft.Store = kind,
+                    Name = FreightStorageKinds.Name(kind), LucideIcon = FreightGlyphs.Of(kind), Price = () => StorePrice(kind, 0, draft.Tank), IsSelected = () => draft.Store == kind, Select = () => draft.Store = kind,
                 });
             }
 
@@ -274,7 +274,7 @@ namespace OpenSquare.UI
                 FreightOption(tool, StorageId + ".size." + (i + 1), "freight-size", 585 + i, Has, new HudMenuOption
                 {
                     // TRANSLATORS: Tooltip of a button with a size of silo or storage tank to build; the size is on the button.
-                    Name = "How much it holds", LucideIcon = "ruler", Price = () => Has() ? StorePrice(draft.Store, draft.Steps[i]) : HudPrice.None,
+                    Name = "How much it holds", LucideIcon = "ruler", Price = () => Has() ? StorePrice(draft.Store, draft.Steps[i], draft.Tank) : HudPrice.None,
                     Value = () => !Has() ? string.Empty : draft.Store == FreightStorageKind.Silo ? DisplayUnits.Mass(draft.Steps[i], "#,0") : DisplayUnits.Volume(draft.Steps[i]),
                     IsSelected = () => Has() && draft.Step == draft.Steps[i],
                     Select = () =>
@@ -285,11 +285,12 @@ namespace OpenSquare.UI
             }
         }
 
-        static HudPrice StorePrice(FreightStorageKind kind, int step)
+        static HudPrice StorePrice(FreightStorageKind kind, int step, TankProduct tank)
         {
             if (step == 0 && FreightStorageKinds.IsStepped(kind) && Rules.Of(kind)?.Steps is int[] steps && steps.Length > 0) step = steps[0];
             float side = step > 0 ? FreightPartChecks.StepSide(kind, step) : FreightDrawing.StoreSide;
-            return Each(Costs.StorageCents(kind, side * side, step, TankProduct.None));
+            // A tank for food is of stainless steel, which is dearer.
+            return Each(Costs.StorageCents(kind, side * side, step, kind == FreightStorageKind.Tank ? tank : TankProduct.None));
         }
 
         static void Gate(FreightTool tool, FreightToolDraft draft)

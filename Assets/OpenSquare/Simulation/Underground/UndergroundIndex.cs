@@ -58,12 +58,16 @@ namespace OpenSquare.Simulation.Underground
             Register("20 buried lines", AddBuriedLines, UndergroundKind.UtilityLine);
             Register("30 car parks", AddCarParks, UndergroundKind.CarPark);
             Register("40 foundations", AddFoundations, UndergroundKind.Foundation);
+            Register("45 placed assets", PlacedUnderground.AddVolumes, UndergroundKind.Foundation);   // #1684
+            Register("46 bridge foundations", BuiltBridgeFoundations.AddVolumes, UndergroundKind.Foundation);   // #1686
+            Register("47 monorail foundations", MonorailFoundations.AddVolumes, UndergroundKind.Foundation);   // #1716
             Register("50 road tunnels", UndergroundTunnels.AddVolumes, UndergroundKind.Tunnel);
             Register("55 tunnel works", UndergroundTunnels.AddWorkVolumes, UndergroundKind.Tunnel);
             Register("60 utility galleries", UtilityGalleryEditor.AddVolumes, UndergroundKind.Gallery);
             Register("70 underground malls", UndergroundMallEditor.AddVolumes, UndergroundKind.Station);
             Register("75 underground stations", UndergroundStationEditor.AddVolumes, UndergroundKind.Station);
             Register("76 drawn station boxes", Stations.StationBoxes.AddVolumes, UndergroundKind.Station);   // #1390
+            Register("77 tunnel halls", TunnelHallEditor.AddVolumes, UndergroundKind.Station);   // #1679
         }
 
         /// <summary>
@@ -89,7 +93,7 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Every volume below ground, in a fixed order (roads, lines, car parks,
-        /// buildings, tunnels, then what else is registered; each by persistent id).
+        /// buildings, placed landmarks and buildings, bridge and monorail foundations, tunnels, then what else is registered; each by persistent id).
         /// <see cref="UndergroundOwner.Id"/> is the owning entity's <see cref="OwnerId"/>,
         /// the same on every machine (#1077); for a line under a road
         /// <see cref="UndergroundOwner.Detail"/> is its <see cref="UtilityKind"/> plus one.
@@ -102,7 +106,7 @@ namespace OpenSquare.Simulation.Underground
         static float4 s_Window;
 
         /// <summary>
-        /// The volumes of the road sources (road modules, road tunnels and their works) that can
+        /// The volumes of the road sources (road modules, bridge foundations, road tunnels and their works) that can
         /// come within <paramref name="reach"/> metres of <paramref name="bounds"/> (min.x, min.z,
         /// max.x, max.z), the rest as <see cref="Collect(EntityManager, List{UndergroundVolume})"/>
         /// gives them, in the same order (issue #566). Under the road editor's spatial index
@@ -191,6 +195,18 @@ namespace OpenSquare.Simulation.Underground
             return ClashCheck.Judge(candidate, existing, works);
         }
 
+        /// <summary>
+        /// Why works cannot go where <paramref name="owner"/>'s volume is in the way (English, marked for translation):
+        /// a placed landmark says so (#1684), a bridge, placed or built (#1686), and a monorail (#1716); everything else by its kind.
+        /// </summary>
+        public static string BlockedText(UndergroundOwner owner) => AssetUnderground.IsLandmark(owner)
+            ? Translations.Mark("Runs into what a landmark keeps below ground.")
+            : BridgeUnderground.IsMonorail(owner)
+                ? Translations.Mark("Runs into the foundations of a monorail.")
+            : AssetUnderground.IsBridge(owner)
+                ? Translations.Mark("Runs into the foundations of a bridge.")
+                : BlockedText(owner.Kind);
+
         /// <summary>Why works cannot go where <paramref name="kind"/> is in the way (English, marked for translation).</summary>
         public static string BlockedText(UndergroundKind kind) => kind switch
         {
@@ -206,7 +222,8 @@ namespace OpenSquare.Simulation.Underground
         /// Why a new buried utility line of <paramref name="type"/> from
         /// <paramref name="a"/> to <paramref name="b"/> (where its ends will be)
         /// cannot go there, or null. It may cross other lines; it may not cut
-        /// through a tunnel, car park, station or basement. Overhead lines pass.
+        /// through a tunnel, car park, station, basement or bridge foundation, but
+        /// for the one it ends at (#1686: a street's line at the end of a bridge). Overhead lines pass.
         /// </summary>
         public static string CheckBuriedLine(EntityManager em, LineType type, float3 a, float3 b)
         {
@@ -217,8 +234,10 @@ namespace OpenSquare.Simulation.Underground
 
             var candidate = new List<UndergroundVolume>();
             BuriedLine(new UndergroundOwner(UndergroundKind.UtilityLine, -1, (int)type.Kind + 1), type.Kind, a, b, candidate);
-            ClashVerdict verdict = Judge(em, candidate, UndergroundKind.UtilityLine);
-            return verdict.Blocked ? BlockedText(verdict.BlockedBy.Kind) : null;
+            List<UndergroundVolume> existing = Collect(em, null, ClashCheck.Relevant(UndergroundKind.UtilityLine));
+            existing.RemoveAll(v => BridgeUnderground.MeetsAt(v, a.x, a.z) || BridgeUnderground.MeetsAt(v, b.x, b.z));
+            ClashVerdict verdict = ClashCheck.Judge(candidate, existing, UndergroundKind.UtilityLine);
+            return verdict.Blocked ? BlockedText(verdict.BlockedBy) : null;
         }
 
         /// <summary>
@@ -237,7 +256,7 @@ namespace OpenSquare.Simulation.Underground
             ClashVerdict verdict = Judge(em, new[] { CarPark(-1, type, position, forward, levels) }, UndergroundKind.CarPark);
             if (verdict.Blocked)
             {
-                return BlockedText(verdict.BlockedBy.Kind);
+                return BlockedText(verdict.BlockedBy);
             }
 
             relocateCents = verdict.RelocateCents;

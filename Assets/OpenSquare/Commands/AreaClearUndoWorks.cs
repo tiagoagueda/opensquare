@@ -120,7 +120,17 @@ namespace OpenSquare.Commands
                 }
 
                 place.Drawing = drawing;   // a drawn street stop comes back as drawn (#1552)
-                place.Apply(entityManager, tick);
+                bool before = Simulation.Freight.FreightZones.PuttingBack;
+                try
+                {
+                    Simulation.Freight.FreightZones.PuttingBack = true;   // it stood beside a converted yard before (#1363)
+                    place.Apply(entityManager, tick);
+                }
+                finally
+                {
+                    Simulation.Freight.FreightZones.PuttingBack = before;
+                }
+
                 if (place.Placed != Entity.Null) Undone++;
                 else Reason ??= place.Reason;
             }

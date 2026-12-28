@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Ponte da Arrábida", "unique": true, "location": {"latitude": 41.1474324, "longitude": -8.6403414, "elevation_m": 0.0, "osm": "way/460839285"}},
+  "landmark": {"real_name": "Ponte da Arrábida", "unique": true, "location": {"latitude": 41.1474324, "longitude": -8.6403414, "elevation_m": 0.0, "osm": "way/460839285"}, "since": "1963-06", "build_price_eur": 53000000, "rebuild_price_eur": 53000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-portugal/ponte-da-arrabida", "at": {"latitude": 41.1474324, "longitude": -8.6403414, "heading_deg": 169.5}}
   ]

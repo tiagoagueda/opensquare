@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Lima Cathedral", "unique": true, "location": {"latitude": -12.0467292, "longitude": -77.0296397, "osm": "relation/8531715"}},
+  "landmark": {"real_name": "Lima Cathedral", "unique": true, "location": {"latitude": -12.0467292, "longitude": -77.0296397, "osm": "relation/8531715"}, "since": "1797", "build_price_eur": 110000000, "rebuild_price_eur": 110000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[25.91, -73.09], [77.41, 4.71], [-25.91, 73.09], [-77.41, -4.71]], "blend_m": 7.8}
   ],

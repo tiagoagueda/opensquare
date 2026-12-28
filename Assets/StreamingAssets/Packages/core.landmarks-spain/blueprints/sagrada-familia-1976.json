@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Sagrada Família (1976)",
+  "author": "OpenSquare",
+  "description": "The Nativity and the Passion facades with eight towers, and nothing between them yet.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Temple Expiatori de la Sagrada Família", "unique": true, "location": {"latitude": 41.4035543, "longitude": 2.1743589, "osm": "relation/9194723"}, "stands_in_for": ["core.landmarks-spain/blueprints/sagrada-familia-1930"], "since": "1976", "build_price_eur": 290000000, "rebuild_price_eur": 290000000, "upgrade_price_eur": 120000000},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-8.41, 79.08], [-79.21, 7.03], [8.41, -79.08], [79.21, -7.03]], "blend_m": 8.4}
+  ],
+  "units": [
+    {"id": "whole", "asset": "core.landmarks-spain/sagrada-familia-1976", "at": {"latitude": 41.4035543, "longitude": 2.1743589, "heading_deg": 134.5}}
+  ]
+}

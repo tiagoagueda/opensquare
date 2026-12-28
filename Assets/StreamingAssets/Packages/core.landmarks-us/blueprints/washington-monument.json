@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Washington Monument", "unique": true, "location": {"latitude": 38.889475, "longitude": -77.0352421, "osm": "way/766761337"}},
+  "landmark": {"real_name": "Washington Monument", "unique": true, "location": {"latitude": 38.889475, "longitude": -77.0352421, "osm": "way/766761337"}, "since": "1884-12", "build_price_eur": 130000000, "rebuild_price_eur": 130000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-48.52, 48.52], [-48.52, -48.52], [48.52, -48.52], [48.52, 48.52]], "blend_m": 8.1}
   ],

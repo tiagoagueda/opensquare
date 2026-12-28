@@ -112,16 +112,19 @@ namespace OpenSquare.Core.Freight
             if (!stepped && math.min(plan.Ground.HalfSize.x, plan.Ground.HalfSize.y) * 2f < LeastStore - 0.01f) plan.Refuse(TooSmall);
             if (r.Kind == FreightStorageKind.LorryPark && places.LorryBays(plan.Ground.Area) < 1) plan.Refuse(TooSmall);
             plan.Say(Slope(grade, places));
-            plan.Say(HazardZones.Site(new HazardSite
-            {
-                Kind = r.Kind == FreightStorageKind.Tank || r.Kind == FreightStorageKind.GasTank ? HazardSiteKind.Tank : HazardSiteKind.Other,
-                Terminal = r.Terminal, Footprint = plan.Ground, Classes = r.Classes, Food = r.Food, Product = r.Product,
-            }, sites));
+            plan.Say(HazardZones.Site(SiteOf(r, plan.Ground), sites));
             plan.ValueCents = costs.StorageCents(r.Kind, plan.Ground.Area, size, r.Product);
             plan.CostCents = FreightPartCosts.Marked(plan.ValueCents, false);
             plan.UpkeepCentsPerYear = costs.StorageUpkeepCents(r.Kind, plan.Ground.Area, size, r.Product);
             return plan;
         }
+
+        /// <summary>A store as its neighbours see it.</summary>
+        public static HazardSite SiteOf(in StorageRequest r, in Rect2 ground) => new HazardSite
+        {
+            Kind = r.Kind == FreightStorageKind.Tank || r.Kind == FreightStorageKind.GasTank ? HazardSiteKind.Tank : HazardSiteKind.Other,
+            Terminal = r.Terminal, Footprint = ground, Classes = r.Classes, Food = r.Food, Product = r.Product,
+        };
 
         /// <summary>A lorry gate: its lanes, a road in front of it and the slope of its ground.</summary>
         public static FreightPartPlan Gate(float2 centre, float2 forward, int lanes, bool facesRoad, float grade, FreightPlaceRules places, FreightPartCosts costs)

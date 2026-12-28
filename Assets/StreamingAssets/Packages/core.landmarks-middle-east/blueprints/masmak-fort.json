@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Masmak Fort", "unique": true, "location": {"latitude": 24.631206, "longitude": 46.7133482, "osm": "way/1385940120"}},
+  "landmark": {"real_name": "Masmak Fort", "unique": true, "location": {"latitude": 24.631206, "longitude": 46.7133482, "osm": "way/1385940120"}, "since": "1895", "build_price_eur": 14000000, "rebuild_price_eur": 14000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[49.52, -18.17], [28.31, 44.51], [-49.52, 18.17], [-28.31, -44.51]], "blend_m": 6.0}
   ],

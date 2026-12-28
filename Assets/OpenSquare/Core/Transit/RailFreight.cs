@@ -471,7 +471,7 @@ namespace OpenSquare.Core.Transit
     /// went (a road edit cut the railway, the yard closed) are released, never
     /// lost. Pure and deterministic; saved with the transit runs.
     /// </summary>
-    public sealed class RailFreightBook
+    public sealed partial class RailFreightBook
     {
         /// <summary>How near a freight service's railway end must be to a rail link, metres.</summary>
         public const int EdgeSnapMetres = 2;

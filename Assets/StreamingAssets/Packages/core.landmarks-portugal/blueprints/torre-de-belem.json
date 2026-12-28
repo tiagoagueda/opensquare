@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Torre de Belém", "unique": true, "location": {"latitude": 38.6916007, "longitude": -9.2159255, "osm": "way/24341353"}},
+  "landmark": {"real_name": "Torre de Belém", "unique": true, "location": {"latitude": 38.6916007, "longitude": -9.2159255, "osm": "way/24341353"}, "since": "1519", "build_price_eur": 20000000, "rebuild_price_eur": 20000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-portugal/torre-de-belem", "at": {"latitude": 38.6916007, "longitude": -9.2159255, "heading_deg": 189.5}}
   ]

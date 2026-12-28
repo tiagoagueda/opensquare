@@ -58,6 +58,17 @@ namespace OpenSquare.Tests
             Assert.That(Presentation.Traffic.TrafficPresenter.RoleFor(fuel), Is.EqualTo(new[] { "lorry", "van" }), "the ordinary lorries while the tank lorry is not in the catalog");
         }
 
+        /// <summary>Five tonnes of chemicals to an airport's truck docks (#1421): drums on a rigid lorry, which keeps out of the same tunnels.</summary>
+        [Test]
+        public void DangerousGoodsPackedForAPlaneGoInNoTankButKeepTheirTunnelCode()
+        {
+            Assert.That(Deliveries.Split(5_000).Select(l => l.Vehicle), Is.EqualTo(new[] { DeliveryVehicle.RigidLorry }));
+            AgentProfile packed = TrafficFreightCarrier.ProfileOf(DeliveryVehicle.RigidLorry, AdrTunnelCode.D, Core.Economy.CargoClass.General, true);
+            Assert.That(packed.AssetKey, Is.Null);
+            Assert.That(packed.Class, Is.EqualTo(VehicleClasses.Lorry | VehicleClasses.DangerousD));
+            Assert.That(TrafficFreightCarrier.ProfileOf(DeliveryVehicle.RigidLorry, AdrTunnelCode.D, Core.Economy.CargoClass.General).AssetKey, Is.EqualTo(TrafficFreightCarrier.TankLorryAsset), "all others as before");
+        }
+
         [Test]
         public void RailwayRolesAreLookedUpOnRail()
         {

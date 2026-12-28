@@ -66,6 +66,11 @@ source gives; "stylised" a shape or a structural detail.
   real configuration (1 + 1 and 2 reversible, moved by the barrier transfer machines) waits for issue #926. Lengths and
   spans are OSM's: the model and the description give 1 101 m and a main span of 242 m (Wikidata's 1 020 m and 243.8 m are
   not used). Drawn in real axes and mirrored (the clip-ons run opposite ways).
+  Two stages (#1682). It opened on 30 May 1959 with four lanes and no footway, to save money; the two box girders of two lanes
+  each, made in Japan (the "Nippon clip-ons") and held by brackets on the piers (Te Ara), opened on 23 September 1969 (NZ History;
+  Wikipedia has 22 September) and cost 7.4 million New Zealand dollars (NZTA, "Auckland Harbour Bridge: history"). The earlier stage is
+  the same truss, road and spans with the four lanes alone: their deck ends where today's middle one does. Estimated: its piers'
+  width (18 m) and the speed limit (as today's).
 - Haʻamonga ʻa Maui, Tongatapu, Tonga (about 1300; Wikidata Q1433433, "a stone trilithon"; OSM way 687265667,
   historic=archaeological_site, wikidata Q1433433). Wikidata: 5.2 m high, 5.8 m long, inception 1300. The OSM outline is a
   rectangle 10.2 by 5.3 m, its long sides on a bearing of 128.6 degrees, its middle (-21.1365896, -175.0480804) the origin: it
@@ -328,7 +333,7 @@ def ahb_top(z):
     return AHB_TOP_MID - (AHB_TOP_MID - AHB_TOP_END) * u * u
 
 
-def ahb_strip(m, za, zb):
+def ahb_strip(m, za, zb, clip=True):
     ya, yb = ahb_road(za), ahb_road(zb)
 
     def layer(mat, x0, x1, d0, d1):
@@ -337,6 +342,10 @@ def ahb_strip(m, za, zb):
     layer("concrete_dark", -AHB_MIDDLE_HALF - 0.6, AHB_MIDDLE_HALF + 0.6, -1.4, -0.8)
     layer("asphalt", -AHB_MIDDLE_HALF, AHB_MIDDLE_HALF, -0.8, 0.0)
     for s in (-1, 1):
+        if not clip:                                       # 1959: the four lanes alone, a parapet at each edge
+            x0, x1 = sorted((s * AHB_MIDDLE_HALF, s * (AHB_MIDDLE_HALF + 0.6)))
+            layer("concrete_light", x0, x1, -0.8, 1.0)
+            continue
         x0, x1 = sorted((s * (AHB_CLIP_X - AHB_CLIP_HALF - 0.4), s * AHB_EDGE))
         layer("concrete_dark", x0, x1, -1.4, -0.8)
         x0, x1 = sorted((s * (AHB_CLIP_X - AHB_CLIP_HALF), s * (AHB_CLIP_X + AHB_CLIP_HALF)))
@@ -347,7 +356,7 @@ def ahb_strip(m, za, zb):
             layer("concrete_light", x0, x1, -0.8, 1.0)
 
 
-def ahb_deck_truss(m, za, zb):
+def ahb_deck_truss(m, za, zb, clip=True):
     """The deck truss under the middle carriageway over one span: chords, Warren diagonals, end posts, cross frames; and
     the clip-ons' box girders either side."""
     top = lambda z: ahb_road(z) - 1.8
@@ -372,6 +381,8 @@ def ahb_deck_truss(m, za, zb):
     if deep:
         for z in zz:
             m.beam("paint_grey", (-AHB_DECK_TRUSS_X, bot(z), z), (AHB_DECK_TRUSS_X, bot(z), z), 0.6)
+    if not clip:
+        return
     for s in (-1, 1):                                  # the clip-ons' box girders
         x0, x1 = sorted((s * (AHB_CLIP_X - 3.2), s * (AHB_CLIP_X + 3.2)))
         n = max(1, int(round((zb - za) / 20.0)))
@@ -383,7 +394,7 @@ def ahb_deck_truss(m, za, zb):
                     b, ahb_road(b) - 1.4 - max(0.6, db), ahb_road(b) - 1.4)
 
 
-def ahb_through_truss(m):
+def ahb_through_truss(m, light_id=AHB_ID):
     """The main span's through truss over the middle carriageway: its top chord rises to the middle, braced overhead
     clear of the traffic (OSM: maxheight 4.8 m on the middle carriageway)."""
     z0, z1 = AHB_MAIN
@@ -404,35 +415,36 @@ def ahb_through_truss(m):
         if k < panels and k % 2 == 0:
             m.beam("paint_grey", (-AHB_TRUSS_X, ahb_top(z) - 0.5, z), (AHB_TRUSS_X, ahb_top(zz[k + 1]) - 0.5, zz[k + 1]), 0.4)
     zc = (z0 + z1) / 2
-    beacon(AHB_ID, m, 0.0, AHB_TOP_MID - 0.5, zc)      # the aviation light on the highest point of the middle (OSM seamark, 49 m)
+    beacon(light_id, m, 0.0, AHB_TOP_MID - 0.5, zc)      # the aviation light on the highest point of the middle (OSM seamark, 49 m)
 
 
-def ahb_real(m):
+def ahb_real(m, light_id=AHB_ID, clip=True):
+    edge, pier = (AHB_EDGE, 18.0) if clip else (AHB_MIDDLE_HALF + 0.6, 9.0)
     cuts = ahb_stations()
     strips = []
     for a, b in zip(cuts, cuts[1:]):
         n = max(1, int(math.ceil((b - a) / 25.0)))
         strips += [(a + (b - a) * k / n, a + (b - a) * (k + 1) / n) for k in range(n)]
     for a, b in strips:
-        ahb_strip(m, a, b)
+        ahb_strip(m, a, b, clip)
     for za, zb, _ in ahb_spans():
-        ahb_deck_truss(m, za, zb)
-    ahb_through_truss(m)
+        ahb_deck_truss(m, za, zb, clip)
+    ahb_through_truss(m, light_id)
     for i, z in enumerate(AHB_PIERS):
         main = z in AHB_MAIN
         hz = 5.0 if main else 3.0
         top = min(ahb_soffit(z - 1.0), ahb_soffit(z + 1.0))
-        m.box("concrete", -18.0, 18.0, -6.0, top, z - hz, z + hz)
-        m.box("concrete_dark", -19.0, 19.0, -6.0, 1.5, z - hz - 1.0, z + hz + 1.0)
+        m.box("concrete", -pier, pier, -6.0, top, z - hz, z + hz)
+        m.box("concrete_dark", -pier - 1.0, pier + 1.0, -6.0, 1.5, z - hz - 1.0, z + hz + 1.0)
         if main:                                           # the cantilever's posts up to the deck over the pier
             for x in (-AHB_TRUSS_X, AHB_TRUSS_X):
                 m.box("paint_grey", x - 0.8, x + 0.8, top, ahb_road(z) - 0.9, z - 1.0, z + 1.0)
-    m.box("concrete", -AHB_EDGE, AHB_EDGE, -2.0, ahb_road(AHB_Z0) - 1.4, AHB_Z0, AHB_Z0 + 6.0)
-    m.box("concrete", -AHB_EDGE, AHB_EDGE, ahb_road(AHB_Z1) - 14.0, ahb_road(AHB_Z1) - 1.4, AHB_Z1 - 6.0, AHB_Z1)
+    m.box("concrete", -edge, edge, -2.0, ahb_road(AHB_Z0) - 1.4, AHB_Z0, AHB_Z0 + 6.0)
+    m.box("concrete", -edge, edge, ahb_road(AHB_Z1) - 14.0, ahb_road(AHB_Z1) - 1.4, AHB_Z1 - 6.0, AHB_Z1)
     z = AHB_Z0 + 20.0
     while z < AHB_Z1 - 10.0:
-        for x in (-(AHB_EDGE - 0.2), AHB_EDGE - 0.2):
-            lamp(AHB_ID, m, x, ahb_road(z) + 1.0, z)
+        for x in (-(edge - 0.2), edge - 0.2):
+            lamp(light_id, m, x, ahb_road(z) + 1.0, z)
         z += 40.0
 
 
@@ -458,23 +470,26 @@ def auckland_harbour_bridge(m):
     ahb_build(m)
 
 
-def ahb_tables():
-    at = lambda x, z: at_game(AHB_ID, x, z)
+def ahb_tables(light_id=AHB_ID, clip=True):
+    at = lambda x, z: at_game(light_id, x, z)
+    edge, pier = (AHB_EDGE, 19.0) if clip else (AHB_MIDDLE_HALF + 0.6, 10.0)
     zs = ahb_stations()
     text = ""
     for name, x, lanes in (("west", -AHB_CLIP_X, [2, 0]), ("middle", 0.0, [2, 2]), ("east", AHB_CLIP_X, [0, 2])):
         line = [(at(x, z)[0], round(ahb_road(z), 2), at(x, z)[1]) for z in zs]
+        if not clip and name != "middle":
+            continue
         # The middle carriageway's moveable barrier (issue #926): a northbound lane runs south into the city in the
         # morning, a southbound lane north out of it in the evening. Lanes are counted from the middle.
-        controls = {"reversible": ["forward 1 06:00-10:00", "backward 1 15:00-19:00"], "reversible_by": "barrier"} if name == "middle" else {}
+        controls = {"reversible": ["forward 1 06:00-10:00", "backward 1 15:00-19:00"], "reversible_by": "barrier"} if name == "middle" and clip else {}
         text += deck_table(name, line, network="road", preset="core.motorway", lanes=lanes, lane_width_m=3.4, **controls) + "\n"
     solids = []
     for z in AHB_PIERS:
         gx, gz = at(0.0, z)
-        solids.append((gx, gz, 19.0, 6.0 if z in AHB_MAIN else 4.0, min(ahb_soffit(z - 1.0), ahb_soffit(z + 1.0))))
+        solids.append((gx, gz, pier, 6.0 if z in AHB_MAIN else 4.0, min(ahb_soffit(z - 1.0), ahb_soffit(z + 1.0))))
     for z in (AHB_Z0 + 3.0, AHB_Z1 - 3.0):
         gx, gz = at(0.0, z)
-        solids.append((gx, gz, AHB_EDGE, 3.0, ahb_road(z) - 1.4))
+        solids.append((gx, gz, edge, 3.0, ahb_road(z) - 1.4))
     deck = []
     for za, zb, _ in ahb_spans():
         n = max(1, int(math.ceil((zb - za - 2.0) / 25.0)))
@@ -482,13 +497,42 @@ def ahb_tables():
             z = za + 1.0 + (zb - za - 2.0) * k / n
             gx, gz = at(0.0, z)
             deck.append((gx, gz, ahb_soffit(z)))
-    depth = max(ahb_road(z) - ahb_soffit(z) for z, _ in [(p[1] + SHIFTS[AHB_ID][1], 0) for p in deck]) + 6.0
-    text += "\n".join(["[clearance]", f"solids = {rows(solids)}", f"deck = {rows(deck)}", f"deck_half_width_m = {num(AHB_EDGE)}",
+    depth = max(ahb_road(z) - ahb_soffit(z) for z, _ in [(p[1] + SHIFTS[light_id][1], 0) for p in deck]) + 6.0
+    text += "\n".join(["[clearance]", f"solids = {rows(solids)}", f"deck = {rows(deck)}", f"deck_half_width_m = {num(edge)}",
                        "deck_x = 0.0", f"deck_depth_m = {num(math.ceil(depth))}", ""]) + "\n"
     return text
 
 
 EXTRA[AHB_ID] = ahb_tables()
+
+AHB_1959 = AHB_ID + "-1959"
+
+
+def ahb_1959_build(m):
+    ahb_real(m, AHB_1959, clip=False)
+    finish(m, AHB_1959)
+
+
+AHB_LAT3, AHB_LON3 = origin_at(ahb_1959_build, AHB_1959, AHB_LAT, AHB_LON, AHB_HEADING)
+
+
+@landmark(
+    AHB_1959, "Auckland Harbour Bridge (1959)",
+    "Auckland's cantilever truss bridge across the Waitemata Harbour between Westhaven and Northcote as it opened in May 1959: "
+    "1 101 m long in nine spans, the longest 242 m with 39 m of clearance above high water, and only four lanes wide, "
+    "without a footway, to save money. Ten years later four more lanes had to be hung on its sides.",
+    "Auckland Harbour Bridge",
+    dict(latitude=AHB_LAT3, longitude=AHB_LON3, heading_deg=AHB_HEADING, osm="way/302049182"),
+    structure=dict(road_speed_kmh=80, datum="sea"),
+    jobs=0, basement_levels=0, depth_m=10.0)
+def auckland_harbour_bridge_1959(m):
+    ahb_1959_build(m)
+
+
+EXTRA[AHB_1959] = ahb_tables(AHB_1959, clip=False)
+
+# The upgrade: 7.4 million New Zealand dollars of 1969, brought to 2025 as the 1959 bridge's cost is in landmark_figures.py.
+PACK["stages"] = {AHB_ID: {"upgrade": 75, "earlier": [{"id": AHB_1959, "pieces": [AHB_1959], "since": "1959-05", "price": 210}]}}
 
 
 

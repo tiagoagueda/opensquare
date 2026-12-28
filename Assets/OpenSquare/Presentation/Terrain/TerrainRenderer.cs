@@ -47,10 +47,16 @@ namespace OpenSquare.Presentation.Terrain
             /// <summary>Overlay colours for this chunk, built while an overlay is shown.</summary>
             public Texture2D Overlay;
             public uint OverlayRevision;
+            public float4 OverlayRect;
 
             /// <summary>The layer (category or number) the overlay colours were built from: another layer (even at the same revision) rebuilds them.</summary>
             public object OverlayLayer;
             public MaterialPropertyBlock Properties;
+
+            /// <summary>The tunnels' holes in this chunk (#1679), found for this version of <see cref="GroundHoles"/>; null for none.</summary>
+            public MaterialPropertyBlock HoleValues;
+            public uint HolesFor = uint.MaxValue;
+            public bool HasHoles;
             public ChunkKey Key;
             public Matrix4x4 Matrix;
             public int LastUsedFrame;
@@ -66,6 +72,7 @@ namespace OpenSquare.Presentation.Terrain
         TerrainMap m_Map;
         Material m_TerrainMaterial;
         Material m_WaterMaterial;
+        Material m_HoleMaterial;
         readonly System.Diagnostics.Stopwatch m_Stopwatch = new System.Diagnostics.Stopwatch();
 
         // Reused build buffers.
@@ -91,6 +98,9 @@ namespace OpenSquare.Presentation.Terrain
         {
             m_TerrainMaterial = new Material(Resources.Load<Shader>("Shaders/Terrain")) { name = "Terrain" };
             m_WaterMaterial = new Material(Resources.Load<Shader>("Shaders/Water")) { name = "Water" };
+            m_HoleMaterial = new Material(m_TerrainMaterial) { name = "Terrain with tunnel mouths" };
+            m_HoleMaterial.EnableKeyword(GroundHoles.Keyword);
+            GroundHoles.Material = m_HoleMaterial;
         }
 
         void OnEnable()
@@ -117,6 +127,7 @@ namespace OpenSquare.Presentation.Terrain
             // Play-time water (issue #392): the surface and the bare bank follow its level.
             m_Map.WaterChanged += HandleTerrainChanged;
             m_TerrainMaterial.SetFloat("_SeaLevel", map.Definition.SeaLevel);
+            m_HoleMaterial.SetFloat("_SeaLevel", map.Definition.SeaLevel);
         }
 
         void Unbind()
@@ -232,6 +243,7 @@ namespace OpenSquare.Presentation.Terrain
             Unbind();
             Destroy(m_TerrainMaterial);
             Destroy(m_WaterMaterial);
+            Destroy(m_HoleMaterial);
         }
 
         /// <summary>The areas changed since the chunks over them were last thrown away (issue #1100).</summary>
@@ -467,6 +479,7 @@ namespace OpenSquare.Presentation.Terrain
             uint overlayRevision = OverlaySourceRevision + 1;
             bool overlay = overlaySource != null;
             m_TerrainMaterial.SetFloat("_OverlayStrength", overlay ? 0.75f : 0f);
+            m_HoleMaterial.SetFloat("_OverlayStrength", overlay ? 0.75f : 0f);
             int overlayBuilds = 0;
 
             int frame = Time.frameCount;
@@ -479,7 +492,9 @@ namespace OpenSquare.Presentation.Terrain
                     BuildOverlay(chunk);
                 }
 
-                terrainParams.matProps = overlay && chunk.Properties != null ? chunk.Properties : null;
+                bool holes = FindHoles(chunk);
+                terrainParams.material = holes ? m_HoleMaterial : m_TerrainMaterial;
+                terrainParams.matProps = holes ? HoleValues(chunk, overlay) : overlay && chunk.Properties != null ? chunk.Properties : null;
                 Graphics.RenderMesh(terrainParams, chunk.Mesh, 0, chunk.Matrix);
             }
 
@@ -496,6 +511,47 @@ namespace OpenSquare.Presentation.Terrain
             DrawPictures();
         }
 
+        /// <summary>Whether tunnels' mouths are cut open in this chunk; looked up again only when the holes change.</summary>
+        bool FindHoles(Chunk chunk)
+        {
+            if (chunk.HolesFor == GroundHoles.Version) return chunk.HasHoles;
+            chunk.HolesFor = GroundHoles.Version;
+            m_HolesHere.Clear();
+            foreach (GroundHoles.Hole hole in GroundHoles.All)
+            {
+                if (Overlaps(chunk.Key, hole.Bounds)) m_HolesHere.Add(hole.Piece);
+            }
+
+            // Under the chunk's edges its skirts would stand across a bore seen from inside (the mouths' holes come first).
+            float4 b = ChunkBounds(chunk.Key);
+            foreach (GroundHoles.Under under in GroundHoles.Bores)
+            {
+                if (m_HolesHere.Count >= GroundHoles.Most) break;
+                if (Overlaps(chunk.Key, under.Bounds)) OpenSquare.Core.Underground.HolePiece.UnderEdges(under.Bore, b.x, b.y, b.z, b.w, m_HolesHere);
+            }
+
+            chunk.HasHoles = m_HolesHere.Count > 0;
+            if (!chunk.HasHoles) return false;
+            chunk.HoleValues ??= new MaterialPropertyBlock();
+            GroundHoles.Set(chunk.HoleValues, m_HolesHere);
+            return true;
+        }
+
+        readonly List<OpenSquare.Core.Underground.HolePiece> m_HolesHere = new List<OpenSquare.Core.Underground.HolePiece>();
+
+        /// <summary>The chunk's holes, with its overlay while one is shown: a draw takes one block of values.</summary>
+        static MaterialPropertyBlock HoleValues(Chunk chunk, bool overlay)
+        {
+            if (overlay && chunk.Overlay != null)
+            {
+                float4 rect = chunk.OverlayRect;
+                chunk.HoleValues.SetTexture("_OverlayTex", chunk.Overlay);
+                chunk.HoleValues.SetVector("_OverlayRect", new Vector4(rect.x, rect.y, rect.z, rect.w));
+            }
+
+            return chunk.HoleValues;
+        }
+
         void DrawPictures()
         {
             foreach (GroundPicture picture in GroundPictures)
@@ -507,6 +563,7 @@ namespace OpenSquare.Presentation.Terrain
                 {
                     if (!Overlaps(key, picture.Bounds)) continue;
                     Chunk chunk = m_Chunks[key];
+                    ground.matProps = FindHoles(chunk) ? chunk.HoleValues : null;   // open at a tunnel's mouth, as the ground is (#1679)
                     Graphics.RenderMesh(ground, chunk.Mesh, 0, chunk.Matrix);
                     if (chunk.Water != null && WaterView.Draws(WaterSurfaceKind.Grid)) Graphics.RenderMesh(water, chunk.Water, 0, chunk.Matrix);
                 }
@@ -777,6 +834,7 @@ namespace OpenSquare.Presentation.Terrain
             chunk.Overlay.Apply(false);
             chunk.Properties.SetTexture("_OverlayTex", chunk.Overlay);
             chunk.Properties.SetVector("_OverlayRect", new Vector4(bounds.x, bounds.y, 1f / extent, 1f / extent));
+            chunk.OverlayRect = new float4(bounds.x, bounds.y, 1f / extent, 1f / extent);
             chunk.OverlayLayer = source;
         }
 

@@ -146,10 +146,10 @@ namespace OpenSquare.Core.Setup
     /// the map: every point carries the ground's height there, read from the
     /// map "Channel Tunnel depths" on 24 December 2026.
     ///
-    /// Two things wait for work elsewhere and need nothing here but their
-    /// place: driving on the left on the British side
-    /// (<see cref="LeftOf"/>), and other companies' trains from edge to edge
-    /// (<see cref="RailEdges"/>).
+    /// Britain drives on the left: its municipalities have sides of their own
+    /// (<see cref="LeftHandAreas"/>, #1729), and what is built in them follows.
+    /// Other companies' trains from edge to edge wait for work elsewhere and
+    /// need nothing here but their place (<see cref="RailEdges"/>).
     /// </summary>
     public sealed class TunnelTownsPlan
     {
@@ -180,6 +180,9 @@ namespace OpenSquare.Core.Setup
         /// <summary>The company's lines, all of them from the one depot.</summary>
         public IReadOnlyList<TunnelShuttle> Shuttles;
 
+        /// <summary>The municipalities whose traffic keeps to the left, as the map numbers them: the British ones. The others keep to the map's side, the right.</summary>
+        public IReadOnlyList<byte> LeftHandAreas;
+
         public ScenarioTownPlan Main => Towns[0].Town;
 
         public TunnelRoute Route(string id)
@@ -201,12 +204,6 @@ namespace OpenSquare.Core.Setup
                 return t.Curve(t.Pieces / 2).Position(0.5f);
             }
         }
-
-        /// <summary>
-        /// Whether a point is on the shore that drives on the left. Nothing reads it yet: the game has one side for
-        /// all its roads until the side goes by place (step 9 of #1414), and then the British roads must be laid with it.
-        /// </summary>
-        public static bool LeftOf(float x) => x < 0f;
 
         /// <summary>
         /// Where the two railways leave the map, the British end first: the two ends of a line of through trains.
@@ -232,6 +229,7 @@ namespace OpenSquare.Core.Setup
             Width = 69392f,
             Length = 34408f,
             Pace = CalendarPace.MonthPerHour,
+            LeftHandAreas = new byte[] { 1, 32, 33 }, // Folkestone and Hythe, Ashford, Dover
             Towns = new[]
             {
                 // On the plain below the downs, east of Cheriton, where Folkestone is.

@@ -118,7 +118,9 @@ namespace OpenSquare.UI
             using var timing = OpenSquare.Presentation.Rendering.DrawTimings.Measure(OpenSquare.Presentation.Rendering.DrawTimings.StreetNames);
             World world = World.DefaultGameObjectInjectionWorld;
             Camera camera = Camera.main;
-            bool on = UserSettings.Current.ShowStreetNames && MapSession.HasMap && world != null && world.IsCreated && camera != null && s_Layer.panel != null;
+            // Not from inside a tunnel: names of the streets above would show through its lining (#1679).
+            bool on = UserSettings.Current.ShowStreetNames && MapSession.HasMap && world != null && world.IsCreated && camera != null && s_Layer.panel != null
+                && !OpenSquare.Presentation.Underground.TunnelPresenter.CameraInside;
             if (!on)
             {
                 Hide(0);

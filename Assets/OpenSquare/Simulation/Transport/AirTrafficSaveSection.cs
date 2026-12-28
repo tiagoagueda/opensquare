@@ -10,7 +10,8 @@ namespace OpenSquare.Simulation.Transport
     /// layer last heard of it); and every plane with its type, airport,
     /// runway, stand, air route, phase, place and speed on the phase's path
     /// and time left parked; since version 5 the diversions, how each plane
-    /// flies its approach and the runways' movement logs
+    /// flies its approach and the runways' movement logs; since version 6 the
+    /// freighters due, the night waves' logs and each plane's class and goods
     /// (<see cref="AirTraffic.Write"/>), then the curfew gate's counts of the
     /// hour (<see cref="CurfewGate.Write"/>). The paths are
     /// derived. A save without the section opens with no planes; airports

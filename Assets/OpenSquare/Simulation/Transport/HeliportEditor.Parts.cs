@@ -208,6 +208,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 if (SeaplaneSystem.OverlapsShore(em, ground)) return Translations.Mark("Something else stands here.");
+                if ((Freight.FreightZones.StandsAsBuilding(p) ? Freight.FreightZones.BuildingRefusal(em, ground, null, self.Airport) : Freight.FreightZones.PartRefusal(em, ground)) is string goods) return goods; // #1363
             }
 
             return null;
@@ -354,11 +355,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Each part's opening day from <paramref name="today"/>: its build days at the game's construction speed (the scenario editor's at once), as an airport's.</summary>
         static void Schedule(IEnumerable<AirportPart> parts, long today, bool editor)
         {
-            foreach (AirportPart p in parts)
-            {
-                p.OpensDay = editor || today == long.MinValue ? long.MinValue
-                    : today + Core.Setup.ConstructionSpeeds.Days(AirportPartCatalog.BuildDays(p), Core.Setup.GameSetup.Current.ConstructionSpeed);
-            }
+            foreach (AirportPart p in parts) AirportEditor.Schedule(p, today, editor);
         }
 
         static void Changed(HeliShuttleSystem system, AirportBook airports, HeliportTarget target)

@@ -122,6 +122,7 @@ namespace OpenSquare.Simulation.Transport
             if (asset?.Definition.Port == null) return null;
             // A Career game opens ports at a population step; the command refuses too (#914).
             if (Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Port, GameSession.IsScenarioEditor) is string locked) return locked;
+            if (Freight.FreightZones.PortRefusal(em, asset.Definition, position, yaw) is string near) return near; // #1363: a goods terminal's dangerous goods or food
             TerrainMap map = MapSession.Current;
             PortFacilities ports = Refresh(em);
             if (map == null || ports == null) return null;

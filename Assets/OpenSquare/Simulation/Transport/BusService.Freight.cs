@@ -154,7 +154,8 @@ namespace OpenSquare.Simulation.Transport
             run.Onward.Clear();
             run.Onward.AddRange(onward);
             run.Lane = fromLane;
-            run.Distance = fromDistance;
+            // With its tail on the track, not past the buffer stop (#1749), as far as this lane goes.
+            run.Distance = math.max(fromDistance, math.min(fromDistance + run.StartAhead, m_Sim.Network.Lanes[fromLane].Length));
             run.InSiding = false;
             run.WaitingSince = NotWaiting;
             run.Wants.Clear();
@@ -315,7 +316,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 // A timber train takes timber only; the rest waits for the yard's own train (#939).
-                long onKg = book.Load(line.Number, train, key, unloaded, FreightTrains.CargoKg(type), FreightTrains.LoadsOnly(run.Type));
+                long onKg = TerminalVisits.LoadOld(book, line.Number, train, key, unloaded, type, FreightTrains.LoadsOnly(run.Type));
                 seconds = off + RailFreight.HandlingSeconds(onKg, perWagon, wagonKg, positions);
                 // What came off and went on, and how, for the view to draw the wagons worked one by one (#939).
                 // A train made up afresh is drawn as its new wagons, empty until they are loaded.
@@ -386,7 +387,7 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
-            FreightBook.Load(line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, tick, FreightTrains.CargoKg(line.TypeOf(run)), FreightTrains.LoadsOnly(run.Type));
+            TerminalVisits.LoadOld(FreightBook, line.Number, line.Runs.IndexOf(run), line.Round[run.At].Key, tick, line.TypeOf(run), FreightTrains.LoadsOnly(run.Type));
         }
 
         /// <summary>

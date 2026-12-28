@@ -30,8 +30,11 @@ namespace OpenSquare.Core.Air
         // TRANSLATORS: refusal of the airport tool: a parked plane would roll on a slope like this.
         static readonly string s_Stand = Translations.Mark("The ground is too steep for an aircraft stand here.");
 
+        // TRANSLATORS: refusal of the airport tool: a cargo shed, its truck docks or its lorry yard needs nearly level ground.
+        static readonly string s_Cargo = Translations.Mark("The ground is too steep for a cargo building here.");
+
         /// <summary>Whether levelling the ground (<see cref="AirportGrading"/>) takes away a refusal with this message.</summary>
-        public static bool LevellingHelps(string message) => message == s_Runway || message == s_Uneven || message == s_Taxiway || message == s_Stand;
+        public static bool LevellingHelps(string message) => message == s_Runway || message == s_Uneven || message == s_Taxiway || message == s_Stand || message == s_Cargo;
 
         /// <summary>
         /// Why a runway of <paramref name="lengthM"/> metres cannot be built on this ground (untranslated), or null.
@@ -52,7 +55,7 @@ namespace OpenSquare.Core.Air
             return null;
         }
 
-        /// <summary>Why the ground refuses a part by its gradient (untranslated), or null: a runway on its even grade, a taxiway or a stand; other parts are not checked.</summary>
+        /// <summary>Why the ground refuses a part by its gradient (untranslated), or null: a runway on its even grade, a taxiway, a stand or a cargo part (#1421); other parts are not checked.</summary>
         public static string Refusal(AirportPart part, Func<float, float, float> ground, AerodromeRules rules = null)
         {
             AerodromeRules r = rules ?? AerodromeRules.Current;
@@ -77,7 +80,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.Stand:
                     return StandSlopePct(part, ground, r) > r.StandSlopeMaxPct + Tolerance ? s_Stand : null;
                 default:
-                    return null;
+                    return AirportCargoPlacing.TooSteep(part, ground) ? s_Cargo : null;
             }
         }
 
@@ -193,6 +196,10 @@ namespace OpenSquare.Core.Air
                         // TRANSLATORS: A check of the airport tool: rain stays on an aircraft stand that is too level; {0} is a percentage.
                         found.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("A stand is too flat to drain: it should fall at least {0}%."), p.Id, Shown(r.StandSlopeMinPct)));
                     }
+                }
+                else if (AirportCargoPlacing.TooSteep(p, ground))
+                {
+                    found.Add(new AirportFinding(FindingLevel.Refuse, s_Cargo, p.Id));
                 }
             }
 

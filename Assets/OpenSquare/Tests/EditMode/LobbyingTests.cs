@@ -236,6 +236,48 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALandmarkOfTheStatesIsANationalProjectOutsideTheTownsYearlyMoney()
+        {
+            // #1665: a bridge on the state's motorway costs many times the state's yearly money for a town, and the
+            // programme's too. The state weighs it by its politics and pays it from neither.
+            PoliticsWorld w = World(out _);
+            StateBudget b = w.National.Budget;
+            long bridge = 1_540_000_000_00;
+            Assert.That(bridge, Is.GreaterThan(b.YearCents * 5));
+            Assert.That(bridge, Is.GreaterThan(b.ProgrammeYearCents));
+            Assert.IsTrue(PoliticsWorld.IsNationalProject(LobbyKind.Works, PoliticsWorld.LandmarkTarget));
+            Assert.IsTrue(PoliticsWorld.IsNationalProject(LobbyKind.Works, PoliticsWorld.LandmarkRailTarget));
+            Assert.IsFalse(PoliticsWorld.IsNationalProject(LobbyKind.Works, "core.motorway"));
+            Assert.IsFalse(PoliticsWorld.IsNationalProject(LobbyKind.Transport, PoliticsWorld.LandmarkTarget));
+            Assert.AreEqual(Permissions.StateRoads, PoliticsWorld.StatePermissionOf(LobbyKind.Works, PoliticsWorld.LandmarkTarget));
+            Assert.AreEqual(Permissions.StateRail, PoliticsWorld.StatePermissionOf(LobbyKind.Works, PoliticsWorld.LandmarkRailTarget), "a rail bridge is the railways' minister's");
+
+            LobbyRequest road = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Works, Target = "core.motorway", CostCents = b.YearCents / 1000, CityShareBp = 1_000, Stance = Along(w, 1) }, out _);
+            LobbyRequest landmark = w.RequestFromState(new LobbySpec
+            {
+                Kind = LobbyKind.Works, Target = PoliticsWorld.LandmarkTarget, CostCents = bridge, CityShareBp = 1_000, Stance = Along(w, 1),
+            }, out string refusal);
+            Assert.IsNotNull(landmark, refusal);
+            Assert.IsTrue(landmark.NationalProject);
+            Assert.IsFalse(landmark.FromProgramme);
+            Assert.IsFalse(road.NationalProject);
+            Assert.AreEqual(long.MaxValue, w.MoneyLeftFor(landmark), "its size never keeps it from being granted");
+            Assert.AreEqual(w.LobbyScore(road), w.LobbyScore(landmark), "rated as a road that costs next to nothing: its size takes nothing off");
+
+            RunUntil(w, DayOf(2026, 4, 1));
+            Assert.AreEqual(LobbyStage.Granted, landmark.Stage, "score " + landmark.LastScore);
+            Assert.AreEqual(LobbyStage.Granted, road.Stage);
+            Assert.AreEqual(road.StateShareCents, b.GrantedCents, "the yearly money paid the road alone");
+            Assert.AreEqual(0, b.ProgrammeGrantedCents);
+            Assert.AreEqual(road.StateShareCents + landmark.StateShareCents, b.GrantedTotalCents, "the sum of every year counts it");
+            Assert.AreEqual(bridge / 10, landmark.CityShareCents, "the city pays the share it offered");
+
+            // What it really cost: the city its share of the difference, and still nothing off the yearly money.
+            Assert.AreEqual(1_000_000_00, w.SettleStateCost(landmark.Id, bridge + 10_000_000_00));
+            Assert.AreEqual(road.StateShareCents, b.GrantedCents);
+        }
+
+        [Test]
         public void TheProgrammeDoesNotPayMoreThanItHasInAYear()
         {
             PoliticsWorld w = World(out _);

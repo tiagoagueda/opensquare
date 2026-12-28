@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Palac Kultury i Nauki", "unique": true, "location": {"latitude": 52.2317111, "longitude": 21.0059392, "osm": "relation/1319250"}},
+  "landmark": {"real_name": "Palac Kultury i Nauki", "unique": true, "location": {"latitude": 52.2317111, "longitude": 21.0059392, "osm": "relation/1319250"}, "since": "1955-07", "build_price_eur": 700000000, "rebuild_price_eur": 700000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[172.97, -100.21], [67.44, 188.19], [-172.97, 100.21], [-67.44, -188.19]], "blend_m": 20.0}
   ],

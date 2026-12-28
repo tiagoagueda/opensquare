@@ -239,6 +239,34 @@ namespace OpenSquare.Tests
             Assert.AreEqual(right.Capacity.MovementsPerHour, left.Capacity.MovementsPerHour);
         }
 
+        [Test]
+        public void EveryPresetsForecourtIsWithinReachOfARoadOutsideItsGround()
+        {
+            var wrong = new List<string>();
+            foreach (AirportPreset p in AirportPresets.All)
+            {
+                foreach (int length in new[] { p.MinRunwayM, p.DefaultRunwayM, p.MaxRunwayM })
+                {
+                    foreach (int side in new[] { 1, -1 })
+                    {
+                        (Airport a, AirportLayout l) = Preset(p.Id, length, side);
+                        AirportPart hall = AirportTerminals.MainBuilding(a.Plan);
+                        if (hall == null) continue;
+                        (float fx, float fz) = l.Forecourt;
+                        AirportArea g = l.Area;
+                        float across = ((fx - g.CentreX) * g.RightX + (fz - g.CentreZ) * g.RightZ) * side;
+                        float gap = g.HalfWidth - across;
+                        (float w, float d) = AirportPartCatalog.Size(hall);
+                        string line = $"{p.Id} {length} m side {side}: hall {w:0} x {d:0}, the ground reaches {gap:0} m past the forecourt";
+                        TestContext.Progress.WriteLine(line);
+                        if (gap > 60f) wrong.Add(line);
+                    }
+                }
+            }
+
+            Assert.That(wrong, Is.Empty, string.Join("\n", wrong));
+        }
+
         // ---------------------------------------------------------------- checks
 
         [Test]

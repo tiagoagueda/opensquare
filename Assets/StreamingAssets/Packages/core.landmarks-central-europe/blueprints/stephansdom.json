@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Stephansdom", "unique": true, "location": {"latitude": 48.2084653, "longitude": 16.3731843, "osm": "way/212496461"}},
+  "landmark": {"real_name": "Stephansdom", "unique": true, "location": {"latitude": 48.2084653, "longitude": 16.3731843, "osm": "way/212496461"}, "since": "1578", "build_price_eur": 450000000, "rebuild_price_eur": 450000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[25.8, -70.81], [75.36, -0.03], [-25.8, 70.81], [-75.36, 0.03]], "blend_m": 7.2}
   ],

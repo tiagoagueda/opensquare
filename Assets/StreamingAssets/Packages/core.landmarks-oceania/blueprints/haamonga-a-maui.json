@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Haʻamonga ʻa Maui", "unique": true, "location": {"latitude": -21.1365896, "longitude": -175.0480804, "osm": "way/687265667"}},
+  "landmark": {"real_name": "Haʻamonga ʻa Maui", "unique": true, "location": {"latitude": -21.1365896, "longitude": -175.0480804, "osm": "way/687265667"}, "since": "1200", "build_price_eur": 400000, "rebuild_price_eur": 400000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-14.07, 0.16], [3.28, -13.69], [14.07, -0.16], [-3.28, 13.69]], "blend_m": 6.0}
   ],

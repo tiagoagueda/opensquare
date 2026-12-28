@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Zizkovska televizni vez", "unique": true, "location": {"latitude": 50.0810184, "longitude": 14.4510579, "osm": "node/2060618801"}},
+  "landmark": {"real_name": "Zizkovska televizni vez", "unique": true, "location": {"latitude": 50.0810184, "longitude": 14.4510579, "osm": "node/2060618801"}, "since": "1992", "build_price_eur": 40000000, "rebuild_price_eur": 40000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-19.91, -19.91], [19.91, -19.91], [19.91, 19.91], [-19.91, 19.91]], "blend_m": 6.0}
   ],

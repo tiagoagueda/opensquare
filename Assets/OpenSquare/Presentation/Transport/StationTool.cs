@@ -621,14 +621,14 @@ namespace OpenSquare.Presentation.Transport
             options.Island = true;
             options.EndWidth = 0f;
             m_Island = IslandBuilds.CheckResize(em, m_IslandBase, from, to, m_Width, options);
+            (m_Offer, m_FarOffer) = PlatformSites.OfferIsland(em, near.Segment, far.Segment, m_Island, m_IslandBase.Near, m_IslandBase.Far);   // #1609
             m_Plan = m_Island.Near ?? StationQueries.Check(em, near.Segment, near.From, near.To, near.Side, near.Width, options);
             bool relays = m_IslandBase.Relays || m_IslandBase.Split || m_Island.Spreads;
             m_Overlaps = !relays && m_Island.Near != null && m_Island.Far != null &&
                          (PlatformBuilds.Overlapping(em, near.Segment, m_Island.Near.Side, m_Island.Near.From, m_Island.Near.To, m_IslandBase.Near) != Entity.Null ||
                           PlatformBuilds.Overlapping(em, far.Segment, m_Island.Far.Side, m_Island.Far.From, m_Island.Far.To, m_IslandBase.Far) != Entity.Null);
             bool editor = Core.GameSession.IsScenarioEditor;
-            long price = (m_Island.Near != null ? PlatformBuilds.PriceCents(em, near.Segment, m_Island.Near) : 0) +
-                         (m_Island.Far != null ? PlatformBuilds.PriceCents(em, far.Segment, m_Island.Far) : 0);
+            long price = PlatformBuilds.PriceCents(m_Island.Near, m_Offer) + PlatformBuilds.PriceCents(m_Island.Far, m_FarOffer);
             PriceCents = editor ? 0 : PlatformDrawing.ResizeCents(near.CostCents + far.CostCents, price) + m_Island.SpreadCents;
             m_UpkeepCents = 0;
         }
@@ -709,6 +709,7 @@ namespace OpenSquare.Presentation.Transport
             // #1398: what carries it (the viaduct's deck widened, a box or a mined cavern, a cutting cut back), judged and
             // priced as the commands do; a refusal turns the whole preview red with its reason.
             m_Offer = PlatformSites.Offer(em, m_Segment, m_Plan, m_Phase == Phase.Resizing ? m_Platform : Entity.Null);
+            m_FarOffer = null;
             PlatformOffers.Judge(m_Plan, m_Offer);
 
             // As the commands refuse it: never over another platform on that side.
@@ -734,20 +735,24 @@ namespace OpenSquare.Presentation.Transport
             m_Asked = asked;
             var options = new PlatformOptions { HeightMm = height, Island = true };
             m_Island = IslandBuilds.Check(em, m_Segment, m_Far, from, to, m_Side, m_Width, options);
+            (m_Offer, m_FarOffer) = PlatformSites.OfferIsland(em, m_Segment, m_Far, m_Island);   // #1609
             // With no track across, the near face is still shown where it would stand (red, with the reason).
             m_Plan = m_Island.Near ?? StationQueries.Check(em, m_Segment, from, to, m_Side, math.max(0.5f, m_Width * 0.5f), options);
             m_Overlaps = PlatformBuilds.Overlapping(em, m_Segment, m_Plan.Side, m_Plan.From, m_Plan.To) != Entity.Null ||
                          m_Island.Far != null && PlatformBuilds.Overlapping(em, m_Far, m_Island.Far.Side, m_Island.Far.From, m_Island.Far.To) != Entity.Null;
 
             bool editor = Core.GameSession.IsScenarioEditor;
-            long faces = (m_Island.Near != null ? PlatformBuilds.PriceCents(em, m_Segment, m_Island.Near) : 0) +
-                         (m_Island.Far != null ? PlatformBuilds.PriceCents(em, m_Far, m_Island.Far) : 0);
+            long faces = PlatformBuilds.PriceCents(m_Island.Near, m_Offer) + PlatformBuilds.PriceCents(m_Island.Far, m_FarOffer);
             PriceCents = editor ? 0 : faces + m_Island.SpreadCents;
-            m_UpkeepCents = editor ? 0 : StationPricing.PartUpkeepCentsPerYear(StationPartKeys.Platform, faces);
+            // #1709: with what carries each face, as a side platform's.
+            m_UpkeepCents = editor ? 0 : PlatformOffers.UpkeepCentsPerYear(m_Island.Near, m_Offer) + PlatformOffers.UpkeepCentsPerYear(m_Island.Far, m_FarOffer);
         }
 
         bool m_Overlaps;
-        PlatformOffer m_Offer;
+
+        /// <summary>What carries the platform previewed; of an island its near face, and <see cref="m_FarOffer"/> its far one (null for a side platform).</summary>
+        PlatformOffer m_Offer, m_FarOffer;
+
         string m_RemoveRefusal;
         long m_UpkeepCents;
 
@@ -769,7 +774,7 @@ namespace OpenSquare.Presentation.Transport
                 string warning = here.IsOk ? m_Plan.Worst.Reason : here.Reason;
                 // TRANSLATORS: The length and width of a platform being drawn, by the cursor (#1389). {0} is a length; {1} is a width
                 string size = Translations.T("{0} long, {1} wide", Core.Setup.DisplayUnits.Length(m_Plan.Length), Core.Setup.DisplayUnits.StripWidth(m_Island?.Width ?? m_Plan.Width));
-                if (!string.IsNullOrEmpty(m_Offer?.What)) size += "\n" + Translations.T(m_Offer.What);   // #1398: the deck, the box, the cavern, the cutting
+                foreach (string what in PlatformOffers.WhatOf(m_Offer, m_FarOffer)) size += "\n" + Translations.T(what);   // #1398, #1709: the deck, the box, the cavern, the cutting
                 if (m_Island != null && string.IsNullOrEmpty(warning)) warning = m_Island.Reason;
                 // TRANSLATORS: Under the size of an island platform being drawn, when the tracks beside it must be moved apart for it (#1397).
                 if (m_Island != null && m_Island.Spreads) size += "\n" + Translations.T("The tracks are moved apart for it.");

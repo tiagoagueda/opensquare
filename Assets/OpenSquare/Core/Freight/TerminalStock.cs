@@ -7,7 +7,7 @@ namespace OpenSquare.Core.Freight
     /// What lies at each terminal and what is on its way there (#1363), kilograms by terminal, class and good. Worked out
     /// from the freight book and the lorries, never saved; whole numbers in a fixed order.
     /// </summary>
-    public sealed class TerminalStock
+    public sealed partial class TerminalStock
     {
         struct Load
         {

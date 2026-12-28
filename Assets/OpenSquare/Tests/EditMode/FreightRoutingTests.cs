@@ -397,9 +397,12 @@ namespace OpenSquare.Tests
         public void DangerousLoadsRideOnlyWhereTheyMay()
         {
             var gate = new MapPoint(2_000, 0);
-            Assert.That(Best(FreightDirection.Export, UnClass.C3, false, 0, gate).Ok, Is.False);
-            Assert.That(Best(FreightDirection.Export, UnClass.C3, true, 0, gate).Ok, Is.True);
-            Assert.That(Best(FreightDirection.Export, UnClass.C14, true, 0, gate).Ok, Is.False, "explosives never");
+            foreach (FreightDirection way in new[] { FreightDirection.Export, FreightDirection.Import })
+            {
+                Assert.That(Best(way, UnClass.C3, false, 0, gate).Ok, Is.False, way.ToString());
+                Assert.That(Best(way, UnClass.C3, true, 0, gate).Ok, Is.True, way.ToString());
+                Assert.That(Best(way, UnClass.C14, true, 0, gate).Ok, Is.False, way + ": explosives never");
+            }
         }
     }
 }

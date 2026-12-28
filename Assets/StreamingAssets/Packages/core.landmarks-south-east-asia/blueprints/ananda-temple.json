@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Ananda Temple", "unique": true, "location": {"latitude": 21.1708382, "longitude": 94.8676956, "osm": "way/243007907"}},
+  "landmark": {"real_name": "Ananda Temple", "unique": true, "location": {"latitude": 21.1708382, "longitude": 94.8676956, "osm": "way/243007907"}, "since": "1105", "build_price_eur": 50000000, "rebuild_price_eur": 50000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-62.94, 38.72], [-38.72, -62.94], [62.94, -38.72], [38.72, 62.94]], "blend_m": 8.7}
   ],

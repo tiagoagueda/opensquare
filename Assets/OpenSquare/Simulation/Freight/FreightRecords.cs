@@ -175,7 +175,8 @@ namespace OpenSquare.Simulation.Freight
                 if (s.Kind != FreightStorageKind.Shed && FreightQueries.IsOther(em, terminal, false)) reason = FreightPartChecks.NotHere;
                 if (reason != null) return false;
                 var ground = new List<Rect2> { FreightQueries.GroundOf(new float2(s.CentreX, s.CentreZ), new float2(s.SizeX, s.SizeZ), s.Yaw) };
-                reason = FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, FreightQueries.HeightOf(s.Kind), false, terminal: Among(s.Flags, terminal));
+                reason = FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, FreightQueries.HeightOf(s.Kind), false, terminal: Among(s.Flags, terminal))
+                    ?? FreightQueries.BackRefusal(em, FreightQueries.SiteLike(em, ToStore(s, terminal)), ground, s.Flags);
                 if (reason != null) return false;
                 terminal = Again(em, terminal, t, yard);
                 FreightEditor.Again(em, ToStore(s, terminal), s.Id, "Freight store");
@@ -210,7 +211,8 @@ namespace OpenSquare.Simulation.Freight
             if (p.Host == LoadingHost.Ground)
             {
                 ground.Add(FreightQueries.GroundOf(new float2(p.CentreX, p.CentreZ), new float2(p.SizeX, p.SizeZ), p.Yaw));
-                return FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, height, false, terminal: Among(p.Flags, terminal));
+                return FreightQueries.SiteRefusal(em, ground, null, Entity.Null, Entity.Null, height, false, terminal: Among(p.Flags, terminal))
+                    ?? FreightQueries.BackRefusal(em, FreightQueries.SiteLike(em, ToPlace(p, terminal, Entity.Null, Entity.Null)), ground, p.Flags);
             }
 
             if (p.Host == LoadingHost.Platform)
@@ -230,7 +232,8 @@ namespace OpenSquare.Simulation.Freight
             if (FreightQueries.Overlapping(em, segment, p.Side, p.From, p.To, Entity.Null) != Entity.Null) return FreightQueries.PlaceThere;
             if (FreightQueries.PlatformOn(em, segment, p.Side, p.From, p.To)) return FreightQueries.PlatformThere;
             FreightQueries.Strip(track, p.From, p.To, p.Side, p.Width, ground);
-            return FreightQueries.SiteRefusal(em, ground, FreightQueries.NodesOf(em, segment), segment, Entity.Null, height, p.Kind == LoadingPlaceKind.ContainerGantry, terminal: Among(p.Flags, terminal), lot: lot);
+            return FreightQueries.SiteRefusal(em, ground, FreightQueries.NodesOf(em, segment), segment, Entity.Null, height, p.Kind == LoadingPlaceKind.ContainerGantry, terminal: Among(p.Flags, terminal), lot: lot)
+                ?? FreightQueries.BackRefusal(em, FreightQueries.SiteLike(em, ToPlace(p, terminal, segment, Entity.Null)), ground, p.Flags);
         }
 
         /// <summary>The terminal a part goes back to: itself, or built again with the yard it was made from when they went with their last part.</summary>

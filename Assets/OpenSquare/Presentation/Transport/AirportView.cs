@@ -20,10 +20,12 @@ namespace OpenSquare.Presentation.Transport
     /// fenced site until its opening day: first earthworks (a strip of bare
     /// ground along the runway, earth movers and site cabins), then the paved
     /// runway, taxiways and stands with a mobile crane, cabins and materials
-    /// where each building will stand. The world matrices are rebuilt only
+    /// where each building will stand. The taxiways are drawn as one pavement
+    /// (AirportView.Paving.cs), the car parks from their own bays and decks
+    /// (AirportView.CarParks.cs, issue #1703). The world matrices are rebuilt only
     /// when the airports or a site's stage change. Reads the simulation only.
     /// </summary>
-    public sealed class AirportView : MonoBehaviour
+    public sealed partial class AirportView : MonoBehaviour
     {
         /// <summary>How far outside the layout the site fence runs, the fence's height and its panels' length, metres.</summary>
         const float FenceMargin = 40f, FenceHeight = 2f, FencePanel = 3.5f;
@@ -74,6 +76,8 @@ namespace OpenSquare.Presentation.Transport
             Render(m_Pavement, PavementColor);
             Render(m_Plant, PlantColor);
             Render(m_Paint, PaintColor);
+            DrawPaving();
+            DrawCarParks();
         }
 
         static AirportSiteStage StageOf(Airport a, long day) => AirportWorks.StageOn(day, a.OpensDay,
@@ -117,9 +121,14 @@ namespace OpenSquare.Presentation.Transport
             m_Pavement.Clear();
             m_Plant.Clear();
             m_Paint.Clear();
+            m_EdgeLights.Clear();
+            ClearCarParks();
+            foreach (Paved p in m_Paved.Values) p.Used = false;
             int speed = OpenSquare.Core.Setup.ConstructionSpeeds.Permille(OpenSquare.Core.Setup.GameSetup.Current.ConstructionSpeed);
+            var sites = new HashSet<int>();
             foreach (Airport a in book.All)
             {
+                sites.Clear();
                 // An airport of parts is drawn whole, each part at its own stage (#1415).
                 AirportLayout layout = a.WholeLayout;
                 if (layout == null) continue;
@@ -127,11 +136,14 @@ namespace OpenSquare.Presentation.Transport
                 int site = 0;
                 foreach (AirportPiece p in layout.Pieces)
                 {
+                    if (p.Kind == AirportPieceKind.Taxiway) continue;   // Pave
                     AirportPart part = a.Plan != null && p.PartId != 0 ? a.Plan.Find(p.PartId) : null;
                     AirportSiteStage at = part != null ? AirportWorks.StageOf(part, book.Day, speed) : stage;
                     float y = p.OnRunway ? layout.RunwayHeightAt(p) : MapSession.HasMap ? MapSession.GroundHeight(p.X, p.Z) : a.Runway.Elevation;
                     if (AirportWorks.IsSiteOf(at, p.Kind))
                     {
+                        // A cargo part is many pieces (#1421): one site for all of them.
+                        if (part != null && AirportCargo.Is(part.Kind) && !sites.Add(part.Id)) continue;
                         AddBuildingSite(new Vector3(p.X, y, p.Z), p.YawDeg, site++);
                         continue;
                     }
@@ -139,11 +151,18 @@ namespace OpenSquare.Presentation.Transport
                     if (!AirportWorks.Shows(at, p.Kind) || (at == AirportSiteStage.Open && TerminalView.Hides(a, part))) continue;
                     Quaternion turn = Quaternion.Euler(0f, p.YawDeg, 0f);
                     uint key = Key(p.AssetId);
+                    if (key == 0 && p.Kind == AirportPieceKind.CarPark && part != null)
+                    {
+                        AddCarPark(a, part, y);
+                        continue;
+                    }
+
                     if (key == 0)
                     {
                         (float sx, float sz, float sh) = AirportPartCatalog.SlabOf(p, part);
                         if (sh <= 0f) continue;
-                        List<Matrix4x4> into = p.Kind == AirportPieceKind.FuelFarm || p.Kind == AirportPieceKind.BowserBay ? m_Plant : m_Pavement;
+                        List<Matrix4x4> into = p.Kind == AirportPieceKind.FuelFarm || p.Kind == AirportPieceKind.BowserBay ||
+                            p.Kind == AirportPieceKind.CargoBuilding || p.Kind == AirportPieceKind.TruckDock || p.Kind == AirportPieceKind.HighBay ? m_Plant : m_Pavement;
                         into.Add(Matrix4x4.TRS(new Vector3(p.X, y + sh * 0.5f, p.Z), turn, new Vector3(sx, sh, sz)));
                         continue;
                     }
@@ -151,11 +170,14 @@ namespace OpenSquare.Presentation.Transport
                     m_Models.Add(key, Matrix4x4.TRS(new Vector3(p.X, y, p.Z), turn, new Vector3(p.ScaleX, 1f, p.ScaleZ)));
                 }
 
+                Pave(a, layout, stage, book.Day, speed);
                 AddDesignators(a, layout, stage, book.Day, speed);
                 if (stage == AirportSiteStage.Open) continue;
                 if (stage == AirportSiteStage.Earthworks) AddEarthworks(a);
                 AddFence(a, layout);
             }
+
+            ForgetUnpaved();
         }
 
         /// <summary>Each runway end's number and letter painted on the runway (issue #1447, <see cref="RunwayMarks"/>), once the runway is paved.</summary>
@@ -267,10 +289,12 @@ namespace OpenSquare.Presentation.Transport
             }
         }
 
-        void Render(List<Matrix4x4> matrices, Color color)
+        void Render(List<Matrix4x4> matrices, Color color) => Render(matrices, CityMaterials.Lit(color));
+
+        void Render(List<Matrix4x4> matrices, Material material)
         {
             if (matrices.Count == 0 || m_Cube == null) return;
-            var parameters = new RenderParams(CityMaterials.Lit(color)) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, receiveShadows = true };
+            var parameters = new RenderParams(material) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, receiveShadows = true };
             for (int start = 0; start < matrices.Count; start += m_Buffer.Length)
             {
                 int count = Mathf.Min(m_Buffer.Length, matrices.Count - start);

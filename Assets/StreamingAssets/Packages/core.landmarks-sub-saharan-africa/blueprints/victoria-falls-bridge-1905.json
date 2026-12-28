@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "Victoria Falls Bridge (1905)",
+  "author": "OpenSquare",
+  "description": "The bridge as opened in 1905, for the railway only: two tracks on a narrow deck of timber.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Victoria Falls Bridge (1905)", "unique": true, "location": {"latitude": -17.9282883, "longitude": 25.857152, "osm": "way/1425593384"}, "since": "1905-09", "build_price_eur": 30000000, "rebuild_price_eur": 30000000},
+  "units": [
+    {"id": "main", "asset": "core.landmarks-sub-saharan-africa/victoria-falls-bridge-1905", "at": {"latitude": -17.9282883, "longitude": 25.857152, "heading_deg": 324.46}}
+  ]
+}

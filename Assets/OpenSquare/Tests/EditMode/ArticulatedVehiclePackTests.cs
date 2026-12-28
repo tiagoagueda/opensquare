@@ -33,6 +33,13 @@ namespace OpenSquare.Tests.EditMode
             ("core.vehicles-trams/tram-train", 3, 4), ("core.vehicles-trams/ca-toronto-streetcar", 5, 3),
             ("core.vehicles-guided-trams/translohr-ste3", 7, 4), ("core.vehicles-guided-trams/translohr-ste4", 9, 5),
             ("core.vehicles-guided-trams/translohr-ste5", 11, 6), ("core.vehicles-guided-trams/translohr-ste6", 13, 7),
+            // Articulated wagons: two bodies on three bogies, the middle one shared (#1341).
+            ("core.freight-parts/trailer-wagon", 2, 3), ("core.freight-parts/trailer-wagon-1520", 2, 3),
+            ("core.freight-parts/trailer-wagon-1668", 2, 3), ("core.freight-parts/trailer-wagon-1676", 2, 3),
+            ("core.vehicles-austria/at-car-carrier", 2, 3), ("core.vehicles-france/fr-car-carrier", 2, 3),
+            ("core.vehicles-germany/de-car-carrier", 2, 3), ("core.vehicles-portugal/pt-car-carrier", 2, 3),
+            ("core.vehicles-spain/es-car-carrier", 2, 3), ("core.vehicles-channel-tunnel/ct-car-carrier", 2, 3),
+            ("core.vehicles-channel-tunnel/ct-megafret", 2, 3),
         };
 
         static string PackagesFolder()
@@ -91,10 +98,46 @@ namespace OpenSquare.Tests.EditMode
             foreach ((string id, int _, int carriers) in Articulated)
             {
                 AssetDefinition a = Asset(id);
-                if (a.Mode != VehicleMode.Rail || id == "core.europe-vehicles/tram") continue;
-                int each = a.Spec.RunningGear == RunningGear.CentralRail ? 1 : 2;
+                if (a.Mode != VehicleMode.Rail) continue;
+                int each = a.Spec.RunningGear == RunningGear.CentralRail || id == "core.europe-vehicles/tram" ? 1 : 2;
                 Assert.That(a.Spec.Axles, Is.EqualTo(carriers * each), id);
             }
+        }
+
+        /// <summary>The doors a side that are drawn are those the file counts, which the time at a stop follows (#1341).</summary>
+        [TestCase("core.europe-vehicles/tram", 2)]
+        [TestCase("core.vehicles-france/fr-articulated-bus", 1)]
+        public void TheDrawnDoorsAreTheCountedOnes(string id, int sides)
+        {
+            int drawn = Model(id).NodeNames.Count(n => n.StartsWith("door-z", StringComparison.Ordinal));
+            Assert.That(drawn, Is.EqualTo(Asset(id).Spec.Doors * sides), id);
+        }
+
+        /// <summary>A bendy trolleybus's poles stand on its rear body and turn with it, instead of sweeping over it from the front one (#1341).</summary>
+        [TestCase("core.europe-vehicles/articulated-trolleybus")]
+        [TestCase("core.europe-vehicles/articulated-trolleybus-lh")]
+        public void TheTrolleyPolesTurnWithTheRearBody(string id)
+        {
+            GltfInfo model = Model(id);
+            Assert.That(model.Sections[2].MaxY, Is.GreaterThan(3.8), $"{id}: the poles");
+            Assert.That(model.Sections[1].MaxY, Is.LessThan(3.5), $"{id}: only the equipment on the front body's roof");
+        }
+
+        /// <summary>A description that gives the vehicle's length gives the model's, to the metre (#1341), as the two trams' of #1712.</summary>
+        [Test]
+        public void TheTextsGiveTheModelsLengths()
+        {
+            var wrong = new List<string>();
+            foreach (string id in Articulated.Select(v => v.id).Concat(new[] { "core.region-africa/af-low-floor-tram", "core.region-south-east-asia/sea-tram" }))
+            {
+                AssetDefinition a = Asset(id);
+                System.Text.RegularExpressions.Match said = System.Text.RegularExpressions.Regex.Match(a.Description, @"^An? (\d+(?:\.\d+)?) m ");
+                if (!said.Success) continue;
+                double metres = double.Parse(said.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                if (Math.Abs(metres - a.DepthMetres) >= 1.0) wrong.Add($"{id}: {metres} m in the text, {a.DepthMetres} m drawn");
+            }
+
+            Assert.That(wrong, Is.Empty, string.Join("\n", wrong));
         }
 
         [Test]

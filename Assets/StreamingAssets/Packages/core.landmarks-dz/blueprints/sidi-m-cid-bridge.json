@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Sidi M'Cid Bridge", "unique": true, "location": {"latitude": 36.3725277, "longitude": 6.6144317, "osm": "way/368499974"}},
+  "landmark": {"real_name": "Sidi M'Cid Bridge", "unique": true, "location": {"latitude": 36.3725277, "longitude": 6.6144317, "osm": "way/368499974"}, "since": "1912-04", "build_price_eur": 40000000, "rebuild_price_eur": 40000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-dz/sidi-m-cid-bridge", "at": {"latitude": 36.3725277, "longitude": 6.6144317, "heading_deg": 46.13}}
   ]

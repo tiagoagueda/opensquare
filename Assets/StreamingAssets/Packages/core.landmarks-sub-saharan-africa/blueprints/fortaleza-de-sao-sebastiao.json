@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Fort Sao Sebastiao", "unique": true, "location": {"latitude": -15.0290624, "longitude": 40.7434659, "osm": "way/206235094"}},
+  "landmark": {"real_name": "Fort Sao Sebastiao", "unique": true, "location": {"latitude": -15.0290624, "longitude": 40.7434659, "osm": "way/206235094"}, "since": "1620", "build_price_eur": 80000000, "rebuild_price_eur": 80000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[45.14, -186.8], [180.11, 67.03], [-45.14, 186.8], [-180.11, -67.03]], "blend_m": 20.0}
   ],

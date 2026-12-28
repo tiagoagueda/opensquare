@@ -184,8 +184,13 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     the manifest declares. "Check" on an item loads the package against
     this build: its manifest (game range, plugin API, dependencies against
     what is installed), every file the manifest lists being there, road
-    presets parsing, every `assets/<id>/asset.toml` parsing with its model
-    present, and Lua plugins calling only `game.*` functions this game has
+    and rail presets the game would take (built as `RoadPresetLoader` builds
+    them, #1681: one it would leave out fails the package, with the loader's
+    sentence), every `assets/<id>/asset.toml` parsing with its model
+    present, the road presets that decks (#1681) and blueprints (#1711) name
+    being the package's own, the game's or a dependency's (a warning in the
+    log, not a failure; a blueprint's road that brings its own cross-section
+    needs none), and Lua plugins calling only `game.*` functions this game has
     (`ModVerification.LuaGameFunctions`, kept in step with
     `Scripting/LuaSandbox.cs`; comments and strings are ignored). The
     result is kept in `<content folder>/verification.toml`
@@ -1212,7 +1217,8 @@ assets, one landmark.
 "datum": "sea",
 "real_map": {"off_map": "clip"},
 "landmark": {"real_name": "Ponte Vasco da Gama", "unique": true,
-             "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0}},
+             "location": {"latitude": 38.7858457, "longitude": -9.0880926, "elevation_m": 0},
+             "since": "1998-03", "build_price_eur": 1540000000, "rebuild_price_eur": 1540000000},
 "units": [
   {"id": "main", "asset": "core.landmarks-portugal/ponte-vasco-da-gama-ponte-principal",
    "at": {"latitude": 38.7858457, "longitude": -9.0880926, "heading_deg": 98.33}},
@@ -1235,7 +1241,25 @@ assets, one landmark.
   what its landmark lists under `stands_in_for` (assets or other
   blueprints, by key): the map does not place those a second time. It does
   so whether or not it fits the map. Two blueprints for the same thing: the
-  first in the catalogue's order is placed.
+  first in the catalogue's order is placed, but one that names the other
+  under `stands_in_for` has its place whatever the order. The pieces of a
+  blueprint that gives way are not placed by themselves.
+- **Your own version of a shipped landmark** (#1677). A package of yours,
+  from your own git repository, replaces a shipped landmark by naming its
+  key in `landmark.stands_in_for`
+  (`"core.landmarks-portugal/blueprints/ponte-vasco-da-gama"`). Its units
+  may be your own assets or the shipped pieces. It takes the shipped one's
+  place only while its own dates say it stands: with `"since": "2030"` the
+  shipped bridge is the one placed and offered until 2030, and yours from
+  2030. A new game dated 2030 or later has yours, free. In a game that
+  reaches 2030 with the shipped bridge standing, the bridge's tile shows
+  yours and it is proposed as an upgrade: its owner builds it (the state
+  is asked for a bridge on its motorway or railway), and the standing
+  bridge is replaced in place. The upgrade costs `upgrade_price_eur`, the
+  price of turning the standing one into yours; without that key it costs
+  the whole `build_price_eur`. Make the decks of your version end where
+  the shipped one's end, so the roads and railways built up to it join
+  yours. Without `since` yours replaces the shipped one in every year.
 - `real_map.off_map`: `refuse` (the default) places the blueprint only when
   every unit is on the map. `clip` leaves out the units that are off it. A
   unit is on the map when its centre is, or when one of its decks runs onto
@@ -1259,6 +1283,31 @@ assets, one landmark.
 - A check for package authors: the deck ends of neighbouring units must
   meet within 10 cm (`Blueprint.DeckEndProblems`; the shipped packages are
   tested for it).
+- **What every such landmark holds** (#1665), in its `landmark` block:
+  `since`, the date it was built (`"1998"` or `"1998-03"`);
+  `build_price_eur`, what building it costs; `rebuild_price_eur`, what
+  rebuilding the whole after damage costs (sums of euros, 0 and up; the
+  shipped landmarks give them in euros of 2025, #1669). One
+  that no longer stands also has `until`, the date it was destroyed. A
+  file without the first three is said to lack them, and a landmark
+  without a build price cannot be proposed.
+- **Never by hand** (#1665). A real landmark is built only at its real
+  place. A new game places those built by its date, free. In play the
+  props dock has one tile for the landmark, among the landmarks, with its
+  own picture (or that of the unit nearest its place) and its name; the
+  assets that are its units have none, and it has none in the blueprints
+  row. The tile is there from the date in `since`, on a map that holds
+  the place. Picking it shows the whole where it stands in reality. A
+  click on the map opens its card: its picture, its build price and a
+  build button, which alone proposes it. The owner of what it carries
+  pays: the city for its own and for a landmark that carries nothing
+  (budget line `construction:landmarks`; short of money, a loan is
+  offered), the state for one on its roads or railways. A mayor asks
+  the state for such a landmark from the same card, offering a share of
+  the price; the state weighs it as a national project, outside the
+  town's yearly money. It is not turned, moved or undone. A landmark with a unit
+  missing from the loaded packages has no tile, and its other units'
+  assets keep theirs.
 
 **Ground** (format 3, issue #1656). A blueprint may level or shape the
 ground it stands on. The ground is made first, then the units stand on it.
@@ -1295,20 +1344,26 @@ ground it stands on. The ground is made first, then the units stand on it.
   Shaped ground with `"datum": "sea"` and `"absolute": true` is the real
   hill: the game takes it for solid rock, which no landslide brings down.
   `"reclaim": true` lets a patch fill water.
-- The ground a new game makes at a landmark's real place is free. Put down
-  later it is priced as terraforming. Removing the landmark leaves it.
+- The ground a new game makes at a landmark's real place is free, and so
+  is that of a landmark the player proposes: its build price covers it.
+  Put down by hand (the scenario editor apart) or from the console it is
+  priced as terraforming. Removing the landmark leaves it.
 - A blueprint with a `landmark` block and one unit is that asset with its
-  ground: the player puts it down and moves it as any asset, and the ground
-  is levelled there. With a `shape` it stands only at its real place, and
-  goes there wherever the player points.
+  ground. With a `location` it is a real landmark and stands only at its
+  real place (see "Never by hand" above); placing its asset proposes it
+  there wherever the player points, and it is not moved. In the scenario
+  editor and in god mode it is put down and moved by hand as any asset,
+  and a `level` pad is made where it goes; shaped ground is made only at
+  the real place.
 - `"offered": false` keeps a blueprint out of the menu: the asset's own tile
   puts it down.
 - Ground comes only in a file a package ships, not in pasted text.
 - A check for package authors: no unit may stand partly on the flat of a
   pad and partly off it (`Blueprint.GroundProblems`).
-- Not built yet: putting a located blueprint down by hand, its keeper and
-  who may change it, undo of the whole, and the other sections of
-  [the format](design/BLUEPRINTS.md).
+- Not built yet: its keeper and who may change it, the state's support
+  and a private partner as ways to fund it, building time, stages (a
+  model and a date for each), its removal by vote, and the other sections
+  of [the format](design/BLUEPRINTS.md).
 
 At most 64 platforms, 512 parts, 16 stations and 16 links a part. A
 preset put down costs the sum of its parts (platforms, structure, parts
@@ -1611,6 +1666,7 @@ packages = ["core.europe-signs", "core.vehicles-united-states"]   # packages the
 region = "north-america"         # optional (#962): the world region the kit is of; left out, the region of its countries
 picture = "core.kit-us/strip-mall"   # optional (an example id): an asset whose picture stands for the region on the new-game page
 traffic = "right"                # optional: "left" or "right", the side a new game on the kit's country drives on
+# traffic_exceptions = ["VU"]    # optional (#1503): those of the kit's countries that drive on the other side
 calendar = "core.festive/north-america"   # optional (#761, #785): its festive lights and city events, "Region calendars" below
 
 [signs]                          # speed limit signs of its own (SpeedSignStyle); or, above the first table,
@@ -1640,7 +1696,7 @@ bay_lines = true                 # lines between parking bays; taxi_text, police
 box_colour = "yellow"            # "white" or "yellow": box junctions and stretches kept clear; hatch_colour the same
 words = "STOP, SLOW, LOOK RIGHT" # what the text tool offers: Latin capitals, digits and - / ! + .
 
-[currency]                       # money shown (Currency); display only, as the ruleset's currency table is
+[currency]                       # money shown when the ruleset names no currency; display only, as the ruleset's table is
 code = "USD"
 symbol = "$"
 format = "{symbol}{amount}"
@@ -1694,10 +1750,18 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
   `pedestrian_barrier` (#730). The model must be in a loaded package; otherwise the game's own is placed. The
   model's frame is the game's own model's: the same origin, facing and size class. An unknown slot
   leaves the kit out.
+- **`[currency]`.** A game shows its ruleset's currency; when the ruleset names none, as the default one,
+  it shows that of the kit in force (#1629); when neither names one, bare numbers. It is not saved: a
+  game saved before its kit had a currency shows it once loaded. Only how money is written changes, never an
+  amount. The keys are the ruleset's ([RULESETS.md](RULESETS.md#currency)).
 - **`traffic`.** A new game on the kit's country drives on that side when the player left the
-  sides at their defaults. A save keeps its own sides.
+  sides at their defaults. A save keeps its own sides. A kit for several countries lists those that
+  drive on the other side in `traffic_exceptions` (#1503): the Pacific kit keeps left, and Vanuatu,
+  Palau, Micronesia and the Marshall Islands keep right. A country in no kit keeps right, so every one that
+  drives on the left is in one (#1713): `europe-left` in `core.europe-signs` says it for Ireland, Malta and
+  Cyprus and says nothing else, and the `africa` kit for those of its countries with no kit of their own.
 - **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
-  names no countries.
+  names no countries, or those that have no kit of their own and need something said (`africa`, `latin-america`).
 - **Not in a kit yet:** rail gauges. Which assets show is the asset's
   own `regions` and `countries` (ASSETS.md, "Worldwide content"), not the kit's `packages`.
 

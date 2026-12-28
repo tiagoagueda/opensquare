@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using Unity.Mathematics;
@@ -67,6 +68,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Why the carrier cannot be built (English, marked for translation), or null.</summary>
         public string Refusal;
+
+        /// <summary>How near dangerous goods it stands (#1728).</summary>
+        public Judgement Danger = Judgement.Ok;
 
         public bool Allowed => Refusal == null;
 
@@ -198,10 +202,12 @@ namespace OpenSquare.Core.Transit
             return costs.Part(StationPartKeys.Platform).UpkeepCentsPerYear(Math.Max(0L, own), factors) + (offer?.StructureUpkeepCentsPerYear ?? 0);
         }
 
-        /// <summary>Adds the offer's refusal to the plan's judgements over the whole platform (<see cref="PlatformCheck.Structure"/>), so the plan is refused with it.</summary>
+        /// <summary>Adds the offer's refusal to the plan's judgements over the whole platform (<see cref="PlatformCheck.Structure"/>), so the plan is refused with it, and what it says of dangerous goods.</summary>
         public static void Judge(PlatformPlan plan, PlatformOffer offer)
         {
-            if (plan == null || offer == null || offer.Allowed) return;
+            if (plan == null || offer == null) return;
+            if (!offer.Danger.IsOk) plan.Judgements.Add(new PlatformJudgement(PlatformCheck.Danger, offer.Danger, plan.From, plan.To));
+            if (offer.Allowed) return;
             plan.Judgements.Add(new PlatformJudgement(PlatformCheck.Structure, new Judgement(LimitVerdict.Refuse, offer.Refusal, 0f, 0f), plan.From, plan.To));
         }
 
@@ -254,6 +260,14 @@ namespace OpenSquare.Core.Transit
             PlatformCarrier.Cavern => BringsCavern,
             _ => string.Empty,
         };
+
+        /// <summary>What carries an island's two faces, for its card (#1709): each carrier once, none on the ground. A side platform's offer has no <paramref name="far"/>.</summary>
+        public static IEnumerable<string> WhatOf(PlatformOffer near, PlatformOffer far)
+        {
+            string first = near?.What ?? string.Empty, second = far?.What ?? string.Empty;
+            if (first.Length > 0) yield return first;
+            if (second.Length > 0 && second != first) yield return second;
+        }
 
         // ---- texts (English, marked for translation; shown with Translations.T) -------------------------------
 

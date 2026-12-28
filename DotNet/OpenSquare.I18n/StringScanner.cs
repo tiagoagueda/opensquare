@@ -73,7 +73,9 @@ namespace OpenSquare.I18n
         };
 
         readonly string m_Root;
-        readonly List<(string method, int index, string name, string context)> m_LocalisedParameters = new List<(string, int, string, string)>();
+        // Every method, constructor and local function by name, with its [Localised] parameters: many share a name ("Add"), so a call must find its own.
+        readonly Dictionary<string, List<Callee>> m_Callees = new Dictionary<string, List<Callee>>(StringComparer.Ordinal);
+        readonly Dictionary<string, HashSet<string>> m_Bases = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         readonly Dictionary<(string type, string member), string> m_LocalisedMembers = new Dictionary<(string, string), string>();
         // Every string constant's value by name, filled in pass 1: looking one up must not read the whole game again (issue #1302).
         readonly Dictionary<string, string> m_Constants = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -119,6 +121,8 @@ namespace OpenSquare.I18n
             Findings.Clear();
             Unclear.Clear();
             m_Constants.Clear();
+            m_Callees.Clear();
+            m_Bases.Clear();
             foreach ((string _, SyntaxTree tree, string[] _) in m_Files)
             {
                 CollectLocalisedMembers(tree.GetRoot());
@@ -145,6 +149,75 @@ namespace OpenSquare.I18n
 
         const string ConstantPrefix = "\u0001const:";
 
+        /// <summary>A method, constructor or local function of the game.</summary>
+        sealed class Callee
+        {
+            public SyntaxNode Node;
+            public string Type;
+            public readonly List<(int index, string name, string context)> Localised = new List<(int, string, string)>();
+        }
+
+        /// <summary>
+        /// What a call can reach, as far as the syntax tells. Without a receiver (or with <c>this</c>): the
+        /// local function in scope, else the methods of the innermost enclosing type that has the name, its
+        /// own or its bases'. With a type as receiver: that type's methods. Any other receiver's type is not
+        /// known, nor is a method from elsewhere: every method of the name.
+        /// </summary>
+        IEnumerable<Callee> CalleesOf(InvocationExpressionSyntax call, string name)
+        {
+            if (name == null || !m_Callees.TryGetValue(name, out List<Callee> all))
+            {
+                return Enumerable.Empty<Callee>();
+            }
+
+            if (call.Expression is MemberAccessExpressionSyntax member && !(member.Expression is ThisExpressionSyntax))
+            {
+                string receiver = member.Expression switch
+                {
+                    IdentifierNameSyntax i => i.Identifier.ValueText,
+                    MemberAccessExpressionSyntax m => m.Name.Identifier.ValueText,
+                    GenericNameSyntax g => g.Identifier.ValueText,
+                    _ => null,
+                };
+                List<Callee> its = receiver == null ? null : MethodsOf(receiver, all);
+                return its != null && its.Count > 0 ? its : all;
+            }
+
+            foreach (SyntaxNode scope in call.Ancestors())
+            {
+                List<Callee> found = scope switch
+                {
+                    BlockSyntax block => all.Where(c => c.Node is LocalFunctionStatementSyntax && c.Node.Parent == block).ToList(),
+                    TypeDeclarationSyntax type => MethodsOf(type.Identifier.ValueText, all),
+                    _ => null,
+                };
+                if (found != null && found.Count > 0)
+                {
+                    return found;
+                }
+            }
+
+            return all;
+        }
+
+        /// <summary>The methods among <paramref name="named"/> a type declares or inherits from the game's own types.</summary>
+        List<Callee> MethodsOf(string type, List<Callee> named)
+        {
+            var types = new HashSet<string>(StringComparer.Ordinal);
+            var open = new Stack<string>();
+            open.Push(type);
+            while (open.Count > 0)
+            {
+                string t = open.Pop();
+                if (types.Add(t) && m_Bases.TryGetValue(t, out HashSet<string> bases))
+                {
+                    foreach (string b in bases) open.Push(b);
+                }
+            }
+
+            return named.Where(c => !(c.Node is LocalFunctionStatementSyntax) && types.Contains(c.Type)).ToList();
+        }
+
         /// <summary>The value of a string constant declared anywhere in the scanned code, by its (last) name.</summary>
         internal string ConstantValue(string name)
         {
@@ -160,10 +233,13 @@ namespace OpenSquare.I18n
         void ResolveContexts()
         {
             string Resolve(string c) => c != null && c.StartsWith(ConstantPrefix, StringComparison.Ordinal) ? ConstantValue(c.Substring(ConstantPrefix.Length)) : c;
-            for (int i = 0; i < m_LocalisedParameters.Count; i++)
+            foreach (Callee callee in m_Callees.Values.SelectMany(c => c))
             {
-                var p = m_LocalisedParameters[i];
-                m_LocalisedParameters[i] = (p.method, p.index, p.name, Resolve(p.context));
+                for (int i = 0; i < callee.Localised.Count; i++)
+                {
+                    (int index, string name, string context) = callee.Localised[i];
+                    callee.Localised[i] = (index, name, Resolve(context));
+                }
             }
 
             foreach (var key in m_LocalisedMembers.Keys.ToList())
@@ -214,10 +290,23 @@ namespace OpenSquare.I18n
                 switch (node)
                 {
                     case BaseMethodDeclarationSyntax m when m.ParameterList != null:
-                        CollectParameters(MethodName(m), m.ParameterList);
+                        CollectParameters(m, MethodName(m), m.ParameterList);
                         break;
                     case LocalFunctionStatementSyntax f:
-                        CollectParameters(f.Identifier.ValueText, f.ParameterList);
+                        CollectParameters(f, f.Identifier.ValueText, f.ParameterList);
+                        break;
+                    case TypeDeclarationSyntax t when t.BaseList != null:
+                        if (!m_Bases.TryGetValue(t.Identifier.ValueText, out HashSet<string> bases))
+                        {
+                            m_Bases[t.Identifier.ValueText] = bases = new HashSet<string>(StringComparer.Ordinal);
+                        }
+
+                        foreach (BaseTypeSyntax b in t.BaseList.Types)
+                        {
+                            SimpleNameSyntax name = b.Type is QualifiedNameSyntax q ? q.Right : b.Type as SimpleNameSyntax;
+                            if (name != null) bases.Add(name.Identifier.ValueText);
+                        }
+
                         break;
                     case VariableDeclaratorSyntax v when v.Initializer?.Value is LiteralExpressionSyntax lit &&
                                                          lit.IsKind(SyntaxKind.StringLiteralExpression) && v.Parent?.Parent is FieldDeclarationSyntax f &&
@@ -248,14 +337,21 @@ namespace OpenSquare.I18n
 
         static string TypeName(SyntaxNode member) => member.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText ?? string.Empty;
 
-        void CollectParameters(string method, ParameterListSyntax parameters)
+        void CollectParameters(SyntaxNode node, string method, ParameterListSyntax parameters)
         {
+            var callee = new Callee { Node = node, Type = TypeName(node) };
+            if (!m_Callees.TryGetValue(method, out List<Callee> named))
+            {
+                m_Callees[method] = named = new List<Callee>();
+            }
+
+            named.Add(callee);
             for (int i = 0; i < parameters.Parameters.Count; i++)
             {
                 ParameterSyntax p = parameters.Parameters[i];
                 if (HasLocalised(p.AttributeLists, out string context))
                 {
-                    m_LocalisedParameters.Add((method, i, p.Identifier.ValueText, context));
+                    callee.Localised.Add((i, p.Identifier.ValueText, context));
                 }
             }
         }
@@ -402,17 +498,7 @@ namespace OpenSquare.I18n
                 else
                 {
                     string called = CalledName(inv.Expression);
-                    foreach ((string method, int index, string pname, string context) in m_Scanner.m_LocalisedParameters)
-                    {
-                        if (method == called)
-                        {
-                            ExpressionSyntax arg = Argument(inv.ArgumentList, index, pname);
-                            if (arg != null)
-                            {
-                                HandleLocalisedValue(arg, context);
-                            }
-                        }
-                    }
+                    HandleLocalisedArguments(inv.ArgumentList, m_Scanner.CalleesOf(inv, called));
 
                     foreach ((string method, int index, string pname) in s_ShownArguments)
                     {
@@ -428,6 +514,18 @@ namespace OpenSquare.I18n
                 }
 
                 base.VisitInvocationExpression(inv);
+            }
+
+            void HandleLocalisedArguments(ArgumentListSyntax args, IEnumerable<Callee> callees)
+            {
+                foreach ((int index, string name, string context) in callees.SelectMany(c => c.Localised))
+                {
+                    ExpressionSyntax arg = Argument(args, index, name);
+                    if (arg != null)
+                    {
+                        HandleLocalisedValue(arg, context);
+                    }
+                }
             }
 
             void HandleTranslationCall(InvocationExpressionSyntax inv, string name)
@@ -546,16 +644,9 @@ namespace OpenSquare.I18n
                     CheckShown(node.ArgumentList.Arguments[0].Expression, $"new {type}(...) shows its first argument as given");
                 }
 
-                foreach ((string method, int index, string pname, string context) in m_Scanner.m_LocalisedParameters)
+                if (m_Scanner.m_Callees.TryGetValue(type, out List<Callee> constructors))
                 {
-                    if (method == type)
-                    {
-                        ExpressionSyntax arg = Argument(node.ArgumentList, index, pname);
-                        if (arg != null)
-                        {
-                            HandleLocalisedValue(arg, context);
-                        }
-                    }
+                    HandleLocalisedArguments(node.ArgumentList, constructors);
                 }
 
                 base.VisitObjectCreationExpression(node);

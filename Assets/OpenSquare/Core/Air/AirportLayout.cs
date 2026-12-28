@@ -44,6 +44,18 @@ namespace OpenSquare.Core.Air
         SupportBuilding,
         /// <summary>A fuel tank in its bund beyond the three of a fuel farm's model (issue #1420).</summary>
         FuelTank,
+
+        /// <summary>Air cargo (issue #1421): a shed, sort hub or mail centre, or one of its models side by side.</summary>
+        CargoBuilding,
+
+        /// <summary>One truck dock's door against a cargo building's back.</summary>
+        TruckDock,
+
+        /// <summary>The paved yard the lorries wait in.</summary>
+        LorryYard,
+
+        /// <summary>A bay of a high-bay store's racks.</summary>
+        HighBay,
     }
 
     /// <summary>

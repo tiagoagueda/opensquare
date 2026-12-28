@@ -52,7 +52,7 @@ namespace OpenSquare.UI
                 "vertical" => drawing,
                 "bridge" => drawing && vertical.Elevates(),
                 "height" => drawing && vertical != RoadVerticalMode.FollowTerrain,
-                "dig" or "bores" or "tunnel-services" => drawing && vertical.Tunnels(),
+                "dig" or "bores" or "tunnel-services" or "tunnel-form" or "tunnel-mooring" or "tunnel-fittings" or "tunnel-entrance" => drawing && vertical.Tunnels(),
                 "roundabout" => mode == RoadTool.Mode.Roundabout,
                 "grid" => mode == RoadTool.Mode.Grid,
                 "speedzone" => mode == RoadTool.Mode.SpeedZone,
@@ -126,6 +126,7 @@ namespace OpenSquare.UI
                 AreaReplaceHud.Register(FindAnyObjectByType<AreaReplaceTool>()); // one thing for another over a rectangle (#692)
                 RoadPaintHud.Register(FindAnyObjectByType<PathTool>()); // road markings (#1406)
                 FillAreaHud.Register(FindAnyObjectByType<FillAreaTool>()); // the fill cheat over a rectangle (#879)
+                DrivingSideHud.Register(FindAnyObjectByType<DrivingSideTool>()); // the side of the road, painted: editor and god mode only (#1729)
                 // TRANSLATORS: A text in the hud, beside the road icon. Short text: keep the translation short too
                 HudRegistry.Register(new HudMenu { Group = "Roads", Name = "Roads", Icon = IconKind.Road });
 
@@ -161,6 +162,8 @@ namespace OpenSquare.UI
                     "refresh-ccw", RoundaboutSize.Turbo, 46, 313);
                 RoundaboutOption("road.roundabout.signalised", "Signalised roundabout, two lanes, traffic lights at every entry",
                     "ellipsis-vertical", RoundaboutSize.Signalised, 60, 314);
+
+                RoundaboutDepthOption(road);
 
                 // How new roads meet the ground: a choice, not a tool, so it is a submenu row. G cycles it while drawing.
                 void Slope(string id, [Localised] string name, IconKind icon, RoadVerticalMode vertical, int order) => HudRegistry.Register(new HudMenuOption
@@ -260,6 +263,8 @@ namespace OpenSquare.UI
                 DigOption("road.dig.tbm", "Tunnels: tunnel boring machine, dear to set up, fast in soft ground (M)", "cog", Core.Underground.DigMethod.TunnelBoring, 302);
                 DigOption("road.dig.blast", "Tunnels: drill and blast, for rock (M)", "pickaxe", Core.Underground.DigMethod.DrillAndBlast, 303);
                 DigOption("road.dig.immersed", "Tunnels: immersed tube, sunk into a trench in the river or sea bed (M)", "waves", Core.Underground.DigMethod.ImmersedTube, 304);
+                DigOption("road.dig.floating", "Tunnels: floating tube, held in water too deep for the others, very dear; none has ever been built (M)", "ship", Core.Underground.DigMethod.Floating, 304);
+                RegisterTunnelOptions(road);
 
                 // How a tunnel's bores are laid out (#617): a row beside the dig method's. Shift+M cycles it while drawing.
                 void BoreOption(string id, [Localised] string name, string lucide, string count, Core.Underground.TunnelLayout layout, int order) => HudRegistry.Register(new HudMenuOption

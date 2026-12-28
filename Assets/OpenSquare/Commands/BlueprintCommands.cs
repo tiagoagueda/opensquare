@@ -187,6 +187,7 @@ namespace OpenSquare.Commands
         void ApplyPart(EntityManager entityManager, ulong tick, ISimCommand part)
         {
             if (part is IIssuedCommand issued) issued.Issuer = Issuer;
+            if (part is BuildRoadCommand whole) whole.KeepWhole = true;   // #1345: its platforms and buildings were placed on it as drawn
             if (CommandLimits.Problem(part) is string problem)
             {
                 Skipped += Pieces(part);

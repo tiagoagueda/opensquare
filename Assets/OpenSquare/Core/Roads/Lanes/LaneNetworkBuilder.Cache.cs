@@ -72,6 +72,7 @@ namespace OpenSquare.Core.Roads.Lanes
             public float3 Centre;
             public float Angle, LeftHalf, RightHalf, HalfWidth, SpeedLimit, TrackRadius;
             public VehicleMask Filter;
+            public TrafficSides? Sides; // #1729
             public Bezier3 Curve;
             public string SectionId;
             public RoadClass Class;
@@ -169,6 +170,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     SpeedLimit = arm.Section.SpeedLimit,
                     TrackRadius = TrackJunctionRoom.RadiusOf(seg.Section),
                     Filter = arm.Filter,
+                    Sides = seg.Sides,
                     Curve = seg.Curve,
                     SectionId = arm.Section.Id,
                     Class = arm.Section.Class,
@@ -430,16 +432,28 @@ namespace OpenSquare.Core.Roads.Lanes
             a.Change == b.Change && Same(a.SpeedLimit, b.SpeedLimit) && a.Vehicles == b.Vehicles && a.TramForm == b.TramForm && a.Mapped == b.Mapped;
 
         /// <summary>The number of <see cref="NetLane"/> fields <see cref="SameLane"/> compares: a test checks it against the struct, so a new field is not forgotten.</summary>
-        public const int KeyedLaneFields = 42;
+        public const int KeyedLaneFields = 44;
 
         /// <summary>The number of <see cref="LaneSpec"/> fields <see cref="SameSpec"/> compares.</summary>
         public const int KeyedSpecFields = 10;
 
+        static bool SamePath(Bezier3[] a, Bezier3[] b)
+        {
+            if (ReferenceEquals(a, b)) return true;
+            if (a == null || b == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (!Same(a[i], b[i])) return false;
+            }
+
+            return true;
+        }
+
         static bool SameLane(in NetLane a, in NetLane b) =>
             a.Segment == b.Segment && a.Index == b.Index && a.Key == b.Key && a.Type == b.Type && a.Direction == b.Direction &&
-            a.Surface == b.Surface && a.Allowed == b.Allowed && a.AccessOnly == b.AccessOnly && a.Vehicles == b.Vehicles &&
+            a.Surface == b.Surface && a.Allowed == b.Allowed && a.AccessOnly == b.AccessOnly && Same(a.MaxHeight, b.MaxHeight) && a.Vehicles == b.Vehicles &&
             a.Turns == b.Turns && a.Change == b.Change && a.Kerb.Equals(b.Kerb) && a.Overhead == b.Overhead && a.GaugeMm == b.GaugeMm &&
-            a.RailKind == b.RailKind && a.GaugeChanger == b.GaugeChanger && a.ChangerSecondMm == b.ChangerSecondMm && a.Power.Equals(b.Power) && a.RubberTyred == b.RubberTyred && a.Glazed == b.Glazed && a.Trough == b.Trough && a.WrongLine == b.WrongLine && a.Gauntlet == b.Gauntlet && a.MappedTrack == b.MappedTrack && Same(a.Curve, b.Curve) &&
+            a.RailKind == b.RailKind && a.GaugeChanger == b.GaugeChanger && a.ChangerSecondMm == b.ChangerSecondMm && a.Power.Equals(b.Power) && a.RubberTyred == b.RubberTyred && a.Glazed == b.Glazed && a.Trough == b.Trough && a.WrongLine == b.WrongLine && a.Gauntlet == b.Gauntlet && a.MappedTrack == b.MappedTrack && Same(a.Curve, b.Curve) && SamePath(a.Path, b.Path) &&
             Same(a.Length, b.Length) && Same(a.Width, b.Width) && Same(a.SpeedLimit, b.SpeedLimit) && Same(a.HeavySpeedLimit, b.HeavySpeedLimit) &&
             Same(a.CurveSpeed, b.CurveSpeed) && a.Tunnel == b.Tunnel && a.OnSurface == b.OnSurface && Same(a.StairPace, b.StairPace) && a.Class == b.Class && a.DangerousGoods == b.DangerousGoods &&
             a.Pocket == b.Pocket && a.PocketParent == b.PocketParent && Same(a.PocketTaper, b.PocketTaper) &&
@@ -449,7 +463,7 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             if (a.AtStart != b.AtStart || !Same(a.Direction, b.Direction) || !Same(a.Centre, b.Centre) || !Same(a.Angle, b.Angle) ||
                 !Same(a.LeftHalf, b.LeftHalf) || !Same(a.RightHalf, b.RightHalf) || !Same(a.HalfWidth, b.HalfWidth) ||
-                !Same(a.SpeedLimit, b.SpeedLimit) || !Same(a.TrackRadius, b.TrackRadius) || a.Filter != b.Filter || !Same(a.Curve, b.Curve) ||
+                !Same(a.SpeedLimit, b.SpeedLimit) || !Same(a.TrackRadius, b.TrackRadius) || a.Filter != b.Filter || !Nullable.Equals(a.Sides, b.Sides) || !Same(a.Curve, b.Curve) ||
                 !string.Equals(a.SectionId, b.SectionId, StringComparison.Ordinal) || a.Class != b.Class || a.Network != b.Network ||
                 a.Specs.Length != b.Specs.Length || a.Lanes.Length != b.Lanes.Length)
             {

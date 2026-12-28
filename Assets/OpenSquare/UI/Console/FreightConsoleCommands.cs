@@ -14,15 +14,15 @@ using Unity.Entities;
 namespace OpenSquare.UI
 {
     /// <summary>The <c>freight</c> console command (#1363; docs/COMMANDS.md): the freight terminals, what they hold, old yards converted and the distances kept from dangerous goods.</summary>
-    static class FreightConsoleCommands
+    static partial class FreightConsoleCommands
     {
         internal static void Register()
         {
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "freight",
-                Usage = "list | sidings | stock <number> | convert <number|all> | zones",
-                Help = "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them.",
+                Usage = "list | sidings | stock <number> | convert <number|all> | zones | flags [dangerous|chilled on|off] | product [oil|chemicals|food]",
+                Help = "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them; freight flags <dangerous|chilled> <on|off> sets the marks of the loading places and stores drawn next, and freight product <oil|chemicals|food> what the tanks and racks drawn next are for.",
                 Run = Run,
             });
         }
@@ -31,10 +31,10 @@ namespace OpenSquare.UI
         {
             string verb = args.Length > 0 ? args[0].ToLowerInvariant() : "list";
             bool numbered = verb == "stock" || verb == "convert";
-            if ((!numbered && verb != "list" && verb != "sidings" && verb != "zones") || (numbered && args.Length < 2))
+            if ((!numbered && verb != "list" && verb != "sidings" && verb != "zones" && verb != "flags" && verb != "product") || (numbered && args.Length < 2))
             {
-                // TRANSLATORS: console answer when the freight command is not understood; list, sidings, stock, convert, all and zones are typed as they are.
-                return Translations.T("Use: freight list, freight sidings, freight stock <number>, freight convert <number|all> or freight zones.");
+                // TRANSLATORS: console answer when the freight command is not understood; list, sidings, stock, convert, all, zones, flags, dangerous, chilled, on, off, product, oil, chemicals and food are typed as they are.
+                return Translations.T("Use: freight list, freight sidings, freight stock <number>, freight convert <number|all>, freight zones, freight flags <dangerous|chilled> <on|off> or freight product <oil|chemicals|food>.");
             }
 
             World world = World.DefaultGameObjectInjectionWorld;
@@ -43,8 +43,10 @@ namespace OpenSquare.UI
             if (verb == "convert") return Convert(em, args[1]);
             if (verb == "list") return List(em);
             if (verb == "sidings") return Sidings(em);
-            if (!FreightQueries.Any(em)) return None();
-            return verb == "stock" ? Stock(world, args[1]) : FreightEditor.NotBuilt;
+            if (verb == "zones") return Zones(em);
+            if (verb == "flags") return Flags(args);
+            if (verb == "product") return Product(args);
+            return !FreightQueries.Any(em) ? None() : Stock(world, args[1]);
         }
 
         // TRANSLATORS: console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).

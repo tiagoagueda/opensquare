@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Kaknästornet", "unique": true, "location": {"latitude": 59.3350588, "longitude": 18.1269022, "osm": "way/593144774"}},
+  "landmark": {"real_name": "Kaknästornet", "unique": true, "location": {"latitude": 59.3350588, "longitude": 18.1269022, "osm": "way/593144774"}, "since": "1967-05", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-40.73, -41.86], [38.03, -44.34], [40.73, 41.86], [-38.03, 44.34]], "blend_m": 6.6}
   ],

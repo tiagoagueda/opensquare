@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "To-ji Pagoda", "unique": true, "location": {"latitude": 34.9798712, "longitude": 135.7487228, "osm": "way/187657226"}},
+  "landmark": {"real_name": "To-ji Pagoda", "unique": true, "location": {"latitude": 34.9798712, "longitude": 135.7487228, "osm": "way/187657226"}, "since": "1644", "build_price_eur": 25000000, "rebuild_price_eur": 25000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[16.2, 16.35], [-16.2, 16.35], [-16.2, -16.35], [16.2, -16.35]], "blend_m": 6.0}
   ],

@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Thames Barrier", "unique": true, "location": {"latitude": 51.4973377, "longitude": 0.0369668, "osm": "way/4970577"}},
+  "landmark": {"real_name": "Thames Barrier", "unique": true, "location": {"latitude": 51.4973377, "longitude": 0.0369668, "osm": "way/4970577"}, "since": "1984-05", "build_price_eur": 2000000000, "rebuild_price_eur": 2000000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-uk/thames-barrier", "at": {"latitude": 51.4973377, "longitude": 0.0369668, "heading_deg": 174.6}}
   ]

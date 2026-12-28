@@ -349,6 +349,46 @@ namespace OpenSquare.Tests
             Assert.That(reached.Min(), Is.GreaterThanOrEqualTo(2), $"all keep reaching the far end: {string.Join(" ", reached)} times");
         }
 
+        // ---------------------------------------------------------------- a stop beside two kinds of track (#1345)
+
+        /// <summary>A tram-train line with a street stop at (-250, -12) and one at (250, -12): 8 m from a railway along z = -20.</summary>
+        static BusLineInput BesideARailway(float2 depot)
+        {
+            BusLineInput line = Line(1, "tram-train", 1, 120, depot, new float2(-250, -12), new float2(250, -12));
+            foreach ((long key, float2 _) in line.Stops) line.Levels[key] = (0f, false);
+            return line;
+        }
+
+        static readonly float3[] StreetAndRailway =
+        {
+            new float3(-400, 0, 0), new float3(400, 0, 0), new float3(-400, 0, -20), new float3(400, 0, -20), new float3(150, 0, 0), new float3(350, 0, 0),
+        };
+
+        [Test]
+        public void AStreetStopIsServedOnItsTramTrackNotOnTheRailwayBesideIt()
+        {
+            var sim = new TrafficSim(Build(StreetAndRailway.Take(4).ToArray(), (0, 1, RoadPresets.TramTrack), (2, 3, Railway(RailKind.Commuter))));
+            BusService service = Started(sim, BesideARailway(new float2(-370, 4)));
+            foreach (var stop in service.Lines[0].Round)
+            {
+                Assert.That(stop.Candidates, Is.Not.Empty);
+                foreach ((int lane, float _) in stop.Candidates) Assert.That(sim.Network.Lanes[lane].Kind, Is.EqualTo(LaneKind.Tram), "beside the stop's own track, though the railway is nearer");
+            }
+        }
+
+        [Test]
+        public void ALineThatCountsOnTheRailwayBesideAStreetStopKeepsRunning()
+        {
+            // The tram track at the far stop leads nowhere: a line of an older game got there on the railway.
+            var sim = new TrafficSim(Build(StreetAndRailway, (2, 3, Railway(RailKind.Commuter)), (4, 5, RoadPresets.TramTrack)));
+            BusLineInput line = BesideARailway(new float2(-370, -24));
+            Assert.That(BusService.Reachable(sim, line, out _, out _), Is.False, "a new line is not laid out so");
+            var service = new BusService();
+            service.Rebuild(sim, new[] { line }, sim.Tick);
+            Assert.That(service.Lines[0].CutLeg, Is.Null, "the line there is runs on");
+            Assert.That(service.Lines[0].Round[1].Candidates.Exists(c => sim.Network.Lanes[c.lane].Kind == LaneKind.Rail), Is.True);
+        }
+
         // ---------------------------------------------------------------- the track under the tail (#1311)
 
         /// <summary>A stop in the street just past the railway: the tram-train's tail is still on the railway as it stands.</summary>

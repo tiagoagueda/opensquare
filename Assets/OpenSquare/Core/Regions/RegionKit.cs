@@ -40,7 +40,7 @@ namespace OpenSquare.Core.Regions
         /// <summary>The units the region reads measures in.</summary>
         public UnitSystem Units { get; private set; } = UnitSystem.Metric;
 
-        /// <summary>The money the region shows; null: the ruleset's, or none.</summary>
+        /// <summary>The money the region shows where the ruleset names none (<see cref="Setup.Currency.Choose"/>); null: none.</summary>
         public Currency Currency { get; private set; }
 
         /// <summary>The speed signs of the region, written in the kit itself (<c>[signs]</c>); null: those of <see cref="Convention"/>.</summary>
@@ -81,6 +81,19 @@ namespace OpenSquare.Core.Regions
         public TrafficSide? Traffic { get; private set; }
 
         /// <summary>
+        /// The kit's countries that drive on the other side than <see cref="Traffic"/> (<c>traffic_exceptions</c>, #1503):
+        /// Vanuatu keeps right in the Pacific kit, which keeps left.
+        /// </summary>
+        public IReadOnlyList<string> TrafficExceptions => m_TrafficExceptions;
+
+        /// <summary>The side one of the kit's countries drives on; null when the kit says nothing.</summary>
+        public TrafficSide? TrafficIn(string country)
+        {
+            if (!Traffic.HasValue || !m_TrafficExceptions.Contains((country ?? string.Empty).Trim().ToUpperInvariant())) return Traffic;
+            return Traffic == TrafficSide.Left ? TrafficSide.Right : TrafficSide.Left;
+        }
+
+        /// <summary>
         /// The models the game places by itself where the kit is in force (<c>[models]</c>, #962):
         /// slot (<see cref="ModelSlots"/>) to full asset id. Missing slots keep the game's own.
         /// </summary>
@@ -107,6 +120,7 @@ namespace OpenSquare.Core.Regions
         public string Source { get; private set; } = string.Empty;
 
         readonly List<string> m_Countries = new List<string>();
+        readonly List<string> m_TrafficExceptions = new List<string>();
         readonly List<string> m_Packages = new List<string>();
         readonly Dictionary<string, string> m_Models = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -115,6 +129,7 @@ namespace OpenSquare.Core.Regions
             "id", "name", "countries", "units", "culture", "buildings", "ruleset", "packages", "signs", "markings", "currency",
             "rail_boards", // #1002
             "region", "picture", "traffic", "models", // #962
+            "traffic_exceptions", // #1503
             "calendar", // #761, #785
         };
 
@@ -285,6 +300,19 @@ namespace OpenSquare.Core.Regions
                 if (trafficValue is string t && t == "left") kit.Traffic = TrafficSide.Left;
                 else if (trafficValue is string r && r == "right") kit.Traffic = TrafficSide.Right;
                 else return Fail("'traffic' must be \"left\" or \"right\"");
+            }
+
+            // The countries of the kit that keep to the other side (#1503).
+            if (root.TryGetValue("traffic_exceptions", out object exceptions))
+            {
+                if (!kit.Traffic.HasValue) return Fail("'traffic_exceptions' needs 'traffic', the side the other countries drive on");
+                if (!(Strings(exceptions) is string[] others) || others.Length > MaxList) return Fail("'traffic_exceptions' must be a list of ISO 3166 codes such as \"VU\"");
+                foreach (string code in others)
+                {
+                    string upper = code.Trim().ToUpperInvariant();
+                    if (!kit.m_Countries.Contains(upper)) return Fail($"'traffic_exceptions' names '{code}', which is not one of the kit's 'countries'");
+                    if (!kit.m_TrafficExceptions.Contains(upper)) kit.m_TrafficExceptions.Add(upper);
+                }
             }
 
             if (root.TryGetValue("models", out object modelsValue))
@@ -863,10 +891,10 @@ namespace OpenSquare.Core.Regions
             return string.Empty;
         }
 
-        /// <summary>The driving side of maps in a country: its kit's <c>traffic</c>; null when no kit says.</summary>
-        public Setup.TrafficSide? TrafficFor(string country) => ForCountry(country)?.Traffic;
+        /// <summary>The driving side of maps in a country, by its kit (<see cref="RegionKit.TrafficIn"/>); null when no kit says.</summary>
+        public Setup.TrafficSide? TrafficFor(string country) => ForCountry(country)?.TrafficIn(country);
 
-        /// <summary>The kit whose <c>[models]</c>, signs, markings and rail boards the running game shows (<see cref="Choose"/>); null: the game's own.</summary>
+        /// <summary>The kit whose <c>[models]</c>, signs, markings, rail boards and currency the running game shows (<see cref="Choose"/>); null: the game's own.</summary>
         public static RegionKit InForce { get; private set; }
 
         /// <summary>Whether the running game is on a map of a real place (<see cref="Choose"/>), which signs its roads its own way whether a kit describes it or not.</summary>

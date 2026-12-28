@@ -104,5 +104,13 @@ namespace OpenSquare.Tests
             Assert.That(carrier.Rail.Waiting, Is.Empty);
             Assert.That(At(carrier, tick), Is.EqualTo((0L, 0L)));
         }
+
+        [Test]
+        public void TheGamesCarrierKnowsTheGoodsOfItsTrainsAndNotOfItsShips()
+        {
+            var carrier = new TrafficFreightCarrier(() => null, () => 0);
+            Assert.That(carrier.Rail.Goods, Is.Not.Null, "so that explosives keep their distance");
+            Assert.That(carrier.Sea.Book.Goods, Is.Null, "a ship is not formed of wagons");
+        }
     }
 }

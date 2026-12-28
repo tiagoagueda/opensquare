@@ -422,8 +422,8 @@ namespace OpenSquare.UI
                 case "service.fire": return "flame";
                 case "service.police": return "shield";
                 case "service.health": return "heart-pulse";
-                case "service.education_primary": return "backpack";
-                case "service.education_secondary": return "graduation-cap";
+                case "service.education.primary": return "backpack";
+                case "service.education.secondary": return "graduation-cap";
                 case "service.parks": return "trees";
                 case "transport.bus": return "bus";
                 case "transport.tram": return "tram-front";

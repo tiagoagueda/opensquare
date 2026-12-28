@@ -9,6 +9,7 @@ using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Rules;
 using OpenSquare.Core.Saving;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transport;
 using OpenSquare.Scripting;
 using OpenSquare.Simulation.Transport;
@@ -116,6 +117,50 @@ namespace OpenSquare.Tests
             Restore(em, chunks, new RulesSaveSection());
             Assert.That(RulesStateAccess.TryGet(em, out _), Is.False);
             Assert.That(RulesStateAccess.IsUnlocked(em, Features.Rail), Is.True);
+        }
+
+        [Test]
+        public void SchoolsLockAndUnlockByEitherName()
+        {
+            Assert.That(Features.EducationPrimary, Is.EqualTo(Features.Service("education.primary")), "what the services menu asks");
+            Assert.That(Features.EducationSecondary, Is.EqualTo(Features.Service("education.secondary")));
+            Apply(new BeginRulesCommand(UnlockMode.ScenarioUnlocks, new[] { "service.education_primary", "service.education.secondary" }));
+            Assert.That(RulesStateAccess.IsUnlocked(Em, Features.EducationPrimary), Is.False, "locked by its old name");
+            Assert.That(RulesStateAccess.IsUnlocked(Em, "service.education_secondary"), Is.False, "asked by its old name");
+            Apply(new UnlockFeatureCommand("service.education_secondary"));
+            Assert.That(RulesStateAccess.IsUnlocked(Em, Features.EducationSecondary), Is.True);
+            Apply(new UnlockFeatureCommand(Features.EducationPrimary));
+            Assert.That(RulesStateAccess.IsUnlocked(Em, "service.education_primary"), Is.True);
+        }
+
+        [Test]
+        public void ACareerLocksSchoolsUntilTheirStep()
+        {
+            Apply(new BeginRulesCommand(UnlockMode.CareerUnlocks, CareerMilestones.LockedAtStart()));
+            Assert.That(RulesStateAccess.IsUnlocked(Em, Features.Service("education.primary")), Is.False);
+            Assert.That(RulesStateAccess.IsUnlocked(Em, Features.Service("education.secondary")), Is.False);
+            Apply(new CareerMilestoneCommand("small-town"));
+            Assert.That(RulesStateAccess.IsUnlocked(Em, Features.Service("education.primary")), Is.True);
+            Assert.That(RulesStateAccess.IsUnlocked(Em, Features.Service("education.secondary")), Is.False);
+        }
+
+        /// <summary>A save from before #1583 holds the locks under the old names, which nothing followed: the town may have schools, so they stay open in it.</summary>
+        [Test]
+        public void AnOlderSaveKeepsItsSchoolsOpen()
+        {
+            Entity e = RulesStateAccess.GetOrCreate(Em);
+            Em.SetComponentData(e, new RulesState { Mode = UnlockMode.CareerUnlocks });
+            foreach (string id in new[] { "service.police", "service.education_primary", "service.education_secondary" })
+            {
+                Em.GetBuffer<LockedFeature>(e).Add(new LockedFeature { Id = new Unity.Collections.FixedString64Bytes(id) });
+            }
+
+            using var loaded = new World("Loaded rules");
+            EntityManager em = loaded.EntityManager;
+            Restore(em, Capture(Em, new RulesSaveSection()), new RulesSaveSection());
+            Assert.That(RulesStateAccess.IsUnlocked(em, Features.Police), Is.False, "a lock that held stays");
+            Assert.That(RulesStateAccess.IsUnlocked(em, Features.EducationPrimary), Is.True);
+            Assert.That(RulesStateAccess.IsUnlocked(em, Features.EducationSecondary), Is.True);
         }
 
         static byte[] RulesBytes(EntityManager em) => Capture(em, new RulesSaveSection()).Single(c => c.Id == "rules.state").Data;

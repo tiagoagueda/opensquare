@@ -6,7 +6,7 @@
   "offered": false,
   "datum": "sea",
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Humber Bridge", "unique": true, "location": {"latitude": 53.7068526, "longitude": -0.449921, "osm": "way/3996808"}},
+  "landmark": {"real_name": "Humber Bridge", "unique": true, "location": {"latitude": 53.7068526, "longitude": -0.449921, "osm": "way/3996808"}, "since": "1981-06", "build_price_eur": 440000000, "rebuild_price_eur": 440000000},
   "units": [
     {"id": "whole", "asset": "core.landmarks-uk/humber-bridge", "at": {"latitude": 53.7068526, "longitude": -0.449921, "heading_deg": 357.1}}
   ]

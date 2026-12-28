@@ -25,6 +25,13 @@ namespace OpenSquare.UI
     /// screenshot script asks it first, and skips the pictures when no device starts.
     /// Every stage is logged to the player log with the prefix "OpenSquare: offscreen".
     /// </summary>
+    /// <remarks>
+    /// The city is drawn from <see cref="LateUpdate"/>, after every presenter's. The terrain, trees, buildings, props
+    /// and vehicles are queued each frame with <c>Graphics.RenderMesh</c> and its kin, and a player drops what is
+    /// queued at the end of that frame: a camera rendered from a coroutine, before this frame's LateUpdate, sees
+    /// only the sky and the roads, which are game objects (#1703).
+    /// </remarks>
+    [DefaultExecutionOrder(32000)]
     public sealed class OffscreenShots : MonoBehaviour
     {
         const string LogPrefix = "OpenSquare: offscreen: ";
@@ -34,6 +41,9 @@ namespace OpenSquare.UI
         int m_Width;
         int m_Height;
         bool m_RepaintTried;
+        string m_File;   // the picture this frame's LateUpdate is to take; null for none
+        string m_Detail;
+        string m_Error;
 
         /// <summary>Whether pictures are taken offscreen: a batch-mode run with a graphics device.</summary>
         public static bool Active => s_Instance != null && s_Instance.m_Hud != null;
@@ -109,7 +119,22 @@ namespace OpenSquare.UI
         static int Size(string flag, int fallback) =>
             int.TryParse(DevCommandLine.Value(flag), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) && v >= 64 && v <= 8192 ? v : fallback;
 
-        void LateUpdate() => Attach();
+        void LateUpdate()
+        {
+            Attach();
+            if (m_File == null) return;
+            string file = m_File;
+            m_File = null;
+            m_Error = null;
+            try
+            {
+                m_Detail = Write(file);
+            }
+            catch (Exception e)
+            {
+                m_Error = e.GetType().Name + ": " + e.Message;
+            }
+        }
 
         void OnDestroy()
         {
@@ -155,17 +180,18 @@ namespace OpenSquare.UI
                 for (int f = 0; f < 3; f++) yield return null;
             }
 
-            // The frame's layout and the HUD's drawing are done by the next frame.
+            // The view is culled for the picture's shape, not the hidden screen's, from the next frame on.
+            Camera eye = Eye();
+            if (eye != null) eye.aspect = shots.m_Width / (float)shots.m_Height;
+
+            // The frame's layout and the HUD's drawing are done by the next frame, and its LateUpdate takes the picture.
             yield return null;
-            string detail = null, error = null;
-            try
-            {
-                detail = shots.Write(file);
-            }
-            catch (Exception e)
-            {
-                error = e.GetType().Name + ": " + e.Message;
-            }
+            shots.m_Error = "the frame ended with no picture taken";
+            shots.m_File = file;
+            yield return null;
+            shots.m_File = null;
+            if (eye != null) eye.ResetAspect();
+            string detail = shots.m_Detail, error = shots.m_Error;
 
             if (error == null)
             {
@@ -214,11 +240,17 @@ namespace OpenSquare.UI
             return string.Format(CultureInfo.InvariantCulture, "{0} ({1}x{2}, {3}, the HUD covers {4:0}%)", file, width, height, view, cover * 100f);
         }
 
+        /// <summary>The city camera, or the menus' one; null when there is none.</summary>
+        static Camera Eye()
+        {
+            var controller = FindAnyObjectByType<RtsCameraController>();
+            return controller != null && controller.Camera != null ? controller.Camera : Camera.main;
+        }
+
         /// <summary>What the city camera sees, at the picture's size; black when there is no camera (the menus).</summary>
         static Color32[] City(int width, int height, out string view)
         {
-            var controller = FindAnyObjectByType<RtsCameraController>();
-            Camera eye = controller != null && controller.Camera != null ? controller.Camera : Camera.main;
+            Camera eye = Eye();
             RenderTexture target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
             RenderTexture previousActive = RenderTexture.active;
             try

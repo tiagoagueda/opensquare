@@ -133,6 +133,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>Whether trams and buses both call.</summary>
         public static bool Both(StreetStopServes serves) => (serves & (StreetStopServes.Buses | StreetStopServes.Trams)) == (StreetStopServes.Buses | StreetStopServes.Trams);
 
+        /// <summary>
+        /// Whether its vehicles stand in one row, as many as its length takes (#1568, #1611, <see cref="Transport.StopBerths.OneRow"/>):
+        /// a stop trams and buses share, and a cape of trams alone.
+        /// </summary>
+        public static bool OneRow(StreetStopLayout layout, StreetStopServes serves) => Both(serves) || layout == StreetStopLayout.Cape && (serves & StreetStopServes.Trams) != 0;
+
         /// <summary>Whether buses stand in the track lane itself, changing into it (an island); at a cape they keep to the lane it takes, which runs over the track.</summary>
         public static bool OnTheTrack(StreetStopLayout layout, StreetStopServes serves) => Both(serves) && layout == StreetStopLayout.Island;
 

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Tallinna teletorn", "unique": true, "location": {"latitude": 59.4712122, "longitude": 24.8874391, "osm": "way/26918147"}},
+  "landmark": {"real_name": "Tallinna teletorn", "unique": true, "location": {"latitude": 59.4712122, "longitude": 24.8874391, "osm": "way/26918147"}, "since": "1980-07", "build_price_eur": 75000000, "rebuild_price_eur": 75000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-30.98, -30.98], [30.98, -30.98], [30.98, 30.98], [-30.98, 30.98]], "blend_m": 6.0}
   ],

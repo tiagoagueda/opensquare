@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Sacred Heart Cathedral", "unique": true, "location": {"latitude": -18.139837, "longitude": 178.4253641, "osm": "way/720329965"}},
+  "landmark": {"real_name": "Sacred Heart Cathedral", "unique": true, "location": {"latitude": -18.139837, "longitude": 178.4253641, "osm": "way/720329965"}, "since": "1902", "build_price_eur": 12000000, "rebuild_price_eur": 12000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[31.48, -12.48], [22.03, 25.72], [-31.48, 12.48], [-22.03, -25.72]], "blend_m": 6.0}
   ],

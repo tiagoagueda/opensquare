@@ -174,9 +174,14 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>Whether any part of a terminal stands on a rectangle; a parcel place does not count, the platform it is on does by itself.</summary>
         public static bool PartOn(EntityManager em, in Rect2 footprint)
         {
-            if (!Any(em)) return false;
             Rect2 site = footprint;
-            float4 box = site.Bounds();
+            return PartOn(em, site.Bounds(), r => Rect2.Overlap(r, site));
+        }
+
+        /// <summary>The same for ground of any shape within <paramref name="box"/> (min x, min z, max x, max z): whether a part's footprint is <paramref name="over"/> it.</summary>
+        internal static bool PartOn(EntityManager em, float4 box, System.Func<Rect2, bool> over)
+        {
+            if (!Any(em)) return false;
             var ground = new List<Rect2>();
             bool On<T>() where T : unmanaged, IComponentData
             {
@@ -189,7 +194,7 @@ namespace OpenSquare.Simulation.Freight
                     Footprint(em, e, ground);
                     foreach (Rect2 r in ground)
                     {
-                        if (Rect2.Overlap(r, site)) return true;
+                        if (over(r)) return true;
                     }
                 }
 
@@ -522,11 +527,6 @@ namespace OpenSquare.Simulation.Freight
             }
 
             return near[0].at;
-        }
-
-        /// <summary>Every place and store that keeps others at a distance.</summary>
-        public static void HazardSites(EntityManager em, List<HazardSite> into)
-        {
         }
 
         // ---------------------------------------------------------------- noise

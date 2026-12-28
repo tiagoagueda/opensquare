@@ -49,7 +49,7 @@ class Pack:
         self.assets = []
 
     def asset(self, id, name, description, type, storeys=1, jobs=0, visitors=0, depth_m=1.0, icon=None,
-              footing=None, motion=None, parts=None, port=None, helipad=None, props_menu=False):
+              footing=None, motion=None, parts=None, port=None, helipad=None, props_menu=False, centred=False):
         """Registers a model: the decorated function builds it into a Mesh.
         motion: {node name: what it does}, for the MOTION table.
         parts: the [animation] parts the game drives, "node:driver" (docs/ASSETS.md).
@@ -60,7 +60,7 @@ class Pack:
             self.assets.append(dict(
                 id=id, name=name, description=description, type=type, zones=[], storeys=storeys,
                 households=0, jobs=jobs, visitors=visitors, basement_levels=0, depth_m=depth_m,
-                footing=footing, centred=False, icon=icon, motion=motion or {}, parts=parts or [], port=port or {}, helipad=helipad or {},
+                footing=footing, centred=centred, icon=icon, motion=motion or {}, parts=parts or [], port=port or {}, helipad=helipad or {},
                 props_menu=props_menu, build=fn))
             return fn
         return wrap
@@ -81,7 +81,8 @@ category = {self.category}
     def build(self, a):
         m = Mesh()
         a["build"](m)
-        recentre(m)
+        if not a["centred"]:                        # centred: the origin is where the model puts it, with its footing round it
+            recentre(m)
         return m
 
     def write(self, out, listing):

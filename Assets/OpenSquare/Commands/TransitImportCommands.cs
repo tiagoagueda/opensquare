@@ -119,6 +119,8 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             if (!MapSession.HasMap) return;
+            // A mapped line's tunnel lies where it is mapped, under a landmark placed before it or not (#1684).
+            using System.IDisposable mapped = Simulation.Underground.PlacedUnderground.AsMapped();
             float2 min = MapSession.Current.Definition.Min, max = MapSession.Current.Definition.Max;
             EntityManager em = entityManager;
             Plan = RealLines.PlanPlaces(Lines, new NVector2(min.x + 1f, min.y + 1f), new NVector2(max.x - 1f, max.y - 1f), (place, mode) => Snap(em, place, mode));
@@ -195,7 +197,7 @@ namespace OpenSquare.Commands
         /// stop's side of it, so the stop tool puts it beside it; null when there
         /// is none near. The side is its platform's, or its own, or (a stop
         /// position on the centre line, which has none) the kerb its line runs
-        /// beside in the map's traffic (#1288, <see cref="RealStopSides"/>).
+        /// beside in its road's traffic (#1288, <see cref="RealStopSides"/>).
         /// A bus's stop on a street with tram track goes on the pavement, never
         /// where the stop tool would put a tram's island (#1271); so does a tram's
         /// stop on the centre line, unless its tracks have a platform's width
@@ -219,7 +221,7 @@ namespace OpenSquare.Commands
             float2 along = math.normalizesafe(curve.Direction(t).xz, new float2(1f, 0f));
             var centre = new NVector2(on.x, on.y);
             var way = new NVector2(along.x, along.y);
-            int side = RealStopSides.Side(centre, way, stop, GameSetup.Current.TrafficSides.Road == TrafficSide.Right, rail ? 0 : OneWay(em, segment, tram));
+            int side = RealStopSides.Side(centre, way, stop, SegmentSides.Of(em, segment).Road == TrafficSide.Right, rail ? 0 : OneWay(em, segment, tram));
             bool known = RealStopSides.KnowsHowFar(centre, way, stop, out float metres);
             float pavement = SegmentCrossSection.HalfWidth(em, segment) + TransportEditor.StopSetback;
             float reach;

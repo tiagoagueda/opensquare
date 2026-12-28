@@ -58,7 +58,8 @@ namespace OpenSquare.Core.Saving
 
         /// <summary>
         /// Makes a setup's regions the running game's: what shows (<see cref="ActiveRegions"/>), the kit whose models,
-        /// signs and markings are used, and the looks assets are drawn in (<see cref="Assets.RegionLooks"/>). The last two follow the
+        /// signs and markings are used, with the currency money is shown in (<see cref="Currency.Choose"/>, issue #1629),
+        /// and the looks assets are drawn in (<see cref="Assets.RegionLooks"/>). The last two follow the
         /// home regions alone, so a sandbox player's extra regions change neither, and a map with every
         /// region home has the game's own. <paramref name="map"/> is the game's map, the open one when null.
         /// </summary>
@@ -68,6 +69,7 @@ namespace OpenSquare.Core.Saving
             {
                 ActiveRegions.Reset();
                 RegionKitCatalog.ChooseNone();
+                Currency.ChooseNone();
                 Assets.RegionLooks.Reset();
                 Calendar.RestDays.SetMapCountry(null); // issue #773
                 Festivities.RegionCalendars.Force(string.Empty); // issues #761, #785
@@ -78,6 +80,7 @@ namespace OpenSquare.Core.Saving
             map = map ?? MapSession.Current;
             string[] home = Home(setup, map);
             RegionKitCatalog.Choose(KitCountry(setup), home.Length < WorldRegions.Count ? home : Array.Empty<string>(), map != null && map.Definition.IsGeographic);
+            Currency.Choose(RegionKitCatalog.InForce?.Currency);
             Assets.RegionLooks.Set(home, RegionKitCatalog.RegionOf(RegionKitCatalog.InForce), KitCountry(setup));
             Calendar.RestDays.SetMapCountry(setup.MapCountry); // issue #773
             Festivities.RegionCalendars.Choose(KitCountry(setup), setup.Regions ?? Array.Empty<string>()); // issues #761, #785

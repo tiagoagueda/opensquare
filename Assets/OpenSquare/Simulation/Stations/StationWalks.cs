@@ -94,7 +94,8 @@ namespace OpenSquare.Simulation.Stations
             {
                 if (platformIndex.TryGetValue(target, out int p))
                 {
-                    if (!linkedPlatforms.Contains(p)) linkedPlatforms.Add(p);
+                    // A station building opens straight onto a platform on the ground only (#1605), as in the routes to the street.
+                    if (!linkedPlatforms.Contains(p) && StationPartChecks.OpensOnto(part.Kind, StationPartPlacer.LevelOf(em, target))) linkedPlatforms.Add(p);
                 }
                 else if (partIndex.TryGetValue(target, out int q) && !linkedParts.Contains(q))
                 {

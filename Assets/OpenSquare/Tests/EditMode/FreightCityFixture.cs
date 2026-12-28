@@ -26,6 +26,9 @@ namespace OpenSquare.Tests
         /// <summary>The town it carries for: its firms' own sidings need no lorry, and their goods go on by another terminal when one closes.</summary>
         public EconomyWorld World;
 
+        /// <summary>The goods its shipments are numbered by.</summary>
+        public GoodsCatalog Catalog = FreightCity.Catalog;
+
         /// <summary>Loads that needed a lorry to or from a terminal.</summary>
         public int Lorries;
 
@@ -51,7 +54,7 @@ namespace OpenSquare.Tests
         public void Dispatch(in Shipment s)
         {
             Sent.Add(s);
-            GoodDef good = FreightCity.Catalog.Goods[s.Good];
+            GoodDef good = Catalog.Goods[s.Good];
             if (s.Mode != TransportMode.Rail || !RailDispatch.TryRoute(Book, s, good, out FreightRoute route))
             {
                 Arrive(s.Id, Now + 150);
@@ -112,7 +115,7 @@ namespace OpenSquare.Tests
             foreach (FreightUnloaded u in off)
             {
                 if (u.Released && u.Goods.AtSiding && RailDispatch.TryEnds(World, u.Goods, out MapPoint firm, out MapPoint link)
-                    && RailDispatch.TryOnward(Book, u.Goods, FreightCity.Catalog.Good(u.Goods.Good), firm, link, Now, out Consignment onward))
+                    && RailDispatch.TryOnward(Book, u.Goods, Catalog.Good(u.Goods.Good), firm, link, Now, out Consignment onward))
                 {
                     if (onward.IsImport) Book.Consign(onward);
                     else ToYard(onward);

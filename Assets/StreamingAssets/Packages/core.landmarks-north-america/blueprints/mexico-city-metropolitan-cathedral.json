@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Mexico City Metropolitan Cathedral", "unique": true, "location": {"latitude": 19.4343825, "longitude": -99.1331349, "osm": "way/862852010"}},
+  "landmark": {"real_name": "Mexico City Metropolitan Cathedral", "unique": true, "location": {"latitude": 19.4343825, "longitude": -99.1331349, "osm": "way/862852010"}, "since": "1813", "build_price_eur": 500000000, "rebuild_price_eur": 500000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[58.11, 69.44], [-37.41, 82.46], [-58.11, -69.44], [37.41, -82.46]], "blend_m": 8.0}
   ],

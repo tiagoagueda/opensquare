@@ -62,6 +62,7 @@ namespace OpenSquare.Tests
             Core.Politics.GovernanceSession.EndGame();
             Scripting.Scenarios.Clear();
             GameSetup.Current = new GameSetup();
+            GovernmentGodMode.Follow(null); // a setup read from random bytes may have had the cheat
             MapSession.Close();
         }
 

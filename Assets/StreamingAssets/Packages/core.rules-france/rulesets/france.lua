@@ -290,9 +290,9 @@ return {
     fire = "intermunicipal",                                  -- SDIS, run by the département
     health = "state",
     hospitals = "state",                                      -- établissements publics de santé under the ARS; SAMU
-    education_primary = "shared",                             -- écoles: buildings by the commune, teachers by the État
-    education_secondary = "intermunicipal",                   -- collèges (département) and lycées (région)
-    higher_education = "state",
+    ["education.primary"] = "shared",                         -- écoles: buildings by the commune, teachers by the État
+    ["education.secondary"] = "intermunicipal",               -- collèges (département) and lycées (région)
+    ["education.higher"] = "state",
     garbage = "intermunicipal",                               -- an EPCI competence
     parks = "municipality",
     deathcare = "municipality",

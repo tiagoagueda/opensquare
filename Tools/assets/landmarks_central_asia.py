@@ -22,11 +22,26 @@ is chosen here for the model and is in neither source; "stylised" is the model's
   (to 7.6 and 6.8 m at their tops) rather than as steps, the bands of patterned brick and the blue band under the
   lantern as rings, the lantern's arches as a dark band, the cap from the lantern to the 2.1 m part as a cone. The
   colours are stylised (OSM: building:material bricks). Round, so heading 0; the origin is its axis, at the node. Seen
-  from outside, free (OSM opening_hours sunrise to sunset); its capacity is an estimate. The mosque it stands by is not
-  drawn.
+  from outside, free (OSM opening_hours sunrise to sunset); its capacity is an estimate.
+- Po-i-Kalyan, Bukhara: the minaret with the mosque and the madrasa at its foot, one landmark in three pieces, the minaret
+  the main one (#1682; OSM read on 25 December 2026). The Kalyan Mosque was finished in 1515, 130 by 81 m, its galleries
+  under 288 small domes round a courtyard with four iwans; the Mir-i-Arab Madrasa, 73 by 55 m with a courtyard of 37 by
+  33 m, two storeys, two blue domes, dates from 1535, the year the ensemble took today's shape
+  (en.wikipedia.org/wiki/Po-i-Kalyan). OSM: the mosque's outline and courtyard (relation 5335620), the great iwan 26 m (way
+  804744007), the other three 20 m (ways 804744008, 804744009, 804744011), the side portals 12 m (ways 804744003 to
+  804744006), the blocks under the dome 13 and 20 m (ways 804743992, 804743991), the dome 12.4 m across to 38 m (way
+  380265324; Wikipedia says 30 m, which would leave it hidden by OSM's iwan), the pavilion in the courtyard (ways 804743993,
+  804743994); the madrasa's outline and courtyard with its cut corners, 12 m (relation 2002353), its portal 24 m (way
+  804744000), the courtyard's iwans 15 and 18 m (ways 804743996 to 804743999) and the domes 9 m across to 24 m (ways
+  804744001, 804744002). OSM's outlines are up to 4 degrees off square: each building is drawn square and symmetrical about
+  its own axis (headings 83.4 and 263.4). Estimated: the galleries' height (8 m, where OSM's upper parts begin), the
+  front of the mosque (10.5 m, its portal 20 m), the drums, the arches. Stylised: 269 small domes, as many as the grid has
+  room for beside the blocks; the lettering as a pattern of tiles. The bridge from the mosque's roof to the minaret
+  and the trees are not drawn. The stay (an hour) and the
+  points are the whole's. The madrasa still teaches and its courtyard is closed to visitors: no attraction.
 - Registan, Samarkand (Wikidata Q1373583, inception 1417). Wikidata gives no height: OSM's, 33 m, the Ulugh Beg
-  Madrasah's four minarets (the highest parts). OSM relation 17141748 is the square with its gardens; the model is
-  the three madrasas round it, from their OSM outlines (relations 2437665 Ulugh Beg, 2437666 Sher-Dor, 2437664
+  Madrasah's four minarets (the highest parts). OSM relation 17141748 is the square with its gardens; one landmark in
+  three pieces (#1682), the madrasas round it, Ulugh Beg's the main one, from their OSM outlines (relations 2437665 Ulugh Beg, 2437666 Sher-Dor, 2437664
   Tilla Kari) and building parts:
   Ulugh Beg Madrasah, west of the square (relation 17770960, 12 m round a courtyard of 32 by 34 m): its front range on
   the square 15 m (way 1296464127), its portal 31.5 m (relation 17770961) with a block 24 m behind it (way
@@ -44,14 +59,21 @@ is chosen here for the model and is in neither source; "stylised" is the model's
   1296476629, 1296476630, 1297399180), corner towers 2.7 m across, 20 m (ways 1296476635, 1296476636), and its
   mosque on the west of the courtyard: a base 15 m, a block 18 m and the drum and dome stepping up to 32 m (ways
   1296476618 to 1296476627); the courtyard's portals 15 m (relation 19074574, way 1296476631).
-  The madrasas' sides run 79 degrees east of north (78.6 to 79.2 on the three courtyards' outlines): the heading is
-  169 degrees, +Z towards the square's open side; the origin is the middle of the model's bounds. Not symmetric:
-  drawn in real axes and mirrored for the game. Stylised: each madrasa's walls as four wings round its courtyard
-  (OSM's outlines have more corners), the portals' faces as a panel of blue tiles round a dark arch, the minarets'
-  bands and caps, the domes as smooth half ellipsoids on drums (the real ones are ribbed). Estimated: the drums of
-  Sher-Dor's domes (to 19 m) and Tilla Kari's (18 to 25 m, OSM's stepped parts); the colours (OSM gives none). The
-  square's paving and gardens are not drawn. An outdoor attraction, free (no source gives a ticket); capacity
-  estimated.
+  The madrasas' sides run 79 degrees east of north (78.6 to 79.2 on the three courtyards' outlines): the headings are 79
+  degrees for Ulugh Beg's, 259 for Sher-Dor's and 169 for Tilla Kari's, each looking over the square; the three plans are
+  drawn about one point, the middle of the square's relation. Not symmetric: drawn in real axes and mirrored for the
+  game. Stylised: each madrasa's walls as four wings round its courtyard (OSM's outlines have more corners), the mosaics as
+  bands, stars and patterns of tiles, Sher-Dor's tigers and suns as flat figures. Estimated: the arches' openings, the
+  recesses' depths, the drums of Sher-Dor's domes (to 19 m) and Tilla Kari's (19 to 25 m, OSM's stepped parts); the colours
+  (OSM gives none). Tilla Kari's corner towers stand 1 m further out than in OSM, clear of its front. The square's paving
+  goes with Ulugh Beg's madrasa, its gardens are not drawn. Outdoor attractions, free (no source gives a ticket); the
+  capacity, estimated, is shared among the three.
+  Dates: the third madrasa was finished in 1660. The blue dome of its mosque is new: the original was lost or never finished
+  and the drum stood bare until the restoration that ended in 1975 (Leiden University, iranturan.universiteitleiden.nl, "The
+  Registan Square"; ancient-history-sites.com, "Registan": the outer dome completed in the first half of the 1970s, the
+  drum repaired from 1950 to 1958). So registan-1660 is the square with registan-tilla-kari-1660, the drum open and worn (its
+  rim is an estimate), and today's begins in 1975. The leaning minarets and the damaged portals of 1900 are not drawn. The
+  prices are estimates.
 - Mausoleum of Khoja Ahmed Yasawi, Turkistan (Wikidata Q46069, inception 1400; OSM start_date 1385). Wikidata gives no
   height: OSM's. OSM way 117854803 (the outline, 19 m, building:colour and roof:colour #bfa78d, brick) and its building
   parts: the portal 39 m (way 1375061346) round an arch open to 36 m (way 1375026083), the portal's side blocks with
@@ -131,6 +153,8 @@ PACK = dict(
     comment="Unique landmarks of Central Asia, placed once per map, at their real place on real maps.",
     category='"buildings"',
     assets=[],
+    sites={},       # landmarks of several buildings, each a piece at its own place
+    stages={},      # landmarks that changed over time
 )
 
 # Colours of this pack (the base palette has no buff brick or glazed tiles). Yasawi's brick and its domes' blue are
@@ -141,6 +165,7 @@ lowpoly.MATERIALS.update({
     "ca_tile_blue": (0.13, 0.30, 0.62, 0.1, 0.5),      # glazed tiles on the portals
     "ca_tile_turquoise": (0.16, 0.60, 0.66, 0.1, 0.5),  # glazed domes and bands
     "ca_dome_blue": (0.31, 0.55, 0.86, 0.1, 0.5),      # Yasawi's domes, OSM #508ddc
+    "ca_tile_orange": (0.88, 0.50, 0.16, 0.1, 0.5),    # the tigers of Sher-Dor
     "ca_tile_white": (0.90, 0.90, 0.86, 0.1, 0.5),     # white glazed tiles
     "ca_gold": (0.88, 0.68, 0.22, 0.6, 0.4),           # finials
     "ca_brick_red": (0.70, 0.47, 0.33, 0.0, 0.9),      # Burana's redder brick
@@ -173,43 +198,6 @@ def attraction(lines):
 
 
 # ---- the parts these buildings share ---------------------------------------------------------------------------------
-
-def courtyard(m, mat, outer, inner, h):
-    """Four wings h high between an outer and an inner rectangle (x0, x1, z0, z1): a building round its courtyard."""
-    ox0, ox1, oz0, oz1 = outer
-    ix0, ix1, iz0, iz1 = inner
-    m.box(mat, ox0, ox1, 0.0, h, oz0, iz0)
-    m.box(mat, ox0, ox1, 0.0, h, iz1, oz1)
-    m.box(mat, ox0, ix0, 0.0, h, iz0, iz1)
-    m.box(mat, ix1, ox1, 0.0, h, iz0, iz1)
-
-
-def portal(m, x0, x1, z0, z1, h, face):
-    """A pishtaq: a brick block h high, its face on the square (face "-x", "+x" or "+z") under a panel of blue tiles
-    round a dark arch."""
-    m.box("ca_brick", x0, x1, 0.0, h, z0, z1)
-    t = 0.15
-    if face in ("-x", "+x"):
-        x = x0 if face == "-x" else x1
-        s = -1 if face == "-x" else 1
-        w = z1 - z0
-        m.box("ca_tile_blue", min(x, x + s * t), max(x, x + s * t), 1.0, h - 1.0, z0 + 1.0, z1 - 1.0)
-        m.box("ca_arch", min(x, x + 2 * s * t), max(x, x + 2 * s * t), 0.0, h * 0.68, z0 + w * 0.28, z1 - w * 0.28)
-    else:
-        z = z1 if face == "+z" else z0
-        s = 1 if face == "+z" else -1
-        w = x1 - x0
-        m.box("ca_tile_blue", x0 + 1.0, x1 - 1.0, 1.0, h - 1.0, min(z, z + s * t), max(z, z + s * t))
-        m.box("ca_arch", x0 + w * 0.28, x1 - w * 0.28, 0.0, h * 0.68, min(z, z + 2 * s * t), max(z, z + 2 * s * t))
-
-
-def minaret(m, cx, cz, r, h, seg=12):
-    """A slender round minaret h high: a tapering brick shaft, a band of tiles, a gallery and a cap."""
-    m.frustum("ca_brick", cx, cz, r, r * 0.88, 0.0, h - 3.0, seg=seg)
-    m.frustum("ca_tile_turquoise", cx, cz, r * 0.9, r * 0.9, h - 7.0, h - 5.0, seg=seg)
-    m.frustum("ca_brick", cx, cz, r * 1.12, r * 1.12, h - 3.0, h - 2.0, seg=seg)
-    m.frustum("ca_tile_turquoise", cx, cz, r * 0.9, 0.0, h - 2.0, h, seg=seg)
-
 
 def dome(m, mat, cx, cz, r, base, top, drum_from=None, drum_mat="ca_brick", seg=16):
     """A dome of radius r springing at base and rising to top, as the upper half of an ellipsoid whose lower half is
@@ -273,108 +261,7 @@ def kalyan(m):
 
 
 EXTRA[KALYAN_ID] = attraction([
-    'kind = "landmark"', 'points = "auto"', "capacity = 300", "stay = 20", "outdoor = true"])
-
-
-# =============================================================================
-# Registan, Samarkand
-# =============================================================================
-
-REGISTAN_ID = "registan"
-REGISTAN_H = 33.0              # OSM: the Ulugh Beg Madrasah's minarets (ways 1296455126 to 1296455132)
-REGISTAN_HEADING = 169.0       # +Z towards the square's open side; the madrasas' sides run 79 degrees
-REG_LAT, REG_LON = 39.6550036, 66.9759030     # relation 17141748's middle; the plan is drawn about it
-# Metres right (real x, west-south-west) and forward (z, towards the open side) of that point, from the OSM parts.
-# Ulugh Beg Madrasah (+x, west): outer and courtyard rectangles, 12 m; front range 15 m on the square.
-UB_OUTER, UB_INNER = (51.3, 133.5, -4.7, 50.1), (72.8, 104.7, 5.6, 39.8)
-UB_FRONT = (51.0, 62.7, -4.8, 50.5)
-UB_PORTAL = (48.3, 57.8, 8.4, 37.9, 31.5)
-UB_BEHIND = (53.5, 62.7, 13.9, 32.4, 24.0)
-UB_DOMES = [(57.2, 44.1), (57.1, 1.5)]        # bases 10.3 m square to 17 m; domes 9.4 m across to 20 m
-UB_IWANS = [(81.6, 95.9, 3.6, 5.6, 20.0), (81.6, 96.0, 39.7, 41.8, 17.0), (104.7, 106.7, 15.4, 29.8, 17.0),
-            (70.9, 72.9, 15.5, 29.9, 17.0), (81.8, 96.2, -4.9, -2.8, 20.0), (81.8, 96.2, 48.3, 50.4, 17.0)]
-UB_MINARETS = [(51.4, 50.4), (51.3, -4.6), (133.6, 49.8), (133.3, -4.9)]     # 3.4 m across, 33 m
-# Sher-Dor Madrasah (-x, east), facing Ulugh Beg's.
-SD_OUTER, SD_INNER = (-85.5, -17.3, -10.5, 48.0), (-73.5, -35.4, -0.9, 38.3)
-SD_FRONT = (-26.5, -17.1, -10.1, 48.3)
-SD_PORTAL = (-19.9, -14.1, 4.7, 34.0, 32.0)
-SD_BEHIND = (-26.3, -19.3, 5.5, 33.0, 30.0)
-SD_DOMES = [(-21.6, -2.1), (-21.8, 41.4)]     # 8.5 m across to 24 m
-SD_IWANS = [(-60.6, -48.2, -2.5, -0.7, 15.0), (-60.8, -48.4, 38.2, 39.9, 15.0), (-75.2, -73.3, 11.4, 25.8, 15.0)]
-SD_MINARETS = [(-17.2, -9.5), (-17.5, 47.9)]  # 2.7 m across, 31 m
-# Tilla Kari Madrasah (-z, north), its front on the square.
-TK_OUTER, TK_INNER = (-18.5, 60.0, -102.6, -29.2), (-4.8, 42.5, -92.6, -46.0)
-TK_WINGS = [(-18.5, 10.4, -39.7, -30.0), (30.6, 53.2, -39.2, -29.8)]          # 13 m
-TK_PORTAL = (6.2, 34.7, -35.8, -29.2, 30.0)
-TK_BEHIND = [(10.3, 30.8, -46.2, -35.6, 15.0), (15.8, 25.9, -46.2, -45.1, 17.0), (14.1, 26.7, -39.3, -35.6, 24.0)]
-TK_TOWERS = [(-17.2, -31.3), (51.9, -31.2)]   # 2.7 m across, 20 m
-TK_MOSQUE = [(41.3, 60.0, -78.0, -60.2, 15.0), (44.1, 56.3, -75.2, -63.2, 18.0)]
-TK_DOME = (50.2, -69.2)                       # 9.7 m across, drum to 25 m (estimated), dome to 32 m
-TK_IWANS = [(-6.4, -4.6, -73.9, -65.1, 15.0), (14.6, 23.4, -94.2, -92.4, 15.0)]
-
-
-def blocks(m, mat, rows):
-    for x0, x1, z0, z1, h in rows:
-        m.box(mat, x0, x1, 0.0, h, z0, z1)
-
-
-def registan_real(m):
-    # Ulugh Beg's, facing -x across the square.
-    courtyard(m, "ca_brick", UB_OUTER, UB_INNER, 12.0)
-    x0, x1, z0, z1 = UB_FRONT
-    m.box("ca_brick", x0, x1, 0.0, 15.0, z0, z1)
-    blocks(m, "ca_brick", [UB_BEHIND] + UB_IWANS)
-    x0, x1, z0, z1, h = UB_PORTAL
-    portal(m, x0, x1, z0, z1, h, "-x")
-    for cx, cz in UB_DOMES:
-        m.cbox("ca_brick", cx, cz, 10.3, 10.8, 0.0, 17.0)
-        dome(m, "ca_tile_turquoise", cx, cz, 4.7, 17.0, 20.0)
-    for cx, cz in UB_MINARETS:
-        minaret(m, cx, cz, 1.7, REGISTAN_H)
-    # Sher-Dor's, facing +x.
-    courtyard(m, "ca_brick", SD_OUTER, SD_INNER, 12.0)
-    x0, x1, z0, z1 = SD_FRONT
-    m.box("ca_brick", x0, x1, 0.0, 15.0, z0, z1)
-    blocks(m, "ca_brick", [SD_BEHIND] + SD_IWANS)
-    x0, x1, z0, z1, h = SD_PORTAL
-    portal(m, x0, x1, z0, z1, h, "+x")
-    for cx, cz in SD_DOMES:
-        dome(m, "ca_tile_turquoise", cx, cz, 4.25, 19.0, 24.0, drum_from=0.0)
-    for cx, cz in SD_MINARETS:
-        minaret(m, cx, cz, 1.35, 31.0)
-    # Tilla Kari's, facing +z.
-    courtyard(m, "ca_brick", TK_OUTER, TK_INNER, 9.0)
-    blocks(m, "ca_brick", [w + (13.0,) for w in TK_WINGS] + TK_BEHIND + TK_MOSQUE + TK_IWANS)
-    x0, x1, z0, z1, h = TK_PORTAL
-    portal(m, x0, x1, z0, z1, h, "+z")
-    cx, cz = TK_DOME
-    dome(m, "ca_tile_turquoise", cx, cz, 4.85, 25.0, 32.0, drum_from=0.0)
-    for cx, cz in TK_TOWERS:
-        minaret(m, cx, cz, 1.35, 20.0)
-
-
-def registan_build(m):
-    registan_real(m)
-    finish(m, REGISTAN_ID)
-
-
-REG_LAT2, REG_LON2 = origin_at(registan_build, REGISTAN_ID, REG_LAT, REG_LON, REGISTAN_HEADING)
-
-
-@landmark(
-    REGISTAN_ID, "Registan",
-    "Samarkand's old public square, framed on three sides by madrasas, the first begun in 1417: Ulugh Beg's to the west and "
-    "Sher-Dor's facing it, each with a portal over 30 m high on the square, minarets and domes, and Tilla Kari's to "
-    "the north, with the blue dome of its mosque.",
-    "Registan",
-    dict(latitude=REG_LAT2, longitude=REG_LON2, heading_deg=REGISTAN_HEADING, osm="relation/17141748"),
-    storeys=2, jobs=40)
-def registan(m):
-    registan_build(m)
-
-
-EXTRA[REGISTAN_ID] = attraction([
-    'kind = "landmark"', 'points = "auto"', "capacity = 3000", "stay = 60", "outdoor = true"])
+    'kind = "landmark"', "points = 130", "capacity = 300", "stay = 60", "outdoor = true"])      # the terms of the whole Po-i-Kalyan
 
 
 # =============================================================================
@@ -619,14 +506,14 @@ GUR_WALL_X = (-21.3, 15.0)                    # the courtyard's walls (ways 1302
 GUR_DOME_R, GUR_DRUM_R = 7.2, 6.55            # the dome 14.4 m across (way 1302130831); the drum a little less (estimate)
 
 
-def tiled_arch(m, x0, x1, z0, z1, h, half, spring, crown, face_z, deep, back="ca_tile_blue"):
+def tiled_arch(m, x0, x1, z0, z1, h, half, spring, crown, face_z, deep, back="ca_tile_blue", stars=True, n=6):
     """A pishtaq from x0 to x1, h high, its arch open from face_z back over `deep` metres to a tiled back wall (deep None: open
     right through), and on its face the bands of mosaic round the arch."""
     cx = (x0 + x1) / 2
     zb = z0 if deep is None else face_z - deep
     m.box("ca_brick", x0, cx - half, 0.0, h, zb, z1)
     m.box("ca_brick", cx + half, x1, 0.0, h, zb, z1)
-    arch = pointed(half, spring, crown)
+    arch = pointed(half, spring, crown, n)
     over_arch(m, "ca_brick", cx, arch, h, zb, z1)
     if deep is not None:
         m.box("ca_brick", x0, x1, 0.0, h, z0, zb)
@@ -645,7 +532,7 @@ def tiled_arch(m, x0, x1, z0, z1, h, half, spring, crown, face_z, deep, back="ca
         for a, b, mat, t in ((0.06, 0.16, "ca_tile_turquoise", 0.06), (0.16, 0.66, "ca_tile_blue", 0.09), (0.66, 0.76, "ca_tile_turquoise", 0.06)):
             u0, u1 = sorted((cx + s * (half + w * (1 - a)), cx + s * (half + w * (1 - b))))
             m.box(mat, u0, u1, 1.2, h - 0.4 - w * a, f, f + t)
-        steps = int((h - 3.0) // 1.5)
+        steps = int((h - 3.0) // 1.5) if stars else 0
         for k in range(steps):                                  # white stars down the band
             u = cx + s * (half + w * 0.59)
             y = 2.0 + k * 1.5
@@ -656,7 +543,7 @@ def tiled_arch(m, x0, x1, z0, z1, h, half, spring, crown, face_z, deep, back="ca
     m.box("ca_tile_blue", cx - half - w * 0.84, cx + half + w * 0.84, h - 0.4 - w * 0.66, h - 0.4 - w * 0.16, f, f + 0.08)
     m.box("ca_tile_turquoise", cx - half - w * 0.94, cx + half + w * 0.94, h - 0.4 - w * 0.16, h - 0.4 - w * 0.06, f, f + 0.06)
     top = h - 0.4 - w * 0.76
-    over_arch(m, "ca_tile_blue", cx, pointed(half + 0.35, spring, crown + 0.35), top, f, f + 0.05)
+    over_arch(m, "ca_tile_blue", cx, pointed(half + 0.35, spring, crown + 0.35, n), top, f, f + 0.05)
     m.box("ca_tile_turquoise", cx - inner, cx + inner, top, top + w * 0.1, f, f + 0.06)
     m.box("ca_brick_dark", x0 - 0.05, x1 + 0.05, h - 0.3, h + 0.1, zb - 0.05, z1 + 0.12)
 
@@ -1103,6 +990,439 @@ def burana_tower(m):
 EXTRA[BURANA_ID] = attraction([
     'kind = "landmark"', 'points = "auto"', "capacity = 400", "open = 8.5", "close = 20", 'days = "weekdays"',
     "stay = 40", "outdoor = true"])
+
+
+# ---- madrasas and a mosque round their courtyards: the parts of the Registan and of the Po-i-Kalyan -------------------
+
+class Turned(lowpoly.Mesh):
+    """Draws into another mesh from a frame of its own: its origin at (cx, cz), its +Z along (fx, fz), +X a right angle
+    clockwise from that, as everywhere in this file before the mirror."""
+
+    def __init__(self, m, cx, cz, fx, fz):
+        super().__init__()
+        self.under, self.frame = m, (cx, cz, fx, fz)
+
+    def at(self, p):
+        cx, cz, fx, fz = self.frame
+        return (cx + p[0] * fz + p[2] * fx, p[1], cz - p[0] * fx + p[2] * fz)
+
+    def face(self, mat, points, centre):
+        self.under.face(mat, [self.at(p) for p in points], self.at(centre))
+
+
+def shape_on(m, mat, z, pts):
+    """A flat figure of (x, y) corners standing at z, seen from +Z."""
+    m.face(mat, [(x, y, z) for x, y in pts], (pts[0][0], pts[0][1], z - 1.0))
+
+
+def niche(m, x, z, w, y0, y1, dark="ca_arch", frame="ca_tile_blue", sill=None):
+    """A pointed arch w wide from y0 to its point at y1 on a wall standing at z (its face +Z), in a frame of tiles."""
+    h, s = w / 2, y1 - 0.62 * w
+    if frame:
+        shape_on(m, frame, z + 0.05, [(x - h - 0.35, y0), (x + h + 0.35, y0), (x + h + 0.35, y1 + 0.4), (x - h - 0.35, y1 + 0.4)])
+    shape_on(m, dark, z + 0.10, [(x - h, y0), (x + h, y0), (x + h, s), (x + 0.68 * h, s + 0.38 * w), (x, y1), (x - 0.68 * h, s + 0.38 * w), (x - h, s)])
+    if sill:                                                    # the brick railing of an upper loggia, or a grille
+        shape_on(m, sill, z + 0.14, [(x - h - 0.35, y0), (x + h + 0.35, y0), (x + h + 0.35, y0 + 0.8), (x - h - 0.35, y0 + 0.8)])
+
+
+def niches(m, x0, x1, z, levels, w, step, dark="ca_arch", frame="ca_tile_blue"):
+    """Rows of arches along a wall from x0 to x1, evenly `step` metres apart or a little more, one row a level (y0, y1)."""
+    count = max(1, int((x1 - x0) / step + 0.02))
+    for k in range(count):
+        x = x0 + (x1 - x0) * (k + 0.5) / count
+        for n, (y0, y1) in enumerate(levels):
+            niche(m, x, z, w, y0, y1, dark, frame, "ca_brick" if n else None)
+
+
+def wing(m, x0, x1, depth, h, front=(), back=(), levels=(), span=None, w=2.6, step=4.4, out_levels=(), frame="ca_tile_blue"):
+    """One side of a courtyard: a range h high whose face on the courtyard is z = 0 and whose back is z = -depth. front, back:
+    its iwans on either side, (middle, width, height, depth of the recess, how far it stands out). levels: the rows of arches
+    on the courtyard between span[0] and span[1]; out_levels: blind arches on the outside."""
+    def reach(iwans, a, b):
+        return max([0.0] + [deep + 0.9 - out for c, wide, hi, deep, out in iwans if a >= c - wide / 2 - 1e-6 and b <= c + wide / 2 + 1e-6])
+
+    cuts = sorted({x0, x1} | {round(c + s * wide / 2, 4) for c, wide, hi, deep, out in tuple(front) + tuple(back) for s in (-1, 1)})
+    for a, b in zip(cuts, cuts[1:]):
+        m.box("ca_brick", a, b, 0.0, h, -depth + reach(back, a, b), -reach(front, a, b))
+    away = Turned(m, 0.0, -depth, 0, -1)
+    for frame_, iwans, flip in ((m, front, 1), (away, back, -1)):
+        for c, wide, hi, deep, out in iwans:
+            c *= flip
+            half = wide * 0.33
+            tiled_arch(frame_, c - wide / 2, c + wide / 2, out - deep - 0.9, out, hi, half, hi * 0.46, hi * 0.46 + half * 1.25, out, deep, stars=False, n=4)
+            frame_.box("ca_paving", c - half, c + half, 0.0, 0.15, out - deep, out)
+    if levels:
+        a = span[0]
+        for c, wide, hi, deep, out in sorted(front) + [(span[1], 0.0, 0.0, 0.0, 0.0)]:
+            if c - wide / 2 - a > w + 0.6:
+                niches(m, a + 0.3, c - wide / 2 - 0.3, 0.0, levels, w, step, frame=frame)
+            a = c + wide / 2
+    if out_levels:
+        a = -x1
+        for c, wide, hi, deep, out in sorted((-c, wide, hi, deep, out) for c, wide, hi, deep, out in back) + [(-x0, 0.0, 0.0, 0.0, 0.0)]:
+            if c - wide / 2 - a > 6.0:
+                niches(away, a + 1.6, c - wide / 2 - 1.6, 0.0, out_levels, 3.6, 6.0, dark="ca_brick_dark", frame=None)
+            a = c + wide / 2
+
+
+def round_court(m, outer, inner, h, iwans, out_levels=(), **more):
+    """Four wings round a courtyard, (x0, x1, z0, z1) both; iwans: for a side of the courtyard, "+x", "-x", "+z" or "-z", its
+    iwans on the courtyard and on the outside, as wing() has them, their middles in x or in z. The front range hides the
+    outside of the "+z" side, which has no arches there."""
+    ox0, ox1, oz0, oz1 = outer
+    ix0, ix1, iz0, iz1 = inner
+    for side in ("-z", "+z", "-x", "+x"):
+        front, back = iwans.get(side, ((), ()))
+        # the frame of each side: where it stands, which way it looks, how its x runs along the courtyard
+        cx, cz, fx, fz, s, a, b, sa, sb, depth = {
+            "-z": (0.0, iz0, 0, 1, 1, ox0, ox1, ix0, ix1, iz0 - oz0), "+z": (0.0, iz1, 0, -1, -1, ox0, ox1, ix0, ix1, oz1 - iz1),
+            "-x": (ix0, 0.0, 1, 0, -1, iz0, iz1, iz0, iz1, ix0 - ox0), "+x": (ix1, 0.0, -1, 0, 1, iz0, iz1, iz0, iz1, ox1 - ix1)}[side]
+        lo, hi = sorted((s * a, s * b))
+        turn = [tuple((s * i[0],) + tuple(i[1:]) for i in row) for row in (front, back)]
+        wing(Turned(m, cx, cz, fx, fz), lo, hi, depth, h, turn[0], turn[1], span=sorted((s * sa, s * sb)),
+             out_levels=() if side == "+z" else out_levels, **more)
+    m.box("ca_paving", ix0, ix1, 0.0, 0.15, iz0, iz1)
+    # clay roofs inside a low parapet
+    d = 0.5
+    for x0, x1, z0, z1 in ((ox0 + d, ox1 - d, oz0 + d, iz0 - d), (ox0 + d, ox1 - d, iz1 + d, oz1 - d),
+                           (ox0 + d, ix0 - d, iz0 - d, iz1 + d), (ix1 + d, ox1 - d, iz0 - d, iz1 + d)):
+        m.box("ca_earth", x0, x1, h - 0.1, h + 0.08, z0, z1)
+
+
+RIBS_24 = [1.0 if i % 2 else 0.93 for i in range(48)]
+ROUND_24, ROUND_16 = [1.0] * 24, [1.0] * 16
+
+
+def tall_dome(m, cx, cz, r, y0, y1, plan, mat="ca_tile_turquoise"):
+    """A Timurid dome: it swells over its drum and is drawn in to a point, gilt knobs on it (0.9 m over y1)."""
+    h = y1 - y0
+    rings(m, mat, cx, cz, plan, [(y0, r * 0.90), (y0 + 0.08 * h, r * 0.98), (y0 + 0.2 * h, r), (y0 + 0.36 * h, r * 0.93), (y0 + 0.52 * h, r * 0.77),
+                                 (y0 + 0.68 * h, r * 0.55), (y0 + 0.84 * h, r * 0.28), (y1, 0.0)])
+    m.frustum("ca_gold", cx, cz, 0.1, 0.05, y1 - 0.3, y1 + 0.9, seg=6)
+    m.ellipsoid("ca_gold", cx, y1 + 0.25, cz, 0.24, 0.22, 0.24, seg=6, rings=4)
+
+
+def lettered_drum(m, cx, cz, r, y0, y1, seg=48):
+    """A drum of brick, a band of square lettering in glazed tiles round it, a turquoise cornice."""
+    plan = [1.0] * seg
+    a, b = y0 + (y1 - y0) * 0.30, y0 + (y1 - y0) * 0.84
+    rows = 4
+
+    def letters(row, i):
+        return "ca_tile_white" if ("1101", "0111", "0101", "1110")[row][(i + i // 12) % 4] == "1" else "ca_tile_blue"
+
+    rings(m, "ca_brick", cx, cz, plan, [(y0, r), (a, r)])
+    rings(m, letters, cx, cz, plan, [(a + (b - a) * k / rows, r) for k in range(rows + 1)])
+    rings(m, lambda row, i: "ca_tile_turquoise" if i % 2 else "ca_brick", cx, cz, plan, [(b, r), (y1 - 0.25, r)])
+    rings(m, "ca_tile_turquoise", cx, cz, plan, [(y1 - 0.25, r), (y1 - 0.2, r + 0.22), (y1, r + 0.22), (y1, 0.0)])
+
+
+def tiled_minaret(m, cx, cz, r, h, seg=12):
+    """A minaret of Samarkand: its shaft wound with glazed bricks, its head stepping out in tiers of stalactites."""
+    m.frustum("ca_brick_dark", cx, cz, r * 1.12, r * 1.08, 0.0, 1.6, seg=seg)
+    foot, neck = 1.6, h - 5.2
+    rows = max(4, int((neck - foot) / 2.2))
+    plan = [1.0] * seg
+    rings(m, lambda row, i: ("ca_tile_blue", "ca_brick", "ca_tile_turquoise", "ca_brick")[(i + row) % 4], cx, cz, plan,
+          [(foot + (neck - foot) * k / rows, r * (1.0 - 0.14 * k / rows)) for k in range(rows + 1)])
+    rings(m, "ca_tile_blue", cx, cz, plan, [(neck, r * 0.86), (neck + 0.1, r * 0.92), (neck + 1.5, r * 0.92)])
+    rings(m, "ca_brick", cx, cz, plan, [(neck + 1.5, r * 0.92), (neck + 1.7, r * 0.86), (h - 2.6, r * 0.88)])
+    rings(m, "ca_tile_white", cx, cz, plan, [(h - 2.6, r * 0.88), (h - 1.9, r * 1.12)])
+    rings(m, "ca_tile_blue", cx, cz, plan, [(h - 1.9, r * 1.12), (h - 1.2, r * 1.34)])
+    rings(m, "ca_brick", cx, cz, plan, [(h - 1.2, r * 1.34), (h - 0.6, r * 1.38), (h - 0.6, 0.0)])
+    m.frustum("ca_tile_turquoise", cx, cz, r * 0.8, 0.0, h - 0.6, h, seg=seg)
+
+
+def front_range(m, x0, x1, z0, z1, h, gate, levels, w, step, inset_x=(0.0, 0.0)):
+    """The range on a square, its face at z1 and its portal in it: gate (x0, x1, its face's z, height, depth of the recess, half
+    the opening, springing, crown). inset_x: what the corner towers take of the wall at either end."""
+    gx0, gx1, gz, gh, deep, half, spring, crown = gate
+    for a, b in ((x0, gx0), (gx1, x1)):
+        m.box("ca_brick", a, b, 0.0, h, z0, z1)
+        m.box("ca_brick_dark", a, b, h - 0.35, h + 0.1, z1 - 0.7, z1 + 0.1)
+        m.box("ca_tile_turquoise", a, b, h - 1.1, h - 0.7, z1, z1 + 0.06)
+        m.box("ca_earth", a, b, h - 0.1, h + 0.05, z0 + 0.4, z1 - 0.7)
+        niches(m, a + (inset_x[0] if a == x0 else 0.5), b - (inset_x[1] if b == x1 else 0.5), z1, levels, w, step)
+    back = gz - deep - 0.9
+    if back > z0:
+        m.box("ca_brick", gx0, gx1, 0.0, h, z0, back)
+        m.box("ca_earth", gx0, gx1, h - 0.1, h + 0.05, z0 + 0.4, back)
+    tiled_arch(m, gx0, gx1, back, gz, gh, half, spring, crown, gz, deep)
+    m.box("ca_paving", (gx0 + gx1) / 2 - half, (gx0 + gx1) / 2 + half, 0.0, 0.15, gz - deep, gz)
+
+
+# =============================================================================
+# Registan, Samarkand: Ulugh Beg's, Sher-Dor's and Tilla Kari's madrasas
+# =============================================================================
+#
+# Three pieces, each drawn looking out over the square and about the same point, the middle of OSM's relation of the square.
+
+REGISTAN_ID, SHER_DOR_ID, TILLA_KARI_ID = "registan", "registan-sher-dor", "registan-tilla-kari"
+TILLA_KARI_1660_ID = "registan-tilla-kari-1660"
+REG_LAT, REG_LON = 39.6550036, 66.9759030     # relation 17141748's middle; the plans are drawn about it
+UB_HEADING, SD_HEADING, TK_HEADING = 79.0, 259.0, 169.0      # +Z over the square; the madrasas' sides run 79 degrees
+# Metres right (real x) and forward (z, towards the square) of that point, from the OSM parts, in each madrasa's own axes.
+# Ulugh Beg's, west of the square: 12 m round its courtyard, the front range 15 m.
+UB_OUTER, UB_INNER, UB_BACK = (-4.7, 50.1, -133.5, -62.7), (5.6, 39.8, -104.7, -72.8), 12.0
+UB_GATE = (8.4, 37.9, -48.3, 31.5, 7.0, 8.0, 12.5, 23.0)
+UB_IWANS = {"-x": (((-88.7, 14.3, 20.0, 3.4, 0.2),), ((-89.0, 14.4, 20.0, 1.2, 0.2),)), "+x": (((-88.8, 14.4, 17.0, 3.4, 0.2),), ((-89.0, 14.4, 17.0, 1.2, 0.2),)),
+            "-z": (((22.6, 14.4, 17.0, 3.4, 0.2),), ()), "+z": (((22.7, 14.4, 17.0, 3.4, 0.2),), ())}
+UB_DOMES = [(44.1, -57.2), (1.5, -57.1)]      # bases 10.3 m square to 17 m; domes 9.4 m across to 20 m
+UB_MINARETS = [(50.4, -51.4), (-4.6, -51.3), (49.8, -133.6), (-4.9, -133.3)]     # 3.4 m across, 33 m
+UB_SQUARE = (-29.0, 50.5, -48.3, 13.8)        # the paving of the square, up to the other two madrasas
+# Sher-Dor's, east of the square, facing Ulugh Beg's.
+SD_OUTER, SD_INNER = (-48.0, 10.5, -85.5, -26.5), (-38.3, 0.9, -73.5, -35.4)
+SD_GATE = (-34.0, -4.7, -14.1, 32.0, 6.0, 8.0, 12.5, 23.0)
+SD_IWANS = {"-x": (((-54.6, 12.4, 15.0, 3.4, 0.2),), ()), "+x": (((-54.4, 12.4, 15.0, 3.4, 0.2),), ()), "-z": (((-18.6, 14.4, 15.0, 3.4, 0.2),), ()),
+            "+z": (((-18.7, 14.4, 15.0, 3.4, 0.2),), ())}
+SD_DOMES = [(2.1, -21.6), (-41.4, -21.8)]     # 8.5 m across to 24 m
+SD_MINARETS = [(9.5, -17.2), (-47.9, -17.5)]  # 2.7 m across, 31 m
+# Tilla Kari's, north of the square: 9 m round its courtyard, the front wings 13 m.
+TK_OUTER, TK_INNER = (-18.5, 60.0, -102.6, -39.5), (-4.8, 42.5, -92.6, -46.0)
+TK_GATE = (6.2, 34.7, -29.2, 30.0, 5.6, 7.6, 11.5, 21.5)
+TK_IWANS = {"-x": (((-69.5, 8.8, 15.0, 3.0, 0.2),), ()), "-z": (((19.0, 8.8, 15.0, 3.0, 0.2),), ()), "+x": (((-69.1, 17.8, 15.0, 4.0, 1.2),), ()),
+            "+z": (((20.5, 10.0, 17.0, 3.0, 0.2),), ())}
+TK_TOWERS = [(-18.2, -30.2), (52.9, -30.2)]   # 2.7 m across, 20 m; set out 1 m to the corners of the front
+TK_MOSQUE = [(46.6, 60.0, -78.0, -60.2, 15.0), (46.6, 56.3, -75.2, -63.2, 18.0)]
+TK_DOME = (50.9, -69.2)                       # 9.7 m across, drum to 25 m (estimated), dome to 32 m
+MADRASA_LEVELS = ((0.4, 4.6), (5.9, 10.1))    # two storeys of cells
+
+
+def sher_dor_beast(m, x, y, z, s):
+    """The beast of the Lion Bearing madrasa: an orange tiger with a sun on its back, after a white deer, on the blue."""
+    def fig(mat, pts, lift):
+        shape_on(m, mat, z + lift, [(x + s * a, y + b) for a, b in pts])
+
+    ring = [(math.cos(2 * math.pi * i / 10), math.sin(2 * math.pi * i / 10)) for i in range(10)]
+    fig("ca_gold", [(0.2 + 1.05 * a, 1.35 + 1.05 * b) for a, b in ring], 0.02)
+    fig("ca_tile_white", [(0.2 + 0.6 * a, 1.45 + 0.6 * b) for a, b in ring], 0.04)
+    fig("ca_tile_orange", [(-1.5, 0.2), (1.4, 0.0), (1.7, 0.6), (1.3, 1.1), (-1.2, 1.0), (-1.6, 0.7)], 0.06)
+    fig("ca_tile_orange", [(-2.3, 0.7), (-1.3, 0.5), (-1.1, 1.3), (-1.7, 1.6), (-2.3, 1.2)], 0.07)
+    for a, b in ((-1.9, -1.3), (-1.2, -0.7), (0.6, 1.2), (1.2, 1.8)):
+        fig("ca_tile_orange", [(a, -0.9), (a + 0.35, -0.9), (b + 0.2, 0.3), (b - 0.35, 0.3)], 0.05)
+    fig("ca_tile_orange", [(1.4, 0.6), (1.7, 0.5), (2.5, 1.7), (2.2, 1.9)], 0.05)
+
+
+def ulugh_beg_real(m):
+    round_court(m, UB_OUTER, UB_INNER, UB_BACK, UB_IWANS, levels=MADRASA_LEVELS, out_levels=((1.2, 8.8),))
+    front_range(m, -4.8, 50.5, -62.7, -51.0, 15.0, UB_GATE, ((0.8, 11.8),), 6.0, 12.0, (2.4, 2.4))
+    m.box("ca_brick", 13.9, 32.4, 0.0, 24.0, -62.6, -56.2)                 # behind the portal
+    for cx, cz in UB_DOMES:
+        m.cbox("ca_brick", cx, cz, 10.3, 10.8, 0.0, 17.0)
+        m.cbox("ca_brick_dark", cx, cz, 10.5, 11.0, 16.5, 16.9)
+        rings(m, "ca_tile_turquoise", cx, cz, ROUND_24, [(17.0, 4.7), (17.8, 4.6), (18.7, 3.95), (19.4, 2.6), (19.85, 1.1), (20.0, 0.0)])
+    for cx, cz in UB_MINARETS:
+        tiled_minaret(m, cx, cz, 1.7, 33.0)
+    x0, x1, z0, z1 = UB_SQUARE
+    m.box("ca_paving", x0, x1, 0.0, 0.12, z0, z1)
+    for z in range(-42, 13, 6):                                             # its bands of darker stone
+        m.box("ca_brick_dark", x0 + 2.0, x1 - 2.0, 0.1, 0.15, z, z + 0.5)
+
+
+def sher_dor_real(m):
+    round_court(m, SD_OUTER, SD_INNER, 12.0, SD_IWANS, levels=MADRASA_LEVELS, out_levels=((1.2, 8.8),))
+    front_range(m, -48.3, 10.1, -26.5, -17.1, 15.0, SD_GATE, ((0.8, 11.8),), 6.0, 12.0, (2.2, 2.2))
+    m.box("ca_brick", -33.0, -5.5, 0.0, 30.0, -26.3, -20.6)                # behind the portal
+    for s in (-1, 1):
+        sher_dor_beast(m, (SD_GATE[0] + SD_GATE[1]) / 2 + s * 6.4, 22.2, SD_GATE[2] + 0.05, s)
+    for cx, cz in SD_DOMES:
+        m.frustum("ca_brick", cx, cz, 4.7, 4.7, 11.0, 15.6, seg=8)
+        lettered_drum(m, cx, cz, 3.85, 15.6, 19.0)
+        tall_dome(m, cx, cz, 4.25, 19.0, 24.0, RIBS_24)
+    for cx, cz in SD_MINARETS:
+        tiled_minaret(m, cx, cz, 1.35, 31.0)
+
+
+def tilla_kari_real(m, dome=True):
+    """dome False: the madrasa as it stood until the restoration, the drum of its mosque without the blue dome."""
+    round_court(m, TK_OUTER, TK_INNER, 9.0, TK_IWANS, levels=((0.4, 5.6),), out_levels=((1.0, 6.8),))
+    front_range(m, -18.5, 53.2, -39.5, -29.9, 13.0, TK_GATE, ((0.6, 5.2), (6.7, 11.0)), 3.0, 4.6, (2.6, 2.6))
+    m.box("ca_brick", 14.1, 26.7, 0.0, 24.0, -39.3, -35.0)                 # behind the portal
+    for x0, x1, z0, z1, h in TK_MOSQUE:
+        m.box("ca_brick", x0, x1, 0.0, h, z0, z1)
+        m.box("ca_brick_dark", x0 - 0.1, x1 + 0.1, h - 0.4, h + 0.05, z0 - 0.1, z1 + 0.1)
+    cx, cz = TK_DOME
+    m.frustum("ca_brick", cx, cz, 5.2, 5.2, 18.0, 19.2, seg=8)
+    if dome:
+        lettered_drum(m, cx, cz, 4.45, 19.2, 25.0)
+        tall_dome(m, cx, cz, 4.85, 25.0, 32.0, RIBS_24)
+    else:
+        # the drum bare and open, its rim worn, the low inner vault inside it
+        rim = [0.0, 0.3, 0.1, -0.5, -0.9, -0.4, 0.2, 0.0, -0.3, 0.1, 0.4, 0.1, -0.2, -0.7, -0.3, 0.2, 0.3, 0.0, -0.4, 0.1, 0.2, -0.1, 0.3, 0.1]
+        for i in range(24):
+            a, b = 2 * math.pi * i / 24, 2 * math.pi * (i + 1) / 24
+            y = 24.0 + rim[i]
+            p = [(cx + r * math.cos(t), v, cz + r * math.sin(t)) for v in (19.2, y) for r, t in ((4.45, a), (4.45, b), (3.8, b), (3.8, a))]
+            m.solid("ca_brick", p, [(0, 1, 5, 4), (4, 5, 6, 7), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+            if i % 3:
+                m.solid("ca_tile_blue", [(cx + r * math.cos(t), v, cz + r * math.sin(t)) for v in (21.0, 22.4) for r, t in ((4.5, a), (4.5, b), (4.4, b), (4.4, a))],
+                        [(0, 1, 5, 4), (4, 5, 6, 7), (0, 1, 2, 3)])
+        rings(m, "ca_earth", cx, cz, ROUND_24, [(20.4, 3.85), (21.8, 3.3), (22.7, 2.0), (23.1, 0.0)])
+    for cx, cz in TK_TOWERS:
+        tiled_minaret(m, cx, cz, 1.35, 20.0)
+
+
+def ensemble_asset(asset_id, name, description, build, at, heading, osm, storeys, jobs, visit):
+    lat, lon = origin_at(build, asset_id, at[0], at[1], heading, finish_build=True)
+
+    @landmark(asset_id, name, description, name, dict(latitude=lat, longitude=lon, heading_deg=heading, osm=osm), storeys=storeys, jobs=jobs)
+    def built(m):
+        build(m)
+        finish(m, asset_id)
+    EXTRA[asset_id] = attraction(visit)
+
+
+def open_visit(points, capacity, stay):
+    """The pieces of a site are one attraction: the terms of the piece with the most points, the main one, and the capacities
+    added up."""
+    return ['kind = "landmark"', f"points = {points}", f"capacity = {capacity}", f"stay = {stay}", "outdoor = true"]
+
+
+ensemble_asset(
+    REGISTAN_ID, "Ulugh Beg Madrasa",
+    "The first of the Registan's three madrasas, built by Timur's grandson, the astronomer Ulugh Beg, from 1417 on the west side of the square: "
+    "a portal 31.5 m high under a mosaic of stars, four minarets of 33 m and two storeys of cells round a courtyard, with the paving of the square.",
+    ulugh_beg_real, (REG_LAT, REG_LON), UB_HEADING, "relation/2437665", 2, 14, open_visit(200, 1000, 60))
+ensemble_asset(
+    SHER_DOR_ID, "Sher-Dor Madrasa",
+    "The lion bearing madrasa, built from 1619 to 1636 on the east side of the Registan as a mirror of Ulugh Beg's: tigers with suns on their "
+    "backs over the arch of its portal, two minarets and two ribbed blue domes.",
+    sher_dor_real, (REG_LAT, REG_LON), SD_HEADING, "relation/2437666", 2, 13, open_visit(150, 1000, 60))
+ensemble_asset(
+    TILLA_KARI_ID, "Tilla Kari Madrasa",
+    "The gold covered madrasa of 1646 to 1660 on the north side of the Registan, two storeys of arches on either side of its portal, and the city's "
+    "Friday mosque in its courtyard, whose blue dome was finished only in the restoration of the 1970s.",
+    tilla_kari_real, (REG_LAT, REG_LON), TK_HEADING, "relation/2437664", 2, 13, open_visit(150, 1000, 60))
+ensemble_asset(
+    TILLA_KARI_1660_ID, "Tilla Kari Madrasa without its dome",
+    "The gold covered madrasa on the north side of the Registan as it stood for centuries: the drum of its mosque is open to the sky, for "
+    "the great dome that should have crowned it was missing until the restoration of the 1970s.",
+    lambda m: tilla_kari_real(m, dome=False), (REG_LAT, REG_LON), TK_HEADING, "relation/2437664", 2, 13, open_visit(150, 1000, 60))
+
+PACK["sites"][REGISTAN_ID] = {
+    "name": "Registan", "real_name": "Registan", "main": REGISTAN_ID,
+    "description": "Samarkand's old public square, framed on three sides by madrasas: Ulugh Beg's of 1417 to the west, Sher-Dor's facing it, each with "
+                   "a portal over 30 m high on the square, and Tilla Kari's to the north, with the blue dome of its mosque.",
+    "pieces": [REGISTAN_ID, SHER_DOR_ID, TILLA_KARI_ID], "ground": "pad"}
+PACK["stages"][REGISTAN_ID] = {
+    "upgrade": 8,                                        # the drum made good and the dome raised over it (estimate)
+    "earlier": [{
+        "id": "registan-1660", "name": "Registan without its blue dome (1660)", "real_name": "Registan", "main": REGISTAN_ID,
+        "description": "The Registan from the completion of its third madrasa in 1660: two madrasas face each other across the square and Tilla "
+                       "Kari's closes it to the north, the drum of its mosque without a dome.",
+        "pieces": [REGISTAN_ID, SHER_DOR_ID, TILLA_KARI_1660_ID], "ground": "pad", "since": "1660", "price": 155}]}
+
+
+# =============================================================================
+# Po-i-Kalyan, Bukhara: the mosque and the madrasa at the foot of the Kalyan Minaret
+# =============================================================================
+#
+# The minaret (above) is the main piece. OSM's plans are a few degrees off square: each building is drawn square and
+# symmetrical about its own axis, on the mean of OSM's lines.
+
+KALYAN_MOSQUE_ID, MIR_ARAB_ID = "kalyan-mosque", "mir-i-arab-madrasa"
+KM_HEADING, MA_HEADING = 83.4, 263.4          # they face each other: the mosque looks 83.4 degrees, the madrasa back at it
+
+
+def kalyan_from(east, north):
+    """The point this far from the minaret's axis."""
+    return (KAL_LAT + math.degrees(north / 6371000.0), KAL_LON + math.degrees(east / (6371000.0 * math.cos(math.radians(KAL_LAT)))))
+
+
+KM_AT, MA_AT = kalyan_from(-75.0, 23.5), kalyan_from(64.91, 38.79)
+KM_OUTER, KM_INNER = (-40.7, 40.7, -63.8, 63.2), (-21.0, 21.0, -39.4, 39.5)     # relation 5335620; galleries 8 m
+KM_IWANS = {"+z": (((0.0, 12.5, 20.0, 4.4, 0.6),), ()), "-z": (((0.0, 17.8, 26.0, 5.0, 2.4),), ()),
+            "-x": (((0.7, 9.2, 20.0, 3.0, 0.4),), ((29.8, 8.2, 12.0, 1.8, 1.4), (-28.0, 8.2, 12.0, 1.8, 1.4))),
+            "+x": (((0.7, 9.2, 20.0, 3.0, 0.4),), ((29.8, 8.2, 12.0, 1.8, 1.4), (-28.0, 8.2, 12.0, 1.8, 1.4)))}
+KM_GATE = (-6.9, 6.9, 67.0, 20.0, 3.6, 4.3, 9.0, 14.6)
+KM_DOME = (0.0, -48.45)                       # 12.4 m across, the drum 20 to 28 m, the dome to 38 m (ways 380265324, 804743991)
+KM_BAYS = (17, 27)                            # small domes across and along, where nothing else stands
+
+
+def kalyan_mosque_real(m):
+    round_court(m, KM_OUTER, KM_INNER, 8.0, KM_IWANS, levels=((0.15, 6.3),), out_levels=((0.8, 5.6),), w=3.2, step=4.6)
+    # the front, a little higher than the galleries behind it
+    x0, x1 = KM_OUTER[0], KM_OUTER[1]
+    front_range(m, x0, x1, 63.2, 64.6, 10.5, KM_GATE, ((0.8, 8.6),), 4.4, 6.6, (1.0, 1.0))
+    m.box("ca_paving", -9.0, 9.0, 0.0, 0.12, 64.6, 67.1)
+    # the galleries' little domes, one to a bay: the published 288 less those the portals' and iwans' blocks take
+    nx, nz = KM_BAYS
+    z0, z1 = -63.6, 62.8
+    blocked = [(-23.0, 23.0, -41.4, 41.5), (-10.9, 10.9, -62.0, -39.0), (-8.4, 8.4, 39.0, 46.2), (-26.4, 26.4, -5.8, 7.2), (-9.0, 9.0, 59.0, 65.0)]
+    for i in range(nx):
+        for k in range(nz):
+            x, z = x0 + (x1 - x0) * (i + 0.5) / nx, z0 + (z1 - z0) * (k + 0.5) / nz
+            if any(a < x < b and c < z < d for a, b, c, d in blocked):
+                continue
+            rings(m, "ca_brick", x, z, [1.0] * 7, [(8.0, 1.95), (8.9, 1.62), (9.6, 0.0)])
+    # the sanctuary behind the great iwan: two square blocks, an eight-sided stage, the drum and the blue dome
+    cx, cz = KM_DOME
+    m.box("ca_brick", -8.9, 8.9, 0.0, 13.0, -60.1, -42.6)
+    m.box("ca_brick_dark", -9.0, 9.0, 12.6, 13.05, -60.2, -42.6)
+    m.box("ca_brick", -7.4, 7.4, 13.0, 20.0, -55.8, -42.6)
+    m.frustum("ca_brick", cx, cz, 6.9, 6.9, 20.0, 21.2, seg=8)
+    lettered_drum(m, cx, cz, 5.85, 21.2, 28.0, seg=36)
+    tall_dome(m, cx, cz, 6.2, 28.0, 38.0, [1.0] * 32)
+    # the little pavilion in the courtyard
+    m.frustum("ca_paving", 0.0, -28.1, 4.4, 4.4, 0.1, 0.9, seg=8)
+    for i in range(8):
+        a = 2 * math.pi * (i + 0.5) / 8
+        m.cbox("ca_brick", 2.35 * math.cos(a), -28.1 + 2.35 * math.sin(a), 0.6, 0.6, 0.9, 3.4)
+    m.frustum("ca_arch", 0.0, -28.1, 1.9, 1.9, 0.9, 3.4, seg=8)
+    m.frustum("ca_brick", 0.0, -28.1, 2.9, 2.9, 3.4, 4.1, seg=8)
+    rings(m, "ca_brick", 0.0, -28.1, ROUND_16, [(4.1, 2.3), (4.7, 1.9), (5.1, 0.0)])
+
+
+MA_OUTER, MA_INNER = (-24.6, 24.6, -34.4, 14.6), (-16.5, 16.5, -26.0, 10.9)     # relation 2002353, 12 m, two storeys
+MA_GATE = (-9.5, 9.5, 38.5, 24.0, 6.5, 5.6, 9.5, 17.0)                         # way 804744000
+MA_IWANS = {"-z": (((0.0, 9.5, 15.0, 3.2, 0.2),), ()), "+z": (((0.0, 9.5, 15.0, 2.6, 0.2),), ()),
+            "-x": (((-7.5, 12.0, 18.0, 3.4, 0.2),), ()), "+x": (((-7.5, 12.0, 18.0, 3.4, 0.2),), ())}
+MA_DOMES = [(-16.4, 21.6), (16.4, 21.6)]      # 9 m across, the drums from 12 m, the domes to 24 m (ways 804744001 and 804744002)
+MA_TOWERS = [(-24.4, 33.2), (24.4, 33.2), (-24.4, -34.4), (24.4, -34.4)]
+MA_SQUARE = (-25.5, 26.5, 33.2, 73.2)         # the paving between the madrasa and the mosque, beside the minaret
+
+
+def mir_i_arab_real(m):
+    round_court(m, MA_OUTER, MA_INNER, 12.0, MA_IWANS, levels=((0.5, 4.8), (6.2, 10.3)), out_levels=((1.2, 8.8),))
+    for sx in (-1, 1):                                                      # the courtyard's cut corners
+        for z, sz in ((MA_INNER[2], -1), (MA_INNER[3], 1)):
+            x = sx * MA_INNER[1]
+            poly_prism(m, "ca_brick", [(x, z), (x - sx * 3.6, z), (x, z - sz * 3.6)], 0.0, 12.0)
+            d = math.sqrt(0.5)
+            c = Turned(m, x - sx * 1.8, z - sz * 1.8, -sx * d, -sz * d)
+            for y0, y1 in ((0.5, 4.8), (6.2, 10.3)):
+                niche(c, 0.0, 0.0, 2.6, y0, y1)
+    front_range(m, -24.6, 24.6, 14.6, 33.2, 12.0, MA_GATE, ((0.5, 5.0), (6.1, 10.2)), 3.6, 4.4, (2.0, 2.0))
+    for cx, cz in MA_DOMES:
+        m.frustum("ca_brick", cx, cz, 5.4, 5.4, 12.0, 13.4, seg=8)
+        lettered_drum(m, cx, cz, 4.25, 13.4, 18.8)
+        tall_dome(m, cx, cz, 4.6, 18.8, 24.0, [1.0] * 32)
+    for cx, cz in MA_TOWERS:
+        rings(m, lambda row, i: "ca_brick" if row != 3 else "ca_tile_blue", cx, cz, ROUND_16,
+              [(0.0, 2.2), (4.0, 2.15), (8.0, 2.1), (11.4, 2.05), (12.4, 2.05)])
+        rings(m, "ca_brick", cx, cz, ROUND_16, [(12.4, 2.05), (12.7, 2.2), (13.2, 2.2), (13.2, 0.0)])
+    x0, x1, z0, z1 = MA_SQUARE
+    m.box("ca_paving", x0, x1, 0.0, 0.12, z0, z1)
+    for z in range(46, 73, 6):
+        m.box("ca_brick_dark", x0 + 2.0, x1 - 2.0, 0.1, 0.15, z, z + 0.5)
+
+
+ensemble_asset(
+    KALYAN_MOSQUE_ID, "Kalyan Mosque",
+    "The great Friday mosque of Bukhara, finished in 1515 beside the older minaret: galleries under hundreds of small brick domes round a "
+    "courtyard with four iwans, and the blue dome, the Kok Gumbaz, over its sanctuary.",
+    kalyan_mosque_real, KM_AT, KM_HEADING, "relation/5335620", 1, 10, open_visit(100, 1500, 40))
+ensemble_asset(
+    MIR_ARAB_ID, "Mir-i-Arab Madrasa",
+    "A madrasa of about 1535 facing the Kalyan Mosque, still teaching: two storeys of arched loggias on either side of a tall portal, and two "
+    "blue domes on lettered drums behind them. Its courtyard is closed to visitors.",
+    mir_i_arab_real, MA_AT, MA_HEADING, "relation/2002353", 2, 20, ["none = true"])
+
+PACK["sites"][KALYAN_ID] = {
+    "name": "Po-i-Kalyan", "real_name": "Po-i-Kalyan", "main": KALYAN_ID,
+    "description": "The heart of old Bukhara, the square at the foot of the great minaret of 1127: the Kalyan Mosque of 1515 with its courtyard and "
+                   "blue dome on one side, the Mir-i-Arab Madrasa of about 1535 with its two domes on the other.",
+    "pieces": [KALYAN_ID, KALYAN_MOSQUE_ID, MIR_ARAB_ID], "ground": "pad"}
 
 
 # =============================================================================

@@ -392,6 +392,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             FindSharedStretches(); FindClearOfShared(); FindBesideBusTracks(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
+            FindMouths(); // tunnel entrances trains slow down for (#1679): TrafficSim.TunnelMouths.cs
             FindTapers(); // lanes that bend round a tram stop (#1322): TrafficSim.Tapers.cs
             FindFiltering(); // motorcycles between the queues (#935): TrafficSim.Filtering.cs
             SetDetail(DetailMode.Everything, default);
@@ -485,8 +486,9 @@ namespace OpenSquare.Simulation.Traffic
         /// to <paramref name="endDist"/> metres along <paramref name="endLane"/>, leaving at
         /// <paramref name="departTick"/>. Returns the agent id, or -1 if there is no route.
         /// </summary>
+        /// <param name="ahead">Metres further along its route it appears, still on that route from its start: a train that stands across the points as it sets off (TrafficSim.StartAhead.cs).</param>
         public int AddTrip(TravelMode mode, int startLane, float startDist, int endLane, float endDist, ulong departTick,
-            AgentProfile profile = null)
+            AgentProfile profile = null, float ahead = 0f)
         {
             Stats.TripsAdded++;
             profile ??= AgentProfile.For(mode);
@@ -508,6 +510,7 @@ namespace OpenSquare.Simulation.Traffic
                 DepartTick = departTick,
             };
             m_Agents.Add(agent); // gives it the next id
+            if (ahead > 0f) StartAhead(agent, ahead);
             m_Pending.Add(agent.Id);
             return agent.Id;
         }
@@ -894,6 +897,7 @@ namespace OpenSquare.Simulation.Traffic
                 }
                 else
                 {
+                    sim.StartAheadAgain(agent, old, previous);
                     sim.m_Pending.Add(agent.Id);
                 }
             }
@@ -1178,8 +1182,10 @@ namespace OpenSquare.Simulation.Traffic
 
         bool TrySpawn(TrafficAgent agent)
         {
-            int trav = agent.Route.Steps[0].Traversable;
-            float d = agent.Route.StartOffset;
+            int step = agent.Step; // 0 but for one that starts ahead on its route (TrafficSim.StartAhead.cs)
+            int trav = agent.Route.Steps[step].Traversable;
+            float d = PendingAt(agent);
+            if (step > 0 && InUseBehind(agent)) return false;
             int insertAt = 0;
             if (agent.IsVehicle && GoesBeyond(agent, trav))
             {
@@ -1190,14 +1196,18 @@ namespace OpenSquare.Simulation.Traffic
             else if (agent.IsVehicle)
             {
                 float footprint = agent.Profile.Footprint;
-                if (m_Reserved[trav] > 0f && RoomOf(trav) - m_Reserved[trav] < footprint)
+                // A bus going on from a cape is on the lane already, ahead of those waiting behind it (#1611): it needs no
+                // more room than it stands on, and goes before one of them that has asked for its turn.
+                bool fromCape = SetsOffFromCape(agent, trav, d);
+                float behind = fromCape ? agent.Profile.Length : footprint;
+                if (!fromCape && m_Reserved[trav] > 0f && RoomOf(trav) - m_Reserved[trav] < footprint)
                 {
                     return false;
                 }
 
                 List<int> queue = m_Queues[trav];
                 insertAt = PlaceInQueue(trav, d, agent.Profile.Length); // TrafficSim.Filtering.cs
-                if (!ClearInQueue(trav, d, d - footprint))
+                if (!ClearInQueue(trav, d, d - behind))
                 {
                     return false; // beside a motorcycle there is a car (#935)
                 }
@@ -1210,7 +1220,7 @@ namespace OpenSquare.Simulation.Traffic
                         return false;
                     }
                 }
-                else if (queue.Count > 0 && m_Agents[queue[0]].RequestedTurn >= 0)
+                else if (!fromCape && queue.Count > 0 && m_Agents[queue[0]].RequestedTurn >= 0)
                 {
                     return false; // never jump ahead of a vehicle already at the junction
                 }
@@ -1218,7 +1228,7 @@ namespace OpenSquare.Simulation.Traffic
                 if (insertAt < queue.Count)
                 {
                     TrafficAgent follower = m_Agents[queue[insertAt]];
-                    if (d - footprint < CurrentDistance(follower))
+                    if (d - behind < CurrentDistance(follower))
                     {
                         return false;
                     }
@@ -1231,6 +1241,11 @@ namespace OpenSquare.Simulation.Traffic
                 if (!ClearOnStretch(agent, trav, d))
                 {
                     return false; // a vehicle of a lane on the same path past a tram stop is there (#1286)
+                }
+
+                if (fromCape && insertAt == 0 && queue.Count > 0)
+                {
+                    CancelRequest(m_Agents[queue[0]]); // it asks again from behind the bus (#1611)
                 }
 
                 m_Reserved[trav] += footprint;
@@ -1252,7 +1267,7 @@ namespace OpenSquare.Simulation.Traffic
                 Stats.Spawned++;
             }
 
-            Enter(agent, 0, d, agent.Profile.MaxSpeed * 0.5f, insertAt);
+            Enter(agent, step, d, agent.Profile.MaxSpeed * 0.5f, insertAt);
             return true;
         }
 

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Cairo Tower", "unique": true, "location": {"latitude": 30.04603, "longitude": 31.2243127, "osm": "way/767933342"}},
+  "landmark": {"real_name": "Cairo Tower", "unique": true, "location": {"latitude": 30.04603, "longitude": 31.2243127, "osm": "way/767933342"}, "since": "1961", "build_price_eur": 29000000, "rebuild_price_eur": 29000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-18.2, -18.7], [18.2, -18.7], [18.2, 18.7], [-18.2, 18.7]], "blend_m": 6.0}
   ],

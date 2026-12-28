@@ -1,0 +1,18 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units", "ground"],
+  "name": "Registan without its blue dome (1660)",
+  "author": "OpenSquare",
+  "description": "The Registan from the completion of its third madrasa in 1660: two madrasas face each other across the square and Tilla Kari's closes it to the north, the drum of its mosque without a dome.",
+  "offered": false,
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Registan", "unique": true, "location": {"latitude": 39.654794, "longitude": 66.9752292, "osm": "relation/2437665"}, "since": "1660", "build_price_eur": 155000000, "rebuild_price_eur": 155000000},
+  "ground": [
+    {"id": "pad", "mode": "level", "outline": [[-113.67, 110.6], [-78.04, -72.7], [170.19, -24.45], [134.56, 158.85]], "blend_m": 15.6}
+  ],
+  "units": [
+    {"id": "main", "asset": "core.landmarks-central-asia/registan", "at": {"latitude": 39.654794, "longitude": 66.9752292, "heading_deg": 79.0}},
+    {"id": "sher-dor", "asset": "core.landmarks-central-asia/registan-sher-dor", "at": {"latitude": 39.6549195, "longitude": 66.9765167, "heading_deg": 259.0}},
+    {"id": "tilla-kari-1660", "asset": "core.landmarks-central-asia/registan-tilla-kari-1660", "at": {"latitude": 39.6555476, "longitude": 66.9755274, "heading_deg": 169.0}}
+  ]
+}

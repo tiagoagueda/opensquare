@@ -181,7 +181,7 @@ namespace OpenSquare.Simulation.Transport
             TransitVehicleType type = TransitVehicleCatalog.Type(vehicleTypeId);
             if (type == null || TrainRoutes.KindOf(type.Mode) == null)
             {
-                return null;
+                return DoorsRefusal(em, stops, type, line); // buses and trams: #1729
             }
 
             if (TransitVehicleCatalog.LoadingGaugeRefusal(type) is string tooBig)
@@ -770,7 +770,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Core.Roads.Lanes.CrossSection section = SegmentCrossSection.Read(em, segment);
-            Core.Setup.TrafficSides sides = Core.Setup.GameSetup.Current.TrafficSides;
+            Core.Setup.TrafficSides sides = SegmentSides.Of(em, segment); // #1729
             return TramStops.Layout(section, sides.Road, sides.Tram, across, out layout); // what the track can carry too (#1286)
         }
 
@@ -1162,6 +1162,7 @@ namespace OpenSquare.Simulation.Transport
                 DropReturnStop(em, lineEntity, e); // #1321
             }
 
+            Underground.TunnelHallEditor.StopRemoved(em, e); // the last stop in a tunnel takes its hall with it (#1679)
             UndoIslandAccess(em, e); // a drawn island stop's new crossing goes with it (#1402)
             Stations.LegacyStations.FacilityRemoved(em, e); // an old station's legacy platforms and entrances go with it (#1396)
             em.DestroyEntity(e);

@@ -74,7 +74,7 @@ namespace OpenSquare.Tests
             bare.Write(new BinaryWriter(v2));
             // The block of a plan without yards: ground (1), next handler id (4), handler count (4), the company (4 + 1 + 1 + 4), yard count (4).
             Assert.AreEqual(23, bare.HandlingBlockBytes());
-            byte[] bytes = v2.ToArray().Take((int)v2.Length - bare.HandlingBlockBytes()).ToArray();
+            byte[] bytes = v2.ToArray().Take((int)v2.Length - bare.HandlingBlockBytes() - bare.CargoBlockBytes()).ToArray();
             BitConverter.GetBytes(2).CopyTo(bytes, 0);
             AirportPlan v1 = AirportPlan.Read(new BinaryReader(new MemoryStream(bytes)));
             Assert.AreEqual(AirportGround.Counted, v1.Ground);
@@ -433,7 +433,7 @@ namespace OpenSquare.Tests
         /// <summary>The planes the game ships, with the doors, holds and width their package gives (a turboprop of two doors has two stairs).</summary>
         [Test]
         public void TheVehiclesStandClearAtTheShippedPlanes(
-            [Values("regional-turboprop", "narrow-body-airliner", "wide-body-airliner", "air-freighter")] string id,
+            [Values("regional-turboprop", "narrow-body-airliner", "wide-body-airliner", "air-freighter", "narrow-body-freighter")] string id,
             [Values(StandKind.WalkOut, StandKind.Remote, StandKind.Contact, StandKind.Mars)] StandKind kind)
         {
             string file = Path.Combine(PackageFolder("core.europe-vehicles"), "assets", id, "asset.toml");

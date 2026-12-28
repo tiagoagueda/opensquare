@@ -231,6 +231,7 @@ namespace OpenSquare.Presentation.Transport
                 if (p.Host == LoadingHost.Ground)
                 {
                     FreightPartModels.Pieces(p.Kind, p.Size.x, p.Size.y, PositionsOf(p, p.Size.x), p.Flags, fill, m_Pieces);
+                    if (FreightPartModels.HasSign(p.Flags, p.Product)) FreightPartModels.Sign(p.Size.x, p.Size.y, m_Pieces);
                     FreightPartPoses.OnGround(FreightQueries.GroundOf(p.Centre, p.Size, p.Yaw), true, s_Height, m_Pieces, m_Placed);
                     return;
                 }
@@ -250,6 +251,7 @@ namespace OpenSquare.Presentation.Transport
                 float length = p.To - p.From;
                 FreightPartModels.Pieces(p.Kind, length, p.Width, PositionsOf(p, length), p.Flags, fill, m_Pieces);
                 FreightPartPoses.Masts(p.Kind, length, p.Width, m_Pieces);
+                if (FreightPartModels.HasSign(p.Flags, p.Product)) FreightPartModels.Sign(length, p.Width, m_Pieces);
                 if (FreightPartPoses.IsRamp(p.Kind) && FreightPartPoses.RampLooksAway(track, p.From, p.To, p.Side)) FreightPartPoses.TurnRound(m_Pieces);
                 FreightPartPoses.Beside(track, p.From, p.To, p.Side, p.Width, m_Pieces, m_Placed);
                 FreightPartPoses.Raise(m_Placed, first, raised);
@@ -259,6 +261,7 @@ namespace OpenSquare.Presentation.Transport
                 FreightStorage s = em.GetComponentData<FreightStorage>(e);
                 FreightPartModels.Pieces(s.Kind, s.Size.x, s.Size.y, s.Step, s.Product, fill, m_Pieces);
                 if (s.Kind == FreightStorageKind.LorryPark) RollingRoadLines.Park(m_Pieces, fill);
+                if (FreightPartModels.HasSign(s.Flags, s.Product)) FreightPartModels.Sign(s.Size.x, s.Size.y, m_Pieces);
                 // A shed is one building; stacks, cars and tanks each stand on their own ground.
                 FreightPartPoses.OnGround(FreightQueries.GroundOf(s.Centre, s.Size, s.Yaw), s.Kind == FreightStorageKind.Shed, s_Height, m_Pieces, m_Placed);
             }

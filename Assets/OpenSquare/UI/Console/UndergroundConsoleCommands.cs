@@ -72,12 +72,19 @@ namespace OpenSquare.UI
                 return Translations.T("No city is open.");
             }
 
-            List<UndergroundVolume> volumes = UndergroundIndex.Collect(em);
+            List<UndergroundVolume> volumes;
+            using (PlacedUnderground.Shown()) // listed even where god mode may pierce them (#1684)
+            {
+                volumes = UndergroundIndex.Collect(em);
+            }
+
             var count = new int[(int)UndergroundKind.Gallery + 1];
             float deepest = 0f;
+            int bridges = 0;
             foreach (UndergroundVolume v in volumes)
             {
-                count[(int)v.Kind]++;
+                if (AssetUnderground.IsBridge(v.Owner)) bridges++; // #1686: not basements
+                else count[(int)v.Kind]++;
                 float mx = (v.A.X + v.B.X) * 0.5f, mz = (v.A.Z + v.B.Z) * 0.5f;
                 deepest = System.Math.Max(deepest, MapSession.GroundHeight(mx, mz) - v.Bottom);
             }
@@ -87,6 +94,8 @@ namespace OpenSquare.UI
             sb.AppendLine(Translations.T("Below ground: {0} pieces of utility line, {1} basements, {2} underground car parks, {3} pieces of tunnel. Deepest {4}.",
                 count[(int)UndergroundKind.UtilityLine], count[(int)UndergroundKind.Foundation], count[(int)UndergroundKind.CarPark],
                 count[(int)UndergroundKind.Tunnel], DisplayUnits.Length(deepest)));
+            // TRANSLATORS: Console output in the underground console commands. {0} is the count
+            sb.AppendLine(Translations.T("Foundations of bridges and monorails: {0}.", bridges));
             sb.Append(GroundModel.HasGeology
                 ? Translations.T("Ground from the map's geology.")
                 : Translations.T("No geology yet: soil to 8 m, soft rock to 25 m, hard rock below, water table at sea level."));

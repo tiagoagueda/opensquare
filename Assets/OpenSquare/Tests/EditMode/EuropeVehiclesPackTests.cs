@@ -350,7 +350,7 @@ namespace OpenSquare.Tests
             double[] limits = { 15, 24, 36, 52, 65, 80 };
             using ModPackage package = ModPackage.Open(PackageFolder());
             Dictionary<string, AssetDefinition> v = ReadAssets(package).ToDictionary(a => a.Id);
-            foreach (string id in new[] { "narrow-body-airliner", "regional-turboprop", "wide-body-airliner", "air-freighter", "floatplane", "flying-boat", "light-aircraft", "light-trainer" })
+            foreach (string id in new[] { "narrow-body-airliner", "regional-turboprop", "wide-body-airliner", "air-freighter", "narrow-body-freighter", "floatplane", "flying-boat", "light-aircraft", "light-trainer" })
             {
                 Dictionary<string, object> t = AircraftTable(id);
                 string letter = (string)t["code_letter"];
@@ -431,7 +431,7 @@ namespace OpenSquare.Tests
                 Assert.That(Count(Moving(id), PartMotion.Wheel), Is.EqualTo(wheels), $"{id}: every wheel turns");
             }
 
-            foreach ((string id, int doors) in new[] { ("city-bus", 2), ("articulated-bus", 3), ("trolleybus", 2), ("tram", 6), ("metro-car", 8), ("commuter-train-car", 4) })
+            foreach ((string id, int doors) in new[] { ("city-bus", 2), ("articulated-bus", 3), ("trolleybus", 2), ("tram", 10), ("metro-car", 8), ("commuter-train-car", 4) })
             {
                 Dictionary<PartMotion, int> parts = Moving(id);
                 Assert.That(Count(parts, PartMotion.DoorPlusZ), Is.EqualTo(doors), $"{id}: a leaf sliding forwards for each door");

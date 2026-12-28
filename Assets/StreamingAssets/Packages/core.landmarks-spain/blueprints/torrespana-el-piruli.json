@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Torrespaña", "unique": true, "location": {"latitude": 40.4205164, "longitude": -3.664196, "osm": "way/309746187"}},
+  "landmark": {"real_name": "Torrespaña", "unique": true, "location": {"latitude": 40.4205164, "longitude": -3.664196, "osm": "way/309746187"}, "since": "1982-06", "build_price_eur": 9000000, "rebuild_price_eur": 9000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-18.06, -18.06], [18.06, -18.06], [18.06, 18.06], [-18.06, 18.06]], "blend_m": 6.0}
   ],

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Angkor Wat", "unique": true, "location": {"latitude": 13.41249, "longitude": 103.8666291, "osm": "relation/1535019"}},
+  "landmark": {"real_name": "Angkor Wat", "unique": true, "location": {"latitude": 13.41249, "longitude": 103.8666291, "osm": "relation/1535019"}, "since": "1150", "build_price_eur": 1100000000, "rebuild_price_eur": 1100000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[160.69, -128.11], [162.9, 125.28], [-160.69, 128.11], [-162.9, -125.28]], "blend_m": 20.0}
   ],

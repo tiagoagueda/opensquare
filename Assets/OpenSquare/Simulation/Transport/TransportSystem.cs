@@ -288,7 +288,7 @@ namespace OpenSquare.Simulation.Transport
             var lines = new List<BusLineInput>();
             var lineVehicles = new List<(BusLineInput input, List<BoardingVehicle> vehicles)>(); // for assisted boarding at drawn platforms (#1391)
             var vehiclesAt = new Dictionary<Entity, List<BoardingVehicle>>(); // the vehicles calling at each drawn platform, for its access mark (#1391)
-            var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262)
+            var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262); below, those buses call at too
             List<(long id, float x, float z)> edgeEnds = null, railEnds = null;
             TransportEditor.StreetStops street = null; // for the stops of each way (#1321)
             Dictionary<Entity, Entity> oldStations = null; // old stations by facility, for the fare checks (#1549)
@@ -312,6 +312,8 @@ namespace OpenSquare.Simulation.Transport
                     NoticeUnusable(em, line, depot.Position, unusable);
                     continue;
                 }
+
+                NoticeDoors(em, e, line, depot.Position); // #1729
 
                 var input = new BusLineInput
                 {
@@ -439,16 +441,18 @@ namespace OpenSquare.Simulation.Transport
                     if (TransportEditor.IsDrawnStreetStop(em, e))
                     {
                         StreetStop drawn = em.GetComponentData<StreetStop>(e);
-                        berths[key] = StreetStopBuses.Both(drawn.Serves) ? StopBerths.Shared(drawn.Berths, drawn.Length, berths[key].Boarding) : StopBerths.Drawn(drawn.Berths, berths[key].Boarding);
+                        if (StreetStopBuses.Both(drawn.Serves)) tramStops.Add(e); // the traffic waits behind the buses at a cape too (#1611), with or without a tram line
+                        berths[key] = StreetStopBuses.OneRow(drawn.Layout, drawn.Serves) ? StopBerths.Shared(drawn.Berths, drawn.Length, berths[key].Boarding) : StopBerths.Drawn(drawn.Berths, berths[key].Boarding);
                     }
 
                     if (TransportEditor.StreetBoardingOf(em, e, type) is StreetBoarding boarding) Buses.StreetBoardings[key] = boarding;
                 }
             }
 
+            Underground.TunnelHallEditor.AddStops(em, keys, null, berths, null); // stops in tunnels (#1679)
             Buses.SetBerths(berths);
 
-            // Kerbside stops and capes trams call at (#1262): the middle of each lane whose traffic waits while a tram's doors are open there.
+            // Kerbside stops and capes (#1262): the middle of each lane whose traffic waits while a tram's doors are open there, or a bus stands at a cape.
             var kerbside = new Dictionary<long, float2[]>();
             var capes = new HashSet<long>();
             foreach (Entity stop in tramStops)
@@ -496,6 +500,8 @@ namespace OpenSquare.Simulation.Transport
                 if (Buses.DrawnStations.ContainsKey(drawnKey) && !global::OpenSquare.Simulation.Stations.StationPartPlacer.IsOpen(em, drawnStation)) Buses.ClosedStops.Add(drawnKey);
             }
 
+            // Stops in tunnels (#1679): reached by their stairs, and closed until their hall is dug.
+            Underground.TunnelHallEditor.AddStops(em, keys, Buses.StopAccess, null, Buses.ClosedStops);
             Buses.FreightBook = freight?.Rail;
             Buses.Rebuild(sim, lines, tick);
             DescribeCuts(keys, sim != null);
@@ -1618,6 +1624,29 @@ namespace OpenSquare.Simulation.Transport
             NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning,
                 // TRANSLATORS: A text in the transport system. {0} is a value; {1} is a value; {2} is a value
                 new Core.Politics.LocalText("{0} {1} does not run: {2}", new Core.Politics.LocalText(LineKinds.Name(line.Mode)), line.Number, new Core.Politics.LocalText(reason)),
+                location: at, source: "transport");
+        }
+
+        /// <summary>Lines told about that call at stops on both sides with doors on one (#1729), until they do not.</summary>
+        readonly HashSet<int> m_OneSided = new HashSet<int>();
+
+        /// <summary>Says once that a line's street was turned to the other side and its vehicles have doors on one (#1729): it keeps running.</summary>
+        void NoticeDoors(EntityManager em, Entity lineEntity, BusLine line, float3 at)
+        {
+            var stops = new List<Entity>();
+            foreach (BusLineStop s in em.GetBuffer<BusLineStop>(lineEntity, true)) stops.Add(s.Stop);
+            if (TransportEditor.DoorsRefusal(em, stops, TransitVehicleCatalog.Type(line.VehicleTypeId)) is not string doors)
+            {
+                m_OneSided.Remove(line.Number);
+                return;
+            }
+
+            if (!m_OneSided.Add(line.Number)) return;
+            using EntityQuery clockQuery = em.CreateEntityQuery(typeof(SimClock));
+            long now = clockQuery.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
+            NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning,
+                // TRANSLATORS: A text in the transport system. {0} is a kind of line (Bus, Tram); {1} is its number; {2} is the sentence that says why
+                new Core.Politics.LocalText("{0} {1}: {2}", new Core.Politics.LocalText(LineKinds.Name(line.Mode)), line.Number, new Core.Politics.LocalText(doors)),
                 location: at, source: "transport");
         }
 

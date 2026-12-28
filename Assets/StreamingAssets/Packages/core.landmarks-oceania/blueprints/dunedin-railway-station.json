@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Dunedin Railway Station", "unique": true, "location": {"latitude": -45.8752213, "longitude": 170.5089847, "osm": "way/88748723"}},
+  "landmark": {"real_name": "Dunedin Railway Station", "unique": true, "location": {"latitude": -45.8752213, "longitude": 170.5089847, "osm": "way/88748723"}, "since": "1906-11", "build_price_eur": 4600000, "rebuild_price_eur": 4600000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-33.59, -61.79], [59.82, 36.99], [33.59, 61.79], [-59.82, -36.99]], "blend_m": 6.0}
   ],

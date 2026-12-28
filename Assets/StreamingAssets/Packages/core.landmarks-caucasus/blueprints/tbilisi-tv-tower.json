@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Tbilisi TV Broadcasting Tower", "unique": true, "location": {"latitude": 41.6958161, "longitude": 44.7849609, "osm": "way/437940450"}},
+  "landmark": {"real_name": "Tbilisi TV Broadcasting Tower", "unique": true, "location": {"latitude": 41.6958161, "longitude": 44.7849609, "osm": "way/437940450"}, "since": "1972", "build_price_eur": 35000000, "rebuild_price_eur": 35000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-41.61, -39.66], [41.61, -39.66], [41.61, 39.66], [-41.61, 39.66]], "blend_m": 6.6}
   ],

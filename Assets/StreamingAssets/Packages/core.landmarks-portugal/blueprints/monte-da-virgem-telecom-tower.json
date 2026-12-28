@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Torre de Telecomunicações do Monte da Virgem", "unique": true, "location": {"latitude": 41.11326, "longitude": -8.59838, "elevation_m": 208.0, "osm": "way/522174962"}},
+  "landmark": {"real_name": "Torre de Telecomunicações do Monte da Virgem", "unique": true, "location": {"latitude": 41.11326, "longitude": -8.59838, "elevation_m": 208.0, "osm": "way/522174962"}, "since": "1995", "build_price_eur": 25000000, "rebuild_price_eur": 25000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-28.2, -18.2], [28.2, -18.2], [28.2, 18.2], [-28.2, 18.2]], "blend_m": 6.0}
   ],

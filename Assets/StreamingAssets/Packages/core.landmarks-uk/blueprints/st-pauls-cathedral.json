@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "St Paul's Cathedral", "unique": true, "location": {"latitude": 51.5137756, "longitude": -0.09844, "osm": "way/369161987"}},
+  "landmark": {"real_name": "St Paul's Cathedral", "unique": true, "location": {"latitude": 51.5137756, "longitude": -0.09844, "osm": "way/369161987"}, "since": "1710", "build_price_eur": 1000000000, "rebuild_price_eur": 1000000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[93.03, -43.7], [81.91, 62.08], [-93.03, 43.7], [-81.91, -62.08]], "blend_m": 8.9}
   ],

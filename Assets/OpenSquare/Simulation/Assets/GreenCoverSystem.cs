@@ -87,8 +87,8 @@ namespace OpenSquare.Simulation.Assets
             }
 
             // The forest stands' canopy on natural and protected land, as the trees grow and are felled (issue #311).
-            // A real map's beaches and dunes are bare sand, not woods (issue #1628).
-            CategoryLayer cover = map.ImportedCover;
+            // Beaches and dunes are bare sand, not woods (issue #1628), as are an invented map's salt pans and fresh lava (issue #1651).
+            CategoryLayer cover = map.CoverForTrees;
             GreenCover.Rebuild(trees, green, (x, z) => TerrainMap.TreePlanAt(plan, cover, new float2(x, z)), sources, forest != null && forest.Seeded ? forest.CanopyAt : null);
             Revision++;
             return true;

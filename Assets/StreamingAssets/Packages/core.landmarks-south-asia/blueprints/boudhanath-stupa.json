@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Boudhanath", "unique": true, "location": {"latitude": 27.7214763, "longitude": 85.3620099, "osm": "way/56688295"}},
+  "landmark": {"real_name": "Boudhanath", "unique": true, "location": {"latitude": 27.7214763, "longitude": 85.3620099, "osm": "way/56688295"}, "since": "1400", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-69.87, -49.04], [51.29, -68.23], [69.87, 49.04], [-51.29, 68.23]], "blend_m": 9.9}
   ],

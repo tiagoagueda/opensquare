@@ -98,7 +98,8 @@ How a good travels is also in its entry (#1363, #1421): whether it goes in
 containers and trailers (`containerised`), needs food-grade tanks
 (`food_grade`), is food (`food`), is heavy pieces (`heavy_lift`), its class as
 dangerous goods (`un_class`, `un_sub`, `un_number`; `Core/Freight/UnClasses.cs`
-has the distances between classes) and the shares of its trade that fly or go
+has the distances between classes and `FlaggedGoods` the flags a freight
+terminal needs for it) and the shares of its trade that fly or go
 as parcels (`air`, `cargo_aircraft_only`). `goods.lua` explains each.
 
 Each good that is shipped has a **cargo** class (`CargoClass`), which decides
@@ -127,13 +128,15 @@ goods come in by. Freight costs a handling charge plus a rate per tonne and
 kilometre by mode (road 0.12, rail 0.05, sea 0.02, air 1.50, pipeline 0.02),
 over the straight distance times 1.3. These are the outside carriers' rates;
 on the road a local haulier may carry the goods for less (see "Hauliers"). Air carries only goods worth 20 or more
-a kilogram; pipelines only liquids and gas. Business services from outside
+a kilogram, and from an airport with a cargo shed the listed shares of others (see "Air cargo"); pipelines only liquids and gas. Business services from outside
 need no link (remote work).
 
 By rail, the drawn freight terminals at the link's railway end say what they
 take and how much more (`IFreightTerminals`, #1363): a link whose terminals do
 not take a good does not carry it, and one whose terminals are full is passed
-over until there is room. Where that end has an open parcel terminal, the good's
+over until there is room. Liquids and gas are taken where there is a rack for
+their product, dangerous goods in containers or loose where place and store have
+the dangerous goods flag, chilled goods where the place has the reefer flag. Where that end has an open parcel terminal, the good's
 share for parcels and mail is booked there, once a trade and up to its room, and
 it is all that travels when no terminal there takes the good whole
 ([TRANSIT.md](TRANSIT.md), "Parcels at a station platform"). Handling costs €5.00 a tonne (`HandlingCentsPerTonne`),
@@ -213,6 +216,56 @@ for tests). Code: `Core/Economy/SeaAirLinks.cs`,
 - Ids: road links from 0, railways from 2^20, sea links from 2 × 2^20, air
   links from 3 × 2^20, each in position order. Links are a view of the
   networks, saved with the economy as before; nothing new is saved.
+
+### Air cargo (issue #1421)
+
+Until its first cargo shed opens, an airport trades by its runways as above.
+From then on its sheds decide what it carries, for good ("Air cargo" in
+[AVIATION.md](AVIATION.md)): the link's capacity is `AirportCargo.CapacityOf`'s
+kilograms a day (none when its sheds are shut or gone), and
+`ExternalLinkView.Airport` is its number, by which the economy asks
+`EconomyServices.Air` (`IAirTrade`) about it. Code: `Core/Transit/AirFreight*.cs`,
+`EconomyWorld.Air.cs`, `Simulation/Traffic/TrafficEconomy.Air.cs`.
+
+- **What flies** (`AirFreightShares`). A good worth 20 a kilogram flies whole;
+  its `air` shares say which part goes express, by mail, in the vault and so on.
+  A cheaper good flies only in those shares. Shares that together pass the whole
+  are cut at it. A good with a UN class goes to the dangerous goods room whole;
+  one whose share of a treatment is all of it (medicines: the cold room) needs
+  that room for its express too.
+- **What an airport takes.** Each part needs its room, or it goes another way.
+  Express and mail with no hub or centre, or a full one, use the general floor.
+  Outsize goods and those for cargo aircraft only need a freighter: they take no
+  more a day than the freighter stands lift, or, before the first freighter
+  stand opens, one narrow freighter in and out where a stand is large enough for
+  it. The country and the world are one region to the economy, so while
+  `needs_bonded` holds a shed with no bonded zone takes only `domestic_share` of
+  a trade, the country's own; the rest goes another way. Goods booked in a day fill that day's floors, and
+  the sheds hold at most 2 days' work for flights out, or as many days as lie
+  between two drawn planes where that is more (a fast calendar,
+  `AirFreightBook.StandsFor`); as much again may wait beyond the map for flights in.
+- **Shares go first.** On freight cost alone a road nearly always wins, and
+  nobody sends express for the cheap freight. So when a firm is about to trade
+  beyond the map another way, the good's shares go by the cheapest airport that
+  has room, at the air rate, and the rest the way it chose. A share under 50 kg
+  is not sent on its own.
+- **How they go** (`AirFreightBook`). An export goes by lorry to the airport's
+  truck docks (not the terminal), at as many gates as there are docks, and waits
+  in the shed. An import waits beyond the map. The planes take them, what only a
+  freighter takes first, then express and mail, then the rest, first come first
+  served; what does not fit waits for the next. An import goes on by lorry from
+  the docks. A shipment is delivered when its last part is. After a diversion the
+  goods come off where the plane is; those of a plane that is lost wait again.
+  What no plane took in 3 days, and in the time two planes that take it should
+  have come, goes by road to or from another airport (a road feeder service),
+  through the shed but without its fee (#1728); the panel tells it apart from what flew. Goods of an airport that is
+  removed are handed on at once; those in a room that is removed still fly.
+- **Money.** `tariff:airport_cargo`: each hour the handling fee on the goods
+  that flew in or out (`fee_eur_t`), and each day the rent of the cargo buildings
+  that work (`rent_eur_m2_year`, 365 days adding up to the year to the cent). At
+  a concession the city gets only its fee on them, `tariff:airport_concession`.
+- **Saved** in `freight.air`. An older save has none: its goods by air arrive by
+  the estimate they left by.
 
 ### Hauliers (issue #301)
 
@@ -571,6 +624,13 @@ Each morning, after prices and hiring (`RunHotelNight`):
    ruleset's **tourist tax** (`base = "room_price"`; the default ruleset's
    `tourist` 3 %, France's `taxe_sejour`, Portugal's `taxa_turistica`, none
    until the assembleia creates it), through the ruleset's `tax_due` hook.
+   The guests of **hotels on airport land** (#1728, `AirportHotels.Night`,
+   `EconomyServices.AirportRooms`) pay the tourist tax with them, at the same
+   rate and on the same budget line: a room a party at the world price of a
+   night, for each night they sleep there. Those hotels are no firms, so
+   nothing else of theirs is in the economy; their stays are drawn again from
+   the seed and the day and asked for once, here, so a loaded game neither
+   pays a night twice nor misses one. `LastHotelNight` counts their rooms.
 3. **Tomorrow's arrivals book.** Business parties: 30 a day per 10 000 jobs
    in town arriving Sunday to Wednesday, 15 on Thursday, 3 to 4 at
    weekends; one guest, one to three nights, paying up to 1.3 to 1.9 times
@@ -764,7 +824,8 @@ nothing:
   each with its size, passengers, those ashore, its hours and Go to; those
   turned away; calls, passengers, fees and turned away so far.
 - **Hotels:** last night's rooms taken, occupancy, guests, what the rooms and
-  the tourist tax took, bookings and parties turned away; the eight largest
+  the tourist tax took (hotels on airport land included), bookings and parties
+  turned away; the eight largest
   hotels with tonight's rooms and guests, each with Go to.
 - **Attractions:** the extra holiday guests they bring together, and the 15
   most visited with visitors and tickets so far and Go to.
@@ -1004,7 +1065,7 @@ economy reads it every hour. How each tax's `base` is charged:
 | `income_tax_collected` | The state's income tax on residents' wages (wages times the profile's `state_income_tax`); paid by the state, not the worker | Monthly |
 | `taxable_profit` | Firms' monthly profit, when positive | Monthly |
 | `sale_price` | Shop and service sales to households, on top of the price | Each sale |
-| `room_price` | The tourist tax: hotel rooms let to guests from outside, on top of the price (the sales taxes are charged too) | Each night |
+| `room_price` | The tourist tax: hotel rooms let to guests from outside, on top of the price (at the city's hotels the sales taxes are charged too; at those on airport land only this one) | Each night |
 
 Property transfer taxes (`sale_price` with `transfer` or `mutation` in the
 id, or Portugal's `imt`: France's droits de mutation, the default ruleset's
@@ -1255,7 +1316,7 @@ same money.
 
 | In | Out |
 | --- | --- |
-| Fares it keeps (a net-cost concession's; the town's own company's are shown, though the town keeps them) | Staff: crews per hour in service |
+| Fares it keeps (a net-cost concession's; the town's own company's are shown, though the town keeps them) | Staff: crews per hour in service: driving, stops and the time away beyond the map, not the rests at the termini, as in a line's estimates (#1698, [TRANSIT.md](TRANSIT.md)) |
 | Contract: the town's price per vehicle-km, a project concession's fee, what the town pays to end a concession early | Energy: energy and wear per vehicle-km |
 | Billing: a utility concessionaire's customers' bills, a telecom operator's subscriptions | Fleet: maintenance and insurance, a twelfth of the year's each month |
 | Sales: vehicles sold | Vehicles bought, repairs after breakdowns |
@@ -1616,6 +1677,10 @@ loops to Burst jobs is the path if cities of hundreds of thousands need it.
   coarse grid and ignores bridges' clearance and depth (the boats' waterways,
   #214, check those for the ships themselves); an airport's routes do not yet
   depend on the airlines or destinations it has.
+- Air cargo (#1421): every air route leads to the country and the world
+  together, with a fixed share for the country (`domestic_share`), so a flight
+  has no destination of its own; goods do not change planes at an airport, and the road feeder's other airport is not
+  drawn.
 - Commuting out: out-commuters use no road capacity at the edge (in-commuters
   fill the morning peak inward, they go the other way); a city post is filled
   by an in-commuter before a resident working outside is called back, which

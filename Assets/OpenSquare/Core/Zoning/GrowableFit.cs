@@ -43,6 +43,9 @@ namespace OpenSquare.Core.Zoning
 
         /// <summary>Homes where an airport is too loud for new ones (#1422).</summary>
         TooLoud,
+
+        /// <summary>The plot lies inside an airport's grounds (#1728).</summary>
+        AirportGround,
     }
 
     /// <summary>
@@ -127,6 +130,8 @@ namespace OpenSquare.Core.Zoning
             GrowableRefusal.NoParking => Translations.Mark("There is no room for the parking this building needs."),
             GrowableRefusal.WrongPlaceInRow => Translations.Mark("This building goes at another place in the row: a corner, an end or between neighbours."),
             GrowableRefusal.NotOffered => Translations.Mark("This building is not offered at this date or in this game's regions."),
+            // TRANSLATORS: Also on the card by the cursor, where land inside an airport's grounds is zoned or a plot there is pointed at
+            GrowableRefusal.AirportGround => Translations.Mark("Nothing new is built inside an airport's grounds."),
             GrowableRefusal.TooLoud => Translations.Mark("The airport is too loud here for new homes."),
             _ => Translations.Mark("The ground is too steep, or something above or below is in the way."),
         };

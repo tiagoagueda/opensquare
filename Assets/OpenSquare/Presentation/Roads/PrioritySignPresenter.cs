@@ -70,7 +70,6 @@ namespace OpenSquare.Presentation.Roads
             // The region kit's signs where it names them (#962, [models] give_way, stop).
             uint giveWay = Key(Core.Regions.RegionKitCatalog.Model("give_way", GiveWayModel)), stop = Key(Core.Regions.RegionKitCatalog.Model("stop", StopModel));
             if (giveWay == 0 && stop == 0) return;
-            bool leftHand = Core.Setup.GameSetup.Current?.TrafficSides.Road == Core.Setup.TrafficSide.Left;
             for (int j = 0; j < net.Junctions.Length; j++)
             {
                 NetJunction junction = net.Junctions[j];
@@ -90,7 +89,7 @@ namespace OpenSquare.Presentation.Roads
                         : arm.Rule == ApproachRule.Yield ? MarkingApproach.Yield : MarkingApproach.Major;
                     ApproachSign sign = JunctionMarkingRules.SignFor(control, rule);
                     uint key = sign == ApproachSign.Stop ? stop : sign == ApproachSign.GiveWay ? giveWay : 0;
-                    if (key != 0) Place(net, j, arm, key, leftHand);
+                    if (key != 0) Place(net, j, arm, key, net.SideOf(arm.Segment) == Core.Setup.TrafficSide.Left); // #1729
                 }
             }
         }

@@ -52,7 +52,12 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>The homes inside the refusal level as of the last count (<see cref="CountHomes"/>).</summary>
         public static int HomesInside { get; private set; }
 
-        static double UsualPerHour(long airfieldId) => (AirTrafficSession.Find(airfieldId)?.MovementsPerHourOrDefault ?? 0) * s_Profile[s_Hour];
+        static double UsualPerHour(long airfieldId)
+        {
+            Airfield f = AirTrafficSession.Find(airfieldId);
+            if (f == null) return 0;
+            return f.MovementsPerHourOrDefault * s_Profile[s_Hour] + (AirportIntegrator.InWave(s_Hour) ? f.NightWavePerHour : 0);   // and an integrator's night wave (#1421)
+        }
 
         static double ArrivalShareOf(long airfieldId)
         {

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Basilica of the National Vow", "unique": true, "location": {"latitude": -0.2146966, "longitude": -78.5072968, "osm": "way/107938444"}},
+  "landmark": {"real_name": "Basilica of the National Vow", "unique": true, "location": {"latitude": -0.2146966, "longitude": -78.5072968, "osm": "way/107938444"}, "since": "1988", "build_price_eur": 160000000, "rebuild_price_eur": 160000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[65.45, 43.77], [26.64, 74.1], [-65.45, -43.77], [-26.64, -74.1]], "blend_m": 6.0}
   ],

@@ -361,6 +361,7 @@ namespace OpenSquare.Core.Terrain
 
         public const string TerritoryFileName = "territory.json";
         const string DefaultTerritory = "default";
+        const string WholeTerritory = "whole";
 
         [Serializable]
         class TerritoryFile
@@ -370,6 +371,9 @@ namespace OpenSquare.Core.Terrain
             public int AdminLevel;
             public string Attribution;
             public MunicipalityEntry[] Municipalities;
+
+            /// <summary>"default" or "whole" for a map whose municipalities the game works out itself, here only for their sides (#1729); empty for a real map's.</summary>
+            public string Kind;
         }
 
         [Serializable]
@@ -379,6 +383,9 @@ namespace OpenSquare.Core.Terrain
             public string Name;
             public long OsmId;
             public int AdminLevel;
+
+            /// <summary>The sides of the road and track in it (#1729, <see cref="Setup.DrivingSidesText"/>); empty for the map's.</summary>
+            public string Sides;
         }
 
         /// <summary>
@@ -392,27 +399,50 @@ namespace OpenSquare.Core.Terrain
                 WriteCategoryLayer(folder, layer, territory.Attribution);
             }
 
+            WriteTerritoryNames(folder, territory);
+        }
+
+        /// <summary>Writes territory.json alone, for a map whose layer is written already or needs no writing.</summary>
+        static void WriteTerritoryNames(string folder, Territory.TerritorySet territory)
+        {
             var file = new TerritoryFile
             {
                 Country = territory.Country, AdminLevel = territory.AdminLevel, Attribution = territory.Attribution,
                 Municipalities = new MunicipalityEntry[territory.Count],
+                Kind = territory.Kind == Territory.TerritoryKind.Imported ? null : territory.Kind == Territory.TerritoryKind.Default ? DefaultTerritory : WholeTerritory,
             };
             int i = 0;
             foreach (Territory.Municipality m in territory.All)
             {
-                file.Municipalities[i++] = new MunicipalityEntry { Number = m.Number, Name = m.Name, OsmId = m.OsmId, AdminLevel = m.AdminLevel };
+                file.Municipalities[i++] = new MunicipalityEntry { Number = m.Number, Name = m.Name, OsmId = m.OsmId, AdminLevel = m.AdminLevel, Sides = Setup.DrivingSidesText.Write(m.Sides) };
             }
 
             File.WriteAllText(Path.Combine(folder, TerritoryFileName), JsonUtility.ToJson(file, prettyPrint: true));
         }
 
-        /// <summary>A map folder's municipalities from territory.json (names only: where they are is the layer); null when it has none.</summary>
-        public static Territory.TerritorySet ReadTerritory(string folder)
+        /// <summary>
+        /// A map folder's municipalities from territory.json (names only: where they are is the layer); null when it has none.
+        /// Those of an invented map, there for the sides they ask for (#1729), need <paramref name="definition"/>.
+        /// </summary>
+        public static Territory.TerritorySet ReadTerritory(string folder, MapDefinition? definition = null)
         {
             string path = folder != null ? Path.Combine(folder, TerritoryFileName) : null;
             if (path == null || !File.Exists(path)) return null;
             TerritoryFile file = JsonUtility.FromJson<TerritoryFile>(File.ReadAllText(path));
             if (file == null || file.Version > FormatVersion || file.Municipalities == null) return null;
+            if (!string.IsNullOrEmpty(file.Kind))
+            {
+                Territory.TerritorySet made = file.Kind == WholeTerritory ? Territory.TerritorySet.Whole()
+                    : file.Kind == DefaultTerritory && definition is MapDefinition d ? Territory.TerritorySet.Default(d.Width, d.Length) : null;
+                foreach (MunicipalityEntry e in file.Municipalities)
+                {
+                    if (e.Number < 1 || e.Number > Territory.TerritorySet.LastNeighbour || !(made?.Find((byte)e.Number) is Territory.Municipality m)) continue;
+                    m.Sides = m.MapSides = Setup.DrivingSidesText.Read(e.Sides);
+                }
+
+                return made;
+            }
+
             var set = new Territory.TerritorySet
             {
                 Kind = Territory.TerritoryKind.Imported, Country = file.Country ?? string.Empty, AdminLevel = file.AdminLevel, Attribution = file.Attribution,
@@ -420,7 +450,8 @@ namespace OpenSquare.Core.Terrain
             foreach (MunicipalityEntry e in file.Municipalities)
             {
                 if (e.Number < 1 || e.Number > Territory.TerritorySet.LastNeighbour) continue;
-                set.Add(new Territory.Municipality { Number = (byte)e.Number, Name = e.Name ?? string.Empty, OsmId = e.OsmId, AdminLevel = e.AdminLevel });
+                Setup.DrivingSides sides = Setup.DrivingSidesText.Read(e.Sides);
+                set.Add(new Territory.Municipality { Number = (byte)e.Number, Name = e.Name ?? string.Empty, OsmId = e.OsmId, AdminLevel = e.AdminLevel, Sides = sides, MapSides = sides });
             }
 
             return set.GovernedMunicipality != null ? set : null;
@@ -636,6 +667,9 @@ namespace OpenSquare.Core.Terrain
                 WriteCategoryLayer(folder, edited, attribution, skipEmpty: true);
             }
 
+            // So do the sides of the road its areas ask for now (#1729), over the copy from the source folder.
+            if (map.Territory.AnySides || map.Territory.SidesChanged) WriteTerritoryNames(folder, map.Territory);
+
             // Its protected views go with it (issue #573): the ones drawn now, not the copy from the source folder.
             string viewsFile = Path.Combine(folder, Layers.ProtectedViewFile.FileName);
             string viewsText = Layers.ProtectedViewFile.Write(map.HeightLimits, (x, z) => map.HeightAt(new float2(x, z)));
@@ -819,7 +853,7 @@ namespace OpenSquare.Core.Terrain
             if (source is ProceduralHeightSource invented) map.WaterLines = invented.RiverLines(file.Definition);
 
             // Real maps' municipalities are in territory.json (and the layer, read below); invented ones get the default.
-            Territory.TerritorySet territory = ReadTerritory(folder);
+            Territory.TerritorySet territory = ReadTerritory(folder, file.Definition);
             if (territory != null) map.Territory = territory;
             else if (file.Territory == DefaultTerritory) map.Territory = Territory.TerritorySet.Default(file.Definition.Width, file.Definition.Length);
 

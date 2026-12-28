@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Flinders Street Station", "unique": true, "location": {"latitude": -37.8182809, "longitude": 144.965635, "osm": "way/271939456"}},
+  "landmark": {"real_name": "Flinders Street Station", "unique": true, "location": {"latitude": -37.8182809, "longitude": 144.965635, "osm": "way/271939456"}, "since": "1909", "build_price_eur": 48000000, "rebuild_price_eur": 48000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-143.19, -75.64], [158.07, 35.2], [143.19, 75.64], [-158.07, -35.2]], "blend_m": 6.0}
   ],

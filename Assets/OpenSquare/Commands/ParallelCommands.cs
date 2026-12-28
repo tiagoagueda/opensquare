@@ -153,7 +153,17 @@ namespace OpenSquare.Commands
         /// <summary>Whether a strand is the road the path runs along, in "along a road" mode.</summary>
         public static bool OnGuide(ParallelStrand s) => System.Math.Abs(s.Offset) < 0.05;
 
-        public static bool LeftTraffic => (GameSetup.Current?.TrafficSides.Road ?? TrafficSide.Right) == TrafficSide.Left;
+        /// <summary>Whether traffic keeps left along a path, so the strands lie the other way round: as in the area its middle runs in (#1729), else as on the map.</summary>
+        public static bool LeftTraffic(IReadOnlyList<PlanarCubic> guide)
+        {
+            TrafficSides sides = SegmentSides.OfMap;
+            if (guide != null && guide.Count > 0 && MapSession.HasMap)
+            {
+                sides = Core.Terrain.Layers.TerritoryLayer.SidesAt(MapSession.Current, ToBezier(guide[guide.Count / 2]).Position(0.5f).xz);
+            }
+
+            return sides.Road == TrafficSide.Left;
+        }
 
         /// <summary>Converts a road curve to the plane (heights dropped).</summary>
         public static PlanarCubic ToPlanar(in Bezier3 c) => new PlanarCubic(
@@ -172,7 +182,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            List<StrandPlan> plans = ParallelLayout.Plan(Guide, Template, ParallelStrandCatalog.Instance, LeftTraffic);
+            List<StrandPlan> plans = ParallelLayout.Plan(Guide, Template, ParallelStrandCatalog.Instance, LeftTraffic(Guide));
             foreach (StrandPlan p in plans)
             {
                 if (!p.Ok)
@@ -333,6 +343,7 @@ namespace OpenSquare.Commands
 
                 RoadCharges.PayGrading(owner, g.Cost);
                 RoadCharges.PayStructures(owner, s.Cost, section, RoadCharges.SiteAt((curve.A + curve.D) * 0.5f));
+                RoadSegments += RoadNetworkEditor.CutAtCrests(em, created);   // #1345, as BuildRoadCommand
             }
         }
 

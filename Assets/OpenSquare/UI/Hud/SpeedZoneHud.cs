@@ -17,6 +17,7 @@ namespace OpenSquare.UI
             {
                 Id = "road.speedzone", Group = "Roads", Order = 0, Name = "Speed zone: paint a speed limit over streets",
                 Icon = IconKind.Road, LucideIcon = "gauge",
+                PutsUpBuildings = () => false,
                 IsActive = () => road != null && road.CurrentMode == RoadTool.Mode.SpeedZone && !RoadTool.SpeedZoneTrack, // the track brush is TrackRestrictionHud's (#1002)
                 Toggle = () =>
                 {

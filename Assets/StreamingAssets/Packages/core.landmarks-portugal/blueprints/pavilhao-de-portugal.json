@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Pavilhão de Portugal", "unique": true, "location": {"latitude": 38.7662636, "longitude": -9.0950774, "osm": "relation/3266709"}},
+  "landmark": {"real_name": "Pavilhão de Portugal", "unique": true, "location": {"latitude": 38.7662636, "longitude": -9.0950774, "osm": "relation/3266709"}, "since": "1998-05", "build_price_eur": 60000000, "rebuild_price_eur": 60000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[57.26, 93.4], [-45.45, 99.69], [-57.26, -93.4], [45.45, -99.69]], "blend_m": 8.6}
   ],

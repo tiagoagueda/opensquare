@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Red Castle of Tripoli", "unique": true, "location": {"latitude": 32.896097, "longitude": 13.1803462, "osm": "way/100827834"}},
+  "landmark": {"real_name": "Red Castle of Tripoli", "unique": true, "location": {"latitude": 32.896097, "longitude": 13.1803462, "osm": "way/100827834"}, "since": "1551", "build_price_eur": 90000000, "rebuild_price_eur": 90000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-17.99, 133.59], [-132.93, -22.32], [17.99, -133.59], [132.93, 22.32]], "blend_m": 15.6}
   ],

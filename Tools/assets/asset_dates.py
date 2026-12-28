@@ -278,6 +278,7 @@ DATES = {
     "regional-turboprop": ("1989", None),
     "wide-body-airliner": ("1995", None),       # the first twin-jet 777 (#1425)
     "air-freighter": ("2009", None),            # the first twin-jet freighters (#1425)
+    "narrow-body-freighter": ("1987", None),    # the first single-aisle twin-jet built as a freighter (#1421)
     "floatplane": ("1947", None),               # float-equipped bush planes (#1425)
     "flying-boat": ("1994", None),              # turboprop amphibian flying boats (#1439)
     "light-aircraft": ("1956", None),           # all-metal four-seat tourers on a nosewheel (#1430)
@@ -437,6 +438,8 @@ DATES = {
     "hydrant-pit": ("1960", None),
     "bowser-bay": ("1930", None),
     "cargo-shed": ("1950", None),
+    "cargo-shed-manual": ("1930", None),        # the grades of a drawn shed (#1421); the first sheds for air freight
+    "cargo-shed-automated": ("1970", None),     # with the wide-bodies' containers
     "terminal-pier": ("1960", None),
     "terminal-pier-wide": ("1970", None),       # wide-body piers, from the first jumbo jets
     "gse-chocks-cones": ("1930", None),
@@ -682,6 +685,11 @@ DATES = {
     "freight-gate": ("1960", None),
     "freight-hump-tower": ("1920", None),
     "freight-parcel-lift": ("1900", None),
+    # --- #1421: air cargo (core.freight-parts), estimates for each kind ---
+    "air-truck-dock": ("1930", None),
+    "air-uld-rack": ("1970", None),             # container stores with stacker cranes, with the wide-bodies
+    "air-sort-hub": ("1973", None),             # the first overnight parcel airline's hub
+    "air-mail-centre": ("1930", None),
 }
 
 

@@ -160,7 +160,7 @@ namespace OpenSquare.Tests
         {
             // A street through the hilltop, built free; then widened to an avenue in a game.
             Bezier3 line = Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0));
-            var built = new BuildRoadCommand(line, TerraformContext.ScenarioEditor, RoadPresets.Get(RoadPresets.LocalStreet));
+            var built = new BuildRoadCommand(line, TerraformContext.ScenarioEditor, RoadPresets.Get(RoadPresets.LocalStreet)) { KeepWhole = true };   // in one piece over the hill (#1345)
             built.Apply(Em, 1);
             Assert.That(built.SegmentsCreated, Is.EqualTo(1));
             Entity segment = RoadNetworkEditor.FindSegment(Em, float3.zero, 5f, out _);

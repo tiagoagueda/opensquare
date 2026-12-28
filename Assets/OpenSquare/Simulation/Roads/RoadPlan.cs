@@ -98,6 +98,7 @@ namespace OpenSquare.Simulation.Roads
             /// <summary>
             /// It would put a junction, a switch or a crossing at a drawn platform, or change track under an exempt one
             /// (#1388, A7, A8, X2): <see cref="PlatformReason"/> says which. The player removes the platform first.
+            /// Also over a goods terminal (#1363) or the ground an airport uses (#1703).
             /// </summary>
             Platform,
         }
@@ -227,6 +228,9 @@ namespace OpenSquare.Simulation.Roads
         /// of a road that dives under water to tunnel depth.
         /// </summary>
         public readonly List<(float t, float height)> Breaks = new List<(float t, float height)>();
+
+        /// <summary>The bends (curve parameter, height) that take a foot or cycle path under the streets and railways it meets (#1679); also in <see cref="Breaks"/>.</summary>
+        public readonly List<(float t, float height)> Underpass = new List<(float t, float height)>();
 
         /// <summary>The dig method asked for, or null for the recommended one.</summary>
         public DigMethod? Dig;

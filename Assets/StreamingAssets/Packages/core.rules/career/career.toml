@@ -22,13 +22,13 @@ features = ["service.fire", "transport.bus"]
 name = "Small town"
 population = 1000
 reward_bp = 200
-features = ["service.police", "service.health", "service.education_primary", "service.parks"]
+features = ["service.police", "service.health", "service.education.primary", "service.parks"]
 
 [town]
 name = "Town"
 population = 3000
 reward_bp = 300
-features = ["service.education_secondary", "service.deathcare", "transport.tram", "transport.parking", "transport.cable_car", "policy.traffic", "policy.parking"]
+features = ["service.education.secondary", "service.deathcare", "transport.tram", "transport.parking", "transport.cable_car", "policy.traffic", "policy.parking"]
 
 [large-town]
 name = "Large town"

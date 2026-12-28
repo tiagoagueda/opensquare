@@ -142,7 +142,7 @@ namespace OpenSquare.UI
                     var a0 = new PlanarPoint(n[0], n[1]);
                     var d0 = new PlanarPoint(n[2], n[3]);
                     PlanarCubic guide = n.Count == 6 ? PlanarCubic.FromQuadratic(a0, new PlanarPoint(n[4], n[5]), d0) : PlanarCubic.Line(a0, d0);
-                    List<StrandPlan> plans = ParallelLayout.Plan(new[] { guide }, t, Core.Networks.ParallelStrandCatalog.Instance, BuildParallelCommand.LeftTraffic);
+                    List<StrandPlan> plans = ParallelLayout.Plan(new[] { guide }, t, Core.Networks.ParallelStrandCatalog.Instance, BuildParallelCommand.LeftTraffic(new[] { guide }));
                     StrandPlan bad = plans.FirstOrDefault(p => !p.Ok);
                     // TRANSLATORS: Console output in the parallel console commands. {0} is the index; {1} is the problem
                     if (bad != null) return Translations.T("Strand {0}: {1}", bad.Index + 1, bad.Problem);
@@ -161,7 +161,7 @@ namespace OpenSquare.UI
         {
             ParallelTemplate t = ParallelTool.Template;
             List<StrandPlan> plans = ParallelLayout.Plan(new[] { PlanarCubic.Line(new PlanarPoint(0, 0), new PlanarPoint(0, 100)) }, t,
-                Core.Networks.ParallelStrandCatalog.Instance, BuildParallelCommand.LeftTraffic);
+                Core.Networks.ParallelStrandCatalog.Instance, BuildParallelCommand.LeftTraffic(null));
             var lines = new List<string> { $"{Translations.T(t.Name)} ({t.Id})" };
             foreach (int i in t.LeftToRight())
             {

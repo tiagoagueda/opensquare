@@ -82,6 +82,8 @@ namespace OpenSquare.Commands
             { typeof(JoinStreetsCommand), Permissions.RoadsBuild }, // issue #627
             { typeof(SplitStreetCommand), Permissions.RoadsBuild }, // issue #627
             { typeof(BuildRoundaboutCommand), Permissions.RoadsBuild },
+            { typeof(BuildTunnelCrossoverCommand), Permissions.RoadsBuild }, // issue #1679
+            { typeof(BuildTunnelPlatformsCommand), Permissions.RoadsBuild }, // issue #1679
             { typeof(AddStructureDeckCommand), Permissions.RoadsBuild },
             { typeof(BulldozeRoadCommand), Permissions.RoadsDemolish },
             { typeof(TerraformCommand), Permissions.TerrainShape },
@@ -321,6 +323,9 @@ namespace OpenSquare.Commands
             { typeof(StateRoundaboutCommand), Permissions.StateRoads },
             { typeof(StateRebuildCommand), Permissions.StateRoads },
             { typeof(StateRoadLineCommand), Permissions.StateGrid },
+            // #1665: a real landmark of the state's asked of the state; StateLandmarkCommand names its own (its railways' for a rail bridge).
+            { typeof(LobbyForLandmarkCommand), Permissions.PoliticsLobby },
+            { typeof(StateLandmarkCommand), Permissions.StateRoads },
             // Agreements with neighbours and the region (issue #336): the mayor's office negotiates;
             // signing agreed terms is what an approved agreement proposal carries out.
             { typeof(NegotiateAgreementCommand), Permissions.PoliticsAgreements },
@@ -479,13 +484,15 @@ namespace OpenSquare.Commands
             // Governing a neighbour as a municipality of its own (issue #305): the scenario editor's and the console's, and later
             // multiplayer's. In a game the governed way to take land over is annexation or merger (issue #337, politics.territory).
             "GovernNeighbourCommand",
+            // The sides of the road and track (issue #1729): the scenario editor's and god mode's, checked by the commands themselves.
+            "PaintDrivingSideCommand", "UndoDrivingSidesCommand", "SetAreaSidesCommand",
             // Done for a neighbour governed by players (issue #442): checked as the command it carries, against that neighbour's government.
             "InMunicipalityCommand",
             // A neighbour's request for the city's land, once politics approved it (issue #576): the rules' only.
             "CedeTerritoryCommand",
             // A storm surge or river flood (issue #38) is the scenario's or the console's event, like an outbreak.
             "StartHighWaterCommand",
-            // A fire in a road tunnel (issue #235): the scenario's or the console's event too.
+            // A fire in a tunnel, a tube's leak or a breakdown (issues #235, #1679): the scenario's or the console's event too.
             "StartTunnelFireCommand",
             // A strike of the tanker drivers or a broken pipeline at an airport (issue #1440): their event as well.
             "DisruptAirportFuelCommand",
@@ -542,6 +549,9 @@ namespace OpenSquare.Commands
             { "StartTrafficDemoCommand", Core.Setup.Cheats.None },
             { "SetAssetDateOverridesCommand", Core.Setup.Cheats.None }, { "RemoveAssetDateOverridesCommand", Core.Setup.Cheats.None },
             { "GovernNeighbourCommand", Core.Setup.Cheats.GodModeGovernment },
+            // Refused by the commands themselves too without the cheat, to the host as well (issue #1729).
+            { "PaintDrivingSideCommand", Core.Setup.Cheats.GodModeGovernment }, { "UndoDrivingSidesCommand", Core.Setup.Cheats.GodModeGovernment },
+            { "SetAreaSidesCommand", Core.Setup.Cheats.GodModeGovernment },
             { "SeedOutbreakCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartEpidemicCommand", Core.Setup.Cheats.GodModeDisasters },
             { "StartHighWaterCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartTunnelFireCommand", Core.Setup.Cheats.GodModeDisasters },
             { "DisruptAirportFuelCommand", Core.Setup.Cheats.GodModeDisasters },

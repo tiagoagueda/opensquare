@@ -80,6 +80,9 @@ namespace OpenSquare.Core.Air
         /// <summary>Its id for life (issue #1415): an airport of parts' stand part id, never reused; 0 for an old airport's stand, whose id is its place plus one.</summary>
         public int Id;
 
+        /// <summary>Which planes it is for (issue #1421): any, as a stand that says nothing.</summary>
+        public StandUse Use;
+
         public Stand(double x, double y, double z, double yaw, double maxWingspan = 0)
         {
             X = x;
@@ -88,6 +91,7 @@ namespace OpenSquare.Core.Air
             Yaw = yaw;
             MaxWingspan = maxWingspan;
             Id = 0;
+            Use = StandUse.Any;
         }
 
         public FlightPoint Point => new FlightPoint(X, Y, Z);
@@ -96,7 +100,7 @@ namespace OpenSquare.Core.Air
         public FlightPoint ParkedAt(AircraftType type) =>
             Point.Moved(Math.Sin(Yaw), Math.Cos(Yaw), -(type != null ? type.Length * 0.5 : 0));
 
-        public bool Takes(AircraftType type) => !(MaxWingspan > 0) || type.Wingspan <= MaxWingspan + 1e-6;
+        public bool Takes(AircraftType type) => (!(MaxWingspan > 0) || type.Wingspan <= MaxWingspan + 1e-6) && StandUses.Takes(Use, type);
     }
 
     /// <summary>
@@ -109,7 +113,7 @@ namespace OpenSquare.Core.Air
     /// stands in for tests and until they do. Its <see cref="Id"/> must be
     /// stable across saves (the airport's persistent id).
     /// </summary>
-    public sealed class Airfield
+    public sealed partial class Airfield
     {
         public long Id;
         public readonly List<Runway> Runways = new List<Runway>();
@@ -310,6 +314,7 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether it takes planes of that type (<see cref="Aircraft"/>, <see cref="Admits"/>).</summary>
         public bool Takes(AircraftType type)
         {
+            if (!NarrowFreighters && type.Design.Freighter && type.Design.Letter < CodeLetter.D) return false;
             if (Admits != null && !Admits(type)) return false;
             if (Aircraft.Count == 0) return true;
             foreach (string id in Aircraft)
@@ -336,11 +341,15 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary><see cref="MovementsPerHour"/>, or its default when that is 0.</summary>
-        public double MovementsPerHourOrDefault
+        public double MovementsPerHourOrDefault => PassengerMovementsPerHour + Math.Max(0, FreighterMovementsPerHour);
+
+        /// <summary>Those of <see cref="MovementsPerHourOrDefault"/> that are not freighters on stands of their own (issue #1421): none at an airport with freighter stands only.</summary>
+        public double PassengerMovementsPerHour
         {
             get
             {
                 if (MovementsPerHour > 0) return MovementsPerHour;
+                if (FreighterMovementsPerHour > 0 || NightWavePerHour > 0 || HasFreighterStands) return 0;
                 int longest = LongestRunway;
                 if (longest < 0) return 0;
                 double perDay = Runways.Count * (double)AirLinkCapacity.MovementsPerRunwayPerDay((int)Runways[longest].Length);
@@ -647,6 +656,9 @@ namespace OpenSquare.Core.Air
         public FlightPoint DivertedAt;
 
         public double DivertedYaw;
+
+        /// <summary>Its class and its goods (issue #1421, <see cref="FlightCargo"/>).</summary>
+        public readonly FlightCargo Cargo = new FlightCargo();
 
         /// <summary>Its type (not saved: looked up by <see cref="TypeKey"/>).</summary>
         public AircraftType Type { get; set; }
@@ -1140,6 +1152,9 @@ namespace OpenSquare.Core.Air
 
             /// <summary>Its movements by hour and type since the logs were last handed over, and what the noise contours read of the periods before (issue #1436).</summary>
             public readonly MovementLog Log = new MovementLog(), Logged = new MovementLog();
+
+            /// <summary>The same for the integrators' night waves (issue #1421), which a curfew may let through.</summary>
+            public readonly MovementLog WaveLog = new MovementLog(), WaveLogged = new MovementLog();
         }
 
         /// <summary>One airport's state.</summary>
@@ -1149,6 +1164,15 @@ namespace OpenSquare.Core.Air
             public double NextArrival;
             public ulong Draws;
             public bool Seeded;
+
+            /// <summary>Seconds until the next freighter, and the next of the night wave, is looked for, and the draws made for them (issue #1421, <see cref="StepFreighters"/>).</summary>
+            public double FreightDue, WaveDue;
+
+            public ulong FreightDraws;
+
+            /// <summary>The share of its freighters' movements that carried goods (<see cref="AirportCargo.ShareFlown"/>) when the movement logs were last handed to the contours.</summary>
+            public double FreightFlown;
+
             public readonly List<RunwayState> Runways = new List<RunwayState>();
         }
 
@@ -1187,7 +1211,7 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public IMovementGate Gate;
 
-        bool IsShut(long airfieldId) => (Shut != null && Shut(airfieldId)) || (Gate != null && Gate.Closed(airfieldId));
+        bool IsShut(long airfieldId, MovementClass kind = MovementClass.Scheduled) => (Shut != null && Shut(airfieldId)) || (Gate != null && Gate.Closed(airfieldId, kind));
 
         /// <summary>
         /// Air traffic control (issue #1418), or null: whether each runway end is
@@ -1305,8 +1329,10 @@ namespace OpenSquare.Core.Air
                 {
                     if (IsShut(state.Id)) state.NextArrival = Clock + 60; // look again in a minute
                     else if (ArrivalComes(state)) TryArrival(state, f);
-                    else state.NextArrival = Clock + Interval(f) * (0.6 + 0.8 * Draw(state)); // a quieter hour (issue #1436)
+                    else state.NextArrival = Clock + (double.IsInfinity(Interval(f)) ? NoPassengersLookS : Interval(f)) * (0.6 + 0.8 * Draw(state)); // a quieter hour (issue #1436)
                 }
+
+                StepFreighters(state, f, seconds);   // on their own stands, and the night wave (issue #1421)
             }
 
             BeginTaxi();
@@ -1314,6 +1340,7 @@ namespace OpenSquare.Core.Air
             {
                 if (!Advance(m_Aircraft[i], seconds))
                 {
+                    EndCargo(m_Aircraft[i], m_Aircraft[i].Phase == FlightPhase.Climb);
                     m_Aircraft.RemoveAt(i);
                     i--;
                 }
@@ -1393,6 +1420,7 @@ namespace OpenSquare.Core.Air
                 }
                 else
                 {
+                    EndCargo(a, false);
                     m_Aircraft.RemoveAt(i);
                     i--;
                 }
@@ -1467,13 +1495,13 @@ namespace OpenSquare.Core.Air
 
         double Interval(Airfield f)
         {
-            double arrivalsPerHour = f.MovementsPerHourOrDefault * 0.5;
+            double arrivalsPerHour = f.PassengerMovementsPerHour * 0.5;
             return arrivalsPerHour > 0 ? 3600 / arrivalsPerHour : double.PositiveInfinity;
         }
 
-        double PickRoute(AirfieldState s, Airfield f, int runway, bool fromA)
+        double PickRoute(AirfieldState s, Airfield f, int runway, bool fromA, bool freight = false)
         {
-            if (f.RouteBearings.Count > 0) return f.RouteBearings[(int)(Draw(s) * f.RouteBearings.Count) % f.RouteBearings.Count];
+            if (f.RouteBearings.Count > 0) return f.RouteBearings[(int)((freight ? DrawFreight(s) : Draw(s)) * f.RouteBearings.Count) % f.RouteBearings.Count];
             f.Runways[runway].Direction(fromA, out double ux, out double uz);
             return FlightPlans.BearingOf(ux, uz);
         }
@@ -1645,6 +1673,7 @@ namespace OpenSquare.Core.Air
             int runway = f.LongestRunway;
             for (int stand = 0; stand < f.Stands.Count; stand += 2)
             {
+                if (f.Stands[stand].Use == StandUse.Freighters) continue;   // freighters come for goods (issue #1421)
                 List<AircraftType> types = Candidates(f, runway, f.Stands[stand]);
                 if (types.Count == 0 || !StandFree(f.Id, f.StandId(stand))) continue;
                 AircraftType type = types[(int)(Draw(s) * types.Count) % types.Count];
@@ -1658,12 +1687,13 @@ namespace OpenSquare.Core.Air
             }
 
             double interval = Interval(f);
-            s.NextArrival = double.IsInfinity(interval) ? double.PositiveInfinity : Clock + interval * Draw(s);
+            s.NextArrival = double.IsInfinity(interval) ? Clock + NoPassengersLookS : Clock + interval * Draw(s);
         }
 
         void Add(Aircraft a)
         {
             a.Id = NextId++;
+            a.Cargo.StandsFor = Math.Max(1, StandsFor);
             m_Aircraft.Add(a);
         }
 
@@ -1739,7 +1769,7 @@ namespace OpenSquare.Core.Air
             double interval = Interval(f);
             if (double.IsInfinity(interval))
             {
-                s.NextArrival = double.PositiveInfinity;
+                s.NextArrival = Clock + NoPassengersLookS;   // freighters only (issue #1421), until it has a stand for passengers
                 return;
             }
 
@@ -1754,7 +1784,7 @@ namespace OpenSquare.Core.Air
             {
                 // Stands are tried from a different one each time, so all get used.
                 int k = (stand + (int)(s.Draws % (ulong)f.Stands.Count)) % f.Stands.Count;
-                if (!StandFree(f.Id, f.StandId(k))) continue;
+                if (f.Stands[k].Use == StandUse.Freighters || !StandFree(f.Id, f.StandId(k))) continue;   // freighters come for goods (issue #1421)
                 // The runway with the earliest slot that has planes for the stand (issue #1419).
                 int runway = -1;
                 List<AircraftType> types = null;
@@ -1767,47 +1797,56 @@ namespace OpenSquare.Core.Air
                 }
 
                 if (runway < 0) continue;
-                RunwayState rs = s.Runways[runway];
                 AircraftType type = types[(int)(Draw(s) * types.Count) % types.Count];
-                var a = new Aircraft
-                {
-                    TypeKey = type.Key, Type = type, AirfieldId = f.Id, Runway = runway, FromA = rs.FromA, Stand = f.StandId(k),
-                    RouteBearing = PickRoute(s, f, runway, rs.FromA), Phase = FlightPhase.Approach, Procedure = f.ProcedureOf(runway, rs.FromA),
-                    Agent = new FlyingAgent(0, type.ClimbSpeed),
-                };
-                a.Path = PathOf(a, f);
-                if (a.Path == null) continue;
-                // Sequenced by touchdown: routes differ in length, so planes are spaced where they land, not where they appear.
-                double touchdown = Clock + ApproachSeconds(a.Path.Length, type);
-                double slot = ArrivalSlot(s, f, runway, type);
-                // Below the runway end's minima (issue #1418) it holds in its stack too.
-                if (touchdown < slot || touchdown < RunwayLeftAt(f.Id, runway, a) || Holding.AnyWaiting(m_Aircraft, f.Id) || WeatherAt(f.Id, runway, rs.FromA) != RunwayWeather.Open || ExitTaken(f.Id, runway) || m_Taxi[f.Id].ExitIsAnEntryInUse(a) || !ArrivalAirspaceClear(a))
-                {
-                    // No slot on the runway, others already wait, or another airport's plane holds a slot where its
-                    // approach crosses theirs: it holds off the edge along its route (issue #955), if its stack has room.
-                    int level = Holding.NextLevel(m_Aircraft, a);
-                    if (level >= Holding.MaxLevels)
-                    {
-                        s.NextArrival = Clock + Math.Max(60, slot - touchdown + 1);
-                        return;
-                    }
-
-                    a.Path = Holding.Join(a, Holding.StackRunway(f), level, m_Bounds, double.NaN);
-                    Add(a);
-                    s.NextArrival = Clock + interval * (0.6 + 0.8 * Draw(s));
-                    return;
-                }
-
-                Add(a);
-                BookSlots(a);
-                rs.LastArrival = touchdown;
-                rs.LastArrivalKey = type.Key;
-                s.NextArrival = Clock + interval * (0.6 + 0.8 * Draw(s));
+                double again = BringIn(s, f, k, runway, type, MovementClass.Scheduled, false);
+                if (double.IsNaN(again)) continue;
+                s.NextArrival = again > 0 ? Clock + again : Clock + interval * (0.6 + 0.8 * Draw(s));
                 return;
             }
 
             // Every stand taken (or none takes a plane that uses the runway): look again in a minute.
             s.NextArrival = Clock + 60;
+        }
+
+        /// <summary>
+        /// Brings a plane of <paramref name="type"/> in for the stand at <paramref name="k"/>, on the approach or into its stack.
+        /// 0 when it comes; the seconds to wait when its stack is full; <see cref="double.NaN"/> when it has no way there.
+        /// <paramref name="freight"/>: its route is drawn from the freighters' draws (issue #1421).
+        /// </summary>
+        double BringIn(AirfieldState s, Airfield f, int k, int runway, AircraftType type, MovementClass kind, bool freight)
+        {
+            RunwayState rs = s.Runways[runway];
+            var a = new Aircraft
+            {
+                TypeKey = type.Key, Type = type, AirfieldId = f.Id, Runway = runway, FromA = rs.FromA, Stand = f.StandId(k),
+                RouteBearing = PickRoute(s, f, runway, rs.FromA, freight), Phase = FlightPhase.Approach, Procedure = f.ProcedureOf(runway, rs.FromA),
+                Agent = new FlyingAgent(0, type.ClimbSpeed),
+            };
+            a.Cargo.Class = kind;
+            a.Path = PathOf(a, f);
+            if (a.Path == null) return double.NaN;
+            // Sequenced by touchdown: routes differ in length, so planes are spaced where they land, not where they appear.
+            double touchdown = Clock + ApproachSeconds(a.Path.Length, type);
+            double slot = ArrivalSlot(s, f, runway, type);
+            // Below the runway end's minima (issue #1418) it holds in its stack too.
+            if (touchdown < slot || touchdown < RunwayLeftAt(f.Id, runway, a) || Holding.AnyWaiting(m_Aircraft, f.Id) || WeatherAt(f.Id, runway, rs.FromA) != RunwayWeather.Open || ExitTaken(f.Id, runway) || m_Taxi[f.Id].ExitIsAnEntryInUse(a) || !ArrivalAirspaceClear(a))
+            {
+                // No slot on the runway, others already wait, or another airport's plane holds a slot where its
+                // approach crosses theirs: it holds off the edge along its route (issue #955), if its stack has room.
+                int level = Holding.NextLevel(m_Aircraft, a);
+                if (level >= Holding.MaxLevels) return Math.Max(60, slot - touchdown + 1);
+                a.Path = Holding.Join(a, Holding.StackRunway(f), level, m_Bounds, double.NaN);
+                Add(a);
+                BoardInbound(a);
+                return 0;
+            }
+
+            Add(a);
+            BoardInbound(a);
+            BookSlots(a);
+            rs.LastArrival = touchdown;
+            rs.LastArrivalKey = type.Key;
+            return 0;
         }
 
         /// <summary>
@@ -1862,7 +1901,10 @@ namespace OpenSquare.Core.Air
         void BeginTaxi()
         {
             foreach (AirfieldState s in m_States.Values)
-                m_Taxi[s.Id].Begin(m_Aircraft, IsShut(s.Id) || DeparturesHeld(s.Id, m_Airfields[s.Id].LongestRunway));
+            {
+                bool held = DeparturesHeld(s.Id, m_Airfields[s.Id].LongestRunway);
+                m_Taxi[s.Id].Begin(m_Aircraft, held || IsShut(s.Id), held || IsShut(s.Id, MovementClass.NightWave));
+            }
         }
 
         /// <summary>
@@ -1993,7 +2035,8 @@ namespace OpenSquare.Core.Air
             {
                 case FlightPhase.AtStand:
                     a.Wait -= seconds;
-                    if (a.Wait <= 0 && !IsShut(a.AirfieldId) && !DeparturesHeld(a.AirfieldId, a.Runway))
+                    if (a.Cargo.Stage != CargoStage.Outbound) WorkCargo(a);   // already there: a new airport's plane, an older save's
+                    if (a.Wait <= 0 && !IsShut(a.AirfieldId, a.Cargo.Class) && !DeparturesHeld(a.AirfieldId, a.Runway))
                     {
                         // The runway with the shortest queue (issue #1419), and its direction now decides which end it taxis to.
                         int runway = DepartureRunway(f, a);
@@ -2010,7 +2053,7 @@ namespace OpenSquare.Core.Air
 
                     return true;
                 case FlightPhase.Holding:
-                    if (!IsShut(a.AirfieldId) && !DeparturesHeld(a.AirfieldId, a.Runway) && MayLineUp(a)) Enter(a, FlightPhase.LineUp, false);
+                    if (!IsShut(a.AirfieldId, a.Cargo.Class) && !DeparturesHeld(a.AirfieldId, a.Runway) && MayLineUp(a)) Enter(a, FlightPhase.LineUp, false);
                     else if (a.Path == null) a.Path = PathOf(a, f); // after a load: back at the end of its taxi path
                     return true;
                 case FlightPhase.Stack:
@@ -2079,7 +2122,11 @@ namespace OpenSquare.Core.Air
                     if (TaxiBlocks.Step(ref a.Agent, a.Path, limit, seconds, FlightPlans.TaxiSpeed, FlightPlans.TaxiAccel, slowing))
                     {
                         // An airport built from parts works it out from the turn's tasks (issue #1417).
-                        a.Wait = f.TurnaroundSeconds != null ? f.TurnaroundSeconds(t, a.Stand, TurningRound(a.AirfieldId, a)) : t.TurnaroundSeconds;
+                        // Its goods come off and new ones go on first: a freighter's time is by their tonnes (issue #1421).
+                        WorkCargo(a);
+                        a.Wait = f.FreighterTurnSeconds != null && t.Design.Freighter
+                            ? f.FreighterTurnSeconds(t, a.Stand, TurningRound(a.AirfieldId, a), FreightersTurning(a.AirfieldId, a), a.Cargo)
+                            : f.TurnaroundSeconds != null ? f.TurnaroundSeconds(t, a.Stand, TurningRound(a.AirfieldId, a)) : t.TurnaroundSeconds;
                         Enter(a, FlightPhase.AtStand, false);
                     }
 
@@ -2224,9 +2271,9 @@ namespace OpenSquare.Core.Air
         /// <summary>Counts a take-off or landing into its runway's noise.</summary>
         void Heard(Aircraft a, bool takeOff)
         {
-            Gate?.Moved(a.AirfieldId);
+            Gate?.Moved(a.AirfieldId, a.Cargo.Class);
             RunwayState rs = m_States[a.AirfieldId].Runways[a.Runway];
-            if (HourOfDay >= 0 && HourOfDay < 24) rs.Log.Add(a.TypeKey, HourOfDay, takeOff);
+            if (HourOfDay >= 0 && HourOfDay < 24) (a.Cargo.Class == MovementClass.NightWave ? rs.WaveLog : rs.Log).Add(a.TypeKey, HourOfDay, takeOff);
             double db = a.Type.SoundPowerDb - (takeOff ? 0 : ApproachQuieterDb);
             rs.Energy[(a.FromA ? 0 : 2) + (takeOff ? 0 : 1)] += Math.Pow(10, db / 10) / NoiseMemoryS;
         }
@@ -2317,8 +2364,9 @@ namespace OpenSquare.Core.Air
         /// <remarks>2 (issue #955): go-arounds so far, then each plane's holding level and height and where it went around, appended.
         /// 3 (issue #1415): a plane's stand is its stand's id (<see cref="Airfield.StandId"/>), not its place in the list; older saves' places become ids on reading.
         /// 4 (issue #1419): each runway's id and the types of its last take-off and arrival (the wake gap behind them), appended; older saves' runways take their place's id.
-        /// 5 (issues #1449 and #1436): the diversions, how each plane flies its approach and whether it has diverted (and, diverting, from where), and each runway's movement logs, appended; older saves' planes fly the instrument approach they were on, and nothing is logged yet.</remarks>
-        public const int FormatVersion = 5;
+        /// 5 (issues #1449 and #1436): the diversions, how each plane flies its approach and whether it has diverted (and, diverting, from where), and each runway's movement logs, appended; older saves' planes fly the instrument approach they were on, and nothing is logged yet.
+        /// 6 (issue #1421): each airport's freighters due, the night waves' movement logs, and each plane's class and goods, appended; older saves' planes are scheduled ones with nothing aboard.</remarks>
+        public const int FormatVersion = 6;
 
         /// <summary>Writes the whole state: clock, counters, each airport's runways and every plane.</summary>
         public void Write(BinaryWriter w)
@@ -2397,6 +2445,7 @@ namespace OpenSquare.Core.Air
             }
 
             WriteMovements(w);
+            WriteFreight(w);   // version 6 (issue #1421)
         }
 
         /// <summary>Puts back a state written by <see cref="Write"/> (layout <paramref name="version"/>). Types and paths come back on the next step.</summary>
@@ -2480,6 +2529,8 @@ namespace OpenSquare.Core.Air
                 ReadMovements(r);
             }
 
+            if (version >= 6) ReadFreight(r);
+            else OldCargo();
             m_Aircraft.Sort((x, y) => x.Id.CompareTo(y.Id));
         }
     }

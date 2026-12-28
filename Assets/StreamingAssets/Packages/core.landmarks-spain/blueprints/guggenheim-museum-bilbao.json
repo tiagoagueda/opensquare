@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Museo Guggenheim Bilbao", "unique": true, "location": {"latitude": 43.2686492, "longitude": -2.9335853, "osm": "way/118499485"}},
+  "landmark": {"real_name": "Museo Guggenheim Bilbao", "unique": true, "location": {"latitude": 43.2686492, "longitude": -2.9335853, "osm": "way/118499485"}, "since": "1997-10", "build_price_eur": 160000000, "rebuild_price_eur": 160000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[62.65, 125.65], [-138.71, 21.72], [-62.65, -125.65], [138.71, -21.72]], "blend_m": 13.8}
   ],

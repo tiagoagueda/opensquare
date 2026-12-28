@@ -331,6 +331,12 @@ namespace OpenSquare.Core.Traffic
         public bool NoLaneChange { get; internal set; }
 
         /// <summary>
+        /// Metres along the lane before which vehicles may not change out of it (#1679): a tunnel's solid line, broken
+        /// on the last stretch before a junction below ground, where drivers must reach the lane of their turn. 0: from its start.
+        /// </summary>
+        public float ChangesFrom { get; internal set; }
+
+        /// <summary>
         /// Sides vehicles may not change to out of this lane, as its drivers see them (a
         /// solid line on that side: OSM's change:lanes, issue #566). Changing into it is
         /// still allowed from a neighbour without its own ban.
@@ -372,6 +378,15 @@ namespace OpenSquare.Core.Traffic
         public VehicleClasses AccessOnlyFor { get; internal set; }
 
         /// <summary>
+        /// The tallest vehicle that fits on this lane, metres; 0 for no limit (#1679, a tunnel with two decks). Lorries and
+        /// buses are closed out of it by class; fire engines and other tall service vehicles, which drive as cars, by this.
+        /// </summary>
+        public float MaxHeight { get; internal set; }
+
+        /// <summary>Whether a fire engine or a refuse lorry fits: some 3.3 m high, with a little room over it.</summary>
+        public bool FitsTall => MaxHeight <= 0f || MaxHeight >= 3.5f;
+
+        /// <summary>
         /// Time gap road vehicles keep on this lane against the open road (1; longer in
         /// tunnels, from <c>TunnelRules.HeadwayBp</c>). Multiplies the weather's factor.
         /// </summary>
@@ -402,6 +417,9 @@ namespace OpenSquare.Core.Traffic
         /// over a hill: traffic is drawn on the ground. Where it is off the ground (a deck, a tunnel) the path's heights hold.
         /// </summary>
         public bool OnSurface { get; internal set; }
+
+        /// <summary>Traffic on it keeps to the other side than the map's (#1729, <see cref="TrafficNetwork.NearSideOf"/>).</summary>
+        public bool OtherSide { get; internal set; }
 
         /// <summary>How much mud the lane's unpaved surface makes after rain (#1138, <see cref="OpenSquare.Core.Sky.RoadMud"/>).</summary>
         public OpenSquare.Core.Sky.MudClass Mud { get; internal set; }
@@ -570,8 +588,12 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Whether vehicles may turn to the near side on red, from the ruleset.</summary>
         public TurnOnRedRule TurnOnRed { get; internal set; } = TurnOnRedRule.Never;
 
-        /// <summary>The turn that keeps to the kerb, which turning on red allows: right where traffic keeps right, left where it keeps left.</summary>
+        /// <summary>The turn that keeps to the kerb, which turning on red allows: right where traffic keeps right, left where it keeps left. The map's; <see cref="NearSideOf"/> tells a lane's.</summary>
         public TurnKind NearSideTurn { get; internal set; } = TurnKind.Right;
+
+        /// <summary>The turn that keeps to the kerb for drivers on a lane, by the side its road keeps to (#1729).</summary>
+        public TurnKind NearSideOf(int lane) =>
+            !LaneList[lane].OtherSide ? NearSideTurn : NearSideTurn == TurnKind.Left ? TurnKind.Right : TurnKind.Left;
 
         /// <summary>
         /// The single-track sections of its tram track by lane (#1263), the blocks tram signals hold trams
@@ -595,7 +617,7 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Whether a vehicle facing red at a signalled <paramref name="intersection"/> may make <paramref name="turn"/> after stopping.</summary>
         public bool MayTurnOnRed(Intersection intersection, Turn turn)
         {
-            if (turn.IsWalking || turn.Kind != NearSideTurn)
+            if (turn.IsWalking || turn.Kind != NearSideOf(turn.FromLane))
             {
                 return false;
             }
@@ -606,7 +628,8 @@ namespace OpenSquare.Core.Traffic
             {
                 TurnOnRedSign.Allowed => true,
                 TurnOnRedSign.Forbidden => false,
-                _ => TurnOnRed == TurnOnRedRule.NearSideAfterStop,
+                // Into a road of the other side (#1729) the turn crosses the traffic coming out of it: only where a sign allows it.
+                _ => TurnOnRed == TurnOnRedRule.NearSideAfterStop && LaneList[turn.FromLane].OtherSide == LaneList[turn.ToLane].OtherSide,
             };
         }
 
@@ -1204,6 +1227,7 @@ namespace OpenSquare.Core.Traffic
             }
 
             Lane a = LaneList[from], b = LaneList[to];
+            if (distance < a.ChangesFrom) return false; // a tunnel's solid line, before the stretch by its junction (#1679)
             float start = b.PocketOf == from ? b.PocketChangeFrom : a.PocketOf == to ? a.PocketChangeFrom : 0f;
             if (distance < start) return false;
             // Onto a tram track buses use, or off it, not along the island's boarding (#1558): the island stands between.
@@ -1422,6 +1446,16 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Forbids changing lanes into or out of a lane (a solid line, as in tunnels).</summary>
         public void SetNoLaneChange(int lane, bool noChange = true) => m_Network.LaneList[lane].NoLaneChange = noChange;
 
+        /// <summary>Vehicles may change out of the lane only on its last <paramref name="metres"/> (<see cref="Lane.ChangesFrom"/>, #1679).</summary>
+        public void SetChangesAtEnd(int lane, float metres)
+        {
+            Lane l = m_Network.LaneList[lane];
+            l.ChangesFrom = math.max(0f, l.Length - metres);
+        }
+
+        /// <summary>Says traffic on a lane keeps to the other side than the map's (<see cref="Lane.OtherSide"/>, #1729).</summary>
+        public void SetOtherSide(int lane) => m_Network.LaneList[lane].OtherSide = true;
+
         /// <summary>Says a lane's road lies on the ground (<see cref="Lane.OnSurface"/>, #1329).</summary>
         public void SetOnSurface(int lane) => m_Network.LaneList[lane].OnSurface = true;
 
@@ -1474,6 +1508,9 @@ namespace OpenSquare.Core.Traffic
             m_Network.LaneList[lane].AccessOnlyFor = accessOnly;
             m_Network.ClosedClasses |= accessOnly;
         }
+
+        /// <summary>Limits the height of the vehicles on a lane, metres (<see cref="Lane.MaxHeight"/>).</summary>
+        public void SetLaneMaxHeight(int lane, float metres) => m_Network.LaneList[lane].MaxHeight = metres;
 
         /// <summary>Keeps bicycles off a lane (<see cref="Lane.NoBikes"/>).</summary>
         public void SetNoBikes(int lane, bool noBikes = true) => m_Network.LaneList[lane].NoBikes = noBikes;

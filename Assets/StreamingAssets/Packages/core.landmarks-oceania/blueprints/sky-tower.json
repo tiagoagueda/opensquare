@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Sky Tower", "unique": true, "location": {"latitude": -36.8484658, "longitude": 174.7621843, "osm": "relation/19745928"}},
+  "landmark": {"real_name": "Sky Tower", "unique": true, "location": {"latitude": -36.8484658, "longitude": 174.7621843, "osm": "relation/19745928"}, "since": "1997-08", "build_price_eur": 92000000, "rebuild_price_eur": 92000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-25.83, -25.83], [25.83, -25.83], [25.83, 25.83], [-25.83, 25.83]], "blend_m": 6.0}
   ],

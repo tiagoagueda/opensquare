@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Commerzbank Tower", "unique": true, "location": {"latitude": 50.1112314, "longitude": 8.6743547, "osm": "way/183060777"}},
+  "landmark": {"real_name": "Commerzbank Tower", "unique": true, "location": {"latitude": 50.1112314, "longitude": 8.6743547, "osm": "way/183060777"}, "since": "1997", "build_price_eur": 500000000, "rebuild_price_eur": 500000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-35.65, -35.02], [38.01, -32.44], [35.65, 35.02], [-38.01, 32.44]], "blend_m": 6.0}
   ],

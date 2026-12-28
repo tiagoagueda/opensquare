@@ -256,6 +256,12 @@ namespace OpenSquare.Core.Economy
         /// </summary>
         public long Terminal;
         public Freight.StockClass Stock;
+
+        /// <summary>
+        /// By air from an airport with a cargo shed (#1421): how its goods are handled, <see cref="MassKg"/> together;
+        /// <see cref="Terminal"/> is then that airport's number. Null: no shed. Used while it is dispatched, never saved.
+        /// </summary>
+        public Air.AirCargoLoad ByAir;
     }
 
     /// <summary>
@@ -329,6 +335,12 @@ namespace OpenSquare.Core.Economy
         /// </summary>
         public Transport.PortCargo PortHandles;
         public bool FoodGrade;
+
+        /// <summary>
+        /// Air links: the number of an airport whose cargo sheds decide what it carries (#1421, <see cref="Transit.IAirTrade"/>),
+        /// 0 for one that trades by its runways. Not saved, as above.
+        /// </summary>
+        public int Airport;
     }
 
     /// <summary>External connections, from the networks (roads, rail, ports, airports).</summary>

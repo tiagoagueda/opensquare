@@ -41,6 +41,12 @@ namespace OpenSquare.Core.Territory
         /// <summary>The OpenStreetMap admin_level it was read at, 0 when invented.</summary>
         public int AdminLevel;
 
+        /// <summary>The sides of the road and track that what is built in it is laid out for (issue #1729).</summary>
+        public Setup.DrivingSides Sides;
+
+        /// <summary>The sides the map's own files ask for in it, for a game that says nothing else.</summary>
+        public Setup.DrivingSides MapSides;
+
         public readonly List<BoundaryPoint[]> Rings = new List<BoundaryPoint[]>();
 
         double m_MinX = double.MaxValue, m_MinZ = double.MaxValue, m_MaxX = double.MinValue, m_MaxZ = double.MinValue;
@@ -184,6 +190,34 @@ namespace OpenSquare.Core.Territory
         public IEnumerable<Municipality> All => m_ByNumber.Values;
 
         public Municipality Find(byte number) => m_ByNumber.TryGetValue(number, out Municipality m) ? m : null;
+
+        /// <summary>Whether any area asks for sides of its own (issue #1729). Most maps have none, and need not look where a road runs.</summary>
+        public bool AnySides
+        {
+            get
+            {
+                foreach (Municipality m in m_ByNumber.Values)
+                {
+                    if (!m.Sides.IsDefault) return true;
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>Whether any area's sides were changed from what the map's files say.</summary>
+        public bool SidesChanged
+        {
+            get
+            {
+                foreach (Municipality m in m_ByNumber.Values)
+                {
+                    if (!m.Sides.Equals(m.MapSides)) return true;
+                }
+
+                return false;
+            }
+        }
 
         /// <summary>The governed municipality (null only for an empty set).</summary>
         public Municipality GovernedMunicipality => Find(Governed);

@@ -39,8 +39,11 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>The ground is cut back this far beyond the platform's back, m, so its back face stands clear of the slope.</summary>
         public const float CutMargin = 0.5f;
 
-        /// <summary>The place <paramref name="plan"/> beside <paramref name="segment"/> stands at, sampled from the track and the ground.</summary>
-        public static PlatformSite Site(EntityManager em, Entity segment, PlatformPlan plan)
+        /// <summary>
+        /// The place <paramref name="plan"/> beside <paramref name="segment"/> stands at, sampled from the track and the ground;
+        /// the ground its cutting takes is what is left once that of <paramref name="dugFirst"/> (an island's other face, #1709) is dug.
+        /// </summary>
+        public static PlatformSite Site(EntityManager em, Entity segment, PlatformPlan plan, PlatformPlan dugFirst = null)
         {
             var site = new PlatformSite();
             if (plan == null || !(plan.Length > 0f) || segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return site;
@@ -73,7 +76,7 @@ namespace OpenSquare.Simulation.Stations
                         site.CutDepth = math.max(site.CutDepth, MapSession.GroundHeight(back.x, back.z) - (back.y - rise));
                     }
 
-                    if (site.CutDepth >= PlatformOffers.CuttingFrom) site.CutVolume = (float)Cut(plan, apply: false).Cut;
+                    if (site.CutDepth >= PlatformOffers.CuttingFrom) site.CutVolume = (float)Cut(plan, apply: false, dugFirst).Cut;
                     break;
             }
 
@@ -83,17 +86,18 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>
         /// The offer for <paramref name="plan"/> beside <paramref name="segment"/>: its carrier, price and refusal. For a
         /// resize, <paramref name="platform"/> is the platform reshaped: a cutting already dug for it counts with what is
-        /// left to dig (<see cref="PlatformOffers.WithCutAlready"/>).
+        /// left to dig (<see cref="PlatformOffers.WithCutAlready"/>). For <paramref name="dugFirst"/> see <see cref="Site"/>.
         /// </summary>
-        public static PlatformOffer Offer(EntityManager em, Entity segment, PlatformPlan plan, Entity platform = default)
+        public static PlatformOffer Offer(EntityManager em, Entity segment, PlatformPlan plan, Entity platform = default, PlatformPlan dugFirst = null)
         {
-            PlatformOffer offer = PlatformOffers.For(plan, Site(em, segment, plan));
+            PlatformOffer offer = PlatformOffers.For(plan, Site(em, segment, plan, dugFirst));
             if (CarrierOf(em, platform) == PlatformCarrier.Cutting)
             {
                 PlatformStructure before = em.GetComponentData<PlatformStructure>(platform);
                 offer = PlatformOffers.WithCutAlready(offer, before.CostCents, before.VolumeM3);
             }
 
+            offer.Danger = Freight.FreightZones.PlatformJudgement(em, segment, plan, platform);
             return offer;
         }
 
@@ -133,6 +137,35 @@ namespace OpenSquare.Simulation.Stations
             StationBoxes.Fit(em, platform);
         }
 
+        /// <summary>
+        /// The offers of an island's two faces (#1609), each refused where a platform's is
+        /// (<see cref="PlatformOffers.Judge"/>: the plan is then refused with it). The station tool's preview and the draw
+        /// and resize commands all ask this, before anything is changed or paid. For a resize, <paramref name="near"/> and
+        /// <paramref name="far"/> are the faces reshaped, as in <see cref="Offer"/>. Where both faces are cuttings the near one
+        /// is dug first (<see cref="BuildIsland"/>), so the slope both would cut is counted and paid with it, once (#1709).
+        /// </summary>
+        public static (PlatformOffer near, PlatformOffer far) OfferIsland(EntityManager em, Entity nearSegment, Entity farSegment, IslandPlan plan,
+            Entity near = default, Entity far = default)
+        {
+            PlatformOffer nearOffer = Offer(em, nearSegment, plan.Near, near);
+            PlatformOffer farOffer = Offer(em, farSegment, plan.Far, far, nearOffer.Carrier == PlatformCarrier.Cutting ? plan.Near : null);
+            PlatformOffers.Judge(plan.Near, nearOffer);
+            PlatformOffers.Judge(plan.Far, farOffer);
+            return (nearOffer, farOffer);
+        }
+
+        /// <summary>
+        /// Builds the offers of an island's two faces (#1609) once they stand, the near one first (as they are priced,
+        /// <see cref="OfferIsland"/>), as <see cref="Build"/> does a platform's: each
+        /// face's cutting is dug beside the track it stands at now, which may have been moved apart since its offer was priced.
+        /// Both faces must have their build day (<c>NetworkBuilt</c>) by then, or the ground kept for the undo is forgotten.
+        /// </summary>
+        public static void BuildIsland(EntityManager em, Entity near, PlatformOffer nearOffer, Entity far, PlatformOffer farOffer)
+        {
+            Build(em, near, StationQueries.Plan(em, near), nearOffer);
+            Build(em, far, StationQueries.Plan(em, far), farOffer);
+        }
+
         /// <summary>The carrier a built platform was given, or null for one built before #1398 (carried as before).</summary>
         public static PlatformCarrier? CarrierOf(EntityManager em, Entity platform) =>
             platform != Entity.Null && em.Exists(platform) && em.HasComponent<PlatformStructure>(platform) ? em.GetComponentData<PlatformStructure>(platform).Carrier : (PlatformCarrier?)null;
@@ -140,15 +173,29 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>
         /// The grading that makes room for <paramref name="plan"/> in a cutting: along the deck's middle at the rails'
         /// level, flat across the platform and <see cref="CutMargin"/> beyond, cut only (a path on a "structure" with no
-        /// depth, as a viaduct's corridor is). Priced in the platform's offer, so graded for nothing here.
+        /// depth, as a viaduct's corridor is). Priced in the platform's offer, so graded for nothing here. With
+        /// <paramref name="dugFirst"/> it is only measured, as if that one's cutting were dug already (#1709).
         /// </summary>
-        static TerraformResult Cut(PlatformPlan plan, bool apply)
+        static TerraformResult Cut(PlatformPlan plan, bool apply, PlatformPlan dugFirst = null)
+        {
+            if (!MapSession.HasMap || !CutPath(plan, out float3[] path, out bool[] cutOnly, out float half)) return default;
+            if (dugFirst != null && CutPath(dugFirst, out float3[] first, out bool[] firstCutOnly, out float firstHalf))
+            {
+                return Terraformer.MeasureCorridorAfter(MapSession.Current, first, firstCutOnly, firstHalf, path, cutOnly, 0f, half, TerraformContext.ScenarioEditor);
+            }
+
+            return Terraformer.GradeCorridor(MapSession.Current, path, cutOnly, 0f, half, TerraformContext.ScenarioEditor, double.PositiveInfinity, apply);
+        }
+
+        /// <summary>The line a platform's cutting is graded along and how far it is flat to each side; false for a plan with no length.</summary>
+        static bool CutPath(PlatformPlan plan, out float3[] path, out bool[] cutOnly, out float half)
         {
             int n = math.min(plan.EdgePoints.Count, plan.BackPoints.Count);
-            if (n < 2 || !MapSession.HasMap) return default;
+            path = new float3[n];
+            cutOnly = new bool[n];
+            half = plan.Width * 0.5f + CutMargin;
+            if (n < 2) return false;
             float rise = math.max(0, plan.HeightMm) / 1000f;
-            var path = new float3[n];
-            var cutOnly = new bool[n];
             for (int i = 0; i < n; i++)
             {
                 float3 middle = (plan.EdgePoints[i] + plan.BackPoints[i]) * 0.5f;
@@ -157,8 +204,7 @@ namespace OpenSquare.Simulation.Stations
                 cutOnly[i] = true;
             }
 
-            float half = plan.Width * 0.5f + CutMargin;
-            return Terraformer.GradeCorridor(MapSession.Current, path, cutOnly, 0f, half, TerraformContext.ScenarioEditor, double.PositiveInfinity, apply);
+            return true;
         }
 
         /// <summary>

@@ -204,13 +204,20 @@ namespace OpenSquare.Core.Air
                 }
             }
 
+            // Freighters on stands of their own (issue #1421) share those stands' movements, as much of them as carried goods; the others the rest.
+            double freight = f.FreighterMovementsPerHour > 0 ? f.FreighterMovementsPerHour / f.MovementsPerHourOrDefault : 0, flown = freight > 0 ? state?.FreightFlown ?? AirportCargo.ShareFlown(f) : 0;
+            bool apart = freight > 0 || f.HasFreighterStands;   // none of the passengers' movements are freighters'
+            int freighters = apart ? all.FindAll(t => t.Design.Freighter).Count : 0;
+
             // Types logged that are not offered or taken any more were heard all the same.
             int flying = all.Count;
             for (int r = 0; r < runways; r++)
             {
                 MovementLog log = LogOf(f, state, r);
                 if (log == null) continue;
-                foreach (uint key in log.Counts.Keys)
+                var keys = new List<uint>(log.Counts.Keys);
+                keys.AddRange(LogOf(f, state, r, true).Counts.Keys);   // a night wave's (issue #1421)
+                foreach (uint key in keys)
                 {
                     if (all.Exists(t => t.Key == key)) continue;
                     if (!byKey.TryGetValue(key, out AircraftType known))
@@ -232,6 +239,7 @@ namespace OpenSquare.Core.Air
             {
                 AircraftType t = all[i];
                 double each = i < flying ? 0.5 / flying : 0;   // half the movements are take-offs, half landings
+                if (apart && i < flying) each = t.Design.Freighter ? 0.5 * freight * flown / freighters : 0.5 * (1 - freight) / (flying - freighters);
                 double takeOffs = each / Sharing(f, t, true), landings = each / Sharing(f, t, false);
                 for (int r = 0; r < runways; r++)
                 {
@@ -249,16 +257,89 @@ namespace OpenSquare.Core.Air
             }
 
             KeepTo(curfew, f.MovementsPerHourOrDefault, profile, sources);
+            AddWave(f, all, flying, curfew, state, sources);
             sources.RemoveAll(s => !s.Movements.Exists(m => Array.Exists(m.TakeOffs, v => v > 0) || Array.Exists(m.Landings, v => v > 0)));
             return sources;
         }
 
-        static MovementLog LogOf(Airfield f, AirTraffic.AirfieldState state, int runway)
+        /// <summary>
+        /// Adds an integrator's night wave (issue #1421): what was logged of it, with the estimate (its freighters in the
+        /// wave's hours) for the rest. A curfew takes only the hours it bans for it; the cap leaves it what the others do not fly.
+        /// </summary>
+        static void AddWave(Airfield f, List<AircraftType> all, int flying, AirportCurfew curfew, AirTraffic.AirfieldState state, List<AirportNoiseSource> sources)
+        {
+            var types = new List<(AircraftType type, bool flies)>();
+            int freighters = 0;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (!all[i].Design.Freighter && !Logs(f, state, all[i].Key)) continue;
+                bool flies = i < flying && all[i].Design.Freighter;
+                types.Add((all[i], flies));
+                freighters += flies ? 1 : 0;
+            }
+
+            var wave = new List<TypeMovements>();
+            foreach ((AircraftType t, bool flies) in types)
+            {
+                double each = flies ? f.NightWavePerHour * 0.5 / freighters : 0;
+                double takeOffs = each / Sharing(f, t, true), landings = each / Sharing(f, t, false);
+                for (int r = 0; r < f.Runways.Count; r++)
+                {
+                    var m = new TypeMovements { Type = t };
+                    MovementLog log = LogOf(f, state, r, true);
+                    bool any = false;
+                    for (int h = 0; h < 24; h++)
+                    {
+                        if (curfew != null && !curfew.Allows(h, MovementClass.NightWave)) continue;
+                        bool now = AirportIntegrator.InWave(h);
+                        m.TakeOffs[h] = Blend(log, t.Key, h, true, now && each > 0 && Uses(f, r, t, true) ? takeOffs : 0);
+                        m.Landings[h] = Blend(log, t.Key, h, false, now && each > 0 && Uses(f, r, t, false) ? landings : 0);
+                        any |= m.TakeOffs[h] > 0 || m.Landings[h] > 0;
+                    }
+
+                    if (!any) continue;
+                    wave.Add(m);
+                    sources[r].Movements.Add(m);
+                }
+            }
+
+            if (wave.Count == 0 || curfew == null || curfew.CapPerHour <= 0) return;
+            for (int h = 0; h < 24; h++)
+            {
+                double sum = 0, waves = 0;
+                foreach (AirportNoiseSource s in sources)
+                {
+                    foreach (TypeMovements m in s.Movements) sum += m.TakeOffs[h] + m.Landings[h];
+                }
+
+                foreach (TypeMovements m in wave) waves += m.TakeOffs[h] + m.Landings[h];
+                if (sum <= curfew.CapPerHour || waves <= 0) continue;
+                double keep = Math.Max(0, waves - (sum - curfew.CapPerHour)) / waves;
+                foreach (TypeMovements m in wave)
+                {
+                    m.TakeOffs[h] *= keep;
+                    m.Landings[h] *= keep;
+                }
+            }
+        }
+
+        /// <summary>Whether a type was logged in a night wave.</summary>
+        static bool Logs(Airfield f, AirTraffic.AirfieldState state, uint key)
+        {
+            for (int r = 0; r < f.Runways.Count; r++)
+            {
+                if (LogOf(f, state, r, true)?.Counts.ContainsKey(key) ?? false) return true;
+            }
+
+            return false;
+        }
+
+        static MovementLog LogOf(Airfield f, AirTraffic.AirfieldState state, int runway, bool wave = false)
         {
             if (state == null) return null;
             foreach (AirTraffic.RunwayState rs in state.Runways)
             {
-                if (rs.Id == f.RunwayId(runway)) return rs.Logged;
+                if (rs.Id == f.RunwayId(runway)) return wave ? rs.WaveLogged : rs.Logged;
             }
 
             return null;
@@ -359,7 +440,11 @@ namespace OpenSquare.Core.Air
             if (HourOfDay < 0 || HourOfDay > 23) return;
             foreach (AirfieldState s in m_States.Values)
             {
-                foreach (RunwayState rs in s.Runways) rs.Log.Seconds[HourOfDay] += seconds;
+                foreach (RunwayState rs in s.Runways)
+                {
+                    rs.Log.Seconds[HourOfDay] += seconds;
+                    rs.WaveLog.Seconds[HourOfDay] += seconds;
+                }
             }
 
             LogSeconds += seconds;
@@ -372,7 +457,13 @@ namespace OpenSquare.Core.Air
             LogsPublished++;
             foreach (AirfieldState s in m_States.Values)
             {
-                foreach (RunwayState rs in s.Runways) rs.Logged.Fold(rs.Log);
+                // As it is now, for the contours may be built at any time, on another machine or after a load (issue #1421).
+                s.FreightFlown = m_Airfields.TryGetValue(s.Id, out Airfield f) ? AirportCargo.ShareFlown(f) : 0;
+                foreach (RunwayState rs in s.Runways)
+                {
+                    rs.Logged.Fold(rs.Log);
+                    rs.WaveLogged.Fold(rs.WaveLog);
+                }
             }
         }
 

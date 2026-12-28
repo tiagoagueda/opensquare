@@ -5,7 +5,7 @@ using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Air
 {
-    /// <summary>How fuel gets to an airport's farm (decision AF4). Rail and barge wait for #1363's loading places: see <see cref="AirportFuel.ReceiptLitresPerDay"/>.</summary>
+    /// <summary>How fuel gets to an airport's farm (decision AF4). Rail comes from #1363's tank racks; barge waits for its berths: see <see cref="AirportFuel.ReceiptLitresPerDay"/>.</summary>
     public enum FuelReceiptMode : byte
     {
         /// <summary>A pipeline drawn from the farm (<see cref="AirportPartKind.FuelPipeline"/>): continuous, the cheapest per m³.</summary>
@@ -14,7 +14,7 @@ namespace OpenSquare.Core.Air
         /// <summary>Road tankers unloading at a rack (<see cref="AirportPartKind.FuelRack"/>).</summary>
         Road = 1,
 
-        /// <summary>Rail tank cars at a siding (needs #1363's rail loading place: not built).</summary>
+        /// <summary>Rail tank cars, at a tank rack near the farm or a railway into it (<see cref="FuelMap.RailRacks"/>, issue #1421).</summary>
         Rail = 2,
 
         /// <summary>A barge or tanker ship at a jetty (needs #1363's barge berth: not built).</summary>
@@ -69,6 +69,9 @@ namespace OpenSquare.Core.Air
         /// <summary>The road tankers are driven (<see cref="AirportTankers"/>): the day's step then brings no fuel by road, the tankers do as they arrive.</summary>
         public bool RoadDriven;
 
+        /// <summary>What the railway can bring a day, as <see cref="FuelMap.Link"/> last found it, and what it brought on the last day stepped, litres (issue #1421).</summary>
+        public long RailLitresPerDay, RailTodayL;
+
         public AirportFuelState Clone() => (AirportFuelState)MemberwiseClone();
 
         public void Write(BinaryWriter w)
@@ -112,8 +115,8 @@ namespace OpenSquare.Core.Air
         public FuelLevel Level;
         public int DryDays;
 
-        /// <summary>What the pipelines and the road tankers can bring a day now, litres (0 when down).</summary>
-        public long PipelineL, RoadL;
+        /// <summary>What the pipelines, the road tankers and the railway can bring a day now, litres (0 when down).</summary>
+        public long PipelineL, RoadL, RailL;
     }
 
     /// <summary>
@@ -261,10 +264,10 @@ namespace OpenSquare.Core.Air
 
         /// <summary>
         /// What a way of supply can bring to the farms a day, litres, when it is up
-        /// (decision AF4). The seam for #1363: rail tank cars and barges are
-        /// receipts of the cargo loading places that are not built yet. When they
-        /// are, give each its part kind, set its case here, and let
-        /// <see cref="Step"/> add it: nothing else reads the modes.
+        /// (decision AF4). By rail it is what <see cref="FuelMap.Link"/> found near
+        /// the farms (issue #1421). The seam for #1363: barges are receipts of a
+        /// berth that is not built yet. When it is, set its case here, and let
+        /// <see cref="Step"/> add it.
         /// </summary>
         public static long ReceiptLitresPerDay(AirportPlan plan, FuelReceiptMode mode, long day, AerodromeRules rules = null)
         {
@@ -286,8 +289,11 @@ namespace OpenSquare.Core.Air
                     }
 
                     break;
+                case FuelReceiptMode.Rail:
+                    if (HasFarm(plan, day)) sum = plan.Fuel.RailLitresPerDay;
+                    break;
                 default:
-                    break;   // rail and barge: #1363
+                    break;   // barge: #1363
             }
 
             return sum;
@@ -339,6 +345,7 @@ namespace OpenSquare.Core.Air
             // The day that ended joins the average.
             st.DemandAvgL = st.DemandAvgL == 0 ? st.DemandTodayL : (st.DemandAvgL * 6 + st.DemandTodayL + 3) / 7;
             st.DemandTodayL = 0;
+            st.RailTodayL = 0;
             if (!HasFarm(plan, day))
             {
                 st.DryDays = 0;
@@ -349,8 +356,9 @@ namespace OpenSquare.Core.Air
             long stock = StockL(plan, day, r);
             long free = Math.Max(0, capacity - stock);
             long pipe = Down(st, FuelReceiptMode.Pipeline, day) ? 0 : Math.Min(free, ReceiptLitresPerDay(plan, FuelReceiptMode.Pipeline, day, r));
-            long road = st.RoadDriven || Down(st, FuelReceiptMode.Road, day) ? 0 : Math.Min(free - pipe, ReceiptLitresPerDay(plan, FuelReceiptMode.Road, day, r));
-            st.StockL = stock + pipe + road;
+            long rail = st.RailTodayL = Math.Min(free - pipe, ReceiptLitresPerDay(plan, FuelReceiptMode.Rail, day, r));
+            long road = st.RoadDriven || Down(st, FuelReceiptMode.Road, day) ? 0 : Math.Min(free - pipe - rail, ReceiptLitresPerDay(plan, FuelReceiptMode.Road, day, r));
+            st.StockL = stock + pipe + rail + road;
             st.DeliveredPipelineL += pipe;
             st.DeliveredRoadL += road;
             st.DryDays = st.StockL <= 0 ? st.DryDays + 1 : 0;
@@ -423,6 +431,7 @@ namespace OpenSquare.Core.Air
             s.DryDays = plan.Fuel.DryDays;
             s.PipelineL = Down(plan.Fuel, FuelReceiptMode.Pipeline, day) ? 0 : ReceiptLitresPerDay(plan, FuelReceiptMode.Pipeline, day, r);
             s.RoadL = Down(plan.Fuel, FuelReceiptMode.Road, day) ? 0 : ReceiptLitresPerDay(plan, FuelReceiptMode.Road, day, r);
+            s.RailL = ReceiptLitresPerDay(plan, FuelReceiptMode.Rail, day, r);
             return s;
         }
 
@@ -528,7 +537,7 @@ namespace OpenSquare.Core.Air
                 return found;
             }
 
-            bool supplied = false;
+            bool supplied = plan.Fuel.RailLitresPerDay > 0;   // by rail, once the map was looked at (issue #1421)
             foreach (AirportPart p in plan.Of(AirportPartKind.FuelPipeline))
             {
                 if (OpenEnd(plan, p, r) is string open) Warn(open, p.Id);   // no source on the map at its far end (issue #1442)

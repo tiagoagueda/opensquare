@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Donauturm", "unique": true, "location": {"latitude": 48.2402478, "longitude": 16.4100567, "osm": "way/46965660"}},
+  "landmark": {"real_name": "Donauturm", "unique": true, "location": {"latitude": 48.2402478, "longitude": 16.4100567, "osm": "way/46965660"}, "since": "1964", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-19.73, -19.73], [19.73, -19.73], [19.73, 19.73], [-19.73, 19.73]], "blend_m": 6.0}
   ],

@@ -21,9 +21,6 @@ namespace OpenSquare.Simulation.Freight
     /// </summary>
     public static partial class FreightEditor
     {
-        /// <summary>The reason a freight command gives while it does nothing yet. No tool sends one before, so no player reads it.</summary>
-        public const string NotBuilt = "not built yet";
-
         // ---------------------------------------------------------------- tracks
 
         /// <summary>
@@ -37,8 +34,8 @@ namespace OpenSquare.Simulation.Freight
             foreach (YardTrackPlan t in offer.Plan.Tracks)
             {
                 var built = new List<Entity>();
-                FreightQueries.WithYardLimits(t.Curve, t.Role, () => RoadNetworkEditor.BuildRoad(em, t.Curve, offer.Section, RoadVerticalMode.ConstantSlopeGraded, context, out _, out _, null,
-                    TunnelLayout.Auto, FreightQueries.ShapeOf(offer, t.Curve), built));
+                FreightQueries.WithYardLimits(t.Curve, t.Role, () => RoadNetworkEditor.OnOneSide(() => RoadNetworkEditor.BuildRoad(em, t.Curve, offer.Section, RoadVerticalMode.ConstantSlopeGraded, context, out _, out _, null,
+                    TunnelLayout.Auto, FreightQueries.ShapeOf(offer, t.Curve), built)));   // #1729: a yard track is not cut at a boundary
                 if (built.Count == 0)
                 {
                     reason = RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, offer.Section);
@@ -175,7 +172,6 @@ namespace OpenSquare.Simulation.Freight
             if (tracks.Count == 0) return null;
             Entity terminal = NewTerminal(em, 0);
             var parts = new List<(Entity, long)>();
-            FreightPlaceRules rules = FreightPlaceRules.Current;
             foreach (PresetOffer.Part part in offer.Parts)
             {
                 DeclaredPart p = part.Declared;
@@ -189,7 +185,7 @@ namespace OpenSquare.Simulation.Freight
                     if (p.Track == 0) place = new LoadingPlace { Host = LoadingHost.Ground, Centre = Round(centre), Size = Round(size), Yaw = yaw };
                     else if (!offer.Ground.Beside(em, p, offer.DeclaredTracks[p.Track - 1], out place)) continue;
                     place.Kind = p.Place;
-                    place.Flags = rules.FlagsOf(p.Place);
+                    place.Flags = part.Flags;
                     place.Product = p.Product;
                     place.Terminal = terminal;
                     place.ValueCents = part.ValueCents;
@@ -207,7 +203,7 @@ namespace OpenSquare.Simulation.Freight
                 {
                     e = AddStorage(em, new FreightStorage
                     {
-                        Kind = p.Store, Flags = rules.FlagsOf(p.Store), Product = p.Product, Terminal = terminal, Centre = centre, Size = size, Yaw = yaw, Step = p.Size,
+                        Kind = p.Store, Flags = part.Flags, Product = p.Product, Terminal = terminal, Centre = centre, Size = size, Yaw = yaw, Step = p.Size,
                         ValueCents = part.ValueCents, PaidCents = cents,
                     });
                 }

@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Maiden Tower", "unique": true, "location": {"latitude": 40.3661472, "longitude": 49.837272, "osm": "way/299418016"}},
+  "landmark": {"real_name": "Maiden Tower", "unique": true, "location": {"latitude": 40.3661472, "longitude": 49.837272, "osm": "way/299418016"}, "since": "1200", "build_price_eur": 8000000, "rebuild_price_eur": 8000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-19.41, -14.53], [19.41, -14.53], [19.41, 14.53], [-19.41, 14.53]], "blend_m": 6.0}
   ],

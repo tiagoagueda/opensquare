@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "requires": ["landmark", "units"],
+  "name": "25 de Abril Bridge (1966)",
+  "author": "OpenSquare",
+  "description": "The suspension bridge over the Tagus as it opened in 1966, with its viaduct from Lisbon: a road of four lanes, one pair of main cables and no railway.",
+  "offered": false,
+  "datum": "sea",
+  "real_map": {"off_map": "clip"},
+  "landmark": {"real_name": "Ponte Salazar", "unique": true, "location": {"latitude": 38.6894977, "longitude": -9.1770581, "elevation_m": 0.0, "osm": "way/485215103"}, "since": "1966-08", "build_price_eur": 850000000, "rebuild_price_eur": 850000000},
+  "units": [
+    {"id": "viaduto-norte-1966", "asset": "core.landmarks-portugal/ponte-25-de-abril-viaduto-norte-1966", "at": {"latitude": 38.7042343, "longitude": -9.1786786, "heading_deg": 170.2}},
+    {"id": "1966", "asset": "core.landmarks-portugal/ponte-25-de-abril-1966", "at": {"latitude": 38.6894977, "longitude": -9.1770581, "heading_deg": 170.2}}
+  ]
+}

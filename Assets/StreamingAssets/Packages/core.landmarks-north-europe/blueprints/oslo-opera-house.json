@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Operahuset i Oslo", "unique": true, "location": {"latitude": 59.9074735, "longitude": 10.7526474, "osm": "way/810259696"}},
+  "landmark": {"real_name": "Operahuset i Oslo", "unique": true, "location": {"latitude": 59.9074735, "longitude": 10.7526474, "osm": "way/810259696"}, "since": "2008-04", "build_price_eur": 590000000, "rebuild_price_eur": 590000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[141.97, 31.47], [-96.36, 108.91], [-141.97, -31.47], [96.36, -108.91]], "blend_m": 12.3}
   ],

@@ -141,12 +141,14 @@ namespace OpenSquare.Simulation.Transport
         /// inside the map, no water or protected land, clear of other airports
         /// (but <paramref name="self"/>), heliports, seaplane bases' shores, roads, buildings, utilities and transport
         /// facilities, under the height limits, and a road at the terminal's forecourt.
+        /// For an airport that stands, <paramref name="self"/>, only what it has not got yet is asked
+        /// about (issue #1703): the ground its new parts use, their height, their road.
         /// </summary>
         public static string CheckSite(EntityManager em, AirportLayout layout, bool editor, Airport self)
         {
             Rect2 footprint = Footprint(layout);
 
-            if (MapSession.HasMap)
+            if (self == null && MapSession.HasMap)
             {
                 TerrainMap map = MapSession.Current;
                 foreach ((float x, float z) in layout.Area.Corners())
@@ -178,11 +180,13 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            AirportLayout before = self?.WholeLayout;
             foreach (Airport other in Book(em).All)
             {
                 if (other == self) continue;
                 AirportLayout o = other.Layout;
-                if (o != null && o.Area.Overlaps(layout.Area))
+                if (o != null && before != null && (o.Area.Overlaps(before.Area) || OnLandside(other.Plan, Footprint(before)))) continue;   // they met before
+                if (o != null && (o.Area.Overlaps(layout.Area) || OnLandside(other.Plan, footprint)))   // its truck docks and lorry yard lie outside its area (#1421)
                 {
                     return Translations.Mark("Another airport is in the way.");
                 }
@@ -192,6 +196,12 @@ namespace OpenSquare.Simulation.Transport
 
             // Air traffic control (#1418): a new airport's final approach crossing another airport's too low (one already built keeps its runway).
             if (self == null && AirportAirspace.Refusal(em, layout, null) is string airspace) return airspace;
+
+            if (self != null)
+            {
+                if (AddedGroundRefusal(em, layout, editor, self) is string taken) return taken;
+                return HeightRefusal(layout, self) ?? ForecourtRefusal(em, layout, self) ?? CheckLandside(em, layout, self) ?? Freight.FreightZones.AirportRefusal(em, layout, self);
+            }
 
             // Tunnels may pass under it: the railway to a station under the hall (issue #1416), a road under the runway.
             if (OverlapsSurfaceRoad(em, footprint))
@@ -220,21 +230,20 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            if (HeightRefusal(layout) is string tooTall)
-            {
-                return tooTall;
-            }
+            // The kerb, car parks and the rest of the landside, outside the fence (issue #1416); and goods terminals (#1363).
+            return HeightRefusal(layout) ?? ForecourtRefusal(em, layout, null) ?? CheckLandside(em, layout) ?? Freight.FreightZones.AirportRefusal(em, layout, null);
+        }
 
+        /// <summary>Why a terminal may not stand there: no road near its forecourt. One <paramref name="self"/> has already is not asked again, so a road taken up for a while stops no other works.</summary>
+        static string ForecourtRefusal(EntityManager em, AirportLayout layout, Airport self)
+        {
+            AirportPart terminal = layout.Plan == null ? null : AirportTerminals.MainBuilding(layout.Plan);
+            if (layout.Plan != null && (terminal == null || !IsNew(self, terminal.Id))) return null;
             (float fx, float fz) = layout.Forecourt;
             float fy = MapSession.HasMap ? MapSession.GroundHeight(fx, fz) : 0f;
-            bool terminal = layout.Plan == null || AirportTerminals.MainBuilding(layout.Plan) != null;
-            if (terminal && RoadNetworkEditor.FindSegment(em, new float3(fx, fy, fz), ForecourtReachM, out _, TrackNetwork.Road) == Entity.Null)
-            {
-                return Translations.Mark("The terminal's forecourt, on the side away from the runway, needs a road.");
-            }
-
-            // The kerb, car parks and the rest of the landside, outside the fence (issue #1416).
-            return CheckLandside(em, layout);
+            return RoadNetworkEditor.FindSegment(em, new float3(fx, fy, fz), ForecourtReachM, out _, TrackNetwork.Road) != Entity.Null
+                ? null
+                : Translations.Mark("The terminal's forecourt, on the side away from the runway, needs a road.");
         }
 
         /// <summary>
@@ -244,21 +253,23 @@ namespace OpenSquare.Simulation.Transport
         /// building, or null: each of its buildings (the control tower, the
         /// terminal, the fire station, the hangar, the jet bridges) to its
         /// model's height on the lowest ground under it. Its own cones are set
-        /// once it is built, round what it has.
+        /// once it is built, round what it has: they never count against
+        /// <paramref name="self"/>, the airport that stands there already, nor is
+        /// what it has asked again (issue #1703).
         /// </summary>
-        public static string HeightRefusal(AirportLayout layout)
+        public static string HeightRefusal(AirportLayout layout, Airport self = null)
         {
             if (layout == null || !MapSession.HasMap || MapSession.Current.HeightLimits.IsEmpty) return null;
             Core.Assets.AssetCatalog catalog = Core.Assets.AssetCatalog.Current;
             if (catalog == null) return null;
             foreach (AirportPiece p in layout.Pieces)
             {
-                if (p.OnRunway) continue;
+                if (p.OnRunway || (self != null && !IsNew(self, p.PartId))) continue;
                 Core.Assets.AssetDefinition d = catalog.Find(p.AssetId)?.Definition;
                 if (d == null || d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0) continue;
                 float yaw = math.radians(p.YawDeg);
                 var footprint = new Rect2(new float2(p.X, p.Z), new float2(math.sin(yaw), math.cos(yaw)), new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f);
-                if (OverheadStructures.FootprintHeightLimitRefusal(footprint, (float)d.HeightMetres) is string refusal)
+                if (OverheadStructures.FootprintHeightLimitRefusal(footprint, (float)d.HeightMetres, LimitIdOf(self)) is string refusal)
                 {
                     return refusal;
                 }
@@ -266,6 +277,9 @@ namespace OpenSquare.Simulation.Transport
 
             return null;
         }
+
+        /// <summary>The id an airport's surfaces have in the map's height limits (<see cref="HeightLimitSet.SetAirport"/>); 0 for none.</summary>
+        internal static ulong LimitIdOf(Airport a) => a == null ? 0UL : (ulong)a.Number;
 
         /// <summary>What building it would cost, cents, or 0 when it cannot be built there.</summary>
         public static long CostCents(EntityManager em, AirportType type, float2 centre, float headingDeg, float lengthM, int side) =>
@@ -292,14 +306,7 @@ namespace OpenSquare.Simulation.Transport
             costCents = editor ? 0 : cost;
 
             // Built over its construction time (#570); the scenario editor's stand ready.
-            long opens = long.MinValue;
-            using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>()))
-            {
-                if (!editor && type.ConstructionDays > 0 && q.TryGetSingleton(out SimClock clock))
-                {
-                    opens = clock.DayNumber + OpenSquare.Core.Setup.ConstructionSpeeds.Days(type.ConstructionDays, OpenSquare.Core.Setup.GameSetup.Current.ConstructionSpeed);
-                }
-            }
+            long opens = type.ConstructionDays > 0 ? OpenSquare.Core.Setup.ConstructionSpeeds.OpensDay(Today(em), type.ConstructionDays, editor) : long.MinValue;
 
             return system.Book.Add(new Airport
             {
@@ -319,13 +326,9 @@ namespace OpenSquare.Simulation.Transport
             return q.TryGetSingleton(out SimClock clock) ? clock.DayNumber : long.MinValue;
         }
 
-        /// <summary>Each part's opening day from <paramref name="today"/>: its build days at the game's construction speed (the scenario editor's, and a part with no clock yet, open at once).</summary>
-        static void Schedule(AirportPart part, long today, bool editor)
-        {
-            part.OpensDay = editor || today == long.MinValue
-                ? long.MinValue
-                : today + OpenSquare.Core.Setup.ConstructionSpeeds.Days(AirportPartCatalog.BuildDays(part), OpenSquare.Core.Setup.GameSetup.Current.ConstructionSpeed);
-        }
+        /// <summary>A part's opening day from <paramref name="today"/>, by its build days (<see cref="OpenSquare.Core.Setup.ConstructionSpeeds.OpensDay"/>); a heliport's too.</summary>
+        internal static void Schedule(AirportPart part, long today, bool editor) =>
+            part.OpensDay = OpenSquare.Core.Setup.ConstructionSpeeds.OpensDay(today, AirportPartCatalog.BuildDays(part), editor);
 
         /// <summary>What a ready-made airport would cost there, cents (the sum of its parts, and with <paramref name="level"/> the earthworks it needs), or 0 when it cannot be built there.</summary>
         public static long PresetCostCents(EntityManager em, AirportPreset preset, float2 centre, float headingDeg, float lengthM, int side, bool level = false)
@@ -497,7 +500,7 @@ namespace OpenSquare.Simulation.Transport
 
             if (HeliportParts.OverRefusal(trial, added) is string pad) return pad;
             if (gradients && AirportReview.Refuses(GradientFindings(layout, added.Id), out string steep)) return steep;
-            return CheckSite(em, layout, editor, a);
+            return CheckSite(em, layout, editor, a) ?? CheckCargo(em, layout, added, editor, a);   // truck docks and lorry yards stand outside the airport's ground (#1421)
         }
 
         /// <summary>
@@ -584,7 +587,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>An airport's parts; an old fixed layout's as it would be converted.</summary>
         internal static AirportPlan PlanOf(AirportLayout layout) => layout.Plan ?? AirportPresets.FromLegacy(layout);
 
-        /// <summary>Takes a part away from an airport of parts (not its runway), a heliport part with what hangs on it (<see cref="HeliportEditor.RemovePart"/>). Whether it was there.</summary>
+        /// <summary>Takes a part away from an airport of parts (not its runway), a heliport part with what hangs on it (<see cref="HeliportEditor.RemovePart"/>), a cargo building with its rooms, racks and docks (#1421). Whether it was there.</summary>
         public static bool RemovePart(EntityManager em, int number, int partId, out string reason)
         {
             AirportBook book = Book(em);
@@ -612,6 +615,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             reason = null;
+            foreach (AirportPart hanging in AirportCargoPlacing.HangingOn(a.Plan, part)) a.Plan.Remove(hanging.Id);
             a.Plan.Remove(partId);
             book.Touch(a);
             return true;
@@ -677,8 +681,12 @@ namespace OpenSquare.Simulation.Transport
 
         protected override void OnUpdate()
         {
-            // Airports open when their construction time is over (#570).
-            if (SystemAPI.TryGetSingleton(out SimClock clock)) Book.Advance(clock.DayNumber);
+            // Airports open when their construction time is over (#570), those under way at once with the instant-construction cheat.
+            if (SystemAPI.TryGetSingleton(out SimClock clock))
+            {
+                Book.Advance(clock.DayNumber);
+                if (OpenSquare.Core.Setup.GameSetup.Current.Has(OpenSquare.Core.Setup.Cheats.InstantConstruction)) Book.OpenAll();
+            }
             RefreshAccess(SystemAPI.TryGetSingleton(out SimClock today) ? today.DayNumber : long.MinValue);   // the stations at each terminal (#1416)
             ReportSites();
             EconomyWorld economy = EconomySession.Current;
@@ -781,7 +789,8 @@ namespace OpenSquare.Simulation.Transport
                 AerodromeClass kind = code >= 4 && precision ? AerodromeClass.International : AerodromeClass.Regional;
                 // Every runway's surfaces (issue #1419), the first one's first.
                 var runways = new List<(float x0, float z0, float x1, float z1)>();
-                AirportLayout layout = a.Plan != null ? a.Layout : null;
+                // From the day they are ordered: nothing is built in the way of a runway still under construction (#570, #1703).
+                AirportLayout layout = a.Plan != null ? a.WholeLayout : null;
                 if (layout != null)
                 {
                     foreach (LaidRunway lr in layout.Runways)
@@ -798,7 +807,7 @@ namespace OpenSquare.Simulation.Transport
                     runways.Add((x0, z0, x1, z1));
                 }
 
-                limits.SetAirport((ulong)a.Number, kind, a.Runway.Elevation, runways);
+                limits.SetAirport(AirportEditor.LimitIdOf(a), kind, a.Runway.Elevation, runways);
                 now.Add(a.Number);
             }
 

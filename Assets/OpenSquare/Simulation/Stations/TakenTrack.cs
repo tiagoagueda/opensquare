@@ -36,6 +36,7 @@ namespace OpenSquare.Simulation.Stations
         List<StationEditor.Taken> m_Platforms;
         List<TransportEditor.TakenStreetStop> m_Stops;
         Freight.FreightTaken m_Freight;   // null when it had neither a role nor a loading place
+        string m_Company;   // the operator that owns it (#1414), or null
 
         /// <summary>Takes note of <paramref name="segment"/> and takes it up, its platforms and stops kept off it meanwhile.</summary>
         public static TakenTrack TakeUp(EntityManager em, Entity segment)
@@ -57,6 +58,7 @@ namespace OpenSquare.Simulation.Stations
                 m_Platforms = StationEditor.TakeFrom(em, segment),
                 m_Stops = TransportEditor.TakeStreetStops(em, segment),
                 m_Freight = Freight.FreightEditor.TakeFrom(em, segment),
+                m_Company = InfrastructureOwners.OwnerOf(em, segment),
             };
             RoadNetworkEditor.Bulldoze(em, segment);
             return taken;
@@ -111,6 +113,7 @@ namespace OpenSquare.Simulation.Stations
 
                 StreetNameEditor.Carry(em, name, street, e);
                 nearest.GiveRole(em, e);
+                InfrastructureOwners.Carry(em, nearest.m_Company, e);
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 bool same = math.dot(s.Curve.Direction(0.5f).xz, nearest.Curve.Direction(nearest.Curve.ClosestT(s.Curve.Position(0.5f))).xz) >= 0f;
                 if (nearest.m_Controls != null && nearest.m_Controls.Count > 0 && same && section?.Lanes.Count == nearest.Section?.Lanes.Count)

@@ -16,6 +16,9 @@ namespace OpenSquare.Core.Freight
         public long Terminal;
         public StockClass Stock;
         public long Kg;
+
+        /// <summary>By air (#1421): how the goods are handled; <see cref="Terminal"/> is then the airport's number.</summary>
+        public Air.AirCargoLoad ByAir;
     }
 
     /// <summary>

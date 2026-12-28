@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Temple of Bacchus", "unique": true, "location": {"latitude": 34.0061139, "longitude": 36.2040169, "osm": "way/244881407"}},
+  "landmark": {"real_name": "Temple of Bacchus", "unique": true, "location": {"latitude": 34.0061139, "longitude": 36.2040169, "osm": "way/244881407"}, "since": "0200", "build_price_eur": 110000000, "rebuild_price_eur": 110000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-43.59, 12.97], [-31.96, -32.36], [43.59, -12.97], [31.96, 32.36]], "blend_m": 6.0}
   ],

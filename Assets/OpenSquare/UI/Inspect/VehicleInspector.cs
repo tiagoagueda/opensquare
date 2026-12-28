@@ -89,11 +89,15 @@ namespace OpenSquare.UI
                     continue;
                 }
 
-                float t = Hit(ray, agent.Profile, agent.Mode, back =>
+                (float3, float3) Running(float back)
                 {
                     sim.GetPoseBehind(agent, back, out float3 p, out float3 dir, out int traversable);
                     return (OnGround(p, sim.Network.OnSurface(traversable)), dir);
-                });
+                }
+
+                // A train just setting off is longer than its way so far: its cars stand straight behind the start of it (#1345).
+                float begins = agent.Profile.Cars > 1 ? sim.WayBehind(agent, agent.Profile.Length) : float.PositiveInfinity;
+                float t = Hit(ray, agent.Profile, agent.Mode, back => Core.Assets.TrainWay.Straight(Running, begins, back));
 
                 if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
                 {
@@ -124,11 +128,13 @@ namespace OpenSquare.UI
                         Polyline path = sim.Network.Lanes[run.Lane].Path;
                         bool onSurface = sim.Network.Lanes[run.Lane].OnSurface;
                         float front = math.clamp(run.Distance, 0f, path.Length);
-                        float t = Hit(ray, line.Profile, line.Travel, back =>
+                        (float3, float3) Standing(float back)
                         {
                             float b = math.clamp(front - back, 0f, path.Length);
                             return (OnGround(path.PointAt(b), onSurface), path.DirectionAt(b));
-                        });
+                        }
+
+                        float t = Hit(ray, line.Profile, line.Travel, back => Core.Assets.TrainWay.Straight(Standing, front, back));
 
                         if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
                         {
@@ -181,13 +187,8 @@ namespace OpenSquare.UI
                 : (1.85f, 1.6f),
         };
 
-        /// <summary>On the ground, or up on a viaduct at the lane's own height (as the traffic presenter draws it).</summary>
-        internal static float3 OnGround(float3 p)
-        {
-            float ground = MapSession.GroundHeight(p.x, p.z);
-            p.y = p.y - ground > RoadEngineering.ViaductFrom * 0.5f ? p.y : ground;
-            return p;
-        }
+        /// <summary>On the ground, or at the lane's own height up on a viaduct or down in a tunnel (#1679: the camera follows it in), as the traffic presenter draws it.</summary>
+        internal static float3 OnGround(float3 p) => TrafficPresenter.OnGround(p);
 
         /// <summary>As <see cref="OnGround(float3)"/>, always on the ground on a lane or turn that lies on it (#1329, as the traffic presenter draws it).</summary>
         internal static float3 OnGround(float3 p, bool onSurface) =>
@@ -487,6 +488,7 @@ namespace OpenSquare.UI
                         ? Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", train == null ? RailFreight.Wagons : train.Cars - train.EndCars)
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the max
                         : Translations.T("{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map", System.Math.Max(0, train.Cars - train.EndCars)));
+                DangerousLoadCard.Train(world, line, run, view);
                 if (run.Stock != Core.Freight.StockClass.None)
                 {
                     // Made up at a drawn terminal for one kind of goods (#1363).
@@ -561,6 +563,7 @@ namespace OpenSquare.UI
             TrafficFreightCarrier freight = world.GetExistingSystemManaged<TrafficSystem>()?.Freight;
             if (freight == null || !freight.TryOnBoard(spot.Agent.Id, out TrafficFreightCarrier.OnBoard load))
             {
+                DangerousLoadCard.Riding(world, spot.Agent.Id, view);
                 return;
             }
 
@@ -568,16 +571,20 @@ namespace OpenSquare.UI
             view.Section(IconKind.Freight, Translations.T("Delivery"));
             EconomyWorld economy = EconomySession.Current;
             string goods = Translations.T(VehicleFacts.Cargo(load.Cargo));
-            if (economy != null && economy.TryGetShipment(load.Shipment, out Shipment shipment)
+            GoodDef good = freight.GoodAboard(spot.Agent.Id);
+            if (good == null && economy != null && economy.TryGetShipment(load.Shipment, out Shipment shipment)
                 && economy.Catalog?.Goods != null && shipment.Good >= 0 && shipment.Good < economy.Catalog.Goods.Count)
             {
-                goods = Translations.T(economy.Catalog.Goods[shipment.Good].Name);
+                good = economy.Catalog.Goods[shipment.Good];
             }
+
+            if (good != null) goods = Translations.T(good.Name);
 
             // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
             view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)),
                 // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
                 Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) / 1000.0)));
+            DangerousLoadCard.Delivery(good, load.Load.MassKg, view);
 
             Firm firm = null;
             if (economy != null && load.ToFirm >= 0)

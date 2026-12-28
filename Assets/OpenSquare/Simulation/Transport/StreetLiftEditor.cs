@@ -174,7 +174,14 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            return HeightRefusal(type, bottom, top);
+            return HeightRefusal(type, bottom, top) ?? Freight.FreightZones.BuildingRefusal(em, TowerGround(type, bottom, top)); // #1363
+        }
+
+        /// <summary>The ground of a lift's tower, facing its footbridge.</summary>
+        internal static Core.Zoning.Rect2 TowerGround(StreetLiftType type, float3 bottom, float3 top)
+        {
+            float2 across = top.xz - bottom.xz;
+            return new Core.Zoning.Rect2(bottom.xz, math.lengthsq(across) > 1e-4f ? math.normalize(across) : new float2(0f, 1f), new float2(type.Width, type.Depth) * 0.5f);
         }
 
         /// <summary>The footbridge's railings over its deck, and half its width, metres.</summary>

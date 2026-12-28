@@ -183,6 +183,7 @@ namespace OpenSquare.UI
         static void Changes(EntityManager em, Entity stop, float3 position, List<(Entity e, BusLine line)> lines, InspectView view)
         {
             BusService service = TransportSystem.Of(em.World)?.Buses;
+            TransitHub hub = TransitHubSystem.Of(em.World)?.Hubs.HubOf(HubMemberKind.Stop, (long)PersistentIds.Of(em, stop));
             var here = new List<StopLine>();
             var nearby = new Dictionary<Entity, NearbyStop>();
             var entities = new Dictionary<int, Entity>();
@@ -198,7 +199,13 @@ namespace OpenSquare.UI
                 {
                     if (s.Stop != stop && !nearby.ContainsKey(s.Stop) && LinePlatforms.PositionOf(em, s.Stop, out float3 at))
                     {
-                        nearby[s.Stop] = new NearbyStop { X = at.x, Z = at.z, InsideSeconds = StairSeconds(em, service, s.Stop), Lines = new List<StopLine>() };
+                        long key = (long)PersistentIds.Of(em, s.Stop);
+                        nearby[s.Stop] = new NearbyStop
+                        {
+                            X = at.x, Z = at.z, InsideSeconds = StairSeconds(em, service, s.Stop), Lines = new List<StopLine>(),
+                            Walk = service != null && service.DrawnStations.TryGetValue(key, out StationWalk walk) ? walk : null, // its ticket gates (#1613)
+                            SameHub = hub != null && hub.Contains(HubMemberKind.Stop, key),
+                        };
                     }
                 }
 
@@ -313,7 +320,8 @@ namespace OpenSquare.UI
                 }
 
                 List<BoardDeparture> own = DepartureBoard.Estimate(line.Number, running.LegSeconds, running.Termini, running.Plan.LayoverSeconds,
-                    running.HeadwayNow, at => SinceLast(running, at, clock.Tick), Vehicles(running, clock.Tick), places, BoardRowsPerPlace);
+                    running.HeadwayNow, at => SinceLast(running, at, clock.Tick), Vehicles(running, clock.Tick), places, BoardRowsPerPlace,
+                    running.OutsideIndex, running.OutsideSeconds);
                 if (own.Count == 0)
                 {
                     int from = DepartureBoard.ServiceFrom(running.Def?.Timetable, day, minute);
@@ -385,9 +393,9 @@ namespace OpenSquare.UI
                     }
                     else if (run.ShortLeg)
                     {
-                        // Waiting at a passing place on the way to its next stop: about half the leg to go.
+                        // Waiting at a passing place on the way to its next stop: about half the leg to go (from the map edge, without the time away, #1707).
                         v.OnLeg = true;
-                        v.LegElapsedSeconds = line.LegSeconds[run.At] * 0.5f;
+                        v.LegElapsedSeconds = (line.LegSeconds[run.At] - (run.At == line.OutsideIndex ? line.OutsideSeconds : 0)) * 0.5f;
                     }
                     else
                     {

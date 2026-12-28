@@ -5,11 +5,11 @@ using Unity.Mathematics;
 namespace OpenSquare.Simulation.Traffic
 {
     /// <summary>
-    /// Traffic waiting behind a tram at its stop (#1262): at a kerbside stop people cross the
-    /// lanes between the pavement and the track, and a boarding cape takes the lanes beside the
+    /// Traffic waiting behind a tram at its stop (#1262), and behind a bus at a cape (#1611): at a kerbside stop people
+    /// cross the lanes between the pavement and the track, and a boarding cape takes the lanes beside the
     /// track, so while a tram stands there with its doors open road vehicles in those lanes stop
     /// short of it, at the place held on their lane, and go on when it is let go. Set by
-    /// <c>BusService</c> every tick from the trams standing at such stops, for the next traffic
+    /// <c>BusService</c> every tick from the vehicles standing at such stops, for the next traffic
     /// step; saved and kept over road edits (#1289, TrafficSim.HoldState.cs).
     /// <para>The hold is a stopped obstacle in car following (<see cref="GapAhead"/>), as a stop
     /// line is; it binds vehicles moved every tick (detailed lanes). A vehicle on a held lane, or
@@ -79,7 +79,7 @@ namespace OpenSquare.Simulation.Traffic
 
         /// <summary>
         /// Whether a road vehicle moved by events runs up to, or waits at, the place held on its lane: not
-        /// one past it already, nor one whose trip ends before it or that asks for its turn.
+        /// one past it already, nor one whose trip ends before it (<see cref="EndsBehind"/>) or that asks for its turn.
         /// </summary>
         bool IsRunHeld(TrafficAgent agent, out float place)
         {
@@ -93,7 +93,39 @@ namespace OpenSquare.Simulation.Traffic
             int trav = agent.CurrentStep.Traversable;
             if (IsTurn(trav) || !m_StopHolds.TryGetValue(trav, out float held)) return false;
             place = PlaceHeld(trav, held, agent.EnterDistance);
-            return place < float.PositiveInfinity && Target(agent) > place;
+            return place < float.PositiveInfinity && Target(agent) > place && !EndsBehind(agent, place);
+        }
+
+        /// <summary>How far ahead of the place held the tail is that it is held for, metres (<c>BusService.KerbsideHoldBack</c>).</summary>
+        public const float StopHoldRoom = 2f;
+
+        /// <summary>
+        /// Whether a vehicle's trip ends on its lane before, or at, the tail the lane is held for: it drives on to there, as a
+        /// bus or tram that draws up in the next berth at a cape (#1611).
+        /// </summary>
+        static bool EndsBehind(TrafficAgent agent, float place) => agent.OnLastStep && agent.Route.EndOffset < place + StopHoldRoom;
+
+        /// <summary>
+        /// Moves the end of a trip along the lane it ends on (#1611), once the vehicle is on that lane: where a bus or tram
+        /// stands at a stop depends on who stands there already. One moved by events runs on from where it is. False when
+        /// it is not on it.
+        /// </summary>
+        public bool EndTripAt(int id, float distance)
+        {
+            if (id < 0 || id >= m_Agents.Count) return false;
+            TrafficAgent agent = m_Agents[id];
+            if (!agent.Spawned || agent.Finished || agent.Standing || !agent.OnLastStep || !agent.CurrentStep.Forward || IsTurn(agent.CurrentStep.Traversable)) return false;
+            distance = math.clamp(distance, 0f, LengthOf(agent.CurrentStep.Traversable));
+            float at = CurrentDistance(agent);
+            agent.Route.EndOffset = distance;
+            agent.EndDistance = distance;
+            if (!agent.Ticked)
+            {
+                agent.EnterDistance = at;
+                StartFreeRun(agent, at);
+            }
+
+            return true;
         }
 
         /// <summary>Beside the tail of a tram at a cape, no further back than this from the start of the shared stretch, metres.</summary>
@@ -115,6 +147,22 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             return float.PositiveInfinity;
+        }
+
+        /// <summary>
+        /// Whether a bus appearing with its front <paramref name="d"/> metres along a lane is one going on from its stop at a
+        /// cape (#1611): it stood on the shared stretch, in the lane of the traffic held behind it.
+        /// </summary>
+        bool SetsOffFromCape(TrafficAgent agent, int lane, float d)
+        {
+            if (agent.Mode != TravelMode.Bus || !IsShared(lane) || !m_StopHolds.TryGetValue(lane, out float held) || d <= held + StopHoldGrace) return false;
+            foreach ((Core.Traffic.SharedStretch s, int place) in m_Shared[lane])
+            {
+                float x = OnStretch(s, place, d);
+                if (x >= 0f && x - agent.Profile.Length < StretchLength(s)) return true;
+            }
+
+            return false;
         }
 
         /// <summary>Where a free run ends: the place held on the lane, or the end of the step or trip (<see cref="Target"/>).</summary>
@@ -143,7 +191,8 @@ namespace OpenSquare.Simulation.Traffic
 
             if (!IsTurn(trav) && m_StopHolds.TryGetValue(trav, out float here))
             {
-                return IdmMath.Plus(IdmMath.Minus(PlaceHeld(trav, here, agent.Distance), agent.Distance), agent.Profile.MinGap);
+                float place = PlaceHeld(trav, here, agent.Distance);
+                return EndsBehind(agent, place) ? float.PositiveInfinity : IdmMath.Plus(IdmMath.Minus(place, agent.Distance), agent.Profile.MinGap);
             }
 
             float ahead = IdmMath.Minus(LengthOf(trav), agent.Distance);

@@ -45,7 +45,7 @@ namespace OpenSquare.Commands
             foreach (string feature in milestone.Features)
             {
                 if (!RulesStateAccess.IsLockedByScenario(em, feature)) continue;
-                em.GetBuffer<UnlockedFeature>(e).Add(new UnlockedFeature { Id = new FixedString64Bytes(feature), CalendarMs = now });
+                em.GetBuffer<UnlockedFeature>(e).Add(new UnlockedFeature { Id = Features.Key(feature), CalendarMs = now });
                 opened = true;
             }
 

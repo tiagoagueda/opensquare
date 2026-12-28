@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Tiananmen", "unique": true, "location": {"latitude": 39.9073384, "longitude": 116.3912652, "osm": "relation/8847697"}},
+  "landmark": {"real_name": "Tiananmen", "unique": true, "location": {"latitude": 39.9073384, "longitude": 116.3912652, "osm": "relation/8847697"}, "since": "1651", "build_price_eur": 70000000, "rebuild_price_eur": 70000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[64.16, 27.09], [-65.49, 23.69], [-64.16, -27.09], [65.49, -23.69]], "blend_m": 6.0}
   ],

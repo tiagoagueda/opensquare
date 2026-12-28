@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Notre-Dame d'Afrique", "unique": true, "location": {"latitude": 36.8010389, "longitude": 3.0426095, "osm": "way/26614341"}},
+  "landmark": {"real_name": "Notre-Dame d'Afrique", "unique": true, "location": {"latitude": 36.8010389, "longitude": 3.0426095, "osm": "way/26614341"}, "since": "1872-07", "build_price_eur": 45000000, "rebuild_price_eur": 45000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-41.52, -2.71], [-14.6, -38.97], [41.52, 2.71], [14.6, 38.97]], "blend_m": 6.0}
   ],

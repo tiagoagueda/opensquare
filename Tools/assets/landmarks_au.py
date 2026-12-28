@@ -18,10 +18,19 @@ outlines) and Wikidata the heights; where Wikidata has no height OSM's is kept, 
   48.8 m wide, an arch of one span of 503 m, 134 m high, opened 1932. The width used is the OSM outline's, 51.7 m (Wikidata's
   48.8 m is not used); the arch's span is Wikidata's, as OSM does not map the arch's bearings. The outline's middle part (way
   205149952) is 541.6 by 51.7 m along a bearing of 27.4 degrees: that is the heading (+Z from the south shore towards the north shore) and its middle
-  the point the model is drawn about. The outline's south part runs 847.3 m south of that point and the north part begins
-  301.6 m north of it: 1 148.9 m between them, Wikidata's length, so the model runs from the south end to the north abutment.
-  The north part of the outline beyond it (way 1218239429) is the approach viaduct curving west to the north shore: not built,
-  left for issue #925, which builds approaches in the game by snapping ordinary viaducts to the deck's ends.
+  the point the model is drawn about. The outline's south part runs 847.3 m south of that point, its north part (way 1218239429)
+  curves west over Milsons Point.
+  The approaches (#1705; railwaywondersoftheworld.com, "Crossing Sydney Harbour"): five steel spans on either side on granite-faced
+  concrete piers, 170 ft each but for the southernmost, 238 ft "on account of an existing road crossing"; the south side straight, the
+  north side curved; the deck rises 1 in 40 and 1 in 39; "the area covered by each pylon at ground level is 160 ft by 230 ft". The
+  Institution of Structural Engineers' paper of 1930 has the same five spans and 3 770 ft in all (1 149 m) with the arch, which
+  leaves 176 ft from each of the arch's hinges to the first span. So the piers stand 356.9, 408.7, 460.5 and 512.4 m either side of
+  the middle, the southern spans end at 584.9 m and the northern ones at 564.2 m; the long span is then over George Street and
+  Cumberland Street, as OSM has them, and the northern abutment just before Fitzroy Street. The 160 ft (48.8 m) are the whole
+  abutment tower's foot, its middle part before and behind the pylons included; the pylons themselves are 28.5 m long as OSM
+  draws them (93 ft in the design of 1925). The northern curve, 440 m of radius from the pylon on, is fitted to the outline (within
+  1.5 m). From the southern spans' end to the south end the road runs on solid walls, with Argyle Street in an opening (OSM has it
+  covered there, as the only street).
   The pylons (OSM ways 382401361 and 156584774, 89 m; their towers, ways 142518160 to 142518163, 10.2 by 25.3 m from 59 m to
   89 m) stand at 268.1 to 296.6 m south and 269.4 to 297.5 m north of the middle.
   What the deck carries, read along every OSM way on the bridge from end to end: the Bradfield Highway, motorway, 4 lanes
@@ -34,10 +43,11 @@ outlines) and Wikidata the heights; where Wikidata has no height OSM's is kept, 
   Bridge Cycleway (142518156, 169914141, two-way) along the west edge and the Cahill Walk footway (142518149, 1579152742) along
   the east edge. The rail's limit is the lower of its two, 50 km/h.
   Estimated: the road's level (59 m at the pylons, taken from the towers' OSM min_height of 59 m, the top of the pylon base the
-  deck crosses; 61 m at the middle; 45 m at the south end, the pylons' 59 m less a 2.5 per cent fall over the south approach);
+  deck crosses; 61 m at the middle; 45 m at the south end, the pylons' 59 m less the 1 in 40 of the south approach);
   the arch (its two planes 34 m apart, its bearings 2 m above the water, 18 m deep at the crown and 62 m at the ends, 28
-  panels); the deck's depth (5 m over the arch span, 8 m on the approach); the south approach's spans (five of 110 m) and its
-  piers; the cross section (west to east: cycleway, railway, the highway's six lanes, the expressway's two, footway, as OSM
+  panels); the deck's depth (5 m over the arch span, 8 m with the approaches' trusses); the size of the approaches' piers (9.6 by
+  6.6 m at the foot, two to a support, 30 m apart) and their trusses' six panels; the walls' width; the width of the
+  northern spans, drawn as the rest (OSM: 42 m); the cross section (west to east: cycleway, railway, the highway's six lanes, the expressway's two, footway, as OSM
   orders them; their widths stylised within the 51.7 m); the lamps every 40 m; the two beacons at the crown.
 - Sydney Opera House (Wikidata Q45178; OSM relation 9596872; rights: Jorn Utzon died 2008, Peter Hall 1995). Wikidata: 67 m
   high, opened 1973, a maximum capacity of 5 738; OSM: 5 levels, the outline 170 by 114 m with its long axis on a bearing of
@@ -76,6 +86,10 @@ outlines) and Wikidata the heights; where Wikidata has no height OSM's is kept, 
   north-east. (Wikidata's 1838 is the first church on the site.) The cathedral's own site (quoted the same way) gives the central tower 46.3 m, the
   nave 24.3 m wide and its ceiling 22.5 m, all used. Estimated: the walls (21 m) and ridge (29 m) of the high roofs, the aisles (11 m), the nave's 11.2 m between its
   arcades, the front towers' shafts (45 m), the porches and the sacristies. Stylised: windows, buttresses, pinnacles, the steps.
+  Two stages (#1682). The nave was finished in 1928, without the southern spires for want of money; they were built in June 2000 with
+  a government grant for the millennium (the cathedral's own site, stmaryscathedral.org.au, "History of the Cathedral"; Wikipedia,
+  "St Mary's Cathedral, Sydney"; the City of Sydney's archives have August 2000). So the earlier one is today's model with the two front
+  towers cut off flat at the top of their shafts, under a plain parapet (stylised). Estimated: both prices and the spires' cost.
 """
 
 import argparse
@@ -173,18 +187,32 @@ def deckbox(m, mat, x0, x1, za, ya0, ya1, zb, yb0, yb1):
 
 SHB_ID = "sydney-harbour-bridge"
 SHB_LAT, SHB_LON, SHB_HEADING = -33.8522875, 151.2106749, 27.4     # the middle of the outline's arch part (way 205149952)
-SHB_Z0, SHB_Z1 = -847.4, 301.6                                    # the south end and the north abutment: 1 149 m (OSM; Wikidata agrees)
+SHB_Z0 = -847.4                                                   # the south end, where the outline ends (OSM)
 SHB_PYLON_S, SHB_PYLON_N = (-296.6, -268.1), (269.4, 297.5)       # the pylons' OSM outlines along the axis
 SHB_PYLON_TOP, SHB_TOWER_FOOT = 89.0, 59.0                        # OSM: the pylons 89 m, their towers from 59 m
 SHB_P = 282.9                                                     # half the distance between the pylons' middles
 SHB_ROAD_SOUTH, SHB_ROAD_PYLON, SHB_ROAD_CROWN = 45.0, 59.0, 61.0  # the road's level (estimates, see the docstring)
+SHB_FALL_NORTH = 1.0 / 39.0                                       # its fall over the north approach (published)
 SHB_HALF = 25.85                                                  # 51.7 m wide (the OSM outline; Wikidata 48.8 m)
 SHB_ARCH_X = 17.0                                                 # the arch's planes (estimate)
 SHB_BEARING = 251.5                                               # the arch's span, 503 m (Wikidata), about the middle
 SHB_TOP = 134.0                                                   # Wikidata
 SHB_CROWN_DEPTH, SHB_END_TOP, SHB_FOOT = 18.0, 64.0, 2.0          # the arch truss (estimates)
 SHB_PANELS = 28
-SHB_SOUTH_SPANS = 5                                               # the south approach (estimate)
+# The approaches (#1705), chainages from the middle: five truss spans on either side of the abutment towers, 170 ft each but for the
+# southernmost, 238 ft over George Street and Cumberland Street; with the arch they make the published 3 770 ft (1 149 m).
+SHB_SPAN, SHB_END_SPAN = 51.816, 72.5424
+SHB_TOWER = (256.3, 305.1)                                        # the abutment towers' lower part, 160 ft along the bridge
+SHB_TOWER_HALF = 35.05                                            # and 230 ft across at the ground
+SHB_PIERS = [SHB_TOWER[1] + SHB_SPAN * k for k in range(1, 5)]    # the piers, the same distances on both sides
+SHB_ABUT_S = -(SHB_PIERS[-1] + SHB_END_SPAN)                      # the southern spans' end: solid walls from there to SHB_Z0
+SHB_ABUT_N = SHB_PIERS[-1] + SHB_SPAN                             # the northern spans' end
+SHB_Z1 = SHB_ABUT_N + 6.0                                         # the north end: the abutment's far face, before Fitzroy Street
+SHB_ARGYLE = (-827.5, -801.5)                                     # the opening for Argyle Street and its footways (OSM)
+SHB_WALL_HALF = 20.5                                              # the southern walls: the deck reaches over the paths beside them
+SHB_BEND, SHB_RADIUS = SHB_PYLON_N[1], 440.0                      # the northern spans' curve to the west (fitted to the OSM outline)
+SHB_TRUSS_X = 15.0                                                # the approach spans' two trusses, a pier under each (estimate)
+SHB_PANELS_APPROACH = 6                                           # the panels of each truss
 SHB_UNDER_ARCH, SHB_UNDER_APPROACH = 5.0, 8.0                     # the deck's depth under the road (estimates)
 SHB_CHORD = 2.6
 # The cross section, real axes (x east of the axis), west to east as OSM orders the ways.
@@ -193,16 +221,51 @@ SHB_TRACKS = (-14.55, -10.95)
 
 
 def shb_road(z):
-    """The road's level at z: rising from the south end to the south pylon, a crest between the pylons, level beyond."""
+    """The road's level at z: rising from the south end to the south pylon, a crest between the pylons, falling beyond."""
     if z < -SHB_P:
         return SHB_ROAD_SOUTH + (SHB_ROAD_PYLON - SHB_ROAD_SOUTH) * (z - SHB_Z0) / (-SHB_P - SHB_Z0)
     if z > SHB_P:
-        return SHB_ROAD_PYLON
+        return SHB_ROAD_PYLON - (z - SHB_P) * SHB_FALL_NORTH
     return SHB_ROAD_CROWN - (SHB_ROAD_CROWN - SHB_ROAD_PYLON) * (z / SHB_P) ** 2
 
 
 def shb_under(z):
-    return SHB_UNDER_APPROACH if z < SHB_PYLON_S[0] else SHB_UNDER_ARCH
+    return SHB_UNDER_ARCH if SHB_PYLON_S[0] <= z <= SHB_PYLON_N[1] else SHB_UNDER_APPROACH
+
+
+def shb_turn(s):
+    """How far the bridge has turned to the west at chainage s, radians: only the north approach does."""
+    return max(0.0, s - SHB_BEND) / SHB_RADIUS
+
+
+def shb_at(s, x=0.0):
+    """The point x metres to the east of the bridge's middle at chainage s (which is z as far as the north pylon)."""
+    if s <= SHB_BEND:
+        return x, s
+    a = shb_turn(s)
+    return round((SHB_RADIUS + x) * math.cos(a) - SHB_RADIUS, 12), round(SHB_BEND + (SHB_RADIUS + x) * math.sin(a), 12)
+
+
+def shb_deckbox(m, mat, x0, x1, sa, ya0, ya1, sb, yb0, yb1):
+    """deckbox() along the bridge's line."""
+    if sb <= SHB_BEND:
+        deckbox(m, mat, x0, x1, sa, ya0, ya1, sb, yb0, yb1)
+        return
+    (ax0, az0), (ax1, az1), (bx0, bz0), (bx1, bz1) = shb_at(sa, x0), shb_at(sa, x1), shb_at(sb, x0), shb_at(sb, x1)
+    p = [(ax0, ya0, az0), (ax1, ya0, az1), (bx1, yb0, bz1), (bx0, yb0, bz0),
+         (ax0, ya1, az0), (ax1, ya1, az1), (bx1, yb1, bz1), (bx0, yb1, bz0)]
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+
+
+def shb_block(m, mat, s, x, across, along, y0, y1, across1=None, along1=None):
+    """An upright block square to the bridge's line, its middle x east of it at chainage s; across1 by along1 at its top."""
+    c, n = math.cos(shb_turn(s)), math.sin(shb_turn(s))
+    cx, cz = shb_at(s, x)
+    p = []
+    for y, w, d in ((y0, across, along), (y1, across if across1 is None else across1, along if along1 is None else along1)):
+        for u, v in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)):
+            p.append((round(cx + u * c - v * n, 12), y, round(cz + u * n + v * c, 12)))
+    m.solid(mat, p, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
 
 def shb_top_chord(z):
@@ -216,17 +279,12 @@ def shb_bottom_chord(z):
     return crown - (crown - SHB_FOOT) * u * u
 
 
-def shb_south_piers():
-    span = (SHB_PYLON_S[0] - SHB_Z0) / SHB_SOUTH_SPANS
-    return [SHB_Z0 + span * k for k in range(SHB_SOUTH_SPANS + 1)]
-
-
 def shb_strip(m, za, zb):
     """The deck's running surfaces between za and zb, on the road's grade."""
     ya, yb = shb_road(za), shb_road(zb)
 
     def layer(mat, x0, x1, d0, d1):
-        deckbox(m, mat, x0, x1, za, ya + d0, ya + d1, zb, yb + d0, yb + d1)
+        shb_deckbox(m, mat, x0, x1, za, ya + d0, ya + d1, zb, yb + d0, yb + d1)
 
     layer("concrete_dark", -SHB_HALF, SHB_HALF, -1.6, -0.9)                  # the deck slab
     layer("brick_red", -22.5, -19.5, -0.9, 0.2)                              # the cycleway
@@ -291,9 +349,14 @@ def shb_arch(m):
 
 
 def shb_pylon(m, z0, z1):
-    """A pylon: its base up to the deck, and the two towers above it with an opening for the path through each."""
+    """An abutment tower: its base up to the deck, wider at the ground, with the longer middle part that the approach spans end
+    on, and the two pylons above the deck with an opening for the path through each."""
     road = shb_road((z0 + z1) / 2)
-    m.box("concrete_light", -30.0, 30.0, -2.0, road - 1.6, z0, z1)
+    m.taper("concrete_light", 2 * SHB_TOWER_HALF, 60.0, -2.0, road - 1.6, z0 - 2.0, z1 + 2.0, z0, z1)
+    side = 1 if z0 > 0 else -1
+    front, back = side * SHB_TOWER[0], side * SHB_TOWER[1]
+    m.box("concrete", -20.0, 20.0, -2.0, shb_road(front) - SHB_UNDER_ARCH, *sorted((front, side * (SHB_P - 5.0))))
+    m.box("concrete", -20.0, 20.0, -2.0, shb_road(back) - 1.7, *sorted((side * (SHB_P + 5.0), back)))
     for s in (-1, 1):
         for a, b in ((16.0, 18.8), (24.4, 25.5)):                           # the portal's walls either side of the path
             x0, x1 = sorted((s * a, s * b))
@@ -309,52 +372,80 @@ def shb_pylon(m, z0, z1):
             m.box("concrete_dark", x0, x1, road + 14.0, road + 24.0, zc - 2.0, zc + 2.0)
 
 
-def shb_approach(m):
-    """The south approach: plate girders on piers between the south end and the south pylon."""
-    piers = shb_south_piers()
-    for za, zb in zip(piers, piers[1:]):
-        n = 6
+def shb_truss_span(m, sa, sb):
+    """An approach span between chainages sa and sb: two trusses with level chords under the deck, straight from pier to pier,
+    and the cross girders on them."""
+    n = SHB_PANELS_APPROACH
+    ss = [sa + (sb - sa) * k / n for k in range(n + 1)]
+    for x in (-SHB_TRUSS_X, SHB_TRUSS_X):
+        (xa, za), (xb, zb) = shb_at(sa, x), shb_at(sb, x)
+
+        def at(k, down, inset=0.0):
+            f = k / n + inset / (sb - sa)
+            return xa + (xb - xa) * f, shb_road(ss[k]) - down, za + (zb - za) * f
+
+        top, low = 2.5, SHB_UNDER_APPROACH - 0.5
         for k in range(n):
-            a, b = za + (zb - za) * k / n, za + (zb - za) * (k + 1) / n
-            ya, yb = shb_road(a), shb_road(b)
-            for xg in (-17.0, -6.0, 6.0, 17.0):
-                deckbox(m, "paint_grey", xg - 0.5, xg + 0.5, a, ya - SHB_UNDER_APPROACH, ya - 1.6, b, yb - SHB_UNDER_APPROACH, yb - 1.6)
-        for z in (za + 0.5, (za + zb) / 2, zb - 0.5):
-            y = shb_road(z)
-            m.box("paint_grey", -17.5, 17.5, y - 3.0, y - 1.6, z - 0.4, z + 0.4)
-    for z in piers[1:-1]:
-        y = shb_road(z) - SHB_UNDER_APPROACH
-        m.box("concrete_light", -19.0, 19.0, -2.0, y, z - 3.5, z + 3.5)
-        m.box("concrete", -20.0, 20.0, y - 1.5, y, z - 4.0, z + 4.0)
-    m.box("concrete_light", -SHB_HALF, SHB_HALF, -2.0, shb_road(SHB_Z0) - 1.6, SHB_Z0, SHB_Z0 + 6.0)   # the south abutment
+            m.beam("paint_grey", at(k, top), at(k + 1, top), 0.9)
+            m.beam("paint_grey", at(k, low), at(k + 1, low), 0.9)
+            m.beam("paint_grey", at(k, low if k % 2 else top), at(k + 1, top if k % 2 else low), 0.7)
+        for k in range(n + 1):                                   # the posts; those at the ends stand on their own half of the pier
+            inset = 0.5 if k == 0 else -0.5 if k == n else 0.0
+            m.beam("paint_grey", at(k, top, inset), at(k, low, inset), 0.6)
+    for k, s in enumerate(ss):
+        y = shb_road(s)
+        shb_block(m, "paint_grey", s + (0.5 if k == 0 else -0.5 if k == n else 0.0), 0.0, 2 * SHB_HALF - 3.0, 0.8, y - 2.6, y - 1.6)
+
+
+# The solid ends: the southern approach's walls on either side of Argyle Street, and the northern spans' abutment.
+SHB_WALLS = [(SHB_Z0, SHB_ARGYLE[0], SHB_WALL_HALF), (SHB_ARGYLE[1], SHB_ABUT_S, SHB_WALL_HALF), (SHB_ABUT_N, SHB_Z1, SHB_HALF)]
+
+
+def shb_approaches(m):
+    """The approaches: five truss spans on pairs of granite-faced piers on either side, those of the north side in a curve; beyond
+    the southern ones solid walls as far as the bridge's end, open where Argyle Street passes under the deck."""
+    for side, end in ((-1, SHB_ABUT_S), (1, SHB_ABUT_N)):
+        line = [side * SHB_TOWER[1]] + [side * s for s in SHB_PIERS] + [end]
+        for a, b in zip(line, line[1:]):
+            shb_truss_span(m, *sorted((a, b)))
+        for s in line[1:-1]:
+            y = shb_road(s) - SHB_UNDER_APPROACH
+            for x in (-SHB_TRUSS_X, SHB_TRUSS_X):
+                shb_block(m, "concrete_light", s, x, 9.6, 6.6, -2.0, y - 1.5, 8.0, 5.0)
+                shb_block(m, "concrete", s, x, 9.0, 6.0, y - 1.5, y)
+    for s0, s1, half in SHB_WALLS:
+        shb_deckbox(m, "concrete_light", -half, half, s0, -2.0, shb_road(s0) - 1.6, s1, -2.0, shb_road(s1) - 1.6)
+    s0, s1 = SHB_ARGYLE                                          # the deck over Argyle Street
+    shb_deckbox(m, "concrete", -SHB_WALL_HALF, SHB_WALL_HALF, s0, shb_road(s0) - 4.0, shb_road(s0) - 1.6,
+                s1, shb_road(s1) - 4.0, shb_road(s1) - 1.6)
 
 
 def shb_real(m):
-    zs = sorted(set([SHB_Z0] + shb_south_piers() + [SHB_PYLON_S[1], SHB_PYLON_N[0], SHB_PYLON_N[1], SHB_Z1]
-                    + [-SHB_P + k * 2 * SHB_P / 24 for k in range(25)]))
+    zs = sorted(set([SHB_Z0, SHB_ABUT_S] + [-s for s in SHB_PIERS] + [SHB_PYLON_S[0], SHB_PYLON_S[1], SHB_PYLON_N[0], SHB_PYLON_N[1]]
+                    + SHB_PIERS + [SHB_ABUT_N, SHB_Z1] + [-SHB_P + k * 2 * SHB_P / 24 for k in range(25)]))
     cuts = []
     for a, b in zip(zs, zs[1:]):
-        n = max(1, int(math.ceil((b - a) / 30.0)))
+        n = max(1, int(math.ceil((b - a) / (30.0 if b <= SHB_BEND else 18.0))))
         cuts += [a + (b - a) * k / n for k in range(n)]
     cuts.append(SHB_Z1)
     for za, zb in zip(cuts, cuts[1:]):
         shb_strip(m, za, zb)
         mid = (za + zb) / 2
-        if SHB_PYLON_S[1] <= mid <= SHB_PYLON_N[0] or mid >= SHB_PYLON_N[1]:      # the deck's box over the arch span
+        if SHB_PYLON_S[1] <= mid <= SHB_PYLON_N[0]:                                # the deck's box over the arch span
             ya, yb = shb_road(za), shb_road(zb)
             deckbox(m, "paint_grey", -20.0, 20.0, za, ya - SHB_UNDER_ARCH, ya - 1.6, zb, yb - SHB_UNDER_ARCH, yb - 1.6)
     for t in SHB_TRACKS:                                                        # the railway's sleepers (#988)
-        sleepers(m, lambda s, a, t=t: (t + a, shb_road(s) - 0.23, s), SHB_Z0, SHB_Z1)
-    shb_approach(m)
+        sleepers(m, lambda s, a, t=t: (shb_at(s, t + a)[0], shb_road(s) - 0.23, shb_at(s, t + a)[1]), SHB_Z0, SHB_Z1)
+    shb_approaches(m)
     shb_pylon(m, *SHB_PYLON_S)
     shb_pylon(m, *SHB_PYLON_N)
-    m.box("concrete_light", -SHB_HALF, SHB_HALF, -2.0, shb_road(SHB_Z1) - 1.6, SHB_PYLON_N[1], SHB_Z1)   # the north abutment
     shb_arch(m)
     z = SHB_Z0 + 20.0
     while z < SHB_Z1 - 5.0:
         if not (SHB_PYLON_S[0] - 2 < z < SHB_PYLON_S[1] + 2 or SHB_PYLON_N[0] - 2 < z < SHB_PYLON_N[1] + 2):
             for x in (-(SHB_HALF - 0.6), SHB_HALF - 0.6):
-                lamp(SHB_ID, m, x, shb_road(z) + 0.6, z)
+                lx, lz = shb_at(z, x)
+                lamp(SHB_ID, m, lx, shb_road(z) + 0.6, lz)
         z += 40.0
 
 
@@ -369,7 +460,7 @@ SHB_LAT2, SHB_LON2 = origin_at(shb_build, SHB_ID, SHB_LAT, SHB_LON, SHB_HEADING)
 @landmark(
     SHB_ID, "Sydney Harbour Bridge",
     "Sydney's arch bridge across the harbour, opened in 1932: 1 149 m long and 51.7 m wide, its arch spanning 503 m and "
-    "rising 134 m above the water between pylons 89 m high. It carries the Bradfield Highway (four lanes north, two south), "
+    "rising 134 m above the water between pylons 89 m high, with five truss spans to either shore. It carries the Bradfield Highway (four lanes north, two south), "
     "two southbound lanes of the Cahill Expressway, a railway's two tracks (1.5 kV DC), a cycleway on its west side and a "
     "footway on its east.",
     "Sydney Harbour Bridge",
@@ -381,8 +472,10 @@ def sydney_harbour_bridge(m):
 
 
 def shb_tables():
-    at = lambda x, z: at_game(SHB_ID, x, z)
-    zs = [SHB_Z0, -SHB_P] + [k * SHB_P / 6 for k in range(-5, 6)] + [SHB_P, SHB_Z1]
+    at = lambda s, x=0.0: at_game(SHB_ID, *shb_at(s, x))
+    curve = 24                                                   # the north approach's curve, in steps of 11 m
+    zs = ([SHB_Z0, -SHB_P] + [k * SHB_P / 6 for k in range(-5, 6)] + [SHB_P]
+          + [SHB_BEND + (SHB_Z1 - SHB_BEND) * k / curve for k in range(curve + 1)])
     text = ""
     for name, x, rise, keys in (
             ("road", SHB_ROAD_X, 0.0, dict(network="road", preset="core.motorway", lanes=[4, 2], lane_width_m=2.9)),
@@ -391,30 +484,35 @@ def shb_tables():
                                                power="1.5kV DC", gauge_mm=1435)),
             ("cycleway", SHB_CYCLE_X, 0.2, dict(network="path", preset="core.cycle-track")),
             ("footway", SHB_FOOT_X, 0.2, dict(network="path", preset="core.footpath"))):
-        line = [(at(x, z)[0], round(shb_road(z) + rise, 2), at(x, z)[1]) for z in zs]
+        line = [(at(z, x)[0], round(shb_road(z) + rise, 2), at(z, x)[1]) for z in zs]
         text += deck_table(name, line, **keys) + "\n"
     solids = []
+
+    def block(s, x, half_across, half_along, top):               # its box square to the model where the bridge turns
+        c, n = math.cos(shb_turn(s)), math.sin(shb_turn(s))
+        solids.append((*at(s, x), half_across * c + half_along * n, half_across * n + half_along * c, top))
+
     for z0, z1 in (SHB_PYLON_S, SHB_PYLON_N):
-        gx, gz = at(0.0, (z0 + z1) / 2)
-        solids.append((gx, gz, 30.0, (z1 - z0) / 2, SHB_PYLON_TOP))
-    for z in shb_south_piers()[1:-1]:
-        gx, gz = at(0.0, z)
-        solids.append((gx, gz, 20.0, 4.0, shb_road(z) - SHB_UNDER_APPROACH))
-    gx, gz = at(0.0, SHB_Z0 + 3.0)
-    solids.append((gx, gz, SHB_HALF, 3.0, shb_road(SHB_Z0) - 1.6))
+        block((z0 + z1) / 2, 0.0, 30.0, (z1 - z0) / 2, SHB_PYLON_TOP)
+    for side in (-1, 1):                                         # the towers' longer middle part
+        block(side * (SHB_TOWER[0] + SHB_TOWER[1]) / 2, 0.0, 20.0, (SHB_TOWER[1] - SHB_TOWER[0]) / 2, SHB_ROAD_PYLON - SHB_UNDER_ARCH)
+    for side in (-1, 1):
+        for s in SHB_PIERS:
+            for x in (-SHB_TRUSS_X, SHB_TRUSS_X):
+                block(side * s, x, 4.8, 3.3, shb_road(side * s) - SHB_UNDER_APPROACH)
+    for s0, s1, half in SHB_WALLS:
+        block((s0 + s1) / 2, 0.0, half, (s1 - s0) / 2, min(shb_road(s0), shb_road(s1)) - 1.6)
     # the arch's feet, below the deck between the bearings and where the lower chord rises through it
     reach = SHB_BEARING * math.sqrt((SHB_TOP - SHB_CROWN_DEPTH - (SHB_ROAD_PYLON - SHB_UNDER_ARCH)) / (SHB_TOP - SHB_CROWN_DEPTH - SHB_FOOT))
     for sgn in (-1, 1):
-        gx, gz = at(0.0, sgn * (SHB_BEARING + reach) / 2)
+        gx, gz = at(sgn * (SHB_BEARING + reach) / 2)
         solids.append((gx, gz, SHB_ARCH_X + 4.0, (SHB_BEARING - reach) / 2 + 5.0, SHB_ROAD_PYLON - SHB_UNDER_ARCH))
     deck = []
     z = SHB_Z0
-    while z < SHB_Z1:
-        gx, gz = at(0.0, z)
-        deck.append((gx, gz, shb_road(z) - shb_under(z)))
+    while z < SHB_Z1 - 1.0:
+        deck.append((*at(z), shb_road(z) - shb_under(z)))
         z += 25.0
-    gx, gz = at(0.0, SHB_Z1)
-    deck.append((gx, gz, shb_road(SHB_Z1) - SHB_UNDER_ARCH))
+    deck.append((*at(SHB_Z1), shb_road(SHB_Z1) - SHB_UNDER_APPROACH))
     text += "\n".join(["[clearance]", f"solids = {rows(solids)}", f"deck = {rows(deck)}", f"deck_half_width_m = {num(SHB_HALF)}",
                        "deck_x = 0.0", f"deck_depth_m = {num(SHB_UNDER_APPROACH + 7.0)}", ""]) + "\n"
     return text
@@ -1122,7 +1220,7 @@ def smc_window(m, side, at, c, w, y0, y1):
     slab(m, STONE_TRIM, side, at, c - 0.1, c + 0.1, y0, y1 - 0.3, 0.26)
 
 
-def smc_front_tower(m, s):
+def smc_front_tower(m, s, spires=True):
     x, z, h = s * SMC_SPIRE_X, SMC_SPIRE_Z, SMC_SPIRE_H
     top = 45.0
     m.cbox(STONE, x, z, 2 * h, 2 * h, -0.8, 31.0)
@@ -1133,7 +1231,8 @@ def smc_front_tower(m, s):
         for sz in (-1, 1):
             m.cbox(STONE, x + sx * (h - 0.4), z + sz * (h - 0.4), 1.7, 1.7, -0.8, 30.8)
             m.cbox(STONE, x + sx * (h - 0.6), z + sz * (h - 0.6), 1.4, 1.4, 30.8, top)
-            pinnacle(m, STONE, x + sx * (h - 0.6), z + sz * (h - 0.6), 0.6, top, top + 3.2, top + 8.4)
+            if spires:
+                pinnacle(m, STONE, x + sx * (h - 0.6), z + sz * (h - 0.6), 0.6, top, top + 3.2, top + 8.4)
     for side, at, c in (("+z", z + h, x), ("-z", z - h, x), ("+x", x + h, z), ("-x", x - h, z)):
         inner = (side == "+x" and s < 0) or (side == "-x" and s > 0) or side == "-z"
         up = at - (0.3 if side[0] == "+" else -0.3)
@@ -1147,7 +1246,18 @@ def smc_front_tower(m, s):
                 opening(m, side, at, c + d, 1.3, 23.6, 29.6, True, trim=STONE_TRIM, edge=0.25)
         for d in (-1.35, 1.35):                                    # the belfry
             opening(m, side, up, c + d, 1.7, 33.0, 43.0, True, trim=STONE_TRIM, edge=0.3)
-        gable_wall(m, STONE_TRIM, side, up, c, 4.6, top - 0.2, top + 4.2, 0.2, 0.6)
+        if spires:
+            gable_wall(m, STONE_TRIM, side, up, c, 4.6, top - 0.2, top + 4.2, 0.2, 0.6)
+    if not spires:                                                 # 1928 to 2000: a low parapet round a flat roof
+        m.cbox("slate", x, z, 2 * h - 1.0, 2 * h - 1.0, top, top + 0.12)
+        for e in (-1, 1):
+            z0, z1 = sorted((z + e * (h - 0.75), z + e * (h - 0.3)))
+            m.box(STONE, x - h + 0.3, x + h - 0.3, top - 0.2, top + 1.0, z0, z1)
+            x0, x1 = sorted((x + e * (h - 0.75), x + e * (h - 0.3)))
+            m.box(STONE, x0, x1, top - 0.2, top + 1.0, z - h + 0.75, z + h - 0.75)
+            for f in (-1, 1):
+                m.cbox(STONE, x + e * (h - 0.6), z + f * (h - 0.6), 1.3, 1.3, top, top + 1.5)
+        return
     y1 = SMC_TOP - 1.6
     m.frustum(STONE, x, z, 4.1, 0.18, top - 0.1, y1, seg=8)
     for f in (0.34, 0.6, 0.8):
@@ -1203,7 +1313,7 @@ def smc_aisle(m, side, s, z0, z1, x_in, x_out):
         m.box(STONE, x0, x1, SMC_AISLE + 2.0, SMC_WALL, zc - 0.35, zc + 0.35)
 
 
-def smc_real(m):
+def smc_real(m, spires=True):
     n, w, cz, ch = SMC_NAVE, SMC_HALF, SMC_CROSS, SMC_CROSS_HALF
     ends = (18.25, 19.25)                                          # OSM: the transepts reach 18.25 m east (left) and 19.25 m west
     smc_arm(m, "z", cz + 5.0, SMC_FRONT - 1.0, 0.0, (1,))
@@ -1261,7 +1371,7 @@ def smc_real(m):
         c, d = 2.9 * math.cos(math.pi * k / 6), 2.9 * math.sin(math.pi * k / 6)
         m.beam(STONE_TRIM, (-c, 17.2 - d, f + 0.27), (c, 17.2 + d, f + 0.27), 0.2)
     for s in (-1, 1):
-        smc_front_tower(m, s)
+        smc_front_tower(m, s, spires)
     m.box("paving", -w - 0.4, w + 0.4, -0.8, 1.6, SMC_FRONT - 9.0, SMC_FRONT + 1.6)
     for k in range(8):
         m.box("paving", -w - 0.4, w + 0.4, -0.8, 1.6 * (7 - k) / 8, SMC_FRONT + 1.6 + 0.5 * k - 0.05, SMC_FRONT + 1.6 + 0.5 * (k + 1))
@@ -1314,6 +1424,34 @@ def st_marys_cathedral(m):
 
 attraction(SMC_ID, "landmark", 3000, None, None, "daily", 0, 45,
            note="No hours in OSM; the capacity and the stay are estimates.")
+
+SMC_1928 = SMC_ID + "-1928"
+
+
+def smc_1928_build(m):
+    smc_real(m, spires=False)
+    finish(m, SMC_1928)
+
+
+SMC_LAT3, SMC_LON3 = origin_at(smc_1928_build, SMC_1928, SMC_LAT, SMC_LON, SMC_HEADING)
+
+
+@landmark(
+    SMC_1928, "St Mary's Cathedral (1928)",
+    "Sydney's Catholic cathedral beside Hyde Park as it stood from 1928, when its nave was finished, to 2000: built in "
+    "honey-coloured sandstone to William Wardell's English Gothic design, but with its two southern towers cut off flat, as there was "
+    "no money for their spires.",
+    "St Mary's Cathedral",
+    dict(latitude=SMC_LAT3, longitude=SMC_LON3, heading_deg=SMC_HEADING, osm="way/16749128"),
+    storeys=1, jobs=40, basement_levels=1, depth_m=6.0)
+def st_marys_cathedral_1928(m):
+    smc_1928_build(m)
+
+
+attraction(SMC_1928, "landmark", 3000, None, None, "daily", 0, 45,
+           note="No hours in OSM; the capacity and the stay are estimates.")
+
+PACK["stages"] = {SMC_ID: {"upgrade": 12, "earlier": [{"id": SMC_1928, "pieces": [SMC_1928], "since": "1928", "price": 248}]}}
 
 
 # =============================================================================

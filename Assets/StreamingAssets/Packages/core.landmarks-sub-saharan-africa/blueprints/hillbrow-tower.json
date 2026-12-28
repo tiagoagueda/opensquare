@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Hillbrow Tower", "unique": true, "location": {"latitude": -26.1870139, "longitude": 28.0492798, "osm": "node/764557028"}},
+  "landmark": {"real_name": "Hillbrow Tower", "unique": true, "location": {"latitude": -26.1870139, "longitude": 28.0492798, "osm": "node/764557028"}, "since": "1971", "build_price_eur": 20000000, "rebuild_price_eur": 20000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-19.58, -19.95], [19.58, -19.95], [19.58, 19.95], [-19.58, 19.95]], "blend_m": 6.0}
   ],

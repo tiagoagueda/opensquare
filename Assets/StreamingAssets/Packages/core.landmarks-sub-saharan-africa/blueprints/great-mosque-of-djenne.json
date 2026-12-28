@@ -5,7 +5,7 @@
   "author": "OpenSquare",
   "offered": false,
   "real_map": {"off_map": "clip"},
-  "landmark": {"real_name": "Great Mosque of Djenné", "unique": true, "location": {"latitude": 13.9050989, "longitude": -4.5554393, "osm": "relation/11916275"}},
+  "landmark": {"real_name": "Great Mosque of Djenné", "unique": true, "location": {"latitude": 13.9050989, "longitude": -4.5554393, "osm": "relation/11916275"}, "since": "1907", "build_price_eur": 7000000, "rebuild_price_eur": 7000000},
   "ground": [
     {"id": "pad", "mode": "level", "outline": [[-44.21, 45.78], [-45.78, -44.21], [44.21, -45.78], [45.78, 44.21]], "blend_m": 7.5}
   ],

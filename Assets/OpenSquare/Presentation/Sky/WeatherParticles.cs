@@ -115,6 +115,10 @@ namespace OpenSquare.Presentation.Sky
             float rate = w.PrecipitationRate;
             float rain = w.PrecipitationKind == PrecipitationKind.Rain ? rate : w.PrecipitationKind == PrecipitationKind.Sleet ? rate * 0.6f : 0f;
             float snow = w.PrecipitationKind == PrecipitationKind.Snow ? rate : w.PrecipitationKind == PrecipitationKind.Sleet ? rate * 0.4f : 0f;
+            // None falls in a tunnel (#1679), whatever is still in the air round the camera.
+            bool open = !Underground.TunnelPresenter.CameraInside;
+            m_Rain.GetComponent<ParticleSystemRenderer>().enabled = open;
+            m_Snow.GetComponent<ParticleSystemRenderer>().enabled = open;
 
             // Drops per second over the box: heavier rain, more drops (capped by the particle budget).
             Set(m_Rain, Mathf.Min(8000f, rain * 900f), centre, wind * 0.9f);
