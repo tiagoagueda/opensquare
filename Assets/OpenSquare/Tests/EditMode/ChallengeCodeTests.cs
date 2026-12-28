@@ -1,4 +1,6 @@
+using System;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Goals;
@@ -108,6 +110,41 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(ChallengeCode.Read(text.Substring(0, text.Length - 4), out _), Is.Null, "cut short");
+        }
+
+        // Every choice of the ground, by its field: one added later and left out of the code fails here (issue #1822).
+        [Test]
+        public void ACodeCarriesEveryFieldOfTheGround()
+        {
+            foreach (FieldInfo field in typeof(ProceduralSettings).GetFields(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (field.FieldType == typeof(MapLayout)) continue; // sides, as the others need it; "any" is tested below
+                ChallengeCode made = Full();
+                object ground = made.Ground;
+                object was = field.GetValue(ground);
+                object other = was switch
+                {
+                    uint seed => seed + 1u,
+                    int shape => shape - 1,
+                    float number => number + 1f / 16f,
+                    _ => Enum.GetValues(field.FieldType).Cast<object>().First(v => !v.Equals(was)),
+                };
+                field.SetValue(ground, other);
+                made.Ground = (ProceduralSettings)ground;
+                made.Setup.Seed = made.Ground.Seed;
+                ChallengeCode read = ChallengeCode.Read(made.ToString(), out string error);
+                Assert.That(read, Is.Not.Null, field.Name + ": " + error);
+                Assert.That(field.GetValue(read.Ground), Is.EqualTo(other), field.Name);
+            }
+        }
+
+        [Test]
+        public void ACodeSharedBeforeTheLandformsMeansNone()
+        {
+            ProceduralSettings ground = ProceduralSettings.Default(4);
+            Assert.That(MapLayoutSpec.TryParse("lsll,,,,,,,cliffs,,some,few".Split(','), 0, ref ground, out string error), Is.True, error);
+            Assert.That(ground.Landforms, Is.EqualTo(LandformsChoice.Off));
+            Assert.That(MapLayoutSpec.Format(ground), Is.EqualTo("lsll,,,,,,,cliffs,,some,few"), "and is written as it was");
         }
 
         [TestCase(null)]

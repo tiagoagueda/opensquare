@@ -141,6 +141,28 @@ namespace OpenSquare.Core.Terrain
             return true;
         }
 
+        /// <summary>The terrain grids an invented map is offered with, metres between height samples.</summary>
+        public static readonly float[] CellSizes = { 4f, 8f, 16f, 32f };
+
+        /// <summary>
+        /// The terrain grid part of <c>-osnewmap</c>, after the climate (issue #1822): one of <see cref="CellSizes"/>,
+        /// in metres; <paramref name="cell"/> is kept when it is left out.
+        /// </summary>
+        public static bool TryParseCell(string[] parts, int first, ref float cell, out string error)
+        {
+            float v = cell;
+            int at = first + 13;
+            if (!Number(parts, at, parts != null && parts.Length > at, "grid", ref v, out error)) return false;
+            if (v != cell && Array.IndexOf(CellSizes, v) < 0)
+            {
+                error = "grid '" + parts[at] + "': use 4, 8, 16 or 32";
+                return false;
+            }
+
+            cell = v;
+            return true;
+        }
+
         /// <summary>The words for <see cref="CoastKind"/> and <see cref="RiverSize"/>, in the order of their numbers.</summary>
         static readonly string[] CoastWords = { "beach", "cliffs", "rocky", "inlets" }, RiverWords = { "water", "narrow", "medium", "wide" },
             WoodsWords = { "bare", "some", "much" }, ReserveWords = { "none", "few", "many" }, LandformWords = { "off", "on" };
@@ -148,6 +170,7 @@ namespace OpenSquare.Core.Terrain
         /// <summary>
         /// The text <see cref="TryParse"/> reads back into the same ground, for challenge codes (issue #658): a part
         /// that is <see cref="ProceduralSettings.Default"/>'s is left empty, and empty parts at the end are left out.
+        /// A text without the landforms part (a code shared before issue #1822) means none, as it always has.
         /// The seed and the <see cref="ProceduralSettings.Shape"/> are not in it. A part added to
         /// <see cref="TryParse"/> is added here too.
         /// </summary>
@@ -167,9 +190,13 @@ namespace OpenSquare.Core.Terrain
                 s.Rivers == d.Rivers ? string.Empty : RiverWords[(int)s.Rivers],
                 s.Woods == d.Woods ? string.Empty : WoodsWords[(int)s.Woods],
                 s.Reserves == d.Reserves ? string.Empty : ReserveWords[(int)s.Reserves],
+                s.Landforms == d.Landforms ? string.Empty : LandformWords[(int)s.Landforms],
             };
             return string.Join(",", parts).TrimEnd(',');
         }
+
+        /// <summary>The woods, reserves and landforms parts, written out (<see cref="Format"/> leaves the usual ones empty).</summary>
+        internal static string[] NatureWords(in ProceduralSettings s) => new[] { WoodsWords[(int)s.Woods], ReserveWords[(int)s.Reserves], LandformWords[(int)s.Landforms] };
 
         static bool Word<T>(string[] parts, int at, bool present, string name, string[] words, ref T value, out string error) where T : Enum
         {
