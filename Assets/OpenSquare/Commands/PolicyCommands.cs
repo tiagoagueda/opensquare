@@ -64,6 +64,9 @@ namespace OpenSquare.Commands
                 : null;
         }
 
+        protected override bool AsItIs(PolicyDefinition policy, PolicyBook book) =>
+            book.TryGet(PolicyId, District, out PolicyInForce now) && now.Value == (Value ?? policy.DefaultValue);
+
         protected override ProposalRequest Request(PolicyDefinition policy, PolicyBook book, PolicyPlace place)
         {
             int? now = book.TryGet(PolicyId, District, out PolicyInForce e) ? e.Value : (int?)null;
@@ -113,6 +116,8 @@ namespace OpenSquare.Commands
 
         protected override string Check(PolicyDefinition policy, PolicyBook book) =>
             book.IsInForce(PolicyId, District) ? null : Translations.Mark("That policy is not in force there.");
+
+        protected override bool AsItIs(PolicyDefinition policy, PolicyBook book) => !book.IsInForce(PolicyId, District);
 
         protected override ProposalRequest Request(PolicyDefinition policy, PolicyBook book, PolicyPlace place)
         {
@@ -167,6 +172,11 @@ namespace OpenSquare.Commands
             long now = CalendarMs(em);
             PolicyDefinition policy = PolicySession.Find(PolicyId);
             PolicyBook book = PolicySession.Book;
+            if (policy != null && !Approved && AsItIs(policy, book) && PoliticsSession.Current?.WithdrawPending(ProposalSubject, CommandSponsor.Of(this)) == true)
+            {
+                return; // back to what is in force: the open proposal is taken back, nothing left to ask (#1791)
+            }
+
             Refusal = policy == null ? Translations.Mark("There is no such policy.")
                 : Locked(em, policy) is string locked ? locked
                 : District != 0 && (!MapSession.HasMap || !MapSession.Current.Districts.Contains(District)) ? Translations.Mark("There is no such district.")
@@ -209,6 +219,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why the rules refuse it at once (English, marked), or null.</summary>
         protected abstract string Check(PolicyDefinition policy, PolicyBook book);
+
+        /// <summary>Whether it asks for just what is in force already.</summary>
+        protected abstract bool AsItIs(PolicyDefinition policy, PolicyBook book);
 
         /// <summary>The proposal that asks politics.</summary>
         protected abstract ProposalRequest Request(PolicyDefinition policy, PolicyBook book, PolicyPlace place);

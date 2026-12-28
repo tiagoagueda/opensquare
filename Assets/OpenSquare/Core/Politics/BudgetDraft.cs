@@ -17,6 +17,9 @@ namespace OpenSquare.Core.Politics
         public static int[] Start(IReadOnlyList<int> inForce, Proposal pending) =>
             (pending != null ? Departments.Parse(pending.Effect.Target) : null) ?? inForce?.ToArray();
 
+        /// <summary>Whether a first share-out is still to be asked for: none is in force and none is proposed.</summary>
+        public static bool NothingAsked(IReadOnlyList<int> inForce, Proposal pending) => inForce == null && pending == null;
+
         /// <summary>The shares with one changed by <paramref name="deltaBp"/>, kept within 0 and what the others leave.</summary>
         public static int[] Shifted(IReadOnlyList<int> shares, int index, int deltaBp)
         {

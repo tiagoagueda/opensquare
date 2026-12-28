@@ -374,8 +374,8 @@ namespace OpenSquare.Commands
                 return null;
             }
 
-            // Back to the shares in force: nothing left to ask (#1791).
-            if (!Approved && SharesBp != null && Same(budget.Shares, SharesBp)) PoliticsSession.Current?.WithdrawPending(ProposalSubject, CommandSponsor.Of(this));
+            // Back to the shares in force, or no longer sharing out: nothing left to ask (#1791).
+            if (!Approved) PoliticsSession.Current?.WithdrawPending(ProposalSubject, CommandSponsor.Of(this));
             return budget.SetBudgetShares(SharesBp);
         }
 

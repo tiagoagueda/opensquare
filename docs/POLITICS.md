@@ -222,7 +222,7 @@ fee, the budget shares, the fares, a policy in a place (the payload's
 that proposal; asking for another changes it in place: it keeps its number
 and the signatures against it, and its consultation, opinions and vote
 start again, since they were about another value. Asking for the value in
-force withdraws it. One already approved and waiting out its challenge
+force withdraws it, as does no longer sharing the budget out. One already approved and waiting out its challenge
 window is left alone, and another value is then a new proposal. Of the
 rest (a loan, a sale, works), only an exact repeat (the same command) is
 refused, by returning the open one. This holds for the console and scripts

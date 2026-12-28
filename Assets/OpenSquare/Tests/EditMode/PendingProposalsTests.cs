@@ -119,6 +119,37 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFirstShareOutIsShownWhileItIsAskedFor()
+        {
+            PoliticsWorld w = World();
+            Assert.That(BudgetDraft.NothingAsked(null, null), Is.True, "nothing shared out, nothing asked: the panel offers to");
+            int[] suggested = { 4_000, 3_000, 2_000, 1_000 };
+            w.Submit(PlayerRequests.BudgetShares(w.PlayerPartyId, null, suggested, null));
+
+            Proposal pending = w.PendingFor(ProposalSubjects.Budget, w.PlayerPartyId);
+            Assert.That(BudgetDraft.NothingAsked(null, pending), Is.False, "asked: not offered a second time");
+            Assert.That(BudgetDraft.Start(null, pending), Is.EqualTo(suggested), "edited on from what is asked");
+        }
+
+        [Test]
+        public void WhatIsDecidedAtOnceIsJustWhatSubmitEnacts([Values] bool decree, [Values] bool asState, [Values] bool players,
+            [Values(Approver.Mayor, Approver.Body, Approver.State)] Approver by)
+        {
+            var rules = new SimpleRules();
+            rules.Approvals[Decisions.Works] = new ApprovalRule { By = by, BodyId = "assembly" };
+            PoliticsWorld w = World(rules);
+            w.RuleByDecree = decree;
+            if (asState) w.StateRoles = StatePlayers.Local;
+            int sponsor = players ? w.PlayerPartyId : w.Parties.First(p => p.Id != w.PlayerPartyId && p.Id != w.MayorPartyId).Id;
+            foreach (string kind in new[] { Decisions.Works, Decisions.NoConfidence })
+            {
+                var r = new ProposalRequest { Kind = kind, Title = "Asked", SponsorParty = sponsor };
+                bool said = w.DecidedAtOnce(r);
+                Assert.That(said, Is.EqualTo(w.Submit(r).Stage == ProposalStage.Enacted), kind);
+            }
+        }
+
+        [Test]
         public void AForecastChangesNothingAndCountsEverySeat()
         {
             PoliticsWorld w = World();

@@ -395,7 +395,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Carry(entityManager);
-            if (Proposed || Approved) ConcessionVotes.Tell(entityManager, Issuer, Reason, true);
+            ConcessionVotes.Tell(entityManager, Issuer, Reason, Proposed, Approved);
         }
 
         void Carry(EntityManager entityManager)
@@ -566,7 +566,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Carry(entityManager);
-            ConcessionVotes.Tell(entityManager, Issuer, Reason, Proposed || Approved);
+            ConcessionVotes.Tell(entityManager, Issuer, Reason, Proposed, Approved);
         }
 
         void Carry(EntityManager entityManager)

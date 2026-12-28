@@ -6,6 +6,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
@@ -182,6 +183,26 @@ namespace OpenSquare.Tests
             Assert.That(budget.BalanceCents, Is.LessThan(before), "bought back first");
             Apply(approved);
             Assert.That(approved.Reason, Is.Not.Null, "it is no longer there");
+        }
+
+        [Test]
+        public void EveryPlayerHearsThatAnApprovedDecisionCouldNotBeCarriedOut()
+        {
+            int local = GovernanceSession.LocalPlayer;
+            NotificationFeed.Clear();
+            try
+            {
+                GovernanceSession.LocalPlayer = 1; // the approved copy carries no issuer: it says player 0
+                var renew = new SetConcessionRenewalCommand(UtilityLayer.WaterDistribution, true, approved: true);
+                Apply(renew);
+                Assert.That(renew.Reason, Is.Not.Null, "there is no contract any more");
+                Assert.That(NotificationFeed.Items.Count(n => n.Source == "utilities"), Is.EqualTo(1));
+            }
+            finally
+            {
+                GovernanceSession.LocalPlayer = local;
+                NotificationFeed.Clear();
+            }
         }
 
         [Test]

@@ -788,9 +788,9 @@ namespace OpenSquare.UI.Economy
         {
             m_Body.Add(Section(IconKind.Finance, "Departments: their share of the budget, and what they spent last month"));
             IReadOnlyList<int> shares = b.Shares;
-            Core.Politics.Proposal asked = shares == null ? null : PendingOf(Core.Politics.ProposalSubjects.Budget);
+            Core.Politics.Proposal asked = PendingOf(Core.Politics.ProposalSubjects.Budget);
             int[] start = Core.Politics.BudgetDraft.Start(shares, asked);
-            if (shares == null || Core.Politics.BudgetDraft.Same(m_SharesDraft, start)) m_SharesDraft = null;
+            if (start == null || Core.Politics.BudgetDraft.Same(m_SharesDraft, start)) m_SharesDraft = null;
             int[] draft = m_SharesDraft ?? start;
             long operating = b.OperatingBudgetCents;
             for (int d = 0; d < Departments.Count; d++)
@@ -813,33 +813,38 @@ namespace OpenSquare.UI.Economy
                 // TRANSLATORS: A text in the economy panels. {0} is a percentage
                 if (s.ServiceLevelBp < 10_000) tip += "\n" + Translations.T("Paid for {0} of its costs last month", Percent(s.ServiceLevelBp));
 
-                if (shares == null)
+                if (draft == null)
                 {
                     m_Body.Add(Line(new Icon(icon), tip, Ui.Box("os-econ-small-space"), Cell("–", "os-dim"), Ui.Box("os-econ-small-space"),
                         Cell(Money(need), "os-econ-right", "os-dim")));
                     continue;
                 }
 
-                long allocation = b.AllocationCents(dep.Id);
+                // A first share-out still being asked for has none in force: what the department needs stands beside it.
+                long allocation = shares == null ? 0 : b.AllocationCents(dep.Id);
+                string inForce = shares == null ? "–" : Percent(shares[d]);
                 // TRANSLATORS: A text in the economy panels. {0} is an amount of money; {1} is an amount of money
-                tip += "\n" + Translations.T("Its share: {0} of {1} a month", Money(allocation), Money(operating));
+                if (shares != null) tip += "\n" + Translations.T("Its share: {0} of {1} a month", Money(allocation), Money(operating));
                 m_Body.Add(Line(new Icon(icon), tip,
                     // TRANSLATORS: "Smaller share": A text in the economy panels, beside the minus icon. Short text: keep the translation short too
                     Small(IconKind.Minus, "Smaller share", () => DraftShares(Core.Politics.BudgetDraft.Shifted(draft, index, -ShareStepBp))),
                     // In force, and beside it what is being asked when that is another share.
-                    Cell(draft[d] == shares[d] ? Percent(shares[d]) : Percent(shares[d]) + " \u2192 " + Percent(draft[d]), "os-econ-strong"),
+                    Cell(shares != null && draft[d] == shares[d] ? inForce : inForce + " \u2192 " + Percent(draft[d]), "os-econ-strong"),
                     // TRANSLATORS: "Bigger share": A text in the economy panels, beside the minus icon. Short text: keep the translation short too
                     Small(IconKind.Plus, "Bigger share", () => DraftShares(Core.Politics.BudgetDraft.Shifted(draft, index, ShareStepBp))),
-                    Cell(Money(s.SpentCents) + " / " + Money(allocation), "os-econ-right", s.Over ? "os-econ-bad" : "os-dim")));
+                    shares == null ? Cell(Money(need), "os-econ-right", "os-dim")
+                        : Cell(Money(s.SpentCents) + " / " + Money(allocation), "os-econ-right", s.Over ? "os-econ-bad" : "os-dim")));
             }
 
             var actions = Ui.Box("os-row", "os-wrap");
-            if (shares == null)
+            if (Core.Politics.BudgetDraft.NothingAsked(shares, asked))
             {
-                actions.Add(Small(IconKind.Plus, "Share out the budget between departments, starting from what each needs now",
-                    () => CommandQueue.Enqueue(new SetBudgetSharesCommand(b.SuggestedShares()))));
+                var first = new SetBudgetSharesCommand(b.SuggestedShares());
+                Button shareOut = Small(IconKind.Plus, "Share out the budget between departments, starting from what each needs now", () => CommandQueue.Enqueue(first));
+                shareOut.name = "budget.shares.first";
+                actions.Add(Asking(shareOut, w => Core.Politics.PlayerRequests.BudgetShares(CommandSponsor.Of(first), null, first.SharesBp, null)));
             }
-            else
+            else if (draft != null)
             {
                 if (m_SharesDraft != null)
                 {
@@ -859,7 +864,7 @@ namespace OpenSquare.UI.Economy
                 int unshared = 10_000 - draft.Sum();
                 // TRANSLATORS: A text in the economy panels (element os-dim). {0} is a percentage
                 if (unshared > 0) actions.Add(Cell(Translations.T("Not shared out: {0}", Percent(unshared)), "os-dim"));
-                actions.Add(Small(IconKind.Close, "Stop sharing out the budget: every department spends what it needs",
+                if (shares != null) actions.Add(Small(IconKind.Close, "Stop sharing out the budget: every department spends what it needs",
                     () => CommandQueue.Enqueue(new SetBudgetSharesCommand(null))));
             }
 
