@@ -417,6 +417,42 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALineThatLiesApartKeepsItsPlaceWhateverTheOrderTheLinesAreLaidIn()
+        {
+            // A railway with a service bore, which has 1 m for cables: the 60 kV cable (0.45 m) lies in it.
+            BoreLineSite railway = WithServiceBore(Site(TunnelUse.MainLine, 2, 8f));
+            Assert.That(BoreLines.Places(Set(BoreLine.HighVoltage), railway, Rules).Apart, Is.EqualTo(BoreLineSet.HighVoltage));
+            // The grid's cable (0.9 m) is placed first and would take the service bore, and the 60 kV cable would lie beside the track.
+            Assert.That(BoreLines.Places(Set(BoreLine.HighVoltage, BoreLine.Transmission), railway, Rules).Apart, Is.EqualTo(BoreLineSet.Transmission));
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.HighVoltage), BoreLine.Transmission, railway, Rules), Does.Contain("cables"),
+                "refused, as in the other order and as for a new tunnel with both");
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.Transmission), BoreLine.HighVoltage, railway, Rules), Does.Contain("cables"));
+            Assert.That(BoreLines.Refusal(Set(BoreLine.Transmission, BoreLine.HighVoltage), railway, Rules), Does.Contain("cables"));
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.HighVoltage), BoreLine.Fibre, railway, Rules), Is.Null, "a line beside the track pushes nothing out");
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.HighVoltage), BoreLine.Gas, railway, Rules), Is.Null, "pipes have their own room in the service bore");
+
+            // A road tunnel with one sidewalk of 2 m, so one trench of 1.2 m: the gas main (0.4 m) lies in it.
+            BoreLineSite oneSide = WithSidewalks(Site(TunnelUse.Road), 0f, 2f);
+            Assert.That(BoreLines.UnderSidewalk(Set(BoreLine.Gas), oneSide, Rules), Is.EqualTo(BoreLineSet.Gas));
+            Assert.That(BoreLines.UnderSidewalk(Set(BoreLine.Gas, BoreLine.Transmission), oneSide, Rules), Is.EqualTo(BoreLineSet.Transmission), "the widest first");
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.Gas), BoreLine.Transmission, oneSide, Rules), Does.Contain("under the sidewalks"),
+                "the cable would leave the gas main 0.3 m, and it would lie beside the traffic");
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.Transmission), BoreLine.Gas, oneSide, Rules), Does.Contain("under the sidewalks"));
+
+            // A trench on each side: the cable takes the left one and the gas main moves to the right. It still lies apart.
+            BoreLineSite both = WithSidewalks(Site(TunnelUse.Road), 2f, 2f);
+            Assert.That(BoreLines.Places(Set(BoreLine.Gas), both, Rules).UnderLeft, Is.EqualTo(BoreLineSet.Gas));
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.Gas), BoreLine.Transmission, both, Rules), Is.Null);
+            Assert.That(BoreLines.Places(Set(BoreLine.Gas, BoreLine.Transmission), both, Rules).UnderRight, Is.EqualTo(BoreLineSet.Gas));
+
+            // What had no place before (a tunnel from before the rules) is still not judged.
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.Transmission, BoreLine.HighVoltage), BoreLine.Fibre, railway, Rules), Is.Null);
+            BoreLineSite old = Site(TunnelUse.MainLine, 2, 8f);
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.HighVoltage), BoreLine.Fibre, old, Rules), Is.Null);
+            Assert.That(BoreLines.RefusalToAdd(Set(BoreLine.HighVoltage), BoreLine.Water, old, Rules), Is.Null);
+        }
+
+        [Test]
         public void TheDaysOfWorksOnALineFollowTheGamesConstructionSpeed()
         {
             GameSetup before = GameSetup.Current;

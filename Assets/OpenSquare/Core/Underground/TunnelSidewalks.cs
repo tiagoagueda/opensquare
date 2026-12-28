@@ -89,16 +89,21 @@ namespace OpenSquare.Core.Underground
             return copy;
         }
 
-        /// <summary>How much wider the inside of the bores is with the sidewalks, as a share of their width without: 0 when no wider.</summary>
+        /// <summary>
+        /// How much wider the inside of one bore is with the sidewalks, as a share of a bore's width without: 0 when
+        /// no wider. Bore against bore, whatever their number: a tunnel's upkeep counts every bore it has already, so
+        /// a second bore kept as dug (#1758) adds nothing here.
+        /// </summary>
         public static double WidthShare(in TunnelSection without, in TunnelSection with)
         {
-            double before = without.InnerWidth * Math.Max(1, without.Bores), after = with.InnerWidth * Math.Max(1, with.Bores);
+            double before = without.InnerWidth, after = with.InnerWidth;
             return before > 0.0 && after > before ? after / before - 1.0 : 0.0;
         }
 
         /// <summary>
         /// What the wider bores add to the upkeep a year, cents: a metre of bore costs more to inspect, clean and
-        /// light by the share its inside is wider (an estimate: the rules price a metre of bore whatever its width).
+        /// light by the share its inside is wider (an estimate: the rules price a metre of bore whatever its width),
+        /// for every bore the tunnel has.
         /// </summary>
         public static long UpkeepExtraCents(in TunnelSection without, in TunnelSection with, float length, long perMetreYearCents) =>
             (long)Math.Round(Math.Max(0f, length) * Math.Max(1, with.Bores) * (double)perMetreYearCents * WidthShare(without, with));
