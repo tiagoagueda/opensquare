@@ -230,6 +230,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATerminalCanBeReadWithRolesATrackDoesNotHaveYet()
+        {
+            Entity loading = Track(), next = Track(0f, TrackLength, 2f * TrackLength);
+            Pad(loading);
+            var models = new List<TerminalModel>();
+            FreightQueries.Models(Em, models);
+            Assert.That(models[0].Tracks.Count, Is.EqualTo(1));
+            FreightQueries.Models(Em, models, new Dictionary<Entity, FreightTrackRole> { { next, FreightTrackRole.Arrival } });
+            Assert.That(models[0].Tracks.ConvertAll(t => t.Role), Is.EquivalentTo(new[] { FreightTrackRole.Loading, FreightTrackRole.Arrival }));
+            Assert.That(FreightQueries.RoleOf(Em, next), Is.EqualTo(FreightTrackRole.None), "nothing is changed by it");
+            Assert.That(TransportSystem.BarsWith(Em, new[] { next }, FreightTrackRole.Arrival), Is.Empty, "no train runs that could say");
+        }
+
+        [Test]
         public void TrainsHaveTheTrackUpToTheFootOfARamp()
         {
             Entity segment = Track();

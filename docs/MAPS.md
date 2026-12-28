@@ -1316,6 +1316,21 @@ built, the bar's tooltip counts those ways, and the closing notification
 gives the totals: each way counted once, as the most done to it (left out,
 then cut, then joined).
 
+A mapped tunnel is dug where it is mapped, under a landmark or not, so a
+landmark in its way is left out (`LeaveOutClashingLandmarksCommand`, issue
+#1688), and a message says which and why:
+
+- **Before the first street**, the mapped tunnels that come near a landmark
+  that carries a road or a railway are planned by the road editor without being
+  built (`ImportStreetsCommand.PlanTunnels`). A landmark with a foundation in
+  one goes then, and the streets it carried come in as the map's own bridges.
+  A tunnel's mouth at a bridge's foundation passes, as anywhere (#1686).
+- **Once the streets are in**, before the buildings, and again after the public
+  transport lines, what was really dug is looked at. A landmark without decks
+  in its way is taken away. One with decks that only shows up now stays, since
+  the imported streets run over it: a message names it, says what is in the
+  way and goes to the place.
+
 Each batch is an ordinary command in the command log, so replays apply the
 same ones. The autosave waits until the import ends, and a manual save during
 it says what is missing; a save made then tells so when it is opened, and
@@ -1345,8 +1360,20 @@ only what the city does not hold (`ImportResume`, tested in .NET):
   keeps saying some are missing.
 
 The panel is the same bar as a new game's, and a save made while it runs
-records the stage it has reached. Nothing in the save changes: the header's
-import stage was enough.
+records the stage it has reached. The header also keeps which landmarks the
+new game had placed (`SaveHeader.ImportLandmarks`, issue #1688; also when the
+map's files were still being read) and which looks over them the simulation had
+applied (`SaveHeader.ImportLooks`), so finishing does the others, as above: the
+one before the first street when it was not (a game saved while paused may have
+had it waiting still), and the one after the streets when it was not or more
+streets are built. Once the import has looked after its streets, a landmark that
+clashes when it is finished stands over something the player dug since: it is
+not looked at again, and stays. The exception is a save made with some of the
+transit lines open and what they dug not yet looked at: the header says so
+(`LandmarkLooks.LinesOpened`) and keeps only the landmarks that clash as the
+game is saved, and finishing looks at those. Of an import stopped among its
+streets what the player dug cannot be told. A save from before does not know the landmarks, and they are
+left alone.
 
 ### Plots
 

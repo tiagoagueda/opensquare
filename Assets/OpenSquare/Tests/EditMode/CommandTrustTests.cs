@@ -30,7 +30,7 @@ namespace OpenSquare.Tests
     {
         // ---- issue #499: flags only the rules may set do not travel ----
 
-        static readonly string[] s_RulesFlags = { "Approved", "Editor", "InScenarioEditor", "Scripted", "Context", "Authority", "CapacityOverride", "Instant", "ByPolitics" };
+        static readonly string[] s_RulesFlags = { "Approved", "Editor", "InScenarioEditor", "Scripted", "Context", "Authority", "CapacityOverride", "Instant", "ByPolitics", "AsBuilt" };
 
         static readonly Type[] s_FlagTypes = { typeof(bool), typeof(TerraformContext), typeof(PlanAuthority), typeof(long) };
 
@@ -76,6 +76,14 @@ namespace OpenSquare.Tests
             var planBack = (ChangeLandUsePlanCommand)CommandCodec.Decode(CommandCodec.Encode(plan));
             Assert.That(planBack.Authority, Is.EqualTo(PlanAuthority.Player), "the enum's default is the editor's: a peer's copy is a player's request");
             Assert.That(planBack.InScenarioEditor, Is.False);
+
+            // Built free as a new game's landmark (#1688): a peer's copy asks and pays.
+            var asset = new PlaceAssetsCommand("core/tower", new float2(1, 2), 0f) { AsBuilt = true };
+            Assert.That(((PlaceAssetsCommand)CommandCodec.Decode(CommandCodec.Encode(asset))).AsBuilt, Is.False);
+            var landmark = new PlaceBlueprintCommand("core/blueprints/tower", TerraformContext.ScenarioEditor) { AsBuilt = true };
+            var landmarkBack = (PlaceBlueprintCommand)CommandCodec.Decode(CommandCodec.Encode(landmark));
+            Assert.That(landmarkBack.AsBuilt, Is.False);
+            Assert.That(landmarkBack.Context, Is.EqualTo(TerraformContext.Game));
 
             var disaster = new TriggerDisasterCommand("meteor") { Scripted = true };
             var disasterBack = (TriggerDisasterCommand)CommandCodec.Decode(CommandCodec.Encode(disaster));

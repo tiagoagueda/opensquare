@@ -93,6 +93,7 @@ namespace OpenSquare.Commands
 
             Reason = FreightCharges.Refusal(offer.CostCents, Editor);
             if (Reason != null) return;
+            FreightEditor.FollowOldYards(entityManager);
             List<Entity> tracks = FreightEditor.LayYard(entityManager, offer, context, out string refused);
             if (tracks.Count == 0)
             {
@@ -106,6 +107,7 @@ namespace OpenSquare.Commands
 
             FreightCharges.ShareOver(entityManager, tracks, CostCents);
             UndoPoints = UndoCapture.PointsOn(entityManager, tracks);
+            FreightEditor.FollowYards(entityManager);
         }
     }
 
@@ -194,6 +196,7 @@ namespace OpenSquare.Commands
             if (Reason != null) return;
             // TRANSLATORS: What the equipment of tracks for sorting wagons is called in the city's list of projects.
             CostCents = FreightCharges.Pay(cost, Editor, Translations.Mark("Freight track equipment"), entityManager.GetComponentData<RoadSegment>(tracks[0]).Curve.Position(0.5f));
+            FreightEditor.FollowOldYards(entityManager);
             long now = Simulation.Stations.PlatformBuilds.CalendarMs(entityManager);
             for (int i = 0; i < tracks.Count; i++)
             {
@@ -202,12 +205,16 @@ namespace OpenSquare.Commands
             }
 
             UndoPoints = UndoCapture.PointsOn(entityManager, tracks);
+            FreightEditor.FollowYards(entityManager);
         }
     }
 
     /// <summary>How the freight commands (#1363) charge the city: with its transport works, all or nothing.</summary>
     static class FreightCharges
     {
+        /// <summary>What its works count as towards grants; an undo takes off the same.</summary>
+        public static string[] Tags => ProjectTags.ForTransport(TransportFacilityKind.RailStation);
+
         /// <summary>Why the city cannot pay, or null.</summary>
         public static string Refusal(long cents, bool editor)
         {
@@ -221,7 +228,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (editor || cents <= 0 || budget == null) return 0;
             budget.Pay("construction:transport", cents);
-            budget.ReportProject(cents, new ProjectSite(what, at.x, at.z), ProjectTags.ForTransport(TransportFacilityKind.RailStation));
+            budget.ReportProject(cents, new ProjectSite(what, at.x, at.z), Tags);
             return cents;
         }
 

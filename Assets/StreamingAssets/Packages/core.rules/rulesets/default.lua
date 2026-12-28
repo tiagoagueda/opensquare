@@ -102,6 +102,8 @@ return {
 
   -- Taxes ------------------------------------------------------------------
   -- Every tax is local. The municipality picks the rate inside the range.
+  -- The owner of a rented home bears its property tax, unless a tax says
+  -- rented_home_payer = "shared" (half each) or "resident".
   taxes = {
     { id = "property_residential", name = "Property tax, homes", base = "assessed_value",
       default_rate = 0.004, min_rate = 0.001, max_rate = 0.02 },

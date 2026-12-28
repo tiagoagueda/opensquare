@@ -69,7 +69,7 @@ namespace OpenSquare.Tests
         sealed class Site
         {
             readonly Track[] m_Tracks;
-            readonly bool m_Loop, m_InSeries, m_Bypass;
+            readonly bool m_Loop, m_InSeries, m_Bypass, m_BothArrivals;
             readonly YardConnection m_Connection;
             readonly int m_Goods, m_Lorries;
             public readonly RailFreightBook Book = new RailFreightBook();
@@ -77,13 +77,26 @@ namespace OpenSquare.Tests
             public BusService Service;
             public ulong Tick;
 
+            /// <summary>The terminal as its card has it, and what its lines were built from.</summary>
+            public TerminalModel Work;
+            public List<BusLineInput> Inputs;
+
             /// <summary>Whether the trains are given tracks of their own; before, they were not.</summary>
             public bool Stands = true;
+
+            /// <summary>The track (<see cref="StandTrack.Id"/>) the player has taken the loading place off, or its role too; 0 for none. From the next time the lines are built.</summary>
+            public long Closed;
+
+            public bool ClosedHasNoRole;
+
+            /// <summary>The track the lines are given as their stop, where every train went before they had tracks of their own.</summary>
+            public long StopTrack;
 
             /// <param name="loop">The line has a passing loop on its way.</param>
             /// <param name="inSeries">The last track lies on the way to the others.</param>
             /// <param name="bypass">The last track lies beside the way to the others, joined to it at both ends.</param>
-            public Site(Track[] tracks, int goods = 1, int lorries = 0, bool loop = false, bool inSeries = false, bool bypass = false, YardConnection connection = YardConnection.Signalled, bool stands = true)
+            /// <param name="bothArrivals">With <paramref name="bypass"/>, the way beside it is an arrival track too.</param>
+            public Site(Track[] tracks, int goods = 1, int lorries = 0, bool loop = false, bool inSeries = false, bool bypass = false, bool bothArrivals = false, YardConnection connection = YardConnection.Signalled, bool stands = true)
             {
                 m_Tracks = tracks;
                 m_Goods = goods;
@@ -91,6 +104,7 @@ namespace OpenSquare.Tests
                 m_Loop = loop;
                 m_InSeries = inSeries;
                 m_Bypass = bypass;
+                m_BothArrivals = bothArrivals;
                 m_Connection = connection;
                 Stands = stands;
                 Sim = new TrafficSim(Railway(out TerminalModel work));
@@ -120,8 +134,14 @@ namespace OpenSquare.Tests
                 TerminalModel drawn = Terminal(1, new MapPoint(-100, 60), 210f, Place(LoadingPlaceKind.ContainerPad));
                 drawn.Tracks.Clear();
                 work = drawn;
-                void Add(in Track t, long segment, long whole, float metres, bool place, float2 spot, float2 foot, long start, long end)
+                void Add(Track t, long segment, long whole, float metres, bool place, float2 spot, float2 foot, long start, long end)
                 {
+                    if (whole == Closed)
+                    {
+                        t.Place = false;
+                        if (ClosedHasNoRole) t.Role = FreightTrackRole.None;
+                    }
+
                     drawn.Tracks.Add(new TerminalTrack
                     {
                         Segment = segment, Track = whole, Start = start, End = end, Role = t.Role, Length = metres, HasPlace = place && t.Place, HasRamp = place && t.Ramp, RampMetres = place && t.Ramp ? 30f : 0f,
@@ -146,7 +166,8 @@ namespace OpenSquare.Tests
                     float end = Points + last.Metres + 100f;
                     int from = Node(Points + 50f, 20f), to = Node(end - 50f, 20f);
                     lead = Node(end, 0f);
-                    Join(points, lead);
+                    long direct = Join(points, lead);
+                    if (m_BothArrivals) Add(Arrival(end - Points), direct, direct, end - Points, false, default, default, points + 1, lead + 1);
                     Join(points, from);
                     long id = Join(from, to);
                     Join(to, lead);
@@ -207,11 +228,13 @@ namespace OpenSquare.Tests
                 });
                 Service.SetTerminalTrains(new Dictionary<long, TerminalTrains> { [Yard] = trains });
                 var lines = new List<BusLineInput>();
+                (Work, Inputs) = (work, lines);
                 void Line(TerminalServiceKind kind, int count)
                 {
                     if (count == 0) return;
                     int number = FreightRouting.LineOf(work.Number, kind);
                     TerminalTrack at = work.Tracks.First(t => kind == TerminalServiceKind.RollingRoad ? t.HasRamp : t.HasPlace);
+                    StopTrack = at.Segment;
                     var stop = at.HasSpot ? new float2(at.SpotX, at.SpotZ) : new float2(at.FootX, at.FootZ);
                     var line = new BusLineInput
                     {
@@ -454,6 +477,45 @@ namespace OpenSquare.Tests
             site.StepUntil(() => first.Agent >= 0, 60, "the first gets out");
         }
 
+        [TestCase("beside the way, joined at both ends", 2, new[] { WaitBar.None })]
+        [TestCase("a dead end", 1, new[] { WaitBar.LeadsNowhere })]
+        [TestCase("the only way out", 1, new[] { WaitBar.ShutsIn })]
+        [TestCase("both ways out", 2, new[] { WaitBar.None, WaitBar.ShutsIn })]
+        public void TheCardHasRoomForAsManyTrainsAsEverStandThere(string arrivals, int room, WaitBar[] bars)
+        {
+            bool both = bars.Length == 2, beside = both || bars[0] == WaitBar.None;
+            var site = new Site(new[] { Loading(330f), Arrival(330f) }, goods: 3, bypass: beside, bothArrivals: both, inSeries: bars[0] == WaitBar.ShutsIn);
+            site.Work.SetBars(false, BusService.WaitBars(site.Sim, site.Inputs[0]));
+            List<TerminalTrack> found = site.Work.Tracks.Where(t => t.Role == FreightTrackRole.Arrival).OrderBy(t => t.Length).ToList();
+            Assert.That(found.Select(TerminalModelBar), Is.EqualTo(bars), arrivals);
+            Assert.That(site.Work.Tracks.Where(t => t.HasPlace).Select(TerminalModelBar), Is.All.EqualTo(WaitBar.Unknown), "trains are worked there");
+            Assert.That(site.Work.Holds(null, site.Length), Is.EqualTo(room), arrivals);
+
+            // The trains that run now say the same, for the tool that gives tracks a role.
+            Dictionary<long, WaitBar> running = site.Service.WaitBars(Yard, false, TerminalStands.Tracks(site.Work, null));
+            foreach (TerminalTrack t in found) Assert.That(running[t.Segment], Is.EqualTo(t.Bar), $"track {t.Segment}");
+            Assert.That(site.Service.WaitBars(Yard, true, TerminalStands.Tracks(site.Work, null)), Is.Null, "no rolling road runs there");
+            var barred = new Dictionary<long, WaitBar>();
+            site.Service.AddBarred(barred);
+            Assert.That(barred.Keys, Is.EquivalentTo(found.Where(t => t.Bar > WaitBar.None).Select(t => t.Segment)));
+
+            // And so do the trains themselves: the first is loaded for ever, the others come as soon as they can.
+            site.StepUntil(() => site.There == 1 && site.Away == 2, 5, "one is there");
+            BusService.Run first = site.Line.Runs.Single(r => r.At == 0);
+            first.ReadyTick = ulong.MaxValue;
+            int most = 0;
+            for (int i = 0; i < 180 * 60 * SimConstants.TicksPerSecond; i++)
+            {
+                site.Step();
+                if (i % 60 == 0) site.ExpectNoneInAnother();
+                most = math.max(most, site.There + site.Waiting);
+            }
+
+            Assert.That(most, Is.EqualTo(room), $"{arrivals}\n{site.Report()}");
+        }
+
+        static WaitBar TerminalModelBar(TerminalTrack t) => TerminalModel.BarOf(t);
+
         [Test]
         public void ALongTrainStandsDividedAndLeavesWhole()
         {
@@ -550,6 +612,83 @@ namespace OpenSquare.Tests
 
                 return left.Count == 3;
             }, 400, "all of them run again");
+        }
+
+        public enum Then { RunsOn, IsSaved, IsEdited }
+
+        /// <summary>Two tracks with a train each, and the second train's is closed while it is on its way there.</summary>
+        static Site ClosedOnItsWay(YardConnection connection, bool noRole)
+        {
+            var site = new Site(new[] { Loading(330f), Loading(330f) }, goods: 2, connection: connection);
+            site.StepUntil(() => site.There == 2, 5, "both there");
+            site.Train(0).ReadyTick = ulong.MaxValue; // its loading takes for ever
+            site.Train(1).ReadyTick = site.Tick + 1;
+            site.StepUntil(() => site.Train(1).Agent >= 0 && site.Train(1).At == site.Line.OutsideIndex && site.Sim.Agents[site.Train(1).Agent].Spawned, 240, "the second is on its way in again");
+            site.Closed = site.Train(1).Stand.Tracks.Single().Track.Id;
+            site.ClosedHasNoRole = noRole;
+            site.EditRoads();
+            Assert.That(site.Train(1).Agent, Is.GreaterThanOrEqualTo(0), "its trip goes on");
+            site.StepUntil(() => site.Train(1).At == 0 && site.Train(1).Agent < 0, 60, "it arrives");
+            return site;
+        }
+
+        static void ExpectTurns(Site site)
+        {
+            site.Train(0).ReadyTick = site.Tick + 1;
+            site.StepUntil(() => site.Line.IsAway(site.Train(0)), 120, "the first gets out");
+            site.StepUntil(() => site.Train(1).At == 0 && site.Train(1).Agent < 0 && site.Train(1).Stand != null && !site.Train(1).Stand.Waits && site.Train(1).InSiding, 240, "the second has the track that is left");
+        }
+
+        /// <summary>A train that comes in to a track that is one no more must not keep the way to it, or the train on the other track never leaves it.</summary>
+        [Test]
+        public void ATrainWhoseTrackIsClosedOnItsWayLetsTheOtherOut(
+            [Values(YardConnection.Signalled, YardConnection.GroundFrame)] YardConnection connection, [Values] bool noRole, [Values] Then then)
+        {
+            Site site = ClosedOnItsWay(connection, noRole);
+            for (int i = 0; i < 120 * 60 * SimConstants.TicksPerSecond; i++) site.Step();
+            if (then == Then.IsSaved) site.SaveAndLoad();
+            else if (then == Then.IsEdited) site.EditRoads();
+            ExpectTurns(site);
+        }
+
+        /// <summary>A game saved with a train that has no track and still holds the way it came by.</summary>
+        [Test]
+        public void ASavedTrainThatKeptTheWayItCameByLetsGoOfIt()
+        {
+            Site site = ClosedOnItsWay(YardConnection.GroundFrame, true);
+            BusService.Run train = site.Train(1);
+            Assert.That((train.Stand, train.Onward.Count > 0, train.Blocks.Count > 0), Is.EqualTo(((BusService.Stand)null, true, true)), site.Report());
+            train.Lane = -1;
+            train.InSiding = true;
+            train.HeldUntil = 0;
+            site.SaveAndLoad();
+            Assert.That((site.Train(1).At, site.Train(1).Blocks.Count, site.Train(1).Onward.Count), Is.EqualTo((0, 0, 0)), site.Report());
+            Assert.That(site.Service.HeldBlocks, Is.EqualTo(1), $"the first one's track and nothing else\n{site.Report()}");
+            ExpectTurns(site);
+        }
+
+        /// <summary>A save from before #1760 has a train on its way to a stop that is none of the terminal's tracks now, and all of those are taken.</summary>
+        [Test]
+        public void ATrainOfAnOldSaveOnItsWayToNoTrackLetsTheOtherOut([Values(YardConnection.Signalled, YardConnection.GroundFrame)] YardConnection connection)
+        {
+            var site = new Site(new[] { Loading(330f), Loading(330f) }, goods: 2, connection: connection, stands: false);
+            for (int i = 0; i < 240 * 60 * SimConstants.TicksPerSecond; i++)
+            {
+                site.Step();
+                if (site.Train(0).At == 0 && site.Train(0).InSiding) site.Train(0).ReadyTick = ulong.MaxValue;
+                if (site.Train(0).ReadyTick == ulong.MaxValue && site.Train(1).Agent >= 0 && site.Train(1).At == site.Line.OutsideIndex && site.Sim.Agents[site.Train(1).Agent].Spawned) break;
+            }
+
+            Assert.That((site.Train(0).InSiding, site.Train(1).Agent >= 0, site.Train(1).At), Is.EqualTo((true, true, site.Line.OutsideIndex)), site.Report());
+            site.Closed = site.StopTrack;
+            site.ClosedHasNoRole = true;
+            site.Stands = true;
+            site.SaveAndLoad();
+            Assert.That(site.Train(0).Stand?.Tracks.Single().Track.Id, Is.Not.EqualTo(site.Closed), site.Report());
+            Assert.That((site.Train(1).Agent >= 0, site.Train(1).Stand), Is.EqualTo((true, (BusService.Stand)null)), site.Report());
+            site.StepUntil(() => site.Train(1).At == 0 && site.Train(1).Agent < 0, 60, "it arrives");
+            for (int i = 0; i < 120 * 60 * SimConstants.TicksPerSecond; i++) site.Step();
+            ExpectTurns(site);
         }
 
         [Test]

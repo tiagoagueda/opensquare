@@ -175,7 +175,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            RoadCharges.Pay(RoadCosts.OwnerOf(Ring), -PaidCents);
+            RoadCharges.Pay(RoadCosts.OwnerOf(Ring), -PaidCents, Ring);
         }
     }
 
@@ -231,7 +231,8 @@ namespace OpenSquare.Commands
             Undone = true;
             long paid = RoadCharges.PaidCents(em, segment);
             if (paid >= 0) RoadCharges.RecordPaid(em, segment, math.max(0L, paid - PaidCents));
-            RoadCharges.Pay(RoadCosts.OwnerOf(SegmentCrossSection.Read(em, segment)), -PaidCents);
+            CrossSection section = SegmentCrossSection.Read(em, segment);
+            RoadCharges.Pay(RoadCosts.OwnerOf(section), -PaidCents, section);
         }
     }
 }

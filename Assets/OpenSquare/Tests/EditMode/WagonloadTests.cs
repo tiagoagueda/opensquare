@@ -96,6 +96,7 @@ namespace OpenSquare.Tests
         {
             Assert.That(SortingQueue.RateOf(100, 1f), Is.EqualTo(100));
             Assert.That(SortingQueue.RateOf(100, 0.25f), Is.EqualTo(25));
+            Assert.That(SortingQueue.RateOf(100, 0f), Is.EqualTo(25), "never below a quarter, as at any terminal");
             Assert.That(SortingQueue.RateOf(3, 0.1f), Is.EqualTo(1), "slowly, but it does");
             Assert.That(SortingQueue.RateOf(0, 1f), Is.Zero);
             Assert.That(SortingQueue.TicksOf(1, 7) * 7, Is.GreaterThanOrEqualTo((ulong)(86_400 * SimConstants.TicksPerSecond)), "never faster than its rate");
@@ -117,8 +118,8 @@ namespace OpenSquare.Tests
             new SortingYard { Key = key, Number = (int)key, At = new MapPoint(x, 0), Open = open, WagonsPerDay = 100, TrainsHeld = held, WagonsHeld = 90 };
 
         static List<FreightLinePlan> Lines(FreightPlace[] places, (long, MapPoint)[] ends, SortingYard[] sorting, System.Func<long, long, bool> trips = null, System.Func<TerminalModel, bool> direct = null,
-            System.Func<long, long, bool> reaches = null) =>
-            WagonloadPlan.Lines(places, new[] { new FreightPlace { Key = 90, At = new MapPoint(50, 0) } }, ends, new HashSet<int>(), reaches ?? ((y, e) => true), null, sorting, trips ?? ((t, y) => true), direct);
+            System.Func<long, long, bool> reaches = null, System.Func<long, float, uint> tooLong = null) =>
+            WagonloadPlan.Lines(places, new[] { new FreightPlace { Key = 90, At = new MapPoint(50, 0) } }, ends, new HashSet<int>(), reaches ?? ((y, e) => true), null, sorting, trips ?? ((t, y) => true), direct, tooLong);
 
         // A town with an old yard, terminals of several sizes, a siding, parcels, a rolling road and one that is not open.
         static FreightPlace[] Town()
@@ -179,6 +180,52 @@ namespace OpenSquare.Tests
             siding.Firm = 77;
             FreightLinePlan line = Lines(new[] { At(siding) }, OneEnd, new[] { Sorting(Yard, 3_000) }).Single(l => l.Yard == 3);
             Assert.That((line.Number, line.End, line.Trains, line.HeadwaySeconds, line.Leg), Is.EqualTo((FreightRouting.LineOf(3, TerminalServiceKind.Goods), Yard, 1, 3_600, WagonloadLeg.Trip)));
+        }
+
+        // Trains of 400 m for containers, of 100 m for anything else: the wagons of a made-up country.
+        static uint Needs400(long yard, float metres) => (metres < 400f ? 1u << (int)StockClass.Box : 0) | (metres < 100f ? ~0u : 0);
+
+        [Test]
+        public void ASidingOfShortTracksKeepsItsDirectTrain()
+        {
+            // Two tracks of 300 m: a direct train of 400 m stands divided on both (#1760), a trip only on one.
+            TerminalModel siding = Terminal(3, new MapPoint(6_000, 0), 300f, Place(LoadingPlaceKind.ContainerPad));
+            siding.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Loading, Length = 300f, HasPlace = true });
+            siding.Firm = 77;
+            var yards = new[] { Sorting(Yard, 3_000) };
+            FreightLinePlan Its(System.Func<long, float, uint> tooLong) => Lines(new[] { At(siding) }, OneEnd, yards, tooLong: tooLong).Single(l => l.Yard == 3);
+            FreightLinePlan usual = Lines(new[] { At(siding) }, OneEnd, null).Single(l => l.Yard == 3);
+            Assert.That(Its(null).Leg, Is.EqualTo(WagonloadLeg.Trip));
+            Assert.That(Its(Needs400), Is.EqualTo(usual), "as if there were no yard");
+            siding.Wagons &= ~(1u << (int)StockClass.Box);
+            Assert.That(Its(Needs400).Leg, Is.EqualTo(WagonloadLeg.Trip), "no wagon carries them in any train: nothing is lost");
+            siding.Wagons = uint.MaxValue;
+            siding.Places[0] = Place(LoadingPlaceKind.BulkPit);
+            Assert.That(Its(Needs400).Leg, Is.EqualTo(WagonloadLeg.Trip), "nor is what its places do not work");
+            siding.Places[0] = Place(LoadingPlaceKind.ContainerPad);
+            Assert.That(Its((y, m) => 1u << (int)StockClass.Timber).Leg, Is.EqualTo(WagonloadLeg.Trip));
+
+            // A yard further off whose trains may be longer still serves it.
+            yards = new[] { Sorting(Yard, 3_000), Sorting(Other, 20_000) };
+            Assert.That(Its((y, m) => y == Yard ? Needs400(y, m) : 0).End, Is.EqualTo(Other));
+        }
+
+        [Test]
+        public void ATerminalWithTripsAloneHasFewerWhereMoreWouldBeTooShort()
+        {
+            // Loading tracks of 700 m and three of 390 m, for two divided trains, and no railway end reaches it: two trips
+            // would both be of less than 390 m.
+            TerminalModel t = Pad(1, 100);
+            t.Tracks[0] = new TerminalTrack { Role = FreightTrackRole.Loading, Length = 700f, HasPlace = true };
+            for (int i = 0; i < 3; i++) t.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Loading, Length = 390f, HasPlace = true });
+            FreightLinePlan Its(System.Func<long, float, uint> tooLong) => Lines(new[] { At(t) }, OneEnd, new[] { Sorting(Yard, 3_000) }, reaches: (y, e) => y != 1, tooLong: tooLong).Single(l => l.Yard == 1);
+            FreightLinePlan many = Its(null), one = Its(Needs400);
+            Assert.That(many.Trains, Is.GreaterThan(1));
+            Assert.That(many.TrainMetres, Is.LessThan(400f));
+            Assert.That((one.Leg, one.Trains), Is.EqualTo((WagonloadLeg.Trip, 1)));
+            Assert.That(one.TrainMetres, Is.GreaterThanOrEqualTo(400f));
+            // Where not even one is long enough it still has them, for its other goods.
+            Assert.That(Its((y, m) => 1u << (int)StockClass.Box), Is.EqualTo(many));
         }
 
         [Test]
@@ -258,6 +305,20 @@ namespace OpenSquare.Tests
             Assert.That(WagonloadChoice.ByYard(Case(479_999)), Is.True);
             Assert.That(WagonloadChoice.ByYard(Case(480_000)), Is.False, "half a train");
             Assert.That(WagonloadChoice.ByYard(default), Is.False, "no yard: as ever");
+        }
+
+        [Test]
+        public void OneOrderNeedsOnlyOneRealTrain([Values(0, 1, 24, 168, 720)] int real)
+        {
+            int trains = System.Math.Max(1, real);
+            WagonloadCase many = Case(480_000L * trains - 1), one = Case(480_000);
+            many.RealTrains = one.RealTrains = real;
+            many.OrderKg = 479_999;
+            Assert.That(WagonloadChoice.ByYard(many), Is.True, "just less than half of each");
+            many.WaitingKg++;
+            Assert.That((WagonloadChoice.ByYard(many), WagonloadChoice.WholeTrain(many), WagonloadChoice.WholeOrder(many)), Is.EqualTo((false, true, false)));
+            one.OrderKg = 480_000;
+            Assert.That((WagonloadChoice.ByYard(one), WagonloadChoice.WholeOrder(one)), Is.EqualTo((false, true)), "one order of half a train");
         }
 
         [Test]

@@ -53,6 +53,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnAmountOfAGoodIsNoMoney()
+        {
+            // Issue #1788: 1500 milli-units are 1.5 tonnes, whatever the currency and its scale.
+            Currency.Current = Currency.Create("JPY", "¥", "{symbol}{amount}", 160);
+            Assert.That(DisplayUnits.GoodsAmount(1_500), Is.EqualTo(N(1.5, "#,0.#")));
+            Assert.That(DisplayUnits.GoodsAmount(12_345_000), Is.EqualTo(N(12_345)));
+        }
+
+        [Test]
         public void ThePriceScaleChangesOnlyWhatIsShown()
         {
             Currency.Current = Currency.Create("JPY", "¥", "{symbol}{amount}", 160);

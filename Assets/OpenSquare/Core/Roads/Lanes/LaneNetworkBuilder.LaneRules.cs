@@ -230,6 +230,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     Sides = seg.Sides, // #1729
                     Tunnel = seg.Tunnel,
                     OnSurface = seg.OnSurface, // #1329
+                    ModelDeck = seg.ModelDeck, // #1746
                     Lorries = seg.Lorries, // issue #167
                     DangerousGoods = seg.DangerousGoods, // issue #235
                     Decks = seg.Decks, // #1679

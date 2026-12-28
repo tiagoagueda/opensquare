@@ -271,7 +271,8 @@ namespace OpenSquare.Commands
             }
 
             // What has no stamp is undone only with its sender's proof, once (issue #1070); zoning's cells are checked each besides (#1094).
-            if (UndoLedger.NeedsProof(this) && !UndoLedger.Take(entityManager, Issuer, tick, this))
+            byte[] kept = null;
+            if (UndoLedger.NeedsProof(this) && !UndoLedger.Take(entityManager, Issuer, tick, this, out kept))
             {
                 Reason = UndoLedger.NotYours;
                 return;
@@ -287,10 +288,10 @@ namespace OpenSquare.Commands
                     UndoZoning();
                     break;
                 case UndoKind.Props:
-                    UndoProps(entityManager);
+                    UndoProps(entityManager, tick);
                     break;
                 case UndoKind.ServiceBuilding:
-                    UndoServiceBuilding(entityManager);
+                    UndoServiceBuilding(entityManager, kept);
                     break;
                 default:
                     if (UndoKinds.Of(Kind) is IUndoKind more)
@@ -355,7 +356,7 @@ namespace OpenSquare.Commands
                 if (!ends.Contains(data.End)) ends.Add(data.End);
                 Undone++;
                 RefundCents += paid;
-                RoadCharges.Pay(RoadCosts.OwnerOf(section), -paid);
+                RoadCharges.Pay(RoadCosts.OwnerOf(section), -paid, section);
             }
 
             // The roads it split are whole again, where nothing else needs the junction by now (#1604).
@@ -442,7 +443,7 @@ namespace OpenSquare.Commands
             }
         }
 
-        void UndoProps(EntityManager em)
+        void UndoProps(EntityManager em, ulong tick)
         {
             var ids = new HashSet<int>(Ids ?? System.Array.Empty<int>());
             if (!Editor && Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(em, ids) is string refusal)
@@ -457,10 +458,23 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // What moving the lines out of their way cost comes back (#1688), for those that still stand and to who paid it.
+            var standing = new HashSet<int>();
+            foreach (PlacedAsset a in PlacedAssets.All(em))
+            {
+                if (ids.Contains(a.Id)) standing.Add(a.Id);
+            }
+
             Undone = PlacedAssets.Remove(em, ids);
+            if (Undone == 0 || !UndoLedger.Take(em, Issuer, tick, this, out byte[] kept)) return;
+            long refund = Editor ? 0 : UndoLedger.CentsFor(kept, standing);
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            if (budget == null || refund <= 0) return;
+            budget.Receive("refund:landmarks", refund);
+            RefundCents = refund;
         }
 
-        void UndoServiceBuilding(EntityManager em)
+        void UndoServiceBuilding(EntityManager em, byte[] kept)
         {
             int id = Id;
             if (!ServiceBuildings.TryFind(em, id, out _, out _))
@@ -475,7 +489,8 @@ namespace OpenSquare.Commands
             }
 
             ServiceType type = ServiceCommandTypes.Of(em, id);
-            long refund = Editor || type == null ? 0 : ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents);
+            // With what the lines moved out of its way cost (#1688).
+            long refund = Editor || type == null ? 0 : ServiceOwnership.CityCost(type.CategoryId, type.BuildCostCents) + UndoLedger.CentsFor(kept, new[] { id });
             if (!ServiceBuildings.Remove(em, id))
             {
                 return;
@@ -485,7 +500,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (budget != null && refund > 0)
             {
-                budget.Receive("refund:services", refund);
+                budget.Refund("refund:services", refund, ProjectTags.ForService(type.CategoryId));
                 RefundCents = refund;
             }
         }

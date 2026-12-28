@@ -180,6 +180,40 @@ namespace OpenSquare.Tests
             Assert.That(leave.Single().PersonId, Is.EqualTo(arrive.Single().PersonId));
         }
 
+        /// <summary>Stand-in premises that can all be pulled down.</summary>
+        sealed class Doomed : IFirmSites, IPremisesRegister
+        {
+            readonly IFirmSites m_Of;
+
+            public Doomed(IFirmSites of) => m_Of = of;
+
+            public bool TryFindSite(string landUse, int pollutionClass, int minFloorAreaM2, string resource, MapPoint near, out FirmSite site)
+            {
+                site = default;
+                return false;
+            }
+
+            public bool TryGetSite(int siteId, out FirmSite site) => m_Of.TryGetSite(siteId, out site);
+            public void Occupy(int siteId, int firmId) => m_Of.Occupy(siteId, firmId);
+            public void Vacate(int siteId) => m_Of.Vacate(siteId);
+            public void GetSiteIds(HashSet<int> into) { }
+        }
+
+        [Test]
+        public void AHotelWhoseBuildingHasGoneSendsItsGuestsAway()
+        {
+            EconomyWorld w = World(Catalog());
+            RunDays(w, 20);
+            Firm hotel = Hotel(w);
+            Assert.That(w.HotelStays.Any(s => s.FirmId == hotel.Id && s.DepartureDay > GameCalendar.DayNumber(w.NowMs) + 1), "guests stay on");
+            w.Services.Sites = new Doomed(w.Services.Sites);
+            long earned = hotel.ThisMonth.Exports;
+            RunDays(w, 1);
+            Assert.That(hotel.HasPremises, Is.False);
+            Assert.That(w.HotelStays.Any(s => s.FirmId == hotel.Id), Is.False);
+            Assert.That(hotel.ThisMonth.Exports, Is.EqualTo(earned), "nobody pays for a room that is gone");
+        }
+
         [Test]
         public void NoWayInNoGuests()
         {

@@ -152,9 +152,10 @@ return {
     { id = "cfe_business", name = "Cotisation foncière des entreprises", base = "assessed_value",
       default_rate = 0.003, min_rate = 0, max_rate = 0.0075 },
     -- TEOM: the waste collection tax, on the taxe foncière base. It may
-    -- only pay for the service (CGI 1520), so it stays small.
+    -- only pay for the service (CGI 1520), so it stays small. The landlord
+    -- recovers it from the tenant with the charges (décret 87-713).
     { id = "teom", name = "Taxe d'enlèvement des ordures ménagères", base = "assessed_value",
-      default_rate = 0.001, min_rate = 0, max_rate = 0.002 },
+      default_rate = 0.001, min_rate = 0, max_rate = 0.002, rented_home_payer = "resident" },
     -- The commune's share of the transfer taxes: the taxe additionnelle of
     -- 1.2 % (CGI 1584); the département takes its own 4.5 to 5 % besides.
     { id = "dmto_transfer", name = "Droits de mutation", base = "sale_price", period = "transaction",

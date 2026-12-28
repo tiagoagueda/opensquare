@@ -591,6 +591,12 @@ namespace OpenSquare.Scripting
                     throw t.Error("'period' must be \"year\", \"month\" or \"transaction\"");
                 }
 
+                tax.RentedHomePayer = t.Enum("rented_home_payer", Core.Economy.HomeTaxPayer.Owner);
+                if (t.Has("rented_home_payer") && tax.Base != "assessed_value")
+                {
+                    throw t.Error("'rented_home_payer' belongs to a tax on \"assessed_value\"");
+                }
+
                 taxes.Add(tax);
             }
 

@@ -130,6 +130,8 @@ namespace OpenSquare.Tests
             Assert.That(TreasuryCategories.OfSpending("upkeep:water"), Is.EqualTo(SpendingCategory.Upkeep));
             Assert.That(TreasuryCategories.OfSpending("construction:roads"), Is.EqualTo(SpendingCategory.Construction));
             Assert.That(TreasuryCategories.OfSpending("interest:3"), Is.EqualTo(SpendingCategory.Loans));
+            Assert.That(TreasuryCategories.OfSpending("overdraft"), Is.EqualTo(SpendingCategory.Loans), "interest on the overdraft (#1788)");
+            Assert.That(TreasuryCategories.OfSpending("transit:operations"), Is.EqualTo(SpendingCategory.Upkeep), "running the lines (#1788)");
             Assert.That(TreasuryCategories.OfSpending("disposal:export"), Is.EqualTo(SpendingCategory.Programmes));
             Assert.That(TreasuryCategories.OfSpending(null), Is.EqualTo(SpendingCategory.Other));
             long[] sums = TreasuryCategories.SumIncome(new System.Collections.Generic.Dictionary<string, long> { ["tax:a"] = 5, ["tax:b"] = 7, ["fee:c"] = 1 });

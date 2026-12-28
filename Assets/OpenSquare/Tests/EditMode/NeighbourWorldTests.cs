@@ -286,5 +286,26 @@ namespace OpenSquare.Tests
             north.GetVoters(mine);
             Assert.That(mine, Is.Empty, "with no map, nobody lives on a neighbour's land");
         }
+
+        /// <summary>Issue #1786: a game loaded in the middle of a month, or joined then, bills a neighbour's residents as the host does.</summary>
+        [Test]
+        public void ANeighboursMonthsRatesSurviveASave()
+        {
+            GovernanceState home = StartWithNorth();
+            MunicipalBudget north = GovernanceSession.BudgetOf(North);
+            GovernanceSession.CloseNeighbourMonths(GameCalendar.ToMilliseconds(2026, 2, 1));
+            Assert.That(north.SetFee("waste", 25_00), Is.Null);
+            Assert.That(north.SetTaxRate("income", 700), Is.Null);
+            byte[] saved = SaveSection(home);
+
+            GovernanceSession.EndGame();
+            GovernanceSession.PendingLoad = saved;
+            GovernanceSession.Start(Town(), VacancyPolicy.AppointerActs);
+            GovernanceSession.EnsureNeighbourWorlds(GameCalendar.ToMilliseconds(2026, 2, 10));
+            MunicipalBudget loaded = GovernanceSession.BudgetOf(North);
+            Assert.That(loaded.FeeCents("waste"), Is.EqualTo(25_00), "set for the next month");
+            Assert.That(new LocalTaxBill(loaded).FeesCents, Is.EqualTo(8_00), "charged this month");
+            Assert.That(loaded.ChargedTaxRateBp("income"), Is.EqualTo(300));
+        }
     }
 }

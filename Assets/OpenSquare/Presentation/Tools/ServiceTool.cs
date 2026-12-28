@@ -90,6 +90,27 @@ namespace OpenSquare.Presentation.Tools
         ISimCommand m_Pending;
         Vector2 m_RightPress;
 
+        // What is below ground in the way of the building in hand, or of a row's (#1688), and what of the price is for moving lines.
+        readonly System.Collections.Generic.List<Core.Underground.InTheWay> m_InTheWay = new System.Collections.Generic.List<Core.Underground.InTheWay>();
+        readonly Underground.InTheWayMarks m_InTheWayMarks = new Underground.InTheWayMarks();
+        long m_LineCents;
+        Simulation.Underground.PlacingUnderground m_Underground;
+        World m_UndergroundWorld;
+        float m_UndergroundAt;
+
+        /// <summary>The underground as the tool reads it: afresh twice a second, not every frame.</summary>
+        Simulation.Underground.PlacingUnderground UndergroundOf(EntityManager em)
+        {
+            if (m_Underground == null || m_UndergroundWorld != em.World || Time.unscaledTime - m_UndergroundAt > 0.5f)
+            {
+                m_Underground = new Simulation.Underground.PlacingUnderground(em);
+                m_UndergroundWorld = em.World;
+                m_UndergroundAt = Time.unscaledTime;
+            }
+
+            return m_Underground;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Refusal = null;
 
@@ -107,7 +128,12 @@ namespace OpenSquare.Presentation.Tools
             };
         }
 
-        void OnDestroy() => Destroy(m_Mesh);
+        void OnDestroy()
+        {
+            Destroy(m_Mesh);
+            m_InTheWayMarks.Destroy();
+        }
+
         void OnEnable()
         {
             ToolCoordinator.Activated += OnToolActivated;
@@ -133,6 +159,9 @@ namespace OpenSquare.Presentation.Tools
             HasHover = false;
             Reason = null;
             ClearRow();
+            m_InTheWay.Clear();
+            m_LineCents = 0;
+            m_Underground = null;
             if (mode != Mode.None) ToolCoordinator.Activate(this);
         }
 
@@ -280,12 +309,17 @@ namespace OpenSquare.Presentation.Tools
         /// owner, then <see cref="Refusal"/>), the calendar, the map edge,
         /// protected areas, water, slope, what already stands there (roads,
         /// buildings, utilities, stops, depots, landmarks, other services),
-        /// an entrance on a road and the money. The scenario editor skips who
+        /// what is below ground where its basements would be (#1688), an
+        /// entrance on a road and the money. The scenario editor skips who
         /// runs it, the calendar, protected areas, the road and the money.
+        /// <paramref name="costCents"/> holds <paramref name="lineCents"/>, for
+        /// the pipes and cables it moves; what is in the way is added to
+        /// <paramref name="inTheWay"/> when one is given.
         /// </summary>
-        public static string Check(EntityManager em, ServiceType type, CatalogAsset asset, float2 position, float yawDegrees, bool editor, out long costCents)
+        public static string Check(EntityManager em, ServiceType type, CatalogAsset asset, float2 position, float yawDegrees, bool editor, out long costCents, out long lineCents,
+            Simulation.Underground.PlacingUnderground underground = null, System.Collections.Generic.List<Core.Underground.InTheWay> inTheWay = null)
         {
-            costCents = 0;
+            costCents = lineCents = 0;
             if (type == null) return Translations.Mark("There is no such public service.");
             if (!editor && OwnerRefusal(type) is string state) return state;
             if (!editor && Refusal?.Invoke(type) is string refused) return refused;
@@ -330,6 +364,14 @@ namespace OpenSquare.Presentation.Tools
                 return Translations.Mark("Something else stands here.");
             }
 
+            // Below ground as the command asks it (#1688): refused for everybody, the scenario editor too.
+            Core.Underground.SitingVerdict below = PlaceServiceBuildingCommand.Below(em, asset, position, yawDegrees, underground);
+            if (Simulation.Underground.PlacingUnderground.Reason(em, below) is string blocked)
+            {
+                inTheWay?.AddRange(below.Blocking);
+                return blocked;
+            }
+
             if (!editor)
             {
                 (float ex, float ez) = ServicePlacement.Entrance(position.x, position.y, yawDegrees, size.z);
@@ -339,7 +381,8 @@ namespace OpenSquare.Presentation.Tools
                     return Translations.Mark("The entrance must face a road.");
                 }
 
-                costCents = type.BuildCostCents;
+                lineCents = PlaceServiceBuildingCommand.LineCost(type, below);
+                costCents = type.BuildCostCents + lineCents;
                 MunicipalBudget budget = EconomySession.Current?.Budget;
                 if (budget != null && costCents > 0 && !budget.CanAfford(costCents)) return Translations.Mark("The city cannot afford it.");
             }
@@ -464,7 +507,8 @@ namespace OpenSquare.Presentation.Tools
             bool asks = Asks(type, asset);
             // Shift and drag: a row of them at regular spacing, along a road's kerb when started beside one (#704).
             if (UpdateRow(em, type, asset, keyboard, mouse, editor, asks)) return;
-            Reason = Check(em, type, asset, Hover, Yaw, editor || asks, out _);
+            m_InTheWay.Clear();
+            Reason = Check(em, type, asset, Hover, Yaw, editor || asks, out _, out m_LineCents, UndergroundOf(em), m_InTheWay);
             ShowPrice(type, editor, asks);
             if (type != null) UpdatePreview(em, type);
             if (mouse.leftButton.wasPressedThisFrame && Reason == null)
@@ -493,7 +537,12 @@ namespace OpenSquare.Presentation.Tools
             var quote = new CostQuote();
             if (Reason != null) quote.Refusal = Translations.T(Reason);
             else if (type != null && editor) quote.Note = Translations.T("Free in the scenario editor");
-            else if (type != null && !asks) quote.CostCents = type.BuildCostCents;
+            else if (type != null && !asks)
+            {
+                quote.CostCents = type.BuildCostCents + m_LineCents;
+                quote.Note = PropTool.LineNote(m_LineCents); // what of it is for the pipes and cables (#1688)
+            }
+
             if (type != null && !asks) quote.UpkeepPerYearCents = Difficulty.Upkeep(type.UpkeepCentsPerMonth) * 12;
             if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
         }
@@ -732,6 +781,7 @@ namespace OpenSquare.Presentation.Tools
                 }
             }
 
+            if (CurrentMode == Mode.Place) m_InTheWayMarks.Draw(m_InTheWay); // where something below ground is in its way (#1688)
             m_Builder.ToMesh(m_Mesh);
             for (int i = 0; i < m_Materials.Length; i++)
             {

@@ -345,10 +345,14 @@ the ruleset (`ev_share`, `home_charger_share`, `work_charger_share`).
   (`ChargingGrid`), which the next power solve puts on the road's cable. A
   charger that loses power gives nothing to the cars plugged in.
 
-Households do not drive in traffic yet: the car trips are the stand-in random
-trips (`traffic trips`), a share of them electric, and the fleet is as large
-as the most electric cars out at once. When households drive, each one's car
-becomes an `EvCar` and the same rules apply. `parking ev` shows the figures.
+Only the stand-in random trips of the console (`traffic trips`) use the chargers
+so far, a share of them electric, and the fleet is as large as the most electric
+cars out at once. Households drive their own cars, but those have no battery of
+their own to follow: a household only knows how many of its cars are electric
+(`Household.ElectricCars`, for its bills and its choice of travel), they park in
+general bays only (`ParkingPlace.Takes`), and they never take a charging bay. So no
+energy is sold to residents at a kerb charger and `fee:charging` is owed nothing
+(checked for #1785). For that, each electric car has to become an `EvCar`. `parking ev` shows the figures.
 Electric cars are drawn as battery-car models. The fleet, every battery's
 charge and the cars on charge are saved with the traffic (`traffic.agents`).
 
@@ -1674,7 +1678,8 @@ neighbours mind it all the same.
 
 **Undo.** What an area bulldoze takes can be put back with Ctrl+Z for a
 minute (`AreaClearUndo`): the props and trees (undo kind 13; #828) stand again
-where they did, for nothing, unless one of the same kind is there already. The
+where they did, for nothing, unless one of the same kind is there already (a
+building whose basements a tunnel now crosses is refused, #1688). The
 stops, stations, depots and car parks (kind 14), the walls (15) and the canals
 (16) are built again as by hand, where they stood and as they were drawn, for
 nothing: undo is free within the minute, like every undo. Taking them down gave
@@ -2019,7 +2024,9 @@ junctions between the pieces, where the tracks part for the island, goes with th
   waves.
 - **Crossings** per road: automatic, zebra (drivers give way, on a priority
   road too), unmarked (no priority: people wait for a gap) or none. A zebra on a straight road makes a node there.
-- **Tolls**: a price per vehicle, paid to the municipal budget (`fee:tolls`).
+- **Tolls**: a price per vehicle, paid to the road's owner (issue #1788): the
+  municipal budget (`fee:tolls`) where every road at the toll is the city's;
+  on the state's roads the state keeps it.
   A barrier stops every vehicle (12 s by default); a gantry charges at full
   speed. Route choice weighs each cent as 3 s.
 - **Roundabout**: the page's row under the controls rebuilds the junction as a compact,
@@ -2393,6 +2400,34 @@ waits there without giving up. Trips never start or end on a pocket
 the road version changes, match vehicles to their lanes again by `NetLane.Key`.
 Movement code owns how vehicles move, queue, yield and follow signals; this
 code owns what the lanes, turns and rules are.
+
+**How high traffic is drawn** (#1746). A road's mesh lies above the road's
+line: the carriageway and every other low strip (cycle tracks, parking,
+shoulders) 0.25 m over it, pavements, verges, medians and buffers a kerb of
+0.15 m higher, at 0.40 m. The line is the ground under a road that lies on
+it, and the road's own height on a deck or in a tunnel. The heights are one
+rule, `RoadSurfaceLevels` (Core/Roads, Unity-free, tested by
+`RoadSurfaceLevelsTests` in .NET): the road mesh lays its strips by it
+(`RoadMeshBuilder.AsphaltY`, `PavementY`, `IsRaisedStrip`), and each traffic
+lane carries the level of the strip it runs on (`Lane.SurfaceOverLine`, set
+by `TrafficNetworkAdapter`). The traffic presenter draws everything that
+moves on a lane at that level over the ground or the lane's own height
+(`TrafficPresenter.OnLane`), so wheels stand on the asphalt and feet on the
+pavement, on streets, decks and in tunnels alike. Through a turn the level
+goes from the first lane's to the second's (`TrafficNetwork.SurfaceOverLine`):
+a corner between two pavements is walked at the pavement's height, and on a
+crossing people keep the pavement as far as the kerb, come down the dropped
+kerb's 0.7 m ramp, cross on the carriageway and go up the other ramp
+(`RoadSurfaceLevels.OnCrossing`, with the same kerb and ramp the mesh draws).
+Trams and trains alone are drawn at the line whatever lane they are on
+(`RoadSurfaceLevels.RunsAtTheLine`), because their wires, platforms and
+conductor rails are all measured from the track's line; a bus on a street's
+tram track stands on its paving like the cars beside it. Two kinds of lane
+have level 0 for everyone: a landmark's deck, whose line is the model's own
+running surface (`NetworkInput.Segment.ModelDeck`), and walkways that are no
+road's (a plaza's, a lift's), drawn on the ground. Parked cars and
+motorcycles, the inspector and the cameras that follow a vehicle or a person
+use the same place.
 
 ## Costs and ownership
 
@@ -3859,7 +3894,8 @@ them on the road.
   kerbs. People walking keep the crossing's own gently bowed path; only the
   paint is straight. An unmarked one has no paint, or two dashed lines where
   the style says. A kerb ramp drops the pavement to the road at each end of
-  the line.
+  the line, and people on the crossing are drawn down and up it
+  (`RoadSurfaceLevels.OnCrossing`, see "For traffic code").
 - **Where there are none** (#1199, `CrossingRules`): no zebra and no stop or
   give-way bar across a motorway or a trunk road, links included (by road class, in
   every region), and none at a node where two pieces of one road meet in line

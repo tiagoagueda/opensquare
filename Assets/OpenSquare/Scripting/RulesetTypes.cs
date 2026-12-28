@@ -76,6 +76,8 @@ namespace OpenSquare.Scripting
         public string Base { get; internal set; }
         /// <summary>How often it is charged: "year", "month" or "transaction". Recorded only: the base decides when it is collected (issue #1796).</summary>
         public string Period { get; internal set; }
+        /// <summary>Who bears a property tax on a rented home ("rented_home_payer", issue #1781).</summary>
+        public Core.Economy.HomeTaxPayer RentedHomePayer { get; internal set; }
 
         public bool MunicipalitySetsRate => SetBy == GovernmentLevel.Municipality;
     }

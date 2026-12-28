@@ -70,7 +70,7 @@ namespace OpenSquare.Simulation.Freight
             }
             else
             {
-                terminal = Joins(em, ground, FreightPartChecks.JoinReach, parcelsToo: false);
+                terminal = JoinsBeside(em, ground, segment);
             }
 
             string offLot = OnFirmLot(em, ground, ref r, ref terminal, out Entity lot);

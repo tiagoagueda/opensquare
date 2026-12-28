@@ -99,7 +99,6 @@ namespace OpenSquare.Simulation.Traffic
             DemoGrid = null;
             DemoActive = false;
             Sim = null;
-            m_TollCentsBooked = 0;
             m_Lanes = null;
         }
 
@@ -304,9 +303,7 @@ namespace OpenSquare.Simulation.Traffic
                 new Unity.Mathematics.float3(report.Worst.X, report.Worst.Y, report.Worst.Z), "transport");
         }
 
-        long m_TollCentsBooked;
-
-        // Tolls collected at the city's barriers and gantries go to the municipal budget as a fee.
+        // Tolls collected at barriers and gantries on the city's own roads go to the municipal budget as a fee.
         void BookTolls()
         {
             if (Sim == null || DemoActive)
@@ -314,17 +311,10 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
-            long collected = Sim.Stats.TollCents;
-            if (collected < m_TollCentsBooked)
-            {
-                m_TollCentsBooked = 0; // a new simulation
-            }
-
-            long due = collected - m_TollCentsBooked;
+            long due = Sim.TakeCityTolls();
             if (due > 0)
             {
                 EconomySession.Current?.Budget?.Receive("fee:tolls", due);
-                m_TollCentsBooked = collected;
             }
         }
 
@@ -550,7 +540,6 @@ namespace OpenSquare.Simulation.Traffic
             if (lanes == null)
             {
                 Sim = null;
-                m_TollCentsBooked = 0;
                 return;
             }
 
@@ -707,7 +696,6 @@ namespace OpenSquare.Simulation.Traffic
                     Sim = TrafficSim.ReadState(br, network, version);
                     m_Lanes = singleton.Network;
                     m_Rules = rules;
-                    m_TollCentsBooked = Sim.Stats.TollCents;
                     ApplyStreetWater();
                     ApplyRoadSnow();
                     ApplyRoadWear();

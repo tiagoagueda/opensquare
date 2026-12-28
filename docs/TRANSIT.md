@@ -2131,8 +2131,10 @@ like everyone else (capacity, dwell, crowding, the line's statistics); those
 who do not fit are not carried and do not wait for the next one. Each pays
 a ticket by distance (`OutsideLinks.FareCents`: coaches €2 + 6 c/km,
 commuter €1.50 + 8 c/km, intercity €3 + 9 c/km, high-speed €5 + 13 c/km),
-booked like other fares under the line's operator terms. Totals in
-`BusStats.OutsideIn`, `OutsideOut`, `OutsideTurnedAway` (`bus stats` in the
+booked like other fares under the line's operator terms. They come with the
+vehicle, so they are on its clock: each pays for as many people as the vehicle
+stands for, as its kilometres and hours do (#1782, "Two clocks" below). Totals,
+in real people, in `BusStats.OutsideIn`, `OutsideOut`, `OutsideTurnedAway` (`bus stats` in the
 console); saved in `transport.runs` version 3, and the groups on board are
 saved as riders. All in whole numbers from the vehicle, the hour and the
 place in the round, so runs replay the same.
@@ -2154,6 +2156,28 @@ the trains; a line passing through the map (in by one edge, out by
 another); freight trains that run to the economy's summed capacity (they run on
 the track since #207, see "Freight trains", but to a fixed headway); outside demand scaled by the size of the city and the far
 town.
+
+### Two clocks (issue #1782)
+
+Vehicles, planes and ships move on the movement clock, in real seconds; wages,
+upkeep and people's trips follow the calendar, which runs 24 times faster at a day
+an hour and 720 times at the default month an hour (`TransitSampling.Factor`). Money
+comes out right only when both sides are on one clock. One rule does it
+(`TransitSampling.Real`, `CarriedVehicles` for places and fares aboard):
+
+- **What moves on the movement clock** stands for that many real ones, so what it
+  earns and what it costs are booked that many times: a line's kilometres, hours and
+  passengers to and from beyond the map, a plane's landing, a ship's call, a shared
+  bike's day.
+- **What is already counted on the calendar** pays once: a trip with its weight (a
+  car on a shuttle, a shared bike's rider, a car parked), a shipment's tonnes.
+
+Never both for the same thing. `ServiceClocksTests` holds the rules in `Core` to it: a
+calendar month earns and costs the same at every pace they are given. That the
+systems of `Simulation` give them the game's pace has no test: a landing, a light
+aircraft or a ship's call booked without one does not compile, but
+`BikeShareFleet.TimeScale`, `AirTraffic.StandsFor` and `SeaFreightFleet.StandsFor` are
+1 until their system sets them each tick.
 
 ## High-speed lines and stations (issue #209)
 
@@ -3385,7 +3409,8 @@ tested by `StreetStopDrawingTests` in .NET; laid along the street by `RoadMeshBu
 `StreetStopMeshTests`). At the kerb: the pavement brought out over the parking lane taken; the strip along the kerb, as
 wide as the region's ramp (`ramp_width`), raised to the stop's height behind light kerbstones and a tactile strip, with a
 ramp down to the pavement beyond each end; the road raised from the kerb to the track in paving with a ramp for the
-traffic at each end (what drives over it is drawn on top of it: `RaisedRoads`); and the tram stop signal, a mast on the
+traffic at each end (what drives over it is drawn on top of it, and who walks over a raised kerb, platform or ramp
+stands on it: `RaisedRoads.RiseAt` and `PavingAt`, #1746); and the tram stop signal, a mast on the
 pavement before the raised stretch with a head over each held lane, red while the lanes are held and green otherwise.
 A cape, island or median with a height of its own is drawn at that height with its ramps, and its model's shelter stands
 on it; a cape's ramps end at the pavement, an island's at the road. A new crossing drops its kerbs as every crossing
@@ -4036,11 +4061,14 @@ nothing places yet.
   each started minute), and the better of bike and scooter. It weighs the walk
   double, the ride as cycling (in the weather) and the fare at the value of
   time, with `shared_bias`.
-- A trip that chooses one **takes** as many vehicles as it stands for
-  (sampled trips), keeps a dock at the far end for each bike, and the vehicles
-  arrive there when the ride ends, so stations empty and fill with use.
-  When fewer vehicles or docks are left than the trip stands for (those
-  before took them), as many ride as there are, paying a fare each, and the
+- A trip that chooses one **takes** vehicles for the riders it stands for. Trips
+  are the calendar's and bikes ride on the movement clock, so a bike serves
+  as many riders as the calendar runs faster (24 at a day an hour, 720 at a month
+  an hour; `CarriedVehicles.Places`, those who make up no bike yet counted for
+  the next, #1782), each paying a fare. A dock at the far end is kept for each
+  bike, and it arrives there when the ride ends, so stations empty and fill with use.
+  When fewer vehicles or docks are left than the riders need (those
+  before took them), as many ride as they carry, and the
   rest choose again as a trip of their own with the stations as they are
   now (its trip id tagged `TripSampling.SplitBit`, so it counts in the
   statistics by its weight but the household's commute only once); with none left, the whole trip chooses again without a shared one
@@ -4052,7 +4080,11 @@ nothing places yet.
 - **Money**: a `municipal` operator (Lisbon's GIRA) puts the fares under
   transit fares and pays `vehicle_per_day` a vehicle and
   `rebalance_per_vehicle` a move under transit operations; any other operator
-  is private and keeps both (`BikeShareStats` still counts them).
+  is private and keeps both (`BikeShareStats` still counts them). Both costs are
+  in calendar time: €1.50 a vehicle a calendar day, and a vans' round of the movement
+  clock for as many of the calendar's (#1782). When the pace changes, and once for a
+  save from before #1782, rides under way end and every station goes back to its target
+  free, so no vehicle moved at one pace is charged at another's.
 - A dock removed hands its bikes to the nearest station with room; rides
   heading to it end at the nearest with room.
 - **Routing hook** (issue #181): `BikeShareFleet.TryPickUp` and `TryDropOff`
@@ -4351,9 +4383,9 @@ On a line that leaves the map, riders to and from beyond it count first, as many
 as its vehicles carry over the timetable, each at the ticket beyond the map
 ("Lines beyond the map" above); riders in town pay what is left of the costs
 (#1650). They pay with free travel in town too, so there the figure shows only
-when they cover the costs alone. The accounts still book one fare for
-each simulated rider from beyond the map, whatever the pace (#1581), so such a
-line earns less than the figure takes it to.
+when they cover the costs alone. The accounts book their fares for as many
+people as each vehicle stands for (#1782), so such a line earns what the figure
+takes it to at every pace.
 
 All these figures are in real riders at every pace (#1627). Every real trip
 pays its fare and the costs are those of the calendar, so costs over a fare
@@ -4503,7 +4535,8 @@ headway give its punctuality, its riders against the town's its share. A
 private company, played or not, buys vehicles only out of its cash ("The
 company cannot afford it."), and one insolvent (four months overdrawn, or
 past its debt limit) hands its lines and vehicles to the town's own
-company. The town's own company's books mirror the town's budget.
+company and takes no line for three years (issue #1786); after that it asks
+10 % more per kilometre for each time it failed. The town's own company's books mirror the town's budget.
 
 **A concession's contract** (issue #1412, `Commands/LineContracts.cs`).
 While a player runs a private company, each line it operates under a
@@ -4861,6 +4894,11 @@ Where railway track meets at a node, the lane network
   straight from its switch up to 30° (with half a degree of slack, so a
   branch at exactly 30° joins everywhere), and sharper where the junction has
   room for its curve; a sharper branch with no room is left out.
+  The track tool refuses a track with no room for its curves before the
+  click. The arm a branch leaves alongside does not count
+  (`TrackJunctionRoom.IsBesideItsSwitch`): a branch at 9° makes a hairpin of
+  171° with it, which no train takes. Where only two tracks meet, a hairpin
+  is the only way through, and is refused without its room.
 - **Trams** turn street corners, up to 120°, never round a hairpin between
   nearly parallel arms, and never U-turn at a junction: they come round on the
   turning loop where their track ends (#193), or at a dead end. A tram's
@@ -5197,7 +5235,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   class with the most goods, as full as each of those is (`TerminalVisits.DrawnKg`).
   Its card has all the goods and how many trains it is drawn for. How many is set
   when it is loaded empty and is saved with the train, so a change of pace leaves a loaded
-  one as it is. Trains of old yards do the same. Rolling roads and ships do not.
+  one as it is. Trains of old yards do the same, and one given another locomotive or
+  wagon still stands for as many while it has their goods. Rolling roads and ships do not.
 - **Lorries that stand for several** (issue #1694): where the calendar runs faster
   than the traffic, a lorry between a yard and a firm is drawn for up to as many
   real ones (`TrafficFreightCarrier.Pace`; 720 at a month an hour) and carries what
@@ -5434,7 +5473,8 @@ goods change between train and road, stores and a lorry gate
 figures are the ruleset's, see [MODDING.md](MODDING.md)). Nothing marks its
 edge: a part joins the terminal within 40 m of it
 (`FreightPartChecks.JoinReach`), else it starts one, and a terminal goes with
-its last part.
+its last part. A sorting yard is a terminal of track alone ("Single wagons and
+sorting yards" below).
 
 - **Tracks** (`LayYardCommand`): several parallel tracks in one drag, main-line
   or commuter, each with a role (`FreightTrackRole`: loading, arrivals,
@@ -5479,10 +5519,23 @@ it is: a terminal holds as many trains as it has loading tracks that take one.
   of the others (`BusService.WayOutPast`). With nowhere to wait it stays beyond the
   map, where it holds no track, and never stops on the running line to wait. Trains
   are served in the order they asked, those already at the terminal first.
+- **What the player is told** (`WaitBar`, `BusService.WaitBars`). Before the lines
+  are made, the way of a train is tried on the terminal's tracks by the same code
+  the trains find their tracks with, and each track nobody would wait on is
+  marked: it leads on to no loading track, or a train there would block the way
+  out. Such a track is no room for a train on the terminal's card and in the
+  number of trains it is given (`TerminalStands.Count`). Of arrival and holding
+  tracks the player is told so: the card shows the track's sign in amber with the
+  reason on mouse-over; with a freight tool in hand the track has an amber edge,
+  and the role tool says it while a track is painted or pointed at. New tracks of
+  the yard tool are judged once they lie there, for they are joined to the line
+  only afterwards.
 - **Its track is held** (`BusService.KeepStand`) from when the train sets out for it
   until it has left, by the blocks saved in `transport.runs`. After an edit of the
   tracks each train keeps the track it is on where that still exists, else takes a
-  free one, else goes beyond the map with its goods. A train that leaves the map
+  free one, else goes beyond the map with its goods. One on its way to a track that is
+  gone ends its trip and lets go of the way it came by, at a ground frame too, so the
+  others get out past it (`BusService.Settle`). A train that leaves the map
   claims nothing for its way back until it has a track to come to.
 - **A loading place beside a through track** (`FreightQueries.KeepsLineWaiting`):
   where both ends of the track lead on and no other way joins them, the other trains
@@ -5752,7 +5805,9 @@ staff's wages as the recurring cost `transport.ports`, paid from the
 transport budget (`PortBudget.MonthlyCents`). Each cargo ship's call
 pays harbour dues (`SeaFreightFleet.Called`, `PortBudget.CargoCallDues`:
 1 000 € a call and 0.80 € a tonne lifted off or on), the budget line
-`tariff:harbour_dues`. Ferry fares already go through the transit fares
+`tariff:harbour_dues`. The dues for the call are for the real ships the drawn one
+stands for (`SeaFreightFleet.StandsFor`, #1782); the tonnes are real
+shipments and pay once. Ferry fares already go through the transit fares
 (`FerrySystem.ChargeFare`, `fee:transit_fares`, "Ferries" below), and
 cruise passengers pay their fee per head (`fee:cruise-passengers`).
 
@@ -6084,12 +6139,31 @@ with these differences. Old yards keep everything above.
     none there, an estimate brings them. Goods for a firm that has moved go on
     from the siding by lorry.
 
-### Single wagons and sorting yards (in the making)
+### Single wagons and sorting yards
 
 Wagonload freight (#1364): a sorting yard takes trains with wagons for many
-places apart and makes up new ones. The rules below are written and tested,
-but nothing in the game uses them yet: no yard can be switched on, so every
-city has the lines and trains described above.
+places apart and makes up new ones. Goods too few for a train of their own go
+from the terminal to the yard on one train and from there to the railway's end
+on another, or the other way round. A city without a yard switched on has the
+lines, trains and times described above and nothing else (tested).
+
+- **A yard is a terminal without loading places** (`YardTracks.NewYards`,
+  `FreightEditor.FollowYards`, `TerminalModel.IsYard`): tracks with roles that
+  are joined, over at most 300 m of ordinary track (`YardTracks.LadderReach`,
+  the points at a yard's ends, an estimate), with an arrival track and a sorting or
+  departure track among them, no loading track or siding, and none that a terminal
+  has. They get a terminal as soon as they are joined, whether the yard brush, a role
+  or a new piece of track did it. It has a number, a name, hours and points to the
+  line like any other, bought on its card. It is found by one of its arrival tracks; when that
+  is cut or taken up, by the nearest of its other tracks, and it goes when there
+  is none within 100 m. A loading place beside a track of the yard joins it.
+- **The switch** (`TerminalModel.Sorts`, `SetWagonSortingCommand`,
+  `UndoKind.WagonSorting`): on for a new yard, off for a goods terminal and
+  for everything in a save from before. It is never read off the tracks: a goods
+  terminal of four tracks or more has arrival and departure tracks for its trains
+  to wait on, and sorts nothing. It can be on only where the tracks can sort
+  (`CanSort`). A yard switched off has no staff, no noise and no upkeep for its
+  hump and brakes; a goods terminal pays for its sorting tracks either way, as before.
 
 - **Wagons are counted, not kept** (`WagonBlocks`): a sender's goods fill
   whole wagons of their class, the last maybe part filled, and no two senders
@@ -6098,22 +6172,80 @@ city has the lines and trains described above.
   and metres; what does not fit is parted between two wagons and waits. Its
   wagons stand by class.
 - **The yard's queue** (`SortingQueue`): one wagon after another at the yard's
-  rate (`FreightTrackRules.WagonsSorted`, less when it is short of staff), by
-  the trains' clock. Two flat tracks sort 100 wagons a day, so 30 wagons take
-  7.2 hours.
+  rate (`FreightTrackRules.WagonsSorted`, less when it is short of staff but
+  never below a quarter, as at any terminal), by the trains' clock. Two flat
+  tracks sort 100 wagons a day, so 30 wagons take 7.2 hours. Every minute it is
+  looked whether the rate has changed (staff, the calendar's pace); then what is
+  left to sort is timed again (`SortingQueue.Retime`), so people hired the next
+  morning shorten the queue of a new yard.
 - **The lines** (`WagonloadPlan`): a yard switched on has a line to every
   railway end it reaches, of the nearest six, with two to six trains by what
   it holds. A terminal keeps one direct train; its others run to the nearest
   yard its trains reach, one at least. A firm's siding sends its one train
   there under the same line number. Parcels, rolling roads, old yards,
   stations that stand in and terminals whose train the player chose keep
-  their lines. Without a yard switched on the lines are those of
-  `FreightServicePlan`, and nothing more is looked for.
+  their lines. So does a siding on several short tracks: its direct train
+  stands divided over all of them (#1760), a trip only on the longest, and where
+  that is too short for a wagon of a class its places work it would lose those
+  goods. A terminal no railway end reaches has only trips, and as few of them as
+  leave each long enough for all it works. Without a yard switched on the lines
+  are those of `FreightServicePlan`, and nothing more is looked for.
 - **Direct or by the yard** (`WagonloadChoice`): goods go direct when half a
-  train of their class waits (`wagonload_direct_share`), or when the yard is
-  full or more than a day behind (`sorting_wait_hours`). Explosives (all of
-  class 1) never go by a yard. Where the line to the yard is the only one, as
-  at a siding, everything else waits for the yard.
+  train of their class waits (`wagonload_direct_share`; half of every real train
+  the drawn one stands for, #1694), when one order alone fills half of one real
+  train (`WholeOrder`: an order is of so many calendar days and does not grow with
+  the pace; all its lorry loads count as one, those on the road too), or when the
+  yard is full or more than a day behind (`sorting_wait_hours`). Explosives (all
+  of class 1) never go by a yard. Where the line to the yard is the only one, as
+  at a siding, everything else waits for the yard. A siding with a place for
+  dangerous goods keeps its direct train while the game has explosives, and so
+  does a terminal whose train the player chose (`SortingWork.StaysDirect`).
+- **One entry all the way** (`RailFreight.Sorting.cs`): goods in the freight
+  book say the terminal, the railway's end and the train they take next
+  (`Consignment.TerminalKey`, `EndKey`). Off the first train they are sorted,
+  then wait for the second. A cut of wagons for one place that fills half a
+  train is not sorted: it goes on behind the next locomotive as it came, so a
+  power station whose siding has only trains to the yard does not wait for the
+  single wagons. Where the drawn train stands for several real ones (#1694) the
+  cut must fill half of each of them, so the same traffic is sorted alike at
+  every pace of the calendar; one order that fills half of a single real train is
+  a cut of its own. Goods booked by a yard keep to the railway end they
+  were booked for, on their lorry too, though a direct line goes to another. When a yard goes or is switched off, its goods take the direct
+  train or are handed in again; none are lost. Delivery times count both trains
+  and the sorting (`DeliveryTimes.ByYardSeconds`).
+- **From siding to siding** (`RailFreight.Between.cs`, `TerminalRooms.Between.cs`):
+  a firm in town that sells to another goes by rail when both have a siding of
+  their own that handles the good, the trains of both go to the same yard, there
+  is room at all three, and it costs less than lorries: the handling at a siding
+  once and the rail rate by way of the yard. No lorry drives. The goods are one
+  entry, as an import of the buyer's whose other end is the seller's siding
+  (`Consignment.Between`, no rail link). A siding or a yard that goes sends them
+  by another yard both reach, else by road from the seller. Two sidings whose
+  trains go to different yards trade by road, and so do all without a yard.
+- **On the goods lens** goods that change trains are on both trains' tracks from
+  the start to the end of their way (`RailFreightBook.AddGoing`).
+- **The trains** (`WagonloadTrains`, `WagonloadVisits`): one locomotive and the
+  wagons that wait. Those between a terminal and a yard are diesel; a yard's own
+  use the power its track has, or diesel where the wires do not reach. They are
+  as long as the tracks at both ends allow (`TerminalStands.MetresFor`). Where
+  the track is too short for the locomotive and one wagon of a class, the trips
+  are not offered for it (`WagonloadTrains.TooLong`), and a good is booked by them
+  only as a class that fits. A terminal with nothing but trips then takes none of it
+  by rail and its card says so. What still waits for such a train goes all the
+  same, a wagon at a time on a train too long for the track. At a
+  yard they stand on the arrival and departure tracks and change wagons in the
+  time of a shunt; at the terminal their goods are worked as any train's. The
+  terminal has a track for each of its trains, so one at the yard never waits for
+  a track there while the others wait for the yard's. How many real trains one
+  stands for (#1694) is settled afresh at every call where it is empty, so at
+  every yard; the goods at a yard are tonnes, not shares of a train. Nothing that
+  needs a distance from other goods in the train is ever sorted. Vacuum tubes have no sorting yards.
+- **Seen** (`SortingYardView`, `YardWagons`): the wagons that wait stand on the
+  sorting tracks, those for one place together, a track to each while there are
+  enough, and each as full as its goods make it. On a yard without sorting
+  tracks (it sorts on its departure tracks) none are shown, and none on a track
+  while a train runs over it. Where the calendar runs faster than the trains
+  (#1694) one wagon stands for as many as a train does.
 - **Mixed trains** (`FreightTrains.MakeMixed`, `WagonGroups`): a train may
   have wagons of several classes, each class's together. It is as long, heavy
   and roomy as its wagons, runs at the slowest one's speed, and each car is
@@ -6121,8 +6253,7 @@ city has the lines and trains described above.
   At a call the classes are worked one after another, the last one unloaded
   first and the first one loaded first, each its own way. The wagons are saved
   with the train (`transport.runs` version 9), and beside them how many real
-  trains it stands for (`Run.RealTrains`, #1694), which is 1 for every train
-  so far.
+  trains it stands for (`Run.RealTrains`, #1694).
 
 ## Cargo ships
 

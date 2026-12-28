@@ -119,6 +119,11 @@ The building's card shows its extensions, warns when it is full and has the
 **Extend** button with the price on mouse-over; where it cannot, the button
 is off and says why. Saved in `services.buildings` version 2.
 
+**Approval (#1786).** An extension is public works, judged by the city's
+share of what the whole building will have cost with it
+(`ServiceGrowth.TotalCents`): above the mayor's tier it is proposed and built
+once approved. One can wait for a vote at a time.
+
 **Looks and taking one away (#740).** Each extension is drawn as a smaller
 copy (0.6 of the width, depth and height) of the building's own model beside
 it, alternating right, left, right (`ServiceGrowth.WingOffsetX`,
@@ -184,13 +189,20 @@ calendar offers, the footprint inside the map, protected areas (as the
 command), no water under it, a slope of at most 20 % (as steep as shops
 build on, `SlopedSite`), nothing standing there (another service
 building, a road or track, a zoned building's plot, a utility facility, a
-stop or depot, a placed landmark; props and trees do not count), the
-entrance within 40 m of a road (`TransportEditor.EntranceReach`, as car
+stop or depot, a placed landmark; props and trees do not count), nothing
+below ground where its basements would be (#1688,
+[UNDERGROUND.md](UNDERGROUND.md): a tunnel, a station or a car park refuses it
+and is shown by a red ring), the entrance within 40 m of a road (`TransportEditor.EntranceReach`, as car
 parks and depots), and the money. The scenario editor skips who runs it,
 the calendar, protected areas, the road and the money, as the command
 skips the cost. The command itself checks only the service, who runs it,
-the map, protected areas and the money, so scripts and the console may
-place anywhere.
+the map, protected areas, height limits, what is below ground and the money, so
+scripts and the console may place anywhere else. Below ground nobody is let
+through, the scenario editor and god mode neither. The pipes and cables its
+basements meet are moved at a price, which is part of its cost, on the card and
+for the mayor's limit alike, and which undoing the building gives back. Once it
+stands, its basements are in the way of whatever is dug later
+(`ServiceUnderground`).
 
 Click a service building with no tool in hand to **inspect** it
 (`UI/Inspect/ServiceBuildingInspector.cs`, texts in `ServiceFacts.cs`):

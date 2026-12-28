@@ -217,7 +217,7 @@ namespace OpenSquare.Commands
             if (refusal != null) return UndoOutcome.Refused(refusal);
             StationEditor.RemovePart(em, part);
             StationPartPlacer.Touch();
-            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport"));
+            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport", ProjectTags.Transport, ProjectTags.Transit));
         }
     }
 }

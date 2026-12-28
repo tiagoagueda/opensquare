@@ -47,7 +47,10 @@ axes from its traits (income, home ownership, age, education, religion)
 and satisfaction on eight topics from its own life: commute, housing
 costs, services, pollution, noise, safety, jobs and taxes. Satisfaction
 moves an eighth of the way to what life is like each week, so opinion
-has memory. Approval of the mayor adds how close the household stands to
+has memory. Local taxes are judged by their share of the income: content
+at none, nothing left to like at a fifth, and above 5 % the topic itself
+weighs more, 10 points for each further 1 % (issue #1787). Approval of the
+mayor adds how close the household stands to
 the mayor's party, the news it heard (local stories count double nearby)
 and projects near its home; trust in the party is not in it, but counts
 once, in the vote (issue #1789). `approval` is the share of
@@ -303,7 +306,10 @@ above it `PublicWorks.Consent` submits the proposal (the town's services
 gain, the taxes feel the bill, neighbours within a few hundred metres
 the building works) and the same approved copy and payloads as contested
 projects build it once enacted. A contested project is only ever asked as
-one. Roads and the transit and network lines are not put to a vote yet.
+one. An extension of a service building and a redrawn solar plant are judged
+by what the whole building has cost so far with the works added, not by the
+works alone (`ProposalRequest.JudgedCents`, issue #1786), so nothing big can
+be built in slices; the proposal still asks only for the works' own money. Roads and the transit and network lines are not put to a vote yet.
 
 **Local opposition.** A proposal with a place and a radius has effects
 per topic on neighbours and on the whole town. Households near a landfill
@@ -867,12 +873,16 @@ under way and how each partner feels about the city. The kinds:
 | Waste disposal | the city's landfill takes the neighbour's waste, or the neighbour's takes the city's | the price a tonne (about €60), for a number of tonnes a month (at most what the neighbour's residents make, or half of it when it takes the city's) | tonnes × price, to or from the city |
 | Shared public transport | the city's lines serve the neighbour | the neighbour's share of the city's transit running costs (about 20 %, at most 50 %) | that share of last month's `transit:operations` and `transit:concessions` |
 | Emergency cover | the city's fire engines and ambulances cover the neighbour, or the other way round | the fee a month (about €0.10 per resident covered) | the fee, to or from the city |
-| Cost sharing | the neighbour co-pays what the city builds of one kind (roads, transport, utilities, services) | its share (about 25 %, at most 50 %) and a ceiling (at most €20 per resident of its own) | that share of last month's `construction:<kind>`, until the ceiling is paid |
-| Regional co-funding | the region co-pays what the city builds of one kind | its share (about 40 %, at most 60 %) and a ceiling: the region's funds for the city are €50 per resident in all its agreements together | as cost sharing |
+| Cost sharing | the neighbour co-pays what the city builds of one kind (roads, transport, utilities, services) | its share (about 25 %, at most 50 %) and a ceiling (at most €20 a year per resident of its own, in all its agreements together) | that share of last month's `construction:<kind>` on its land or within 2 km of it, and of what was built without a known place, until the ceiling is paid |
+| Regional co-funding | the region co-pays what the city builds of one kind | its share (about 40 %, at most 60 %) and a ceiling: the region's funds for the city are €50 a year per resident in all its agreements together | that share of last month's `construction:<kind>`, wherever it is, until the ceiling is paid |
 
 Electricity and water are traded with their own contracts (`trade`, see
 [design/NETWORKS.md](design/NETWORKS.md)). Partners together never pay
-more than all of a month's construction of a kind or of the running costs.
+more than all of a month's construction of a kind or of the running costs,
+and they share only in what the city pays itself: not what a grant covers,
+nor what came back for works undone (when more came back than was built,
+they get their share back). The funds are a calendar year's: ending an
+agreement or using it up does not refill them before January (issue #1786).
 Each payment goes on the budget line `agreement:waste`, `agreement:transit`,
 `agreement:emergency`, `agreement:cost_sharing` or `agreement:regional`.
 Terms run 6 to 120 months; one agreement of a kind and side (and kind of
@@ -978,7 +988,7 @@ any by id.
 | `parking_charges` | Parking charges | district | €0.50 to €5 an hour (€1.50) | `fees` | The district's kerb charge (issue #183, `ParkingZoneRules.WithPolicies`) |
 | `parking_time_limit` | Parking time limit | district | 30 to 480 min (120) | `policy` | The district's time limit on its kerbs (#183) |
 | `residents_parking` | Residents' parking permits | district | residents park free, or residents only | `policy` | The district's permit scheme (#183); the stricter of the policy's and the district's own |
-| `district_property_tax` | Property tax by district | district | -50 % to +50 % of the rate (+10 %) | `tax_rate` | Property taxes on homes and premises in the district (`EconomyServices.TaxZones`), kept within the tax's legal range; the state's taxes are left alone |
+| `district_property_tax` | Property tax by district | district | -50 % to +50 % of the rate (+10 %) | `tax_rate` | Property taxes on homes and premises in the district (`EconomyServices.TaxZones`), kept within the tax's legal range; it counts from the next month, as a tax rate does; the state's taxes are left alone |
 | `lorry_ban` | Heavy-traffic ban | district | no through lorries, or no lorries | `policy` | Lane permissions (issue #167, `LorryBans.DistrictBan`); the state's roads stay open |
 | `low_traffic` | Low-traffic neighbourhood | district | bollards or bus gates | `policy` | Modal filters on the district's local streets (issue #168), placed by `LowTrafficPlan`; for an area drawn on the map, a traffic order, see [ROADS.md](ROADS.md) "Low-traffic neighbourhoods" (#735) |
 | `ride_hailing_cap` | Ride-hailing cap | town or district | 0 to 50 cars per 10 000 residents (10); 0 bans | `policy` | Mechanism `ride_hail_cap` (issue #422): the drivers online never pass it; a district's own cap or ban holds for trips starting there (`PolicyEffects.OnDemandAt`) |
@@ -1168,7 +1178,7 @@ mod that set voters of its own keeps them. What each field is made from:
 | `PollutionBp` | 1 000, plus air pollution's health penalty at home (15 is 10 000), plus 300 a point of sewage, spills, floods and polluted water |
 | `NoiseBp`, `CrimeBp` | 1 000 (crime 500) plus the quality penalties of traffic noise and crime at home (25 is 10 000); a private security firm takes its share of crime away |
 | `Unemployed` | Members looking for work |
-| `LocalTaxCents` | Every municipal fee, and the municipality's share of the local income tax on each wage (`LocalTaxBill`, from `EconomySession.Current`; nothing without an economy) |
+| `LocalTaxCents` | Every municipal fee, and the municipality's share of the local income tax on each wage, of sales taxes on 60 % of the income, and of the property tax the household pays on its home (`LocalTaxBill`, from `EconomySession.Current`; nothing without an economy) |
 
 All of these are the whole-number penalties the households' own month
 uses, read on the main thread in household id order, so every machine
@@ -1181,9 +1191,11 @@ a save made before it held the stand-in's invented households, whose ids
 would pass for real ones, so their opinions are dropped on load and the
 households form theirs afresh the next day.
 
-Not yet: property tax on owner-occupied homes is not charged by the economy
-(`HomeAssessedValueCents` is 0), so it is not in the households' taxes;
-nationality (foreign residents' votes) is not modelled; households on a
+The property tax a household pays on its home is in its taxes (issue
+#1781): an owner's whole tax at its district's rate, and what the ruleset
+leaves to a tenant. What a landlord pays is not a resident's.
+
+Not yet: nationality (foreign residents' votes) is not modelled; households on a
 governed neighbour's land vote with the city (the people model does not
 look at territory).
 
@@ -1201,7 +1213,7 @@ proposals:
 | `SetFeeCommand` | `fees` | mayor | assembleia | conseil municipal |
 | `SetTransitFaresCommand` (public transport fares and fare zones, [TRANSIT.md](TRANSIT.md); refused at once where another level runs the buses or out of range) | `fees` | mayor | assembleia | conseil municipal |
 | `SetBudgetSharesCommand` (budget shares per department, [ECONOMY.md](ECONOMY.md); stopping the shares is not put to a vote) | `budget` | assembly | assembleia | conseil municipal |
-| `TakeLoanCommand` | `loan` (by the amount borrowed) | mayor up to 1 000 000, then the assembly | assembleia | conseil municipal |
+| `TakeLoanCommand` | `loan` (by the amount, with what was borrowed over the last twelve months) | mayor up to 1 000 000, then the assembly | assembleia | conseil municipal |
 | `AddBusLineCommand` (bus, tram and train lines) | `transit_line` | mayor | câmara | maire |
 | `PlaceServiceBuildingCommand`, `PlaceUtilityFacilityCommand` (what the city pays; not contested projects, issue #323, `PublicWorks`) | `works` (by the cost) | mayor up to 5 000 000, then the assembly | presidente up to 149 639,37, then the câmara | maire up to 216 000, then the conseil municipal |
 | `AppointCommand`, `DismissCommand` (offices that need a vote, [GOVERNANCE.md](GOVERNANCE.md)) | `office_appointment`, `office_dismissal` | mayor | mayor | conseil municipal |
@@ -1261,8 +1273,8 @@ back by the static method marked `[ProposalPayloadReader("transport.line")]`
 theirs) or one registered with `ProposalPayloads.Register`. The player's
 commands are: `rules.tax_rate`, `economy.loan`, `economy.fee`,
 `transport.line`, `governance.appoint`, `governance.dismiss`,
-`governance.resign`, `governance.delegate`, `geology.extraction_permit` and `politics.agreement`. Any other payload is not
-saved, and one whose reader is gone (a mod was removed) loads as null with a
+`governance.resign`, `governance.delegate`, `geology.extraction_permit`, `politics.agreement`, `services.extension` and
+`utilities.solar_plant`. Any other payload is not saved, and one whose reader is gone (a mod was removed) loads as null with a
 warning (`PoliticsWorld.LoadWarnings`, posted to the timeline). When enacted,
 `PoliticsSystem` carries out the payload if there is one, and only
 otherwise the `Effect` (tax rates, loans, fees), never both. So a system

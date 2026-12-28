@@ -16,6 +16,7 @@
   <ItemGroup>
     <Compile Include="$(OsDir)Tests\EditMode\AssetCatalogTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetUndergroundTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SitingCheckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgeFoundationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PileDepthTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterBedTests.cs" />
@@ -144,6 +145,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\StorageCapEconomyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SupplyOrderTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FirmSidingTradeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SidingToSidingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalBudgetTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalDeterminismTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TankTownFixture.cs" />
@@ -158,7 +160,12 @@
     <Compile Include="$(OsDir)Tests\EditMode\FreightBookTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightRecordTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WagonloadTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\YardGoodsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\YardTrainTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\YardWagonsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\YardTripRunTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MixedTrainTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SortingYardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityCostsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerPlantsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerStorageTests.cs" />
@@ -292,6 +299,10 @@
     <Compile Include="$(OsDir)Tests\EditMode\TelecomModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BroadbandDemandTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EconomyModelTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\HomeTaxesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NeighbourHandOverTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LostPremisesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TownBalanceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PublicStaffTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OutCommutingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SimLaneTests.cs" />
@@ -631,6 +642,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\TransitLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoachLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OutsideLineCostsTests.cs" />
+    <!-- A month of each service at every pace (#1782). -->
+    <Compile Include="$(OsDir)Tests\EditMode\ServiceClocksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RopewayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SpecialTransitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunRoundTests.cs" />
@@ -832,6 +845,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TrackGaugesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCurvesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramKerbsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TrackBendRoomTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCornerRoomTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCurveSpeedTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingFrontsTests.cs" />
@@ -867,6 +881,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\IslandAccessTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetStopBusesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetStopDrawingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RoadSurfaceLevelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlatformOfferLooksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GaugeRebuildTests.cs" />
@@ -1032,6 +1047,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\GroundWatchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UpdateCheckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SelfUpgradeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ReleaseSigningTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioTownsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioGrowthTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServedSharesTests.cs" />
@@ -1074,6 +1090,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OpenSquare.Pure\OpenSquare.Pure.csproj" />
+    <!-- Fails the build on tuples that pass here and never in Unity (docs/CI.md, "Tuples in tests"). -->
+    <ProjectReference Include="..\..\Tools\ci\tuple-equality\TupleEquality.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

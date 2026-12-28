@@ -1,4 +1,5 @@
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
@@ -147,7 +148,7 @@ namespace OpenSquare.Commands
             Dam dam = DamSession.Build(entityManager, plan, Editor);
             if (!Editor) DamClearing.Track(dam);
             Built = dam.Id;
-            CostCents = state ? 0 : PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, total, Editor);
+            CostCents = state ? 0 : PlaceUtilityFacilityCommand.Charge(entityManager, UtilityLayer.WaterSources, total, Editor, new ProjectSite(null, plan.BedX, plan.BedZ));
         }
 
         /// <summary>The copy politics carries out once it approves the dam.</summary>

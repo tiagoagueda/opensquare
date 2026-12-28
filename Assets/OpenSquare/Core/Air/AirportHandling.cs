@@ -433,9 +433,10 @@ namespace OpenSquare.Core.Air
         /// operator's: the city's (<see cref="FeeLine"/>) when it runs the airport, else
         /// the concessionaire's, who pays the city its share. A licensed handler (or a
         /// self-handling airline) keeps it and pays the operator the licence fee
-        /// (<see cref="LicenceLine"/>, or a concession's share of it). What the city got, cents.
+        /// (<see cref="LicenceLine"/>, or a concession's share of it). What the city got, cents, for
+        /// <paramref name="flightsMilli"/> thousandths of real turns (<see cref="AirportCharges.RealFlightsMilli"/>).
         /// </summary>
-        public static long Book(Airport airport, MunicipalBudget budget, Aircraft plane, AerodromeRules rules = null)
+        public static long Book(Airport airport, MunicipalBudget budget, Aircraft plane, AerodromeRules rules, long flightsMilli)
         {
             if (airport?.Plan == null || plane?.Type == null) return 0;
             AerodromeRules r = rules ?? AerodromeRules.Current;
@@ -460,6 +461,7 @@ namespace OpenSquare.Core.Air
                 city = operatorGets;
             }
 
+            city = AirportCharges.ForFlights(city, flightsMilli);
             if (city > 0) budget?.Receive(line, city);
             return city;
         }

@@ -168,6 +168,7 @@ namespace OpenSquare.Commands
             { typeof(PlaceAssetsCommand), Permissions.PropsPlace },
             { typeof(RemovePlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(MovePlacedAssetCommand), Permissions.PropsPlace }, // issue #591
+            { typeof(UndoMoveAssetCommand), Permissions.PropsPlace }, // #1688
             { typeof(ClearPlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(ThinPlacedTreesCommand), Permissions.PropsPlace }, // the forest brush (#698)
             // A landmark put down or removed as one blueprint (#1623): the same office as its pieces, until the keeper of section 9.
@@ -254,6 +255,7 @@ namespace OpenSquare.Commands
             { typeof(PlaceTerminalPartCommand), Permissions.TransportFacilities },
             { typeof(SetTerminalConnectionCommand), Permissions.TransportFacilities },
             { typeof(SetDangerousGoodsCommand), Permissions.TransportFacilities },
+            { typeof(SetWagonSortingCommand), Permissions.TransportFacilities }, // #1364
             { typeof(SetTerminalTrainCommand), Permissions.TransportFacilities },
             { typeof(RenameTerminalCommand), Permissions.TransportFacilities },
             { typeof(ConvertYardCommand), Permissions.TransportFacilities },
@@ -506,6 +508,8 @@ namespace OpenSquare.Commands
             "PlayerDroppedCommand", "PlayerReturnedCommand",
             // Real public transport lines (issue #1070): the city import's and the console's, placed as the editor places, free.
             "ImportTransitLinesCommand",
+            // Real landmarks a new game's import finds something mapped under (issue #1688): the city import's own.
+            "LeaveOutClashingLandmarksCommand",
             // Map pins (issue #806): a player's own notes, which any player may place and only their owner remove.
             "PlaceMapPinCommand", "RemoveMapPinCommand",
             // Where the network diagram draws a station (issue #675): the drawing only, any player's.
@@ -553,7 +557,7 @@ namespace OpenSquare.Commands
             { "SetSurgeClimateCommand", Core.Setup.Cheats.GodModeDisasters },
             { "TriggerDisasterCommand", Core.Setup.Cheats.GodModeDisasters }, { "EndDisasterCommand", Core.Setup.Cheats.GodModeDisasters },
             // Real lines placed free with the editor's powers (issue #1070): never a player's to send in a game.
-            { "ImportTransitLinesCommand", Core.Setup.Cheats.None },
+            { "ImportTransitLinesCommand", Core.Setup.Cheats.None }, { "LeaveOutClashingLandmarksCommand", Core.Setup.Cheats.None },
             // The state's challenges (issue #651): the rules offer and settle them, never a player.
             { "OfferChallengeCommand", Core.Setup.Cheats.None }, { "ChallengeResultCommand", Core.Setup.Cheats.None },
             { "RecordScoreCommand", Core.Setup.Cheats.None }, { "GoalResultCommand", Core.Setup.Cheats.None },
@@ -568,7 +572,7 @@ namespace OpenSquare.Commands
             "PlayOnAfterScenarioCommand", "ObjectiveResultCommand", "CareerMilestoneCommand", "PostNotificationCommand", "BeginRulesCommand",
             "OfferChallengeCommand", "ChallengeResultCommand", "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "RecordScoreCommand", "GoalResultCommand",
-            "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "UnlockFeatureCommand",
+            "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "LeaveOutClashingLandmarksCommand", "UnlockFeatureCommand",
         };
 
         /// <summary>

@@ -436,6 +436,8 @@ namespace OpenSquare.Simulation.Roads
                     Tunnel = data.Vertical.Tunnels(),
                     // On the ground, which its curve only comes near (#1329); a landmark's deck is where its curve is.
                     OnSurface = data.Vertical == RoadVerticalMode.FollowTerrain && !em.HasComponent<LandmarkDeck>(segment),
+                    // A landmark's deck is the model's own surface: its traffic is drawn at its line (#1746).
+                    ModelDeck = em.HasComponent<LandmarkDeck>(segment),
                     // Heavy-traffic bans on the road or its district (issue #167).
                     Lorries = LorryBanOf(em, segment, section, lorryRoutes),
                     DangerousGoods = dangerousGoods.TryGetValue(segment, out Core.Underground.TunnelAdr adr) ? adr : Core.Underground.TunnelAdr.Auto,

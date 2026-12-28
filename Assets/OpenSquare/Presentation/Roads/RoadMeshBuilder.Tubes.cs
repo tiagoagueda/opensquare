@@ -63,8 +63,10 @@ namespace OpenSquare.Presentation.Roads
         void AddTube(in Bezier3 centre, float length, float middle, bool glazed)
         {
             if (!(length > 0.05f)) return;
-            // A track used both ways: its two lanes' turns through a junction are one tube.
-            float4 ends = new float4(centre.A.xz, centre.D.xz), back = new float4(centre.D.xz, centre.A.xz);
+            // A track used both ways: its two lanes' turns through a junction are one tube. The ends are the tube's own, not
+            // the curve's: the two tracks of a line lie either side of one curve, and the second is no repeat of the first.
+            float2 start = (centre.A + centre.Right(0f) * middle).xz, end = (centre.D + centre.Right(1f) * middle).xz;
+            float4 ends = new float4(start, end), back = new float4(end, start);
             foreach (float4 run in m_TubeRuns)
             {
                 if (math.all(math.abs(run - ends) < 0.05f) || math.all(math.abs(run - back) < 0.05f)) return;

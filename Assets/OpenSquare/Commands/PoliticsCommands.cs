@@ -90,13 +90,15 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>
-        /// True when the loan may be taken now; otherwise it is on its way as a proposal (kind <c>loan</c>, by the amount's tier).
+        /// True when the loan may be taken now; otherwise it is on its way as a proposal (kind <c>loan</c>, by the tier for the
+        /// amount and what was borrowed over the last twelve months, issue #1786).
         /// A town's first, small loan is put without a stance, so the assembly lets it through (issue #882).
         /// </summary>
         public static bool Loan(TakeLoanCommand command, out Proposal answer, Core.Economy.MunicipalBudget budget = null)
         {
             bool startUp = budget != null && PlayerRequests.IsStartUpLoan(budget.DebtCents, budget.DebtLimitCents, command.AmountCents);
-            return PoliticsSession.Gate(PlayerRequests.Loan(CommandSponsor.Of(command), command.AmountCents, command.Years, command.AsApproved(), startUp), out answer);
+            return PoliticsSession.Gate(PlayerRequests.Loan(CommandSponsor.Of(command), command.AmountCents, command.Years, command.AsApproved(), startUp,
+                budget?.BorrowedLastYearCents ?? 0), out answer);
         }
 
         /// <summary>True when the fee may be set now; otherwise it is on its way as a proposal (kind <c>fees</c>).</summary>

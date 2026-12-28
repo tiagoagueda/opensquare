@@ -43,6 +43,7 @@ namespace OpenSquare.Commands
             UndoTunnelPlatformsCommand.EntryFor, // stops and rescue platforms dug at tunnels (#1679)
             AreaReplaceUndo.EntryFor, // props, trees and woodland swapped over an area (#692)
             DrivingSideUndo.EntryFor, // a dab of the driving-side brush (#1729)
+            MoveUndo.EntryFor, // a placed building or prop moved (#1688)
         };
         static readonly System.Diagnostics.Stopwatch s_Clock = System.Diagnostics.Stopwatch.StartNew();
 
@@ -164,10 +165,10 @@ namespace OpenSquare.Commands
                     return Zoning(area.Undo, builtMs, builtTick, now);
                 case PlaceAssetsCommand props when props.Placed > 0 && props.FirstId > 0 && !props.BuiltLandmark: // a real landmark is not undone (#1661)
                 {
-                    // Copies take ids one after another as they are placed.
+                    // Copies take ids one after another as they are placed. They are free but for the lines moved out of their way (#1688).
                     var ids = new int[props.Placed];
                     for (int i = 0; i < ids.Length; i++) ids[i] = props.FirstId + i;
-                    return new UndoEntry<UndoBuildCommand>(UndoKind.Props, ids.Length, now, 0, UndoBuildCommand.ForProps(builtMs, builtTick, ids));
+                    return new UndoEntry<UndoBuildCommand>(UndoKind.Props, ids.Length, now, props.LineCents, UndoBuildCommand.ForProps(builtMs, builtTick, ids));
                 }
 
                 case PlaceServiceBuildingCommand service when service.Placed > 0:

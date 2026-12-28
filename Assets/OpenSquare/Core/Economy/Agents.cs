@@ -50,7 +50,13 @@ namespace OpenSquare.Core.Economy
         public int Id { get; internal set; }
         public IndustryDef Industry { get; internal set; }
         public FirmState State { get; internal set; }
+        /// <summary>The premises it works in; <see cref="NoSite"/> while it has none.</summary>
         public int SiteId { get; internal set; }
+
+        /// <summary><see cref="SiteId"/> of a firm whose building has gone and that has not found another (issue #1784).</summary>
+        public const int NoSite = -1;
+
+        public bool HasPremises => SiteId >= 0;
         public MapPoint Position { get; internal set; }
         public int FloorAreaM2 { get; internal set; }
         public long FoundedMs { get; internal set; }
@@ -87,17 +93,24 @@ namespace OpenSquare.Core.Economy
         /// <summary>Months in a row the firm made a loss.</summary>
         public int LossMonths { get; internal set; }
 
-        /// <summary>Months in a row it could not find workers or sell.</summary>
+        /// <summary>Months in a row it could not find workers or sell; without premises, the month ends since it lost them.</summary>
         public int IdleMonths { get; internal set; }
 
         /// <summary>
         /// Share of its usual work it does today, thousandths, after the
         /// utilities at its premises (<see cref="FirmOutages"/>): 1000 with
         /// everything, 0 when an outage shuts it. Set each morning; not saved.
+        /// Always 0 without premises.
         /// </summary>
-        public int WorkPermille { get; internal set; } = FirmOutages.Full;
+        public int WorkPermille
+        {
+            get => HasPremises ? m_WorkPermille : 0;
+            internal set => m_WorkPermille = value;
+        }
 
-        /// <summary>What holds it back today ("no power", "no water", "slow broadband"), English, or null.</summary>
+        int m_WorkPermille = FirmOutages.Full;
+
+        /// <summary>What holds it back today ("no power", "no water", "slow broadband", "no premises"), English, or null.</summary>
         public string Hindered { get; internal set; }
 
         /// <summary>Tax relief granted when it was founded under an incentive, in bp of its business taxes, and until when.</summary>

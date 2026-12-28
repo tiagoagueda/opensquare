@@ -81,6 +81,7 @@ namespace OpenSquare.Tests
 
             Assert.That(UndoText.What(UndoKind.Props, 3), Is.EqualTo("3 props"));
             Assert.That(UndoText.What(UndoKind.Props, 1), Is.EqualTo("1 prop"));
+            Assert.That(UndoText.What(UndoKind.Move, 1), Is.EqualTo("the move"));
         }
     }
 }

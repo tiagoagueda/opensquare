@@ -2,11 +2,13 @@ using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Undo;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
@@ -262,6 +264,35 @@ namespace OpenSquare.Tests
             Assert.That(none.NetCents, Is.Zero);
             var some = new AreaBill(1, 500, 1, 200, 1, 100);
             Assert.That(some.NetCents, Is.EqualTo(200), "the roads' refund less the buy-back and the survey");
+        }
+
+        /// <summary>Issue #1786: a neighbour shares the cost of the mains beside its border, so the works say where they are.</summary>
+        [Test]
+        public void MainsLaidUnderStreetsAreWorksWithAPlace()
+        {
+            UtilityRules rules = UtilityRules.Current;
+            UtilityRules.Current = null;
+            try
+            {
+                new BuildRoadCommand(Bezier3.Line(new float3(-300, 0, 500), new float3(-100, 0, 500)), TerraformContext.ScenarioEditor).Apply(Em, 1);
+                MunicipalBudget budget = BudgetOf(5_000_000_00);
+                var one = new LayRoadUtilityCommand(new float3(-200, 0, 500), UtilityKind.Power, 4);
+                one.Apply(Em, 2);
+                Assert.That(one.CostCents, Is.GreaterThan(0));
+                var area = new FillAreaMainsCommand(-320, 480, -80, 520, 0f, new[] { UtilityKind.Water }, new ushort[] { 150 }, true, false);
+                area.Apply(Em, 3);
+                Assert.That(area.Laid, Is.GreaterThan(0), area.Reason);
+                Assert.That(budget.Works.Count, Is.EqualTo(2));
+                foreach (MonthWork work in budget.Works)
+                {
+                    Assert.That(work.X, Is.InRange(-300f, -100f));
+                    Assert.That(work.Z, Is.EqualTo(500f).Within(1f));
+                }
+            }
+            finally
+            {
+                UtilityRules.Current = rules;
+            }
         }
     }
 }
