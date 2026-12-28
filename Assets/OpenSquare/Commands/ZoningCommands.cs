@@ -836,7 +836,7 @@ namespace OpenSquare.Commands
                 if (EconomySession.Current?.Budget is MunicipalBudget budget && !budget.CanAfford(cost + compensation))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
-                    ExpropriationOps.Tell(entityManager, Reason);
+                    ExpropriationOps.Tell(entityManager, Reason, Issuer);
                     return;
                 }
 

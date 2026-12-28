@@ -26,7 +26,7 @@ namespace OpenSquare.Core.Politics
 
     /// <summary>
     /// A payload that knows which player asked (<see cref="GovernanceActors"/>):
-    /// saved beside it, so that whoever asked still hears what became of the
+    /// saved with the proposal, so that whoever asked still hears what became of the
     /// approved order after a load (issue #1796).
     /// </summary>
     public interface IIssuedPayload

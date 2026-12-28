@@ -1705,7 +1705,7 @@ namespace OpenSquare.Core.Politics
 
             // TRANSLATORS: A text in the politics world. {0} is a value
             Publish(NewsKind.Vote, "{0} tables a motion of no confidence in the mayor", MayorPartyId, -1_500, 2, args: m_Parties[byParty].Name);
-            return Submit(motion);
+            return Submit(new ProposalRequest { Kind = Decisions.NoConfidence, Title = "No confidence in the mayor", SponsorParty = byParty });
         }
 
         void NoConfidenceResult(Proposal p, VoteRecord record)

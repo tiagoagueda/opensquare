@@ -293,7 +293,7 @@ namespace OpenSquare.Tests
         {
             var rules = new SimpleRules();
             foreach (string kind in new[] { Decisions.Fees, Decisions.Policy, Decisions.Budget, Decisions.TransitLine, Decisions.Agreement, Decisions.SellLand,
-                Decisions.Expropriation, Decisions.HeritageDemolition, Decisions.LandUsePlanChange, GovernanceDecisions.Appointment })
+                Decisions.Expropriation, Decisions.HeritageDemolition, Decisions.LandUsePlanChange, Decisions.Concession, Decisions.ServiceLevel, GovernanceDecisions.Appointment })
             {
                 rules.Approvals[kind] = new ApprovalRule { By = Approver.Body, BodyId = "assembly" };
             }

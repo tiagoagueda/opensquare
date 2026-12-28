@@ -120,12 +120,13 @@ namespace OpenSquare.Tests
         {
             PoliticsWorld w = World();
             RunDays(w, 40);
-            foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 10_000 : 0;
+            w.PlayerKeepsOffice = true; // whatever the parties think of the mayor: trust alone no longer saves one (issue #1789)
             Proposal motion = w.TableNoConfidence(1);
             Assert.That(motion, Is.Not.Null);
             long tabled = w.Day;
             for (int i = 0; i < 200 && motion.IsOpen; i++) RunDays(w, 1);
             Assert.That(motion.Stage, Is.EqualTo(ProposalStage.Rejected), "the mayor survives");
+            w.PlayerKeepsOffice = false;
             Assert.That(w.TableNoConfidence(1), Is.Null);
             Assert.That(Load(Save(w)).TableNoConfidence(1), Is.Null, "nor by loading the game");
             Assert.That(w.TabledNoConfidenceLately(2), Is.False, "another party still may");
