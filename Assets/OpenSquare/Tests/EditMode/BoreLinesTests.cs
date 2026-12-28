@@ -267,6 +267,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASecondDirectCurrentCableIsNoLongerWantedWithoutTheFirst()
+        {
+            BoreLineSet both = BoreLineSet.Fibre | BoreLineSet.DirectCurrent | BoreLineSet.SecondDirectCurrent;
+            Assert.That(both.Chosen(BoreLine.DirectCurrent, false), Is.EqualTo(BoreLineSet.Fibre));
+            Assert.That(both.Chosen(BoreLine.SecondDirectCurrent, false), Is.EqualTo(BoreLineSet.Fibre | BoreLineSet.DirectCurrent));
+            Assert.That(both.Chosen(BoreLine.Fibre, false), Is.EqualTo(BoreLineSet.DirectCurrent | BoreLineSet.SecondDirectCurrent));
+            Assert.That(BoreLineSet.None.Chosen(BoreLine.DirectCurrent, true), Is.EqualTo(BoreLineSet.DirectCurrent));
+        }
+
+        [Test]
         public void GasAndTheGridsCableMayLieUnderTheSidewalksOfARoadTunnel()
         {
             BoreLineSite plain = Site(TunnelUse.Road), road = WithSidewalks(plain, 2f, 2f);

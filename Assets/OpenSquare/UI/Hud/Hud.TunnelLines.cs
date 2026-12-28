@@ -33,9 +33,9 @@ namespace OpenSquare.UI
             // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries, a cable of the national grid. It needs a service bore, or a road tunnel with sidewalks, where it lies in a trench under one
             BoreLine.Transmission => Translations.Mark("Tunnels carry a transmission cable (220 kV), a power link of the national grid: apart from the traffic, in a service bore or under a road tunnel's sidewalk"),
             // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries, the cable of a direct-current (HVDC) link of the national grid
-            BoreLine.DirectCurrent => Translations.Mark("Tunnels carry a direct-current cable (Â±320 kV) between two converter stations: beside the trains, or apart from a road's traffic"),
+            BoreLine.DirectCurrent => Translations.Mark("Tunnels carry a direct-current cable (±320 kV) between two converter stations: beside the trains, or apart from a road's traffic"),
             // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries, the cable of a second direct-current (HVDC) link beside the first
-            BoreLine.SecondDirectCurrent => Translations.Mark("Tunnels carry a second direct-current cable (Â±320 kV): in the other bore, one link a bore"),
+            BoreLine.SecondDirectCurrent => Translations.Mark("Tunnels carry a second direct-current cable (±320 kV): in the other bore, one link a bore"),
             // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries. It needs a service bore, a gallery, or a road tunnel with sidewalks, where it lies in a trench under one and costs more
             BoreLine.Gas => Translations.Mark("Tunnels carry a gas main: apart from the traffic, in a service bore, a box's gallery or, at a higher price, under a road tunnel's sidewalk"),
             // TRANSLATORS: Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
@@ -60,7 +60,7 @@ namespace OpenSquare.UI
                     Id = "road.tunnel.line." + BoreLines.Key(line).Replace('_', '-'), Group = "Roads", Row = "tunnel-lines", Order = 320 + i, Name = TunnelLineName(line), LucideIcon = BoreLines.Icon(line),
                     // Lit for a line the tunnel will carry: one chosen here, or one the road or track in hand has under it anyway.
                     IsSelected = () => RoadTool.Lines.Has(line) || BoreLines.Of(RoadTool.Section).Has(line),
-                    Select = () => RoadTool.Lines = RoadTool.Lines.With(line, !RoadTool.Lines.Has(line)),
+                    Select = () => RoadTool.Lines = RoadTool.Lines.Chosen(line, !RoadTool.Lines.Has(line)),
                     Price = () => RoadTool.Section == null ? HudPrice.None : HudPrice.PerKm(BoreLines.LayCents(RoadTool.Section, line, 1000.0)),
                     // One chosen already can always be taken out again; the tool's hint says what is wrong with it.
                     Refusal = () => RoadTool.LineRefusal(line) ?? (RoadTool.Lines.Has(line) ? null : Kept("line." + line, () =>

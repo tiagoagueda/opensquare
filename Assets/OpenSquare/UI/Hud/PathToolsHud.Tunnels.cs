@@ -272,7 +272,7 @@ namespace OpenSquare.UI
                 {
                     Id = prefix + "carry." + BoreLines.Key(line).Replace('_', '-'), Group = group, Row = prefix + "lines", Order = order + 6 + i, Name = Hud.TunnelLineName(line),
                     LucideIcon = BoreLines.Icon(line), IsSelected = () => s_LineWish.Lines.Has(line),
-                    Select = () => Change(tool, () => s_LineWish.Lines = s_LineWish.Lines.With(line, !s_LineWish.Lines.Has(line))),
+                    Select = () => Change(tool, () => s_LineWish.Lines = s_LineWish.Lines.Chosen(line, !s_LineWish.Lines.Has(line))),
                     Price = () => HudPrice.PerKm(LineTunnelLines.LayCents(BoreLineSet.None.With(line), 1000.0)),
                     Refusal = () =>
                     {

@@ -128,7 +128,7 @@ namespace OpenSquare.UI
             if (!BoreLines.TryParse(args[1], out BoreLine line) || (state != null && state != "on" && state != "off"))
             {
                 // TRANSLATORS: Console output: how to use the command. The command words are typed as they are: do not translate them
-                return Translations.T("Use: linetunnel lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv.");
+                return Translations.T("Use: linetunnel lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, dc, dc2, gas, heating, fibre, telephone, cable-tv.");
             }
 
             bool on = state == null ? !carried.Has(line) : state == "on", asState = GovernanceSession.LocalMay(Permissions.StateGrid);

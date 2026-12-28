@@ -725,12 +725,12 @@ namespace OpenSquare.UI
             }
             else if (args.Length == 2 && Core.Underground.BoreLines.TryParse(args[0], out Core.Underground.BoreLine line) && (args[1] == "on" || args[1] == "off"))
             {
-                RoadTool.Lines = Core.Underground.BoreLines.With(RoadTool.Lines, line, args[1] == "on");
+                RoadTool.Lines = Core.Underground.BoreLines.Chosen(RoadTool.Lines, line, args[1] == "on");
             }
             else if (args.Length > 0)
             {
                 // TRANSLATORS: Console output: how to use "road lines". The words in the list are typed as they are: do not translate them
-                return Translations.T("Usage: road lines [<line> on|off | none]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv.");
+                return Translations.T("Usage: road lines [<line> on|off | none]. Lines: water, sewer, storm, lv, mv, hv, transmission, dc, dc2, gas, heating, fibre, telephone, cable-tv.");
             }
 
             return LinesNow();

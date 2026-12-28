@@ -566,7 +566,7 @@ namespace OpenSquare.UI
             if (!BoreLines.TryParse(args[1], out BoreLine line) || (state != null && state != "on" && state != "off"))
             {
                 // TRANSLATORS: Console output: how to use "tunnel lines". The words in the list are typed as they are: do not translate them
-                return Translations.T("Use: tunnel lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv.");
+                return Translations.T("Use: tunnel lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, dc, dc2, gas, heating, fibre, telephone, cable-tv.");
             }
 
             // Without on or off: what changing it would cost and how long the tunnel would be closed, changing nothing.

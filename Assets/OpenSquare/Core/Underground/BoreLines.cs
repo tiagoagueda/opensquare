@@ -30,7 +30,7 @@ namespace OpenSquare.Core.Underground
         Telephone,
         CableTv,
         /// <summary>
-        /// The cable of a direct-current link (Â±320 kV, both poles in one shield, #1756): beside the trains in a railway's
+        /// The cable of a direct-current link (±320 kV, both poles in one shield, #1756): beside the trains in a railway's
         /// bore, one link a bore.
         /// </summary>
         DirectCurrent,
@@ -327,6 +327,13 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>The set with the line in it, or out of it.</summary>
         public static BoreLineSet With(this BoreLineSet set, BoreLine line, bool on = true) => on ? set | Bit(line) : set & ~Bit(line);
+
+        /// <summary>
+        /// The set with a line chosen for a tunnel to be built, or no longer: a second direct-current cable goes with the
+        /// first when that one is no longer wanted, since it never lies alone.
+        /// </summary>
+        public static BoreLineSet Chosen(this BoreLineSet set, BoreLine line, bool on) =>
+            line == BoreLine.DirectCurrent && !on ? set.With(line, false).With(BoreLine.SecondDirectCurrent, false) : set.With(line, on);
 
         /// <summary>A pipe (laid in the invert), not a cable (laid in a trough).</summary>
         public static bool IsPipe(BoreLine line) =>

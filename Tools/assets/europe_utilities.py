@@ -416,12 +416,12 @@ def landing(m, h):
     m.box("steel", 2.6, 3.5, 1.5, 2.2, 3.1, 3.14)
 
 
-@works("power.dc_270_landing", "Direct-current link out of the map, Â±270 kV", "Where a direct-current cable leaves for a converter station elsewhere: a fenced joint bay with a hut and a marker.", 12.0, depth_m=2.5, icon="zap")
+@works("power.dc_270_landing", "Direct-current link out of the map, ±270 kV", "Where a direct-current cable leaves for a converter station elsewhere: a fenced joint bay with a hut and a marker.", 12.0, depth_m=2.5, icon="zap")
 def dc_270_landing(m, h):
     landing(m, h)
 
 
-@works("power.dc_320_landing", "Direct-current link out of the map, Â±320 kV", "Where a direct-current cable leaves for a converter station elsewhere: a fenced joint bay with a hut and a marker.", 12.0, depth_m=2.5, icon="zap")
+@works("power.dc_320_landing", "Direct-current link out of the map, ±320 kV", "Where a direct-current cable leaves for a converter station elsewhere: a fenced joint bay with a hut and a marker.", 12.0, depth_m=2.5, icon="zap")
 def dc_320_landing(m, h):
     landing(m, h)
 
