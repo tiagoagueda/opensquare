@@ -1499,8 +1499,14 @@ namespace OpenSquare.Presentation.Tools
                 line += " " + Translations.T("Built in {0} days, closed until then.", plan.BuildDays);
             }
 
+            if (RoadPlanText.DipNote(plan) is string dip) line += " " + dip;   // it meets the streets on the level (#1763)
+
             if (plan.Tunnel.Length > 0.0)
             {
+                line += " " + BuildProblemText.InsideLimits(plan.Grades.Normal, plan.Grades.Short, plan.Grades.ShortLength);
+                // TRANSLATORS: A text in the road tool, about a tunnel being drawn: a box dug from above right under the street's surface
+                if (plan.StreetRoof) line += " " + Translations.T("The street lies right on its roof.");
+
                 // TRANSLATORS: A text in the road tool. {0} is a length; {1} is the t; {2} is the has value; {3} is a number of days
                 line += " " + Translations.T("Tunnel {0} through {1}, {2}, {3} days (M to change).",
                     DisplayUnits.Length((float)plan.Tunnel.Length), Translations.T(GroundModel.Name(plan.Tunnel.Ground)).ToLowerInvariant(),

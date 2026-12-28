@@ -52,6 +52,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// right for stopping in an emergency and a narrow strip by the central barrier, as on the Ponte Vasco da Gama.
         /// </summary>
         public const string MotorwayViaduct = "core.motorway-viaduct";
+
+        /// <summary>
+        /// A motorway's slip road (#1763), one lane or two, one way: it may climb and curve as the ruleset lets its class's
+        /// slip roads (<see cref="CrossSection.Link"/>), steeper and slower than the motorway.
+        /// </summary>
+        public const string SlipRoad = "core.slip-road", SlipRoadTwoLanes = "core.slip-road-two-lanes";
         public const string GravelRoad = "core.gravel-road";
         public const string DirtTrack = "core.dirt-track";
         public const string CycleTrack = "core.cycle-track";
@@ -351,6 +357,18 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Shoulder, Both, 0.5f), L(LaneType.Median, Both, 2.6f, Surface.Concrete), L(LaneType.Shoulder, Both, 0.5f),
                 L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Shoulder, Both, 2.2f),
             });
+
+            // A motorway's slip roads (#1763): a lane, or two, with a hard shoulder on the right.
+            // TRANSLATORS: The name of a road preset: a one-lane ramp on to or off a motorway. Short text: keep the translation short too
+            yield return new CrossSection(SlipRoad, Translations.Mark("Slip road"), RoadClass.Motorway, 60f * Kmh, new[]
+            {
+                L(LaneType.Shoulder, Both, 1f), L(LaneType.Driving, F, 4f), L(LaneType.Shoulder, Both, 2.5f),
+            }) { Link = true };
+            // TRANSLATORS: The name of a road preset: a two-lane ramp on to or off a motorway. Short text: keep the translation short too
+            yield return new CrossSection(SlipRoadTwoLanes, Translations.Mark("Slip road, two lanes"), RoadClass.Motorway, 60f * Kmh, new[]
+            {
+                L(LaneType.Shoulder, Both, 1f), L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Shoulder, Both, 2.5f),
+            }) { Link = true };
 
             // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             yield return new CrossSection(PedestrianStreet, Translations.Mark("Pedestrian street"), RoadClass.Footway, 10f * Kmh, new[]

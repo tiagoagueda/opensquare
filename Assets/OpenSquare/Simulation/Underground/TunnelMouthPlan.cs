@@ -34,13 +34,14 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// Places the mouths of its tunnels, and corrects which points are in them. <paramref name="openStart"/> and
         /// <paramref name="openEnd"/>: the road ends there and at most one other goes on from it.
+        /// <paramref name="depth"/>, when over 0, is how deep it starts instead of the bores' own depth.
         /// </summary>
-        public void Place(TerrainMap map, CrossSection section, DigMethod? dig, in TunnelWish wish, bool openStart, bool openEnd)
+        public void Place(TerrainMap map, CrossSection section, DigMethod? dig, in TunnelWish wish, bool openStart, bool openEnd, float depth = 0f)
         {
             m_Starts.Clear();
             m_Ends.Clear();
             if (map == null || m_Points.Count < 2) return;
-            float from = UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish));
+            float from = depth > 0f ? depth : UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish));
             var route = new List<Vector3>(m_Points.Count);
             foreach (float3 p in m_Points) route.Add(new Vector3(p.x, p.y, p.z));
             m_Along = LineTunnelPlanner.Along(route);

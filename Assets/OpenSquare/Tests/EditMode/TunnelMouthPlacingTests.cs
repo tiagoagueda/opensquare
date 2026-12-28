@@ -191,11 +191,11 @@ namespace OpenSquare.Tests
             TunnelWish back = TunnelWish.Read(new BinaryReader(new MemoryStream(bytes)));
             Assert.That(back.Same(wish), Is.True);
 
-            byte[] old = bytes.Take(bytes.Length - 2).ToArray();
+            byte[] old = bytes.Take(bytes.Length - 3).ToArray();   // without what layout 4 adds: the ways to the two mouths and the ramps
             old[0] = 3;
             TunnelWish read = TunnelWish.Read(new BinaryReader(new MemoryStream(old)));
             Assert.That((read.ApproachStart, read.ApproachEnd), Is.EqualTo((MouthApproach.Auto, MouthApproach.Auto)));
-            bytes[bytes.Length - 1] = 77;
+            bytes[bytes.Length - 2] = 77;
             Assert.That(TunnelWish.Read(new BinaryReader(new MemoryStream(bytes))).ApproachEnd, Is.EqualTo(MouthApproach.Auto), "one this game does not know");
         }
 

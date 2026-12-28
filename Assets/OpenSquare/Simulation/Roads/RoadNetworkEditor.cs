@@ -501,11 +501,9 @@ namespace OpenSquare.Simulation.Roads
             if (section != null && mode.Tunnels()) (shape.Tunnel.InStreetStart, shape.Tunnel.InStreetEnd) = StreetEnds.Of(em, curve, section);
             var plan = new RoadPlan { Mode = mode, Dig = dig, Layout = layout, Shape = shape };
             section ??= DefaultCrossSection();
-            // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
-            plan.MaxGrade = RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
-                ? Core.Rail.RailRules.Current.MaxGradeOf(rail) // a rack system its own (#427: Locher 48 %)
-                : section.IsStairs ? StairRules.MaxGrade // steps climb far steeper (#701)
-                : RoadEngineering.MaxGrade(section.Class, section.Link); // a slip road its own (#1244)
+            plan.MaxGrade = LineGrade(section);
+            plan.Grades = UndergroundTunnels.GradesOf(section); // in a tunnel, and on a short ramp to it (#1763)
+            plan.NoGradeLimits = s_AsItStood || IgnoreDesignRules;
             if (section.Validate().Count > 0)
             {
                 plan.Issue = RoadPlan.Problem.BadCrossSection;
@@ -663,12 +661,12 @@ namespace OpenSquare.Simulation.Roads
             phase = ImportPhases.Start();
             var stops = new List<(float t, float height)> { (0f, start.y), (1f, end.y) };
             var crossings = CollectCrossings(em, curve, curve.Length(), startNode, endNode);
-            PlanUnderpass(em, plan, curve, section, mode, crossings);   // a path dips under the streets it meets (#1679)
+            PlanUnderpass(em, plan, curve, section, mode, crossings);   // it dips under the streets it meets (#1679, #1763)
             foreach (var crossing in crossings)
             {
                 (float startY, float endY) = UnderpassEnds(plan, crossing.tOnRoad, start.y, end.y);
                 switch (DecideCrossing(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                            startY, endY, section, mode, shape.Tunnel, out float height))
+                            startY, endY, section, mode, shape.Tunnel, out float height, plan.DipFrom))
                 {
                     case CrossingKind.Junction when KeepsApart(em, section, crossing.segment, plan):
                         plan.Issue = RoadPlan.Problem.SystemsApart;
@@ -689,7 +687,7 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
                         if (plan.Valid && PierBlocks(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                                startY, endY, mode, section, shape.Tunnel))
+                                startY, endY, mode, section, shape.Tunnel, plan.DipFrom))
                         {
                             plan.Issue = RoadPlan.Problem.Pier;
                         }
@@ -758,7 +756,7 @@ namespace OpenSquare.Simulation.Roads
                 var bends = new List<(float t, float height)>();
                 for (int i = 1; i < stops.Count; i++)
                 {
-                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.MaxGrade, bends, dig, shape.Tunnel.Form,
+                    TunnelDives.Plan(map, curve, stops[i - 1], stops[i], section, plan.Grades, shape.Tunnel.Ramps, bends, dig, shape.Tunnel.Form,
                         UndergroundTunnels.OverheadOf(section, shape.Tunnel)); // #1757: a bore dug for its overhead line
                 }
 
@@ -775,7 +773,8 @@ namespace OpenSquare.Simulation.Roads
             // A tunnel runs on through a dive's bends: the pieces between junctions are assessed together.
             // Its mouths are put in the ground first (#1763): what is bridged and graded is what lies outside them.
             var group = new TunnelDives.Group();
-            TunnelMouthPlans mouths = tunnels ? PlaceMouths(em, map, curve, stops, dives, section, mode, plan.MaxGrade, dig, shape.Tunnel, startNode, startSplit, endNode, endSplit) : null;
+            TunnelMouthPlans mouths = tunnels ? PlaceMouths(em, map, curve, stops, dives, section, mode, plan.MaxGrade, dig, shape.Tunnel,
+                plan.StreetRoof ? plan.DipFrom : 0f, startNode, startSplit, endNode, endSplit) : null;
             for (int i = 1; i < stops.Count; i++)
             {
                 if (stops[i].t - stops[i - 1].t < 1e-4f)
@@ -869,17 +868,17 @@ namespace OpenSquare.Simulation.Roads
             // even on the ground: a train cannot climb what a road may, so a railway over steep ground is graded or bridged.
             // A ramp up or down to a deck too steep for its viaduct or tunnel is told it is too steep, the cause (#925).
             bool rampFails = (plan.Ramp || plan.TunnelRamp) && (plan.Issue == RoadPlan.Problem.Bridge || plan.Issue == RoadPlan.Problem.Tunnel);
-            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + ImportGores.GradeSlack)
+            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && TooSteep(plan, mode))
             {
                 // An imported piece built as mapped over its limit (#1245) keeps a ramp's real clash (a bridge, a tunnel) as its reason.
                 if (s_ImportOverLimit && plan.Valid && plan.OverLimit == RoadPlan.Problem.None) plan.OverLimit = RoadPlan.Problem.TooSteep;
-                else if (!s_ImportOverLimit && !IgnoreDesignRules) plan.Issue = RoadPlan.Problem.TooSteep;
+                else if (!s_ImportOverLimit && !plan.NoGradeLimits) plan.Issue = RoadPlan.Problem.TooSteep;
             }
 
             // How long it would have to be to climb from end to end within the limit (a ramp off a viaduct, #164).
             if (plan.Issue == RoadPlan.Problem.TooSteep)
             {
-                float least = ViaductRamps.LeastLength(plan.EndHeight - plan.StartHeight, plan.MaxGrade);
+                float least = ViaductRamps.LeastLength(plan.EndHeight - plan.StartHeight, mode.Tunnels() ? plan.Grades.Normal : plan.MaxGrade);
                 plan.LeastLength = least > flatLength + 0.5f ? least : 0f;
             }
 
@@ -1024,10 +1023,11 @@ namespace OpenSquare.Simulation.Roads
         /// it. Level roads join (the junction takes the existing road's height),
         /// on a viaduct only when the new road is carried on structures too (a
         /// junction in the air, #164); any other road meeting a viaduct, or a
-        /// crossing too close to pass and too far apart to join, is refused.
+        /// crossing too close to pass and too far apart to join, is refused. <paramref name="dipFrom"/>: how deep the
+        /// new road's tunnel starts where it dips under what it meets (<see cref="RoadPlan.DipFrom"/>), 0 without a dip.
         /// </summary>
         static CrossingKind DecideCrossing(EntityManager em, Entity segment, float tOnSegment, float tOnRoad, float3 point,
-            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, in TunnelWish wish, out float height)
+            float startHeight, float endHeight, CrossSection section, RoadVerticalMode mode, in TunnelWish wish, out float height, float dipFrom = 0f)
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
@@ -1045,8 +1045,8 @@ namespace OpenSquare.Simulation.Roads
 
             // Tunnels pass under what is above them, and roads pass over tunnels, with the tunnel's roof between.
             // In a tunnel as the plan has it: from the depth of the bores asked for (their form, and the design a
-            // railway's overhead line is fixed with, #1757). Shallower, the new road is in an open cutting there.
-            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish))
+            // railway's overhead line is fixed with, #1757), or of its dip. Shallower, the new road is in an open cutting there.
+            if (mode.Tunnels() && ground - mine >= (dipFrom > 0f ? dipFrom : UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish)))
                 && -over >= UndergroundTunnels.PassesUnder(section))
             {
                 return CrossingKind.Separate;
@@ -1411,7 +1411,7 @@ namespace OpenSquare.Simulation.Roads
                 (float startY, float endY) = UnderpassEnds(checkedPlan, crossing.tOnRoad, startHeight, endHeight);
                 if (crossed != Entity.Null &&
                     DecideCrossing(em, crossed, tCrossed, crossing.tOnRoad, crossing.point,
-                        startY, endY, section, mode, shape.Tunnel, out _) == CrossingKind.Separate)
+                        startY, endY, section, mode, shape.Tunnel, out _, checkedPlan.DipFrom) == CrossingKind.Separate)
                 {
                     continue;
                 }

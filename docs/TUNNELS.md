@@ -35,8 +35,8 @@ moves to it.
 
 Under water the road dives: where its even grade would run through open
 water (neither tunnel-deep under the bed nor bridge-high over the surface),
-it drops from its start at 90 % of the steepest grade allowed (the tunnel
-rules' 5 % for roads) to tunnel depth under the deepest of the bed, plus
+it drops from its start as gently as there is room for, up to the steepest a
+ramp may be ("How steep", below), to tunnel depth under the deepest of the bed, plus
 1 m, runs level and climbs back to its end (`TunnelDive`, `TunnelDives`).
 The bends are nodes, so each piece keeps an even grade; ramps too short to
 reach the level meet in a vee. Only when no dive fits between the road's
@@ -56,6 +56,77 @@ Down) or start further back.
   shows, coloured by depth with a line every 5 m, and the hint reads the
   depth under the cursor. With the underground view (U) the tunnel under the
   water shows whole through the bed. A view only: it never changes the city.
+
+## How steep (#1763)
+
+### Limits by type (`TunnelUses`, `TunnelGrades`)
+
+A tunnel and its ramps have two limits: one for any length, and a steeper one for a **short ramp**. A ramp may use the
+second as long as the stretch over the first one is no longer than the length below: the whole ramp of a railway, and the
+part inside the tunnel of a road, tram track or path, whose class limits it outside. Down and then up again are two ramps.
+A gentle ramp is what the player gets who asks for one. Beyond the limits the tool refuses, and says which limit it is.
+
+| Type | Any length | Short ramp | Up to | Gentle | From |
+|---|---|---|---|---|---|
+| Road | 5 % | 7 % | 300 m * | 3 % | EU Directive 2004/54/EC, Annex I 2.2 (over 5 % not permitted in new tunnels unless no other way is possible, over 3 % needs more safety measures); Norway's N500 (5 %); Los Angeles Complete Streets Design Guide (underpasses 6 %, at most 7 %); the Oslofjord Tunnel has 7 % |
+| Motorway | 4 %, its class | none | | 3 % | its class in the ruleset |
+| Slip road | 5 %, or its class's if less | 7 % | 300 m * | 3 % | UK DMRB CD 122 (motorway connector roads 6 %, compact ones 8 % to 10 %), held to the road's 7 % |
+| Trolleybus street | as its road | | | | no figure of their own found: * |
+| Bus road | 5 % | 8 % | 150 m | 3 % | APTA RP-BRT-003-10 (5 %; up to 8 % for 120 to 150 m) |
+| Tram track | 8 % * | 10 % | 300 m * | 4 % * | Sheffield climbs 10 %, Stuttgart's U15 8.5 %, Lisbon 13.8 % in the open |
+| Light rail | 6 % | 8.5 % | 500 m * | 3 % * | Denver RTD's design criteria (6 % at most); MBTA Green Line incline 6.5 %, DLR at Bank 5.9 %, Stuttgart U15 8.5 % |
+| Metro | 4 % | 5.7 % | 500 m * | 2 % * | Hyderabad (4 % at most), Cairo line 4 (4 %), Washington (4 %), Boston and Philadelphia (up to 5 %), Vancouver's Canada Line 5.7 % |
+| Metro on tyres | 4 % | 12 % | 500 m * | 2 % * | Lausanne m2 (12 %) |
+| Commuter line | 2.5 % | 4 % | 1,000 m * | 1.25 % * | Germany's EBO section 7 (1.25 % main, 4 % secondary lines); Stuttgart's Verbindungsbahn 3.8 %, the Mersey Railway tunnel 3.7 % |
+| Main line for freight | 1.25 % | 2.5 % * | 1,000 m * | 0.6 % * | EBO section 7 (1.25 %) |
+| High speed | 3.5 % | 4 % | 6,000 m | 1.75 % * | TSI Infrastructure 4.2.3.3 (3.5 %, for at most 6 km); Cologne to Frankfurt 4 % |
+| Rack railway | 25 %, Locher 48 % | none | | half * | Jungfrau about 25 %, Pilatus 48 % |
+| Maglev | 10 % | none | | half * | Germany's MbBO section 13 (10 %); the Chuo Shinkansen has 4 % |
+| Vacuum tube | 6 % * | none | | half * | none is built |
+| Path, cycle track | 8 % | 10 % | 30 m * | 5 % | UK DMRB CD 143 (ramps 5 %, 10 % over short distances only), LTN 1/20 (5 %, at most 8 %) |
+| Stairs | as steep as steps are (60 %) | | | | CD 143 (33 degrees at most, about 65 %) |
+
+`*` No source confirms it: the game's own default. The older subsea tunnels of Norway are steeper than any road limit
+here (Hvaler 10 %, Eiksund 9.6 %); a ruleset may allow it.
+
+- A road, tram, bus road or path is held to its class's limit too. A railway's short ramp is held to twice its line's
+  limit (`rail_short_ramp_times`), so that a freight line never gets a metro's ramp. A light railway whose rail or gauge
+  climbs more in the open (a central rail) keeps that limit inside. A gauge changer has the main line's limit.
+- The slopes outside the tunnel keep the class's or the line's own limit, but a short ramp down to a tunnel may be as
+  steep outside as inside.
+- All of it is in the ruleset (`tunnels`, [RULESETS.md](RULESETS.md)).
+- **What stands stays.** A tunnel steeper than the rules of today keeps its slopes, is never billed for them, and is put
+  back as it was by undo or by works on it. City imports lay a map's roads as mapped.
+
+### The slope of the ramps
+
+The tools row "Ramps" (`road ramps` in the console) sets how steep the ramps are made (`TunnelWish.Ramps`):
+
+| Choice | A ramp gets |
+|---|---|
+| Automatic | as gentle a slope as the drawn length allows, never gentler than "gentle", and a short steep ramp only when nothing else fits |
+| Gentle | the gentle slope |
+| Normal | the limit for any length |
+| Steep | the short ramp's limit where the ramp stays short enough for it, or else the normal one; not offered for a type without one |
+
+It goes for the dives under streets, railways and water, and for a line drawn from the ground to a depth: with a slope
+chosen it goes down at that slope and then runs level. Automatic keeps the even slope as drawn. Planned ramps stay
+5 % under each limit (`TunnelGrades.Share`), so that rounding on curves never breaks it.
+
+### Under a street or railway in one drag
+
+In tunnel mode every road, railway, tram track and path dives under the roads and railways it would meet on the level, and
+comes up again (`PathUnderpass`, `RoadNetworkEditor.PlanUnderpass`). Crossings close to each other are passed in one dive.
+Two paths meet on the level. When the ramps have no room, the line stays on the level where a crossing is allowed, and the
+hint says how many metres they need before the first and after the last crossing; where no level crossing is allowed (a
+motorway with a railway, a high-speed line, a metro, a third rail) the refusal says it. Imports, undo and the ramps down
+to a landmark's deck are not changed.
+
+**A street on the roof.** Where a road or railway only passes under streets, its tunnel is a box dug from above with
+0.6 m of ground over it (`underpass_cover`, the game's own default) in place of 2 m, so its ramps are shorter
+(`RoadPlan.StreetRoof`). It is not done under water, deeper than cut and cover goes, for a road tunnel long enough to need
+fans under its roof, with two decks, or when another way of digging is chosen. Price, works and the check against what else
+lies below are those of any cut-and-cover tunnel at that depth.
 
 ## Bore sizes (`TunnelProfiles`)
 
@@ -181,7 +252,7 @@ By the EU road tunnel directive and the rail TSI, adjustable per ruleset
 - Emergency stations every 150 m; lay-bys every 1 km in two-way bores
   without a hard shoulder from 1.5 km.
 - Two portals with control buildings.
-- Limits: 5 % grade, 10 km for two-way traffic in one bore, 25 km overall.
+- Limits: 5 % grade (7 % on a short ramp, see "How steep"), 10 km for two-way traffic in one bore, 25 km overall.
 - Speed limit inside: 80 km/h two-way, 100 km/h one-way; the tunnel stretch
   is signed down to it when built, the approaches keep the road's own.
 - Traffic inside keeps to its lane and keeps further apart (#227): the
@@ -1266,7 +1337,7 @@ A roundabout can lie in a tunnel, as in the Eysturoy tunnel (Faroe Islands) and 
 
 ### Slip roads
 
-A ramp that leaves or joins a tunnel at less than 30° gets a cavern that widens along it until the tubes part (at most 250 m), not a long rectangle. Its slope limit is that of its use (`TunnelUses`). It is drawn with the road tool in tunnel mode, to its own entrance or to another tunnel.
+A ramp that leaves or joins a tunnel at less than 30° gets a cavern that widens along it until the tubes part (at most 250 m), not a long rectangle. Its slope limit is that of a road, 5 % and 7 % for a short ramp ("How steep"); the two slip road presets (`core.slip-road`, `core.slip-road-two-lanes`) are slip roads to the rules, with the motorway's look and 60 km/h. It is drawn with the road tool in tunnel mode, to its own entrance or to another tunnel.
 
 ### Railway crossovers and branches
 
@@ -1323,8 +1394,8 @@ A shift in the bore (a passing loop, a station cavern) is priced by its extra cr
 
 ### Foot and cycle tunnels
 
-Drawn with the road tool's tunnel mode and a footway section. They are always lit, have no car limits, may be 8 % steep
-and need 0.6 m of ground over them. A path drawn across a street or railway dives under it and comes up again.
+Drawn with the road tool's tunnel mode and a footway section. They are always lit, have no car limits, may be 8 % steep, 10 % for 30 m,
+and need 0.6 m of ground over them. A path drawn across a street or railway dives under it and comes up again, as roads and railways do ("How steep").
 They may be shut at night; the hours follow the calendar only at paces where a day lasts 8 minutes or more.
 
 ### Trams and bus roads
@@ -1542,6 +1613,10 @@ Do not change a `TunnelBore` after handing it over: make a new one and change `B
 
 ## Open
 
+- A ramp goes from one even slope to the next without a curve between them (#1763): the limits are for the slopes, not
+  for the crest and the sag.
+- The ramps of an underpass get retaining walls only when the player asks for walls, as any cutting does.
+- A dive passes under what stands on the ground. A road in a tunnel on the way is met as before, by the slope at that point.
 - The lane rules and longer gaps go by the segment's vertical mode, which
   since stretches are split (#224) is the tunnel's alone for new roads; a road
   laid in tunnel mode that never goes deep enough still counts.

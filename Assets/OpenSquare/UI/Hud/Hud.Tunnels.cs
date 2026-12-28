@@ -86,6 +86,23 @@ namespace OpenSquare.UI
             Form("road.tunnel.form.decks", "Tunnel form: one carriageway over the other, for a divided road", "layers", TunnelForm.DoubleDeck, 315, () => UseInHand() == TunnelUse.Road);
             Form("road.tunnel.form.arch", "Tunnel form: one wide flat arch, blasted in rock", "unfold-horizontal", TunnelForm.FlatArch, 315);
 
+            // How steep its ramps are (#1763); what each means depends on what runs there, so the hint gives the figures.
+            void Ramps(string id, [Localised] string name, string icon, RampSlope slope) =>
+                Option(id, "tunnel-ramps", 314, name, icon, () => RoadTool.Tunnel.Ramps == slope, () =>
+                {
+                    TunnelWish wish = RoadTool.Tunnel;
+                    wish.Ramps = slope;
+                    RoadTool.Tunnel = wish;
+                }, slope == RampSlope.Steep ? () => RoadTool.Section != null && UndergroundTunnels.GradesOf(RoadTool.Section).HasShort : (System.Func<bool>)null);
+            // TRANSLATORS: A choice of the road tool for a new tunnel, shown on mouse-over: the game decides how steep the ramps down to it are
+            Ramps("road.tunnel.ramps.auto", "Tunnel ramps: as gentle as the drawn length allows", "sparkles", RampSlope.Auto);
+            // TRANSLATORS: A choice of the road tool for a new tunnel, shown on mouse-over
+            Ramps("road.tunnel.ramps.gentle", "Tunnel ramps: gentle and long, easy for bicycles, wheelchairs and heavy vehicles", GameIcons.RampGentle, RampSlope.Gentle);
+            // TRANSLATORS: A choice of the road tool for a new tunnel, shown on mouse-over
+            Ramps("road.tunnel.ramps.normal", "Tunnel ramps: the steepest allowed at any length", GameIcons.RampNormal, RampSlope.Normal);
+            // TRANSLATORS: A choice of the road tool for a new tunnel, shown on mouse-over: short ramps may be steeper than long ones
+            Ramps("road.tunnel.ramps.steep", "Tunnel ramps: steep and short", GameIcons.RampSteep, RampSlope.Steep);
+
             // Sidewalks through the tunnel (#1744): only for a road that has them, and not on two decks.
             void Sidewalks(string id, [Localised] string name, bool none) =>
                 HudRegistry.Register(new HudMenuOption

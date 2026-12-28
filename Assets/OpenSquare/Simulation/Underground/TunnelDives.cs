@@ -25,10 +25,11 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// Adds the bends (curve parameter, height) that take the piece of the road
         /// between two stops under the water it would otherwise run through; a
-        /// floating tunnel (#1679) under the ships instead of under the bed.
+        /// floating tunnel (#1679) under the ships instead of under the bed. Its ramps are as steep as the player chose
+        /// (#1763); left to the game, the steepest allowed at any length, and steeper only where a short ramp needs it.
         /// </summary>
         public static void Plan(TerrainMap map, in Bezier3 curve, (float t, float height) a, (float t, float height) b, CrossSection section,
-            float maxGrade, List<(float t, float height)> into, DigMethod? dig = null, TunnelForm form = TunnelForm.Auto,
+            GradeLimits limits, RampSlope slope, List<(float t, float height)> into, DigMethod? dig = null, TunnelForm form = TunnelForm.Auto,
             TunnelOverhead overhead = TunnelOverhead.Unchosen)
         {
             if (map == null || b.t - a.t < 1e-4f)
@@ -54,17 +55,24 @@ namespace OpenSquare.Simulation.Underground
                 });
             }
 
-            // The steepest its use allows below ground (#1679); 0 leaves it to the line's own rules.
-            TunnelUse use = UndergroundTunnels.UseOf(section);
-            float steepest = use == TunnelUse.Road ? TunnelRules.Current.RoadMaxGrade : TunnelRules.Current.For(use).MaxGrade;
-            float grade = steepest > 0f ? math.min(maxGrade, steepest) : maxGrade;
+            float from = UndergroundTunnels.TunnelFrom(section, form, overhead);
             var bends = new List<(float s, float height)>();
-            if (!TunnelDive.Bends(samples, a.height, b.height, UndergroundTunnels.TunnelFrom(section, form, overhead), RoadEngineering.ViaductFrom,
-                    grade * GradeShare, Margin, RoadSpec.MinSegmentLength, bends,
-                    dig == DigMethod.Floating ? UndergroundTunnels.FloatTop(section) : float.NaN, TunnelRules.Current.FloatingShipDepth))
+            bool Dives(float grade)
             {
-                return;
+                bends.Clear();
+                return TunnelDive.Bends(samples, a.height, b.height, from, RoadEngineering.ViaductFrom, grade * GradeShare, Margin, RoadSpec.MinSegmentLength, bends,
+                           dig == DigMethod.Floating ? UndergroundTunnels.FloatTop(section) : float.NaN, TunnelRules.Current.FloatingShipDepth)
+                       && TunnelGrades.Allows(limits, bends, samples[samples.Count - 1].S, a.height, b.height);
             }
+
+            bool fits = slope switch
+            {
+                RampSlope.Gentle => Dives(limits.Gentle),
+                RampSlope.Normal => Dives(limits.Normal),
+                RampSlope.Steep => (limits.HasShort && Dives(limits.Short)) || Dives(limits.Normal),
+                _ => Dives(limits.Normal) || (limits.HasShort && Dives(limits.Short)),
+            };
+            if (!fits) return;
 
             foreach ((float along, float height) in bends)
             {
@@ -134,8 +142,9 @@ namespace OpenSquare.Simulation.Underground
                 float3[] profile = m_Points.ToArray();
                 bool[] tunnel = m_Tunnel.ToArray();
                 var runs = new List<UndergroundTunnels.Result>();
-                plan.Tunnel += UndergroundTunnels.Assess(profile, tunnel, section, dig, layout, underground, exempt, priced, runs, wish, mouths);
-                float from = UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish));
+                plan.Tunnel += UndergroundTunnels.Assess(profile, tunnel, section, dig, layout, underground, exempt, priced, runs, wish, mouths,
+                    plan.NoGradeLimits ? GradeLimits.None : plan.Grades);
+                float from = plan.StreetRoof ? plan.DipFrom : UndergroundTunnels.TunnelFrom(section, wish.Form, UndergroundTunnels.OverheadOf(section, wish));
                 List<(int first, int last)> found = UndergroundTunnels.Runs(tunnel);
                 for (int j = 0; j < found.Count && j < runs.Count; j++)
                 {

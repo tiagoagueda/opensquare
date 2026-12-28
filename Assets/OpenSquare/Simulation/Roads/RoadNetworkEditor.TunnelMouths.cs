@@ -72,9 +72,10 @@ namespace OpenSquare.Simulation.Roads
             public TunnelMouthPlan Next() => m_Next < Groups.Count ? Groups[m_Next++] : null;
         }
 
-        /// <summary>Finds a planned road's tunnels and puts their mouths where the ground and the player want them. The pieces are the ones <see cref="Plan"/> goes through.</summary>
+        /// <summary>Finds a planned road's tunnels and puts their mouths where the ground and the player want them. The pieces are the ones <see cref="Plan"/> goes through;
+        /// <paramref name="depth"/>, when over 0, is how deep the tunnel starts instead of the bores' own depth (<see cref="RoadPlan.DipFrom"/>).</summary>
         static TunnelMouthPlans PlaceMouths(EntityManager em, TerrainMap map, in Bezier3 curve, List<(float t, float height)> stops, HashSet<float> dives, CrossSection section,
-            RoadVerticalMode mode, float maxGrade, DigMethod? dig, in TunnelWish wish, Entity startNode, Entity startSplit, Entity endNode, Entity endSplit)
+            RoadVerticalMode mode, float maxGrade, DigMethod? dig, in TunnelWish wish, float depth, Entity startNode, Entity startSplit, Entity endNode, Entity endSplit)
         {
             var plans = new TunnelMouthPlans { Tunnel = new bool[stops.Count][] };
             bool freeStart = startSplit == Entity.Null && ArmsOf(em, startNode) <= 1, freeEnd = endSplit == Entity.Null && ArmsOf(em, endNode) <= 1;
@@ -85,17 +86,17 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (stops[i].t - stops[i - 1].t < 1e-4f) continue;
                 float3[] profile = PieceProfile(map, curve.Sub(stops[i - 1].t, stops[i].t), stops[i - 1].height, stops[i].height, mode, maxGrade);
-                bool[] tunnel = UndergroundTunnels.InTunnel(map, profile, section, dig, wish.Form, overhead);
+                bool[] tunnel = UndergroundTunnels.InTunnel(map, profile, section, dig, wish.Form, overhead, depth);
                 plans.Tunnel[i] = tunnel;
                 if (group == null) plans.Groups.Add(group = new TunnelMouthPlan());
                 group.Add(profile, tunnel);
                 if (i < stops.Count - 1 && dives.Contains(stops[i].t)) continue;
-                group.Place(map, section, dig, wish, first && freeStart, i == stops.Count - 1 && freeEnd);
+                group.Place(map, section, dig, wish, first && freeStart, i == stops.Count - 1 && freeEnd, depth);
                 group = null;
                 first = false;
             }
 
-            group?.Place(map, section, dig, wish, first && freeStart, freeEnd);   // the last piece was too short to plan
+            group?.Place(map, section, dig, wish, first && freeStart, freeEnd, depth);   // the last piece was too short to plan
             return plans;
         }
 

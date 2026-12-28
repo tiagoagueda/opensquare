@@ -99,11 +99,13 @@ namespace OpenSquare.Core.Underground
         /// (<see cref="TunnelProfiles.DoubleDeck"/>). <paramref name="joinedStart"/>
         /// and <paramref name="joinedEnd"/>: that end goes on into a tunnel already there. <paramref name="mouthStart"/> and
         /// <paramref name="mouthEnd"/>: how its mouths were placed (#1763, <see cref="TunnelMouthPlacing"/>); left out, both are in a cutting.
+        /// <paramref name="limits"/>: how steep it may be (#1763), the rules' for the use when left out.
         /// </summary>
         public static TunnelDesign Design(IReadOnlyList<Vector3> route, SectionFor sections, DigMethod? method, bool rail, bool twoWayBore,
             bool hardShoulder, IGroundModel ground, Func<float, float, float> surface, Func<float, float, float> water,
             DigRates rates = null, TunnelRules rules = null, TunnelUse use = TunnelUse.Road, float speedKmh = 0f,
-            in TunnelWish wish = default, bool joinedStart = false, bool joinedEnd = false, in MouthPlace mouthStart = default, in MouthPlace mouthEnd = default)
+            in TunnelWish wish = default, bool joinedStart = false, bool joinedEnd = false, in MouthPlace mouthStart = default, in MouthPlace mouthEnd = default,
+            GradeLimits limits = default)
         {
             rules ??= TunnelRules.Current;
             ground ??= GroundModel.Current;
@@ -151,10 +153,12 @@ namespace OpenSquare.Core.Underground
                 TwoWayBore = twoWayBore && design.Section.Bores < 2 && design.Section.Decks < 2,
                 HardShoulder = hardShoulder,
                 Grade = SteepestGrade(route),
+                Limits = limits.Known ? limits : TunnelGrades.For(inside, 0f, rules),
                 Fittings = wish.Fittings,
                 Afloat = design.Method == DigMethod.Floating ? design.Dig.LengthAfloat : 0f,
                 HasEnds = true,
             };
+            if (brief.Limits.Known) brief.SteeperLength = TunnelGrades.LongestSteeper(route, brief.Limits.Normal);
             int by = (int)(design.Method ?? DigMethod.TunnelBoring);
             float crown = ShapeOf(design.Section).Top;
             brief.Start = End(route, false, design.Dig.BoxFromStart[by], crown, mouthStart, ground, surface);

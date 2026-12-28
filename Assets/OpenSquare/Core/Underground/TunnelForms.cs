@@ -42,12 +42,18 @@ namespace OpenSquare.Core.Underground
         /// </summary>
         public MouthApproach ApproachStart, ApproachEnd;
 
+        /// <summary>How steep its ramps are made (#1763); <see cref="RampSlope.Auto"/> for as gentle as the drawn length allows.</summary>
+        public RampSlope Ramps;
+
         public readonly bool Same(in TunnelWish o) => Form == o.Form && Mooring == o.Mooring && Fittings == o.Fittings
             && PortalStart == o.PortalStart && PortalEnd == o.PortalEnd && HoodStart == o.HoodStart && HoodEnd == o.HoodEnd
             && InStreetStart == o.InStreetStart && InStreetEnd == o.InStreetEnd && NoSidewalks == o.NoSidewalks && Overhead == o.Overhead
-            && ApproachStart == o.ApproachStart && ApproachEnd == o.ApproachEnd;
+            && ApproachStart == o.ApproachStart && ApproachEnd == o.ApproachEnd && Ramps == o.Ramps;
 
-        /// <summary>The layout <see cref="Write"/> writes, its first byte: 2 adds <see cref="NoSidewalks"/> (#1744), 3 <see cref="Overhead"/> (#1757), 4 the two approaches (#1763).</summary>
+        /// <summary>
+        /// The layout <see cref="Write"/> writes, its first byte: 2 adds <see cref="NoSidewalks"/> (#1744), 3 <see cref="Overhead"/> (#1757),
+        /// 4 the two approaches and <see cref="Ramps"/> (#1763).
+        /// </summary>
         const byte Layout = 4;
 
         /// <summary>Longest hood read back, metres: beyond any real one.</summary>
@@ -70,6 +76,7 @@ namespace OpenSquare.Core.Underground
             o.Write((byte)Overhead);
             o.Write((byte)ApproachStart);
             o.Write((byte)ApproachEnd);
+            o.Write((byte)Ramps);
         }
 
         /// <summary>
@@ -101,6 +108,7 @@ namespace OpenSquare.Core.Underground
             {
                 w.ApproachStart = Known((MouthApproach)i.ReadByte());
                 w.ApproachEnd = Known((MouthApproach)i.ReadByte());
+                w.Ramps = Known((RampSlope)i.ReadByte());
             }
 
             return w;

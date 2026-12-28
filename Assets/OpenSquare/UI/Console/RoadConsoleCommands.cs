@@ -30,7 +30,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "road",
-                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | tunnel-sidewalks [road|none] | tunnel-overhead [auto|rail|catenary|wire] | mouths [auto|cutting|straight [<end>]] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | lines [<line> on|off | none] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
+                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance|motorcycle <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed|floating] | bores [auto|one|twin] | form [auto|plain|service|decks|arch] | mooring [auto|cables|floats] | fittings [none|ducts|cooling] | ramps [auto|gentle|normal|steep] | tunnel-sidewalks [road|none] | tunnel-overhead [auto|rail|catenary|wire] | mouths [auto|cutting|straight [<end>]] | portals [<start> [<end>]] | services [road|own|utilities|energy|all] | lines [<line> on|off | none] | roundabout [compact|single|two-lane|turbo|signalised] [here [depth]]]",
                 Help = "Chooses and composes the cross-section the road tool builds, how it meets the ground (slope), the bridge type of elevated roads, and how high new road ends stand; roundabout picks the roundabout size, or places one where the camera looks (here). cost prices it (default 100 m) and shows the network's upkeep. Supplements: water, gas, fibre, lv, mv, sewer, storm, heating, bus, wide, narrow-pavements, trees, tram, trolleybus. Without arguments, shows it.",
                 Run = Road,
             });
@@ -176,6 +176,11 @@ namespace OpenSquare.UI
             {
                 string arg = args.Length > 1 ? args[1].ToLowerInvariant() : null;
                 return word == "form" ? Form(arg) : Mooring(arg);
+            }
+
+            if (word == "ramps")
+            {
+                return Ramps(args.Length > 1 ? args[1].ToLowerInvariant() : null);   // #1763
             }
 
             if (word == "tunnel-sidewalks")
@@ -463,6 +468,33 @@ namespace OpenSquare.UI
             wish.Form = form.Value;
             RoadTool.Tunnel = wish;
             return Translations.T(Core.Underground.TunnelForms.Name(wish.Form));
+        }
+
+        /// <summary>Shows or sets how steep the ramps of the road tool's tunnels are (#1763), with the slopes for the road or track in hand.</summary>
+        static string Ramps(string word)
+        {
+            Core.Underground.TunnelWish wish = RoadTool.Tunnel;
+            Core.Underground.RampSlope? slope = word switch
+            {
+                null => wish.Ramps,
+                "auto" => Core.Underground.RampSlope.Auto,
+                "gentle" => Core.Underground.RampSlope.Gentle,
+                "normal" => Core.Underground.RampSlope.Normal,
+                "steep" => Core.Underground.RampSlope.Steep,
+                _ => null,
+            };
+            if (slope == null)
+            {
+                // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+                return Translations.T("Tunnel ramps: auto, gentle, normal, steep.");
+            }
+
+            wish.Ramps = slope.Value;
+            RoadTool.Tunnel = wish;
+            string shown = wish.Ramps.ToString().ToLowerInvariant();
+            if (RoadTool.Section == null) return shown;
+            Core.Underground.GradeLimits limits = Simulation.Underground.UndergroundTunnels.GradesOf(RoadTool.Section);
+            return shown + ". " + Core.Roads.BuildProblemText.InsideLimits(limits.Normal, limits.Short, limits.ShortLength);
         }
 
         /// <summary>Shows or sets whether the road tool's tunnels have their road's sidewalks (#1744).</summary>
