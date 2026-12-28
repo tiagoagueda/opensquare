@@ -453,7 +453,7 @@ namespace OpenSquare.Simulation.Roads
                 list.Add(p);
             }
 
-            list.Sort((x, y) => x.Id != y.Id ? x.Id.CompareTo(y.Id) : x.Segment.Index.CompareTo(y.Segment.Index));
+            list.Sort((x, y) => x.Id.CompareTo(y.Id)); // unique, and kept in the save
             return list;
         }
 

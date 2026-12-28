@@ -43,7 +43,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            bridges.Sort((a, b) => a.id != b.id ? a.id.CompareTo(b.id) : a.e.Index.CompareTo(b.e.Index));
+            bridges.Sort((a, b) => a.id.CompareTo(b.id)); // unique
             w.Out.Write(bridges.Count);
             foreach ((ulong _, Entity e) in bridges)
             {

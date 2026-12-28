@@ -26,8 +26,6 @@ namespace OpenSquare.Tests
         static readonly Dictionary<string, (int count, string why)> AllowedIndexOrder = new Dictionary<string, (int, string)>
         {
             ["Simulation/Chronicle/ChronicleSystem.cs"] = (2, "picks the works entity of lowest index to point a chronicle entry at: a display choice, to move to a persistent id (#1016)"),
-            ["Simulation/Roads/BridgeUpkeepSaveSection.cs"] = (1, "tie-break after the persistent id, which is unique; the index decides nothing"),
-            ["Simulation/Roads/BridgeUpkeepSystem.cs"] = (1, "tie-break after the persistent id, which is unique; the index decides nothing"),
             ["Simulation/Shipping/CanalLockSession.cs"] = (1, "not an entity: the index of a lock within its canal"),
             ["Simulation/Shipping/ShippingSystem.cs"] = (1, "tie-break after the persistent id, which is unique; the index decides nothing"),
             ["Simulation/Transport/FunicularLines.cs"] = (1, "tie-break after the persistent id, which is unique; the index decides nothing"),

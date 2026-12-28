@@ -144,7 +144,7 @@ namespace OpenSquare.Tests
                 @"m_Materials[Machine] = CityMaterials.Lit(new Color(0.52f, 0.53f, 0.50f));",
                 @"m_TubeMaterial = CityMaterials.Lit(new Color(0.55f, 0.56f, 0.58f), 0.7f);",
             }),
-            ["Roads/RoadMeshPresenter.cs"] = ("asphalt, kerbs, markings, ballast, rails, paving and snow", new[]
+            ["Roads/RoadMeshPresenter.cs"] = ("asphalt, kerbs, markings, ballast, rails, paving, snow, and the steel, masonry, timber, cables and water of bridges", new[]
             {
                 @"static Material LanePaint(float4 c) => CityMaterials.Lit(new Color(c.x, c.y, c.z, c.w), 0.1f);", // the lane colours of RoadPaints
                 @"CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),",
@@ -160,6 +160,13 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.46f, 0.36f, 0.26f)),",
                 @"CityMaterials.Lit(new Color(0.60f, 0.56f, 0.52f)),",
                 @"CityMaterials.Lit(new Color(0.86f, 0.84f, 0.79f)),",
+                @"CityMaterials.Lit(new Color(0.42f, 0.50f, 0.53f), 0.45f),",
+                @"CityMaterials.Lit(new Color(0.36f, 0.22f, 0.15f), 0.15f),",
+                @"CityMaterials.Lit(new Color(0.63f, 0.59f, 0.52f)),",
+                @"CityMaterials.Lit(new Color(0.55f, 0.29f, 0.22f)),",
+                @"CityMaterials.Lit(new Color(0.43f, 0.32f, 0.21f)),",
+                @"CityMaterials.Lit(new Color(0.80f, 0.81f, 0.82f), 0.4f),",
+                @"CityMaterials.Lit(new Color(0.10f, 0.20f, 0.22f), 0.9f),",
                 @"static readonly Color AsphaltColor = new Color(0.22f, 0.22f, 0.24f);",
                 @"static readonly Color SnowColor = new Color(0.86f, 0.88f, 0.92f);",
                 @"if (shader == null) return CityMaterials.Lit(new Color(0.62f, 0.74f, 0.80f), 0.9f);",
