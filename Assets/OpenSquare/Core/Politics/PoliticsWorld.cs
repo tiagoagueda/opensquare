@@ -479,11 +479,6 @@ namespace OpenSquare.Core.Politics
         public Proposal Submit(ProposalRequest r)
         {
             Proposal open = OpenLike(r, out bool same);
-            if (same)
-            {
-                return open;
-            }
-
             var p = new Proposal
             {
                 Id = open?.Id ?? m_NextProposalId++,
@@ -515,6 +510,17 @@ namespace OpenSquare.Core.Politics
             }
 
             p.Contested |= p.Kind == Decisions.ContestedProject || p.Rule.ConsultationDays > 0;
+            bool mayorsSide = p.SponsorParty < 0 || p.SponsorParty == MayorPartyId;
+            bool asState = p.Rule.By == Approver.State && HeadActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
+            bool decree = RuleByDecree && p.Rule.By != Approver.State && p.Kind != Decisions.NoConfidence
+                && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
+            bool opinions = p.Rule.StateOpinion || p.Rule.RegionOpinion;
+            bool atOnce = (p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !opinions && mayorsSide) || asState || decree;
+            if (same && !atOnce)
+            {
+                return open; // asked already; only who may now decide it alone has something new to say
+            }
+
             if (open != null)
             {
                 TakePlaceOf(open, p);
@@ -525,12 +531,7 @@ namespace OpenSquare.Core.Politics
                 m_Open[p.Id] = p;
             }
 
-            bool mayorsSide = p.SponsorParty < 0 || p.SponsorParty == MayorPartyId;
-            bool asState = p.Rule.By == Approver.State && HeadActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
-            bool decree = RuleByDecree && p.Rule.By != Approver.State && p.Kind != Decisions.NoConfidence
-                && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
-            bool opinions = p.Rule.StateOpinion || p.Rule.RegionOpinion;
-            if ((p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !opinions && mayorsSide) || asState || decree)
+            if (atOnce)
             {
                 p.Stage = ProposalStage.Enacted;
                 p.SettledDay = Day;
