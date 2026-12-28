@@ -660,7 +660,7 @@ namespace OpenSquare.UI
                 m_Anchor = anchor;
                 Centre = anchor;
                 float halfMain = plan.Columns * plan.BlockSize * 0.5f;
-                if (plan.Twist == TownTwist.OneBridge || plan.Twist == TownTwist.Flood)
+                if (plan.Twist == TownTwist.OneBridge || plan.Twist == TownTwist.Flood || plan.Twist == TownTwist.Riverside)
                 {
                     // The grid faces the nearest water: its first side runs towards the river.
                     float2 water = NearestWater(anchor.xz, 3000f) ?? anchor.xz + new float2(halfMain + 400f, 0f);
@@ -684,7 +684,7 @@ namespace OpenSquare.UI
                     SecondCentre = anchor + new float3(halfMain + halfWorks + 60f, 0f, 0f);
                 }
 
-                if (plan.Twist == TownTwist.None || plan.Twist == TownTwist.ClosedWorks)
+                if (plan.Twist == TownTwist.None || plan.Twist == TownTwist.ClosedWorks || plan.Twist == TownTwist.Riverside)
                 {
                     // A grid on the outside road's end may reach into a bend of the river, and a street
                     // over water is refused whole (#1170): move the grids clear of it, the road led on to them.
@@ -752,7 +752,8 @@ namespace OpenSquare.UI
             /// <summary>Service buildings: type, place and yaw, at the middle of blocks by the town's centre, facing a street.</summary>
             public IEnumerable<(string type, float2 at, float yaw)> Services()
             {
-                var wanted = new List<(string id, string category)> { ("education.primary", "education.primary"), ("health.centre", "health"), ("police.station", "police") };
+                var wanted = new List<(string id, string category)> { ("education.primary", "education.primary"), ("health.centre", "health") };
+                if (m_Plan.Police) wanted.Add(("police.station", "police"));
                 if (m_Plan.FullServices)
                 {
                     wanted.Add(("education.secondary", "education.secondary"));

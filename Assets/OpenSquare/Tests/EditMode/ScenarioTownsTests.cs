@@ -17,9 +17,9 @@ namespace OpenSquare.Tests
     public class ScenarioTownsTests
     {
         [Test]
-        public void FiveTownsWithDistinctIdsSeedsAndLayoutsThatParse()
+        public void SixTownsWithDistinctIdsSeedsAndLayoutsThatParse()
         {
-            Assert.That(ScenarioTowns.All.Count, Is.EqualTo(5));
+            Assert.That(ScenarioTowns.All.Count, Is.EqualTo(6));
             var ids = new HashSet<string>();
             var seeds = new HashSet<uint>();
             foreach (ScenarioTownPlan plan in ScenarioTowns.All)
@@ -243,6 +243,15 @@ namespace OpenSquare.Tests
             ScenarioTownPlan flood = ScenarioTowns.Find("after-the-flood");
             Assert.That(GameCalendar.ToMilliseconds(flood.BuildYear, flood.BuildMonth, 1), Is.GreaterThan(GameCalendar.ToMilliseconds(2026, 3, 31)),
                 "the builder's own game must not hold it either: it could lose the player the town");
+        }
+
+        [Test]
+        public void TheRiverVillageHasNoPoliceStation()
+        {
+            // Its scenario opens the police at 2 500 residents.
+            ScenarioTownPlan river = ScenarioTowns.Find("river-town");
+            Assert.That(river.Police, Is.False);
+            Assert.That(ScenarioTowns.Count(river, TownBlock.Service), Is.EqualTo(2), "a school and a clinic");
         }
 
         [Test]

@@ -19,7 +19,7 @@ using UnityEngine;
 namespace OpenSquare.Tests
 {
     /// <summary>
-    /// The five short scenarios of #652: each loads with its ruleset, map,
+    /// The five short scenarios of #652, and River town: each loads with its ruleset, map,
     /// starting city and picture, and runs its first month without ending; the
     /// second flood comes; <c>trigger_disaster</c> is the rules' only; and a
     /// locked <c>tool.bridge</c> refuses a road over water.
@@ -55,6 +55,12 @@ namespace OpenSquare.Tests
             return Scenario.FromSource(package.Id, package.ReadText("scenarios/" + id + ".lua"), id + ".lua", Clock());
         }
 
+        /// <summary>
+        /// Towns with a plan whose files the scripted builder has not made yet: their scenarios must not name them.
+        /// Take a town out of here in the commit that adds its files.
+        /// </summary>
+        static readonly string[] s_NotBuiltYet = { "river-town" };
+
         [Test]
         public void EveryNewScenarioLoadsWithItsRulesetMapCityAndPicture()
         {
@@ -77,14 +83,25 @@ namespace OpenSquare.Tests
                         Assert.That(s, Is.Not.Null, plan.Id);
                         Assert.That(s.RulesetId, Is.EqualTo(plan.RulesetId), plan.Id + " is built under its own ruleset");
                         Assert.That(rulesets.Select(r => r.FullId), Has.Member(s.RulesetId), plan.Id);
-                        Assert.That(s.MapPath, Is.EqualTo(plan.MapPath), plan.Id);
-                        Assert.That(s.CityPath, Is.EqualTo(plan.CityPath), plan.Id);
-                        Assert.That(s.PicturePath, Is.EqualTo(plan.PicturePath), plan.Id);
-                        Assert.That(own.Exists(s.PicturePath), Is.True, plan.Id + " has its picture");
+                        long built = GameCalendar.ToMilliseconds(plan.SaveYear, plan.SaveMonth, 1, GameCalendar.NewGameStartHour);
+                        Assert.That(s.StartCalendarMs, Is.EqualTo(built), plan.Id + " begins on the day its town is saved on");
+                        if (s_NotBuiltYet.Contains(plan.Id))
+                        {
+                            Assert.That((s.MapPath, s.CityPath, s.PicturePath), Is.EqualTo(((string)null, (string)null, (string)null)), plan.Id + " names no file that does not exist");
+                            Assert.That(own.Exists(plan.CityPath), Is.False, plan.Id + " is built: take it out of s_NotBuiltYet and name its files");
+                        }
+                        else
+                        {
+                            Assert.That(s.MapPath, Is.EqualTo(plan.MapPath), plan.Id);
+                            Assert.That(s.CityPath, Is.EqualTo(plan.CityPath), plan.Id);
+                            Assert.That(s.PicturePath, Is.EqualTo(plan.PicturePath), plan.Id);
+                            Assert.That(own.Exists(s.PicturePath), Is.True, plan.Id + " has its picture");
+                        }
+
                         Assert.That(s.Region, Is.Not.Empty, plan.Id);
                         Assert.That(s.LatestDeadlineMs, Is.Not.Null, plan.Id + " has a deadline, so the card shows its length");
                         double? hours = ScenarioLength.Rounded(ScenarioLength.HoursAtCardSpeed(s.StartCalendarMs, s.LatestDeadlineMs, s.Pace));
-                        Assert.That(hours, Is.InRange(1.0, 6.0), plan.Id + " is a short scenario");
+                        Assert.That(hours, Is.InRange(1.0, plan.Id == "river-town" ? 12.0 : 6.0), plan.Id + " is a short scenario; River town takes ten years");
                         Assert.That(s.Objectives.Count(o => !o.Optional), Is.GreaterThan(0), plan.Id);
                     }
                 }

@@ -1903,7 +1903,9 @@ add them to the exported file by hand.
 
 `core.scenarios` ships five short scenarios (#652), each on its own map
 with a starting town: Congested town, After the flood, Rail town, The
-island and Mill town. The towns are not drawn by hand: a scripted builder
+island and Mill town. A sixth town, the village of River town (#1793), is
+planned the same way; until its files are made and added, River town names
+no map and plays on the one the player picks. The towns are not drawn by hand: a scripted builder
 lays them, so that they can be made again after a change to the game.
 The plans (map layout and seed, ruleset, grid, residents, the twist) are
 data in `Core/Setup/ScenarioTowns.cs`; the builder is
