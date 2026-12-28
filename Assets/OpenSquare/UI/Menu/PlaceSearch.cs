@@ -27,6 +27,9 @@ namespace OpenSquare.UI
 
             /// <summary>South, north, west, east in degrees, or null.</summary>
             public double[] Bounds;
+
+            /// <summary>The ISO 3166 code of its country, upper case, or null when the server did not say.</summary>
+            public string Country;
         }
 
         [Serializable]
@@ -36,6 +39,13 @@ namespace OpenSquare.UI
             public string lat;
             public string lon;
             public string[] boundingbox;
+            public Address address;
+        }
+
+        [Serializable]
+        class Address
+        {
+            public string country_code;
         }
 
         [Serializable]
@@ -75,7 +85,7 @@ namespace OpenSquare.UI
                 return;
             }
 
-            string url = server + "?format=json&limit=6&q=" + UnityWebRequest.EscapeURL(query.Trim());
+            string url = server + "?format=json&addressdetails=1&limit=6&q=" + UnityWebRequest.EscapeURL(query.Trim());
             if (OfflineMode.TryRefuse("the place search " + url, out string refusal))
             {
                 Debug.Log("OpenSquare: " + refusal); // -osoffline (#1239)
@@ -170,6 +180,10 @@ namespace OpenSquare.UI
             return name.Substring(0, MaxNameLength - 3) + "...";
         }
 
+        /// <summary>A two-letter country code in upper case, else null.</summary>
+        static string CountryCode(string code) =>
+            code != null && code.Length == 2 && char.IsLetter(code[0]) && char.IsLetter(code[1]) ? code.ToUpperInvariant() : null;
+
         /// <summary>Reads Nominatim's JSON array of places.</summary>
         public static List<Result> Parse(string json)
         {
@@ -198,7 +212,7 @@ namespace OpenSquare.UI
                     }
                 }
 
-                results.Add(new Result { Name = Bounded(item.display_name), Latitude = lat, Longitude = lon, Bounds = bounds });
+                results.Add(new Result { Name = Bounded(item.display_name), Latitude = lat, Longitude = lon, Bounds = bounds, Country = CountryCode(item.address?.country_code) });
             }
 
             return results;
