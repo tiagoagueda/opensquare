@@ -11,8 +11,8 @@ namespace OpenSquare.Core.Freight
     /// </summary>
     public sealed class FreightTerminalState
     {
-        /// <summary>The layout written now.</summary>
-        public const int Version = 1;
+        /// <summary>The layout written now. 2 (#1364): a terminal's sorting switch and the track a yard is found by.</summary>
+        public const int Version = 2;
 
         /// <summary>Terminal numbers go up to this (a number is part of its trains' line number).</summary>
         public const int MaxNumber = FreightRouting.MaxTerminalNumber;
@@ -48,6 +48,14 @@ namespace OpenSquare.Core.Freight
 
             /// <summary>The organisation that runs it, as a bus line's operator; empty: the game does, by its rules (#1407). Kept, never read here.</summary>
             public string Operator;
+
+            /// <summary>Wagons are sorted there (#1364): the player's switch.</summary>
+            public bool Sorts;
+
+            /// <summary>It is a sorting yard, found by a track of its own: that track, and its middle, for when it is another piece by now.</summary>
+            public bool Yard;
+            public ulong YardTrack;
+            public float YardX, YardZ;
         }
 
         public struct Place
@@ -91,6 +99,9 @@ namespace OpenSquare.Core.Freight
         /// <summary>The number the next terminal gets: numbers are never used again.</summary>
         public int NextNumber = 1;
 
+        /// <summary>Yards without a terminal are from before they could have one (#1364): they get theirs switched off. So in every save of version 1.</summary>
+        public bool OldYards;
+
         public readonly List<Role> Roles = new List<Role>();
         public readonly List<Terminal> Terminals = new List<Terminal>();
         public readonly List<Place> Places = new List<Place>();
@@ -100,6 +111,7 @@ namespace OpenSquare.Core.Freight
         public void Write(BinaryWriter w)
         {
             w.Write(NextNumber);
+            w.Write(OldYards);
             w.Write(Roles.Count);
             foreach (Role r in Roles)
             {
@@ -125,6 +137,11 @@ namespace OpenSquare.Core.Freight
                 w.Write(t.Train ?? string.Empty);
                 w.Write(t.Automatic);
                 w.Write(t.Operator ?? string.Empty);
+                w.Write(t.Sorts);
+                w.Write(t.Yard);
+                w.Write(t.YardTrack);
+                w.Write(t.YardX);
+                w.Write(t.YardZ);
             }
 
             w.Write(Places.Count);
@@ -196,6 +213,7 @@ namespace OpenSquare.Core.Freight
             if (version < 1 || version > Version) throw new InvalidDataException($"The freight terminals were saved by a newer version of the game (layout {version}).");
             var s = new FreightTerminalState { NextNumber = r.ReadInt32() };
             if (s.NextNumber < 1 || s.NextNumber > MaxNumber + 1) throw Damaged("the next terminal's number");
+            s.OldYards = version < 2 || r.ReadBoolean();
             for (int i = BoundedRead.Count(r, 9, what: "the track roles"); i > 0; i--)
             {
                 var role = new Role { Segment = r.ReadUInt64(), Use = (FreightTrackRole)r.ReadByte() };
@@ -203,7 +221,7 @@ namespace OpenSquare.Core.Freight
                 s.Roles.Add(role);
             }
 
-            for (int i = BoundedRead.Count(r, 47, MaxNumber, "the freight terminals"); i > 0; i--)
+            for (int i = BoundedRead.Count(r, version < 2 ? 47 : 65, MaxNumber, "the freight terminals"); i > 0; i--)
             {
                 var t = new Terminal
                 {
@@ -212,6 +230,15 @@ namespace OpenSquare.Core.Freight
                     FirmBuilding = r.ReadUInt64(), Train = BoundedRead.String(r, TrainBytes), Automatic = r.ReadBoolean(),
                     Operator = BoundedRead.String(r, OperatorBytes),
                 };
+                if (version >= 2)
+                {
+                    t.Sorts = r.ReadBoolean();
+                    t.Yard = r.ReadBoolean();
+                    t.YardTrack = r.ReadUInt64();
+                    t.YardX = Finite(r);
+                    t.YardZ = Finite(r);
+                }
+
                 if (t.Number < 1 || t.Number >= s.NextNumber) throw Damaged("a terminal's number");
                 if (t.Connection > YardConnection.Signalled) throw Damaged("a terminal's connection");
                 s.Terminals.Add(t);

@@ -30,6 +30,7 @@ namespace OpenSquare.Simulation.Freight
                 Id = PersistentIds.Of(em, e), Number = t.Number, Name = t.Name.ToString(), Facility = PersistentIds.Of(em, t.Facility), GateX = t.GateX, GateZ = t.GateZ,
                 Connection = t.Connection, LegacyAccess = t.LegacyAccess != 0, OpenMinute = t.OpenMinute, CloseMinute = t.CloseMinute, Days = t.Days,
                 FirmBuilding = (ulong)t.FirmBuilding, Train = train.Train.ToString(), Automatic = train.Automatic != 0, Operator = t.Operator.ToString(),
+                Sorts = t.Sorts != 0, Yard = t.Yard != 0, YardTrack = PersistentIds.Of(em, t.YardTrack), YardX = t.YardAt.x, YardZ = t.YardAt.y,
             };
         }
 
@@ -65,7 +66,7 @@ namespace OpenSquare.Simulation.Freight
             };
         }
 
-        internal static (FreightTerminal terminal, FreightTerminalTrain train) ToTerminal(in FreightTerminalState.Terminal t, Entity facility)
+        internal static (FreightTerminal terminal, FreightTerminalTrain train) ToTerminal(in FreightTerminalState.Terminal t, Entity facility, Entity yardTrack)
         {
             var name = default(FixedString64Bytes);
             name.CopyFromTruncated(t.Name);
@@ -77,6 +78,7 @@ namespace OpenSquare.Simulation.Freight
             {
                 Number = t.Number, Name = name, Facility = facility, GateX = t.GateX, GateZ = t.GateZ, Connection = t.Connection,
                 LegacyAccess = (byte)(t.LegacyAccess ? 1 : 0), OpenMinute = t.OpenMinute, CloseMinute = t.CloseMinute, Days = t.Days, FirmBuilding = (long)t.FirmBuilding, Operator = by,
+                Sorts = (byte)(t.Sorts ? 1 : 0), Yard = (byte)(t.Yard ? 1 : 0), YardTrack = yardTrack, YardAt = new float2(t.YardX, t.YardZ),
             }, new FreightTerminalTrain { Train = train, Automatic = (byte)(t.Automatic ? 1 : 0) });
         }
 
@@ -249,7 +251,7 @@ namespace OpenSquare.Simulation.Freight
                 TransportEditor.Bump(em);
             }
 
-            (FreightTerminal data, FreightTerminalTrain train) = ToTerminal(t, facility);
+            (FreightTerminal data, FreightTerminalTrain train) = ToTerminal(t, facility, t.YardTrack != 0 ? FreightQueries.ById<RoadSegment>(em, (long)t.YardTrack) : Entity.Null);
             if (facility == Entity.Null) data.LegacyAccess = 0;
             Entity e = FreightEditor.Again(em, data, t.Id, "Freight terminal");
             em.AddComponentData(e, train);

@@ -5391,7 +5391,8 @@ goods change between train and road, stores and a lorry gate
 figures are the ruleset's, see [MODDING.md](MODDING.md)). Nothing marks its
 edge: a part joins the terminal within 40 m of it
 (`FreightPartChecks.JoinReach`), else it starts one, and a terminal goes with
-its last part.
+its last part. A sorting yard is a terminal of track alone ("Single wagons and
+sorting yards" below).
 
 - **Tracks** (`LayYardCommand`): several parallel tracks in one drag, main-line
   or commuter, each with a role (`FreightTrackRole`: loading, arrivals,
@@ -6020,9 +6021,27 @@ with these differences. Old yards keep everything above.
 ### Single wagons and sorting yards (in the making)
 
 Wagonload freight (#1364): a sorting yard takes trains with wagons for many
-places apart and makes up new ones. The rules below are written and tested,
-but nothing in the game uses them yet: no yard can be switched on, so every
-city has the lines and trains described above.
+places apart and makes up new ones. The yards are in the game, with their staff and
+costs; the other rules below are written and tested, but no train uses them
+yet, so every city has the lines and trains described above.
+
+- **A yard is a terminal without loading places** (`YardTracks.NewYards`,
+  `FreightEditor.FollowYards`, `TerminalModel.IsYard`): tracks with roles that
+  are joined, over at most 300 m of ordinary track (`YardTracks.LadderReach`,
+  the points at a yard's ends, an estimate), with an arrival track and a sorting or
+  departure track among them, no loading track or siding, and none that a terminal
+  has. They get a terminal as soon as they are joined, whether the yard brush, a role
+  or a new piece of track did it. It has a number, a name, hours and points to the
+  line like any other, bought on its card. It is found by one of its arrival tracks; when that
+  is cut or taken up, by the nearest of its other tracks, and it goes when there
+  is none within 100 m. A loading place beside a track of the yard joins it.
+- **The switch** (`TerminalModel.Sorts`, `SetWagonSortingCommand`,
+  `UndoKind.WagonSorting`): on for a new yard, off for a goods terminal and
+  for everything in a save from before. It is never read off the tracks: a goods
+  terminal of four tracks or more has arrival and departure tracks for its trains
+  to wait on, and sorts nothing. It can be on only where the tracks can sort
+  (`CanSort`). A yard switched off has no staff, no noise and no upkeep for its
+  hump and brakes; a goods terminal pays for its sorting tracks either way, as before.
 
 - **Wagons are counted, not kept** (`WagonBlocks`): a sender's goods fill
   whole wagons of their class, the last maybe part filled, and no two senders

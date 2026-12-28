@@ -68,6 +68,7 @@ namespace OpenSquare.Simulation.Transport
             FreightTrackRules rules = FreightTrackRules.Current;
             foreach (TerminalModel t in models)
             {
+                if (t.IsYard) continue;   // no goods change to the road at a sorting yard, so none is a freight yard (#1364)
                 Entity old = facilities.TryGetValue(t.Key, out Entity e) && em.HasComponent<TransportFacility>(e) ? e : Entity.Null;
                 // Until tracks of its own reach the line, a converted yard's trains come in where the yard's did.
                 bool asBefore = old != Entity.Null && t.LegacyAccess && !t.Connected;

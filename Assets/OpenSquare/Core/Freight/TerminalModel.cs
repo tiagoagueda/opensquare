@@ -82,7 +82,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>Trains its tracks hold, of all its services.</summary>
         public int TrainsHeld;
 
-        /// <summary>Wagons its yard could sort, a figure for the card.</summary>
+        /// <summary>Wagons its tracks could sort in a day; whether they do is the player's switch (<see cref="TerminalModel.Sorts"/>).</summary>
         public int WagonsSortedPerDay;
 
         /// <summary>What it still needs to open, English, translated when shown; null when nothing.</summary>
@@ -377,15 +377,11 @@ namespace OpenSquare.Core.Freight
             rules ??= FreightTrackRules.Current;
             var usable = new List<float>();
             float longest = 0f;
-            int arrivals = 0, sorting = 0, bowls = 0;
-            bool hump = false;
+            int arrivals = WholeTracks(FreightTrackRole.Arrival), bowls = WholeTracks(FreightTrackRole.Bowl), sorting = WholeTracks(FreightTrackRole.Departure) + bowls;
+            bool hump = WholeTracks(FreightTrackRole.Hump) > 0;
             foreach (TerminalTrack t in Tracks)
             {
                 if (Parcels && WorkedAt(t, rolling)) usable.Add(Math.Max(0f, t.Length));
-                if (t.Role == FreightTrackRole.Arrival) arrivals++;
-                if (t.Role == FreightTrackRole.Departure || t.Role == FreightTrackRole.Bowl) sorting++;
-                if (t.Role == FreightTrackRole.Bowl) bowls++;
-                hump |= t.Role == FreightTrackRole.Hump;
             }
 
             List<StandTrack> stands = null;
@@ -485,7 +481,7 @@ namespace OpenSquare.Core.Freight
             foreach (TerminalModel t in terminals)
             {
                 Add(t.Key);
-                Add((t.Connected ? 1 : 0) | (t.NeedsConnection ? 2 : 0) | (t.LegacyAccess ? 4 : 0) | (t.HasStop ? 8 : 0) | (t.Missing != null ? 16 : 0) | (t.RampConnected ? 32 : 0));
+                Add((t.Connected ? 1 : 0) | (t.NeedsConnection ? 2 : 0) | (t.LegacyAccess ? 4 : 0) | (t.HasStop ? 8 : 0) | (t.Missing != null ? 16 : 0) | (t.RampConnected ? 32 : 0) | (t.ArrivalsConnected ? 64 : 0));
                 AddMetres(t.StopX);
                 AddMetres(t.StopZ);
                 if (t.HasRampStop)

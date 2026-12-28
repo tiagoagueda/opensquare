@@ -833,7 +833,7 @@ listed under "The screen" above, the managers too (their tabs are `Ui.TabView`).
 
 `FreightTerminalInspector` (issue #1363, docs/TRANSIT.md "Freight terminals of
 parts") opens on a click on any loading place, store or gate; the part clicked is
-picked. Everything is a picture, its name and figures on mouse-over:
+picked. A sorting yard (#1364) has none of them: a click on one of its tracks opens it. Everything is a picture, its name and figures on mouse-over:
 
 - what the terminal still needs, in amber;
 - for a firm's own siding (`FirmSidingCard`): the firm, or in amber why it is
@@ -847,8 +847,9 @@ picked. Everything is a picture, its name and figures on mouse-over:
   than there is room for, the placards of the dangerous goods that lie there now,
   and the kinds its places work that no wagon carries;
 - its trains, the wagons of one, how often it is divided, the lorries served at
-  once, the wagons its sorting tracks could sort (shown only: no trains of single
-  wagons run yet), its staff and its upkeep;
+  once, its staff and its upkeep. The wagons it sorts a day and the switch for it
+  (`FreightTerminalInspector.Yard.cs`) are held back until trains bring single
+  wagons to a yard (`SortingSwitch`, #1364);
 - with a lorry ramp, its rolling road (`RollingRoadCard`, texts in
   `RollingRoadFacts`): the lorries queueing and on their way there, the gate and
   its lanes (amber when full), what a train takes and how long it stands, each

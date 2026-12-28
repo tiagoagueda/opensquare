@@ -291,7 +291,7 @@ namespace OpenSquare.Simulation.Freight
                 var arc = new YardArc
                 {
                     Segment = (long)PersistentIds.Of(em, e), Start = (long)PersistentIds.Of(em, s.Start), End = (long)PersistentIds.Of(em, s.End), Role = role,
-                    Freight = rail != null && (rail.Kind == RailKind.Heavy || rail.Kind == RailKind.Commuter),
+                    Freight = rail != null && (rail.Kind == RailKind.Heavy || rail.Kind == RailKind.Commuter), Metres = s.Length,
                 };
                 arcs.Add(arc);
                 if (!arc.Freight && role == FreightTrackRole.None) continue;
@@ -359,6 +359,7 @@ namespace OpenSquare.Simulation.Freight
                     // A converted yard keeps the key its goods and trains know it by.
                     Key = facility != 0 ? facility : (long)PersistentIds.Of(em, e), Number = t.Number, Gate = new MapPoint(t.GateX, t.GateZ), Facility = facility, Firm = t.FirmBuilding,
                     Connection = t.Connection, LegacyAccess = t.LegacyAccess != 0,
+                    Yard = t.Yard != 0, Sorts = t.Sorts != 0,
                 };
                 of[e] = m;
                 models.Add((e, m));
@@ -435,7 +436,7 @@ namespace OpenSquare.Simulation.Freight
                 if (m.Firm != 0) sidings.Add(m.Number);
             }
 
-            Dictionary<int, List<long>> own = tracks.TracksOf(beside, sidings);
+            Dictionary<int, List<long>> own = OwnTracks(em, tracks, beside, sidings);   // a sorting yard's too: FreightQueries.Yards.cs
             var ends = new List<long>();
             foreach ((long id, float _, float _) in TransportEditor.MapEdgeEnds(em, TrackNetwork.Rail)) ends.Add(id);
             HashSet<long> reached = tracks.Reached(ends);
@@ -472,6 +473,7 @@ namespace OpenSquare.Simulation.Freight
                     track.OnLine = (track.HasPlace || track.HasRamp) && tracks.CutsLine(id, BusyFor(busy, m.Number));
                     m.Tracks.Add(track);
                     m.Connected |= track.HasPlace && reached.Contains(id);
+                    m.ArrivalsConnected |= arc.Role == FreightTrackRole.Arrival && reached.Contains(id);
                     m.RampConnected |= track.HasRamp && reached.Contains(id);
                 }
 
@@ -567,6 +569,7 @@ namespace OpenSquare.Simulation.Freight
 
                 foreach (Entity e in Of<LoadingPlace>(em, terminal)) Along(e);
                 foreach (Entity e in Of<FreightStorage>(em, terminal)) Along(e);
+                if (longest <= 0f && model.IsYard) longest = AlongYard(em, model, out a, out b);
                 float power = TerminalBudget.NoiseDb(model, costs);
                 if (power <= 0f || longest <= 0f) continue;
                 into.Add(new NoiseLine(a.x, MapSession.GroundHeight(a.x, a.y) + NoiseHeight, a.y, b.x, MapSession.GroundHeight(b.x, b.y) + NoiseHeight, b.y, power - 10f * math.log10(math.max(1f, longest))));

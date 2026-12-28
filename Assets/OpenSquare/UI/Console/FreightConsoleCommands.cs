@@ -30,8 +30,8 @@ namespace OpenSquare.UI
         static string Run(string[] args)
         {
             string verb = args.Length > 0 ? args[0].ToLowerInvariant() : "list";
-            bool numbered = verb == "stock" || verb == "convert" || verb == "dangerous";
-            if ((!numbered && verb != "list" && verb != "sidings" && verb != "zones" && verb != "flags" && verb != "product") || (numbered && args.Length < 2) || (verb == "dangerous" && (args.Length < 3 || (args[2].ToLowerInvariant() != "on" && args[2].ToLowerInvariant() != "off"))))
+            bool numbered = verb == "stock" || verb == "convert" || verb == "dangerous" || verb == "sorting";   // sorting is in no help text until the card has its switch (FreightTerminalInspector.SortingSwitch)
+            if ((!numbered && verb != "list" && verb != "sidings" && verb != "zones" && verb != "flags" && verb != "product") || (numbered && args.Length < 2) || ((verb == "dangerous" || verb == "sorting") && (args.Length < 3 || (args[2].ToLowerInvariant() != "on" && args[2].ToLowerInvariant() != "off"))))
             {
                 // TRANSLATORS: console answer when the freight command is not understood; list, sidings, stock, convert, all, zones, flags, dangerous, chilled, on, off, product, oil, chemicals and food are typed as they are.
                 return Translations.T("Use: freight list, freight sidings, freight stock <number>, freight convert <number|all>, freight zones, freight dangerous <number> <on|off>, freight flags <dangerous|chilled> <on|off> or freight product <oil|chemicals|food>.");
@@ -47,6 +47,7 @@ namespace OpenSquare.UI
             if (verb == "flags") return Flags(args);
             if (verb == "product") return Product(args);
             if (!FreightQueries.Any(em)) return None();
+            if (verb == "sorting") return Sorting(em, args[1], args[2].ToLowerInvariant() == "on");
             return verb == "dangerous" ? Dangerous(em, args[1], args[2].ToLowerInvariant() == "on") : Stock(world, args[1]);
         }
 
