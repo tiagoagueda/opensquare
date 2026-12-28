@@ -1259,8 +1259,9 @@ coalition (from version 19 with each partner's warning, department and office,
 and when parties left the player's government), proposals (from version 19 with
 what they are about), promises, elections, the
 news and every household's opinion. A load keeps the bytes in `PoliticsSession.PendingLoad` until the
-game's first tick, when `PoliticsSystem` rebuilds politics under the loaded
-ruleset. Bytes that cannot be read start politics afresh
+start of the game's first tick, when `ApplyCommandsSystem` has `PoliticsSystem` rebuild politics under the loaded
+ruleset (`PoliticsSession.StartBeforeCommands`), and then the government: before the commands and before the
+economy, so a month or a quarter that ends on that tick ends as in the game it was saved from. Bytes that cannot be read start politics afresh
 (`PoliticsSession.LoadError`), and the player is told once, by a politics
 toast, "Politics started afresh", with the reason on mouse-over
 (`PoliticsSession.TakeLoadNotice`, issue #1095).

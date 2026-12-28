@@ -858,7 +858,8 @@ alike.**
   "unsaved changes" question, not state; a joiner's starts empty.
 - `GovernanceSession.PendingLoad`, `PoliticsSession.PendingLoad`: the loaded
   government and politics, waiting for the first tick, written back as read
-  if hashed before it, rebuilt at it as on every load.
+  if hashed before it, rebuilt at its start (`ApplyCommandsSystem`), before
+  any command and any system that reads them, as on every load.
 - `GovernanceSession.LocalPlayer`: this machine's, by design; set by the
   loader (and by the runtime each frame).
 - The clocks and random numbers: saved (`core.clock`); every random stream

@@ -168,9 +168,25 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>
         /// Politics read from a saved game (the bytes of <see cref="PoliticsWorld.Write"/>),
-        /// waiting for the game's first tick to be rebuilt under its ruleset; null for a new game.
+        /// waiting for the start of the game's first tick to be rebuilt under its ruleset; null for a new game.
         /// </summary>
         public static byte[] PendingLoad { get; set; }
+
+        /// <summary>
+        /// Set by the politics system: starts the politics waiting in <see cref="PendingLoad"/> now, if the ruleset is
+        /// in force; the argument is the calendar's time. Called through <see cref="StartBeforeCommands"/>.
+        /// </summary>
+        public static Action<long> StartPending { get; set; }
+
+        /// <summary>
+        /// At the start of a tick: politics loaded with the game are running before its commands and before any system
+        /// that reads them. A month closed on that tick then pays the state's transfers as the game it was saved from
+        /// does (issue #1794), and no order passes without the vote it needs.
+        /// </summary>
+        public static void StartBeforeCommands(long calendarMs)
+        {
+            if (PendingLoad != null) StartPending?.Invoke(calendarMs);
+        }
 
         /// <summary>Forgets the running game's politics but keeps the plugged-in services (the world is being thrown away).</summary>
         public static void EndGame()
@@ -197,6 +213,7 @@ namespace OpenSquare.Core.Politics
         {
             Reset();
             Started = null;
+            StartPending = null;
         }
 #endif
     }
