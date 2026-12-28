@@ -166,7 +166,7 @@ namespace OpenSquare.Tests
             int beyond = OutsideLinks.OutsideSeconds(TransitMode.Freight, RailFreight.OutsideKm);
             TankTown Town(int pace)
             {
-                var town = new TankTown(m_Catalog, m_Terminal, new string[0], goods, null, pace);
+                var town = new TankTown(m_Catalog, m_Terminal, new string[0], goods, null, pace, true);
                 town.RunTrains((int)(metres * 1.25 / 15), beyond, RollingRoadLines.HeadwaySeconds(TankTown.Trains, metres, beyond, 40 * 60));
                 return town;
             }

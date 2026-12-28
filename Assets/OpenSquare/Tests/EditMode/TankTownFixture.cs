@@ -58,6 +58,12 @@ namespace OpenSquare.Tests
         /// <summary>How many times as fast as the trains the calendar runs (#1694). What the town saves goes by 1.</summary>
         readonly int m_Pace;
 
+        /// <summary>
+        /// Whether the firms that buy work on at the same rate for as long as they have what they use: all they make is taken off
+        /// them. Else their stores are full of it after 20 days, and they close after four months without a sale.
+        /// </summary>
+        readonly bool m_Steady;
+
         ulong m_Way = UnderWay, m_Beyond;
 
         /// <summary>
@@ -71,10 +77,10 @@ namespace OpenSquare.Tests
             foreach (Shuttle s in m_Shuttles) s.Next = (ulong)(s.Index * headway) * SimConstants.TicksPerSecond;
         }
 
-        /// <param name="pace">Faster than 1, the firms keep their two workers whatever they earn.</param>
-        public TankTown(AssetCatalog catalog, TerminalModel work, string[] sells, string[] buys, BinaryReader saved = null, int pace = 1)
+        public TankTown(AssetCatalog catalog, TerminalModel work, string[] sells, string[] buys, BinaryReader saved = null, int pace = 1, bool steady = false)
         {
             m_Pace = pace;
+            m_Steady = steady;
             m_Sells = sells;
             m_Buys = buys;
             Work = work;
@@ -93,7 +99,7 @@ namespace OpenSquare.Tests
                 var user = new IndustryDef { Id = "use_" + id, LandUse = "industrial", SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 2 };
                 user.Inputs.Add(Rate(id));
                 user.Outputs.Add(new GoodRate(0, 1));
-                if (pace > 1) user.MinWorkers = 2;
+                if (steady) user.MinWorkers = 2;
                 Goods.Add(user);
             }
 
@@ -180,6 +186,13 @@ namespace OpenSquare.Tests
                 Carrier.Now = (ulong)((ms - FreightCity.Start) / EconomyMath.MsPerHour * FreightCity.TicksPerHour);
                 Step(Carrier.Now);
                 World.Step(ms);
+                if (!m_Steady) continue;
+                foreach (string id in m_Buys)
+                {
+                    Firm f = Buyer(id);
+                    f.Stock[0] = 0;
+                    f.IdleMonths = 0;
+                }
             }
         }
 
