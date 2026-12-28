@@ -26,6 +26,8 @@ namespace OpenSquare.Tests
 
         static readonly int[] WideGauges = { 1435, 1520, 1668, 1676 };
         static readonly int[] NarrowGauges = { 1000, 1067 };
+        /// <summary>Goods wagons, but none for trailers or lorries (#1695).</summary>
+        const int IrishGauge = 1600;
 
         static List<AssetDefinition> s_Assets;
 
@@ -259,7 +261,7 @@ namespace OpenSquare.Tests
         public void EveryGaugeHasTheWagonsNoOtherPackHas()
         {
             List<AssetDefinition> wagons = Shipped().Where(a => a.Role == "wagon").ToList();
-            Assert.That(wagons.Count, Is.EqualTo(3 * 6 + 2 * 4));
+            Assert.That(wagons.Count, Is.EqualTo(4 * 7 + 2 * 4));
             foreach (AssetDefinition w in wagons)
             {
                 Assert.That(w.Spec.SystemId, Is.EqualTo("freight"), w.Id);
@@ -267,15 +269,32 @@ namespace OpenSquare.Tests
             }
 
             bool Has(int gauge, StockClass s) => wagons.Any(w => w.Spec.GaugeMm == gauge && StockClasses.Fits(s, w.Spec));
-            foreach (int gauge in WideGauges.Concat(NarrowGauges))
+            foreach (int gauge in WideGauges.Concat(NarrowGauges).Append(IrishGauge))
             {
                 bool wide = WideGauges.Contains(gauge);
                 Assert.That(Has(gauge, StockClass.FoodLiquid), Is.True, $"milk on {gauge}");
                 Assert.That(Has(gauge, StockClass.Gas), Is.True, $"gas on {gauge}");
                 Assert.That(Has(gauge, StockClass.Parcels), Is.True, $"parcels on {gauge}");
+                Assert.That(wagons.Count(w => w.Spec.GaugeMm == gauge && w.Spec.CargoKind == "livestock"), Is.EqualTo(1), $"live animals on {gauge}");
                 Assert.That(Has(gauge, StockClass.Trailer), Is.EqualTo(wide), $"trailers on {gauge}");
                 Assert.That(wagons.Any(w => w.Spec.GaugeMm == gauge && w.Spec.CarriesVehicles.Contains("lorry")), Is.EqualTo(wide), $"lorries on {gauge}");
                 Assert.That(Has(gauge, StockClass.Oil) || Has(gauge, StockClass.Chemicals) || Has(gauge, StockClass.Vehicles), Is.False, $"nothing else on {gauge}");
+            }
+        }
+
+        /// <summary>Animals go by rail everywhere at any date (#1365): the generic wagon is on sale from the first day a game can start, and holds what stands on its floor.</summary>
+        [Test]
+        public void TheLivestockWagonIsAlwaysOnSale()
+        {
+            List<AssetDefinition> wagons = Shipped().Where(a => a.Spec?.CargoKind == "livestock").ToList();
+            Assert.That(wagons, Is.Not.Empty);
+            foreach (AssetDefinition w in wagons)
+            {
+                Assert.That(w.Available.HasValue && w.Available.Value.Year == 1, Is.True, w.Id + ": from the start");
+                Assert.That(w.Discontinued.HasValue, Is.False, w.Id + ": never withdrawn");
+                // Its floor inside the walls and headstocks, at what a pen holds (375 kg/m2: a head of 0.6 t on 1.6 m2).
+                double floor = (w.DepthMetres - 1.9) * (w.WidthMetres - 0.2);
+                Assert.That(w.CargoTonnes, Is.InRange(floor * 0.375 * 0.9, floor * 0.375 * 1.02), w.Id + ": as many as stand on its floor");
             }
         }
 

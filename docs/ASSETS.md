@@ -3454,7 +3454,8 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   the goods shed, open dock and lorry dock door, ramps for new cars and for
   whole lorries, the bulk loader, conveyor, unloading pit, rotary dumper and
   grab crane, tank and gas racks, tanks for fuel, food and liquefied gas, a
-  silo, a stockpile, a log stack, the steel hall and its crane, a forklift, the trailer
+  silo, a stockpile, a log stack, the livestock ramp, an animal pen and the
+  cattle that stand in it (#1365), the steel hall and its crane, a forklift, the trailer
   transfer module (its bed is a `gate-left` node) and a parked trailer, new
   cars, a lorry bay, roll cages, the parcel lift and belt, the gate, the
   floodlight, the buffer stop, the hump's control tower, the sign for dangerous
@@ -3469,11 +3470,19 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   5.3 m past its place's edge. `FreightPartModelsTests` checks both.
   Vehicles, with `country_vehicles.py`'s freight bodies: `milk-tank-wagon` and
   `milk-tank-lorry` (`food_grade`), `gas-tank-wagon`, `parcel-wagon`,
-  `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
+  `livestock-wagon` (27 cattle on one deck; twenty are drawn behind the slats as
+  load parts), `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
   parts) and `rolling-road-wagon` (`carries_vehicles`: one lorry). The plain id
   is standard gauge; `-1520`, `-1668` and `-1676` are the broad gauges, and the
-  milk, gas and parcel wagons come in `-1000` and `-1067` too. Side buffers on
-  1435 and 1668 mm, a centre coupler on the others. Lengths, masses and
+  milk, gas, parcel and livestock wagons come in `-1600` (Ireland, Victoria, South
+  Australia, Brazil; #1695), `-1000` and `-1067` too. Side buffers on
+  1435 and 1668 mm, a centre coupler on the others. The 1600 mm gas wagon's
+  barrel is slimmer (104 m³), to pass under Ireland's 4.3 m. The livestock
+  wagons and the ramp are available from year 1, the first a
+  game can start in: live animals go by rail at any date. The ramp climbs across
+  its place, from the back up to a landing 1.1 m high at the track, so it needs no
+  dead end; two groups of eight cattle fill a pen. The cattle are `animal-cattle`,
+  which keeps them out of the props menu like every `animal-` prop. Lengths, masses and
   prices are estimates of the usual kind of each wagon.
   Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`), and the
   placards of the UN classes `os-hazard-<class>` (`os-hazard-2-1`): our own simple
