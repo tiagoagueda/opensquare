@@ -57,16 +57,20 @@ the server that was asked.
    the release notes (`SHA-256 of <file>: \`<hex>\``). The two come from
    different servers (GitHub and Forgejo), so one of them alone cannot change
    the player.
-3. The archive (`-windows-x64.zip` or `-linux-x64.tar.gz`) is downloaded into
+3. `<archive>.sig` is downloaded from the same place and must hold a
+   signature of this version, this system and that SHA-256, made with a key
+   the game holds ([Signatures](#signatures)). Without one nothing more is
+   downloaded.
+4. The archive (`-windows-x64.zip` or `-linux-x64.tar.gz`) is downloaded into
    `OpenSquare-upgrade/download/` in the game's folder, and its SHA-256 is
    checked before anything reads it.
-4. It is unpacked into `OpenSquare-upgrade/new/` by `PlayerArchive`, which
+5. It is unpacked into `OpenSquare-upgrade/new/` by `PlayerArchive`, which
    refuses names that leave the folder, rooted paths, drives, colons, names
    Windows would read as another (trailing dot or space, `NUL`, `COM1`), the
    same name twice in any case, links, devices, entries larger than they say,
    more than 50,000 entries, and archives that end early. Then
    `pending.txt` marks it ready.
-5. **The helper** replaces the game when it has closed: at **Restart now**,
+6. **The helper** replaces the game when it has closed: at **Restart now**,
    or at the next start (the old version starts, sees `pending.txt`, starts
    the helper and closes). The helper is text inside the running game, never
    downloaded: Windows PowerShell on Windows, `/bin/sh` on Linux, with every
@@ -75,22 +79,79 @@ the server that was asked.
    the new version, which writes `started.txt` once its menu opens. Then the
    helper deletes the work folder, also when the new version closes again
    straight after it has written `started.txt`.
-6. **Rollback.** If a move fails, or the new version closes before it has
+7. **Rollback.** If a move fails, or the new version closes before it has
    started, the helper moves the old files back, writes `failed.txt` and
    starts the old version, whose menu says so. A start tries one upgrade at
    most twice. If old files are still in `OpenSquare-upgrade/old/`, the game
    never deletes them: the menu says where they are.
 
-No downloaded byte is run before steps 2 to 4 pass, and nothing downloaded
+No downloaded byte is run before steps 2 to 5 pass, and nothing downloaded
 is ever run but the new player itself.
+
+## Signatures
+
+A SHA-256 shows that a file is the one the release lists, not who made it:
+someone who controls both the GitHub mirror and the Forgejo server could list
+another player. So each archive has a signature beside it (issue #2050),
+`OpenSquare-<version>-windows-x64.zip.sig` and
+`OpenSquare-<version>-linux-x64.tar.gz.sig`. The code is
+`Core/Updates/ReleaseSigning.cs`.
+
+- **The file** has one line per signing key: the key's fingerprint, a space,
+  the signature in base64.
+- **It covers** this text, with LF line ends, so an older archive, or another
+  system's, never passes as the new one:
+
+  ```
+  OpenSquare release 1
+  version=0.2.0
+  platform=windows-x64
+  sha256=<the archive's SHA-256>
+  ```
+
+- **The method** is that of `ModSigning`: RSA (3072 bits), PKCS#1 v1.5 over
+  SHA-256. Ed25519 is not in the game's runtime. The key is not a package key:
+  it signs no packages, and package keys sign no release.
+- **The game holds the public key** (`ReleaseSigning.Keys`), so only copies
+  that already have it can check a release. The first public release has it.
+
+**Who holds the private key.** The maintainer, in the maintainer's password
+vault. It is no secret of the build server or of GitHub, it is in no file, and
+no script prints it: it goes from the vault to `ossign` through a pipe. Anyone
+who has it can sign a player that every copy of the game would install.
+
+**Signing a release.** The last job of the Release workflow uploads the
+archives to a draft, prints the command to run with the SHA-256 values of the
+players it built, and waits 45 minutes. On the machine that can open the vault,
+in a clone of the release's commit:
+
+```
+<print the key from the vault> | python3 Tools/ci/release_sign.py --tag v0.2.0 \
+    --sha256 windows-x64=<hex> --sha256 linux-x64=<hex>
+```
+
+Copy the values from the job's log on Forgejo, not from the draft on GitHub:
+the script stops when the two differ. It signs, checks the result as the game
+will, and uploads it. The job checks it once more against the key in the
+release's own source and only then publishes. If the time is up, the release
+stays a draft: sign it, then run the job again.
+
+**Another key.** `ossign release-keygen` prints a new private key into a pipe
+and its public half on standard error.
+
+- *To replace it in good time:* add the new public key to `ReleaseSigning.Keys`
+  beside the old one, and sign with both (two lines in each `.sig`) until
+  copies from before that change are rare. Then drop the old one.
+- *If it is lost:* nobody can sign for the copies that are out. They refuse
+  the next version and their players download it once by hand from the release
+  page; it holds the new key.
+- *If it is stolen:* release at once with only the new key. Older copies still
+  trust the stolen one, and there is no way to tell them, so say it on the
+  release page and the website and ask for that one download by hand. A thief
+  still needs both servers to reach anyone.
 
 ### What is not there yet
 
-- **No signed players.** A SHA-256 shows that a file is the one the release
-  lists, not who made it. Someone who controls both the GitHub mirror and the
-  Forgejo server could ship another player. Signing (an Ed25519 key kept
-  offline, the public key in the game, a detached signature per archive, as
-  `ModSigning` does for mods) is a follow-up.
 - **No macOS build**, so no macOS upgrade.
 - **No test-build channel:** pre-releases are never offered.
 

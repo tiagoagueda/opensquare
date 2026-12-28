@@ -665,7 +665,9 @@ mirror**, so downloads cost nothing and stay off the Forgejo server, and a
 **Versions** follow [semantic versioning](https://semver.org): `v` and then
 `major.minor.patch`, with an optional suffix (`v0.1.0-alpha`,
 `v0.1.0-alpha.2`, `v0.2.0`). Every release, suffix or not, is published as
-a normal release, not a pre-release (see "latest" below). The player carries the version without the `v`
+a normal release, not a pre-release (see "latest" below); only a release
+candidate (`v0.1.0-rc.1`) is a pre-release. Write `rc.1`, not `rc1`: without
+the dot, `rc10` comes before `rc2`. The player carries the version without the `v`
 (`BuildInfo.Version`, stamped by `PlayerBuild` into `BuildInfo.txt` and shown in the menu and the issue report form): the workflow passes it
 in `OPENSQUARE_VERSION`, and `PlayerBuild` uses it for that build only, so the
 project's `bundleVersion` stays as it is. A publishing run stops when the
@@ -736,6 +738,11 @@ items 3 and 4):
    and refuses a release that lacks either ([UPDATES.md](UPDATES.md), issue
    #869). Do not rename the archives or reword the notes' "SHA-256 of" lines
    without changing `Core/Updates/ReleaseFiles.cs` and `ReleaseInfo.cs`.
+   Before it publishes, the job waits 45 minutes for the maintainer's
+   signature of each archive (issue #2050), which `Tools/ci/release_sign.py`
+   makes and uploads from the machine that holds the key
+   ([UPDATES.md](UPDATES.md), "Signatures"). Unsigned, the release stays a
+   draft and nothing is published.
 
 `OPENSQUARE_RELEASE=1` marks a public release build: `PlayerBuild.IsReleaseBuild`
 is true, and build steps that must leave something out of public releases
@@ -760,7 +767,9 @@ are not release builds.
    git push origin v0.1.0-alpha
    ```
 
-4. Watch **Actions > Release**. If publishing fails (the mirror was late, a
+4. Watch **Actions > Release**. When the last job says so, sign the archives
+   with the command it prints ([UPDATES.md](UPDATES.md), "Signatures").
+5. If publishing fails (the mirror was late, a
    token expired), fix the cause and re-run the run's jobs; a manual run on the
    tag with "Dry run" unticked does the same.
 
@@ -785,8 +794,9 @@ throwaway tag:
    on GitHub (the release, then the tag), and note the date here.
 
 **Pre-releases and "latest".** GitHub's `releases/latest` link (used by the
-README and the website) skips pre-releases, so a tag push never makes one:
-`v0.1.0-alpha` is the latest release like any other. To publish a
+README and the website) skips pre-releases, so a tag push makes one only of a
+release candidate (`-rc.1`): `v0.1.0-alpha` is the latest release like any
+other. The game never offers a pre-release as an upgrade. To publish another
 pre-release on purpose, run the workflow by hand on the tag with "Dry run"
 unticked and "Prerelease" ticked; `releases/latest` then keeps pointing at
 the release before it.

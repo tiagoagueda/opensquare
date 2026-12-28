@@ -42,6 +42,11 @@ class VersionTests(unittest.TestCase):
                                 "publish": "true", "zip": "OpenSquare-0.1.0-alpha-windows-x64.zip"})
         self.assertEqual(rn.release_plan("push", "refs/tags/v1.2.3")["prerelease"], "false")
 
+    def test_a_release_candidate_is_a_prerelease(self):
+        for tag, want in (("v0.1.0-rc.1", "true"), ("v0.1.0-rc1", "true"), ("v0.1.0-rc", "true"),
+                          ("v0.1.0-arc.1", "false"), ("v0.1.0-rcx", "false"), ("v0.1.0", "false")):
+            self.assertEqual(rn.release_plan("push", "refs/tags/" + tag)["prerelease"], want, tag)
+
     def test_prerelease_is_opt_in(self):
         self.assertEqual(rn.release_plan("workflow_dispatch", "refs/tags/v0.2.0-beta", "", "false", "true")
                          ["prerelease"], "true")

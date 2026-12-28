@@ -3,8 +3,9 @@
 # notes from the issues closed since the previous v* tag, and publishes:
 # a GitHub Release on the mirror with the zip, then a Forgejo release with the
 # same notes and a link to the zip on GitHub. A tag with a suffix (-alpha,
-# -beta.2) is a normal release too, so GitHub's releases/latest finds it; only
-# a manual run with "prerelease" ticked publishes a pre-release.
+# -beta.2) is a normal release too, so GitHub's releases/latest finds it; a
+# release candidate (-rc.1) and a manual run with "prerelease" ticked publish
+# a pre-release.
 #
 # Started by hand (Actions > Release > Run workflow) it is a dry run unless
 # "dry run" is unticked on a tag: it builds and writes the notes, uploads both
@@ -27,7 +28,10 @@
 # - publish (Linux): Tools/ci/release_publish.py, only when publishing; it
 #   uploads both archives, then OpenSquare-<version>-SHA256SUMS.txt (one
 #   sha256sum line per archive), which the game's self-upgrade checks a
-#   download against (issue #869).
+#   download against (issue #869). Then it waits, the release still a draft,
+#   for the maintainer's signature of each archive (Tools/ci/release_sign.py,
+#   issue #2050); without them it stops and publishes nothing. The signing key
+#   is on no server and must never become a secret here.
 #
 # Secrets: GH_RELEASE_TOKEN, a fine-grained GitHub token with Contents: read
 # and write on the mirror only. The Forgejo release uses the workflow's own
@@ -442,8 +446,8 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
-    # Mostly waiting for the push mirror and uploading the zip to GitHub.
-    timeout-minutes: 90
+    # Mostly waiting for the push mirror, uploading the archives to GitHub and waiting for their signatures.
+    timeout-minutes: 150
     steps:
       - name: Install Python
         run: |

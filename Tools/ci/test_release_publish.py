@@ -9,11 +9,14 @@ yet on GitHub, a draft left by an earlier run, replacing the zip, and a
 server error answered again.
 """
 
+import base64
 import contextlib
 import http.server
 import io
 import json
 import os
+import random
+import re
 import sys
 import tempfile
 import threading
@@ -21,6 +24,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import release_publish as rp  # noqa: E402
+import release_sign as rs  # noqa: E402
 
 TAG, VERSION = "v0.2.0", "0.2.0"
 ZIP = "OpenSquare-0.2.0-windows-x64.zip"
@@ -28,6 +32,54 @@ SUMS = "OpenSquare-0.2.0-SHA256SUMS.txt"
 SHA = "a" * 40
 GH_TOKEN = "gh-secret-token-123"
 FJ_TOKEN = "forgejo-secret-token-456"
+
+
+def probable_prime(bits, rng):
+    """A probable prime, for a throw-away test key (Miller-Rabin)."""
+    small = [p for p in range(3, 2000, 2) if all(p % q for q in range(3, int(p ** 0.5) + 1, 2))]
+    while True:
+        n = rng.getrandbits(bits) | (3 << (bits - 2)) | 1
+        if any(n % p == 0 for p in small):
+            continue
+        d, r = n - 1, 0
+        while d % 2 == 0:
+            d, r = d // 2, r + 1
+        for _ in range(8):
+            x = pow(rng.randrange(2, n - 1), d, n)
+            if x in (1, n - 1):
+                continue
+            for _ in range(r - 1):
+                x = x * x % n
+                if x == n - 1:
+                    break
+            else:
+                break
+        else:
+            return n
+
+
+class TestKey:
+    """An RSA key made for one run of these tests, with a signer in a few lines."""
+
+    def __init__(self, seed):
+        rng = random.Random(seed)
+        while True:
+            p, q = probable_prime(1024, rng), probable_prime(1024, rng)
+            if (p - 1) % 65537 and (q - 1) % 65537:
+                break
+        self.n, self.d = p * q, pow(65537, -1, (p - 1) * (q - 1))
+        self.text = "rsa:AQAB:" + base64.b64encode(self.n.to_bytes(256, "big")).decode("ascii")
+        self.fingerprint = rp.hashlib.sha256(self.text.encode("ascii")).hexdigest()
+
+    def sign(self, version, platform, digest):
+        tail = rp.SHA256_PREFIX + rp.hashlib.sha256(rp.signed_text(version, platform, digest).encode("utf-8")).digest()
+        block = b"\x00\x01" + b"\xff" * (256 - len(tail) - 3) + b"\x00" + tail
+        value = pow(int.from_bytes(block, "big"), self.d, self.n).to_bytes(256, "big")
+        return "%s %s\n" % (self.fingerprint, base64.b64encode(value).decode("ascii"))
+
+
+KEY, OTHER_KEY = TestKey(1), TestKey(2)
+LINUX = "OpenSquare-0.2.0-linux-x64.tar.gz"
 
 
 class Fake:
@@ -41,6 +93,18 @@ class Fake:
         self.forgejo_release = None
         self.fail_next = {}         # (method, path start) -> statuses to answer first
         self.uploads = []           # bodies of asset uploads
+        self.contents = {}          # asset id -> bytes
+        self.signer = KEY           # signs what is on the draft when the run looks for it; None: nobody does
+
+    def sign(self, release):
+        """What release_sign.py does, from another machine, between two looks of the run."""
+        names = [a["name"] for a in release["assets"]]
+        for asset in list(release["assets"]):
+            if asset["name"].endswith((".zip", ".tar.gz")) and asset["name"] + ".sig" not in names:
+                digest = rp.hashlib.sha256(self.contents[asset["id"]]).hexdigest()
+                asset_id = 500 + len(self.contents)
+                self.contents[asset_id] = self.signer.sign(VERSION, rp.platform_of(asset["name"]), digest).encode("ascii")
+                release["assets"].append({"id": asset_id, "name": asset["name"] + ".sig"})
 
     def answer(self, method, path, body, headers):
         self.calls.append((method, path, headers.get("Authorization", "")))
@@ -57,6 +121,13 @@ class Fake:
             return (200, {"ref": "refs/tags/" + TAG}) if self.tag_on_github else (404, {"message": "Not Found"})
         if method == "GET" and path == gh + "/commits/" + SHA:
             return (200, {"sha": SHA}) if self.commit_on_github else (422, {"message": "No commit"})
+        if method == "GET" and path.startswith(gh + "/releases/assets/"):
+            return 200, self.contents[int(path.rsplit("/", 1)[1])]
+        if method == "GET" and re.fullmatch(re.escape(gh) + r"/releases/[0-9]+", path):
+            release = next(r for r in self.releases if r["id"] == int(path.rsplit("/", 1)[1]))
+            if self.signer:
+                self.sign(release)
+            return 200, release
         if method == "GET" and path.startswith(gh + "/releases?"):
             return 200, self.releases
         if method == "POST" and path == gh + "/releases":
@@ -75,6 +146,7 @@ class Fake:
             for r in self.releases:
                 if r["id"] == release_id:
                     r["assets"].append({"id": 900 + len(self.uploads), "name": name})
+                    self.contents[900 + len(self.uploads)] = body
             return 201, {"name": name}
         if method == "PATCH" and path.startswith(gh + "/releases/"):
             release_id = int(path.rsplit("/", 1)[1])
@@ -104,7 +176,7 @@ def make_handler(fake):
             length = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(length) if length else b""
             status, payload = fake.answer(self.command, self.path, body, self.headers)
-            data = b"" if payload is None else json.dumps(payload).encode("utf-8")
+            data = b"" if payload is None else payload if isinstance(payload, bytes) else json.dumps(payload).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
@@ -126,6 +198,7 @@ class PublishTests(unittest.TestCase):
         self.saved = (rp.GITHUB_API, rp.GITHUB_UPLOADS, rp.time.sleep)
         rp.GITHUB_API, rp.GITHUB_UPLOADS = base + "/gh", base + "/up"
         rp.time.sleep = lambda seconds: None
+        self.dir_of_source = rp.SIGNING_SOURCE
         self.dir = tempfile.TemporaryDirectory()
         self.zip = os.path.join(self.dir.name, ZIP)
         with open(self.zip, "wb") as f:
@@ -133,10 +206,14 @@ class PublishTests(unittest.TestCase):
         self.notes = os.path.join(self.dir.name, "notes.md")
         with open(self.notes, "w", encoding="utf-8") as f:
             f.write("OpenSquare 0.2.0.\n\n## Download\n\nx\n\n## Changes since v0.1.0\n\n- a fix\n")
+        rp.SIGNING_SOURCE = os.path.join(self.dir.name, "ReleaseSigning.cs")
+        with open(rp.SIGNING_SOURCE, "w", encoding="utf-8") as f:
+            f.write('static readonly string[] s_Keys =\n{\n    "%s",\n};\n' % KEY.text)
         os.environ["GH_RELEASE_TOKEN"] = GH_TOKEN
         os.environ["FORGEJO_TOKEN"] = FJ_TOKEN
 
     def tearDown(self):
+        rp.SIGNING_SOURCE = self.dir_of_source
         rp.GITHUB_API, rp.GITHUB_UPLOADS, rp.time.sleep = self.saved
         self.server.shutdown()
         self.server.server_close()
@@ -148,7 +225,7 @@ class PublishTests(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             code = rp.main(["--tag", TAG, "--version", VERSION, "--zip", self.zip, "--notes", self.notes,
-                            "--sha", SHA, "--prerelease", "false", "--wait-minutes", "0",
+                            "--sha", SHA, "--prerelease", "false", "--wait-minutes", "0", "--sign-minutes", "0",
                             "--server", self.base + "/fj"] + list(extra))
         text = out.getvalue()
         self.assertNotIn(GH_TOKEN, text)
@@ -162,7 +239,7 @@ class PublishTests(unittest.TestCase):
         self.assertFalse(release["draft"], "published once the zip is up")
         self.assertEqual(release["make_latest"], "true")
         self.assertNotIn("target_commitish", release)
-        self.assertEqual([a["name"] for a in release["assets"]], [ZIP, SUMS], "the checksum file goes up last")
+        self.assertEqual([a["name"] for a in release["assets"]], [ZIP, SUMS, ZIP + ".sig"], "the checksum file goes up last, then it is signed")
         with open(self.zip, "rb") as f:
             zip_bytes = f.read()
         self.assertEqual(self.fake.uploads[0], zip_bytes)
@@ -190,7 +267,7 @@ class PublishTests(unittest.TestCase):
         code, _ = self.publish("--asset", linux)
         self.assertEqual(code, 0)
         release = self.fake.releases[0]
-        self.assertEqual(sorted(a["name"] for a in release["assets"]), sorted([ZIP, "OpenSquare-0.2.0-linux-x64.tar.gz", SUMS]))
+        self.assertEqual(sorted(a["name"] for a in release["assets"]), sorted([ZIP, LINUX, SUMS, ZIP + ".sig", LINUX + ".sig"]))
         self.assertEqual(len(self.fake.uploads), 3)
         sums = self.fake.uploads[2].decode("ascii").splitlines()
         self.assertEqual([line.split("  ")[1] for line in sums], [ZIP, "OpenSquare-0.2.0-linux-x64.tar.gz"])
@@ -231,7 +308,7 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(len(self.fake.releases), 1, "no second release")
         release = self.fake.releases[0]
         self.assertFalse(release["draft"])
-        self.assertEqual(sorted(a["name"] for a in release["assets"]), sorted([ZIP, "other.txt", SUMS]))
+        self.assertEqual(sorted(a["name"] for a in release["assets"]), sorted([ZIP, "other.txt", SUMS, ZIP + ".sig"]))
         self.assertTrue(any(m == "DELETE" and p.endswith("/assets/5") for m, p, _ in self.fake.calls))
         self.assertNotEqual(self.fake.forgejo_release["body"], "old", "the Forgejo release is updated")
         self.assertFalse(any(m == "POST" and p.startswith("/fj") for m, p, _ in self.fake.calls))
@@ -252,6 +329,68 @@ class PublishTests(unittest.TestCase):
         with self.assertRaises(rp.ApiError) as error:
             self.publish()
         self.assertEqual(error.exception.status, 500)
+
+    def digest(self):
+        with open(self.zip, "rb") as f:
+            return rp.hashlib.sha256(f.read()).hexdigest()
+
+    def refuse_unsigned(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.publish()
+        self.assertIn("still a draft", str(stop.exception.code))
+        self.assertTrue(self.fake.releases[0]["draft"], "nothing is published")
+        self.assertIsNone(self.fake.forgejo_release)
+
+    def test_nothing_is_published_unsigned_and_a_second_run_finishes(self):
+        self.fake.signer = None
+        self.refuse_unsigned()
+        self.fake.signer = OTHER_KEY
+        self.refuse_unsigned()
+        self.fake.releases[0]["assets"] = [a for a in self.fake.releases[0]["assets"] if not a["name"].endswith(".sig")]
+        self.fake.signer = KEY
+        code, text = self.publish()
+        self.assertEqual(code, 0)
+        self.assertIn("Every archive is signed", text)
+        self.assertFalse(self.fake.releases[0]["draft"])
+        self.assertIsNotNone(self.fake.forgejo_release)
+
+    def test_the_run_prints_what_to_sign(self):
+        _, text = self.publish()
+        self.assertIn("release_sign.py --tag %s --sha256 windows-x64=%s" % (TAG, self.digest()), text)
+
+    def test_a_signature_of_another_file_version_or_system_is_refused(self):
+        keys = rp.game_keys('"%s"' % KEY.text)
+        good = KEY.sign(VERSION, "windows-x64", "a" * 64)
+        self.assertIsNone(rp.signature_problem(good, VERSION, "windows-x64", "a" * 64, keys))
+        self.assertIsNone(rp.signature_problem(good + OTHER_KEY.sign(VERSION, "windows-x64", "a" * 64), VERSION, "windows-x64", "a" * 64, keys))
+        for version, platform, digest in (("0.2.1", "windows-x64", "a" * 64), (VERSION, "linux-x64", "a" * 64), (VERSION, "windows-x64", "b" * 64)):
+            self.assertIn("does not fit", rp.signature_problem(good, version, platform, digest, keys))
+        for bad in ("", "\n", "<html>", good + "x\n", good.upper(), "a" * 9000, good[:64] + " AAAA\n", OTHER_KEY.sign(VERSION, "windows-x64", "a" * 64)):
+            self.assertIsNotNone(rp.signature_problem(bad, VERSION, "windows-x64", "a" * 64, keys), bad[:80])
+
+    def test_the_game_and_the_scripts_agree(self):
+        """The key in the game, and a line ossign made with its private half (ReleaseSigningTests.FixtureLine)."""
+        with open(self.dir_of_source, encoding="utf-8") as f:
+            keys = rp.game_keys(f.read())
+        tests = os.path.join(rs.ROOT, "Assets", "OpenSquare", "Tests", "EditMode", "ReleaseSigningTests.cs")
+        with open(tests, encoding="utf-8") as f:
+            line = re.search(r'FixtureLine = "([^"]+)"', f.read()).group(1)
+        self.assertIsNone(rp.signature_problem(line + "\n", "0.0.0-fixture", "windows-x64", "0" * 64, keys))
+        self.assertIsNotNone(rp.signature_problem(line + "\n", "0.0.0-fixture", "linux-x64", "0" * 64, keys))
+
+    def test_the_signer_checks_the_draft_first(self):
+        digests = rs.wanted_digests(["linux-x64=" + "b" * 64, "windows-x64=" + "a" * 64])
+        sums = "%s  %s\n%s  %s\n" % ("a" * 64, ZIP, "b" * 64, LINUX)
+        draft = {"isDraft": True, "assets": [{"name": ZIP}, {"name": LINUX}, {"name": SUMS}]}
+        rs.check_draft(draft, sums, VERSION, digests)
+        for release, text in ((dict(draft, isDraft=False), sums), (dict(draft, assets=[{"name": ZIP}]), sums),
+                              (draft, sums.replace("a", "c")), (draft, "")):
+            with self.assertRaises(SystemExit):
+                rs.check_draft(release, text, VERSION, digests)
+        for bad in ([], ["windows-x64=" + "a" * 64], ["windows-x64=" + "A" * 64, "linux-x64=" + "b" * 64],
+                    ["windows-x64=" + "a" * 64] * 2, ["mac=" + "a" * 64]):
+            with self.assertRaises(SystemExit):
+                rs.wanted_digests(bad)
 
     def rehearse(self):
         out = io.StringIO()

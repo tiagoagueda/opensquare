@@ -8,9 +8,9 @@
     python3 Tools/ci/release_notes.py check --commit <sha> --version 0.1.0-alpha --publish true|false
 
 "version" prints key=value lines for $GITHUB_OUTPUT: the version (the tag
-without its "v"), the tag, whether it is a pre-release (never, unless a manual
-run asks for it: a suffix such as -alpha is still a normal release, so
-GitHub's releases/latest finds it), whether this run publishes, and the zip's name. A run publishes
+without its "v"), the tag, whether it is a pre-release (a release candidate,
+-rc.1, always; anything else only when a manual run asks for it: a suffix such
+as -alpha is still a normal release, so GitHub's releases/latest finds it), whether this run publishes, and the zip's name. A run publishes
 only when started by a tag push, or by hand on a tag with dry run off.
 
 "notes" lists the issues closed since the previous v* tag (for the first
@@ -98,6 +98,11 @@ def release_plan(event, ref, input_version="", dry_run="", prerelease=""):
     asked_dry = (dry_run or "").strip().lower() not in ("false", "0", "no")
     # Opt-in only (a manual run's input): GitHub's releases/latest skips pre-releases.
     asked_pre = event == "workflow_dispatch" and (prerelease or "").strip().lower() in ("true", "1", "yes")
+
+    def pre(version):
+        """A release candidate (0.1.0-rc.1) is always a pre-release, also when its tag is pushed."""
+        return asked_pre or re.match(r"rc(\.|[0-9]|$)", parse_version(version)[3] or "") is not None
+
     if ref.startswith("refs/tags/"):
         tag = ref[len("refs/tags/"):]
         if not tag.startswith("v") or parse_version(tag[1:]) is None:
@@ -117,7 +122,7 @@ def release_plan(event, ref, input_version="", dry_run="", prerelease=""):
     return {
         "version": version,
         "tag": tag,
-        "prerelease": "true" if asked_pre else "false",
+        "prerelease": "true" if pre(version) else "false",
         "publish": "true" if publish else "false",
         "zip": zip_name(version),
     }
