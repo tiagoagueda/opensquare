@@ -3733,6 +3733,7 @@ msgid "There is no road tunnel there."
 msgstr "Nu există niciun tunel rutier acolo."
 
 #: Assets/OpenSquare/Commands/TunnelCommands.cs
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lanes.cs
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "The tunnel is still being built."
@@ -3755,7 +3756,10 @@ msgid "That cannot happen in this tunnel."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/TunnelHallCommands.cs
+#: Assets/OpenSquare/Commands/TunnelLineCommands.cs
+#: Assets/OpenSquare/Commands/TunnelOverheadCommands.cs
 #: Assets/OpenSquare/Commands/TunnelRunningCommands.cs
+#: Assets/OpenSquare/Commands/TunnelSidewalkCommands.cs
 msgid "The city cannot pay for that."
 msgstr ""
 
@@ -3766,6 +3770,20 @@ msgstr ""
 #. why an undo did nothing
 #: Assets/OpenSquare/Commands/TunnelJunctionCommands.cs
 msgid "The roundabout has changed since it was built."
+msgstr ""
+
+#. Why a utility line cannot be laid through a tunnel: the game's data has no pipe or cable of that kind. On the tunnel's card and in the console
+#. Why a utility line cannot be chosen for a tunnel: the game's data has no pipe or cable of that kind. Tooltip of a greyed button in the roads menu
+#: Assets/OpenSquare/Commands/TunnelLineCommands.cs
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lines.cs
+msgid "No such pipe or cable can be laid in this game."
+msgstr ""
+
+#. Why a utility line cannot be laid through a tunnel: the road or track in it is too narrow for one more line. On the tunnel's card and in the console
+#: Assets/OpenSquare/Commands/TunnelLineCommands.cs
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lines.cs
+msgid "The road or track in the tunnel has no place for that line."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/TunnelRunningCommands.cs
@@ -16129,6 +16147,11 @@ msgstr "Minisens giratoriu"
 msgid "A compact roundabout: traffic keeps moving, slowly and safely. Best where roads of the same size meet."
 msgstr "Un sens giratoriu compact: traficul nu se oprește, merge încet și în siguranță. Cel mai bine unde se întâlnesc drumuri de aceeași mărime."
 
+#. Why a strip for cars, buses, trams or parking cannot be added to a footpath or cycle track in the lane editor. The upgrade tool (road tool) turns a path into a street
+#: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
+msgid "A path is for walking and cycling. To make it a street, upgrade it with the road tool."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
 msgid "Gauntlet track: both tracks in the room of one, one tram at a time"
 msgstr "Linie întrețesută: ambele linii în spațiul uneia, câte un tramvai pe rând"
@@ -20741,6 +20764,113 @@ msgstr "Un depou care să-i opereze liniile: o autobază, un depou de tramvai sa
 msgid "Electricity: a power line of 15 kV or below near it, with power on it"
 msgstr "Electricitate: o linie electrică de 15 kV sau mai puțin în apropiere, sub tensiune"
 
+#. Why a road tunnel cannot carry a gas main or a cable of the national grid: such a line lies in a trench under a sidewalk, and the sidewalks are too narrow or the trenches full. Shown in the road tool's hint and on the tunnel's card
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "There is not enough room under the sidewalks for that. The tunnel needs wider sidewalks or a service bore."
+msgstr ""
+
+#. Why a tunnel cannot be built with, or be given, the utility lines chosen for it. Shown in the road tool's hint and on the tunnel's card
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "The tunnel has no room for all these cables. Leave some out, or build twin bores or a service bore."
+msgstr ""
+
+#. Why a tunnel cannot be built with, or be given, the utility lines chosen for it. Shown in the road tool's hint and on the tunnel's card
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "The tunnel has no room for all these pipes. Leave some out, or build twin bores or a service bore."
+msgstr ""
+
+#. Why a tunnel cannot carry a gas main: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "A gas main may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."
+msgstr ""
+
+#. Why a tunnel cannot carry a cable of the national grid: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "A transmission cable may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."
+msgstr ""
+
+#. Why a railway tunnel cannot carry a 60 kV cable. Shown in the road tool's hint and on the tunnel's card
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "A high-voltage cable may not lie beside a railway's track. The tunnel needs a service bore, or a box with a gallery between its two cells."
+msgstr ""
+
+#. Why a railway tunnel cannot carry one of the utility lines chosen for it. Shown in the road tool's hint and on the tunnel's card
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "One of these lines may not lie beside a railway's track. The tunnel needs a service bore, or a box with a gallery between its two cells."
+msgstr ""
+
+#. Why a tunnel cannot carry one of the utility lines chosen for it: three kinds of tunnel can. In a road tunnel with sidewalks it lies in a trench under a sidewalk. Shown in the road tool's hint and on the tunnel's card
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "One of these lines may not lie beside the traffic. It needs a service bore, a box with a gallery between its two cells, or a road tunnel with sidewalks."
+msgstr ""
+
+#. Why a road tunnel's sidewalks cannot be taken out. The gas main lies in a trench under a sidewalk. On the tunnel's card and in the console
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "A gas main lies under the sidewalks. Take it out of the tunnel first."
+msgstr ""
+
+#. Why a road tunnel's sidewalks cannot be taken out. The cable of the national grid lies in a trench under a sidewalk. On the tunnel's card and in the console
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "A transmission cable lies under the sidewalks. Take it out of the tunnel first."
+msgstr ""
+
+#. Why a road tunnel's sidewalks cannot be taken out. Utility lines (a gas main and a cable of the national grid) lie in trenches under them. On the tunnel's card and in the console
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "Utility lines lie under the sidewalks. Take them out of the tunnel first."
+msgstr ""
+
+#. On a tunnel's card and in the console, after the name and price of a gas main that lies, or would lie, in a trench under a sidewalk of a road tunnel
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "It lies under the sidewalk. That costs more, and a lorry fire in the tunnel becomes a major fire a little more often."
+msgstr ""
+
+#. On a tunnel's card and in the console, after the name and price of a utility line that lies, or would lie, in a trench under a sidewalk of a road tunnel
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "It lies under the sidewalk."
+msgstr ""
+
+#. On a tunnel's card and in the console, after the price and the days of laying a utility line or taking it out: the line lies in the tunnel's service bore or gallery, away from the road or track, so the works do not close the tunnel
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "The works are apart from the traffic: the tunnel stays open."
+msgstr ""
+
+#. On a tunnel's card and in the console, after the price and the days of laying a utility line or taking it out: the works are done at night, and one bore or half the lanes stay open then
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "These are night works: the tunnel is open by day, and half of it stays open at night."
+msgstr ""
+
+#. On a tunnel's card and in the console, after the price and the days of laying a utility line or taking it out: the works are done at night, when the tunnel is closed
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "These are night works: the tunnel is open by day and closed at night."
+msgstr ""
+
+#. On a tunnel's card and in the console, after the price and the days of works: half the tunnel's lanes or one of its bores stays open during them
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "Half of it stays open."
+msgstr ""
+
+#. On a tunnel's card and in the console, after the price and the days of works: the tunnel is closed to traffic during them
+#. What can be built in a railway tunnel: switches between its two tracks. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+msgid "It is closed meanwhile."
+msgstr ""
+
+#. A utility line a tunnel can carry: a 60 kV cable. On a button's tooltip and on the tunnel's card. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "High-voltage cable"
+msgstr ""
+
+#. A utility line a tunnel can carry: a cable of the national grid. On a button's tooltip and on the tunnel's card. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/BoreLines.cs
+msgid "Transmission cable"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Underground/DigPlanner.cs
 msgid "Cannot dig from the surface under open water."
 msgstr "Nu se poate săpa de la suprafață sub apă deschisă."
@@ -21157,12 +21287,116 @@ msgstr "Cutie de intersecție în tunel"
 msgid "Tunnel junction cavern"
 msgstr "Cavernă de intersecție în tunel"
 
+#. Why lanes for vehicles cannot be put on a path that runs in an underpass: the underpass was dug for people only. Shown in the lane editor and on the card by the cursor
+#: Assets/OpenSquare/Core/Underground/TunnelLaneChanges.cs
+msgid "An underpass for people on foot and bicycles lies too shallow for vehicles. Build a tunnel for them."
+msgstr ""
+
+#. Why a vacuum tube's track cannot become another kind of railway in its tunnel, nor another railway a vacuum tube. Shown in the lane editor and on the card by the cursor
+#: Assets/OpenSquare/Core/Underground/TunnelLaneChanges.cs
+msgid "A vacuum tube runs in a sealed pipe of its own. Build another tunnel for that."
+msgstr ""
+
+#. Why the lanes of a road cannot be changed in its tunnel. Two decks: one carriageway over the other in one bore. Shown in the lane editor and on the card by the cursor
+#: Assets/OpenSquare/Core/Underground/TunnelLaneChanges.cs
+msgid "A tunnel with two decks is built for its lanes. It cannot be rebuilt for others."
+msgstr ""
+
+#. Why the lanes of a road or track cannot be changed in its tunnel: more lanes need a wider tunnel, and here it joins other tunnels in a chamber below ground. Shown in the lane editor and on the card by the cursor
+#: Assets/OpenSquare/Core/Underground/TunnelLaneChanges.cs
+msgid "The tunnel meets another below ground here. It cannot be made wider there."
+msgstr ""
+
+#. Why the lanes of a road or track cannot be changed in its tunnel: more lanes need a wider tunnel, and this one is a box shared with another road or railway beside it. Shown in the lane editor and on the card by the cursor
+#: Assets/OpenSquare/Core/Underground/TunnelLaneChanges.cs
+msgid "This tunnel shares its box with the line beside it. It cannot be made wider."
+msgstr ""
+
+#. Why the lanes of a road or track cannot be changed in its tunnel: more lanes need a wider tunnel, and a hall for a stop or for rescue platforms is dug at it. Shown in the lane editor and on the card by the cursor
+#: Assets/OpenSquare/Core/Underground/TunnelLaneChanges.cs
+msgid "A hall for platforms is dug at this tunnel. It cannot be made wider there."
+msgstr ""
+
+#. Why the lanes of a road or track cannot be changed in its tunnel: the tunnel's entrance was built for other traffic (for trams, say, or for fast trains). Shown in the lane editor and on the card by the cursor
+#: Assets/OpenSquare/Core/Underground/TunnelLaneChanges.cs
+msgid "The tunnel's entrance does not suit that traffic. Give it another entrance first."
+msgstr ""
+
+#. Why a pipe or cable cannot be laid under a road with the utility tool: the road runs in a tunnel, where laying a line closes the tunnel for works. The tunnel's card has the buttons for it
+#: Assets/OpenSquare/Core/Underground/TunnelLaneChanges.cs
+msgid "In a tunnel, lay lines from the tunnel's card: the works close it."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Underground/TunnelMouths.cs
 msgid "This tunnel cannot have that kind of entrance."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Underground/TunnelMouths.cs
 msgid "That hood is too short or too long."
+msgstr ""
+
+#. Why a tunnel's overhead line cannot be chosen: the railway or street has no wires above it
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+#: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "This line has no overhead wires."
+msgstr ""
+
+#. Why a tunnel's overhead line cannot be changed: tram and trolleybus wires over a street
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+msgid "A street's wires hang from the roof as single wires."
+msgstr ""
+
+#. Why a tunnel's overhead line cannot be a single wire: the railway's voltage is too high for it
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+msgid "A single wire is only for low voltages, as on tram lines."
+msgstr ""
+
+#. How the overhead line is fixed in a railway tunnel: a rigid metal bar under the roof that holds the contact wire. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+msgid "Overhead conductor rail"
+msgstr ""
+
+#. How the overhead line is fixed in a railway tunnel: a low version of the open line's wires, a carrying wire close above the contact wire. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+msgid "Tunnel catenary"
+msgstr ""
+
+#. How the overhead line is fixed in a tunnel: one wire hanging from the roof, as for trams and trolleybuses. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+msgid "Single wire on hangers"
+msgstr ""
+
+#. How the overhead line is fixed in a tunnel is left to the game. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+msgid "Overhead line as the rules suggest"
+msgstr ""
+
+#. Why a tunnel's overhead line cannot be changed: it is fixed that way already
+#. Why a tunnel's sidewalks cannot be changed: it has them, or has none, already
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Sidewalks.cs
+msgid "The tunnel is like that already."
+msgstr ""
+
+#. Why a tunnel's overhead line cannot be changed: it comes from an old saved city, where a tunnel and the roads leading to it were one piece
+#. Why the lanes of a road or track cannot be changed in its tunnel: the change needs a wider tunnel, and this one comes from an old saved city, where a tunnel and the roads leading to it were one piece
+#. Why a tunnel's sidewalks cannot be changed: it comes from an old saved city, where a tunnel and the roads leading to it were one piece
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lanes.cs
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Sidewalks.cs
+msgid "This old tunnel is one piece with its approaches: build it again for that."
+msgstr ""
+
+#. Why a tunnel's overhead line cannot be changed: the design needs more height than the tunnel was dug with
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+msgid "The bore is too low for that. Build the tunnel again for it."
+msgstr ""
+
+#. A warning about a railway tunnel. {0} is the kind of overhead line (for example "Overhead conductor rail"), {1} a speed with its unit
+#: Assets/OpenSquare/Core/Underground/TunnelOverhead.cs
+#, csharp-format
+msgid "{0}: trains run at most {1} inside."
 msgstr ""
 
 #. A kind of tunnel entrance: a plain concrete wall. Short text: keep the translation short too
@@ -21247,6 +21481,26 @@ msgstr ""
 #. Why a tunnel cannot be built: the player picked an entrance made for other traffic
 #: Assets/OpenSquare/Core/Underground/TunnelSafety.cs
 msgid "That entrance does not suit what runs in this tunnel."
+msgstr ""
+
+#. Why a tunnel cannot get sidewalks. Two decks: one carriageway over the other in one bore
+#: Assets/OpenSquare/Core/Underground/TunnelSidewalks.cs
+msgid "A tunnel with two decks has no room for sidewalks."
+msgstr ""
+
+#. Why a tunnel cannot get sidewalks. Such a tunnel is a tube sunk into the bed of a river or the sea, or floating in the water
+#: Assets/OpenSquare/Core/Underground/TunnelSidewalks.cs
+msgid "A tube in the water cannot be made wider."
+msgstr ""
+
+#. A choice for a road tunnel: the road's sidewalks go on through it. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelSidewalks.cs
+msgid "Sidewalks as the road"
+msgstr ""
+
+#. A choice for a road tunnel: it has no sidewalks, so nobody walks through. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Underground/TunnelSidewalks.cs
+msgid "No sidewalks"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Underground/TunnelWorks.cs
@@ -23893,6 +24147,40 @@ msgstr "Drumul nou se termină la {0} sub nivelul solului."
 msgid "New road ends {0} above the ground."
 msgstr "Drumul nou se termină la {0} deasupra solului."
 
+#. A text in the road tool, about the road being drawn. {0} is a length
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "The road starts {0} below the ground."
+msgstr ""
+
+#. A text in the road tool, about the road being drawn. {0} is a length
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "The road starts {0} above the ground."
+msgstr ""
+
+#. A text in the road tool, about the road being drawn
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "The road starts on the ground."
+msgstr ""
+
+#. A text in the road tool, after "The road starts ...". {0} is a length
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "It ends {0} below the ground."
+msgstr ""
+
+#. A text in the road tool, after "The road starts ...". {0} is a length
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "It ends {0} above the ground."
+msgstr ""
+
+#. A text in the road tool, after "The road starts ..."
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "It ends on the ground."
+msgstr ""
+
 #. A text in the road tool. Short text: keep the translation short too
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "One bore"
@@ -24158,6 +24446,12 @@ msgstr "Limita de viteză în interior: {0}."
 #, csharp-format
 msgid "Draws {0} kW from the power network: connect it within {1} of an end."
 msgstr "Consumă {0} kW din rețeaua electrică: conectează-l la cel mult {1} de un capăt."
+
+#. A text in the road tool, about the tunnel being drawn. {0} is a list of utility lines, such as "Water main, Fibre"
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "Carries: {0}."
+msgstr ""
 
 #. A text in the road tool. {0} is an amount of money
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
@@ -28191,6 +28485,32 @@ msgstr ""
 msgid "Its entrances have no room."
 msgstr "Intrările nu au loc."
 
+#. Why a utility line is not laid through a tunnel: works to lay it are under way. On the tunnel's card and in the console
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lines.cs
+msgid "That line is being laid in the tunnel already."
+msgstr ""
+
+#. Why a utility line cannot be taken out of a tunnel yet: works to lay it are under way. On the tunnel's card and in the console
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lines.cs
+msgid "That line is still being laid. Take it out when the works are done."
+msgstr ""
+
+#. Why a utility line is not laid through a tunnel: it runs through it already. On the tunnel's card and in the console
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lines.cs
+msgid "The tunnel carries that line already."
+msgstr ""
+
+#. Why a utility line is not taken out of a tunnel: none of that kind runs through it. On the tunnel's card and in the console
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Lines.cs
+msgid "The tunnel does not carry that line."
+msgstr ""
+
+#. Why a tunnel's overhead line cannot be changed now
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Overhead.cs
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Sidewalks.cs
+msgid "Works are under way in the tunnel."
+msgstr ""
+
 #. A notice after opening an older game. A hood is a long concrete roof built in front of a railway tunnel. {0} is a number of entrances; {1} is a speed; {2} is an amount of money
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
 #, csharp-format
@@ -28311,6 +28631,12 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Running.cs
 #, csharp-format
 msgid "Its valves shut {0} of the tube and the pods in it stopped. Their people leave by the service bore. It opens again in {1} hours."
+msgstr ""
+
+#. Why a tunnel's sidewalks cannot be changed
+#: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.Sidewalks.cs
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "This road has no sidewalks."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Underground/TunnelOperationsSystem.cs
@@ -34290,6 +34616,16 @@ msgstr ""
 
 #. Console output: the words after the colon are typed as they are, do not translate them
 #: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
+msgid "Sidewalks in new tunnels: road, none."
+msgstr ""
+
+#. Console output: the words after the colon are typed as they are, do not translate them
+#: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
+msgid "Overhead line in new tunnels: auto, rail, catenary, wire."
+msgstr ""
+
+#. Console output: the words after the colon are typed as they are, do not translate them
+#: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
 msgid "Floating tunnels are held by: auto, cables, floats."
 msgstr ""
 
@@ -34311,6 +34647,17 @@ msgstr "Configurații de tuburi: auto, one, twin."
 #: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
 msgid "Tunnel services: road, own, utilities, energy, all."
 msgstr "Servicii în tunel: road, own, utilities, energy, all."
+
+#. Console output: how to use "road lines". The words in the list are typed as they are: do not translate them
+#: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
+msgid "Usage: road lines [<line> on|off | none]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv."
+msgstr ""
+
+#. Console output of "road lines" and "road services". {0} is a list of utility lines, such as "Water main, Fibre"
+#: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
+#, csharp-format
+msgid "Tunnels carry: {0}."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
 msgid "No road or railway where the camera looks."
@@ -35858,11 +36205,11 @@ msgid "Beyond the map: {0} passengers came in and got off in town, {1} left the 
 msgstr "Dincolo de hartă: {0} pasageri au venit și au coborât în oraș, {1} au părăsit harta, {2} au rămas pe loc din cauza vehiculelor pline"
 
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
-msgid "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire. hours sets when the foot or cycle tunnel there is shut at night. crossover shows where trains can change tracks in the railway tunnel where the camera looks, or what a crossover there would cost, and builds it. renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at. stop shows what a bus station or tram stop in the road or tram tunnel there would cost, rescue what rescue platforms in the railway tunnel there would, and with build they build it."
+msgid "Lists the city's road tunnels, or sizes a tunnel's bores for a road or a railway by the tunnel rules. adr, close and fire act on the road tunnel where the camera looks: its dangerous-goods category, a closure for works, a fire. hours sets when the foot or cycle tunnel there is shut at night. crossover shows where trains can change tracks in the railway tunnel where the camera looks, or what a crossover there would cost, and builds it. renew, entrance and fit act on the tunnel of any use there: renewing its equipment, building another entrance, fitting ducts or cooling. hoods lists the entrances trains slow down at. sidewalks shows whether people walk through the tunnel there on its road's sidewalks, and what changing that would cost; with road or none it changes it. overhead shows how the overhead line is fixed to the roof of the tunnel there, what that holds trains to, and what fitting each other design would cost; with a design it fits it, and auto is what the game picks for the line. lines lists the utility lines that run through the tunnel there; with a line it shows what laying it or taking it out would cost, how many days of works it takes and what they do to the traffic, and with on or off it does it. stop shows what a bus station or tram stop in the road or tram tunnel there would cost, rescue what rescue platforms in the railway tunnel there would, and with build they build it."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
-msgid "Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]], tunnel fit <ducts|cooling>, tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."
+msgid "Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]], tunnel fit <ducts|cooling>, tunnel lines [<line> [on|off]], tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
@@ -35982,17 +36329,6 @@ msgstr ""
 msgid "Its equipment is {0} years old and lasts {1}. Renewing it costs {2} and takes {3} days."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
-#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
-msgid "Half of it stays open."
-msgstr ""
-
-#. What can be built in a railway tunnel: switches between its two tracks. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
-#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
-msgid "It is closed meanwhile."
-msgstr ""
-
 #. Console output. {0} is a number of days
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
 #, csharp-format
@@ -36063,6 +36399,129 @@ msgstr ""
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
 #, csharp-format
 msgid "Fitting them for {0}, in {1} days."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Use: tunnel sidewalks [road|none]."
+msgstr ""
+
+#. Console output about a tunnel's sidewalks, after what it has now. {0} is the other choice, such as "No sidewalks"; {1} is an amount of money; {2} is a number of days
+#. A tooltip on a tunnel's card. {0} is what is built, such as a kind of entrance; {1} is an amount of money; {2} is a number of days
+#. What can be built in a railway tunnel: switches between its two tracks. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#, csharp-format
+msgid "{0}: {1}, {2} days."
+msgstr ""
+
+#. Console output: how to use "tunnel overhead". The words in brackets are typed as they are: do not translate them
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Use: tunnel overhead [auto|rail|catenary|wire]."
+msgstr ""
+
+#. Console output about the overhead line of a tunnel from an older saved city: the game draws one, but the player never chose it, so it has no speed limit
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "No choice was kept for this tunnel: trains keep their speed."
+msgstr ""
+
+#. Console output about a railway tunnel's height. {0} is the clear height of the tunnel above the rails; {1} the height its overhead line needs
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "The bore is {0} high above the rails; this needs {1}."
+msgstr ""
+
+#. Console output about a utility line that cannot be laid through a tunnel or taken out of it. {0} is the line, such as "Water main"; {1} is the reason, a sentence
+#. Tooltip of a utility line on a tunnel's card that cannot be laid or taken out. {0} is the line, such as "Water main"; {1} is the reason, a sentence
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.TunnelLines.cs
+#, csharp-format
+msgid "{0}. {1}"
+msgstr ""
+
+#. Console output about the tunnel where the camera looks: no water main, cable or other utility line runs through it
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "The tunnel carries no utility lines."
+msgstr ""
+
+#. Console output about the tunnel where the camera looks. {0} is a list of utility lines, such as "Water main, Fibre"
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "The tunnel carries: {0}."
+msgstr ""
+
+#. Console output about the tunnel where the camera looks, after the list of what it carries. {0} is a list of utility lines that lie in a trench under a sidewalk, such as "Gas main, Transmission cable"
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Under the sidewalks: {0}."
+msgstr ""
+
+#. Console output, one utility line that works are laying through a tunnel. {0} is the line, such as "Water main"; {1} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "{0} ({1} days left)"
+msgstr ""
+
+#. Console output about the tunnel where the camera looks, after the list of what it carries. {0} is a list of utility lines that works are laying now, each with its days left, such as "Water main (3 days left), Fibre (3 days left)"; they carry nothing until the works are done
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Being laid: {0}."
+msgstr ""
+
+#. Console output: how to use "tunnel lines". The words in the list are typed as they are: do not translate them
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+msgid "Use: tunnel lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv."
+msgstr ""
+
+#. Tooltip of a utility line a tunnel carries, on its card. {0} is the line, such as "Water main"; {1} is an amount of money
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.TunnelLines.cs
+#, csharp-format
+msgid "{0}: runs through the tunnel. Take it out for {1}."
+msgstr ""
+
+#. Tooltip of a utility line a tunnel could carry, on its card. {0} is the line, such as "Water main"; {1} is an amount of money
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.TunnelLines.cs
+#, csharp-format
+msgid "{0}: lay it through the tunnel for {1}."
+msgstr ""
+
+#. Tooltip of a utility line a tunnel carries, on its card: taking it out is works. {0} is the line, such as "Water main"; {1} is an amount of money; {2} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.TunnelLines.cs
+#, csharp-format
+msgid "{0}: runs through the tunnel. Take it out for {1}, {2} days."
+msgstr ""
+
+#. Tooltip of a utility line a tunnel could carry, on its card: laying it is works. {0} is the line, such as "Water main"; {1} is an amount of money; {2} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.TunnelLines.cs
+#, csharp-format
+msgid "{0}: lay it through the tunnel for {1}, {2} days."
+msgstr ""
+
+#. Console output about a utility line laid through a tunnel. {0} is the line, such as "Water main"; {1} is an amount of money
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Laying it through the tunnel: {0}, for {1}."
+msgstr ""
+
+#. Console output about a utility line taken out of a tunnel. {0} is the line, such as "Water main"; {1} is an amount of money
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Taking it out of the tunnel: {0}, for {1}."
+msgstr ""
+
+#. Console output about a utility line laid through a tunnel, which is works. {0} is the line, such as "Water main"; {1} is an amount of money; {2} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Laying it through the tunnel: {0}, for {1}, {2} days."
+msgstr ""
+
+#. Console output about a utility line taken out of a tunnel, which is works. {0} is the line, such as "Water main"; {1} is an amount of money; {2} is a number of days
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Taking it out of the tunnel: {0}, for {1}, {2} days."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
@@ -36154,6 +36613,12 @@ msgstr ""
 #, csharp-format
 msgid "Closed by a fire for {0} more hours."
 msgstr "Închis din cauza unui incendiu încă {0} ore."
+
+#. Console output, one tunnel: works are done in it at night, when it is closed or half closed; by day it is open. {0} is the days left
+#: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
+#, csharp-format
+msgid "Night works, {0} days to go."
+msgstr ""
 
 #. Console output in the tunnel console commands. {0} is the days left
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
@@ -43315,6 +43780,66 @@ msgstr "Linie de cale ferată și de tramvai"
 msgid "Not built anywhere yet in this year."
 msgstr "Încă nu este construit nicăieri în acest an."
 
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry a water main"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry a sewer"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry a storm drain"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry a low-voltage cable (400 V)"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry a medium-voltage cable (15 kV)"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore. A railway tunnel needs a service bore for it
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry a high-voltage cable (60 kV): beside a road, but apart from a railway's track"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries, a cable of the national grid. It needs a service bore, or a road tunnel with sidewalks, where it lies in a trench under one
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry a transmission cable (220 kV), a power link of the national grid: apart from the traffic, in a service bore or under a road tunnel's sidewalk"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries. It needs a service bore, a gallery, or a road tunnel with sidewalks, where it lies in a trench under one and costs more
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry a gas main: apart from the traffic, in a service bore, a box's gallery or, at a higher price, under a road tunnel's sidewalk"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry district heating pipes"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry fibre"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry telephone cables"
+msgstr ""
+
+#. Tooltip of a button in the roads and tracks menus, while drawing a tunnel: a line the tunnel carries through its bore
+#: Assets/OpenSquare/UI/Hud/Hud.TunnelLines.cs
+msgid "Tunnels carry cable television"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
 msgid "Tunnel form: as the tunnel rules suggest"
 msgstr ""
@@ -43333,6 +43858,36 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
 msgid "Tunnel form: one wide flat arch, blasted in rock"
+msgstr ""
+
+#. A choice of the road tool for a new tunnel, shown on mouse-over: the tunnel is dug wide enough for the sidewalks the road has
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Tunnel with the road's sidewalks: wider, and people walk through"
+msgstr ""
+
+#. A choice of the road tool for a new tunnel, shown on mouse-over: the road's sidewalks end at the tunnel's entrances
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Tunnel without sidewalks: narrower, and people on foot go another way"
+msgstr ""
+
+#. A choice of the rail tool for a new tunnel, shown on mouse-over: the game decides how the overhead wires are fixed to the tunnel's roof
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Overhead line in the tunnel: as the tunnel rules suggest"
+msgstr ""
+
+#. A choice of the rail tool for a new tunnel, shown on mouse-over: a rigid metal bar under the roof holds the contact wire; trains must not run fast under it
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Overhead line in the tunnel: a conductor rail under the roof, with a speed limit"
+msgstr ""
+
+#. A choice of the rail tool for a new tunnel, shown on mouse-over: wires as on the open line but lower, which need a taller tunnel
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Overhead line in the tunnel: catenary for fast trains, in a taller and dearer bore"
+msgstr ""
+
+#. A choice of the rail tool for a new tunnel, shown on mouse-over: one wire hanging from the roof, as for trams
+#: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
+msgid "Overhead line in the tunnel: a single wire on hangers, for trams and slow trains"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.Tunnels.cs
@@ -44093,6 +44648,17 @@ msgstr "Ca la construire"
 #: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
 msgid "Rebuild the road with these lanes, priced and phased like any rebuild"
 msgstr "Reconstruiește drumul cu aceste benzi, cu preț și etape ca la orice reconstruire"
+
+#. A note under the lane editor's price when the road runs in a tunnel that must be made wider for the new lanes. {0} is an amount of money (already in the price above); {1} is a number of days
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+#, csharp-format
+msgid "Tunnel works: {0}, {1} days."
+msgstr ""
+
+#. A note under the lane editor's price when the road runs in a tunnel and the new lanes are narrower than the tunnel. Nothing is paid back for the spare room
+#: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
+msgid "The tunnel stays as wide as it was dug."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LaneEditorHud.cs
 msgid "Wider: the ground beside it is graded too, at a price of its own."
@@ -56715,6 +57281,11 @@ msgstr "Întreținere tunel"
 msgid "Tunnel repairs after a fire"
 msgstr "Reparații în tunel după un incendiu"
 
+#. Works that make a tunnel wider, or fit it out, for the lanes or tracks it was given. On the card by the cursor. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/ProblemFacts.cs
+msgid "Tunnel being rebuilt for its lanes"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/ProblemFacts.cs
 msgid "Damaged road being repaired"
 msgstr "Drum avariat în reparație"
@@ -56931,6 +57502,17 @@ msgstr "Dă clic ca să urmărești râul în aval"
 msgid "Leaves the map or reaches the sea here"
 msgstr "Iese de pe hartă sau ajunge la mare aici"
 
+#. Tooltip of a utility line on a tunnel's card while works lay it: the line carries nothing yet. {0} is the line, such as "Water main"; {1} is a number of days
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.TunnelLines.cs
+#, csharp-format
+msgid "{0}: being laid, {1} days left. It carries nothing until the works are done."
+msgstr ""
+
+#. A row on a tunnel's card, above the pictograms of the utility lines that run through it. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.TunnelLines.cs
+msgid "Lines through the tunnel"
+msgstr ""
+
 #. A text in the road inspector, beside the underground icon. {0} is a length
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
@@ -56940,6 +57522,12 @@ msgstr "Tunel de {0}"
 
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
 msgid "Closed: something went wrong inside."
+msgstr ""
+
+#. A row on a tunnel's card, beside the construction icon: works done at night only; by day the tunnel is open. {0} is the days left
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
+#, csharp-format
+msgid "Night works in the tunnel: {0} days left."
 msgstr ""
 
 #. A row in a panel in the road inspector, beside the construction icon. {0} is the days left
@@ -57019,13 +57607,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
 #, csharp-format
 msgid "Trains slow from {0} to {1}: a hood of {2} lets them run on."
-msgstr ""
-
-#. A tooltip on a tunnel's card. {0} is what is built, such as a kind of entrance; {1} is an amount of money; {2} is a number of days
-#. What can be built in a railway tunnel: switches between its two tracks. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/RoadInspector.Tunnels.cs
-#, csharp-format
-msgid "{0}: {1}, {2} days."
 msgstr ""
 
 #. What can be fitted to a railway tunnel: openings that let air across between its two bores. Short text: keep the translation short too
@@ -57386,6 +57967,18 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "Closed after a fire."
 msgstr "Închis după un incendiu."
+
+#. A row on a road tunnel's card, beside the construction icon: works done at night, when half the tunnel's lanes are closed; by day it is open. {0} is the days left
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
+#, csharp-format
+msgid "Night works, half its lanes closed at night: {0} days left."
+msgstr ""
+
+#. A row on a road tunnel's card, beside the construction icon: works done at night, when the tunnel is closed; by day it is open. {0} is the days left
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
+#, csharp-format
+msgid "Night works, closed at night: {0} days left."
+msgstr ""
 
 #. A row in a panel in the road inspector, beside the construction icon. {0} is the days left
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
@@ -59455,6 +60048,16 @@ msgstr[2] "și încă {0} de probleme"
 #: Assets/OpenSquare/UI/Markers/HoverCard.cs
 msgid "Tunnel being built: closed to traffic"
 msgstr "Tunel în construcție: închis circulației"
+
+#. A line on the card shown over a road or tunnel under works: they are done at night, when half of it is closed; by day it is open. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Markers/HoverCard.cs
+msgid "Night works: half is closed at night"
+msgstr ""
+
+#. A line on the card shown over a road or tunnel under works: they are done at night, when it is closed; by day it is open. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Markers/HoverCard.cs
+msgid "Night works: closed at night"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Markers/HoverCard.cs
 msgid "Half the road is closed at a time"
