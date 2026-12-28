@@ -3368,57 +3368,69 @@ def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, 
 
 def box_loco(L, W, H, liv, gauge, coupling, trucks=(2, 2), electric=True, nose=0.0, twin=False, r=0.55, shoes=False):
     """A main-line freight locomotive with a cab at each end (a box or a raked nose), its bogies of two or
-    three axles; `twin` two permanently coupled halves, each with one cab (an eight-axle heavy-haul locomotive);
+    three axles; `twin` two permanently coupled halves, each with one cab (an eight-axle heavy-haul locomotive),
+    each a body section on its half of the bogies, with a gangway between them that bends (#1736);
     `shoes` third-rail shoes on its outer bogies, for a locomotive that also runs on a third rail (#967)."""
     def build(m):
         hl = L / 2
         floor = 1.3
         gear = 0.62
+        spacing = 2.6 if max(trucks) == 2 else 1.9
+        edge = r + spacing * (max(trucks) - 1) / 2 + (1.2 if twin else 1.7)
+        span = hl - edge
+        n = len(trucks)
+        bogies = [span - i * 2 * span / (n - 1) for i in range(n)]  # the middle of each, front first
         if twin:
-            units = [(0.3, hl - gear, 1), (-hl + gear, -0.3, -1)]
+            # The ends at the joint stay square, as an articulated wagon's: the gap of 0.6 m is enough on a railway's curves.
+            front, rear = split(m, [0.0], [bogies[:n // 2], bogies[n // 2:]], cut=0)
+            units = [(front, 0.3, hl - gear, 1), (rear, -hl + gear, -0.3, -1)]
+            bellows(m, 1, 0.0, 0.6, 0.6, floor + 0.1, floor + 2.1, rings=4)
         else:
-            units = [(-hl + gear, hl - gear, 0)]
+            units = [(m, -hl + gear, hl - gear, 0)]
         pans = []
-        for z0, z1, end in units:
+        for s, z0, z1, end in units:
             a = z0 + (nose if end <= 0 else 0)
             b = z1 - (nose if end >= 0 else 0)
-            body(m, a, b, W, floor, H, liv)
-            m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, floor, z0, z0 + 0.6)
-            m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, floor, z1 - 0.6, z1)
+            body(s, a, b, W, floor, H, liv)
+            s.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, floor, z0, z0 + 0.6)
+            s.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 0.85, floor, z1 - 0.6, z1)
             for zs, sgn in ([(b, 1)] if end == 1 else [(a, -1)] if end == -1 else [(b, 1), (a, -1)]):
                 if nose:
-                    cab_slope(m, zs, sgn, nose, W, floor, H, liv)
+                    cab_slope(s, zs, sgn, nose, W, floor, H, liv)
                 else:
-                    cab_flat(m, zs, sgn, W, floor, H, liv)
-            if end:  # the gangway between the halves
-                inner = z0 if end == 1 else z1
-                m.box("rubber", -0.6, 0.6, floor + 0.1, floor + 2.1, *sorted((inner, inner - end * 0.32)))
+                    cab_flat(s, zs, sgn, W, floor, H, liv)
             if b - a > 8:
-                side_boxes(m, "paint_grey", W, floor + 1.2, floor + 2.0, a + 3.0, b - 3.0)  # louvres
+                side_boxes(s, "paint_grey", W, floor + 1.2, floor + 2.0, a + 3.0, b - 3.0)  # louvres
             if electric:
                 pans += [a + 4.0, b - 4.0] if not end else [a + 4.0] if end == 1 else [b - 4.0]
             else:
                 mid = (a + b) / 2
                 for dz in (-2.5, 0.0, 2.5):
-                    m.cbox("paint_grey", 0, mid + dz, 1.0, 1.0, H, H + 0.12)  # radiator fans
-                m.box("paint_black", -0.25, 0.25, H, H + 0.3, mid + 3.6, mid + 4.2)  # exhaust
-        if pans:
+                    s.cbox("paint_grey", 0, mid + dz, 1.0, 1.0, H, H + 0.12)  # radiator fans
+                s.box("paint_black", -0.25, 0.25, H, H + 0.3, mid + 3.6, mid + 4.2)  # exhaust
+        if pans and twin:  # one on each half, turning with it, still named for its end
+            for (s, *_), z, name in zip(units, pans, ("pantograph+z", "pantograph-z")):
+                pantograph(s, z, H, H + 0.7, name)
+        elif pans:
             pantographs(m, pans, H, H + 0.7)
-        spacing = 2.6 if max(trucks) == 2 else 1.9
-        edge = r + spacing * (max(trucks) - 1) / 2 + (1.2 if twin else 1.7)
-        span = hl - edge
-        n = len(trucks)
         for i, axles in enumerate(trucks):
-            z = span - i * 2 * span / (n - 1)
-            truck(m, z, gauge, axles, r, spacing)
+            s = units[0 if i < n // 2 or not twin else 1][0]
+            truck(s, bogies[i], gauge, axles, r, spacing)
             if shoes and i in (0, n - 1):
-                shoe(m, z, W, gauge)
-        if not electric:  # fuel tank between the bogies
+                shoe(s, bogies[i], W, gauge)
+        half = r + spacing * (max(trucks) - 1) / 2 + 0.4  # a bogie's half length, and room beside it
+        if not electric and twin:  # a fuel tank between each two bogies of a half
+            for (s, *_), zs in zip(units, (bogies[:n // 2], bogies[n // 2:])):
+                for ahead, behind in zip(zs, zs[1:]):
+                    if ahead - behind - 2 * half > 0.8:
+                        s.box("paint_black", -W / 2 + 0.4, W / 2 - 0.4, 0.5, 0.85, behind + half, ahead - half)
+        elif not electric:  # fuel tank between the bogies
             inner = span - 2 * span / (n - 1) if n > 2 else span
             gap = inner - r - spacing * (max(trucks) - 1) / 2 - 0.4
             if gap > 1.0:
                 m.box("paint_black", -W / 2 + 0.4, W / 2 - 0.4, 0.5, 0.85, -gap, gap)
-        ends_gear(m, L, coupling)
+        for s, _, _, end in units:
+            ends_gear(s, L, coupling, (end,) if end else (-1, 1))
     return build
 
 

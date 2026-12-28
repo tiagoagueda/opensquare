@@ -134,6 +134,9 @@ def tank_wagon_8(L, W, deck, R, gauge, coupling, liv):
         for z in (z0 + 2.5, z1 - 2.5):
             m.box("paint_black", -R * 0.75, R * 0.75, deck, cy - R * 0.55, z - 0.25, z + 0.25)
         m.frustum(liv.get("dome", "paint_grey"), 0, 0, 0.45, 0.42, cy + R - 0.15, cy + R + 0.22, seg=8)
+        m.frustum("paint_black", 0, 0, 0.33, 0.33, cy + R + 0.22, cy + R + 0.23, seg=8)  # the manway
+        lid = m.child("hinge-x-100", (0.0, cy + R + 0.22, -0.43))  # the dome's lid lifts while the wagon loads (#944)
+        lid.frustum(liv.get("dome", "paint_grey"), 0, 0.43, 0.42, 0.42, 0.0, 0.06, seg=8)
         m.box("paint_grey", -0.45, 0.45, cy + R - 0.05, cy + R + 0.03, z0 + 0.6, -0.5)
     return build
 

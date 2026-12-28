@@ -40,6 +40,10 @@ namespace OpenSquare.Tests.EditMode
             ("core.vehicles-germany/de-car-carrier", 2, 3), ("core.vehicles-portugal/pt-car-carrier", 2, 3),
             ("core.vehicles-spain/es-car-carrier", 2, 3), ("core.vehicles-channel-tunnel/ct-car-carrier", 2, 3),
             ("core.vehicles-channel-tunnel/ct-megafret", 2, 3),
+            // Freight locomotives of two halves, each on its own bogies, with a gangway between them (#1736).
+            ("core.region-europe-extra/ru-freight-electric-dc", 2, 4), ("core.region-europe-extra/ru-freight-electric-ac", 2, 4),
+            ("core.region-europe-extra/ru-freight-electric-dual", 2, 4), ("core.region-europe-extra/ru-freight-diesel", 2, 6),
+            ("core.vehicles-china/cn-freight-electric", 2, 4), ("core.vehicles-japan/jp-freight-dual", 2, 4),
         };
 
         static string PackagesFolder()
