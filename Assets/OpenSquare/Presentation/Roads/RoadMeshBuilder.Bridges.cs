@@ -296,7 +296,7 @@ namespace OpenSquare.Presentation.Roads
             float along = (f.Span.From + f.Span.To) * 0.5f;
             float3 p = f.Path.PositionAt(along);
             float under = p.y - f.Rules.DepthAt(f.Span.Type, f.Length, f.Span.Form), ground = MapSession.GroundHeight(p.x, p.z);
-            float radius = math.max(2.5f, f.HalfWidth * 0.75f), ring = math.min(0.8f, (under - ground) * 0.25f);
+            float radius = BridgePiers.PivotRadius(f.HalfWidth), ring = math.min(0.8f, (under - ground) * 0.25f);
             if (under - ground < 0.5f)
             {
                 return;

@@ -323,9 +323,9 @@ namespace OpenSquare.Simulation.Roads
 
                 float ground = m_Map != null ? m_Map.HeightAt(p.xz) : 0f;
                 System.Func<float, float, float> beam = under - ground <= rules.PortalHeight ? Room : (System.Func<float, float, float>)null;
-                if (!PierRoom.Find(m_Strips, m_Half, rules, beam, Stands, out PierForm form, out float left, out float rightLeg)) return false;
+                if (!PierRoom.Find(m_Strips, m_Half, rules, beam, Stands, out PierForm form, out float left, out float rightLeg, Room)) return false;
                 pier = new PlacedPier(along, form, left, rightLeg);
-                if (form == PierForm.Portal) pier.DeckRoom = m_Deck + Room(left, rightLeg) - rules.PortalBeamDepth(rightLeg - left);
+                pier.DeckRoom = m_Deck + Room(left, rightLeg) - PierRoom.Beam(form, left, rightLeg, rules);
                 return true;
             }
         }
@@ -563,7 +563,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            // A portal's beam hangs lower than the deck on it, and reaches past it.
+            // A portal's beam and a column's head hang lower than the deck on them; the beam reaches past it.
             for (int i = 0; beams.Count > 0 && i < points.Count; i++)
             {
                 (float3 p, float3 dir) = points[i];

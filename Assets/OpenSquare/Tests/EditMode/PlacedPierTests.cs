@@ -72,6 +72,12 @@ namespace OpenSquare.Tests
             Assert.That(Math.Abs(left), Is.LessThanOrEqualTo(6f * PierRoom.ColumnOffset));
 
             Assert.That(Find(street, 0f, 6f, false, out _, out _, out _), Is.False, "too low for a portal's beam");
+
+            // Its head hangs over the lanes beside it: no column where that leaves them too little.
+            var beside = strips.Select(s => new PierRoom.Strip(s.From + strips[0].From - 1f, s.To + strips[0].From - 1f)).ToList();
+            float head = PierRoom.Beam(PierForm.Column, 0f, 0f, Rules);
+            Assert.That(PierRoom.Find(beside, 6f, Rules, null, x => true, out _, out _, out _, (a, b) => head), Is.True);
+            Assert.That(PierRoom.Find(beside, 6f, Rules, null, x => true, out _, out _, out _, (a, b) => head - 0.1f), Is.False);
         }
 
         [Test]

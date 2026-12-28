@@ -39,7 +39,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>How far under the deck a pier's beam or head reaches at least, as a share of the deck's half width.</summary>
         public const float HeadShare = 0.8f;
 
-        /// <summary>For a portal: how deep the deck over it may be before its beam hangs into the room over the street, metres; 0: not known.</summary>
+        /// <summary>How deep the deck over it may be before its beam or head hangs into the room over the street, metres; 0: not known.</summary>
         public float DeckRoom;
     }
 

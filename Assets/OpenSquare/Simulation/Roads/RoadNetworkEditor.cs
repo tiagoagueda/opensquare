@@ -703,7 +703,7 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
                         if (plan.Valid && PierBlocks(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
-                                startY, endY, mode, section))
+                                startY, endY, mode, section, curve.Direction(crossing.tOnRoad)))
                         {
                             plan.Issue = RoadPlan.Problem.Pier;
                         }

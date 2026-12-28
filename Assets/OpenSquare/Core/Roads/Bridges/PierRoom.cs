@@ -92,9 +92,11 @@ namespace OpenSquare.Core.Roads.Bridges
         /// its middle as there is room, else a portal, its legs as near each other as they go, no more than
         /// the rules' <see cref="BridgeRules.PortalClear"/> apart. <paramref name="strips"/> are in metres right of the deck's
         /// middle; <paramref name="stands"/> says whether a leg can stand at a place for anything else (water, a building), and
-        /// <paramref name="room"/> how deep a beam from one leg to another may hang under the deck, metres (null: no portal).
+        /// <paramref name="room"/> how deep a beam from one leg to another may hang under the deck, metres (null: no portal);
+        /// <paramref name="head"/> the same for the head of a column, from it to itself (null: not asked).
         /// </summary>
-        public static bool Find(List<Strip> strips, float deckHalf, BridgeRules rules, Func<float, float, float> room, Func<float, bool> stands, out PierForm form, out float left, out float right)
+        public static bool Find(List<Strip> strips, float deckHalf, BridgeRules rules, Func<float, float, float> room, Func<float, bool> stands, out PierForm form, out float left, out float right,
+            Func<float, float, float> head = null)
         {
             form = PierForm.Ordinary;
             left = right = 0f;
@@ -111,7 +113,7 @@ namespace OpenSquare.Core.Roads.Bridges
             foreach (float x in places)
             {
                 if (Math.Abs(x) > deckHalf * ColumnOffset) break;
-                if (!stands(x)) continue;
+                if (!stands(x) || (head != null && Beam(PierForm.Column, x, x, rules) > head(x, x) + 1e-3f)) continue;
                 form = PierForm.Column;
                 left = right = x;
                 return true;

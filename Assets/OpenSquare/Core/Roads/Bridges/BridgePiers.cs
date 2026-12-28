@@ -208,6 +208,9 @@ namespace OpenSquare.Core.Roads.Bridges
             return false;
         }
 
+        /// <summary>The radius of the round pier in the middle of a span that swings, metres, by half the deck's width: what is drawn and what nothing may stand in.</summary>
+        public static float PivotRadius(float halfWidth) => Math.Max(2.5f, 0.75f * halfWidth);
+
         /// <summary>Half the depth of an arch's ribs, metres: by its span, so a long arch is not a wire and a short one not a wall; 0 for any other span.</summary>
         public static float ArchRibHalf(in BridgeSpan span) => span.Type == BridgeType.Arch ? Clamp(span.Length / 130f, 0.4f, 2.5f) : 0f;
 
@@ -223,7 +226,8 @@ namespace OpenSquare.Core.Roads.Bridges
             return Math.Min(4f, 0.5f * BridgeArchShape.RibHeightAt(spec, span.Length, spec.RiseAt(span.Length), 1f));
         }
 
-        static bool IsVault(in BridgeSpan span) => span.Type == BridgeType.Arch && !span.Above && BridgeArchShape.IsVault(span.Form);
+        /// <summary>Whether a span is a vault of masonry under the road, which stands on masonry piers of its own.</summary>
+        public static bool IsVault(in BridgeSpan span) => span.Type == BridgeType.Arch && !span.Above && BridgeArchShape.IsVault(span.Form);
 
         /// <summary>
         /// The block an arch under the deck springs from, up to <paramref name="under"/> metres under the road; false where

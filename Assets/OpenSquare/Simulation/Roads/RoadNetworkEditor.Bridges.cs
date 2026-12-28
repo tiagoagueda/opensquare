@@ -572,13 +572,14 @@ namespace OpenSquare.Simulation.Roads
         /// a tunnel runs into the pier's foundation instead, or passes below it (#1686).
         /// </summary>
         static bool PierBlocks(EntityManager em, Entity segment, float tOnSegment, float tOnRoad, float3 point,
-            float startHeight, float endHeight, RoadVerticalMode mode, CrossSection section)
+            float startHeight, float endHeight, RoadVerticalMode mode, CrossSection section, float3 along)
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
             float mine = mode == RoadVerticalMode.FollowTerrain ? ground : math.lerp(startHeight, endHeight, tOnRoad);
             if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section)) return false;
-            return existing.Curve.Position(tOnSegment).y > mine && PierInTheWay(em, segment, tOnSegment, section.HalfWidth);
+            return existing.Curve.Position(tOnSegment).y > mine
+                && PierInTheWay(em, segment, tOnSegment, section.HalfWidth, Sine(existing.Curve.Direction(tOnSegment), along));
         }
 
         /// <summary>
@@ -612,9 +613,10 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Whether a pier of an existing bridge stands where a road
-        /// <paramref name="halfWidth"/> metres wide would pass under it.
+        /// <paramref name="halfWidth"/> metres wide each side would pass under it, over its whole width: a road that crosses
+        /// at a slant (<paramref name="sine"/> of the angle) lies under more of the bridge.
         /// </summary>
-        static bool PierInTheWay(EntityManager em, Entity segment, float tOnSegment, float halfWidth)
+        static bool PierInTheWay(EntityManager em, Entity segment, float tOnSegment, float halfWidth, float sine)
         {
             if (!em.HasBuffer<RoadBridgeSpan>(segment))
             {
@@ -624,7 +626,7 @@ namespace OpenSquare.Simulation.Roads
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             DynamicBuffer<RoadBridgeSpan> spans = em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true);
             DynamicBuffer<RoadBridgePier> placed = KeptBridges.PiersOf(em, segment);
-            float room = halfWidth + 1f + BridgeRules.Current.PierMargin;
+            float room = KeptBridges.HalfAlong(halfWidth + 1f, sine) + BridgeRules.Current.PierMargin;
             for (int i = 1; i < spans.Length; i++)
             {
                 // A trestle's tower stands under the whole of its short span (#1765).

@@ -55,6 +55,15 @@ namespace OpenSquare.Simulation.Roads
                 if (carried && HostPier(em, share, joint.At, out _, out _)) continue; // it hangs on that pier's beam
                 Add(data, KeptBridges.PiersOf(em, segment), joint, half, guideway, into);
             }
+
+            if (carried) return;
+            foreach (RoadBridgeSpan s in spans)
+            {
+                if (s.Type != BridgeType.Swing) continue; // the round pier it turns on
+                float t = (s.T0 + s.T1) * 0.5f, radius = BridgePiers.PivotRadius(half);
+                float3 at = data.Curve.Position(t);
+                into.Add(Foot(at, Along(data, t), new PierFoot(0f, 0f, radius, radius), at.y));
+            }
         }
 
         /// <summary>
@@ -170,7 +179,14 @@ namespace OpenSquare.Simulation.Roads
                 return;
             }
 
-            if (BridgePiers.ArchBlock(joint.Span, joint.Other, half, rules, out PierFoot block, out float under, at.y - joint.Ground) && at.y - under - joint.Ground >= 0.5f) into.Add(Foot(at, along, block, at.y - under));
+            if (BridgePiers.ArchBlock(joint.Span, joint.Other, half, rules, out PierFoot block, out float under, at.y - joint.Ground))
+            {
+                // Vaults stand on masonry up to the road, with no other pier in it.
+                bool vault = tower <= 0f && (BridgePiers.IsVault(joint.Span) || BridgePiers.IsVault(joint.Other));
+                if (vault || at.y - under - joint.Ground >= 0.5f) into.Add(Foot(at, along, block, vault ? at.y : at.y - under));
+                if (vault) return;
+            }
+
             var whole = new PierFoot(0f, 0f, tower > 0f ? half + TowerOutside : half, OverheadStructures.PierHalfThickness);
             bool plain = joint.Span.Type == BridgeType.Viaduct && joint.Other.Type == BridgeType.Viaduct;
             if (tower <= 0f && !(guideway && plain) && (joint.Joined || ViaductRamps.Aloft(at.y, joint.Ground, rules)))
@@ -201,7 +217,7 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Adds what of a segment's piers hangs over the ground, <paramref name="half"/> metres of deck each side: the beams
-        /// of its portals, which reach past the deck to their legs, those that carry a second deck beside the structure, and
+        /// of its portals, which reach past the deck to their legs, the heads of its placed columns, those that carry a second deck beside the structure, and
         /// the heads and arms of its ordinary piers.
         /// </summary>
         public static void Beams(EntityManager em, Entity segment, in RoadSegment data, float half, List<OverheadDeck> into)
@@ -226,7 +242,6 @@ namespace OpenSquare.Simulation.Roads
                 if (joint.Tower > 0f) continue;
                 if (KeptBridges.TryPier(piers, joint.T, out RoadBridgePier pier))
                 {
-                    if (pier.Form != PierForm.Portal) continue; // the head of a column is not held against what it stands beside
                     float from = math.min(-half * PlacedPier.HeadShare, pier.Left - PlacedPier.HalfAcross), to = math.max(half * PlacedPier.HeadShare, pier.Right + PlacedPier.HalfAcross);
                     into.Add(Beam(joint.At, along, from, to, PlacedPier.HalfAlong * 1.2f, joint.At.y - deep - PierRoom.Beam(pier.Form, pier.Left, pier.Right, rules)));
                     continue;
