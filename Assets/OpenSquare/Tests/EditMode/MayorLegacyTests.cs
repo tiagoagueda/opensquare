@@ -122,7 +122,12 @@ namespace OpenSquare.Tests
             Assert.That(w.TableNoConfidence(1), Is.Null);
             Assert.That(Load(Save(w)).TableNoConfidence(1), Is.Null, "nor by loading the game");
             Assert.That(w.TabledNoConfidenceLately(2), Is.False, "another party still may");
-            RunDays(w, (int)(tabled + PoliticsWorld.NoConfidenceIntervalDays - w.Day));
+
+            // A busy town: more proposals settled since than the settled history keeps do not push the motion out.
+            for (int n = 0; n < PoliticsWorld.MaxSettledHistory + 20; n++) w.Submit(PlayerRequests.Fee(w.PlayerPartyId, "waste", "Waste collection", 1_000, 1_001 + n, null));
+            RunDays(w, (int)(tabled + PoliticsWorld.NoConfidenceIntervalDays - 1 - w.Day));
+            Assert.That(w.TabledNoConfidenceLately(1), Is.True, "on the last day of the year");
+            RunDays(w, 1);
             Assert.That(w.TabledNoConfidenceLately(1), Is.False, "a year later it may again");
         }
 
