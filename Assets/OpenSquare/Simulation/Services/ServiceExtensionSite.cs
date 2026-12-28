@@ -52,7 +52,8 @@ namespace OpenSquare.Simulation.Services
                 }
             }
 
-            if (TransportEditor.OverlapsRoad(em, wing)) return Translations.Mark("A road or track runs where the extension would go.");
+            // An extension has no basement: what runs in a tunnel under it is not in its way (#2006).
+            if (TransportEditor.OverlapsRoad(em, wing, overTunnels: true)) return Translations.Mark("A road or track runs where the extension would go.");
             if (TransportEditor.OverlapsBuilding(em, wing) || TransportEditor.OverlapsUtility(em, wing) ||
                 OverlapsTransport(em, wing) || OverlapsPlaced(em, wing))
             {

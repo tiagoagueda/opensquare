@@ -75,6 +75,9 @@ namespace OpenSquare.Commands
                     issued.Issuer = GovernanceSession.LocalPlayer;
                 }
 
+                // One sent again (an undo that was refused, #2006) waits for its new answer.
+                s_Results.Remove(command);
+                s_Refused.Remove(command);
                 s_Matcher.Track(command, BytesOf(command));
             }
 
@@ -97,6 +100,16 @@ namespace OpenSquare.Commands
 
         /// <summary>True when <paramref name="sent"/>'s copy was refused for the issuer's office (the timeline says why).</summary>
         public static bool Refused(ISimCommand sent) => sent != null && s_Refused.TryGetValue(sent, out _);
+
+        /// <summary>Whether <paramref name="applied"/>, a command of this machine's player that came back, is <paramref name="sent"/>: itself, or in a session its decoded copy.</summary>
+        internal static bool IsCopy(ISimCommand sent, ISimCommand applied)
+        {
+            if (sent == null || applied == null) return false;
+            if (ReferenceEquals(sent, applied)) return true;
+            if (!MultiplayerRuntime.InSession || sent.GetType() != applied.GetType()) return false;
+            byte[] a = BytesOf(sent), b = BytesOf(applied);
+            return a != null && b != null && System.Linq.Enumerable.SequenceEqual(a, b);
+        }
 
         static void Hook()
         {

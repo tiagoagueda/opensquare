@@ -130,7 +130,7 @@ namespace OpenSquare.Simulation.Underground
                 }
 
                 // The wider bores run into nothing below the city, and lines in their way are moved (#1758).
-                if (WideningProblem(em, e, section, how, TunnelForms.Built(how.Form), narrow, wide, t.Whole ?? t, out long relocate) is string clash) return clash;
+                if (WideningProblem(em, e, section, how, TunnelForms.Built(how.Form), narrow, wide, t.Whole ?? t, out long relocate, out _) is string clash) return clash;
                 cents += relocate;
                 DigClass ground = GroundOf(em, e);
                 long widen = TunnelSidewalkRules.WidenCents(how.Method, ground, narrow, wide, length);

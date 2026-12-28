@@ -17,6 +17,9 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Where they meet (absolute elevation): on its axis, or at the room's edge when only its side reaches in.</summary>
         public Vector3 At;
+
+        /// <summary>Half the width of what runs into the other there, metres: how wide a mark on the map is.</summary>
+        public float HalfWidth;
     }
 
     /// <summary>The outcome of <see cref="SitingCheck.Judge"/>.</summary>
@@ -115,9 +118,61 @@ namespace OpenSquare.Core.Underground
                 }
             }
 
-            foreach (InTheWay w in verdict.Blocking) w.At = Meeting(rooms[w.Room], w.Volumes[w.Volumes.Count / 2]);
+            foreach (InTheWay w in verdict.Blocking)
+            {
+                w.At = Meeting(rooms[w.Room], w.Volumes[w.Volumes.Count / 2]);
+                w.HalfWidth = w.Volumes[0].HalfWidth;
+            }
+
             verdict.RelocateCents = (long)Math.Round(verdict.RelocateLength) * ClashCheck.RelocatePerMetreCents;
             return verdict;
+        }
+
+        /// <summary>
+        /// The other way round (#2006): what cannot be moved in the way of a new tunnel (<paramref name="tunnel"/>, its
+        /// pieces in order), one entry for each thing, in the index's order. <see cref="InTheWay.Room"/> is the tunnel's
+        /// piece in the middle of the stretch that meets it, and <see cref="InTheWay.At"/> lies on that piece's axis, or at the edge of what it meets.
+        /// <paramref name="margin"/> is the ground the tunnel needs round it, as in <see cref="ClashCheck.Find(IReadOnlyList{UndergroundVolume}, IReadOnlyList{UndergroundVolume}, float)"/>.
+        /// </summary>
+        public static List<InTheWay> Along(IReadOnlyList<UndergroundVolume> tunnel, IReadOnlyList<UndergroundVolume> existing, float margin = 0f)
+        {
+            var found = new List<InTheWay>();
+            var meet = new List<List<(int piece, int volume)>>();
+            foreach (Clash c in ClashCheck.Find(tunnel, existing, margin))
+            {
+                if (c.Owner.Kind == UndergroundKind.UtilityLine) continue;
+                UndergroundVolume there = existing[c.Index];
+                int k = found.FindIndex(w => w.Owner.Kind == there.Owner.Kind && w.Owner.Id == there.Owner.Id);
+                if (k < 0)
+                {
+                    k = found.Count;
+                    found.Add(new InTheWay { Owner = there.Owner });
+                    meet.Add(new List<(int piece, int volume)>());
+                }
+
+                found[k].Volumes.Add(there);
+                foreach (Clash m in ClashCheck.Find(there, tunnel, margin)) meet[k].Add((m.Index, c.Index));
+            }
+
+            for (int k = 0; k < found.Count; k++)
+            {
+                InTheWay w = found[k];
+                if (meet[k].Count == 0)
+                {
+                    // Only the corners' rounding of the ground asked for reaches it: marked where it is itself.
+                    UndergroundVolume v = w.Volumes[0];
+                    (w.At, w.HalfWidth) = ((v.A + v.B) * 0.5f, v.HalfWidth);
+                    continue;
+                }
+
+                meet[k].Sort();
+                (int piece, int volume) = meet[k][meet[k].Count / 2];
+                w.Room = piece;
+                w.At = Meeting(existing[volume], tunnel[piece]);
+                w.HalfWidth = tunnel[piece].HalfWidth;
+            }
+
+            return found;
         }
 
         /// <summary>

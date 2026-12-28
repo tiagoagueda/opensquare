@@ -49,6 +49,9 @@ namespace OpenSquare.Simulation.Underground
             /// <summary>The first existing work it runs into that cannot be moved, when that is the problem.</summary>
             public UndergroundKind? BlockedBy;
 
+            /// <summary>Everything in the way that cannot be moved, and where the tunnels meet it, to mark on the map (#2006); null when nothing is.</summary>
+            public List<InTheWay> Blocking;
+
             /// <summary>Metres deeper that would clear what blocks it (NaN when none).</summary>
             public float Deeper;
 
@@ -125,6 +128,7 @@ namespace OpenSquare.Simulation.Underground
                     Problem = a.Problem ?? b.Problem,
                     BlockedBy = a.Problem != null ? a.BlockedBy : b.BlockedBy,
                     Deeper = a.Problem != null ? a.Deeper : b.Deeper,
+                    Blocking = Both(a.Blocking, b.Blocking),
                     UnderWater = a.UnderWater + b.UnderWater,
                     CoverUnderWater = a.UnderWater <= 0.0 ? b.CoverUnderWater : b.UnderWater <= 0.0 ? a.CoverUnderWater : math.min(a.CoverUnderWater, b.CoverUnderWater),
                     WaterDepth = math.max(a.UnderWater > 0.0 ? a.WaterDepth : 0f, b.UnderWater > 0.0 ? b.WaterDepth : 0f),
@@ -159,6 +163,14 @@ namespace OpenSquare.Simulation.Underground
                     SpeedLimitKmh = a.SpeedLimitKmh == 0 ? b.SpeedLimitKmh : b.SpeedLimitKmh == 0 ? a.SpeedLimitKmh : math.min(a.SpeedLimitKmh, b.SpeedLimitKmh),
                     Chambers = a.Chambers + b.Chambers,
                 };
+            }
+
+            static List<InTheWay> Both(List<InTheWay> a, List<InTheWay> b)
+            {
+                if (a == null || b == null) return a ?? b;
+                var both = new List<InTheWay>(a);
+                both.AddRange(b);
+                return both;
             }
         }
 
@@ -1290,6 +1302,7 @@ namespace OpenSquare.Simulation.Underground
                         }
 
                         run.Deeper = clash.Deeper;
+                        run.Blocking = SitingCheck.Along(volumes, against);
                         run.Problem = AssetUnderground.IsNamed(blocker) ? UndergroundIndex.BlockedText(blocker) : BlockedText(run.BlockedBy); // a landmark says so (#1684), and a bridge (#1686)
                     }
                 }

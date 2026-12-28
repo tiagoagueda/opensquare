@@ -158,7 +158,7 @@ namespace OpenSquare.Commands
     /// (<see cref="UndoLedger"/>, issue #1094), never from the tick its sender
     /// says: only its own player's, once.
     /// </summary>
-    public sealed class RemoveCanalLockCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class RemoveCanalLockCommand : IUndoCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         public readonly int CanalId;
         public readonly float Along;
@@ -175,6 +175,9 @@ namespace OpenSquare.Commands
         public long CostCents { get; private set; }
         public long RefundCents { get; private set; }
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006), when it is an undo.</summary>
+        public UndoAnswer Answer { get; private set; }
 
         public RemoveCanalLockCommand(int canalId, float along) : this(canalId, along, 0)
         {
@@ -209,6 +212,10 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             bool undo = BuiltTick > 0;
+            Removed = false;
+            CostCents = RefundCents = 0;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
             if (undo && (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks))
             {
                 Reason = Translations.Mark("Too late to undo: it was built too long ago.");
@@ -216,7 +223,8 @@ namespace OpenSquare.Commands
             }
 
             // The tick it names is the sender's word: the undo applies only with the proof its placing left (issue #1094).
-            if (undo && !UndoLedger.Take(entityManager, Issuer, tick, this))
+            UndoProof proof = default;
+            if (undo && !UndoLedger.Holds(entityManager, Issuer, tick, this, out proof))
             {
                 Reason = UndoLedger.NotYours;
                 return;
@@ -235,13 +243,20 @@ namespace OpenSquare.Commands
             TerrainPitGround ground = WaterworksSession.Ground(map);
             bool free = canal.StateOwned || Editor || undo;
             LockPlacement plan = works.PlanRemoveHandLock(ground, GroundModel.Current, CanalId, k, WaterworksSession.WaterAt(map), free);
-            if ((Reason = plan.Reason) != null) return;
+            if ((Reason = plan.Reason) != null)
+            {
+                Answer = UndoAnswer.Refused;
+                return;
+            }
+
             if (!free && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
 
             long paid = canal.Locks[k].PaidCents;
             works.ApplyLockPlacement(plan, ground);
             CanalLockSession.Renumber(entityManager, CanalId, k, false);
             Removed = true;
+            Answer = UndoAnswer.Applied;
+            if (undo) UndoLedger.Use(entityManager, proof);
             CostCents = free ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
             if (undo && paid > 0)
             {

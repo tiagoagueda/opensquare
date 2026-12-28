@@ -114,6 +114,9 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>For <see cref="Problem.Cavern"/>: why, an English text marked for translation.</summary>
         public string CavernRefusal;
 
+        /// <summary>What lies below ground in the cavern's way, and where they meet (#2006); null when nothing does.</summary>
+        public List<InTheWay> CavernBlocking;
+
         /// <summary>Digging and equipping the cavern, and moving lines out of its way, cents; and the days it takes.</summary>
         public long TunnelCents;
         public int TunnelDays;

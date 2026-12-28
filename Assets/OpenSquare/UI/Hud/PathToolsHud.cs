@@ -392,12 +392,15 @@ namespace OpenSquare.UI
             HalfWidth = FunicularLines.ClearHalfWidthM,
             // TRANSLATORS: the funicular tool's hint, under the tools; Shift and right click are the keys and mouse button.
             Instructions = Translations.Mark("Click one station, then the other: the lower becomes the bottom station. Shift-click between them for a bend the track curves round. Right click takes a point back."),
+            Blocking = () => s_LineBlocking,
             Check = (em, points, stops) =>
             {
+                s_LineBlocking = null;
                 FunicularType type = Funiculars.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of funicular is not in the loaded content."), null);
                 if (FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) is string wrong) return (wrong, null);
                 string reason = FunicularLines.Check(em, type, from, to, bends, FunicularDepth(), Editor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack track, out Core.Underground.LineTunnelPlan tunnels);
+                s_LineBlocking = tunnels?.Blocking;
                 if (reason != null) return (reason, null);
                 // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is a height; {2} is a number; {3} is the capacity per hour; {4} is an amount of money
                 string quote = Translations.T("{0} of track climbing {1}, {2} % on average, {3} riders an hour, {4}.",
@@ -441,11 +444,14 @@ namespace OpenSquare.UI
             Bends = true,
             HalfWidth = 1.5f,
             Instructions = Translations.Mark("Click the stations in order; Shift-click for a bend that is not a station. Start on another monorail's station or beam to branch from it. Enter builds the line; right click takes a point back."),
+            Blocking = () => s_LineBlocking,
             Check = (em, points, stops) =>
             {
+                s_LineBlocking = null;
                 MonorailType type = MonorailCatalog.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of monorail is not in the loaded content."), null);
                 string reason = MonorailEditor.Check(em, type, points, stops, MonorailDepths(), Editor, out MonorailLayout layout, MonorailStationDepths(stops));
+                s_LineBlocking = layout?.Tunnels?.Blocking;
                 if (reason != null) return (reason, null);
                 int trains = MonorailEditor.TrainsFor(em, type, layout, 0);
                 // #1400: a station on a tighter curve than its platforms should have (A16) is built, with the warning.

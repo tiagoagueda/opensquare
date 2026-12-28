@@ -248,7 +248,7 @@ namespace OpenSquare.Commands
     /// something (<see cref="UndoBuildCommand"/>), newest first, each checked as it would be
     /// alone (a service building's only with its sender's proof, <see cref="UndoLedger"/>).
     /// </summary>
-    public sealed class UndoBlueprintCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
+    public sealed class UndoBlueprintCommand : IUndoCommand, IValidatedCommand, IMultiGovernedCommand, IIssuedCommand
     {
         /// <summary>The most parts: every piece of a paste and a place command per kind of prop.</summary>
         public const int MaxParts = PasteBlueprintCommand.MaxPieces + PasteBlueprintCommand.MaxPropBatches;
@@ -266,6 +266,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing was undone, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         public UndoBlueprintCommand(UndoBuildCommand[] parts) => Parts = parts ?? System.Array.Empty<UndoBuildCommand>();
 
@@ -299,7 +302,7 @@ namespace OpenSquare.Commands
         {
             int undone = 0;
             long refund = 0;
-            string first = null;
+            string first = null, refused = null;
             for (int i = Parts.Length - 1; i >= 0; i--)
             {
                 UndoBuildCommand part = Parts[i];
@@ -309,11 +312,13 @@ namespace OpenSquare.Commands
                 undone += part.Undone;
                 refund += part.RefundCents;
                 first ??= part.Reason;
+                if (part.Answer == UndoAnswer.Refused) refused ??= part.Reason;
             }
 
             Undone = undone;
             RefundCents = refund;
-            Reason = undone == 0 ? first ?? Translations.Mark("Nothing of the blueprint is left to undo.") : null;
+            Reason = undone == 0 ? refused ?? first ?? Translations.Mark("Nothing of the blueprint is left to undo.") : null;
+            Answer = undone > 0 ? UndoAnswer.Applied : refused != null ? UndoAnswer.Refused : UndoAnswer.Gone;
         }
     }
 

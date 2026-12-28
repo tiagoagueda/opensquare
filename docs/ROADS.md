@@ -1039,7 +1039,9 @@ deck and 2 m thick, kept 2 m clear (`pier_margin`).
 - **Transport facilities** (car parks, depots, stations, lay-bys),
   **public services** and **utility works** are no longer refused merely
   because a road runs overhead in plan: only road on the ground or on an
-  embankment runs through them (`TransportEditor.OverlapsRoad(..., underDecks: true)`),
+  embankment runs through them (`TransportEditor.OverlapsRoad(..., underDecks: true)`;
+  with `overTunnels: true`, for public services and what is dug itself, nor does
+  the part in a tunnel, which is asked by its depth instead, #2006),
   and under a deck they must fit with `building_clearance` (2.5 m) over their
   roof: "Too tall to fit under the bridge: 1.5 m short of clearance", or "A
   bridge pier stands here". Their height is the model's, or by kind where it

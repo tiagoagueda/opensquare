@@ -19,13 +19,23 @@ namespace OpenSquare.Commands
     /// here, on the player's own machine, before the command is sent:
     /// <see cref="Undo"/> sends it as an ordinary command, so in a
     /// multiplayer game every machine undoes it; each player has their own
-    /// stack and undoes only what they built. Not saved: a load or a new game
+    /// stack and undoes only what they built. An undo that is refused stays the
+    /// next one, for the time it has left, and is tried again by the next
+    /// press (#2006): the entry goes only as the command comes back
+    /// (<see cref="IUndoCommand.Answer"/>), and what was pressed for meanwhile
+    /// is sent only once it was undone. Not saved: a load or a new game
     /// empties it. Main thread only; never changes the simulation itself.
     /// </summary>
     public static class BuildUndo
     {
         static UndoHistory<ISimCommand> s_History = new UndoHistory<ISimCommand>();
         static bool s_Hooked;
+
+        /// <summary>How long a session may take to bring a sent undo back before it counts as lost, real seconds; it can then be sent again.</summary>
+        const double LostAfter = 10.0;
+
+        /// <summary>When the undo under way was sent (<see cref="Now"/>).</summary>
+        static double s_SentAt;
 
         /// <summary>
         /// The undo entries kept in files of their own, after the builds of
@@ -67,18 +77,33 @@ namespace OpenSquare.Commands
         /// <summary>Real seconds on this machine: a steady clock that runs on while the game is paused.</summary>
         public static double Now => s_Clock.Elapsed.TotalSeconds;
 
-        /// <summary>The newest build that can be undone now, or null.</summary>
+        /// <summary>The newest build that can be undone now, or null: not one whose undo was asked for and is not back yet.</summary>
         public static UndoEntry<ISimCommand> Next => s_History.Peek(Now);
 
         public static bool CanUndo => Next != null;
 
-        /// <summary>Drops the builds past their minute and raises <see cref="Changed"/> when any went. The HUD calls it each frame.</summary>
+        /// <summary>
+        /// Drops the builds past their minute and raises <see cref="Changed"/> when any went, and sends the undo asked for
+        /// next once the one before it is done. The HUD calls it each frame, never within a simulation tick.
+        /// </summary>
         public static void Tick()
         {
-            if (s_History.Expire(Now) > 0)
+            // Sent and never back (a dropped player's, a lost turn's): it can be asked for again. Alone it waits in the queue while the game is paused.
+            bool lost = s_History.UnderWay != null && Now - s_SentAt > LostAfter && CommandQueue.PendingCount == 0;
+            if (lost) s_History.Answer(s_History.UnderWay, UndoAnswer.Refused);
+            SendNext();
+            if (s_History.Expire(Now) > 0 || lost)
             {
                 Changed?.Invoke();
             }
+        }
+
+        static void SendNext()
+        {
+            UndoEntry<ISimCommand> entry = s_History.Start();
+            if (entry == null) return;
+            s_SentAt = Now;
+            SentCommands.Send(entry.Inverse);
         }
 
         /// <summary>
@@ -110,10 +135,13 @@ namespace OpenSquare.Commands
             return next == null ? "undo-2" : UndoText.Icon(next.Kind);
         }
 
-        /// <summary>Sends the undo of the newest build still inside its minute; false (and says so by the pointer) when there is none.</summary>
+        /// <summary>
+        /// Sends the undo of the newest build still inside its minute, or, while another undo is under way, asks for it to be
+        /// sent once that one is done; false (and says so by the pointer) when there is none.
+        /// </summary>
         public static bool Undo()
         {
-            UndoEntry<ISimCommand> entry = s_History.Take(Now);
+            UndoEntry<ISimCommand> entry = s_History.Ask(Now);
             if (entry == null)
             {
                 SentCommands.Tell(Translations.Mark("Nothing to undo."));
@@ -121,7 +149,7 @@ namespace OpenSquare.Commands
                 return false;
             }
 
-            SentCommands.Send(entry.Inverse);
+            SendNext();
             Changed?.Invoke();
             return true;
         }
@@ -206,15 +234,23 @@ namespace OpenSquare.Commands
 
         static void OnApplied(ISimCommand command, int issuer, bool applied)
         {
-            // Only this player's own builds, never a replay's.
-            if (!applied || CommandQueue.IsIsolated || issuer != GovernanceSession.LocalPlayer)
+            // Only this player's own commands, never a replay's.
+            if (CommandQueue.IsIsolated || issuer != GovernanceSession.LocalPlayer)
             {
                 return;
             }
 
             try
             {
-                if (!TryClock(out long ms, out ulong tick))
+                if (command is IUndoCommand undo && s_History.Find(sent => SentCommands.IsCopy(sent, command)) is UndoEntry<ISimCommand> asked)
+                {
+                    // Refused for the player's office, or by what stands in its way: it stays the next one (#2006).
+                    s_History.Answer(asked, applied ? undo.Answer : UndoAnswer.Refused);
+                    Changed?.Invoke();
+                    return;
+                }
+
+                if (!applied || !TryClock(out long ms, out ulong tick))
                 {
                     return;
                 }
@@ -259,6 +295,7 @@ namespace OpenSquare.Commands
 
             Changed = null;
             s_History = new UndoHistory<ISimCommand>();
+            s_SentAt = 0;
         }
     }
 }

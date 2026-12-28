@@ -5,6 +5,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
 using Unity.Entities;
 using UnityEngine;
@@ -32,6 +33,7 @@ namespace OpenSquare.Presentation.Tools
         long m_RebuildBill;
         int m_RebuildTunnelDays;
         string m_RebuildTunnelRefusal;
+        System.Collections.Generic.List<InTheWay> m_RebuildBlocking;
 
         /// <summary>
         /// The upgrade tool and the lane editor close the road for its works: sooner and cheaper, with
@@ -95,6 +97,7 @@ namespace OpenSquare.Presentation.Tools
 
                 m_RebuildTunnelDays = tunnels.Days;
                 m_RebuildTunnelRefusal = tunnels.Problem;
+                m_RebuildBlocking = tunnels.Blocking;
             }
 
             if (m_RebuildTunnelRefusal != null) CostPreview.Show(new CostQuote { Refusal = Translations.T(m_RebuildTunnelRefusal) }, Time.frameCount);

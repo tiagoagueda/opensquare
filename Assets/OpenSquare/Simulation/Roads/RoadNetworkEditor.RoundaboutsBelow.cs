@@ -217,11 +217,12 @@ namespace OpenSquare.Simulation.Roads
             List<UndergroundVolume> others = UndergroundIndex.CollectNear(em, new float4(c.x - r, c.z - r, c.x + r, c.z + r), RoundaboutSearchHalfWidth);
             others.RemoveAll(v => v.Kind == UndergroundKind.Tunnel && exempt.Contains(v.Owner.Id));
             List<UndergroundVolume> works = others.FindAll(v => v.Kind != UndergroundKind.UtilityLine);
-            List<Clash> tooClose = ClashCheck.Find(volumes, works, cavern.Chamber.Kind == ChamberKind.Cavern ? GroundRoundCavern : 0f);
+            List<InTheWay> tooClose = SitingCheck.Along(volumes, works, cavern.Chamber.Kind == ChamberKind.Cavern ? GroundRoundCavern : 0f);
             if (tooClose.Count > 0)
             {
                 plan.Issue = RoundaboutPlan.Problem.Cavern;
                 plan.CavernRefusal = UndergroundTunnels.BlockedText(tooClose[0].Owner);
+                plan.CavernBlocking = tooClose;
                 return;
             }
 

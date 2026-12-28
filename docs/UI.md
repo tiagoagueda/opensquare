@@ -2451,6 +2451,15 @@ is paused: a minute is a minute. What undo covers:
   (#715). A stop another line calls at since stays. The vehicles bought stay
   in the fleet, idle. A line that politics approved is not undone.
 
+An undo can be refused: a building stands where a road was, a tunnel was dug
+where a moved landmark stood, a line uses the stop. The pointer says why, and the
+step stays the next one, for what is left of its minute (#2006): once the way is
+clear, Ctrl+Z again takes it back, and no older step is undone in its stead.
+Pressed twice in a hurry, the second press waits for the first undo to be done;
+when that one is refused, the second does nothing. An undo that took back a part
+only is done: what stayed is an ordinary demolition. One that can never work
+(what it names is gone) leaves the stack.
+
 What the game itself places as a new game opens is not the player's to undo:
 the real landmarks, the outside road, an imported city (#1661). Those
 commands are issued by the rules (`CommandQueue.EnqueueFromRules`), and undo
@@ -2488,7 +2497,12 @@ edits, whose inverse is `UndoNetworkEditCommand`. The minute is checked on the
 player's own machine, before the command is sent; the HUD calls
 `BuildUndo.Tick()` each frame, which drops builds past their minute. Undo
 sends the command like any other, so a multiplayer game undoes it everywhere
-(see [MULTIPLAYER.md](MULTIPLAYER.md), "Undo"). With nothing to undo the
+(see [MULTIPLAYER.md](MULTIPLAYER.md), "Undo"). What came of it is known only
+when the command applies: until then the entry is under way
+(`UndoHistory.UnderWay`), one at a time, and the command's `IUndoCommand.Answer`
+takes it off or leaves it on top. An undo command of a new kind implements that
+interface, clears its results as `Apply` begins, and uses its proof up
+(`UndoLedger.Use`) only once it took something back. With nothing to undo the
 pointer says so. The stack is not saved: a load or a new game empties it.
 There is no redo.
 

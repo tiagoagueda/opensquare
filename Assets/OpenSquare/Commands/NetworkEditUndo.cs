@@ -108,7 +108,7 @@ namespace OpenSquare.Commands
     /// it applied (issue #1070, <see cref="UndoLedger"/>): a peer cannot make
     /// one up for an edit never made, nor for another player's.
     /// </summary>
-    public sealed class UndoNetworkEditCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class UndoNetworkEditCommand : IUndoCommand, IValidatedCommand, IMultiGovernedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         /// <summary>How far from a line's middle it is looked for, metres (<see cref="ChangeUtilityLineTypeCommand.Reach"/>).</summary>
         const float Reach = ChangeUtilityLineTypeCommand.Reach;
@@ -138,6 +138,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing was undone, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>What becomes of the player's step (#2006).</summary>
+        public UndoAnswer Answer { get; private set; }
 
         /// <summary>Who sent it: only the player who made the edit may undo it (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -265,6 +268,11 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Undone = 0;
+            RefundCents = 0;
+            Reason = null;
+            Answer = UndoAnswer.Gone;
+
             // The minute is the sender's to check (real time differs between machines); the tick is the same everywhere.
             if (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks)
             {
@@ -275,7 +283,7 @@ namespace OpenSquare.Commands
             if (Validate() != null) return;
 
             // The edit must be one its sender made, within the window, and is undone once (issue #1070).
-            if (!UndoLedger.Take(entityManager, Issuer, tick, this))
+            if (!UndoLedger.Holds(entityManager, Issuer, tick, this, out UndoProof proof))
             {
                 Reason = UndoLedger.NotYours;
                 return;
@@ -284,7 +292,17 @@ namespace OpenSquare.Commands
             if (Kind == UndoKind.LineChange) UndoLines(entityManager);
             else UndoSections(entityManager);
 
-            if (Undone == 0 && Reason == null)
+            if (Undone > 0)
+            {
+                // Once a piece is back its money is too: the rest stays as edited.
+                Answer = UndoAnswer.Applied;
+                UndoLedger.Use(entityManager, proof);
+            }
+            else if (Reason != null)
+            {
+                Answer = UndoAnswer.Refused;
+            }
+            else
             {
                 Reason = Translations.Mark("Nothing of it is left to undo.");
             }

@@ -37,7 +37,9 @@ namespace OpenSquare.Commands
     /// edit, a canal lock placed by hand, a moved building, an old street stop drawn again, an area bulldoze's stops, walls, canals and freight parts) applies only when
     /// it matches a proof of its sender's (the undo of placed buildings applies without one, but gives back what moving
     /// lines cost only with it, #1688), no older than
-    /// <see cref="UndoBuildCommand.MaxTicks"/>, and uses it up. So a peer
+    /// <see cref="UndoBuildCommand.MaxTicks"/>, and uses it up as it takes
+    /// something back; refused, it leaves the proof for another try (#2006).
+    /// So a peer
     /// cannot make up an undo of something never built, built by someone
     /// else, built long ago, or built otherwise.
     ///
@@ -173,14 +175,16 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>
-        /// Whether <paramref name="issuer"/> holds a proof for <paramref name="undo"/>
-        /// at <paramref name="tick"/>; if so it is used up. False for any other.
+        /// Whether <paramref name="issuer"/> holds a proof for <paramref name="undo"/> at <paramref name="tick"/>; false for any
+        /// other. The proof stays: once the undo took something back, and only then, it is used up with
+        /// <see cref="Use"/>, so a refused undo can be tried again (#2006) and none gives its money back twice.
         /// </summary>
-        public static bool Take(EntityManager em, int issuer, ulong tick, ISimCommand undo) => Take(em, issuer, tick, undo, out _);
+        public static bool Holds(EntityManager em, int issuer, ulong tick, ISimCommand undo, out UndoProof proof) => Holds(em, issuer, tick, undo, out proof, out _);
 
         /// <summary>As above; <paramref name="kept"/> is what was kept with the proof (<see cref="Keep"/>), or null.</summary>
-        public static bool Take(EntityManager em, int issuer, ulong tick, ISimCommand undo, out byte[] kept)
+        public static bool Holds(EntityManager em, int issuer, ulong tick, ISimCommand undo, out UndoProof proof, out byte[] kept)
         {
+            proof = default;
             kept = null;
             if (!Fingerprint(undo, out ulong a, out ulong b)) return false;
             DynamicBuffer<UndoProof> proofs = Proofs(em);
@@ -189,11 +193,36 @@ namespace OpenSquare.Commands
             {
                 UndoProof p = proofs[i];
                 if (p.Issuer != issuer || p.HashA != a || p.HashB != b || tick < p.Tick) continue;
-                kept = RemoveAt(em, i);
+                proof = p;
+                kept = KeptWith(em, i, remove: false);
                 return true;
             }
 
             return false;
+        }
+
+        /// <summary>Uses up a proof <see cref="Holds(EntityManager, int, ulong, ISimCommand, out UndoProof)"/> gave.</summary>
+        public static void Use(EntityManager em, in UndoProof proof)
+        {
+            DynamicBuffer<UndoProof> proofs = Proofs(em);
+            for (int i = 0; i < proofs.Length; i++)
+            {
+                UndoProof p = proofs[i];
+                if (p.Issuer != proof.Issuer || p.Tick != proof.Tick || p.HashA != proof.HashA || p.HashB != proof.HashB || p.Kept != proof.Kept) continue;
+                RemoveAt(em, i);
+                return;
+            }
+        }
+
+        /// <summary>Whether <paramref name="issuer"/> holds a proof, which is used up at once: for what cannot be refused any more.</summary>
+        public static bool Take(EntityManager em, int issuer, ulong tick, ISimCommand undo) => Take(em, issuer, tick, undo, out _);
+
+        /// <summary>As above; <paramref name="kept"/> is what was kept with the proof (<see cref="Keep"/>), or null.</summary>
+        public static bool Take(EntityManager em, int issuer, ulong tick, ISimCommand undo, out byte[] kept)
+        {
+            if (!Holds(em, issuer, tick, undo, out UndoProof proof, out kept)) return false;
+            Use(em, proof);
+            return true;
         }
 
         /// <summary>The proofs kept, oldest first (for tests and the save).</summary>
@@ -220,18 +249,24 @@ namespace OpenSquare.Commands
             if (bytes > 0) KeptBytes(em).RemoveRange(0, bytes);
         }
 
-        // Drops one proof and gives back what was kept with it, or null.
-        static byte[] RemoveAt(EntityManager em, int index)
+        // Drops one proof, with what was kept with it.
+        static void RemoveAt(EntityManager em, int index)
+        {
+            KeptWith(em, index, remove: true);
+            Proofs(em).RemoveAt(index);
+        }
+
+        // What was kept with one proof, or null; taken out of the buffer or not.
+        static byte[] KeptWith(EntityManager em, int index, bool remove)
         {
             DynamicBuffer<UndoProof> proofs = Proofs(em);
             int start = 0, length = proofs[index].Kept;
             for (int i = 0; i < index; i++) start += proofs[i].Kept;
-            proofs.RemoveAt(index);
             if (length == 0) return null;
             DynamicBuffer<UndoKeptByte> bytes = KeptBytes(em);
             var kept = new byte[length];
             for (int i = 0; i < length; i++) kept[i] = bytes[start + i].Value;
-            bytes.RemoveRange(start, length);
+            if (remove) bytes.RemoveRange(start, length);
             return kept;
         }
 

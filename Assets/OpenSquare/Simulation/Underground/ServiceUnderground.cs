@@ -4,9 +4,11 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Services;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Services;
+using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -22,9 +24,6 @@ namespace OpenSquare.Simulation.Underground
     /// </summary>
     public static class ServiceUnderground
     {
-        /// <summary>How far from a building its street may be, metres, to say where it stands (as an address).</summary>
-        const float StreetReach = 40f;
-
         static readonly List<(ServiceBuilding building, AssetDefinition definition)> s_Taking = new List<(ServiceBuilding, AssetDefinition)>();
         static World s_World;
         static uint s_Version;
@@ -57,8 +56,7 @@ namespace OpenSquare.Simulation.Underground
                 if (b.Id != owner.Id) continue;
                 string name = Translations.T(ServiceRegistry.Current.Find(b.TypeKey)?.Name ?? d.Name);
                 EntityManager em = s_World.EntityManager;
-                Entity road = RoadNetworkEditor.FindSegment(em, new float3(b.Position.x, 0f, b.Position.y), StreetReach, out _, TrackNetwork.Road);
-                string street = StreetNameEditor.Get(em, road);
+                string street = StreetNameEditor.Get(em, StreetOf(em, b));
                 return street.Length > 0
                     // TRANSLATORS: Why a tunnel, a station, a car park or a pipe cannot be dug here (#1688). {0} is a public building ("Hospital"), {1} the street it stands on
                     ? Translations.T("Runs into the basement of a public building: {0}, {1}.", name, street)
@@ -67,6 +65,14 @@ namespace OpenSquare.Simulation.Underground
             }
 
             return null;
+        }
+
+        /// <summary>The street a service building stands on, as placing it looks for one: from the middle of its front, within <see cref="TransportEditor.EntranceReach"/> (#2006); null for none.</summary>
+        public static Entity StreetOf(EntityManager em, in ServiceBuilding b)
+        {
+            math.sincos(math.radians(b.Yaw), out float sin, out float cos);
+            float2 front = b.Position + new float2(sin, cos) * (ServiceExtensionSite.SizeOf(b).z * 0.5f);
+            return RoadNetworkEditor.FindSegment(em, new float3(front.x, MapSession.GroundHeight(front.x, front.y), front.y), TransportEditor.EntranceReach, out _, TrackNetwork.Road);
         }
 
         /// <summary>The service buildings that take room below ground, by id; found again only when the service buildings or the catalog change.</summary>

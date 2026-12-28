@@ -675,7 +675,8 @@ namespace OpenSquare.Simulation.Transport
 
             if (!stop)
             {
-                if (OverlapsRoad(em, footprint, underDecks: true))
+                // A road or track in a tunnel is asked by its depth below, for what is dug itself (#2006).
+                if (OverlapsRoad(em, footprint, underDecks: true, overTunnels: type.IsUnderground))
                 {
                     return Translations.Mark("A road runs through it.");
                 }
@@ -868,9 +869,12 @@ namespace OpenSquare.Simulation.Transport
         /// Whether a road, tram track or railway runs through a footprint (the
         /// service building tool asks too). With <paramref name="underDecks"/>
         /// the parts carried on a bridge or viaduct do not count: the caller
-        /// checks the room under them instead (<see cref="OverheadStructures"/>, issue #35).
+        /// checks the room under them instead (<see cref="OverheadStructures"/>, issue #35). With
+        /// <paramref name="overTunnels"/> nor do the parts in a tunnel (<see cref="RoadSegment.InTunnelAt"/>; its cuttings
+        /// and approaches do): the caller asks what is below ground by its depth instead (#2006), as
+        /// <c>PlaceServiceBuildingCommand.Below</c> and <see cref="UndergroundClash"/> do, or puts nothing there.
         /// </summary>
-        public static bool OverlapsRoad(EntityManager em, in Rect2 footprint, bool underDecks = false)
+        public static bool OverlapsRoad(EntityManager em, in Rect2 footprint, bool underDecks = false, bool overTunnels = false)
         {
             float4 bounds = footprint.Bounds();
             using var query = em.CreateEntityQuery(typeof(RoadSegment));
@@ -885,14 +889,16 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
+                bool dug = overTunnels && Core.Terrain.MapSession.HasMap && s.Vertical.Tunnels();
+                float tunnelFrom = dug ? OpenSquare.Simulation.Underground.UndergroundTunnels.TunnelFrom(em, e) : float.PositiveInfinity;
                 int samples = math.max(2, (int)math.ceil(s.Length / 2f));
                 for (int i = 0; i <= samples; i++)
                 {
                     float t = i / (float)samples;
-                    if (DistanceToRect(footprint, s.Curve.Position(t).xz) < half && !(underDecks && OverheadStructures.OnDeck(em, e, t)))
-                    {
-                        return true;
-                    }
+                    float3 p = s.Curve.Position(t);
+                    if (DistanceToRect(footprint, p.xz) >= half || (underDecks && OverheadStructures.OnDeck(em, e, t))) continue;
+                    if (dug && s.InTunnelAt(t, Core.Terrain.MapSession.GroundHeight(p.x, p.z), tunnelFrom)) continue;
+                    return true;
                 }
             }
 

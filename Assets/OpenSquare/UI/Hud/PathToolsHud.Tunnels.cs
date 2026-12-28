@@ -23,6 +23,9 @@ namespace OpenSquare.UI
         /// <summary>A monorail's dive under the lowest ground between two stations; a funicular's stations below the ground.</summary>
         static readonly float[] s_LineDepths = { 0f, 5f, 10f, 15f, 20f, 30f, 45f, MonorailTunnels.DeepestDive };
 
+        /// <summary>What the last check of a monorail, funicular or canal tunnel found below ground in its way (#2006), for the tool to mark; null for nothing.</summary>
+        static List<InTheWay> s_LineBlocking;
+
         static bool s_LineTunnel;
         static float s_LineDepthM;
         /// <summary>A monorail's stations below ground: 0 none, 1 all but the two ends, 2 all.</summary>
@@ -137,9 +140,11 @@ namespace OpenSquare.UI
             MaxPoints = CanalTunnels.MaxPoints,
             HalfWidth = 6f,
             Instructions = Translations.Mark("Click the water on one side of a hill, then the water on the other side at the same height, with points between to bend it; Enter digs the canal tunnel."),
+            Blocking = () => s_LineBlocking,
             Check = (em, points, _) =>
             {
                 string reason = CanalTunnelLines.Check(em, Line(points), s_TunnelBoat, s_TunnelTwoWay, s_TunnelTowpath, out LineTunnelPlan plan, out float _, out long cents);
+                s_LineBlocking = plan?.Blocking;
                 if (reason != null) return (reason, null);
                 // TRANSLATORS: The price of a tunnel for boats, by the cursor. {0} is its length; {1} the deepest it runs below the ground; {2} an amount of money; {3} a number of days
                 return (null, Translations.T("{0} of canal tunnel, up to {1} deep, {2}; {3} days to dig.", DisplayUnits.Length(plan.Length), DisplayUnits.Length(plan.Deepest), Money(cents), plan.Days));

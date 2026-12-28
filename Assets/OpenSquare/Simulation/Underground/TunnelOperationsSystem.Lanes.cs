@@ -30,6 +30,9 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>Why the change cannot be made, in English for the UI to translate, or null.</summary>
         public string Problem;
 
+        /// <summary>What lies below ground in the way of the wider bores, and where (#2006), when that is the problem; else null.</summary>
+        public List<InTheWay> Blocking;
+
         /// <summary>What the tunnel works cost, cents, beside the road's own rebuild: 0 unless it is works.</summary>
         public long Cents;
 
@@ -180,7 +183,7 @@ namespace OpenSquare.Simulation.Underground
             // Tunnel works.
             if (!how.Stretch) plan.Problem = OldTunnel;
             else if (how.UnderConstruction || whole.UnderConstruction) plan.Problem = Translations.Mark("The tunnel is still being built.");
-            else if (grows) plan.Problem = WideningProblem(em, segment, becomes, how, form, dugAll, afterAll, whole, out plan.RelocateCents);
+            else if (grows) plan.Problem = WideningProblem(em, segment, becomes, how, form, dugAll, afterAll, whole, out plan.RelocateCents, out plan.Blocking);
             if (plan.Problem != null) return plan;
 
             plan.HalfOpen = HalfOpen(em, unit);
@@ -337,12 +340,14 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// Why a segment's bores cannot grow, or null: a tube in water, the chamber where tunnels meet below ground,
         /// a box shared with the line beside it, a hall dug at it, or something below the city in the way that cannot
-        /// be moved. Utility lines in the way are moved, at <paramref name="relocateCents"/>.
+        /// be moved. Utility lines in the way are moved, at <paramref name="relocateCents"/>;
+        /// <paramref name="blocking"/> is what of the last stops it, and where.
         /// </summary>
         static string WideningProblem(EntityManager em, Entity segment, CrossSection becomes, in RoadTunnel how, TunnelForm form, in TunnelSection dug, in TunnelSection after,
-            Tunnel whole, out long relocateCents)
+            Tunnel whole, out long relocateCents, out List<InTheWay> blocking)
         {
             relocateCents = 0;
+            blocking = null;
             if (TunnelSidewalkRules.WidenProblem(how.Method, form) is string built) return built;
             if (form == TunnelForm.SharedBox || em.HasComponent<SharedStructure>(segment)) return TunnelLaneChanges.SharedBox;
             if (UndergroundTunnels.IsRingBelow(em, segment)) return TunnelLaneChanges.AtJunction;
@@ -357,7 +362,7 @@ namespace OpenSquare.Simulation.Underground
                 if (TunnelHallEditor.SegmentOf(em, hall) == segment) return TunnelLaneChanges.AtHall;
             }
 
-            return UndergroundTunnels.WideningClash(em, segment, becomes, dug, after, whole.Segments, out relocateCents);
+            return UndergroundTunnels.WideningClash(em, segment, becomes, dug, after, whole.Segments, out relocateCents, out blocking);
         }
 
         /// <summary>
