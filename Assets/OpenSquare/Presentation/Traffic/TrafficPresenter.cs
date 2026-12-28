@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
+using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Traffic;
@@ -42,7 +44,7 @@ namespace OpenSquare.Presentation.Traffic
         readonly Matrix4x4[] m_Buffer = new Matrix4x4[Batch];
 
         Mesh m_Cube;
-        readonly Dictionary<AgentProfile, CatalogAsset[]> m_Models = new();
+        readonly Dictionary<(AgentProfile profile, int load), CatalogAsset[]> m_Models = new();
         int m_ModelsFor = -1;
         int m_ModelsRegions = -1; // ActiveRegions.Version the models were picked for (#962)
         CatalogAsset[] m_Electric;
@@ -227,7 +229,7 @@ namespace OpenSquare.Presentation.Traffic
                     // A vehicle alone: headlights at its front, tail lights at its back (#932: models with lamp parts).
                     pose = pose.WithLamps(LampEnd.Head, LampEnd.Tail);
                     m_LineSide = m_SideOfAgent.TryGetValue(agent.Id, out Core.Setup.TrafficSide own) ? own : (Core.Setup.TrafficSide?)null; // #1729
-                    if (DrawModel(agent.Profile, agent.Id, new DrivenWay(sim, agent), TailKey(agent.Id), skewed, position, direction, pose, out Matrix4x4 world))
+                    if (DrawModel(agent.Profile, agent.Id, new DrivenWay(sim, agent), TailKey(agent.Id), skewed, position, direction, pose, out Matrix4x4 world, LoadOf(agent)))
                     {
                         // A cyclist on the bicycle: the rider is modelled in the bicycle's own coordinates.
                         // A motorcyclist sits on the motorcycle the same way (issue #926).
@@ -253,7 +255,7 @@ namespace OpenSquare.Presentation.Traffic
             (m_Odometers, m_OdometersNext) = (m_OdometersNext, m_Odometers);
             m_OdometersNext.Clear();
             DrawStanding(sim);
-            DrawLoadingLorries(sim);
+            DrawBayLorries(sim);
             DrawHazardLights();
 
             Draw(m_Cars, CityMaterials.Lit(CarColor));
@@ -1023,9 +1025,10 @@ namespace OpenSquare.Presentation.Traffic
         /// agent's id, so a car keeps its look for the whole trip. False when no model
         /// fits or it is still loading: the caller draws the stand-in box. It stands on the
         /// slope and bends on the way it came (<see cref="DrawOnRoad"/>); gives where the
-        /// model stands (<paramref name="world"/>), for a rider to sit on it.
+        /// model stands (<paramref name="world"/>), for a rider to sit on it. A delivery's
+        /// model is one for its <paramref name="load"/> (<see cref="ModelsFor"/>).
         /// </summary>
-        bool DrawModel(AgentProfile profile, int id, in DrivenWay way, long tailKey, bool rigid, float3 front, float3 direction, in ModelPose pose, out Matrix4x4 world)
+        bool DrawModel(AgentProfile profile, int id, in DrivenWay way, long tailKey, bool rigid, float3 front, float3 direction, in ModelPose pose, out Matrix4x4 world, StockClass? load = null)
         {
             RefreshModels();
             world = Matrix4x4.identity;
@@ -1036,9 +1039,10 @@ namespace OpenSquare.Presentation.Traffic
                 return DrawOnRoad(exact, way, tailKey, rigid, front, direction, pose, out world);
             }
 
-            if (!m_Models.TryGetValue(profile, out CatalogAsset[] models))
+            (AgentProfile, int) key = (profile, load.HasValue ? (int)load.Value : -1);
+            if (!m_Models.TryGetValue(key, out CatalogAsset[] models))
             {
-                m_Models[profile] = models = ModelsFor(profile);
+                m_Models[key] = models = ModelsFor(profile, load);
             }
 
             // Electric cars on their battery (see ParkingTraffic) are drawn as battery cars.
@@ -1076,9 +1080,10 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>
         /// Vehicles of the agent's roles (on road, or rail for railway roles: <see cref="ModeOf"/>) that fit the lane space it
         /// takes (its length, with a little slack), in catalog order: only the game's world regions', and their own first
-        /// where they have any (#962, <see cref="Core.Regions.ActiveRegions"/>).
+        /// where they have any (#962, <see cref="Core.Regions.ActiveRegions"/>). A delivery with a known <paramref name="load"/>, and
+        /// any lorry, only those for it (<see cref="LorryCargo.Keep"/>): no box of machine parts in a tank lorry.
         /// </summary>
-        public static CatalogAsset[] ModelsFor(AgentProfile profile)
+        public static CatalogAsset[] ModelsFor(AgentProfile profile, StockClass? load = null)
         {
             float longest = profile.Length * 1.1f + 0.5f;
             var result = new List<CatalogAsset>();
@@ -1090,6 +1095,8 @@ namespace OpenSquare.Presentation.Traffic
                 }
             }
 
+            bool lorry = profile.Role == null && (profile.Class & VehicleClasses.Lorry) != 0;
+            if (lorry || (load.HasValue && profile.Role == "van")) LorryCargo.Keep(result, v => v.Definition, load ?? StockClass.General, profile.Length);
             Core.Regions.ActiveRegions.KeepOwnFirst(result, v => v.Definition);
             return result.ToArray();
         }

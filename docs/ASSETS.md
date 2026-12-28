@@ -2622,15 +2622,24 @@ over the load while it drives. Shipments of timber by road go in them
 (`LorryLoads.TimberAsset`), and each is drawn as full as its payload (`LorryLoads.Share`), so a lorry
 that leaves a camp shows its logs. They have the role `other`, so ordinary lorry traffic never picks
 them. Box lorries, vans, tankers and refuse lorries carry what cannot be seen and have no load parts.
+The other lorries and vans are picked among those that fit the vehicle's length by their `cargo_kind`
+(`LorryCargo.Keep`): one built for a kind of goods (`liquid`, `bulk`, `livestock`, `vehicles` and so on; a
+`food_grade` tank for food liquids alone) is drawn with those goods only, and wherever none is
+loaded for a delivery's goods, and for ordinary goods, it goes in one of `general`, `container`,
+`parcels`, `mail` or no kind. So a lorry model for one kind of goods must name its `cargo_kind`.
 While a timber lorry loads it stands beside the road where its route starts, on the side of the firm
 it loads at (3.4 m off the lane, `DrawLoadingLorries`), from the start of its loading at the bay to the
 tick it sets off: the crane unfolds over the first 8 % of the loading, works, and folds over the last
 8 % (`LorryLoads.CraneWork`), and the logs go on layer by layer meanwhile (`LorryLoads.Handled`), up to
 the share of its payload the shipment fills. Standing in its lane to unload at the kerb, the crane works
 the same way and the logs come off a layer at a time (`TrafficFreightCarrier.TryUnloading`). The
-loading times are those of the bay (`Deliveries.HandlingSeconds`); the lorry is drawn, not simulated,
-at its bay (nothing in the traffic or the saves changes: a loaded game shows its lorries again from
-the next loading), and a lorry unloading at a firm's own bay is not shown.
+loading times are those of the bay (`Deliveries.HandlingSeconds`). At a buyer with its own docks or yard
+the lorry's trip ends, and it stands beside the road there in the same way for as long as its bay is
+booked, the logs coming off (#1358, `TrafficFreightCarrier.UnloadingLorries`); one that waits for a bay is
+shown when it gets it. Up to three stand at one firm at a time, loading or unloading, 20 m apart along the
+road (`LorryLoads.BaySlots`, `SlotAlong`, `FreeSlot`); more are handled unseen. A lorry at a bay is drawn,
+not simulated: it is not on the road and holds nobody up, and it is not saved, so a loaded game shows
+lorries at bays again from the next loading or arrival.
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
 every figure of the British, American and Chinese ones, the dates, prices and
 loading times.
