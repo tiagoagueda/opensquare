@@ -200,6 +200,19 @@ namespace OpenSquare.Scripting
         /// </summary>
         public IReadOnlyList<string> ContestedProjects { get; private set; } = Core.Politics.ContestedProjects.Defaults;
 
+        /// <summary>
+        /// Whether the state's transfers to municipalities and the region rise and fall with the national
+        /// government's line (issue #1794), from <c>government_sets_transfers</c>; false when the ruleset says
+        /// nothing: a formula fixed by law.
+        /// </summary>
+        public bool GovernmentSetsTransfers { get; private set; }
+
+        /// <summary>
+        /// The share of the electors who must vote for a referendum's yes to count (issue #1796), basis points,
+        /// from <c>referendum_min_turnout</c> (0.5: half of them); 0, no minimum, when the ruleset says nothing.
+        /// </summary>
+        public int ReferendumMinTurnoutBp { get; private set; }
+
         /// <summary>Loads every ruleset the packages declare, in load order.</summary>
         public static List<Ruleset> LoadAll(IEnumerable<ModPackage> loadOrder, in SimClock clock, List<string> errors = null)
         {
@@ -301,6 +314,8 @@ namespace OpenSquare.Scripting
                 r.Construction = ZoneRulesReader.ReadConstruction(reader);
                 r.ReadApprovals(reader);
                 r.ContestedProjects = ReadContestedProjects(reader);
+                r.GovernmentSetsTransfers = reader.Bool("government_sets_transfers", false);
+                r.ReferendumMinTurnoutBp = (int)reader.Fixed("referendum_min_turnout", 10_000, 0, 0, 10_000);
                 r.Services = ReadServices(reader);
                 r.ReadNetworks(reader);
                 r.Concessions = ReadConcessions(reader);

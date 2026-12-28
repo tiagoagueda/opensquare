@@ -1654,6 +1654,13 @@ only: no country is named in the code. The game ships, among others,
 `core.kit-us` (the United States) and the Canada kit in `core.region-north-america` (#779), and the
 culture names in `core.names`.
 
+The `ruleset` of a kit is what a new game on a map of its countries plays by when neither a scenario
+nor the player chose one (#1795). In order: the scenario's ruleset; the player's; the one the map's
+country's kit names; a loaded ruleset whose own `country` is the map's (the first by id); the default
+one. The new-game page picks it in the list beforehand and says why. When the package of a kit's
+ruleset is missing or switched off, the game says so and goes on to the next in order. A saved game
+keeps the ruleset it was made with.
+
 ```toml
 id = "us"                        # lower case letters, digits and '-'
 name = "United States"

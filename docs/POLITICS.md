@@ -186,7 +186,9 @@ living near it voted. Its card says the two parts that weighed most for the
 winning side ("What weighed most: what it would do to the whole town, above
 all to pollution; those living near it were against it",
 `ReferendumExplanation`) and the share near it that voted for it. A
-referendum saved before this shows its result only. Not yet: votes of
+referendum saved before this shows its result only. Where the ruleset sets a
+`referendum_min_turnout` (issue #1796, none by default), a yes from too few
+voters does not count, and the card says so (`VoteRecord.TooFewVoted`). Not yet: votes of
 proposals older than the tab lists (120 days).
 
 **Contested projects** (issue #315). The ruleset's `contested_projects`
@@ -206,6 +208,36 @@ saved games as payload `services.building` or `utilities.facility`)
 builds it, if the site and the budget still allow. The scenario editor,
 the state's own work and god mode skip it. Dams (#399) and quarries
 (#136, environmental permits) have their own rules on the same gate.
+
+**Concessions** (issue #1792, `Core/Politics/ConcessionRequests.cs`).
+Handing a network or one facility to a concessionaire, buying it back,
+removing a conceded facility and renewing a contract are `concession`
+proposals. Their approved commands are kept in saved games
+(`utilities.operator`, `utilities.concede`, `utilities.buy_back`,
+`utilities.remove_conceded`, `utilities.renew_concession`) and look at the
+price, the money and the offers again on the day they are enacted.
+
+**Asking again** (issue #1791, `Core/Politics/PoliticsWorld.Pending.cs`).
+A party has one open proposal for each thing that takes a value: a tax, a
+fee, the budget shares, the fares, a policy in a place (the payload's
+`IProposalSubject`, or its effect). Asking for the same value again returns
+that proposal; asking for another changes it in place: it keeps its number
+and the signatures against it, and its consultation, opinions and vote
+start again, since they were about another value. Asking for the value in
+force withdraws it. One already approved and waiting out its challenge
+window is left alone, and another value is then a new proposal. Of the
+rest (a loan, a sale, works), only an exact repeat (the same command) is
+refused, by returning the open one. This holds for the console and scripts
+too, since `Submit` does it.
+
+**The forecast** (issue #1791). `PoliticsWorld.Preview(request)` counts a
+vote before it is asked and `Forecast(proposal)` an open one on today's
+count; neither changes anything. The Politics panel shows each open
+proposal's seats as a half circle (for, undecided, against), who decides and
+the cost, and a policy's effects as topic pictures with arrows; the budget
+panel shows what is asked under what is in force, with the days left and a
+button to withdraw it, and its buttons' tooltips give the forecast. The
+budget shares are edited as one draft and proposed once.
 
 **Expropriation and heritage demolition** (issue #324). Expropriating a
 private building (`ExpropriateBuildingCommand`, `Expropriation.Request`)
@@ -281,7 +313,8 @@ decides nothing, the election does. Winning it back is a comeback in the
 legacy. Not yet: goals of a ruleset's own.
 
 **Campaigns and promises.** The campaign opens 90 days before the
-election. The player picks up to three promises from the list (freeze or
+election. A game that begins inside those days begins with it, on its
+first day (issue #1793). The player picks up to three promises from the list (freeze or
 cut a tax, build a park, a transit line, social housing, a school or a
 road, shorter commutes, cleaner air, safer streets, affordable homes,
 quieter streets, more jobs, no new debt) and spends party funds for reach
@@ -308,7 +341,8 @@ real failures other systems report with `ReportFailure`: a cost overrun of
 25 % or more, a delay of 50 % or more, a disaster handled poorly, an
 outage that drags on, or a broken promise. A big one lets the opposition
 table a motion of no confidence when it holds the seats; if it passes,
-the largest party that voted for it takes the office.
+the largest party that voted for it takes the office. A party may table one
+such motion a year (`PoliticsWorld.NoConfidenceIntervalDays`, issue #1796).
 
 Outages come from the real city (issue #316): after every solve the
 utility system tells politics how many buildings are dark (tripped lines,
@@ -480,7 +514,13 @@ unserved by it, one request a month and one waiting per category
 
 **The national government** has its own position and elections every four
 years. It gives the state's opinion, decides `by = "state"` matters, and
-its economic line sets `TransferFactorBp` for state transfers.
+its economic line moves the state's transfers to the town, its neighbours
+and the region by up to 9 % either way where the ruleset says so
+(`government_sets_transfers`, on in the default rules, issue #1794). Each
+2 January the year takes the government's `TransferFactorBp` as its own
+(`BudgetTransferFactorBp`, saved), so a government elected in the year
+changes nothing before January; the news of its taking office gives both
+figures, and the transfer's line in the budget shows the year's.
 
 **Lobbying the state and the state's budget** (issue #325,
 `Core/Politics/Lobbying.cs`). The state's roads, railways and co-funding
@@ -645,7 +685,9 @@ of office the player cannot lobby) and the national government decides.
   line on the project, less the objection's weight, which the mayor's
   meetings and approval add to, with a draw of its own) falls below 0: it
   drops the project, and the mayor's party gains trust. Not in god mode.
-  Saved from politics version 7.
+  Saved from politics version 7. The State tab lists them apart from the
+  town's requests, with the day the notice runs out and "Object to it"
+  (`PoliticsWorld.ListedLobbies`, issue #1796).
 
 Not built yet: neighbouring towns do not compete for the same money.
 

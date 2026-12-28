@@ -50,7 +50,7 @@ namespace OpenSquare.Core.Politics
         /// <summary>Seats for, against and in all, when an elected body decides; otherwise 0.</summary>
         public int SeatsFor, SeatsAgainst, SeatsTotal;
 
-        /// <summary>Whether the body would pass it on today's count (only meaningful when <see cref="DecidedBy"/> is a body).</summary>
+        /// <summary>Whether the body, or the voters of a referendum, would pass it on today's count (only meaningful when <see cref="DecidedBy"/> is one of them).</summary>
         public bool WouldPass;
     }
 
@@ -81,11 +81,46 @@ namespace OpenSquare.Core.Politics
             if (r.LocalImpactBp != null) Array.Copy(r.LocalImpactBp, p.LocalImpactBp, Math.Min(Topics.Count, r.LocalImpactBp.Length));
             if (r.CityImpactBp != null) Array.Copy(r.CityImpactBp, p.CityImpactBp, Math.Min(Topics.Count, r.CityImpactBp.Length));
             p.Rule = m_Rules.ApprovalFor(p.Kind, p.CostCents);
+            return Preview(p, maxHomes);
+        }
+
+        /// <summary>How an open proposal would fare on today's count (issue #1791), counted on a copy: looking changes nothing. No homes are listed.</summary>
+        public VotePreview Forecast(Proposal open)
+        {
+            var p = new Proposal
+            {
+                Id = open.Id,
+                Kind = open.Kind,
+                Title = open.Title,
+                CostCents = open.CostCents,
+                HasLocation = open.HasLocation,
+                Location = open.Location,
+                RadiusM = open.RadiusM,
+                LocalImpactBp = open.LocalImpactBp,
+                CityImpactBp = open.CityImpactBp,
+                Stance = open.Stance,
+                Contested = open.Contested,
+                SponsorParty = open.SponsorParty,
+                Rule = open.Rule,
+                Stage = open.Stage,
+                SubmittedDay = open.SubmittedDay,
+                StageEndsDay = open.StageEndsDay,
+                GoesToReferendum = open.GoesToReferendum,
+                StateOpinion = open.StateOpinion,
+                RegionOpinion = open.RegionOpinion,
+                Petition = open.Petition,
+                PlayerVote = open.PlayerVote,
+            };
+            return Preview(p, 0);
+        }
+
+        VotePreview Preview(Proposal p, int maxHomes)
+        {
             Count(p);
 
             var preview = new VotePreview
             {
-                DecidedBy = p.Rule.By,
+                DecidedBy = p.GoesToReferendum ? Approver.Referendum : p.Rule.By,
                 NeighbourElectors = p.LocalElectors,
                 NeighbourElectorsAgainst = p.LocalOpposed,
                 TownFor = p.CityFor,
@@ -116,7 +151,7 @@ namespace OpenSquare.Core.Politics
             IReadOnlyList<int> seats = SeatsIn(body);
             foreach (Party party in m_Parties)
             {
-                int s = p.Rule.By == Approver.Body && party.Id < seats.Count ? seats[party.Id] : 0;
+                int s = preview.DecidedBy == Approver.Body && party.Id < seats.Count ? seats[party.Id] : 0;
                 Vote vote = PartyVote(party, p, out PartyBallot ballot);
                 ballot.Seats = s;
                 preview.Parties.Add(new PartyPreview { PartyId = party.Id, Name = party.Name, Seats = s, Vote = vote, Ballot = ballot });
@@ -125,7 +160,7 @@ namespace OpenSquare.Core.Politics
                 else if (vote == Vote.Against) preview.SeatsAgainst += s;
             }
 
-            preview.WouldPass = p.Rule.By == Approver.Body
+            preview.WouldPass = preview.DecidedBy == Approver.Referendum ? preview.TownFor > preview.TownAgainst : preview.DecidedBy == Approver.Body
                 && Passes(p.Rule.Majority, new VoteRecord { For = preview.SeatsFor, Against = preview.SeatsAgainst, Total = preview.SeatsTotal });
             return preview;
         }

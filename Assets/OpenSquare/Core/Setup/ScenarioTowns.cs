@@ -27,6 +27,9 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>The big works by the town, pulled down the month before the save (Mill town).</summary>
         ClosedWorks,
+
+        /// <summary>The town on one bank, its streets facing the river (River town).</summary>
+        Riverside,
     }
 
     /// <summary>What one block of a starting town's grid is for (<see cref="ScenarioTowns.Blocks"/>).</summary>
@@ -101,8 +104,11 @@ namespace OpenSquare.Core.Setup
         /// <summary>Whether the town has a secondary school and a fire station as well as the basics (a primary school, a clinic, police).</summary>
         public bool FullServices = true;
 
+        /// <summary>Whether the town has a police station: not one whose scenario opens the police later (River town).</summary>
+        public bool Police = true;
+
         /// <summary>The service buildings the town gets, each on a block of its own by the main grid's middle.</summary>
-        public int ServiceCount => FullServices ? 5 : 3;
+        public int ServiceCount => (FullServices ? 5 : 3) - (Police ? 0 : 1);
 
         public TownTwist Twist;
 
@@ -129,7 +135,7 @@ namespace OpenSquare.Core.Setup
         public string[] LayoutParts => (Layout ?? string.Empty).Split(',');
     }
 
-    /// <summary>The five starting towns of #652's scenarios, in the order the issue lists them.</summary>
+    /// <summary>The starting towns of the shipped scenarios: the five of #652, in the order the issue lists them, and River town's village (#1793).</summary>
     public static class ScenarioTowns
     {
         /// <summary>The package the towns are written for.</summary>
@@ -144,12 +150,14 @@ namespace OpenSquare.Core.Setup
                 Layout = "rlsl,land,0.35,40,0", Residents = 6000, Columns = 7, Rows = 6, SecondColumns = 6, SecondRows = 5,
                 DenseShare = 0.9, Twist = TownTwist.OneBridge, MoneyCents = 400_000_000,
             },
-            // A river valley between two ranges; 4 000 residents, the low town flooded the week before.
+            // A river valley between two ranges; 4 000 residents, the low town flooded the week before. Built in April 2026,
+            // after France's municipal elections of March: the player has a whole term to rebuild it (#1793).
             new ScenarioTownPlan
             {
                 Id = "after-the-flood", MapName = "After the flood", RulesetId = "core.rules-france/france", Seed = 652_201,
                 Layout = "mrmr,land,0.5,30,350", Residents = 4000, Columns = 11, Rows = 9, BlockSize = 100f,
                 DenseShare = 0.9, Twist = TownTwist.Flood, TwistDaysBefore = 7, MoneyCents = 250_000_000,
+                BuildYear = 2026, BuildMonth = 4, SaveYear = 2026, SaveMonth = 5,
             },
             // A flat plain crossed by a main line; a halt and 300 residents.
             new ScenarioTownPlan
@@ -174,6 +182,13 @@ namespace OpenSquare.Core.Setup
                 Id = "mill-town", MapName = "Mill town", RulesetId = "core.rules/default", Seed = 652_501,
                 Layout = "lrls,land,0.3,50,0", Residents = 8000, Columns = 10, Rows = 9, SecondColumns = 3, SecondRows = 2, SecondBlockSize = 150f,
                 DenseShare = 0.9, Twist = TownTwist.ClosedWorks, TwistDaysBefore = 31, MoneyCents = 200_000_000,
+            },
+            // A village of 300 on the bank of a river that crosses the map. No police station: the scenario opens the police at 2 500 residents.
+            new ScenarioTownPlan
+            {
+                Id = "river-town", MapName = "River town", RulesetId = "core.rules-portugal/portugal", Seed = 652_601,
+                Layout = "rlrl,land,0.35,30,0", Residents = 300, Columns = 5, Rows = 4, BlockSize = 90f,
+                DenseShare = 0, FullServices = false, Police = false, Twist = TownTwist.Riverside, MoneyCents = 200_000_000,
             },
         };
 

@@ -87,6 +87,8 @@ namespace OpenSquare.Core.Politics
         public int Seats = 21;
         public int TermYears { get; set; } = 4;
         public int MaxConsecutiveTerms { get; set; }
+        public bool GovernmentSetsTransfers { get; set; }
+        public int ReferendumMinTurnoutBp { get; set; }
         public string MayorFrom => "assembly";
         // i18n-ignore: test rules, never shown in a game
         public IReadOnlyList<BodyView> Bodies { get; } = new[] { new BodyView { Id = "assembly", Name = "Municipal assembly" } };

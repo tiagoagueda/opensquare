@@ -12,9 +12,9 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Who a player's command is proposed by, when it goes to politics (issue
     /// #546): the issuer's own party (<see cref="GovernanceState.PartyOf"/>,
-    /// the one they changed to), else the player's party. The rules and the
-    /// game's AI propose as the player's party, as before; with no politics
-    /// running, <see cref="PoliticsSession.PlayerSponsor"/>.
+    /// the one they changed to), else the player's party. An office the game
+    /// runs works for the mayor and proposes as the mayor's party (issue
+    /// #1796), the rules as the player's; with no politics running, <see cref="PoliticsSession.PlayerSponsor"/>.
     /// </summary>
     public static class CommandSponsor
     {
@@ -28,7 +28,7 @@ namespace OpenSquare.Commands
 
             if (!GovernanceActors.IsHuman(issuer))
             {
-                return w.PlayerPartyId;
+                return issuer == GovernanceActors.Ai ? w.MayorPartyId : w.PlayerPartyId;
             }
 
             int changed = GovernanceSession.Current?.PartyOf(issuer) ?? -1;
@@ -51,27 +51,33 @@ namespace OpenSquare.Commands
             int now = RulesStateAccess.TaxRateBp(em, command.TaxId, tax.Id != null ? tax.DefaultRateBp : command.RateBp);
             if (now == command.RateBp)
             {
+                w.WithdrawPending(command.ProposalSubject, CommandSponsor.Of(command)); // back to the rate in force: nothing left to ask (#1791)
                 return true;
             }
 
+            return PoliticsSession.Gate(TaxRateRequest(command, tax.Name, now), out _);
+        }
+
+        /// <summary>What <see cref="TaxRate"/> asks politics, also to forecast the vote before it is asked (issue #1791); <paramref name="taxName"/> English.</summary>
+        public static ProposalRequest TaxRateRequest(SetTaxRateCommand command, string taxName, int now)
+        {
             bool raise = command.RateBp > now;
             var city = new int[Topics.Count];
             city[(int)Topic.Taxes] = raise ? -2_000 : 2_000;
             city[(int)Topic.Services] = raise ? 800 : -800;
             LocalText rate = LocalText.Hundredths(command.RateBp); // a value, written in the reader's language when shown (#1018)
-            var request = new ProposalRequest
+            return new ProposalRequest
             {
                 Kind = Decisions.TaxRate,
                 // TRANSLATORS: "Raise {0} to {1} %": A heading in the political gate. {0} is a value; {1} is a value | "Cut {0} to {1} %": A heading in the political gate. {0} is a value; {1} is a value
                 Title = raise ? "Raise {0} to {1} %" : "Cut {0} to {1} %",
-                TitleArgs = new object[] { tax.Name ?? command.TaxId, rate },
+                TitleArgs = new object[] { taxName ?? command.TaxId, rate },
                 SponsorParty = CommandSponsor.Of(command),
                 Stance = new Ideology(raise ? -50 : 50, 0, 0, 0),
                 CityImpactBp = city,
                 Effect = new ProposalEffect { Kind = Decisions.TaxRate, Target = command.TaxId, Value = command.RateBp },
                 Payload = command.AsApproved(),
             };
-            return PoliticsSession.Gate(request, out _);
         }
 
         /// <summary>
@@ -87,6 +93,28 @@ namespace OpenSquare.Commands
         /// <summary>True when the fee may be set now; otherwise it is on its way as a proposal (kind <c>fees</c>).</summary>
         public static bool Fee(SetFeeCommand command, string feeName, long nowCents) =>
             PoliticsSession.Gate(PlayerRequests.Fee(CommandSponsor.Of(command), command.FeeId, feeName, nowCents, command.AmountCents, command.AsApproved()), out _);
+
+        /// <summary>True when the service's level may be set now; otherwise it is on its way as a proposal (kind <c>service_level</c>, issue #1796).</summary>
+        public static bool ServiceLevel(SetServiceLevelCommand command, string categoryName, int nowBp) =>
+            PoliticsSession.Gate(PlayerRequests.ServiceLevel(CommandSponsor.Of(command), command.Category, categoryName, nowBp, command.LevelBp, command.AsApproved()), out _);
+
+        /// <summary>As <see cref="ServiceLevel"/>, for the winter service.</summary>
+        public static bool WinterService(SetWinterServiceCommand command, Core.Sky.WinterServiceLevel now) =>
+            PoliticsSession.Gate(PlayerRequests.Winter(CommandSponsor.Of(command), Core.Sky.RoadSnow.Trucks(now), Core.Sky.RoadSnow.Trucks(command.Level),
+                (int)command.Level, command.AsApproved()), out _);
+
+        /// <summary>Whether politics is still deciding a level of this service (a category, or <see cref="PlayerRequests.WinterService"/>).</summary>
+        public static bool ServiceLevelPending(string target)
+        {
+            PoliticsWorld w = PoliticsSession.Current;
+            if (w == null) return false;
+            foreach (Proposal p in w.Proposals)
+            {
+                if (p.IsOpen && p.Effect.Kind == Decisions.ServiceLevel && p.Effect.Target == target) return true;
+            }
+
+            return false;
+        }
 
         /// <summary>True when the budget shares may be set now; otherwise they are on their way as a proposal (kind <c>budget</c>).</summary>
         public static bool BudgetShares(SetBudgetSharesCommand command, System.Collections.Generic.IReadOnlyList<int> nowShares) =>
@@ -408,7 +436,12 @@ namespace OpenSquare.Commands
     /// <summary>The issuer's party (the player's, or the one they changed to), in opposition, tables a motion of no confidence in the mayor.</summary>
     public sealed class NoConfidenceCommand : PoliticsCommand
     {
-        protected override string Act(PoliticsWorld w) =>
-            w.TableNoConfidence(PartyIn(w)) != null ? null : Translations.Mark("A motion cannot be tabled now");
+        protected override string Act(PoliticsWorld w)
+        {
+            int party = PartyIn(w);
+            // TRANSLATORS: Why the party may not table a motion of no confidence in the mayor now. Short text: keep the translation short too
+            if (w.TabledNoConfidenceLately(party)) return Translations.Mark("Your party tabled one in the past year");
+            return w.TableNoConfidence(party) != null ? null : Translations.Mark("A motion cannot be tabled now");
+        }
     }
 }

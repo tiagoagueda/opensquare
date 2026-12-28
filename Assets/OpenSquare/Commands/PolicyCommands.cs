@@ -130,7 +130,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>What enacting and repealing a policy have in common: the checks, the way through politics, the timeline.</summary>
-    public abstract class PolicyCommand : ISimCommand, IProposalPayload, IIssuedCommand
+    public abstract class PolicyCommand : ISimCommand, IProposalPayload, IProposalSubject, IIssuedCommand
     {
         /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -189,6 +189,7 @@ namespace OpenSquare.Commands
 
             if (Refusal != null)
             {
+                if (Issuer != GovernanceSession.LocalPlayer) return; // whoever gave the order hears it, nobody else (issue #1796)
                 // TRANSLATORS: A text in the policy command. Short text: keep the translation short too
                 NotificationFeed.Post(now, NotificationArea.Politics, Importance.Info, Translations.T("Not done"), Translations.T(Refusal), source: "politics");
             }
@@ -218,6 +219,8 @@ namespace OpenSquare.Commands
 
         // Kept in saved games while its proposal is open.
         public abstract string PayloadId { get; }
+
+        public string ProposalSubject => ProposalSubjects.Policy(PolicyId, District);
 
         public virtual void WritePayload(BinaryWriter o)
         {

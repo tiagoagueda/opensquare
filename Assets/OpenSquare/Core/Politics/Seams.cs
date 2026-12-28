@@ -67,6 +67,12 @@ namespace OpenSquare.Core.Politics
         /// "service:garbage.landfill" or "utility:power.coal".
         /// </summary>
         IReadOnlyList<string> ContestedProjects { get; }
+
+        /// <summary>Whether the state's yearly transfers follow the national government's line (issue #1794), rather than a formula fixed by law.</summary>
+        bool GovernmentSetsTransfers { get; }
+
+        /// <summary>The share of the electors who must vote for a referendum's yes to count, basis points; 0: no minimum (issue #1796).</summary>
+        int ReferendumMinTurnoutBp { get; }
     }
 
     // ---------------- People and households ----------------

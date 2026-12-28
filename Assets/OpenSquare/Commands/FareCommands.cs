@@ -22,7 +22,7 @@ namespace OpenSquare.Commands
     /// copy applies once enacted. The scenario editor and approved copies
     /// apply at once. See docs/TRANSIT.md.
     /// </summary>
-    public sealed class SetTransitFaresCommand : ISimCommand, IProposalPayload, IIssuedCommand, IRegionalNetworkCommand
+    public sealed class SetTransitFaresCommand : ISimCommand, IProposalPayload, IProposalSubject, IIssuedCommand, IRegionalNetworkCommand
     {
         /// <summary>The fares of buses the rules give the region (issue #1408).</summary>
         public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.BusesAreRegional;
@@ -114,6 +114,10 @@ namespace OpenSquare.Commands
 
                 FareState.Set(entityManager, policy);
             }
+            else if (Reason == null && !Approved && !Editor)
+            {
+                PoliticsSession.Current?.WithdrawPending(ProposalSubject, CommandSponsor.Of(this)); // back to the fares in force: nothing left to ask (#1791)
+            }
 
             if (Approved && Reason != null)
             {
@@ -128,6 +132,8 @@ namespace OpenSquare.Commands
 
         // Kept in saved games while its proposal is open (PoliticalGate.TransitFares).
         public string PayloadId => "transport.fares";
+
+        public string ProposalSubject => ProposalSubjects.Fares;
 
         public void WritePayload(BinaryWriter o)
         {

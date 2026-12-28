@@ -1,3 +1,4 @@
+using System.IO;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
@@ -408,31 +409,49 @@ namespace OpenSquare.Commands
     /// the department's budget level applies on top. Needs
     /// <c>services.level</c>, or <c>state.services</c> for a state-run
     /// service. Refused, with <see cref="Reason"/>, for an unknown category.
+    /// Where the ruleset wants a vote on a municipal service's level (decision
+    /// kind <c>service_level</c>, issue #1796), the change becomes a proposal
+    /// and its approved copy applies once enacted.
     /// </summary>
-    public sealed class SetServiceLevelCommand : ISimCommand, IGovernedCommand, IValidatedCommand
+    public sealed class SetServiceLevelCommand : ISimCommand, IGovernedCommand, IValidatedCommand, IProposalPayload, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.Range("LevelBp", LevelBp, 0, ServiceLevels.FullBp);
 
         public readonly string Category;
         public readonly int LevelBp;
 
+        /// <summary>Already approved (by politics), or made in the scenario editor: apply without asking.</summary>
+        [Net.RulesOnly] public readonly bool Approved;
+
         public bool Done { get; private set; }
+
+        /// <summary>Politics took it as a proposal: nothing changed yet, and an approved copy is carried out once it is enacted.</summary>
+        public bool Proposed { get; private set; }
 
         /// <summary>Why it was refused (translatable, <see cref="Translations.Mark"/>), or null.</summary>
         public string Reason { get; private set; }
 
-        public SetServiceLevelCommand(string category, int levelBp)
+        public SetServiceLevelCommand(string category, int levelBp) : this(category, levelBp, GameSession.IsScenarioEditor)
+        {
+        }
+
+        public SetServiceLevelCommand(string category, int levelBp, bool approved)
         {
             Category = category;
             LevelBp = math.clamp(levelBp, 0, ServiceLevels.FullBp);
+            Approved = approved;
         }
 
         public string Permission => ServiceOwnership.LevelPermission(Category);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            if (ServiceRegistry.Current.FindCategory(Category) == null)
+            ServiceCategory category = ServiceRegistry.Current.FindCategory(Category);
+            if (category == null)
             {
                 Reason = Translations.Mark("There is no such public service.");
                 return;
@@ -444,9 +463,41 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // A municipal service's level may need a vote; the state's own, in god mode, is no matter for the council.
+            int now = ServiceLevelStore.Of(entityManager).LevelBp(Category);
+            if (!Approved && now != LevelBp && PoliticsSession.Current != null && !ServiceOwnership.StateRun(Category))
+            {
+                if (PoliticalGate.ServiceLevelPending(Category))
+                {
+                    Reason = Translations.Mark("The council is already deciding this service's level.");
+                    return;
+                }
+
+                if (!PoliticalGate.ServiceLevel(this, category.Name, now))
+                {
+                    Proposed = true;
+                    return;
+                }
+            }
+
             ServiceLevelStore.Set(entityManager, Category, LevelBp);
             Done = true;
         }
+
+        public SetServiceLevelCommand AsApproved() => new SetServiceLevelCommand(Category, LevelBp, approved: true);
+
+        // Kept in saved games while its proposal is open (PoliticalGate.ServiceLevel).
+        public string PayloadId => "services.level";
+
+        public void WritePayload(BinaryWriter o)
+        {
+            o.Write(Category);
+            o.Write(LevelBp);
+            o.Write(Approved);
+        }
+
+        [ProposalPayloadReader("services.level")]
+        static SetServiceLevelCommand ReadPayload(BinaryReader i) => new SetServiceLevelCommand(i.ReadString(), i.ReadInt32(), i.ReadBoolean());
     }
 
     /// <summary>What the service commands acting on a building by id look up.</summary>

@@ -42,8 +42,12 @@ namespace OpenSquare.Core.Politics
         public Ideology Ideology;
         public long NextElectionDay;
 
-        /// <summary>How generous state transfers to municipalities are, in basis points of normal (the economy reads this).</summary>
+        /// <summary>How generous this government's transfers to municipalities are, in basis points of normal: paid from its next budget year (<see cref="PoliticsWorld.StateTransferFactorBp"/>).</summary>
         public int TransferFactorBp = 10_000;
+
+        /// <summary>The factor of the state's budget year now, and that year (0 before the first): this year's transfers, whoever takes office meanwhile (issue #1794).</summary>
+        public int BudgetTransferFactorBp = 10_000;
+        public int BudgetTransferYear;
 
         /// <summary>What the state sets aside for the municipality this year, and what it has granted (issue #325, Lobbying.cs).</summary>
         public StateBudget Budget { get; } = new StateBudget();
@@ -364,13 +368,15 @@ namespace OpenSquare.Core.Politics
             CheckPromises(false);
             JudgeOutages();
             StepLobbying(year, month, dom);
+            StepTransfers(year, month, dom);
 
             if (dom == 1)
             {
                 Monthly(year, month);
             }
 
-            if (Day == CampaignStartDay)
+            // On its first day, or late: a game may begin, or a save from before #1793 be opened, inside those weeks.
+            if (InCampaign && !CampaignBegun)
             {
                 StartCampaign();
             }
@@ -394,6 +400,20 @@ namespace OpenSquare.Core.Politics
             {
                 NationalElection();
             }
+        }
+
+        /// <summary>
+        /// The state's transfers for a town, in basis points of the ruleset's formula: the national government's
+        /// (<see cref="NationalGovernment.BudgetTransferFactorBp"/>) where the ruleset lets it decide, else the plain formula.
+        /// </summary>
+        public int StateTransferFactorBp => m_Rules.GovernmentSetsTransfers ? National.BudgetTransferFactorBp : 10_000;
+
+        /// <summary>A new budget year takes the government's factor on 2 January: December's transfers, paid as the month closes on the 1st, are still the old year's.</summary>
+        void StepTransfers(int year, int month, int dom)
+        {
+            if (year == National.BudgetTransferYear || (National.BudgetTransferYear != 0 && month == 1 && dom == 1)) return;
+            National.BudgetTransferYear = year;
+            National.BudgetTransferFactorBp = National.TransferFactorBp;
         }
 
         /// <summary>The assembly the game starts with: the player's party governs, often without a majority.</summary>
@@ -472,12 +492,16 @@ namespace OpenSquare.Core.Politics
         /// <see cref="ProposalStage.Enacted"/> and the caller carries it out
         /// itself. Others go through consultation, a vote or referendum and
         /// maybe a court; <see cref="Enacted"/> fires when they pass.
+        /// Asking again for what the same party already has open returns that
+        /// proposal, and asking for another value of the same thing (a tax, a
+        /// fee, the budget shares...) changes it in place (issue #1791).
         /// </summary>
         public Proposal Submit(ProposalRequest r)
         {
+            Proposal open = OpenLike(r, out bool same);
             var p = new Proposal
             {
-                Id = m_NextProposalId++,
+                Id = open?.Id ?? m_NextProposalId++,
                 Kind = r.Kind ?? Decisions.Works,
                 Title = new LocalText(r.Title ?? r.Kind, r.TitleArgs ?? Array.Empty<object>()),
                 CostCents = Math.Max(0, r.CostCents),
@@ -506,15 +530,28 @@ namespace OpenSquare.Core.Politics
             }
 
             p.Contested |= p.Kind == Decisions.ContestedProject || p.Rule.ConsultationDays > 0;
-            m_Proposals.Add(p);
-            m_Open[p.Id] = p;
-
             bool mayorsSide = p.SponsorParty < 0 || p.SponsorParty == MayorPartyId;
             bool asState = p.Rule.By == Approver.State && HeadActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
             bool decree = RuleByDecree && p.Rule.By != Approver.State && p.Kind != Decisions.NoConfidence
                 && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
             bool opinions = p.Rule.StateOpinion || p.Rule.RegionOpinion;
-            if ((p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !opinions && mayorsSide) || asState || decree)
+            bool atOnce = (p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !opinions && mayorsSide) || asState || decree;
+            if (same && !atOnce)
+            {
+                return open; // asked already; only who may now decide it alone has something new to say
+            }
+
+            if (open != null)
+            {
+                TakePlaceOf(open, p);
+            }
+            else
+            {
+                m_Proposals.Add(p);
+                m_Open[p.Id] = p;
+            }
+
+            if (atOnce)
             {
                 p.Stage = ProposalStage.Enacted;
                 p.SettledDay = Day;
@@ -1130,11 +1167,13 @@ namespace OpenSquare.Core.Politics
 
             var record = new VoteRecord
             {
-                Day = Day, Referendum = true, For = yes, Against = no, Abstain = electors - yes - no, Total = electors, Passed = yes > no, Reasons = reasons,
+                Day = Day, Referendum = true, For = yes, Against = no, Abstain = electors - yes - no, Total = electors, Reasons = reasons,
+                Passed = yes > no && (yes + no) * 10_000 >= electors * m_Rules.ReferendumMinTurnoutBp,
             };
             p.Vote = record;
+            // TRANSLATORS: "Referendum: too few voted on {0}": A heading: most said yes, but not enough people voted for it to count. {0} is the proposal
             // TRANSLATORS: "Referendum: yes to {0}": A heading in the politics world. {0} is a value | "Referendum: no to {0}": A heading in the politics world. {0} is a value
-            Publish(NewsKind.Referendum, record.Passed ? "Referendum: yes to {0}" : "Referendum: no to {0}", Sponsor(p), record.Passed ? 1_500 : -1_500, 2, p, args: p.Title);
+            Publish(NewsKind.Referendum, record.Passed ? "Referendum: yes to {0}" : record.TooFewVoted ? "Referendum: too few voted on {0}" : "Referendum: no to {0}", Sponsor(p), record.Passed ? 1_500 : -1_500, 2, p, args: p.Title);
             Decided(p, record.Passed, announce: false);
         }
 
@@ -1415,6 +1454,13 @@ namespace OpenSquare.Core.Politics
             }
         }
 
+        /// <summary>
+        /// Whether the other parties have begun the campaign under way (<see cref="StartCampaign"/>):
+        /// they have set money aside for it or made their promises. Worked out, not saved, so that a
+        /// game that begins inside the campaign's weeks begins it on its first day (issue #1793).
+        /// </summary>
+        bool CampaignBegun => m_Parties.Any(p => !p.IsPlayer && (p.CampaignCents > 0 || CampaignPromisesMade(p.Id) > 0));
+
         void StartCampaign()
         {
             Publish(NewsKind.Election, "The election campaign begins: choose up to three promises", -1, 0, 2);
@@ -1584,10 +1630,20 @@ namespace OpenSquare.Core.Politics
 
         public int Scandals { get; private set; }
 
-        /// <summary>A motion of no confidence in the mayor, tabled by a party (the player's, in opposition, too).</summary>
+        /// <summary>A party may table one motion of no confidence in so many days (issue #1796): each costs the mayor's party, win or lose.</summary>
+        public const int NoConfidenceIntervalDays = 365;
+
+        /// <summary>Whether a party tabled a motion of no confidence in the past year. Read from the proposals, so nothing of it is saved.</summary>
+        public bool TabledNoConfidenceLately(int party)
+        {
+            bool Lately(Proposal p) => p.Kind == Decisions.NoConfidence && p.SponsorParty == party && Day - p.SubmittedDay < NoConfidenceIntervalDays;
+            return m_Proposals.Any(Lately) || m_SettledHistory.Any(Lately);
+        }
+
+        /// <summary>A motion of no confidence in the mayor, tabled by a party (the player's, in opposition, too); null when it may not table one now.</summary>
         public Proposal TableNoConfidence(int byParty)
         {
-            if (byParty == MayorPartyId || m_Proposals.Any(p => p.Kind == Decisions.NoConfidence && p.IsOpen))
+            if (byParty == MayorPartyId || TabledNoConfidenceLately(byParty) || m_Proposals.Any(p => p.Kind == Decisions.NoConfidence && p.IsOpen))
             {
                 return null;
             }
@@ -1797,7 +1853,17 @@ namespace OpenSquare.Core.Politics
             National.Ideology = new Ideology(Shift(0, (int)k), Shift(1, (int)k), Shift(2, (int)k), Shift(3, (int)k));
             National.TransferFactorBp = 10_000 - National.Ideology.Economy * 10;
             National.NextElectionDay += 4 * 365 + 1;
-            Publish(NewsKind.National, "A new national government takes office", -1, 0, 1);
+            if (m_Rules.GovernmentSetsTransfers && National.TransferFactorBp != National.BudgetTransferFactorBp)
+            {
+                // TRANSLATORS: A headline. {0} and {1} are whole numbers: the state's yearly money for the town as a share of the usual amount, now and from next January
+                Publish(NewsKind.National, "A new national government takes office: from January state transfers go from {0} % to {1} % of the usual", -1, 0, 1,
+                    args: new object[] { (National.BudgetTransferFactorBp + 50) / 100, (National.TransferFactorBp + 50) / 100 });
+            }
+            else
+            {
+                Publish(NewsKind.National, "A new national government takes office", -1, 0, 1);
+            }
+
             if (National.Budget.Year != 0)
             {
                 SetStateBudget(National.Budget.Year); // the new government's own line for the rest of the year

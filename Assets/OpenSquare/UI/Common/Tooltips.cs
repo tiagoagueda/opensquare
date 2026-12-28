@@ -28,6 +28,13 @@ namespace OpenSquare.UI
             if (extra != null) s_Extra.Add(element, extra);
         }
 
+        /// <summary>Gives <paramref name="live"/> the extra line of the row that replaces it (<see cref="UiPatch"/>): it knows the figures shown now.</summary>
+        internal static void TakeExtra(VisualElement live, VisualElement fresh)
+        {
+            if (s_Extra.TryGetValue(fresh, out Func<string> f)) SetExtra(live, f);
+            else s_Extra.Remove(live);
+        }
+
         static string TextOf(VisualElement element)
         {
             string extra = s_Extra.TryGetValue(element, out Func<string> f) ? f() : null;

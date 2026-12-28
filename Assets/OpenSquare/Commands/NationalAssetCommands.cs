@@ -32,8 +32,10 @@ namespace OpenSquare.Commands
     /// the group's state permission (<see cref="NationalAssets.PermissionOf"/>)
     /// and the god-mode cheat; outside the political process, no vote.
     /// </summary>
-    public sealed class TransferNationalAssetCommand : ISimCommand, IGovernedCommand
+    public sealed class TransferNationalAssetCommand : ISimCommand, IGovernedCommand, IIssuedCommand
     {
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         /// <summary>The budget line deals are booked on.</summary>
         public const string Line = "property:national_assets";
 
@@ -65,7 +67,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Transfer(entityManager);
-            if (Reason != null)
+            if (Reason != null && Issuer == GovernanceSession.LocalPlayer) // whoever gave the order hears it, nobody else (issue #1796)
             {
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(entityManager), NotificationArea.Politics, Importance.Info,
                     Translations.T("The national asset was not sold"), Translations.T(Reason), null, "politics");

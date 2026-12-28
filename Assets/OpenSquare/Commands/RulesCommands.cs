@@ -174,7 +174,7 @@ namespace OpenSquare.Commands
     /// keeps the rule; the state's own change goes to no municipal vote
     /// (issue #329).
     /// </summary>
-    public sealed class SetTaxRateCommand : ISimCommand, IProposalPayload, IGovernedCommand, IValidatedCommand, IIssuedCommand
+    public sealed class SetTaxRateCommand : ISimCommand, IProposalPayload, IProposalSubject, IGovernedCommand, IValidatedCommand, IIssuedCommand
     {
         /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -238,6 +238,7 @@ namespace OpenSquare.Commands
             bool stateTax = StateTax;
             if (stateTax && !Core.Economy.MunicipalBudget.GodMode)
             {
+                if (Issuer != GovernanceSession.LocalPlayer) return; // whoever gave the order hears it, nobody else (issue #1796)
                 // TRANSLATORS: A text in the set tax rate command. Short text: keep the translation short too
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Warning, Translations.T("Not done"),
                     Translations.T("The state sets this rate."), null, "finance");
@@ -247,6 +248,7 @@ namespace OpenSquare.Commands
             // Under the state's recovery programme after a bankruptcy, municipal taxes stay at their maximum (issue #306).
             if (Core.Economy.EconomySession.Current?.Budget is Core.Economy.MunicipalBudget budget && RateBp < budget.TaxFloorBp(TaxId))
             {
+                if (Issuer != GovernanceSession.LocalPlayer) return;
                 // TRANSLATORS: A text in the set tax rate command. Short text: keep the translation short too
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Warning, Translations.T("Not done"),
                     Translations.T("Under the state's recovery programme municipal taxes stay at their maximum."), null, "finance");
@@ -285,6 +287,8 @@ namespace OpenSquare.Commands
 
         // Kept in saved games while its proposal is open (PoliticalGate.TaxRate).
         public string PayloadId => "rules.tax_rate";
+
+        public string ProposalSubject => ProposalSubjects.Tax(TaxId);
 
         public void WritePayload(BinaryWriter o)
         {

@@ -1,7 +1,8 @@
 -- After the flood (#652): a valley town of four thousand whose low streets
 -- the river flooded the week before. Repair it, bring the people back, and
 -- keep the river out next time: the river authority expects another flood in
--- the spring of the second year, and only levees keep it out.
+-- the spring of the second year, and only levees keep it out. It begins in
+-- May, after France's municipal elections of March 2026 (#1793).
 --
 -- The map and the starting city are made by the scripted builder
 -- (-osscenariotown after-the-flood). The format is in docs/RULESETS.md.
@@ -16,14 +17,14 @@ return {
   ruleset = "core.rules-france/france",
   map = "maps/after-the-flood",
   city = "cities/after-the-flood.ossave",
-  start = { year = 2026, month = 1, day = 1 },
+  start = { year = 2026, month = 5, day = 1 },
   pace = "quarter",
   construction_speed = "brisk",
 
   objectives = {
-    { id = "rebuilt", text = "No damaged building and 4 000 residents again, by 2029",
+    { id = "rebuilt", text = "No damaged building and 4 000 residents again, by May 2029",
       at_most = { damaged_buildings = 0 }, at_least = { population = 4000 },
-      by = { year = 2029, month = 1, day = 1 } },
+      by = { year = 2029, month = 5, day = 1 } },
     { id = "solvent", text = "No debt when the town is whole again",
       at_most = { damaged_buildings = 0, debt = 0 }, at_least = { population = 4000 }, optional = true },
   },

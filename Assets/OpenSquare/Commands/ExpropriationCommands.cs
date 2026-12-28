@@ -89,7 +89,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Carry(entityManager, tick);
-            ExpropriationOps.Tell(entityManager, Reason);
+            ExpropriationOps.Tell(entityManager, Reason, Issuer);
         }
 
         void Carry(EntityManager entityManager, ulong tick)
@@ -289,8 +289,10 @@ namespace OpenSquare.Commands
         /// <paramref name="reason"/> says which. <paramref name="costCents"/>
         /// is what pulling it down costs besides the demolition, paid by the
         /// caller once it has started (<see cref="PayHeritageDemolition"/>).
+        /// <paramref name="compensationCents"/> is what its owner is owed besides
+        /// (issue #1792): part of the proposal's cost and of what the city must afford.
         /// </summary>
-        public static bool HeritageGate(EntityManager em, DemolishBuildingCommand command, out long costCents, out bool proposed, out string reason)
+        public static bool HeritageGate(EntityManager em, DemolishBuildingCommand command, long compensationCents, out long costCents, out bool proposed, out string reason)
         {
             costCents = 0;
             proposed = false;
@@ -313,7 +315,7 @@ namespace OpenSquare.Commands
             Building b = em.GetComponentData<Building>(building);
             long cost = HeritageDemolition.CostCents(b.FloorArea);
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (budget != null && !budget.CanAfford(cost))
+            if (budget != null && !budget.CanAfford(cost + compensationCents))
             {
                 reason = Translations.Mark("The city cannot afford it.");
                 return false;
@@ -329,7 +331,7 @@ namespace OpenSquare.Commands
                 }
 
                 var at = new MapPoint((int)math.round(b.Footprint.Centre.x), (int)math.round(b.Footprint.Centre.y));
-                ProposalRequest request = HeritageDemolition.Request(CommandSponsor.Of(command), b.BuiltYear, HouseholdsIn(em, building), cost, at, command.AsApproved(id));
+                ProposalRequest request = HeritageDemolition.Request(CommandSponsor.Of(command), b.BuiltYear, HouseholdsIn(em, building), cost + compensationCents, at, command.AsApproved(id));
                 if (!PoliticsSession.Gate(request, out _))
                 {
                     proposed = true;
@@ -349,10 +351,10 @@ namespace OpenSquare.Commands
             return costCents;
         }
 
-        /// <summary>Tells the player what became of an expropriation or a protected building's demolition (<paramref name="reason"/>, English, marked), on the planning timeline.</summary>
-        public static void Tell(EntityManager em, string reason)
+        /// <summary>Tells the player who gave the order (<paramref name="issuer"/>), and nobody else (issue #1796), what became of an expropriation or a protected building's demolition (<paramref name="reason"/>, English, marked), on the planning timeline.</summary>
+        public static void Tell(EntityManager em, string reason, int issuer)
         {
-            if (string.IsNullOrEmpty(reason)) return;
+            if (string.IsNullOrEmpty(reason) || issuer != GovernanceSession.LocalPlayer) return;
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             long now = q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
             NotificationFeed.Post(now, NotificationArea.Planning, Importance.Info, Translations.T(reason), source: "planning");

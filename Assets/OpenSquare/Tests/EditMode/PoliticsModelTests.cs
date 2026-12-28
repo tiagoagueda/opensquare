@@ -179,6 +179,8 @@ namespace OpenSquare.Tests
             public int TermYears => Inner.TermYears;
             public IReadOnlyList<TaxView> MunicipalTaxes => Inner.MunicipalTaxes;
             public IReadOnlyList<string> ContestedProjects => Inner.ContestedProjects;
+            public bool GovernmentSetsTransfers => Inner.GovernmentSetsTransfers;
+            public int ReferendumMinTurnoutBp => Inner.ReferendumMinTurnoutBp;
             public CalendarDate NextElection(CalendarDate from, int gameStartYear) => Inner.NextElection(from, gameStartYear);
             public int SeatsFor(string bodyId, long electors) => Inner.SeatsFor(bodyId, electors);
             public int[] AllocateSeats(string bodyId, long[] votes, int seats, uint seed) => Inner.AllocateSeats(bodyId, votes, seats, seed);
@@ -532,6 +534,38 @@ namespace OpenSquare.Tests
             Assert.AreEqual(p.Vote.Total, p.Vote.For + p.Vote.Against + p.Vote.Abstain);
         }
 
+        /// <summary>A ruleset may ask for a minimum turnout (issue #1796): below it a yes does not count; without one, it does.</summary>
+        [Test]
+        public void AReferendumsYesNeedsTheTurnoutTheRulesAskFor()
+        {
+            VoteRecord Held(int minTurnoutBp)
+            {
+                var w = new PoliticsWorld(new SimpleRules { ReferendumMinTurnoutBp = minTurnoutBp }, CampaignServices(), 3, Start);
+                w.StepDay(Start);
+                var good = new int[Topics.Count];
+                for (int t = 0; t < good.Length; t++) good[t] = 5_000;
+                Proposal p = w.Submit(new ProposalRequest { Kind = Decisions.ContestedProject, Title = "A park", SponsorParty = w.PlayerPartyId, CityImpactBp = good });
+                Assert.IsTrue(w.CallReferendum(p.Id));
+                for (int i = 0; i < 300 && p.Vote == null; i++) RunDays(w, 1);
+                Assert.IsNotNull(p.Vote);
+                Assert.AreEqual(p.Vote.Passed, p.Stage != ProposalStage.Rejected);
+                return p.Vote;
+            }
+
+            VoteRecord free = Held(0);
+            Assert.Greater(free.For, free.Against, "most want it");
+            Assert.IsTrue(free.Passed);
+            Assert.IsFalse(free.TooFewVoted);
+            int turnout = (int)((free.For + free.Against) * 10_000 / free.Total);
+            Assert.Less(turnout, 10_000, "not everybody votes");
+            Assert.IsTrue(Held(turnout).Passed, "enough");
+            VoteRecord few = Held(turnout + 1);
+            Assert.AreEqual((free.For, free.Against), (few.For, few.Against));
+            Assert.IsFalse(few.Passed);
+            Assert.IsTrue(few.TooFewVoted);
+            StringAssert.StartsWith("Most voted yes, but too few", ReferendumExplanation.Why(few));
+        }
+
         [Test]
         public void AReferendumSaysWhatMovedItsVoters()
         {
@@ -595,6 +629,173 @@ namespace OpenSquare.Tests
             Assert.AreEqual(r.MayorParty, w.MayorPartyId);
             Assert.Greater(w.NextElectionDay, election + 4 * 365 - 10);
             Assert.IsTrue(w.Coalition.Contains(w.MayorPartyId));
+        }
+
+        /// <summary>SimpleRules with elections in March every six years from 2026, as France's towns have them.</summary>
+        sealed class MarchElections : IPoliticalRules
+        {
+            readonly SimpleRules m_Inner = new SimpleRules();
+            public string Id => m_Inner.Id;
+            public IReadOnlyList<BodyView> Bodies => m_Inner.Bodies;
+            public string MayorFrom => m_Inner.MayorFrom;
+            public int MaxConsecutiveTerms => m_Inner.MaxConsecutiveTerms;
+            public int TermYears => 6;
+            public IReadOnlyList<TaxView> MunicipalTaxes => m_Inner.MunicipalTaxes;
+            public IReadOnlyList<string> ContestedProjects => m_Inner.ContestedProjects;
+            public bool GovernmentSetsTransfers => m_Inner.GovernmentSetsTransfers;
+            public int ReferendumMinTurnoutBp => m_Inner.ReferendumMinTurnoutBp;
+            public int SeatsFor(string bodyId, long electors) => m_Inner.SeatsFor(bodyId, electors);
+            public int[] AllocateSeats(string bodyId, long[] votes, int seats, uint seed) => m_Inner.AllocateSeats(bodyId, votes, seats, seed);
+            public ApprovalRule ApprovalFor(string kind, long cents) => m_Inner.ApprovalFor(kind, cents);
+
+            public CalendarDate NextElection(CalendarDate from, int gameStartYear)
+            {
+                int year = 2026;
+                while (GameCalendar.DaysFromCivil(year, 3, 8) < GameCalendar.DaysFromCivil(from.Year, from.Month, from.Day)) year += TermYears;
+                return new CalendarDate(year, 3, 8);
+            }
+        }
+
+        /// <summary>What a town of 12 000 gets from the state in the month that closes now.</summary>
+        static long TransferNow()
+        {
+            var b = new MunicipalBudget(new FixedFiscalRules(), Start);
+            b.CloseMonth(Start + 31 * EconomyMath.MsPerDay, 12_000, _ => true);
+            return b.History[b.History.Count - 1].Income.Where(l => l.Key.StartsWith("transfer:", System.StringComparison.Ordinal)).Sum(l => l.Value);
+        }
+
+        static PoliticsWorld UnderGovernment(int economy, bool sets)
+        {
+            var w = new PoliticsWorld(new SimpleRules { GovernmentSetsTransfers = sets }, CampaignServices(), 3, Start);
+            w.National.TransferFactorBp = 10_000 - economy * 10; // as a national election sets it
+            w.National.NextElectionDay = w.Day + 5_000;
+            w.StepDay(Start);
+            return w;
+        }
+
+        [Test]
+        public void TheGovernmentsLineSetsTheStatesTransfersWhereTheRulesLetIt()
+        {
+            try
+            {
+                PoliticsSession.Reset();
+                long formula = TransferNow();
+                Assert.Greater(formula, 0);
+                PoliticsSession.Use(UnderGovernment(-90, true));
+                Assert.AreEqual(formula * 1.09, TransferNow(), 2);
+                PoliticsSession.Use(UnderGovernment(90, true));
+                Assert.AreEqual(formula * 0.91, TransferNow(), 2);
+                PoliticsSession.Use(UnderGovernment(90, false));
+                Assert.AreEqual(formula, TransferNow(), "a formula fixed by law");
+            }
+            finally
+            {
+                PoliticsSession.Reset();
+            }
+        }
+
+        [Test]
+        public void ANewGovernmentsTransfersBeginWithTheNextBudgetYear()
+        {
+            PoliticsWorld w = UnderGovernment(0, true);
+            RunDays(w, 100);
+            w.National.TransferFactorBp = 9_100;
+            Assert.AreEqual(10_000, w.StateTransferFactorBp);
+            RunUntil(w, GameCalendar.DaysFromCivil(2027, 1, 1));
+            Assert.AreEqual(10_000, w.StateTransferFactorBp, "December's money, paid on the 1st, is the old year's");
+            RunDays(w, 1);
+            Assert.AreEqual(9_100, w.StateTransferFactorBp);
+
+            // Kept in the save, and a save from before pays the plain formula until its next year.
+            w.National.TransferFactorBp = 10_500;
+            byte[] saved = Save(w);
+            using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(saved)))
+            {
+                PoliticsWorld b = PoliticsWorld.Read(reader, new SimpleRules { GovernmentSetsTransfers = true }, CampaignServices());
+                Assert.AreEqual(9_100, b.StateTransferFactorBp);
+                CollectionAssert.AreEqual(saved, Save(b));
+            }
+
+            byte[] upgraded = saved.Take(saved.Length - PoliticsSaveBytes.Transfers).Concat(new byte[PoliticsSaveBytes.Transfers]).ToArray();
+            using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(upgraded)))
+            {
+                PoliticsWorld old = PoliticsWorld.Read(reader, new SimpleRules { GovernmentSetsTransfers = true }, CampaignServices());
+                Assert.AreEqual(10_000, old.StateTransferFactorBp);
+                RunUntil(old, GameCalendar.DaysFromCivil(2028, 1, 2));
+                Assert.AreEqual(old.National.TransferFactorBp, old.StateTransferFactorBp);
+            }
+        }
+
+        [Test]
+        public void TheNewsOfANewGovernmentSaysWhatChangesForTheTown()
+        {
+            PoliticsWorld w = UnderGovernment(0, true);
+            w.National.NextElectionDay = w.Day + 1;
+            RunDays(w, 1);
+            NewsItem told = w.News.Items.Last(n => n.Kind == NewsKind.National);
+            Assert.AreNotEqual(10_000, w.National.TransferFactorBp, "this seed's new government moves them");
+            StringAssert.Contains("state transfers", told.Headline);
+            Assert.AreEqual(100, told.Args[0]);
+            Assert.AreEqual((w.National.TransferFactorBp + 50) / 100, told.Args[1]);
+
+            PoliticsWorld fixedByLaw = UnderGovernment(0, false);
+            fixedByLaw.National.NextElectionDay = fixedByLaw.Day + 1;
+            RunDays(fixedByLaw, 1);
+            StringAssert.DoesNotContain("transfers", fixedByLaw.News.Items.Last(n => n.Kind == NewsKind.National).Headline);
+        }
+
+        static PoliticsServices CampaignServices() =>
+            new PoliticsServices { Voters = new StubVoters { Count = () => 600, Seed = 3 }, City = new Taxes() };
+
+        static int CampaignNotices(PoliticsWorld w) => w.News.Items.Count(n => n.Headline.Contains("election campaign begins"));
+
+        [Test]
+        public void AGameThatBeginsInsideTheCampaignHasOne()
+        {
+            // 1 January, the vote on 8 March: the campaign's own first day was in December (#1793).
+            var w = new PoliticsWorld(new MarchElections(), CampaignServices(), 3, Start);
+            Assert.AreEqual(GameCalendar.DaysFromCivil(2026, 3, 8), w.NextElectionDay);
+            w.StepDay(Start);
+            Assert.IsTrue(w.InCampaign);
+            Assert.AreEqual(1, CampaignNotices(w), "the player is told on the first day");
+            foreach (Party p in w.Parties.Where(p => !p.IsPlayer))
+            {
+                Assert.AreEqual(System.Math.Min(2, p.Goals.Count), w.CampaignPromisesMade(p.Id), p.Name + " makes its promises");
+                Assert.Greater(p.CampaignCents, 0, p.Name + " spends on it");
+            }
+
+            int promises = w.Promises.Count;
+            Assert.IsTrue(w.MakePromise(w.PromiseOptions()[0], out string reason), reason);
+            RunUntil(w, w.NextElectionDay - 1);
+            Assert.AreEqual(1, CampaignNotices(w), "it begins once");
+            Assert.AreEqual(promises + 1, w.Promises.Count);
+
+            // The next campaign begins on its own day.
+            RunUntil(w, w.NextElectionDay);
+            Assert.AreEqual(1, w.Elections.Count);
+            int before = w.Promises.Count(p => !p.CoalitionTerm);
+            RunUntil(w, w.CampaignStartDay - 1);
+            Assert.IsTrue(w.Parties.Where(p => !p.IsPlayer).All(p => w.CampaignPromisesMade(p.Id) == 0));
+            RunDays(w, 1);
+            Assert.Greater(w.Promises.Count(p => !p.CoalitionTerm), before);
+        }
+
+        [Test]
+        public void ACampaignUnderWayDoesNotBeginAgainAfterALoad()
+        {
+            var a = new PoliticsWorld(new MarchElections(), CampaignServices(), 3, Start);
+            a.StepDay(Start);
+            RunDays(a, 10);
+            PoliticsWorld b;
+            using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(Save(a))))
+            {
+                b = PoliticsWorld.Read(reader, new MarchElections(), CampaignServices());
+            }
+
+            RunDays(a, 5);
+            RunDays(b, 5);
+            Assert.AreEqual(1, CampaignNotices(b));
+            CollectionAssert.AreEqual(Save(a), Save(b));
         }
 
         [Test]

@@ -211,7 +211,7 @@ namespace OpenSquare.UI
                 ? GameContent.StartScenario(requests.ToList(), setup.ScenarioId, errors)
                 : scenario // editing a scenario: its ruleset is imposed, nothing locked
                     ? GameContent.StartGame(requests.ToList(), ruleset, null, errors)
-                    : GameContent.StartGame(requests.ToList(), null, ruleset, errors);
+                    : GameContent.StartGame(requests.ToList(), null, ruleset, errors, map?.Territory?.Country); // no choice: the rules of the map's country (#1795)
             if (!started)
             {
                 map?.Dispose();
@@ -283,6 +283,9 @@ namespace OpenSquare.UI
                 setup.Pace = Scenarios.Current.Pace ?? setup.Pace;
                 setup.ConstructionSpeed = Scenarios.Current.ConstructionSpeed ?? setup.ConstructionSpeed;
             }
+
+            // The rules the map's country brought are the game's from here on: its code and its saves name them (#1795).
+            if (!scenario && string.IsNullOrEmpty(setup.RulesetId) && Rules.Current != null && Rules.Current.FullId != Rules.DefaultRulesetId) setup.RulesetId = Rules.Current.FullId;
 
             // The challenge modifiers (#654): the packages are loaded, so the plugins' are known too. None in the editor.
             // The code that starts this same city (#658) says what was chosen, before the modifiers change it.

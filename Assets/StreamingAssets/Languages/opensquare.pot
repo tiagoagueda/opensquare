@@ -2701,6 +2701,11 @@ msgstr ""
 msgid "The party does not have that much"
 msgstr ""
 
+#. Why the party may not table a motion of no confidence in the mayor now. Short text: keep the translation short too
+#: Assets/OpenSquare/Commands/PoliticsCommands.cs
+msgid "Your party tabled one in the past year"
+msgstr ""
+
 #: Assets/OpenSquare/Commands/PoliticsCommands.cs
 msgid "A motion cannot be tabled now"
 msgstr ""
@@ -3010,6 +3015,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
 msgid "There is no such building."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+msgid "The council is already deciding this service's level."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/UI/Console/HousingConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
@@ -13855,7 +13864,7 @@ msgid "The state grants {0}"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/NationalAssets.cs
-msgid "The game has no ports or airports to sell yet."
+msgid "Ports and airports are not traded as national assets."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/NationalAssets.cs
@@ -14309,6 +14318,12 @@ msgstr ""
 #. "Referendum: yes to {0}": A heading in the politics world. {0} is a value | "Referendum: no to {0}": A heading in the politics world. {0} is a value
 #: Assets/OpenSquare/Core/Politics/PoliticsWorld.cs
 #, csharp-format
+msgid "Referendum: too few voted on {0}"
+msgstr ""
+
+#. "Referendum: yes to {0}": A heading in the politics world. {0} is a value | "Referendum: no to {0}": A heading in the politics world. {0} is a value
+#: Assets/OpenSquare/Core/Politics/PoliticsWorld.cs
+#, csharp-format
 msgid "Referendum: no to {0}"
 msgstr ""
 
@@ -14474,6 +14489,12 @@ msgstr ""
 #: Assets/OpenSquare/Core/Politics/PoliticsWorld.cs
 #, csharp-format
 msgid "{0} wins the election; you lead the opposition"
+msgstr ""
+
+#. A headline. {0} and {1} are whole numbers: the state's yearly money for the town as a share of the usual amount, now and from next January
+#: Assets/OpenSquare/Core/Politics/PoliticsWorld.cs
+#, csharp-format
+msgid "A new national government takes office: from January state transfers go from {0} % to {1} % of the usual"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/PoliticsWorld.cs
@@ -14734,6 +14755,10 @@ msgstr ""
 #: Assets/OpenSquare/Core/Politics/Proposal.cs
 #, csharp-format
 msgid "Put back {1} of the land-use plan as it was"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Proposal.cs
+msgid "Most voted yes, but too few residents voted for it to count."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Proposal.cs
@@ -24623,6 +24648,12 @@ msgstr ""
 
 #: Assets/OpenSquare/Scripting/GameContent.cs
 msgid "Content is being installed or updated from git; start the game when it is done."
+msgstr ""
+
+#. {0} is the id of the ruleset that is missing, {1} that of the one used instead ("package/ruleset")
+#: Assets/OpenSquare/Scripting/GameContent.cs
+#, csharp-format
+msgid "The rules of the map's country ({0}) are not loaded: the game uses {1}."
 msgstr ""
 
 #. A notification title: the region's voters re-elected its head (issue #1409). {0} is the office's name
@@ -36905,6 +36936,18 @@ msgstr ""
 msgid "Utility concessions: fees for projects"
 msgstr ""
 
+#. A line of the budget. {0} is the name of a transfer from the state, {1} this year's share of its usual amount with the percent sign, as the national government sets it ("State transfer · 104 %")
+#. "{0} · {1}": A text in the city problems panel. {0} is the n; {1} is the n | "{0} person affected": A text in the city problems panel. {0} is the count
+#. A text in the people panel. {0} is a number; {1} is the extra
+#. A text in the building inspector. {0} is the t; {1} is the storeys
+#. A heading in the building inspector. {0} is the kind; {1} is the facts
+#. A heading in the dam inspector, beside the water icon. {0} is the t; {1} is the t
+#. A text in the hover card (element os-dim). {0} is the t; {1} is the n
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Hud/CityProblemsPanel.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DamInspector.cs Assets/OpenSquare/UI/Markers/HoverCard.cs
+#, csharp-format
+msgid "{0} · {1}"
+msgstr ""
+
 #. A text in the economy panels. {0} is the t
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 #, csharp-format
@@ -39341,17 +39384,6 @@ msgid "{0} vehicle taken off the road in the last hour of play"
 msgid_plural "{0} vehicles taken off the road in the last hour of play"
 msgstr[0] ""
 msgstr[1] ""
-
-#. "{0} · {1}": A text in the city problems panel. {0} is the n; {1} is the n | "{0} person affected": A text in the city problems panel. {0} is the count
-#. A text in the people panel. {0} is a number; {1} is the extra
-#. A text in the building inspector. {0} is the t; {1} is the storeys
-#. A heading in the building inspector. {0} is the kind; {1} is the facts
-#. A heading in the dam inspector, beside the water icon. {0} is the t; {1} is the t
-#. A text in the hover card (element os-dim). {0} is the t; {1} is the n
-#: Assets/OpenSquare/UI/Hud/CityProblemsPanel.cs Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DamInspector.cs Assets/OpenSquare/UI/Markers/HoverCard.cs
-#, csharp-format
-msgid "{0} · {1}"
-msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/CityProblemsPanel.cs
 msgid "Water inside now"
@@ -45107,7 +45139,7 @@ msgid "Support it"
 msgstr ""
 
 #. A map lens title in the opinion overlay: these residents object to a proposal. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/OpinionOverlay.cs Assets/OpenSquare/UI/Hud/Timeline.cs Assets/OpenSquare/UI/Inspect/StateRequestInspector.cs
+#: Assets/OpenSquare/UI/Hud/OpinionOverlay.cs Assets/OpenSquare/UI/Hud/Timeline.cs Assets/OpenSquare/UI/Inspect/StateRequestInspector.cs Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
 msgid "Object to it"
 msgstr ""
 
@@ -59788,6 +59820,12 @@ msgstr ""
 msgid "Default ({0})"
 msgstr ""
 
+#. A label in the new game page. {0} is the ruleset id
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "Set by the scenario: {0}"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Country and local rules (election terms, taxes, land-use classes) are Lua rulesets from packages."
 msgstr ""
@@ -59817,10 +59855,21 @@ msgstr ""
 msgid "Year"
 msgstr ""
 
-#. A label in the new game page. {0} is the ruleset id
+#. Under the list of rulesets on the new-game page, for a real place whose map is not made yet.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "If the place's country has rules of its own, the game starts with them."
+msgstr ""
+
+#. Under the list of rulesets on the new-game page. {0} is the id of a ruleset ("package/ruleset")
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
-msgid "Set by the scenario: {0}"
+msgid "The country's own rules ({0}) are not installed or are switched off."
+msgstr ""
+
+#. Under the list of rulesets on the new-game page. {0} is a country's two-letter code
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "The rules of the map's country ({0})."
 msgstr ""
 
 #. A label in the new game page (element os-h3). Short text: keep the translation short too
@@ -62125,6 +62174,11 @@ msgstr ""
 msgid "Ask for {0}"
 msgstr ""
 
+#. A label in the politics hud (element os-h3), above the projects the state plans in the town on its own account. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "The state's own projects"
+msgstr ""
+
 #. A label in the politics hud (element os-h3). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
 msgid "Our requests"
@@ -62196,6 +62250,11 @@ msgstr ""
 #. A text in the politics hud. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
 msgid "Turned down"
+msgstr ""
+
+#. A text in the politics hud: a project the state announced and has not started. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "Planned"
 msgstr ""
 
 #. A text in the politics hud. Short text: keep the translation short too

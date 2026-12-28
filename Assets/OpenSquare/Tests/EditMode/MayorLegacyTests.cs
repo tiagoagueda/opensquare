@@ -107,6 +107,25 @@ namespace OpenSquare.Tests
             Assert.That(s.Comebacks, Is.EqualTo(1));
         }
 
+        /// <summary>A lost motion cannot be tabled again and again for the news of it (issue #1796).</summary>
+        [Test]
+        public void APartyTablesOneMotionOfNoConfidenceAYear()
+        {
+            PoliticsWorld w = World();
+            RunDays(w, 40);
+            foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 10_000 : 0;
+            Proposal motion = w.TableNoConfidence(1);
+            Assert.That(motion, Is.Not.Null);
+            long tabled = w.Day;
+            for (int i = 0; i < 200 && motion.IsOpen; i++) RunDays(w, 1);
+            Assert.That(motion.Stage, Is.EqualTo(ProposalStage.Rejected), "the mayor survives");
+            Assert.That(w.TableNoConfidence(1), Is.Null);
+            Assert.That(Load(Save(w)).TableNoConfidence(1), Is.Null, "nor by loading the game");
+            Assert.That(w.TabledNoConfidenceLately(2), Is.False, "another party still may");
+            RunDays(w, (int)(tabled + PoliticsWorld.NoConfidenceIntervalDays - w.Day));
+            Assert.That(w.TabledNoConfidenceLately(1), Is.False, "a year later it may again");
+        }
+
         [Test]
         public void AMotionOfNoConfidenceEndsTheTerm()
         {
@@ -183,7 +202,7 @@ namespace OpenSquare.Tests
             byte[] current = Save(w);
             using var tail = new MemoryStream();
             using (var o = new BinaryWriter(tail)) w.WriteLegacy(o);
-            byte[] older = current.Take(current.Length - (int)tail.ToArray().Length).ToArray();
+            byte[] older = current.Take(current.Length - PoliticsSaveBytes.Transfers - (int)tail.ToArray().Length).ToArray();
             PoliticsWorld b = Load(older, 16);
             Assert.That(b.FinishedTerms.Count, Is.EqualTo(2));
             Assert.That(b.FinishedTerms.Select(t => t.PartyId), Is.EqualTo(w.FinishedTerms.Select(t => t.PartyId)));
@@ -193,7 +212,7 @@ namespace OpenSquare.Tests
             Assert.That(b.CurrentTerm().ApprovalBp, Is.InRange(1, 10_000));
 
             // The save section's migration appends the block's flag alone, which reads the same.
-            PoliticsWorld c = Load(older.Concat(new byte[1]).ToArray());
+            PoliticsWorld c = Load(older.Concat(new byte[1 + PoliticsSaveBytes.Transfers]).ToArray());
             Assert.That(c.LegacyTerms().Select(Says), Is.EqualTo(b.LegacyTerms().Select(Says)));
         }
 
@@ -207,7 +226,7 @@ namespace OpenSquare.Tests
             using var tail = new MemoryStream();
             using (var o = new BinaryWriter(tail)) w.WriteLegacy(o);
             byte[] current = Save(w);
-            PoliticsWorld b = Load(current.Take(current.Length - tail.ToArray().Length).ToArray(), 16);
+            PoliticsWorld b = Load(current.Take(current.Length - PoliticsSaveBytes.Transfers - tail.ToArray().Length).ToArray(), 16);
             Assert.That(b.LegacyTerms().All(t => t.PartyId >= 0 && t.PartyId < b.Parties.Count), Is.True);
             Assert.DoesNotThrow(() => Load(Save(b)));
         }

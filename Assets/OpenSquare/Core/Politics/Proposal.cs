@@ -257,6 +257,44 @@ namespace OpenSquare.Core.Politics
         }
 
         /// <summary>
+        /// A public service's new level (decision kind <c>service_level</c>, issue #1796), basis points of its full
+        /// staff. Effect: the category's id and the new level.
+        /// </summary>
+        public static ProposalRequest ServiceLevel(int sponsor, string categoryId, string categoryName, int nowBp, int levelBp, object payload) =>
+            LevelChange(sponsor, categoryId, levelBp > nowBp
+                    // TRANSLATORS: A heading in the player requests. {0} is a public service; {1} is a percentage
+                    ? Translations.Mark("Raise {0} to a level of {1}")
+                    // TRANSLATORS: A heading in the player requests. {0} is a public service; {1} is a percentage
+                    : Translations.Mark("Cut {0} to a level of {1}"),
+                new object[] { new LocalText(categoryName ?? categoryId), LocalText.Percent(levelBp) }, levelBp > nowBp, levelBp, payload);
+
+        /// <summary>The <see cref="ProposalEffect.Target"/> of a change of the winter service, which is no service category.</summary>
+        public const string WinterService = "winter";
+
+        /// <summary>A new number of ploughs and gritters for the winter (decision kind <c>service_level</c> too). Effect: <see cref="WinterService"/> and the level.</summary>
+        public static ProposalRequest Winter(int sponsor, int nowTrucks, int trucks, int level, object payload) =>
+            // TRANSLATORS: A heading in the player requests. {0} is a number of ploughs and gritters
+            LevelChange(sponsor, WinterService, Translations.Mark("Keep {0} trucks for the winter service"), new object[] { trucks }, trucks > nowTrucks, level, payload);
+
+        static ProposalRequest LevelChange(int sponsor, string target, string title, object[] args, bool raise, long value, object payload)
+        {
+            var city = new int[Topics.Count];
+            city[(int)Topic.Services] = raise ? 600 : -600;
+            city[(int)Topic.Taxes] = raise ? -200 : 200;
+            return new ProposalRequest
+            {
+                Kind = Decisions.ServiceLevel,
+                Title = title,
+                TitleArgs = args,
+                SponsorParty = sponsor,
+                Stance = new Ideology(raise ? -30 : 30, 0, 0, 0),
+                CityImpactBp = city,
+                Effect = new ProposalEffect { Kind = Decisions.ServiceLevel, Target = target, Value = value },
+                Payload = payload,
+            };
+        }
+
+        /// <summary>
         /// New budget shares per department (decision kind <c>budget</c>), in
         /// basis points in <see cref="Departments.All"/> order; <paramref name="nowShares"/>
         /// null when the budget is not shared out yet. Effect: the shares as
@@ -407,6 +445,9 @@ namespace OpenSquare.Core.Politics
 
         public bool Passed;
 
+        /// <summary>A referendum most voted yes in, but too few of the electors voted for it to count (issue #1796, <see cref="IPoliticalRules.ReferendumMinTurnoutBp"/>).</summary>
+        public bool TooFewVoted => Referendum && !Passed && For > Against;
+
         /// <summary>How each party voted, by party id (elected bodies only).</summary>
         public Vote[] ByParty = Array.Empty<Vote>();
 
@@ -447,6 +488,7 @@ namespace OpenSquare.Core.Politics
         public static string Why(VoteRecord v)
         {
             ReferendumReasons r = v?.Reasons;
+            if (v != null && v.TooFewVoted) return Translations.T("Most voted yes, but too few residents voted for it to count.");
             if (r == null) return null;
             int sign = v.Passed ? 1 : -1;
             string topic = r.Topic >= 0 && r.Topic < Topics.Count ? Translations.T(Topics.Name(Topics.All[r.Topic])) : null;

@@ -86,6 +86,15 @@ return {
     "utility:sewage.treatment_large",
   },
 
+  -- The state's yearly transfers rise and fall with the national
+  -- government's economic line, 9 % either way at most, from January after
+  -- it takes office. Leave it out where a law fixes them by a formula.
+  government_sets_transfers = true,
+
+  -- The share of the electors who must vote for a local referendum's yes to
+  -- count, such as 0.5. Left out: no minimum.
+  -- referendum_min_turnout = 0.5,
+
   -- Taxes ------------------------------------------------------------------
   -- Every tax is local. The municipality picks the rate inside the range.
   taxes = {
