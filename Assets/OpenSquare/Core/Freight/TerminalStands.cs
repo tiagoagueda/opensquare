@@ -104,6 +104,24 @@ namespace OpenSquare.Core.Freight
             return tracks;
         }
 
+        /// <summary>The sorting tracks of a yard (#1364), where its wagons stand by where they go: no train stops on them.</summary>
+        public static List<StandTrack> BowlTracks(TerminalModel yard, FreightTrackRules rules)
+        {
+            var tracks = new List<StandTrack>();
+            if (yard == null) return tracks;
+            var of = new SortedDictionary<long, List<TerminalTrack>>();
+            foreach (TerminalTrack t in yard.Tracks)
+            {
+                if (t.Role != FreightTrackRole.Bowl) continue;
+                long track = t.Track != 0 ? t.Track : t.Segment;
+                if (!of.TryGetValue(track, out List<TerminalTrack> pieces)) of[track] = pieces = new List<TerminalTrack>();
+                pieces.Add(t);
+            }
+
+            foreach (List<TerminalTrack> pieces in of.Values) tracks.Add(Join(yard, pieces, rules ?? FreightTrackRules.Current));
+            return tracks;
+        }
+
         /// <summary>
         /// How long trains may be so that <paramref name="trains"/> of them stand there at once, metres: the shortest of so many of
         /// the longest tracks, leaving out those less than half as long as the longest, and never longer than the longest

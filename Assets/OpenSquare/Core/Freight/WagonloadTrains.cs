@@ -45,6 +45,9 @@ namespace OpenSquare.Core.Freight
 
         CatalogAsset Wagon(StockClass stock) => m_Wagons[StockClasses.IsValid(stock) && stock != StockClass.None ? (int)stock : (int)UsualStock];
 
+        /// <summary>The full asset id of the wagon for a class.</summary>
+        public string WagonId(StockClass stock) => Wagon(stock).FullId;
+
         /// <summary>What a wagon for a class carries, kilograms, and its length, millimetres.</summary>
         public long WagonKg(StockClass stock) => Math.Max(1, FreightTrains.PayloadKg(Wagon(stock).Definition));
 

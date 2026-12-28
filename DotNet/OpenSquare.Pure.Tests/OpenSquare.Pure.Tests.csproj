@@ -150,6 +150,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\WagonloadTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\YardGoodsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\YardTrainTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\YardWagonsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MixedTrainTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SortingYardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityCostsTests.cs" />
