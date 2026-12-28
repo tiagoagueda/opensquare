@@ -78,9 +78,10 @@ namespace OpenSquare.Presentation.Roads
             m_OnDeck = true;
             try
             {
-                foreach (BridgeSpan span in spans)
+                for (int i = 0; i < spans.Count; i++)
                 {
-                    if (span.Type != BridgeType.Viaduct && !OpenSpan(spans, span)) AddGuidewaySlab(path, span.From, span.To, new float2(-section.HalfWidth, section.HalfWidth));
+                    BridgeSpan span = spans[i];
+                    if (span.Type != BridgeType.Viaduct && !SpanMissing(i)) AddGuidewaySlab(path, span.From, span.To, new float2(-section.HalfWidth, section.HalfWidth));
                 }
 
                 var bands = new List<float>();
@@ -122,15 +123,8 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        bool OpenSpan(IReadOnlyList<BridgeSpan> spans, in BridgeSpan span)
-        {
-            foreach (int k in OpenSpans)
-            {
-                if (k < spans.Count && spans[k].From == span.From) return true;
-            }
-
-            return false;
-        }
+        /// <summary>Whether span <paramref name="i"/> of a bridge is not there to stand on: open for a boat, or not built yet, fallen or taken down (#1765).</summary>
+        bool SpanMissing(int i) => OpenSpans.Contains(i) || (Stages is { } stages && !stages.Stands(i));
 
         /// <summary>
         /// One track's beam along a section, <paramref name="middle"/> to the

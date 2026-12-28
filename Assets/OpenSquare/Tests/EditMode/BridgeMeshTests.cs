@@ -257,6 +257,13 @@ namespace OpenSquare.Tests
             float slab = float.MinValue;
             foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(mesh, 90f, 110f)) slab = math.max(slab, math.max(a.y, math.max(b.y, c.y)));
             Assert.That(slab, Is.EqualTo(height + RoadMeshBuilder.AsphaltY).Within(0.01f), "a slab under the beams on the girder");
+
+            // Its piers are up, its spans are not (#1765): no slab hangs where the girder will be.
+            var building = new RoadMeshBuilder { Stages = BridgeStages.Building(spans.Length, 0.5) };
+            building.DeckGaps.Add(new float2(0f, 1f));
+            building.AddMaglevBridges(Straight(height, length), Bezier3.Line(new float3(0f, height, 0f), new float3(0f, height, length)), length, 0f, 1f, spans, section);
+            Assert.That(Solid(building, 90f, 110f), Is.Empty);
+            Assert.That(Solid(building, 90f, 110f, RoadMeshBuilder.ConcreteSubMesh), Is.Empty);
         }
 
         [Test]

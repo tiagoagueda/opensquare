@@ -38,8 +38,7 @@ namespace OpenSquare.UI
         {
             target = default;
             distance = float.MaxValue;
-            if (float.IsInfinity(groundDistance) || groundDistance <= 0f) return false;
-            Vector3 p = ray.GetPoint(groundDistance);
+            if (!RoadInspector.PickSurface(em, ray, groundDistance, out float3 p, out float surface, out Entity deck)) return false; // #1765: a stop on a bridge
             float best = PickRadius;
             Entity found = Entity.Null;
             foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
@@ -54,7 +53,7 @@ namespace OpenSquare.UI
                     if (math.abs(across) <= type.Width * 0.5f && math.abs(along) <= type.Depth * 0.5f) d = math.min(d, PickRadius * 0.5f);
                 }
 
-                if (type != null && type.IsStop && d < best)
+                if (type != null && type.IsStop && d < best && RoadInspector.OnSurface(f.Position, p, deck))
                 {
                     best = d;
                     found = e;
@@ -62,7 +61,7 @@ namespace OpenSquare.UI
             }
 
             // Before the road it stands beside, behind whatever stands in front of the ground.
-            if (found != Entity.Null) distance = groundDistance + 0.25f;
+            if (found != Entity.Null) distance = surface + 0.25f;
             if (StationCard.TryPick(em, ray, groundDistance, out Entity station, out float at) && at < distance)
             {
                 found = station;

@@ -74,6 +74,25 @@ namespace OpenSquare.UI
             return segment != Entity.Null;
         }
 
+        /// <summary>How far the height of a stop or station may be from a deck's for it to stand on that deck, metres.</summary>
+        const float OnDeckM = 3f;
+
+        /// <summary>
+        /// Where a ray meets what a stop or a junction may stand on: a bridge's deck (<paramref name="deck"/>), else the
+        /// ground (#1765). False when it meets neither.
+        /// </summary>
+        internal static bool PickSurface(EntityManager em, Ray ray, float groundDistance, out float3 point, out float distance, out Entity deck)
+        {
+            bool onDeck = PickDeck(em, ray, groundDistance, out deck, out distance);
+            if (!onDeck) distance = groundDistance;
+            bool any = onDeck || (!float.IsInfinity(groundDistance) && groundDistance > 0f);
+            point = any ? (float3)ray.GetPoint(distance) : default;
+            return any;
+        }
+
+        /// <summary>Whether something at <paramref name="at"/> is on the surface a ray met at <paramref name="point"/>: on a deck, not what lies under it.</summary>
+        internal static bool OnSurface(float3 at, float3 point, Entity deck) => deck == Entity.Null || math.abs(at.y - point.y) <= OnDeckM;
+
         /// <summary>A bridge in one line, for the card by the pointer: its condition and any limit on it. Null for a road on none.</summary>
         internal static string BridgeLine(EntityManager em, Entity segment, out bool worn)
         {
@@ -114,13 +133,15 @@ namespace OpenSquare.UI
             long upkeep = 0;
             foreach (BridgeOperations.Piece p in bridge.Pieces)
             {
-                if (BridgeUpkeepSession.TryGet(p.Segment, out BridgeCell own) && own.Frozen) continue;
+                if (BridgeUpkeepSession.TryGet(p.Segment, out BridgeCell own) && own.Rests) continue;
                 upkeep += p.UpkeepPerYearCents(rules, BridgeUpkeep.PartYears(state, BridgeParts.Deck, day));
             }
 
             // TRANSLATORS: A row on a bridge's card, beside the money icon. {0} is an amount of money
             view.Row(IconKind.Money, Translations.T("Upkeep of the bridge {0} a year", Cents(Difficulty.Upkeep(upkeep))));
-            if (state.Frozen) view.Note(Translations.T("Of an older save: no upkeep or ageing until it is inspected or repaired."));
+            if (state.Rests) view.Note(Translations.T("Of an older save: no upkeep or ageing until you order works on it."));
+            // TRANSLATORS: A note on a bridge's card. {0} is a number of years
+            else if (state.AsBefore) view.Note(Translations.T("Of an older save: inspected every {0} years and never limited, until you order works on it.", BridgeUpkeep.InspectionYearsBefore));
             FillBridgeLimit(em, bridge, state, at, view, shown, rules);
             if (state.Works != BridgeWorksKind.Demolition)
             {
@@ -322,7 +343,7 @@ namespace OpenSquare.UI
             orders.Add(OrderButton(em, bridge, new BridgeOrder { Kind = BridgeOrderKind.Repair, Way = way }, new Icon(IconKind.Construction), at, shown, Translations.T("Repair now")));
             if (measures.WetPiers > 0)
             {
-                orders.Add(OrderButton(em, bridge, new BridgeOrder { Kind = BridgeOrderKind.Guards }, new Icon(IconKind.Ferry), at, shown, state.Guarded(day)
+                orders.Add(OrderButton(em, bridge, new BridgeOrder { Kind = BridgeOrderKind.Guards }, new Icon(IconKind.Ferry), at, shown, measures.UnguardedPiers == 0
                     ? Translations.T("Guards keep ships off its piers") : Translations.T("Guards to keep ships off its piers")));
             }
 
@@ -385,9 +406,10 @@ namespace OpenSquare.UI
             int due = (int)Math.Min(OrderBridgeWorksCommand.MaxDays, Math.Ceiling((life - age) * BridgeUpkeep.DaysPerYear));
             if (due <= 0) return;
             if (state.RenewalDay != 0) due = (int)Math.Max(1, Math.Min(due, state.RenewalDay - day)); // with what is planned already
-            Button later = OrderButton(em, bridge, new BridgeOrder { Kind = BridgeOrderKind.Renew, Parts = part, Days = due }, new Icon(IconKind.Calendar), at, shown, null);
             // TRANSLATORS: A tooltip on a bridge's card: a worn part is renewed on its day. {0} is a number of days
-            later.tooltip = Translations.T("Renew in {0} days", due);
+            Button later = OrderButton(em, bridge, new BridgeOrder { Kind = BridgeOrderKind.Renew, Parts = part, Days = due, Way = way }, new Icon(IconKind.Calendar), at, shown, Translations.T("Renew in {0} days", due));
+            // TRANSLATORS: A tooltip on a bridge's card, after the price and days of a renewal planned for later
+            if (state.Planned != BridgeParts.None) later.tooltip += " " + Translations.T("That is with the parts planned already.");
             row.Add(later);
         }
 

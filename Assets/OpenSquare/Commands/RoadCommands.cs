@@ -975,13 +975,18 @@ namespace OpenSquare.Commands
         /// What bulldozing this road would give back (positive) or cost (negative), in cents, as <see cref="Apply"/> will work it out:
         /// for the label by the cursor (issue #463). Nothing in the scenario editor.
         /// </summary>
-        public static long PreviewRefundCents(EntityManager entityManager, Entity segment)
+        public static long PreviewRefundCents(EntityManager entityManager, Entity segment) => PreviewRefundCents(entityManager, segment, out _);
+
+        /// <summary>As <see cref="PreviewRefundCents(EntityManager, Entity)"/>, with the days its bridge is closed while it is taken down; 0 when it goes at once (#1765).</summary>
+        public static long PreviewRefundCents(EntityManager entityManager, Entity segment, out int bridgeDays)
         {
+            bridgeDays = 0;
             if (GameSession.IsScenarioEditor || segment == Entity.Null || !entityManager.Exists(segment) || !entityManager.HasComponent<RoadSegment>(segment)) return 0;
             CrossSection section = SegmentCrossSection.Read(entityManager, segment);
             long price = RoadCosts.Build(section, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
             long refund = RoadCostRules.Current.DemolitionCents(price, RoadCharges.AgeMs(entityManager, segment), RoadCharges.PaidCents(entityManager, segment));
-            refund -= RoadCharges.BridgeRemoval(entityManager, segment, out _); // #1765
+            refund -= RoadCharges.BridgeRemoval(entityManager, segment, out int days); // #1765
+            RoadWorksSystem.Schedule(entityManager, TerraformContext.Game, days, out _, out bridgeDays);
             if (entityManager.HasComponent<Core.Saving.PersistentId>(segment))
             {
                 refund += OpenSquare.Simulation.Utilities.WaterworksSession.RoadWallDemolitionCents(

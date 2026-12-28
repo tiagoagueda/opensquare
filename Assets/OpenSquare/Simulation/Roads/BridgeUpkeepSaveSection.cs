@@ -11,9 +11,11 @@ namespace OpenSquare.Simulation.Roads
     /// bridged segment (built day, last inspection, decay, repairs called for,
     /// works under way) in persistent-id order. The works themselves are road
     /// works, saved with them. A save from before has bridges as new as the day
-    /// it is loaded. Version 2 (#1765) adds the days its parts were renewed, the
-    /// renewal planned, the limits on it, hours it is shut for, the width it was built,
-    /// pier guards, scour, and whether it is of a save from before upkeep; a bridge of version 1 has parts as old as itself and none of the rest.
+    /// it is loaded. Version 2 (#1765) adds whether old spans are still to be looked at, the
+    /// hour the wind was last looked at, and for each bridge the days its parts were renewed, the
+    /// renewal planned and how it closes the bridge, the limits on it, hours it is shut for, the widths it was built,
+    /// pier guards, scour, and whether it is of an older save; a bridge of
+    /// version 1 has parts as old as itself and none of the rest, and is of an older save.
     /// </summary>
     [SaveSection]
     public sealed class BridgeUpkeepSaveSection : SaveSection
@@ -29,6 +31,8 @@ namespace OpenSquare.Simulation.Roads
             EntityManager em = w.EntityManager;
             w.Out.Write(BridgeUpkeepSession.LastDay);
             w.Out.Write(BridgeUpkeepSession.PaidCents);
+            w.Out.Write(BridgeUpkeepSession.CheckOldSpans);
+            w.Out.Write(BridgeUpkeepSession.WindHour);
 
             var bridges = new List<(ulong id, Entity e)>();
             foreach (Entity e in BridgeUpkeepSession.Cells.Keys)
@@ -56,14 +60,18 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write((byte)c.Renewing);
                 w.Out.Write((byte)c.Planned);
                 w.Out.Write(c.RenewalDay);
+                w.Out.Write((byte)c.PlannedWay);
                 w.Out.Write((byte)c.Posted);
                 w.Out.Write((byte)c.Found);
                 w.Out.Write(c.ShutUntilMs);
                 w.Out.Write((byte)c.Shut);
                 w.Out.Write(c.BuiltWidth);
+                w.Out.Write(c.WidenedTo);
+                w.Out.Write(c.BuiltBefore);
                 w.Out.Write(c.GuardsDay);
                 w.Out.Write(c.Scour);
                 w.Out.Write(c.Frozen);
+                w.Out.Write(c.Old);
             }
         }
 
@@ -72,6 +80,8 @@ namespace OpenSquare.Simulation.Roads
             BridgeUpkeepSession.Reset();
             long lastDay = r.In.ReadInt64();
             long paid = r.In.ReadInt64();
+            bool check = r.Version < 2 || r.In.ReadBoolean();
+            long wind = r.Version < 2 ? long.MinValue : r.In.ReadInt64();
             int count = r.ReadCount(8 + 8 + 8 + 4 + 1 + 1, what: "the bridges");
             var cells = new Dictionary<Entity, BridgeCell>(count);
             for (int i = 0; i < count; i++)
@@ -94,14 +104,18 @@ namespace OpenSquare.Simulation.Roads
                     c.Renewing = (BridgeParts)r.In.ReadByte() & BridgeParts.All;
                     c.Planned = (BridgeParts)r.In.ReadByte() & BridgeParts.All;
                     c.RenewalDay = r.In.ReadInt64();
+                    c.PlannedWay = (BridgeWorksWay)System.Math.Min(r.In.ReadByte(), (byte)BridgeWorksWay.Nights);
                     c.Posted = Limit(r.In.ReadByte());
                     c.Found = Limit(r.In.ReadByte());
                     c.ShutUntilMs = r.In.ReadInt64();
                     c.Shut = (BridgeShut)r.In.ReadByte();
                     c.BuiltWidth = r.In.ReadSingle();
+                    c.WidenedTo = r.In.ReadSingle();
+                    c.BuiltBefore = r.In.ReadSingle();
                     c.GuardsDay = r.In.ReadInt64();
                     c.Scour = r.In.ReadSingle();
                     c.Frozen = r.In.ReadBoolean();
+                    c.Old = r.In.ReadBoolean();
                 }
 
                 if (e != Entity.Null)
@@ -113,13 +127,16 @@ namespace OpenSquare.Simulation.Roads
             BridgeUpkeepSession.Set(cells);
             BridgeUpkeepSession.LastDay = lastDay;
             BridgeUpkeepSession.PaidCents = paid;
-            BridgeUpkeepSession.CheckOldSpans = r.Version < 2;
+            BridgeUpkeepSession.CheckOldSpans = check;
+            BridgeUpkeepSession.WindHour = wind;
+            if (r.Version < 2) BridgeOperations.KeepRulesOfOldSaves(r.EntityManager);
         }
 
         public override void ReadMissing(SaveReader r)
         {
             BridgeUpkeepSession.Reset();
             BridgeUpkeepSession.CheckOldSpans = true;
+            BridgeOperations.KeepRulesOfOldSaves(r.EntityManager);
         }
 
         /// <summary>A limit as saved; one of a newer game counts as closed.</summary>

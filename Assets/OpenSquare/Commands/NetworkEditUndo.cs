@@ -68,13 +68,13 @@ namespace OpenSquare.Commands
                 case ChangeUtilityLinesCommand lines when lines.Edits != null && lines.Edits.Count > 0:
                     return Lines(lines.Edits, builtTick, now);
                 case SetTrackElectrificationCommand track when track.Edits != null && track.Edits.Count > 0:
-                    return Sections(track.Edits, track.Context, builtTick, now);
+                    return Sections(track.Edits, track.Context, builtTick, builtMs, now);
                 case SetPieceFeatureCommand feature when feature.Edits != null && feature.Edits.Count > 0:
-                    return Sections(feature.Edits, feature.Context, builtTick, now);
+                    return Sections(feature.Edits, feature.Context, builtTick, builtMs, now);
                 case SetLampChoiceCommand lamps when lamps.Edits != null && lamps.Edits.Count > 0:
-                    return Sections(lamps.Edits, lamps.Context, builtTick, now); // #1146
+                    return Sections(lamps.Edits, lamps.Context, builtTick, builtMs, now); // #1146
                 case ReplaceRoadsCommand replaced when replaced.Edits != null && replaced.Edits.Count > 0:
-                    return Sections(replaced.Edits, replaced.Context, builtTick, now); // #692
+                    return Sections(replaced.Edits, replaced.Context, builtTick, builtMs, now); // #692
                 default:
                     return null;
             }
@@ -87,11 +87,11 @@ namespace OpenSquare.Commands
             return new UndoEntry<ISimCommand>(UndoKind.LineChange, edits.Count, now, paid, UndoNetworkEditCommand.ForLines(builtTick, edits));
         }
 
-        static UndoEntry<ISimCommand> Sections(IReadOnlyList<SectionEdit> edits, TerraformContext context, ulong builtTick, double now)
+        static UndoEntry<ISimCommand> Sections(IReadOnlyList<SectionEdit> edits, TerraformContext context, ulong builtTick, long builtMs, double now)
         {
             long paid = 0;
             foreach (SectionEdit e in edits) paid += e.RoadPaidCents + e.UtilityPaidCents;
-            return new UndoEntry<ISimCommand>(UndoKind.SectionChange, edits.Count, now, paid, UndoNetworkEditCommand.ForSections(builtTick, edits, context));
+            return new UndoEntry<ISimCommand>(UndoKind.SectionChange, edits.Count, now, paid, UndoNetworkEditCommand.ForSections(builtTick, edits, context, builtMs));
         }
     }
 
@@ -115,6 +115,9 @@ namespace OpenSquare.Commands
 
         public readonly UndoKind Kind;
         public readonly ulong BuiltTick;
+
+        /// <summary>Stretches: the calendar time of the edit, whose works on a widened bridge end with it (#1765); 0 where it is not known.</summary>
+        public readonly long BuiltMs;
 
         /// <summary>Where each piece is: a line's middle, a stretch's middle.</summary>
         public readonly float3[] Points;
@@ -142,11 +145,12 @@ namespace OpenSquare.Commands
         /// <summary>Who sent it: only the player who made the edit may undo it (issue #1070).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
-        UndoNetworkEditCommand(UndoKind kind, ulong builtTick, float3[] points, string[] wasTypes, string[] becameTypes,
+        UndoNetworkEditCommand(UndoKind kind, ulong builtTick, long builtMs, float3[] points, string[] wasTypes, string[] becameTypes,
             CrossSection[] wasSections, CrossSection[] becameSections, long[] roadPaid, long[] utilityPaid, TerraformContext context)
         {
             Kind = kind;
             BuiltTick = builtTick;
+            BuiltMs = builtMs;
             Points = points ?? System.Array.Empty<float3>();
             WasTypes = wasTypes ?? System.Array.Empty<string>();
             BecameTypes = becameTypes ?? System.Array.Empty<string>();
@@ -173,11 +177,11 @@ namespace OpenSquare.Commands
                 paid[i] = edits[i].PaidCents;
             }
 
-            return new UndoNetworkEditCommand(UndoKind.LineChange, builtTick, points, was, became, null, null, new long[n], paid, GameSession.TerraformContext);
+            return new UndoNetworkEditCommand(UndoKind.LineChange, builtTick, 0, points, was, became, null, null, new long[n], paid, GameSession.TerraformContext);
         }
 
         /// <summary>Undoes stretches rebuilt with another cross-section (electrified, walled, a line laid under them).</summary>
-        public static UndoNetworkEditCommand ForSections(ulong builtTick, IReadOnlyList<SectionEdit> edits, TerraformContext context)
+        public static UndoNetworkEditCommand ForSections(ulong builtTick, IReadOnlyList<SectionEdit> edits, TerraformContext context, long builtMs = 0)
         {
             int n = edits.Count;
             var points = new float3[n];
@@ -194,7 +198,7 @@ namespace OpenSquare.Commands
                 utility[i] = edits[i].UtilityPaidCents;
             }
 
-            return new UndoNetworkEditCommand(UndoKind.SectionChange, builtTick, points, null, null, was, became, road, utility, context);
+            return new UndoNetworkEditCommand(UndoKind.SectionChange, builtTick, builtMs, points, null, null, was, became, road, utility, context);
         }
 
         /// <summary>The limits a peer's copy must keep to (issue #500).</summary>
@@ -343,6 +347,9 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
+                bool widened = WasSections[i].HalfWidth < now.HalfWidth - 0.005f && BridgeOperations.IsBridged(em, segment);   // #1765
+                RoadWorks works = widened && em.HasComponent<RoadWorks>(segment) ? em.GetComponentData<RoadWorks>(segment) : default;
+
                 // Dangerous goods built since keep their distance to the wider road it was (#1363).
                 bool set;
                 Simulation.Freight.FreightZones.PuttingBack = true;
@@ -360,11 +367,17 @@ namespace OpenSquare.Commands
 
                 if (!set) continue;
 
+                if (widened)
+                {
+                    // #1765: the wider deck is as if it had never been built, and its works end, with the undo's own.
+                    BridgeOperations.ForgetWidening(segment, now.HalfWidth * 2f);
+                    if (works.Days > 0 && RoadWorksSystem.UndoWidening(em, segment, works, BuiltMs)) RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(segment).Start);
+                }
+
                 Undone++;
                 lines |= !SameModules(WasSections[i], now);
                 if (road > 0)
                 {
-                    BridgeOperations.ForgetWidth(segment); // #1765: what was paid for the wider deck is back
                     long before = RoadCharges.PaidCents(em, segment);
                     if (before >= 0) RoadCharges.RecordPaid(em, segment, math.max(0L, before - road));
                     RoadCharges.Pay(RoadCosts.OwnerOf(now), -road);

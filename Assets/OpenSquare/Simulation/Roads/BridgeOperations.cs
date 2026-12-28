@@ -37,7 +37,7 @@ namespace OpenSquare.Simulation.Roads
 
             /// <summary>
             /// Its deck by the design whose rates it pays, in order along it, each once. A second deck pays a plain deck's: the structure that carries it,
-            /// its cables, towers and machinery, is kept with the deck it was built for.
+            /// its cables, towers and machinery, is kept with the deck it was built for. One of an older save pays the rates of its own spans, as before (<see cref="BridgeCell.AsBefore"/>).
             /// </summary>
             public readonly List<(BridgeType type, BridgeForm form, double area)> Decks = new List<(BridgeType type, BridgeForm form, double area)>();
 
@@ -306,8 +306,8 @@ namespace OpenSquare.Simulation.Roads
             /// <summary>The least room under the main span's middle, from the ground or water to the underside.</summary>
             public float Clearance;
 
-            /// <summary>Piers in water.</summary>
-            public int WetPiers;
+            /// <summary>Piers in water; of them, those no guards are ordered for (<see cref="BridgeCell.GuardsDay"/>).</summary>
+            public int WetPiers, UnguardedPiers;
         }
 
         /// <summary>Measures a bridge against the map as it is now.</summary>
@@ -321,6 +321,9 @@ namespace OpenSquare.Simulation.Roads
             foreach (Piece p in b.Pieces)
             {
                 RoadSegment s = em.GetComponentData<RoadSegment>(p.Segment);
+                int wet = WetPiers(em, p);
+                m.WetPiers += wet;
+                if (!BridgeUpkeepSession.TryGet(p.Segment, out BridgeCell cell) || cell.GuardsDay == 0) m.UnguardedPiers += wet;
                 for (int k = 0; k < p.Spans.Count; k++)
                 {
                     RoadBridgeSpan span = p.Spans[k];
@@ -334,7 +337,6 @@ namespace OpenSquare.Simulation.Roads
                     }
 
                     if (p.Carried) continue;
-                    if (k > 0 && math.abs(span.T0 - p.Spans[k - 1].T1) < 1e-4f && map.IsWater(s.Curve.Position(span.T0).xz)) m.WetPiers++;
                     bool main = span.Type == b.Type && span.Form == b.Form;
                     if (main && length > longest)
                     {
@@ -346,6 +348,35 @@ namespace OpenSquare.Simulation.Roads
             }
 
             return m;
+        }
+
+        /// <summary>The piers of a piece's own that stand in water.</summary>
+        public static int WetPiers(EntityManager em, Piece p)
+        {
+            if (p.Carried || !MapSession.HasMap) return 0;
+            RoadSegment s = em.GetComponentData<RoadSegment>(p.Segment);
+            int wet = 0;
+            for (int k = 1; k < p.Spans.Count; k++)
+            {
+                if (math.abs(p.Spans[k].T0 - p.Spans[k - 1].T1) < 1e-4f && MapSession.Current.IsWater(s.Curve.Position(p.Spans[k].T0).xz)) wet++;
+            }
+
+            return wet;
+        }
+
+        /// <summary>Whether a bridge stands in water, and guards keep ships off every pier of it there on <paramref name="day"/>.</summary>
+        static bool InWater(EntityManager em, Bridge b, long day, out bool guarded)
+        {
+            bool any = false;
+            guarded = true;
+            foreach (Piece p in b.Pieces)
+            {
+                if (WetPiers(em, p) == 0) continue;
+                any = true;
+                guarded &= BridgeUpkeepSession.TryGet(p.Segment, out BridgeCell c) && c.Guarded(day);
+            }
+
+            return any;
         }
 
         /// <summary>How much of a piece's deck is over water, square metres.</summary>
@@ -389,6 +420,7 @@ namespace OpenSquare.Simulation.Roads
                 RoadSegment segment = em.GetComponentData<RoadSegment>(e);
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 bool carried = RoadNetworkEditor.IsCarriedDeck(em, e, out _);
+                bool plainRates = carried && !(BridgeUpkeepSession.TryGet(e, out BridgeCell cell) && cell.AsBefore);
                 var p = new Piece
                 {
                     Segment = e,
@@ -409,7 +441,7 @@ namespace OpenSquare.Simulation.Roads
                     p.Spans.Add(spans[i]);
                     p.Length += length;
                     p.DeckArea += area;
-                    if (carried) p.AddDeck(BridgeType.Viaduct, BridgeForm.Standard, area);
+                    if (plainRates) p.AddDeck(BridgeType.Viaduct, BridgeForm.Standard, area);
                     else p.AddDeck(spans[i].Type, spans[i].Form, area);
                     if (spans[i].Type != BridgeType.Viaduct) p.LongSpanDeckArea += area;
                 }

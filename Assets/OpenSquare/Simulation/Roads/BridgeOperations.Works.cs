@@ -39,21 +39,27 @@ namespace OpenSquare.Simulation.Roads
 
         // ------------------------------------------------------------------ prices
 
-        public static Cents RepairCents(Bridge b, BridgeUpkeep rules)
+        /// <summary>Whether a piece costs nothing until works are ordered on it (<see cref="BridgeCell.Rests"/>).</summary>
+        static bool Rests(Piece p) => BridgeUpkeepSession.TryGet(p.Segment, out BridgeCell c) && c.Rests;
+
+        /// <summary>What repairs cost: of the whole bridge, or, by the department and not by order, without the pieces that rest.</summary>
+        public static Cents RepairCents(Bridge b, BridgeUpkeep rules, bool ordered = true)
         {
             var cost = new Cents();
             foreach (Piece p in b.Pieces)
             {
+                if (!ordered && Rests(p)) continue;
                 foreach ((BridgeType type, BridgeForm form, double area) in p.Decks) cost.Add(rules.RepairCostCents(type, area, BridgeRules.Current, form), p.Municipal);
             }
 
             return cost;
         }
 
-        public static Cents InspectionCents(Bridge b, BridgeUpkeep rules)
+        /// <summary>As <see cref="RepairCents"/>, for an inspection.</summary>
+        public static Cents InspectionCents(Bridge b, BridgeUpkeep rules, bool ordered = true)
         {
             var cost = new Cents();
-            foreach (Piece p in b.Pieces) cost.Add(rules.InspectionCostCents(p.DeckArea), p.Municipal);
+            foreach (Piece p in b.Pieces) if (ordered || !Rests(p)) cost.Add(rules.InspectionCostCents(p.DeckArea), p.Municipal);
             return cost;
         }
 
@@ -65,6 +71,14 @@ namespace OpenSquare.Simulation.Roads
             long all = rules.RenewalCents(parts, b.DeckArea, b.JointWidth, b.MovableSpans);
             long its = b.DeckArea <= 0.0 || city >= b.DeckArea ? all : (long)Math.Round(all * (city / b.DeckArea));
             return new Cents { City = its, State = all - its };
+        }
+
+        /// <summary>What works of this price and time come to for each owner done the <paramref name="way"/> asked for (<see cref="BridgeUpkeep.Done"/>).</summary>
+        public static (Cents cost, int days) InWay(BridgeWorksWay way, in Cents cost, int days)
+        {
+            double nights = TunnelRules.Current.Lines.NightWorksFactor;
+            (long city, int takes) = BridgeUpkeep.Done(way, cost.City, days, nights);
+            return (new Cents { City = city, State = BridgeUpkeep.Done(way, cost.State, days, nights).cents }, takes);
         }
 
         /// <summary>Books works on bridges: the city's on <see cref="BridgeUpkeepSystem.RepairsLine"/>, the state's to its own total.</summary>
@@ -126,8 +140,8 @@ namespace OpenSquare.Simulation.Roads
                 c.Renewing = parts;
                 if (kind == BridgeWorksKind.Renewal)
                 {
-                    c.Planned = BridgeParts.None;
-                    c.RenewalDay = 0;
+                    c.Planned &= ~parts; // what is planned for other parts still is
+                    if (c.Planned == BridgeParts.None) c.RenewalDay = 0;
                 }
 
                 if (!under) WorksDone(ref c, day, rules);
@@ -142,7 +156,6 @@ namespace OpenSquare.Simulation.Roads
         {
             BridgeWorksKind done = c.Works;
             c.Works = BridgeWorksKind.None;
-            if (BridgeCell.Takes(done)) c.Frozen = false;
             switch (done)
             {
                 case BridgeWorksKind.Repair:
@@ -179,32 +192,36 @@ namespace OpenSquare.Simulation.Roads
 
         // ------------------------------------------------------------------ renewal
 
-        /// <summary>Plans the renewal of parts of a bridge for a day, or with none or day 0 cancels it. Paid when the works start.</summary>
-        public static void PlanRenewal(Bridge b, BridgeParts parts, long renewalDay, long day) => Each(b, day, (ref BridgeCell c, Piece p) =>
+        /// <summary>Plans the renewal of parts of a bridge for a day, done the way asked for, or with none or day 0 cancels it. Paid when the works start.</summary>
+        public static void PlanRenewal(Bridge b, BridgeParts parts, long renewalDay, long day, BridgeWorksWay way = BridgeWorksWay.Half) => Each(b, day, (ref BridgeCell c, Piece p) =>
         {
             c.Planned = renewalDay == 0 ? BridgeParts.None : parts;
             c.RenewalDay = parts == BridgeParts.None ? 0 : renewalDay;
+            c.PlannedWay = way;
         });
 
         /// <summary>
-        /// Starts what is planned for a bridge when its day has come and its owner can pay, half of it closed at a time where
-        /// it can stay half open; and renews the state's worn bridges at the state's expense. Whether works started.
+        /// Starts what is planned for a bridge when its day has come and its owner can pay, done the way the player chose (the
+        /// whole of it closed where that cannot be by now) and at the game's construction speed, for the price an order now
+        /// would have; and renews the state's worn bridges at the state's expense, half closed at a time where they can stay
+        /// half open. Whether works started.
         /// </summary>
         public static bool StartPlanned(EntityManager em, Bridge b, in BridgeCell state, long nowMs, long day, MunicipalBudget budget, BridgeUpkeep rules, out bool cannotPay)
         {
             cannotPay = false;
-            BridgeParts parts = state.RenewalDay != 0 && day >= state.RenewalDay ? state.Planned : BridgeParts.None;
-            if (!b.Municipal) parts |= rules.Worn(state, day, b.MovableSpans > 0);
+            bool due = state.RenewalDay != 0 && day >= state.RenewalDay;
+            BridgeParts parts = due ? state.Planned : BridgeParts.None;
+            if (!b.Municipal && !state.Old) parts |= rules.Worn(state, day, b.MovableSpans > 0);
             if (parts == BridgeParts.None) return false;
 
-            BridgeWorksWay way = CanStayHalfOpen(b) ? BridgeWorksWay.Half : BridgeWorksWay.Full;
-            Cents cost = RenewalCents(b, parts, rules);
-            (long cents, int days) = BridgeUpkeep.Done(way, cost.City, rules.RenewalDays(parts, b.DeckArea, b.MovableSpans), 1.0);
-            cost.City = cents;
+            BridgeWorksWay way = due ? state.PlannedWay : BridgeWorksWay.Half;
+            if (way == BridgeWorksWay.Half ? !CanStayHalfOpen(b) : way == BridgeWorksWay.Nights && !CanWorkAtNight(em)) way = BridgeWorksWay.Full;
+            (Cents cost, int days) = InWay(way, RenewalCents(b, parts, rules), rules.RenewalDays(parts, b.DeckArea, b.MovableSpans));
+            if (due) days = ConstructionSpeeds.NowDays(days); // as the player's other orders
             if (cost.City > 0 && budget != null && !budget.CanAfford(cost.City))
             {
                 cannotPay = true;
-                PlanRenewal(b, parts, day + RetryDays, day);
+                PlanRenewal(b, parts, day + RetryDays, day, due ? state.PlannedWay : way);
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Warning, Translations.T("Bridge renewal put off"),
                     // TRANSLATORS: A notice about renewing worn parts of a bridge. {0} is an amount of money; {1} is a number of days
                     Translations.T("The city cannot pay the {0} now. It is tried again in {1} days.", DisplayUnits.Money(cost.City / 100.0), RetryDays), b.At);
@@ -212,6 +229,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             Pay(cost, budget);
+            if (due) Each(b, day, (ref BridgeCell c, Piece p) => c.Ordered());
             return StartWorks(em, b, BridgeWorksKind.Renewal, days, way, day, rules, parts);
         }
 
@@ -226,7 +244,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (!b.Municipal) continue;
                 BridgeCell state = StateOf(b, day);
-                if (state.RenewalDay != 0 || state.Works != BridgeWorksKind.None) continue;
+                if (state.RenewalDay != 0 || state.AsBefore || state.Works != BridgeWorksKind.None) continue;
                 BridgeParts told = BridgeParts.None;
                 foreach (BridgeParts part in new[] { BridgeParts.Deck, BridgeParts.Joints, BridgeParts.Machinery })
                 {
@@ -251,7 +269,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>Puts what a bridge's condition asks for on it, and says so when it changes. Whether the lanes change.</summary>
         public static bool FollowCondition(EntityManager em, Bridge b, in BridgeCell state, long nowMs, long day, BridgeUpkeep rules)
         {
-            BridgeLimit now = rules.LimitAt(BridgeUpkeep.Condition(state)), was = state.Found;
+            BridgeLimit now = state.AsBefore ? BridgeLimit.None : rules.LimitAt(BridgeUpkeep.Condition(state)), was = state.Found;
             if (now == was) return false;
             BridgeLimit before = state.Limit;
             Each(b, day, (ref BridgeCell c, Piece p) => c.Found = now);
@@ -264,7 +282,7 @@ namespace OpenSquare.Simulation.Roads
                     BridgeLimit.Closed => Translations.T("A bridge is in such poor condition that it is closed. Repair or replace it to open it again."),
                     BridgeLimit.Half => Translations.T("A bridge is in critical condition: no lorries, half of its lanes and a low speed until it is repaired."),
                     // TRANSLATORS: A notice about a worn bridge. {0} is a speed
-                    _ => Translations.T("A bridge is in serious condition: no lorries and at most {0} until it is repaired.", DisplayUnits.Speed(rules.LimitedKmh / 3.6f)),
+                    _ => Translations.T("A bridge is in serious condition: no lorries and at most {0} until it is repaired.", DisplayUnits.Speed(rules.LimitedKmh)),
                 };
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, now == BridgeLimit.Closed ? Importance.Critical : Importance.Warning,
                     // TRANSLATORS: The titles of notices: a bridge too worn to carry traffic was closed, or lets only some of it cross
@@ -367,10 +385,25 @@ namespace OpenSquare.Simulation.Roads
 
         // ------------------------------------------------------------------ old saves
 
+        /// <summary>Every bridge of a save from before #1765 keeps the rules it had (<see cref="BridgeCell.Old"/>); asked once its roads are read.</summary>
+        public static void KeepRulesOfOldSaves(EntityManager em)
+        {
+            long day = Today(em);
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBridgeSpan>());
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities) // each by itself: the order does not matter
+            {
+                if (!IsBridged(em, e)) continue;
+                if (!BridgeUpkeepSession.TryGet(e, out BridgeCell c)) c = BridgeCell.New(day);
+                c.Old = true;
+                BridgeUpkeepSession.Put(e, c);
+            }
+        }
+
         /// <summary>
         /// Elevated roads of saves from before spans were kept are designed once, and keep what they get: they stay as they
         /// are when the rules change. They cost no upkeep and do not age, as in that save, until works are ordered on them
-        /// (<see cref="BridgeCell.Frozen"/>). Says so when there were any.
+        /// (<see cref="BridgeCell.Rests"/>). Says so when there were any.
         /// </summary>
         public static int KeepSpansOfOldSaves(EntityManager em)
         {
@@ -397,7 +430,7 @@ namespace OpenSquare.Simulation.Roads
                 kept++;
                 if (BridgeUpkeepSession.TryGet(e, out _)) continue;
                 BridgeCell c = BridgeCell.New(Today(em));
-                c.Frozen = true;
+                c.Old = c.Frozen = true;
                 BridgeUpkeepSession.Put(e, c);
             }
 

@@ -129,7 +129,20 @@ namespace OpenSquare.Presentation.Tools
         /// </summary>
         public static Entity NodeAt(EntityManager em, float3 p, bool ends)
         {
-            Entity node = RoadNetworkEditor.FindNode(em, p, JunctionPickMax);
+            return PickedNode(em, RoadNetworkEditor.FindNode(em, p, JunctionPickMax), p, ends);
+        }
+
+        /// <summary>As <see cref="NodeAt"/>, of the two ends of a road alone: on a bridge, not what lies under it (#1765).</summary>
+        public static Entity NodeOn(EntityManager em, Entity segment, float3 p, bool ends)
+        {
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            float Away(Entity node) => math.distancesq(em.GetComponentData<RoadNode>(node).Position.xz, p.xz);
+            Entity nearer = Away(s.End) < Away(s.Start) ? s.End : s.Start;
+            return PickedNode(em, nearer, p, ends);
+        }
+
+        static Entity PickedNode(EntityManager em, Entity node, float3 p, bool ends)
+        {
             if (node == Entity.Null || !em.HasBuffer<NodeSegment>(node)) return Entity.Null;
             DynamicBuffer<NodeSegment> arms = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
             float d = math.distance(em.GetComponentData<RoadNode>(node).Position.xz, p.xz);
@@ -797,7 +810,13 @@ namespace OpenSquare.Presentation.Tools
                 if (m_HoverSegment != Entity.Null && !ActsAsState)
                 {
                     // What bulldozing it gives back or costs, by the cursor (#463).
-                    CostPreview.Show(new CostQuote { RefundCents = BulldozeRoadCommand.PreviewRefundCents(em, m_HoverSegment) }, Time.frameCount);
+                    CostPreview.Show(new CostQuote
+                    {
+                        RefundCents = BulldozeRoadCommand.PreviewRefundCents(em, m_HoverSegment, out int days),
+                        // An old bridge does not go at once (#1765).
+                        // TRANSLATORS: Beside the cursor when a road on a bridge is about to be removed. {0} is a number of days
+                        Note = days > 0 ? Translations.T("Bridge taken down in {0} days, closed until then", DisplayUnits.Count(days)) : null,
+                    }, Time.frameCount);
                 }
 
                 if (!mouse.leftButton.isPressed)

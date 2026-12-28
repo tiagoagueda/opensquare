@@ -91,21 +91,19 @@ namespace OpenSquare.Simulation.Roads
                 Translations.T("The works are done and the bridge is gone."), at);
         }
 
-        /// <summary>Ends the works a second deck put on the bridge that carries it at <paramref name="startMs"/>, when that deck is undone.</summary>
+        /// <summary>Ends the works a second deck put on the bridge that carries it at <paramref name="startMs"/>, when that deck is undone; other works there carry on as they were.</summary>
         public static void EndDeckWorks(EntityManager em, Entity carrier, long startMs)
         {
             if (carrier == Entity.Null || !em.Exists(carrier) || !em.HasComponent<RoadWorks>(carrier)) return;
             RoadWorks works = em.GetComponentData<RoadWorks>(carrier);
-            if (works.Kind != RoadWorksKind.BridgeWidening || works.StartMs != startMs) return;
-            em.RemoveComponent<RoadWorks>(carrier);
-            RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(carrier).Start);
+            if (RoadWorksSystem.UndoWidening(em, carrier, works, startMs)) RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(carrier).Start);
         }
 
-        /// <summary>Forgets that a segment's deck was once built wider: the price of that came back (an undo).</summary>
-        public static void ForgetWidth(Entity segment)
+        /// <summary>Forgets the deck an undone widening to <paramref name="width"/> metres built: its price came back (<see cref="BridgeCell.Unwiden"/>).</summary>
+        public static void ForgetWidening(Entity segment, float width)
         {
-            if (!BridgeUpkeepSession.TryGet(segment, out BridgeCell c) || c.BuiltWidth <= 0f) return;
-            c.BuiltWidth = 0f;
+            if (!BridgeUpkeepSession.TryGet(segment, out BridgeCell c)) return;
+            c.Unwiden(width);
             BridgeUpkeepSession.Put(segment, c);
         }
     }

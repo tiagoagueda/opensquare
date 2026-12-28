@@ -136,30 +136,57 @@ namespace OpenSquare.Simulation.Roads
             if (em.HasComponent<RoadWorks>(segment))
             {
                 RoadWorks under = em.GetComponentData<RoadWorks>(segment);
-                long end = math.max(under.EndMs, works.EndMs);
-                if (!works.Night)
-                {
-                    // Works that close it all day, over night works: all day for their time, then the night works go on.
-                    if (under.Night) under.DayUntilMs = math.max(under.DayUntilMs, works.EndMs);
-                }
-                else if (!under.Night)
-                {
-                    // Night works over works that close it all day: all day until those end, at night only after.
-                    under.DayUntilMs = under.EndMs;
-                    under.NightFrom = works.NightFrom;
-                    under.NightTo = works.NightTo;
-                }
-
-                under.Days = (int)((end - under.StartMs + GameCalendar.MsPerDay - 1) / GameCalendar.MsPerDay);
-                under.Phased &= phased;
-                under.Phase = under.PhaseAt(startMs);
-                under.Open = under.OpenAt(startMs, nights);
-                em.SetComponentData(segment, under);
+                RoadWorks both = Joined(under, works, startMs, nights);
+                if (kind == RoadWorksKind.BridgeWidening) (both.Widened, both.WidenedMs, both.Before) = (true, startMs, under.Plain);
+                else if (under.Widened) both.Before = under.Before.Days <= 0 ? works.Plain : Joined(RoadWorks.Of(under.Before, startMs, nights), works, startMs, nights).Plain;
+                em.SetComponentData(segment, both);
                 return true;
             }
 
+            if (kind == RoadWorksKind.BridgeWidening) (works.Widened, works.WidenedMs) = (true, startMs);
             works.Open = works.OpenAt(startMs, nights);
             em.AddComponentData(segment, works);
+            return true;
+        }
+
+        /// <summary>Works under way with others that start now: to the later end of the two.</summary>
+        static RoadWorks Joined(RoadWorks under, in RoadWorks works, long nowMs, bool nights)
+        {
+            long end = math.max(under.EndMs, works.EndMs);
+            if (!works.Night)
+            {
+                // Works that close it all day, over night works: all day for their time, then the night works go on.
+                if (under.Night) under.DayUntilMs = math.max(under.DayUntilMs, works.EndMs);
+            }
+            else if (!under.Night)
+            {
+                // Night works over works that close it all day: all day until those end, at night only after.
+                under.DayUntilMs = under.EndMs;
+                under.NightFrom = works.NightFrom;
+                under.NightTo = works.NightTo;
+            }
+
+            under.Days = (int)((end - under.StartMs + GameCalendar.MsPerDay - 1) / GameCalendar.MsPerDay);
+            under.Phased &= works.Phased;
+            under.Phase = under.PhaseAt(nowMs);
+            under.Open = under.OpenAt(nowMs, nights);
+            return under;
+        }
+
+        /// <summary>
+        /// Puts a segment's works back to what they were without the widening of its bridge at <paramref name="widenedMs"/>,
+        /// which is undone (#1765); <paramref name="works"/> are its works before anything of the undo changed them. Whether
+        /// it was that widening's; the caller commits the road network.
+        /// </summary>
+        public static bool UndoWidening(EntityManager em, Entity segment, in RoadWorks works, long widenedMs)
+        {
+            if (!works.WithoutWidening(widenedMs, out RoadWorks.PlainWorks left)) return false;
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            long now = q.CalculateEntityCount() == 1 ? q.GetSingleton<SimClock>().CalendarMs : widenedMs;
+            RoadWorks back = RoadWorks.Of(left, now, Nights(em));
+            if (left.Days <= 0 || back.EndMs <= now) em.RemoveComponent<RoadWorks>(segment);
+            else if (em.HasComponent<RoadWorks>(segment)) em.SetComponentData(segment, back);
+            else em.AddComponentData(segment, back);
             return true;
         }
 

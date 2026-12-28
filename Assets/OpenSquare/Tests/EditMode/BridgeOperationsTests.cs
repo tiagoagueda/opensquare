@@ -325,7 +325,7 @@ namespace OpenSquare.Tests
         {
             Entity road = Viaduct();
             BridgeCell c = State(road);
-            c.Frozen = true;
+            c.Old = c.Frozen = true;
             (c.Decay, c.DeckDay, c.Planned, c.RenewalDay, c.Posted, c.BuiltWidth, c.GuardsDay, c.Scour) = (0.4f, Today - 9, BridgeParts.Deck, Today + 90, BridgeLimit.NoLorries, 21.5f, Today + 3, 1.25f);
             BridgeUpkeepSession.Put(road, c);
             var sections = new SaveSection[] { new RoadSaveSection(), new BridgeUpkeepSaveSection() };
@@ -342,7 +342,7 @@ namespace OpenSquare.Tests
             Entity road = Viaduct();
             List<BridgeOperations.Bridge> bridges = BridgeOperations.Bridges(Em);
             BridgeCell c = BridgeCell.New(Today);
-            c.Frozen = true;
+            c.Old = c.Frozen = true;
             BridgeUpkeepSession.Put(road, c);
             long later = Today + 31;
             BridgeUpkeepSystem.Step(Em, later * GameCalendar.MsPerDay, 31, null, BridgeUpkeep.Current);
@@ -352,9 +352,8 @@ namespace OpenSquare.Tests
             Assert.That(after.InspectedDay, Is.EqualTo(later));
             Assert.That(bridges.Count, Is.EqualTo(1));
 
-            after.Works = BridgeWorksKind.Inspection;
-            BridgeOperations.WorksDone(ref after, later, BridgeUpkeep.Current);
-            BridgeUpkeepSession.Put(road, after);
+            Assert.That(Order(new BridgeOrder { Kind = BridgeOrderKind.Inspect, Way = BridgeWorksWay.Full }).Applied, Is.True);
+            Assert.That(State(road).Frozen, Is.False);
             BridgeUpkeepSystem.Step(Em, later * GameCalendar.MsPerDay, 0, null, BridgeUpkeep.Current);
             Assert.That(BridgeUpkeepSession.MunicipalUpkeepPerYearCents, Is.GreaterThan(0));
         }

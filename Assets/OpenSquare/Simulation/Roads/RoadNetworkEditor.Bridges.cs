@@ -409,9 +409,9 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Prices <paramref name="extraWidth"/> metres more deck on a segment's
-        /// existing spans (a road widened in place), and returns its structure flags.
+        /// existing spans (a road widened in place), for the traffic it carries then (<paramref name="loads"/>), and returns its structure flags.
         /// </summary>
-        static bool[] WidenBridges(EntityManager em, Entity segment, TerrainMap map, float3[] profile, float extraWidth,
+        static bool[] WidenBridges(EntityManager em, Entity segment, TerrainMap map, float3[] profile, float extraWidth, BridgeLoads loads,
             TerraformContext context, out RoadGrading.StructureResult price)
         {
             var path = new BridgePath(profile);
@@ -432,7 +432,7 @@ namespace OpenSquare.Simulation.Roads
                 price.Length += b - a;
                 if (context == TerraformContext.Game)
                 {
-                    price.Cost += rules.SpanCost(spans[i].Type, b - a, extraWidth, BridgeDesigner.MeanHeight(stations, a, b), spans[i].Form) * BridgeUpkeep.Current.WideningPermille / 1000.0;
+                    price.Cost += rules.SpanCost(spans[i].Type, b - a, extraWidth, BridgeDesigner.MeanHeight(stations, a, b), spans[i].Form, loads) * BridgeUpkeep.Current.WideningPermille / 1000.0;
                 }
 
                 for (int k = 0; k < flags.Length; k++)

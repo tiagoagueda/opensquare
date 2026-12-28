@@ -97,6 +97,78 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABridgeOfAnOlderSaveKeepsItsRulesUntilWorksAreOrdered()
+        {
+            var rules = new BridgeUpkeep();
+            BridgeCell c = BridgeCell.New(0), young = BridgeCell.New(0);
+            c.Decay = 0.7f;
+            c.Old = true;
+            Assert.That(rules.InspectionYearsOf(c), Is.EqualTo(6));
+            Assert.That(BridgeCell.Worse(c, young).AsBefore, Is.True, "a piece built on to it does not change its rules");
+            c.RenewalDay = 100;
+            Assert.That(rules.InspectionYearsOf(c), Is.EqualTo(1), "a renewal is ordered");
+            c.RenewalDay = 0;
+            Assert.That(c.AsBefore, Is.True, "and cancelled");
+            c.Ordered();
+            Assert.That(rules.InspectionYearsOf(c), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ABridgeIsAsGuardedAsItsBarestPier()
+        {
+            BridgeCell guarded = BridgeCell.New(0), bare = BridgeCell.New(0), later = BridgeCell.New(0);
+            guarded.GuardsDay = 10;
+            later.GuardsDay = 20;
+            Assert.That(BridgeCell.Worse(guarded, bare).Guarded(100), Is.False, "a pier built since has none");
+            Assert.That(BridgeCell.Worse(bare, guarded).Guarded(100), Is.False);
+            Assert.That(BridgeCell.Worse(guarded, later).GuardsDay, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void ThePlannedWayIsThatOfThePieceWithThePlan()
+        {
+            BridgeCell none = BridgeCell.New(0), plan = BridgeCell.New(0);
+            (plan.RenewalDay, plan.Planned, plan.PlannedWay) = (50, BridgeParts.Deck, BridgeWorksWay.Nights);
+            Assert.That(BridgeCell.Worse(none, plan).PlannedWay, Is.EqualTo(BridgeWorksWay.Nights));
+            Assert.That(BridgeCell.Worse(plan, none).PlannedWay, Is.EqualTo(BridgeWorksWay.Nights));
+        }
+
+        [Test]
+        public void AnUndoneWideningForgetsOnlyTheDeckItBuilt()
+        {
+            BridgeCell c = BridgeCell.New(0);
+            c.Resize(10f, 15f);
+            c.Resize(15f, 10f);
+            Assert.That(c.BuiltWidth, Is.EqualTo(15f), "made narrower: the deck is still there");
+            c.Unwiden(15f);
+            Assert.That(c.BuiltWidth, Is.Zero, "undone: it is not");
+
+            // Built 20 wide, made 10, then 25: undone, the deck of 20 is still there.
+            c = BridgeCell.New(0);
+            c.Resize(20f, 10f);
+            c.Resize(10f, 25f);
+            Assert.That(c.BuiltWidth, Is.Zero);
+            c.Resize(25f, 10f);
+            c.Unwiden(25f);
+            Assert.That(c.BuiltWidth, Is.EqualTo(20f));
+
+            // Made wider on deck that was there: undoing that forgets nothing.
+            c.Resize(10f, 15f);
+            c.Resize(15f, 10f);
+            c.Unwiden(15f);
+            Assert.That(c.BuiltWidth, Is.EqualTo(20f));
+
+            // Widened, narrowed, both undone: nothing is left to widen onto.
+            c = BridgeCell.New(0);
+            c.Resize(10f, 15f);
+            c.Resize(15f, 12f);
+            c.Resize(12f, 15f);
+            c.Resize(15f, 10f);
+            c.Unwiden(15f);
+            Assert.That(c.BuiltWidth, Is.Zero);
+        }
+
+        [Test]
         public void TheWorseOfTwoPiecesSpeaksForTheBridge()
         {
             BridgeCell a = BridgeCell.New(100), b = BridgeCell.New(50);

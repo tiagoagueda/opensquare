@@ -256,6 +256,13 @@ namespace OpenSquare.Presentation.Tools
                     DisplayUnits.Count(bill.Roads), DisplayUnits.Money(bill.RoadRefundCents / 100.0));
             }
 
+            if (bill.Bridges > 0)
+            {
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is a number of bridges; {1} is a number of days
+                quote.Note += "\n" + Translations.N(bill.Bridges, "{0} bridge is taken down in {1} days, closed until then", "{0} bridges are taken down in up to {1} days, closed until then",
+                    DisplayUnits.Count(bill.Bridges), DisplayUnits.Count(bill.BridgeDays));
+            }
+
             if (bill.BuyBacks > 0)
             {
                 // TRANSLATORS: A text in the area bulldoze tool. {0} is the count; {1} is a number

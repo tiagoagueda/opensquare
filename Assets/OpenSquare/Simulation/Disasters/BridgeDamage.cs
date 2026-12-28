@@ -104,7 +104,7 @@ namespace OpenSquare.Simulation.Disasters
             else
             {
                 if (r.Before >= 0) c.Decay = math.saturate(1f - r.Before / 1000f);
-                c.InspectedDay = math.min(c.InspectedDay, day - BridgeUpkeep.Current.InspectionYearsHere * (long)BridgeUpkeep.DaysPerYear);
+                if (!c.AsBefore) c.InspectedDay = math.min(c.InspectedDay, day - BridgeUpkeep.Current.InspectionYearsHere * (long)BridgeUpkeep.DaysPerYear);
             }
 
             BridgeUpkeepSession.Put(segment, c);

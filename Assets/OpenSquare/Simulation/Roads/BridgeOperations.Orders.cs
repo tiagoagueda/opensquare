@@ -133,14 +133,16 @@ namespace OpenSquare.Simulation.Roads
                         return quote;
                     }
 
+                    if (order.Days > 0) parts |= state.Planned; // one plan: what it will come to with the parts planned already
                     quote.Cost = RenewalCents(b, parts, rules);
                     quote.Days = rules.RenewalDays(parts, b.DeckArea, b.MovableSpans);
                     break;
                 case BridgeOrderKind.Guards:
-                    int piers = Measure(em, b).WetPiers;
-                    if (piers == 0 || state.GuardsDay != 0)
+                    Measures water = Measure(em, b);
+                    int piers = water.UnguardedPiers; // those built since the others were guarded, or all of them
+                    if (piers == 0)
                     {
-                        quote.Refusal = piers == 0 ? Translations.Mark("This bridge has no piers in the water.") : Translations.Mark("Its piers are guarded already.");
+                        quote.Refusal = water.WetPiers == 0 ? Translations.Mark("This bridge has no piers in the water.") : Translations.Mark("Its piers are guarded already.");
                         return quote;
                     }
 
@@ -155,10 +157,7 @@ namespace OpenSquare.Simulation.Roads
                     return quote;
             }
 
-            double nights = TunnelRules.Current.Lines.NightWorksFactor;
-            int days = quote.Days;
-            (quote.Cost.City, quote.Days) = BridgeUpkeep.Done(order.Way, quote.Cost.City, days, nights);
-            quote.Cost.State = BridgeUpkeep.Done(order.Way, quote.Cost.State, days, nights).cents;
+            (quote.Cost, quote.Days) = InWay(order.Way, quote.Cost, quote.Days);
             quote.Days = ConstructionSpeeds.NowDays(quote.Days);
             return quote;
         }
@@ -179,12 +178,12 @@ namespace OpenSquare.Simulation.Roads
             if (order.Kind == BridgeOrderKind.Renew && order.Days != 0)
             {
                 BridgeParts parts = PartsOf(b, order.Parts);
-                // One plan for the bridge: what is added is done with the rest, on the earlier day.
+                // One plan for the bridge: what is added is done with the rest, on the earlier day and in the way asked for last.
                 BridgeCell state = StateOf(b, day);
                 bool cancels = order.Days < 0;
                 BridgeParts planned = cancels ? state.Planned & ~parts : state.Planned | parts;
                 long on = cancels ? state.RenewalDay : state.RenewalDay == 0 ? day + order.Days : Math.Min(state.RenewalDay, day + order.Days);
-                PlanRenewal(b, planned, planned == BridgeParts.None ? 0 : on, day);
+                PlanRenewal(b, planned, planned == BridgeParts.None ? 0 : on, day, cancels ? state.PlannedWay : order.Way);
                 BridgeUpkeepSession.Version++;
                 return null;
             }
@@ -193,6 +192,12 @@ namespace OpenSquare.Simulation.Roads
             RoadWorksSystem.Schedule(em, Core.Terrain.TerraformContext.Game, quote.Days, out _, out int takes);
             if (order.Kind == BridgeOrderKind.Close && takes <= 0) return Translations.Mark("Works take no time here: the bridge stays open.");
             Pay(quote.Cost, budget);
+            // The first works the player orders on a bridge of an older save bring it under the country's rules.
+            if (order.Kind == BridgeOrderKind.Inspect || order.Kind == BridgeOrderKind.Repair || order.Kind == BridgeOrderKind.Renew || order.Kind == BridgeOrderKind.Replace)
+            {
+                Each(b, day, (ref BridgeCell c, Piece p) => c.Ordered());
+            }
+
             Entity first = b.First;
             switch (order.Kind)
             {
@@ -222,7 +227,7 @@ namespace OpenSquare.Simulation.Roads
                     break;
                 case BridgeOrderKind.Guards:
                     int ready = takes;
-                    Each(b, day, (ref BridgeCell c, Piece p) => c.GuardsDay = Math.Max(1, day + ready));
+                    Each(b, day, (ref BridgeCell c, Piece p) => c.GuardsDay = c.GuardsDay != 0 ? c.GuardsDay : Math.Max(1, day + ready));
                     BridgeUpkeepSession.Version++;
                     break;
                 case BridgeOrderKind.Replace:

@@ -128,7 +128,7 @@ namespace OpenSquare.Simulation.Roads
                     if (hole > c.Scour)
                     {
                         c.Scour = (float)hole;
-                        c.InspectedDay = math.min(c.InspectedDay, day - rules.InspectionYearsHere * (long)BridgeUpkeep.DaysPerYear);
+                        if (!c.AsBefore) c.InspectedDay = math.min(c.InspectedDay, day - rules.InspectionYearsHere * (long)BridgeUpkeep.DaysPerYear);
                         BridgeUpkeepSession.Put(p.Segment, c);
                     }
 
@@ -172,8 +172,8 @@ namespace OpenSquare.Simulation.Roads
             foreach (Bridge b in bridges)
             {
                 Piece passed = b.Pieces.Find(p => !p.Carried && !p.Building && under.Contains(ShippingSession.CrossingKey(em, p.Segment)));
-                if (passed == null || Measure(em, b).WetPiers == 0) continue;
-                double chance = rules.StrikeChance(StateOf(b, day).Guarded(day));
+                if (passed == null || !InWater(em, b, day, out bool guarded)) continue;
+                double chance = rules.StrikeChance(guarded);
                 if (chance <= 0.0 || DisasterRandom.For(seed, ShipStream, day, b.Key).NextDouble() >= chance) continue;
                 if (Fall(em, passed.Segment, DisasterHazard.Impact, nowMs, Translations.T("Ship brings a bridge down"),
                     Translations.T("A ship hit a pier and spans fell. The bridge is closed until it is rebuilt. Guards at the piers keep ships off."))) fell++;

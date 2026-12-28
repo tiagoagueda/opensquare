@@ -28,6 +28,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Years between principal inspections by country; <see cref="InspectionYears"/> elsewhere.</summary>
         public CountryRule<int> InspectionYearsByCountry = DefaultInspectionYears();
 
+        /// <summary>Years between the inspections of every bridge before #1765, kept by those of older saves (<see cref="BridgeCell.AsBefore"/>).</summary>
+        public const int InspectionYearsBefore = 6;
+
         /// <summary>Years between inspections of a bridge rated <see cref="SeriousRating"/> or worse, at most.</summary>
         public int PoorInspectionYears = 1;
 
@@ -91,9 +94,9 @@ namespace OpenSquare.Core.Roads.Bridges
             }
         }
 
-        /// <summary>Years between the inspections of a bridge: fewer once it is in serious condition.</summary>
-        public int InspectionYearsOf(in BridgeCell c) =>
-            Rating(Condition(c)) <= SeriousRating ? Math.Min(PoorInspectionYears, InspectionYearsHere) : InspectionYearsHere;
+        /// <summary>Years between the inspections of a bridge: fewer once it is in serious condition; as before for one of an older save.</summary>
+        public int InspectionYearsOf(in BridgeCell c) => c.AsBefore ? InspectionYearsBefore
+            : Rating(Condition(c)) <= SeriousRating ? Math.Min(PoorInspectionYears, InspectionYearsHere) : InspectionYearsHere;
 
         // ------------------------------------------------------------------ condition
 

@@ -3438,7 +3438,8 @@ Once a calendar day, for every bridge that is open:
   viaduct, 30 girder, 45 arch, 60 cable-stayed, 80 suspension, or its design's
   own where it has one (`BridgeRules.UpkeepCentsOf`), growing with
   the age of its deck to twice that at 50 years. A second deck pays a plain
-  deck's rate: the structure is kept with the deck it was built for. The
+  deck's rate: the structure is kept with the deck it was built for (one of an
+  older save pays its own spans' rates until works are ordered on it). The
   city's bridges are a monthly cost of the roads department, "Bridges and
   viaducts" (`roads.bridges`); the state's are the state's. The road tool's
   upkeep for a new road includes its bridges.
@@ -3476,13 +3477,20 @@ Everything is ordered there, price and days on mouse-over, through
 
 - how works close it: all of it, half at a time (a quarter longer, with traffic
   management to pay) or at night only (the tunnels' night hours and factor);
-- inspect now, repair now, renew a part now or on the day it is due;
+- inspect now, repair now, renew a part now or on the day it is due. What is
+  planned for later is one plan: its price and days are those of every part in
+  it, done the way last asked for, and it is started, timed and paid so (all of
+  the bridge closed where the way asked for is not possible any more);
 - close it for works of the player's own, and open it again;
 - another design in its place, picked from the rows of the bridge menu (family, design,
   piers): a new bridge on the same line at full price, the old one taken down first,
   closed for the days of both. One that may not carry this road, or cannot span
   what lies below, is greyed and says why;
-- guards against ships at the piers in water.
+- guards against ships at the piers in water. Piers built since the others were
+  guarded have none, and until they do ships may bring the bridge down.
+
+A click finds the junctions, road ends, stops and stations on a deck as it finds
+the deck (`RoadInspector.PickSurface`), not what lies under them.
 
 Inspections and repairs the department starts keep their time; what the player
 orders follows the game's construction speed.
@@ -3493,12 +3501,16 @@ building that much bridge, half of it open where the rebuild keeps a lane open.
 Refused, with the reason, for a movable span, a bridge rated under 5, one
 whose design may not carry the new traffic or width, or one whose second deck
 would lose its room. A deck made narrower stays as wide as it
-was built, so widening it again up to that pays no new deck. The lane editor
-shows the bridge's price and days within its own.
+was built, so widening it again up to that pays no new deck. The deck is priced
+for the traffic the wider road carries. The lane editor
+shows the bridge's price and days within its own. Undoing a widening, or a second
+deck, ends its works and leaves those that were under way beside it
+(`RoadWorks.Before`), and the deck it built is forgotten (`BridgeCell.Unwiden`).
 
 **Taken down.** A bridge older than the day it can be handed back for is
 taken down as works: closed, priced by its deck and dearer over water, and gone
-when they end. A bridge that carries a second deck stays until that deck is
+when they end. The bulldozers say how many days beside the cursor. It takes no new
+lanes meanwhile. A bridge that carries a second deck stays until that deck is
 gone. An undo gives back all that was paid: road, structure and walls, for
 bridges and tunnels alike.
 
@@ -3521,13 +3533,16 @@ bridges and tunnels alike.
 **Drawn as it is** (`BridgeStages`): over a new bridge's works its piers rise in
 the first half and its spans are laid from both ends in the second; a bridge a
 disaster destroyed has its longest span lying under it until its rebuilding is
-half done.
+half done. No slab, beam or tube hangs where a span is not there.
 
 Saved in `roads.bridges` (see SAVES.md). Bridges of older saves stay as they
 are built, with parts as old as themselves; elevated roads of saves from
 before spans were kept are designed once and keep those spans. They cost no
-upkeep and do not age, as before, until an inspection, repair, renewal or
-replacement ordered on the card brings them into the upkeep.
+upkeep and do not age. The other bridges of a save from before #1765 are
+inspected every 6 years and get no limit for their condition, as before. Both
+last until the player orders an inspection, repair, renewal or replacement on
+the bridge; then the country's rules hold (`BridgeCell.AsBefore`). The card
+says so.
 
 Not yet: paint, stay cables, hangers and suspender ropes have no life or price
 of their own, and fire and ice do nothing to a bridge: no open source gives

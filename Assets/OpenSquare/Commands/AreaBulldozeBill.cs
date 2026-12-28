@@ -31,7 +31,10 @@ namespace OpenSquare.Commands
         public readonly int Heritage;
         public readonly long HeritageCents;
 
-        public AreaBill(int roads, long roadRefundCents, int buyBacks, long buyBackCents, int heritage, long heritageCents)
+        /// <summary>Roads whose bridges are taken down by works, closed meanwhile, and the days the longest of those takes (#1765).</summary>
+        public readonly int Bridges, BridgeDays;
+
+        public AreaBill(int roads, long roadRefundCents, int buyBacks, long buyBackCents, int heritage, long heritageCents, int bridges = 0, int bridgeDays = 0)
         {
             Roads = roads;
             RoadRefundCents = roadRefundCents;
@@ -39,6 +42,8 @@ namespace OpenSquare.Commands
             BuyBackCents = buyBackCents;
             Heritage = heritage;
             HeritageCents = heritageCents;
+            Bridges = bridges;
+            BridgeDays = bridgeDays;
         }
 
         /// <summary>What the city gets (positive) or pays (negative) in all, cents.</summary>
@@ -54,9 +59,18 @@ namespace OpenSquare.Commands
         public static AreaBill Of(EntityManager em, IReadOnlyList<AreaBulldoze.Item> items)
         {
             bool editor = GameSession.IsScenarioEditor;
-            int roads = 0, buyBacks = 0, heritage = 0;
+            int roads = 0, buyBacks = 0, heritage = 0, bridges = 0, bridgeDays = 0;
             long refund = 0, buyBack = 0, heritageCents = 0;
             Dictionary<float2, float> protectedFloor = null;
+            void Road(Entity segment)
+            {
+                roads++;
+                refund += BulldozeRoadCommand.PreviewRefundCents(em, segment, out int days);
+                if (days <= 0) return;
+                bridges++;
+                bridgeDays = math.max(bridgeDays, days);
+            }
+
             foreach (AreaBulldoze.Item item in items)
             {
                 switch (item.Command)
@@ -75,14 +89,12 @@ namespace OpenSquare.Commands
                     }
 
                     case BulldozeRoadCommand road:
-                        roads++;
-                        refund += BulldozeRoadCommand.PreviewRefundCents(em, RoadNetworkEditor.FindSegment(em, road.Point, road.Radius, out _));
+                        Road(RoadNetworkEditor.FindSegment(em, road.Point, road.Radius, out _));
                         break;
                     case ClearPlatformsCommand platforms:   // the platforms themselves give nothing back (#1580)
                         foreach (float3 point in platforms.Tracks)
                         {
-                            roads++;
-                            refund += BulldozeRoadCommand.PreviewRefundCents(em, RoadNetworkEditor.FindSegment(em, point, AreaBulldoze.PickRadius, out _));
+                            Road(RoadNetworkEditor.FindSegment(em, point, AreaBulldoze.PickRadius, out _));
                         }
 
                         break;
@@ -98,7 +110,7 @@ namespace OpenSquare.Commands
                 }
             }
 
-            return new AreaBill(roads, refund, buyBacks, buyBack, heritage, heritageCents);
+            return new AreaBill(roads, refund, buyBacks, buyBack, heritage, heritageCents, bridges, bridgeDays);
         }
 
         // The protected buildings by the centre of their footprint (what the bulldoze's items are keyed by), with their floor area.

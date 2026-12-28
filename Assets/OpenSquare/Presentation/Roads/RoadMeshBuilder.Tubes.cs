@@ -90,7 +90,7 @@ namespace OpenSquare.Presentation.Roads
                     AddTubeVertex(c + right * (n.X * station.Radius) + Up(n.Y * station.Radius), normal);
                 }
 
-                if (previous >= 0)
+                if (previous >= 0 && !InDeckGap(stations[i - 1].Along / length, station.Along / length)) // no tube where its bridge does not stand (#1765)
                 {
                     TubeStation before = stations[i - 1];
                     // Glass above where the line is glazed, and at a station between its airlocks (#1179).
@@ -151,7 +151,7 @@ namespace OpenSquare.Presentation.Roads
                     AddTubeVertex(c + right * (n.X * TubeProfile.InnerRadius) + Up(n.Y * TubeProfile.InnerRadius), inward);
                 }
 
-                if (previous >= 0 && (glazed || Docked((previousAlong + station.Along) * 0.5f / length)))
+                if (previous >= 0 && !InDeckGap(previousAlong / length, station.Along / length) && (glazed || Docked((previousAlong + station.Along) * 0.5f / length)))
                 {
                     for (int k = 0; k < sides; k++)
                     {

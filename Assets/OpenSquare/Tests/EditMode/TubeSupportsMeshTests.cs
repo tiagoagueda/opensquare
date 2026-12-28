@@ -80,6 +80,50 @@ namespace OpenSquare.Tests
             Assert.That(Footings(mesh), Is.EqualTo(4), "at both ends and between the spans");
         }
 
+        /// <summary>Whether anything of a mesh lies well inside a stretch along z.</summary>
+        static bool Anything(RoadMeshBuilder mesh, float from, float to, params int[] subMeshes)
+        {
+            foreach (int subMesh in subMeshes)
+            {
+                IReadOnlyList<int> t = mesh.TrianglesOf(subMesh);
+                for (int i = 0; i < t.Count; i += 3)
+                {
+                    float z = (mesh.Vertices[t[i]].z + mesh.Vertices[t[i + 1]].z + mesh.Vertices[t[i + 2]].z) / 3f;
+                    if (z > from && z < to) return true;
+                }
+            }
+
+            return false;
+        }
+
+        [Test]
+        public void WhereItsBridgeDoesNotStandNoSlabAndNoTubeHangInTheAir()
+        {
+            Assume.That(Tube, Is.Not.Null);
+            var path = new BridgePath(new[] { new float3(0f, 20f, 0f), new float3(0f, 20f, 90f), new float3(0f, 20f, 180f) });
+            var spans = new List<BridgeSpan> { new BridgeSpan(0f, 30f, BridgeType.Viaduct), new BridgeSpan(30f, 150f, BridgeType.Girder), new BridgeSpan(150f, 180f, BridgeType.Viaduct) };
+            bool Slab(BridgeStages? stages)
+            {
+                var mesh = new RoadMeshBuilder { Stages = stages };
+                mesh.AddTubeBridges(path, spans, Tube);
+                return Anything(mesh, 70f, 110f, RoadMeshBuilder.PavementSubMesh, RoadMeshBuilder.ConcreteSubMesh);
+            }
+
+            Assert.That(Slab(null), Is.True);
+            Assert.That(Slab(BridgeStages.Building(3, 0.5)), Is.False, "piers alone");
+
+            bool Drawn(bool gap)
+            {
+                var mesh = new RoadMeshBuilder();
+                if (gap) mesh.DeckGaps.Add(new float2(1f / 6f, 5f / 6f));
+                mesh.AddSegment(Bezier3.Line(new float3(0f, 20f, 0f), new float3(0f, 20f, 180f)), 180f, Tube, deck: true, piers: false);
+                return Anything(mesh, 50f, 130f, RoadMeshBuilder.RailSubMesh);
+            }
+
+            Assert.That(Drawn(false), Is.True);
+            Assert.That(Drawn(true), Is.False);
+        }
+
         [Test]
         public void TheTrackToolStartsATubeSevenMetresUpAndGivesTheHeightBackAfter()
         {

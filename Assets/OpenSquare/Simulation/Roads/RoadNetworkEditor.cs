@@ -1672,7 +1672,7 @@ namespace OpenSquare.Simulation.Roads
                 return true;
             }
 
-            Regrade(em, segment, oldHalfWidth, section.HalfWidth, context, ref grading, ref structures, apply: true);
+            Regrade(em, segment, oldHalfWidth, section.HalfWidth, context, ref grading, ref structures, apply: true, BridgeTraffic.Of(section));
             Transport.TransportEditor.RefitStreetStops(em, segment, old, section);   // drawn street stops follow their lanes (#1401)
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
@@ -1722,7 +1722,7 @@ namespace OpenSquare.Simulation.Roads
                 return false;   // #1401: likewise
             }
 
-            Regrade(em, segment, SegmentCrossSection.HalfWidth(em, segment), section.HalfWidth, context, ref grading, ref structures, apply: false);
+            Regrade(em, segment, SegmentCrossSection.HalfWidth(em, segment), section.HalfWidth, context, ref grading, ref structures, apply: false, BridgeTraffic.Of(section));
             return true;
         }
 
@@ -1733,7 +1733,7 @@ namespace OpenSquare.Simulation.Roads
         /// a narrower walled one brings its walls in (<see cref="NarrowRoadWalls"/>).
         /// </summary>
         static void Regrade(EntityManager em, Entity segment, float oldHalfWidth, float newHalfWidth, TerraformContext context,
-            ref TerraformResult grading, ref RoadGrading.StructureResult structures, bool apply)
+            ref TerraformResult grading, ref RoadGrading.StructureResult structures, bool apply, BridgeLoads loads)
         {
             bool walled = IsWalled(em, segment);
             float extraDeck = ExtraDeck(segment, oldHalfWidth, newHalfWidth); // #1765: none on a deck built that wide before
@@ -1741,7 +1741,7 @@ namespace OpenSquare.Simulation.Roads
             if (newHalfWidth > oldHalfWidth + 0.01f)
             {
                 if (walled && apply) OpenSquare.Simulation.Utilities.WaterworksSession.Current?.RemoveRoadWalls(RoadId(em, segment), forget: false);
-                GradeSegment(em, segment, newHalfWidth, extraDeck, context, ref grading, ref structures, walls: walled, apply: apply);
+                GradeSegment(em, segment, newHalfWidth, extraDeck, context, ref grading, ref structures, new BridgeWish { Loads = loads }, walls: walled, apply: apply);
             }
             else if (walled && newHalfWidth < oldHalfWidth - 0.01f)
             {
@@ -1945,7 +1945,7 @@ namespace OpenSquare.Simulation.Roads
                     RoadGrading.StructureResult price;
                     structure = newRoad
                         ? BuildBridges(em, segment, map, profile, halfWidth, bridge, context, out price, tunnel)
-                        : WidenBridges(em, segment, map, profile, structureWidth, context, out price);
+                        : WidenBridges(em, segment, map, profile, structureWidth, bridge.Loads, context, out price);
                     structures += price;
                 }
 

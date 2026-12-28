@@ -51,6 +51,9 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>A save from before spans were kept, or before #1765, was opened: its bridges are looked at once (<see cref="BridgeOperations.KeepSpansOfOldSaves"/>).</summary>
         public static bool CheckOldSpans { get; set; }
 
+        /// <summary>The game hour the wind was last looked at (long.MinValue before the first); looking twice in one changes nothing.</summary>
+        public static long WindHour { get; set; } = long.MinValue;
+
         /// <summary>Counts up whenever a limit or closure of a bridge changes (tests, the card).</summary>
         public static uint Version { get; set; }
 
@@ -83,6 +86,7 @@ namespace OpenSquare.Simulation.Roads
         {
             s_Cells.Clear();
             LastDay = long.MinValue;
+            WindHour = long.MinValue;
             PaidCents = 0;
             MunicipalUpkeepPerYearCents = 0;
             WaitingForMoney = 0;
@@ -133,9 +137,9 @@ namespace OpenSquare.Simulation.Roads
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             long nowMs = clock.CalendarMs;
             long hour = nowMs / GameCalendar.MsPerHour;
-            if (hour != m_WindHour)
+            if (hour != BridgeUpkeepSession.WindHour)
             {
-                m_WindHour = hour;
+                BridgeUpkeepSession.WindHour = hour;
                 CompleteDependency();
                 BridgeOperations.WindHour(EntityManager, nowMs, BridgeUpkeep.Current); // before the last hour's closures end
             }
@@ -162,9 +166,6 @@ namespace OpenSquare.Simulation.Roads
             BridgeOperations.FloodDay(EntityManager, bridges, clock.WorldSeed, nowMs, BridgeUpkeep.Current);
             BridgeOperations.ShipDay(EntityManager, bridges, clock.WorldSeed, nowMs, BridgeUpkeep.Current);
         }
-
-        /// <summary>The game hour the wind was last looked at; looking twice in one changes nothing.</summary>
-        long m_WindHour = long.MinValue;
 
         /// <summary>
         /// One day's step after <paramref name="days"/> days (0 the first day:
@@ -195,13 +196,13 @@ namespace OpenSquare.Simulation.Roads
                 {
                     if (c.Works != BridgeWorksKind.None && !p.UnderWorks) found |= BridgeOperations.WorksDone(ref c, day, rules);
                     deck += p.DeckArea;
-                    if (c.Frozen)
+                    if (c.Rests)
                     {
                         c.Pass(days);
                         return;
                     }
 
-                    rules.Age(ref c, days, backlog * rules.WornAgeing(rules.Worn(c, day, false)), life);
+                    rules.Age(ref c, days, backlog * (c.AsBefore ? 1f : rules.WornAgeing(rules.Worn(c, day, false))), life);
                     if (p.Municipal)
                     {
                         // Counted from its deck: one renewed costs as little to keep as a new one.
@@ -235,7 +236,7 @@ namespace OpenSquare.Simulation.Roads
             int slots = BridgeUpkeep.MaxConcurrentRepairs(bridges.Count) - repairing;
             foreach ((int i, float _) in repairs)
             {
-                BridgeOperations.Cents cost = BridgeOperations.RepairCents(bridges[i], rules);
+                BridgeOperations.Cents cost = BridgeOperations.RepairCents(bridges[i], rules, ordered: false);
                 if (cost.City > 0 && budget != null && (behind || !budget.CanAfford(cost.City)))
                 {
                     waiting++;
@@ -249,7 +250,7 @@ namespace OpenSquare.Simulation.Roads
 
             foreach (int i in inspections)
             {
-                BridgeOperations.Cents cost = BridgeOperations.InspectionCents(bridges[i], rules);
+                BridgeOperations.Cents cost = BridgeOperations.InspectionCents(bridges[i], rules, ordered: false);
                 if (cost.City > 0 && budget != null && !budget.CanAfford(cost.City))
                 {
                     waiting++;

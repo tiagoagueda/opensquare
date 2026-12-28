@@ -52,6 +52,49 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public bool Open;
 
+        // ---- core.roadworks v3 (#1765) -------------------------------------
+
+        /// <summary>
+        /// The last widening of its bridge started or joined these works at <see cref="WidenedMs"/>, and
+        /// <see cref="Before"/> is what would be under way without it, so that undoing it takes only its own works back.
+        /// </summary>
+        public bool Widened;
+        public long WidenedMs;
+        public PlainWorks Before;
+
+        /// <summary>Works as they are without a widening (<see cref="Before"/>); none when <see cref="Days"/> is 0.</summary>
+        public struct PlainWorks
+        {
+            public RoadWorksKind Kind;
+            public long StartMs;
+            public int Days;
+            public bool Phased;
+            public short NightFrom, NightTo;
+            public long DayUntilMs;
+        }
+
+        /// <summary>The works themselves, without what they remember of a widening.</summary>
+        public readonly PlainWorks Plain => new PlainWorks { Kind = Kind, StartMs = StartMs, Days = Days, Phased = Phased, NightFrom = NightFrom, NightTo = NightTo, DayUntilMs = DayUntilMs };
+
+        /// <summary>Works as they were, in the half and the hours they are in at <paramref name="nowMs"/>.</summary>
+        public static RoadWorks Of(in PlainWorks w, long nowMs, bool nights)
+        {
+            var works = new RoadWorks { Kind = w.Kind, StartMs = w.StartMs, Days = w.Days, Phased = w.Phased, NightFrom = w.NightFrom, NightTo = w.NightTo, DayUntilMs = w.DayUntilMs };
+            works.Phase = works.PhaseAt(nowMs);
+            works.Open = works.OpenAt(nowMs, nights);
+            return works;
+        }
+
+        /// <summary>
+        /// What is left when the widening of <paramref name="widenedMs"/> is undone: false when it is not the last that
+        /// these works remember, nor started them. <paramref name="left"/> has no days when nothing else was under way.
+        /// </summary>
+        public readonly bool WithoutWidening(long widenedMs, out PlainWorks left)
+        {
+            left = Widened && WidenedMs == widenedMs ? Before : default;
+            return (Widened && WidenedMs == widenedMs) || (Kind == RoadWorksKind.BridgeWidening && StartMs == widenedMs);
+        }
+
         /// <summary>Night works: closed in their hours of the night only.</summary>
         public readonly bool Night => NightFrom != NightTo;
 

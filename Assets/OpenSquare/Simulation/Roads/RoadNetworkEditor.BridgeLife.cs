@@ -32,10 +32,9 @@ namespace OpenSquare.Simulation.Roads
             if (!BridgeOperations.IsBridged(em, segment)) return;
             bool known = BridgeUpkeepSession.TryGet(segment, out BridgeCell c);
             if (!known) c = BridgeCell.New(BridgeOperations.Today(em));
-            float built = math.max(c.BuiltWidth, oldHalfWidth * 2f), now = newHalfWidth * 2f;
-            built = built > now + 0.01f ? built : 0f;
-            if (built == c.BuiltWidth) return;
-            c.BuiltWidth = built;
+            BridgeCell was = c;
+            c.Resize(oldHalfWidth * 2f, newHalfWidth * 2f);
+            if (c.BuiltWidth == was.BuiltWidth && c.WidenedTo == was.WidenedTo && c.BuiltBefore == was.BuiltBefore) return;
             BridgeUpkeepSession.Put(segment, c);
         }
 
@@ -73,7 +72,7 @@ namespace OpenSquare.Simulation.Roads
         {
             float extra = (became.HalfWidth - was.HalfWidth) * 2f;
             if (extra <= 0.01f || !MapSession.HasMap || !BridgeOperations.IsBridged(em, segment)) return 0;
-            WidenBridges(em, segment, MapSession.Current, RoadGrading.CurveProfile(em.GetComponentData<RoadSegment>(segment).Curve), extra, TerraformContext.Game,
+            WidenBridges(em, segment, MapSession.Current, RoadGrading.CurveProfile(em.GetComponentData<RoadSegment>(segment).Curve), extra, BridgeTraffic.Of(became), TerraformContext.Game,
                 out RoadGrading.StructureResult price);
             return (long)math.round(price.Cost * 100.0);
         }
@@ -110,6 +109,7 @@ namespace OpenSquare.Simulation.Roads
         static string StructureRefusal(EntityManager em, Entity segment, CrossSection old, CrossSection becomes)
         {
             if (!BridgeOperations.IsBridged(em, segment)) return null;
+            if (BridgeOperations.ComingDown(em, segment)) return Translations.Mark("This bridge is being taken down already.");
             if (ExtraDeck(segment, old.HalfWidth, becomes.HalfWidth) > 0.01f)
             {
                 foreach (RoadBridgeSpan s in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))

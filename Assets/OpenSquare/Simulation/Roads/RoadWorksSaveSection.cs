@@ -9,9 +9,11 @@ namespace OpenSquare.Simulation.Roads
     /// The works under way on road segments (<see cref="RoadWorks"/>, #152): by
     /// segment, their kind, start, days, whether phased and the half being
     /// worked on, and (v2, #1745) the hours of night works, until when works
-    /// that joined them close the segment all day, and whether it is open now.
+    /// that joined them close the segment all day, and whether it is open now,
+    /// and (v3, #1765) what would be under way without the last widening of its bridge.
     /// After the roads, whose segments it refers to. Saves from before it have
-    /// no works: their roads are open; v1 saves have no night works. What the
+    /// no works: their roads are open; v1 saves have no night works, and older
+    /// ones than v3 remember no widening. What the
     /// works close is derived again (<see cref="RoadWorksSystem.Closures"/>).
     /// </summary>
     [SaveSection]
@@ -19,7 +21,8 @@ namespace OpenSquare.Simulation.Roads
     {
         public override string Id => "core.roadworks";
         // v2: RoadWorks.NightFrom, NightTo, DayUntilMs and Open (night works, which leave the segment open by day; #1745).
-        public override int Version => 2;
+        // v3: RoadWorks.Widened, WidenedMs and Before (an undone widening takes only its own works back; #1765).
+        public override int Version => 3;
         public override int Order => 106;
 
         public override void Write(SaveWriter w)
@@ -39,6 +42,16 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(works.NightTo);
                 w.Out.Write(works.DayUntilMs);
                 w.Out.Write(works.Open);
+                w.Out.Write(works.Widened);
+                if (!works.Widened) continue;
+                w.Out.Write(works.WidenedMs);
+                w.Out.Write((byte)works.Before.Kind);
+                w.Out.Write(works.Before.StartMs);
+                w.Out.Write(works.Before.Days);
+                w.Out.Write(works.Before.Phased);
+                w.Out.Write(works.Before.NightFrom);
+                w.Out.Write(works.Before.NightTo);
+                w.Out.Write(works.Before.DayUntilMs);
             }
         }
 
@@ -64,6 +77,22 @@ namespace OpenSquare.Simulation.Roads
                     works.NightTo = r.In.ReadInt16();
                     works.DayUntilMs = r.In.ReadInt64();
                     works.Open = r.In.ReadBoolean() && works.Night;
+                }
+
+                if (r.Version >= 3 && r.In.ReadBoolean())
+                {
+                    works.Widened = true;
+                    works.WidenedMs = r.In.ReadInt64();
+                    works.Before = new RoadWorks.PlainWorks
+                    {
+                        Kind = (RoadWorksKind)r.In.ReadByte(),
+                        StartMs = r.In.ReadInt64(),
+                        Days = r.In.ReadInt32(),
+                        Phased = r.In.ReadBoolean(),
+                        NightFrom = r.In.ReadInt16(),
+                        NightTo = r.In.ReadInt16(),
+                        DayUntilMs = r.In.ReadInt64(),
+                    };
                 }
 
                 if (segment != Entity.Null && r.EntityManager.Exists(segment) && works.Days > 0)

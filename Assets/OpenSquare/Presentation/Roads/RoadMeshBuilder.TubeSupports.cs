@@ -149,9 +149,10 @@ namespace OpenSquare.Presentation.Roads
             m_OnDeck = true;
             try
             {
-                foreach (BridgeSpan span in spans)
+                for (int i = 0; i < spans.Count; i++)
                 {
-                    if (span.Type != BridgeType.Viaduct) AddGuidewaySlab(path, span.From, span.To, reach);
+                    BridgeSpan span = spans[i];
+                    if (span.Type != BridgeType.Viaduct && !SpanMissing(i)) AddGuidewaySlab(path, span.From, span.To, reach);
                 }
 
                 foreach (float along in TubeLineParts.SpanPylons(spans))

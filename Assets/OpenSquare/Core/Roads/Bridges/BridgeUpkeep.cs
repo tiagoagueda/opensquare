@@ -197,6 +197,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Calendar day a renewal is planned for; 0 for none.</summary>
         public long RenewalDay;
 
+        /// <summary>How the renewal planned closes the bridge, as the player chose.</summary>
+        public BridgeWorksWay PlannedWay;
+
         /// <summary>The limit the player put on it, and the one its condition asks for (<see cref="BridgeUpkeep.LimitAt"/>).</summary>
         public BridgeLimit Posted, Found;
 
@@ -207,6 +210,12 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>The widest its deck was built, metres, once it was made narrower than that; 0 when it is as wide as built.</summary>
         public float BuiltWidth;
 
+        /// <summary>
+        /// The width the last works that built it more deck made it, metres (0 for none), and <see cref="BuiltWidth"/> as it was
+        /// before them, for when they are undone (<see cref="Resize"/>, <see cref="Unwiden"/>).
+        /// </summary>
+        public float WidenedTo, BuiltBefore;
+
         /// <summary>Calendar day the guards that keep ships off its piers in water are ready; 0 for none.</summary>
         public long GuardsDay;
 
@@ -214,14 +223,45 @@ namespace OpenSquare.Core.Roads.Bridges
         public float Scour;
 
         /// <summary>
-        /// Of a save from before bridges had upkeep: it costs nothing and does not age, as in that save, until works ordered
-        /// on it are done (<see cref="Takes"/>). Its days move on with the calendar (<see cref="Pass"/>).
+        /// Of a save from before #1765: it stays under the rules it was built under, inspected every
+        /// <see cref="BridgeUpkeep.InspectionYearsBefore"/> years and with no limit for its condition, until the player
+        /// orders works on it (<see cref="Ordered"/>).
+        /// </summary>
+        public bool Old;
+
+        /// <summary>
+        /// Of a save from before bridges had upkeep, and so <see cref="Old"/> too: it costs nothing and does not age, as in
+        /// that save. Its days move on with the calendar (<see cref="Pass"/>).
         /// </summary>
         public bool Frozen;
 
-        /// <summary>Whether works of a kind bring a bridge of such a save into the upkeep: those that look after its structure.</summary>
-        public static bool Takes(BridgeWorksKind done) =>
-            done == BridgeWorksKind.Inspection || done == BridgeWorksKind.Repair || done == BridgeWorksKind.Renewal || done == BridgeWorksKind.Replacement;
+        /// <summary>Whether the rules of its old save hold for it now. A renewal planned is an order; cancelled, they hold again.</summary>
+        public readonly bool AsBefore => Old && RenewalDay == 0;
+
+        /// <summary>Whether it costs nothing and does not age now (<see cref="Frozen"/>).</summary>
+        public readonly bool Rests => Frozen && RenewalDay == 0;
+
+        /// <summary>The player's works on it begin: the country's rules hold from now on.</summary>
+        public void Ordered() => Old = Frozen = false;
+
+        /// <summary>Its deck goes from one width to another, metres: notes how wide it was built when that is more than it now is.</summary>
+        public void Resize(float was, float now)
+        {
+            float built = Math.Max(BuiltWidth, was);
+            if (now > built + 0.01f) (WidenedTo, BuiltBefore) = (now, BuiltWidth);
+            BuiltWidth = built > now + 0.01f ? built : 0f;
+        }
+
+        /// <summary>
+        /// The works that made its deck <paramref name="widened"/> metres wide are undone, after <see cref="Resize"/> to what
+        /// it was: it was never built that wide, and has what it had before them.
+        /// </summary>
+        public void Unwiden(float widened)
+        {
+            if (WidenedTo <= 0f || Math.Abs(WidenedTo - widened) > 0.01f) return;
+            BuiltWidth = BuiltBefore;
+            WidenedTo = BuiltBefore = 0f;
+        }
 
         /// <summary>Lets days go by without making it older.</summary>
         public void Pass(int days)
@@ -256,13 +296,17 @@ namespace OpenSquare.Core.Roads.Bridges
             if (a.Works == BridgeWorksKind.None) c.Works = b.Works;
             c.Renewing = a.Renewing | b.Renewing;
             c.Planned = a.Planned | b.Planned;
+            if (a.RenewalDay == 0) c.PlannedWay = b.PlannedWay;
             c.RenewalDay = a.RenewalDay == 0 ? b.RenewalDay : b.RenewalDay == 0 ? a.RenewalDay : Math.Min(a.RenewalDay, b.RenewalDay);
             c.Posted = a.Posted > b.Posted ? a.Posted : b.Posted;
             c.Found = a.Found > b.Found ? a.Found : b.Found;
             if (b.ShutUntilMs > a.ShutUntilMs) (c.ShutUntilMs, c.Shut) = (b.ShutUntilMs, b.Shut);
             c.BuiltWidth = Math.Max(a.BuiltWidth, b.BuiltWidth);
-            c.GuardsDay = a.GuardsDay == 0 ? b.GuardsDay : b.GuardsDay == 0 ? a.GuardsDay : Math.Max(a.GuardsDay, b.GuardsDay);
+            c.WidenedTo = Math.Max(a.WidenedTo, b.WidenedTo);
+            c.BuiltBefore = Math.Max(a.BuiltBefore, b.BuiltBefore);
+            c.GuardsDay = a.GuardsDay == 0 || b.GuardsDay == 0 ? 0 : Math.Max(a.GuardsDay, b.GuardsDay); // as guarded as its barest pier
             c.Scour = Math.Max(a.Scour, b.Scour);
+            c.Old = a.Old || b.Old;
             c.Frozen = a.Frozen && b.Frozen;
             return c;
         }

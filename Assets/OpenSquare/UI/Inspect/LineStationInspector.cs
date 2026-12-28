@@ -120,14 +120,13 @@ namespace OpenSquare.UI
         {
             target = default;
             distance = float.MaxValue;
-            if (float.IsInfinity(groundDistance) || groundDistance <= 0f) return false;
-            Vector3 p = ray.GetPoint(groundDistance);
+            if (!RoadInspector.PickSurface(em, ray, groundDistance, out float3 p, out float surface, out Entity deck)) return false; // #1765: one at a bridge's deck
             float best = PickRadius;
             bool found = false;
             foreach (Station s in Stations(em))
             {
                 float d = math.distance(s.Position.xz, new float2(p.x, p.z));
-                if (d < best)
+                if (d < best && RoadInspector.OnSurface(s.Position, p, deck))
                 {
                     best = d;
                     target = TargetOf(s);
@@ -136,7 +135,7 @@ namespace OpenSquare.UI
             }
 
             // Before the ground, behind whatever stands in front of it.
-            distance = groundDistance + 0.25f;
+            distance = surface + 0.25f;
             return found;
         }
 

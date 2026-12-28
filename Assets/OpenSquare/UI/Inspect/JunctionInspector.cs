@@ -31,13 +31,12 @@ namespace OpenSquare.UI
         {
             target = default;
             distance = float.MaxValue;
-            if (float.IsInfinity(groundDistance) || groundDistance <= 0f) return false;
-            Vector3 p = ray.GetPoint(groundDistance);
-            Entity node = RoadTool.NodeAt(em, new float3(p.x, p.y, p.z), ends: true);
+            if (!RoadInspector.PickSurface(em, ray, groundDistance, out float3 p, out float surface, out Entity deck)) return false;
+            Entity node = deck != Entity.Null ? RoadTool.NodeOn(em, deck, p, ends: true) : RoadTool.NodeAt(em, p, ends: true); // #1765: on a bridge, the bridge's own
             if (node == Entity.Null) return false;
             target = new InspectTarget(node);
             // Behind what stands on it, but in front of the road under it (RoadInspector's 0.5).
-            distance = groundDistance + 0.25f;
+            distance = surface + 0.25f;
             return true;
         }
 

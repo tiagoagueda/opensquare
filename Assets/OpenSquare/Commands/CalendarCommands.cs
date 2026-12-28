@@ -158,6 +158,7 @@ namespace OpenSquare.Commands
                     if (works.EndMs <= now) continue;
                     // RoadWorksSystem moves a phased road on to its other half, and rebuilds the lanes, on its next check.
                     ConstructionSpeeds.Rescale(ref works.StartMs, ref works.Days, now, from, to);
+                    if (works.Before.Days > 0) ConstructionSpeeds.Rescale(ref works.Before.StartMs, ref works.Before.Days, now, from, to);
                     em.SetComponentData(e, works);
                 }
             }
