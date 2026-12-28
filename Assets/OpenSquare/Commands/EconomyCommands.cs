@@ -30,7 +30,7 @@ namespace OpenSquare.Commands
         {
             EconomyWorld world = EconomySession.Current;
             Error = world == null ? Translations.T("The economy has not started yet.") : Run(world);
-            if (Error != null)
+            if (Error != null && Issuer == GovernanceSession.LocalPlayer) // whoever gave the order hears it, nobody else (issue #1796)
             {
                 NotificationFeed.Post(world?.NowMs ?? 0, NotificationArea.Finance, Importance.Warning,
                     // TRANSLATORS: A text in the economy command. Short text: keep the translation short too

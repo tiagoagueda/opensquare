@@ -54,7 +54,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Carry(entityManager);
-            ExpropriationOps.Tell(entityManager, Reason);
+            ExpropriationOps.Tell(entityManager, Reason, Issuer);
         }
 
         void Carry(EntityManager em)

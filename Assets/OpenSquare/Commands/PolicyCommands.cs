@@ -189,6 +189,7 @@ namespace OpenSquare.Commands
 
             if (Refusal != null)
             {
+                if (Issuer != GovernanceSession.LocalPlayer) return; // whoever gave the order hears it, nobody else (issue #1796)
                 // TRANSLATORS: A text in the policy command. Short text: keep the translation short too
                 NotificationFeed.Post(now, NotificationArea.Politics, Importance.Info, Translations.T("Not done"), Translations.T(Refusal), source: "politics");
             }

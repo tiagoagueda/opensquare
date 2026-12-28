@@ -89,7 +89,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Carry(entityManager, tick);
-            ExpropriationOps.Tell(entityManager, Reason);
+            ExpropriationOps.Tell(entityManager, Reason, Issuer);
         }
 
         void Carry(EntityManager entityManager, ulong tick)
@@ -349,10 +349,10 @@ namespace OpenSquare.Commands
             return costCents;
         }
 
-        /// <summary>Tells the player what became of an expropriation or a protected building's demolition (<paramref name="reason"/>, English, marked), on the planning timeline.</summary>
-        public static void Tell(EntityManager em, string reason)
+        /// <summary>Tells the player who gave the order (<paramref name="issuer"/>), and nobody else (issue #1796), what became of an expropriation or a protected building's demolition (<paramref name="reason"/>, English, marked), on the planning timeline.</summary>
+        public static void Tell(EntityManager em, string reason, int issuer)
         {
-            if (string.IsNullOrEmpty(reason)) return;
+            if (string.IsNullOrEmpty(reason) || issuer != GovernanceSession.LocalPlayer) return;
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             long now = q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
             NotificationFeed.Post(now, NotificationArea.Planning, Importance.Info, Translations.T(reason), source: "planning");

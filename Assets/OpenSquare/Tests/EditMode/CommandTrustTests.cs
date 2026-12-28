@@ -518,6 +518,40 @@ namespace OpenSquare.Tests
             Assert.That(sent, Is.Empty);
         }
 
+        /// <summary>A refusal is for whoever gave the order: another player's and the game's own offices' stay out of this player's feed (issue #1796).</summary>
+        [Test]
+        public void OnlyTheIssuerHearsThatAnOrderWasNotDone()
+        {
+            using var world = new World("refusals");
+            int before = GovernanceSession.LocalPlayer, heard = 0;
+            void Hear(Core.Notifications.Notification n) => heard++;
+            Core.Notifications.NotificationFeed.Posted += Hear;
+            Core.Economy.EconomySession.Reset(); // nothing runs: every one of them is refused
+            try
+            {
+                GovernanceSession.LocalPlayer = Host;
+                ISimCommand[] Orders(int issuer) => new ISimCommand[]
+                {
+                    new TakeLoanCommand(1_000_00, 10) { Issuer = issuer }, new DeclareBankruptcyCommand { Issuer = issuer },
+                    new TransferNationalAssetCommand("nothing", AssetHolder.Municipality) { Issuer = issuer },
+                };
+                foreach (ISimCommand order in Orders(Friend).Concat(Orders(GovernanceActors.Ai))) order.Apply(world.EntityManager, 0);
+                Assert.That(heard, Is.Zero, "somebody else's");
+                ExpropriationOps.Tell(world.EntityManager, "No.", Friend);
+                Assert.That(heard, Is.Zero);
+                foreach (ISimCommand order in Orders(Host)) order.Apply(world.EntityManager, 0);
+                Assert.That(heard, Is.EqualTo(3), "one's own");
+                ExpropriationOps.Tell(world.EntityManager, "No.", Host);
+                Assert.That(heard, Is.EqualTo(4));
+            }
+            finally
+            {
+                Core.Notifications.NotificationFeed.Posted -= Hear;
+                Core.Notifications.NotificationFeed.Clear();
+                GovernanceSession.LocalPlayer = before;
+            }
+        }
+
         [Test]
         public void ProposalsAreSponsoredByTheIssuersParty()
         {

@@ -741,7 +741,7 @@ namespace OpenSquare.Commands
             if (index < PlotService.OccupiedCount)
             {
                 Reason = Translations.Mark("There is no free plot there.");
-                if (AssetId != null) Tell(entityManager);
+                if (AssetId != null) ExpropriationOps.Tell(entityManager, Reason, Issuer);
                 return;
             }
 
@@ -756,13 +756,7 @@ namespace OpenSquare.Commands
 
             Placed = BuildingPlacement.PlaceChosen(entityManager, layout.Plots[index], clock, map, Core.Assets.AssetCatalog.Current.Find(AssetId), out GrowableRefusal refusal);
             Reason = GrowableFit.Text(refusal);
-            Tell(entityManager);
-        }
-
-        // The player picked the building, so the player hears why it is not there.
-        void Tell(EntityManager em)
-        {
-            if (Issuer == GovernanceSession.LocalPlayer) ExpropriationOps.Tell(em, Reason);
+            ExpropriationOps.Tell(entityManager, Reason, Issuer); // the player picked the building, so the player hears why it is not there
         }
     }
 
@@ -818,7 +812,7 @@ namespace OpenSquare.Commands
             {
                 Proposed = proposed;
                 Reason = reason;
-                ExpropriationOps.Tell(entityManager, reason);
+                ExpropriationOps.Tell(entityManager, reason, Issuer);
                 return;
             }
 
