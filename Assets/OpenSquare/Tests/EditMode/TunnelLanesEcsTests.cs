@@ -88,10 +88,12 @@ namespace OpenSquare.Tests
         float3 Middle(Entity e) => Em.GetComponentData<RoadSegment>(e).Curve.Position(0.5f);
         float Width(Entity e) => UndergroundTunnels.SectionOf(Section(e), How(e), Length).InnerWidth;
 
+        /// <summary>A section with its strips changed as the lane editor changes them: tidied, so a line under a strip that went lies inside the road still.</summary>
         static CrossSection With(CrossSection section, System.Action<List<LaneSpec>> edit)
         {
             CrossSection copy = section.Clone();
             edit(copy.Lanes);
+            copy = copy.Tidy();
             Assert.That(copy.Validate(), Is.Empty);
             return copy;
         }
@@ -604,7 +606,9 @@ namespace OpenSquare.Tests
             CrossSection street = Section(e);
             Assert.That(TunnelOperationsSystem.LinesUnderSidewalk(Em, TunnelOperationsSystem.TunnelOf(Em, e)), Is.EqualTo(BoreLineSet.Gas));
 
+            // The lane editor moves the main inside the narrower road (it lay under a sidewalk): the tunnel says what is wrong, not the cross-section.
             CrossSection bare = With(street, lanes => lanes.RemoveAll(l => l.Type == LaneType.Sidewalk));
+            Assert.That(BoreLines.Of(bare).Has(BoreLine.Gas), Is.True);
             TunnelLanePlan plan = TunnelOperationsSystem.PlanLanes(Em, e, street, bare, TerraformContext.Game);
             Assert.That(plan.Problem, Does.Contain("gas main"));
             var rebuild = new SetCrossSectionCommand(Middle(e), bare, TerraformContext.Game);
