@@ -166,6 +166,9 @@ namespace OpenSquare.Core.Roads.Bridges
         public static float DepthOver(in BridgeSpan span, in BridgeSpan other, BridgeRules rules) =>
             Math.Max(rules.DepthOverPier(span.Type, span.Length, span.Form), rules.DepthOverPier(other.Type, other.Length, other.Form));
 
+        /// <summary>Half the thickness along the road of the pier beside a span that opens, at least, metres.</summary>
+        public const float MovableHalf = 1.6f;
+
         /// <summary>
         /// Half a pier's thickness along the road, metres; the pier beside a span that opens, which holds its hinge or
         /// machinery, is thicker, and so is one beside a long span of any but the families' first designs.
@@ -173,7 +176,7 @@ namespace OpenSquare.Core.Roads.Bridges
         public static float HalfAlong(in BridgeSpan span, in BridgeSpan other, BridgeRules rules)
         {
             float opens = Math.Max(span.Type.IsMovable() ? span.Length : 0f, other.Type.IsMovable() ? other.Length : 0f);
-            if (opens > 0f) return Math.Max(1.6f, 0.03f * opens);
+            if (opens > 0f) return Math.Max(MovableHalf, 0.03f * opens);
             float usual = rules.PierMargin * 0.4f;
             return span.Form == BridgeForm.Standard && other.Form == BridgeForm.Standard ? usual : Math.Max(usual, Math.Min(4f, 0.01f * Math.Max(span.Length, other.Length)));
         }

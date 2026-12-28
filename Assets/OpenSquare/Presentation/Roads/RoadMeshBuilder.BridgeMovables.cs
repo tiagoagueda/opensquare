@@ -261,7 +261,7 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>Half the length along the road of the pontoon or pier a floating draw span ends on.</summary>
-        static float JointHalf(SpanFrame f, in MovableFrame frame) => math.max(MovablePierHalf, new BridgePontoon(f.HalfWidth * 2f, f.Length).Along * 0.5f);
+        static float JointHalf(SpanFrame f, in MovableFrame frame) => math.max(BridgePiers.MovableHalf, new BridgePontoon(f.HalfWidth * 2f, f.Length).Along * 0.5f);
 
         // ------------------------------------------------------------------ what moves
 
