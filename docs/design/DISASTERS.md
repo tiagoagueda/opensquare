@@ -693,6 +693,9 @@ expected numbers. Code: `Core/Disasters/Casualties.cs` (pure:
   | Wildfire at a building | 113 dead in houses of 7,562 displaced; hurt 414 for 173 dead | Black Saturday, Victoria, 7 February 2009 |
   | Storm, out of doors | 47 dead in the United Kingdom at gusts to 41 m/s, by the cube of the gust, fewer when warned | Burns' Day storm, 25 January 1990 (RMetS); the cube law: Klawa & Ulbrich 2003 |
 
+  A wildfire that is no disaster of its own (a forest fire that started by itself)
+  counts whom it took on the fire (`WildfireIncident.Deaths`, `Injured`), and the
+  "Wildfire out" notice says so.
   Lava spares those out of doors, who see it come; the buildings a storm damages have the usual rates.
 - **Not yet:** people out inside somewhere else (a shop, a friend's) are
   not counted, and those out of doors stand round their home, not on the

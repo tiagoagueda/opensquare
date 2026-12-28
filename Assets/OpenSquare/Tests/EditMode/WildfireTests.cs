@@ -293,6 +293,38 @@ namespace OpenSquare.Tests
             Assert.That(c.Stats.CellsBurnt, Is.GreaterThan(0));
         }
 
+        [Test]
+        public void AFireKeepsCountOfWhomItTookWithoutADisaster()
+        {
+            NumberLayer fuel = Fuel((x, z) => 0.6f);
+            var fires = new Wildfires { Seed = 5 };
+            fires.Start(fuel, 1000f, 1000f, 1, 0, 0);
+            Assert.That(fires.ActiveCount, Is.EqualTo(1));
+            foreach (WildfireIncident inc in fires.Incidents)
+            {
+                Assert.That(inc.DisasterId, Is.Zero, "a fire of its own, no disaster");
+                inc.Take(2, 5);
+                inc.Take(1, 0);
+            }
+
+            var loaded = new Wildfires { Seed = 5 };
+            using (var r = new BinaryReader(new MemoryStream(Bytes(fires)))) loaded.Read(r, Wildfires.SaveVersion);
+            Assert.That(Bytes(loaded), Is.EqualTo(Bytes(fires)));
+            foreach (WildfireIncident inc in loaded.Incidents) Assert.That((inc.Deaths, inc.Injured), Is.EqualTo((3, 5)));
+
+            // Layout 1 had no such count: a save from before reads as nobody.
+            foreach (WildfireIncident inc in fires.Incidents) inc.Take(0x01020301, 0x05060703);
+            var bytes = new List<byte>(Bytes(fires));
+            int at = -1;
+            for (int i = 0; i + 8 <= bytes.Count && at < 0; i++) if (System.BitConverter.ToInt64(bytes.GetRange(i, 8).ToArray(), 0) == 0x0506070801020304L) at = i;
+            Assert.That(at, Is.GreaterThan(0));
+            bytes.RemoveRange(at, 8);
+            var old = new Wildfires { Seed = 5 };
+            using (var r = new BinaryReader(new MemoryStream(bytes.ToArray()))) old.Read(r, 1);
+            Assert.That(old.ActiveCount, Is.EqualTo(1));
+            foreach (WildfireIncident inc in old.Incidents) Assert.That((inc.Deaths, inc.Injured), Is.EqualTo((0, 0)));
+        }
+
         static byte[] Bytes(Wildfires f)
         {
             using var s = new MemoryStream();
