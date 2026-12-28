@@ -54,7 +54,10 @@ hangar = true
 max_aircraft = "narrow-body"
 runway_movements_per_hour = 36
 terminal_passengers_per_hour = 1800
-jobs = 2400
+# Money (#1782, docs/AVIATION.md "What an airport earns"): with the charge for a passenger leaving, about 13 euros of aviation income
+# for each passenger there and back, as European airports get, and a staff a year of its flights pays for.
+passenger_charge_cents = 2_400
+jobs = 1800
 buildings_cents = 26_000_000_000
 runway_cents_per_metre = 750_000
 available_year = 1990

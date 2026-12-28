@@ -108,5 +108,134 @@ namespace OpenSquare.Tests
             Assert.That(fares / (double)scale, Is.EqualTo(promised).Within(1.0));
             Assert.That(trains.Stats.OutsideOut, Is.EqualTo((long)Math.Round(riders / 2) * scale), "and those carried are counted as real people");
         }
+
+        // ------------------------------------------------------------ airports
+
+        static Airport Old(string type, int runwayM) => new Airport { TypeId = type, Runway = new AirportRunway(0f, 0f, 90f, runwayM, 45f, 20f, 20f), Side = 1 };
+
+        static Aircraft Lands(Airport a, double lengthM, int scale)
+        {
+            var plane = new Aircraft { AirfieldId = a.Number, Type = new AircraftType { Length = lengthM } };
+            plane.Cargo.StandsFor = scale;
+            return plane;
+        }
+
+        /// <summary>The planes drawn landing in a calendar year at a pace: half the movements, in the busy day's flying hours.</summary>
+        static double DrawnLandingsPerYear(Airport a, int scale) => a.Capacity.MovementsPerHour / 2.0 * FlightPlans.FlyingHoursPerDay * 365 / scale;
+
+        [Test]
+        public void AnAirportsYearBringsTheChargesOfItsPassengersAtEveryPace([Values("airport.regional", "airport.international")] string type)
+        {
+            Airport a = Old(type, type == "airport.regional" ? 1_800 : 3_000);
+            var book = new AirportBook();
+            book.Add(a);
+            AirportCapacity c = a.Capacity;
+            double length = 0;
+            foreach (AircraftCategory k in Airports.Aircraft) if (k.Class == c.Aircraft) length = k.LengthM;
+            double expected = c.PassengersPerYear / 2.0 * a.Type.PassengerChargeCents;
+            foreach (int scale in Paces)
+            {
+                MunicipalBudget budget = Budget();
+                Aircraft plane = Lands(a, length, scale);
+                AirportCharges.Book(book, budget, plane, AirportCharges.RealFlightsMilli(book, plane));
+                double year = Income(budget, AirportCharges.PassengerLine) * DrawnLandingsPerYear(a, scale);
+                Assert.That(year, Is.EqualTo(expected).Within(12).Percent, $"at {scale}: whole movements an hour, so a few more than the terminal's passengers");
+                Assert.That(year, Is.EqualTo(AnYear(book, a, length)).Within(0.2).Percent, "the same at every pace");
+            }
+        }
+
+        static double AnYear(AirportBook book, Airport a, double length)
+        {
+            MunicipalBudget budget = Budget();
+            Aircraft plane = Lands(a, length, 24);
+            AirportCharges.Book(book, budget, plane, AirportCharges.RealFlightsMilli(book, plane));
+            return Income(budget, AirportCharges.PassengerLine) * DrawnLandingsPerYear(a, 24);
+        }
+
+        /// <summary>Decided 28 December 2026: an airport earns a realistic amount. Europe's made €4.50 a passenger in 2025, and those under a million often lose (docs/AVIATION.md "What an airport earns").</summary>
+        [Test]
+        public void AFullAirportEarnsAFewEurosAPassenger([Values("airport.regional", "airport.international")] string type)
+        {
+            Airport a = Old(type, type == "airport.regional" ? 1_800 : 3_000);
+            var book = new AirportBook();
+            book.Add(a);
+            AirportCapacity c = a.Capacity;
+            // The airliners its runway takes come as often as each other.
+            double income = 0, passengers = 0;
+            int kinds = 0;
+            foreach (AircraftCategory k in Airports.Aircraft)
+            {
+                if (k.Class > c.Aircraft) continue;
+                kinds++;
+                MunicipalBudget budget = Budget();
+                Aircraft plane = Lands(a, k.LengthM, 720);
+                long flights = AirportCharges.RealFlightsMilli(book, plane);
+                AirportCharges.Book(book, budget, plane, flights);
+                income += (Income(budget, AirportCharges.LandingLine) + Income(budget, AirportCharges.PassengerLine)) * DrawnLandingsPerYear(a, 720);
+                passengers += 2.0 * k.Seats * Airports.LoadFactorPct / 100 * flights / AirportCharges.OneFlight * DrawnLandingsPerYear(a, 720);
+            }
+
+            income /= kinds;
+            passengers /= kinds;
+            int[] posts = AirportCharges.Split(a.Type.Jobs, Airports.StaffSkillsMilli);
+            long[] wages = new EconomyTuning().StartWages;
+            double cost = AirportCharges.UpkeepCentsPerYear(a);
+            for (int s = 0; s < posts.Length; s++) cost += 12.0 * posts[s] * wages[s];
+            TestContext.WriteLine($"{type}: {passengers:0} passengers, income {income / 100:0}, cost {cost / 100:0}, {(income - cost) / 100 / passengers:0.00} a passenger");
+            Assert.That((income - cost) / 100 / passengers, Is.InRange(1.0, 7.0), "euros a passenger");
+        }
+
+        [Test]
+        public void EveryChargeOfALandingIsForTheFlightsItStandsFor([Values(AirportOwnership.City, AirportOwnership.Concession)] AirportOwnership ownership)
+        {
+            Airport a = AirportCargoTests.Field();
+            a.Plan.Ownership = ownership;
+            var book = new AirportBook();
+            book.Add(a);
+            Aircraft plane = Lands(a, 37.5, 720);
+            MunicipalBudget one = Budget(), many = Budget();
+            AirportCharges.Book(book, one, plane);
+            AirportCharges.Book(book, many, plane, 407_500);
+            Assert.That(one.Current.Income, Is.Not.Empty);
+            Assert.That(many.Current.Income.Count, Is.EqualTo(one.Current.Income.Count));
+            foreach (KeyValuePair<string, long> line in one.Current.Income) Assert.That(Income(many, line.Key), Is.EqualTo(line.Value * 407.5).Within(1), line.Key);
+            foreach (KeyValuePair<string, long> line in one.Current.Expenses) Assert.That(many.Current.Expenses[line.Key], Is.EqualTo(line.Value * 407.5).Within(1), line.Key);
+        }
+
+        [Test]
+        public void AFreighterStandsForNoMoreFlightsThanItsGoodsFill()
+        {
+            Airport a = AirportCargoTests.Field();
+            AirportPart stand = a.Plan.Add(new AirportPart { Kind = AirportPartKind.Stand, Flags = AirportPart.Freighter, Letter = CodeLetter.E, Points = { (100f, -500f) } });
+            a.Invalidate();
+            var book = new AirportBook();
+            book.Add(a);
+            var plane = new Aircraft { AirfieldId = a.Number, Stand = stand.Id, Type = new AircraftType { CargoTonnes = 100, Length = 63.8, Wingspan = 60.3 } };
+            plane.Cargo.StandsFor = 720;
+            long hold = AirportCargo.HoldKg(plane.Type.Design);
+            plane.Cargo.Load[AirTreatment.General] = hold * 5 / 2;
+            Assert.That(AirportCharges.RealFlightsMilli(book, plane), Is.EqualTo(3 * AirportCharges.OneFlight), "two and a half loads are real goods: three flights");
+            plane.Cargo.Load[AirTreatment.General] = hold * 5_000;
+            Assert.That(AirportCharges.RealFlightsMilli(book, plane), Is.EqualTo(720 * AirportCharges.OneFlight), "at most what it stands for");
+            plane.Cargo.Load.Clear();
+            plane.Cargo.Class = MovementClass.NightWave;
+            Assert.That(AirportCharges.RealFlightsMilli(book, plane), Is.EqualTo(720 * AirportCharges.OneFlight), "a night wave comes every night, whatever it carries of the city's");
+        }
+
+        [Test]
+        public void ALightAircraftPaysForThoseItStandsFor()
+        {
+            var book = new AirportBook();
+            Airport a = book.Add(Old("airport.regional", 1_800));
+            var light = new LightAircraft { AirfieldId = a.Number };
+            long one = LightCharges.BookLanding(book, null, light, false);
+            Assert.That(one, Is.GreaterThan(0));
+            foreach (int scale in Paces)
+            {
+                MunicipalBudget budget = Budget();
+                Assert.That(LightCharges.BookLanding(book, budget, light, false, scale), Is.EqualTo(one * scale));
+                Assert.That(Income(budget, AirportCharges.LandingLine), Is.EqualTo(one * scale));
+            }
+        }
     }
 }
