@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
@@ -51,9 +52,12 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>The hillside as it was before the cutting, by x and z; and the way out of the mouth.</summary>
         internal Func<float2, float> Natural;
         internal float2 Way;
-        
+
         /// <summary>How deep the road or rails run where the bore has its cover, metres.</summary>
         internal float CoverFrom;
+
+        /// <summary>How far out of the old mouth the new one is, straight on, metres: less than <see cref="Along"/> where the line bends, so the way on from there is not covered.</summary>
+        internal float Reach;
     }
 
     public static partial class RoadNetworkEditor
@@ -82,7 +86,8 @@ namespace OpenSquare.Simulation.Roads
             TunnelOverhead overhead = UndergroundTunnels.OverheadOf(section, wish);
             bool wide = UndergroundTunnels.WideOf(section, wish);
             TunnelMouthPlan group = null;
-            bool first = true;
+            var ends = new List<(bool start, bool end)>();   // whether each group's first and last points are free ends of the road
+            var tunnels = new List<int>();                   // the groups with a tunnel
             for (int i = 1; i < stops.Count; i++)
             {
                 if (stops[i].t - stops[i - 1].t < 1e-4f) continue;
@@ -91,14 +96,66 @@ namespace OpenSquare.Simulation.Roads
                 plans.Tunnel[i] = tunnel;
                 if (group == null) plans.Groups.Add(group = new TunnelMouthPlan());
                 group.Add(profile, tunnel);
+                if (Array.IndexOf(tunnel, true) >= 0 && (tunnels.Count == 0 || tunnels[tunnels.Count - 1] != plans.Groups.Count - 1)) tunnels.Add(plans.Groups.Count - 1);
                 if (i < stops.Count - 1 && dives.Contains(stops[i].t)) continue;
-                group.Place(map, section, dig, wish, first && freeStart, i == stops.Count - 1 && freeEnd, depth);
+                ends.Add((ends.Count == 0 && freeStart, i == stops.Count - 1 && freeEnd));
                 group = null;
-                first = false;
             }
 
-            group?.Place(map, section, dig, wish, first && freeStart, freeEnd, depth);   // the last piece was too short to plan
+            if (group != null) ends.Add((ends.Count == 0 && freeStart, freeEnd));   // the last piece was too short to plan
+
+            // How the player wants the road's first and last mouth holds for those alone; the game picks at the junctions between.
+            for (int g = 0; g < plans.Groups.Count; g++)
+            {
+                TunnelWish mine = wish;
+                if (tunnels.Count == 0 || g != tunnels[0]) mine.ApproachStart = MouthApproach.Auto;
+                if (tunnels.Count == 0 || g != tunnels[tunnels.Count - 1]) mine.ApproachEnd = MouthApproach.Auto;
+                plans.Groups[g].Place(map, section, dig, mine, ends[g].start, ends[g].end, depth);
+            }
+
             return plans;
+        }
+
+        static readonly HillOverMouth[] s_NoHills = new HillOverMouth[0];
+
+        /// <summary>
+        /// The hillsides over mouths that go straight in, near a road: those that stand and those of its own <paramref name="planned"/>
+        /// tunnels, without the mouth at <paramref name="but"/>. Its grading leaves them alone past its ends (<see cref="HillOverMouth"/>).
+        /// </summary>
+        static HillOverMouth[] HillsNear(EntityManager em, float4 box, TunnelMouthPlans planned = null, float2? but = null)
+        {
+            const float Near = 2f * HillOverMouth.Reach;
+            List<HillOverMouth> near = null;
+            void Add(in HillOverMouth hill) => (near ??= new List<HillOverMouth>()).Add(hill);
+            if (planned != null)
+            {
+                foreach (TunnelMouthPlan group in planned.Groups)
+                {
+                    foreach (HillOverMouth hill in group.Hills) Add(hill);
+                }
+            }
+
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<TunnelRunning>(), ComponentType.ReadOnly<RoadTunnel>(), ComponentType.ReadOnly<RoadSegment>());
+            if (!query.IsEmptyIgnoreFilter)
+            {
+                using NativeArray<TunnelRunning> running = query.ToComponentDataArray<TunnelRunning>(Allocator.Temp);
+                using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+                for (int i = 0; i < running.Length; i++)
+                {
+                    Bezier3 c = segments[i].Curve;
+                    if (running[i].ApproachStart == MouthApproach.Straight) Standing(c.A.xz, c.Position(0.02f).xz);
+                    if (running[i].ApproachEnd == MouthApproach.Straight) Standing(c.D.xz, c.Position(0.98f).xz);
+                }
+            }
+
+            void Standing(float2 at, float2 inside)
+            {
+                if (at.x < box.x - Near || at.y < box.y - Near || at.x > box.z + Near || at.y > box.w + Near || but is float2 b && math.distance(at, b) < 0.5f) return;
+                float2 into = math.normalizesafe(inside - at, new float2(0f, 1f));
+                Add(new HillOverMouth(at.x, at.y, into.x, into.y));
+            }
+
+            return near?.ToArray() ?? s_NoHills;
         }
 
         static int ArmsOf(EntityManager em, Entity node) => node == Entity.Null || !em.HasBuffer<NodeSegment>(node) ? 0 : em.GetBuffer<NodeSegment>(node, isReadOnly: true).Length;
@@ -204,7 +261,7 @@ namespace OpenSquare.Simulation.Roads
             float2 origin = new float2(at.X, at.Z), way = math.normalizesafe(origin - new float2(behind.X, behind.Z), new float2(0f, 1f));
             change.Way = way;
             change.CoverFrom = from;
-            change.Natural = straight ? p => map.HeightAt(p) : NaturalGround(map, origin, way, section.HalfWidth, math.max(from, map.HeightAt(origin) - at.Y));
+            change.Natural = NaturalGround(map, origin, way, section.HalfWidth, math.max(from, map.HeightAt(origin) - at.Y), at.Y, straight);
             Func<float2, float> natural = change.Natural;
             var site = new MouthSite
             {
@@ -248,6 +305,8 @@ namespace OpenSquare.Simulation.Roads
             change.Metres = change.Along = metres;
             change.Problem = InTheWay(em, change, out change.Busy);
             if (change.Problem != null) return change;
+            Vector3 there = LineTunnelPlanner.At(route, along, straight ? mouth - metres : mouth + metres);
+            change.Reach = math.dot(new float2(there.X, there.Z) - origin, way);
 
             // The entrance at the new mouth: the one it has, where it can stand there.
             change.Kind = atEnd ? how.PortalEnd : how.PortalStart;
@@ -265,12 +324,107 @@ namespace OpenSquare.Simulation.Roads
             }
 
             TunnelSection bores = UndergroundTunnels.SectionOf(em, segment, section, how, data.Length);
-            double earth = metres < LeastMove ? 0.0 : straight ? OpenGround(em, change, map, section.HalfWidth) : Refill(change, map, origin, section.HalfWidth, apply: false).Cost;
-            change.Cents = TunnelMouthWorks.CostCents(rules, DigRates.Current, use, change.To == MouthApproach.Straight, metres, bores.TotalWidth, bores.OuterHeight,
+            bool walls = straight && outwards.Count > 0 && IsWalled(em, outwards[0].Segment);   // as the road before the mouth
+            long moved = 0, lines = 0;
+            change.Problem = straight ? null : LinesInto(em, change, section, rules, out lines);
+            change.Problem ??= CheckMouthGround(em, map, change, origin, WorksOn(em, change, inwards, outwards, section, bores, walls), out moved);
+            if (change.Problem != null) return change;
+            double earth = metres < LeastMove ? 0.0 : straight ? OpenGround(em, change, map, section.HalfWidth, walls) : Refill(change, map, origin, section.HalfWidth, apply: false).Cost;
+            // Pipes and cables are moved out of its way and laid through it at their own prices.
+            change.Cents = moved + lines + TunnelMouthWorks.CostCents(rules, DigRates.Current, use, change.To == MouthApproach.Straight, metres, bores.TotalWidth, bores.OuterHeight,
                 (long)math.round(earth * 100.0), TunnelEntranceWorks.PriceCents(rules, use, change.Kind, change.Hood, bores.TotalWidth));
             // Works on a standing tunnel go at the game's construction speed, like building one.
             change.Days = ConstructionSpeeds.NowDays(TunnelMouthWorks.Days(rules, metres));
             return change;
+        }
+
+        /// <summary>The works a change needs, for the check of what they touch.</summary>
+        static MouthWorks WorksOn(EntityManager em, TunnelMouthChange change, List<MouthLeg> inwards, List<MouthLeg> outwards, CrossSection section, in TunnelSection bores, bool walls)
+        {
+            var works = new MouthWorks { Straight = change.To == MouthApproach.Straight, Stretch = new List<float3>(), Half = section.HalfWidth, Walls = walls, Bores = bores, Railway = UndergroundTunnels.IsRailway(section) };
+            foreach (MouthLeg leg in inwards) works.Own.Add(leg.Segment);
+            foreach (MouthLeg leg in outwards) works.Own.Add(leg.Segment);
+            foreach (MouthLeg leg in change.Legs)
+            {
+                if (leg.From >= change.Along - 0.01f) break;
+                float3[] points = RoadGrading.CurveProfile(LegPart(em, change, leg));
+                if (!leg.Forward) Array.Reverse(points);
+                for (int k = works.Stretch.Count > 0 ? 1 : 0; k < points.Length; k++) works.Stretch.Add(points[k]);
+                RoadSegment s = em.GetComponentData<RoadSegment>(leg.Segment);
+                foreach (Entity node in new[] { s.Start, s.End })
+                {
+                    if (!em.HasBuffer<NodeSegment>(node)) continue;
+                    foreach (NodeSegment arm in em.GetBuffer<NodeSegment>(node, isReadOnly: true)) works.Meeting.Add(arm.Segment);
+                }
+            }
+
+            return works;
+        }
+
+        /// <summary>The part of a leg between the old mouth and the new one, the way the segment runs.</summary>
+        static Bezier3 LegPart(EntityManager em, TunnelMouthChange change, in MouthLeg leg)
+        {
+            Bezier3 curve = em.GetComponentData<RoadSegment>(leg.Segment).Curve;
+            float share = math.saturate((change.Along - leg.From) / math.max(0.01f, leg.To - leg.From));
+            if (share >= 1f) return curve;
+            var arc = new ArcLength(curve);
+            return leg.Forward ? curve.Sub(0f, arc.TAt(arc.Length * share)) : curve.Sub(arc.TAt(arc.Length * (1f - share)), 1f);
+        }
+
+        /// <summary>
+        /// The pipes and cables under the road before a mouth stay in the tunnel built there, though the rest of it carries none: they are laid
+        /// through it at the price of a line laid through a standing tunnel. Why one cannot lie there, or null.
+        /// </summary>
+        static string LinesInto(EntityManager em, TunnelMouthChange change, CrossSection section, TunnelRules rules, out long cents)
+        {
+            cents = 0;
+            if (change.Along < LeastMove) return null;
+            BoreLineSet carried = BoreLines.Of(section);
+            CrossSection all = section;
+            var more = new List<(BoreLine line, float metres)>();
+            foreach (MouthLeg leg in change.Legs)
+            {
+                if (leg.From >= change.Along - 0.01f) break;
+                CrossSection before = SegmentCrossSection.Read(em, leg.Segment);
+                all = WithLinesOf(all, before);
+                foreach (BoreLine line in BoreLines.In(BoreLines.Of(before) & ~carried)) more.Add((line, math.min(leg.To, change.Along) - leg.From));
+            }
+
+            if (more.Count == 0) return null;
+            if (TunnelOperationsSystem.LinesRefusal(em, change.Segment, section, all) is string why) return why;
+            // TRANSLATORS: Why a utility line cannot be laid through a tunnel: the road or track in it is too narrow for one more line. On the tunnel's card and in the console
+            if (all.Validate().Count > 0) return Translations.Mark("The road or track in the tunnel has no place for that line.");
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.TunnelOf(em, change.Segment);
+            BoreLineSet under = tunnel == null ? BoreLineSet.None
+                : BoreLines.UnderSidewalk(BoreLines.Of(all) | TunnelOperationsSystem.LinesOf(em, tunnel) | TunnelOperationsSystem.LinesBeingLaid(em, tunnel), TunnelOperationsSystem.LineSite(em, tunnel), rules.Lines);
+            foreach ((BoreLine line, float metres) in more) cents += BoreLines.ChangeCents(section, line, true, metres, rules.Lines, under.Has(line));
+            return null;
+        }
+
+        /// <summary>A cross-section with the pipes and cables another had as well, where they lay and at least as large: works on the road over them take none away, whoever owns them.</summary>
+        internal static CrossSection WithLinesOf(CrossSection section, CrossSection had)
+        {
+            CrossSection kept = section.Clone();
+            foreach (UndergroundModule m in had.Modules)
+            {
+                BoreLine? line = BoreLines.LineOf(m);
+                int Same() => kept.Modules.FindIndex(o => o.Kind == m.Kind && BoreLines.LineOf(o) == line);
+                if (Same() < 0)
+                {
+                    if (line == null || (math.abs(m.Offset) <= kept.HalfWidth - 0.2f && !kept.Modules.Exists(o => math.abs(o.Offset - m.Offset) < 0.1f)))
+                    {
+                        kept.Modules.Add(m);
+                        continue;
+                    }
+
+                    kept = BoreLines.With(kept, line.Value, true);
+                }
+
+                int at = Same();
+                if (at >= 0 && kept.Modules[at].Rating < m.Rating) kept.Modules[at] = new UndergroundModule(m.Kind, m.Rating, kept.Modules[at].Offset, kept.Modules[at].Depth);
+            }
+
+            return kept;
         }
 
         /// <summary>
@@ -290,6 +444,9 @@ namespace OpenSquare.Simulation.Roads
             RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
             float width = UndergroundTunnels.SectionOf(em, segment, section, how, data.Length).TotalWidth;
             Entity last = segment;   // the piece that opens at the new mouth
+            // The old entrance goes with its price before the tunnel is cut and shared out: what is left is another entrance's.
+            TakeEntrance(em, segment, atEnd, rules, width);
+            how = em.GetComponentData<RoadTunnel>(segment);
             if (change.Along >= LeastMove)
             {
                 Underground.PathTunnelHours? hours = em.HasComponent<Underground.PathTunnelHours>(segment) ? em.GetComponentData<Underground.PathTunnelHours>(segment) : (Underground.PathTunnelHours?)null;
@@ -326,14 +483,13 @@ namespace OpenSquare.Simulation.Roads
                     if (atEnd) (running.ApproachEnd, running.ApproachEndUntilMs) = (MouthApproach.Auto, 0);
                     else (running.ApproachStart, running.ApproachStartUntilMs) = (MouthApproach.Auto, 0);
                     TunnelRunning.Put(em, segment, running);
-                    TakeEntrance(em, segment, atEnd, rules, width);
                     foreach (Entity piece in pieces)
                     {
                         RemoveRoadWalls(em, piece);
                         RoadSegment p = em.GetComponentData<RoadSegment>(piece);
                         p.Vertical = RoadVerticalMode.ConstantSlopeTunnel;
                         em.SetComponentData(piece, p);
-                        SegmentCrossSection.Write(em, piece, section);
+                        SegmentCrossSection.Write(em, piece, WithLinesOf(section, SegmentCrossSection.Read(em, piece)));
                         RoadTunnel part = how;
                         double share = p.Length / math.max(1.0, data.Length);
                         part.UpkeepPerYearCents = (long)math.round(how.UpkeepPerYearCents * share);
@@ -363,28 +519,33 @@ namespace OpenSquare.Simulation.Roads
                     }
 
                     last = kept;
+                    long others = 0;   // of the price of the tunnel's other entrances, which went by length to a piece taken down
                     foreach (Entity piece in pieces)
                     {
+                        others += em.GetComponentData<RoadTunnel>(piece).PortalsCents;
                         if (em.HasComponent<TunnelRunning>(piece)) em.RemoveComponent<TunnelRunning>(piece);
                         if (em.HasComponent<Underground.PathTunnelHours>(piece)) em.RemoveComponent<Underground.PathTunnelHours>(piece);
                         em.RemoveComponent<RoadTunnel>(piece);
                         RoadSegment p = em.GetComponentData<RoadSegment>(piece);
                         p.Vertical = RoadVerticalMode.ConstantSlopeElevated;
                         em.SetComponentData(piece, p);
-                        SegmentCrossSection.Write(em, piece, open);
+                        SegmentCrossSection.Write(em, piece, WithLinesOf(open, SegmentCrossSection.Read(em, piece)));
                         TerraformResult grading = default;
                         RoadGrading.StructureResult structures = default;
                         GradeSegment(em, piece, open.HalfWidth, open.TotalWidth, TerraformContext.Game, ref grading, ref structures, newRoad: true, walls: walls);
                         touched.Add(p.Start);
                         touched.Add(p.End);
                     }
+
+                    RoadTunnel rest = em.GetComponentData<RoadTunnel>(kept);
+                    rest.PortalsCents += others;
+                    em.SetComponentData(kept, rest);
                 }
             }
 
             RoadTunnel mouth = em.GetComponentData<RoadTunnel>(last);
             TunnelUse use = UndergroundTunnels.UseOf(section);
-            mouth.PortalsCents = Math.Max(0, mouth.PortalsCents - (last == segment ? TunnelEntranceWorks.PriceCents(rules, use, atEnd ? mouth.PortalEnd : mouth.PortalStart, atEnd ? mouth.HoodEnd : mouth.HoodStart, width) : 0))
-                + TunnelEntranceWorks.PriceCents(rules, use, change.Kind, change.Hood, width);
+            mouth.PortalsCents += TunnelEntranceWorks.PriceCents(rules, use, change.Kind, change.Hood, width);
             if (atEnd) (mouth.PortalEnd, mouth.HoodEnd) = (change.Kind, change.Hood);
             else (mouth.PortalStart, mouth.HoodStart) = (change.Kind, change.Hood);
             em.SetComponentData(last, mouth);
@@ -395,12 +556,29 @@ namespace OpenSquare.Simulation.Roads
             Commit(em, touched);
         }
 
-        /// <summary>Takes the entrance, and its price, off a segment's end that goes on underground now.</summary>
+        /// <summary>
+        /// Takes the entrance, and its price, off the end of a segment where the mouth was. A tunnel cut into pieces shared its entrances' price
+        /// among them by length: what this one lacks of it is taken from the next pieces inwards, never the price of another entrance.
+        /// </summary>
         static void TakeEntrance(EntityManager em, Entity segment, bool atEnd, TunnelRules rules, float width)
         {
+            RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+            CrossSection section = SegmentCrossSection.Read(em, segment);
             RoadTunnel t = em.GetComponentData<RoadTunnel>(segment);
-            TunnelUse use = UndergroundTunnels.UseOf(SegmentCrossSection.Read(em, segment));
-            t.PortalsCents = Math.Max(0, t.PortalsCents - TunnelEntranceWorks.PriceCents(rules, use, atEnd ? t.PortalEnd : t.PortalStart, atEnd ? t.HoodEnd : t.HoodStart, width));
+            TunnelUse use = UndergroundTunnels.UseOf(section);
+            long owed = TunnelEntranceWorks.PriceCents(rules, use, atEnd ? t.PortalEnd : t.PortalStart, atEnd ? t.HoodEnd : t.HoodStart, width);
+            foreach (MouthLeg leg in Walk(em, atEnd ? data.End : data.Start, segment, section, atEnd, tunnel: true, float.MaxValue, out _))
+            {
+                RoadTunnel piece = em.GetComponentData<RoadTunnel>(leg.Segment);
+                long others = !UndergroundTunnels.PortalAtEnd(em, leg.Segment, leg.Forward) ? 0
+                    : TunnelEntranceWorks.PriceCents(rules, use, leg.Forward ? piece.PortalEnd : piece.PortalStart, leg.Forward ? piece.HoodEnd : piece.HoodStart, width);
+                long taken = Math.Min(owed, Math.Max(0, piece.PortalsCents - others));
+                piece.PortalsCents -= taken;
+                em.SetComponentData(leg.Segment, piece);
+                if ((owed -= taken) <= 0) break;
+            }
+
+            t = em.GetComponentData<RoadTunnel>(segment);
             if (atEnd) (t.PortalEnd, t.HoodEnd) = (TunnelPortalKind.Auto, 0f);
             else (t.PortalStart, t.HoodStart) = (TunnelPortalKind.Auto, 0f);
             em.SetComponentData(segment, t);
@@ -482,8 +660,12 @@ namespace OpenSquare.Simulation.Roads
             for (int k = route.Count > 0 ? 1 : 0; k < points.Length; k++) route.Add(new Vector3(points[k].x, points[k].y, points[k].z));
         }
 
-        /// <summary>The hillside before a mouth as it was without the cutting: the map's own ground, moved by what the player moved it beside the cutting.</summary>
-        internal static Func<float2, float> NaturalGround(TerrainMap map, float2 origin, float2 way, float half, float depth)
+        /// <summary>
+        /// The hillside at a mouth as it was without the cutting: the map's own ground, moved by what the player moved it beside the cutting.
+        /// Before the mouth, for one in a cutting; and behind it, where the ground stands as the cutting's end left it, dug down to the slope
+        /// that rises from the bed's <paramref name="level"/> at the mouth. A mouth can stand <paramref name="straight"/> behind such an end as well, where it hardly had to move.
+        /// </summary>
+        internal static Func<float2, float> NaturalGround(TerrainMap map, float2 origin, float2 way, float half, float depth, float level, bool straight)
         {
             float2 right = new float2(way.y, -way.x);
             float side = half + 2f * depth + 4f, sum = 0f;
@@ -497,11 +679,13 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            float moved = sum / 6f;
+            float moved = sum / 6f, flat = Terraformer.RoadBedFlat(map, half);
             return p =>
             {
-                float ground = map.HeightAt(p);
-                return math.dot(p - origin, way) > -4f ? math.max(ground, map.BaseHeightAt(p) + moved) : ground;
+                float ground = map.HeightAt(p), outside = math.dot(p - origin, way);
+                bool cut = !straight && outside > -MouthFill.Behind
+                    || outside < 0.05f && CorridorShape.CutPastEnd(ground, level, math.abs(math.dot(p - origin, right)), math.max(0f, -outside), flat);
+                return cut ? math.max(ground, map.BaseHeightAt(p) + moved) : ground;
             };
         }
 
@@ -572,32 +756,26 @@ namespace OpenSquare.Simulation.Roads
         internal static TerraformResult Refill(TunnelMouthChange change, TerrainMap map, float2 origin, float half, bool apply)
         {
             if (change.Along < LeastMove) return default;
-            float2 way = change.Way, right = new float2(way.y, -way.x);
-            float side = half + 1.5f * change.CoverFrom + 3f, far = change.Along - 0.5f;
-            float2 a = origin - way * 4f, b = origin + way * far;
-            float4 bounds = new float4(math.min(a, b) - math.abs(right) * side, math.max(a, b) + math.abs(right) * side);
+            MouthFill strip = FillOf(change, origin, half);
+            System.Numerics.Vector4 box = strip.Bounds();
             Func<float2, float> natural = change.Natural;
             // The hillside is read before any of it is moved: beside the cutting it stays as it is, so moving it does not change what is read.
-            return Terraformer.GradeArea(map, bounds, (p, ground) =>
-            {
-                float out1 = math.dot(p - origin, way);
-                if (out1 < -4f || out1 > far || math.abs(math.dot(p - origin, right)) > side) return ground;
-                return math.max(ground, natural(p));
-            }, TerraformContext.Game, apply: apply);
+            return Terraformer.GradeArea(map, new float4(box.X, box.Y, box.Z, box.W), (p, ground) => strip.Holds(p.x, p.y) ? math.max(ground, natural(p)) : ground, TerraformContext.Game, apply: apply);
         }
 
-        /// <summary>What opening the ground over the tunnel's first metres costs, euros.</summary>
-        static double OpenGround(EntityManager em, TunnelMouthChange change, TerrainMap map, float half)
+        /// <summary>What opening the ground over the tunnel's first metres costs, with the retaining walls of a walled road, euros.</summary>
+        static double OpenGround(EntityManager em, TunnelMouthChange change, TerrainMap map, float half, bool walls)
         {
             double cost = 0.0;
+            RoadSegment outer = em.GetComponentData<RoadSegment>(change.Segment);
+            float2 mouth = (change.AtEnd ? outer.Curve.D : outer.Curve.A).xz;   // straight now: with the cutting its hillside is dug as well
             foreach (MouthLeg leg in change.Legs)
             {
                 if (leg.From >= change.Along - 0.01f) break;
-                RoadSegment s = em.GetComponentData<RoadSegment>(leg.Segment);
-                float share = math.saturate((change.Along - leg.From) / math.max(0.01f, leg.To - leg.From));
-                Bezier3 piece = leg.Forward ? s.Curve.Sub(0f, share) : s.Curve.Sub(1f - share, 1f);
-                float3[] profile = RoadGrading.CurveProfile(piece);
-                cost += RoadGrading.GradeOutsideTunnels(map, profile, null, null, half, TerraformContext.Game, apply: false).Cost;
+                Bezier3 part = LegPart(em, change, leg);
+                float3[] profile = RoadGrading.CurveProfile(part);
+                if (walls) cost += RoadGrading.RoadWalls(map, profile, null, null, half, TerraformContext.Game, 0, apply: false) / 100.0;
+                cost += RoadGrading.GradeOutsideTunnels(map, profile, null, null, half, TerraformContext.Game, apply: false, walls: walls, hills: HillsNear(em, part.BoundsXZ(), but: mouth)).Cost;
             }
 
             return cost;

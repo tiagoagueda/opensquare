@@ -50,16 +50,38 @@ namespace OpenSquare.Simulation.Underground
         {
             if (Empty) return;
             float share = leftLength + rightLength > 1e-3f ? leftLength / (leftLength + rightLength) : 0.5f;
-            TunnelRunning a = this, b = this;
-            a.ExtraKw = ExtraKw * share;
+            TunnelRunning a = Part(share, start: true, end: false), b = Part(1f - share, start: false, end: true);
             b.ExtraKw = ExtraKw - a.ExtraKw;
-            (a.EndUntilMs, a.EndKind, a.EndHood) = (0, TunnelPortalKind.Auto, 0f);
-            (b.StartUntilMs, b.StartKind, b.StartHood) = (0, TunnelPortalKind.Auto, 0f);
-            (a.ApproachEnd, a.ApproachEndUntilMs, a.ApproachEndPaidCents) = (MouthApproach.Auto, 0, 0);
-            (b.ApproachStart, b.ApproachStartUntilMs, b.ApproachStartPaidCents) = (MouthApproach.Auto, 0, 0);
             Put(em, left, a);
             Put(em, right, b);
         }
+
+        /// <summary>What a piece of the segment keeps of it: a share of the power, its fittings and their works, and each entrance, how the line comes to it and the works there only with the end it reaches.</summary>
+        public readonly TunnelRunning Part(float share, bool start, bool end)
+        {
+            TunnelRunning part = this;
+            part.ExtraKw = ExtraKw * share;
+            if (!start)
+            {
+                (part.StartUntilMs, part.StartKind, part.StartHood) = (0, TunnelPortalKind.Auto, 0f);
+                (part.ApproachStart, part.ApproachStartUntilMs, part.ApproachStartPaidCents) = (MouthApproach.Auto, 0, 0);
+            }
+
+            if (!end)
+            {
+                (part.EndUntilMs, part.EndKind, part.EndHood) = (0, TunnelPortalKind.Auto, 0f);
+                (part.ApproachEnd, part.ApproachEndUntilMs, part.ApproachEndPaidCents) = (MouthApproach.Auto, 0, 0);
+            }
+
+            return part;
+        }
+
+        /// <summary>Whether an end is as another says: how the line comes to its mouth, and the works there and on the fittings.</summary>
+        public readonly bool SameEnd(bool atEnd, in TunnelRunning o, bool oAtEnd) =>
+            (atEnd ? ApproachEnd : ApproachStart) == (oAtEnd ? o.ApproachEnd : o.ApproachStart)
+            && (atEnd ? ApproachEndUntilMs : ApproachStartUntilMs) == (oAtEnd ? o.ApproachEndUntilMs : o.ApproachStartUntilMs)
+            && (atEnd ? EndUntilMs : StartUntilMs) == (oAtEnd ? o.EndUntilMs : o.StartUntilMs)
+            && FittingsUntilMs == o.FittingsUntilMs;
 
         public static TunnelRunning Of(EntityManager em, Entity segment) =>
             em.HasComponent<TunnelRunning>(segment) ? em.GetComponentData<TunnelRunning>(segment) : default;

@@ -5,12 +5,14 @@ using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Underground;
+using OpenSquare.Core.Zoning;
 using OpenSquare.Scripting;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Underground;
@@ -202,6 +204,7 @@ namespace OpenSquare.Tests
             Assert.That(x, Is.EqualTo(1f).Within(1.2f));
             Assert.That(TunnelRunning.Of(Em, e).ApproachStart, Is.EqualTo(MouthApproach.Straight));
             Assert.That(Map.HeightAt(new float2(5f, 0f)), Is.EqualTo(25f).Within(0.6f), "nothing is cut");
+            for (float z = -40f; z <= 40f; z += 8f) Assert.That(Map.HeightAt(new float2(20f, z)), Is.EqualTo(40f).Within(0.1f), $"nor further in, {z} m aside");
             Assert.That(UndergroundTunnels.PortalAtEnd(Em, e, false), Is.True);
         }
 
@@ -232,6 +235,7 @@ namespace OpenSquare.Tests
             {
                 Assert.That(straight, Is.LessThan(3.5f));
                 Assert.That(Map.HeightAt(new float2(cutting * 0.6f + 1f, 0f)), Is.GreaterThan(20f + cutting * 0.6f - 0.8f), "the earth is put back");
+                Assert.That(Map.HeightAt(new float2(cutting + 10f, 0f)), Is.EqualTo(30f + cutting).Within(0.8f), "behind the old mouth too, where the cutting's end had dug it away");
                 Assert.That(Upkeep(), Is.GreaterThan(upkeep));
             }
 
@@ -245,6 +249,173 @@ namespace OpenSquare.Tests
             Assert.That(again, Is.EqualTo(cutting).Within(1.5f));
             Assert.That(TunnelRunning.Of(Em, e).HasMouths, Is.False);
             Assert.That(Map.HeightAt(new float2(2.5f, 0f)), Is.EqualTo(20f).Within(0.8f), "cut open again");
+        }
+
+        // ---- what the works on a mouth touch ---------------------------------------
+
+        TunnelMouthChange Turn(Entity e, MouthApproach asked) => RoadNetworkEditor.PlanMouthChange(Em, e, false, asked, TunnelRules.Current);
+
+        void House(float x, float z)
+        {
+            Entity e = Em.CreateEntity(typeof(Building));
+            var ground = new Rect2(new float2(x, z), new float2(0f, 1f), new float2(4f, 5f));
+            Em.SetComponentData(e, new Building { Plot = ground, Footprint = ground, GroundLevel = Map.HeightAt(new float2(x, z)), Floors = 2, GroundFloorHeight = 3f, UpperFloorHeight = 3f, BasementLevels = 1, BasementLevelHeight = 3f });
+        }
+
+        [Test]
+        public void AHouseOnGroundTheWorksMoveIsInTheirWay([Values(MouthApproach.Straight, MouthApproach.Cutting)] MouthApproach asked)
+        {
+            OpenHillside();
+            Build(Rail(RailKind.Heavy, Electrification.Overhead), asked == MouthApproach.Straight ? MouthApproach.Cutting : MouthApproach.Straight);
+            Entity e = AtMouth(out float x);
+            House(7f, 60f);
+            Assert.That(Turn(e, asked).Problem, Is.Null, "far off");
+            House(7f, 14f);
+            TunnelMouthChange change = Turn(e, asked);
+            Assert.That(change.Metres, Is.GreaterThan(3f));
+            Assert.That(change.Problem, Is.EqualTo("Buildings are in the way."), "beside the track, on the slope");
+        }
+
+        [Test]
+        public void TheEarthPutBackMayNotBuryATrackBesideIt()
+        {
+            OpenHillside();
+            string track = Rail(RailKind.Heavy, Electrification.Overhead);
+            Build(track, MouthApproach.Cutting);
+            Entity e = AtMouth(out _);
+            Assert.That(Turn(e, MouthApproach.Straight).Problem, Is.Null);
+            int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(West, 0, 16), new float3(East, 0, 16)), RoadPresets.Get(track), RoadVerticalMode.ConstantSlopeTunnel,
+                TerraformContext.ScenarioEditor, out _, out _, shape: Level(MouthApproach.Cutting));
+            Assert.That(built, Is.GreaterThan(1), RoadNetworkEditor.LastRefusal.ToString());
+            Assert.That(Turn(e, MouthApproach.Straight).Problem, Does.Contain("bury"));
+        }
+
+        [Test]
+        public void ACuttingMayNotTakeTheGroundFromUnderAStreet()
+        {
+            OpenHillside();
+            Build(Rail(RailKind.Heavy, Electrification.Overhead), MouthApproach.Straight);
+            Entity e = AtMouth(out _);
+            Assert.That(Turn(e, MouthApproach.Cutting).Problem, Is.Null);
+            int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(8, 0, 14), new float3(8, 0, 90)), RoadPresets.Get(RoadPresets.LocalStreet), RoadVerticalMode.FollowTerrain,
+                TerraformContext.ScenarioEditor, out _, out _);
+            Assert.That(built, Is.GreaterThan(0), RoadNetworkEditor.LastRefusal.ToString());
+            Assert.That(Turn(e, MouthApproach.Cutting).Problem, Does.Contain("from under it"));
+        }
+
+        [Test]
+        public void ATunnelBuiltOnIsCheckedAgainstWhatLiesBelow([Values(UndergroundKind.UtilityLine, UndergroundKind.Gallery)] UndergroundKind kind)
+        {
+            OpenHillside();
+            Build(Rail(RailKind.Heavy, Electrification.Overhead), MouthApproach.Cutting);
+            Entity e = AtMouth(out _);
+            TunnelMouthChange free = Turn(e, MouthApproach.Straight);
+            Assert.That(free.Problem, Is.Null);
+            const string Key = "99 mouth test";
+            UndergroundIndex.Register(Key, (em, into) => into.Add(new UndergroundVolume(new UndergroundOwner(kind, 987654321), new System.Numerics.Vector3(5f, 19f, -30f), new System.Numerics.Vector3(5f, 19f, 30f), 0.6f, 0.6f)), kind);
+            try
+            {
+                TunnelMouthChange change = Turn(e, MouthApproach.Straight);
+                if (kind == UndergroundKind.UtilityLine)
+                {
+                    Assert.That(change.Problem, Is.Null);
+                    Assert.That(change.Cents, Is.GreaterThan(free.Cents), "it is moved, as for a new tunnel");
+                }
+                else
+                {
+                    Assert.That(change.Problem, Is.EqualTo("Runs into a utility gallery."));
+                }
+            }
+            finally
+            {
+                UndergroundIndex.Unregister(Key);
+            }
+        }
+
+        [Test]
+        public void ThePriceOfTheOtherEntranceStaysAsItWas()
+        {
+            Open(x => math.clamp(math.min(x, 200f - x), 0f, 60f));
+            var shape = new RoadShape(default, 0f, 0f)
+            {
+                Tunnel = new TunnelWish { ApproachStart = MouthApproach.Straight, ApproachEnd = MouthApproach.Straight, PortalStart = TunnelPortalKind.Headwall, PortalEnd = TunnelPortalKind.Headwall },
+            };
+            int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-150, 0, 0), new float3(350, 0, 0)), RoadPresets.Get(Rail(RailKind.Heavy, Electrification.Overhead)),
+                RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.ScenarioEditor, out _, out _, shape: shape);
+            Assert.That(built, Is.GreaterThan(1), RoadNetworkEditor.LastRefusal.ToString());
+            long entrances = Entrances();
+            Assert.That(entrances, Is.GreaterThan(0));
+            foreach (MouthApproach asked in new[] { MouthApproach.Cutting, MouthApproach.Straight, MouthApproach.Cutting, MouthApproach.Straight })
+            {
+                TunnelMouthChange change = Turn(AtMouth(out _), asked);
+                Assert.That(change.Problem, Is.Null);
+                Assert.That(change.Metres, Is.GreaterThan(3f));
+                RoadNetworkEditor.ChangeMouth(Em, change, TunnelRules.Current);
+                Assert.That(Entrances(), Is.EqualTo(entrances).Within(entrances / 50), $"two entrances, {asked}");
+            }
+
+            long Entrances()
+            {
+                long sum = 0;
+                using EntityQuery q = Em.CreateEntityQuery(typeof(RoadTunnel));
+                using NativeArray<RoadTunnel> all = q.ToComponentDataArray<RoadTunnel>(Allocator.Temp);
+                foreach (RoadTunnel t in all) sum += t.PortalsCents;
+                return sum;
+            }
+        }
+
+        [Test]
+        public void WhatLiesUnderTheRoadBeforeAMouthStaysInTheTunnelBuiltThere()
+        {
+            OpenHillside();
+            Build(RoadPresets.LocalStreet, MouthApproach.Cutting);
+            Entity e = AtMouth(out _), before = Entity.Null;
+            long plain = Turn(e, MouthApproach.Straight).Cents;
+            foreach (NodeSegment arm in Em.GetBuffer<NodeSegment>(Em.GetComponentData<RoadSegment>(e).Start, true))
+            {
+                if (arm.Segment != e) before = arm.Segment;
+            }
+
+            CrossSection street = SegmentCrossSection.Read(Em, before);
+            Assert.That(BoreLines.Of(street).Has(BoreLine.CableTv), Is.False);
+            SegmentCrossSection.Write(Em, before, BoreLines.With(street, BoreLine.CableTv, true));
+            TunnelMouthChange change = Turn(e, MouthApproach.Straight);
+            Assert.That(change.Problem, Is.Null);
+            Assert.That(change.Cents, Is.GreaterThan(plain), "it is laid through the tunnel");
+            RoadNetworkEditor.ChangeMouth(Em, change, TunnelRules.Current);
+            Assert.That(BoreLines.Of(SegmentCrossSection.Read(Em, AtMouth(out _))).Has(BoreLine.CableTv), Is.True);
+        }
+
+        [Test]
+        public void ALineThatMayNotLieInTheTunnelKeepsTheMouthAsItIs()
+        {
+            OpenHillside();
+            Build(Rail(RailKind.Heavy, Electrification.Overhead), MouthApproach.Cutting);
+            Entity e = AtMouth(out _);
+            foreach (NodeSegment arm in Em.GetBuffer<NodeSegment>(Em.GetComponentData<RoadSegment>(e).Start, true).ToNativeArray(Allocator.Temp))
+            {
+                if (arm.Segment != e) SegmentCrossSection.Write(Em, arm.Segment, BoreLines.With(SegmentCrossSection.Read(Em, arm.Segment), BoreLine.Gas, true));
+            }
+
+            Assert.That(Turn(e, MouthApproach.Straight).Problem, Does.StartWith("A gas main may not lie beside the traffic."));
+        }
+
+        [Test]
+        public void TheGamePicksTheMouthsAtAJunctionBetweenTwoTunnels()
+        {
+            // Two hills with a street through the valley between them, which the line crosses on the level.
+            static float Peak(float x) => math.clamp(math.min(x, 200f - x), 0f, 60f);
+            Open(x => Peak(x + 260f) + Peak(x - 60f));
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 0, -100), new float3(0, 0, 100)));
+            var shape = new RoadShape(default, 0f, 0f) { Tunnel = new TunnelWish { ApproachStart = MouthApproach.Cutting, ApproachEnd = MouthApproach.Cutting } };
+            RoadPlan plan = RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0)), RoadPresets.Get(RoadPresets.LocalStreet), RoadVerticalMode.ConstantSlopeTunnel,
+                TerraformContext.ScenarioEditor, shape: shape);
+            Assert.That(plan.Issue, Is.EqualTo(RoadPlan.Problem.None), plan.Tunnel.Problem);
+            Assert.That(plan.TunnelStretches.Count, Is.EqualTo(2));
+            Assert.That(plan.TunnelStretches[0].Run.ApproachStart, Is.EqualTo(MouthApproach.Cutting), "the first mouth, as asked");
+            Assert.That(plan.TunnelStretches[0].Run.ApproachEnd, Is.EqualTo(MouthApproach.Straight), "the ground's pick");
+            Assert.That(plan.TunnelStretches[1].Run.ApproachStart, Is.EqualTo(MouthApproach.Straight));
+            Assert.That(plan.TunnelStretches[1].Run.ApproachEnd, Is.EqualTo(MouthApproach.Cutting), "the last mouth, as asked");
         }
 
         [Test]

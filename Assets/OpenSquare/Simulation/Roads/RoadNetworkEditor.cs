@@ -775,6 +775,7 @@ namespace OpenSquare.Simulation.Roads
             var group = new TunnelDives.Group();
             TunnelMouthPlans mouths = tunnels ? PlaceMouths(em, map, curve, stops, dives, section, mode, plan.MaxGrade, dig, shape.Tunnel,
                 plan.StreetRoof ? plan.DipFrom : 0f, startNode, startSplit, endNode, endSplit) : null;
+            plan.Hills = map == null ? null : HillsNear(em, curve.BoundsXZ(), mouths);
             for (int i = 1; i < stops.Count; i++)
             {
                 if (stops[i].t - stops[i - 1].t < 1e-4f)
@@ -825,7 +826,7 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 bool[] graded = mode == RoadVerticalMode.FollowTerrain ? null : structure;
-                TerraformResult earth = RoadGrading.GradeOutsideTunnels(map, profile, graded, tunnel, section.HalfWidth, context, apply: false, walls: plan.Shape.Walls);
+                TerraformResult earth = RoadGrading.GradeOutsideTunnels(map, profile, graded, tunnel, section.HalfWidth, context, apply: false, walls: plan.Shape.Walls, hills: plan.Hills);
 
                 // Retaining walls instead of slopes (issue #571): priced with the road's structures.
                 if (plan.Shape.Walls)
@@ -1536,7 +1537,7 @@ namespace OpenSquare.Simulation.Roads
 
                 ImportPhases.Stop("road: segments made", phase);
                 phase = ImportPhases.Start();
-                GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, shape.Bridge, newRoad: true, walls: shape.Walls);
+                GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, shape.Bridge, newRoad: true, walls: shape.Walls, hills: checkedPlan.Hills);
                 ImportPhases.Stop("road: graded, bridges and tunnels designed (all of it)", phase);
 
                 touched.Add(n0);
@@ -1843,7 +1844,7 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         static void GradeSegment(EntityManager em, Entity segment, float halfWidth, float structureWidth, TerraformContext context,
             ref TerraformResult grading, ref RoadGrading.StructureResult structures, BridgeStyle bridge = BridgeStyle.Auto, bool newRoad = false,
-            bool walls = false, bool apply = true)
+            bool walls = false, bool apply = true, HillOverMouth[] hills = null)
         {
             // Not applied (a rebuild's bill, issue #886): worked out on a copy, nothing built, graded or written.
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
@@ -1862,6 +1863,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             TerrainMap map = MapSession.Current;
+            hills ??= HillsNear(em, data.Curve.BoundsXZ());
             TerraformResult result;
             if (data.Vertical == RoadVerticalMode.FollowTerrain)
             {
@@ -1874,7 +1876,7 @@ namespace OpenSquare.Simulation.Roads
                         : new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, planned, null, null, halfWidth, context, 0, apply: false) / 100.0 };
                 }
 
-                result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls, apply);
+                result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls, apply, hills);
 
                 // The curve runs as near the profile as a cubic can (#1329).
                 data.Curve = SurfaceFit.Heights(data.Curve, profile);
@@ -1905,7 +1907,7 @@ namespace OpenSquare.Simulation.Roads
                         : new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, profile, structure, tunnel, halfWidth, context, 0, apply: false) / 100.0 };
                 }
 
-                result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls);
+                result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls, hills: hills);
             }
 
             grading.Volume += result.Volume;

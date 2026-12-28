@@ -236,6 +236,9 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public readonly List<TunnelStretch> TunnelStretches = new List<TunnelStretch>();
 
+        /// <summary>The hillsides over the mouths, its own and standing ones near it, that its grading leaves alone (#1763); null for none.</summary>
+        internal HillOverMouth[] Hills;
+
         /// <summary>
         /// Where the built road gets a node of its own besides its ends and
         /// junctions (curve parameter, road height): the portals, and the bends

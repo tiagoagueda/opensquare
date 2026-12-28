@@ -151,7 +151,7 @@ namespace OpenSquare.Simulation.Underground
             int outwards = atEnd ? 1 : -1;
             Vector3 at = LineTunnelPlanner.At(route, along, mouth), behind = LineTunnelPlanner.At(route, along, mouth - outwards * 4f);
             float2 origin = new float2(at.X, at.Z), way = math.normalizesafe(origin - new float2(behind.X, behind.Z), new float2(0f, 1f));
-            Func<float2, float> natural = straight ? p2 => map.HeightAt(p2) : RoadNetworkEditor.NaturalGround(map, origin, way, half, math.max(line.From, map.HeightAt(origin) - at.Y));
+            Func<float2, float> natural = RoadNetworkEditor.NaturalGround(map, origin, way, half, math.max(line.From, map.HeightAt(origin) - at.Y), at.Y - line.Under, straight);
             change.Hill = new TunnelMouthChange { Way = way, CoverFrom = line.From, Natural = natural };
             var site = new MouthSite
             {
@@ -205,7 +205,13 @@ namespace OpenSquare.Simulation.Underground
             if (metres < LeastMove) metres = 0f;
             change.Metres = change.Hill.Along = metres;
             change.Then = mouth + (straight ? -metres : metres) * outwards;
-            if (InTheWay(em, route, along, mouth, change.Then, half) is string stop)
+            Vector3 there = LineTunnelPlanner.At(route, along, change.Then);
+            change.Hill.Reach = math.dot(new float2(there.X, there.Z) - origin, way);
+            List<Vector3> stretch = metres > 0f ? Between(route, along, mouth, change.Then) : new List<Vector3>();
+            var works = new MouthWorks { Straight = !straight, Stretch = new List<float3>(), Under = line.Under, Half = half, Bores = t.Section, Line = t.Line };
+            foreach (Vector3 p1 in stretch) works.Stretch.Add(At(p1));
+            long moved = 0;
+            if ((InTheWay(em, route, along, mouth, change.Then, half) ?? RoadNetworkEditor.CheckMouthGround(em, map, change.Hill, origin, works, out moved)) is string stop)
             {
                 Refused(stop);
                 return change;
@@ -221,17 +227,25 @@ namespace OpenSquare.Simulation.Underground
             }
 
             double earth = metres <= 0f ? 0.0
-                : straight ? LineCuttings.Open(Between(route, along, change.Then, mouth), line.Under, half, apply: false)
+                : straight ? LineCuttings.Open(stretch, line.Under, half, apply: false)
                 : RoadNetworkEditor.Refill(change.Hill, map, origin, half, apply: false).Cost * 100.0;
-            change.Cents = TunnelMouthWorks.CostCents(rules, DigRates.Current, t.Use, !straight, metres, t.Section.TotalWidth, t.Section.OuterHeight,
+            change.Cents = moved + TunnelMouthWorks.CostCents(rules, DigRates.Current, t.Use, !straight, metres, t.Section.TotalWidth, t.Section.OuterHeight,
                 (long)math.round(earth), TunnelEntranceWorks.PriceCents(rules, t.Use, change.Kind, 0f, t.Section.TotalWidth));
             change.Days = ConstructionSpeeds.NowDays(TunnelMouthWorks.Days(rules, metres));
             return change;
         }
 
+        /// <summary>The hillside over a mouth at some metres along a route; <paramref name="inwards"/>: 1 where the tunnel goes on towards the route's end, else -1.</summary>
+        internal static HillOverMouth HillOver(IReadOnlyList<Vector3> route, float[] along, float mouth, int inwards)
+        {
+            Vector3 at = LineTunnelPlanner.At(route, along, mouth), inside = LineTunnelPlanner.At(route, along, math.clamp(mouth + inwards * 4f, 0f, along[along.Length - 1]));
+            float2 into = math.normalizesafe(new float2(inside.X - at.X, inside.Z - at.Z), new float2(0f, 1f));
+            return new HillOverMouth(at.X, at.Z, into.x, into.y);
+        }
+
         static List<Vector3> Between(List<Vector3> route, float[] along, float a, float b) => LineTunnelPlanner.Cut(route, along, math.min(a, b), math.max(a, b));
 
-        /// <summary>What stands or runs where a mouth's works would open the ground or put it back, or null.</summary>
+        /// <summary>The road or track that crosses a mouth's works, or null; what else they touch, <see cref="RoadNetworkEditor.CheckMouthGround"/> finds.</summary>
         static string InTheWay(EntityManager em, List<Vector3> route, float[] along, float a, float b, float half)
         {
             if (math.abs(a - b) < LeastMove) return null;
@@ -244,19 +258,6 @@ namespace OpenSquare.Simulation.Underground
                 if (road != Entity.Null && em.GetComponentData<RoadSegment>(road).Curve.Position(t).y > at.y - RoadUnder)
                 {
                     return Translations.Mark("Another road or track crosses there: it is in the way of the works.");
-                }
-            }
-
-            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>());
-            using NativeArray<Building> buildings = query.ToComponentDataArray<Building>(Allocator.Temp);
-            foreach (Building b1 in buildings)
-            {
-                Rect2 f = b1.Footprint;
-                float reach = math.length(f.HalfSize) + half;
-                foreach (Vector3 p in points)
-                {
-                    var at = new float2(p.X, p.Z);
-                    if (math.distance(f.Centre, at) <= reach && TransportEditor.DistanceToRect(f, at) < half) return Translations.Mark("Buildings are in the way.");
                 }
             }
 

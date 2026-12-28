@@ -615,7 +615,7 @@ namespace OpenSquare.Simulation.Underground
             : math.min(RoadEngineering.MinClearance(section.Class) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor, StreetRoofFrom(section, default) - 0.3f);
 
         /// <summary>Whether a section is a railway (its tunnels sized for trains, not road traffic).</summary>
-        static bool IsRailway(CrossSection section) => section.Network == TrackNetwork.Rail;
+        internal static bool IsRailway(CrossSection section) => section.Network == TrackNetwork.Rail;
 
         /// <summary>What runs in a tunnel of this section, whose rules it follows (#1679): its kind of railway, tram track alone, buses alone, or a road.</summary>
         public static TunnelUse UseOf(CrossSection section)

@@ -986,6 +986,8 @@ and bus roads; the game picks it by itself only for a tram whose track runs in t
 - **Straight into the hillside**: the mouth is at the hill's foot, where the road or rails are 1 m under the ground, and nothing is cut
   before it. From there to where the bore has its cover the tunnel is a box standing out of the slope with earth laid over it
   (`MouthPlace.BuiltOut`): priced as one, and no reason against a boring machine or blasting for the rest.
+  A road's grading digs the ground past its ends down towards its own level (at most 20 % up from there); over such a mouth it leaves the
+  hillside alone, from 2.5 m behind it (`HillOverMouth`), for the road built with it and for one that comes to it later.
 
 **The game picks** straight where the hillside's face rises at least 1:2 along the line, no more steeply across the line than along
 it, and the box would stand out at most 40 m (60 m before a tunnel that is a box all the way). The face is judged from the point with full
@@ -995,7 +997,8 @@ as long as the mouth would be deep: 8.6 m for a main line, 12.6 m for a high-spe
 
 **The player may switch it** at each mouth, from 1:4 and up to twice as steep across the line: the row of pictures over the entrances
 in the road tool (`road mouths`), and the pair of buttons over the entrances on the tunnel's card (`tunnel mouth`). An entrance asked for as
-a box and ramp or a ramp in the street comes with its cutting unless the player says otherwise. What the ground cannot give is refused with the reason: it is
+a box and ramp or a ramp in the street comes with its cutting unless the player says otherwise. What is asked for holds for the first and the last
+mouth of the road drawn; where it comes up between two tunnels, at a level junction for instance, the game picks those mouths. What the ground cannot give is refused with the reason: it is
 too flat, the line runs along the hillside, too much would stand out, a junction or another tunnel is nearer than 9 m, or water lies before
 it. The numbers are `tunnels.mouths` in the ruleset ([RULESETS.md](RULESETS.md)).
 
@@ -1438,7 +1441,9 @@ A roundabout can lie in a tunnel, as in the Eysturoy tunnel (Faroe Islands) and 
 - **Refused, with the reason**: too soft and deep, too little ground or rock over it, under water without enough rock, something else in its way, or tunnels that would get too steep to reach the level ring. Lines in the way are moved at a price.
 - **Price, days, upkeep and power**: one bill for the cavern, shared over the ring's segments by length (`RoadTunnel` with `Part`). Fans come from the length at which the tunnel rules ask for ventilation, an emergency exit (a shaft, or a gallery where it is too deep) from the length at which they ask for exits.
 - The ring has a kerb strip instead of a pavement when none of its tunnels has a pavement.
-- **Undo** within the undo minute, for its builder only. The tunnels it cut are laid as they were. What was set at the far junctions for those tunnels alone (lane rules, signal stages) is not put back. A ring that took another ring's place is not undone.
+- **The tunnels it cuts** keep their mouths, the works under way on them and their fittings, on the pieces left outside the ring.
+- **Undo** within the undo minute, for its builder only. The tunnels it cut are laid as they were, mouths and works too; when works on an entrance
+  or fittings of theirs began or ended since, the roundabout is not undone. What was set at the far junctions for those tunnels alone (lane rules, signal stages) is not put back. A ring that took another ring's place is not undone.
 
 ### Slip roads
 
@@ -1502,8 +1507,8 @@ entrances and the lines. `linetunnel` does the same in the console.
   tunnel's ("Changing entrances and fittings"). The line runs on.
 - `SetLineTunnelMouthCommand` changes how the line comes to that end, at the prices and days of a road's tunnel (`tunnels.mouths`):
   the tunnel is built on to the hill's foot and the earth put back, or its first metres are taken down and a cutting dug.
-  The line runs on. It is refused where a road or a building is in the way, and where a passing loop or a station cavern
-  begins less than 12 m behind the new entrance. Walls of a cutting that is filled in go; a new cutting has slopes.
+  The line runs on. It is refused for what a road's is ("What the works touch" there), and where a passing loop or a station
+  cavern begins less than 12 m behind the new entrance. Pipes and cables in the way are moved at their price. Walls of a cutting that is filled in go; a new cutting has slopes.
 - `SetLineTunnelLineCommand` lays a line through or takes it out, as `SetTunnelLineCommand` does. One bore: the line is
   closed for the works. Twin bores: night works. Service bore, for the lines in it: nothing closes. The closure is of the
   whole funicular or monorail (`LineTunnelClosure`), not of one tunnel, and not half at a time.
@@ -1651,7 +1656,8 @@ and `Fit` add ducts or cooling. Paid at once; trains run on, and it counts when 
 
 `RoadNetworkEditor.PlanMouthChange`, `TunnelOperationsSystem.ChangeApproach` and `SetTunnelMouthCommand` change how the line comes to a built mouth (#1763).
 Towards the hillside, the tunnel is built on through the cutting to the hill's foot and the earth is put back over it; the hillside
-is taken as the map's own ground, moved by what was moved beside the cutting. The other way, its first metres are taken down and a cutting is dug to
+is taken as the map's own ground, moved by what was moved beside the cutting. That goes for the ground behind the old mouth too, where the
+cutting's end had dug it away, so an entrance turned one way and back ends where it began. The other way, its first metres are taken down and a cutting is dug to
 where the bore has its cover. The entrance goes along where it can stand there; a box, a ramp or a sloped one becomes a straight wall or
 the rock face. Paid at once by the owner: the box (or 0.3 of it to take it down), its equipment, the earth and the entrance, and a quarter
 more for working beside the traffic. It takes 60 days and 2 for each metre at realistic construction speed, less at the game's faster ones;
@@ -1659,6 +1665,21 @@ traffic runs on over the old way until then. When the works end it is planned ag
 what cannot be any more is given up with a notice, and the owner gets back what was paid. Refused besides for the ground's reasons: a tunnel from
 before stretches were split (#224), one that shares its box with another line or has two decks, platforms or loading places in the way, a road or
 track that crosses over the works, and less than 12 m of tunnel left. The road before the mouth must be the same line: the same lanes, on its own slope.
+
+**What the works touch** (`RoadNetworkEditor.CheckMouthGround`, `Core/Underground/MouthEarth.cs`) is one check for roads, tracks, funiculars, monorails and
+canals, made when the works are quoted and again when they end. It follows the ground to the full reach of what is put back or dug away,
+slopes included, and counts what moves by more than 0.25 m:
+
+- a building of any kind, a cable car's tower, a yard or an airport on that ground refuses the works;
+- so does another road, railway, platform or line that the earth would bury or lose its ground to the cutting;
+- a tunnel built on is checked against what lies below as a new tunnel is: foundations, stations and other tunnels refuse it, pipes
+  and cables are moved at their price, which is in the price shown. They are taken where they will lie under the hillside put back;
+- a cutting may not lay bare a tunnel, station or foundation. Pipes and cables under it are laid deeper with the ground, at no price.
+
+**Lines and prices**: the lines a tunnel carries go on through the metres built on, and those the road before the mouth had below its surface, the
+state's too, go into the tunnel at the price of laying them there; one the tunnel cannot have refuses the works. When metres are taken
+down, the lines stay under the road in the cutting. A cutting gets retaining walls where the road before it has them. What an entrance
+cost goes with it when it moves, and never counts for the entrance at the other end.
 
 **Saved** in `core.tunnel-mouths`, only when there is a straight mouth or works on one. Tunnels from older saves keep their mouths where they
 were built, in their cuttings, and nothing is billed.

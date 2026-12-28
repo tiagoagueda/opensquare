@@ -13,6 +13,7 @@ using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Shipping;
 using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Utilities;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Vector3 = System.Numerics.Vector3;
@@ -202,6 +203,28 @@ namespace OpenSquare.Simulation.Underground
             else if (em.HasComponent<MonorailLine>(e)) s.Route = MonorailEditor.Surface(em, e, out s.Half);
             else if (em.HasComponent<CanalTunnel>(e)) s.Route = CanalTunnelLines.Surface(em, e, out s.Half);
             return s;
+        }
+
+        /// <summary>The running surface of every line that is no road, with tunnels or without, and half the width it takes; not <paramref name="except"/>'s (#1763).</summary>
+        internal static List<(Entity line, List<Vector3> route, float half)> Surfaces(EntityManager em, Entity except)
+        {
+            var all = new List<(Entity line, List<Vector3> route, float half)>();
+            Add(ComponentType.ReadOnly<Funicular>());
+            Add(ComponentType.ReadOnly<MonorailLine>());
+            Add(ComponentType.ReadOnly<CanalTunnel>());
+            return all;
+
+            void Add(ComponentType type)
+            {
+                using EntityQuery query = em.CreateEntityQuery(type);
+                using NativeArray<Entity> lines = query.ToEntityArray(Allocator.Temp);
+                foreach (Entity e in lines)
+                {
+                    if (e == except) continue;
+                    LineSurface s = SurfaceOf(em, e);
+                    if (s.Route != null && s.Route.Count > 1) all.Add((e, s.Route, s.Half));
+                }
+            }
         }
 
         /// <summary>How far out from an entrance its approach is followed, metres, as a road's.</summary>

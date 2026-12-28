@@ -9,6 +9,7 @@ using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Underground;
+using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Shipping;
 using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Underground;
@@ -163,9 +164,9 @@ namespace OpenSquare.Tests
         public void AMonorailMayGoIntoTheGroundOnOneStretchOnly()
         {
             Open(x => 40f);
-            var points = new[] { new float3(-1500, 0, 0), new float3(0, 0, 0), new float3(200, 0, 0) };
+            var points = new[] { new float3(-1500, 0, 0), new float3(0, 0, 0), new float3(450, 0, 0) };
             Assert.That(MonorailEditor.Check(Em, MonorailCatalog.Type(MonorailCatalog.Straddle), points, new[] { true, true, true }, new[] { 18f, float.NaN }, true, out MonorailLayout layout), Is.Null,
-                "the two that stand close together are joined above ground");
+                "the two with no room between them for a way down are joined above ground");
             Assert.That(layout.Tunnels.Pieces, Is.Not.Empty);
         }
 
@@ -251,6 +252,44 @@ namespace OpenSquare.Tests
             Assert.That(LineTunnels.ApproachOf(Em, t, false), Is.EqualTo(MouthApproach.Straight));
             Assert.That(t.A.x, Is.EqualTo(straight).Within(1.5f));
             Assert.That(MapSession.GroundHeight(straight + metres * 0.7f, 0f), Is.EqualTo(Steep(straight + metres * 0.7f)).Within(1f), "the earth is put back");
+        }
+
+        [Test]
+        public void WhatStandsOrLiesInTheWayOfAMouthsWorksIsFound()
+        {
+            Entity line = ThroughTheSteepHill();
+            LineTunnels.Tunnel t = LineTunnels.TunnelsOf(Em, line)[0];
+            LineMouthChange cutting = LineTunnels.PlanMouth(Em, t, false, MouthApproach.Cutting);
+            Assert.That(cutting.Problem, Is.Null);
+            float x = t.A.x + cutting.Metres * 0.7f, half = t.Section.TotalWidth * 0.5f;
+            Entity house = Em.CreateEntity(typeof(Building));
+            var ground = new Rect2(new float2(x, half + 7f), new float2(0f, 1f), new float2(4f, 5f));
+            Em.SetComponentData(house, new Building { Plot = ground, Footprint = ground, GroundLevel = MapSession.GroundHeight(x, half + 7f), Floors = 1, GroundFloorHeight = 3f });
+            Assert.That(LineTunnels.PlanMouth(Em, t, false, MouthApproach.Cutting).Problem, Is.EqualTo("Buildings are in the way."), "on the slope of the cutting, though not over the beam");
+            Em.DestroyEntity(house);
+
+            LineTunnels.ChangeApproach(Em, t, cutting, 0, 0, TerraformContext.Game);
+            t = LineTunnels.TunnelsOf(Em, line)[0];
+            LineMouthChange back = LineTunnels.PlanMouth(Em, t, false, MouthApproach.Straight);
+            Assert.That(back.Problem, Is.Null);
+            const string Key = "99 mouth test";
+            float y = t.A.y, z = t.Section.TotalWidth * 0.5f - 0.5f;
+            foreach (UndergroundKind kind in new[] { UndergroundKind.CarPark, UndergroundKind.UtilityLine })
+            {
+                // Beside the beam, where only the bores reach; a pipe that lies this deep once the earth is back.
+                float at = t.A.x - back.Metres * 0.5f, height = kind == UndergroundKind.CarPark ? y + 1f : y + 1f - (Steep(at) - MapSession.GroundHeight(at, z));
+                UndergroundIndex.Register(Key, (em, into) => into.Add(new UndergroundVolume(new UndergroundOwner(kind, 987654321), new System.Numerics.Vector3(at, height, z), new System.Numerics.Vector3(at, height, z + 0.1f), 0.4f, 0.4f)), kind);
+                try
+                {
+                    LineMouthChange change = LineTunnels.PlanMouth(Em, t, false, MouthApproach.Straight);
+                    if (kind == UndergroundKind.CarPark) Assert.That(change.Problem, Is.EqualTo("Runs into an underground car park."));
+                    else Assert.That((change.Problem, change.Cents > back.Cents), Is.EqualTo(((string)null, true)));
+                }
+                finally
+                {
+                    UndergroundIndex.Unregister(Key);
+                }
+            }
         }
 
         [Test]

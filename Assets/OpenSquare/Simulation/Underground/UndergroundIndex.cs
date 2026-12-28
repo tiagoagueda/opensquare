@@ -106,12 +106,12 @@ namespace OpenSquare.Simulation.Underground
         static float4 s_Window;
 
         /// <summary>
-        /// The volumes of the road sources (road modules, bridge foundations, road tunnels and their works) that can
-        /// come within <paramref name="reach"/> metres of <paramref name="bounds"/> (min.x, min.z,
+        /// The volumes of the road sources (road modules, bridge foundations, road tunnels and their works) and of the
+        /// buildings that can come within <paramref name="reach"/> metres of <paramref name="bounds"/> (min.x, min.z,
         /// max.x, max.z), the rest as <see cref="Collect(EntityManager, List{UndergroundVolume})"/>
         /// gives them, in the same order (issue #566). Under the road editor's spatial index
-        /// (<c>RoadNetworkEditor.WithSpatialIndex</c>) those sources look only at the segments near
-        /// the window instead of at every road; without it this is <see cref="Collect(EntityManager, List{UndergroundVolume})"/>.
+        /// (<c>RoadNetworkEditor.WithSpatialIndex</c>) the road sources look only at the segments near
+        /// the window instead of at every road; without it they give every road's.
         /// </summary>
         public static List<UndergroundVolume> CollectNear(EntityManager em, float4 bounds, float reach)
         {
@@ -477,10 +477,23 @@ namespace OpenSquare.Simulation.Underground
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            foreach (Entity e in InOrder(em, entities))
+            if (!s_Windowed)
             {
-                into.Add(Foundation(OwnerId(em, e), em.GetComponentData<Building>(e)));
+                foreach (Entity e in InOrder(em, entities)) into.Add(Foundation(OwnerId(em, e), em.GetComponentData<Building>(e)));
+                return;
             }
+
+            // Only the buildings near the window, so a whole city's are not put in order for one tunnel's mouth (#1763).
+            using NativeArray<Building> buildings = query.ToComponentDataArray<Building>(Allocator.Temp);
+            var near = new List<(ulong key, long id, int at)>();
+            for (int i = 0; i < entities.Length; i++)
+            {
+                float4 b = buildings[i].Footprint.Bounds();
+                if (b.z >= s_Window.x && b.x <= s_Window.z && b.w >= s_Window.y && b.y <= s_Window.w) near.Add((RoadNetworkEditor.OrderKey(em, entities[i]), OwnerId(em, entities[i]), i));
+            }
+
+            near.Sort((x, y) => x.key.CompareTo(y.key));
+            foreach ((ulong _, long id, int at) in near) into.Add(Foundation(id, buildings[at]));
         }
 
         /// <summary>The envelope of a building's basement and foundations (<paramref name="id"/>: its <see cref="OwnerId"/>; -1 for one about to grow).</summary>

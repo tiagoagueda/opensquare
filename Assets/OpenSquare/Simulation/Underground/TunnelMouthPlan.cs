@@ -19,6 +19,9 @@ namespace OpenSquare.Simulation.Underground
         readonly Dictionary<int, MouthPlace> m_Starts = new Dictionary<int, MouthPlace>(), m_Ends = new Dictionary<int, MouthPlace>();
         float[] m_Along;
 
+        /// <summary>The hillsides over its mouths that go straight in.</summary>
+        public readonly List<HillOverMouth> Hills = new List<HillOverMouth>();
+
         /// <summary>Adds a piece of the road, joining the one before it at its first point; <paramref name="tunnel"/> is changed when the mouths are placed.</summary>
         public void Add(float3[] profile, bool[] tunnel)
         {
@@ -40,6 +43,7 @@ namespace OpenSquare.Simulation.Underground
         {
             m_Starts.Clear();
             m_Ends.Clear();
+            Hills.Clear();
             if (map == null || m_Points.Count < 2) return;
             float from = depth > 0f ? depth : UndergroundTunnels.TunnelFrom(section, wish);
             var route = new List<Vector3>(m_Points.Count);
@@ -83,6 +87,8 @@ namespace OpenSquare.Simulation.Underground
                 for (int k = math.min(a, first); k <= math.max(b, last); k++) m_Tunnel[k] = k >= a && k <= b;
                 m_Starts[a] = run.Start;
                 m_Ends[b] = run.End;
+                if (run.Start.Approach == MouthApproach.Straight) Hills.Add(LineTunnels.HillOver(route, m_Along, run.From, 1));
+                if (run.End.Approach == MouthApproach.Straight) Hills.Add(LineTunnels.HillOver(route, m_Along, run.To, -1));
             }
 
             foreach ((bool[] tunnel, int at) in m_Pieces)

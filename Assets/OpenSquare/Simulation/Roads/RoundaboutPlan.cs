@@ -104,6 +104,9 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public TerraformResult Earthworks;
 
+        /// <summary>The hillsides over tunnel mouths near it, which its grading leaves alone (#1763).</summary>
+        internal HillOverMouth[] Hills;
+
         /// <summary>The whole bill: the ring, its cavern and, once estimated, its earthworks, in currency units.</summary>
         public double TotalCost => Earthworks.Cost + (Construction.Total + TunnelCents) / 100.0;
 
