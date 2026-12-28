@@ -59,6 +59,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void LorriesAtOneFirmStandBehindEachOther()
+        {
+            Assert.That(LorryLoads.SlotAlong(0), Is.EqualTo(0f), "the first at the firm");
+            Assert.That(LorryLoads.SlotAlong(1), Is.EqualTo(-LorryLoads.BaySlotMetres), "then one behind it");
+            Assert.That(LorryLoads.SlotAlong(2), Is.EqualTo(LorryLoads.BaySlotMetres), "and one ahead");
+            Assert.That(LorryLoads.BaySlotMetres, Is.GreaterThan(Deliveries.LengthMetres(DeliveryVehicle.ArticulatedLorry)), "clear of each other");
+
+            Assert.That(LorryLoads.FreeSlot(0, 50f, 100f), Is.EqualTo(0));
+            Assert.That(LorryLoads.FreeSlot(0b001, 50f, 100f), Is.EqualTo(1));
+            Assert.That(LorryLoads.FreeSlot(0b011, 50f, 100f), Is.EqualTo(2));
+            Assert.That(LorryLoads.FreeSlot(0b101, 50f, 100f), Is.EqualTo(1), "a place left is taken again");
+            Assert.That(LorryLoads.FreeSlot(0b111, 50f, 100f), Is.EqualTo(-1), "no more than three are shown");
+        }
+
+        [Test]
+        public void ALorryStandsBesideItsLaneNotInTheJunction()
+        {
+            Assert.That(LorryLoads.FreeSlot(0, 2f, 5f), Is.EqualTo(0), "the first is always shown");
+            Assert.That(LorryLoads.FreeSlot(0b001, 30f, 100f), Is.EqualTo(2), "too near the lane's start for one behind");
+            Assert.That(LorryLoads.FreeSlot(0b001, 90f, 100f), Is.EqualTo(1));
+            Assert.That(LorryLoads.FreeSlot(0b011, 90f, 100f), Is.EqualTo(-1), "too near its end for one ahead");
+        }
+
+        [Test]
         public void HowFarThroughTheHandlingItIs()
         {
             Assert.That(LorryLoads.Progress(50, 100, 200), Is.LessThan(0f), "not started");

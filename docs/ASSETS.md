@@ -2628,9 +2628,13 @@ tick it sets off: the crane unfolds over the first 8 % of the loading, works, an
 8 % (`LorryLoads.CraneWork`), and the logs go on layer by layer meanwhile (`LorryLoads.Handled`), up to
 the share of its payload the shipment fills. Standing in its lane to unload at the kerb, the crane works
 the same way and the logs come off a layer at a time (`TrafficFreightCarrier.TryUnloading`). The
-loading times are those of the bay (`Deliveries.HandlingSeconds`); the lorry is drawn, not simulated,
-at its bay (nothing in the traffic or the saves changes: a loaded game shows its lorries again from
-the next loading), and a lorry unloading at a firm's own bay is not shown.
+loading times are those of the bay (`Deliveries.HandlingSeconds`). At a buyer with its own docks or yard
+the lorry's trip ends, and it stands beside the road there in the same way for as long as its bay is
+booked, the logs coming off (#1358, `TrafficFreightCarrier.UnloadingLorries`); one that waits for a bay is
+shown when it gets it. Up to three stand at one firm at a time, loading or unloading, 20 m apart along the
+road (`LorryLoads.BaySlots`, `SlotAlong`, `FreeSlot`); more are handled unseen. A lorry at a bay is drawn,
+not simulated: it is not on the road and holds nobody up, and it is not saved, so a loaded game shows
+lorries at bays again from the next loading or arrival.
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
 every figure of the British, American and Chinese ones, the dates, prices and
 loading times.

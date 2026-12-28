@@ -253,7 +253,7 @@ namespace OpenSquare.Presentation.Traffic
             (m_Odometers, m_OdometersNext) = (m_OdometersNext, m_Odometers);
             m_OdometersNext.Clear();
             DrawStanding(sim);
-            DrawLoadingLorries(sim);
+            DrawBayLorries(sim);
             DrawHazardLights();
 
             Draw(m_Cars, CityMaterials.Lit(CarColor));

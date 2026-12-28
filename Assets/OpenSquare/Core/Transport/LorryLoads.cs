@@ -79,6 +79,37 @@ namespace OpenSquare.Core.Transport
             return unloading ? 1f - p : p;
         }
 
+        /// <summary>The most lorries shown standing beside the road at one firm at once, loading or unloading (#1358); the others are handled unseen.</summary>
+        public const int BaySlots = 3;
+
+        /// <summary>The room each of them has along the road, metres: the longest lorry (16.5 m) and a gap.</summary>
+        public const float BaySlotMetres = 20f;
+
+        /// <summary>How far along the road from the firm's own point the lorry in <paramref name="slot"/> stands: there (0), then one place behind it (1), then one ahead (2).</summary>
+        public static float SlotAlong(int slot) => (slot % 2 == 1 ? -1 : 1) * ((slot + 1) / 2) * BaySlotMetres;
+
+        /// <summary>
+        /// Whether a lorry fits in <paramref name="slot"/> of a firm whose point is <paramref name="along"/> metres along a lane of
+        /// <paramref name="laneLength"/>: wholly beside that lane, not in the junction at its end. The first always does, as short as the lane may be.
+        /// </summary>
+        public static bool SlotFits(int slot, float along, float laneLength)
+        {
+            if (slot == 0) return true;
+            float front = along + SlotAlong(slot);
+            return front >= Deliveries.LengthMetres(DeliveryVehicle.ArticulatedLorry) && front <= laneLength;
+        }
+
+        /// <summary>The first slot free and fitting (<see cref="SlotFits"/>) where <paramref name="taken"/> has a bit for each one taken; -1 when there is none.</summary>
+        public static int FreeSlot(int taken, float along, float laneLength)
+        {
+            for (int slot = 0; slot < BaySlots; slot++)
+            {
+                if ((taken & (1 << slot)) == 0 && SlotFits(slot, along, laneLength)) return slot;
+            }
+
+            return -1;
+        }
+
         /// <summary>How far through the handling it is at <paramref name="tick"/>, 0 to 1, of one that runs from tick <paramref name="from"/> to <paramref name="to"/>; below 0 before it starts and above 1 after it.</summary>
         public static float Progress(ulong tick, ulong from, ulong to)
         {
