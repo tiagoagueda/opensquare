@@ -6165,6 +6165,8 @@ lines, trains and times described above and nothing else (tested).
   (`Consignment.Between`, no rail link). A siding or a yard that goes sends them
   by another yard both reach, else by road from the seller. Two sidings whose
   trains go to different yards trade by road, and so do all without a yard.
+- **On the goods lens** goods that change trains are on both trains' tracks from
+  the start to the end of their way (`RailFreightBook.AddGoing`).
 - **The trains** (`WagonloadTrains`, `WagonloadVisits`): one locomotive and the
   wagons that wait. Those between a terminal and a yard are diesel; a yard's own
   use the power its track has, or diesel where the wires do not reach. They are

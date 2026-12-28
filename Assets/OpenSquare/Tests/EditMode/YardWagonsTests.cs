@@ -31,6 +31,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheCardCountsWhatIsShownForEachPlace()
+        {
+            var blocks = new[] { Block(3, StockClass.General, 25, 1250000), Block(3, StockClass.Box, 1, 25000), Block(6, StockClass.General, 0, 0), Block(9, StockClass.General, 24, 1200000) };
+            Assert.That(YardWagons.ByPlace(blocks, 1), Is.EqualTo(new[] { (3L, 26), (9L, 24) }));
+            Assert.That(YardWagons.ByPlace(blocks, 24), Is.EqualTo(new[] { (3L, 3), (9L, 1) }));
+            Assert.That(YardWagons.ByPlace(blocks, 24).Sum(p => p.wagons), Is.EqualTo(YardWagons.Stand(new[] { 900f, 900f }, blocks, s => 50000, s => 15000, 24).Count), "as many as stand there");
+            Assert.That(YardWagons.ByPlace(null, 1), Is.Empty);
+        }
+
+        [Test]
         public void AWagonStandsForSeveralWhereTheCalendarRunsFaster()
         {
             Assert.That(Stand(new[] { 900f }, 24, Block(3, StockClass.General, 25, 1250000)).Count, Is.EqualTo(2));

@@ -851,6 +851,8 @@ picked. A sorting yard (#1364) has none of them: a click on one of its tracks op
 - its trains, the wagons of one, how often it is divided, the lorries served at
   once, its staff and its upkeep, and where its tracks can sort, the wagons it
   sorts a day and the switch for it (`FreightTerminalInspector.Yard.cs`, #1364);
+- at a sorting yard, a tile for each place that wagons wait there for, as many as
+  are drawn on its tracks (`YardWagons.ByPlace`);
 - with a lorry ramp, its rolling road (`RollingRoadCard`, texts in
   `RollingRoadFacts`): the lorries queueing and on their way there, the gate and
   its lanes (amber when full), what a train takes and how long it stands, each

@@ -145,6 +145,7 @@ namespace OpenSquare.UI
             FirmSidingCard.Fill(em, terminal, work, view);
             if (m_Model.Parcels) FillParcels(em, terminal, view);
             FillUses(em, work, view);
+            FillStanding(em, buses, work, view);
             if (work.IsYard) FillYard(work, view);
             else if (!RollingRoadLines.OnlyRamp(work)) FillTrains(em, work, runs, yard, trains, view);
             RollingRoadCard.Fill(em.World, work, view);

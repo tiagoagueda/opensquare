@@ -110,6 +110,17 @@ namespace OpenSquare.Simulation.Freight
             return s_YardOf.TryGetValue(segment, out Entity yard) && em.Exists(yard) ? yard : Entity.Null;
         }
 
+        /// <summary>The terminal goods and trains know by a key (<see cref="TerminalModel.Key"/>); Null for none.</summary>
+        public static Entity TerminalByKey(EntityManager em, long key)
+        {
+            foreach ((Entity terminal, TerminalModel model) in ModelsOf(em))
+            {
+                if (model.Key == key) return terminal;
+            }
+
+            return Entity.Null;
+        }
+
         /// <summary>The piece of track with a persistent id; Null when it is gone.</summary>
         public static Entity TrackById(EntityManager em, long segment) => ById<RoadSegment>(em, segment);
 
