@@ -3463,8 +3463,10 @@ package's `calendars/` are written by hand; the generator leaves them alone.
   `trailer-wagon` (two semi-trailers on three bogies, the trailers as load
   parts) and `rolling-road-wagon` (`carries_vehicles`: one lorry). The plain id
   is standard gauge; `-1520`, `-1668` and `-1676` are the broad gauges, and the
-  milk, gas and parcel wagons come in `-1000` and `-1067` too. Side buffers on
-  1435 and 1668 mm, a centre coupler on the others. Lengths, masses and
+  milk, gas and parcel wagons come in `-1600` (Ireland, Victoria, South
+  Australia, Brazil; #1695), `-1000` and `-1067` too. Side buffers on
+  1435 and 1668 mm, a centre coupler on the others. The 1600 mm gas wagon's
+  barrel is slimmer (104 m³), to pass under Ireland's 4.3 m. Lengths, masses and
   prices are estimates of the usual kind of each wagon.
   Their glyphs are `os-freight-...` in core.pictures (`FreightGlyphs`), and the
   placards of the UN classes `os-hazard-<class>` (`os-hazard-2-1`): our own simple

@@ -26,6 +26,8 @@ namespace OpenSquare.Tests
 
         static readonly int[] WideGauges = { 1435, 1520, 1668, 1676 };
         static readonly int[] NarrowGauges = { 1000, 1067 };
+        /// <summary>Goods wagons, but none for trailers or lorries (#1695).</summary>
+        const int IrishGauge = 1600;
 
         static List<AssetDefinition> s_Assets;
 
@@ -259,7 +261,7 @@ namespace OpenSquare.Tests
         public void EveryGaugeHasTheWagonsNoOtherPackHas()
         {
             List<AssetDefinition> wagons = Shipped().Where(a => a.Role == "wagon").ToList();
-            Assert.That(wagons.Count, Is.EqualTo(3 * 6 + 2 * 4));
+            Assert.That(wagons.Count, Is.EqualTo(3 * 7 + 2 * 4));
             foreach (AssetDefinition w in wagons)
             {
                 Assert.That(w.Spec.SystemId, Is.EqualTo("freight"), w.Id);
@@ -267,7 +269,7 @@ namespace OpenSquare.Tests
             }
 
             bool Has(int gauge, StockClass s) => wagons.Any(w => w.Spec.GaugeMm == gauge && StockClasses.Fits(s, w.Spec));
-            foreach (int gauge in WideGauges.Concat(NarrowGauges))
+            foreach (int gauge in WideGauges.Concat(NarrowGauges).Append(IrishGauge))
             {
                 bool wide = WideGauges.Contains(gauge);
                 Assert.That(Has(gauge, StockClass.FoodLiquid), Is.True, $"milk on {gauge}");

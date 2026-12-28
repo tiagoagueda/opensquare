@@ -1071,10 +1071,15 @@ def semi_trailer(m, mat, y, z, W=2.55, L=13.7, H=4.0, legs=True, facing=1):
 # (suffix of the id, millimetres, in the name): the standard-gauge wagon has the plain id.
 WIDE_GAUGES = (("", 1435, ""), ("-1520", 1520, ", Russian gauge"), ("-1668", 1668, ", Iberian gauge"), ("-1676", 1676, ", Indian gauge"))
 NARROW_GAUGES = (("-1000", 1000, ", metre gauge"), ("-1067", 1067, ", Cape gauge"))
+# The broad gauge of Ireland, Victoria, South Australia and Brazil (#1695): without the trailer and lorry wagons, which stay on WIDE_GAUGES.
+IRISH_GAUGE = ("-1600", 1600, ", Irish gauge")
+# What every railway carries: the milk, gas, parcel and livestock wagons.
+GOODS_GAUGES = WIDE_GAUGES + (IRISH_GAUGE,) + NARROW_GAUGES
 
 
 def couplings(cv, gauge):
-    """Side buffers on standard and Iberian gauge, a centre coupler elsewhere (Russia's SA-3, India's knuckle, the narrow gauges')."""
+    """Side buffers on standard and Iberian gauge, a centre coupler elsewhere (Russia's SA-3, India's knuckle, the narrow gauges').
+    On 1600 mm Australia and Brazil have the knuckle and only Ireland buffers."""
     return cv.BUFFERS if gauge in (1435, 1668) else cv.COUPLER
 
 
@@ -1115,7 +1120,7 @@ def register_vehicles(cv):
     # 1.03 t/m3. The narrow-gauge one is smaller, at 14.5 t an axle. Lengths, masses and prices are estimates of the kind.
     # Gas: pressure tank wagons for liquefied gas are 95 to 120 m3 and about 18 m long, white with an orange band; 50 t of
     # liquefied gas at 450 kg/m3 fill 111 m3. Tare 36 t, for the thick shell.
-    for suffix, gauge, named in WIDE_GAUGES + NARROW_GAUGES:
+    for suffix, gauge, named in GOODS_GAUGES:
         narrow = gauge < 1200
         size = dict(L=13.4, W=2.6, deck=1.0, R=1.1) if narrow else dict(L=14.6, W=3.0, deck=1.0, R=1.35)
         wagon("milk-tank-wagon" + suffix, "Milk tank wagon" + named,
@@ -1123,12 +1128,13 @@ def register_vehicles(cv):
               tanker(gauge=gauge, body="livery_stainless", band="blue_paint", dome="paint_silver", **size),
               speed=90 if narrow else 120, gauge=gauge, tare=17.0 if narrow else 24.0, payload=41.0 if narrow else 65.0, kind="liquid",
               m3=40.0 if narrow else 63.5, loading=60, available="1975", price=160_000 if narrow else 190_000)
-        size = dict(L=15.4, W=2.6, deck=1.0, R=1.22) if narrow else dict(L=18.0, W=3.0, deck=0.98, R=1.5)
+        size = dict(L=15.4, W=2.6, deck=1.0, R=1.22) if narrow else dict(L=18.0, W=3.0, deck=0.98, R=1.45 if gauge == 1600 else 1.5)
+        volume = 62.0 if narrow else 104.0 if gauge == 1600 else 111.0              # a slimmer barrel under Ireland's 4.3 m
         wagon("gas-tank-wagon" + suffix, "Gas tank wagon" + named,
-              "A four-axle pressure tank wagon for liquefied gas, " + ("62" if narrow else "111") + " m³, white with an orange band.",
+              "A four-axle pressure tank wagon for liquefied gas, " + str(int(volume)) + " m³, white with an orange band.",
               tanker(gauge=gauge, body="paint_white", band="livery_orange", dome="paint_grey", shade=True, **size),
-              speed=90 if narrow else 100, gauge=gauge, tare=26.0 if narrow else 36.0, payload=28.0 if narrow else 50.0, kind="gas",
-              m3=62.0 if narrow else 111.0, loading=75, available="1970", price=170_000 if narrow else 210_000)
+              speed=90 if narrow else 100, gauge=gauge, tare=26.0 if narrow else 36.0, payload=28.0 if narrow else 46.8 if gauge == 1600 else 50.0, kind="gas",
+              m3=volume, loading=75, available="1970", price=170_000 if narrow else 210_000)
 
     # Parcels: a closed bogie van 20 m long with two sliding doors a side. 60 roll cages of about 215 kg are 13 t: the floor is
     # full long before the axles are.
@@ -1147,7 +1153,7 @@ def register_vehicles(cv):
                 cv.side_boxes(m, "paint_black", bw + 0.02, deck + 0.3, H - 0.5, z - 0.03, z + 0.03, proud=0.01)
         return build
 
-    for suffix, gauge, named in WIDE_GAUGES + NARROW_GAUGES:
+    for suffix, gauge, named in GOODS_GAUGES:
         narrow = gauge < 1200
         wagon("parcel-wagon" + suffix, "Parcel wagon" + named,
               "A closed four-axle van for parcels and post, 20 m long, with two wide sliding doors a side: 60 roll cages, 13 tonnes.",
