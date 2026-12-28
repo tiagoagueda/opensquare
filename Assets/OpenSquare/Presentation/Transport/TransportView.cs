@@ -486,7 +486,7 @@ namespace OpenSquare.Presentation.Transport
                     p += right * side * math.max(0f, lane.PavementMetres * 0.5f - 0.6f);
                 }
 
-                p.y = MapSession.GroundHeight(p.x, p.z);
+                p = Traffic.TrafficPresenter.OnLane(lane, p, TravelMode.Car); // on the paving of its lane, as the traffic is (#1746)
                 float turn = place.Pavement ? 0f : place.BayAngle > 0f && place.Use != BayUse.Motorcycle ? place.BayAngle : 90f;
                 DrawMotorcycle(place.Key, i, p, Quaternion.LookRotation(ahead) * Quaternion.Euler(0f, turn, 0f));
             }
@@ -565,13 +565,14 @@ namespace OpenSquare.Presentation.Transport
 
                 if (place.Kind == ParkingPlaceKind.Kerb && place.KerbLane >= 0 && place.KerbLane < network.Lanes.Count)
                 {
-                    Polyline path = network.Lanes[place.KerbLane].Path;
+                    Lane kerbLane = network.Lanes[place.KerbLane];
+                    Polyline path = kerbLane.Path;
                     for (int i = 0; i < place.Parked; i++)
                     {
                         float d = math.min(place.KerbStart + (i + 0.5f) * place.BayMetres, path.Length);
                         float3 p = path.PointAt(d);
                         float3 ahead = path.PointAt(math.min(d + 1f, path.Length)) - path.PointAt(math.max(d - 1f, 0f));
-                        p.y = MapSession.GroundHeight(p.x, p.z);
+                        p = Traffic.TrafficPresenter.OnLane(kerbLane, p, TravelMode.Car); // on the paving of its lane, as the traffic is (#1746)
                         var heading = Quaternion.LookRotation(new Vector3(ahead.x, 0f, ahead.z).normalized + new Vector3(0f, 0f, 1e-4f)) *
                             Quaternion.Euler(0f, place.BayAngle, 0f);
                         DrawCar(place.Key, i, p, heading, size);
