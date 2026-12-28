@@ -544,7 +544,9 @@ it (`DryLand`, issue #1820): a polder, the Dead Sea shore and Death Valley have
 their grass, bare ground, woods and winter snow. The depth is measured from the
 mean sea level, so what the tide lays bare keeps the bed's colour. The bed ends
 where the ground comes out of the drawn water (`WaterShoreLevels.OverGround`),
-also in the coarse chunks seen from afar.
+also in the coarse chunks seen from afar. **Low ground** is beach sand only
+within some 250 m of the sea (`SeaShore`, `_OsShoreTex`); further inland, on
+reclaimed land say, it has its own ground.
 
 **Lasting snow** lies above the height where the year's mean is under
 -4 °C, from the map's own climate rather than at a fixed 1,800 m: about

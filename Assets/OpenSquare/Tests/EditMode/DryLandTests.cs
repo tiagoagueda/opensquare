@@ -30,7 +30,10 @@ namespace OpenSquare.Tests
             Assert.That(DryLand.PlantsGrow(-4f, float.NaN), Is.True, "a polder");
             Assert.That(DryLand.PlantsGrow(-4f, -5f), Is.True, "beside its canal");
             Assert.That(DryLand.PlantsGrow(-0.5f, 0f), Is.False, "a tidal flat");
-            Assert.That(DryLand.PlantsGrow(0.1f, float.NaN), Is.False, "the edge of a beach, as before");
+            Assert.That(DryLand.PlantsGrow(0.1f, 0f), Is.False, "the edge of a beach, or land the tide floods");
+            Assert.That(DryLand.PlantsGrow(0.1f, float.NaN), Is.True, "reclaimed land just above the sea");
+            Assert.That(DryLand.PlantsGrow(0.1f, -1f), Is.True, "beside its canal");
+            Assert.That(DryLand.PlantsGrow(0.1f, 0.2f), Is.False, "under a brook");
             Assert.That(DryLand.PlantsGrow(0.3f, float.NaN), Is.True);
         }
 

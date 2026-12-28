@@ -8,7 +8,7 @@ namespace OpenSquare.Core.Terrain
     /// </summary>
     public static class DryLand
     {
-        /// <summary>Ground this far above the sea, metres, is clear of its shore: plants grow from here.</summary>
+        /// <summary>Ground this far above the sea, metres, is clear of its shore: plants grow from here, and lower down where the sea is not beside it.</summary>
         public const float ClearOfShore = 0.3f;
 
         /// <summary>The highest of the four water surfaces round a point (NaN where dry); NaN when all are dry.</summary>
@@ -18,10 +18,12 @@ namespace OpenSquare.Core.Terrain
         public static bool IsDry(float ground, float surface) => float.IsNaN(surface) || surface <= ground;
 
         /// <summary>
-        /// Whether wild plants stand on ground at a height above the sea: clear of the shore, or below the sea and dry.
-        /// <paramref name="surface"/> is the highest water round it, above the sea too.
+        /// Whether wild plants stand on ground at a height above the sea: clear of the shore, or lower, dry and not beside
+        /// the sea or land it floods. <paramref name="surface"/> is the highest water round it, above the sea too; water at
+        /// sea level is the sea (<c>MapDefinition.IsTidal</c>), inland water is not that near it.
         /// </summary>
-        public static bool PlantsGrow(float height, float surface) => height >= ClearOfShore || (height < 0f && IsDry(height, surface));
+        public static bool PlantsGrow(float height, float surface) =>
+            height >= ClearOfShore || (IsDry(height, surface) && !(surface > -0.06f));
 
         static float Higher(float a, float b) => float.IsNaN(a) || b > a ? b : a;
     }

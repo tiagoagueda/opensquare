@@ -88,6 +88,8 @@ Shader "OpenSquare/Terrain"
             float _OsGroundActive;
             float4 _OsGroundRect;
             TEXTURE2D(_OsGroundTex);
+            // How much of a beach low ground is, by its distance from the sea (SeaShore, issue #1820); laid out and filled with _OsGroundTex.
+            TEXTURE2D(_OsShoreTex);
             float _OsPerennialSnow;
 
             TEXTURE2D(_OverlayTex);
@@ -176,6 +178,8 @@ Shader "OpenSquare/Terrain"
                 float snowLine = sky ? min(perennial, max(_OsSnowLine, 0.0)) : perennial;
 
                 half3 albedo = lerp(grass, highGrass, saturate(h / max(perennial, 1.0)));
+                // All low ground is taken for a shore until it is known how far the sea is.
+                float beach = _OsGroundActive > 0.5 ? SAMPLE_TEXTURE2D(_OsShoreTex, sampler_linear_clamp, (xz - _OsGroundRect.xy) * _OsGroundRect.zw).r : 1.0;
                 // The bare ground of the climate and the rock (#961), on the level and, paler, in its cliffs.
                 if (_OsGroundActive > 0.5 && !bed)
                 {
@@ -185,14 +189,15 @@ Shader "OpenSquare/Terrain"
                     rock = lerp(rock, earth * 0.85, bare.a * 0.6);
                 }
 
-                // Sand along the sea; dry land below it lies behind a dyke or in a basin and has its own ground.
+                // Sand along the sea; dry land below it lies behind a dyke or in a basin and has its own ground, and so has
+                // land near sea level far from the sea.
                 float inland = h < 0.0 ? smoothstep(0.0, 0.5, -h) : smoothstep(0.5, 3.0 + variation * 2.0, h);
-                albedo = lerp(sand, albedo, inland);
+                albedo = lerp(albedo, sand, (1.0 - inland) * beach);
                 albedo = lerp(albedo, rock, smoothstep(0.35, 0.55, slope + variation * 0.08));
                 float snowAmount = smoothstep(snowLine - 150.0, snowLine + 150.0, h + variation * 120.0) * (1.0 - smoothstep(0.45, 0.65, slope));
                 // Snow lying in the lowlands after a snowfall, patchy where it is thin.
                 float lying = sky ? saturate(_OsSnowCover * 1.6 - variation * 0.6) * (1.0 - smoothstep(0.5, 0.7, slope)) : 0.0;
-                snowAmount = max(snowAmount, !bed && abs(h) > 0.3 ? lying : 0.0);
+                snowAmount = max(snowAmount, !bed ? lying : 0.0);
                 albedo = lerp(albedo, snow, snowAmount);
                 albedo = bed ? seabed : albedo;
                 // Ground a reservoir covers when full but not now: bare, silty bank, no grass or snow.

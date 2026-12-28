@@ -408,6 +408,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LandformsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundLookTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DryLandTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SeaShoreTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterLevelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ElevationTilesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\VegetationTests.cs" />
