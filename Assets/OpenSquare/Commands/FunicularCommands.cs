@@ -4,6 +4,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -37,7 +38,10 @@ namespace OpenSquare.Commands
         public readonly float FromDepth, ToDepth;
 
         /// <summary>Metres below the ground at each of <see cref="Bends"/>, where the grade then changes; NaN keeps the grade. Empty for one even grade.</summary>
-        public readonly float[] BendDepths;
+        [Net.AllowNonFinite] public readonly float[] BendDepths;
+
+        /// <summary>What was picked for its tunnels (#1763): the first entrance is the one nearer <see cref="From"/>.</summary>
+        public readonly LineTunnelWish Tunnels;
 
         public FunicularDig Dig => new FunicularDig { Tunnel = Tunnel, BottomDepth = FromDepth, TopDepth = ToDepth, BendDepths = BendDepths };
 
@@ -68,8 +72,9 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>A line that may go into the ground (#1679); <paramref name="dig"/>'s bottom is <paramref name="from"/>, its top <paramref name="to"/>.</summary>
-        public PlaceFunicularCommand(string type, float3 from, float3 to, IEnumerable<float3> bends, FunicularDig dig, bool editor)
+        public PlaceFunicularCommand(string type, float3 from, float3 to, IEnumerable<float3> bends, FunicularDig dig, bool editor, LineTunnelWish tunnels = default)
         {
+            Tunnels = tunnels;
             Tunnel = dig.Tunnel;
             FromDepth = dig.BottomDepth;
             ToDepth = dig.TopDepth;
@@ -93,7 +98,7 @@ namespace OpenSquare.Commands
                 if (!float.IsNaN(BendDepths[i])) wrong = CommandLimits.Range("BendDepths", BendDepths[i], -100f, 2_000f);
             }
 
-            return wrong;
+            return wrong ?? (Tunnels.Known ? null : "Tunnels");
         }
 
         public void Apply(EntityManager entityManager, ulong tick)
@@ -102,7 +107,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (type != null && !Editor && budget != null)
             {
-                long estimate = FunicularLines.CostCents(entityManager, type, From, To, Bends, Dig);
+                long estimate = FunicularLines.CostCents(entityManager, type, From, To, Bends, Dig, Tunnels);
                 if (estimate > 0 && !budget.CanAfford(estimate))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
@@ -110,7 +115,7 @@ namespace OpenSquare.Commands
                 }
             }
 
-            Placed = FunicularLines.Place(entityManager, type, From, To, Bends, Dig, tick, Editor, out string reason, out long cost);
+            Placed = FunicularLines.Place(entityManager, type, From, To, Bends, Dig, Tunnels, tick, Editor, out string reason, out long cost);
             Reason = reason;
             if (Placed != Entity.Null && cost > 0)
             {

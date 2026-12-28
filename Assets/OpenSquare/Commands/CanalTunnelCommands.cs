@@ -24,6 +24,9 @@ namespace OpenSquare.Commands
 
         public readonly bool TwoWay, Towpath;
 
+        /// <summary>What was picked for its bores and entrances (#1763).</summary>
+        public readonly LineTunnelWish Tunnels;
+
         [Net.RulesOnly] public readonly bool Editor;
 
         public string Reason { get; private set; }
@@ -37,8 +40,9 @@ namespace OpenSquare.Commands
         {
         }
 
-        public DigCanalTunnelCommand(IEnumerable<float2> line, int boat, bool twoWay, bool towpath, bool editor)
+        public DigCanalTunnelCommand(IEnumerable<float2> line, int boat, bool twoWay, bool towpath, bool editor, LineTunnelWish tunnels = default)
         {
+            Tunnels = tunnels;
             Line = line == null ? new float2[0] : new List<float2>(line).ToArray();
             Boat = boat;
             TwoWay = twoWay;
@@ -46,19 +50,19 @@ namespace OpenSquare.Commands
             Editor = editor;
         }
 
-        public string Validate() => CommandLimits.First(CommandLimits.Count("Line", Line, CanalTunnels.MaxPoints));
+        public string Validate() => CommandLimits.First(CommandLimits.Count("Line", Line, CanalTunnels.MaxPoints), Tunnels.Known ? null : "Tunnels");
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (!Editor && budget != null)
             {
-                Reason = CanalTunnelLines.Check(entityManager, Line, Boat, TwoWay, Towpath, out LineTunnelPlan _, out float _, out long cents);
+                Reason = CanalTunnelLines.Check(entityManager, Line, Boat, TwoWay, Towpath, out LineTunnelPlan _, out float _, out long cents, Tunnels);
                 if (Reason == null && !budget.CanAfford(cents)) Reason = Translations.Mark("The city cannot afford it.");
                 if (Reason != null) return;
             }
 
-            Entity e = CanalTunnelLines.Build(entityManager, Line, Boat, TwoWay, Towpath, Editor, out string reason, out long cost);
+            Entity e = CanalTunnelLines.Build(entityManager, Line, Boat, TwoWay, Towpath, Editor, out string reason, out long cost, Tunnels);
             Reason = reason;
             if (e == Entity.Null) return;
             Built = entityManager.GetComponentData<CanalTunnel>(e).Number;

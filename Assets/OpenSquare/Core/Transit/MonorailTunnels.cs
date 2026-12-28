@@ -116,8 +116,9 @@ namespace OpenSquare.Core.Transit
             return cents;
         }
 
-        public static TunnelDesigner.SectionFor Bore(MonorailType type) =>
-            (shape, ground) => TunnelLineProfiles.Monorail(type.Suspended, type.BeamGaugeM, shape, TunnelLayout.SingleBore, ground);
+        /// <summary>Both beams in one bore, or a bore for each with <see cref="TunnelLayout.TwinBore"/> (#1763).</summary>
+        public static TunnelDesigner.SectionFor Bore(MonorailType type, TunnelLayout layout = TunnelLayout.SingleBore) =>
+            (shape, ground) => TunnelLineProfiles.Monorail(type.Suspended, type.BeamGaugeM, shape, layout == TunnelLayout.TwinBore ? layout : TunnelLayout.SingleBore, ground);
 
         /// <summary>Metres the running surface must lie below the ground for the beam to be in a tunnel.</summary>
         public static float TunnelFrom(MonorailType type) => TunnelDesigner.TunnelFrom(RoadEngineering.TunnelMinCover, Bore(type));
@@ -169,10 +170,11 @@ namespace OpenSquare.Core.Transit
         /// <param name="depths">For each pair of stations: NaN stays above ground, 0 straight on through a hill, more dives so far under the lowest ground between them. The last counts for the rest.</param>
         /// <param name="stations">Metres along the line of each station.</param>
         /// <param name="stationDepths">For each station: NaN stands above ground, else metres below it (<see cref="MonorailTunnels.StationDepth"/>).</param>
+        /// <param name="ramp">How steep the ways down are, of the steepest the type climbs.</param>
         public static MonorailDive Of(MonorailType type, IReadOnlyList<float> depths, IReadOnlyList<float> stations, Func<float, float> ground, float tunnelFrom,
-            IReadOnlyList<float> stationDepths = null)
+            IReadOnlyList<float> stationDepths = null, float ramp = 1f)
         {
-            var dive = new MonorailDive { m_Grade = type.MaxGradient * GradeShare };
+            var dive = new MonorailDive { m_Grade = type.MaxGradient * Math.Min(GradeShare, ramp) };
             const float step = 5f;
             var level0 = new float[stations.Count];
             var below = new bool[stations.Count];
