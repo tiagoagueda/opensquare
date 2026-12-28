@@ -30,6 +30,19 @@ namespace OpenSquare.Core.Roads.Bridges
         Channel,
     }
 
+    /// <summary>The families the bridge menu shows first, each opening onto its designs. Not saved.</summary>
+    public enum BridgeGroup : byte
+    {
+        /// <summary>Viaducts and girders.</summary>
+        Beam,
+        Arch,
+        CableStayed,
+        Suspension,
+
+        /// <summary>Spans that open for boats.</summary>
+        Movable,
+    }
+
     /// <summary>What a span or a pier is built of, for how it is drawn.</summary>
     public enum BridgeMaterial : byte
     {
@@ -120,6 +133,12 @@ namespace OpenSquare.Core.Roads.Bridges
 
         public readonly BridgeForm Form;
 
+        /// <summary>Where the menu shows it; its family's unless the design says otherwise.</summary>
+        public BridgeGroup Group;
+
+        /// <summary>Its glyph in core.pictures (Tools/assets/glyph_shapes.py): by its key.</summary>
+        public string Glyph => "os-bridge-" + Key.Replace('_', '-');
+
         public BridgeFill Fill;
 
         /// <summary>The longest span, and the one a chosen design takes where nothing forces another, metres.</summary>
@@ -183,6 +202,13 @@ namespace OpenSquare.Core.Roads.Bridges
             Key = key;
             Family = family;
             Form = form;
+            Group = family.IsMovable() ? BridgeGroup.Movable : family switch
+            {
+                BridgeType.Arch => BridgeGroup.Arch,
+                BridgeType.CableStayed => BridgeGroup.CableStayed,
+                BridgeType.Suspension => BridgeGroup.Suspension,
+                _ => BridgeGroup.Beam,
+            };
         }
 
         public BridgeFormSpec Clone() => (BridgeFormSpec)MemberwiseClone();

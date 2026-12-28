@@ -319,6 +319,43 @@ namespace OpenSquare.Core.Roads
             _ => BridgeTypeName(type),
         };
 
+        /// <summary>A family of the bridge menu, translated.</summary>
+        public static string BridgeGroupName(BridgeGroup group) => group switch
+        {
+            BridgeGroup.Arch => Translations.T("Arch bridges"),
+            BridgeGroup.CableStayed => Translations.T("Cable-stayed bridges"),
+            BridgeGroup.Suspension => Translations.T("Suspension bridges"),
+            // TRANSLATORS: a family of the bridge menu, shown on mouse-over: bascule, swing and vertical lift bridges
+            BridgeGroup.Movable => Translations.T("Bridges that open for boats"),
+            // TRANSLATORS: a family of the bridge menu, shown on mouse-over: bridges whose beams carry the road from pier to pier
+            _ => Translations.T("Beam bridges: viaducts and girders"),
+        };
+
+        /// <summary>The form of a bridge's piers, translated.</summary>
+        public static string BridgePierName(BridgePierForm form) => form switch
+        {
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: one solid wall across the road
+            BridgePierForm.Wall => Translations.T("Piers: walls"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: two columns with a beam on top
+            BridgePierForm.TwinColumn => Translations.T("Piers: two columns"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: one column whose head reaches out on both sides like a hammer
+            BridgePierForm.Hammerhead => Translations.T("Piers: one column with a hammerhead"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: two legs leaning apart from one foot
+            BridgePierForm.V => Translations.T("Piers: V-shaped"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: one column that parts into two arms
+            BridgePierForm.Y => Translations.T("Piers: Y-shaped"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: two columns wide apart with a beam across, so a street passes between them
+            BridgePierForm.Portal => Translations.T("Piers: portals"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: tall and slim, wider at the foot
+            BridgePierForm.Tapered => Translations.T("Piers: tall and tapered"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: towers of steel members with braces, as under old railway viaducts
+            BridgePierForm.SteelTower => Translations.T("Piers: braced steel towers"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: a row of timber posts with braces, as under a trestle
+            BridgePierForm.TimberBent => Translations.T("Piers: timber posts"),
+            // TRANSLATORS: a form of a bridge's piers, shown on mouse-over: the game takes the form that goes with the bridge
+            _ => Translations.T("Piers: as the design has them"),
+        };
+
         /// <summary>A bridge type's name, translated.</summary>
         public static string BridgeTypeName(BridgeType type) => type switch
         {

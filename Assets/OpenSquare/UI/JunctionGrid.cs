@@ -785,6 +785,7 @@ namespace OpenSquare.UI
             public bool Valley;
             public float Width, Depth, River;
             public BridgeStyle Style;
+            public BridgeForm Form;
 
             /// <summary>Reads <c>&lt;kind&gt;@river:W</c>, <c>@valley:W:D</c> or <c>@valley:W:D:R</c>, then <c>/&lt;bridge&gt;</c>.</summary>
             public static bool TryParse(string kind, out string line, out GapSpec gap, out string why)
@@ -818,15 +819,15 @@ namespace OpenSquare.UI
                     ok = g.River >= 5f && g.River <= 200f;
                 }
 
-                g.Style = style switch
+                // The short words of before, else a design by its name in the ruleset (#1765).
+                string design = style switch { "cable" => "cable_stayed", "lift" => "vertical_lift", _ => style.Replace('-', '_') };
+                BridgeFormSpec form = design == "auto" ? null : BridgeRules.Current.FormByKey(design);
+                g.Style = form == null ? BridgeStyle.Auto : form.Family.Style();
+                g.Form = form == null ? BridgeForm.Standard : form.Form;
+                if (!ok || (form == null && design != "auto"))
                 {
-                    "auto" => BridgeStyle.Auto, "viaduct" => BridgeStyle.Viaduct, "girder" => BridgeStyle.Girder, "arch" => BridgeStyle.Arch,
-                    "cable" => BridgeStyle.CableStayed, "suspension" => BridgeStyle.Suspension, "bascule" => BridgeStyle.Bascule,
-                    "swing" => BridgeStyle.Swing, "lift" => BridgeStyle.VerticalLift, _ => (BridgeStyle)255,
-                };
-                if (!ok || (int)g.Style == 255)
-                {
-                    why = $"cannot read the bridge kind {kind}: <kind>@river:W (5-200 m), @valley:W:D (20-800 m wide, 2-120 m deep) or @valley:W:D:R, then /auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift";
+                    why = $"cannot read the bridge kind {kind}: <kind>@river:W (5-200 m), @valley:W:D (20-800 m wide, 2-120 m deep) or @valley:W:D:R, then /auto|" +
+                          string.Join("|", BridgeRules.Current.Forms.Select(f => f.Key.Replace('_', '-')));
                     return false;
                 }
 
@@ -918,7 +919,7 @@ namespace OpenSquare.UI
             if (gap.Valley)
             {
                 Queue(cell, new BuildRoadCommand(Bezier3.Line(Point(-reach, 0f), Point(reach, 0f)), context, section,
-                    RoadVerticalMode.ConstantSlopeElevated, null, TunnelLayout.Auto, new RoadShape(gap.Style)));
+                    RoadVerticalMode.ConstantSlopeElevated, null, TunnelLayout.Auto, new RoadShape(gap.Style) { BridgeForm = gap.Form }));
                 return true;
             }
 
@@ -931,7 +932,7 @@ namespace OpenSquare.UI
             Queue(cell, new BuildRoadCommand(Bezier3.Line(p0, p1), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
                 TunnelLayout.Auto, new RoadShape(BridgeStyle.Auto, 0f, RiverDeck)));
             Queue(cell, new BuildRoadCommand(Bezier3.Line(p1, p2), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
-                TunnelLayout.Auto, new RoadShape(gap.Style, RiverDeck, RiverDeck)));
+                TunnelLayout.Auto, new RoadShape(gap.Style, RiverDeck, RiverDeck) { BridgeForm = gap.Form }));
             Queue(cell, new BuildRoadCommand(Bezier3.Line(p2, p3), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
                 TunnelLayout.Auto, new RoadShape(BridgeStyle.Auto, RiverDeck, 0f)));
             return true;

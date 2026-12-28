@@ -1399,6 +1399,9 @@
   "glyph/os-bridge-auto": {
    "models": {}
   },
+  "glyph/os-bridge-bascule": {
+   "models": {}
+  },
   "glyph/os-bridge-cable-stayed": {
    "models": {}
   },
@@ -1406,6 +1409,12 @@
    "models": {}
   },
   "glyph/os-bridge-suspension": {
+   "models": {}
+  },
+  "glyph/os-bridge-swing": {
+   "models": {}
+  },
+  "glyph/os-bridge-vertical-lift": {
    "models": {}
   },
   "glyph/os-bridge-viaduct": {
@@ -1631,6 +1640,33 @@
    "models": {}
   },
   "glyph/os-lane-forward": {
+   "models": {}
+  },
+  "glyph/os-pier-hammerhead": {
+   "models": {}
+  },
+  "glyph/os-pier-portal": {
+   "models": {}
+  },
+  "glyph/os-pier-steel-tower": {
+   "models": {}
+  },
+  "glyph/os-pier-tapered": {
+   "models": {}
+  },
+  "glyph/os-pier-timber-bent": {
+   "models": {}
+  },
+  "glyph/os-pier-twin-column": {
+   "models": {}
+  },
+  "glyph/os-pier-v": {
+   "models": {}
+  },
+  "glyph/os-pier-wall": {
+   "models": {}
+  },
+  "glyph/os-pier-y": {
    "models": {}
   },
   "glyph/os-road-height": {

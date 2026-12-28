@@ -259,7 +259,7 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>
         /// The bridge type new elevated roads are built with; Auto picks the
-        /// cheapest that does each span. Set by the roads menu, the B key and the
+        /// cheapest that does each span. Set by the roads and tracks menus, the bridge key and the
         /// <c>road bridge</c> console command.
         /// </summary>
         public static BridgeStyle Bridge { get; private set; }
@@ -278,7 +278,20 @@ namespace OpenSquare.Presentation.Tools
             BridgeForm = style == BridgeStyle.Auto ? BridgeForm.Standard : form;
         }
 
-        /// <summary>The next bridge type, for the B key.</summary>
+        /// <summary>The longest stretch without piers the road being drawn must cross, metres, and whether it is straight there; 0 with nothing drawn: what the bridge menu greys designs by.</summary>
+        public (float Metres, bool Straight) BridgeGap()
+        {
+            (float metres, bool straight) = (0f, true);
+            if (m_Plan == null || !m_HasPreviewCurve) return (metres, straight);
+            foreach (BridgeDesign d in m_Plan.Bridges)
+            {
+                if (d.LongestGap > metres) (metres, straight) = (d.LongestGap, d.GapStraight);
+            }
+
+            return (metres, straight);
+        }
+
+        /// <summary>The next bridge type, for the bridge key.</summary>
         public static BridgeStyle NextBridge(BridgeStyle style) =>
             style == BridgeStyle.VerticalLift ? BridgeStyle.Auto : style + 1;
 

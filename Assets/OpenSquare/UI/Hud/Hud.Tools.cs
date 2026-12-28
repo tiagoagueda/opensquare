@@ -50,7 +50,7 @@ namespace OpenSquare.UI
             {
                 "presets" => section || mode == RoadTool.Mode.None,
                 "vertical" => drawing,
-                "bridge" => drawing && vertical.Elevates(),
+                "bridge" or "bridge-form" or "bridge-piers" => drawing && vertical.Elevates(),
                 "height" => drawing && vertical != RoadVerticalMode.FollowTerrain,
                 "dig" or "bores" or "tunnel-services" or "tunnel-form" or "tunnel-mooring" or "tunnel-fittings" or "tunnel-entrance" => drawing && vertical.Tunnels(),
                 "roundabout" => mode == RoadTool.Mode.Roundabout,
@@ -193,49 +193,8 @@ namespace OpenSquare.UI
                     Select = () => RoadTool.Walls = !RoadTool.Walls,
                 });
 
-                // Bridges of elevated roads: a pictogram per type. B cycles it while drawing.
-                void Bridge(string id, [Localised] string name, string icon, Core.Roads.Bridges.BridgeStyle style, int order) => HudRegistry.Register(new HudMenuOption
-                {
-                    Id = id, Group = "Roads", Row = "bridge", Order = order, Name = name, LucideIcon = icon,
-                    IsSelected = () => RoadTool.Bridge == style,
-                    Select = () =>
-                    {
-                        RoadTool.ChooseBridge(style);
-                        if (!RoadTool.Vertical.Elevates()) RoadTool.SetVertical(RoadVerticalMode.ConstantSlopeElevated);
-                        if (road.CurrentMode != RoadTool.Mode.StraightRoad && road.CurrentMode != RoadTool.Mode.CurvedRoad)
-                        {
-                            road.SetMode(RoadTool.Mode.StraightRoad);
-                        }
-                    },
-                });
-                Bridge("road.bridge.auto", "Bridge type chosen by span (B)", GameIcons.BridgeAuto, Core.Roads.Bridges.BridgeStyle.Auto, 250);
-                // TRANSLATORS: A text in the hud. Short text: keep the translation short too
-                Bridge("road.bridge.viaduct", "Viaduct (B)", GameIcons.BridgeViaduct, Core.Roads.Bridges.BridgeStyle.Viaduct, 251);
-                Bridge("road.bridge.girder", "Girder bridge (B)", GameIcons.BridgeGirder, Core.Roads.Bridges.BridgeStyle.Girder, 252);
-                Bridge("road.bridge.arch", "Arch bridge (B)", GameIcons.BridgeArch, Core.Roads.Bridges.BridgeStyle.Arch, 253);
-                Bridge("road.bridge.cable", "Cable-stayed bridge (B)", GameIcons.BridgeCableStayed, Core.Roads.Bridges.BridgeStyle.CableStayed, 254);
-                Bridge("road.bridge.suspension", "Suspension bridge (B)", GameIcons.BridgeSuspension, Core.Roads.Bridges.BridgeStyle.Suspension, 255);
-                // Movable bridges, opening for boats (#39).
-                Bridge("road.bridge.bascule", "Bascule bridge, opens for boats (B)", "chevrons-up", Core.Roads.Bridges.BridgeStyle.Bascule, 256);
-                Bridge("road.bridge.swing", "Swing bridge, opens for boats (B)", "rotate-ccw", Core.Roads.Bridges.BridgeStyle.Swing, 257);
-                Bridge("road.bridge.lift", "Vertical lift bridge, opens for boats (B)", "arrow-up-from-line", Core.Roads.Bridges.BridgeStyle.VerticalLift, 258);
-
-                // Height of new road ends above the ground (constant slopes): [ and ] while drawing.
-                HudRegistry.Register(new HudMenuOption
-                {
-                    Id = "road.height.lower", Group = "Roads", Row = "height", Order = 260,
-                    Name = "Lower new road ends ([)", LucideIcon = "arrow-down-to-line", Select = () => RoadTool.Elevation -= 1f,
-                });
-                HudRegistry.Register(new HudMenuOption
-                {
-                    Id = "road.height.value", Group = "Roads", Row = "height", Order = 261,
-                    Name = "Height of new road ends above the ground (below it, negative, in tunnel mode)", LucideIcon = GameIcons.RoadHeight, Value = () => DisplayUnits.Length(RoadTool.Elevation),
-                });
-                HudRegistry.Register(new HudMenuOption
-                {
-                    Id = "road.height.raise", Group = "Roads", Row = "height", Order = 262,
-                    Name = "Raise new road ends (])", LucideIcon = "arrow-up-from-line", Select = () => RoadTool.Elevation += 1f,
-                });
+                // Bridges of elevated roads, their designs and piers, and the height of new road ends (#1765).
+                RegisterBridgeRows(road, "Roads", "road.", 250, () => true, () => { });
 
                 // The chosen road's speed limit, its class default and the heavy-vehicle limit.
                 RoadSpeedOptions.Register();
@@ -917,6 +876,16 @@ namespace OpenSquare.UI
             Slope("track.slope.adapt", "Constant slope, adapt the terrain (G)", IconKind.RoadAdaptTerrain, RoadVerticalMode.ConstantSlopeGraded, 151);
             Slope("track.slope.elevated", "Constant slope, elevated where high (G)", IconKind.RoadElevated, RoadVerticalMode.ConstantSlopeElevated, 152);
             Slope("track.slope.tunnel", "Constant slope, elevated where high, tunnel where deep (G)", IconKind.RoadTunnel, RoadVerticalMode.ConstantSlopeTunnel, 153);
+
+            // Retaining walls, bridges and heights as for roads (#1765); the choices are the road tool's, one for both.
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "track.slope.walls", Group = group, Row = "vertical", Order = 154, LucideIcon = "brick-wall",
+                Name = "Retaining walls instead of slopes: the track takes only its own width, at the walls' price",
+                IsSelected = () => OnTrack() && RoadTool.Walls,
+                Select = () => RoadTool.Walls = !RoadTool.Walls,
+            });
+            RegisterBridgeRows(road, group, "track.", 155, OnTrack, () => { if (!OnTrack()) Pick(RoadPresets.TramTrack); });
 
             // Noise walls along the track (issue #111): the same toggle as the roads' supplement.
             HudRegistry.Register(new HudMenuOption

@@ -903,8 +903,8 @@ Elevated roads are carried on bridges designed from the road's profile by
    (up to 1,100 m), suspension (up to 2,000 m). It must carry what the road
    carries (`BridgeTraffic.Of`), be built in that year (the editor has no
    year) and suit a bend where the road bends. Longer gaps are refused.
-5. **Chosen type** (`BridgeStyle`: the B key, the bridge row of the roads
-   menu, `road bridge`). Viaduct and girder apply to every span. Arch,
+5. **Chosen type** (`BridgeStyle`: Shift+B, the bridge rows of the roads and
+   tracks menus, `road bridge`). Viaduct and girder apply to every span. Arch,
    cable-stayed and suspension make one main span per bridge: an arch springs
    from where the ground lies a sixth of its span under the deck (a tied arch
    over the deck where there is no room under it); cable-stayed and
@@ -935,8 +935,22 @@ materials, price, set-up days, upkeep, first year, what it may carry
 itself. A swing, bascule or lift span carries neither a maglev nor a vacuum
 tube. A new design is one entry in `BridgeForm` (append only, it is saved), its
 record in `BridgeFormSpec.Defaults`, its name in
-`BuildProblemText.BridgeFormName`, and a drawing function where its family's
-does not do.
+`BuildProblemText.BridgeFormName`, its glyph (`os-bridge-` and its key with
+dashes, in `Tools/assets/glyph_shapes.py`), and a drawing function where its
+family's does not do (`RoadMeshBuilder.AddSpan`). The menu, the console, the
+rulesets, the saves and the game's own pick then have it.
+
+**The menu** (`Hud.Bridges.cs`, #1765) is the same for roads and tracks, shown
+while drawing with a slope that elevates: a row of families (`BridgeGroup`:
+beams, arches, cable-stayed, suspension, spans that open), then the designs of
+the one in hand where it has several, then the piers' forms (not for a maglev
+or a tube, which have their own), then the height of new ends. Pictures only:
+the name, the longest span and the price of a kilometre of deck at the
+section's width are on mouse-over. A design that may not carry the road or track in hand,
+is not built yet, or cannot span the longest gap of what is being drawn
+(`BridgeDesign.LongestGap`) is greyed and says why, in the words the build
+command refuses with (`BridgeChoice.Refusal`); a family is greyed when all of
+its designs are.
 
 The spans are kept on the segment (`RoadBridgeSpan`, curve parameters, saved
 since `core.roads` version 4, their designs and pier forms since version 12), so piers stay put: splitting a road maps them
@@ -1007,7 +1021,7 @@ allow; while it is asked for, the card says so.
 Bridges that open for boats (#39), as along the Chicago River. Three more
 types the bridge tool builds (`BridgeStyle` and `BridgeType` `Bascule`,
 `Swing`, `VerticalLift`, after the fixed ones so older saves keep their
-numbers; B key, `road bridge bascule|swing|lift`):
+numbers; Shift+B, `road bridge bascule|swing|lift`):
 
 - **Bascule:** two leaves meeting in the middle, tipping up on counterweights;
   up to 100 m (main span 60 m), EUR 12,000 a square metre.

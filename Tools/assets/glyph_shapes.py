@@ -2318,6 +2318,110 @@ def g_bridge_suspension(c):
         c.stroke([(x, 9.6 - 9.0 * (1 - (x / 6.0) ** 2)), (x, -2.6)], 1.2)
 
 
+# The movable spans, the piers and the rest of the bridge menu (#1765): a design's glyph is os-bridge- and its key with
+# dashes, a pier's os-pier- and its word (BridgeFormSpec.Glyph, BridgePiers.Word).
+@glyph("os-bridge-bascule")
+def g_bridge_bascule(c):
+    # Two leaves tipped up over the channel, on their piers.
+    for s in (-1, 1):
+        c.stroke([(s * 10.4, -2.0), (s * 7.0, -2.0), (s * 1.6, 7.6)], 2.8)
+        c.rect(min(s * 5.2, s * 8.8), -10.2, max(s * 5.2, s * 8.8), -2.0)
+
+
+@glyph("os-bridge-swing")
+def g_bridge_swing(c):
+    # Seen from above: the road stops at both banks, the span turned on its round pier.
+    for s in (-1, 1):
+        c.rect(min(s * 11.0, s * 7.4), -2.6, max(s * 11.0, s * 7.4), 2.6)
+    c.stroke([(-4.2, -8.6), (4.2, 8.6)], 5.0)
+    c.disc(0, 0, 1.9, RIM)
+
+
+@glyph("os-bridge-vertical-lift")
+def g_bridge_vertical_lift(c):
+    # Two towers, the span raised between them.
+    for s in (-1, 1):
+        c.rect(min(s * 5.4, s * 8.2), -10.2, max(s * 5.4, s * 8.2), 10.2)
+        c.stroke([(s * 11.0, -4.6), (s * 7.0, -4.6)], 2.6)
+    c.stroke([(-5.0, 4.0), (5.0, 4.0)], 3.0)
+    arrow(c, (0.0, -7.4), (0.0, 1.0), 2.0, 4.6)
+
+
+def pier_deck(c):
+    c.rect(-10.6, 6.6, 10.6, 9.8, radius=0.6)
+
+
+@glyph("os-pier-wall")
+def g_pier_wall(c):
+    pier_deck(c)
+    c.rect(-7.0, -10.2, 7.0, 5.2)
+
+
+@glyph("os-pier-twin-column")
+def g_pier_twin_column(c):
+    pier_deck(c)
+    c.rect(-8.2, 2.4, 8.2, 5.4)
+    for x in (-5.0, 5.0):
+        c.rect(x - 1.6, -10.2, x + 1.6, 3.0)
+
+
+@glyph("os-pier-hammerhead")
+def g_pier_hammerhead(c):
+    pier_deck(c)
+    c.poly([(-8.6, 5.4), (8.6, 5.4), (8.6, 3.4), (2.2, 0.2), (-2.2, 0.2), (-8.6, 3.4)])
+    c.rect(-2.2, -10.2, 2.2, 1.0)
+
+
+@glyph("os-pier-v")
+def g_pier_v(c):
+    pier_deck(c)
+    for s in (-1, 1):
+        c.stroke([(s * 1.0, -8.8), (s * 7.4, 5.4)], 3.0)
+
+
+@glyph("os-pier-y")
+def g_pier_y(c):
+    pier_deck(c)
+    c.stroke([(0.0, -8.8), (0.0, -2.4)], 3.4)
+    for s in (-1, 1):
+        c.stroke([(0.0, -2.4), (s * 7.4, 5.4)], 3.0)
+
+
+@glyph("os-pier-portal")
+def g_pier_portal(c):
+    # Two far columns, a street passing between them.
+    pier_deck(c)
+    c.rect(-10.6, 2.6, 10.6, 5.4)
+    for s in (-1, 1):
+        c.rect(min(s * 7.8, s * 10.6), -10.2, max(s * 7.8, s * 10.6), 3.0)
+    c.rect(-3.8, -10.2, 3.8, -5.4, radius=1.2)
+
+
+@glyph("os-pier-tapered")
+def g_pier_tapered(c):
+    c.rect(-10.6, 7.6, 10.6, 10.2, radius=0.6)
+    c.poly([(-2.4, 6.4), (2.4, 6.4), (5.2, -10.4), (-5.2, -10.4)])
+
+
+@glyph("os-pier-steel-tower")
+def g_pier_steel_tower(c):
+    pier_deck(c)
+    for s in (-1, 1):
+        c.stroke([(s * 4.0, 5.2), (s * 8.0, -10.0)], 2.2)
+    c.stroke([(-4.6, 3.0), (6.6, -4.4)], 1.5)
+    c.stroke([(4.6, 3.0), (-6.6, -4.4)], 1.5)
+    c.stroke([(-6.6, -4.4), (6.6, -4.4)], 1.7)
+
+
+@glyph("os-pier-timber-bent")
+def g_pier_timber_bent(c):
+    pier_deck(c)
+    c.stroke([(-8.4, 4.4), (8.4, 4.4)], 2.4)
+    for x0, x1 in ((-2.4, -2.4), (2.4, 2.4), (-6.4, -9.4), (6.4, 9.4)):
+        c.stroke([(x0, 4.0), (x1, -9.6)], 2.0)
+    c.stroke([(-7.4, 0.0), (8.6, -6.4)], 1.4)
+
+
 @glyph("os-road-height")
 def g_road_height(c):
     c.stroke([(-10.4, -10), (5.0, -10)], 2.4)

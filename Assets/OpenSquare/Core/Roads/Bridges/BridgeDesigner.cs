@@ -53,6 +53,13 @@ namespace OpenSquare.Core.Roads.Bridges
 
             foreach ((float from, float to) in Runs(stations, all, rules))
             {
+                foreach (Stretch s in Stretches(all, from, to, rules, null))
+                {
+                    if (!s.Gap || s.Length <= design.LongestGap) continue;
+                    design.LongestGap = s.Length;
+                    design.GapStraight = Straight(stations, s.From, s.To, rules);
+                }
+
                 BridgeStructure structure = Structure(stations, all, from, to, width, wish, rules, design.Issues);
                 design.Structures.Add(structure);
             }

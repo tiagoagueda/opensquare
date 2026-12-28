@@ -334,6 +334,10 @@ namespace OpenSquare.Core.Roads.Bridges
         public readonly List<BridgeStructure> Structures = new List<BridgeStructure>();
         public readonly List<BridgeIssue> Issues = new List<BridgeIssue>();
 
+        /// <summary>The longest stretch no pier may stand in, metres (0: piers may stand anywhere), and whether the road is straight there: what a design must span, whatever is chosen (#1765).</summary>
+        public float LongestGap;
+        public bool GapStraight = true;
+
         public bool Valid => Issues.Count == 0;
 
         public double Length

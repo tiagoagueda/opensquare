@@ -37,6 +37,24 @@ namespace OpenSquare.Core.Roads.Bridges
             return form.StraightOnly && !straight ? BridgeFit.NotStraight : BridgeFit.Fits;
         }
 
+        /// <summary>Why a design cannot be had for a gap, as the build command would say it (<see cref="BridgeIssue"/>); null where it can.</summary>
+        public static BridgeIssue? Refusal(BridgeFormSpec form, float gap, BridgeLoads loads, int year, bool straight)
+        {
+            BridgeFit fit = Fit(form, gap, loads, year, straight);
+            if (fit == BridgeFit.Fits) return null;
+            return new BridgeIssue
+            {
+                Kind = fit switch
+                {
+                    BridgeFit.WrongLoad => BridgeIssueKind.WrongLoad,
+                    BridgeFit.TooEarly => BridgeIssueKind.TooEarly,
+                    BridgeFit.NotStraight => BridgeIssueKind.NotStraight,
+                    _ => BridgeIssueKind.StyleCannotSpan,
+                },
+                Type = form.Family, Form = form.Form, Year = form.FirstYear, Short = Math.Max(0f, gap - form.MaxSpan),
+            };
+        }
+
         /// <summary>
         /// The design the game picks for a span: the cheapest that fits, by the price of the span; the first in the rules
         /// where two cost the same. An arch counts only where <paramref name="archFits"/> finds room for it under the deck.

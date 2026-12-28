@@ -176,7 +176,11 @@ namespace OpenSquare.UI
                 element.EnableInClassList("os-option-valued", o.Select != null);
             }
 
-            if (o.Label == null)
+            if (o.Label == null && o.Tooltip != null)
+            {
+                element.tooltip = OptionTooltip(o);
+            }
+            else if (o.Label == null)
             {
                 Ui.LocaliseTooltip(element, o.Name);
             }

@@ -221,8 +221,10 @@ namespace OpenSquare.UI
                     Core.Politics.GovernanceSession.LocalMay(needs) || Core.Politics.RegionalOffice.LocalMayAsRegion(needs), needs);
                 // The tooltip is written again only when the reason changes; a new element has none written.
                 string reason = block == HudBlock.None ? string.Empty : block == HudBlock.Refused ? refusal : BlockKeys[(int)block];
-                if ((element.userData as string ?? string.Empty) != reason)
+                string figures = option.Tooltip?.Invoke();
+                if ((element.userData as string ?? string.Empty) != reason || !ReferenceEquals(figures, option.TooltipShown))
                 {
+                    option.TooltipShown = figures;
                     element.userData = reason;
                     element.EnableInClassList("os-locked", block != HudBlock.None);
                     ShowLockMark(element, block == HudBlock.Locked);

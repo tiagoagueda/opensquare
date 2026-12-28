@@ -99,6 +99,21 @@ namespace OpenSquare.Core.Roads.Bridges
     /// </summary>
     public static class BridgePiers
     {
+        /// <summary>A form's word in the console, in ids and in its glyph's name (<c>os-pier-*</c>).</summary>
+        public static string Word(BridgePierForm form) => form switch
+        {
+            BridgePierForm.Wall => "wall",
+            BridgePierForm.TwinColumn => "twin-column",
+            BridgePierForm.Hammerhead => "hammerhead",
+            BridgePierForm.V => "v",
+            BridgePierForm.Y => "y",
+            BridgePierForm.Portal => "portal",
+            BridgePierForm.Tapered => "tapered",
+            BridgePierForm.SteelTower => "steel-tower",
+            BridgePierForm.TimberBent => "timber-bent",
+            _ => "auto",
+        };
+
         /// <summary>A deck wider than this on each side of its middle stands on two columns where no form is asked for, metres.</summary>
         public const float WideHalf = 9f;
 

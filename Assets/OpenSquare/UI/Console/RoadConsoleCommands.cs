@@ -129,6 +129,11 @@ namespace OpenSquare.UI
                 return Cost(RoadTool.Section, Mathf.Max(1f, metres));
             }
 
+            if (word == "piers")
+            {
+                return Piers(args.Length > 1 ? args[1].ToLowerInvariant().Replace('_', '-') : null);
+            }
+
             if (word == "bridge")
             {
                 return Bridge(args.Length > 1 ? args[1].ToLowerInvariant() : null);
@@ -391,6 +396,21 @@ namespace OpenSquare.UI
 
             RoadTool.ChooseBridge(style.Value);
             return RoadTool.BridgeName(style.Value);
+        }
+
+        /// <summary>Shows or sets the form of new bridges' piers (#1765).</summary>
+        static string Piers(string word)
+        {
+            var forms = (BridgePierForm[])Enum.GetValues(typeof(BridgePierForm));
+            if (word != null)
+            {
+                int at = Array.FindIndex(forms, f => BridgePiers.Word(f) == word);
+                // TRANSLATORS: a console answer: the words "road piers" takes. {0} is a list of them, which stay as they are.
+                if (at < 0) return Translations.T("Piers: {0}.", string.Join(", ", System.Linq.Enumerable.Select(forms, BridgePiers.Word)));
+                RoadTool.Piers = forms[at];
+            }
+
+            return BuildProblemText.BridgePierName(RoadTool.Piers);
         }
 
         /// <summary>Shows or sets how high above the ground new road ends stand (constant slopes only).</summary>

@@ -214,5 +214,45 @@ namespace OpenSquare.Tests
             Assert.That(BridgeTraffic.Of(Of(TrackNetwork.Road, LaneType.Sidewalk, LaneType.Driving, LaneType.Bus)), Is.EqualTo(BridgeLoads.Foot | BridgeLoads.Road));
             Assert.That(BridgeTraffic.Of(Of(TrackNetwork.Road, LaneType.Driving, LaneType.LightRail)), Is.EqualTo(BridgeLoads.Road | BridgeLoads.Tram));
         }
+
+        [Test]
+        public void TheMenuGreysWhatCannotBeHadAndSaysWhy()
+        {
+            BridgeRules rules = BridgeRules.Default();
+            BridgeFormSpec bascule = rules.FormOf(BridgeType.Bascule), arch = rules.FormOf(BridgeType.Arch);
+            Assert.That(BridgeChoice.Refusal(bascule, 40f, BridgeLoads.Road, 2026, true), Is.Null);
+            BridgeIssue issue = BridgeChoice.Refusal(bascule, 130f, BridgeLoads.Road, 2026, true).Value;
+            Assert.That(issue.Kind, Is.EqualTo(BridgeIssueKind.StyleCannotSpan));
+            Assert.That(issue.Short, Is.EqualTo(130f - bascule.MaxSpan).Within(1e-3f));
+            Assert.That(BridgeChoice.Refusal(bascule, 0f, BridgeLoads.Maglev, 2026, true).Value.Kind, Is.EqualTo(BridgeIssueKind.WrongLoad));
+            BridgeFormSpec early = arch.Clone();
+            early.FirstYear = 1990;
+            issue = BridgeChoice.Refusal(early, 0f, BridgeLoads.Road, 1950, true).Value;
+            Assert.That((issue.Kind, issue.Year), Is.EqualTo((BridgeIssueKind.TooEarly, 1990)));
+            Assert.That(BridgeChoice.Refusal(early, 0f, BridgeLoads.Road, 0, true), Is.Null, "the editor has no year");
+        }
+
+        [Test]
+        public void EveryFamilyOfTheMenuHasADesign()
+        {
+            foreach (BridgeGroup group in (BridgeGroup[])System.Enum.GetValues(typeof(BridgeGroup)))
+            {
+                Assert.That(System.Linq.Enumerable.Any(BridgeFormSpec.Defaults(), f => f.Group == group), Is.True, group.ToString());
+            }
+        }
+
+        [Test]
+        public void ADesignKnowsTheLongestGapNoPierMayStandIn()
+        {
+            var stations = new System.Collections.Generic.List<BridgeStation>();
+            for (int i = 0; i <= 40; i++) stations.Add(new BridgeStation(i * 10f, 12f, i == 0 || i == 40 ? 12f : 0f));
+            var obstacles = new[] { new BridgeObstacle(ObstacleKind.Road, 100f, 120f, 5f, true), new BridgeObstacle(ObstacleKind.Rail, 200f, 260f, 6f, true) };
+            foreach (BridgeStyle style in new[] { BridgeStyle.Auto, BridgeStyle.Viaduct, BridgeStyle.Suspension })
+            {
+                BridgeDesign design = BridgeDesigner.Design(stations, obstacles, 12f, style, BridgeRules.Default());
+                Assert.That(design.LongestGap, Is.EqualTo(60f + 2f * BridgeRules.Default().PierMargin).Within(0.01f), style.ToString());
+                Assert.That(design.GapStraight, Is.True);
+            }
+        }
     }
 }

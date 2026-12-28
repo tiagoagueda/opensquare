@@ -223,8 +223,17 @@ namespace OpenSquare.UI
         /// </summary>
         public string Package;
 
-        /// <summary>The option's name as shown, translated: its <see cref="Label"/>, else its <see cref="Name"/>.</summary>
-        public string Title() => Label != null ? Label() : Translations.T(Name);
+        /// <summary>
+        /// The text on mouse-over where it holds figures of the moment (a bridge design's longest span), already translated;
+        /// null: <see cref="Name"/>. Called every frame, so it returns the same string until something in it changes.
+        /// </summary>
+        public Func<string> Tooltip;
+
+        /// <summary>The <see cref="Tooltip"/> last written, by the HUD.</summary>
+        internal string TooltipShown;
+
+        /// <summary>The option's name as shown, translated: its <see cref="Label"/>, else its <see cref="Tooltip"/>, else its <see cref="Name"/>.</summary>
+        public string Title() => Label != null ? Label() : Tooltip != null ? Tooltip() : Translations.T(Name);
     }
 
     /// <summary>
