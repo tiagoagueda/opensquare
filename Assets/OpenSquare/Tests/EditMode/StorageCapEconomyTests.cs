@@ -210,7 +210,7 @@ namespace OpenSquare.Tests
             s.SetTurns(1, 3);
             Assert.That((General(), Chilled()), Is.EqualTo((3 * all, 3 * cold)));
             s.AddStock(1, StockClass.General, "textiles", 3 * all - 10_000);
-            Assert.That((General(), Chilled()), Is.EqualTo((10_000, 10_000)));
+            Assert.That((General(), Chilled()), Is.EqualTo((10_000L, 10_000L)));
             Assert.That(s.CapBesideKg(t, StockClass.Chilled), Is.EqualTo(10_000));
         }
 
