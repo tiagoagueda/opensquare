@@ -541,8 +541,12 @@ Building costs are in euros (`cost_per_space` for each bay on a level,
 115 %, the third 130 %). Every entry and key is optional: what is left out
 keeps the game's defaults, which are the ones above. A resident's car parked in a
 municipal car park, or on a kerb where `street_parking_fee_per_hour` is set,
-pays the charge for the calendar hours it stood there into the municipal budget
-(`fee:parking`) as it leaves (#1785). A car park of another owner keeps its charge,
+pays into the municipal budget (`fee:parking`) once, as it parks: the charge for the
+hours its driver plans to stay (8.5 for work, 7 for school, 1 for shopping, 2 for
+leisure, a quarter for an escort), for every trip it stands for, the same at every
+pace of the calendar (#1785). A car kept at home in a municipal car park pays 12
+hours once a calendar day; on a kerb it pays its district's permit, if there is one,
+and nothing otherwise. A car park of another owner keeps its charge,
 a building's own bays are free, and who parks and rides pays that instead.
 An electric car that charges at a kerb charger pays for the energy it took, not the
 time, at `charging_fee_per_kwh` on AC or `fast_charging_fee_per_kwh` on DC, into

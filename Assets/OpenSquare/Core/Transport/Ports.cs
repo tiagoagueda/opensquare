@@ -1307,7 +1307,7 @@ namespace OpenSquare.Core.Transport
         /// A drawn ship's call is <paramref name="calls"/> real ones (<see cref="Transit.SeaFreightFleet.StandsFor"/>, #1782), each
         /// paying the dues for the ship; the goods are real shipments, counted on the calendar, and pay once.
         /// </summary>
-        public static long CargoCallDues(long kgOff, long kgOn, int calls = 1) =>
+        public static long CargoCallDues(long kgOff, long kgOn, int calls) =>
             Transit.TransitSampling.Real(CallDuesCents, calls) + (Math.Max(0, kgOff) + Math.Max(0, kgOn)) / 1000 * DuesCentsPerTonne;
 
         /// <summary>Every facility's posts, where it stands; none for one without jobs.</summary>

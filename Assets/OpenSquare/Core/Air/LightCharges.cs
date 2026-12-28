@@ -17,7 +17,7 @@ namespace OpenSquare.Core.Air
             book == null || a == null || a.AirfieldId <= 0 || a.AirfieldId > int.MaxValue ? null : book.Find((int)a.AirfieldId);
 
         /// <summary>Books a landing's fee at the city's airport, or the concession's share of it. Returns what the city got, cents, for the <paramref name="standsFor"/> real landings a drawn one is (#1782).</summary>
-        public static long BookLanding(AirportBook book, MunicipalBudget budget, LightAircraft a, bool touch, int standsFor = 1)
+        public static long BookLanding(AirportBook book, MunicipalBudget budget, LightAircraft a, bool touch, int standsFor)
         {
             Airport airport = AirportOf(book, a);
             if (airport == null) return 0;
@@ -49,7 +49,7 @@ namespace OpenSquare.Core.Air
         /// farm's stock is not drawn on for it. The money is for the <paramref name="standsFor"/> aircraft the drawn one is, as an
         /// airliner's (<see cref="AirportCharges.BookFuel"/>).
         /// </summary>
-        public static (long bought, long sold) BookFuel(AirportBook book, MunicipalBudget budget, LightAircraft a, double litres, int standsFor = 1)
+        public static (long bought, long sold) BookFuel(AirportBook book, MunicipalBudget budget, LightAircraft a, double litres, int standsFor)
         {
             Airport airport = AirportOf(book, a);
             if (a?.Type == null || !(litres > 0) || !SellsFuel(airport)) return (0, 0);

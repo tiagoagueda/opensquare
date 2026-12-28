@@ -2172,8 +2172,12 @@ comes out right only when both sides are on one clock. One rule does it
 - **What is already counted on the calendar** pays once: a trip with its weight (a
   car on a shuttle, a shared bike's rider, a car parked), a shipment's tonnes.
 
-Never both for the same thing. `ServiceClocksTests` holds each service to it: a
-calendar month earns and costs the same at every pace.
+Never both for the same thing. `ServiceClocksTests` holds the rules in `Core` to it: a
+calendar month earns and costs the same at every pace they are given. That the
+systems of `Simulation` give them the game's pace has no test: a landing, a light
+aircraft or a ship's call booked without one does not compile, but
+`BikeShareFleet.TimeScale`, `AirTraffic.StandsFor` and `SeaFreightFleet.StandsFor` are
+1 until their system sets them each tick.
 
 ## High-speed lines and stations (issue #209)
 
@@ -4078,7 +4082,9 @@ nothing places yet.
   `rebalance_per_vehicle` a move under transit operations; any other operator
   is private and keeps both (`BikeShareStats` still counts them). Both costs are
   in calendar time: €1.50 a vehicle a calendar day, and a vans' round of the movement
-  clock for as many of the calendar's (#1782).
+  clock for as many of the calendar's (#1782). When the pace changes, and once for a
+  save from before #1782, rides under way end and every station goes back to its target
+  free, so no vehicle moved at one pace is charged at another's.
 - A dock removed hands its bikes to the nearest station with room; rides
   heading to it end at the nearest with room.
 - **Routing hook** (issue #181): `BikeShareFleet.TryPickUp` and `TryDropOff`
