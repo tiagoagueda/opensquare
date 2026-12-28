@@ -171,7 +171,7 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>Price of the new deck along one span of the structure, euros.</summary>
         public static double SpanCost(BridgeRules rules, BridgeType type, float span, float guestWidth, float meanHeight, StructureLevel level,
-            BridgeForm form = BridgeForm.Standard)
+            BridgeForm form = BridgeForm.Standard, BridgeLoads loads = BridgeLoads.None)
         {
             rules ??= BridgeRules.Current;
             if (span <= 0f || guestWidth <= 0f)
@@ -182,10 +182,10 @@ namespace OpenSquare.Core.Roads.Bridges
             if (level == StructureLevel.Beside)
             {
                 float width = guestWidth + Barrier;
-                return rules.SpanCost(type, span, width, 0f, form) + span * (double)width * rules.PerMetreHigh * Math.Max(0f, meanHeight) * BesideHeightShare;
+                return rules.SpanCost(type, span, width, 0f, form, loads) + span * (double)width * rules.PierCost(meanHeight) * BesideHeightShare;
             }
 
-            return rules.SpanCost(type, span, guestWidth, 0f, form) * SecondDeckFactor;
+            return rules.SpanCost(type, span, guestWidth, 0f, form, loads) * SecondDeckFactor;
         }
 
         /// <summary>Price of a second cell in a tunnel, euros, from what its own bore would cost dug alone and the fit-out within that.</summary>

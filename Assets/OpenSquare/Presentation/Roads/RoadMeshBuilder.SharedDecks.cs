@@ -67,25 +67,16 @@ namespace OpenSquare.Presentation.Roads
             float reach = math.max(halfWidth, hostHalfWidth) + 0.4f;
             foreach (float side in new[] { -1f, 1f })
             {
-                float3 previousBottom = default, previousTop = default;
+                float3[] bottom = new float3[steps + 1], top = new float3[steps + 1];
                 for (int k = 0; k <= steps; k++)
                 {
                     float along = math.lerp(from, to, k / (float)steps);
                     float3 p = path.PositionAt(along) + Bezier3.RightOf(path.DirectionAt(along)) * (side * reach);
-                    float3 bottom = p + Up(lower - RoadEngineering.DeckDepth), top = p + Up(upper - RoadEngineering.DeckDepth);
-                    AddBeam(subMesh, bottom, top, WebHalf);
-                    if (k > 0)
-                    {
-                        AddBeam(subMesh, previousBottom, bottom, ChordHalf);
-                        AddBeam(subMesh, previousTop, top, ChordHalf);
-                        // Diagonals leaning alternately, a Warren truss.
-                        if (k % 2 == 1) AddBeam(subMesh, previousBottom, top, WebHalf);
-                        else AddBeam(subMesh, previousTop, bottom, WebHalf);
-                    }
-
-                    previousBottom = bottom;
-                    previousTop = top;
+                    bottom[k] = p + Up(lower - RoadEngineering.DeckDepth);
+                    top[k] = p + Up(upper - RoadEngineering.DeckDepth);
                 }
+
+                AddTrussSide(subMesh, bottom, top, TrussPattern.Warren, ChordHalf, WebHalf);
             }
         }
     }

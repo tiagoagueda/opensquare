@@ -60,7 +60,7 @@ namespace OpenSquare.Presentation.Roads
             public bool JoinedAfter => Index < Last;
 
             public float DepthOverPier(in BridgeSpan span) =>
-                span.Type == BridgeType.Viaduct ? ViaductDepth : Rules.DepthOverPier(span.Type, span.Length, span.Form);
+                span.Type == BridgeType.Viaduct && span.Form == BridgeForm.Standard ? ViaductDepth : Rules.DepthOverPier(span.Type, span.Length, span.Form);
 
             /// <summary>The tower at a joint, over the deck: the taller of the two spans' that meet there, so neighbours share one; 0 for none.</summary>
             public float TowerAt(bool end)
@@ -135,14 +135,15 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>What a span is held by, between its supports.</summary>
+        /// <summary>What a span is held by, between its supports: its design's own drawing, or its family's.</summary>
         void AddSpan(SpanFrame f)
         {
             BridgeSpan span = f.Span;
+            if (AddBeamForm(f) || AddArchForm(f) || AddCableForm(f)) return;
             switch (span.Type)
             {
                 case BridgeType.Viaduct:
-                    AddDeckBeams(f, f.ViaductDepth);
+                    AddDeckBeams(f, f.DepthOverPier(span));
                     break;
                 case BridgeType.Girder:
                     AddDeckBox(f, 0.7f);

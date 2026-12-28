@@ -27,9 +27,11 @@ namespace OpenSquare.Tests
             return new BridgePath(points);
         }
 
-        static RoadMeshBuilder Draw(float height, float length, params BridgeSpan[] spans)
+        static RoadMeshBuilder Draw(float height, float length, params BridgeSpan[] spans) => Draw(RoadEngineering.DeckDepth, height, length, spans);
+
+        static RoadMeshBuilder Draw(float slab, float height, float length, BridgeSpan[] spans)
         {
-            var mesh = new RoadMeshBuilder();
+            var mesh = new RoadMeshBuilder { DeckEdgeDepth = slab };
             mesh.AddBridges(Straight(height, length), spans, Half);
             return mesh;
         }
@@ -84,6 +86,48 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(carried, Is.True);
+        }
+
+        [TestCase(BridgeForm.ThroughTruss, 30f, RoadMeshBuilder.SlabDepth)]
+        [TestCase(BridgeForm.ThroughTruss, 45f, RoadMeshBuilder.SlabDepth)]
+        [TestCase(BridgeForm.ThroughTruss, 45f, RoadEngineering.DeckDepth)]
+        [TestCase(BridgeForm.ThroughTruss, 100f, RoadMeshBuilder.SlabDepth)]
+        [TestCase(BridgeForm.DeckTruss, 60f, RoadMeshBuilder.SlabDepth)]
+        [TestCase(BridgeForm.DeckTruss, 60f, RoadEngineering.DeckDepth)]
+        [TestCase(BridgeForm.DeckTruss, 150f, RoadMeshBuilder.SlabDepth)]
+        public void ATrussReachesAsHighAndAsDeepAsItIsCheckedAndLeavesTheRoadFree(BridgeForm form, float length, float slab)
+        {
+            const float height = 40f;
+            BridgeRules rules = BridgeRules.Current;
+            var span = new BridgeSpan(0f, length, BridgeType.Girder, form: form);
+            RoadMeshBuilder mesh = Draw(slab, height, length, new[] { span });
+            float over = rules.SuperstructureAt(span, length * 0.5f), under = rules.DepthAt(BridgeType.Girder, length, form);
+            float high = float.MinValue, low = float.MaxValue;
+            foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(mesh, 2f, length - 2f, RoadMeshBuilder.PaintedSteelSubMesh))
+            {
+                high = math.max(high, math.max(a.y, math.max(b.y, c.y)));
+                low = math.min(low, math.min(a.y, math.min(b.y, c.y)));
+                foreach (Vector3 p in new[] { a, b, c, (a + b + c) / 3f })
+                {
+                    Assert.That(math.abs(p.x) < Half - 0.01f && p.y > height + 0.01f && p.y < height + 5.7f, Is.False, $"{p} stands in the road");
+                }
+            }
+
+            Assert.That(low, Is.EqualTo(height - under).Within(0.05f));
+            if (over > 0f) Assert.That(high, Is.EqualTo(height + over).Within(0.05f));
+            else Assert.That(high, Is.LessThanOrEqualTo(height));
+        }
+
+        [Test]
+        public void ADesignWithoutADrawingLooksAsItsFamilyDoes()
+        {
+            foreach (BridgeFormSpec form in BridgeRules.Current.Forms)
+            {
+                float length = math.min(form.MaxSpan, form.MainSpan);
+                RoadMeshBuilder mesh = Draw(60f, length, new BridgeSpan(0f, length, form.Family, form.Place == BridgeArchPlace.Over, form.Form));
+                Assert.That(mesh.Vertices.Count, Is.GreaterThan(0), form.Key);
+                foreach (Vector3 v in mesh.Vertices) Assert.That(float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z), Is.True, form.Key);
+            }
         }
 
         [Test]

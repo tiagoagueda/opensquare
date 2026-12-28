@@ -918,9 +918,12 @@ Elevated roads are carried on bridges designed from the road's profile by
    too low over and how much higher the road must be.
 7. **Price** per span: deck area times the type's price per square metre
    (EUR 2,500 viaduct, 3,800 girder, 5,500 arch, 7,000 cable-stayed, 9,500
-   suspension; longer spans of the last four up to half as much again), plus
-   EUR 60 per square metre for each metre of pier height, plus water
-   foundations. Free in the scenario editor.
+   suspension; longer spans of the last four up to half as much again; the
+   other designs at a multiple of the viaduct's), 1.23 times that for a railway
+   and 1.57 times for a path (`BridgeRules.LoadFactor`), plus EUR 60 per square
+   metre for each metre of pier height, a metre of a tall pier costing up to
+   1.49 times one of a low pier (`PierCost`), plus water foundations. Free in
+   the scenario editor.
 
 **Designs** (#1765). A `BridgeType` is a structural family: clearance,
 foundations, upkeep and shared decks go by it, and no rule goes by its number
@@ -933,16 +936,36 @@ haunch, rise, sag or tower height as a share of the span, pier form and
 materials, price, set-up days, upkeep, first year, what it may carry
 (`BridgeLoads`), whether it must be straight, and whether the game picks it by
 itself. A swing, bascule or lift span carries neither a maglev nor a vacuum
-tube. A new design is one entry in `BridgeForm` (append only, it is saved), its
-record in `BridgeFormSpec.Defaults`, its name in
+tube. An arch may be bound to stand under the deck or over it
+(`BridgeArchPlace`); some designs have a greatest width, or a greatest length
+from end to end. The table is `BridgeFormTable.cs`, and where each figure is
+from is in [RULESETS.md](RULESETS.md).
+
+**A new bridge design** is one entry in `BridgeForm` (append only, it is
+saved), its record in `BridgeFormSpec.Defaults`, its name in
 `BuildProblemText.BridgeFormName`, its glyph (`os-bridge-` and its key with
-dashes, in `Tools/assets/glyph_shapes.py`), and a drawing function where its
-family's does not do (`RoadMeshBuilder.AddSpan`). The menu, the console, the
-rulesets, the saves and the game's own pick then have it.
+dashes, in `Tools/assets/glyph_shapes.py`), and a case with its drawing
+function in `RoadMeshBuilder.BridgeTrusses.cs` (beams, frames, trusses,
+trestles), `.BridgeArches.cs` (arches, canal troughs) or `.BridgeCables.cs`
+(cables, ribbons, pontoons, spans that open). Its `Drawn` is set last: until
+then it looks as its family's first design does, `road bridge` can lay it for a
+look, and neither the menu nor the game's own pick offers it. Then the menu,
+the console, the rulesets, the saves and the pick have it.
+
+**Trusses** (`RoadMeshBuilder.AddTrussSide`) are chords, posts and diagonals
+between two rows of joints: as Warren, Pratt, or Petit with its bays cut in
+half; a double deck's sides are the same. A **through truss** has one each side
+of the deck, a tenth of the span and at least 7.6 m high over the road, with
+sloping end posts, a curved upper chord over 51 m and cut bays over 67 m, floor
+beams from side to side, and struts, crosses and portals overhead, 5.7 m and
+more over the road. A **deck truss** has two under the road, three under a
+wide one, a tenth of the span deep, braced against each other. Bays are as long
+as makes the diagonals lean 55 degrees. Far off, only chords and diagonals are
+drawn.
 
 **The menu** (`Hud.Bridges.cs`, #1765) is the same for roads and tracks, shown
 while drawing with a slope that elevates: a row of families (`BridgeGroup`:
-beams, arches, cable-stayed, suspension, spans that open), then the designs of
+beams, trusses, arches, cable-stayed, suspension, spans that open), then the designs of
 the one in hand where it has several, then the piers' forms (not for a maglev
 or a tube, which have their own), then the height of new ends. Pictures only:
 the name, the longest span and the price of a kilometre of deck at the

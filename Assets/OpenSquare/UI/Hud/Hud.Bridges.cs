@@ -46,6 +46,7 @@ namespace OpenSquare.UI
             foreach (BridgeGroup family in (BridgeGroup[])Enum.GetValues(typeof(BridgeGroup)))
             {
                 BridgeGroup g = family;
+                if (BridgeMenu.Count(g) == 0) continue;
                 HudRegistry.Register(new HudMenuOption
                 {
                     Id = prefix + "bridge.family." + BridgeMenu.Word(g), Group = group, Row = "bridge", Order = order, LucideIcon = BridgeMenu.First(g).Glyph,
@@ -61,6 +62,7 @@ namespace OpenSquare.UI
             {
                 int at = i; // the rules change a design's figures, never which designs there are
                 BridgeFormSpec form = forms[i];
+                if (!form.Drawn) continue;
                 HudRegistry.Register(new HudMenuOption
                 {
                     Id = prefix + "bridge." + form.Key.Replace('_', '-'), Group = group, Row = "bridge-form", Order = order + 1, LucideIcon = form.Glyph,
@@ -144,8 +146,8 @@ namespace OpenSquare.UI
                     BridgeFormSpec form = rules.Forms[i];
                     // TRANSLATORS: a bridge design in the bridge menu, on mouse-over. {0} is its name (Viaduct, Arch, Bascule), {1} the longest span it can have, a length
                     FormText[i] = Translations.T("{0}, spans up to {1}", BuildProblemText.BridgeFormName(form.Family, form.Form), DisplayUnits.Length(form.MaxSpan));
-                    FormPrice[i] = section == null ? HudPrice.None : HudPrice.PerKm((long)Math.Round(rules.CostOf(form.Family, form.Form) * section.HalfWidth * 2.0 * 1000.0 * 100.0));
-                    FormRefusal[i] = BridgeChoice.Refusal(form, gap, loads, year, straight) is BridgeIssue issue ? BuildProblemText.BridgeSentence(issue, track, null) : null;
+                    FormPrice[i] = section == null ? HudPrice.None : HudPrice.PerKm((long)Math.Round(rules.CostOf(form) * rules.LoadFactor(form, loads) * section.HalfWidth * 2.0 * 1000.0 * 100.0));
+                    FormRefusal[i] = BridgeChoice.Refusal(form, gap, loads, year, straight, section == null ? 0f : section.HalfWidth * 2f) is BridgeIssue issue ? BuildProblemText.BridgeSentence(issue, track, null) : null;
                 }
 
                 for (int g = 0; g < FamilyText.Length; g++)
@@ -155,7 +157,7 @@ namespace OpenSquare.UI
                     bool any = false;
                     for (int i = 0; i < count && !any; i++)
                     {
-                        if ((int)rules.Forms[i].Group != g) continue;
+                        if ((int)rules.Forms[i].Group != g || !rules.Forms[i].Drawn) continue;
                         any = FormRefusal[i] == null;
                         why ??= FormRefusal[i];
                     }
@@ -171,7 +173,7 @@ namespace OpenSquare.UI
                 IReadOnlyList<BridgeFormSpec> forms = BridgeRules.Current.Forms;
                 for (int i = 0; i < forms.Count; i++)
                 {
-                    if (forms[i].Group == group && FormRefusal[i] == null) return forms[i];
+                    if (forms[i].Group == group && forms[i].Drawn && FormRefusal[i] == null) return forms[i];
                 }
 
                 return First(group);
@@ -184,7 +186,7 @@ namespace OpenSquare.UI
             {
                 foreach (BridgeFormSpec f in BridgeRules.Current.Forms)
                 {
-                    if (f.Group == group) return f;
+                    if (f.Group == group && f.Drawn) return f;
                 }
 
                 return BridgeRules.Current.Forms[0];
@@ -193,13 +195,14 @@ namespace OpenSquare.UI
             public static int Count(BridgeGroup group)
             {
                 int n = 0;
-                foreach (BridgeFormSpec f in BridgeRules.Current.Forms) n += f.Group == group ? 1 : 0;
+                foreach (BridgeFormSpec f in BridgeRules.Current.Forms) n += f.Group == group && f.Drawn ? 1 : 0;
                 return n;
             }
 
             /// <summary>The family's name for the tool search, in English.</summary>
             public static string Name(BridgeGroup group) => group switch
             {
+                BridgeGroup.Truss => Translations.Mark("Truss bridges"),
                 BridgeGroup.Arch => Translations.Mark("Arch bridges"),
                 BridgeGroup.CableStayed => Translations.Mark("Cable-stayed bridges"),
                 BridgeGroup.Suspension => Translations.Mark("Suspension bridges"),
@@ -209,7 +212,7 @@ namespace OpenSquare.UI
 
             public static string Word(BridgeGroup group) => group switch
             {
-                BridgeGroup.Arch => "arch", BridgeGroup.CableStayed => "cable-stayed", BridgeGroup.Suspension => "suspension", BridgeGroup.Movable => "movable", _ => "beam",
+                BridgeGroup.Truss => "truss", BridgeGroup.Arch => "arch", BridgeGroup.CableStayed => "cable-stayed", BridgeGroup.Suspension => "suspension", BridgeGroup.Movable => "movable", _ => "beam",
             };
 
             public static string Word(BridgePierForm form) => BridgePiers.Word(form);

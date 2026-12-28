@@ -1514,6 +1514,10 @@ bridges = {
   min_span = 12, viaduct_spacing = 30, pier_margin = 2.0,   -- metres
   building_clearance = 2.5, freeboard = 1.0,                -- metres over roofs and still water
   per_metre_high = 60,       -- EUR per square metre of deck for each metre of pier height
+  pier_heights = {           -- what a metre of the piers costs at that height against one of low piers
+    { height = 10, factor = 1.0 }, { height = 15, factor = 1.11 }, { height = 20, factor = 1.34 }, { height = 25, factor = 1.49 },
+  },
+  rail_factor = 1.23, foot_factor = 1.57,                   -- a deck for trains, or for people on foot and cycles only, against a road's
   water_pier = 900000,       -- EUR per pier standing in water
   types = {                  -- max_span and main_span in metres, cost_per_m2 in EUR
     viaduct = { max_span = 50, cost_per_m2 = 2500 },
@@ -1527,6 +1531,7 @@ bridges = {
   },
   forms = {                  -- any design by its name (#1765); the first of each type has the type's
     suspension = { sag_ratio = 10, tower_share = 0.11 },
+    stone_arch = { price_ratio = 0.2 },                     -- where labour is cheap and the stone is at hand
   },
   straight_within = 0.5,     -- metres a road may bow over a span and still be straight
   navigation = {             -- by width of water crossed: headroom and a channel free of piers
@@ -1541,26 +1546,309 @@ bridges = {
 Every key is optional; the values above are the defaults (`BridgeRules.Default`).
 `types` names the first design of each type, `forms` any design by its name
 (`BridgeFormSpec.Key`: `viaduct`, `girder`, `arch`, `cable_stayed`,
-`suspension`, `bascule`, `swing`, `vertical_lift`); a name the game does not
-have is an error. Both take the same keys:
+`suspension`, `bascule`, `swing`, `vertical_lift` and those listed below); a
+name the game does not have is an error. Both take the same keys:
 
 | Key | Meaning |
 | --- | --- |
 | `max_span`, `main_span` | The longest span, and the usual one of a design the player chose, metres |
-| `cost_per_m2`, `long_span_share` | EUR per square metre of deck at a short span, and the share it rises by at the longest (0.5: half as much again) |
+| `cost_per_m2`, `price_ratio` | EUR per square metre of deck at a short span; 0: `price_ratio` times the viaduct's |
+| `long_span_share` | The share the price rises by at the longest span (0.5: half as much again) |
 | `side_share` | A side span's length as a share of the main span; 0: the design asks for none |
 | `depth_ratio`, `pier_depth_ratio` | The deck's depth is the span divided by this, at mid-span and over the piers; 0: the same at any span |
 | `depth_least`, `depth_most` | Its least and greatest depth, metres |
 | `rise_ratio`, `sag_ratio` | An arch's rise and a main cable's sag: the span divided by this |
 | `tower_share` | The height of pylons and towers over the deck, as a share of the span |
-| `setup_days`, `upkeep_per_m2` | Set-up of its site in days, and yearly upkeep in EUR per square metre of deck; 0: as its type |
+| `height_ratio`, `height_least` | The height of trusses beside the deck over the road: the span divided by this, and the least, metres; 0: none |
+| `most_width`, `most_length` | The widest road it carries and the longest bridge from end to end, metres; 0: any |
+| `setup_days` | Set-up of its site in days; 0: as its type |
+| `upkeep_per_m2`, `upkeep_percent` | Yearly upkeep in EUR per square metre of deck, or, where that is 0, per cent of its price; both 0: as its type |
+| `life_years` | Years it lasts; 0: as all bridges |
 | `first_year` | The first year it can be built in; 0: always |
-| `carries` | A list of `foot`, `road`, `tram`, `rail`, `high_speed`, `maglev`, `tube` or `all` |
+| `carries` | A list of `foot`, `road`, `tram`, `rail`, `high_speed`, `maglev`, `tube`, `canal`, `ground` (the first five) or `all` (all but `canal`) |
 | `straight_only` | It carries only a road that is straight over its span |
 | `auto` | Whether the game picks it by itself where it is the cheapest that fits |
 
 `navigation` replaces the whole list when given. How bridges use them is in
 [ROADS.md](ROADS.md), "Bridges".
+
+#### Where the figures of the bridges are from
+
+The first design of each type has the figures the game always had. The others (#1765) have only figures from a source
+somebody opened and read. "Weak" marks one that rests on an encyclopedia, a newspaper, a maker's own word, or a stand-in
+from another design, and is used only where there is nothing better.
+
+- **Prices** are multiples of a prestressed beam bridge, which is the game's plain viaduct (1.0, EUR 2,500 a square
+  metre), because the sources are in many currencies and years: `cost_per_m2` 0 takes `price_ratio` times the viaduct's
+  price in the same ruleset. Where one table has both, the ratio is that table's, the newest first; else it goes through
+  a third design that both were measured against. They do not rise with the span (`long_span_share` 0).
+- **The longest span** is the top of the range the design is built for, not the record. **The usual span** is the middle of
+  that range where no source names one.
+- **Upkeep** is a share of the price a year and **life** in years, from the German rules for paying off a bridge's upkeep
+  ([ABBV]) where they have the kind. They do not hold for spans that open, which have their type's.
+- **Set-up** is the whole time a source gives for one bridge, less what the game's own rates take for that bridge's deck
+  and piers; where the source does not give its size, the design has its type's.
+- **First years** without a number of their own are what the source on the design says; those of the steel arch, the tied
+  arch and the self-anchored bridge rest on an encyclopedia (weak).
+- **Floors** of designs without a sourced depth are as deep as the viaduct's deck, 1.5 m.
+- Railways 1.23: 387.70 against 314.10 EUR/m² for the same kind of deck, Spain ([122]). Foot and cycle bridges 1.57:
+  550 against 350 USD/sq ft, Washington State, April 2025; others have 1.09 and 1.93 ([123]). For trams and light rail
+  no source gives a clean ratio, so they pay what a road pays. Tall piers: material for a metre of a solid pier costs
+  12,899, 14,347, 17,252 and 19,169 at 10, 15, 20 and 25 m of height, that is 1, 1.11, 1.34 and 1.49; over 25 m a
+  hollow one is cheaper, and the last holds ([124], [124]).
+
+- `concrete_slab`: Price 1.12: 241.36 against 215.90 USD/sq ft, slabs and prestressed girders over streams in
+  Wisconsin, 2025 ([1], [1]). Spans 5 to 18 m ([2], [3]), usual 12, the middle. Depth 1/25 ([4]). Upkeep 0.8 %, 70
+  years ([5]).
+- `rigid_frame`: Price 1.085: the middle of 1.06 and 1.11, frames against other concrete bridges at the same two
+  places, Swedish estimates of 2020 ([6]). Spans to 21 m ([7]), usual 16, from 11 ([8] weak). Depth 1/28 in the
+  middle, 1/15 at the legs ([9]). Set-up 230 days: 8 months ([10]) less 13 days for a deck of 170 m². Upkeep 0.6 %, 70
+  years ([5]). From 1922, the first in the United States.
+- `integral_beam`: Price 0.835: 4,155,879 USD as bid, 821,000 less than with joints ([11]). At most 183 m from end to
+  end ([12]). Upkeep 0.6 %, 70 years ([5]). Span, piers and depth are the viaduct's.
+- `plate_girder`: Price 1.143: 400 against 350 USD/sq ft, medians of Washington State over water, April 2025 ([3],
+  [3]); the same site gave 1.03 to 1.13 ([13]). Spans to 122 m ([4]), usual 55, the middle of 18 to 91 ([14]). Depth
+  1/40, over piers 1/20 ([4]). Upkeep 1.2 %, 70 years ([5]). From 1846 ([15]).
+- `half_through_girder`: No price by this name: the plate girder's, times the railway factor (weak). Spans 6 to 50 m
+  ([16]), usual 28, the middle. Floor 1.3 m deep from the rail ([16]). Upkeep 1.5 %, 100 years ([5]).
+- `box_girder`: Price 1.143: 400 against 350 USD/sq ft, Washington State, April 2025 ([3]). Spans 30 to 76 m ([14]),
+  usual 53, the middle. Depth 1/25 ([4]). Upkeep 1.3 %, 70 years ([5]).
+- `cantilever_box`: Price 2.25: the middle of 750 to 1,500 against the middle of 400 to 600 USD/sq ft, Alaska 2023
+  ([17], [17]). Florida had 1.57 to 1.60 in 2003 ([18]). Spans 61 to 213 m ([4]), usual 137, the middle; the longest
+  of concrete is 301 ([19]). Depth 1/50, over piers 1/20 ([4]). Upkeep as the box girder ([5]). From 1952 ([20]).
+- `segmental_box`: No ratio in one table: the cast box girder's price (weak). Spans 24 to 38 m ([21]), usual 31, the
+  middle. Depth 1/21, between 1/18 and 1/25 ([22]). Upkeep as the box girder ([5]).
+- `steel_trestle`: Price 1.73: 2.31 times a timber trestle, per metre of track ([23]), times its 0.75. Girders of 24.4
+  m between towers ([24]), at most 30.1 ([25]). Depth 1/8.9 ([24]). Upkeep as a steel deck, 1.5 %, 100 years ([5]).
+  From 1882.
+- `timber_trestle`: Price 0.75: the middle of 250 to 500 against the middle of 400 to 600 USD/sq ft, Alaska 2023
+  ([17], [17]). Posts 3.7 to 4.9 m apart under a railway ([26]), 6 to 9 under a road ([27]); usual 6. Depth as timber
+  beams. 40 years, treated ([27]); upkeep 1.3 % as timber beams ([28]).
+- `timber_beam`: Price 0.75, as above ([17], [17]). Glued beams to 24 m ([27]), usual 14, the middle from the 4.6 of
+  sawn ones ([27]). Depth 1/18.8 ([27]). Upkeep 1.3 % for planning ([28]), 50 years ([29]).
+- `green_bridge`: Price 0.381: 915 EUR/m² on average for 66 in Germany, December 2014 ([30]), against 2,400 for a
+  concrete bridge of 500 m² or more there in the same year ([BBSR]). Two spans of 25.25 m ([31]). Set-up 470 days: 18
+  months ([32]) less 77 for 2,964 m². Upkeep 0.6 %, 70 years ([5]). From the 1950s.
+- `canal_bridge_concrete`: Price 1.28: 1,266 EUR/m² ([33]) against 989 for a prestressed box girder of about the same
+  years ([34] weak). Piers 36 m apart ([33]), at most 40, depth 1/9 ([35], [35]). Set-up 1,400 days: 60 months ([33])
+  less 420 for 22,908 m². Upkeep as a prestressed deck, 1.3 %, 70 years ([5]). From 1914. Nothing in the game carries
+  a canal yet.
+- `canal_bridge_steel`: Price 3.33: 3,293 EUR/m² ([36]) against the same 989 ([34] weak). Spans of 36.5 to 54.4 m
+  ([37]), usual 45, at most 106.2 ([36]). Depth 1/13 ([38] weak). Set-up 310 days: 63 months ([36]) less 1,614 for
+  39,474 m². Upkeep as a steel deck, 1.5 %, 100 years ([5]).
+- `stress_ribbon`: Price 1.62, for people on foot: 4,040 EUR/m², the middle of 3,617 and 4,470 ([39], [40]), against
+  2,500; the years differ (weak). Spans to 101 m ([41]), usual 85 ([42]). Depth 1/248, sag 1/50 ([41], [43]). Upkeep
+  1.3 %, 70 years ([5]). From 1965.
+- `floating`: Price 2.71: 10,218 USD/m², a lower bound of about 2016 ([44] weak), against 3,770 in the same state in
+  2025 ([3]). Pontoons 113 to 120 m apart ([45], [46]). Depth 1/21 ([45]). 75 years ([47] weak). Upkeep as its type.
+- `deck_truss`: Price 1.286: 450 against 350 USD/sq ft, steel trusses and prestressed girders over water, Washington
+  State, April 2025 ([48], [3]). Spans 91 to 213 m ([48]), usual 152, the middle. Depth 1/10, diagonals of 50 to 60
+  degrees ([49], [49]). Upkeep as steel with a concrete deck, 1.2 %, 70 years ([5]).
+- `pony_truss`: Price 1.31: 1.15 times a steel beam bridge ([50]), times its 1.143. Spans 15 to 30 m ([51]), usual 22,
+  the middle. Height 1/9, between 1/8 and 1/9.75 ([52], [53]). At most 15 m wide ([54]). 75 years ([50]); upkeep as
+  steel with a concrete deck ([5]).
+- `through_truss`: Price 1.286, as the deck truss ([48], [3]). Spans to 213 m ([48]), the longest is 400 ([55]); usual
+  45, the middle of 24 to 67 ([51], [51]). Parallel chords to 51 m, curved over it, bays cut in half over 67 ([51],
+  [51], [51]). Height 1/10 ([49]), at least the 7.6 m of a short one ([53]). Set-up 180 days: 7 months for a span of
+  36 m ([56]) less 30 for 288 m². Upkeep as steel with a concrete deck ([5]).
+- `double_deck_truss`: No price of its own: a steel truss's 1.286 ([48]) (weak). Spans 125 to 150 m ([57]), usual 137.
+  Depth 1/11, between 1/10 and 1/11.8 ([58], [59]). Upkeep as above ([5]).
+- `cantilever_truss`: No present price: a steel truss's 1.286 ([48]), which stops at 213 m (weak); half as much again
+  at the longest span, as the game's other long bridges. Spans to 549 m ([60]), usual 440, the middle from 334 ([61]).
+  Towers 0.195 of the span, between 0.18 and 0.21 ([62], [63]); arms 0.36, between 0.32 and 0.40 ([64], [62]). Upkeep
+  as above ([5]). From 1890, the oldest in the source.
+- `panel_bridge`: Price 0.959: 5.23 against 7.01 million CAD for a steel truss at the same place ([65]), times its
+  1.286. Spans to 61 m ([66]), usual 35, the middle from 9 ([67]). Panels 3.05 by 1.5 m ([67], [66]). At most 9.15 m
+  wide. Set-up 45 days: 2.5 months ([68]) less 30. 75 years ([65]); upkeep as a steel deck, 1.5 % ([5]).
+- `covered_bridge`: Price 1.10 times a modern bridge ([69]). Spans 36 to 51 m ([69]), usual 43, the middle. Height
+  1/5.5, at least 6.1 m ([70]). Set-up 585 days: 24 months ([71]) less 145 for 2,904 m². Upkeep 2.0 %, 60 years ([5]).
+  From 1820, the year of the Town patent.
+- `glulam_truss`: Price 0.857: two thirds of a steel superstructure ([72]), times the steel truss's 1.286. Spans 28 to
+  71 m ([73]), usual 49, the middle. Height 1/10 ([74]), at least 7.6 m as a steel one. Upkeep 1.3 % for planning
+  ([28]), 80 years ([28]). From the mid-1990s.
+- `stone_arch`: Price 1.75: the middle of 1.5 as estimated and 2.0 as built, Norway 1999 ([75]). Where labour is cheap
+  and the stone is at hand it is 0.15 to 0.20 ([76]): a ruleset for such a place says so. Spans to 40 m ([77]), usual
+  16, between 13.7 and 17.7 ([78] weak, [79] weak). Rise 1/5 ([80]). Upkeep 0.6 %, 130 years ([5]).
+- `brick_arch`: No price in our time: the stone arch's (weak). Span 18.1 m, rise 8.38, ring 0.84 ([81]), at most 19.2
+  ([82] weak). Set-up 485 days: 24 months ([81]) less 246 for 1,484 m² on 12 piers. Upkeep 0.6 %, 130 years ([5]).
+- `concrete_deck_arch`: Price 1.92: the middle of 1.83 and 2.0 ([83]). Spans 40 to 150 m ([84]), usual 95, the middle;
+  the longest is 600 ([85]). Rise 1/6 ([86]). Upkeep 0.5 %, 110 years, as a vault of reinforced concrete ([ABBV]).
+- `steel_deck_arch`: Price 1.429: 500 against 350 USD/sq ft, Washington State, April 2025 ([48], [3]). Spans 61 to 549
+  m ([87]), usual 305, the middle. Rise 0.18, between 0.16 and 0.2 ([88]). Set-up 260 days: 40 months ([89]) less 953
+  for 19,500 m². Upkeep as steel with a concrete deck ([5]). From 1874.
+- `half_through_arch`: Price 2.42: the middle of 2.33 and 2.5 ([83]). Spans to 400 m ([86]), usual 242, the middle
+  from 84 ([90]); the longest is 560 ([91]). Rise 1/4.5, between 1/4 and 1/5 ([86]). Upkeep as above ([5]).
+- `tied_arch`: Price 2.42: the middle of 2.33 and 2.5 ([83]). Spans 137 to 274 m ([87]), usual 205, the middle. Rise
+  0.2 ([88]). Set-up 660 days: 30 months ([92]) less 252 for 4,872 m². Upkeep as above ([5]). From 1849.
+- `network_arch`: Price as the tied arch: what was built cost about the same ([93], [93]); that it saves 35 to 45 % is
+  its inventor's opinion ([94] weak). Spans 80 to 170 m ([95]), usual 125, the middle. Rise 0.175 ([96]). Upkeep as
+  above ([5]). From 1964 ([94]).
+- `glulam_arch`: No ratio: the glued timber truss's price (weak). Spans to 61 m, usual 42 from 24 ([27]). Rise 1/6,
+  between 1/7 and 1/5 ([97]). Upkeep 1.3 %, 80 years ([28], [28]). From the late 1940s.
+- `extradosed`: Price 1.87: 1.23 times a girder bridge at the same place ([98]), which there is a long one: times the
+  1.52 of the game's own girder. Spans 61 to 183 m, on average 134 ([98]). Tower 1/7.7 ([98]). Depth 1/50, over the
+  towers 1/30 ([98]). Upkeep 1.1 % as a deck with outer tendons ([5]), 75 years ([98]). From 1994.
+- `one_pylon`: Price as the game's cable-stayed bridge, 2.8, inside the 2.5 to 3.3 of all of them ([17]). Spans 184 to
+  303 m ([99] weak, [100] weak), usual 244, the middle. Pylon 0.38 of the span, between 0.28 and 0.49 ([100] weak,
+  [101] weak). Depth 1/127 ([101] weak).
+- `several_pylons`: Price as above ([17]). Spans 342 to 650 m ([102] weak), usual 496, the middle. Pylons 0.25 ([102]
+  weak); end spans 0.6 of a main one.
+- `self_anchored`: Price 2.94: 1.31 times a concrete box viaduct at the same place ([103]), which there is one of long
+  spans: times the 2.25 of the cantilevered box. The source puts it over a cable-stayed bridge ([104]), and so does
+  this. Spans 110 to 328 m ([105]), usual 219, the middle. Sag 1/6.5, between 1/8 and 1/5 ([104]). Depth 1/95 ([104]).
+  Upkeep 1.5 %, 100 years ([5]). From 1859.
+- `suspension_footbridge`: Price 1.49, for people on foot: 3,714 EUR/m² ([106] weak) against 2,500; the years differ
+  (weak). A plain one in Ethiopia cost 755 USD/m² ([107]). Spans to 120 m ([108]), usual 85 ([107]). Sag 1/9.5,
+  between 1/8 and 1/11 ([109]). 50 years ([109]); upkeep 2.5 % as an open timber deck ([5]).
+- `single_bascule`: Price 5.0: over 2,500 USD/sq ft for any span that opens ([17]) against the middle of 400 to 600,
+  Alaska 2023 ([17]). The machinery is in it and the game adds its own to that, which brings a span of 60 m to about
+  7: inside the 4.2 to 14 of the sources ([110]). Spans 3 to 61 m ([111]), usual 32, the middle. 75 years ([112]).
+  Upkeep as its type.
+- `rolling_bascule`: Price as above. Most to 30 m, up to 61 ([111]). 120 years (the Gull Wing in Lowestoft: Suffolk
+  County Council, presentation of 8 May 2024). From 1893.
+- `double_swing`: Price as the game's swing bridge: 18,770 and 24,100 USD/m² for two arms, 21,585 for one, in the same
+  study ([113], [113]). Between pivots 130 to 340 m ([114], [115]), usual 235, the middle.
+- `retractable`: Price as the single bascule ([17]). Spans 19 to 50 m ([116] weak, [117]), usual 35, the middle.
+- `folding`: Price as the single bascule ([17]). Span 26 m ([118]). From 1891.
+- `curling`: Price as the single bascule ([17]). Span 12 m ([119]). From 2004.
+- `tilt`: Price as the single bascule ([17]). Span 105 m ([120]). From 2001.
+- `floating_draw`: No present price: the floating bridge's, with the machinery the game adds (weak). Opens 183 m
+  ([121]). 75 years as the floating bridge ([47] weak).
+
+Left out, for want of a price or of anything in the game that would use them: the submersible bridge and the concrete
+trough for a metro (no price), the transporter bridge (it has no deck, and its cost is known only per metre of span), the
+pipe bridge (priced per metre; pipes are not on roads), and canal bridges of masonry and cast iron (no price to set
+against another bridge's).
+
+Sources:
+
+1. <https://wisconsindot.gov/dtsdManuals/strct/manuals/bridge/ch5.pdf>
+2. <https://dot.ca.gov/-/media/dot-media/programs/engineering/documents/caamendments/112026aashto_section-2-a11y.pdf>
+3. <https://wsdot.wa.gov/publications/manuals/fulltext/M23-50/Chapter12.pdf>
+4. <https://www.wsdot.wa.gov/publications/manuals/fulltext/M23-50/BDM.pdf>
+5. <https://www.gesetze-im-internet.de/abbv/anlage.html>
+6. <https://bransch.trafikverket.se/contentassets/601b8913ed504aab8d08278291951957/broskisser/borlange_djuras_vp_bilaga_lccanalys_bro_djurmo.pdf>
+7. <https://www.roads.maryland.gov/OPPEN/IX-RgdFr.pdf>
+8. <https://en.wikipedia.org/wiki/Rigid-frame_bridge>
+9. <https://www.tac-atc.ca/wp-content/uploads/RBR-of-Concrete-Rigid-Frame-Structures.pdf>
+10. <https://bransch.trafikverket.se/contentassets/601b8913ed504aab8d08278291951957/vagplan/borlange_djuras_vp_pm_byggnadsverk.pdf>
+11. <https://www.bscesjournal.org/wp-content/uploads/BSCES-Civil-Engineering-Practice-Summer-2021-06.pdf>
+12. <https://www.in.gov/dot/div/contracts/design/lrfd/14_Section%207.1_Integral%20Abutments(E).PDF>
+13. <https://seattle.gov/documents/departments/sdot/bridgestairsprogram/bridges/magnolia/magstructuretypematrix_v11.pdf>
+14. <https://dot.ca.gov/-/media/dot-media/programs/local-assistance/documents/hbp/2024/comp-br-costs-2022.pdf>
+15. <https://www.roads.maryland.gov/OPPEN/VII-HD_1.pdf>
+16. <https://www.SteelConstruction.info/images/e/e0/SCI_P318.pdf>
+17. <https://dot.alaska.gov/stwddes/desbridge/assets/pdf/manual/ch8.pdf>
+18. <https://www.fdot.gov/docs/default-source/structures/Manuals/SDG-Mar-2003.pdf>
+19. <https://www.roadsbridges.com/bridges/article/10646556/international-bridges-long-standing>
+20. <https://piles.cerema.fr/IMG/pdf/ponts_en_bp_construits_par_encorbellements_successifs_btno7_1972_cle5473c4.pdf>
+21. <https://static.elsevier.es/congresoACHE2017/pon122.pdf>
+22. <https://library.ctr.utexas.edu/digitized/texasarchive/phase1/121-3-chr.pdf>
+23. <https://udspace.udel.edu/server/api/core/bitstreams/ecb82d40-03ee-4777-9800-3dd44bd0878d/content>
+24. <https://www.american-rails.com/moodna-viaduct.html>
+25. <https://en.wikipedia.org/wiki/Lethbridge_Viaduct>
+26. <https://distantreader.org/stacks/trust/uc2/uc2_ark+=13960=t0js9jm37.txt>
+27. <https://webarchive.library.unt.edu/eot2008/20081204192604mp_/http://www.fpl.fs.fed.us/wit/documents/em7700_8/em7700_8_chapter02.pdf>
+28. <https://faculty.lsu.edu/vlosky/listserv/2020/20200115-viability-of-modern-timber-highway-bridges.pdf>
+29. <https://cwims.intrans.iastate.edu/wp-content/uploads/2021/11/cost_competitive_timber_bridge_designs_t2.pdf>
+30. <https://kleineanfragen.de/bundestag/18/3579-gruene-infrastruktur-nutzen-fuer-mensch-und-tier.pdf>
+31. <https://www.autobahn.de/planen-bauen/projekt/gruenbruecke-oberhaid>
+32. <https://www.fritz-spieker.de/referenzen/bruecken-und-troege/gruenbruecke-bei-koenigsforst.html>
+33. <https://www.greisch.com/?p=128648>
+34. <https://de.wikipedia.org/wiki/Talbr%C3%BCcke_Wiesental>
+35. <http://e-ache.com/modules/ache/ficheros/Realizaciones/Obra41.pdf>
+36. <https://www.wna-magdeburg.wsv.de/Webs/WNA/WNA-Magdeburg/DE/Projekte/03_Bauwerke-Anlagen/01_Bruecken/Kanalbruecke/Daten_KB.html>
+37. <https://www.wsa-mittellandkanal-elbe-seitenkanal.wsv.de/Webs/WSA/Mittellandkanal-ESK/DE/Wasserstrassen/BauwerkeAnlagen/Kanalbruecken/kanalbruecken_node.html>
+38. <https://de.wikipedia.org/wiki/Kanalbr%C3%BCcke_Magdeburg>
+39. <http://e-ache.com/modules/ache/ficheros/Realizaciones/Obra67.pdf>
+40. <https://cemento-hormigon.com/realizaciones/pasarela-peatonal-pedro-gomez-bosque-sobre-el-rio-pisuerga-en-la-ciudad-de-valladolid-un-nuevo-record-de-longitud-en-pasarelas-colgadas-de-banda-tesa/>
+41. <https://sdrp.org/david-kreitzer-lake-hodges-bike-ped-bridge/>
+42. <https://ceippedrogomezbosque.centros.educa.jcyl.es/aula/archivos/repositorio/0/114/Pasarela_peatonal_Pedro_Gomez_Bosque.pdf>
+43. <https://www.avcr.cz/export/sites/avcr.cz/cs/veda-a-vyzkum/.content/dsc/dsc-teze/stransky_teze_dsc.pdf>
+44. <https://wsdot.wa.gov/construction-planning/search-projects/sr-520-floating-bridge-and-landings-project>
+45. <https://www.aaj.no/prosjekt/nordhordlandsbrua-2/>
+46. <https://norconsult.com/projects/bjoernafjorden-floating-bridge/>
+47. <https://en.wikipedia.org/wiki/Evergreen_Point_Floating_Bridge>
+48. <https://www.wsdot.wa.gov/publications/manuals/fulltext/M23-50/Chapter12.pdf>
+49. <https://nitsri.ac.in/Department/Civil>
+50. <https://www.bridgewater.vt.gov/vertical/sites/%7B562C3348-6A49-4470-9BE0-69A4BB072D18%7D/uploads/February_10_2026_Selectboard_Meeting_Minutes_.pdf>
+51. <https://www.roads.maryland.gov/OPPEN/V-P1900.pdf>
+52. <https://tile.loc.gov/storage-services/master/pnp/habshaer/mi/mi0400/mi0470/data/mi0470data.pdf>
+53. <https://tile.loc.gov/storage-services/master/pnp/habshaer/tx/tx0700/tx0798/data/tx0798data.pdf>
+54. <https://www.conteches.com/knowledge-center/archived-pdh-articles/specifying-a-vehicular-prefabricated-steel-truss-bridge/>
+55. <https://en.wikipedia.org/wiki/Ikitsuki_Bridge>
+56. <https://en.wikipedia.org/wiki/Milton%E2%80%93Madison_Bridge>
+57. <https://en.wikipedia.org/wiki/Padma_Bridge>
+58. <https://www.devconbd.com/case-studies/pmb-padma-multi-purpose-bridge/>
+59. <https://www.dsd-steel.com/en/projekt-bogibeel-bridge-over-the-brahmaputra-94-referenzen-0>
+60. <https://www.canada.ca/en/housing-infrastructure-communities/news/2021/04/did-you-know.html>
+61. <https://en.wikipedia.org/wiki/List_of_longest_cantilever_bridge_spans>
+62. <https://en.wikipedia.org/wiki/Forth_Bridge>
+63. <https://en.wikipedia.org/wiki/Howrah_Bridge>
+64. <https://en.wikipedia.org/wiki/Quebec_Bridge>
+65. <https://www.toronto.ca/legdocs/mmis/2025/ie/bgrd/backgroundfile-254868.pdf>
+66. <https://grse.in/engineering/files/Engineering.pdf>
+67. <https://www.cmea-agmc.ca/sites/default/files/bailey_bridge_primer_v2_0.pdf>
+68. <https://www.onmanorama.com/news/kerala/2024/08/01/wayanad-landslide-army-constructs-bailey-bridge-in-chooralmala.html>
+69. <https://www.intrans.iastate.edu/wp-content/uploads/sites/12/2019/03/ID_65_Pierce.pdf>
+70. <https://www.govinfo.gov/content/pkg/GOVPUB-I29-PURL-gpo123315/pdf/GOVPUB-I29-PURL-gpo123315.pdf>
+71. <https://en.wikipedia.org/wiki/Smolen%E2%80%93Gulf_Bridge>
+72. <https://www.bridgeweb.com/Timber-takes-the-stage/402>
+73. <https://puuinfo.ee/images/pdf/ettekanded/PuitHhomseElukeskkonnaVoti_2011_3_Holmestad.pdf>
+74. <https://www.swedishwood.com/siteassets/5-publikationer/pdfer/glulamhandbook1-240508.pdf>
+75. <https://nvfnorden.org/wp-content/uploads/2024/11/Stipend_Norway_Stone_Arch_Bridge.pdf>
+76. <https://www.enabel.be/stone-arch-bridges-in-tanzania/>
+77. <https://www.standardsforhighways.co.uk/tses/attachments/60408791-605b-45d7-980b-dfc570ee60f3>
+78. <https://en.wikipedia.org/wiki/Ribblehead_Viaduct>
+79. <https://en.wikipedia.org/wiki/Thomas_Viaduct>
+80. <https://bridgeukraine.org/wp-content/uploads/2025/08/Manual-stone-arch-bridges.pdf>
+81. <https://eprints.whiterose.ac.uk/id/eprint/42881/5/GC-074.pdf>
+82. <https://en.wikipedia.org/wiki/Stockport_Viaduct>
+83. <https://ddot.dc.gov/sites/default/files/dc/sites/ddot/publication/attachments/Appendix%20E_Bridge%20and%20Tunnel%20Concept%20Report%20B.pdf>
+84. <https://www.partnershipborderstudy.com/pdf/Arch%20Bridges_2.pdf>
+85. <https://journal.hep.com.cn/fsce/EN/10.1007/s11709-026-1270-3>
+86. <https://arch-bridges.fzu.edu.cn/__local/E/04/FE/CCB188EEC1CCA754C03B6ACAAE4_41771514_47EA3.pdf?e=.pdf>
+87. <https://rosap.ntl.bts.gov/view/dot/49744/dot_49744_DS1.pdf>
+88. <https://pdfcoffee.com/steel-and-concrete-arch-bridges-design-8-pdf-free.html>
+89. <https://web.archive.org/web/2024/https://www.nps.gov/neri/planyourvisit/nrgbridge.htm>
+90. <https://www.aisc.org/media/2gqlqk41/khalil-2012-wsbs-final.pdf>
+91. <https://www.engineering.org.cn/engi/EN/10.1016/j.eng.2024.05.019>
+92. <https://www.afgc.asso.fr/app/uploads/2016/10/04-A-link-between-Germany-and-France-The-new-bridge-on-the-Rhine.pdf>
+93. <https://cms8.revize.com/revize/cedarrapids/Purchasing/2017/Other%20Dept%20Projects/3316400%208th%20Ave%20Bridge%20Replacement/3316400%20Attachment%201%20-%208th%20Avenue%20Bridge%20Replacement.pdf>
+94. <https://caminstech.upc.edu/sites/default/files/Reduce%20Costs%20by%20Building%20Optimal%20Network%20Arches.pdf>
+95. <https://fenix.tecnico.ulisboa.pt/downloadFile/395146017000/Design_and_Analysis_of_a_Network_Arch_Bridge.pdf>
+96. <https://www.mdpi.com/2076-3417/13/19/10966>
+97. <https://repositorium.uminho.pt/server/api/core/bitstreams/7a48de19-ef2b-499b-8720-d22c1c967316/content>
+98. <https://rosap.ntl.bts.gov/view/dot/38807/dot_38807_DS1.pdf>
+99. <https://en.wikipedia.org/wiki/Margaret_Hunt_Hill_Bridge>
+100. <https://en.wikipedia.org/wiki/Most_SNP>
+101. <https://en.wikipedia.org/wiki/Erasmusbrug>
+102. <https://en.wikipedia.org/wiki/Millau_Viaduct>
+103. <https://www.lao.ca.gov/2005/toll_bridge/toll_bridges_012405.pdf>
+104. <https://repository.tudelft.nl/file/File_34c962eb-1b7e-4689-a5ee-cfaaee6068e4>
+105. <https://www.structuremag.org/article/efficiency-and-economy-in-bridge-and-building-structures-2/>
+106. <https://en.wikipedia.org/wiki/Arouca_516>
+107. <https://assets.publishing.service.gov.uk/media/57a08b23e5274a31e00009c6/AFCAP-GEN-04-Trail-Bridge-Capacity-Building-Ethiopia.pdf>
+108. <https://assets.publishing.service.gov.uk/media/57a08ad5e5274a27b20007c7/Design-Manual-for-Low-Volume-Roads-Part-F.pdf>
+109. <https://assets.publishing.service.gov.uk/media/57a08ccced915d622c0015a9/R8133.pdf>
+110. <https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/structures/structuresmanual/currentrelease/2022/vol1sdg.pdf>
+111. <https://heavymovablestructures.org/wp-content/uploads/2017/12/00826.pdf>
+112. <https://www.constructiondive.com/news/lane-spc-complete-bronx-bridge-replacement/807959/>
+113. <https://dot.alaska.gov/sereg/projects/gravina_access/assets/App_S_Movable_Report.pdf>
+114. <https://www.asce.org/publications-and-news/civil-engineering-source/civil-engineering-magazine/issues/magazine-issue/article/2026/05/scotlands-renfrew-bridge-is-a-stunning-display-of-innovative-engineering>
+115. <https://heavymovablestructures.org/wp-content/uploads/2017/12/00824.pdf>
+116. <https://en.wikipedia.org/wiki/Carroll_Street_Bridge>
+117. <https://www.e-architect.com/copenhagen/inner-harbour-bridge-in-copenhagen>
+118. <https://www.sbp.de/en/project/three-segment-folding-bridge-kieler-hoern/>
+119. <https://www.e-architect.com/london/rolling-bridge>
+120. <https://newsteelconstruction.com/wp/the-gateshead-millennium-bridge>
+121. <https://heavymovablestructures.org/wp-content/uploads/2017/12/Ten7.pdf>
+122. <https://victoryepes.blogs.upv.es/wp-content/uploads/2018/12/Yepes-et-al-2011.pdf>
+123. <https://wisconsindot.gov/dtsdManuals/strct/manuals/bridge/utxt1-15.pdf>
+124. <https://etd.aau.edu.et/bitstreams/37202601-79a9-42a7-bb32-20ec6453a718/download>
+
+[ABBV]: https://www.gesetze-im-internet.de/abbv/anlage.html
+[BBSR]: https://www.bbsr.bund.de/BBSR/DE/veroeffentlichungen/ministerien/bmvi/bmvi-online/2016/bmvi-online-01-16-dl.pdf?__blob=publicationFile&v=1
 
 ### School calendar
 

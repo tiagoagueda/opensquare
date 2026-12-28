@@ -64,23 +64,31 @@ namespace OpenSquare.Core.Roads.Bridges
                 design.Structures.Add(structure);
             }
 
-            CheckDesign(wish, rules, design);
+            CheckDesign(wish, width, rules, design);
             CheckClearances(stations, all, design, rules);
             return design;
         }
 
-        /// <summary>A design the player chose that may not carry this road, or is not built yet, whatever the spans.</summary>
-        static void CheckDesign(in BridgeWish wish, BridgeRules rules, BridgeDesign design)
+        /// <summary>A design the player chose that may not carry this road, is not built yet, or is too narrow or too short in all, whatever the spans.</summary>
+        static void CheckDesign(in BridgeWish wish, float width, BridgeRules rules, BridgeDesign design)
         {
             BridgeFormSpec chosen = wish.Chosen(rules);
             if (chosen == null || design.Structures.Count == 0) return;
-            BridgeFit fit = BridgeChoice.Fit(chosen, 0f, wish.Loads, wish.Year);
-            if (fit != BridgeFit.WrongLoad && fit != BridgeFit.TooEarly) return;
-            design.Issues.Add(new BridgeIssue
+            if (BridgeChoice.Refusal(chosen, 0f, wish.Loads, wish.Year, true, width) is BridgeIssue refusal)
             {
-                Kind = fit == BridgeFit.WrongLoad ? BridgeIssueKind.WrongLoad : BridgeIssueKind.TooEarly,
-                At = (design.Structures[0].From + design.Structures[0].To) * 0.5f, Type = chosen.Family, Form = chosen.Form, Year = chosen.FirstYear,
-            });
+                refusal.At = (design.Structures[0].From + design.Structures[0].To) * 0.5f;
+                design.Issues.Add(refusal);
+            }
+
+            if (chosen.MostLength <= 0f) return;
+            foreach (BridgeStructure s in design.Structures)
+            {
+                if (s.Length <= chosen.MostLength + 1e-3f) continue;
+                design.Issues.Add(new BridgeIssue
+                {
+                    Kind = BridgeIssueKind.TooLongInAll, At = (s.From + s.To) * 0.5f, Short = s.Length - chosen.MostLength, Type = chosen.Family, Form = chosen.Form,
+                });
+            }
         }
 
         // ------------------------------------------------------------------ water
@@ -244,7 +252,7 @@ namespace OpenSquare.Core.Roads.Bridges
             BridgeFormSpec forced = wish.Chosen(rules);
             bool archRegion = false;
             float archFrom = 0f, archTo = 0f;
-            if (forced != null && forced.Family == BridgeType.Arch && forced.Fill == BridgeFill.OneMain)
+            if (forced != null && forced.Family == BridgeType.Arch && forced.Fill == BridgeFill.OneMain && forced.Place != BridgeArchPlace.Over)
             {
                 archRegion = ArchRegion(stations, from, to, forced, rules, out archFrom, out archTo);
             }
@@ -319,9 +327,18 @@ namespace OpenSquare.Core.Roads.Bridges
                     issues.Add(new BridgeIssue { Kind = BridgeIssueKind.NotStraight, At = (a + b) * 0.5f, Type = type, Form = design.Form });
                 }
 
-                bool above = chosen && type == BridgeType.Arch && !ArchFitsUnder(stations, obstacles, a, b, rules, design.Form);
+                bool above = chosen && type == BridgeType.Arch && design.Place != BridgeArchPlace.Under
+                    && (design.Place == BridgeArchPlace.Over || !ArchFitsUnder(stations, obstacles, a, b, rules, design.Form));
+
+                // A row of arches may run into the banks at its ends; one arch needs its whole rise, and none may come down on what it crosses.
+                if (chosen && type == BridgeType.Arch && design.Place == BridgeArchPlace.Under
+                    && !ArchFitsUnder(stations, obstacles, a, b, rules, design.Form, overObstaclesOnly: design.Fill == BridgeFill.EverySpan))
+                {
+                    issues.Add(new BridgeIssue { Kind = BridgeIssueKind.NoRoomUnder, At = (a + b) * 0.5f, Type = type, Form = design.Form });
+                }
+
                 structure.Spans.Add(new BridgeSpan(a, b, type, above, design.Form, wish.Pier));
-                structure.Cost += rules.SpanCost(type, length, width, height, design.Form);
+                structure.Cost += rules.SpanCost(type, length, width, height, design.Form, wish.Loads);
                 if (type.IsMovable())
                 {
                     structure.Cost += rules.MovableMachineryCost;
@@ -604,10 +621,11 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>
         /// Whether an arch under the deck fits: from springings on the ground at
         /// both ends, rising to the deck at mid-span, clear of the ground and of
-        /// everything under it.
+        /// everything under it. With <paramref name="overObstaclesOnly"/> the ground and open water do not count, only
+        /// what else it crosses: a row of arches ends in the banks and stands in the water.
         /// </summary>
         public static bool ArchFitsUnder(IReadOnlyList<BridgeStation> stations, IReadOnlyList<BridgeObstacle> obstacles, float from, float to, BridgeRules rules,
-            BridgeForm form = BridgeForm.Standard)
+            BridgeForm form = BridgeForm.Standard, bool overObstaclesOnly = false)
         {
             float length = to - from;
             float rise = rules.ArchRise(length, form);
@@ -617,10 +635,10 @@ namespace OpenSquare.Core.Roads.Bridges
                 float u = (x - from) / length;
                 float v = 2f * u - 1f;
                 float arch = DeckAt(stations, x) - depth - rise * v * v;
-                float under = GroundAt(stations, x);
+                float under = overObstaclesOnly ? float.MinValue : GroundAt(stations, x);
                 foreach (BridgeObstacle o in obstacles)
                 {
-                    if (x >= o.From && x <= o.To)
+                    if (x >= o.From && x <= o.To && !(overObstaclesOnly && o.Kind == ObstacleKind.Water))
                     {
                         under = Math.Max(under, o.Top);
                     }

@@ -2347,6 +2347,26 @@ def g_bridge_vertical_lift(c):
     arrow(c, (0.0, -7.4), (0.0, 1.0), 2.0, 4.6)
 
 
+@glyph("os-bridge-through-truss")
+def g_bridge_through_truss(c):
+    # The road runs through: chords and diagonals over the deck, sloping ends.
+    c.rect(-11.0, -5.6, 11.0, -2.8, radius=0.6)
+    c.stroke([(-10.0, -3.4), (-5.0, 7.0), (5.0, 7.0), (10.0, -3.4)], 2.4)
+    c.stroke([(-5.0, 7.0), (0.0, -3.4), (5.0, 7.0)], 1.7)
+    for s in (-1, 1):
+        c.rect(min(s * 8.4, s * 11.0), -10.2, max(s * 8.4, s * 11.0), -5.0)
+
+
+@glyph("os-bridge-deck-truss")
+def g_bridge_deck_truss(c):
+    # The road on top, the truss under it between two piers.
+    c.rect(-11.0, 6.2, 11.0, 9.2, radius=0.6)
+    c.stroke([(-8.0, 6.6), (-8.0, -3.4), (8.0, -3.4), (8.0, 6.6)], 2.2)
+    c.stroke([(-8.0, 6.6), (-4.0, -3.4), (0.0, 6.6), (4.0, -3.4), (8.0, 6.6)], 1.7)
+    for s in (-1, 1):
+        c.rect(min(s * 6.6, s * 9.4), -10.2, max(s * 6.6, s * 9.4), -3.0)
+
+
 def pier_deck(c):
     c.rect(-10.6, 6.6, 10.6, 9.8, radius=0.6)
 

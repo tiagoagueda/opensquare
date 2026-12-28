@@ -345,7 +345,7 @@ namespace OpenSquare.Simulation.Roads
                     {
                         float a = path.AlongAt(span.T0), b = path.AlongAt(span.T1);
                         float high = stations != null ? BridgeDesigner.MeanHeight(stations, a, b) : 0f;
-                        cost += SharedStructures.SpanCost(BridgeRules.Current, span.Type, b - a, section.TotalWidth, high, level, span.Form);
+                        cost += SharedStructures.SpanCost(BridgeRules.Current, span.Type, b - a, section.TotalWidth, high, level, span.Form, BridgeTraffic.Of(section));
                     }
                 }
 

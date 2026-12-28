@@ -12,6 +12,141 @@ namespace OpenSquare.Core.Roads.Bridges
     {
         /// <summary>Its family's own first design, as every bridge was before there were others.</summary>
         Standard = 0,
+
+        /// <summary>A solid concrete slab without beams.</summary>
+        ConcreteSlab = 1,
+
+        /// <summary>A concrete frame: the slab and its legs are one, deeper at the corners.</summary>
+        RigidFrame = 2,
+
+        /// <summary>Prestressed beams joined to their abutments, without joints.</summary>
+        IntegralBeam = 3,
+
+        /// <summary>Steel plate girders under a concrete slab.</summary>
+        PlateGirder = 4,
+
+        /// <summary>A railway between two plate girders.</summary>
+        HalfThroughGirder = 5,
+
+        /// <summary>A concrete box of one depth, cast in place.</summary>
+        BoxGirder = 6,
+
+        /// <summary>A concrete box deeper over its piers, built out from them piece by piece.</summary>
+        CantileverBox = 7,
+
+        /// <summary>A concrete box of precast pieces, set span by span.</summary>
+        SegmentalBox = 8,
+
+        /// <summary>The road on top of steel trusses.</summary>
+        DeckTruss = 9,
+
+        /// <summary>The road between two low trusses, open above.</summary>
+        PonyTruss = 10,
+
+        /// <summary>The road through two trusses joined overhead.</summary>
+        ThroughTruss = 11,
+
+        /// <summary>Two decks, on the top and on the bottom chords.</summary>
+        DoubleDeckTruss = 12,
+
+        /// <summary>Trusses deepest over the piers, reaching out to a span hung between them.</summary>
+        CantileverTruss = 13,
+
+        /// <summary>Short girders on braced steel towers.</summary>
+        SteelTrestle = 14,
+
+        /// <summary>Short timber spans on rows of posts.</summary>
+        TimberTrestle = 15,
+
+        /// <summary>Steel panels pinned together beside the road (Bailey).</summary>
+        PanelBridge = 16,
+
+        /// <summary>Timber beams, sawn or glued.</summary>
+        TimberBeam = 17,
+
+        /// <summary>Timber trusses under a roof.</summary>
+        CoveredBridge = 18,
+
+        /// <summary>Trusses of glued timber.</summary>
+        GlulamTruss = 19,
+
+        /// <summary>Arches of glued timber under the road.</summary>
+        GlulamArch = 20,
+
+        /// <summary>Stone vaults, one or a row.</summary>
+        StoneArch = 21,
+
+        /// <summary>A row of brick vaults on tall piers.</summary>
+        BrickArch = 22,
+
+        /// <summary>A slender concrete arch under the road, with columns.</summary>
+        ConcreteDeckArch = 23,
+
+        /// <summary>Steel ribs under the road, with columns.</summary>
+        SteelDeckArch = 24,
+
+        /// <summary>An arch that springs below the deck and rises through it.</summary>
+        HalfThroughArch = 25,
+
+        /// <summary>An arch over the deck, held together by it, with upright hangers.</summary>
+        TiedArch = 26,
+
+        /// <summary>A tied arch whose hangers cross each other.</summary>
+        NetworkArch = 27,
+
+        /// <summary>A concrete trough that carries a canal.</summary>
+        CanalBridgeConcrete = 28,
+
+        /// <summary>A steel trough that carries a canal.</summary>
+        CanalBridgeSteel = 29,
+
+        /// <summary>Soil and plants over a road or railway, for animals.</summary>
+        GreenBridge = 30,
+
+        /// <summary>Low towers and flat stays that help a deep girder.</summary>
+        Extradosed = 31,
+
+        /// <summary>Stays from one pylon.</summary>
+        OnePylon = 32,
+
+        /// <summary>A row of equal spans, each held by the stays of the pylons between them.</summary>
+        SeveralPylons = 33,
+
+        /// <summary>A suspension bridge whose cables end on its own deck.</summary>
+        SelfAnchored = 34,
+
+        /// <summary>A light deck for people on foot, hung from two cables.</summary>
+        SuspensionFootbridge = 35,
+
+        /// <summary>A thin concrete band hung between its abutments.</summary>
+        StressRibbon = 36,
+
+        /// <summary>A road on pontoons.</summary>
+        Floating = 37,
+
+        /// <summary>A road on pontoons, with a part that draws back for boats.</summary>
+        FloatingDraw = 38,
+
+        /// <summary>One leaf that tips up.</summary>
+        SingleBascule = 39,
+
+        /// <summary>A leaf that rolls back on its rounded heel.</summary>
+        RollingBascule = 40,
+
+        /// <summary>Two arms that turn away from each other.</summary>
+        DoubleSwing = 41,
+
+        /// <summary>A deck that slides back.</summary>
+        Retractable = 42,
+
+        /// <summary>A deck that folds up in three pieces.</summary>
+        Folding = 43,
+
+        /// <summary>A footbridge that rolls up.</summary>
+        Curling = 44,
+
+        /// <summary>A curved footbridge that turns about its banks.</summary>
+        Tilt = 45,
     }
 
     /// <summary>How a design a player chose fills a crossing.</summary>
@@ -33,8 +168,11 @@ namespace OpenSquare.Core.Roads.Bridges
     /// <summary>The families the bridge menu shows first, each opening onto its designs. Not saved.</summary>
     public enum BridgeGroup : byte
     {
-        /// <summary>Viaducts and girders.</summary>
+        /// <summary>Viaducts, girders and slabs, on piers, towers, posts or pontoons.</summary>
         Beam,
+
+        /// <summary>Trusses of steel or timber.</summary>
+        Truss,
         Arch,
         CableStayed,
         Suspension,
@@ -115,15 +253,35 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>A vacuum tube.</summary>
         Tube = 64,
 
+        /// <summary>The water of a canal. Nothing in the game runs in one yet.</summary>
+        Canal = 128,
+
+        /// <summary>Everything that runs on the ground.</summary>
+        Ground = Foot | Road | Tram | Rail | HighSpeed,
+
+        /// <summary>Everything the game's roads and tracks carry.</summary>
         All = Foot | Road | Tram | Rail | HighSpeed | Maglev | Tube,
     }
 
+    /// <summary>Where the ribs of an arch may be.</summary>
+    public enum BridgeArchPlace : byte
+    {
+        /// <summary>Under the deck where there is room, else over it.</summary>
+        Either,
+
+        /// <summary>Under the deck only.</summary>
+        Under,
+
+        /// <summary>Over the deck only.</summary>
+        Over,
+    }
+
     /// <summary>
-    /// What one design can do and costs. The game's own are <see cref="Defaults"/>; a ruleset's <c>bridges.forms</c>
+    /// What one design can do and costs. The game's own are <see cref="Defaults"/> (BridgeFormTable.cs); a ruleset's <c>bridges.forms</c>
     /// table changes them (docs/RULESETS.md). A new design is one entry of <see cref="BridgeForm"/>, one of these, its
     /// name and glyph, and a drawing function (docs/ROADS.md, "A new bridge design"). Plain data, no Unity types.
     /// </summary>
-    public sealed class BridgeFormSpec
+    public sealed partial class BridgeFormSpec
     {
         /// <summary>Its name in a ruleset and in the console, in snake case.</summary>
         public readonly string Key;
@@ -153,9 +311,18 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>For main spans: a side span's length as a share of the main span; 0 where the design asks for none.</summary>
         public float SideShare;
 
-        /// <summary>Price of a square metre of deck at a short span, euros, and the share it rises by at the longest span.</summary>
+        /// <summary>
+        /// Price of a square metre of deck at a short span, euros; 0 where <see cref="PriceRatio"/> gives it. And the
+        /// share it rises by at the longest span.
+        /// </summary>
         public double CostPerSquareMetre;
         public double LongSpanShare = 0.5;
+
+        /// <summary>Its price as a multiple of the plain viaduct's (docs/RULESETS.md, "Where the figures of the bridges are from").</summary>
+        public double PriceRatio;
+
+        /// <summary>Its price is already that of what it carries (a footbridge's), so <see cref="BridgeRules.LoadFactor"/> does not count.</summary>
+        public bool PricedForItsUse;
 
         /// <summary>
         /// The deck's depth from the road to its underside at mid-span: the span divided by <see cref="DepthRatio"/>
@@ -175,6 +342,18 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>The height of its pylons or towers over the deck, as a share of the span.</summary>
         public float TowerShare;
 
+        /// <summary>
+        /// The height of trusses or girders beside the deck over the road: the span divided by <see cref="HeightRatio"/>
+        /// (0: nothing stands over the road), at least <see cref="HeightLeast"/> metres.
+        /// </summary>
+        public float HeightRatio, HeightLeast;
+
+        /// <summary>Where an arch's ribs may be.</summary>
+        public BridgeArchPlace Place;
+
+        /// <summary>The widest road it carries and the longest bridge of it from one abutment to the other, metres; 0 for no limit.</summary>
+        public float MostWidth, MostLength;
+
         public BridgePierForm Pier;
 
         public BridgeMaterial Material, PierMaterial;
@@ -182,8 +361,14 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Days to set its site up; 0 where the road works' own table for the family holds.</summary>
         public int SetupDays;
 
-        /// <summary>Upkeep of a new bridge, cents a square metre of deck a year; 0 where the family's holds.</summary>
+        /// <summary>Upkeep of a new bridge, cents a square metre of deck a year; 0 where <see cref="UpkeepPercent"/> or, without that, the family's holds.</summary>
         public long UpkeepCents;
+
+        /// <summary>The same as a share of its price, per cent a year; 0 where the family's holds.</summary>
+        public double UpkeepPercent;
+
+        /// <summary>Years it lasts; 0 where the upkeep rules' own hold.</summary>
+        public int LifeYears;
 
         /// <summary>The first year it can be built in; 0 for always.</summary>
         public int FirstYear;
@@ -196,6 +381,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>The game may pick it by itself, where it is the cheapest that fits.</summary>
         public bool Auto;
+
+        /// <summary>It has a drawing of its own. Without one it looks as its family's first design does, and neither the menu nor the game's own pick offers it.</summary>
+        public bool Drawn;
 
         public BridgeFormSpec(string key, BridgeType family, BridgeForm form = BridgeForm.Standard)
         {
@@ -223,6 +411,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         public float SagAt(float span) => SagRatio > 0f ? span / SagRatio : 0f;
 
+        /// <summary>How far trusses or girders beside the deck reach over the road, metres.</summary>
+        public float HeightAt(float span) => HeightRatio > 0f || HeightLeast > 0f ? Math.Max(HeightLeast, HeightRatio > 0f ? span / HeightRatio : 0f) : 0f;
+
         /// <summary>How far apart its piers stand where they may stand anywhere and the deck is <paramref name="height"/> metres up.</summary>
         public float Spacing(BridgeRules rules, float height)
         {
@@ -234,47 +425,6 @@ namespace OpenSquare.Core.Roads.Bridges
         public bool MayCarry(BridgeLoads loads) => (loads & ~Carries) == 0;
 
         public override string ToString() => Key;
-
-        /// <summary>Everything but an evacuated tube, which cannot be opened, and a maglev, whose guideway has no movable joint.</summary>
-        const BridgeLoads Opening = BridgeLoads.All & ~(BridgeLoads.Maglev | BridgeLoads.Tube);
-
-        /// <summary>The game's own designs, the families' first ones before any other.</summary>
-        public static BridgeFormSpec[] Defaults() => new[]
-        {
-            new BridgeFormSpec("viaduct", BridgeType.Viaduct)
-            {
-                Fill = BridgeFill.EverySpan, MaxSpan = 50f, MainSpan = 30f, ViaductSpacing = true, CostPerSquareMetre = 2_500.0, LongSpanShare = 0.0, Auto = true,
-            },
-            new BridgeFormSpec("girder", BridgeType.Girder)
-            {
-                Fill = BridgeFill.EverySpan, MaxSpan = 260f, MainSpan = 80f, CostPerSquareMetre = 3_800.0, DepthRatio = 40f, PierDepthRatio = 20f, Auto = true,
-            },
-            new BridgeFormSpec("arch", BridgeType.Arch)
-            {
-                Fill = BridgeFill.OneMain, MaxSpan = 550f, MainSpan = 150f, CostPerSquareMetre = 5_500.0, RiseRatio = 6f, Auto = true,
-            },
-            new BridgeFormSpec("cable_stayed", BridgeType.CableStayed)
-            {
-                Fill = BridgeFill.OneMain, MaxSpan = 1_100f, MainSpan = 300f, CostPerSquareMetre = 7_000.0, DepthLeast = 2.5f, TowerShare = 0.22f, Auto = true,
-            },
-            new BridgeFormSpec("suspension", BridgeType.Suspension)
-            {
-                Fill = BridgeFill.OneMain, MaxSpan = 2_000f, MainSpan = 600f, CostPerSquareMetre = 9_500.0, DepthRatio = 120f, DepthLeast = 3f, DepthMost = 8f,
-                TowerShare = 0.11f, SagRatio = 10f, Material = BridgeMaterial.PaintedSteel, Auto = true,
-            },
-            new BridgeFormSpec("bascule", BridgeType.Bascule)
-            {
-                Fill = BridgeFill.Channel, MaxSpan = 100f, MainSpan = 60f, CostPerSquareMetre = 12_000.0, DepthRatio = 35f, Material = BridgeMaterial.PaintedSteel, Carries = Opening,
-            },
-            new BridgeFormSpec("swing", BridgeType.Swing)
-            {
-                Fill = BridgeFill.Channel, MaxSpan = 160f, MainSpan = 80f, CostPerSquareMetre = 10_000.0, DepthRatio = 35f, Material = BridgeMaterial.PaintedSteel, Carries = Opening,
-            },
-            new BridgeFormSpec("vertical_lift", BridgeType.VerticalLift)
-            {
-                Fill = BridgeFill.Channel, MaxSpan = 170f, MainSpan = 100f, CostPerSquareMetre = 13_000.0, DepthRatio = 35f, Material = BridgeMaterial.PaintedSteel, Carries = Opening,
-            },
-        };
     }
 
     /// <summary>What a player, an import or a command asks of a road's bridges. All zero: the game picks (#1765).</summary>

@@ -38,8 +38,29 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Least gap between still water and the deck's underside where boats do not pass.</summary>
         public float Freeboard = 1f;
 
-        /// <summary>Added to a square metre's price for each metre the deck stands above the ground (taller piers).</summary>
+        /// <summary>Added to a square metre's price for each metre the deck stands above the ground (taller piers), up to the first of <see cref="PierHeights"/>.</summary>
         public double PerMetreHigh = 60.0;
+
+        /// <summary>
+        /// What a metre of a tall pier costs against one of a low pier, by the height of the deck: the price of a metre
+        /// between two heights lies between theirs, and stays the last one's over it (#1765).
+        /// </summary>
+        public PierHeight[] PierHeights = { new PierHeight(10f, 1f), new PierHeight(15f, 1.11f), new PierHeight(20f, 1.34f), new PierHeight(25f, 1.49f) };
+
+        /// <summary>One height of a deck, metres, and what a metre of its piers costs against a low one's.</summary>
+        public struct PierHeight
+        {
+            public float Height, Factor;
+
+            public PierHeight(float height, float factor)
+            {
+                Height = height;
+                Factor = factor;
+            }
+        }
+
+        /// <summary>What a square metre of deck for trains costs against one for a road, and one for people on foot and cycles only.</summary>
+        public double RailFactor = 1.23, FootFactor = 1.57;
 
         /// <summary>Price of a foundation for one pier standing in water (cofferdam, piles).</summary>
         public double WaterPierCost = 900_000.0;
@@ -108,6 +129,7 @@ namespace OpenSquare.Core.Roads.Bridges
             c.Forms = new BridgeFormSpec[Forms.Length];
             for (int i = 0; i < Forms.Length; i++) c.Forms[i] = Forms[i].Clone();
             c.Navigation = (NavigationClass[])Navigation.Clone();
+            c.PierHeights = (PierHeight[])PierHeights.Clone();
             return c;
         }
 
@@ -141,7 +163,42 @@ namespace OpenSquare.Core.Roads.Bridges
 
         public float MaxSpanOf(BridgeType type, BridgeForm form = BridgeForm.Standard) => FormOf(type, form).MaxSpan;
         public float PreferredMainOf(BridgeType type, BridgeForm form = BridgeForm.Standard) => FormOf(type, form).MainSpan;
-        public double CostOf(BridgeType type, BridgeForm form = BridgeForm.Standard) => FormOf(type, form).CostPerSquareMetre;
+        public double CostOf(BridgeType type, BridgeForm form = BridgeForm.Standard) => CostOf(FormOf(type, form));
+
+        /// <summary>Price of a square metre of a design's deck at a short span, euros: its own, or its ratio to the plain viaduct's.</summary>
+        public double CostOf(BridgeFormSpec form) =>
+            form.CostPerSquareMetre > 0.0 || form.PriceRatio <= 0.0 ? form.CostPerSquareMetre : Math.Round(form.PriceRatio * FormOf(BridgeType.Viaduct).CostPerSquareMetre);
+
+        /// <summary>What a deck costs for what it carries, against one for a road; 1 for a design priced for its use already.</summary>
+        public double LoadFactor(BridgeFormSpec form, BridgeLoads loads)
+        {
+            if (form.PricedForItsUse) return 1.0;
+            if ((loads & (BridgeLoads.Rail | BridgeLoads.HighSpeed)) != 0) return RailFactor;
+            return loads == BridgeLoads.Foot ? FootFactor : 1.0;
+        }
+
+        /// <summary>What the piers add to a square metre's price where the deck stands this high above the ground, euros.</summary>
+        public double PierCost(float height)
+        {
+            if (height <= 0f) return 0.0;
+            double factor = PierHeights.Length > 0 ? PierHeights[0].Factor : 1.0;
+            for (int i = 0; i < PierHeights.Length; i++)
+            {
+                PierHeight at = PierHeights[i];
+                if (height >= at.Height)
+                {
+                    factor = at.Factor;
+                    continue;
+                }
+
+                if (i == 0) break;
+                PierHeight before = PierHeights[i - 1];
+                factor = before.Factor + (at.Factor - before.Factor) * (height - before.Height) / Math.Max(0.01, at.Height - before.Height);
+                break;
+            }
+
+            return PerMetreHigh * height * factor;
+        }
 
         /// <summary>Days to set up the site of a design, or <paramref name="usual"/> (its family's, in the road works' rules) where it has none of its own.</summary>
         public int SetupDaysOf(BridgeType type, BridgeForm form, int usual)
@@ -153,7 +210,15 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Upkeep of a design, cents a square metre a year, or <paramref name="usual"/> (its family's, in the upkeep rules) where it has none of its own.</summary>
         public long UpkeepCentsOf(BridgeType type, BridgeForm form, long usual)
         {
-            long own = FormOf(type, form).UpkeepCents;
+            BridgeFormSpec spec = FormOf(type, form);
+            if (spec.UpkeepCents > 0) return spec.UpkeepCents;
+            return spec.UpkeepPercent > 0.0 ? (long)Math.Round(CostOf(spec) * spec.UpkeepPercent) : usual;
+        }
+
+        /// <summary>Years a design lasts, or <paramref name="usual"/> (the upkeep rules') where it has none of its own.</summary>
+        public double LifeYearsOf(BridgeType type, BridgeForm form, double usual)
+        {
+            int own = FormOf(type, form).LifeYears;
             return own > 0 ? own : usual;
         }
 
@@ -209,7 +274,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 case BridgeType.VerticalLift:
                     return atTower ? tower : 0f;
                 default:
-                    return 0f;
+                    return FormOf(span.Type, span.Form).HeightAt(length); // trusses beside the deck
             }
         }
 
@@ -237,13 +302,12 @@ namespace OpenSquare.Core.Roads.Bridges
             return found;
         }
 
-        /// <summary>Price of one span in a game: deck area by design and span, more the taller its piers.</summary>
-        public double SpanCost(BridgeType type, float span, float width, float meanHeight, BridgeForm form = BridgeForm.Standard)
+        /// <summary>Price of one span in a game: deck area by design, span and what it carries, more the taller its piers.</summary>
+        public double SpanCost(BridgeType type, float span, float width, float meanHeight, BridgeForm form = BridgeForm.Standard, BridgeLoads loads = BridgeLoads.None)
         {
             BridgeFormSpec spec = FormOf(type, form);
-            double perSquareMetre = spec.CostPerSquareMetre * (1.0 + spec.LongSpanShare * Math.Min(1.0, span / Math.Max(1f, spec.MaxSpan)));
-
-            return span * (double)width * (perSquareMetre + PerMetreHigh * Math.Max(0f, meanHeight));
+            double perSquareMetre = CostOf(spec) * (1.0 + spec.LongSpanShare * Math.Min(1.0, span / Math.Max(1f, spec.MaxSpan))) * LoadFactor(spec, loads);
+            return span * (double)width * (perSquareMetre + PierCost(meanHeight));
         }
     }
 }

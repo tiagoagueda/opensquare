@@ -2161,6 +2161,8 @@ namespace OpenSquare.Scripting
             rules.Freeboard = Metres(t, "freeboard", rules.Freeboard, 0f, 20f);
             rules.PerMetreHigh = t.Integer("per_metre_high", (long)rules.PerMetreHigh, 0, 100_000);
             rules.StraightWithin = Metres(t, "straight_within", rules.StraightWithin, 0f, 20f);
+            rules.RailFactor = t.Fixed("rail_factor", 100, (long)Math.Round(rules.RailFactor * 100.0), 1, 10_000) / 100.0;
+            rules.FootFactor = t.Fixed("foot_factor", 100, (long)Math.Round(rules.FootFactor * 100.0), 1, 10_000) / 100.0;
             rules.WaterPierCost = t.Integer("water_pier", (long)rules.WaterPierCost, 0, 1_000_000_000);
 
             LuaTableReader types = t.Table("types");
@@ -2185,6 +2187,19 @@ namespace OpenSquare.Scripting
                 {
                     ReadBridgeForm(forms.Child(value, key), rules.FormByKey(key) ?? throw forms.Error($"there is no bridge design '{LuaData.Clip(key)}'"));
                 }
+            }
+
+            if (t.Has("pier_heights"))
+            {
+                var heights = new List<Core.Roads.Bridges.BridgeRules.PierHeight>();
+                foreach (LuaTableReader h in t.List("pier_heights"))
+                {
+                    var one = new Core.Roads.Bridges.BridgeRules.PierHeight(Metres(h, "height", 10f, 0f, 1_000f), Metres(h, "factor", 1f, 0f, 100f));
+                    if (heights.Count > 0 && one.Height <= heights[heights.Count - 1].Height) throw h.Error("'pier_heights' must go up");
+                    heights.Add(one);
+                }
+
+                rules.PierHeights = heights.ToArray();
             }
 
             if (t.Has("navigation"))
@@ -2212,6 +2227,7 @@ namespace OpenSquare.Scripting
             form.MaxSpan = Hundredths("max_span", form.MaxSpan, 10f, 5_000f);
             form.MainSpan = Hundredths("main_span", form.MainSpan, 10f, 5_000f);
             form.CostPerSquareMetre = t.Integer("cost_per_m2", (long)form.CostPerSquareMetre, 0, 1_000_000);
+            form.PriceRatio = t.Fixed("price_ratio", 1000, (long)Math.Round(form.PriceRatio * 1000.0), 0, 100_000) / 1000.0;
             form.LongSpanShare = Hundredths("long_span_share", (float)form.LongSpanShare, 0f, 10f);
             form.SideShare = Hundredths("side_share", form.SideShare, 0f, 1f);
             form.DepthRatio = Hundredths("depth_ratio", form.DepthRatio, 0f, 500f);
@@ -2221,8 +2237,14 @@ namespace OpenSquare.Scripting
             form.RiseRatio = Hundredths("rise_ratio", form.RiseRatio, 0f, 100f);
             form.SagRatio = Hundredths("sag_ratio", form.SagRatio, 0f, 100f);
             form.TowerShare = Hundredths("tower_share", form.TowerShare, 0f, 2f);
+            form.HeightRatio = Hundredths("height_ratio", form.HeightRatio, 0f, 100f);
+            form.HeightLeast = Hundredths("height_least", form.HeightLeast, 0f, 100f);
+            form.MostWidth = Hundredths("most_width", form.MostWidth, 0f, 200f);
+            form.MostLength = Hundredths("most_length", form.MostLength, 0f, 100_000f);
             form.SetupDays = (int)t.Integer("setup_days", form.SetupDays, 0, 3_650);
             form.UpkeepCents = t.Fixed("upkeep_per_m2", 100, form.UpkeepCents, 0, 100_000_00);
+            form.UpkeepPercent = t.Fixed("upkeep_percent", 100, (long)Math.Round(form.UpkeepPercent * 100.0), 0, 10_000) / 100.0;
+            form.LifeYears = (int)t.Integer("life_years", form.LifeYears, 0, 1_000);
             form.FirstYear = (int)t.Integer("first_year", form.FirstYear, 0, 3_000);
             form.StraightOnly = t.Bool("straight_only", form.StraightOnly);
             form.Auto = t.Bool("auto", form.Auto);

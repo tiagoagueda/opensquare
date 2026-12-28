@@ -19,6 +19,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>The road bends over the span, and the design is for straight ones.</summary>
         NotStraight,
+
+        /// <summary>The road is wider than it carries.</summary>
+        TooWide,
     }
 
     /// <summary>
@@ -29,18 +32,19 @@ namespace OpenSquare.Core.Roads.Bridges
     public static class BridgeChoice
     {
         /// <summary>Whether a design can carry a span this long. The first reason why not, the lasting ones first.</summary>
-        public static BridgeFit Fit(BridgeFormSpec form, float span, BridgeLoads loads = BridgeLoads.None, int year = 0, bool straight = true)
+        public static BridgeFit Fit(BridgeFormSpec form, float span, BridgeLoads loads = BridgeLoads.None, int year = 0, bool straight = true, float width = 0f)
         {
             if (!form.MayCarry(loads)) return BridgeFit.WrongLoad;
             if (year > 0 && year < form.FirstYear) return BridgeFit.TooEarly;
+            if (form.MostWidth > 0f && width > form.MostWidth + 1e-3f) return BridgeFit.TooWide;
             if (span > form.MaxSpan + 1e-3f) return BridgeFit.TooLong;
             return form.StraightOnly && !straight ? BridgeFit.NotStraight : BridgeFit.Fits;
         }
 
         /// <summary>Why a design cannot be had for a gap, as the build command would say it (<see cref="BridgeIssue"/>); null where it can.</summary>
-        public static BridgeIssue? Refusal(BridgeFormSpec form, float gap, BridgeLoads loads, int year, bool straight)
+        public static BridgeIssue? Refusal(BridgeFormSpec form, float gap, BridgeLoads loads, int year, bool straight, float width = 0f)
         {
-            BridgeFit fit = Fit(form, gap, loads, year, straight);
+            BridgeFit fit = Fit(form, gap, loads, year, straight, width);
             if (fit == BridgeFit.Fits) return null;
             return new BridgeIssue
             {
@@ -49,9 +53,10 @@ namespace OpenSquare.Core.Roads.Bridges
                     BridgeFit.WrongLoad => BridgeIssueKind.WrongLoad,
                     BridgeFit.TooEarly => BridgeIssueKind.TooEarly,
                     BridgeFit.NotStraight => BridgeIssueKind.NotStraight,
+                    BridgeFit.TooWide => BridgeIssueKind.TooWide,
                     _ => BridgeIssueKind.StyleCannotSpan,
                 },
-                Type = form.Family, Form = form.Form, Year = form.FirstYear, Short = Math.Max(0f, gap - form.MaxSpan),
+                Type = form.Family, Form = form.Form, Year = form.FirstYear, Short = Math.Max(0f, fit == BridgeFit.TooWide ? width - form.MostWidth : gap - form.MaxSpan),
             };
         }
 
@@ -67,10 +72,10 @@ namespace OpenSquare.Core.Roads.Bridges
             double price = 0.0;
             foreach (BridgeFormSpec form in rules.Forms)
             {
-                if (!form.Auto || (wish.AsBefore && form.Form != BridgeForm.Standard)) continue;
+                if (!form.Auto || !form.Drawn || (wish.AsBefore && form.Form != BridgeForm.Standard)) continue;
                 if (longest == null || form.MaxSpan > longest.MaxSpan) longest = form;
-                if (Fit(form, span, wish.Loads, wish.Year, straight) != BridgeFit.Fits) continue;
-                double cost = rules.SpanCost(form.Family, span, width, meanHeight, form.Form);
+                if (Fit(form, span, wish.Loads, wish.Year, straight, width) != BridgeFit.Fits) continue;
+                double cost = rules.SpanCost(form.Family, span, width, meanHeight, form.Form, wish.Loads);
                 if (best != null && cost >= price) continue;
                 if (form.Family == BridgeType.Arch && !archFits(form)) continue;
                 best = form;

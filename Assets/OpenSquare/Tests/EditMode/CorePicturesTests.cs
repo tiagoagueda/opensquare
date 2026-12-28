@@ -73,7 +73,11 @@ namespace OpenSquare.Tests
         {
             // The bridge menu (#1765): a design's glyph is named after its key, a pier's after its word.
             var names = new List<string>();
-            foreach (OpenSquare.Core.Roads.Bridges.BridgeFormSpec form in OpenSquare.Core.Roads.Bridges.BridgeFormSpec.Defaults()) names.Add(form.Glyph);
+            foreach (OpenSquare.Core.Roads.Bridges.BridgeFormSpec form in OpenSquare.Core.Roads.Bridges.BridgeFormSpec.Defaults())
+            {
+                if (form.Drawn) names.Add(form.Glyph); // the menu shows no other
+            }
+
             foreach (OpenSquare.Core.Roads.Bridges.BridgePierForm pier in Enum.GetValues(typeof(OpenSquare.Core.Roads.Bridges.BridgePierForm)))
             {
                 if (pier != OpenSquare.Core.Roads.Bridges.BridgePierForm.Auto) names.Add("os-pier-" + OpenSquare.Core.Roads.Bridges.BridgePiers.Word(pier));

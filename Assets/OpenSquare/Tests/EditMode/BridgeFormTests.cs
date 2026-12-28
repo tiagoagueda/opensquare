@@ -42,7 +42,7 @@ namespace OpenSquare.Tests
             {
                 Fill = first.Fill, MaxSpan = first.MaxSpan, MainSpan = first.MainSpan, CostPerSquareMetre = first.CostPerSquareMetre,
                 DepthRatio = first.DepthRatio, DepthLeast = first.DepthLeast, PierDepthRatio = first.PierDepthRatio, RiseRatio = first.RiseRatio,
-                SagRatio = first.SagRatio, TowerShare = first.TowerShare,
+                SagRatio = first.SagRatio, TowerShare = first.TowerShare, Drawn = true,
             };
             change(added);
             rules.Forms = rules.Forms.Concat(new[] { added }).ToArray();
@@ -65,7 +65,9 @@ namespace OpenSquare.Tests
             foreach (BridgeFormSpec f in rules.Forms)
             {
                 Assert.That(f.MainSpan, Is.LessThanOrEqualTo(f.MaxSpan), f.Key);
-                Assert.That(f.CostPerSquareMetre, Is.GreaterThan(0.0), f.Key);
+                Assert.That(rules.CostOf(f), Is.GreaterThan(0.0), f.Key);
+                Assert.That(f.LifeYears == 0 || f.UpkeepPercent > 0.0 || f.Family.IsMovable() || f.Form == BridgeForm.Floating, Is.True, f.Key);
+                Assert.That(!f.Auto || f.Drawn, Is.True, f.Key);
                 Assert.That(rules.FormByKey(f.Key), Is.SameAs(f));
             }
         }
@@ -233,11 +235,99 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ADesignWithoutADrawingIsNeverPickedByTheGame()
+        {
+            BridgeRules rules = With(BridgeType.Girder, f =>
+            {
+                f.Auto = true;
+                f.CostPerSquareMetre = 1.0;
+                f.Drawn = false;
+            }, out BridgeFormSpec cheap);
+            Assert.That(BridgeChoice.Cheapest(rules, 80f, Width, 20f, default, true, _ => true), Is.Not.SameAs(cheap));
+        }
+
+        [Test]
+        public void ARatioFollowsThePriceOfTheViaductAndUpkeepFollowsThePrice()
+        {
+            BridgeRules rules = Rules;
+            BridgeFormSpec truss = rules.FormByKey("through_truss");
+            Assert.That(rules.CostOf(truss), Is.EqualTo(3_215.0));
+            Assert.That(rules.UpkeepCentsOf(truss.Family, truss.Form, 7L), Is.EqualTo(3_858L), "1.2 % of it a year");
+            Assert.That(rules.UpkeepCentsOf(BridgeType.Girder, BridgeForm.Standard, 7L), Is.EqualTo(7L), "the family's own");
+            Assert.That((rules.LifeYearsOf(truss.Family, truss.Form, 60.0), rules.LifeYearsOf(BridgeType.Arch, BridgeForm.Standard, 60.0)), Is.EqualTo((70.0, 60.0)));
+            rules.FormOf(BridgeType.Viaduct).CostPerSquareMetre = 1_000.0;
+            Assert.That(rules.CostOf(truss), Is.EqualTo(1_286.0));
+            truss.CostPerSquareMetre = 500.0;
+            Assert.That(rules.CostOf(truss), Is.EqualTo(500.0), "a price of its own goes first");
+        }
+
+        [Test]
+        public void ADeckCostsMoreForTrainsAndForPeopleOnFoot()
+        {
+            BridgeRules rules = Rules;
+            double Cost(BridgeForm form, BridgeType type, BridgeLoads loads) => rules.SpanCost(type, 20f, 5f, 0f, form, loads);
+            double road = Cost(BridgeForm.Standard, BridgeType.Viaduct, BridgeLoads.Road);
+            Assert.That(road, Is.EqualTo(Cost(BridgeForm.Standard, BridgeType.Viaduct, BridgeLoads.None)));
+            Assert.That(Cost(BridgeForm.Standard, BridgeType.Viaduct, BridgeLoads.Road | BridgeLoads.Foot), Is.EqualTo(road));
+            Assert.That(Cost(BridgeForm.Standard, BridgeType.Viaduct, BridgeLoads.Rail), Is.EqualTo(road * rules.RailFactor).Within(1e-6));
+            Assert.That(Cost(BridgeForm.Standard, BridgeType.Viaduct, BridgeLoads.Foot), Is.EqualTo(road * rules.FootFactor).Within(1e-6));
+            Assert.That(Cost(BridgeForm.StressRibbon, BridgeType.Girder, BridgeLoads.Foot), Is.EqualTo(Cost(BridgeForm.StressRibbon, BridgeType.Girder, BridgeLoads.None)),
+                "priced as a footbridge");
+        }
+
+        [Test]
+        public void AMetreOfATallPierCostsMoreThanOneOfALowPier()
+        {
+            BridgeRules rules = Rules;
+            Assert.That(rules.PierCost(-3f), Is.Zero);
+            Assert.That(rules.PierCost(5f), Is.EqualTo(5.0 * rules.PerMetreHigh).Within(1e-6));
+            Assert.That(rules.PierCost(10f), Is.EqualTo(10.0 * rules.PerMetreHigh).Within(1e-6));
+            Assert.That(rules.PierCost(12.5f), Is.EqualTo(12.5 * rules.PerMetreHigh * 1.055).Within(1e-3));
+            Assert.That(rules.PierCost(25f) / rules.PierCost(10f), Is.EqualTo(3.7).Within(0.05), "as the source has it");
+            Assert.That(rules.PierCost(50f), Is.EqualTo(2.0 * rules.PierCost(25f)).Within(1e-3));
+            Assert.That(rules.Clone().PierHeights, Is.Not.SameAs(rules.PierHeights));
+        }
+
+        [Test]
+        public void ADesignMayBeTooNarrowOrTooShortForARoadOrHaveNoRoomUnderIt()
+        {
+            BridgeRules rules = Rules;
+            BridgeIssueKind[] Kinds(BridgeForm form, BridgeType type, float length, float width, float deck = 40f) =>
+                BridgeDesigner.Design(Profile(length, Valley(length), deck: deck), null, width, new BridgeWish(type.Style(), form), rules).Issues.Select(i => i.Kind).Distinct().ToArray();
+            Assert.That(Kinds(BridgeForm.PonyTruss, BridgeType.Girder, 400f, 12f), Is.Empty);
+            Assert.That(Kinds(BridgeForm.PonyTruss, BridgeType.Girder, 400f, 18f), Is.EqualTo(new[] { BridgeIssueKind.TooWide }));
+            Assert.That(BridgeChoice.Refusal(rules.FormByKey("pony_truss"), 0f, BridgeLoads.Road, 2026, true, 18f).Value.Short, Is.EqualTo(3f).Within(1e-3f));
+            Assert.That(Kinds(BridgeForm.IntegralBeam, BridgeType.Viaduct, 300f, 12f), Is.Empty);
+            Assert.That(Kinds(BridgeForm.IntegralBeam, BridgeType.Viaduct, 600f, 12f), Is.EqualTo(new[] { BridgeIssueKind.TooLongInAll }));
+            Assert.That(Kinds(BridgeForm.ConcreteDeckArch, BridgeType.Arch, 400f, 12f), Is.Empty);
+
+            // A flat plain 7 m down has no room for an arch between a road that must be spanned without piers.
+            var road = new BridgeObstacle(ObstacleKind.Road, 150f, 250f, 5f, noPiers: true);
+            List<BridgeStation> low = Profile(400f, _ => 0f, deck: 7f);
+            Assert.That(BridgeDesigner.Design(low, new[] { road }, 12f, new BridgeWish(BridgeStyle.Arch, BridgeForm.ConcreteDeckArch), rules).Issues.Select(i => i.Kind),
+                Does.Contain(BridgeIssueKind.NoRoomUnder));
+            BridgeDesign tied = BridgeDesigner.Design(low, new[] { road }, 12f, new BridgeWish(BridgeStyle.Arch, BridgeForm.TiedArch), rules);
+            Assert.That(tied.Valid, Is.True);
+            Assert.That(tied.Main.Above, Is.True);
+        }
+
+        [Test]
+        public void ATrussOverTheRoadCountsForHeightLimits()
+        {
+            BridgeRules rules = Rules;
+            var through = new BridgeSpan(0f, 100f, BridgeType.Girder, form: BridgeForm.ThroughTruss);
+            Assert.That(rules.SuperstructureAt(through, 50f), Is.EqualTo(10f));
+            Assert.That(rules.SuperstructureAt(new BridgeSpan(0f, 40f, BridgeType.Girder, form: BridgeForm.ThroughTruss), 20f), Is.EqualTo(7.6f), "no lower than traffic needs");
+            Assert.That(rules.SuperstructureAt(new BridgeSpan(0f, 100f, BridgeType.Girder, form: BridgeForm.DeckTruss), 50f), Is.Zero);
+            Assert.That(rules.DepthAt(BridgeType.Girder, 100f, BridgeForm.DeckTruss), Is.EqualTo(10f));
+        }
+
+        [Test]
         public void EveryFamilyOfTheMenuHasADesign()
         {
             foreach (BridgeGroup group in (BridgeGroup[])System.Enum.GetValues(typeof(BridgeGroup)))
             {
-                Assert.That(System.Linq.Enumerable.Any(BridgeFormSpec.Defaults(), f => f.Group == group), Is.True, group.ToString());
+                Assert.That(System.Linq.Enumerable.Any(BridgeFormSpec.Defaults(), f => f.Group == group && f.Drawn), Is.True, group.ToString());
             }
         }
 

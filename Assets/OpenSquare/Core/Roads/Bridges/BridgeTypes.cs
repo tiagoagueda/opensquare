@@ -304,6 +304,15 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>The road bends over a span of a design that only carries straight ones.</summary>
         NotStraight,
+
+        /// <summary>The road is wider than the design carries (<see cref="BridgeFormSpec.MostWidth"/>).</summary>
+        TooWide,
+
+        /// <summary>The bridge is longer from end to end than the design allows (<see cref="BridgeFormSpec.MostLength"/>).</summary>
+        TooLongInAll,
+
+        /// <summary>The design is an arch under the deck, and there is no room for it there.</summary>
+        NoRoomUnder,
     }
 
     /// <summary>Why a bridge cannot be built as drawn, and by how much.</summary>
@@ -314,7 +323,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>Metres along the road.</summary>
         public float At;
 
-        /// <summary>LowClearance: metres the deck must rise. Span issues: metres too long.</summary>
+        /// <summary>LowClearance: metres the deck must rise. Span and length issues: metres too long; TooWide: metres too wide.</summary>
         public float Short;
 
         /// <summary>LowClearance: what it is too low over (<see cref="ObstacleKind.Support"/>: what it runs into).</summary>
