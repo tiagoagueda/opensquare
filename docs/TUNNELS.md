@@ -961,9 +961,12 @@ A choice stays with the tool. For a road in hand that cannot have it the game's 
 decks chosen for an avenue do not refuse the path drawn next, and are there again with the next avenue. Track is drawn with the same rows:
 they go with the Rail tab too (`Hud.GoesWithTrack`).
 
-`TunnelMatrixDesignTests` and `TunnelMatrixEcsTests` go through every shipped road, path, tram, busway, railway, maglev and vacuum tube
-preset, roads with the street's supplements and a path of the player's own: each has a tunnel by every method on land, each design offered
-can be dug, and each line offered is carried. New presets are in them by themselves. One thing alone is left out: the glass-topped vacuum
+`TunnelMatrixDesignTests` goes through every shipped road, path, tram, busway, railway, maglev and vacuum tube preset, roads with the
+street's supplements and a path of the player's own: each has a tunnel by every method on land, each design offered can be dug, each line
+offered is carried, each goes straight into a hillside and down a cutting, and each keeps to its slopes. `TunnelMatrixEcsTests` builds them
+in a world, which takes a second or so each: of the roads and paths and of each kind of railway one of every shape of tunnel (what runs in
+it, tracks, wire, bores, decks, width: `TunnelMatrix.Shapes`) through short hills, and one of every set of slope limits. New presets are in
+both by themselves. One thing alone is left out: the glass-topped vacuum
 tube (`TunnelMatrix.Excluded`), which is for the open air; the closed tube is laid below.
 
 ### Which form the game picks
