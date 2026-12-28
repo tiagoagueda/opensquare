@@ -139,6 +139,20 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(BridgeWires.TrussAt(new[] { truss }, 90f), Is.EqualTo(-1));
+
+            // A line that ends where a truss starts has no mast in its end post; elsewhere it keeps the one at its end.
+            Assert.That(BridgeWires.AtEndPost(new[] { truss }, 100f), Is.True);
+            Assert.That(BridgeWires.AtEndPost(new[] { truss }, 0f), Is.False);
+        }
+
+        [Test]
+        public void NoMastStandsAnywhereUnderAnotherDeck()
+        {
+            var deck = new[] { new BridgeWires.Truss(100f, 130f, 2, ceiling: true), new BridgeWires.Truss(130f, 160f, 2, ceiling: true) };
+            List<float> stations = BridgeWires.Stations(new List<float> { 0f, 30f, 60f, 90f, 120f, 150f, 180f }, deck, 30f, 180f, false);
+            Assert.That(stations, Is.EqualTo(new[] { 0f, 30f, 60f, 90f, 115f, 145f, 180f }.ToList()).Within(1e-3f));
+            for (float s = 100f; s <= 160f; s += 5f) Assert.That(BridgeWires.TrussAt(deck, s), Is.GreaterThanOrEqualTo(0), "wherever a bend adds one: " + s);
+            Assert.That(BridgeWires.AtEndPost(deck, 100f), Is.False, "under a deck the wires hang at its end too");
         }
 
         [Test]

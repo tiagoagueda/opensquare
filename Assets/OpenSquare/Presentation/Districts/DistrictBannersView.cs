@@ -164,6 +164,7 @@ namespace OpenSquare.Presentation.Districts
             float rightOffset = FurnitureSiting.PoleOffset(m_Strips, true), leftOffset = FurnitureSiting.PoleOffset(m_Strips, false);
             float rowSide = FurnitureSiting.RowOnRight(m_Strips) ? 1f : -1f;
             int count = math.max(1, (int)math.floor(length / (single ? StreetLampPresenter.Spacing : StreetLampPresenter.Spacing * 0.5f)));
+            HungDeck hung = segment.Vertical.Elevates() ? Simulation.Roads.RoadNetworkEditor.HungDeckOf(em, entity) : null;
             for (int i = 0; i < count; i++)
             {
                 // Every second lamp of each row.
@@ -182,6 +183,7 @@ namespace OpenSquare.Presentation.Districts
                 float under = MapSession.GroundHeight(centre.x, centre.z);
                 if (under - centre.y >= tunnelFrom) continue;
                 bool onDeck = KeptBridges.OnStructure(em, entity, segment, segment.StartT + t * (segment.EndT - segment.StartT), under);
+                if (onDeck && hung != null) centre.y -= hung.SagAt(segment.StartT + t * (segment.EndT - segment.StartT));
                 float ground = onDeck ? centre.y : MapSession.GroundHeight(pole.x, pole.z);
                 if (!m_Building.TryGetValue(district, out PropMesh props)) m_Building[district] = props = new PropMesh(2);
                 Banner(props, new float3(pole.x, ground, pole.z), -right, focus);

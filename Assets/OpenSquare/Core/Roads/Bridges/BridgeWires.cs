@@ -15,8 +15,12 @@ namespace OpenSquare.Core.Roads.Bridges
             public readonly float From, To;
             public readonly int Bays;
 
-            public Truss(float from, float to, int bays)
+            /// <summary>No truss but the underside of another deck: the wires can hang anywhere under it, and no mast can stand anywhere under it.</summary>
+            public readonly bool Ceiling;
+
+            public Truss(float from, float to, int bays, bool ceiling = false)
             {
+                Ceiling = ceiling;
                 From = from;
                 To = to;
                 Bays = Math.Max(2, bays);
@@ -67,10 +71,21 @@ namespace OpenSquare.Core.Roads.Bridges
         {
             for (int i = 0; i < trusses.Count; i++)
             {
-                if (along > trusses[i].Along(1) - 0.3f && along < trusses[i].Along(trusses[i].Bays - 1) + 0.3f) return i;
+                if (trusses[i].Ceiling ? along > trusses[i].From - 0.01f && along < trusses[i].To + 0.01f : along > trusses[i].Along(1) - 0.3f && along < trusses[i].Along(trusses[i].Bays - 1) + 0.3f) return i;
             }
 
             return -1;
+        }
+
+        /// <summary>Whether a place along the line is at the foot of a truss's end post, where a mast would stand in it: a line that ends there is held by the first strut.</summary>
+        public static bool AtEndPost(IReadOnlyList<Truss> trusses, float along)
+        {
+            foreach (Truss t in trusses)
+            {
+                if (!t.Ceiling && (Math.Abs(along - t.From) < 0.5f || Math.Abs(along - t.To) < 0.5f)) return true;
+            }
+
+            return false;
         }
     }
 }

@@ -1064,7 +1064,9 @@ drawn.
 
 Trolleybus, tram and railway wires inside trusses joined overhead hang from
 their struts, at the joints, and lower where a strut is low; no mast stands
-between the trusses (`BridgeWires`, `OverheadWirePresenter.Trusses.cs`).
+between the trusses, nor in the end posts where a line ends there (`BridgeWires`,
+`OverheadWirePresenter.Trusses.cs`). Under any other bridge's second deck they
+hang from the deck above, at most 25 m apart, with no masts either.
 
 **Slabs, girders and trestles** (`RoadMeshBuilder.BridgeBeams.cs`) are one
 cross-section swept along the road (`AddSweep`), as deep at each point as the
@@ -1126,7 +1128,7 @@ slender posts, thin cables and hangers, and an open deck.
 
 A **stress ribbon** is a band of concrete that hangs between its abutments: the
 segment's curve stays the line between them, and the deck, its edges, the
-preview and the lanes on it hang below by the sag (`HungDeck`, `HungBy`: a
+preview, its lamps and the lanes on it hang below by the sag (`HungDeck`, `HungBy`: a
 fiftieth of the span at the middle), which the height limits under it count.
 
 A **floating bridge** lies on pontoons where two spans meet (`BridgePontoon`):

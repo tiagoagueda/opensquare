@@ -945,6 +945,9 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
 
+                // Nor where the line ends at a truss's end post: its first strut holds the wires (#1765).
+                if (!line.Closed && (k == 0 || k == stations.Count - 1) && hangs[k].Mount == Mount.Deck && BridgeWires.AtEndPost(trusses, along)) continue;
+
                 // No mast at a line's end on a level crossing where it would stand on the road or its pavement (#1141).
                 if (rail && !line.Closed && ((k == 0 && m_LevelCrossings.Contains(line.First) && !clearAtFirst) ||
                                              (k == stations.Count - 1 && m_LevelCrossings.Contains(line.Last) && !clearAtLast))) continue;

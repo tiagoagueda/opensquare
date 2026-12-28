@@ -338,6 +338,7 @@ namespace OpenSquare.Presentation.Sky
             float each = single ? Spacing : Spacing * 0.5f;
             int count = Mathf.Max(1, Mathf.FloorToInt(length / each));
             float step = length / count;
+            HungDeck hung = segment.Vertical.Elevates() ? Simulation.Roads.RoadNetworkEditor.HungDeckOf(em, road) : null; // a stress ribbon's deck hangs below its line (#1765)
             for (int i = 0; i < count; i++)
             {
                 float t = (i + 0.5f) * step / length;
@@ -362,6 +363,7 @@ namespace OpenSquare.Presentation.Sky
                 bool onDeck = hasMap && KeptBridges.OnStructure(em, road, segment, segment.StartT + t * (segment.EndT - segment.StartT), MapSession.GroundHeight(centre.x, centre.z));
                 if (onDeck)
                 {
+                    if (hung != null) centre.y -= hung.SagAt(segment.StartT + t * (segment.EndT - segment.StartT));
                     ground = centre.y;
                 }
 
