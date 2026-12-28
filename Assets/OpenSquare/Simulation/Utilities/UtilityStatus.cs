@@ -142,6 +142,12 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>The wind the turbines were solved with: the hour's mean wind, or the stand-in without a sky.</summary>
         public static OpenSquare.Core.Sky.WeatherState Wind;
 
+        /// <summary>Every working direct-current link (issue #1756), and what it carried at the last solve.</summary>
+        public static readonly List<DirectLinkStatus> DirectLinks = new List<DirectLinkStatus>();
+
+        /// <summary>Every converter station and landing: whether it is one end of a link, and which (its place in <see cref="DirectLinks"/>, or -1).</summary>
+        public static readonly Dictionary<Entity, (ConverterState state, int link)> Converters = new Dictionary<Entity, (ConverterState, int)>();
+
         public static UtilityTotals Power;
         public static UtilityTotals Water;
         public static ChargerTotals Chargers;
@@ -242,6 +248,8 @@ namespace OpenSquare.Simulation.Utilities
             Facilities.Clear();
             WindFarms.Clear();
             WindTurbines.Clear();
+            DirectLinks.Clear();
+            Converters.Clear();
             Wind = default;
             Power = default;
             Water = default;

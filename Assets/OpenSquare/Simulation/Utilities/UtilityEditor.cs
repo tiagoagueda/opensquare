@@ -471,7 +471,8 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             UtilityRules rules = UtilityRules.Current;
-            return rules.PlayerMayBuild(type.Layer) ? null : Owner(rules.Layer(type.Layer).Owner);
+            if (!rules.PlayerMayBuild(type.Layer)) return Owner(rules.Layer(type.Layer).Owner);
+            return type.DirectCurrent && GameYear(em) is int year && !UtilityCatalog.Available(type, year) ? NotInService : null;
         }
 
         // ------------------------------------------------------------ what greys a type in the menus (#601)
@@ -1083,6 +1084,7 @@ namespace OpenSquare.Simulation.Utilities
             switch (type.Role)
             {
                 case FacilityRole.Transformer:
+                case FacilityRole.Converter:   // its grid at A, its direct-current cable at B (issue #1756)
                     data.PointA = CreatePoint(em, position - along, type.Kind, type.Rating, facility, 0);
                     data.PointB = CreatePoint(em, position + along, type.Kind, type.LowRating, facility, 1);
                     break;
@@ -1183,7 +1185,10 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     if (pt.Kind == UtilityKind.Power && pt.Rating != type.Rating && pt.Facility != Entity.Null && math.distance(pt.Position.xz, p.xz) <= SnapRadius * 0.5f)
                     {
-                        reason = Translations.Mark("Lines of different voltages join only through a transformer.");
+                        reason = UtilityCatalog.IsDirectCurrent(type.Rating) || UtilityCatalog.IsDirectCurrent(pt.Rating)
+                            // TRANSLATORS: Why a power line cannot join what is at its end: one of the two is direct current
+                            ? Translations.Mark("A direct-current cable joins only a converter station for its own voltage.")
+                            : Translations.Mark("Lines of different voltages join only through a transformer.");
                         return Entity.Null;
                     }
                 }

@@ -46,6 +46,8 @@ namespace OpenSquare.Simulation.Utilities
                     return HydroPower.IsHydro(type)
                         ? DamSession.Current?.At(facility.Position.x, facility.Position.z, HydroPower.PowerhouseReachM + type.Size * 0.5f) != null
                         : ReservoirWaterSession.DamAt(facility.Position.xz, type.Size * 0.5f + ReservoirIntakes.SiteReachM) != null;
+                case FacilityNeed.FarStation:
+                    return UtilityStatus.Converters.TryGetValue(entity, out (ConverterState state, int link) at) && at.state == ConverterState.Linked;
                 case FacilityNeed.LngJetty:
                     return TankerSession.LngJettyNear(facility.Position.x, facility.Position.z) != null;
                 default:

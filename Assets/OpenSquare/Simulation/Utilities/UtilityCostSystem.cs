@@ -221,7 +221,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 FacilityRun run = runs[i];
                 if (run.Type == null) continue;
-                if (UtilityTrade.Tradable(run.Type.Kind) && UtilityCosts.CityBuys(run.Type, rules, operatorOf))
+                if (UtilityTrade.Tradable(run.Type.Kind) && !run.Type.DirectCurrent && UtilityCosts.CityBuys(run.Type, rules, operatorOf))
                 {
                     links.Add(new Interconnector
                     {

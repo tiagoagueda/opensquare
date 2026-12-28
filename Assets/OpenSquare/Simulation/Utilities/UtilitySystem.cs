@@ -705,6 +705,7 @@ namespace OpenSquare.Simulation.Utilities
             // Power facilities: connections, plants, transformers.
             var powerSource = new Dictionary<Entity, int>();
             var transformerLink = new Dictionary<Entity, int>();
+            var direct = new DirectLinks(power.Graph);   // converter stations and their cables (issue #1756)
             foreach (FacilityRef f in facilities)
             {
                 if (f.Type.Kind != UtilityKind.Power || !Point(f.Data.PointA, pointIndex, out int pa))
@@ -715,10 +716,17 @@ namespace OpenSquare.Simulation.Utilities
                 int na = power.NodeOf(f.Data.PointA, points[pa]);
                 switch (f.Type.Role)
                 {
+                    case FacilityRole.OutsideConnection when f.Type.DirectCurrent:
+                        direct.AddLanding(f, na);
+                        break;
+                    case FacilityRole.Converter when Point(f.Data.PointB, pointIndex, out int cable):
+                        direct.AddStation(f, na, power.NodeOf(f.Data.PointB, points[cable]));
+                        break;
                     case FacilityRole.OutsideConnection:
                         powerSource[f.Entity] = power.Graph.AddSource(na, f.Data.CapacityOverride > 0 ? f.Data.CapacityOverride : f.Type.Capacity, 0, f.Entity.Index);
                         // In the merit order at the bulk price (issue #247): plants cheaper than buying in run first.
                         power.Graph.SetMerit(powerSource[f.Entity], PowerPlants.ImportMeritCentsPerMwh(RoadCostRules.Current));
+                        direct.AddConnection(f, powerSource[f.Entity]);
                         break;
                     case FacilityRole.Producer:
                         int permille = f.Type.Output switch
@@ -746,6 +754,8 @@ namespace OpenSquare.Simulation.Utilities
                         break;
                 }
             }
+
+            direct.Join(powerSource);
 
             // Gas, district heating and fibre: their sources (city gates, plants, exchanges) and the buildings within reach.
             // Exchanges and headends that run on electricity join once the power is solved: without it they supply nothing.
@@ -1477,6 +1487,8 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
+            direct.Keep(pr);
+
             // ---- write back: facilities (reservoir levels, plant flows)
             UtilityStatus.Facilities.Clear();
             foreach (FacilityRef f in facilities)
@@ -1489,6 +1501,11 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     st.Output = flowResult[fs.kind].SourceOutput[fs.source];
                     st.Available = flows[fs.kind].Graph.Sources[fs.source].Capacity;
+                }
+                else if (DirectLinks.Through(f, out long through, out long most))
+                {
+                    st.Output = through;
+                    st.Available = most;
                 }
                 else if (powerSource.TryGetValue(f.Entity, out int ps))
                 {
@@ -1556,7 +1573,10 @@ namespace OpenSquare.Simulation.Utilities
             UtilityStatus.Modules.Clear();
             foreach (((Entity, UtilityKind, ushort) key, UtilityKind kind, int link) in moduleLink)
             {
-                UtilityStatus.Modules[key] = LinkStatus(BuilderOf(kind).Graph, link, flowResult.TryGetValue(kind, out PowerResult fr) ? fr : pr, wr);
+                LineStatus status = LinkStatus(BuilderOf(kind).Graph, link, flowResult.TryGetValue(kind, out PowerResult fr) ? fr : pr, wr);
+                // Two direct-current cables side by side (#1756) are one entry: the busier.
+                if (UtilityStatus.Modules.TryGetValue(key, out LineStatus other) && other.LoadPermille > status.LoadPermille) continue;
+                UtilityStatus.Modules[key] = status;
             }
 
             WriteDrainageStatus(drainage);
