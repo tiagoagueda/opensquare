@@ -939,7 +939,7 @@ namespace OpenSquare.UI
         {
             string typed = Core.Naming.CityNameCatalog.Clean(m_TypedCityName);
             if (typed.Length > 0) return typed;
-            string ruleset = m_Setup.Mode == GameMode.Scenario && SelectedScenario != null ? SelectedScenario.RulesetId : ShownRuleset(out _);
+            string ruleset = m_Setup.Mode == GameMode.Scenario && SelectedScenario != null ? SelectedScenario.RulesetId : ShownRuleset(out _, out _);
             s_RulesetCountries.TryGetValue(ruleset ?? string.Empty, out string country);
             string[] enabled = m_Setup.EnabledMods ?? new string[0];
             Core.Naming.CityNameCatalog names = s_Listings.Get("city names:" + string.Join("\n", enabled), m_PackagesStamp, () => LoadCityNames(enabled));
@@ -1254,7 +1254,13 @@ namespace OpenSquare.UI
             {
                 name = "ruleset",
             }); // names from packages (#1051)
-            dropdown.RegisterValueChangedCallback(_ => ChooseRuleset(rules[dropdown.index].Item1));
+            dropdown.RegisterValueChangedCallback(_ =>
+            {
+                if (dropdown.index >= 0 && dropdown.index < rules.Count) ChooseRuleset(rules[dropdown.index].Item1);
+            });
+            List<string> names = dropdown.choices;
+            // TRANSLATORS: The entry picked in the list of rulesets on the new-game page while the map's country is not known yet. Short text: keep the translation short too
+            string byCountry = Translations.T("The country's own rules, if any");
             side.Add(dropdown);
             var imposed = Ui.Raw(string.Empty, "os-note");
             imposed.name = "ruleset-reason";
@@ -1269,8 +1275,10 @@ namespace OpenSquare.UI
                 if (scenario) why = chosen != null ? Translations.T("Set by the scenario: {0}", chosen.RulesetId) : string.Empty;
                 else
                 {
-                    string shown = ShownRuleset(out why);
-                    dropdown.SetValueWithoutNotify(rules[Math.Max(0, rules.FindIndex(r => r.Item1 == shown))].Item2);
+                    string shown = ShownRuleset(out why, out bool open);
+                    // An entry of its own while the country is not known, so that picking any ruleset, the last game's too, is a choice.
+                    dropdown.choices = open ? names.Append(byCountry).ToList() : names;
+                    dropdown.SetValueWithoutNotify(open ? byCountry : rules[Math.Max(0, rules.FindIndex(r => r.Item1 == shown))].Item2);
                 }
 
                 imposed.text = why;
@@ -1422,15 +1430,17 @@ namespace OpenSquare.UI
                 .Where(r => Loads(r.id)).Select(r => (r.id, s_RulesetCountries.TryGetValue(r.id, out string of) ? of : string.Empty)));
         }
 
-        /// <summary>The ruleset a sandbox game started now would play by, and why when the player did not pick it.</summary>
-        string ShownRuleset(out string why)
+        /// <summary>The ruleset a sandbox game started now would play by, and why when the player did not pick it; <paramref name="open"/> while the map's country, not known yet, may still bring others.</summary>
+        string ShownRuleset(out string why, out bool open)
         {
             why = string.Empty;
+            open = false;
             string last = string.IsNullOrEmpty(m_Setup.RulesetId) ? Rules.DefaultRulesetId : m_Setup.RulesetId;
             if (m_RulesetChosen) return last;
             string country = MapCountry();
             if (country == null)
             {
+                open = true;
                 // TRANSLATORS: Under the list of rulesets on the new-game page, for a real place whose map is not made yet.
                 why = Translations.T("If the place's country has rules of its own, the game starts with them.");
                 return last;
