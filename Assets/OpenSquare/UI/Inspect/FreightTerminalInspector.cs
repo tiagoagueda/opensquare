@@ -335,6 +335,7 @@ namespace OpenSquare.UI
                 m_Page.Add(old);
             }
 
+            if (DangerousRow(em, terminal, t.Number) is VisualElement dangerous) m_Page.Add(dangerous);
             YardTrack track = FreightQueries.TrackOf(em, terminal);
             long? today = FreightYardInspector.Today(em);
             List<CatalogAsset> locos = FreightTrains.Locomotives(AssetCatalog.Current, track, today), wagons = FreightTrains.Wagons(AssetCatalog.Current, track, today);

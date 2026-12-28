@@ -5494,8 +5494,14 @@ single position stays whole on the longer side.
 **Dangerous goods** (`HazardZones`, `Segregation`, `FreightZones`,
 `FreightQueries.HazardSites`). A tank or gas rack and a tank of oil, chemicals or
 gas have dangerous goods; the other kinds that can hold them only with the mark for
-it (`PlaceFlags.DangerousGoods`), given as they are drawn. It cannot be changed
-afterwards: remove the part and draw it again. What a part can hold decides, not
+it (`PlaceFlags.DangerousGoods`), given as they are drawn. For a terminal that
+stands, a switch on its card changes it (`SetDangerousGoodsCommand`, #1695): on, the
+mark goes on every loading place and store that can have it, is not too near others
+for it and has none yet (`FreightQueries.MarkRefusal`; one after another, places
+first, so the first of two that stand close has it); off, it comes off all. The
+others stay as they are, and the card says how many and why. It is free, as when
+drawn, and one undo takes it all back (`UndoKind.DangerousGoodsMark`); a mark put
+back asks what was built near since. What a part can hold decides, not
 what lies there, so a container pad with the mark has a zone only if some
 containerised good of the game is dangerous (none of the base game is), and a food
 rack never has one.
@@ -5546,7 +5552,8 @@ rack never has one.
   house near them is pulled down for a bigger one only if that has room no nearer than
   the old one stood, or outside the limit (`RedevelopmentSystem.Room`, `BuildingRoom`;
   docs/design/LAND.md). A road no wider stays, and
-  a part resized is judged only against what it was not too near to already. An undo
+  a part resized is judged only against what it was not too near to already. A
+  converted yard's part given the mark is asked like any other. An undo
   asks only for the limit, and only of what is not a converted yard's, whether it
   puts back a part, a road or a building (`FreightZones.PuttingBack`).
 

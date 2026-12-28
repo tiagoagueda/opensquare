@@ -856,7 +856,9 @@ picked. Everything is a picture, its name and figures on mouse-over:
   why no train runs, in amber. Where only lorries board, the rows of the goods
   train are left out. A click on one of its trains shows the lorries aboard;
 - its hours (three choices), its points to the line (both amber until one is
-  chosen, the price on mouse-over), and the train it sends, in the same rows as an
+  chosen, the price on mouse-over), whether it takes dangerous goods (a switch, lit
+  when any part does; amber, with the reason, when some stand too near something;
+  left out where no part can, #1695), and the train it sends, in the same rows as an
   old yard's (`FreightYardInspector.LocomotiveRow`, `WagonRow`);
 - a tile for each part, amber where something is said against it as it stands
   (`FreightQueries.WarningOf`, the drawing checks without the buildings and roads around it).
