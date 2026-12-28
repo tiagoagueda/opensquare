@@ -136,5 +136,29 @@ namespace OpenSquare.Core.Freight
 
             return kg;
         }
+
+        /// <summary>
+        /// Kilograms of the stores and places that may hold goods of a class of these kinds, or of the class that shares its
+        /// stores (<see cref="FreightStorageKinds.SharesWith"/>) of those: each counted once (#1695).
+        /// </summary>
+        internal long CapKgShared(StockClass stock, int kinds, StockClass other, int otherKinds)
+        {
+            long kg = 0;
+            foreach (TerminalStore s in Stores)
+            {
+                if ((FreightStorageKinds.Keeps(s.Kind, s.Product, stock, Parcels) && FlaggedGoods.HoldsAny(s.Flags, kinds)) ||
+                    (FreightStorageKinds.Keeps(s.Kind, s.Product, other, Parcels) && FlaggedGoods.HoldsAny(s.Flags, otherKinds))) kg += s.CapKg;
+            }
+
+            foreach (TerminalPlace p in Places)
+            {
+                PlaceRule rule = FreightPlaceRules.Current.Of(p.Kind);
+                if (rule == null) continue;
+                if ((rule.Works(stock, p.Product) && FlaggedGoods.HoldsAny(p.Flags, kinds)) || (rule.Works(other, p.Product) && FlaggedGoods.HoldsAny(p.Flags, otherKinds)))
+                    kg += FreightPlaceRules.BufferKg(p.Kind) * Math.Max(0, p.Positions);
+            }
+
+            return kg;
+        }
     }
 }

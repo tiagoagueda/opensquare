@@ -183,7 +183,7 @@ namespace OpenSquare.UI
 
         // ---- what is shown -------------------------------------------------------------------
 
-        /// <summary>A bar for each kind of goods it keeps, amber when more lies there than there is room for, then the kinds nothing hauls.</summary>
+        /// <summary>A bar for each kind of goods it keeps, amber when more lies there than there is room for or a shared shed is full, then the kinds nothing hauls.</summary>
         void FillUses(EntityManager em, TerminalModel work, InspectView view)
         {
             var traffic = em.World.GetExistingSystemManaged<TrafficSystem>();
@@ -199,7 +199,7 @@ namespace OpenSquare.UI
             if (m_Uses.Count > 0) view.Section(IconKind.Box, Translations.T("Goods there"));
             foreach (TerminalUse use in m_Uses)
             {
-                bool over = FreightTerminalFacts.Over(use);
+                bool over = FreightTerminalFacts.Over(use) || FreightTerminalFacts.FullShared(use);
                 var row = Ui.Box("os-row", "os-inspect-row");
                 row.Add(GlyphIcon(FreightTerminalFacts.GlyphOf(use.Stock), IconKind.Box, over).Classes("os-lead-sm"));
                 var bar = Ui.Box("os-politics-bar");

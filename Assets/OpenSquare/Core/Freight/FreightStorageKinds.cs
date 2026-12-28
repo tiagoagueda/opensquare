@@ -68,6 +68,14 @@ namespace OpenSquare.Core.Freight
             _ => false,
         };
 
+        /// <summary>The class whose goods lie in the same stores: general and chilled goods share sheds, so what one takes the other has not (#1695). None for a class with stores of its own.</summary>
+        public static StockClass SharesWith(StockClass stock) => stock switch
+        {
+            StockClass.General => StockClass.Chilled,
+            StockClass.Chilled => StockClass.General,
+            _ => StockClass.None,
+        };
+
         /// <summary>The flags a kind can have; those of this version: <see cref="FreightPlaceRules.FlagsOf(FreightStorageKind)"/>.</summary>
         public static PlaceFlags FlagsOf(FreightStorageKind kind) => kind switch
         {

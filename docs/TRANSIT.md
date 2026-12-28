@@ -5896,7 +5896,9 @@ with these differences. Old yards keep everything above.
   there from the train until their lorry leaves, or from the lorry until
   their train is loaded. It is promised what still fits, and up to one more
   full load on its way, so trains keep coming while the last load is fetched.
-  Goods share a stockpile, a stack or a shed; a silo or tank holds one good
+  Goods share a stockpile, a stack or a shed, which holds its tonnes once: general and chilled goods in
+  one shed leave each other only the room that is over, and a full one takes neither, with both bars
+  full on the card (`TerminalStock.Shared.cs`, #1695); a silo or tank holds one good
   until it is empty, and the largest loads have them first. Old yards and
   stations have no limit. Nothing of this is saved: it is counted each time
   the economy turns, from the trains' goods and the lorries.

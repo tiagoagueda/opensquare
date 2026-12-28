@@ -149,13 +149,17 @@ namespace OpenSquare.Core.Freight
 
         static int FillOf(IReadOnlyList<TerminalUse> uses, Func<StockClass, bool> counts)
         {
-            double kg = 0, cap = 0;
+            double kg = 0, cap = 0, shared = 0;
             foreach (TerminalUse u in uses)
             {
                 if (u.Stock == StockClass.None || !counts(u.Stock)) continue;
                 kg += u.Kg;
-                cap += u.CapKg;
+                // Two classes in the same sheds: their room counts once (#1695).
+                if (u.SharedCapKg > 0) shared = Math.Max(shared, u.SharedCapKg);
+                else cap += u.CapKg;
             }
+
+            cap += shared;
 
             if (kg <= 0) return 0;
             // Anything at all shows, and over the cap is full.
