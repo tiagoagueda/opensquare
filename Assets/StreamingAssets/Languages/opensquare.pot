@@ -1199,7 +1199,7 @@ msgstr ""
 #. Refusal of a tool that builds: the municipality has not enough money.
 #. Refusal of the airport tools: the part costs more than the city has.
 #. On a greyed button in a card, on mouse-over: the city has not enough money for what it does.
-#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/AtcCommands.cs Assets/OpenSquare/Commands/BlueprintEarth.cs Assets/OpenSquare/Commands/CanalTunnelCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/DemolitionCompensation.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FreightTrackCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HeliportCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Commands/SeaplanePartCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/StreetStopCommands.cs Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs Assets/OpenSquare/Commands/SurfaceCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Commands/ZoningCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/AssetCommands.cs Assets/OpenSquare/Commands/AtcCommands.cs Assets/OpenSquare/Commands/BlueprintEarth.cs Assets/OpenSquare/Commands/CanalTunnelCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/DemolitionCompensation.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FreightTrackCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HeliportCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Commands/SeaplanePartCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/StreetStopCommands.cs Assets/OpenSquare/Commands/StreetStopValidatorsCommand.cs Assets/OpenSquare/Commands/SurfaceCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Commands/ZoningCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.Row.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Cargo.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.Parts.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportBuildings.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "The city cannot afford it."
 msgstr ""
 
@@ -1240,11 +1240,11 @@ msgstr ""
 msgid "Cheats, demos and the scenario's own events need the cheat turned on, or the host."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/DrivingSideCommands.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/TunnelJunctionCommands.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
+#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/DrivingSideCommands.cs Assets/OpenSquare/Commands/MoveUndo.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/TunnelJunctionCommands.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "Too late to undo: it was built too long ago."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaFreightRestore.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/ClearPlatformsCommand.cs Assets/OpenSquare/Commands/DrivingSideCommands.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/TunnelHallCommands.cs Assets/OpenSquare/Commands/TunnelJunctionCommands.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
+#: Assets/OpenSquare/Commands/AreaClearUndo.cs Assets/OpenSquare/Commands/AreaClearUndoWorks.cs Assets/OpenSquare/Commands/AreaFreightRestore.cs Assets/OpenSquare/Commands/AreaReplaceCommands.cs Assets/OpenSquare/Commands/CanalLockCommands.cs Assets/OpenSquare/Commands/ClearPlatformsCommand.cs Assets/OpenSquare/Commands/DrivingSideCommands.cs Assets/OpenSquare/Commands/MoveUndo.cs Assets/OpenSquare/Commands/NetworkEditUndo.cs Assets/OpenSquare/Commands/TunnelHallCommands.cs Assets/OpenSquare/Commands/TunnelJunctionCommands.cs Assets/OpenSquare/Commands/UndoCommands.cs Assets/OpenSquare/Commands/WoodlandSwapCommands.cs
 msgid "Nothing of it is left to undo."
 msgstr ""
 
@@ -1697,6 +1697,12 @@ msgstr ""
 msgid "A course may cost up to {0}."
 msgstr ""
 
+#. A text in the set training programme command. {0} is an amount of money
+#: Assets/OpenSquare/Commands/EconomyCommands.cs
+#, csharp-format
+msgid "A course costs at least {0}."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/EconomyCommands.cs
 msgid "The grant runs from 0 to 100 % of the cost."
 msgstr ""
@@ -2059,6 +2065,64 @@ msgstr ""
 #. What the state could not build, in "The state could not build {0}" (#1665): a real landmark. Short text: keep the translation short too
 #: Assets/OpenSquare/Commands/LandmarkStateAsks.cs
 msgid "a landmark"
+msgstr ""
+
+#. A line of the message that names the real landmarks a new game left out (#1688). {0} is the landmark's name; {1} is a whole sentence saying what is in its way
+#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "To {0} (private)": A text in the chat message. {0} is the to name
+#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1}, private)": A text in the chat message. {0} is a name; {1} is the role
+#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1})": A text in the chat message. {0} is a name; {1} is the role
+#. A text in the loading tips. {0} is the t; {1} is the t
+#. A text in the real lines. {0} is the names of; {1} is the t
+#. A text in the chart. {0} is the t; {1} is the format
+#. Console output in the tunnel console commands. {0} is the t; {1} is the value
+#. Console output in the warning console. {0} is the kind name; {1} is the any
+#. Tooltip on a button that cuts the list of firms in need to one kind of need. {0} is the kind ("Few customers"...); {1} is how many needs of that kind there are.
+#. A heading in the treasury view. {0} is a name; {1} is the month and year
+#. A text in the why card. {0} is a name; {1} is the amount
+#. Mouse-over on a picture in the "Replace in an area" panel. {0} is the name; {1} is how many the rectangle holds
+#. A text in the district compare hud. {0} is the t; {1} is a percentage
+#. A policy that goes well with a district's focus. {0} is the policy's name; {1} is its value, such as "30 km/h"
+#. Legend row of the goods map that shows or hides one carrier's flows. {0} is the carrier (lorries, freight trains, ships...); {1} is a mass of goods already with its unit.
+#. A row in a panel in the emergency panel, beside the info icon. {0} is the kind name; {1} is the text
+#. A tooltip in the junction hud. {0} is the t; {1} is the t
+#. A text in the land value overlay. {0} is the factor name; {1} is a value
+#. On the card by the cursor of the tool that adds rooms to an airport's cargo shed: the room and the floor it will have. {0} is its name (as "cold room"), {1} an area
+#. A text in the path tools hud: a processor of a terminal hall and how many it will have; {0} is its name, {1} a number
+#. A factor of preparedness on mouse-over. {0} is its name; {1} is a percentage
+#. A text in the repairs hud (element os-problem-title). {0} is a name; {1} is a number
+#. A text in the scenario debrief page. {0} is the day; {1} is the text
+#. A mouse-over on a bar of the score's chart. {0} is a year; {1} is a number of points
+#. A text in the since last played panel. {0} is the day; {1} is the describe
+#. "{0}: {1}": A text in the wellbeing overlay. {0} is a name; {1} is the grade | "{0}: {1} ({2})": A text in the wellbeing overlay. {0} is a name; {1} is the grade; {2} is the detail
+#. A text in the year in review panel. {0} is the month name; {1} is the describe
+#. A kind of air cargo and how much of it, on mouse-over. {0} is its name (as "mail"), {1} a mass
+#. A row in a panel in the building inspector. {0} is the t; {1} is an area
+#. A row in a panel in the building inspector, beside the fibre icon. {0} is the t; {1} is the t
+#. A tooltip in the deposit inspector. {0} is a name; {1} is an amount of money
+#. Goods and their weight, on a card. {0} is the goods, such as "Fuel"; {1} a weight.
+#. A row in a panel in the household inspector, beside the home icon. {0} is the t; {1} is the ages
+#. On a junction card. {0} is what is suggested, such as "Rebuild the junction as a roundabout"; {1} which one, such as "Compact roundabout".
+#. A tooltip in the piece features page. {0} is a name; {1} is the t
+#. A row in a panel in the placed asset inspector, beside the radio tower icon. {0} is the what; {1} is the kilometres
+#. A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
+#. A button label in the new game page (element os-side-choice). {0} is the t; {1} is the t
+#: Assets/OpenSquare/Commands/LandmarksLeftOut.cs Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/DistrictFocusHud.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs Assets/OpenSquare/UI/Hud/PreparednessHud.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/ScoreView.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HazardFacts.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "{0}: {1}"
+msgstr ""
+
+#. Title of a message in a new game on a real map (#1688): these real landmarks are not placed, since something below ground is in their way. {0} is the count
+#: Assets/OpenSquare/Commands/LandmarksLeftOut.cs
+#, csharp-format
+msgid "{0} landmark left out"
+msgid_plural "{0} landmarks left out"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Title of a message in a new game on a real map (#1688): this real landmark, a bridge, is kept although something below ground is in its way, since the city's streets or railways already run over it. {0} is its name. The text under it says what is in the way
+#: Assets/OpenSquare/Commands/LandmarksLeftOut.cs
+#, csharp-format
+msgid "{0} stays, as streets run over it"
 msgstr ""
 
 #: Assets/OpenSquare/Commands/LaneConnectorCommands.cs
@@ -2520,6 +2584,11 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/PieceFeatureCommands.cs
 msgid "Every road has its lamps as its kind's default already."
+msgstr ""
+
+#. Why a real landmark (a famous bridge, tower or church) was not placed for free in a normal game (#1688); "propose" is what the player does from the menu of landmarks, and the city then pays for it
+#: Assets/OpenSquare/Commands/PlacedBlueprintCommands.cs
+msgid "A landmark can only be put down by hand in the scenario editor or in god mode. Propose it from the props menu."
 msgstr ""
 
 #. Why a piece of a landmark was not placed (#1665): the landmark is the state's. {0} is the landmark's name
@@ -3020,16 +3089,24 @@ msgstr ""
 msgid "There is no such on-demand service."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs
+#: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SolarPlantCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "Proposed: a contested project, it is built once it is approved."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs
+#: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SolarPlantCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "Proposed: public works above the mayor's limit, built once approved."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
 msgid "There is no such building."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceCommands.cs
+msgid "An extension of it is already proposed."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceCommands.cs
+msgid "Proposed: with this the building is above the mayor's limit, it is built once approved."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
@@ -3478,6 +3555,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityTradeCommands.cs
 msgid "There is no trade contract with that number."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/UtilityTradeCommands.cs
+msgid "The city cannot afford to leave the contract."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ViewpointCommands.cs
@@ -7281,6 +7362,18 @@ msgstr ""
 msgid "New firm: {0}"
 msgstr ""
 
+#. News in the economy. {0} is the kind of firm, such as "Bakery"; its old building has gone
+#: Assets/OpenSquare/Core/Economy/LostPremises.cs
+#, csharp-format
+msgid "{0} lost its premises and moves to others"
+msgstr ""
+
+#. News in the economy. {0} is the kind of firm, such as "Bakery"; its building has gone and it found no other
+#: Assets/OpenSquare/Core/Economy/LostPremises.cs
+#, csharp-format
+msgid "{0} closed: it lost its premises"
+msgstr ""
+
 #. A text in the municipal budget. {0} is the t
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
@@ -7357,6 +7450,12 @@ msgstr ""
 msgid "{0}: an application is already open."
 msgstr ""
 
+#. Why the city cannot apply for a grant it already had. {0} is the grant's name; {1} is a year and month, such as 2031-05
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+#, csharp-format
+msgid "{0}: the city had it already and can apply again from {1}."
+msgstr ""
+
 #. A text in the municipal budget. {0} is the count; {1} is the t
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
@@ -7386,23 +7485,23 @@ msgstr ""
 #. A message to the player in the municipal budget. {0} is a value
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
-msgid "{0}: conditions met"
-msgstr ""
-
-#. A message to the player in the municipal budget. {0} is a value
-#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
-msgid "The grant is now ours to keep."
-msgstr ""
-
-#. A message to the player in the municipal budget. {0} is a value
-#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
-#, csharp-format
 msgid "{0} refused"
 msgstr ""
 
 #. A message to the player in the municipal budget. {0} is a value
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 msgid "The application was not successful this time."
+msgstr ""
+
+#. A message to the player in the municipal budget. {0} is a value
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+#, csharp-format
+msgid "{0}: conditions met"
+msgstr ""
+
+#. A message to the player in the municipal budget. {0} is a value
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+msgid "The grant is now ours to keep."
 msgstr ""
 
 #. A message to the player in the municipal budget. {0} is a value
@@ -7751,7 +7850,8 @@ msgid "Sales"
 msgstr ""
 
 #. A name or label in the why builders. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Explain/WhyBuilders.cs
+#. "Imports", "Exports": names of the bars of a chart in the statistics window. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Explain/WhyBuilders.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Exports"
 msgstr ""
 
@@ -8327,6 +8427,16 @@ msgstr ""
 msgid "Parcels and mail"
 msgstr ""
 
+#. what a railway yard still needs before wagons are sorted there: a track where trains come in, and tracks for the wagons sorted by destination or for the trains made of them.
+#: Assets/OpenSquare/Core/Freight/TerminalModel.Yard.cs
+msgid "It needs an arrival track, and a sorting or departure track"
+msgstr ""
+
+#. what a railway yard where wagons are sorted still needs before it opens: its tracks must join a railway line.
+#: Assets/OpenSquare/Core/Freight/TerminalModel.Yard.cs
+msgid "Its arrival tracks do not reach a railway line"
+msgstr ""
+
 #. why a firm's own railway siding is closed: the firm has left the building, or the one there has no goods; it opens again when another firm moves in.
 #: Assets/OpenSquare/Core/Freight/TerminalModel.cs
 msgid "No firm with goods is in its building"
@@ -8355,6 +8465,16 @@ msgstr ""
 #. what a railway goods terminal still needs before it opens: the player must choose, and pay for, the way its points (where its track leaves the line) are worked: by hand or from a signal box.
 #: Assets/OpenSquare/Core/Freight/TerminalModel.cs
 msgid "Choose how its points to the line are worked"
+msgstr ""
+
+#. warning on a railway goods terminal's card and while the player marks a track as an arrival track: a train that waited there could not drive on to where trains are loaded.
+#: Assets/OpenSquare/Core/Freight/TerminalStands.cs
+msgid "No train waits on this track: it does not lead on to a loading track"
+msgstr ""
+
+#. warning on a railway goods terminal's card and while the player marks a track as an arrival track: a train that waited there would stand in the way of the others.
+#: Assets/OpenSquare/Core/Freight/TerminalStands.cs
+msgid "No train waits on this track: it would block the way out of the loading tracks"
 msgstr ""
 
 #. why the tracks of a freight yard cannot be laid: the number of tracks is wrong.
@@ -10681,49 +10801,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/PlayerContent.cs
 msgid "the git client shipped with the game could not start"
-msgstr ""
-
-#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "To {0} (private)": A text in the chat message. {0} is the to name
-#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1}, private)": A text in the chat message. {0} is a name; {1} is the role
-#. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1})": A text in the chat message. {0} is a name; {1} is the role
-#. A text in the loading tips. {0} is the t; {1} is the t
-#. A text in the real lines. {0} is the names of; {1} is the t
-#. A text in the chart. {0} is the t; {1} is the format
-#. Console output in the tunnel console commands. {0} is the t; {1} is the value
-#. Console output in the warning console. {0} is the kind name; {1} is the any
-#. Tooltip on a button that cuts the list of firms in need to one kind of need. {0} is the kind ("Few customers"...); {1} is how many needs of that kind there are.
-#. A heading in the treasury view. {0} is a name; {1} is the month and year
-#. A text in the why card. {0} is a name; {1} is the amount
-#. Mouse-over on a picture in the "Replace in an area" panel. {0} is the name; {1} is how many the rectangle holds
-#. A text in the district compare hud. {0} is the t; {1} is a percentage
-#. A policy that goes well with a district's focus. {0} is the policy's name; {1} is its value, such as "30 km/h"
-#. Legend row of the goods map that shows or hides one carrier's flows. {0} is the carrier (lorries, freight trains, ships...); {1} is a mass of goods already with its unit.
-#. A row in a panel in the emergency panel, beside the info icon. {0} is the kind name; {1} is the text
-#. A tooltip in the junction hud. {0} is the t; {1} is the t
-#. A text in the land value overlay. {0} is the factor name; {1} is a value
-#. On the card by the cursor of the tool that adds rooms to an airport's cargo shed: the room and the floor it will have. {0} is its name (as "cold room"), {1} an area
-#. A text in the path tools hud: a processor of a terminal hall and how many it will have; {0} is its name, {1} a number
-#. A factor of preparedness on mouse-over. {0} is its name; {1} is a percentage
-#. A text in the repairs hud (element os-problem-title). {0} is a name; {1} is a number
-#. A text in the scenario debrief page. {0} is the day; {1} is the text
-#. A mouse-over on a bar of the score's chart. {0} is a year; {1} is a number of points
-#. A text in the since last played panel. {0} is the day; {1} is the describe
-#. "{0}: {1}": A text in the wellbeing overlay. {0} is a name; {1} is the grade | "{0}: {1} ({2})": A text in the wellbeing overlay. {0} is a name; {1} is the grade; {2} is the detail
-#. A text in the year in review panel. {0} is the month name; {1} is the describe
-#. A kind of air cargo and how much of it, on mouse-over. {0} is its name (as "mail"), {1} a mass
-#. A row in a panel in the building inspector. {0} is the t; {1} is an area
-#. A row in a panel in the building inspector, beside the fibre icon. {0} is the t; {1} is the t
-#. A tooltip in the deposit inspector. {0} is a name; {1} is an amount of money
-#. Goods and their weight, on a card. {0} is the goods, such as "Fuel"; {1} a weight.
-#. A row in a panel in the household inspector, beside the home icon. {0} is the t; {1} is the ages
-#. On a junction card. {0} is what is suggested, such as "Rebuild the junction as a roundabout"; {1} which one, such as "Compact roundabout".
-#. A tooltip in the piece features page. {0} is a name; {1} is the t
-#. A row in a panel in the placed asset inspector, beside the radio tower icon. {0} is the what; {1} is the kilometres
-#. A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
-#. A button label in the new game page (element os-side-choice). {0} is the t; {1} is the t
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/AreaReplaceHud.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/DistrictFocusHud.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/PathToolsHud.AirportCargo.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs Assets/OpenSquare/UI/Hud/PreparednessHud.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/ScoreView.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/AirportInspector.Cargo.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HazardFacts.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/JunctionAdviceRow.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
-#, csharp-format
-msgid "{0}: {1}"
 msgstr ""
 
 #. "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "To {0} (private)": A text in the chat message. {0} is the to name
@@ -20847,6 +20924,11 @@ msgid_plural "the dangerous goods mark of {0} parts"
 msgstr[0] ""
 msgstr[1] ""
 
+#. A text in the undo button's mouse-over: what undo takes back, whether single railway wagons are sorted into new trains at a yard (#1364). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the sorting of wagons"
+msgstr ""
+
 #. A text in the undo button's mouse-over: what undo takes back, a part of an airport's cargo: a shed, a cold room, truck docks, a stand for cargo planes (#1421). Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the air cargo part"
@@ -20920,6 +21002,11 @@ msgid "the driving side of {0} stretch"
 msgid_plural "the driving side of {0} stretches"
 msgstr[0] ""
 msgstr[1] ""
+
+#. A text in the undo button's mouse-over: what undo takes back, that a building or a tree was moved to another place (#1688). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the move"
+msgstr ""
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
@@ -22899,6 +22986,12 @@ msgid "{0} in the row"
 msgid_plural "{0} in the row"
 msgstr[0] ""
 msgstr[1] ""
+
+#. Part of the price of a landmark or building, shown before it is placed (#1688): the pipes and cables under it have to be moved. {0} is an amount of money
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "Moving pipes and cables: {0}"
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/ProtectedViewTool.cs
 msgid "Draw a protected view: click the viewpoint, then the landmark."
@@ -25647,6 +25740,10 @@ msgid "It offers {0}. The offer stands for {1} months; see 'agreements'."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
+msgid "The company went insolvent and is out of business for some years."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
 msgid "The company cannot afford it."
 msgstr ""
 
@@ -27083,16 +27180,22 @@ msgstr ""
 msgid "{0} is back in credit."
 msgstr ""
 
-#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money; {2} is a count of years
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
-msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and its owners start it again."
+msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and it is out of business for {2} years."
 msgstr ""
 
-#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is a count of years
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
-msgid "{0} is insolvent: the town takes over its lines and networks, and its owners start it again."
+msgid "{0} is insolvent: the town takes over its lines and networks, and it is out of business for {1} years."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1786). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is back in business after its insolvency, and asks more for its contracts than before."
 msgstr ""
 
 #. A notice's title. {0} is a transit line's number
@@ -27273,6 +27376,103 @@ msgstr ""
 #. Message: the tunnel of a funicular, monorail or canal is finished and the line starts running.
 #: Assets/OpenSquare/Simulation/Underground/LineTunnels.cs
 msgid "The line through it is open."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "An underground shopping level is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): the platforms in a very long railway tunnel where a burning train stops and people leave it are where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "The rescue platforms of a railway tunnel are in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "An underground station is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "An underground car park is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): a walk-through tunnel for pipes and cables is where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A utility gallery is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): something is where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "Something is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A road tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A tram tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A metro tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A railway tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): the tunnel of a magnetic levitation train is where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A maglev tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): the tunnel of a line whose trains run in an airless tube is where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A vacuum tube's tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A monorail tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A funicular tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): a tunnel for walking and cycling is where its foundations or cellars would be
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A path's tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A canal tunnel is in the way below ground."
+msgstr ""
+
+#. Why a landmark or building cannot be placed here (#1688): its foundations or cellars would cut into this
+#: Assets/OpenSquare/Simulation/Underground/PlacingUnderground.cs
+msgid "A tunnel is in the way below ground."
+msgstr ""
+
+#. Why a tunnel, a station, a car park or a pipe cannot be dug here (#1688). {0} is a public building ("Hospital"), {1} the street it stands on
+#: Assets/OpenSquare/Simulation/Underground/ServiceUnderground.cs
+#, csharp-format
+msgid "Runs into the basement of a public building: {0}, {1}."
+msgstr ""
+
+#. Why a tunnel, a station, a car park or a pipe cannot be dug here (#1688). {0} is a public building ("Hospital")
+#: Assets/OpenSquare/Simulation/Underground/ServiceUnderground.cs
+#, csharp-format
+msgid "Runs into the basement of a public building: {0}."
 msgstr ""
 
 #. A text in the tunnel construction system. Short text: keep the translation short too
@@ -31370,7 +31570,7 @@ msgid "Places and stores drawn next take no chilled goods."
 msgstr ""
 
 #. console answer when no goods terminal has the number typed. {0} is what was typed; "freight list" is typed as it is.
-#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Hazards.cs Assets/OpenSquare/UI/Console/FreightConsoleCommands.Sorting.cs Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
 #, csharp-format
 msgid "There is no freight terminal {0}: see freight list."
 msgstr ""
@@ -31398,13 +31598,25 @@ msgstr ""
 msgid "Tanks and tank wagon racks drawn next: {0}"
 msgstr ""
 
+#. Console output of freight sorting on. {0} is a railway yard's or goods terminal's name.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Sorting.cs
+#, csharp-format
+msgid "{0} sorts wagons"
+msgstr ""
+
+#. Console output of freight sorting off. {0} is a railway yard's or goods terminal's name.
+#: Assets/OpenSquare/UI/Console/FreightConsoleCommands.Sorting.cs
+#, csharp-format
+msgid "{0} sorts no wagons"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them; freight dangerous <number> <on|off> says whether a terminal takes dangerous goods, at each part that can and stands far enough from others; freight flags <dangerous|chilled> <on|off> sets the marks of the loading places and stores drawn next, and freight product <oil|chemicals|food> what the tanks and racks drawn next are for."
+msgid "Freight terminals: freight list shows each with its number, then the old freight yards with theirs; freight sidings lists the firms' own sidings, whose each is, why one is closed and who pays for it; freight stock <number> what a terminal holds; freight convert <number|all> turns old freight yards into terminals; freight zones lists the places and stores of dangerous goods and the distances kept from them; freight dangerous <number> <on|off> says whether a terminal takes dangerous goods, at each part that can and stands far enough from others; freight sorting <number> <on|off> says whether single wagons are sorted into new trains on its tracks; freight flags <dangerous|chilled> <on|off> sets the marks of the loading places and stores drawn next, and freight product <oil|chemicals|food> what the tanks and racks drawn next are for."
 msgstr ""
 
 #. console answer when the freight command is not understood; list, sidings, stock, convert, all, zones, flags, dangerous, chilled, on, off, product, oil, chemicals and food are typed as they are.
 #: Assets/OpenSquare/UI/Console/FreightConsoleCommands.cs
-msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all>, freight zones, freight dangerous <number> <on|off>, freight flags <dangerous|chilled> <on|off> or freight product <oil|chemicals|food>."
+msgid "Use: freight list, freight sidings, freight stock <number>, freight convert <number|all>, freight zones, freight dangerous <number> <on|off>, freight sorting <number> <on|off>, freight flags <dangerous|chilled> <on|off> or freight product <oil|chemicals|food>."
 msgstr ""
 
 #. console answer of the freight command when the city has no freight terminal (tracks, loading places and stores where goods change between train and lorry).
@@ -36546,6 +36758,12 @@ msgstr ""
 msgid "Short of {0}"
 msgstr ""
 
+#. Reason a firm is struggling, in the list of firms in need: its building was pulled down, burnt or abandoned.
+#. Why a firm closed, in the economy panel. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
+msgid "Lost its premises"
+msgstr ""
+
 #. Reason a firm is struggling, in the list of firms in need. {0} is the already translated cause that holds it back.
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 #, csharp-format
@@ -36573,6 +36791,10 @@ msgid "A maker of what it lacks, with roads, rail, a port or an airport between 
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Empty premises of its kind, or land zoned for them, give it a new place."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Restore the power, water or broadband it lacks."
 msgstr ""
 
@@ -36582,6 +36804,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Short of the goods they make things from"
+msgstr ""
+
+#. A group in the list of firms in need: firms whose building was pulled down, burnt or abandoned.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Without premises"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
@@ -36735,13 +36962,13 @@ msgstr ""
 msgid "Trade balance"
 msgstr ""
 
-#. A text in the economy panels. {0} is an amount of money; {1} is the unit; {2} is an amount of money
+#. A text in the economy panels. {0} is how much of the good, a number; {1} is its unit; {2} is an amount of money
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 #, csharp-format
 msgid "Exported: {0} {1}, {2}"
 msgstr ""
 
-#. A text in the economy panels. {0} is an amount of money; {1} is the unit; {2} is an amount of money
+#. A text in the economy panels. {0} is how much of the good, a number; {1} is its unit; {2} is an amount of money
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 #, csharp-format
 msgid "Imported: {0} {1}, {2}"
@@ -36769,6 +36996,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 msgid "There is no demand for what it sells: customers too far away, too few, or buying elsewhere."
+msgstr ""
+
+#. What helps when firms close because their building was pulled down, burnt or abandoned
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
+msgid "Its building has gone, and no empty premises suited it."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
@@ -36943,6 +37175,12 @@ msgstr[1] ""
 msgid "End this contract early"
 msgstr ""
 
+#. Tooltip of the button that ends a contract before its term. {0} is an amount of money
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "End this contract early, for {0}"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 msgid "Bought from the neighbours, a month at the last check"
 msgstr ""
@@ -37056,6 +37294,12 @@ msgstr ""
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Hud/AccessibilityOverlay.cs Assets/OpenSquare/UI/Hud/FireRiskOverlay.cs Assets/OpenSquare/UI/Hud/GreenCoverOverlay.cs Assets/OpenSquare/UI/Hud/StateAskHud.cs Assets/OpenSquare/UI/Hud/WaysOutHud.cs Assets/OpenSquare/UI/Inspect/DamInspector.cs
 #, csharp-format
 msgid "{0} %"
+msgstr ""
+
+#. Tooltip of a tax rate or fee just changed. {0} and {1} are the old and the new rate or amount
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "This month is charged at {0}; {1} counts from next month"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -37180,6 +37424,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Rents of the shops and restaurants in the city's landmarks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "Electricity and water contracts ended early"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -37377,6 +37625,12 @@ msgstr ""
 msgid "A first small loan: no party opposes it on principle."
 msgstr ""
 
+#. A tooltip on a bank loan the city can take. {0} is an amount of money. The rules say up to what sum the mayor decides alone
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "Borrowed over the last year: {0}. It counts with this loan when the rules say who decides."
+msgstr ""
+
 #. "Grants": A text in the economy panels, beside the grant icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Grants"
@@ -37390,6 +37644,11 @@ msgstr ""
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 #, csharp-format
 msgid "Approved: {0} of {1} spent"
+msgstr ""
+
+#. A grant whose project is all spent. It is kept for good at the end of the next month, unless what was built is undone before
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "All spent: ours to keep once a month has closed on it"
 msgstr ""
 
 #. A text in the economy panels. Short text: keep the translation short too
@@ -37420,6 +37679,12 @@ msgid "Deadline: {0} month after approval"
 msgid_plural "Deadline: {0} months after approval"
 msgstr[0] ""
 msgstr[1] ""
+
+#. A tooltip on a grant the city already had. {0} is a date
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "The city can apply again from {0}"
+msgstr ""
 
 #. "Apply": A text in the economy panels, beside the plus icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -42891,6 +43156,11 @@ msgstr ""
 msgid "Nothing near raises or lowers it much."
 msgstr ""
 
+#. Mouse-over of an eye button on a real landmark's card (#1688): it moves the camera to what is below ground where the landmark would stand
+#: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
+msgid "Show what is in the way"
+msgstr ""
+
 #. The button of a real landmark's card that builds it at its real place for the price shown (#1665). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/LandmarkProposalHud.cs
 msgid "Build it"
@@ -44242,6 +44512,12 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "There and back: out through the stops, back the same way"
+msgstr ""
+
+#. A line of a tooltip on an operator that went insolvent before. {0} is a percentage
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+#, csharp-format
+msgid "Asks {0} more since its insolvency"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -49640,11 +49916,12 @@ msgstr ""
 msgid "Looking for work"
 msgstr ""
 
+#. A heading in the statistics window, beside the freight icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-msgid "Imports, by month"
+msgid "Imports and exports, by month"
 msgstr ""
 
-#. A text in the statistics window. Short text: keep the translation short too
+#. "Imports", "Exports": names of the bars of a chart in the statistics window. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Imports"
 msgstr ""
@@ -52145,6 +52422,10 @@ msgid "Held back today: slow broadband"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
+msgid "Held back today: no premises"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/BuildingFacts.cs
 msgid "Held back today: flood repairs"
 msgstr ""
 
@@ -53258,6 +53539,15 @@ msgstr[1] ""
 msgid "It grows when it sells well and is fully staffed, and shrinks when it loses money"
 msgstr ""
 
+#. A row in the firm inspector: the firm's building was pulled down, burnt or abandoned
+#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+msgid "Its building has gone"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+msgid "It looks for other premises every morning, and closes after a month without any"
+msgstr ""
+
 #. A row in a panel in the firm inspector, beside the warning icon. {0} is a percentage
 #: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
 msgid "Shut today: it cannot work at all"
@@ -53687,6 +53977,12 @@ msgstr[1] ""
 msgid "{0}: no wagon for them on this track"
 msgstr ""
 
+#. On the card of a railway goods terminal or a firm's own siding. {0} is a kind of goods (Containers, Timber...) or a list of dangerous goods, such as "Fuel (UN 1203)": the track is so short that no train with a wagon for them fits, so they go by road.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
+#, csharp-format
+msgid "{0}: the track is too short for a train with their wagons"
+msgstr ""
+
 #. On a railway goods terminal's card: why live animals do not go by train from there.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalFacts.cs
 msgid "Live animals go by road: there are no pens here for them to wait in"
@@ -53735,6 +54031,40 @@ msgstr ""
 msgid "{0} of {1} places and stores do"
 msgstr ""
 
+#. On the card of a railway yard where wagons are sorted into new trains. {0} is how many wagons a day its tracks are enough for.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Yard.cs
+#, csharp-format
+msgid "Sorts up to {0} wagon a day"
+msgid_plural "Sorts up to {0} wagons a day"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Heading on the card of a railway yard where wagons are sorted: the wagons that stand there now, for each place they go to.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Yard.cs
+msgid "Wagons there"
+msgstr ""
+
+#. On the card of a railway yard, on mouse-over of the wagons that wait there for a train. {0} is how many; {1} is the name of the goods terminal they go to.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Yard.cs
+#, csharp-format
+msgid "{0} wagon for {1}"
+msgid_plural "{0} wagons for {1}"
+msgstr[0] ""
+msgstr[1] ""
+
+#. On the card of a railway yard, on mouse-over of the wagons that wait there for a train out of the map. {0} is how many.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Yard.cs
+#, csharp-format
+msgid "{0} wagon for beyond the map"
+msgid_plural "{0} wagons for beyond the map"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Tooltip of a switch on the card of a railway yard: whether single wagons are taken out of trains there and put into others.
+#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.Yard.cs
+msgid "Sorts wagons into new trains"
+msgstr ""
+
 #. Heading on a railway goods terminal's card: how full it is.
 #: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
 msgid "Goods there"
@@ -53781,14 +54111,6 @@ msgstr[1] ""
 #, csharp-format
 msgid "{0} lorry served at once"
 msgid_plural "{0} lorries served at once"
-msgstr[0] ""
-msgstr[1] ""
-
-#. On a railway goods terminal's card with sorting tracks. {0} is how many wagons a day its sorting tracks could put into new trains. No trains of single wagons run in the game yet.
-#: Assets/OpenSquare/UI/Inspect/FreightTerminalInspector.cs
-#, csharp-format
-msgid "Its tracks could sort {0} wagon a day. No trains of single wagons run yet."
-msgid_plural "Its tracks could sort {0} wagons a day. No trains of single wagons run yet."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -57763,6 +58085,18 @@ msgstr ""
 msgid "{0} of goods on board, room for {1}"
 msgstr ""
 
+#. On mouse-over of a freight train's load. {0} is its number of wagons. A sorting yard is where wagons are taken out of trains and put into others.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "{0} wagons behind its locomotive; it runs between a freight terminal and a sorting yard"
+msgstr ""
+
+#. On mouse-over of a freight train's load. {0} is its number of wagons. A sorting yard is where wagons are taken out of trains and put into others.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "{0} wagons behind its locomotive; it runs between a sorting yard and the railway out of the map"
+msgstr ""
+
 #. A row in a panel in the vehicle inspector, beside the box icon. {0} is the wagons
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
@@ -57787,6 +58121,14 @@ msgstr[1] ""
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 msgid "The calendar runs faster than the trains; each kind of goods has trains of its own"
 msgstr ""
+
+#. On mouse-over of a kind of goods (such as "Bulk goods") a freight train carries. {0} is how many of its wagons are for them.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "{0} wagon"
+msgid_plural "{0} wagons"
+msgstr[0] ""
+msgstr[1] ""
 
 #. A row in the vehicle inspector, for a freight train, below the kind of goods it carries (such as "Bulk goods")
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
@@ -62105,6 +62447,12 @@ msgstr ""
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
 #, csharp-format
 msgid "Overdrawn: {0} months to get back in credit, and owing more than {1} at a month's end, it is insolvent at once"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1786), on a company that went insolvent. {0} is a date
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Out of business until {0}: it takes no lines and no concessions"
 msgstr ""
 
 #. A tooltip in the companies tab (issue #1411). {0} is a count
