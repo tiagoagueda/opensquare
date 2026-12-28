@@ -486,16 +486,26 @@ namespace OpenSquare.UI
                 // A freight train (#207): the goods it carries, not a line's passengers.
                 long kg = TransportSystem.Of(world)?.Buses?.FreightAboardKg(line, run) ?? 0;
                 TransitVehicleType train = line.TypeOf(run);
+                // At a fast pace the train drawn stands for several, each with its share of the goods (#1694).
+                int real = Core.Freight.TerminalVisits.Needed(kg, FreightTrains.CargoKg(train), run.RealTrains);
                 // TRANSLATORS: A text in the vehicle inspector, beside the freight icon. Short text: keep the translation short too
                 view.Section(IconKind.Freight, Translations.T("Freight train"));
                 // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is a mass; {1} is a mass
-                view.Row(IconKind.Box, Translations.T("{0} of goods on board, room for {1}", DisplayUnits.Mass(kg / 1000.0), DisplayUnits.Mass(FreightTrains.CargoKg(train) / 1000.0)),
+                view.Row(IconKind.Box, Translations.T("{0} of goods on board, room for {1}", DisplayUnits.Mass(kg / 1000.0), DisplayUnits.Mass(FreightTrains.CargoKg(train) * (long)real / 1000.0)),
                     train == null || RailFreight.Find(train.Id) != null
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the wagons
                         ? Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", train == null ? RailFreight.Wagons : train.Cars - train.EndCars)
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the max
                         : Translations.T("{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map", System.Math.Max(0, train.Cars - train.EndCars)));
                 DangerousLoadCard.Train(world, line, run, view);
+                if (real > 1)
+                {
+                    // TRANSLATORS: A row in the vehicle inspector, for a freight train: at a fast game pace one train is drawn for many. {0} is how many real ones it is drawn for, with their goods together.
+                    view.Row(IconKind.Freight, Translations.N(real, "Drawn for {0} train", "Drawn for {0} trains", DisplayUnits.Number(real)),
+                        // TRANSLATORS: On mouse-over of how many real freight trains the one drawn stands for. The goods come in kinds (such as "Bulk goods"), each in wagons of its own.
+                        Translations.T("The calendar runs faster than the trains; each kind of goods has trains of its own"));
+                }
+
                 if (run.Stock != Core.Freight.StockClass.None)
                 {
                     // Made up at a drawn terminal for one kind of goods (#1363).
@@ -587,10 +597,14 @@ namespace OpenSquare.UI
 
             if (good != null) goods = Translations.T(good.Name);
 
+            long real = load.Load.StandsFor;
+            // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
+            string takes = Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) * real / 1000.0));
+            // At a fast pace one lorry at a freight yard is drawn for several (#1694).
+            // TRANSLATORS: On mouse-over of a lorry's load: at a fast game pace one lorry is drawn for many. {0} is how many real ones it is drawn for, with their loads together.
+            if (real > 1) takes += "\n" + Translations.N(real, "Drawn for {0} vehicle", "Drawn for {0} vehicles", DisplayUnits.Number(real));
             // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
-            view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)),
-                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
-                Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) / 1000.0)));
+            view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)), takes);
             DangerousLoadCard.Delivery(good, load.Load.MassKg, view);
 
             Firm firm = null;

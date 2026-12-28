@@ -204,6 +204,14 @@ namespace OpenSquare.Tests
             s.AddOnTheWay(1, StockClass.General, "textiles", 2 * all - 5_000);
             Assert.That((General(), Chilled()), Is.EqualTo((5_000, 5_000)));
             Assert.That(s.RoomKg(t, StockClass.Box, textiles, Known), Is.EqualTo(s.RoomKg(t, StockClass.Box, "textiles")), "classes with stores of their own are left alone");
+
+            // Three times filled and emptied while a drawn train comes and goes (#1694): three times the room, for both together too.
+            s.Clear();
+            s.SetTurns(1, 3);
+            Assert.That((General(), Chilled()), Is.EqualTo((3 * all, 3 * cold)));
+            s.AddStock(1, StockClass.General, "textiles", 3 * all - 10_000);
+            Assert.That((General(), Chilled()), Is.EqualTo((10_000, 10_000)));
+            Assert.That(s.CapBesideKg(t, StockClass.Chilled), Is.EqualTo(10_000));
         }
 
         // Books as the economy does, in thousandths of a unit, until there is no room; the kilograms by terminal and class.

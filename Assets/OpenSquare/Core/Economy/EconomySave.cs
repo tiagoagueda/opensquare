@@ -39,8 +39,9 @@ namespace OpenSquare.Core.Economy
         /// firms closed in the last year (<see cref="Closures"/>, issue #749) and the rates the last month closed at (the budget's
         /// forecast, issue #667) follow the hauliers.
         /// 13: the treasury's daily balances and big movements (<see cref="Treasury"/>, issue #415) follow the closed rates.
+        /// 14: the days each firm's orders are on the way (<see cref="Firm.DeliveryDays"/>, issue #1694) follow the treasury.
         /// </summary>
-        public const int SaveVersion = 13;
+        public const int SaveVersion = 14;
 
         public void Write(BinaryWriter w)
         {
@@ -205,6 +206,34 @@ namespace OpenSquare.Core.Economy
             WriteClosures(w);
             Budget.WriteClosedRates(w);
             Treasury.Write(w);
+            WriteDeliveryDays(w);
+        }
+
+        // Those that are not 0: how many, then the firm, the good and the days of each.
+        void WriteDeliveryDays(BinaryWriter w)
+        {
+            w.Write(m_Firms.Sum(f => f.DeliveryDays.Count(d => d > 0)));
+            foreach (Firm f in m_Firms)
+            {
+                for (int g = 0; g < f.DeliveryDays.Length; g++)
+                {
+                    if (f.DeliveryDays[g] <= 0) continue;
+                    w.Write(f.Id);
+                    w.Write(g);
+                    w.Write(f.DeliveryDays[g]);
+                }
+            }
+        }
+
+        void ReadDeliveryDays(BinaryReader r, int[] goodMap)
+        {
+            int count = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 12, what: "the firms' delivery days");
+            for (int i = 0; i < count; i++)
+            {
+                int firm = r.ReadInt32(), good = r.ReadInt32(), days = r.ReadInt32();
+                if (firm < 0 || firm >= m_Firms.Count || good < 0 || good >= goodMap.Length || days < 0) throw new InvalidDataException("The save is damaged (a firm's delivery days).");
+                if (goodMap[good] >= 0) m_Firms[firm].DeliveryDays[goodMap[good]] = days;
+            }
         }
 
         const int ServiceSlots = 5;
@@ -336,6 +365,7 @@ namespace OpenSquare.Core.Economy
                 if (industry == null) unknownIndustry.Add(i);
                 f.Stock = ReadLongs(r, goodMap);
                 f.InTransit = ReadLongs(r, goodMap);
+                f.DeliveryDays = new int[Catalog.Goods.Count];
                 f.Price = ReadLongs(r, goodMap, Catalog.Goods.Select(g => g.WorldPriceCents).ToArray());
                 f.UnitCost = ReadLongs(r, goodMap, Catalog.Goods.Select(g => g.WorldPriceCents).ToArray());
                 f.SoldToday = ReadLongs(r, goodMap);
@@ -508,6 +538,9 @@ namespace OpenSquare.Core.Economy
             // Saves from before the treasury's history (version 12 and older): it starts when the game does.
             if (version >= 13) Treasury.Read(r);
             else Treasury.Clear();
+
+            // Saves from before orders ahead (version 13 and older): each firm's next order tells it how long the way is.
+            if (version >= 14) ReadDeliveryDays(r, goodMap);
 
             AssignLinkRegions();
 

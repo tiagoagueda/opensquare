@@ -68,8 +68,34 @@ does its work once per **calendar hour**:
   grants, the debt limit).
 
 At 1 day per hour a calendar hour is 2.5 real
-minutes; at 1 month per hour (a new game's default) it is 5 seconds. A shipment takes the time a
-lorry or train really needs, in calendar time.
+minutes; at 1 month per hour (a new game's default) it is 5 seconds.
+
+### The days on the way (issue #1694)
+
+Trains and lorries keep the movement clock, and at a month an hour the calendar
+runs 720 times as fast (24 at a day an hour, 168 at a week: `TransitSampling.Factor`,
+called the pace here). An hour's wait for a goods train is then a month in which
+the buyer uses the goods. By rail, the economy reckons with that:
+
+- **Firms order ahead.** A firm keeps the stock it likes (4 days' inputs, 5 days'
+  shop goods) and, on top, the use of as many days as an order is on the way,
+  60 at most (`EconomyTuning.MostDeliveryDays`). It orders when two fifths of the
+  usual stock are gone. The days come with the booking (`TerminalBooking.Days`,
+  worked out by `DeliveryTimes`: a full wait between two trains, the train's run and
+  unloading, and the lorry), are kept for each firm and good (`Firm.DeliveryDays`),
+  and halve with each order that comes quicker. Where the calendar runs as slowly
+  as the trains they are 0 and nothing changes.
+- **With what it can spare.** What is ordered for the way comes after the usual
+  stock and is bought only with cash beyond a month's wages and rent. From a
+  seller in town it is at most one usual stock at a time, and a link that does not
+  go by the calendar (road, sea, air, pipelines) brings only the usual.
+- **Terminals take more.** Between two drawn trains many real ones would come and go,
+  so the caps of a drawn terminal count once for each day on the way and once more
+  (`TerminalStock.SetTurns`), as the airports' sheds do.
+- **A drawn train and a lorry at a yard stand for several** (docs/TRANSIT.md, "Freight trains").
+
+Exports need no more than the room: a firm sells what is over 6 days' output
+whenever a terminal has room for it. Goods by road, sea and pipeline are as they were.
 
 ## Goods and industries
 

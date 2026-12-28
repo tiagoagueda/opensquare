@@ -30,6 +30,7 @@ namespace OpenSquare.Tests
             public ulong Next;
             public TransitVehicleType Train;
             public StockClass Stock;
+            public int Real = 1;
         }
 
         /// <summary>One train loaded with goods: what it was made up for, its wagons, and where.</summary>
@@ -54,8 +55,26 @@ namespace OpenSquare.Tests
         readonly List<Shuttle> m_Shuttles = new List<Shuttle>();
         readonly string[] m_Sells, m_Buys;
 
-        public TankTown(AssetCatalog catalog, TerminalModel work, string[] sells, string[] buys, BinaryReader saved = null)
+        /// <summary>How many times as fast as the trains the calendar runs (#1694). What the town saves goes by 1.</summary>
+        readonly int m_Pace;
+
+        ulong m_Way = UnderWay, m_Beyond;
+
+        /// <summary>
+        /// Runs the trains as the game does, in seconds: from one end of the map to the other, away beyond it before they come
+        /// in again (goods handed in meanwhile come along), and one after the other.
+        /// </summary>
+        public void RunTrains(int way, int beyond, int headway)
         {
+            m_Way = (ulong)way * SimConstants.TicksPerSecond;
+            m_Beyond = (ulong)beyond * SimConstants.TicksPerSecond;
+            foreach (Shuttle s in m_Shuttles) s.Next = (ulong)(s.Index * headway) * SimConstants.TicksPerSecond;
+        }
+
+        /// <param name="pace">Faster than 1, the firms keep their two workers whatever they earn.</param>
+        public TankTown(AssetCatalog catalog, TerminalModel work, string[] sells, string[] buys, BinaryReader saved = null, int pace = 1)
+        {
+            m_Pace = pace;
             m_Sells = sells;
             m_Buys = buys;
             Work = work;
@@ -74,6 +93,7 @@ namespace OpenSquare.Tests
                 var user = new IndustryDef { Id = "use_" + id, LandUse = "industrial", SkillMixMilli = new[] { 1000, 0, 0, 0 }, StartWorkers = 2 };
                 user.Inputs.Add(Rate(id));
                 user.Outputs.Add(new GoodRate(0, 1));
+                if (pace > 1) user.MinWorkers = 2;
                 Goods.Add(user);
             }
 
@@ -91,6 +111,7 @@ namespace OpenSquare.Tests
                 Households = new SyntheticHouseholds(0, new MapPoint(0, 0), 1500, 3), Sites = sites, Connections = connections, Freight = Carrier, Terminals = Carrier.Rooms,
             }, 3, FreightCity.Start);
             Carrier.World = World;
+            Carrier.Rooms.Pace = pace;
             foreach (string industry in sells.Select(s => "make_" + s).Concat(buys.Select(b => "use_" + b)))
             {
                 Assert.That(sites.TryFindSite("industrial", 0, 100, null, new MapPoint(100, 0), out FirmSite site), Is.True);
@@ -174,18 +195,18 @@ namespace OpenSquare.Tests
                 long had = book.AboardKg(Line, s.Index), off = s.Standing ? 0 : book.KgToUnload(Line, s.Index, here);
                 if (!s.Standing)
                 {
-                    TerminalVisit v = TerminalVisits.Call(book, Sent, s.AtEdge ? null : Work, Line, s.Index, here, other, s.Next, s.Train, s.Stock);
-                    (s.Train, s.Stock, s.Standing) = (v.Train, v.Stock, true);
+                    TerminalVisit v = TerminalVisits.Call(book, Sent, s.AtEdge ? null : Work, Line, s.Index, here, other, s.Next, s.Train, s.Stock, 0, s.Real, m_Pace);
+                    (s.Train, s.Stock, s.Standing, s.Real) = (v.Train, v.Stock, true, v.RealTrains);
                     Note(s, book.AboardKg(Line, s.Index) - had + off);
-                    s.Next += (ulong)v.Seconds * SimConstants.TicksPerSecond;
+                    s.Next += Math.Max((ulong)v.Seconds * SimConstants.TicksPerSecond, s.AtEdge ? m_Beyond : 0);
                     continue;
                 }
 
-                TerminalVisits.LoadLate(book, Sent, Line, s.Index, here, other, s.Next, s.Train, ref s.Stock);
+                TerminalVisits.LoadLate(book, Sent, Line, s.Index, here, other, s.Next, s.Train, ref s.Stock, s.Real);
                 Note(s, book.AboardKg(Line, s.Index) - had);
                 s.Standing = false;
                 s.AtEdge = !s.AtEdge;
-                s.Next += UnderWay;
+                s.Next += m_Way;
             }
         }
 

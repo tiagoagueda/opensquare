@@ -338,7 +338,7 @@ namespace OpenSquare.Simulation.Transport
             /// <summary>The same for a mixed train (#1364): a call for each of its groups of wagons (<see cref="Core.Freight.WagonGroups.Call"/>); null when none is known. Display only, not saved.</summary>
             public Core.Transit.FreightCall[] GroupCalls;
 
-            /// <summary>Freight trains: how many real trains this one stands for (#1694); saved, and 1 until something sets another.</summary>
+            /// <summary>Freight trains: how many real trains this one stands for (#1694): <see cref="FreightPace"/> as it was last loaded empty. Saved.</summary>
             public int RealTrains = 1;
 
             /// <summary>Freight trains (#1363): what the train was made up for; none takes anything.</summary>
@@ -552,6 +552,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Calendar time per movement time (24 at the default pace): what one bus-hour on the road stands for in the accounts.</summary>
         public int TimeScale { get; set; } = 24;
+
+        /// <summary>How many real trains a freight train stands for once it is loaded afresh (#1694): the <see cref="TimeScale"/> of the game; 1 where nobody sets it.</summary>
+        public int FreightPace { get; set; } = 1;
 
         /// <summary>Buses on the road now.</summary>
         public int Running => m_ByAgent.Count;

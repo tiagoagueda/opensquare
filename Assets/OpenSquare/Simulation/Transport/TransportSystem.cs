@@ -108,6 +108,7 @@ namespace OpenSquare.Simulation.Transport
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             Parking.Update(tick);
             Buses.TimeScale = TransitSampling.Factor(clock.CalendarMsPerTick, 1);
+            Buses.FreightPace = math.min(Buses.TimeScale, Core.Freight.FreightRunRecord.MaxRealTrains);
             KeepTraction();
             KeepServiceLevel(clock.CalendarMs);
             Buses.Update(tick, clock.CalendarMs);

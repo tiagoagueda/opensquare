@@ -137,7 +137,7 @@ namespace OpenSquare.Presentation.Traffic
             BusService.Run run = line.Runs[index];
             if (BusService.IsRollingRoad(line)) return LorryLoadsOf(line, run, index, cars, standing);
             long wagonKg = FreightTrains.WagonKg(line.TypeOf(run));
-            long aboard = buses.FreightAboardKg(line, run);
+            long aboard = buses.FreightDrawnKg(line, run);
             // Going out from the yard, the first wagon is behind the locomotive; coming back (and standing at the yard as it came in), the last.
             bool homeward = line.OutsideIndex > 0 && (run.At >= line.OutsideIndex || (standing && run.At == 0));
             if (line.TypeOf(run)?.WagonGroups is Core.Freight.WagonGroup[] groups) return MixedLoads(buses, line, run, groups, cars, homeward, standing, tick);
