@@ -472,12 +472,21 @@ namespace OpenSquare.Core.Politics
         /// <see cref="ProposalStage.Enacted"/> and the caller carries it out
         /// itself. Others go through consultation, a vote or referendum and
         /// maybe a court; <see cref="Enacted"/> fires when they pass.
+        /// Asking again for what the same party already has open returns that
+        /// proposal, and asking for another value of the same thing (a tax, a
+        /// fee, the budget shares...) changes it in place (issue #1791).
         /// </summary>
         public Proposal Submit(ProposalRequest r)
         {
+            Proposal open = OpenLike(r, out bool same);
+            if (same)
+            {
+                return open;
+            }
+
             var p = new Proposal
             {
-                Id = m_NextProposalId++,
+                Id = open?.Id ?? m_NextProposalId++,
                 Kind = r.Kind ?? Decisions.Works,
                 Title = new LocalText(r.Title ?? r.Kind, r.TitleArgs ?? Array.Empty<object>()),
                 CostCents = Math.Max(0, r.CostCents),
@@ -506,8 +515,15 @@ namespace OpenSquare.Core.Politics
             }
 
             p.Contested |= p.Kind == Decisions.ContestedProject || p.Rule.ConsultationDays > 0;
-            m_Proposals.Add(p);
-            m_Open[p.Id] = p;
+            if (open != null)
+            {
+                TakePlaceOf(open, p);
+            }
+            else
+            {
+                m_Proposals.Add(p);
+                m_Open[p.Id] = p;
+            }
 
             bool mayorsSide = p.SponsorParty < 0 || p.SponsorParty == MayorPartyId;
             bool asState = p.Rule.By == Approver.State && HeadActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);

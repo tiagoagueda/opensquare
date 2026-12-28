@@ -555,15 +555,21 @@ namespace OpenSquare.UI.Economy
                     continue;
                 }
 
+                // Clicks go on from what is asked already, so a second one changes the proposal (#1791).
+                Core.Politics.Proposal askedTax = PendingOf(Core.Politics.ProposalSubjects.Tax(t.Id));
+                int from = askedTax != null ? (int)askedTax.Effect.Value : rate;
+                var lowerTax = new SetTaxRateCommand(tax.Id, Math.Max(tax.MinRateBp, from - step), tax.MinRateBp, tax.MaxRateBp);
+                var raiseTax = new SetTaxRateCommand(tax.Id, Math.Min(tax.MaxRateBp, from + step), tax.MinRateBp, tax.MaxRateBp);
                 m_Body.Add(Line(new Icon(IconKind.Tax),
                     // TRANSLATORS: A text in the economy panels, beside the tax icon. {0} is the t; {1} is a percentage; {2} is a percentage
                     Translations.T("{0}: {1} to {2} allowed", Translations.T(t.Name), Percent(t.MinRateBp), Percent(t.MaxRateBp)),
                     // TRANSLATORS: "Lower": A text in the economy panels, beside the tax icon. Short text: keep the translation short too
-                    Small(IconKind.Minus, "Lower", () => CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, Math.Max(tax.MinRateBp, rate - step), tax.MinRateBp, tax.MaxRateBp))),
+                    Asking(Small(IconKind.Minus, "Lower", () => CommandQueue.Enqueue(lowerTax)), _ => TaxRequest(lowerTax, tax.Name, rate)),
                     Cell(Percent(rate), "os-econ-strong"),
                     // TRANSLATORS: "Raise": A text in the economy panels, beside the tax icon. Short text: keep the translation short too
-                    Small(IconKind.Plus, "Raise", () => CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, Math.Min(tax.MaxRateBp, rate + step), tax.MinRateBp, tax.MaxRateBp))),
+                    Asking(Small(IconKind.Plus, "Raise", () => CommandQueue.Enqueue(raiseTax)), _ => TaxRequest(raiseTax, tax.Name, rate)),
                     Cell(Money(raised), "os-econ-right", "os-dim")));
+                AddPending(askedTax, askedTax == null ? null : Percent((int)askedTax.Effect.Value));
             }
 
             foreach (FeeRule f in b.Rules.Fees)
@@ -572,15 +578,20 @@ namespace OpenSquare.UI.Economy
                 long amount = b.FeeCents(f.Id);
                 long step = Math.Max(1_00, (f.MaxCents - f.MinCents) / 20 / 100 * 100);
                 month.Income.TryGetValue("fee:" + f.Id, out long raised);
+                Core.Politics.Proposal askedFee = PendingOf(Core.Politics.ProposalSubjects.Fee(f.Id));
+                long from = askedFee?.Effect.Value ?? amount;
+                var lowerFee = new SetFeeCommand(fee.Id, Math.Max(fee.MinCents, from - step));
+                var raiseFee = new SetFeeCommand(fee.Id, Math.Min(fee.MaxCents, from + step));
                 m_Body.Add(Line(new Icon(IconKind.Money),
                     // TRANSLATORS: A text in the economy panels, beside the money icon. {0} is the t
                     Translations.T("{0}, per household a month", Translations.T(f.Name)),
                     // TRANSLATORS: "Lower": A text in the economy panels, beside the money icon. Short text: keep the translation short too
-                    Small(IconKind.Minus, "Lower", () => CommandQueue.Enqueue(new SetFeeCommand(fee.Id, Math.Max(fee.MinCents, amount - step)))),
+                    Asking(Small(IconKind.Minus, "Lower", () => CommandQueue.Enqueue(lowerFee)), _ => FeeRequest(lowerFee, fee.Name, amount)),
                     Cell(Money(amount), "os-econ-strong"),
                     // TRANSLATORS: "Raise": A text in the economy panels, beside the money icon. Short text: keep the translation short too
-                    Small(IconKind.Plus, "Raise", () => CommandQueue.Enqueue(new SetFeeCommand(fee.Id, Math.Min(fee.MaxCents, amount + step)))),
+                    Asking(Small(IconKind.Plus, "Raise", () => CommandQueue.Enqueue(raiseFee)), _ => FeeRequest(raiseFee, fee.Name, amount)),
                     Cell(Money(raised), "os-econ-right", "os-dim")));
+                AddPending(askedFee, askedFee == null ? null : Money(askedFee.Effect.Value));
             }
 
             BuildDepartments(b);
@@ -639,11 +650,17 @@ namespace OpenSquare.UI.Economy
                 // A town's first small loan still goes to the vote where the rules want one, but no party opposes it (#882).
                 if (Core.Politics.PoliticsSession.Current != null && Core.Politics.PlayerRequests.IsStartUpLoan(b.DebtCents, b.DebtLimitCents, a))
                     take.tooltip += "\n" + Translations.T("A first small loan: no party opposes it on principle.");
+                bool startUp = Core.Politics.PlayerRequests.IsStartUpLoan(b.DebtCents, b.DebtLimitCents, a);
+                Asking(take, w => Core.Politics.PlayerRequests.Loan(w.PlayerPartyId, a, years, null, startUp));
                 if (MunicipalBudget.NoLoans) take.tooltip = MunicipalBudget.NoLoansReason; // #654
                 offers.Add(take);
             }
 
             m_Body.Add(offers);
+            if (Core.Politics.PoliticsSession.Current is Core.Politics.PoliticsWorld politics)
+            {
+                foreach (Core.Politics.Proposal p in politics.Proposals.Where(p => p.IsOpen && p.Kind == Core.Politics.Decisions.Loan)) AddPending(p, Money(p.CostCents));
+            }
 
             // Grants the rules offer, and how each application stands.
             if (b.Rules.Grants.Count > 0)
@@ -731,11 +748,50 @@ namespace OpenSquare.UI.Economy
 
         static readonly IconKind[] DepartmentIcons = { IconKind.Road, IconKind.Transport, IconKind.Utilities, IconKind.Building };
 
+        /// <summary>The proposal of the player's party that would set <paramref name="subject"/>, or null (issue #1791).</summary>
+        static Core.Politics.Proposal PendingOf(string subject)
+        {
+            Core.Politics.PoliticsWorld w = Core.Politics.PoliticsSession.Current;
+            return w?.PendingFor(subject, CommandSponsor.PartyOf(w, Core.Politics.GovernanceSession.LocalPlayer));
+        }
+
+        /// <summary>What is asked, under what is in force: the vote mark, the value, the seats, the days left and a way to take it back.</summary>
+        void AddPending(Core.Politics.Proposal p, string value)
+        {
+            if (p != null) m_Body.Add(VoteForecasts.Pending(Core.Politics.PoliticsSession.Current, p, value, c => CommandQueue.Enqueue(c)));
+        }
+
+        /// <summary>The button's tooltip also says who would decide and how they would vote, counted when it shows.</summary>
+        static Button Asking(Button button, Func<Core.Politics.PoliticsWorld, Core.Politics.ProposalRequest> ask)
+        {
+            Tooltips.SetExtra(button, () => VoteForecasts.Words(ask));
+            return button;
+        }
+
+        /// <summary>A tax change's request; none (default) when it asks for the rate in force.</summary>
+        static Core.Politics.ProposalRequest TaxRequest(SetTaxRateCommand c, string name, int now) => c.RateBp == now ? default : PoliticalGate.TaxRateRequest(c, name, now);
+
+        static Core.Politics.ProposalRequest FeeRequest(SetFeeCommand c, string name, long now) =>
+            c.AmountCents == now ? default : Core.Politics.PlayerRequests.Fee(CommandSponsor.Of(c), c.FeeId, name, now, c.AmountCents, null);
+
+        /// <summary>The budget shares being edited, not yet proposed; null: the ones asked for, or in force (issue #1791).</summary>
+        int[] m_SharesDraft;
+
+        void DraftShares(int[] shares)
+        {
+            m_SharesDraft = shares;
+            Refresh();
+        }
+
         /// <summary>Budget shares per department (finance.budget): each share with − and +, and last month's spending against it.</summary>
         void BuildDepartments(MunicipalBudget b)
         {
             m_Body.Add(Section(IconKind.Finance, "Departments: their share of the budget, and what they spent last month"));
             IReadOnlyList<int> shares = b.Shares;
+            Core.Politics.Proposal asked = shares == null ? null : PendingOf(Core.Politics.ProposalSubjects.Budget);
+            int[] start = Core.Politics.BudgetDraft.Start(shares, asked);
+            if (shares == null || Core.Politics.BudgetDraft.Same(m_SharesDraft, start)) m_SharesDraft = null;
+            int[] draft = m_SharesDraft ?? start;
             long operating = b.OperatingBudgetCents;
             for (int d = 0; d < Departments.Count; d++)
             {
@@ -769,10 +825,11 @@ namespace OpenSquare.UI.Economy
                 tip += "\n" + Translations.T("Its share: {0} of {1} a month", Money(allocation), Money(operating));
                 m_Body.Add(Line(new Icon(icon), tip,
                     // TRANSLATORS: "Smaller share": A text in the economy panels, beside the minus icon. Short text: keep the translation short too
-                    Small(IconKind.Minus, "Smaller share", () => CommandQueue.Enqueue(new SetBudgetSharesCommand(Shifted(shares, index, -ShareStepBp)))),
-                    Cell(Percent(shares[d]), "os-econ-strong"),
+                    Small(IconKind.Minus, "Smaller share", () => DraftShares(Core.Politics.BudgetDraft.Shifted(draft, index, -ShareStepBp))),
+                    // In force, and beside it what is being asked when that is another share.
+                    Cell(draft[d] == shares[d] ? Percent(shares[d]) : Percent(shares[d]) + " \u2192 " + Percent(draft[d]), "os-econ-strong"),
                     // TRANSLATORS: "Bigger share": A text in the economy panels, beside the minus icon. Short text: keep the translation short too
-                    Small(IconKind.Plus, "Bigger share", () => CommandQueue.Enqueue(new SetBudgetSharesCommand(Shifted(shares, index, ShareStepBp)))),
+                    Small(IconKind.Plus, "Bigger share", () => DraftShares(Core.Politics.BudgetDraft.Shifted(draft, index, ShareStepBp))),
                     Cell(Money(s.SpentCents) + " / " + Money(allocation), "os-econ-right", s.Over ? "os-econ-bad" : "os-dim")));
             }
 
@@ -784,7 +841,22 @@ namespace OpenSquare.UI.Economy
             }
             else
             {
-                int unshared = 10_000 - shares.Sum();
+                if (m_SharesDraft != null)
+                {
+                    var propose = new SetBudgetSharesCommand(m_SharesDraft);
+                    Button go = Small(IconKind.Check, "Propose these shares, all at once", () =>
+                    {
+                        CommandQueue.Enqueue(propose);
+                        DraftShares(null);
+                    });
+                    go.name = "budget.shares.propose";
+                    Asking(go, w => Core.Politics.BudgetDraft.Same(shares, propose.SharesBp) ? default
+                        : Core.Politics.PlayerRequests.BudgetShares(CommandSponsor.Of(propose), shares, propose.SharesBp, null));
+                    actions.Add(go);
+                    actions.Add(Small(IconKind.Restore, "Drop these changes", () => DraftShares(null)));
+                }
+
+                int unshared = 10_000 - draft.Sum();
                 // TRANSLATORS: A text in the economy panels (element os-dim). {0} is a percentage
                 if (unshared > 0) actions.Add(Cell(Translations.T("Not shared out: {0}", Percent(unshared)), "os-dim"));
                 actions.Add(Small(IconKind.Close, "Stop sharing out the budget: every department spends what it needs",
@@ -792,15 +864,7 @@ namespace OpenSquare.UI.Economy
             }
 
             m_Body.Add(actions);
-        }
-
-        /// <summary>The shares with one changed by <paramref name="deltaBp"/>, kept within 0 and what the others leave.</summary>
-        static int[] Shifted(IReadOnlyList<int> shares, int index, int deltaBp)
-        {
-            int[] next = shares.ToArray();
-            int others = next.Sum() - next[index];
-            next[index] = Math.Max(0, Math.Min(10_000 - others, next[index] + deltaBp));
-            return next;
+            AddPending(asked, null);
         }
 
         // ---------- Incentives (issue #490) ----------

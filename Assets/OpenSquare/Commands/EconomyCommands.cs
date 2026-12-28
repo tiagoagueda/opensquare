@@ -53,7 +53,7 @@ namespace OpenSquare.Commands
     /// anyway is refused at once, without a proposal. The scenario editor
     /// and approved copies apply at once.
     /// </summary>
-    public sealed class SetFeeCommand : EconomyCommand, IProposalPayload
+    public sealed class SetFeeCommand : EconomyCommand, IProposalPayload, IProposalSubject
     {
         public readonly string FeeId;
         public readonly long AmountCents;
@@ -81,6 +81,8 @@ namespace OpenSquare.Commands
                 return null;
             }
 
+            // Back to the fee in force: nothing left to ask (#1791).
+            if (!Approved && AmountCents == world.Budget.FeeCents(FeeId)) PoliticsSession.Current?.WithdrawPending(ProposalSubject, CommandSponsor.Of(this));
             return world.Budget.SetFee(FeeId, AmountCents);
         }
 
@@ -104,6 +106,8 @@ namespace OpenSquare.Commands
 
         // Kept in saved games while its proposal is open (PoliticalGate.Fee).
         public string PayloadId => "economy.fee";
+
+        public string ProposalSubject => ProposalSubjects.Fee(FeeId);
 
         public void WritePayload(BinaryWriter o)
         {
@@ -342,7 +346,7 @@ namespace OpenSquare.Commands
     /// the rules would refuse anyway (not one per department, over 100 %) are
     /// refused at once. The scenario editor and approved copies apply at once.
     /// </summary>
-    public sealed class SetBudgetSharesCommand : EconomyCommand, IProposalPayload
+    public sealed class SetBudgetSharesCommand : EconomyCommand, IProposalPayload, IProposalSubject
     {
         public readonly int[] SharesBp;
 
@@ -370,6 +374,8 @@ namespace OpenSquare.Commands
                 return null;
             }
 
+            // Back to the shares in force: nothing left to ask (#1791).
+            if (!Approved && SharesBp != null && Same(budget.Shares, SharesBp)) PoliticsSession.Current?.WithdrawPending(ProposalSubject, CommandSponsor.Of(this));
             return budget.SetBudgetShares(SharesBp);
         }
 
@@ -388,6 +394,8 @@ namespace OpenSquare.Commands
 
         // Kept in saved games while its proposal is open (PoliticalGate.BudgetShares).
         public string PayloadId => "economy.budget_shares";
+
+        public string ProposalSubject => ProposalSubjects.Budget;
 
         public void WritePayload(BinaryWriter o)
         {

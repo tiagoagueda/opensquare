@@ -174,7 +174,7 @@ namespace OpenSquare.Commands
     /// keeps the rule; the state's own change goes to no municipal vote
     /// (issue #329).
     /// </summary>
-    public sealed class SetTaxRateCommand : ISimCommand, IProposalPayload, IGovernedCommand, IValidatedCommand, IIssuedCommand
+    public sealed class SetTaxRateCommand : ISimCommand, IProposalPayload, IProposalSubject, IGovernedCommand, IValidatedCommand, IIssuedCommand
     {
         /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
@@ -285,6 +285,8 @@ namespace OpenSquare.Commands
 
         // Kept in saved games while its proposal is open (PoliticalGate.TaxRate).
         public string PayloadId => "rules.tax_rate";
+
+        public string ProposalSubject => ProposalSubjects.Tax(TaxId);
 
         public void WritePayload(BinaryWriter o)
         {

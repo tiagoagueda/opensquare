@@ -623,6 +623,10 @@ namespace OpenSquare.UI
                 card.Add(support);
             }
 
+            // How it would go today: who decides, the seats and the cost (issue #1791).
+            if (p.Stage <= ProposalStage.AwaitingDecision) card.Add(VoteForecasts.Row(VoteForecasts.Of(w, p), p.CostCents));
+            if (p.IsOpen && VoteForecasts.Felt(p.CityImpactBp, p.LocalImpactBp) is VisualElement felt) card.Add(felt);
+
             if (GroupSides(w, p) is VisualElement sides) card.Add(sides); // the interest groups' (issue #756)
 
             if (p.LocalElectors > 0 || p.Petition != null)

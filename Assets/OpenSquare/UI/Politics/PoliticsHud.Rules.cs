@@ -114,6 +114,16 @@ namespace OpenSquare.UI
                 row.Add(draft);
 
                 card.Add(row);
+                // What residents feel of it, at its usual value (issue #1791); the draft below shows its own.
+                if (!drafting && VoteForecasts.Felt(PolicyRequests.Enact(d, PolicyPlace.City, d.DefaultValue, null, w.PlayerPartyId, null).CityImpactBp, null) is VisualElement felt) card.Add(felt);
+                foreach (byte place in PolicyDraft.Places(d, districts))
+                {
+                    if (w.PendingFor(ProposalSubjects.Policy(id, place), w.PlayerPartyId) is not Proposal asked) continue;
+                    PolicyRequests.ParseEffectTarget(asked.Effect.Target, out bool enact, out _, out _);
+                    string value = PlaceName(place) + (enact && d.Value.Has ? ", " + (d.Value.IsChoice ? Translations.T(d.ValueText((int)asked.Effect.Value)) : d.ValueText((int)asked.Effect.Value)) : string.Empty);
+                    card.Add(VoteForecasts.Pending(w, asked, value, Act));
+                }
+
                 foreach (PolicyInForce p in inForce)
                 {
                     var line = Ui.Box("os-row");
@@ -130,7 +140,7 @@ namespace OpenSquare.UI
                     card.Add(line);
                 }
 
-                if (drafting) PolicyDraftRows(card, book, d, districts);
+                if (drafting) PolicyDraftRows(card, w, book, d, districts);
                 into.Add(card);
             }
         }
@@ -146,7 +156,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>The place, the value and Propose, under the policy's card.</summary>
-        void PolicyDraftRows(VisualElement card, PolicyBook book, PolicyDefinition d, List<byte> districts)
+        void PolicyDraftRows(VisualElement card, PoliticsWorld w, PolicyBook book, PolicyDefinition d, List<byte> districts)
         {
             string id = d.Id;
             List<byte> places = PolicyDraft.Places(d, districts);
@@ -194,6 +204,15 @@ namespace OpenSquare.UI
 
             byte at = m_PolicyPlace;
             int? chosen = d.Value.Has ? m_PolicyValue : (int?)null;
+            // What residents would feel, and how the vote would go (issue #1791).
+            int? now = ValueAt(book, id, at);
+            if (now != (chosen ?? d.DefaultValue))
+            {
+                ProposalRequest request = PolicyRequests.Enact(d, PolicyMechanisms.PlaceOf(at), chosen ?? d.DefaultValue, now, w.PlayerPartyId, null);
+                if (VoteForecasts.Felt(request.CityImpactBp, request.LocalImpactBp) is VisualElement felt) card.Add(felt);
+                if (VoteForecasts.Row(w, request) is VisualElement forecast) card.Add(forecast);
+            }
+
             // TRANSLATORS: A button label in the politics hud. Short text: keep the translation short too
             Button propose = Ui.Button("Propose", () =>
             {

@@ -51,27 +51,33 @@ namespace OpenSquare.Commands
             int now = RulesStateAccess.TaxRateBp(em, command.TaxId, tax.Id != null ? tax.DefaultRateBp : command.RateBp);
             if (now == command.RateBp)
             {
+                w.WithdrawPending(command.ProposalSubject, CommandSponsor.Of(command)); // back to the rate in force: nothing left to ask (#1791)
                 return true;
             }
 
+            return PoliticsSession.Gate(TaxRateRequest(command, tax.Name, now), out _);
+        }
+
+        /// <summary>What <see cref="TaxRate"/> asks politics, also to forecast the vote before it is asked (issue #1791); <paramref name="taxName"/> English.</summary>
+        public static ProposalRequest TaxRateRequest(SetTaxRateCommand command, string taxName, int now)
+        {
             bool raise = command.RateBp > now;
             var city = new int[Topics.Count];
             city[(int)Topic.Taxes] = raise ? -2_000 : 2_000;
             city[(int)Topic.Services] = raise ? 800 : -800;
             LocalText rate = LocalText.Hundredths(command.RateBp); // a value, written in the reader's language when shown (#1018)
-            var request = new ProposalRequest
+            return new ProposalRequest
             {
                 Kind = Decisions.TaxRate,
                 // TRANSLATORS: "Raise {0} to {1} %": A heading in the political gate. {0} is a value; {1} is a value | "Cut {0} to {1} %": A heading in the political gate. {0} is a value; {1} is a value
                 Title = raise ? "Raise {0} to {1} %" : "Cut {0} to {1} %",
-                TitleArgs = new object[] { tax.Name ?? command.TaxId, rate },
+                TitleArgs = new object[] { taxName ?? command.TaxId, rate },
                 SponsorParty = CommandSponsor.Of(command),
                 Stance = new Ideology(raise ? -50 : 50, 0, 0, 0),
                 CityImpactBp = city,
                 Effect = new ProposalEffect { Kind = Decisions.TaxRate, Target = command.TaxId, Value = command.RateBp },
                 Payload = command.AsApproved(),
             };
-            return PoliticsSession.Gate(request, out _);
         }
 
         /// <summary>

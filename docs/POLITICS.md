@@ -207,6 +207,36 @@ builds it, if the site and the budget still allow. The scenario editor,
 the state's own work and god mode skip it. Dams (#399) and quarries
 (#136, environmental permits) have their own rules on the same gate.
 
+**Concessions** (issue #1792, `Core/Politics/ConcessionRequests.cs`).
+Handing a network or one facility to a concessionaire, buying it back,
+removing a conceded facility and renewing a contract are `concession`
+proposals. Their approved commands are kept in saved games
+(`utilities.operator`, `utilities.concede`, `utilities.buy_back`,
+`utilities.remove_conceded`, `utilities.renew_concession`) and look at the
+price, the money and the offers again on the day they are enacted.
+
+**Asking again** (issue #1791, `Core/Politics/PoliticsWorld.Pending.cs`).
+A party has one open proposal for each thing that takes a value: a tax, a
+fee, the budget shares, the fares, a policy in a place (the payload's
+`IProposalSubject`, or its effect). Asking for the same value again returns
+that proposal; asking for another changes it in place: it keeps its number
+and the signatures against it, and its consultation, opinions and vote
+start again, since they were about another value. Asking for the value in
+force withdraws it. One already approved and waiting out its challenge
+window is left alone, and another value is then a new proposal. Of the
+rest (a loan, a sale, works), only an exact repeat (the same command) is
+refused, by returning the open one. This holds for the console and scripts
+too, since `Submit` does it.
+
+**The forecast** (issue #1791). `PoliticsWorld.Preview(request)` counts a
+vote before it is asked and `Forecast(proposal)` an open one on today's
+count; neither changes anything. The Politics panel shows each open
+proposal's seats as a half circle (for, undecided, against), who decides and
+the cost, and a policy's effects as topic pictures with arrows; the budget
+panel shows what is asked under what is in force, with the days left and a
+button to withdraw it, and its buttons' tooltips give the forecast. The
+budget shares are edited as one draft and proposed once.
+
 **Expropriation and heritage demolition** (issue #324). Expropriating a
 private building (`ExpropriateBuildingCommand`, `Expropriation.Request`)
 is an `expropriation` proposal costing its compensation, contested when
