@@ -175,6 +175,37 @@ namespace OpenSquare.Tests
             Assert.That(s.RoomKg(t, StockClass.Box, "grain"), Is.Zero);
         }
 
+        [Test]
+        public void AShedHoldsItsKilogramsOnceWhicheverGoodsLieInIt()
+        {
+            TerminalModel t = Terminal(1, default, 400f, Place(LoadingPlaceKind.GoodsDockRail, 1, PlaceFlags.Reefer));
+            t.Stores.Add(Store(FreightStorageKind.Shed, 100));
+            t.Stores.Add(Store(FreightStorageKind.Shed, 30, PlaceFlags.Reefer));
+            GoodDef textiles = Good("textiles"), fish = Good("fish");
+            GoodDef Known(string id) => id == "fish" ? fish : textiles;
+            var s = new TerminalStock();
+            long General() => s.RoomKg(t, StockClass.General, textiles, Known);
+            long Chilled() => s.RoomKg(t, StockClass.Chilled, fish, Known);
+            long beside = FreightPlaceRules.BufferKg(LoadingPlaceKind.GoodsDockRail), all = 130_000 + beside, cold = 30_000 + beside;
+            Assert.That((General(), Chilled()), Is.EqualTo((all, cold)), "empty: each could have all it may lie in");
+
+            s.AddStock(1, StockClass.Chilled, "fish", 20_000);
+            Assert.That((General(), Chilled()), Is.EqualTo((all - 20_000, cold - 20_000)), "the fish takes its room from both");
+            s.AddStock(1, StockClass.General, "textiles", 90_000);
+            Assert.That((General(), Chilled()), Is.EqualTo((all - 110_000, cold - 20_000)), "the textiles lie in the shed without cold");
+            s.AddStock(1, StockClass.General, "textiles", all - 120_000);
+            Assert.That((General(), Chilled()), Is.EqualTo((10_000, 10_000)), "the last ten tonnes, for whichever comes first");
+            s.AddStock(1, StockClass.General, "textiles", 10_000);
+            Assert.That((General(), Chilled()), Is.EqualTo((0L, 0L)), "full: it takes neither");
+            Assert.That(s.CapBesideKg(t, StockClass.Chilled), Is.EqualTo(20_000), "the fish that lies there is all there is room for");
+
+            // What is on its way counts as before: never more than a cap over what lies there, for both together.
+            s.Clear();
+            s.AddOnTheWay(1, StockClass.General, "textiles", 2 * all - 5_000);
+            Assert.That((General(), Chilled()), Is.EqualTo((5_000, 5_000)));
+            Assert.That(s.RoomKg(t, StockClass.Box, textiles, Known), Is.EqualTo(s.RoomKg(t, StockClass.Box, "textiles")), "classes with stores of their own are left alone");
+        }
+
         // Books as the economy does, in thousandths of a unit, until there is no room; the kilograms by terminal and class.
         static Dictionary<(long, StockClass), long> BookAll(BookCarrier carrier, GoodDef good, long unitsMu)
         {

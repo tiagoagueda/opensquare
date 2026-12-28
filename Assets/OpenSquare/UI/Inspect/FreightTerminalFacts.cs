@@ -36,10 +36,13 @@ namespace OpenSquare.UI
         static string Tonnes(long kg) => DisplayUnits.Mass(kg / 1_000.0);
 
         /// <summary>How full a class's room is, 0 to 1; anything over a cap of nothing is full.</summary>
-        public static float ShareOf(in TerminalUse use) => use.CapKg > 0 ? (float)Math.Min(1.0, use.Kg / (double)use.CapKg) : use.Kg > 0 ? 1f : 0f;
+        public static float ShareOf(in TerminalUse use) => use.CapKg > 0 ? (float)Math.Min(1.0, use.Kg / (double)use.CapKg) : use.Kg > 0 || use.SharedCapKg > 0 ? 1f : 0f;
 
         /// <summary>Whether more lies there than it keeps: what an old yard had when it was converted, or a store pulled down.</summary>
         public static bool Over(in TerminalUse use) => use.Kg > use.CapKg;
+
+        /// <summary>Whether the stores the class shares with another (general and chilled goods in one shed) are full, whichever fills them: it takes no more of either.</summary>
+        public static bool FullShared(in TerminalUse use) => use.SharedCapKg > 0 && use.CapKg - use.Kg < TerminalRooms.LeastRoomKg;
 
         /// <summary>A class of goods at a terminal: what lies there, the most it keeps, and what is on its way.</summary>
         public static string Use(in TerminalUse use)
@@ -51,6 +54,8 @@ namespace OpenSquare.UI
             if (use.OnTheWayKg > 0) text += "\n" + Translations.T("{0} on the way", Tonnes(use.OnTheWayKg));
             // TRANSLATORS: On a railway goods terminal's card: more goods lie there than it has room for, so it takes no more until trains or lorries have fetched some.
             if (Over(use)) text += "\n" + Translations.T("More than there is room for: it takes no more until some has gone");
+            // TRANSLATORS: On a railway goods terminal's card: its sheds, where general goods and chilled goods lie side by side, have no room left.
+            else if (FullShared(use)) text += "\n" + Translations.T("Full: general and chilled goods share the sheds, and it takes no more until some has gone");
             return text;
         }
 

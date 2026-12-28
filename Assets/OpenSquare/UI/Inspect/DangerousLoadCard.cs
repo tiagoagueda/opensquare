@@ -1,10 +1,8 @@
-using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Transit;
-using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
@@ -70,19 +68,10 @@ namespace OpenSquare.UI
             Show(view);
         }
 
-        // In a loaded game a lorry no longer knows its load: that of a shipment to a firm in town is worked out, as full as a
-        // lorry may be; one bound beyond the map shows nothing.
+        // What the lorry has aboard, as it was loaded and is saved (#1695).
         static void Add(ShuttleJourney j)
         {
-            if (j.Good != null && j.LoadKg > 0)
-            {
-                s_Load.Add((j.Good.Id, j.LoadKg));
-                return;
-            }
-
-            IReadOnlyList<GoodDef> goods = Goods;
-            if (j.Rider != ShuttleRider.Lorry || goods == null || EconomySession.Current?.TryGetShipment(j.Shipment, out Shipment s) != true) return;
-            if (s.Good >= 0 && s.Good < goods.Count) s_Load.Add((goods[s.Good].Id, Math.Min(s.MassKg, Deliveries.PayloadKg(j.Vehicle))));
+            if (j.Rider == ShuttleRider.Lorry && j.Good != null && j.LoadKg > 0) s_Load.Add((j.Good.Id, j.LoadKg));
         }
 
         static void Show(InspectView view)

@@ -52,6 +52,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFullShedIsSaidForBothKindsOfGoodsInIt()
+        {
+            TerminalModel work = FreightFixtures.Terminal(1, default, 400f, FreightFixtures.Place(LoadingPlaceKind.GoodsDockRail, 1, PlaceFlags.Reefer));
+            work.Stores.Add(FreightFixtures.Store(FreightStorageKind.Shed, 100, PlaceFlags.Reefer));
+            long cap = work.CapKg(StockClass.General, null);
+            var stock = new TerminalStock();
+            stock.AddStock(work.Key, StockClass.General, "textiles", cap);
+            var uses = new List<TerminalUse>();
+            TerminalRooms.Uses(work, stock, uses);
+            Assert.That(uses.Select(u => u.Stock), Is.EqualTo(new[] { StockClass.General, StockClass.Chilled }));
+            foreach (TerminalUse use in uses)
+            {
+                Assert.That(FreightTerminalFacts.ShareOf(use), Is.EqualTo(1f), use.Stock.ToString());
+                Assert.That(FreightTerminalFacts.FullShared(use), Is.True);
+                Assert.That(FreightTerminalFacts.Use(use), Does.Contain("Full"));
+            }
+
+            Assert.That(FreightPartPoses.StoreFill(FreightStorageKind.Shed, TankProduct.None, false, uses), Is.EqualTo(FreightPartPoses.FillSteps), "and the shed looks full");
+        }
+
+        [Test]
         public void AKindNothingHaulsIsNamed()
         {
             var work = new TerminalModel();

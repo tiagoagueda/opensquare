@@ -186,7 +186,7 @@ namespace OpenSquare.Simulation.Transport
                 if (other == self) continue;
                 AirportLayout o = other.Layout;
                 if (o != null && before != null && (o.Area.Overlaps(before.Area) || OnLandside(other.Plan, Footprint(before)))) continue;   // they met before
-                if (o != null && (o.Area.Overlaps(layout.Area) || OnLandside(other.Plan, footprint)))   // its truck docks and lorry yard lie outside its area (#1421)
+                if (o != null && (o.Area.Overlaps(layout.Area) || OnLandside(other.Plan, footprint)))   // its truck docks, lorry yards, car parks and hotels lie outside its area (#1421, #1695)
                 {
                     return Translations.Mark("Another airport is in the way.");
                 }
