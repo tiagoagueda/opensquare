@@ -507,7 +507,13 @@ The terms of a contract handing a municipal utility layer to a
 concessionaire (`utility operator <layer> concession`, issue #243), or one
 facility of it as a project (M13 decision 6). A
 contract keeps the terms it was signed under for its whole term. All keys
-are optional; the values above are the game's defaults. See "Concession
+are optional; the values above are the game's defaults. Who must agree is
+the approval of the kind `concession` ("Local government" above): it is
+asked for handing over a whole network, for a facility a concessionaire
+builds (tiered by all its fees together), for buying either back early
+(tiered by the price, also when a conceded facility is removed) and for
+renewing a contract; letting one lapse needs no approval. God mode and the
+scenario editor ask nobody (issue #1792). See "Concession
 contracts" in [design/NETWORKS.md](design/NETWORKS.md).
 
 ### Car parks, depots and stops
@@ -2136,7 +2142,7 @@ line. `game.query("career")` lists the steps for plugins.
 | `build_road` | `from`, `to` (places `{ x, z }`, metres, with `y` optional: the ground's height when left out), optional `via` (a place the road bends towards); at most 2 km, ends at least 1 m apart | Builds a road of the default kind, as the road tool does: graded, priced and paid by its owner |
 | `zone` | `at` (a place), `radius` (1 to 1000 m), `zone` (a zone id of the ruleset, or `"none"`) | Paints a zone, or removes zoning, where the land-use plan allows it |
 | `place_service_building` | `service` (a service type id or an asset's full id), `at` (a place), optional `yaw` (degrees, -360 to 360) | Places a service building as the service tool does; a contested one goes to politics first (from the rules it is already approved) |
-| `demolish_building` | `at` (a place) | Starts pulling down the building or site standing there; a protected historic building goes to a vote |
+| `demolish_building` | `at` (a place) | Starts pulling down the building or site standing there; a private building in use is paid for ([design/LAND.md](design/LAND.md), "Demolition"), and refused when the city cannot afford it; a protected historic building goes to a vote |
 | `trigger_disaster` | `kind` (a disaster's id, such as `"flood.river"`), optional `at` (a place), `severity` (0 to 1; the disaster's own draw when left out), `radius` (metres, up to 100 000) | Sets off a disaster now, even with disasters switched off. Rulesets and scenarios only, never plugins; an unknown kind is refused when it applies |
 
 A command with bad arguments stops the script with a message saying what

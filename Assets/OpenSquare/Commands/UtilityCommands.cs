@@ -316,10 +316,25 @@ namespace OpenSquare.Commands
     /// <see cref="Transmission.StateOwns(UtilityRules, LineType)"/>) it may not
     /// remove either (issue #818): only the scenario editor, or the state
     /// (<see cref="AsState"/>, with <c>state.grid</c>). Taking out the town's
-    /// own facility leaves the state's lines joined to it in place.
+    /// own facility leaves the state's lines joined to it in place. A facility
+    /// under a project concession is bought back first, which is the ruleset's
+    /// <c>concession</c> decision like any buying back (issue #1792): the
+    /// approved copy names the facility, so nothing put up there since goes.
     /// </summary>
-    public sealed class RemoveUtilityCommand : ISimCommand, IWorldGovernedCommand, IOwnedCommand
+    public sealed class RemoveUtilityCommand : ISimCommand, IWorldGovernedCommand, IOwnedCommand, IProposalPayload, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
+        /// <summary>Politics approved buying the facility back and removing it (the copy a proposal carries).</summary>
+        [Net.RulesOnly] public readonly bool Approved;
+
+        /// <summary>The conceded facility's persistent id the approval was for; 0 for whatever is at <see cref="Point"/>.</summary>
+        public readonly ulong Facility;
+
+        /// <summary>Politics took it as a proposal: nothing is removed until it is approved.</summary>
+        public bool Proposed { get; private set; }
+
         /// <summary>The telecom company whose it is (issue #1412), or the concessionaire of what it takes, while one runs its layer (issue #1410).</summary>
         public System.Collections.Generic.IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.UtilityAt(em, Point, Radius);
 
@@ -348,11 +363,63 @@ namespace OpenSquare.Commands
             Radius = radius;
         }
 
+        RemoveUtilityCommand(float3 point, float radius, ulong facility) : this(point, radius)
+        {
+            Approved = true;
+            Facility = facility;
+            Editor = false;
+        }
+
+        // Kept in saved games while its proposal is open.
+        public string PayloadId => "utilities.remove_conceded";
+
+        public void WritePayload(System.IO.BinaryWriter o)
+        {
+            o.Write(Point.x);
+            o.Write(Point.y);
+            o.Write(Point.z);
+            o.Write(Radius);
+            o.Write(Facility);
+            o.Write(AsState);
+        }
+
+        [ProposalPayloadReader("utilities.remove_conceded")]
+        static RemoveUtilityCommand ReadPayload(System.IO.BinaryReader i)
+        {
+            var point = new float3(i.ReadSingle(), i.ReadSingle(), i.ReadSingle());
+            float radius = i.ReadSingle();
+            ulong facility = i.ReadUInt64();
+            return new RemoveUtilityCommand(point, radius, facility) { AsState = i.ReadBoolean() };
+        }
+
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            Carry(entityManager);
+            if (Proposed || Approved) ConcessionVotes.Tell(entityManager, Issuer, Reason, true);
+        }
+
+        void Carry(EntityManager entityManager)
+        {
+            if (Approved && ConcessionVotes.FacilityAt(entityManager, Point, Radius) != Facility)
+            {
+                Reason = Translations.Mark("The facility is no longer there.");
+                return;
+            }
+
             Reason = UtilityEditor.CheckRemove(entityManager, Point, Radius, Editor, AsState);
             // A facility under a project concession is bought back first (M13 wave 2): refused when the city cannot pay.
             if (Reason == null) Reason = ProjectRemoval.Refusal(entityManager, Point, Radius, Editor, out _);
+            if (Reason == null && ConcessionVotes.Asks(Editor, Approved))
+            {
+                long price = ConcessionContracts.BuyOutBeforeRemoval(entityManager, Point, Radius, false, out ConcessionContract c);
+                if (c.IsProject && !PoliticsSession.Gate(ConcessionRequests.BuyBack(CommandSponsor.Of(this), ConcessionVotes.NameOf(entityManager, c), price,
+                        new RemoveUtilityCommand(Point, Radius, c.Facility) { AsState = AsState }), out _))
+                {
+                    Proposed = true;
+                    Reason = ConcessionVotes.Proposed;
+                }
+            }
+
             if (Reason == null)
             {
                 BuyOutCents = ProjectRemoval.BuyOut(entityManager, Point, Radius, Editor);
@@ -442,9 +509,16 @@ namespace OpenSquare.Commands
     /// as the ruleset allows. Handing it over signs a contract under the
     /// ruleset's terms; taking it back before the term ends pays the
     /// concessionaire compensation, unless it is in default (issue #243).
+    /// In a game both are the ruleset's <c>concession</c> decision (issue
+    /// #1792): where it wants a vote the command becomes a proposal, and its
+    /// approved copy, kept in saved games, does it once enacted, with the
+    /// price and the money looked at again then.
     /// </summary>
-    public sealed class SetUtilityOperatorCommand : ISimCommand, IRegionalNetworkCommand
+    public sealed class SetUtilityOperatorCommand : ISimCommand, IRegionalNetworkCommand, IProposalPayload, IIssuedCommand
     {
+        /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal is their party's (issue #546).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         /// <summary>Who runs a layer the rules give the region (issue #1408).</summary>
         public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.IsRegional(Layer);
 
@@ -452,7 +526,13 @@ namespace OpenSquare.Commands
         public readonly UtilityOperator Operator;
         [Net.RulesOnly] public readonly bool Editor;
 
+        /// <summary>Politics approved it (the copy a proposal carries).</summary>
+        [Net.RulesOnly] public readonly bool Approved;
+
         public string Reason { get; private set; }
+
+        /// <summary>Politics took it as a proposal: nothing changed yet.</summary>
+        public bool Proposed { get; private set; }
 
         /// <summary>What the city paid to end a contract early, cents.</summary>
         public long CompensationCents { get; private set; }
@@ -461,14 +541,35 @@ namespace OpenSquare.Commands
         {
         }
 
-        public SetUtilityOperatorCommand(UtilityLayer layer, UtilityOperator op, bool editor)
+        public SetUtilityOperatorCommand(UtilityLayer layer, UtilityOperator op, bool editor, bool approved = false)
         {
             Layer = layer;
             Operator = op;
             Editor = editor;
+            Approved = approved;
         }
 
+        // Kept in saved games while its proposal is open.
+        public string PayloadId => "utilities.operator";
+
+        public void WritePayload(System.IO.BinaryWriter o)
+        {
+            o.Write((int)Layer);
+            o.Write((int)Operator);
+            o.Write(Editor);
+        }
+
+        [ProposalPayloadReader("utilities.operator")]
+        static SetUtilityOperatorCommand ReadPayload(System.IO.BinaryReader i) =>
+            new SetUtilityOperatorCommand((UtilityLayer)i.ReadInt32(), (UtilityOperator)i.ReadInt32(), i.ReadBoolean(), approved: true);
+
         public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Carry(entityManager);
+            ConcessionVotes.Tell(entityManager, Issuer, Reason, Proposed || Approved);
+        }
+
+        void Carry(EntityManager entityManager)
         {
             UtilityOperator before = UtilityEditor.OperatorOf(entityManager, Layer);
             long? now = ConcessionContracts.Now(entityManager);
@@ -485,6 +586,22 @@ namespace OpenSquare.Commands
             }
 
             bool signed = ConcessionContracts.TryGet(entityManager, Layer, out ConcessionContract contract);
+            if ((Reason = UtilityEditor.CheckOperator(Layer, Operator)) != null || before == Operator)
+            {
+                return;
+            }
+
+            var approved = new SetUtilityOperatorCommand(Layer, Operator, Editor, approved: true);
+            int sponsor = CommandSponsor.Of(this);
+            if (ConcessionVotes.Asks(Editor, Approved) && !PoliticsSession.Gate(Operator == UtilityOperator.Concession
+                    ? ConcessionRequests.Network(sponsor, Layer, approved)
+                    : ConcessionRequests.BuyBack(sponsor, ConcessionRequests.Name(Layer), due, approved), out _))
+            {
+                Proposed = true;
+                Reason = ConcessionVotes.Proposed;
+                return;
+            }
+
             Reason = UtilityEditor.SetOperator(entityManager, Layer, Operator);
             if (Reason != null || before == Operator)
             {

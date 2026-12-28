@@ -1623,8 +1623,8 @@ namespace OpenSquare.Simulation.Utilities
             return true;
         }
 
-        /// <summary>Hands a municipal layer to a concessionaire or takes it back. Returns why not, or null.</summary>
-        public static string SetOperator(EntityManager em, UtilityLayer layer, UtilityOperator op)
+        /// <summary>Why a layer's operator may not be set to <paramref name="op"/> under the rules, or null.</summary>
+        public static string CheckOperator(UtilityLayer layer, UtilityOperator op)
         {
             UtilityLayerRule rule = UtilityRules.Current.Layer(layer);
             if (rule.Owner != UtilityOwner.Municipal)
@@ -1637,6 +1637,13 @@ namespace OpenSquare.Simulation.Utilities
                 return Translations.Mark("The rules do not allow a concession here.");
             }
 
+            return null;
+        }
+
+        /// <summary>Hands a municipal layer to a concessionaire or takes it back. Returns why not, or null.</summary>
+        public static string SetOperator(EntityManager em, UtilityLayer layer, UtilityOperator op)
+        {
+            if (CheckOperator(layer, op) is string refusal) return refusal;
             Entity e = GetOrCreateNetworks(em);
             UtilityNetworks n = em.GetComponentData<UtilityNetworks>(e);
             n.SetOperator(layer, op);
