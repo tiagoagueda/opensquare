@@ -109,7 +109,7 @@ namespace OpenSquare.Presentation.Roads
             {
                 RoadWorks w = em.GetComponentData<RoadWorks>(e);
                 Mix(e.Index);
-                Mix((long)w.Kind << 8 | (w.Phased ? 2L : 0L) | w.Phase);
+                Mix((long)w.Kind << 8 | (w.Open ? 4L : 0L) | (w.Phased ? 2L : 0L) | w.Phase);
                 Mix(HalfOf(w, now));
             }
 
@@ -158,6 +158,7 @@ namespace OpenSquare.Presentation.Roads
             foreach (Entity e in entities)
             {
                 RoadWorks works = em.GetComponentData<RoadWorks>(e);
+                if (works.Open) continue; // night works by day: the road is open and cleared (#1745)
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 if (section == null || section.Network != TrackNetwork.Road || section.Lanes.Count == 0) continue;
                 bool leftHand = SegmentSides.Of(em, e).Road == TrafficSide.Left; // #1729

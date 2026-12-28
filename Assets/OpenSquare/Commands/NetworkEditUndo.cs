@@ -357,7 +357,12 @@ namespace OpenSquare.Commands
                     Simulation.Freight.FreightZones.PuttingBack = false;
                 }
 
-                if (!set) continue;
+                if (!set)
+                {
+                    // What a tunnel refuses is said, not skipped in silence (#1758).
+                    Reason ??= Simulation.Underground.TunnelOperationsSystem.PlanLanes(em, segment, now, WasSections[i], Context).Problem;
+                    continue;
+                }
 
                 Undone++;
                 lines |= !SameModules(WasSections[i], now);

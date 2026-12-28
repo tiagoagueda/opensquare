@@ -406,6 +406,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACameraLookingAtTheGroundJustOutOfAMouthStillComesBackThroughIt()
+        {
+            Use(Bore(0, 400));
+            // The free camera has walked out: what it looks at lies on the ground before the mouth, the camera
+            // wants to be behind it, in the bore. It was held in the ground at what it looks at.
+            Assert.That(TunnelCamera.Reach(new Vector3(0, 0f, -6f), new Vector3(0, 3f, 20f), Ground, out bool inside), Is.EqualTo(1f));
+            Assert.IsTrue(inside);
+            // And with nothing behind it but the open road, as far as it likes.
+            Assert.That(TunnelCamera.Reach(new Vector3(0, 0f, -60f), new Vector3(0, 6f, -90f), (x, z) => 0f, out inside), Is.EqualTo(1f));
+            Assert.IsFalse(inside);
+            // A hill behind it stops it all the same.
+            Assert.That(TunnelCamera.Reach(new Vector3(30f, 0f, -6f), new Vector3(30f, 3f, 20f), Ground, out inside), Is.LessThan(0.3f));
+        }
+
+        [Test]
         public void ACameraOutsideDoesNotGoThroughTheRoof()
         {
             Use(Bore(0, 400));

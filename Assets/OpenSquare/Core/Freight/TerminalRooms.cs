@@ -11,7 +11,12 @@ namespace OpenSquare.Core.Freight
         public StockClass Stock;
         public long Kg;
         public long OnTheWayKg;
+
+        /// <summary>The most it keeps of the class: less where goods of another class lie in the same sheds (<see cref="TerminalStock.CapBesideKg"/>), so a full shed shows full for both.</summary>
         public long CapKg;
+
+        /// <summary>The whole room of the stores the class shares with another, for both together; 0 when it shares none.</summary>
+        public long SharedCapKg;
     }
 
     /// <summary>
@@ -113,8 +118,11 @@ namespace OpenSquare.Core.Freight
             if (work == null) return;
             for (StockClass s = StockClass.Box; StockClasses.IsValid(s); s++)
             {
-                var use = new TerminalUse { Stock = s, Kg = stock.Kg(work.Key, s), OnTheWayKg = stock.OnTheWayKg(work.Key, s), CapKg = work.CapKg(s, null) * stock.TurnsOf(work.Key) };
-                if (use.CapKg > 0 || use.Kg > 0 || use.OnTheWayKg > 0) into.Add(use);
+                var use = new TerminalUse { Stock = s, Kg = stock.Kg(work.Key, s), OnTheWayKg = stock.OnTheWayKg(work.Key, s), CapKg = stock.CapBesideKg(work, s) };
+                StockClass other = FreightStorageKinds.SharesWith(s);
+                if (other != StockClass.None && !work.Parcels) use.SharedCapKg = work.CapKgShared(s, ~0, other, ~0) * stock.TurnsOf(work.Key);
+                // One whose shed another class fills keeps its bar, a full one.
+                if (use.CapKg > 0 || use.Kg > 0 || use.OnTheWayKg > 0 || (use.SharedCapKg > 0 && work.CapKg(s, null) > 0)) into.Add(use);
             }
         }
 

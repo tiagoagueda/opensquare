@@ -55,6 +55,52 @@ namespace OpenSquare.Tests
             Assert.That(draft.Changed, Is.False);
         }
 
+        /// <summary>Whether a point across the road lies under one of its sidewalks.</summary>
+        static bool UnderSidewalk(CrossSection section, float offset)
+        {
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                float middle = section.LaneOffset(i), half = section.Lanes[i].Width * 0.5f;
+                if (offset >= middle - half - 1e-3f && offset <= middle + half + 1e-3f) return section.Lanes[i].Type == LaneType.Sidewalk;
+            }
+
+            return false;
+        }
+
+        [Test]
+        public void ALineUnderASidewalkFollowsTheRoadWhenStripsAreTakenAway()
+        {
+            // A gas main under a street's sidewalk, as a tunnel's card lays it (#1745) or the utility tool does.
+            CrossSection built = Street().WithModule(OpenSquare.Core.Networks.UtilityKind.Gas, true);
+            float Gas(CrossSection s) => s.Modules.Find(m => m.Kind == OpenSquare.Core.Networks.UtilityKind.Gas).Offset;
+            Assert.That(built.Validate(), Is.Empty);
+            Assert.That(UnderSidewalk(built, Gas(built)), Is.True);
+            Assert.That(System.Math.Abs(Gas(built)), Is.GreaterThan(built.HalfWidth - 1f), "near the edge");
+
+            // A traffic lane taken away: the road is narrower than where the main lay. The editor is not stopped; the main is under the sidewalk still.
+            var draft = new LaneDraft(built, 100);
+            Assert.That(draft.Edit(s => s.RemoveLane(s.Lanes.FindIndex(l => l.Type == LaneType.Driving))), Is.True);
+            Assert.That(draft.Draft.HalfWidth, Is.LessThan(System.Math.Abs(Gas(built))), "its old place is outside the road now");
+            Assert.That(draft.Draft.Validate(), Is.Empty);
+            Assert.That(UnderSidewalk(draft.Draft, Gas(draft.Draft)), Is.True);
+
+            // Narrower lanes: the same.
+            draft.Reset();
+            Assert.That(draft.Edit(s => s.SetWidth(s.Lanes.FindIndex(l => l.Type == LaneType.Driving), 2.75f)), Is.True);
+            Assert.That(draft.Draft.Validate(), Is.Empty);
+            Assert.That(UnderSidewalk(draft.Draft, Gas(draft.Draft)), Is.True);
+
+            // The sidewalks themselves taken away: it lies inside the edge of what is left, and the road is one that can be built.
+            draft.Reset();
+            while (draft.Draft.Has(LaneType.Sidewalk))
+            {
+                Assert.That(draft.Edit(s => s.RemoveLane(s.Lanes.FindIndex(l => l.Type == LaneType.Sidewalk))), Is.True);
+                Assert.That(draft.Draft.Validate(), Is.Empty);
+            }
+
+            Assert.That(System.Math.Abs(Gas(draft.Draft)), Is.LessThanOrEqualTo(draft.Draft.HalfWidth - 0.2f + 1e-3f));
+        }
+
         [Test]
         public void ResetGoesBackToTheRoadAsBuilt()
         {

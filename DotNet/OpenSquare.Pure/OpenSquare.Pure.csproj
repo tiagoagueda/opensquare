@@ -504,6 +504,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresetLoader.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresetExport.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadSupplements.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TunnelServices.cs" />
     <!-- A road rebuilt in hand and its price (#1314). -->
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneDraft.cs" />
     <!-- Replacing in an area (#692). -->

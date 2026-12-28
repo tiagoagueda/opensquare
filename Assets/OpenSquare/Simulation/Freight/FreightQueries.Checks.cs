@@ -513,7 +513,7 @@ namespace OpenSquare.Simulation.Freight
                 if (Meets(AirportEditor.Footprint(airport.Layout))) return SomethingThere;
                 foreach (Rect2 r in ground)
                 {
-                    if (AirportEditor.OnLandside(airport.Plan, r)) return SomethingThere;   // its truck docks and lorry yard lie outside the fence (#1421)
+                    if (AirportEditor.OnLandside(airport.Plan, r)) return SomethingThere;   // its truck docks, lorry yards, car parks and hotels lie outside the fence (#1421, #1695)
                 }
             }
 

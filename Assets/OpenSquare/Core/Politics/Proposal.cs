@@ -192,7 +192,7 @@ namespace OpenSquare.Core.Politics
                 Kind = Decisions.Annexation,
                 // TRANSLATORS: A heading in the player requests. {0} is a value; {1} is a value; {2} is a value
                 Title = "Annex {1} of {0}, with about {2} residents",
-                TitleArgs = new object[] { neighbourName ?? string.Empty, LocalText.Area(Math.Max(hectares, 0.1) * 10_000), residents },
+                TitleArgs = new object[] { neighbourName ?? string.Empty, LocalText.Area(Math.Round(hectares * 10_000)), residents },
                 HasLocation = true,
                 Location = location,
                 RadiusM = radiusM,
@@ -351,13 +351,12 @@ namespace OpenSquare.Core.Politics
         public static ProposalRequest LandUsePlanChange(int sponsor, string useEnglish, double hectares, MapPoint location, int radiusM,
             Ideology stance, int[] cityImpactBp, int[] localImpactBp, bool contested, object payload)
         {
-            double area = Math.Round(Math.Max(hectares, 0.1), 1);
             return new ProposalRequest
             {
                 Kind = Decisions.LandUsePlanChange,
                 // TRANSLATORS: "Change {1} of the land-use pla": A heading in the player requests. {0} is a value; {1} is a value | "Put back {1} of the land-use p": A heading in the player requests. {1} is a value
                 Title = useEnglish != null ? "Change {1} of the land-use plan to {0}" : "Put back {1} of the land-use plan as it was",
-                TitleArgs = new object[] { new LocalText(useEnglish ?? string.Empty), LocalText.Area(area * 10_000) },
+                TitleArgs = new object[] { new LocalText(useEnglish ?? string.Empty), LocalText.Area(Math.Round(hectares * 10_000)) },
                 HasLocation = true,
                 Location = location,
                 RadiusM = radiusM,

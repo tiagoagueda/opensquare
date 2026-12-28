@@ -202,26 +202,39 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
-        static readonly Dictionary<(string, Core.Underground.AdrTunnelCode), AgentProfile> s_FoodTanks = new Dictionary<(string, Core.Underground.AdrTunnelCode), AgentProfile>();
+        /// <summary>Profiles drawn as one model of the loaded packages, by model, vehicle and code (built once each, so every run shares them).</summary>
+        static readonly Dictionary<(string, DeliveryVehicle, Core.Underground.AdrTunnelCode), AgentProfile> s_DrawnAs = new Dictionary<(string, DeliveryVehicle, Core.Underground.AdrTunnelCode), AgentProfile>();
 
         /// <summary>
         /// The profile of a vehicle with a known good (#1363): food liquids go in a food-grade tank lorry
         /// (<see cref="LorryLoads.FoodTankAsset"/>), or while no such model is loaded in a plain one, never in the fuel tanker;
-        /// everything else as <see cref="ProfileOf(DeliveryVehicle, Core.Underground.AdrTunnelCode, CargoClass)"/> says.
+        /// live animals (#1365) in a livestock lorry (<see cref="LorryLoads.LivestockAsset"/>, one of several by <paramref name="seed"/>),
+        /// or while none is loaded in a plain one; everything else as <see cref="ProfileOf(DeliveryVehicle, Core.Underground.AdrTunnelCode, CargoClass)"/> says.
         /// </summary>
-        static AgentProfile ProfileWith(GoodDef good, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo, bool packed = false)
+        static AgentProfile ProfileWith(GoodDef good, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo, bool packed = false, long seed = 0)
         {
             if (packed) return ProfileOf(v, adr, cargo, true);
+            if (cargo == CargoClass.Livestock)
+            {
+                string animals = LorryLoads.LivestockAsset(Core.Assets.AssetCatalog.Current, v, Core.Setup.GameSetup.Current?.TrafficSides.Road ?? Core.Setup.TrafficSide.Right, seed);
+                return animals == null ? ProfileOf(v, adr, cargo) : DrawnAs(animals, v, adr, cargo);
+            }
+
             if (good == null || !good.FoodGrade || !InTank(v, Core.Underground.AdrTunnelCode.None, cargo)) return ProfileOf(v, adr, cargo);
             string tank = LorryLoads.FoodTankAsset(Core.Assets.AssetCatalog.Current);
             if (tank == null) return adr == Core.Underground.AdrTunnelCode.None ? ProfileOf(v) : ProfileOf(v, adr, cargo);
-            lock (s_FoodTanks)
+            return DrawnAs(tank, v, adr, cargo);
+        }
+
+        static AgentProfile DrawnAs(string asset, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo)
+        {
+            lock (s_DrawnAs)
             {
-                if (!s_FoodTanks.TryGetValue((tank, adr), out AgentProfile p))
+                if (!s_DrawnAs.TryGetValue((asset, v, adr), out AgentProfile p))
                 {
                     p = ProfileOf(v, adr, cargo).Clone();
-                    p.AssetKey = tank;
-                    s_FoodTanks[(tank, adr)] = p;
+                    p.AssetKey = asset;
+                    s_DrawnAs[(asset, v, adr)] = p;
                 }
 
                 return p;
@@ -257,6 +270,10 @@ namespace OpenSquare.Simulation.Traffic
             /// <summary>Where it loaded, and the ticks its loading ran from and to (#943); 0 for a vehicle of a loaded game (display only, not saved).</summary>
             public MapPoint Origin;
             public ulong LoadFrom, LoadTo;
+
+            /// <summary>Its place beside the road while it loads (<see cref="LorryLoads.SlotAlong"/>), -1 when it is not shown there, and the tick it leaves it (#1358; display only, not saved).</summary>
+            public int BaySlot = -1;
+            public ulong Leaves;
 
             /// <summary>The ticks its unloading in its lane ran from and to (#943), 0 when it has not stood to unload.</summary>
             public ulong UnloadFrom, UnloadTo;
@@ -364,8 +381,12 @@ namespace OpenSquare.Simulation.Traffic
             public readonly string Asset;
             public readonly float Share;
 
-            public Loading(int agent, MapPoint at, float progress, string asset, float share)
+            /// <summary>Its place among the lorries at the same firm (<see cref="LorryLoads.SlotAlong"/>).</summary>
+            public readonly int Slot;
+
+            public Loading(int agent, MapPoint at, float progress, string asset, float share, int slot)
             {
+                Slot = slot;
                 Agent = agent;
                 At = at;
                 Progress = progress;
@@ -375,7 +396,7 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>
-        /// The timber lorries standing at their bays at <paramref name="tick"/> (#943): from the start of their loading to the tick they set
+        /// The timber lorries loading at their bays at <paramref name="tick"/> (#943): from the start of their loading to the tick they set
         /// off, whether still loading or waiting to go. Display only: a loaded game has none until its next loadings.
         /// </summary>
         public void LoadingLorries(ulong tick, List<Loading> into)
@@ -383,10 +404,10 @@ namespace OpenSquare.Simulation.Traffic
             foreach (KeyValuePair<int, Vehicle> pair in m_InTransit)
             {
                 Vehicle v = pair.Value;
-                if (v.LoadTo == 0 || tick < v.LoadFrom) continue;
+                if (v.LoadTo == 0 || v.BaySlot < 0 || tick < v.LoadFrom) continue;
                 string asset = LorryLoads.TimberAsset(v.Load.Vehicle, v.Cargo);
                 if (asset == null) continue;
-                into.Add(new Loading(pair.Key, v.Origin, LorryLoads.Progress(tick, v.LoadFrom, v.LoadTo), asset, LorryLoads.Share(v.Load.Vehicle, v.Load.MassKg)));
+                into.Add(new Loading(pair.Key, v.Origin, LorryLoads.Progress(tick, v.LoadFrom, v.LoadTo), asset, LorryLoads.Share(v.Load.Vehicle, v.Load.MassKg), v.BaySlot));
             }
         }
 
@@ -604,7 +625,7 @@ namespace OpenSquare.Simulation.Traffic
                             out Booked booked);
                         ulong handling = m_LastHandling;
                         int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, DepartFor(load.Vehicle, shipment.From, shipment.To, loaded, out ulong windowWait),
-                            ProfileWith(GoodOf(shipment.Good), load.Vehicle, AdrOf(shipment.Good), cargo));
+                            ProfileWith(GoodOf(shipment.Good), load.Vehicle, AdrOf(shipment.Good), cargo, seed: shipment.Id));
                         if (agent < 0)
                         {
                             Unbook(booked); // it does not set off: its bay is free for the next one (#541)
@@ -616,6 +637,7 @@ namespace OpenSquare.Simulation.Traffic
                         agents.Add(agent);
                         m_InTransit[agent] = new Vehicle { Shipment = shipment.Id, Load = load, Cargo = cargo, ToFirm = shipment.ToFirm, LinkId = shipment.LinkId, To = shipment.To,
                             Good = GoodOf(shipment.Good)?.Id ?? string.Empty, Origin = shipment.From, LoadFrom = loaded - handling, LoadTo = loaded };
+                        StandToLoad(agent, m_InTransit[agent], fromLane, fromAlong);
                     }
 
                     if (agents.Count == loads.Count)
@@ -722,7 +744,7 @@ namespace OpenSquare.Simulation.Traffic
                     ulong loaded = Handle(SiteOf(fromFirm, fromLink, from), from, load, cargo, InWindow(load.Vehicle, from, start), out _, out Booked booked, stock, pace);
                     ulong handling = m_LastHandling;
                     int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, DepartFor(load.Vehicle, from, to, loaded, out ulong windowWait),
-                        ProfileWith(good, load.Vehicle, adr, cargo, packed));
+                        ProfileWith(good, load.Vehicle, adr, cargo, packed, id));
                     m_LastLorry = agent;
                     if (agent < 0)
                     {
@@ -733,6 +755,7 @@ namespace OpenSquare.Simulation.Traffic
                     CountDepartWait(windowWait);
 
                     m_InTransit[agent] = new Vehicle { Shipment = id, Load = load, Cargo = cargo, ToFirm = toFirm, LinkId = toLink, To = to, Good = good?.Id ?? string.Empty, Origin = from, LoadFrom = loaded - handling, LoadTo = loaded, Terminal = terminal, Stock = stock };
+                    StandToLoad(agent, m_InTransit[agent], fromLane, fromAlong);
                     if (thenByRail.HasValue)
                     {
                         BookFor(thenByRail.Value.Line).AddLorry(agent, Part(thenByRail.Value, load.MassKg));
@@ -1296,6 +1319,7 @@ namespace OpenSquare.Simulation.Traffic
                 if (!followed)
                 {
                     m_InTransit.Clear();
+                    m_AtBays.Clear();
                 }
             }
 
@@ -1304,6 +1328,7 @@ namespace OpenSquare.Simulation.Traffic
             if (sim != null)
             {
                 Attach(sim);
+                MoveBays(); // #1358
             }
         }
 
@@ -1321,6 +1346,8 @@ namespace OpenSquare.Simulation.Traffic
                     : handled ? m_HandledDone
                     : agent.Arrived ? Handle(SiteOf(v.ToFirm, v.LinkId, v.To), v.To, v.Load, v.Cargo, InWindow(v.Load.Vehicle, v.To, now), out _, out _, StockAboard(agent.Id), PaceOf(agent.Id, v))
                     : now;
+                // At a bay, not in the lane: m_LastHandling is that of the booking above, or of StandAt's in this same call (#1358).
+                if (agent.StandingUntil == 0 && (handled || agent.Arrived)) StandToUnload(v, done - m_LastHandling, done);
                 Finish(v.Shipment, LorryGoods(agent.Id), done);
                 FinishWith(agent.Id, done);
             }
@@ -1489,6 +1516,7 @@ namespace OpenSquare.Simulation.Traffic
             m_Bound = null;
             m_Locator = null;
             m_InTransit.Clear();
+            m_AtBays.Clear();
             m_Remaining.Clear();
             m_Arrivals.Clear();
             m_ByEstimate.Clear();

@@ -405,7 +405,8 @@ def flatbed(m):
             z = -hl + 0.15 + k * (L - 2.5) / 7
             m.box("la_wood", sx * (W / 2 - 0.04) - 0.04, sx * (W / 2 - 0.04) + 0.04, 1.15, 2.3, z - 0.05, z + 0.05)
         m.box("la_wood", sx * (W / 2 - 0.04) - 0.03, sx * (W / 2 - 0.04) + 0.03, 1.7, 1.8, -hl, hl - 2.1)
-    m.box("la_cream", -W / 2 + 0.2, W / 2 - 0.2, 1.15, 2.0, -hl + 0.3, hl - 2.5)  # sacks
+    z0, z1 = -hl + 0.3, hl - 2.5  # sacks, a third of the bed at a time from the front (#944)
+    cv.goods_on_deck(m, [[("la_cream", -W / 2 + 0.2, W / 2 - 0.2, 1.15, 2.0, z1 - (z1 - z0) * (k + 1) / 3, z1 - (z1 - z0) * k / 3)] for k in range(3)])
     wheels(m, W, (-hl + 1.8, hl - 1.2, ), 0.46, 0.28)
 
 
@@ -560,7 +561,7 @@ road("lat-bitrem", "Bitrem, two trailers", "A tractor and two semi-trailers coup
      "lorry", 80, bitrem, seats=1, kw=380, empty=21.0, gross=57.0, axles=8, price=190_000, per_km=0.46, available="1998", fuel="diesel", cargo_t=36.0, cargo_m3=100.0, turn=16.0, grade=12.0,
      noise=81, doors=2, boarding=4.0, nox=2.0, pm=36, life_km=1_500_000, life_y=15, maint_km=0.25, maint_y=3500, mdbf=40_000)
 road("lat-tanker", "Tank lorry", "A three-axle tanker for fuel and ethanol, 26 tonnes.",
-     "lorry", 85, tanker, seats=1, kw=250, empty=9.5, gross=26.0, axles=3, price=95_000, per_km=0.32, available="1975", fuel="diesel", cargo_t=16.0, cargo_m3=20.0, turn=10.0, grade=18.0,
+     "lorry", 85, tanker, seats=1, kw=250, empty=9.5, gross=26.0, axles=3, price=95_000, per_km=0.32, available="1975", fuel="diesel", cargo_t=16.0, cargo_m3=20.0, cargo_kind="liquid", turn=10.0, grade=18.0,
      noise=80, doors=2, boarding=4.0, nox=1.4, pm=28, life_km=1_000_000, life_y=20, maint_km=0.18, maint_y=2500, mdbf=35_000)
 road("lat-refuse-truck", "Refuse lorry", "A two-axle refuse collection lorry with a rear loader, yellow.",
      "refuse", 70, refuse, seats=3, kw=190, empty=9.0, gross=16.0, price=110_000, per_km=0.4, available="1985", fuel="diesel", cargo_t=7.0, cargo_m3=12.0, turn=9.0, grade=15.0,

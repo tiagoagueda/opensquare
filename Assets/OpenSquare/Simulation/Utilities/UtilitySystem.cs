@@ -207,6 +207,9 @@ namespace OpenSquare.Simulation.Utilities
             /// </summary>
             public bool Enclosed;
 
+            /// <summary>The road whose cable or main under it this piece is; null for a line of its own.</summary>
+            public Entity Road;
+
             /// <summary>Gas: a piece of the 20 bar pipeline, its ends on the transmission nodes (issue #254, <see cref="GasPressure"/>).</summary>
             public bool HighPressure;
             public float TA, TB, Length;
@@ -225,13 +228,18 @@ namespace OpenSquare.Simulation.Utilities
         /// carry the whole tunnel. A line too small is left alone and the tunnel stays dark (-1): the portal
         /// lighting of a road tunnel alone is more than a street's 400 V cable carries, and a tunnel that joined the
         /// nearest line, its own street's cable, tripped it and took the street's homes down with it (#1679).
+        /// A 15 kV cable laid through the tunnel itself is not that line: it is the nearest of all and may lead
+        /// nowhere, and where it does come from the network, the piece outside the mouth is in reach (#1745).
         /// </summary>
         static int TunnelFeed(Builder power, List<(Entity segment, float3 a, float3 d, long watts)> stretches, long watts)
         {
+            var own = new HashSet<Entity>();
+            foreach ((Entity segment, float3 _, float3 _, long _) in stretches) own.Add(segment);
+            bool Line(Edge e) => e.Rating == MediumVoltageRating && !own.Contains(e.Road);
             foreach ((Entity _, float3 a, float3 d, long _) in stretches)
             {
-                int node = power.Attach(a, TunnelPower.Reach, e => e.Rating == MediumVoltageRating);
-                if (node < 0) node = power.Attach(d, TunnelPower.Reach, e => e.Rating == MediumVoltageRating);
+                int node = power.Attach(a, TunnelPower.Reach, Line);
+                if (node < 0) node = power.Attach(d, TunnelPower.Reach, Line);
                 if (node >= 0) return node;
             }
 
@@ -680,6 +688,7 @@ namespace OpenSquare.Simulation.Utilities
                             Service = type.ServiceConnections,
                             Capacity = type.Capacity,
                             Enclosed = enclosed != null && enclosed[piece],
+                            Road = segmentEntities[i],
                             HighPressure = gasHigh,
                             TA = ta, TB = tb, Length = seg.Length,
                         });

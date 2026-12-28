@@ -197,6 +197,9 @@ namespace OpenSquare.Core.Underground
         /// <summary>A bored lining shows its rings, this many metres apart; 0 for a smooth wall.</summary>
         public float RingLength;
 
+        /// <summary>The utility lines drawn along its walls (#1745): cables on brackets on one, pipes on the other. None for a bore that carries none.</summary>
+        public BoreLineSet Lines;
+
         /// <summary>A second deck in it: its underside and its road surface, metres above the running surface; 0 for none.</summary>
         public float DeckUnder, DeckTop;
 
@@ -310,6 +313,7 @@ namespace OpenSquare.Core.Underground
             if (a.Use != b.Use || a.Lining != b.Lining || a.Tunnel != b.Tunnel || a.FloorLevel != b.FloorLevel || a.WalkwayLeft != b.WalkwayLeft || a.WalkwayRight != b.WalkwayRight
                 || a.WalkwayWidth != b.WalkwayWidth || a.WalkwayHeight != b.WalkwayHeight || a.Lit != b.Lit || a.LampSpacing != b.LampSpacing || a.RingLength != b.RingLength
                 || a.DeckUnder != b.DeckUnder || a.DeckTop != b.DeckTop || a.DeckFrom != b.DeckFrom || a.DeckTo != b.DeckTo || a.Room != b.Room || !Same(a.Start, b.Start) || !Same(a.End, b.End)) return false;
+            if (a.Lines != b.Lines) return false;
             BoreOutline o = a.Outline, p = b.Outline;
             if (o.HalfWidth != p.HalfWidth || o.Floor != p.Floor || o.Roof != p.Roof || o.RoofRise != p.RoofRise || o.FloorSag != p.FloorSag || a.Path.Length != b.Path.Length) return false;
             for (int i = 0; i < a.Path.Length; i++)

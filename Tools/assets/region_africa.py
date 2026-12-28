@@ -493,8 +493,8 @@ def lorry_flatbed(m, cab_paint="af_green", L=8.6, W=2.4):
         for z in (-hl + 0.1, -hl + 2.0, -hl + 4.0, hl - 2.35):
             m.box("paint_black", sx * (W / 2 - 0.03) - 0.04, sx * (W / 2 - 0.03) + 0.04, 1.15, 2.0, z - 0.04, z + 0.04)
     m.box("timber_dark", -W / 2, W / 2, 1.15, 1.55, hl - 2.32, hl - 2.25)
-    for i, z in enumerate((-hl + 1.0, -hl + 2.4, -hl + 3.8)):   # sacks of maize on the deck
-        m.box("maize", -0.9 + 0.1 * i, 0.9 - 0.1 * i, 1.15, 1.9 - 0.15 * i, z - 0.5, z + 0.5)
+    cv.goods_on_deck(m, [[("maize", -0.9 + 0.1 * i, 0.9 - 0.1 * i, 1.15, 1.9 - 0.15 * i, z - 0.5, z + 0.5)]   # sacks of maize on the deck (#944)
+                         for i, z in ((2, -hl + 3.8), (1, -hl + 2.4), (0, -hl + 1.0))])
     ev.wheels(m, W, (-hl + 1.5, hl - 1.3), 0.46, 0.28)
 
 
@@ -525,10 +525,11 @@ def artic_container(m):
     trailer.box("paint_black", -0.6, 0.6, 1.0, 1.25, -hl, hl - 3.2)
     for sx in (-1, 1):
         trailer.box("paint_grey", sx * 0.9 - 0.1, sx * 0.9 + 0.1, 1.0, 1.25, -hl, hl - 3.2)
-    trailer.box(cv.BOXES[1], -1.25, 1.25, 1.25, 3.84, -hl + 0.2, -hl + 0.2 + 12.19)
+    node = trailer.child(cv.CONTAINER_LOAD, (0.0, 0.0, 0.0))
+    node.box(cv.BOXES[1], -1.25, 1.25, 1.25, 3.84, -hl + 0.2, -hl + 0.2 + 12.19)
     for k in range(8):   # the container's corrugations
         z = -hl + 0.5 + k * 1.45
-        trailer.box("paint_black", -1.26, 1.26, 1.4, 3.7, z, z + 0.05)
+        node.box("paint_black", -1.26, 1.26, 1.4, 3.7, z, z + 0.05)
     ev.wheels(tractor, W, ev.TRACTOR_AXLES(hl), 0.5, 0.3)
     ev.wheels(trailer, W, ev.TRAILER_AXLES(hl), 0.5, 0.3)
 

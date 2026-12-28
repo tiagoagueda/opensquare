@@ -1315,6 +1315,59 @@ The table `tunnels.running` holds how tunnels run over the years; every key may 
 `tube_pump_hours_per_km`, `tube_repair_cost` (euros), `tube_pump_kw_per_km`, `hot_train_km`, `cooling_kw_per_km`, `drag_from` (m),
 `entrance_alter_share`, `entrance_days`, `hood_days_per_metre`. All are estimates; train fires are set after the Channel Tunnel's four.
 
+The table `tunnels.lines` holds the utility lines a tunnel can carry (#1745, [TUNNELS.md](TUNNELS.md#services-utility-lines-through-the-tunnel)); every key may be left out, and all are estimates:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `cable_room` | 1.4 | Cable trough in each bore, m: under two walkways, beside the tunnel's own cables |
+| `cable_room_foot` | 0.6 | The same in a foot or cycle tunnel, m |
+| `pipe_room_share` | 0.3 | Room for pipes in the invert, as a share of each bore's inside width |
+| `service_cable_room`, `service_pipe_room` | 1.0, 1.2 | Room in a service bore or a box's service passage, apart from the traffic, m |
+| `gallery_cable_room`, `gallery_pipe_room` | 0.6, 0.5 | Room in the gallery between a plain box's two cells, m |
+| `later_premium` | 0.5 | Laying a line in a standing tunnel costs this much more than with the tunnel |
+| `removal_share` | 0.2 | Taking a line out costs this share of laying it |
+| `sidewalk_trench_share` | 0.6 | The trench under each sidewalk of a road tunnel dug wider for its sidewalks, as a share of the sidewalk's width; for the lines that must lie apart. 0: no line lies under a sidewalk |
+| `sidewalk_gas_factor` | 1.5 | A gas main laid under a sidewalk costs this many times its price elsewhere (a filled trench with leak detection) |
+| `sidewalk_gas_risk` | 0.1 | While a gas main lies under a sidewalk, a lorry's fire in that tunnel becomes a major one this much more often (0.1: a tenth more) |
+| `cable_metres_per_day`, `pipe_metres_per_day` | 200, 60 | Metres of a standing tunnel a day a cable, and a pipe, is laid through, at realistic construction speed; the tunnel is closed for those days of works, one at least. 0: laid at once, nothing closes |
+| `removal_days_share` | 0.33 | Taking a line out takes this share of the days laying it does, one day at least |
+| `night_works_factor` | 3 | In a tunnel with twin bores or a service bore, a line beside the traffic or under a sidewalk is laid in night works: the tunnel is open by day, and the works take this many times the days. 0: no night works, the tunnel is closed for the days |
+| `night_works_from`, `night_works_to` | 22, 5 | The hour of the day night works close the tunnel from, and the hour they open it again, over midnight when that is earlier; 0 to 24, with decimals (22.5 is 22:30). The same hour twice: no night works |
+| `<line>_width` | see TUNNELS.md | Room the line takes, m of trough (cables) or of invert (pipes) |
+| `<line>_apart` | 0; `gas` and `transmission` 2; `high_voltage` 1 | 0: it may lie beside any traffic; 1: not beside a railway's, metro's or tram's track; 2: not beside any traffic. Apart means in a service bore or a box's gallery; a line of 2 may also lie in the trench under a road tunnel's sidewalk |
+
+`<line>` is one of `water`, `sewer`, `storm`, `low_voltage`, `medium_voltage`, `high_voltage` (60 kV), `transmission` (the national grid's cable), `gas`, `heating`, `fibre`, `telephone`, `cable_tv`.
+For example `lines = { gas_apart = 0, cable_room = 2 }` lets a gas main lie beside the traffic and widens the troughs.
+
+The key `tunnels.overhead_reduction` (0.4 m, 0 to 3) is how much lower the contact wire runs in a tunnel than in the open. The table
+`tunnels.overhead` holds how the overhead line is fixed to a tunnel's roof (#1757, [TUNNELS.md](TUNNELS.md#the-overhead-line-1757)); every key
+may be left out. The clearances are the game's defaults for a mod to change, not figures quoted from a standard, and the prices and the pace
+are estimates:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `volts_1`, `volts_2`, `volts_3` | 1500, 3000, 15000 | Lines are grouped by voltage: up to `volts_1`, up to `volts_2`, up to `volts_3`, and above (25 kV). A line whose voltage is not known counts in the highest group |
+| `rail_room_1` … `rail_room_4` | 0.30, 0.35, 0.42, 0.50 | Conductor rail: room from the contact wire up to the roof for each voltage group, m (the bar, its insulators and the air gap) |
+| `rail_bar_height` | 0.11 | Height of the conductor rail's bar, m (drawn) |
+| `rail_spacing`, `rail_spacing_fast`, `rail_fast_from` | 10, 8, 160 | Metres between the conductor rail's supports, and between them on lines faster than `rail_fast_from` km/h |
+| `rail_speed_limit` | 250 | Trains run at most this fast under a conductor rail, km/h; faster lines get tunnel catenary when the game picks. 0: no limit, and the game always picks the conductor rail |
+| `catenary_height` | 0.75 | Tunnel catenary: from the contact wire up to the carrying wire, m |
+| `catenary_clearance_1` … `catenary_clearance_4` | 0.25, 0.30, 0.35, 0.45 | Tunnel catenary: from the carrying wire up to the roof for each voltage group, m |
+| `catenary_spacing` | 40 | Metres between the roof brackets of tunnel catenary |
+| `catenary_speed_limit` | 0 | Speed limit under tunnel catenary, km/h; 0: none |
+| `wire_room` | 0.25 | Single wire: room from the contact wire up to the roof of a railway's bore, m. A road tunnel's street wires keep the room of `tunnel-profiles.toml` |
+| `wire_spacing` | 12 | Metres between the hangers of a single wire |
+| `wire_speed_limit` | 100 | Trains and trams run at most this fast under a single wire, km/h; 0: no limit |
+| `wire_max_volts` | 1500 | A railway other than light rail may have a single wire only up to this voltage |
+| `rail_price`, `catenary_price`, `wire_price` | 500, 400, 200 | Fitting the design in a standing tunnel, euros a metre of track |
+| `metres_per_day` | 150 | Metres of a standing tunnel a day another design is fitted through, at realistic construction speed; the tunnel is closed for those days, one at least. 0: fitted at once, nothing closes |
+| `transition` | 30 | Metres before a mouth over which the open line's wires come down to the tunnel's height; the open line's last mast stands that far out |
+
+A bore is dug as tall as the kind's `clearance` or, under wires, the taller of its `overhead_clearance` less `overhead_reduction` and what the
+design needs: the kind's `contact_wire` less `overhead_reduction`, plus the room above. With the defaults the conductor rail and the
+single wire fit every railway's bore as it was dug before, and tunnel catenary digs a main line's bore 0.7 m taller at 25 kV.
+For example `overhead = { rail_speed_limit = 200, catenary_spacing = 30 }`.
+
 And its keys for rescue platforms:
 
 | Key | Default | Meaning |

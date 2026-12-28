@@ -679,6 +679,119 @@ namespace OpenSquare.Tests
             Assert.That(flagged.Request.Classes & UnClassSet.Class1, Is.Zero, "explosives never ride");
         }
 
+        // ---- the mark on parts that stand (#1695) -----------------------------------------------
+
+        // A rolling road's ramp at the end of the track and a lorry park well behind it, both without the mark.
+        Entity RampAndPark(out Entity ramp, out Entity park)
+        {
+            LoadingPlacePlan plan = FreightQueries.Check(Em, Track, new LoadingPlaceRequest
+            {
+                Kind = LoadingPlaceKind.RollingRoadRamp, Host = LoadingHost.Track, From = 570f, To = 600f, Side = 1, Width = FreightPlaceRules.Current.Of(LoadingPlaceKind.RollingRoadRamp).Width.Preferred,
+            });
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            ramp = FreightEditor.AddPlace(Em, Track, plan, 1_000_00, 1_000_00);
+            Entity terminal = FreightQueries.TerminalOf(Em, ramp);
+            park = FreightEditor.AddStorage(Em, new FreightStorage { Terminal = terminal, Kind = FreightStorageKind.LorryPark, Centre = new float2(560f, -90f), Size = new float2(60f, 40f), Yaw = 180f });
+            return terminal;
+        }
+
+        bool Marked(Entity part) => (FreightQueries.MarksOn(Em, part) & PlaceFlags.DangerousGoods) != 0;
+
+        SetDangerousGoodsCommand SetMarks(Entity terminal, bool takes)
+        {
+            var command = new SetDangerousGoodsCommand(Em.GetComponentData<FreightTerminal>(terminal).Number, takes);
+            Assert.That(command.Validate(), Is.Null);
+            command.Apply(Em, 1);
+            return command;
+        }
+
+        UndoBuildCommand UndoMarks(SetDangerousGoodsCommand command)
+        {
+            using EntityQuery q = Em.CreateEntityQuery(typeof(Core.SimClock));
+            UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(command, q.GetSingleton<Core.SimClock>().CalendarMs, 1, 0.0);
+            Assert.That(entry?.Kind, Is.EqualTo(UndoKind.DangerousGoodsMark));
+            Assert.That(entry.CostCents, Is.Zero, "the mark is free");
+            var undo = (UndoBuildCommand)entry.Inverse;
+            undo.Apply(Em, 1);
+            return undo;
+        }
+
+        [Test]
+        public void ATerminalIsSetToTakeDangerousGoodsAndBack()
+        {
+            Entity terminal = RampAndPark(out Entity ramp, out Entity park);
+            Assert.That(FreightQueries.TryModel(Em, terminal, out TerminalModel before) && !before.RollingRoadTakesDangerous, Is.True);
+            DangerousMarks marks = FreightQueries.MarksOf(Em, terminal);
+            Assert.That((marks.Able, marks.Marked, marks.Free, marks.Reason), Is.EqualTo((2, 0, 2, (string)null)));
+
+            SetDangerousGoodsCommand on = SetMarks(terminal, true);
+            Assert.That(on.Reason, Is.Null);
+            Assert.That(on.UndoPoints.Length, Is.EqualTo(2));
+            Assert.That(Marked(ramp) && Marked(park), Is.True);
+            Assert.That(FreightQueries.TryModel(Em, terminal, out TerminalModel after) && after.RollingRoadTakesDangerous, Is.True, "its trains know");
+            Assert.That(FreightZones.BuildingRefusal(Em, House(GroundOf(park).Centre.x, GroundOf(park).Bounds().y - 1f - 8f)), Is.EqualTo(FreightPlaceRules.TooNearDanger), "and it has a zone now");
+
+            Assert.That(UndoMarks(on).Undone, Is.EqualTo(2));
+            Assert.That(Marked(ramp) || Marked(park), Is.False);
+
+            SetMarks(terminal, true);
+            SetDangerousGoodsCommand off = SetMarks(terminal, false);
+            Assert.That(off.UndoPoints.Length, Is.EqualTo(2));
+            Assert.That(Marked(ramp) || Marked(park), Is.False);
+            Assert.That(SetMarks(terminal, false).UndoPoints, Is.Empty, "nothing left to change");
+        }
+
+        [Test]
+        public void APartTooNearAHouseStaysWithoutTheMark()
+        {
+            Entity terminal = RampAndPark(out Entity ramp, out Entity park);
+            float4 b = GroundOf(park).Bounds();
+            PutHouse(House(GroundOf(park).Centre.x, b.y - Hard + 1f - 8f));
+            DangerousMarks marks = FreightQueries.MarksOf(Em, terminal);
+            Assert.That((marks.Able, marks.Marked, marks.Free, marks.Reason), Is.EqualTo((2, 0, 1, FreightPlaceRules.TooNearOthers)));
+            SetDangerousGoodsCommand on = SetMarks(terminal, true);
+            Assert.That(on.Reason, Is.Null, "the ramp has it");
+            Assert.That((Marked(ramp), Marked(park)), Is.EqualTo((true, false)));
+
+            SetDangerousGoodsCommand again = SetMarks(terminal, true);
+            Assert.That(again.Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers), "why nothing changed");
+            Assert.That(again.UndoPoints, Is.Empty);
+        }
+
+        [Test]
+        public void TheUndoAsksWhatWasBuiltNearSince()
+        {
+            Entity terminal = RampAndPark(out Entity ramp, out Entity park);
+            SetMarks(terminal, true);
+            // Another day, for the undo names a change by its time.
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(Core.SimClock)))
+                Em.SetComponentData(q.GetSingletonEntity(), Core.SimClock.Create(1, GameCalendar.DefaultStartMs + 86_400_000));
+            SetDangerousGoodsCommand off = SetMarks(terminal, false);
+            PutHouse(House(GroundOf(park).Centre.x, GroundOf(park).Bounds().y - Hard + 1f - 8f));
+            UndoBuildCommand undo = UndoMarks(off);
+            Assert.That((undo.Undone, undo.Reason), Is.EqualTo((1, FreightPlaceRules.TooNearOthers)));
+            Assert.That((Marked(ramp), Marked(park)), Is.EqualTo((true, false)));
+        }
+
+        [Test]
+        public void ATerminalOfTankRacksHasNothingToMark()
+        {
+            Entity terminal = FreightQueries.TerminalOf(Em, Rack());
+            Assert.That(FreightQueries.MarksOf(Em, terminal).Able, Is.Zero);
+            Assert.That(SetMarks(terminal, true).Reason, Is.EqualTo(FreightQueries.NothingToMark));
+            Assert.That(SetMarks(terminal, false).UndoPoints, Is.Empty);
+        }
+
+        [Test]
+        public void AResizeUndoneKeepsTheMarkPutOnSince()
+        {
+            RampAndPark(out Entity ramp, out _);
+            LoadingPlace before = Em.GetComponentData<LoadingPlace>(ramp);
+            FreightEditor.PutDangerousGoods(Em, ramp, true);
+            FreightEditor.RestoreSize(Em, ramp, before);
+            Assert.That(Marked(ramp), Is.True);
+        }
+
         [Test]
         public void ANewAirportFuelFarmKeepsAwayAndAnOldOneIsASite()
         {
@@ -829,6 +942,32 @@ namespace OpenSquare.Tests
             float2 at = GroundOf(Rack()).Centre;
             Assert.That(FreightZones.AirportRefusal(Em, AirportAt(-4_000f, at).WholeLayout, null), Is.EqualTo("A part of a goods terminal stands there"));
             Assert.That(FreightZones.AirportRefusal(Em, AirportAt(-4_000f, at + new float2(0f, 200f)).WholeLayout, null), Is.Null, "and keeps no distance: it is no building");
+        }
+
+        // That airport with a car park of some levels beside its lorry yard, which is well away.
+        static Airport AirportWithCarPark(float2 at, int levels)
+        {
+            Airport a = AirportAt(-4_000f, new float2(0f, -3_000f));
+            a.Plan.Add(new AirportPart { Kind = AirportPartKind.CarPark, Count = 100, Value = levels, Points = { (at.x, at.y) } });
+            return a;
+        }
+
+        [Test]
+        public void AnAirportsCarParkDoesNotLieOverATerminalsPart()
+        {
+            float2 at = GroundOf(Rack()).Centre;
+            const string there = "A part of a goods terminal stands there";
+            Assert.That(FreightZones.AirportRefusal(Em, AirportWithCarPark(at, 1).WholeLayout, null), Is.EqualTo(there), "one level: open ground (#1695)");
+            Assert.That(FreightZones.AirportRefusal(Em, AirportWithCarPark(at, 3).WholeLayout, null), Is.EqualTo(there), "a building");
+            Assert.That(FreightZones.AirportRefusal(Em, AirportWithCarPark(at + new float2(0f, 200f), 1).WholeLayout, null), Is.Null, "away from it");
+        }
+
+        [Test]
+        public void ATerminalsPartDoesNotLieOnAnAirportsCarPark()
+        {
+            Airports().Add(AirportWithCarPark(new float2(320f, 12f), 1));
+            Assert.That(CheckRack(300f).Allowed, Is.False);
+            Assert.That(CheckRack(420f).Allowed, Is.True, "beside it");
         }
 
         [Test]

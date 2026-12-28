@@ -111,31 +111,29 @@ namespace OpenSquare.Core.Setup
                 ? Unit("{0} ft", metres / MetresPerFoot, "#,0.0")
                 : Unit("{0} m", metres, "#,0.##");
 
-        /// <summary>An area: "3.2 km²" or "1.2 mi²"; small areas in hectares or acres.</summary>
+        /// <summary>
+        /// An area: "3.2 km²" or "1.2 mi²"; under 1 km² in hectares ("5 ha"), under 640 acres in acres; and one smaller than
+        /// a hectare or an acre in whole square metres or feet (#1726), so that a room never reads "0 ha": "250 m²", "2,691 ft²".
+        /// </summary>
         public static string Area(double squareMetres, UnitSystem? system = null)
         {
             if ((system ?? System) == UnitSystem.Imperial)
             {
                 double acres = squareMetres / SquareMetresPerAcre;
+                if (Math.Abs(acres) < 1) return Unit("{0} ft²", squareMetres / (MetresPerFoot * MetresPerFoot), "#,0");
                 return acres < 640
                     ? Unit("{0} ac", acres, "#,0.#")
                     : Unit("{0} mi²", squareMetres / (MetresPerMile * MetresPerMile), "#,0.#");
             }
 
+            if (Math.Abs(squareMetres) < 10_000) return Unit("{0} m²", squareMetres, "#,0");
             return squareMetres < 1_000_000
                 ? Unit("{0} ha", squareMetres / 10_000, "#,0.#")
                 : Unit("{0} km²", squareMetres / 1_000_000, "#,0.#");
         }
 
-        /// <summary>A measured area (issue #705): square metres or feet below a hectare or an acre, else as <see cref="Area"/>.</summary>
-        public static string SurveyArea(double squareMetres, UnitSystem? system = null)
-        {
-            bool imperial = (system ?? System) == UnitSystem.Imperial;
-            if (Math.Abs(squareMetres) >= (imperial ? SquareMetresPerAcre : 10_000)) return Area(squareMetres, system);
-            return imperial
-                ? Unit("{0} ft²", squareMetres / (MetresPerFoot * MetresPerFoot), "#,0")
-                : Unit("{0} m²", squareMetres, "#,0");
-        }
+        /// <summary>A measured area (issue #705): as <see cref="Area"/>, which shows small ones in square metres or feet too since #1726.</summary>
+        public static string SurveyArea(double squareMetres, UnitSystem? system = null) => Area(squareMetres, system);
 
         /// <summary>A small area with decimals, as room a person has (#1399): "0.45 m²" or "4.8 ft²".</summary>
         public static string PersonArea(double squareMetres, UnitSystem? system = null) =>

@@ -375,7 +375,7 @@ def flatbed(m):
     m.box("paint_grey", -W / 2, W / 2, 1.15, 2.5, hl - 2.35, hl - 2.2)  # headboard
     for sx in (-1, 1):
         m.box("paint_grey", sx * (W / 2 - 0.03) - 0.03, sx * (W / 2 - 0.03) + 0.03, 1.15, 1.45, -hl, hl - 2.2)
-    m.box("paint_orange", -0.6, 0.6, 1.15, 1.8, -2.0, -0.8)  # a load of pallets
+    cv.goods_on_deck(m, [[("paint_orange", -0.6, 0.6, 1.15, 1.8, z, z + 1.2)] for z in (0.2, -2.0)])  # a load of pallets (#944)
     wheels(m, W, (-hl + 1.9, hl - 1.3), 0.48, 0.3)
 
 

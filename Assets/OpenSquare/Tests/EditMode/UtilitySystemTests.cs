@@ -205,6 +205,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATunnelWithA15KvCableLaidThroughItIsStillFedFromTheLineByItsMouth()
+        {
+            // The cable in the bore is the nearest 15 kV line of all and leads nowhere: the tunnel took it and went dark (#1745).
+            Town();
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-500, 0, -100), new float3(-900, 0, -100))));
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-900, 0, -100), new float3(-1300, 0, -100))));
+            Entity ramp = Tunnel(new float3(-700, 0, -100), 100f), level = Tunnel(new float3(-1100, 0, -100), 100f);
+            foreach (Entity stretch in new[] { ramp, level })
+            {
+                if (!Em.HasBuffer<Core.Networks.SegmentUndergroundModule>(stretch)) Em.AddBuffer<Core.Networks.SegmentUndergroundModule>(stretch);
+                Em.GetBuffer<Core.Networks.SegmentUndergroundModule>(stretch).Add(new Core.Networks.SegmentUndergroundModule
+                {
+                    Module = new Core.Networks.UndergroundModule { Kind = UtilityKind.Power, Rating = 150 },
+                });
+            }
+
+            m_System.SolveNow();
+
+            Assert.That(TunnelPower.IsPowered(ramp), Is.True, "the town's 15 kV line is within reach of its mouth");
+            Assert.That(TunnelPower.IsPowered(level), Is.True, "and the tunnel is fed as one");
+            Assert.That(TunnelPower.Dark, Is.EqualTo(0));
+        }
+
+        [Test]
         public void HomesFarFromAnyLineAreNotConnected()
         {
             Town();

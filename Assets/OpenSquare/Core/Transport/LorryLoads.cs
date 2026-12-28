@@ -46,6 +46,34 @@ namespace OpenSquare.Core.Transport
             return first;
         }
 
+        /// <summary>
+        /// The model live animals travel in by road (#1365): a road vehicle that carries livestock (<c>cargo_kind</c>, of any
+        /// role but the ordinary lorries') and is as long as <paramref name="vehicle"/>, of the game's regions, their own first
+        /// (<see cref="Regions.ActiveRegions"/>); of several, one by <paramref name="seed"/>, the same on every machine. Null for
+        /// a van, and when none is loaded: the animals then go in a plain one.
+        /// </summary>
+        public static string LivestockAsset(Assets.AssetCatalog catalog, DeliveryVehicle vehicle, Setup.TrafficSide side = Setup.TrafficSide.Right, long seed = 0)
+        {
+            if (catalog == null || (vehicle != DeliveryVehicle.RigidLorry && vehicle != DeliveryVehicle.ArticulatedLorry)) return null;
+            // With the slack ordinary lorries' models have in the lane; one that fits a rigid lorry's room is no articulated one.
+            static double Longest(DeliveryVehicle v) => Deliveries.LengthMetres(v) * 1.1 + 0.5;
+            double least = vehicle == DeliveryVehicle.ArticulatedLorry ? Longest(DeliveryVehicle.RigidLorry) : 0;
+            var fit = new System.Collections.Generic.List<Assets.CatalogAsset>();
+            foreach (Assets.CatalogAsset a in catalog.Vehicles)
+            {
+                Assets.AssetDefinition d = a.Definition;
+                if (d.Mode != Assets.VehicleMode.Road || d.Spec.CargoKind != "livestock" || Assets.AssetCatalog.RoleOf(d) == "lorry") continue;
+                if (d.DepthMetres <= least || d.DepthMetres > Longest(vehicle) || !Assets.AssetCatalog.FitsSide(a, side) || !Regions.ActiveRegions.Shows(d)) continue;
+                fit.Add(a);
+            }
+
+            Regions.ActiveRegions.KeepOwnFirst(fit, a => a.Definition);
+            if (fit.Count == 0) return null;
+            fit.Sort((x, y) => string.CompareOrdinal(x.FullId, y.FullId));
+            uint h = unchecked((uint)seed * 2654435761u);
+            return fit[(int)((h >> 16) % (uint)fit.Count)].FullId;
+        }
+
         /// <summary>How full a vehicle is, 0 to 1: <paramref name="massKg"/> aboard out of what its type takes (<see cref="Deliveries.PayloadKg"/>).</summary>
         public static float Share(DeliveryVehicle vehicle, long massKg)
         {
@@ -77,6 +105,37 @@ namespace OpenSquare.Core.Transport
         {
             float p = Math.Max(0f, Math.Min(1f, (progress - CraneEase) / (1f - 2f * CraneEase)));
             return unloading ? 1f - p : p;
+        }
+
+        /// <summary>The most lorries shown standing beside the road at one firm at once, loading or unloading (#1358); the others are handled unseen.</summary>
+        public const int BaySlots = 3;
+
+        /// <summary>The room each of them has along the road, metres: the longest lorry (16.5 m) and a gap.</summary>
+        public const float BaySlotMetres = 20f;
+
+        /// <summary>How far along the road from the firm's own point the lorry in <paramref name="slot"/> stands: there (0), then one place behind it (1), then one ahead (2).</summary>
+        public static float SlotAlong(int slot) => (slot % 2 == 1 ? -1 : 1) * ((slot + 1) / 2) * BaySlotMetres;
+
+        /// <summary>
+        /// Whether a lorry fits in <paramref name="slot"/> of a firm whose point is <paramref name="along"/> metres along a lane of
+        /// <paramref name="laneLength"/>: wholly beside that lane, not in the junction at its end. The first always does, as short as the lane may be.
+        /// </summary>
+        public static bool SlotFits(int slot, float along, float laneLength)
+        {
+            if (slot == 0) return true;
+            float front = along + SlotAlong(slot);
+            return front >= Deliveries.LengthMetres(DeliveryVehicle.ArticulatedLorry) && front <= laneLength;
+        }
+
+        /// <summary>The first slot free and fitting (<see cref="SlotFits"/>) where <paramref name="taken"/> has a bit for each one taken; -1 when there is none.</summary>
+        public static int FreeSlot(int taken, float along, float laneLength)
+        {
+            for (int slot = 0; slot < BaySlots; slot++)
+            {
+                if ((taken & (1 << slot)) == 0 && SlotFits(slot, along, laneLength)) return slot;
+            }
+
+            return -1;
         }
 
         /// <summary>How far through the handling it is at <paramref name="tick"/>, 0 to 1, of one that runs from tick <paramref name="from"/> to <paramref name="to"/>; below 0 before it starts and above 1 after it.</summary>

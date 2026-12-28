@@ -472,6 +472,44 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// Whether the terminal numbered <see cref="Terminal"/> takes dangerous goods (#1695): the mark is put on each of its loading
+    /// places and stores that can have it and stands far enough from buildings, public roads and other parts, or taken off all.
+    /// Free, as the mark is when a part is drawn.
+    /// </summary>
+    public sealed class SetDangerousGoodsCommand : ISimCommand, IValidatedCommand
+    {
+        public readonly int Terminal;
+        public readonly bool Takes;
+
+        public string Reason { get; private set; }
+
+        /// <summary>Where each part changed stands, for undo; empty when none was.</summary>
+        public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
+
+        public SetDangerousGoodsCommand(int terminal, bool takes)
+        {
+            Terminal = terminal;
+            Takes = takes;
+        }
+
+        public string Validate() => FreightLimits.Terminal(Terminal);
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Entity terminal = FreightQueries.TerminalByNumber(entityManager, Terminal);
+            if (terminal == Entity.Null)
+            {
+                Reason = SetTerminalConnectionCommand.NoTerminal;
+                return;
+            }
+
+            List<Entity> changed = FreightEditor.SetDangerousGoods(entityManager, terminal, Takes, out string reason);
+            Reason = reason;
+            UndoPoints = changed.ConvertAll(e => FreightQueries.Middle(entityManager, e)).ToArray();
+        }
+    }
+
+    /// <summary>
     /// The train a terminal sends and when it is open (#1363): <see cref="Loco"/> and <see cref="Wagon"/> by their full ids, both
     /// empty for the train the game picks; <see cref="Days"/> has a bit for each day of the week, Monday the first.
     /// </summary>

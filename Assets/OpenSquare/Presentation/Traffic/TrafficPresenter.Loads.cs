@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
@@ -207,6 +209,10 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>The freight carrier of this frame, whose delivery vehicles show their loads (#943); null before there is one.</summary>
         TrafficFreightCarrier m_RoadFreight;
 
+        /// <summary>What a delivery lorry or van without a model of its own carries, for the choice of one (<see cref="ModelsFor"/>); null for all other traffic, which costs no lookup.</summary>
+        StockClass? LoadOf(TrafficAgent agent) =>
+            agent.Profile.AssetKey == null && ((agent.Profile.Class & VehicleClasses.Lorry) != 0 || agent.Profile.Role == "van") ? m_RoadFreight?.StockOf(agent.Id) : null;
+
         /// <summary>
         /// A delivery lorry's pose with its load (#943, #944): the share of its payload it carries
         /// (<see cref="LorryLoads.Share"/>), for the <c>load-*</c> layers of a model that has them (the timber lorries'
@@ -229,11 +235,15 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>Delivery vehicles standing at their bays this frame, reused (#943).</summary>
         readonly List<TrafficFreightCarrier.Loading> m_Loading = new();
 
+        /// <summary>Delivery vehicles being unloaded at a firm's own bay this frame, reused (#1358).</summary>
+        readonly List<TrafficFreightCarrier.Unloading> m_Unloading = new();
+
         /// <summary>
-        /// The timber lorries being loaded (#943): not on the road yet, they stand beside it where their route starts, the
-        /// crane working and the logs rising layer by layer, until they set off. Reads the simulation only.
+        /// The timber lorries at firms' own bays, which are not on the road: those being loaded (#943) stand beside it where
+        /// their route starts, the crane working and the logs rising layer by layer, until they set off; those being unloaded
+        /// (#1358) stand beside it at the buyer, the logs going the same way, until they are empty. Reads the simulation only.
         /// </summary>
-        void DrawLoadingLorries(TrafficSim sim)
+        void DrawBayLorries(TrafficSim sim)
         {
             if (m_RoadFreight == null) return;
             m_Loading.Clear();
@@ -242,22 +252,40 @@ namespace OpenSquare.Presentation.Traffic
             {
                 if (lorry.Agent < 0 || lorry.Agent >= sim.Agents.Count) continue;
                 TrafficAgent agent = sim.Agents[lorry.Agent];
-                if (agent.Spawned || agent.Finished || agent.Route == null || AssetCatalog.Current.Find(lorry.Asset) is not CatalogAsset found) continue;
-                Polyline path = sim.Network.PathOf(agent.Route.Steps[0].Traversable);
-                float at = math.clamp(agent.Route.StartOffset, 0f, path.Length);
-                float3 heading = math.normalizesafe(path.DirectionAt(at), new float3(0f, 0f, 1f));
-                // Beside the road, on the side of the firm it loads at, clear of the lane.
-                float3 side = new float3(heading.z, 0f, -heading.x);
-                float3 point = path.PointAt(at);
-                if ((lorry.At.X - point.x) * side.x + (lorry.At.Z - point.z) * side.z < 0f) side = -side;
-                float3 place = OnGround(point + side * BayOffsetMetres, sim.Network.OnSurface(agent.Route.Steps[0].Traversable));
-                float progress = lorry.Progress;
-                ModelPose pose = new ModelPose(0, 0f).WithLoad(lorry.Share * LorryLoads.Handled(progress, false)).WithDoors(LorryLoads.CraneWork(progress));
-                AssetModels.Draw(found.Key, Standing(place, new float3(heading.x, 0f, heading.z), 0f), pose);
+                if (agent.Spawned || agent.Finished || agent.Route == null) continue;
+                DrawBesideRoad(sim, lorry.Asset, agent.Route.Steps[0].Traversable, agent.Route.StartOffset + LorryLoads.SlotAlong(lorry.Slot), lorry.At, lorry.Share, lorry.Progress, false);
+            }
+
+            m_Unloading.Clear();
+            m_RoadFreight.UnloadingLorries(sim.Tick, m_Unloading);
+            foreach (TrafficFreightCarrier.Unloading lorry in m_Unloading)
+            {
+                // Until the carrier has followed a road edit its lanes are the old network's.
+                if (lorry.Lane < 0 || lorry.Lane >= sim.Network.Lanes.Count) continue;
+                DrawBesideRoad(sim, lorry.Asset, sim.Network.LaneTraversable(lorry.Lane), lorry.Along, lorry.At, lorry.Share, lorry.Progress, true);
             }
         }
 
-        /// <summary>How far beside the lane a lorry loading at its bay stands, metres (#943).</summary>
+        /// <summary>
+        /// Draws a timber lorry being loaded or unloaded beside a lane, its front <paramref name="along"/> metres along it, on the
+        /// side of the firm at <paramref name="firm"/> and clear of the lane: <paramref name="share"/> of a full load, as far on or
+        /// off as <paramref name="progress"/> says, and its crane at work.
+        /// </summary>
+        static void DrawBesideRoad(TrafficSim sim, string asset, int traversable, float along, MapPoint firm, float share, float progress, bool unloading)
+        {
+            if (AssetCatalog.Current.Find(asset) is not CatalogAsset found) return;
+            Polyline path = sim.Network.PathOf(traversable);
+            float at = math.clamp(along, 0f, path.Length);
+            float3 heading = math.normalizesafe(path.DirectionAt(at), new float3(0f, 0f, 1f));
+            float3 side = new float3(heading.z, 0f, -heading.x);
+            float3 point = path.PointAt(at);
+            if ((firm.X - point.x) * side.x + (firm.Z - point.z) * side.z < 0f) side = -side;
+            float3 place = OnGround(point + side * BayOffsetMetres, sim.Network.OnSurface(traversable));
+            ModelPose pose = new ModelPose(0, 0f).WithLoad(share * LorryLoads.Handled(progress, unloading)).WithDoors(LorryLoads.CraneWork(progress));
+            AssetModels.Draw(found.Key, Standing(place, new float3(heading.x, 0f, heading.z), 0f), pose);
+        }
+
+        /// <summary>How far beside the lane a lorry loading or unloading at a bay stands, metres (#943).</summary>
         const float BayOffsetMetres = 3.4f;
 
         /// <summary>A car's pose with its load (#939), when one is known for it.</summary>

@@ -1009,6 +1009,12 @@ namespace OpenSquare.Presentation.Cameras
             m_Within = true;
             m_Lift = 0f;
             float3 position = math.lerp(m_Focus, wanted, math.saturate(m_WithinDistance / math.max(0.1f, m_Distance)));
+            // Out of the bore it stands over the road, not in it: what it looks at lies on the ground there.
+            if (!inside && !TunnelBoreRegistry.TryLocate(N(position), 0f, out _))
+            {
+                position.y = math.max(position.y, MapSession.GroundHeight(position.x, position.z) + TunnelCamera.FocusHeight);
+            }
+
             transform.SetPositionAndRotation(position, RtsCameraMath.CameraRotation(m_Yaw, pitch));
             SetClipPlanes(0.1f, 12_000f);
             // Out, with room all the way back: the ordinary view takes over from the same place.

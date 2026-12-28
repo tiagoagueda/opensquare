@@ -1202,7 +1202,7 @@ namespace OpenSquare.Simulation.Transport
             // or made automatic through stops that are not rail stations.
             bool tramYard = LineKinds.StreetKindAt(depotType).HasValue;
             bool tram = depotType.Kind == TransportFacilityKind.TramDepot || (tramYard && ((kind.HasValue && TransitSystems.Of(kind.Value).StreetTrack) ||
-                (!kind.HasValue && stopPoints.Count > 0 && FindFacility(em, stopPoints[0], radius, t => t.Kind == TransportFacilityKind.RailStation) == Entity.Null)));
+                (!kind.HasValue && stopPoints.Count > 0 && !AtRailStation(em, stopPoints[0], radius))));
             bool rail = depotType.Kind == TransportFacilityKind.RailDepot && !tram;
             if (!editor && OwnerReason(TransportRules.Current.OwnerOf(depotType)) is string owner)
             {
@@ -1226,9 +1226,7 @@ namespace OpenSquare.Simulation.Transport
             var stops = new List<Entity>();
             foreach (float3 p in stopPoints)
             {
-                Entity stop = FindFacility(em, p, radius, t => rail ? t.Kind == TransportFacilityKind.RailStation : t.Kind == TransportFacilityKind.BusStop || t.Kind == TransportFacilityKind.CoachTerminal);
-                // A drawn platform's station (#1392): trains, and trams on track of their own.
-                if (stop == Entity.Null && (rail || tram)) stop = Stations.LinePlatforms.StopAt(em, p, radius);
+                Entity stop = LineStopAt(em, p, radius, rail, tram); // or a drawn platform's station (#1392): trains, and trams on track of their own
                 if (stop == Entity.Null)
                 {
                     reason = rail ? Translations.Mark("Every point of a train line must be a rail station.") : Translations.Mark("Every point of a line must be a bus stop.");
@@ -1952,8 +1950,7 @@ namespace OpenSquare.Simulation.Transport
             var stops = new List<Entity>();
             foreach (float3 p in stopPoints)
             {
-                Entity stop = FindFacility(em, p, radius, t => rail ? t.Kind == TransportFacilityKind.RailStation : t.Kind == TransportFacilityKind.BusStop || t.Kind == TransportFacilityKind.CoachTerminal);
-                if (stop == Entity.Null && rail) stop = Stations.LinePlatforms.StopAt(em, p, radius); // a drawn platform's station (#1392)
+                Entity stop = LineStopAt(em, p, radius, rail, tram);
                 if (stop == Entity.Null)
                 {
                     return rail ? Translations.Mark("Every point of a train line must be a rail station.") : Translations.Mark("Every point of a line must be a bus stop.");

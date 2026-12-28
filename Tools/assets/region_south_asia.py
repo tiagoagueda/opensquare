@@ -660,9 +660,10 @@ def artic(m, trailer_kind):
     tractor.box("paint_grey", -0.5, 0.5, 0.6, 0.98, hl - 6.3, hl - 2.3)
     trailer.box("paint_grey", -W / 2 + 0.2, W / 2 - 0.2, 1.0, 1.25, -hl, hl - 3.0)
     if trailer_kind == "container":
-        trailer.box(cv.BOXES[0], -1.22, 1.22, 1.25, 3.85, -hl + 0.2, -hl + 12.4)            # a 40 ft box on the chassis
+        node = trailer.child(cv.CONTAINER_LOAD, (0.0, 0.0, 0.0))
+        node.box(cv.BOXES[0], -1.22, 1.22, 1.25, 3.85, -hl + 0.2, -hl + 12.4)               # a 40 ft box on the chassis
         for sx in (-1, 1):
-            trailer.box("paint_black", sx * 1.22 - 0.03, sx * 1.22 + 0.03, 1.25, 3.85, -hl + 0.2, -hl + 12.4)
+            node.box("paint_black", sx * 1.22 - 0.03, sx * 1.22 + 0.03, 1.25, 3.85, -hl + 0.2, -hl + 12.4)
     else:
         trailer.tube("paint_silver", (0, 2.25, -hl + 0.1), (0, 2.25, hl - 3.2), 1.0, 1.0, seg=12)
         trailer.box("paint_grey", -0.4, 0.4, 3.2, 3.35, -hl + 2.0, hl - 5.0)

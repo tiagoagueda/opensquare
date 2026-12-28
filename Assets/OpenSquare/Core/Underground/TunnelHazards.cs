@@ -242,10 +242,12 @@ namespace OpenSquare.Core.Underground
         /// with the chance of a Poisson process at <see cref="ExpectedPerDay"/>; a car's or a
         /// lorry's by their shares of the expected fires, and a lorry's major at
         /// <see cref="MajorShare"/>. <paramref name="key"/> tells the tunnel apart (its
-        /// persistent id). Scaled by <paramref name="frequency"/> (1 realistic).
+        /// persistent id). Scaled by <paramref name="frequency"/> (1 realistic). <paramref name="majorFactor"/>
+        /// makes a lorry's fire major that many times as often: over 1 while a gas main lies under a sidewalk of the
+        /// tunnel (#1745, <see cref="BoreLines.MajorFireFactor"/>).
         /// </summary>
         public static TunnelFireKind Roll(TunnelRules rules, uint seed, long day, ulong key, double lightKmPerDay, double heavyKmPerDay,
-            TunnelAdr category, double frequency = 1.0)
+            TunnelAdr category, double frequency = 1.0, double majorFactor = 1.0)
         {
             rules ??= TunnelRules.Current;
             double car = Math.Max(0.0, lightKmPerDay) * rules.CarFiresPer100MVehicleKm / 1e8 * Math.Max(0.0, frequency);
@@ -268,7 +270,7 @@ namespace OpenSquare.Core.Underground
                 return TunnelFireKind.Car;
             }
 
-            return Uniform(seed, day, key, 2) < MajorShare(rules, category) ? TunnelFireKind.Major : TunnelFireKind.Lorry;
+            return Uniform(seed, day, key, 2) < Math.Min(1.0, MajorShare(rules, category) * Math.Max(0.0, majorFactor)) ? TunnelFireKind.Major : TunnelFireKind.Lorry;
         }
 
         /// <summary>How long a fire that does no lasting damage closes the tunnel, hours (0 for a major fire, which closes it for repairs).</summary>
