@@ -2080,10 +2080,10 @@ basin outlets in `UtilitySystem.Drainage.cs`; Unity tests in
   from outside the map, wind turbines and hydropower stations. A tsunami's
   blow is its own, and the worse of the two counts.
 - **Crops (#1815).** `CropFlood`, after the USDA's Economics Technical Note
-  200-ECN-7 (2023): fully under water (50 cm) a crop loses 75 % in four days
+  200-ECN-7 (2023), whose figures are for corn and wheat: fully under water (50 cm) they lose 75 % in four days
   from 21 °C and half in four cooler days; waterlogged ground (from 5 cm)
-  takes a third of that. In the cold (under 5 °C) a quarter of the cool rate,
-  and grass and clover a third (game figures). The loss runs with the clock
+  takes a third of that. The game's own: the other crops lose as much, in the cold (under 5 °C) it is a quarter of
+  the cool rate, and grass and clover lose a third as fast (the note gives no loss for forage and pasture). The loss runs with the clock
   while water stands (`FarmFields.Spoil`), so nothing is saved for it; bare
   fields lose nothing.
 - Flood walls and raised ground keep sites and fields dry, as the raster is
