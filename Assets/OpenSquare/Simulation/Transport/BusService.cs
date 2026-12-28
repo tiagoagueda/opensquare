@@ -335,6 +335,12 @@ namespace OpenSquare.Simulation.Transport
             /// </summary>
             public Core.Transit.FreightCall FreightCall;
 
+            /// <summary>The same for a mixed train (#1364): a call for each of its groups of wagons (<see cref="Core.Freight.WagonGroups.Call"/>); null when none is known. Display only, not saved.</summary>
+            public Core.Transit.FreightCall[] GroupCalls;
+
+            /// <summary>Freight trains: how many real trains this one stands for (#1694); saved, and 1 until something sets another.</summary>
+            public int RealTrains = 1;
+
             /// <summary>Freight trains (#1363): what the train was made up for; none takes anything.</summary>
             public Core.Freight.StockClass Stock;
 
@@ -382,6 +388,7 @@ namespace OpenSquare.Simulation.Transport
             public TransitVehicleType TypeOf(Run run) => run?.Type ?? Type;
 
             readonly Dictionary<string, AgentProfile> m_RunProfiles = new Dictionary<string, AgentProfile>();
+            const int MaxRunProfiles = 128;
 
             /// <summary>
             /// The profile a run's vehicle drives with: the line's, with the model,
@@ -408,6 +415,8 @@ namespace OpenSquare.Simulation.Transport
                     profile.Cars = own.Profile.Cars;
                     profile.EndCars = own.Profile.EndCars;
                     profile.MiddleAssetKey = own.Profile.MiddleAssetKey;
+                    // Mixed trains (#1364) are made up anew at every call: old ones are not kept for ever.
+                    if (m_RunProfiles.Count >= MaxRunProfiles) m_RunProfiles.Clear();
                     m_RunProfiles[type.Id] = profile;
                 }
 

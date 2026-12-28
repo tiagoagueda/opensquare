@@ -6017,6 +6017,46 @@ with these differences. Old yards keep everything above.
     none there, an estimate brings them. Goods for a firm that has moved go on
     from the siding by lorry.
 
+### Single wagons and sorting yards (in the making)
+
+Wagonload freight (#1364): a sorting yard takes trains with wagons for many
+places apart and makes up new ones. The rules below are written and tested,
+but nothing in the game uses them yet: no yard can be switched on, so every
+city has the lines and trains described above.
+
+- **Wagons are counted, not kept** (`WagonBlocks`): a sender's goods fill
+  whole wagons of their class, the last maybe part filled, and no two senders
+  share one. A block is the wagons of one class with the same next stop. A
+  train takes the goods that have been ready longest first, up to its wagons
+  and metres; what does not fit is parted between two wagons and waits. Its
+  wagons stand by class.
+- **The yard's queue** (`SortingQueue`): one wagon after another at the yard's
+  rate (`FreightTrackRules.WagonsSorted`, less when it is short of staff), by
+  the trains' clock. Two flat tracks sort 100 wagons a day, so 30 wagons take
+  7.2 hours.
+- **The lines** (`WagonloadPlan`): a yard switched on has a line to every
+  railway end it reaches, of the nearest six, with two to six trains by what
+  it holds. A terminal keeps one direct train; its others run to the nearest
+  yard its trains reach, one at least. A firm's siding sends its one train
+  there under the same line number. Parcels, rolling roads, old yards,
+  stations that stand in and terminals whose train the player chose keep
+  their lines. Without a yard switched on the lines are those of
+  `FreightServicePlan`, and nothing more is looked for.
+- **Direct or by the yard** (`WagonloadChoice`): goods go direct when half a
+  train of their class waits (`wagonload_direct_share`), or when the yard is
+  full or more than a day behind (`sorting_wait_hours`). Explosives (all of
+  class 1) never go by a yard. Where the line to the yard is the only one, as
+  at a siding, everything else waits for the yard.
+- **Mixed trains** (`FreightTrains.MakeMixed`, `WagonGroups`): a train may
+  have wagons of several classes, each class's together. It is as long, heavy
+  and roomy as its wagons, runs at the slowest one's speed, and each car is
+  drawn as its own wagon, as full as the goods of its class aboard make it.
+  At a call the classes are worked one after another, the last one unloaded
+  first and the first one loaded first, each its own way. The wagons are saved
+  with the train (`transport.runs` version 9), and beside them how many real
+  trains it stands for (`Run.RealTrains`, #1694), which is 1 for every train
+  so far.
+
 ## Cargo ships
 
 The economy's sea shipments (imports and exports by a port's sea lane, #223)
