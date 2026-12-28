@@ -413,7 +413,7 @@ namespace OpenSquare.Commands
             {
                 long price = ConcessionContracts.BuyOutBeforeRemoval(entityManager, Point, Radius, false, out ConcessionContract c);
                 if (c.IsProject && !PoliticsSession.Gate(ConcessionRequests.BuyBack(CommandSponsor.Of(this), ConcessionVotes.NameOf(entityManager, c), price,
-                        new RemoveUtilityCommand(Point, Radius, c.Facility) { AsState = AsState }), out _))
+                        new RemoveUtilityCommand(Point, Radius, c.Facility) { AsState = AsState }, c.Facility), out _))
                 {
                     Proposed = true;
                     Reason = ConcessionVotes.Proposed;

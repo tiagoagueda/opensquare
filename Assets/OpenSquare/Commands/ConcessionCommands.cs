@@ -346,7 +346,7 @@ namespace OpenSquare.Commands
             }
 
             if (ConcessionVotes.Asks(Editor, Approved) && !PoliticsSession.Gate(ConcessionRequests.BuyBack(CommandSponsor.Of(this), ConcessionVotes.NameOf(entityManager, c), due,
-                    new BuyBackConcessionCommand(Layer, Facility, Editor, approved: true)), out _))
+                    new BuyBackConcessionCommand(Layer, Facility, Editor, approved: true), Facility), out _))
             {
                 Proposed = true;
                 Reason = ConcessionVotes.Proposed;

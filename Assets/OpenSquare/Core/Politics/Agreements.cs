@@ -429,6 +429,7 @@ namespace OpenSquare.Core.Politics
                 {
                     Kind = Decisions.Agreement, Target = terms.Partner.ToString(System.Globalization.CultureInfo.InvariantCulture), Value = ValueCents(terms),
                 },
+                Matter = new ProposalMatter { Id = FormattableString.Invariant($"agreement:{terms.Partner}:{(int)terms.Kind}:{(int)terms.Side}:{terms.Tag}") },
                 Payload = payload,
             };
         }
@@ -474,6 +475,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>Relations change by these when the city signs, serves a term out, ends one early, or breaks talks off.</summary>
         public const int SignedRelations = 2, ServedRelations = 5, EndedEarlyRelations = -15, BrokenOffRelations = -3;
+
+        /// <summary>What asking a neighbour for land, or to merge, does to relations, whatever its assembly answers (issue #1789).</summary>
+        public const int AskedForLandRelations = -3;
 
         /// <summary>Each point of relations away from 50 makes the partner's limit this much better (or worse) for the city, thousandths.</summary>
         public const int PermillePerRelationsPoint = 2;
@@ -549,6 +553,17 @@ namespace OpenSquare.Core.Politics
         public int StartingRelations(byte partner) => 40 + PoliticsRandom.Range(PoliticsRandom.Hash(Seed, 0x4147_5245L, partner), 0, 21);
 
         public void ChangeRelations(byte partner, int by) => m_Relations[partner] = PMath.Clamp(Relations(partner) + by, 0, 100);
+
+        /// <summary>
+        /// The city asks a neighbour for land, or to merge (issue #1789): returns the relations its
+        /// assembly answers by, and asking costs some, so that asking again and again wears it out.
+        /// </summary>
+        public int AskForLand(byte partner)
+        {
+            int before = Relations(partner);
+            ChangeRelations(partner, AskedForLandRelations);
+            return before;
+        }
 
         // ---------- What a partner would sign ----------
 

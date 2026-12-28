@@ -47,9 +47,10 @@ axes from its traits (income, home ownership, age, education, religion)
 and satisfaction on eight topics from its own life: commute, housing
 costs, services, pollution, noise, safety, jobs and taxes. Satisfaction
 moves an eighth of the way to what life is like each week, so opinion
-has memory. Approval of the mayor adds trust in the mayor's party, how
-close the household stands to it, the news it heard (local stories count
-double nearby) and projects near its home. `approval` is the share of
+has memory. Approval of the mayor adds how close the household stands to
+the mayor's party, the news it heard (local stories count double nearby)
+and projects near its home; trust in the party is not in it, but counts
+once, in the vote (issue #1789). `approval` is the share of
 electors above the line; it is also the ruleset statistic `approval`.
 
 **The opinion map mode.** The Opinion overlay (`UI/Hud/OpinionOverlay.cs`)
@@ -159,21 +160,50 @@ the decision kind and cost says who decides:
 The mayor's own day-to-day decisions (`by = "mayor"`, no consultation) are
 enacted at once. Parties vote by their line, what their voters think, and
 loyalty: coalition partners back the mayor, the opposition leans against.
-The player chooses their party's vote on each proposal.
+The player chooses their party's vote on each proposal. A routine vote is in
+the news but moves nobody (issue #1789); only one the town argues about
+(below) is good or bad news for the mayor.
+
+**A proposal that was turned down** (issue #1789,
+`Core/Politics/PoliticsWorld.Retry.cs`). The same proposal by the same side
+may not come back for `proposals.retry_months` (6 by default), or
+`referendum_retry_months` (12) after a referendum said no
+([RULESETS.md](RULESETS.md#proposals-that-were-turned-down)); one a court
+annulled waits alike. "The same" is its kind and subject, whatever the exact
+figure, near the same place for one with a place; asking a quarter less money
+or more is a new offer. The opposite is never the same: where the kind and
+title do not tell, the request names its matter
+(`Core/Politics/ProposalMatter.cs`): fares raised or cut, each choice of a
+policy, the one building expropriated, sold, listed or pulled down, the kind
+and side of an agreement, the person put forward for an office. A line is the
+same while three quarters of its stops are (within 200 m), and a budget while
+it moves at least three quarters of what the one turned down moved.
+`PoliticsWorld.RetryDay` gives the day, the vote's
+preview says it, and one submitted before it comes back refused with a
+message, never on the agenda. What the mayor decides alone, another value for
+a proposal that is still open ("Asking again" below) and motions of no
+confidence do not wait; those have their own rule, one a year ("Scandals"). An AI mayor does something else that
+month. It is read from the settled proposals, whose matter is saved with them
+(version 19).
 
 **Votes explained** (issue #763). A vote of an elected body records, for
 each party, its seats that day and why it voted as it did
 (`VoteRecord.Ballots`, saved): either something settled it (the player's
 choice, the player's own proposal, or its place in a motion of no
 confidence) or it weighed the proposal. A weighed vote keeps the points
-that were added up: half its agreement with where the proposal pushes the
-town, the residents for it less those against (-100 to 100), -40 when half
-the neighbours or more are against, and +300 for its own proposal, +120 for
-a partner of the mayor, -20 for the opposition, or -60 for the mayor's party
-on another's proposal. Above 30 votes for, below -30 against: the opposition
-abstains on a mayor's proposal it has no view on, so a mayor without a
-majority still passes plain works, and votes it down when its programme is
-against (agreement -11 or less). In the
+that were added up (weights of issue #1790): one and a half times its
+agreement with where the proposal pushes the town (-150 to 150); its voters
+(-100 to 100), three parts those who would vote for it today and one part the
+whole town, those for it less those against as a share of them all; -40 when
+half the neighbours or more are against; and +300 for its own proposal, +120
+for a partner of the mayor, -20 for the opposition, or -60 for the mayor's
+party on another's proposal. Above 30 votes for, below -30 against: the
+opposition abstains on a mayor's proposal it has no view on, so a mayor
+without a majority still passes plain works (#619), and votes it down when
+its programme is against. On what the town argues about
+(`PoliticsWorld.Disputed`: a contested project, a merger or annexation, a
+proposal with a petition against it or three tenths of its neighbours
+opposed) the opposition leans -60 instead, so the mayor needs a majority. In the
 proposals tab, the "i" button on a voted proposal lists the parties with
 seats, how each voted and the two heaviest reasons for it
 (`VoteExplanation.Why`; the points are in the tooltip). A vote saved before
@@ -332,9 +362,45 @@ or a cable car a `transit` line; a building bought for social housing
 track and the state's roads do not count). The scenario editor's builds
 never count.
 Kept promises add trust, broken ones cost trust and are scandals. Promises
-of parties that do not govern lapse. Coalition agreements are promises
-too: a partner's price for joining is its top goal, and breaking it makes
-the partner leave.
+of parties that do not govern lapse. Only a real change can be promised
+(issue #1789, `PoliticsWorld.EmptyPromise`): a tax cut is a twentieth of the
+rate at least, a tax at its legal maximum cannot be frozen nor one at its
+minimum cut, and more jobs need somebody out of work (half a point of
+unemployment less). A promise about the same thing is thanked once a term:
+kept again, it is no news and earns no trust. Trust drifts back to 50 % by
+itself, about half of the way in a year and nearly all of it over a term
+(`PoliticsWorld.DriftTrust`), so it has to be earned again.
+
+**Coalition partners** (issue #1790, `Core/Politics/PoliticsWorld.Coalition.cs`).
+A party joins the mayor when it stands close enough
+(`PoliticsWorld.CoalitionScore`: how near the two are, the goals they share, a
+little for trust and for a mayor without a majority, less for each partner
+already in). Its price (`CoalitionPrice`, on mouse-over of the ask button) is
+paid in two ways:
+
+- *Promises with a deadline*: its top goal for the first partner, one more for
+  each further one, due in 18 months or at the election when that is nearer.
+  Breaking one makes the partner leave.
+- *A department run by its line*: the treasury for a party that is mostly about
+  money, public services for the others. It is one of the offices of the town's
+  own government ([GOVERNANCE.md](GOVERNANCE.md)): the first with the powers
+  itself, else one they can be delegated to. The mayor hands it over (a button
+  on the partner's row) and a party colleague, the game, holds it. In the
+  treasury the partner proposes each January to move the taxes halfway to its
+  own line; in services it puts up what its agenda asks for once a quarter
+  (`Scripting/AiMayorSystem`). A partner with no office free for it asks for
+  one more promise.
+
+On the first day of each quarter every partner judges the mayor
+(`PoliticsWorld.MoodOf`, on mouse-over of its face): its terms kept, on the way
+or late, what the mayor's side carried against its line or for it, the mayor's
+approval, and the department (a wait of more than 90 days counts against the
+mayor, unless its colleague was put to the vote for the office and the elected
+body has not agreed). Below -25 it warns; still below a quarter later, it leaves and its
+colleague leaves the office. A coalition that ends before the election,
+whoever ends it, costs the mayor's party 6 points of trust, and that party
+does not talk about another for a year; one that left another mayor's
+government has nothing against the player. An AI mayor's partners judge alike.
 
 **Scandals.** There is no corruption to exploit. Scandals come only from
 real failures other systems report with `ReportFailure`: a cost overrun of
@@ -342,7 +408,8 @@ real failures other systems report with `ReportFailure`: a cost overrun of
 outage that drags on, or a broken promise. A big one lets the opposition
 table a motion of no confidence when it holds the seats; if it passes,
 the largest party that voted for it takes the office. A party may table one
-such motion a year (`PoliticsWorld.NoConfidenceIntervalDays`, issue #1796).
+such motion a year (`PoliticsWorld.NoConfidenceIntervalDays`, issue #1796);
+only a new big scandal brings another before that.
 
 Outages come from the real city (issue #316): after every solve the
 utility system tells politics how many buildings are dark (tripped lines,
@@ -428,16 +495,20 @@ neighbour's assembly votes on it (`BoundaryVotes.AgreesToCede`): its
 relations with the city (0 to 100, 50 neutral, from the agreements'
 book), less the share of its land and the residents it would lose (a
 merger weighs as a quarter of its land and people: a union, not a loss),
-leaning with a draw of its own (the world seed, the neighbour, the day), so
-every machine decides the same. A governed neighbour's players decide in
-politics instead.
+leaning with a draw of its own (the world seed, the neighbour, the year), so
+every machine decides the same. The draw holds for a year (issue #1789):
+asking again next day gets the same answer, unless relations or the land
+asked for are others. Each time it is asked costs 3 points of relations
+(`AgreementBook.AskForLand`), whatever it answers; it is not asked while the
+city's own politics would turn the proposal away (above). A governed neighbour's players decide in politics
+instead.
 
 **Neighbours propose too** (issue #576, `Commands/BoundaryCommands.cs`).
 Once a month (`GovernanceSystem`) `BoundaryVotes.Plan` may have one summed
 neighbour, each about once in five years, come with an offer: a small
 (5 000 residents or fewer) or shrinking town offers land of its own
 bordering the city (an annexation proposal of 200 m around a border cell,
-its assembly having agreed), a large growing one (1.5 % a year or more)
+its assembly having agreed; not where the city turned one down lately), a large growing one (1.5 % a year or more)
 asks for land of the city's bordering it (`BoundaryVotes.Cession`, decision
 kind `annexation`, the city giving up the land). The city's politics
 decides either under the ruleset's `annexation` approvals. Ceding
@@ -450,15 +521,19 @@ Not built yet: drawing an area of any shape (the brush is round).
 
 **Elections.** On the ruleset's election day each household turns out
 (more often when it feels strongly, is older or better educated) and votes
-for the party it likes best: closeness, trust, the mayor's record for the
-mayor's party and partners, and campaign promises. A mayor at the term
+for the party it likes best: closeness, the mayor's record for the mayor's
+party (its approval of the mayor, up to 330 points either way) and a third of
+it for the partners, trust (40 points either way at most, issue #1789), and
+campaign promises. So the state of the town decides most of the vote, and a
+trusted mayor of a miserable town loses it. A mayor at the term
 limit is replaced by a new candidate. Losing is not game over: the winner's
 AI mayor governs and forms a coalition with the parties closest to it, and
 the player leads the opposition: voting, petitions, motions, the next
 campaign.
 
 **The AI mayor** moves municipal taxes each January halfway towards what
-its party believes in, through the assembly when the ruleset requires,
+its party believes in, but none above what it promised to freeze, through
+the assembly when the ruleset requires,
 and publishes its agenda (`MayorAgenda`: `build:park`,
 `stance:growth:40`...) for systems that act for it. Opposition parties
 table tax motions each March.
@@ -976,13 +1051,23 @@ the difference.
 residents weigh it as neighbours of a project (`LocalImpactBp` over the
 district's area, from its middle to its farthest corner), the rest of the
 town by the policy's `town` effects; a city-wide one is weighed by everyone
-with its `residents` effects. So petitions, protests, votes and referendums
+with its `residents` effects. An airport's rules are weighed by those inside
+its noise contours as neighbours, by the rest by the `town` effects (issue
+#1789). A policy with nothing to act on where it is asked for is refused: an
+airport's in a town with none, street and parking rules in a district without
+streets, a low-traffic neighbourhood where no street is left to filter
+(`PolicyMechanisms.NothingToActOn`). So petitions, protests, votes and referendums
 follow as for any proposal. In force: every household living where a policy
 holds feels its `residents` effects in its satisfaction with each topic
 (`IPolicyOpinion`, `PoliticsServices.Policies`), added to what its life is
 like and reached an eighth of the way a week, at most 30 points either way
-in all. Effects are given at the default value and scale with the distance
-from `neutral` (twice as strong at most; a choice is felt as given). A
+in all; an airport policy's `residents` effects reach only the homes inside
+the contours, and the others feel its `town` ones. Effects are given at the
+default value and scale with the distance from `neutral` (twice as strong at
+most). A choice scales alike when its `neutral` is another choice than its
+default, so that banning self-driving cars is felt the other way from letting
+them loose (issue #1789), and each choice adds what `residents_by_choice` and
+`town_by_choice` give it. A
 lower speed limit makes streets quieter and safer and commutes a little
 longer; an LTN much quieter and safer and car trips longer; a district tax
 rise is felt in taxes.
@@ -1007,6 +1092,8 @@ return {
       stance = { economy = 0, environment = 40, growth = -10, social = 10 },  -- -100 to 100
       residents = { noise = 12, safety = 12, commute = -6 },  -- satisfaction points (-50 to 50) where it holds
       town = { safety = 2 },                                -- what the rest of the town expects, when proposed
+      -- with choices, what each adds of its own, one table for each in their order ({} for nothing):
+      -- residents_by_choice = { {}, { commute = 3, noise = -3 } }, town_by_choice = { {}, { commute = 2 } },
       asset_dates = { "core.europe-vehicles/diesel-bus = never" },  -- city-wide policies only
     },
   },
@@ -1149,8 +1236,10 @@ tenants stay, paying their new landlord. Planning's permission
 
 **Saved games.** The `politics` section (`Scripting/PoliticsSaveSection.cs`)
 writes the whole state with `PoliticsWorld.Write`: parties, seats, the
-coalition, proposals, promises, elections, the news and every household's
-opinion. A load keeps the bytes in `PoliticsSession.PendingLoad` until the
+coalition (from version 19 with each partner's warning, department and office,
+and when parties left the player's government), proposals (from version 19 with
+what they are about), promises, elections, the
+news and every household's opinion. A load keeps the bytes in `PoliticsSession.PendingLoad` until the
 game's first tick, when `PoliticsSystem` rebuilds politics under the loaded
 ruleset. Bytes that cannot be read start politics afresh
 (`PoliticsSession.LoadError`), and the player is told once, by a politics

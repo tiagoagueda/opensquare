@@ -248,17 +248,18 @@ namespace OpenSquare.Commands
             int residents = NeighbourSet.ShareOf(change.Record.Population, cells.Count, before);
             if (!Approved)
             {
-                // The neighbour's own assembly has its say first (issue #576): on relations, and how much it would lose.
-                if (!NeighbourAgrees(em, change, cells.Count, before, residents))
+                var at = new Core.Economy.MapPoint((int)math.round(Centre.x), (int)math.round(Centre.y));
+                ProposalRequest request = PlayerRequests.Annexation(CommandSponsor.Of(this), change.Name, Neighbour,
+                    BoundaryChanges.Hectares(cells.Count, layer.CellSize), residents, at, (int)math.ceil(Radius), AsApproved());
+                // The neighbour's own assembly has its say first (issue #576): on relations, and how much it would lose. It is not
+                // asked, which costs relations (issue #1789), for what the city's politics turns away for now.
+                if (!PoliticsSession.Waits(request) && !NeighbourAgrees(em, change, cells.Count, before, residents))
                 {
                     // TRANSLATORS: A text in the annex territory command. {0} is the name text
                     Fail(change.NowMs, Translations.T("{0}'s assembly votes against giving up that land.", change.NameText));
                     return;
                 }
 
-                var at = new Core.Economy.MapPoint((int)math.round(Centre.x), (int)math.round(Centre.y));
-                ProposalRequest request = PlayerRequests.Annexation(CommandSponsor.Of(this), change.Name, Neighbour,
-                    BoundaryChanges.Hectares(cells.Count, layer.CellSize), residents, at, (int)math.ceil(Radius), AsApproved());
                 if (!PoliticsSession.Gate(request, out _))
                 {
                     CellsAnnexed = 0;
@@ -300,13 +301,13 @@ namespace OpenSquare.Commands
             NotificationFeed.Post(nowMs, NotificationArea.Planning, Importance.Info, Translations.T("Not annexed"), error, null, "territory");
         }
 
-        /// <summary>The neighbour's assembly's vote on ceding land (<see cref="BoundaryVotes.AgreesToCede"/>); a governed neighbour's players decide in politics instead.</summary>
+        /// <summary>Asks the neighbour's assembly to vote on ceding land (<see cref="BoundaryVotes.AgreesToCede"/>), which costs relations each time (<see cref="AgreementBook.AskForLand"/>, issue #1789); a governed neighbour's players decide in politics instead.</summary>
         internal static bool NeighbourAgrees(EntityManager em, TerritoryChange change, long cells, long before, int residents)
         {
             if (change.Record == null || change.Record.Governed) return true;
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             uint seed = q.TryGetSingleton(out SimClock clock) ? clock.WorldSeed : 0u;
-            int relations = AgreementSession.Of(change.Map)?.Relations(change.Record.Number) ?? 50;
+            int relations = AgreementSession.Of(change.Map)?.AskForLand(change.Record.Number) ?? 50;
             return BoundaryVotes.AgreesToCede(seed, change.Record.Number, Core.Calendar.GameCalendar.DayNumber(change.NowMs), relations, cells, before, residents);
         }
 
@@ -386,14 +387,15 @@ namespace OpenSquare.Commands
             int residents = change.Record.Population;
             if (!Approved)
             {
-                if (!AnnexTerritoryCommand.NeighbourAgrees(em, change, 1, 4, residents / 4)) // a union, not a loss: weighed as a quarter of its land and people
+                ProposalRequest request = PlayerRequests.Merger(CommandSponsor.Of(this), change.Name, Neighbour, residents, AsApproved());
+                if (!PoliticsSession.Waits(request) && !AnnexTerritoryCommand.NeighbourAgrees(em, change, 1, 4, residents / 4)) // a union, not a loss: weighed as a quarter of its land and people
                 {
                     // TRANSLATORS: A text in the merge neighbour command. {0} is the name text
                     Fail(change.NowMs, Translations.T("{0}'s assembly votes against merging.", change.NameText));
                     return;
                 }
 
-                if (!PoliticsSession.Gate(PlayerRequests.Merger(CommandSponsor.Of(this), change.Name, Neighbour, residents, AsApproved()), out _))
+                if (!PoliticsSession.Gate(request, out _))
                 {
                     CellsMerged = 0;
                     Proposed = true;

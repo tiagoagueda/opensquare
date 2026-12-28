@@ -138,7 +138,7 @@ namespace OpenSquare.UI
                         byte district = p.District;
                         int valueNow = p.Value;
                         Button here = Ui.IconButton(IconKind.Minus, "Propose repealing it here", () => Act(new RepealPolicyCommand(id, district)), "os-lines-small");
-                        Tooltips.SetExtra(here, () => VoteForecasts.Words(x => PolicyRequests.Repeal(d, PolicyMechanisms.PlaceOf(district), valueNow, x.PlayerPartyId, null)));
+                        Tooltips.SetExtra(here, () => VoteForecasts.Words(x => PolicyRequests.Repeal(d, PolicyMechanisms.PlaceOf(d, district), valueNow, x.PlayerPartyId, null)));
                         line.Add(here);
                     }
 
@@ -213,7 +213,7 @@ namespace OpenSquare.UI
             int? now = ValueAt(book, id, at);
             if (now != (chosen ?? d.DefaultValue))
             {
-                ProposalRequest request = PolicyRequests.Enact(d, PolicyMechanisms.PlaceOf(at), chosen ?? d.DefaultValue, now, w.PlayerPartyId, null);
+                ProposalRequest request = PolicyRequests.Enact(d, PolicyMechanisms.PlaceOf(d, at), chosen ?? d.DefaultValue, now, w.PlayerPartyId, null);
                 if (VoteForecasts.Felt(request.CityImpactBp, request.LocalImpactBp) is VisualElement felt) card.Add(felt);
                 if (VoteForecasts.Row(w, request) is VisualElement forecast) card.Add(forecast);
             }

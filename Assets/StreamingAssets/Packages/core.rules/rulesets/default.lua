@@ -72,6 +72,11 @@ return {
     agreement            = { { up_to = 1000000, by = "mayor" }, { by = "assembly" } },
   },
 
+  -- A proposal that was turned down (by a vote, the mayor, the state or a
+  -- court) cannot be put forward again for this many months; after a
+  -- referendum said no, longer (issue #1789). 0: at once.
+  proposals = { retry_months = 6, referendum_retry_months = 12 },
+
   -- Contested projects (issue #315): building one of these goes through
   -- the contested_project approval above (consultation, the assembly or a
   -- local referendum, then perhaps a court) and is built once approved.

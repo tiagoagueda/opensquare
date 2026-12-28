@@ -203,7 +203,7 @@ namespace OpenSquare.UI
             Tooltips.SetExtra(apply, () =>
             {
                 FareRules asks = draft.Apply(TransitRules.Current.Fares);
-                return VoteForecasts.Words(w => draft.SameAs(now) ? default : PlayerRequests.TransitFares(w.PlayerPartyId, inForce.SingleFor(0f), asks.SingleFor(0f), asks.MonthlyPassCents, null));
+                return VoteForecasts.Words(w => draft.SameAs(now) ? default : PlayerRequests.TransitFares(w.PlayerPartyId, inForce.SingleFor(0f), asks.SingleFor(0f), asks.MonthlyPassCents, null, inForce.MonthlyPassCents));
             });
             actions.Add(apply);
             actions.Add(Ui.IconButton(IconKind.Restore, "Back to the ruleset's prices (the zones stay)", () =>

@@ -50,6 +50,9 @@ namespace OpenSquare.Core.Politics
         /// <summary>Seats for, against and in all, when an elected body decides; otherwise 0.</summary>
         public int SeatsFor, SeatsAgainst, SeatsTotal;
 
+        /// <summary>The day it may be put forward again when the same was turned down not long ago (<see cref="PoliticsWorld.RetryDay(ProposalRequest)"/>); 0 when it may be now.</summary>
+        public long RetryDay;
+
         /// <summary>Whether the body, or the voters of a referendum, would pass it on today's count (only meaningful when <see cref="DecidedBy"/> is one of them).</summary>
         public bool WouldPass;
     }
@@ -64,42 +67,19 @@ namespace OpenSquare.Core.Politics
         /// </summary>
         public VotePreview Preview(ProposalRequest r, int maxHomes = 500)
         {
-            var p = new Proposal
-            {
-                Id = -1,
-                Kind = r.Kind ?? Decisions.Works,
-                Title = new LocalText(r.Title ?? r.Kind, r.TitleArgs ?? Array.Empty<object>()),
-                CostCents = Math.Max(0, r.CostCents),
-                HasLocation = r.HasLocation,
-                Location = r.Location,
-                RadiusM = Math.Max(0, r.RadiusM),
-                Stance = r.Stance,
-                Contested = r.Contested,
-                SponsorParty = r.SponsorParty,
-                SubmittedDay = Day,
-            };
-            if (r.LocalImpactBp != null) Array.Copy(r.LocalImpactBp, p.LocalImpactBp, Math.Min(Topics.Count, r.LocalImpactBp.Length));
-            if (r.CityImpactBp != null) Array.Copy(r.CityImpactBp, p.CityImpactBp, Math.Min(Topics.Count, r.CityImpactBp.Length));
-            p.Rule = m_Rules.ApprovalFor(p.Kind, p.CostCents);
-            return Preview(p, maxHomes);
+            Proposal p = Draft(r);
+            p.Id = -1;
+            p.Payload = null;
+            VotePreview preview = Preview(p, maxHomes);
+            preview.RetryDay = RetryDay(r);
+            return preview;
         }
 
         /// <summary>
         /// Whether <see cref="Submit"/> would enact <paramref name="r"/> at once, with no vote to forecast (issue #1791):
         /// the mayor's own decision, the state's while the player acts as the state, or anything ruled by decree.
-        /// Keep it in step with <see cref="Submit"/>.
         /// </summary>
-        public bool DecidedAtOnce(in ProposalRequest r)
-        {
-            string kind = r.Kind ?? Decisions.Works;
-            if (kind == Decisions.NoConfidence) return false;
-            ApprovalRule rule = m_Rules.ApprovalFor(kind, Math.Max(0, r.CostCents));
-            bool players = r.SponsorParty < 0 || r.SponsorParty == PlayerPartyId;
-            if (rule.By == Approver.State) return HeadActsAsState && players;
-            if (RuleByDecree && players) return true;
-            return rule.By == Approver.Mayor && rule.ConsultationDays == 0 && !rule.StateOpinion && !rule.RegionOpinion
-                && (r.SponsorParty < 0 || r.SponsorParty == MayorPartyId);
-        }
+        public bool DecidedAtOnce(ProposalRequest r) => DecidedAtOnce(Draft(r));
 
         /// <summary>How an open proposal would fare on today's count (issue #1791), counted on a copy: looking changes nothing. No homes are listed.</summary>
         public VotePreview Forecast(Proposal open)

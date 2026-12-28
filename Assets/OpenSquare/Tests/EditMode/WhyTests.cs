@@ -106,14 +106,13 @@ namespace OpenSquare.Tests
             return w;
         }
 
-        /// <summary><c>Electorate.UpdateApproval</c>'s sum for one household as it was before the split (#664).</summary>
+        /// <summary><c>Electorate.UpdateApproval</c>'s sum for one household as it was before the split (#664), without the trust in the mayor's party, which counts once, in the vote (#1789).</summary>
         static int OldApproval(HouseholdOpinion o, in VoterHousehold v, PoliticsWorld world)
         {
             Party mayor = world.MayorParty;
             int approval = 5_000 + (o.MoodBp - 6_000) * 3 / 2;
             if (mayor != null)
             {
-                approval += (mayor.TrustBp - 5_000) / 2;
                 approval += (150 - o.Ideology.DistanceTo(mayor.Ideology)) * 12;
                 approval += world.News.EffectOn(mayor.Id, v.Home, world.Day);
             }

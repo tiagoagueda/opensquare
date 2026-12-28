@@ -236,7 +236,7 @@ namespace OpenSquare.UI.Economy
                         ? Translations.T("Take it back now, for nothing.")
                         // TRANSLATORS: A tooltip in the concessions view. {0} is an amount of money
                         : Translations.T("Buy it back now for {0}.", Money(price));
-            if (canPay && !pending) Tooltips.SetExtra(buy, () => VoteForecasts.Words(w => ConcessionRequests.BuyBack(w.PlayerPartyId, ConcessionRequests.Name(of), price, null)));
+            if (canPay && !pending) Tooltips.SetExtra(buy, () => VoteForecasts.Words(w => ConcessionRequests.BuyBack(w.PlayerPartyId, ConcessionRequests.Name(of), price, null, project)));
             row.Add(buy);
             return row;
         }

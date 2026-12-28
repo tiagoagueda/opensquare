@@ -168,5 +168,8 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>The game's default list (<see cref="Politics.ContestedProjects.Defaults"/>).</summary>
         public IReadOnlyList<string> ContestedProjects { get; set; } = Politics.ContestedProjects.Defaults;
+
+        public int RetryMonths { get; set; } = 6;
+        public int ReferendumRetryMonths { get; set; } = 12;
     }
 }

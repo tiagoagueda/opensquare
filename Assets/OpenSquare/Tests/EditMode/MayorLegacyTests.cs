@@ -42,10 +42,17 @@ namespace OpenSquare.Tests
             while (w.Elections.Count == held) RunDays(w, 1);
         }
 
-        /// <summary>The next election goes against the player: nobody believes their party any more.</summary>
+        /// <summary>The player's party goes where nobody follows it: trust alone does not lose a town (issue #1789).</summary>
+        static void Forsake(PoliticsWorld w)
+        {
+            w.PlayerParty.Ideology = new Ideology(100, -100, 100, -100);
+            foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 0 : 10_000;
+        }
+
+        /// <summary>The next election goes against the player.</summary>
         static void Lose(PoliticsWorld w)
         {
-            foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 0 : 10_000;
+            Forsake(w);
             RunToElection(w);
             Assert.That(w.PlayerIsMayor, Is.False, "the player should have lost");
         }
@@ -136,7 +143,8 @@ namespace OpenSquare.Tests
         {
             PoliticsWorld w = World();
             RunDays(w, 40);
-            foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 0 : 10_000;
+            Forsake(w);
+            RunDays(w, 8); // every household is asked again within a week
             Proposal motion = w.TableNoConfidence(1);
             Assert.That(motion, Is.Not.Null);
             for (int i = 0; i < 200 && motion.IsOpen; i++) RunDays(w, 1);
@@ -207,7 +215,7 @@ namespace OpenSquare.Tests
             byte[] current = Save(w);
             using var tail = new MemoryStream();
             using (var o = new BinaryWriter(tail)) w.WriteLegacy(o);
-            byte[] older = current.Take(current.Length - PoliticsSaveBytes.Transfers - (int)tail.ToArray().Length).ToArray();
+            byte[] older = current.Take(current.Length - PoliticsSaveBytes.Version19(w) - (int)tail.ToArray().Length).ToArray();
             PoliticsWorld b = Load(older, 16);
             Assert.That(b.FinishedTerms.Count, Is.EqualTo(2));
             Assert.That(b.FinishedTerms.Select(t => t.PartyId), Is.EqualTo(w.FinishedTerms.Select(t => t.PartyId)));
@@ -216,8 +224,8 @@ namespace OpenSquare.Tests
             Assert.That(b.CurrentTerm().StartDay, Is.EqualTo(w.CurrentTerm().StartDay));
             Assert.That(b.CurrentTerm().ApprovalBp, Is.InRange(1, 10_000));
 
-            // The save section's migration appends the block's flag alone, which reads the same.
-            PoliticsWorld c = Load(older.Concat(new byte[1 + PoliticsSaveBytes.Transfers]).ToArray());
+            // The save section's migration appends the block's flag alone (and version 19's empty blocks), which reads the same.
+            PoliticsWorld c = Load(older.Concat(new byte[1 + PoliticsSaveBytes.EmptyVersion19]).ToArray());
             Assert.That(c.LegacyTerms().Select(Says), Is.EqualTo(b.LegacyTerms().Select(Says)));
         }
 
@@ -231,7 +239,7 @@ namespace OpenSquare.Tests
             using var tail = new MemoryStream();
             using (var o = new BinaryWriter(tail)) w.WriteLegacy(o);
             byte[] current = Save(w);
-            PoliticsWorld b = Load(current.Take(current.Length - PoliticsSaveBytes.Transfers - tail.ToArray().Length).ToArray(), 16);
+            PoliticsWorld b = Load(current.Take(current.Length - PoliticsSaveBytes.Version19(w) - tail.ToArray().Length).ToArray(), 16);
             Assert.That(b.LegacyTerms().All(t => t.PartyId >= 0 && t.PartyId < b.Parties.Count), Is.True);
             Assert.DoesNotThrow(() => Load(Save(b)));
         }

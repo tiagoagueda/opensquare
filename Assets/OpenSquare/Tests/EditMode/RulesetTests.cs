@@ -1112,5 +1112,23 @@ namespace OpenSquare.Tests
             Assert.That(e.Message, Does.Contain("at most").Or.Contain("values"), e.Message);
             Assert.That(watch.ElapsedMilliseconds, Is.LessThan(10_000));
         }
+
+        [Test]
+        public void HowLongARefusedProposalWaitsIsTheRulesets()
+        {
+            using (Ruleset r = Ruleset.FromSource("a.mod", "return { id = 'x', proposals = { retry_months = 3, referendum_retry_months = 24 } }", "r.lua", Clock()))
+            {
+                Assert.That(r.RetryMonths, Is.EqualTo(3));
+                Assert.That(r.ReferendumRetryMonths, Is.EqualTo(24));
+            }
+
+            using (Ruleset r = Ruleset.FromSource("a.mod", "return { id = 'x' }", "r.lua", Clock()))
+            {
+                Assert.That(r.RetryMonths, Is.EqualTo(6));
+                Assert.That(r.ReferendumRetryMonths, Is.EqualTo(12));
+            }
+
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', proposals = { retry_months = -1 } }", "r.lua", Clock()));
+        }
     }
 }

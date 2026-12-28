@@ -260,6 +260,16 @@ decisions are the player's party's. A player who changed party
 and withdrawing a proposal act for the issuer's own party. A refusal is
 shown on the issuer's machine only.
 
+**A coalition partner's department** (issue #1790,
+`Core/Politics/Governance/GovernanceOffices.cs`). A partner may ask to run
+the town's money or its services. That is one of the offices above: the first
+appointed one of the town with `finance.taxes` or `services.build` of its own
+(a treasurer), else one they can be delegated to (a deputy's pelouro). The
+mayor appoints the party's colleague, the game, to it, with the powers it
+needs delegated; when the partner leaves the government the colleague is
+dismissed, or only those powers taken back when it holds others. See
+"Coalition partners" in [POLITICS.md](POLITICS.md).
+
 Every command that can go to politics as a proposal knows its issuer
 (`IIssuedCommand`), and its proposal is sponsored by the issuer's own party
 (`CommandSponsor.Of`). Those commands are:

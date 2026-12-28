@@ -69,6 +69,7 @@ namespace OpenSquare.Commands
                 Title = kind == GovernanceDecisions.Dismissal ? "Remove the holder of {0}" : "Fill the office of {0}",
                 TitleArgs = new object[] { state.Definition.Office(OfficeId)?.Name ?? OfficeId },
                 SponsorParty = w?.PlayerPartyId ?? -1,
+                Matter = Matter,
                 Payload = approved,
             };
 
@@ -77,6 +78,9 @@ namespace OpenSquare.Commands
         }
 
         public abstract string OfficeId { get; }
+
+        /// <summary>Whom it is about, so that somebody else can be put forward when one was turned down (issue #1789).</summary>
+        protected virtual ProposalMatter Matter => default;
 
         protected abstract GovernanceResult Act(GovernanceState state, bool approved);
 
@@ -145,6 +149,8 @@ namespace OpenSquare.Commands
 
         protected override GovernanceCommand ApprovedCopy() => new AppointCommand(Office, Target, Delegated, Territory);
 
+        protected override ProposalMatter Matter => ProposalMatter.Office(Office, Territory, Target, Delegated);
+
         // ".2" adds the territory; "governance.appoint" is still read from older saves.
         public override string PayloadId => "governance.appoint.2";
 
@@ -184,6 +190,8 @@ namespace OpenSquare.Commands
         protected override GovernanceResult Act(GovernanceState state, bool approved) => state.Dismiss(Issuer, Office, Target, approved, Territory);
 
         protected override GovernanceCommand ApprovedCopy() => new DismissCommand(Office, Target, Territory);
+
+        protected override ProposalMatter Matter => ProposalMatter.Office(Office, Territory, Target);
 
         // ".2" adds the territory (issue #327); "governance.dismiss" is still read from older saves.
         public override string PayloadId => "governance.dismiss.2";

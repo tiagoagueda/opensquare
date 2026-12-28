@@ -113,13 +113,16 @@ namespace OpenSquare.Scripting
                 if (!MapSession.HasMap) return 0;
                 byte d = OpenSquare.Core.Terrain.Layers.DistrictLayer.At(MapSession.Current, new Unity.Mathematics.float2(at.X, at.Z));
                 return MapSession.Current.Districts.Contains(d) ? d : (byte)0;
-            });
+            }, inAirportNoise: at => MapSession.HasMap && OpenSquare.Core.Air.AirportNoise.InContour(MapSession.Current.NumberLayers, at.X, at.Z));
 
             // Its districts and streets name the neighbourhood associations and the consultations' areas (issues #756 and #757).
             if (services.Areas == null || (services.Areas is OpenSquare.Simulation.People.PoliticalAreas areas && areas.World != World))
             {
                 services.Areas = new OpenSquare.Simulation.People.PoliticalAreas(World);
             }
+
+            // The departments its coalition partners ask to run are the government's own offices (issue #1790).
+            services.Offices ??= new GovernanceOffices(() => GovernanceSession.Current);
 
             // A loaded game rebuilds its saved politics; a new one starts fresh.
             m_World = PoliticsSession.Start(m_Rules, clock.WorldSeed, clock.CalendarMs);

@@ -530,6 +530,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RoadMudTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PendingProposalsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\VotesAndCoalitionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WhyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaysOutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsLoadNoticeTests.cs" />

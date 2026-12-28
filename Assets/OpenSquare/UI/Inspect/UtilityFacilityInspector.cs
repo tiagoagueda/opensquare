@@ -143,7 +143,7 @@ namespace OpenSquare.UI
             buy.tooltip = reason;
             buy.SetEnabled(reason == null);
             // Buying it back is a vote where the rules want one (#1792): how it would go.
-            Tooltips.SetExtra(buy, () => VoteForecasts.Words(w => Core.Politics.ConcessionRequests.BuyBack(w.PlayerPartyId, Core.Politics.ConcessionRequests.Name(layer), price, null)));
+            Tooltips.SetExtra(buy, () => VoteForecasts.Words(w => Core.Politics.ConcessionRequests.BuyBack(w.PlayerPartyId, Core.Politics.ConcessionRequests.Name(layer), price, null, id)));
             if (reason == null) buy.tooltip = Translations.T("What the fees have not yet paid back, and the concessionaire's compensation.");
             row.Add(buy);
         }

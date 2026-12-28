@@ -77,12 +77,17 @@ namespace OpenSquare.Core.Politics
     // 18 adds nothing here: a road asked of the state keeps, at the end of its
     // own payload (state.works, #1679), what is asked of its tunnels; a payload
     // from before ends without it and leaves its tunnels to the game.
-    // 19 adds, at the very end, the factor of this budget year's state
+    // 19 adds, all at the very end: the factor of this budget year's state
     // transfers and the year it is for (issue #1794): a year of 0 in a game
     // already begun (a save brought up from before 19) is the plain formula
-    // until the next year. And who asked, after each open proposal's payload
-    // (issue #1796): a player's number; older saves have none, and the first
-    // player hears what became of the order.
+    // until the next year; who asked for each open proposal whose command
+    // another player than the first gave (issue #1796, WriteIssuers): older
+    // saves have none, and the first player hears what became of the order;
+    // the mayor's partners (issue #1790, WriteCoalition): since when, whether
+    // they warned, the department and office they asked for, then the parties
+    // that left the player's government and when: older saves' partners are
+    // noted from the next quarter's review; and, for each proposal that names
+    // it, what it is about (issue #1789, WriteMatters: id, name, figures).
 
     public sealed partial class PoliticsWorld
     {
@@ -179,6 +184,9 @@ namespace OpenSquare.Core.Politics
             WriteLegacy(o); // version 17: the mayors' terms (#656) and the term under way (#764)
             o.Write(National.BudgetTransferFactorBp); // version 19: this budget year's state transfers (#1794)
             o.Write(National.BudgetTransferYear);
+            WriteIssuers(o); // version 19: who asked for the open proposals (#1796)
+            WriteCoalition(o); // version 19: the mayor's partners and the parties that left (#1790)
+            WriteMatters(o); // version 19: what the proposals are about (#1789)
         }
 
         void WriteReferendumReasons(BinaryWriter o)
@@ -469,7 +477,7 @@ namespace OpenSquare.Core.Politics
             w.Electorate.Read(i);
             if (version >= 2)
             {
-                w.ReadPayloads(i, version);
+                w.ReadPayloads(i);
             }
 
             if (version >= 3)
@@ -568,6 +576,9 @@ namespace OpenSquare.Core.Politics
             {
                 w.National.BudgetTransferFactorBp = i.ReadInt32();
                 w.National.BudgetTransferYear = i.ReadInt32();
+                w.ReadIssuers(i);
+                w.ReadCoalition(i);
+                w.ReadMatters(i);
             }
 
             if (w.m_Started && w.National.BudgetTransferYear == 0)
@@ -591,19 +602,16 @@ namespace OpenSquare.Core.Politics
             {
                 o.Write(p.Id);
                 ProposalPayloads.Write(o, (IProposalPayload)p.Payload);
-                o.Write((p.Payload as IIssuedPayload)?.Issuer ?? GovernanceActors.LocalPlayer); // version 19: who asked (#1796)
             }
         }
 
-        void ReadPayloads(BinaryReader i, int version)
+        void ReadPayloads(BinaryReader i)
         {
             int count = i.ReadInt32();
             for (int k = 0; k < count; k++)
             {
                 int id = i.ReadInt32();
                 object payload = ProposalPayloads.Read(i, out string warning);
-                int issuer = version >= 19 ? i.ReadInt32() : GovernanceActors.LocalPlayer;
-                if (version >= 19 && payload is IIssuedPayload asked) asked.Issuer = issuer;
                 if (warning != null)
                 {
                     m_LoadWarnings.Add(warning);
@@ -617,6 +625,33 @@ namespace OpenSquare.Core.Politics
                 {
                     p.Payload = payload;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Version 19: who asked (issue #1796) for each open proposal whose payload knows it, by proposal id; the
+        /// first player's are left out. At the end and not beside the payloads, so that an older save, brought up
+        /// by adding empty lists at its end, still reads.
+        /// </summary>
+        internal void WriteIssuers(BinaryWriter o)
+        {
+            List<Proposal> others = m_Proposals.Where(p => p.IsOpen && p.Payload is IProposalPayload && p.Payload is IIssuedPayload x && x.Issuer != GovernanceActors.LocalPlayer).ToList();
+            o.Write(others.Count);
+            foreach (Proposal p in others)
+            {
+                o.Write(p.Id);
+                o.Write(((IIssuedPayload)p.Payload).Issuer);
+            }
+        }
+
+        void ReadIssuers(BinaryReader i)
+        {
+            int count = BoundedRead.Count(i, 4 + 4, m_Proposals.Count, "who asked for the proposals");
+            for (int k = 0; k < count; k++)
+            {
+                int id = i.ReadInt32(), issuer = i.ReadInt32();
+                Proposal p = m_Proposals.FirstOrDefault(x => x.Id == id) ?? throw new InvalidDataException($"politics save says who asked for proposal {id}, which it does not have");
+                if (p.Payload is IIssuedPayload asked) asked.Issuer = issuer; // not when what it carried could not be read
             }
         }
 

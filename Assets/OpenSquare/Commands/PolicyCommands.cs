@@ -51,6 +51,9 @@ namespace OpenSquare.Commands
         protected override string Locked(EntityManager em, PolicyDefinition policy) =>
             FeatureGate.PolicyRefusal(em, policy.Id, policy.Category, GameSession.IsScenarioEditor);
 
+        protected override string NothingToActOn(EntityManager em, PolicyDefinition policy, PolicyBook book) =>
+            PolicyMechanisms.NothingToActOn(em, policy, District, book.IsInForce(PolicyId, District));
+
         protected override string Check(PolicyDefinition policy, PolicyBook book)
         {
             int value = Value ?? policy.DefaultValue;
@@ -182,9 +185,14 @@ namespace OpenSquare.Commands
                 : District != 0 && (!MapSession.HasMap || !MapSession.Current.Districts.Contains(District)) ? Translations.Mark("There is no such district.")
                 : !policy.Allows(District) ? (District == 0 ? Translations.Mark("This policy can only be put in force in a district.") : Translations.Mark("This policy can only be put in force across the whole town."))
                 : Check(policy, book);
+            if (Refusal == null && !Approved)
+            {
+                Refusal = NothingToActOn(em, policy, book);
+            }
+
             if (Refusal == null && !Approved && PoliticsSession.Current != null)
             {
-                if (!PoliticsSession.Gate(Request(policy, book, PolicyMechanisms.PlaceOf(District)), out _))
+                if (!PoliticsSession.Gate(Request(policy, book, PolicyMechanisms.PlaceOf(policy, District)), out _))
                 {
                     Proposed = true;
                     return;
@@ -217,6 +225,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why the policy is not open to this command yet (a Career game's step or a scenario's lock), or null. Only enacting is ever locked.</summary>
         protected virtual string Locked(EntityManager em, PolicyDefinition policy) => null;
+
+        /// <summary>Why it would do nothing where it is asked for (no airport, no streets: issue #1789; English, marked), or null. Asked before politics, not of an approved one.</summary>
+        protected virtual string NothingToActOn(EntityManager em, PolicyDefinition policy, PolicyBook book) => null;
 
         /// <summary>Why the rules refuse it at once (English, marked), or null.</summary>
         protected abstract string Check(PolicyDefinition policy, PolicyBook book);
@@ -276,6 +287,71 @@ namespace OpenSquare.Commands
             }
 
             return place;
+        }
+
+        /// <summary>Where a policy's proposal is about: its district, or the airports' noise contours for a town-wide airport policy (issue #1789).</summary>
+        public static PolicyPlace PlaceOf(PolicyDefinition policy, byte district)
+        {
+            PolicyPlace place = PlaceOf(district);
+            if (district == 0 && policy.ForAirportNoise && MapSession.HasMap
+                && Core.Air.AirportNoise.TryContour(MapSession.Current.NumberLayers, out float x, out float z, out float radius))
+            {
+                place.Centre = new MapPoint((int)math.round(x), (int)math.round(z));
+                place.RadiusM = (int)math.ceil(radius);
+            }
+
+            return place;
+        }
+
+        /// <summary>
+        /// Why a policy would change nothing where it is asked for (issue #1789), or null: an
+        /// airport's rules in a town without one, street rules in a district without streets, a
+        /// low-traffic neighbourhood with no street left to filter. People are not pleased by a
+        /// rule about nothing.
+        /// </summary>
+        public static string NothingToActOn(EntityManager em, PolicyDefinition policy, byte district, bool inForce)
+        {
+            switch (policy.Mechanism)
+            {
+                case PolicyMechanism.AirportCurfew:
+                case PolicyMechanism.AirportMovementCap:
+                case PolicyMechanism.AirportInsulation:
+                    // TRANSLATORS: Why an airport policy (a curfew, a cap on flights, insulating homes) is refused
+                    return Simulation.Transport.AirTrafficSession.Airfields.Count == 0 ? Translations.Mark("The town has no airport for it.") : null;
+                case PolicyMechanism.SpeedLimit:
+                case PolicyMechanism.ParkingCharge:
+                case PolicyMechanism.ParkingTimeLimit:
+                case PolicyMechanism.ResidentsParking:
+                case PolicyMechanism.LorryBan:
+                    // TRANSLATORS: Why a policy about streets (parking, speed, lorries) is refused in a district
+                    return district != 0 && MapSession.HasMap && !HasStreets(em, district) ? Translations.Mark("There are no streets there for it.") : null;
+                case PolicyMechanism.LowTraffic:
+                    if (inForce || !MapSession.HasMap) return null; // its own filters stand there: only their kind changes
+                    TerrainMap map = MapSession.Current;
+                    LowTrafficStreets streets = LowTrafficStreets.Read(em);
+                    streets.Choose(middle => DistrictLayer.At(map, middle) == district);
+                    foreach (PolicyFilter f in LowTrafficPlan.Filters(streets.Streets))
+                    {
+                        Entity segment = streets.ByKey[f.Road];
+                        if (ModalFilterEditor.Get(em, LowTrafficStreets.NodeOf(em, segment, f.AtStart), segment) == VehicleMask.None) return null;
+                    }
+
+                    // TRANSLATORS: Why a low-traffic neighbourhood is refused: no street there takes through traffic, or all are filtered already
+                    return Translations.Mark("No street there needs a filter against through traffic.");
+                default:
+                    return null;
+            }
+        }
+
+        static bool HasStreets(EntityManager em, byte district)
+        {
+            TerrainMap map = MapSession.Current;
+            foreach (float2 middle in LowTrafficStreets.Read(em).Middles)
+            {
+                if (DistrictLayer.At(map, middle) == district) return true;
+            }
+
+            return false;
         }
 
         /// <summary>Puts a policy in force and drives its mechanism; null, or why the mechanism could not.</summary>

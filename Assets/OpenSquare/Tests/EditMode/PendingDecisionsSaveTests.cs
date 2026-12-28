@@ -10,6 +10,8 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Rules;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Territory;
 using OpenSquare.Core.Transport;
 using OpenSquare.Scripting;
 using OpenSquare.Simulation.Transport;
@@ -183,8 +185,7 @@ namespace OpenSquare.Tests
                 if (w.CoalitionHasMajority) break;
                 if (!p.IsPlayer)
                 {
-                    p.TrustBp = 5_000;
-                    w.PlayerParty.TrustBp = 9_500;
+                    p.Ideology = w.PlayerParty.Ideology; // of one mind with the player: any party would join (issue #1790)
                     w.ProposeCoalition(p.Id, out _);
                 }
             }
@@ -298,6 +299,50 @@ namespace OpenSquare.Tests
             Assert.That(back.Stops, Is.EqualTo(metro.Stops));
         }
 
+        /// <summary>The bytes the version 19 reader expects after a version 18 save: no transfers yet, nobody else asked, no partners, nobody who left, no matters (#1789, #1790, #1794, #1796).</summary>
+        [Test]
+        public void AVersion18SaveOfPoliticsIsBroughtUpWithEmptyBlocks()
+        {
+            int newest = new PoliticsSaveSection().Version;
+            var saved = new SaveChunk("politics", 18, new byte[] { 1, 7, 7 });
+            Assert.That(SaveMigrations.UpgradeSection(saved, newest), Is.EqualTo(newest));
+            Assert.That(saved.Data, Is.EqualTo(new byte[] { 1, 7, 7 }.Concat(new byte[PoliticsSaveBytes.EmptyVersion19]).ToArray()));
+            var none = new SaveChunk("politics", 18, new byte[] { 0 });
+            SaveMigrations.UpgradeSection(none, newest);
+            Assert.That(none.Data, Is.EqualTo(new byte[] { 0 }), "politics had not begun");
+        }
+
+        [Test]
+        public void AskingANeighbourToMergeCostsRelationsUnlessTheCityWouldNotHearOfIt()
+        {
+            MapDefinition d = MapDefinition.Create(2048f, 2048f, 8f);
+            var map = new TerrainMap(d, new FlatHeightSource(5f)) { Territory = TerritorySet.Default(d.Width, d.Length) };
+            MapSession.Open(map, "merger");
+            try
+            {
+                const byte East = 3;
+                var book = new AgreementBook(7);
+                AgreementSession.Set(map, book);
+                PoliticsWorld w = StartPolitics(new SimpleRules());
+                int before = book.Relations(East);
+                Apply(new MergeNeighbourCommand(East));
+                Assert.That(book.Relations(East), Is.EqualTo(before + AgreementBook.AskedForLandRelations), "asking costs, whatever the answer (#1789)");
+
+                Proposal merger = w.Proposals.FirstOrDefault(p => p.Kind == Decisions.Merger) ?? w.Submit(PlayerRequests.Merger(w.PlayerPartyId, "East", East, 1_000, null));
+                merger.Stage = ProposalStage.Rejected;
+                merger.SettledDay = w.Day;
+                before = book.Relations(East);
+                Apply(new MergeNeighbourCommand(East));
+                Assert.That(book.Relations(East), Is.EqualTo(before), "the neighbour is not asked for what waits in the city");
+            }
+            finally
+            {
+                AgreementSession.Clear();
+                NeighbourSession.Clear();
+                MapSession.Close();
+            }
+        }
+
         static GovernanceDefinition TownWithAVotedAdjoint()
         {
             static IReadOnlyDictionary<string, object> Map(params (string key, object value)[] entries) => entries.ToDictionary(e => e.key, e => e.value);
@@ -332,7 +377,9 @@ namespace OpenSquare.Tests
             Apply(appoint);
             Assert.That(appoint.Error, Is.Null);
             Assert.That(GovernanceSession.Current.IsVacant("adjoint"), Is.True, "nothing changes before the vote");
-            int proposalId = w.Proposals.Single(p => p.Kind == GovernanceDecisions.Appointment).Id;
+            Proposal put = w.Proposals.Single(p => p.Kind == GovernanceDecisions.Appointment);
+            Assert.That(put.Matter.SameAs(ProposalMatter.Office("adjoint", 0, Friend)), Is.True, "it says whom it is about (#1789)");
+            int proposalId = put.Id;
 
             List<SaveChunk> chunks = Capture(Em, new PoliticsSaveSection(), new GovernanceSaveSection());
             PoliticsSession.EndGame();

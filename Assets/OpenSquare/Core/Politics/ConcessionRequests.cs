@@ -30,11 +30,18 @@ namespace OpenSquare.Core.Politics
             return r;
         }
 
-        /// <summary>Buying a network or a facility back before its term ends, for <paramref name="costCents"/>.</summary>
-        public static ProposalRequest BuyBack(int sponsor, LocalText what, long costCents, object payload) =>
+        /// <summary>
+        /// Buying a network or a facility back before its term ends, for <paramref name="costCents"/>.
+        /// <paramref name="facility"/>: the facility's id, 0 for a network: one turned down is not the next of its type (issue #1789).
+        /// </summary>
+        public static ProposalRequest BuyBack(int sponsor, LocalText what, long costCents, object payload, ulong facility = 0)
+        {
             // TRANSLATORS: A proposal's title. {0} is a utility network or facility, such as "water distribution"; {1} is an amount of money
-            Of(sponsor, "Buy back from the concessionaire: {0}, for {1}", new object[] { what, LocalText.Money(costCents) }, costCents, new Ideology(-40, 0, 0, 0),
+            ProposalRequest r = Of(sponsor, "Buy back from the concessionaire: {0}, for {1}", new object[] { what, LocalText.Money(costCents) }, costCents, new Ideology(-40, 0, 0, 0),
                 services: 500, taxes: -Weight(costCents), payload);
+            if (facility != 0) r.Matter = new ProposalMatter { Id = FormattableString.Invariant($"buy_back:{facility}") };
+            return r;
+        }
 
         /// <summary>Another term for a network's concession at the end of this one.</summary>
         public static ProposalRequest Renewal(int sponsor, UtilityLayer layer, int years, object payload) =>

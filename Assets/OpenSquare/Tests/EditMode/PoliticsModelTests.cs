@@ -59,8 +59,7 @@ namespace OpenSquare.Tests
                 if (w.CoalitionHasMajority) break;
                 if (!p.IsPlayer)
                 {
-                    p.TrustBp = 5_000;
-                    w.PlayerParty.TrustBp = 9_500;
+                    p.Ideology = w.PlayerParty.Ideology; // of one mind with the player: any party would join (issue #1790)
                     w.ProposeCoalition(p.Id, out _);
                 }
             }
@@ -177,6 +176,8 @@ namespace OpenSquare.Tests
             public string MayorFrom => Inner.MayorFrom;
             public int MaxConsecutiveTerms => Inner.MaxConsecutiveTerms;
             public int TermYears => Inner.TermYears;
+            public int RetryMonths => Inner.RetryMonths;
+            public int ReferendumRetryMonths => Inner.ReferendumRetryMonths;
             public IReadOnlyList<TaxView> MunicipalTaxes => Inner.MunicipalTaxes;
             public IReadOnlyList<string> ContestedProjects => Inner.ContestedProjects;
             public bool GovernmentSetsTransfers => Inner.GovernmentSetsTransfers;
@@ -640,6 +641,8 @@ namespace OpenSquare.Tests
             public string MayorFrom => m_Inner.MayorFrom;
             public int MaxConsecutiveTerms => m_Inner.MaxConsecutiveTerms;
             public int TermYears => 6;
+            public int RetryMonths => m_Inner.RetryMonths;
+            public int ReferendumRetryMonths => m_Inner.ReferendumRetryMonths;
             public IReadOnlyList<TaxView> MunicipalTaxes => m_Inner.MunicipalTaxes;
             public IReadOnlyList<string> ContestedProjects => m_Inner.ContestedProjects;
             public bool GovernmentSetsTransfers => m_Inner.GovernmentSetsTransfers;
@@ -727,7 +730,7 @@ namespace OpenSquare.Tests
                 CollectionAssert.AreEqual(saved, Save(b));
             }
 
-            byte[] upgraded = saved.Take(saved.Length - PoliticsSaveBytes.Transfers).Concat(new byte[PoliticsSaveBytes.Transfers]).ToArray();
+            byte[] upgraded = saved.Take(saved.Length - PoliticsSaveBytes.Version19(w)).Concat(new byte[PoliticsSaveBytes.EmptyVersion19]).ToArray();
             using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(upgraded)))
             {
                 PoliticsWorld old = PoliticsWorld.Read(reader, new SimpleRules { GovernmentSetsTransfers = true }, CampaignServices());
@@ -862,10 +865,12 @@ namespace OpenSquare.Tests
             Assert.IsTrue(w.SetCampaignSpending(w.PlayerParty.FundsCents / 2));
             Assert.Greater(w.CampaignReachBp(w.PlayerParty), 3_000);
 
-            // Force a win so the promises are tested.
-            foreach (Party p in w.Parties) p.TrustBp = p.IsPlayer ? 9_000 : 1_000;
+            // Force a win so the promises are tested: trust alone wins none (issue #1789).
+            w.PlayerKeepsOffice = true;
             RunUntil(w, w.NextElectionDay);
-            Assume.That(w.PlayerIsMayor, "the player won");
+            Assert.IsTrue(w.PlayerIsMayor, "the player won");
+            w.PlayerKeepsOffice = false;
+            w.PlayerParty.TrustBp = 6_000;
             int trust = w.PlayerParty.TrustBp;
 
             w.ReportBuilt("park");
@@ -1018,7 +1023,7 @@ namespace OpenSquare.Tests
             rules.Approvals[Decisions.Fees] = new ApprovalRule { By = Approver.Body, BodyId = "assembly" };
             PoliticsWorld a = World(out _, rules: rules);
             GoverningMajority(a);
-            Proposal line = a.Submit(PlayerRequests.TransitLine(a.PlayerPartyId, 3, new MapPoint(100, 200), new LinePayload { Stops = 3, Name = "Harbour", Issuer = 1 }));
+            Proposal line = a.Submit(PlayerRequests.TransitLine(a.PlayerPartyId, 3, new MapPoint(100, 200), new LinePayload { Stops = 3, Name = "Harbour", Issuer = 1 }, new[] { new MapPoint(100, 200), new MapPoint(900, 200) }));
             Proposal fee = a.Submit(PlayerRequests.Fee(a.PlayerPartyId, "waste", "Waste collection", 1_000, 1_500, new ModPayload()));
             Proposal plain = a.Submit(PlayerRequests.Fee(a.PlayerPartyId, "water", "Water", 1_000, 1_200, "not savable"));
             Assert.AreEqual(ProposalStage.AwaitingVote, line.Stage);
@@ -1036,6 +1041,16 @@ namespace OpenSquare.Tests
             using (ProposalPayloads.Register("test.removed_mod", ModPayload.Read))
             {
                 CollectionAssert.AreEqual(saved, Save(Load(saved)));
+
+                // Version 18 ends before who asked, the state's transfers, the partners and what proposals are about.
+                // Read as it is, or as the save section upgrades it with zeros at its end, the open proposals keep
+                // their payloads and what follows them; the first player asked, as far as it knows.
+                byte[] version18 = saved.Take(saved.Length - PoliticsSaveBytes.Version19(a)).ToArray();
+                PoliticsWorld upgraded = Load(version18.Concat(new byte[PoliticsSaveBytes.EmptyVersion19]).ToArray());
+                Assert.AreEqual("Harbour", ((LinePayload)upgraded.Proposal(line.Id).Payload).Name);
+                Assert.AreEqual(GovernanceActors.LocalPlayer, ((LinePayload)upgraded.Proposal(line.Id).Payload).Issuer);
+                CollectionAssert.AreEqual(version18, Save(upgraded).Take(version18.Length).ToArray());
+                CollectionAssert.AreEqual(Save(Load(version18, 18)), Save(upgraded));
             }
 
             // The mod that made the fee's payload is gone: it loads as null, with a warning, and its effect stays.
@@ -1050,6 +1065,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(3, kept.Stops);
             Assert.AreEqual("Harbour", kept.Name);
             Assert.AreEqual(1, kept.Issuer, "and who asked for it (#1796)");
+            CollectionAssert.AreEqual(new[] { 100, 200, 900, 200 }, b.Proposal(line.Id).Matter.Figures, "and what it is about (#1789)");
             Proposal lostFee = b.Proposal(fee.Id);
             Assert.IsNull(lostFee.Payload);
             Assert.AreEqual(Decisions.Fees, lostFee.Effect.Kind, "carried out from its effect instead");
@@ -1227,7 +1243,7 @@ namespace OpenSquare.Tests
         {
             var ballot = new PartyBallot { Programme = -50, Voters = -20, Government = 120, Loyalty = VoteLoyalty.Partner };
             Assert.AreEqual("They govern with the mayor", VoteExplanation.Why(ballot, Vote.For), "only what spoke for it");
-            Assert.AreEqual("It goes against their programme; more residents are against it than for", VoteExplanation.Why(ballot, Vote.Against));
+            Assert.AreEqual("It goes against their programme; more of their voters are against it than for", VoteExplanation.Why(ballot, Vote.Against));
             Assert.AreEqual("Not enough either way: they govern with the mayor; it goes against their programme", VoteExplanation.Why(ballot, Vote.Abstain));
             Assert.AreEqual("Nothing moved them either way", VoteExplanation.Why(default, Vote.Abstain));
             Assert.AreEqual("You chose this vote", VoteExplanation.Why(new PartyBallot { Basis = VoteBasis.PlayersChoice }, Vote.For));
@@ -1254,7 +1270,9 @@ namespace OpenSquare.Tests
             Assert.IsTrue(w.ProgressOf(debt).Met);
             Assert.IsNotEmpty(w.ProgressOf(debt).Detail);
 
-            city.Rates[cut.Spec.Target] = (int)cut.Baseline - 1;
+            city.Rates[cut.Spec.Target] = (int)PoliticsWorld.CutTargetBp(cut.Baseline) + 1;
+            Assert.IsFalse(w.ProgressOf(cut).Met, "less than a twentieth off is no cut (issue #1789)");
+            city.Rates[cut.Spec.Target] = (int)PoliticsWorld.CutTargetBp(cut.Baseline);
             Assert.AreEqual(10_000, w.ProgressOf(cut).Bp);
             Assert.IsTrue(w.ProgressOf(cut).Met);
 
