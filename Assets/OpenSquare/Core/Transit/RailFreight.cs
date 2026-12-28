@@ -906,7 +906,7 @@ namespace OpenSquare.Core.Transit
             return kg;
         }
 
-        // Goods of a class are in trains of their own: only those of the one being loaded, where it is known.
+        // Goods of a class are in trains of their own (#1694): those of another than the one being loaded do not count.
         List<(uint classes, long kg)> LoadsOf(int line, int run, StockClass stock)
         {
             var loads = new List<(uint, long)>();
@@ -914,7 +914,7 @@ namespace OpenSquare.Core.Transit
             {
                 foreach (Consignment c in list)
                 {
-                    if (stock == StockClass.None || c.Stock == stock) loads.Add((ClassesOf(c), c.MassKg));
+                    if (stock == StockClass.None || c.Stock == StockClass.None || c.Stock == stock) loads.Add((ClassesOf(c), c.MassKg));
                 }
             }
 
