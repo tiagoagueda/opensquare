@@ -62,7 +62,7 @@ namespace OpenSquare.Core.Freight
         /// <summary>A pen for 25 head, empty; pens stand edge to edge.</summary>
         public static readonly PartModel LivestockPen = new PartModel("core.freight-parts/freight-livestock-pen", 8f, 5f, 1.6f, PartModelFit.Footprint);
         /// <summary>Eight standing cattle; two such groups fill a pen (<see cref="Pens"/>).</summary>
-        public static readonly PartModel Cattle = new PartModel("core.freight-parts/freight-cattle", 3.6f, 3.6f, 1.5f, PartModelFit.Footprint);
+        public static readonly PartModel Cattle = new PartModel("core.freight-parts/freight-cattle", 3.6f, 4.38f, 1.46f, PartModelFit.Footprint);
 
         /// <summary>The diamond sign at a place or store marked for dangerous goods (<see cref="Sign"/>).</summary>
         public static readonly PartModel HazardSign = new PartModel("core.freight-parts/freight-hazard-sign", 0.8f, 0.12f, 2.4f, PartModelFit.Footprint);
