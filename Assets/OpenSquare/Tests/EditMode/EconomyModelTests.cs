@@ -334,6 +334,46 @@ namespace OpenSquare.Tests
             Assert.That(b.SetFee("waste", 12_00), Is.Null);
         }
 
+        /// <summary>Issue #1786: raising a rate for the last hour of a month, and lowering it again after, raises nothing.</summary>
+        [Test]
+        public void ANewRateCountsFromTheNextMonth()
+        {
+            var b = new MunicipalBudget(new FixedFiscalRules(), Start);
+            long now = Start;
+            Assert.That(b.SetTaxRate("income", 200), Is.Null);
+            Assert.That(b.ChargedTaxRateBp("income"), Is.EqualTo(200), "a new town's first rates count at once");
+            b.CloseMonth(now += 31 * EconomyMath.MsPerDay, 0, _ => true);
+
+            Assert.That(b.SetTaxRate("income", 800), Is.Null);
+            Assert.That(b.SetFee("waste", 30_00), Is.Null);
+            Assert.That(b.TaxesOn(TaxBase.Income).Single().RateBp, Is.EqualTo(800));
+            Assert.That(b.MonthlyTaxesOn(TaxBase.Income).Single().RateBp, Is.EqualTo(200));
+            Assert.That(b.ChargedFeeCents("waste"), Is.EqualTo(8_00));
+            Assert.That(new OpenSquare.Core.Politics.LocalTaxBill(b).FeesCents, Is.EqualTo(8_00), "voters feel what they pay");
+
+            using var bytes = new System.IO.MemoryStream();
+            b.WriteStanding(new System.IO.BinaryWriter(bytes));
+            bytes.Position = 0;
+            var read = new MunicipalBudget(new FixedFiscalRules(), Start);
+            read.ReadStanding(new System.IO.BinaryReader(bytes));
+            Assert.That((read.ChargedTaxRateBp("income"), read.ChargedFeeCents("waste")), Is.EqualTo((200, 8_00L)));
+
+            b.CloseMonth(now + 28 * EconomyMath.MsPerDay, 0, _ => true);
+            Assert.That((b.ChargedTaxRateBp("income"), b.ChargedFeeCents("waste")), Is.EqualTo((800, 30_00L)));
+        }
+
+        [Test]
+        public void MonthEndChargesTheRatesTheMonthBeganWith()
+        {
+            EconomyWorld w = World(SmallCatalog()), same = World(SmallCatalog());
+            RunHours(w, FourMonths);
+            RunHours(same, FourMonths);
+            Assert.That(w.Budget.SetFee("waste", 30_00), Is.Null);
+            RunHours(w, 31 * 24);
+            RunHours(same, 31 * 24);
+            Assert.That(w.Budget.History[4].Income["fee:waste"], Is.EqualTo(same.Budget.History[4].Income["fee:waste"]));
+        }
+
         [Test]
         public void LoansRespectTheDebtLimitAndRepay()
         {

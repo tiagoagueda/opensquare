@@ -186,6 +186,25 @@ namespace OpenSquare.Core.Economy
         public int TaxRateBp(string taxId) => m_TaxRates.TryGetValue(taxId, out int r) ? r : 0;
         public long FeeCents(string feeId) => m_Fees.TryGetValue(feeId, out long c) ? c : 0;
 
+        // The rates the month running is charged at: those set when it began (issue #1786), so that raising one for the
+        // month's last hour is worth nothing. Empty before a first month has closed (and in older saves): the rates set now count.
+        readonly SortedDictionary<string, int> m_MonthTaxRates = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        readonly SortedDictionary<string, long> m_MonthFees = new SortedDictionary<string, long>(StringComparer.Ordinal);
+
+        /// <summary>The rate this month's monthly taxes (income, property, profit) are charged at; one set since counts from the next month.</summary>
+        public int ChargedTaxRateBp(string taxId) => m_MonthTaxRates.TryGetValue(taxId, out int r) ? r : TaxRateBp(taxId);
+
+        /// <summary>What a fee costs this month; an amount set since counts from the next month.</summary>
+        public long ChargedFeeCents(string feeId) => m_MonthFees.TryGetValue(feeId, out long c) ? c : FeeCents(feeId);
+
+        void KeepMonthsRates()
+        {
+            m_MonthTaxRates.Clear();
+            foreach (KeyValuePair<string, int> r in m_TaxRates) m_MonthTaxRates[r.Key] = r.Value;
+            m_MonthFees.Clear();
+            foreach (KeyValuePair<string, long> f in m_Fees) m_MonthFees[f.Key] = f.Value;
+        }
+
         /// <summary>
         /// God mode (issue #329): the player acts as the state too, so the
         /// rates the state sets (<see cref="TaxRate.SetByState"/>) are theirs
@@ -217,6 +236,20 @@ namespace OpenSquare.Core.Economy
         {
             var list = new List<TaxRate>();
             TaxesOn(taxBase, list);
+            return list;
+        }
+
+        /// <summary>As <see cref="TaxesOn(TaxBase)"/>, with the rates the month is charged at (<see cref="ChargedTaxRateBp"/>): for what is paid at month end.</summary>
+        public List<TaxRate> MonthlyTaxesOn(TaxBase taxBase)
+        {
+            List<TaxRate> list = TaxesOn(taxBase);
+            for (int i = 0; i < list.Count; i++)
+            {
+                TaxRate tax = list[i];
+                tax.RateBp = ChargedTaxRateBp(tax.Id);
+                list[i] = tax;
+            }
+
             return list;
         }
 
@@ -775,6 +808,7 @@ namespace OpenSquare.Core.Economy
 
             (m_Works, m_ClosedWorks) = (m_ClosedWorks, m_Works);
             m_Works.Clear();
+            KeepMonthsRates();
             StartMonth(calendarMs);
         }
     }

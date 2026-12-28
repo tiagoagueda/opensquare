@@ -293,7 +293,7 @@ namespace OpenSquare.Core.Economy
 
         // ---------- Saves (the economy.bankruptcy section) ----------
 
-        /// <summary>2 (issue #1786): the works of the month running, at the end.</summary>
+        /// <summary>2 (issue #1786): the works of the month running and the rates it is charged at, at the end.</summary>
         const byte StandingLayout = 2;
 
         /// <summary>Writes the standing, its counters and the last bankruptcy.</summary>
@@ -320,6 +320,20 @@ namespace OpenSquare.Core.Economy
                 w.Write(work.Cents);
                 w.Write(work.GrantedCents);
             }
+
+            w.Write(m_MonthTaxRates.Count);
+            foreach (KeyValuePair<string, int> rate in m_MonthTaxRates)
+            {
+                w.Write(rate.Key);
+                w.Write(rate.Value);
+            }
+
+            w.Write(m_MonthFees.Count);
+            foreach (KeyValuePair<string, long> fee in m_MonthFees)
+            {
+                w.Write(fee.Key);
+                w.Write(fee.Value);
+            }
         }
 
         /// <summary>Reads <see cref="WriteStanding"/>.</summary>
@@ -339,12 +353,19 @@ namespace OpenSquare.Core.Economy
             Bankruptcies = r.ReadInt32();
             RestructuringLoanId = r.ReadInt32();
             m_Works.Clear();
+            m_MonthTaxRates.Clear();
+            m_MonthFees.Clear();
             if (layout < 2) return;
             int works = Saving.BoundedRead.Count(r, 1 + 4 + 4 + 8 + 8, what: "the month's works");
             for (int i = 0; i < works; i++)
             {
                 m_Works.Add(new MonthWork { Tag = r.ReadString(), X = r.ReadSingle(), Z = r.ReadSingle(), Cents = r.ReadInt64(), GrantedCents = r.ReadInt64() });
             }
+
+            int rates = Saving.BoundedRead.Count(r, 1 + 4, what: "the month's tax rates");
+            for (int i = 0; i < rates; i++) m_MonthTaxRates[r.ReadString()] = r.ReadInt32();
+            int fees = Saving.BoundedRead.Count(r, 1 + 8, what: "the month's fees");
+            for (int i = 0; i < fees; i++) m_MonthFees[r.ReadString()] = r.ReadInt64();
         }
 
         /// <summary>A save from before bankruptcy: sound, nothing counted (the counters start at the next month end).</summary>
@@ -358,6 +379,8 @@ namespace OpenSquare.Core.Economy
             Bankruptcies = 0;
             RestructuringLoanId = 0;
             m_Works.Clear();
+            m_MonthTaxRates.Clear();
+            m_MonthFees.Clear();
         }
     }
 }

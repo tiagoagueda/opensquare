@@ -1923,10 +1923,10 @@ namespace OpenSquare.Core.Economy
         void CloseMonth()
         {
             var rng = new EconomyRandom(Seed, StreamFounding, m_LastHour);
-            List<TaxRate> incomeTaxes = Budget.TaxesOn(TaxBase.Income);
-            List<TaxRate> incomeShares = Budget.TaxesOn(TaxBase.IncomeTaxCollected);
-            List<TaxRate> propertyTaxes = Budget.TaxesOn(TaxBase.Property);
-            List<TaxRate> profitTaxes = Budget.TaxesOn(TaxBase.BusinessProfit);
+            List<TaxRate> incomeTaxes = Budget.MonthlyTaxesOn(TaxBase.Income);
+            List<TaxRate> incomeShares = Budget.MonthlyTaxesOn(TaxBase.IncomeTaxCollected);
+            List<TaxRate> propertyTaxes = Budget.MonthlyTaxesOn(TaxBase.Property);
+            List<TaxRate> profitTaxes = Budget.MonthlyTaxesOn(TaxBase.BusinessProfit);
 
             Services.Sidings?.CloseMonth(this); // who pays for each siding, before anyone does (#1363)
             foreach (Firm f in m_Firms)
@@ -2076,7 +2076,7 @@ namespace OpenSquare.Core.Economy
         {
             m_Households.Clear();
             Services.Households.GetHouseholds(m_Households);
-            List<TaxRate> homes = Budget.TaxesOn(TaxBase.Property);
+            List<TaxRate> homes = Budget.MonthlyTaxesOn(TaxBase.Property);
             homes.RemoveAll(t => t.Scope == PropertyScope.Business || t.Scope == PropertyScope.Rural);
             foreach (HouseholdView h in m_Households)
             {
@@ -2093,7 +2093,7 @@ namespace OpenSquare.Core.Economy
 
                 foreach (FeeRule fee in Budget.Rules.Fees)
                 {
-                    Collect(h.Id, "fee:" + fee.Id, Budget.FeeCents(fee.Id), MoneyReason.Fee);
+                    Collect(h.Id, "fee:" + fee.Id, Budget.ChargedFeeCents(fee.Id), MoneyReason.Fee);
                 }
 
                 // Utility bills, whole or not at all; what the city would have had of an unpaid one is uncollected.

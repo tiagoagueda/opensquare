@@ -361,6 +361,17 @@ namespace OpenSquare.UI.Economy
             return l;
         }
 
+        /// <summary>A rate as set; while the month is still charged at another (issue #1786), an arrow and the reason on mouse-over.</summary>
+        static Label RateCell(string set, string charged, TaxBase monthly = TaxBase.Income)
+        {
+            bool atOnce = monthly == TaxBase.Sales || monthly == TaxBase.RoomPrice || monthly == TaxBase.PropertyTransfer;
+            if (atOnce || set == charged) return Cell(set, "os-econ-strong");
+            Label l = Cell(charged + " → " + set, "os-econ-strong");
+            // TRANSLATORS: Tooltip of a tax rate or fee just changed. {0} and {1} are the old and the new rate or amount
+            l.tooltip = Translations.T("This month is charged at {0}; {1} counts from next month", charged, set);
+            return l;
+        }
+
         static Button Small(IconKind icon, [Localised] string tooltip, Action clicked) => Ui.IconButton(icon, tooltip, clicked, "os-econ-small");
 
         static IconKind LineIcon(string line)
@@ -537,7 +548,7 @@ namespace OpenSquare.UI.Economy
                         Translations.T("{0}: set by the state; {1} of it reaches the municipality", Translations.T(t.Name), Percent(t.MunicipalShareBp)),
                         // TRANSLATORS: "Lower": A text in the economy panels, beside the politics icon. Short text: keep the translation short too
                         Small(IconKind.Minus, "Lower", () => CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, Math.Max(tax.MinRateBp, rate - step), tax.MinRateBp, tax.MaxRateBp))),
-                        Cell(Percent(rate), "os-econ-strong"),
+                        RateCell(Percent(rate), Percent(b.ChargedTaxRateBp(t.Id)), t.Base),
                         // TRANSLATORS: "Raise": A text in the economy panels, beside the politics icon. Short text: keep the translation short too
                         Small(IconKind.Plus, "Raise", () => CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, Math.Min(tax.MaxRateBp, rate + step), tax.MinRateBp, tax.MaxRateBp))),
                         Cell(Money(raised), "os-econ-right", "os-dim")));
@@ -560,7 +571,7 @@ namespace OpenSquare.UI.Economy
                     Translations.T("{0}: {1} to {2} allowed", Translations.T(t.Name), Percent(t.MinRateBp), Percent(t.MaxRateBp)),
                     // TRANSLATORS: "Lower": A text in the economy panels, beside the tax icon. Short text: keep the translation short too
                     Small(IconKind.Minus, "Lower", () => CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, Math.Max(tax.MinRateBp, rate - step), tax.MinRateBp, tax.MaxRateBp))),
-                    Cell(Percent(rate), "os-econ-strong"),
+                    RateCell(Percent(rate), Percent(b.ChargedTaxRateBp(t.Id)), t.Base),
                     // TRANSLATORS: "Raise": A text in the economy panels, beside the tax icon. Short text: keep the translation short too
                     Small(IconKind.Plus, "Raise", () => CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, Math.Min(tax.MaxRateBp, rate + step), tax.MinRateBp, tax.MaxRateBp))),
                     Cell(Money(raised), "os-econ-right", "os-dim")));
@@ -577,7 +588,7 @@ namespace OpenSquare.UI.Economy
                     Translations.T("{0}, per household a month", Translations.T(f.Name)),
                     // TRANSLATORS: "Lower": A text in the economy panels, beside the money icon. Short text: keep the translation short too
                     Small(IconKind.Minus, "Lower", () => CommandQueue.Enqueue(new SetFeeCommand(fee.Id, Math.Max(fee.MinCents, amount - step)))),
-                    Cell(Money(amount), "os-econ-strong"),
+                    RateCell(Money(amount), Money(b.ChargedFeeCents(f.Id))),
                     // TRANSLATORS: "Raise": A text in the economy panels, beside the money icon. Short text: keep the translation short too
                     Small(IconKind.Plus, "Raise", () => CommandQueue.Enqueue(new SetFeeCommand(fee.Id, Math.Min(fee.MaxCents, amount + step)))),
                     Cell(Money(raised), "os-econ-right", "os-dim")));

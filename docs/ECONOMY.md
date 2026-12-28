@@ -1086,7 +1086,12 @@ fund") adds `relief:set-aside` and `relief:payout`.
 **Taxes and the legal debt limit come from the ruleset** (see
 [RULESETS.md](RULESETS.md)); the rate the player sets lives in the game's
 rule state (`SetTaxRateCommand`, `RulesStateAccess.TaxRateBp`), and the
-economy reads it every hour. How each tax's `base` is charged:
+economy reads it every hour. What is charged monthly (these taxes and the
+fees) is charged at the rate set when the month began: a change counts from
+the next month (issue #1786; `MunicipalBudget.ChargedTaxRateBp`,
+`MonthlyTaxesOn`), and the budget panel shows both until then. In a new
+town's first month the rates count at once. How each tax's `base` is
+charged:
 
 | `base` | Charged on | When |
 | --- | --- | --- |

@@ -147,7 +147,7 @@ namespace OpenSquare.Core.Politics
     /// charges them (issue #314): every municipal fee, and the municipality's
     /// share of the local income tax on each member's wage. Taxes the state
     /// keeps, and its own income tax a share of which it passes on, are not
-    /// local. Read once per refresh: the rates in force now.
+    /// local. Read once per refresh: the rates this month is charged at (issue #1786).
     /// </summary>
     public sealed class LocalTaxBill
     {
@@ -162,8 +162,8 @@ namespace OpenSquare.Core.Politics
         {
             if (budget?.Rules == null) return;
             m_Rules = budget.Rules;
-            m_IncomeTaxes.AddRange(budget.TaxesOn(TaxBase.Income));
-            foreach (FeeRule fee in m_Rules.Fees) FeesCents += Math.Max(0, budget.FeeCents(fee.Id));
+            m_IncomeTaxes.AddRange(budget.MonthlyTaxesOn(TaxBase.Income));
+            foreach (FeeRule fee in m_Rules.Fees) FeesCents += Math.Max(0, budget.ChargedFeeCents(fee.Id));
         }
 
         /// <summary>What a household with these members pays a month, cents.</summary>
