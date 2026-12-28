@@ -166,6 +166,24 @@ namespace OpenSquare.Tests
             Assert.That(Nearest(BridgePierForm.Wall), Is.GreaterThanOrEqualTo(Rules.PierMargin - 0.01f));
         }
 
+        [TestCase(BridgeStyle.Arch, 300f)]
+        [TestCase(BridgeStyle.Bascule, 70f)]
+        public void AThickPierIsMovedOutOfWhatNoneMayStandOn(BridgeStyle style, float wide)
+        {
+            const float height = 100f;
+            var channel = new[] { new BridgeObstacle(ObstacleKind.Channel, 500f - wide * 0.5f, 500f + wide * 0.5f, 10f, noPiers: true) };
+            BridgeDesign d = BridgeDesigner.Design(Level(1_000f, height), channel, 12f, style, Rules);
+            BridgeStructure bridge = d.Structures.Single();
+            foreach (float pier in bridge.Piers)
+            {
+                Assert.That(BridgePiers.SpansAt(bridge.Spans, pier, out BridgeSpan span, out BridgeSpan other), Is.True);
+                BridgePiers.Between(span, other, 6f, height, Rules, out PierBrief brief);
+                float half = brief.HalfAlong;
+                if (BridgePiers.ArchBlock(span, other, 6f, Rules, out PierFoot block, out _, height)) half = Math.Max(half, block.HalfAlong);
+                Assert.That(pier + half <= channel[0].From || pier - half >= channel[0].To, Is.True, $"the pier at {pier} m reaches {half} m");
+            }
+        }
+
         [Test]
         public void ThePierAtTheEndOfAPieceIsCheckedAndPricedOnce()
         {

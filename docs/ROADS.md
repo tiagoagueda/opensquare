@@ -1403,7 +1403,9 @@ from the kept spans (`RoadBridgeSpan`), cut into pieces at most 4 m long, each
 with its lowest underside (haunched girders deeper over their piers, an arch
 under the deck filling the room down to its springings); a pier or abutment
 stands where each span starts and where a run of spans ends, as wide as the
-deck and 2 m thick, kept 2 m clear (`pier_margin`).
+deck and 2 m thick, kept 2 m clear (`pier_margin`). A thicker pier (the shaft
+at the end of a long arch, the pier beside a long truss or a span that opens)
+moves the spans until it stands clear of what is below too (#1765).
 
 - **Roads and railways** under a bridge are checked where they cross it: they
   pass where the deck clears the height they need ("Crossings" above) and no pier stands

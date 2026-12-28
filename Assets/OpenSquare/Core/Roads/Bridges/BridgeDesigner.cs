@@ -290,8 +290,63 @@ namespace OpenSquare.Core.Roads.Bridges
             public float Length => To - From;
         }
 
+        /// <summary>
+        /// One bridge. How thick its piers are is only known once its spans are: where one then stands in what no pier may
+        /// stand on (the shaft at the end of a long arch, the pier beside a long truss or a span that opens), the spans are
+        /// laid again with the room it takes. Never for a bridge as it was built before.
+        /// </summary>
         static BridgeStructure Structure(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, float from, float to, float width,
             in BridgeWish wish, BridgeRules rules, List<BridgeIssue> issues, IPierSites sites)
+        {
+            float margin = PierReach(stations, from, to, width, wish, wish.Chosen(rules), rules);
+            for (int round = 0; ; round++)
+            {
+                var found = new List<BridgeIssue>();
+                BridgeStructure structure = Structure(stations, obstacles, from, to, width, wish, rules, found, sites, margin);
+                float needs = wish.AsBefore ? 0f : PierInTheWay(stations, obstacles, structure, width, rules);
+                if (needs > margin + 1e-3f && round < 3)
+                {
+                    margin = needs;
+                    continue;
+                }
+
+                issues.AddRange(found);
+                return structure;
+            }
+        }
+
+        /// <summary>The margin (<see cref="PierReach"/>) that would keep the piers of a bridge out of what none may stand on, metres; 0 where none stands in it.</summary>
+        static float PierInTheWay(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, BridgeStructure structure, float width, BridgeRules rules)
+        {
+            float needs = 0f;
+            foreach (float pier in structure.Piers)
+            {
+                if (structure.Placed.Exists(p => Math.Abs(p.Along - pier) < 0.05f) || !BridgePiers.SpansAt(structure.Spans, pier, out BridgeSpan span, out BridgeSpan other)) continue;
+                float reach = AlongRoad(span, other, width * 0.5f, DeckAt(stations, pier) - GroundAt(stations, pier), rules, BridgePiers.TowerAt(structure.Spans, pier));
+                foreach (BridgeObstacle o in obstacles)
+                {
+                    if (o.NoPiers && pier + reach > o.From && pier - reach < o.To) needs = Math.Max(needs, reach + rules.PierMargin * 0.6f);
+                }
+            }
+
+            return needs;
+        }
+
+        /// <summary>How far a pier reaches along the road on either side of its middle, metres: the block an arch springs from, or the feet of its form.</summary>
+        static float AlongRoad(in BridgeSpan span, in BridgeSpan other, float halfWidth, float above, BridgeRules rules, bool tower)
+        {
+            BridgePierForm form = BridgePiers.Between(span, other, halfWidth, above, rules, out PierBrief brief, tower);
+            float reach = brief.HalfAlong;
+            if (BridgePiers.ArchBlock(span, other, halfWidth, rules, out PierFoot block, out _, above)) reach = block.HalfAlong;
+            if (BridgePiers.IsVault(span) || BridgePiers.IsVault(other)) return reach;
+            var feet = new List<PierFoot>();
+            BridgePiers.Feet(form, brief, feet);
+            foreach (PierFoot f in feet) reach = Math.Max(reach, Math.Abs(f.Along) + f.HalfAlong);
+            return reach;
+        }
+
+        static BridgeStructure Structure(IReadOnlyList<BridgeStation> stations, List<BridgeObstacle> obstacles, float from, float to, float width,
+            in BridgeWish wish, BridgeRules rules, List<BridgeIssue> issues, IPierSites sites, float margin)
         {
             // One arch the player chose springs from where the ground is low enough: its span is fixed first.
             BridgeFormSpec forced = wish.Chosen(rules);
@@ -302,7 +357,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 archRegion = ArchRegion(stations, from, to, forced, rules, out archFrom, out archTo);
             }
 
-            List<Stretch> stretches = Stretches(obstacles, from, to, rules, archRegion ? (archFrom, archTo) : ((float, float)?)null, PierReach(stations, from, to, width, wish, forced, rules));
+            List<Stretch> stretches = Stretches(obstacles, from, to, rules, archRegion ? (archFrom, archTo) : ((float, float)?)null, margin);
             var structure = new BridgeStructure { From = from, To = to };
 
             // Free stretches get evenly spaced piers; gaps are one span each.
