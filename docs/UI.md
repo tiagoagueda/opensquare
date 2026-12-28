@@ -849,9 +849,8 @@ picked. A sorting yard (#1364) has none of them: a click on one of its tracks op
   go by road where there is a goods dock, a livestock ramp or pens but not both
   of the last two (on a firm's siding only if the firm has animals);
 - its trains, the wagons of one, how often it is divided, the lorries served at
-  once, its staff and its upkeep. The wagons it sorts a day and the switch for it
-  (`FreightTerminalInspector.Yard.cs`) are held back until trains bring single
-  wagons to a yard (`SortingSwitch`, #1364);
+  once, its staff and its upkeep, and where its tracks can sort, the wagons it
+  sorts a day and the switch for it (`FreightTerminalInspector.Yard.cs`, #1364);
 - with a lorry ramp, its rolling road (`RollingRoadCard`, texts in
   `RollingRoadFacts`): the lorries queueing and on their way there, the gate and
   its lanes (amber when full), what a train takes and how long it stands, each

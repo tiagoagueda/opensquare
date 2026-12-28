@@ -6066,12 +6066,13 @@ with these differences. Old yards keep everything above.
     none there, an estimate brings them. Goods for a firm that has moved go on
     from the siding by lorry.
 
-### Single wagons and sorting yards (in the making)
+### Single wagons and sorting yards
 
 Wagonload freight (#1364): a sorting yard takes trains with wagons for many
-places apart and makes up new ones. The yards are in the game, with their staff and
-costs; the other rules below are written and tested, but no train uses them
-yet, so every city has the lines and trains described above.
+places apart and makes up new ones. Goods too few for a train of their own go
+from the terminal to the yard on one train and from there to the railway's end
+on another, or the other way round. A city without a yard switched on has the
+lines, trains and times described above and nothing else (tested).
 
 - **A yard is a terminal without loading places** (`YardTracks.NewYards`,
   `FreightEditor.FollowYards`, `TerminalModel.IsYard`): tracks with roles that
@@ -6113,7 +6114,32 @@ yet, so every city has the lines and trains described above.
   train of their class waits (`wagonload_direct_share`), or when the yard is
   full or more than a day behind (`sorting_wait_hours`). Explosives (all of
   class 1) never go by a yard. Where the line to the yard is the only one, as
-  at a siding, everything else waits for the yard.
+  at a siding, everything else waits for the yard. A siding with a place for
+  dangerous goods keeps its direct train while the game has explosives, and so
+  does a terminal whose train the player chose (`SortingWork.StaysDirect`).
+- **One entry all the way** (`RailFreight.Sorting.cs`): goods in the freight
+  book say the terminal, the railway's end and the train they take next
+  (`Consignment.TerminalKey`, `EndKey`). Off the first train they are sorted,
+  then wait for the second. A cut of wagons for one place that fills half a
+  train is not sorted: it goes on behind the next locomotive as it came, so a
+  power station whose siding has only trains to the yard does not wait for the
+  single wagons. When a yard goes or is switched off, its goods take the direct
+  train or are handed in again; none are lost. Delivery times count both trains
+  and the sorting (`DeliveryTimes.ByYardSeconds`).
+- **The trains** (`WagonloadTrains`, `WagonloadVisits`): one locomotive and the
+  wagons that wait. Those between a terminal and a yard are diesel; a yard's own
+  use the power its track has, or diesel where the wires do not reach. They are
+  as long as the tracks at both ends allow (`TerminalStands.MetresFor`). At a
+  yard they stand on the arrival and departure tracks and change wagons in the
+  time of a shunt; at the terminal their goods are worked as any train's. The
+  terminal has a track for each of its trains, so one at the yard never waits for
+  a track there while the others wait for the yard's. Vacuum tubes have no sorting yards.
+- **Seen** (`SortingYardView`, `YardWagons`): the wagons that wait stand on the
+  sorting tracks, those for one place together, a track to each while there are
+  enough, and each as full as its goods make it. On a yard without sorting
+  tracks (it sorts on its departure tracks) none are shown, and none on a track
+  while a train runs over it. Where the calendar runs faster than the trains
+  (#1694) one wagon stands for as many as a train does.
 - **Mixed trains** (`FreightTrains.MakeMixed`, `WagonGroups`): a train may
   have wagons of several classes, each class's together. It is as long, heavy
   and roomy as its wagons, runs at the slowest one's speed, and each car is
@@ -6121,8 +6147,7 @@ yet, so every city has the lines and trains described above.
   At a call the classes are worked one after another, the last one unloaded
   first and the first one loaded first, each its own way. The wagons are saved
   with the train (`transport.runs` version 9), and beside them how many real
-  trains it stands for (`Run.RealTrains`, #1694), which is 1 for every train
-  so far.
+  trains it stands for (`Run.RealTrains`, #1694).
 
 ## Cargo ships
 
