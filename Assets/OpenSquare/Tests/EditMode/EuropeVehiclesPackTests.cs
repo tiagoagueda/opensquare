@@ -272,14 +272,15 @@ namespace OpenSquare.Tests
 
         /// <summary>
         /// The timber lorries (#943) carry logs in four layers (load-25 to load-100), as the stanchion wagons do
-        /// (#939); every other road vehicle carries what cannot be seen (a box body, a tank, passengers) and has no load parts (#944).
+        /// (#939); every other road vehicle but the livestock lorries (#1365, below) carries what cannot be seen (a box body, a tank,
+        /// passengers) and has no load parts (#944).
         /// </summary>
         [Test]
-        public void OnlyTheTimberLorriesShowALoadAndInFourLayers()
+        public void TheTimberLorriesShowTheirLoadInFourLayersAndBoxLorriesNone()
         {
             using ModPackage package = ModPackage.Open(PackageFolder());
             int shown = 0;
-            foreach (AssetDefinition a in ReadAssets(package).Where(a => a.Mode == VehicleMode.Road))
+            foreach (AssetDefinition a in ReadAssets(package).Where(a => a.Mode == VehicleMode.Road && a.Spec.CargoKind != "livestock"))
             {
                 GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
                 List<string> layers = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load).ToList();
@@ -300,6 +301,47 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(shown, Is.EqualTo(2), "a rigid timber lorry and one with a trailer");
+        }
+
+        /// <summary>
+        /// The livestock lorries (#1365) show their animals pen by pen and deck by deck, and lower a ramp at their back while they are
+        /// worked, no steeper than 20 degrees. Ordinary goods never travel in them: their role is "other" and their cargo "livestock".
+        /// </summary>
+        [TestCase("livestock-lorry", 3)]
+        [TestCase("livestock-lorry-artic", 8)]
+        public void TheLivestockLorriesShowTheirAnimalsPenByPenAndLowerARamp(string id, int pens)
+        {
+            using ModPackage package = ModPackage.Open(PackageFolder());
+            AssetDefinition a = ReadAssets(package).Single(x => x.Id == id);
+            GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+            Assert.That(a.Role, Is.EqualTo("other"));
+            Assert.That(a.Spec.CargoKind, Is.EqualTo("livestock"));
+            Assert.That(a.WidthMetres, Is.LessThanOrEqualTo(2.56));
+            Assert.That(a.HeightMetres, Is.LessThanOrEqualTo(4.0));
+            Assert.That(a.Spec.EmptyMassTonnes + a.CargoTonnes, Is.LessThanOrEqualTo(a.Spec.GrossMassTonnes), "loaded within its gross weight");
+
+            List<float> shares = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load).Select(ModelMotion.LoadShare).ToList();
+            Assert.That(shares.Distinct().Count(), Is.EqualTo(pens), "a pen at a time");
+            Assert.That(shares.Count, Is.EqualTo(pens));
+            Assert.That(shares.Count(s => ModelMotion.LoadShown(s, 0f)), Is.EqualTo(0), "empty");
+            Assert.That(shares.Count(s => ModelMotion.LoadShown(s, 1f)), Is.EqualTo(pens), "full");
+
+            float ramp = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.HingeX).Select(ModelMotion.HingeDegrees).Single(d => d < 0f);
+            Assert.That(-ramp - 90f, Is.InRange(1f, 20f), "the ramp's slope, degrees below level");
+        }
+
+        /// <summary>The lorries that stand beside the road at a firm while they are worked are those whose models show it (#1365); a tank lorry would only stand.</summary>
+        [TestCase("timber-lorry", true)]
+        [TestCase("timber-lorry-artic", true)]
+        [TestCase("livestock-lorry", true)]
+        [TestCase("livestock-lorry-artic", true)]
+        [TestCase("tank-lorry", false)]
+        public void LorriesWithALoadOrARampShowThatTheyAreWorked(string id, bool shows)
+        {
+            using ModPackage package = ModPackage.Open(PackageFolder());
+            AssetDefinition a = ReadAssets(package).Single(x => x.Id == id);
+            GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+            Assert.That(model.NodeNames.Any(n => Core.Transport.LorryLoads.ShowsWork(ModelMotion.FromNodeName(n))), Is.EqualTo(shows));
         }
 
         [Test]

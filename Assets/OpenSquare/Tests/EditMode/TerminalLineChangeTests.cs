@@ -31,6 +31,15 @@ namespace OpenSquare.Tests
             return new FreightPlace { Key = key, At = t.Gate, Work = t };
         }
 
+        /// <summary>A container pad and stack, with the mark for dangerous goods or without (#1695).</summary>
+        static FreightPlace Marked(long key, int x, bool dangerous)
+        {
+            PlaceFlags flags = dangerous ? PlaceFlags.DangerousGoods : PlaceFlags.None;
+            TerminalModel t = Terminal(key, new MapPoint(x, 0), 400f, Place(LoadingPlaceKind.ContainerPad, 1, flags));
+            t.Stores.Add(Store(FreightStorageKind.ContainerStack, 500, flags));
+            return new FreightPlace { Key = key, At = t.Gate, Work = t };
+        }
+
         static FreightPlace Old(long key, int x) => new FreightPlace { Key = key, At = new MapPoint(x, 0) };
 
         /// <summary>The lines the city has with these yards, as the trains publish them.</summary>
@@ -46,9 +55,9 @@ namespace OpenSquare.Tests
 
         static FreightRoute To(RailFreightBook book, long yard, MapPoint edge) => book.Routes.Single(r => r.YardKey == yard && r.Edge.Equals(edge));
 
-        static Consignment Goods(long id, in FreightRoute r, bool import) => new Consignment
+        static Consignment Goods(long id, in FreightRoute r, bool import, string good = "textiles") => new Consignment
         {
-            Shipment = id, MassKg = id * 1_000, Cargo = CargoClass.General, Good = "textiles", Stock = StockClass.Box, Yard = r.Yard, Line = r.Line,
+            Shipment = id, MassKg = id * 1_000, Cargo = CargoClass.General, Good = good, Stock = StockClass.Box, Yard = r.Yard, Line = r.Line,
             ToFirm = import ? 3 : -1, BoardKey = import ? r.EdgeKey : r.YardKey, AlightKey = import ? r.YardKey : r.EdgeKey,
         };
 
@@ -56,15 +65,15 @@ namespace OpenSquare.Tests
         /// Goods of a line everywhere: an import and an export aboard the second train (1, 2), one of each waiting (3, 4) and
         /// an export on lorry 5.
         /// </summary>
-        static void Load(RailFreightBook book, in FreightRoute r)
+        static void Load(RailFreightBook book, in FreightRoute r, string good = "textiles")
         {
-            book.Consign(Goods(1, r, true));
-            book.Consign(Goods(2, r, false));
+            book.Consign(Goods(1, r, true, good));
+            book.Consign(Goods(2, r, false, good));
             book.Load(r.Line, 1, r.EdgeKey, 0, 1_000_000);
             book.Load(r.Line, 1, r.YardKey, 0, 1_000_000);
-            book.Consign(Goods(3, r, true));
-            book.Consign(Goods(4, r, false));
-            book.AddLorry(5, Goods(5, r, false));
+            book.Consign(Goods(3, r, true, good));
+            book.Consign(Goods(4, r, false, good));
+            book.AddLorry(5, Goods(5, r, false, good));
         }
 
         static List<FreightUnloaded> Off(RailFreightBook book)
@@ -107,6 +116,52 @@ namespace OpenSquare.Tests
             book.SetRoutes(Lines(OneEnd, Pad(2, 200)));
             Assert.That(To(book, 2, OneEnd[0].at).Line, Is.EqualTo(two.Line));
             AllBy(book, two, 3_000);
+        }
+
+        [Test]
+        public void SwitchingDangerousGoodsOffTakesNoneNewAndStillMovesWhatIsThere()
+        {
+            GoodDef acid = Made("acid", CargoClass.General, UnClass.C8, true), cloth = Made("cloth", CargoClass.General, UnClass.None, true);
+            var firm = new MapPoint(300, 0);
+            var book = new RailFreightBook { Goods = id => id == acid.Id ? acid : cloth };
+            var rooms = new TerminalRooms(book, (int id, out MapPoint at) =>
+            {
+                at = OneEnd[0].at;
+                return id == 1;
+            }, () => 500);
+            book.SetRoutes(Lines(OneEnd, Marked(2, 200, true)));
+            FreightRoute r = book.Routes.Single();
+            // One load is off its train and waits for the lorry that fetches it; the others are everywhere else.
+            book.Consign(Goods(6, r, true, acid.Id));
+            book.Load(r.Line, 0, r.EdgeKey, 0, 1_000_000);
+            book.Unload(r.Line, 0, r.YardKey, 5);
+            Load(book, r, acid.Id);
+            var stock = new TerminalStock();
+            rooms.Recount(stock, 1);
+            (long, long) had = (stock.Kg(2, StockClass.Box), stock.OnTheWayKg(2, StockClass.Box));
+            Assert.That(had, Is.EqualTo((10_000L, 11_000L)), "6 and 4 lie there; 1, 2, 3 and 5 are on the way");
+            void Takes(GoodDef good, bool takes, string when)
+            {
+                rooms.Refresh(1);
+                foreach (FreightDirection way in new[] { FreightDirection.Import, FreightDirection.Export })
+                {
+                    Assert.That(rooms.Carries(1, good, firm, -1, way), Is.EqualTo(takes), $"{good.Id} {way} {when}");
+                    Assert.That(rooms.RoomKg(1, good, firm, -1, way, 20_000) > 0, Is.EqualTo(takes), $"room for {good.Id} {way} {when}");
+                }
+            }
+
+            Takes(acid, true, "with the mark");
+
+            book.SetRoutes(Lines(OneEnd, Marked(2, 200, false)));
+            Assert.That(book.Routes.Single().Line, Is.EqualTo(r.Line));
+            Takes(acid, false, "without it");
+            Takes(cloth, true, "without it");
+            rooms.Recount(stock, 1);
+            Assert.That((stock.Kg(2, StockClass.Box), stock.OnTheWayKg(2, StockClass.Box)), Is.EqualTo(had), "nothing went");
+            var booked = new Shipment { Id = 7, MassKg = 7_000, From = OneEnd[0].at, To = firm, FromFirm = -1, ToFirm = 3, Mode = TransportMode.Rail, Terminal = 2, Stock = StockClass.Box };
+            Assert.That(RailDispatch.TryRoute(book, booked, acid, out FreightRoute by) && by.YardKey == 2, Is.True, "what was booked there before still comes there");
+            Assert.That(Off(book).Select(o => (o.Goods.Shipment, o.Released)), Is.EqualTo(new[] { (6L, false) }), "a lorry fetches what lay there");
+            AllBy(book, r, 3_000);
         }
 
         [Test]

@@ -152,7 +152,7 @@ namespace OpenSquare.Presentation.Transport
             Entity depot = TransportEditor.FindFacility(em, m_Depot.Value, 4f, t => t.IsDepot);
             TransportFacilityType type = depot == Entity.Null ? null : TransportCatalog.Type(em.GetComponentData<TransportFacility>(depot).Type.ToString());
             if (type?.Kind == TransportFacilityKind.RailDepot &&
-                TransportEditor.FindFacility(em, firstStop, 4f, t => t.Kind == TransportFacilityKind.RailStation) == Entity.Null)
+                !TransportEditor.AtRailStation(em, firstStop, 4f))
             {
                 // A street stop: the system on street track that the depot has a yard for, else the first (#434).
                 if ((Core.Transit.LineKinds.StreetKindAt(type) ?? Core.Transit.LineKinds.StreetKind) is Core.Transit.TransitMode street) return street;
@@ -229,8 +229,7 @@ namespace OpenSquare.Presentation.Transport
 
                 void Serves(Entity stop)
                 {
-                    if (!em.Exists(stop) || !em.HasComponent<TransportFacility>(stop)) return;
-                    float3 at = em.GetComponentData<TransportFacility>(stop).Position;
+                    if (!Simulation.Stations.LinePlatforms.PositionOf(em, stop, out float3 at)) return; // gone; a drawn station counts (#1764)
                     m_Served.Add(new Core.Transit.StopCatchment.Served(at.x, at.z, walk, StopHeight(at)));
                 }
             }
@@ -517,13 +516,24 @@ namespace OpenSquare.Presentation.Transport
                     if (WizardPointer(em, mouse, keyboard, pointer, ground) || SuggestionPointer(em, ground, mouse.leftButton.wasPressedThisFrame)) break;
                     bool depot = !m_Depot.HasValue;
                     float3 deck = StopCursor(em, pointer, ground, out bool onDeck);
-                    Entity found = !depot && onDeck ? TransportEditor.FindFacility(em, deck, 15f, t => t.IsStop) : Entity.Null;
-                    if (found == Entity.Null) found = TransportEditor.FindFacility(em, ground, 15f, t => depot ? t.IsDepot : t.IsStop);
-                    m_Valid = found != Entity.Null;
-                    m_Reason = m_Valid ? null : depot ? Translations.Mark("Click a depot.") : Translations.Mark("Click a stop or station.");
+                    Entity found;
+                    if (depot)
+                    {
+                        found = TransportEditor.FindFacility(em, ground, TransportEditor.LinePickRadius, t => t.IsDepot);
+                        m_Reason = found != Entity.Null ? null : Translations.Mark("Click a depot.");
+                        if (found != Entity.Null) m_Hover = em.GetComponentData<TransportFacility>(found).Position;
+                    }
+                    else
+                    {
+                        LineStopPick pick = StopUnder(em, ground, onDeck ? deck : (float3?)null);
+                        found = pick.Stop;
+                        m_Reason = pick.Reason;
+                        if (found != Entity.Null) m_Hover = pick.At;
+                    }
+
+                    m_Valid = m_Reason == null;
                     if (m_Valid)
                     {
-                        m_Hover = em.GetComponentData<TransportFacility>(found).Position;
                         if (depot)
                         {
                             // Say before the click which kinds the depot runs, or why it cannot run this one and which can (#433).
@@ -730,6 +740,7 @@ namespace OpenSquare.Presentation.Transport
             int bucket = m_Valid ? 0 : 1;
             if (CurrentMode == Mode.Line)
             {
+                StationPreview(bucket);
                 float3? previous = m_Depot;
                 if (m_Depot.HasValue)
                 {

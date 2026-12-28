@@ -87,13 +87,13 @@ namespace OpenSquare.Simulation.Transport
                 : Translations.Mark("A lorry yard needs a road beside it.");
         }
 
-        /// <summary>Whether a footprint lies over an airport's truck docks or lorry yard, which are outside its fence.</summary>
+        /// <summary>Whether a footprint lies over an airport's truck docks, lorry yard, car park or hotel, which are outside its fence.</summary>
         internal static bool OnLandside(AirportPlan plan, in Rect2 footprint)
         {
             if (plan == null) return false;
             foreach (AirportPart p in plan.Parts)
             {
-                if (AirportCargo.IsLandside(p.Kind) && Rect2.Overlap(footprint, FootprintOf(p))) return true;
+                if (AirportTerminals.HasLandsideGround(p.Kind) && Rect2.Overlap(footprint, FootprintOf(p))) return true;
             }
 
             return false;

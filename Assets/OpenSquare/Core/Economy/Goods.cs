@@ -33,8 +33,10 @@ namespace OpenSquare.Core.Economy
         Refrigerated,
         /// <summary>Car transporters.</summary>
         Vehicles,
-        /// <summary>Logs and sawn timber: stanchion wagons and timber lorries, loaded by grapple or forklift (#939). Last, so saved games keep their numbers.</summary>
+        /// <summary>Logs and sawn timber: stanchion wagons and timber lorries, loaded by grapple or forklift (#939).</summary>
         Timber,
+        /// <summary>Live animals: slatted wagons and lorries, up a ramp from pens (#1365). New classes go last, so saved games keep their numbers.</summary>
+        Livestock,
     }
 
     /// <summary>
