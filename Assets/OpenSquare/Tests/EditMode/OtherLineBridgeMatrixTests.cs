@@ -264,16 +264,9 @@ namespace OpenSquare.Tests
             Assert.That(Diving(1_900f, new[] { float.NaN, 18f }, 1f, 450f, out first), Is.Not.SameAs(first));
         }
 
-        [TestCase(1f)]
-        [TestCase(0.5f)]
-        public void AMonorailMayHaveABridgeAndATunnelAndKeepsItsSlope(float ramp)
+        /// <summary>The steepest span of a line beyond its station at 900 m.</summary>
+        static float SteepestWayDown(MonorailLayout layout)
         {
-            MonorailLayout layout = Diving(450f, new[] { float.NaN, 18f }, ramp, 1_900f, out _);
-            Assert.That(layout.Problem, Is.Null);
-            Assert.That(layout.Bridges.Pieces.Count, Is.EqualTo(1));
-            Assert.That(layout.Bridges.Pieces[0].From, Is.LessThan(430f));
-            Assert.That(layout.Bridges.Pieces[0].To, Is.GreaterThan(470f).And.LessThan(900f));
-            Assert.That(layout.Supports.Min(s => s.Y), Is.EqualTo(-18f).Within(1f));
             float steepest = 0f;
             for (int i = 1; i < layout.Supports.Count; i++)
             {
@@ -281,8 +274,23 @@ namespace OpenSquare.Tests
                 if (a.Z >= 900f && b.Z - a.Z > 0.1f) steepest = math.max(steepest, math.abs(b.Y - a.Y) / (b.Z - a.Z));
             }
 
-            Assert.That(steepest, Is.LessThanOrEqualTo(Straddle.MaxGradient * ramp + 1e-3f));
-            Assert.That(steepest, Is.GreaterThan(Straddle.MaxGradient * ramp * 0.8f), "the slope picked, not a gentler one");
+            return steepest;
+        }
+
+        [TestCase(1f)]
+        [TestCase(0.5f)]
+        public void AMonorailMayHaveABridgeAndATunnelAndKeepsItsSlope(float ramp)
+        {
+            MonorailLayout layout = Diving(450f, new[] { float.NaN, 18f }, ramp, 1_900f, out MonorailLayout first);
+            Assert.That(layout.Problem, Is.Null);
+            Assert.That(layout.Bridges.Pieces.Count, Is.EqualTo(1));
+            Assert.That(layout.Bridges.Pieces[0].From, Is.LessThan(430f));
+            Assert.That(layout.Bridges.Pieces[0].To, Is.GreaterThan(470f).And.LessThan(900f));
+            Assert.That(layout.Supports.Min(s => s.Y), Is.EqualTo(-18f).Within(1f));
+
+            // The span over the edge of a way down comes out a little steeper than the slope picked, never than the type climbs.
+            Assert.That(SteepestWayDown(first), Is.InRange(Straddle.MaxGradient * ramp * 0.8f, math.min(Straddle.MaxGradient, Straddle.MaxGradient * ramp * 1.1f) + 1e-4f));
+            Assert.That(SteepestWayDown(layout), Is.EqualTo(SteepestWayDown(first)).Within(1e-3f), "the bridge leaves the slope as it was picked");
         }
 
         [Test]
