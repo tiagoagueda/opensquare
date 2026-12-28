@@ -1499,6 +1499,8 @@ moves the spans until it stands clear of what is below too (#1765).
   (`RoadPlan.Problem.Pier`); too close under it, the tool says by how much
   (`RoadPlan.ClearanceShort`). One that runs along under a bridge is checked
   over its whole way, its sides as well as its middle (`CheckUnderBridges`, #1765).
+  So is one that crosses at a slant, and the round pier a swing span turns on and the head of
+  a column that stands beside a street are in the way as any pier is.
 - **Transport facilities** (car parks, depots, stations, lay-bys),
   **public services** and **utility works** are no longer refused merely
   because a road runs overhead in plan: only road on the ground or on an
