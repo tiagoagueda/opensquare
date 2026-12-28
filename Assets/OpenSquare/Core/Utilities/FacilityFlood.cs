@@ -25,11 +25,12 @@ namespace OpenSquare.Core.Utilities
     /// stop at 4 ft, with 7 % of a substation ruined there and 15 % at 10 ft,
     /// 10 % and 30 % of a power station, 15 % and 40 % of closed waterworks;
     /// between the two depths the game draws a straight line. Open works stop
-    /// as soon as water stands on them and lose what the Hazus Flood Model
+    /// at 30 cm and lose what the Hazus Flood Model
     /// Technical Manual 5.1, figure 10-1, gives a wastewater works for each
     /// foot. As in that manual (section 10.4.1) damage grows no further above
-    /// 10 ft. The game's own: which figures the sites without one in the
-    /// manual take, and the days until a site runs again
+    /// 10 ft. The game's own: the 30 cm (the manual has open
+    /// works out of use from 3 cm, which any shallow flood reaches), which figures
+    /// the sites without one in the manual take, and the days until a site runs again
     /// (<see cref="RestartMs"/>). The rest of the repair goes on and is paid
     /// through the shared disaster damage. Whole numbers only.
     /// </summary>
@@ -38,8 +39,8 @@ namespace OpenSquare.Core.Utilities
         /// <summary>4 ft and 10 ft in millimetres.</summary>
         const int FourFeetMm = 1219, TenFeetMm = 3048;
 
-        /// <summary>Water that counts as standing on a site, 0.1 ft: from when the Hazus model has open works out of use.</summary>
-        const int StandingMm = 30;
+        /// <summary>Water over its ground that stops open works, millimetres. The game's own: the Hazus model has them out of use from 0.1 ft.</summary>
+        const int OpenWorksMm = 300;
 
         /// <summary>Share of open works ruined at 0 to 10 ft of water, a foot at a time, thousandths.</summary>
         static readonly int[] s_OpenWorks = { 0, 50, 80, 100, 170, 240, 300, 300, 300, 300, 400 };
@@ -66,7 +67,7 @@ namespace OpenSquare.Core.Utilities
         }
 
         /// <summary>Water over its ground that stops a site, millimetres.</summary>
-        public static int StopMm(FloodSite site) => site == FloodSite.OpenWorks ? StandingMm : FourFeetMm;
+        public static int StopMm(FloodSite site) => site == FloodSite.OpenWorks ? OpenWorksMm : FourFeetMm;
 
         const long MsPerDay = 24L * 3600 * 1000;
 

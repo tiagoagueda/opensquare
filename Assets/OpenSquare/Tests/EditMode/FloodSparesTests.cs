@@ -53,7 +53,7 @@ namespace OpenSquare.Tests
         [TestCase(FloodSite.Substation, 1219, 70, 150)]
         [TestCase(FloodSite.PowerPlant, 1219, 100, 300)]
         [TestCase(FloodSite.ClosedWorks, 1219, 150, 400)]
-        [TestCase(FloodSite.OpenWorks, 30, 170, 400)]
+        [TestCase(FloodSite.OpenWorks, 300, 170, 400)]
         public void EachKindOfSiteHasItsOwnFigures(FloodSite site, int stopMm, int atFourFeet, int atTenFeet)
         {
             Assert.That(FacilityFlood.StopMm(site), Is.EqualTo(stopMm));
