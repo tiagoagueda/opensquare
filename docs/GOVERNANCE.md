@@ -124,7 +124,7 @@ return {
 | `elected_by` | For an elected office: the body whose vote fills it; leave out for a direct election |
 | `appointed_by` | For an appointed office: the office whose holder appoints |
 | `holder_of` | For an ex officio office: whoever holds that office holds this one too |
-| `chosen_from` | The body appointees come from (recorded for the AI and the team panel) |
+| `chosen_from` | The body appointees come from (recorded only: appointments do not check it yet, issue #1796) |
 | `reports_to` | The office above in the chain of command. Default: `appointed_by` |
 | `dismissed_by` | Offices whose holder may remove this one's. Default: the appointer for appointed offices, nobody for elected ones. Anyone above an appointed office in the chain of command may also remove its holder |
 | `appointment_vote`, `dismissal_vote` | The change goes to politics first (kinds `office_appointment`, `office_dismissal`) |

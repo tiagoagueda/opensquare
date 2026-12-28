@@ -498,6 +498,7 @@ namespace OpenSquare.Tests
             typeof(SetHeritageListingCommand), typeof(EnactPolicyCommand), typeof(RepealPolicyCommand), typeof(SetTaxRateCommand),
             typeof(PlaceServiceBuildingCommand), typeof(AnnexTerritoryCommand), typeof(MergeNeighbourCommand), typeof(AddBusLineCommand),
             typeof(PlaceUtilityFacilityCommand), typeof(ChangeLandUsePlanCommand), typeof(RestoreLandUsePlanCommand),
+            typeof(SetServiceLevelCommand), typeof(SetWinterServiceCommand),
         };
 
         [Test]

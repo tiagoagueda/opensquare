@@ -293,7 +293,9 @@ taxes = {
   transfer tax: the buyer of a home pays it on the price (issue #275), and
   the hook's `details` say `use = "own_home"` and `own_home = true` for a
   home bought to live in.
-- `period`: `year` (default), `month` or `transaction`.
+- `period`: `year` (default), `month` or `transaction`. A description of the
+  real tax only: nothing reads it yet (issue #1796), and the base decides
+  when a tax is collected.
 
 Without a hook, the tax owed is `base * rate`. A `tax_due` hook can add
 brackets, allowances and deductions. It gets the tax id, the base in
@@ -1409,7 +1411,7 @@ traffic = {
   transit_signal_priority = true,      -- trams, and buses on bus lanes, get green held or brought forward (default true)
   tram_priority = true,                -- trams have right of way at junctions without signals (default true)
   tram_signals = "bars",               -- tram signal heads (#1259): bars, bars_north_america, arrows, four_lights, t_lights (#1297), car_heads, or regions by country
-  min_driving_age = 18,
+  min_driving_age = 18,                -- recorded only: no rule of the game reads it yet (issue #1796)
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
   -- the ruleset's own country picks its region; a ruleset with no country goes by the map's (core.rules' default ruleset carries the world's table)
@@ -1417,7 +1419,7 @@ traffic = {
   motorcycle_parking = "car_bays",     -- bays_only, car_bays (also car bays, several to one: the default) or pavements (also pavements at least 3 m wide), or by country
   motorcycle_filtering = "stopped",    -- none (the default), stopped, or { default = { up_to = 50, difference = 20 } } (km/h), or by country
   courier_motorcycle_share = 0.1,      -- share of loads up to 100 kg that go by motorcycle; left out, as motorcycle_share
-  blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,
+  blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,   -- grams per litre; recorded only too
   lorry_delivery_window = { from = 7, to = 11 },   -- hours a district's delivery window takes when turned on (issue #182)
   min_curve_radius = { [40] = 55, [60] = 130, [120] = 700 },   -- design speed (km/h) = metres
   road_classes = {

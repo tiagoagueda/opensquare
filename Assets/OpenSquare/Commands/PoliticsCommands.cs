@@ -88,6 +88,28 @@ namespace OpenSquare.Commands
         public static bool Fee(SetFeeCommand command, string feeName, long nowCents) =>
             PoliticsSession.Gate(PlayerRequests.Fee(CommandSponsor.Of(command), command.FeeId, feeName, nowCents, command.AmountCents, command.AsApproved()), out _);
 
+        /// <summary>True when the service's level may be set now; otherwise it is on its way as a proposal (kind <c>service_level</c>, issue #1796).</summary>
+        public static bool ServiceLevel(SetServiceLevelCommand command, string categoryName, int nowBp) =>
+            PoliticsSession.Gate(PlayerRequests.ServiceLevel(CommandSponsor.Of(command), command.Category, categoryName, nowBp, command.LevelBp, command.AsApproved()), out _);
+
+        /// <summary>As <see cref="ServiceLevel"/>, for the winter service.</summary>
+        public static bool WinterService(SetWinterServiceCommand command, Core.Sky.WinterServiceLevel now) =>
+            PoliticsSession.Gate(PlayerRequests.Winter(CommandSponsor.Of(command), Core.Sky.RoadSnow.Trucks(now), Core.Sky.RoadSnow.Trucks(command.Level),
+                (int)command.Level, command.AsApproved()), out _);
+
+        /// <summary>Whether politics is still deciding a level of this service (a category, or <see cref="PlayerRequests.WinterService"/>).</summary>
+        public static bool ServiceLevelPending(string target)
+        {
+            PoliticsWorld w = PoliticsSession.Current;
+            if (w == null) return false;
+            foreach (Proposal p in w.Proposals)
+            {
+                if (p.IsOpen && p.Effect.Kind == Decisions.ServiceLevel && p.Effect.Target == target) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>True when the budget shares may be set now; otherwise they are on their way as a proposal (kind <c>budget</c>).</summary>
         public static bool BudgetShares(SetBudgetSharesCommand command, System.Collections.Generic.IReadOnlyList<int> nowShares) =>
             PoliticsSession.Gate(PlayerRequests.BudgetShares(CommandSponsor.Of(command), nowShares, command.SharesBp, command.AsApproved()), out _);
