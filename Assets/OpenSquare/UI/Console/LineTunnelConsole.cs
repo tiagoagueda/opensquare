@@ -27,9 +27,9 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "linetunnel",
-                Usage = "[entrance <headwall|sloped|cliff|box|arch> | lines [<line> [on|off]]]",
-                // TRANSLATORS: Help of a console command, in the console's list of commands. The word entrance is typed as it is: do not translate it
-                Help = "Lists the tunnels of funiculars, monorails and canals. For the one where the camera looks: builds another entrance at its nearer end, or shows, lays and takes out the utility lines through it (a canal's carries none).",
+                Usage = "[entrance <headwall|sloped|cliff|box|arch> | mouth [auto|cutting|straight] | lines [<line> [on|off]]]",
+                // TRANSLATORS: Help of a console command, in the console's list of commands
+                Help = "Lists the tunnels of funiculars, monorails and canals. For the one where the camera looks: builds another entrance at its nearer end, changes how the line comes to it, or shows, lays and takes out the utility lines through it (a canal's carries none).",
                 Run = Run,
             });
         }
@@ -47,9 +47,10 @@ namespace OpenSquare.UI
             LineTunnels.Tunnel tunnel = LineTunnels.Find(em, at, 100f);
             if (tunnel == null) return Translations.T("There is no tunnel of a funicular, monorail or canal there.");
             if (word == "entrance" && args.Length == 2) return Entrance(em, tunnel, at, args[1]);
+            if (word == "mouth" && args.Length <= 2) return Mouth(em, tunnel, at, args);
             if (word == "lines" && args.Length <= 3) return Lines(em, tunnel, args);
             // TRANSLATORS: Console output: how to use the command. The command words are typed as they are: do not translate them
-            return Translations.T("Use: linetunnel, linetunnel entrance <headwall|sloped|cliff|box|arch> or linetunnel lines [<line> [on|off]].");
+            return Translations.T("Use: linetunnel, linetunnel entrance <headwall|sloped|cliff|box|arch>, linetunnel mouth [auto|cutting|straight] or linetunnel lines [<line> [on|off]].");
         }
 
         static string List(EntityManager em)
@@ -94,6 +95,23 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new SetLineTunnelEntranceCommand(atEnd ? tunnel.B : tunnel.A, kind));
             return Translations.T("{0}: {1}, {2} days.", Translations.T(TunnelPortals.Name(kind)), Money(cents), days);
         }
+
+        static string Mouth(EntityManager em, LineTunnels.Tunnel tunnel, float3 at, string[] args)
+        {
+            bool atEnd = SetLineTunnelEntranceCommand.AtEnd(tunnel, at);
+            MouthApproach now = LineTunnels.ApproachOf(em, tunnel, atEnd), asked = now == MouthApproach.Straight ? MouthApproach.Cutting : MouthApproach.Straight;
+            // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
+            if (args.Length > 1 && !TryApproach(args[1], out asked)) return Translations.T("Ways to a tunnel's entrance: auto, cutting, straight.");
+            LineMouthChange change = SetLineTunnelMouthCommand.Check(em, tunnel, atEnd, asked, GameSession.IsScenarioEditor);
+            string there = Translations.T(TunnelMouthPlacing.Name(now));
+            string name = Translations.T(TunnelMouthPlacing.Name(change.Problem == null ? change.To : asked));
+            string other = change.Problem != null ? name + ". " + Translations.T(change.Problem) : Translations.T("{0}: {1}, {2} days.", name, Money(change.Cents), change.Days);
+            if (args.Length == 1) return there + ". " + other;
+            if (change.Problem == null) CommandQueue.Enqueue(new SetLineTunnelMouthCommand(atEnd ? tunnel.B : tunnel.A, asked));
+            return other;
+        }
+
+        static bool TryApproach(string word, out MouthApproach approach) => Enum.TryParse(word, true, out approach) && Enum.IsDefined(typeof(MouthApproach), approach);
 
         static string Lines(EntityManager em, LineTunnels.Tunnel tunnel, string[] args)
         {
@@ -146,7 +164,7 @@ namespace OpenSquare.UI
         /// <summary>
         /// Takes <c>with</c> and the words after it off a command that builds a line with tunnels:
         /// <c>dig=cut|tbm|blast|immersed</c>, <c>bores=one|twin|service|arch</c>, <c>start=</c> and <c>end=</c> an entrance
-        /// (<c>entrances=</c> both), <c>lines=water,fibre</c>, <c>ramp=</c> for a monorail and <c>walls</c>. Returns what is wrong, translated, or null.
+        /// (<c>entrances=</c> both), <c>mouths=auto|cutting|straight</c> for both or two of them with a comma between, <c>lines=water,fibre</c>, <c>ramp=</c> for a monorail and <c>walls</c>. Returns what is wrong, translated, or null.
         /// </summary>
         internal static string Cut(ref string[] args, out LineTunnelWish wish)
         {
@@ -157,7 +175,7 @@ namespace OpenSquare.UI
             {
                 if (Read(args[i].ToLowerInvariant(), ref wish)) continue;
                 // TRANSLATORS: Console output about the choices for the tunnels of a new funicular, monorail or canal. {0} is what the player typed. The words after it are typed as they are: do not translate them
-                return Translations.T("'{0}' is not a choice for the tunnel. After with: dig=cut|tbm|blast|immersed, bores=one|twin|service|arch, start=, end= or entrances=headwall|sloped|cliff|box|arch, lines=water,fibre..., ramp=10 to 100 (per cent of the steepest a monorail climbs), walls.", args[i]);
+                return Translations.T("'{0}' is not a choice for the tunnel. After with: dig=cut|tbm|blast|immersed, bores=one|twin|service|arch, start=, end= or entrances=headwall|sloped|cliff|box|arch, mouths=auto|cutting|straight (or two of them for the first and the last: straight,cutting), lines=water,fibre..., ramp=10 to 100 (per cent of the steepest a monorail climbs), walls.", args[i]);
             }
 
             Array.Resize(ref args, with);
@@ -198,6 +216,11 @@ namespace OpenSquare.UI
                 case "entrances":
                     if (!TryEntrance(value, out TunnelPortalKind both)) return false;
                     (wish.PortalStart, wish.PortalEnd) = (both, both);
+                    return true;
+                case "mouths":
+                    string[] ways = value.Split(',');
+                    if (ways.Length > 2 || !TryApproach(ways[0], out MouthApproach first) || !TryApproach(ways[ways.Length - 1], out MouthApproach last)) return false;
+                    (wish.ApproachStart, wish.ApproachEnd) = (first, last);
                     return true;
                 case "lines":
                     foreach (string each in value.Split(','))

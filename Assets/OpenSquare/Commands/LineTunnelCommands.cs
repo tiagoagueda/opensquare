@@ -104,6 +104,63 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// Changes how a funicular, a monorail or a canal comes to the end nearer <see cref="Point"/> of its tunnel nearest it (#1763), as
+    /// <see cref="SetTunnelMouthCommand"/> does for a road: down a cutting, straight into the hillside, or as the game picks for the ground.
+    /// The city pays now, and gets it back if it cannot be made when the works end. Permission <c>transport.facilities</c>, for a canal <c>utilities.build</c>.
+    /// </summary>
+    public sealed class SetLineTunnelMouthCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand
+    {
+        public readonly float3 Point;
+        public readonly MouthApproach Approach;
+        [Net.RulesOnly] public readonly bool Editor;
+
+        public bool Applied { get; private set; }
+        public long CostCents { get; private set; }
+
+        /// <summary>The days of works it started; 0 where it was done at once.</summary>
+        public int Days { get; private set; }
+
+        /// <summary>Why it did nothing, in English for the UI to translate; null when applied.</summary>
+        public string Refusal { get; private set; }
+
+        public SetLineTunnelMouthCommand(float3 point, MouthApproach approach)
+        {
+            Point = point;
+            Approach = approach;
+            Editor = GameSession.IsScenarioEditor;
+        }
+
+        public string Validate() => Approach <= MouthApproach.Straight ? null : "Approach";
+
+        public string PermissionIn(EntityManager em) => LineTunnelRules.Permission(em, Point);
+
+        /// <summary>What it would do, with its price and days: none in the scenario editor. Changes nothing.</summary>
+        public static LineMouthChange Check(EntityManager em, LineTunnels.Tunnel tunnel, bool atEnd, MouthApproach approach, bool editor)
+        {
+            LineMouthChange change = LineTunnels.PlanMouth(em, tunnel, atEnd, approach);
+            if (editor) (change.Cents, change.Days) = (0, 0);
+            return change;
+        }
+
+        public void Apply(EntityManager em, ulong tick)
+        {
+            Applied = false;
+            LineTunnels.Tunnel tunnel = LineTunnelRules.Find(em, Point, out string refusal);
+            Refusal = refusal;
+            if (tunnel == null) return;
+            LineMouthChange change = Check(em, tunnel, SetLineTunnelEntranceCommand.AtEnd(tunnel, Point), Approach, Editor);
+            Refusal = change.Problem;
+            if (Refusal == null && !LineTunnelRules.CanPay(change.Cents)) Refusal = Translations.Mark("The city cannot pay for that.");
+            if (Refusal != null) return;
+            LineTunnelRules.Pay(tunnel, change.Cents);
+            LineTunnels.ChangeApproach(em, tunnel, change, change.Days, change.Cents, Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game);
+            CostCents = change.Cents;
+            Days = change.Days;
+            Applied = true;
+        }
+    }
+
+    /// <summary>
     /// Lays a utility line through the standing tunnel of a funicular or a monorail nearest a point, or takes it out
     /// (#1763), by the rules of <see cref="SetTunnelLineCommand"/>: room, safety, price, works that close the line or, with
     /// twin bores or a service bore, do so at night only or not at all; a cable of the national grid is the state's to lay

@@ -206,6 +206,96 @@ namespace OpenSquare.Tests
             Assert.That(hood.Refusal, Is.Not.Null);
         }
 
+        /// <summary>A slope of one in one up from x = -200, a plateau, and the cliff.</summary>
+        static float Steep(float x) => x < 0f ? 40f + math.clamp(x + 200f, 0f, 70f) : Hill(x);
+
+        Entity ThroughTheSteepHill()
+        {
+            Open(Steep);
+            Entity line = MonorailEditor.AddLine(Em, MonorailCatalog.Straddle, new[] { new float3(-900, 0, 0), new float3(900, 0, 0) }, new[] { true, true }, new[] { 0f }, 1, true, out string reason, out _);
+            Assert.That(reason, Is.Null);
+            return line;
+        }
+
+        [Test]
+        public void AMouthIsChangedAsWorksAndBackAgain()
+        {
+            Entity line = ThroughTheSteepHill();
+            LineTunnels.Tunnel t = LineTunnels.TunnelsOf(Em, line)[0];
+            Assert.That(LineTunnels.ApproachOf(Em, t, false), Is.EqualTo(MouthApproach.Straight), "the ground's pick");
+            Assert.That(LineTunnels.ApproachOf(Em, t, true), Is.EqualTo(MouthApproach.Straight));
+            float straight = t.A.x, metres = LineTunnels.PlanMouth(Em, t, false, MouthApproach.Cutting).Metres;
+            Assert.That(metres, Is.GreaterThan(3f));
+            Assert.That(MapSession.GroundHeight(straight + 5f, 0f), Is.EqualTo(Steep(straight + 5f)).Within(0.5f), "nothing is cut before it");
+
+            var command = new SetLineTunnelMouthCommand(t.A, MouthApproach.Cutting);
+            command.Apply(Em, 0);
+            Assert.That(command.Refusal, Is.Null);
+            Assert.That(command.CostCents, Is.GreaterThan(0));
+            Assert.That(command.Days, Is.GreaterThan(0));
+            Assert.That(LineTunnels.TunnelsOf(Em, line)[0].A.x, Is.EqualTo(straight), "until it is done");
+            var again = new SetLineTunnelMouthCommand(t.A, MouthApproach.Cutting);
+            again.Apply(Em, 0);
+            Assert.That(again.Refusal, Is.Not.Null);
+            After(command.Days);
+            t = LineTunnels.TunnelsOf(Em, line)[0];
+            Assert.That(LineTunnels.ApproachOf(Em, t, false), Is.EqualTo(MouthApproach.Cutting));
+            Assert.That(t.A.x, Is.EqualTo(straight + metres).Within(0.1f));
+            Assert.That(MapSession.GroundHeight(straight + metres * 0.7f, 0f), Is.LessThan(Steep(straight + metres * 0.7f) - 1f), "the way down to it is open");
+
+            var back = new SetLineTunnelMouthCommand(t.A, MouthApproach.Auto);
+            back.Apply(Em, 0);
+            Assert.That(back.Refusal, Is.Null);
+            After(back.Days);
+            t = LineTunnels.TunnelsOf(Em, line)[0];
+            Assert.That(LineTunnels.ApproachOf(Em, t, false), Is.EqualTo(MouthApproach.Straight));
+            Assert.That(t.A.x, Is.EqualTo(straight).Within(1.5f));
+            Assert.That(MapSession.GroundHeight(straight + metres * 0.7f, 0f), Is.EqualTo(Steep(straight + metres * 0.7f)).Within(1f), "the earth is put back");
+        }
+
+        [Test]
+        public void MouthsAndTheirWorksAreSavedAndAreGivenUpWhereTheyCannotBe()
+        {
+            Entity line = ThroughTheSteepHill();
+            LineTunnels.Tunnel t = LineTunnels.TunnelsOf(Em, line)[0];
+            LineMouthChange cutting = LineTunnels.PlanMouth(Em, t, false, MouthApproach.Cutting);
+            LineTunnels.ChangeApproach(Em, t, cutting, 0, 0, TerraformContext.Game);
+            t = LineTunnels.TunnelsOf(Em, line)[0];
+            float mouth = t.A.x;
+            var command = new SetLineTunnelMouthCommand(t.A, MouthApproach.Straight);
+            command.Apply(Em, 0);
+            Assert.That(command.Refusal, Is.Null);
+
+            var sections = new SaveSection[] { new MonorailSaveSection(), new LineTunnelSaveSection() };
+            using var other = new World("Line Tunnel Mouths World");
+            WorldSaver.Restore(other.EntityManager, WorldSaver.Capture(Em, sections, new List<string>()), sections, new List<string>());
+            EntityManager em = other.EntityManager;
+            Entity loaded = LineTunnels.Lines(em)[0];
+            LineTunnels.Tunnel same = LineTunnels.TunnelsOf(em, loaded)[0];
+            Assert.That((LineTunnels.ApproachOf(em, same, false), LineTunnels.ApproachOf(em, same, true)), Is.EqualTo((MouthApproach.Cutting, MouthApproach.Straight)));
+            LineTunnelEntranceWorks works = em.GetBuffer<LineTunnelEntranceWorks>(loaded, true)[0];
+            Assert.That((works.Approach, works.PaidCents), Is.EqualTo((MouthApproach.Straight, command.CostCents)));
+
+            // The rules ask for a steeper hillside by the time the works end.
+            TunnelRules before = TunnelRules.Current;
+            try
+            {
+                TunnelRules.Current = new TunnelRules();
+                TunnelRules.Current.Mouths.Set("straight_from", 5.0);
+                TunnelRules.Current.Mouths.Set("straight_least", 5.0);
+                After(command.Days);
+            }
+            finally
+            {
+                TunnelRules.Current = before;
+            }
+
+            t = LineTunnels.TunnelsOf(Em, line)[0];
+            Assert.That(LineTunnels.ApproachOf(Em, t, false), Is.EqualTo(MouthApproach.Cutting));
+            Assert.That(t.A.x, Is.EqualTo(mouth));
+            Assert.That(LineTunnels.EntranceDaysLeft(Em, t, false), Is.Zero, "given up");
+        }
+
         [Test]
         public void ALineIsLaidWhileTheFunicularStandsAndStaysAfterASave()
         {

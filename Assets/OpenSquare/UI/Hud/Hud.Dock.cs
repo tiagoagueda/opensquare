@@ -298,7 +298,7 @@ namespace OpenSquare.UI
         /// </summary>
         public static bool GoesWithTrack(string group, string row, string inHand) => group == "Roads" && inHand == "Tracks"
             && row is "height" or "bridge" or "dig" or "bores" or "tunnel-form" or "tunnel-sidewalks" or "tunnel-overhead" or "tunnel-mooring"
-                or "tunnel-fittings" or "tunnel-entrance" or "tunnel-services" or "tunnel-lines";
+                or "tunnel-fittings" or "tunnel-entrance" or "tunnel-services" or "tunnel-lines" or "tunnel-ramps" or "tunnel-mouth";
 
         // Which options of the open tray are shown (the variant row of the family in hand, #601), as built.
         int m_ShownOptions;

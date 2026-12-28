@@ -36,6 +36,8 @@ namespace OpenSquare.Simulation.Underground
                 w.Out.Write((byte)t.ApproachEnd);
                 w.Out.Write(t.ApproachStartUntilMs);
                 w.Out.Write(t.ApproachEndUntilMs);
+                w.Out.Write(t.ApproachStartPaidCents);
+                w.Out.Write(t.ApproachEndPaidCents);
             }
         }
 
@@ -46,12 +48,13 @@ namespace OpenSquare.Simulation.Underground
             {
                 Entity segment = r.ReadEntity();
                 byte start = r.In.ReadByte(), end = r.In.ReadByte();
-                long startUntil = r.In.ReadInt64(), endUntil = r.In.ReadInt64();
+                long startUntil = r.In.ReadInt64(), endUntil = r.In.ReadInt64(), startPaid = r.In.ReadInt64(), endPaid = r.In.ReadInt64();
                 if (segment == Entity.Null || !r.EntityManager.Exists(segment)) continue;
                 TunnelRunning t = TunnelRunning.Of(r.EntityManager, segment);
                 t.ApproachStart = start == (byte)MouthApproach.Straight ? MouthApproach.Straight : MouthApproach.Auto;
                 t.ApproachEnd = end == (byte)MouthApproach.Straight ? MouthApproach.Straight : MouthApproach.Auto;
                 (t.ApproachStartUntilMs, t.ApproachEndUntilMs) = (startUntil, endUntil);
+                (t.ApproachStartPaidCents, t.ApproachEndPaidCents) = (startPaid, endPaid);
                 TunnelRunning.Put(r.EntityManager, segment, t);
             }
         }

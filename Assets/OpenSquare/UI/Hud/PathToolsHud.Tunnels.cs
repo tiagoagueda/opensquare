@@ -240,6 +240,21 @@ namespace OpenSquare.UI
                     () => LineUse(tool) is TunnelUse use && TunnelPortals.Allows(use, kind));
             }
 
+            void Mouth(string id, [Localised] string name, MouthApproach approach) =>
+                Option("mouth." + id, "mouth", 5, name, Hud.ApproachIcon(approach),
+                    () => (s_LineEnd == 2 || s_LineWish.ApproachStart == approach) && (s_LineEnd == 1 || s_LineWish.ApproachEnd == approach),
+                    () =>
+                    {
+                        if (s_LineEnd != 2) s_LineWish.ApproachStart = approach;
+                        if (s_LineEnd != 1) s_LineWish.ApproachEnd = approach;
+                    });
+            // TRANSLATORS: A choice for the tunnels of a monorail, a funicular or a canal, shown on mouse-over: the game picks a cutting or an entrance straight in the slope
+            Mouth("auto", "Way to the tunnel entrance: as the ground suggests", MouthApproach.Auto);
+            // TRANSLATORS: A choice for the tunnels of a monorail, a funicular or a canal, shown on mouse-over. A cutting is a trench dug into the ground for the line
+            Mouth("cutting", "Way to the tunnel entrance: down a cutting", MouthApproach.Cutting);
+            // TRANSLATORS: A choice for the tunnels of a monorail, a funicular or a canal, shown on mouse-over: on the level into the slope of a hill or a cliff
+            Mouth("straight", "Way to the tunnel entrance: straight into the hillside, without a cutting", MouthApproach.Straight);
+
             // TRANSLATORS: A choice for the tunnels of a monorail, a funicular or a canal, shown on mouse-over: the open way down to an entrance has walls at its sides, which take less land and cost more
             Option("walls", "entrance", 5, "The cuttings to the entrances stand between retaining walls (lit) or slope", "brick-wall", () => s_LineWish.Walls, () => s_LineWish.Walls = !s_LineWish.Walls);
             if (canal) return;

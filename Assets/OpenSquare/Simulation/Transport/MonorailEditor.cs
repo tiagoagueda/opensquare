@@ -421,7 +421,8 @@ namespace OpenSquare.Simulation.Transport
             if (!layout.Ok || !MapSession.HasMap) return;
             List<System.Numerics.Vector3> route = MonorailTunnels.Route(layout.Supports, 5f);
             List<System.Numerics.Vector3> tunnels = MonorailTunnels.TunnelRoute(type, layout.Supports, 5f, Ground, out float before, out List<LineTunnelPlanner.Wide> halls);
-            LineTunnelPlan plan = LineTunnels.Plan(em, tunnels, TunnelUse.Monorail, type.TopSpeedMs * 3.6f, MonorailTunnels.TunnelFrom(type), MonorailTunnels.Bore(type, wish.Layout), halls, wish);
+            LineTunnelPlan plan = LineTunnels.Plan(em, tunnels, TunnelUse.Monorail, type.TopSpeedMs * 3.6f, MonorailTunnels.TunnelFrom(type), MonorailTunnels.Bore(type, wish.Layout), halls, wish,
+                open: MonorailTunnels.InTheOpen(type, layout.Supports, before, Ground));
             MonorailTunnels.Shift(plan, before);
             layout.AccessCents = MonorailTunnels.AccessCents(layout.Supports, Ground);
             layout.Tunnels = plan;
@@ -673,7 +674,7 @@ namespace OpenSquare.Simulation.Transport
             for (int i = 1; i < s.Count && plan != null; i++)
             {
                 float next = at + math.distance(new float2(s[i - 1].X, s[i - 1].Z), new float2(s[i].X, s[i].Z));
-                below[i] = plan.Holds(at) && plan.Holds((at + next) * 0.5f) && plan.Holds(next);
+                below[i] = plan.Buried(at) && plan.Buried((at + next) * 0.5f) && plan.Buried(next);
                 at = next;
             }
 

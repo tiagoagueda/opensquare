@@ -23,6 +23,10 @@ namespace OpenSquare.Core.Underground
 
         public TunnelForm Form;
         public TunnelPortalKind PortalStart, PortalEnd;
+
+        /// <summary>How the line comes to its first and its last mouth; the game picks for those between (<see cref="TunnelMouthPlacing"/>).</summary>
+        public MouthApproach ApproachStart, ApproachEnd;
+
         public BoreLineSet Lines;
 
         /// <summary>The cuttings that lead to the tunnels stand between retaining walls instead of slopes.</summary>
@@ -46,18 +50,20 @@ namespace OpenSquare.Core.Underground
         {
             LineTunnelWish w = this;
             (w.PortalStart, w.PortalEnd) = (PortalEnd, PortalStart);
+            (w.ApproachStart, w.ApproachEnd) = (ApproachEnd, ApproachStart);
             return w;
         }
 
         public readonly bool Same(in LineTunnelWish o) => Dig == o.Dig && Layout == o.Layout && Form == o.Form && PortalStart == o.PortalStart
-            && PortalEnd == o.PortalEnd && Lines == o.Lines && Walls == o.Walls && Ramp == o.Ramp;
+            && PortalEnd == o.PortalEnd && ApproachStart == o.ApproachStart && ApproachEnd == o.ApproachEnd && Lines == o.Lines && Walls == o.Walls && Ramp == o.Ramp;
 
         /// <summary>What the designer is asked besides the method and the bores.</summary>
         public readonly TunnelWish ForDesigner => new TunnelWish { Form = Form, PortalStart = PortalStart, PortalEnd = PortalEnd };
 
         /// <summary>Whether every choice is one this game knows: a peer's copy may hold anything.</summary>
         public readonly bool Known => Dig <= DigRates.Methods && Enum.IsDefined(typeof(TunnelLayout), Layout) && Enum.IsDefined(typeof(TunnelForm), Form)
-            && Enum.IsDefined(typeof(TunnelPortalKind), PortalStart) && Enum.IsDefined(typeof(TunnelPortalKind), PortalEnd) && ((int)Lines >> BoreLines.All.Length) == 0
+            && Enum.IsDefined(typeof(TunnelPortalKind), PortalStart) && Enum.IsDefined(typeof(TunnelPortalKind), PortalEnd)
+            && ApproachStart <= MouthApproach.Straight && ApproachEnd <= MouthApproach.Straight && ((int)Lines >> BoreLines.All.Length) == 0
             && (Ramp == 0 || (Ramp >= GentlestRamp && Ramp <= 100));
 
         /// <summary>The layout <see cref="Write"/> writes, its first byte.</summary>
@@ -75,6 +81,8 @@ namespace OpenSquare.Core.Underground
             o.Write((ushort)Lines);
             o.Write(Walls);
             o.Write(Ramp);
+            o.Write((byte)ApproachStart);
+            o.Write((byte)ApproachEnd);
         }
 
         /// <summary>Reads it back; a choice this game does not know leaves everything to the game.</summary>
@@ -86,6 +94,7 @@ namespace OpenSquare.Core.Underground
             {
                 Dig = i.ReadByte(), Layout = (TunnelLayout)i.ReadByte(), Form = (TunnelForm)i.ReadByte(), PortalStart = (TunnelPortalKind)i.ReadByte(),
                 PortalEnd = (TunnelPortalKind)i.ReadByte(), Lines = (BoreLineSet)i.ReadUInt16(), Walls = i.ReadBoolean(), Ramp = i.ReadByte(),
+                ApproachStart = (MouthApproach)i.ReadByte(), ApproachEnd = (MouthApproach)i.ReadByte(),
             };
             return w.Known ? w : default;
         }

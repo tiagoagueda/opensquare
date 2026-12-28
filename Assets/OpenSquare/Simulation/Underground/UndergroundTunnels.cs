@@ -1272,7 +1272,7 @@ namespace OpenSquare.Simulation.Underground
 
                 if (form == TunnelForm.DoubleDeck && design.Problem == null)
                 {
-                    design.Problem = TunnelDecks.Problem(section, design.Section, Pieces(route), TunnelRules.Current.RoadMaxGrade, TunnelRules.Current.DoubleDeckSpeedLimitKmh);
+                    design.Problem = TunnelDecks.Problem(section, design.Section, Pieces(route), GradesOf(section), TunnelRules.Current.DoubleDeckSpeedLimitKmh);
                 }
 
                 var run = new Result

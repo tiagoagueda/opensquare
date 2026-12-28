@@ -86,6 +86,25 @@ namespace OpenSquare.Core.Transit
             return route;
         }
 
+        /// <summary>The stations above ground, metres along the route that begins <paramref name="before"/> metres before the line: the line stays in the open there (#1763).</summary>
+        public static List<(float from, float to)> InTheOpen(MonorailType type, IReadOnlyList<MonorailSupport> s, float before, Func<float, float, float> ground)
+        {
+            var open = new List<(float from, float to)>();
+            float half = type.StationLength * 0.5f + StationEnd, along = before;
+            for (int i = 0; i < s.Count; i++)
+            {
+                if (i > 0)
+                {
+                    float dx = s[i].X - s[i - 1].X, dz = s[i].Z - s[i - 1].Z;
+                    along += (float)Math.Sqrt(dx * dx + dz * dz);
+                }
+
+                if (s[i].Station && !IsBelow(s[i].Y, ground(s[i].X, s[i].Z))) open.Add((along - half, along + half));
+            }
+
+            return open;
+        }
+
         // On past b, level, the way it came from a.
         static Vector3 On(Vector3 a, Vector3 b, float metres)
         {

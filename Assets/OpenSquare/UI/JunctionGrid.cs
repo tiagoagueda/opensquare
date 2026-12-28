@@ -494,7 +494,7 @@ namespace OpenSquare.UI
             {
                 from = UndergroundTunnels.TunnelFrom(section);
                 depth = from + 4f;
-                grade = rail != null ? RailRules.Current.MaxGradeOf(rail) : TunnelRules.Current.RoadMaxGrade;
+                grade = UndergroundTunnels.GradesOf(section).Normal;   // as the road tool holds it (#1763)
             }
             else
             {

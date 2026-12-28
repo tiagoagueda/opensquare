@@ -38,7 +38,9 @@ namespace OpenSquare.Simulation.Underground
         public long ApartDoneMs;
     }
 
-    /// <summary>Another entrance being built at one end of a tunnel piece (#1763); what runs on the line runs on.</summary>
+    /// <summary>
+    /// Another entrance, or another way to it, being built at one end of a tunnel piece (#1763); what runs on the line runs on.
+    /// </summary>
     [InternalBufferCapacity(0)]
     public struct LineTunnelEntranceWorks : IBufferElementData
     {
@@ -46,6 +48,10 @@ namespace OpenSquare.Simulation.Underground
         public bool AtEnd;
         public TunnelPortalKind Kind;
         public long UntilMs;
+
+        /// <summary>The way to it that is built, with what was paid for that, cents; Auto where only the entrance is rebuilt.</summary>
+        public MouthApproach Approach;
+        public long PaidCents;
     }
 
     /// <summary>
@@ -207,6 +213,7 @@ namespace OpenSquare.Simulation.Underground
             TunnelPortalKind kind = atEnd ? t.PortalEnd : t.PortalStart;
             if (kind == TunnelPortalKind.Auto) return default;
             TunnelMouth mouth = TunnelMouth.Opens(kind);
+            mouth.Straight = (atEnd ? t.ApproachEnd : t.ApproachStart) == MouthApproach.Straight;
             if (em.HasBuffer<LineTunnelEntranceWorks>(e))
             {
                 foreach (LineTunnelEntranceWorks w in em.GetBuffer<LineTunnelEntranceWorks>(e, true))
@@ -517,8 +524,20 @@ namespace OpenSquare.Simulation.Underground
                     {
                         LineTunnelEntranceWorks w = works[i];
                         if (now < w.UntilMs) continue;
+                        if (w.Approach == MouthApproach.Auto)
+                        {
+                            SetEntrance(em, e, w.Piece, w.AtEnd, w.Kind);
+                        }
+                        else if (!FinishMouth(em, e, w, now))
+                        {
+                            w.UntilMs = now + GameCalendar.MsPerDay;
+                            works = em.GetBuffer<LineTunnelEntranceWorks>(e);
+                            works[i] = w;
+                            continue;
+                        }
+
+                        works = em.GetBuffer<LineTunnelEntranceWorks>(e);
                         works.RemoveAt(i--);
-                        SetEntrance(em, e, w.Piece, w.AtEnd, w.Kind);
                         redraw = true;
                     }
 
@@ -575,7 +594,7 @@ namespace OpenSquare.Simulation.Underground
 
     /// <summary>
     /// What changed on the tunnels of funiculars, monorails and canals since they were built, and the parts of their bores
-    /// their own sections do not hold (#1763): utility lines and their works, entrances being built, service bores. By the
+    /// their own sections do not hold (#1763): utility lines and their works, entrances being built, service bores, how the line comes to each entrance. By the
     /// line's persistent id. A save without it (from before it, or a city with none) opens with none of these.
     /// </summary>
     [SaveSection]
@@ -634,6 +653,8 @@ namespace OpenSquare.Simulation.Underground
                     w.Out.Write(x.AtEnd);
                     w.Out.Write((byte)x.Kind);
                     w.Out.Write(x.UntilMs);
+                    w.Out.Write((byte)x.Approach);
+                    w.Out.Write(x.PaidCents);
                 }
 
                 DynamicBuffer<LineTunnel> pieces = em.GetBuffer<LineTunnel>(e, true);
@@ -647,9 +668,13 @@ namespace OpenSquare.Simulation.Underground
                     w.Out.Write(t.Section.ServiceOffset);
                     w.Out.Write(t.Section.ServiceCentreAbove);
                     w.Out.Write(t.Section.ServiceCell);
+                    w.Out.Write((byte)t.ApproachStart);
+                    w.Out.Write((byte)t.ApproachEnd);
                 }
             }
         }
+
+        static MouthApproach Approach(byte saved) => saved <= (byte)MouthApproach.Straight ? (MouthApproach)saved : MouthApproach.Auto;
 
         public override void Read(SaveReader r)
         {
@@ -680,19 +705,21 @@ namespace OpenSquare.Simulation.Underground
                     };
                 }
 
-                int works = r.ReadCount(4 + 1 + 1 + 8, MaxLines, "tunnel entrances being built");
+                int works = r.ReadCount(4 + 1 + 1 + 8 + 1 + 8, MaxLines, "tunnel entrances being built");
                 var entrances = new LineTunnelEntranceWorks[works];
                 for (int k = 0; k < works; k++)
                 {
-                    entrances[k] = new LineTunnelEntranceWorks { Piece = r.In.ReadInt32(), AtEnd = r.In.ReadBoolean(), Kind = (TunnelPortalKind)r.In.ReadByte(), UntilMs = r.In.ReadInt64() };
+                    entrances[k] = new LineTunnelEntranceWorks { Piece = r.In.ReadInt32(), AtEnd = r.In.ReadBoolean(), Kind = (TunnelPortalKind)r.In.ReadByte(), UntilMs = r.In.ReadInt64(),
+                        Approach = Approach(r.In.ReadByte()), PaidCents = r.In.ReadInt64() };
                 }
 
-                int pieces = r.ReadCount(4 + 1 + 5 * 4, MaxLines, "tunnel pieces");
+                int pieces = r.ReadCount(4 + 1 + 5 * 4 + 2, MaxLines, "tunnel pieces");
                 for (int k = 0; k < pieces; k++)
                 {
                     float rise = r.In.ReadSingle();
                     bool service = r.In.ReadBoolean();
                     float inner = r.In.ReadSingle(), outer = r.In.ReadSingle(), offset = r.In.ReadSingle(), centre = r.In.ReadSingle(), cell = r.In.ReadSingle();
+                    MouthApproach start = Approach(r.In.ReadByte()), end = Approach(r.In.ReadByte());
                     if (!there || k >= em.GetBuffer<LineTunnel>(e, true).Length) continue;
                     DynamicBuffer<LineTunnel> tunnels = em.GetBuffer<LineTunnel>(e);
                     LineTunnel t = tunnels[k];
@@ -700,6 +727,7 @@ namespace OpenSquare.Simulation.Underground
                     t.Section.HasService = service;
                     (t.Section.ServiceInner, t.Section.ServiceOuter, t.Section.ServiceOffset) = (inner, outer, offset);
                     (t.Section.ServiceCentreAbove, t.Section.ServiceCell) = (centre, cell);
+                    (t.ApproachStart, t.ApproachEnd) = (start, end);
                     tunnels[k] = t;
                 }
 

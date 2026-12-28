@@ -483,7 +483,7 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>The hillside before a mouth as it was without the cutting: the map's own ground, moved by what the player moved it beside the cutting.</summary>
-        static Func<float2, float> NaturalGround(TerrainMap map, float2 origin, float2 way, float half, float depth)
+        internal static Func<float2, float> NaturalGround(TerrainMap map, float2 origin, float2 way, float half, float depth)
         {
             float2 right = new float2(way.y, -way.x);
             float side = half + 2f * depth + 4f, sum = 0f;
@@ -569,7 +569,7 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>Puts the hillside back over the tunnel built in a cutting, between the old mouth and the new one.</summary>
-        static TerraformResult Refill(TunnelMouthChange change, TerrainMap map, float2 origin, float half, bool apply)
+        internal static TerraformResult Refill(TunnelMouthChange change, TerrainMap map, float2 origin, float half, bool apply)
         {
             if (change.Along < LeastMove) return default;
             float2 way = change.Way, right = new float2(way.y, -way.x);

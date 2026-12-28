@@ -21,7 +21,7 @@ namespace OpenSquare.Simulation.Underground
 {
     /// <summary>
     /// A tunnel piece of a line that is not a road (#1679): a funicular, a monorail, a canal. On the line's
-    /// entity, saved with it (<see cref="LineTunnels.Write"/>); once built only its entrances change (#1763). Its running
+    /// entity, saved with it (<see cref="LineTunnels.Write"/>); once built only its entrances, and how the line comes to them, change (#1763). Its running
     /// surface is in <see cref="LineTunnelPoint"/>, the utility lines it carries in <see cref="LineTunnelService"/>.
     /// </summary>
     [InternalBufferCapacity(0)]
@@ -33,6 +33,10 @@ namespace OpenSquare.Simulation.Underground
         public TunnelUse Use;
         public DigMethod Method;
         public TunnelPortalKind PortalStart, PortalEnd;
+
+        /// <summary>How the line comes to each entrance (#1763); Auto where there is none, and on a tunnel from before there was a choice: in a cutting. Saved in <see cref="LineTunnelSaveSection"/>.</summary>
+        public MouthApproach ApproachStart, ApproachEnd;
+
         public bool Wide;
 
         /// <summary>Its bores as dug, kept so that later rules never move the walls.</summary>
@@ -98,9 +102,10 @@ namespace OpenSquare.Simulation.Underground
         /// ground: pipes and cables in the way are moved at a price, anything else is a problem.
         /// </summary>
         public static LineTunnelPlan Plan(EntityManager em, IReadOnlyList<Vector3> route, TunnelUse use, float speedKmh, float from,
-            TunnelDesigner.SectionFor sections, IReadOnlyList<LineTunnelPlanner.Wide> wides, LineTunnelWish wish = default, Entity except = default)
+            TunnelDesigner.SectionFor sections, IReadOnlyList<LineTunnelPlanner.Wide> wides, LineTunnelWish wish = default, Entity except = default,
+            IReadOnlyList<(float from, float to)> open = null)
         {
-            LineTunnelPlan plan = LineTunnelPlanner.Plan(route, use, speedKmh, from, sections, wides, null, GroundModel.Current, Surface, UndergroundTunnels.WaterAt, wish: wish);
+            LineTunnelPlan plan = LineTunnelPlanner.Plan(route, use, speedKmh, from, sections, wides, null, GroundModel.Current, Surface, UndergroundTunnels.WaterAt, wish: wish, open: open);
             if (plan.Pieces.Count == 0 || plan.Problem != null) return plan;
             var volumes = new List<UndergroundVolume>();
             var owner = new UndergroundOwner(UndergroundKind.Tunnel, -1);
@@ -150,6 +155,7 @@ namespace OpenSquare.Simulation.Underground
                 tunnels.Add(new LineTunnel
                 {
                     From = p.From, To = p.To, Use = p.Use, Method = p.Method, PortalStart = p.PortalStart, PortalEnd = p.PortalEnd, Wide = p.Wide,
+                    ApproachStart = p.ApproachStart, ApproachEnd = p.ApproachEnd,
                     Section = p.Section, CostCents = editor ? 0 : p.CostCents, EquipmentCents = p.EquipmentCents, PortalsCents = p.PortalsCents,
                     LoadKw = p.LoadKw, UnderWaterShare = p.UnderWaterShare, Points = p.Route.Count,
                 });

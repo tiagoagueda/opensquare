@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Underground;
 
@@ -48,6 +49,49 @@ namespace OpenSquare.Tests
             LineTunnelPiece turned = Monorail(Straddle, wish.Turned()).Pieces.Single();
             Assert.That(turned.PortalStart, Is.EqualTo(TunnelPortalKind.CliffFace));
             Assert.That(turned.PortalEnd, Is.EqualTo(TunnelPortalKind.OpenBox));
+        }
+
+        // Up at one in eight from 300 m on, and down at one in one before 1470 m.
+        static float LongWayUp(float x, float z) => z < 300f ? 0f : Math.Min(Math.Min(72f, (z - 300f) * 0.125f), Math.Max(0f, 1470f - z));
+
+        static IEnumerable<TestCaseData> Uses()
+        {
+            foreach (string type in new[] { "funicular.hill", MonorailCatalog.Straddle, MonorailCatalog.Suspended, "canal" }) yield return new TestCaseData(type).SetArgDisplayNames(type);
+        }
+
+        static LineTunnelPlan Through(string type, LineTunnelWish wish, IReadOnlyList<(float from, float to)> open = null)
+        {
+            var route = new List<System.Numerics.Vector3>();
+            for (int i = 0; i <= 400; i++) route.Add(new System.Numerics.Vector3(0f, 2f, i * 5f));
+            TunnelUse use = type == "canal" ? TunnelUse.Canal : type == "funicular.hill" ? TunnelUse.Funicular : TunnelUse.Monorail;
+            float from = use == TunnelUse.Canal ? CanalTunnels.TunnelFrom(CanalTunnels.FirstClass, false, true)
+                : use == TunnelUse.Funicular ? FunicularTunnels.TunnelFrom(Funiculars.Type(type)) : MonorailTunnels.TunnelFrom(MonorailCatalog.Type(type));
+            TunnelDesigner.SectionFor bore = use == TunnelUse.Canal ? CanalTunnels.Bore(CanalTunnels.FirstClass, false, true)
+                : use == TunnelUse.Funicular ? FunicularTunnels.Bore(Funiculars.Type(type)) : MonorailTunnels.Bore(MonorailCatalog.Type(type));
+            // Water lies all the way along, as before a canal's tunnel: only the others mind.
+            return LineTunnelPlanner.Plan(route, use, 20f, from, bore, null, null, new StandInGround(), LongWayUp, (x, z) => use == TunnelUse.Canal ? 2f : float.NaN, wish: wish, open: open);
+        }
+
+        [TestCaseSource(nameof(Uses))]
+        public void MouthsFollowTheRuleOfEveryTunnel(string type)
+        {
+            LineTunnelPlan plan = Through(type, default);
+            Assert.That(plan.Problem, Is.Null);
+            LineTunnelPiece only = plan.Pieces.Single();
+            Assert.That((only.ApproachStart, only.ApproachEnd), Is.EqualTo((MouthApproach.Cutting, MouthApproach.Straight)), "a gentle rise, and a steep one");
+            Assert.That(only.OutStart, Is.Zero);
+            Assert.That(only.OutEnd, Is.GreaterThan(3f), "the box stands out of the slope");
+            Assert.That(plan.Holds(only.To - 1f) && !plan.Buried(only.To - 1f), Is.True, "with no hill over it there");
+            Assert.That(1470f - only.To, Is.EqualTo(3f).Within(1f), "at the foot, a metre under the ground");
+
+            LineTunnelPiece cut = Through(type, new LineTunnelWish { ApproachEnd = MouthApproach.Cutting }).Pieces.Single();
+            Assert.That(cut.ApproachEnd, Is.EqualTo(MouthApproach.Cutting));
+            Assert.That(only.To - cut.To, Is.EqualTo(only.OutEnd).Within(0.6f));
+            Assert.That(Through(type, new LineTunnelWish { PortalEnd = TunnelPortalKind.OpenBox }).Pieces.Single().ApproachEnd, Is.EqualTo(MouthApproach.Cutting), "a box stands at the end of its ramp");
+
+            Assert.That(Through(type, new LineTunnelWish { ApproachStart = MouthApproach.Straight }).Problem, Is.EqualTo(TunnelMouthPlacing.TooFlat));
+            LineTunnelPiece kept = Through(type, default, new List<(float, float)> { (0f, 40f), (1462f, 1500f) }).Pieces.Single();
+            Assert.That(kept.ApproachEnd, Is.EqualTo(MouthApproach.Cutting), "a station stands in the way");
         }
 
         [Test]
@@ -156,6 +200,7 @@ namespace OpenSquare.Tests
             {
                 Dig = LineTunnelWish.DigOf(DigMethod.DrillAndBlast), Layout = TunnelLayout.TwinBore, Form = TunnelForm.ServiceBore, PortalStart = TunnelPortalKind.Arch,
                 PortalEnd = TunnelPortalKind.Sloped, Lines = BoreLineSet.None.With(BoreLine.Water).With(BoreLine.CableTv), Walls = true, Ramp = 75,
+                ApproachStart = MouthApproach.Straight, ApproachEnd = MouthApproach.Cutting,
             };
             var bytes = new MemoryStream();
             using var o = new BinaryWriter(bytes);
@@ -165,6 +210,8 @@ namespace OpenSquare.Tests
             LineTunnelWish read = LineTunnelWish.Read(new BinaryReader(bytes));
             Assert.That(read.Same(wish), Is.True);
             Assert.That(read.Method, Is.EqualTo(DigMethod.DrillAndBlast));
+            Assert.That(read.Turned().ApproachStart, Is.EqualTo(MouthApproach.Cutting), "laid from the other end");
+            Assert.That(new LineTunnelWish { ApproachEnd = (MouthApproach)9 }.Known, Is.False);
             Assert.That(bytes.Position, Is.EqualTo(bytes.Length));
             Assert.That(default(LineTunnelWish).Method, Is.Null);
         }

@@ -1000,7 +1000,7 @@ ground, and gives back each tunnel from mouth to mouth.
 
 Forward traffic runs on the lower deck, backward traffic on the upper one, both on the tunnel's axis. Outside the two carriageways are side by side at one height. The change happens inside the tunnel, at each mouth:
 
-1. The upper carriageway climbs beside the lower one by the deck's rise (about 3.7 m). It never gets steeper than a road tunnel may be, the tunnel's own slope included, nor bends tighter than a 1,500 m crest (an estimate): about 180 m.
+1. The upper carriageway climbs beside the lower one by the deck's rise (about 3.7 m). It never gets steeper than the road's tunnels may be ("How steep"), the tunnel's own slope included: at the slope for any length or, where that takes more room than there is, at that of a short ramp. Nor does it bend tighter than a 1,500 m crest (an estimate): about 180 m.
 2. Then both move across onto the axis, over the speed in km/h times the root of a third of the metres moved, the usual length for a lane shift.
 
 A plan is refused when the tunnel is too short or too steep for this at both ends, when the road is not divided, or when it has bus lanes, trams or overhead wires. No road can join a two-deck tunnel between its mouths, and no toll or crossing can be put there. A tunnel already built that no longer has the room has its ramps shortened.
@@ -1433,6 +1433,10 @@ enough for a tunnel, runs in a cutting all along.
 - **Bores**: a monorail may have one bore for both beams, a bore for each, or a service bore beside them. A funicular and
   a canal have one bore. All three may have the wide flat arch, which is blasted in rock.
 - **Entrance at each end**, by itself: headwall, sloped, cliff face, open box or arch. "First" is the end where drawing starts.
+- **Way to each entrance**: down a cutting, straight into the hillside, or as the ground suggests. The rule is that of
+  every tunnel (`TunnelMouthPlacing`, "Where a mouth stands"), with the same refusals. A station above ground keeps its place: no
+  entrance moves into it. Water before the hillside does not matter to a canal. Where the box stands out of the hillside,
+  a road, a building or another line is in its way, as in a cutting.
 - **Grade of a monorail's ways down**: the steepest its type climbs, or three quarters, half or a quarter of that. The
   console takes any share from 10 per cent. A funicular's grade follows from its depths.
 - **Walls** along the cuttings instead of slopes. They are priced and kept as a road's walls, and go with the line.
@@ -1448,6 +1452,10 @@ entrances and the lines. `linetunnel` does the same in the console.
 
 - `SetLineTunnelEntranceCommand` builds another entrance at the end nearer a point, at the prices and days of every
   tunnel's ("Changing entrances and fittings"). The line runs on.
+- `SetLineTunnelMouthCommand` changes how the line comes to that end, at the prices and days of a road's tunnel (`tunnels.mouths`):
+  the tunnel is built on to the hill's foot and the earth put back, or its first metres are taken down and a cutting dug.
+  The line runs on. It is refused where a road or a building is in the way, and where a passing loop or a station cavern
+  begins less than 12 m behind the new entrance. Walls of a cutting that is filled in go; a new cutting has slopes.
 - `SetLineTunnelLineCommand` lays a line through or takes it out, as `SetTunnelLineCommand` does. One bore: the line is
   closed for the works. Twin bores: night works. Service bore, for the lines in it: nothing closes. The closure is of the
   whole funicular or monorail (`LineTunnelClosure`), not of one tunnel, and not half at a time.
@@ -1600,7 +1608,7 @@ where the bore has its cover. The entrance goes along where it can stand there; 
 the rock face. Paid at once by the owner: the box (or 0.3 of it to take it down), its equipment, the earth and the entrance, and a quarter
 more for working beside the traffic. It takes 60 days and 2 for each metre at realistic construction speed, less at the game's faster ones;
 traffic runs on over the old way until then. When the works end it is planned again on the ground as it is: other works in the way put it off a day at a time, and
-what cannot be any more is given up with a notice, without the money back. Refused besides for the ground's reasons: a tunnel from
+what cannot be any more is given up with a notice, and the owner gets back what was paid. Refused besides for the ground's reasons: a tunnel from
 before stretches were split (#224), one that shares its box with another line or has two decks, platforms or loading places in the way, a road or
 track that crosses over the works, and less than 12 m of tunnel left. The road before the mouth must be the same line: the same lanes, on its own slope.
 

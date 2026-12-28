@@ -43,8 +43,17 @@ namespace OpenSquare.Tests
             return Foot + math.lerp(100f, 20f, north) * math.exp(-(x * x) / (width * width));
         }
 
+        /// <summary>A hill with a slope of one in one on both sides and 100 m of ground over the line, to go straight into (#1763).</summary>
+        public static float Mesa(float x, float z) => Foot + math.clamp(800f - math.abs(x), 0f, 100f);
+
+        /// <summary>Open ground, without a hill.</summary>
+        public static float Plain(float x, float z) => Foot;
+
         public sealed class Source : IHeightSource
         {
+            readonly Func<float, float, float> m_Height;
+            public Source(Func<float, float, float> height = null) => m_Height = height ?? Ridge;
+
             public void FillTile(in MapDefinition map, TileKey key, float[] heights)
             {
                 int step = 1 << key.Level;
@@ -54,7 +63,7 @@ namespace OpenSquare.Tests
                     int gi = math.min(((key.X << HeightTile.Shift) + i) * step, map.SamplesX - 1);
                     int gj = math.min(((key.Z << HeightTile.Shift) + j) * step, map.SamplesZ - 1);
                     float2 p = map.Min + new float2(gi, gj) * map.CellSize;
-                    heights[(j << HeightTile.Shift) + i] = Ridge(p.x, p.y);
+                    heights[(j << HeightTile.Shift) + i] = m_Height(p.x, p.y);
                 }
             }
 
@@ -71,7 +80,8 @@ namespace OpenSquare.Tests
             public float WaterTableDepth(float x, float z) => 200f;
         }
 
-        public static void OpenMap() => MapSession.Open(new TerrainMap(MapDefinition.Create(4096f, 4096f, 16f), new Source()), "Ridge");
+        public static void OpenMap(Func<float, float, float> height = null) =>
+            MapSession.Open(new TerrainMap(MapDefinition.Create(4096f, 4096f, height == null ? 16f : 8f), new Source(height)), "Ridge");
 
         /// <summary>A level line through the ridge, as the planner samples one.</summary>
         public static float3[] Profile(bool high)
@@ -289,6 +299,119 @@ namespace OpenSquare.Tests
             TestContext.WriteLine($"{dug} designs dug, {grey} grey");
         }
 
+        /// <summary>A level line through the hill that is open now, its mouths placed by the rule of every tunnel.</summary>
+        static UndergroundTunnels.Result Enter(CrossSection section, float3[] profile, TunnelWish wish)
+        {
+            bool[] inTunnel = UndergroundTunnels.InTunnel(MapSession.Current, profile, section, null, wish.Form, UndergroundTunnels.OverheadOf(section, wish), UndergroundTunnels.WideOf(section, wish));
+            var mouths = new TunnelMouthPlan();
+            mouths.Add(profile, inTunnel);
+            mouths.Place(MapSession.Current, section, null, wish, true, true);
+            return UndergroundTunnels.Assess(profile, inTunnel, section, null, TunnelLayout.Auto, null, null, true, wish: wish, mouths: mouths);
+        }
+
+        [Test]
+        public void EveryTypeGoesStraightIntoASteepHillsideAndDownACuttingInOpenGround()
+        {
+            var wrong = new List<string>();
+            int dug = 0;
+            foreach (bool steep in new[] { true, false })
+            {
+                MapSession.Close();
+                TunnelMatrix.OpenMap(steep ? TunnelMatrix.Mesa : (Func<float, float, float>)null);
+                foreach ((string name, CrossSection section) in TunnelMatrix.Roads().Concat(TunnelMatrix.Supplemented(RoadPresets.LocalStreet, RoadPresets.Avenue)).Concat(TunnelMatrix.Rails()))
+                {
+                    if (TunnelMatrix.Excluded(section) != null) continue;
+                    foreach (MouthApproach asked in new[] { MouthApproach.Auto, MouthApproach.Cutting, MouthApproach.Straight })
+                    {
+                        dug++;
+                        string what = $"{name}, {(steep ? "hillside" : "open ground")}, {asked}";
+                        UndergroundTunnels.Result r = Enter(section, m_High, new TunnelWish { ApproachStart = asked, ApproachEnd = asked });
+                        if (!steep && asked == MouthApproach.Straight)
+                        {
+                            if (r.Problem != TunnelMouthPlacing.TooFlat) wrong.Add($"{what}: {r.Problem ?? "not refused"}");
+                            continue;
+                        }
+
+                        MouthApproach right = asked != MouthApproach.Auto ? asked : steep ? MouthApproach.Straight : MouthApproach.Cutting;
+                        if (r.Problem != null) wrong.Add($"{what}: {r.Problem}");
+                        else if (r.ApproachStart != right || r.ApproachEnd != right) wrong.Add($"{what}: {r.ApproachStart} and {r.ApproachEnd}");
+                    }
+                }
+            }
+
+            TunnelMatrix.AssertNone(wrong, $"{dug} tunnels");
+        }
+
+        [Test]
+        public void EveryTypeHasEveryKindOfEntranceItMayHave()
+        {
+            var wrong = new List<string>();
+            var had = new HashSet<TunnelPortalKind>();
+            MapSession.Close();
+            TunnelMatrix.OpenMap(TunnelMatrix.Mesa);
+            foreach ((string name, CrossSection section) in TunnelMatrix.Roads().Concat(TunnelMatrix.Distinct(TunnelMatrix.Rails())))
+            {
+                if (TunnelMatrix.Excluded(section) != null) continue;
+                foreach (TunnelPortalKind kind in (TunnelPortalKind[])Enum.GetValues(typeof(TunnelPortalKind)))
+                {
+                    // A long hood is vented by itself; the game's own pick is in every other test.
+                    if (kind == TunnelPortalKind.Auto || kind == TunnelPortalKind.VentedHood || !TunnelPortals.Allows(UndergroundTunnels.UseOf(section), kind)) continue;
+                    UndergroundTunnels.Result r = Enter(section, m_High, new TunnelWish { PortalStart = kind, PortalEnd = kind });
+                    bool Is(TunnelPortalKind built) => built == kind || (kind == TunnelPortalKind.Hood && built == TunnelPortalKind.VentedHood);
+                    if (r.Problem != null) wrong.Add($"{name}, {kind}: {r.Problem}");
+                    else if (!Is(r.PortalStart) || !Is(r.PortalEnd)) wrong.Add($"{name}, {kind}: {r.PortalStart} and {r.PortalEnd}");
+                    else if (TunnelPortals.OnRamp(kind) != (r.ApproachStart == MouthApproach.Cutting)) wrong.Add($"{name}, {kind}: {r.ApproachStart}");
+                    else had.Add(kind);
+                }
+            }
+
+            TunnelMatrix.AssertNone(wrong, "the entrances");
+            Assert.That(had.Count, Is.EqualTo(Enum.GetValues(typeof(TunnelPortalKind)).Length - 2), "each is for something");
+        }
+
+        /// <summary>What a tunnel says that goes down from open ground at one slope, <paramref name="run"/> metres of it below its mouth.</summary>
+        static string Down(CrossSection section, float grade, float run)
+        {
+            const float Ground = 20f;
+            float deep = UndergroundTunnels.TunnelFrom(section) + grade * run, length = deep / grade;
+            int steps = math.max(8, (int)math.ceil(length / 4f));
+            var profile = new float3[steps + 1];
+            for (int i = 0; i <= steps; i++) profile[i] = new float3(-length * 0.5f + length * i / steps, Ground - deep * i / steps, 0f);
+            bool[] inTunnel = UndergroundTunnels.InTunnel(MapSession.Current, profile, section);
+            return UndergroundTunnels.Assess(profile, inTunnel, section, null, TunnelLayout.Auto, null, null, true, limits: UndergroundTunnels.GradesOf(section)).Problem;
+        }
+
+        [Test]
+        public void EveryTypeMayBeAsSteepAsItsLimitAndNoSteeper()
+        {
+            var wrong = new List<string>();
+            MapSession.Close();
+            TunnelMatrix.OpenMap(TunnelMatrix.Plain);
+            foreach ((string name, CrossSection section) in TunnelMatrix.Roads().Concat(TunnelMatrix.Supplemented(RoadPresets.LocalStreet, RoadPresets.Avenue)).Concat(TunnelMatrix.Rails()))
+            {
+                if (TunnelMatrix.Excluded(section) != null) continue;
+                GradeLimits l = UndergroundTunnels.GradesOf(section);
+                void Try(string what, float grade, float run, bool allowed)
+                {
+                    string said = Down(section, grade, run);
+                    if (allowed ? said != null : !TunnelSafety.IsGrade(said)) wrong.Add($"{name} ({l}), {what}, {grade:P2} for {run:0} m: {said ?? "not refused"}");
+                }
+
+                // A short ramp at its steepest, and a step beyond that.
+                float brief = l.HasShort ? math.min(l.ShortLength * 0.6f, 240f) : math.min(240f, 40f / l.Normal);
+                Try("ramp", l.Short * 0.999f, brief, true);
+                Try("ramp", l.Short * 1.02f + 0.002f, brief, false);
+                Try("gentle", l.Gentle, 240f, true);
+                if (!l.HasShort || l.ShortLength > 600f) continue;
+                // A long one at the slope for any length, and a step beyond that.
+                float longer = l.ShortLength + 120f;
+                Try("long", l.Normal * 0.999f, longer, true);
+                Try("long", l.Normal * 1.02f + 0.002f, longer, false);
+            }
+
+            TunnelMatrix.AssertNone(wrong, "the slopes");
+        }
+
         [Test]
         public void EveryAdditionOfferedIsBuiltWithTheTunnel()
         {
@@ -483,19 +606,20 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>An empty map and world for the next one: no road of the one before to join, and none of its cuttings.</summary>
-        void Clear()
+        void Clear(Func<float, float, float> ground = null)
         {
             MapSession.Close();
             m_World.Dispose();
             m_World = new World("Tunnel Matrix Test World");
-            TunnelMatrix.OpenMap();
+            TunnelMatrix.OpenMap(ground);
             GroundModel.Current = new TunnelMatrix.Ground();
         }
 
         /// <summary>What is wrong with a tunnel of a section through the ridge, planned and built as the tool does it, or null.</summary>
-        string Wrong(CrossSection section, bool high = true, DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, TunnelWish wish = default)
+        string Wrong(CrossSection section, bool high = true, DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, TunnelWish wish = default,
+            Func<float, float, float> ground = null, MouthApproach comes = MouthApproach.Auto)
         {
-            Clear();
+            Clear(ground);
             Bezier3 line = TunnelMatrix.Line(high);
             var shape = new RoadShape { Tunnel = wish };
             RoadPlan plan = RoadNetworkEditor.Plan(Em, line, section, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.Game, dig, layout, shape);
@@ -523,6 +647,9 @@ namespace OpenSquare.Tests
                     if (!UndergroundTunnels.PortalAtEnd(Em, e, end == 1)) continue;
                     mouths++;
                     if ((end == 1 ? how.PortalEnd : how.PortalStart) == TunnelPortalKind.Auto) return "an end without an entrance";
+                    TunnelRunning running = TunnelRunning.Of(Em, e);
+                    bool straight = (end == 1 ? running.ApproachEnd : running.ApproachStart) == MouthApproach.Straight;
+                    if (comes != MouthApproach.Auto && straight != (comes == MouthApproach.Straight)) return straight ? "straight into the hillside" : "in a cutting";
                 }
             }
 
@@ -569,6 +696,56 @@ namespace OpenSquare.Tests
 
             TunnelMatrix.AssertNone(wrong, $"{all.Count} railways");
             Assert.That(kinds, Is.EquivalentTo((RailKind[])Enum.GetValues(typeof(RailKind))), "every kind of railway");
+        }
+
+        [Test, Category(TestCategories.Slow)]
+        public void EveryTypeIsBuiltStraightIntoAHillsideAndDownACutting()
+        {
+            var wrong = new List<string>();
+            foreach ((string name, CrossSection section) in TunnelMatrix.Roads().Concat(TunnelMatrix.Distinct(TunnelMatrix.Rails())))
+            {
+                if (TunnelMatrix.Excluded(section) != null) continue;
+                if (Wrong(section, ground: TunnelMatrix.Mesa, comes: MouthApproach.Straight) is string cliff) wrong.Add($"{name}, the ground's pick at a hillside: {cliff}");
+                var asked = new TunnelWish { ApproachStart = MouthApproach.Cutting, ApproachEnd = MouthApproach.Cutting };
+                if (Wrong(section, wish: asked, ground: TunnelMatrix.Mesa, comes: MouthApproach.Cutting) is string cutting) wrong.Add($"{name}, a cutting asked for there: {cutting}");
+                if (Wrong(section, comes: MouthApproach.Cutting) is string open) wrong.Add($"{name}, the ground's pick on a gentle rise: {open}");
+            }
+
+            TunnelMatrix.AssertNone(wrong, "the entrances");
+        }
+
+        /// <summary>A line down from open ground at one slope, <paramref name="run"/> metres of it below its mouth, as the tool plans it; built when it can be.</summary>
+        string Down(CrossSection section, float grade, float run, out bool refusedForSlope)
+        {
+            Clear(TunnelMatrix.Plain);
+            float deep = UndergroundTunnels.TunnelFrom(section) + grade * run, half = deep / grade * 0.5f;
+            Bezier3 line = Bezier3.Line(new float3(-half, 20f, 0f), new float3(half, 20f, 0f));
+            var shape = new RoadShape(BridgeStyle.Auto, 0f, -deep);
+            RoadPlan plan = RoadNetworkEditor.Plan(Em, line, section, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.Game, shape: shape);
+            refusedForSlope = plan.Issue == RoadPlan.Problem.TooSteep || (plan.Issue == RoadPlan.Problem.Tunnel && TunnelSafety.IsGrade(plan.Tunnel.Problem));
+            if (!plan.Valid) return $"{plan.Issue}, {RoadPlanText.Why(plan, section)}";
+            return RoadNetworkEditor.BuildRoad(Em, line, section, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.ScenarioEditor, out _, out _, shape: shape) > 0
+                ? null : "planned, then not built: " + RoadNetworkEditor.LastRefusal;
+        }
+
+        [Test, Category(TestCategories.Slow)]
+        public void EveryTypeIsBuiltAtItsLimitAndRefusedWithTheReasonBeyond()
+        {
+            var wrong = new List<string>();
+            foreach ((string name, CrossSection section) in TunnelMatrix.Roads().Concat(TunnelMatrix.Distinct(TunnelMatrix.Rails())))
+            {
+                if (TunnelMatrix.Excluded(section) != null) continue;
+                GradeLimits l = UndergroundTunnels.GradesOf(section);
+                // All of a railway's ramp counts, of a road's only what is in the tunnel: both stay short here, or use the slope for any length.
+                float whole = UndergroundTunnels.TunnelFrom(section) / l.Short + 60f;
+                bool brief = l.HasShort && 20f <= l.ShortLength && (section.Network != TrackNetwork.Rail || whole <= l.ShortLength);
+                float steepest = brief ? l.Short : l.Normal, run = brief ? math.min(60f, l.ShortLength * 0.6f) : math.max(60f, l.ShortLength + 60f);
+                if (run * steepest > 60f) run = 60f / steepest;   // too deep for the map: a slope over the short one is refused at any length
+                if (Down(section, steepest * 0.999f, run, out _) is string why) wrong.Add($"{name} ({l}) at {steepest:P1}: {why}");
+                if (Down(section, l.Short * 1.02f + 0.002f, run, out bool slope) == null || !slope) wrong.Add($"{name} ({l}) beyond {l.Short:P1}: not refused for its slope");
+            }
+
+            TunnelMatrix.AssertNone(wrong, "the slopes");
         }
 
         [Test]

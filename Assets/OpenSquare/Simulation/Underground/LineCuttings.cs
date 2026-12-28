@@ -53,6 +53,14 @@ namespace OpenSquare.Simulation.Underground
             return walled + (long)math.round(dug.Cost * 100.0);
         }
 
+        /// <summary>What opening the ground over a stretch of the line costs, cents, dug when <paramref name="apply"/>: the way down to a mouth changed (#1763).</summary>
+        internal static long Open(IReadOnlyList<Vector3> stretch, float under, float halfWidth, bool apply)
+        {
+            var profile = new float3[stretch.Count];
+            for (int i = 0; i < profile.Length; i++) profile[i] = new float3(stretch[i].X, stretch[i].Y - under, stretch[i].Z);
+            return (long)math.round(RoadGrading.GradeOutsideTunnels(MapSession.Current, profile, null, null, halfWidth, TerraformContext.Game, apply).Cost * 100.0);
+        }
+
         /// <summary>Digs the cuttings of a line just built.</summary>
         public static void Dig(EntityManager em, Entity line, IReadOnlyList<Vector3> route, LineTunnelPlan tunnels, float under, float halfWidth, bool editor)
         {
@@ -66,7 +74,7 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Why the approaches to a line's tunnels cannot go there (English, marked for translation), or null: a road or
-        /// railway at about the line's height where it runs lower than <paramref name="clear"/> over the ground, or water (not for a canal, <paramref name="wet"/>).
+        /// railway at about the line's height, or over a tunnel's first metres that stand out of the hillside, where it runs lower than <paramref name="clear"/> over the ground, or water (not for a canal, <paramref name="wet"/>).
         /// </summary>
         public static string Refusal(EntityManager em, IReadOnlyList<Vector3> route, LineTunnelPlan tunnels, float clear, float halfWidth, bool wet = false)
         {
@@ -76,7 +84,7 @@ namespace OpenSquare.Simulation.Underground
             for (int i = 0; i < route.Count; i++)
             {
                 var at = new float3(route[i].X, route[i].Y, route[i].Z);
-                if (tunnels.Holds(along[i]) || at.y - map.HeightAt(at.xz) >= clear) continue;
+                if (tunnels.Buried(along[i]) || at.y - map.HeightAt(at.xz) >= clear) continue;
                 float water = map.WaterSurfaceAt(at.xz);
                 if (!wet && !float.IsNaN(water) && water > map.HeightAt(at.xz) && at.y < water + 1f)
                 {

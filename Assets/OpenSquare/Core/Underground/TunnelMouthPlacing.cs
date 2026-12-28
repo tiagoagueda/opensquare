@@ -194,10 +194,11 @@ namespace OpenSquare.Core.Underground
         /// Places both mouths of each tunnel of a route, given where the line is deep enough for one (<see cref="LineTunnelPlanner.Runs"/>).
         /// The wishes for the route's start and end hold for its first and last mouth; the game picks the others.
         /// <paramref name="openStart"/> and <paramref name="openEnd"/>: nothing else meets the line at that end.
+        /// <paramref name="stays"/>: stretches of the route that stay in the open, such as a station's, metres along; no mouth goes into them.
         /// </summary>
         public static List<MouthedRun> PlaceAll(IReadOnlyList<Vector3> route, float[] along, IReadOnlyList<(float from, float to)> runs, float from,
             MouthApproach askedStart, MouthApproach askedEnd, DigMethod? method, Func<float, float, float> surface, Func<float, float, float> water,
-            TunnelMouthRules rules = null, bool openStart = true, bool openEnd = true)
+            TunnelMouthRules rules = null, bool openStart = true, bool openEnd = true, IReadOnlyList<(float from, float to)> stays = null)
         {
             var placed = new List<MouthedRun>(runs.Count);
             float length = along[along.Length - 1];
@@ -212,6 +213,7 @@ namespace OpenSquare.Core.Underground
                     site.Outwards = -1;
                     site.Limit = i == 0 ? 0f : Math.Min(a, placed[i - 1].To + LeastGap);
                     site.OpenLimit = i == 0 && openStart;
+                    Keep(ref site, stays);
                     run.Start = Place(site, i == 0 ? askedStart : MouthApproach.Auto, rules);
                     run.From = run.Start.Along;
                 }
@@ -223,6 +225,7 @@ namespace OpenSquare.Core.Underground
                     site.Outwards = 1;
                     site.Limit = last ? length : Math.Max(b, runs[i + 1].from - LeastGap);
                     site.OpenLimit = last && openEnd;
+                    Keep(ref site, stays);
                     run.End = Place(site, last ? askedEnd : MouthApproach.Auto, rules);
                     run.To = run.End.Along;
                 }
@@ -231,6 +234,18 @@ namespace OpenSquare.Core.Underground
             }
 
             return placed;
+        }
+
+        /// <summary>Brings a mouth's limit in to the nearest stretch before it that <paramref name="stays"/> in the open.</summary>
+        public static void Keep(ref MouthSite site, IReadOnlyList<(float from, float to)> stays)
+        {
+            if (stays == null) return;
+            foreach ((float from, float to) in stays)
+            {
+                if (site.Outwards > 0 ? to <= site.Mouth || from >= site.Limit : from >= site.Mouth || to <= site.Limit) continue;
+                site.Limit = site.Outwards > 0 ? Math.Max(site.Mouth, from) : Math.Min(site.Mouth, to);
+                site.OpenLimit = false;
+            }
         }
 
         /// <summary>Places one mouth: as <paramref name="asked"/> where the ground allows it, else in a cutting, saying why.</summary>

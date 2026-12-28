@@ -154,7 +154,7 @@ namespace OpenSquare.Commands
             }
 
             RoadCharges.Pay(owner, change.Cents, section, RoadCharges.SiteAt(entrance.At));
-            TunnelOperationsSystem.ChangeApproach(em, change, rules);
+            TunnelOperationsSystem.ChangeApproach(em, change, rules, change.Cents);
             Applied = true;
         }
     }

@@ -100,7 +100,7 @@ namespace OpenSquare.Simulation.Transport
         public const float ClearHalfWidthM = 3f;
 
         /// <summary>Metres dug out under the rails in a cutting: the track bed (an estimate).</summary>
-        const float CuttingUnderM = 0.3f;
+        internal const float CuttingUnderM = 0.3f;
 
         /// <summary>Every funicular, in persistent-id order (entity order for those without one).</summary>
         public static List<(Entity entity, Funicular line)> All(EntityManager em)
@@ -402,8 +402,10 @@ namespace OpenSquare.Simulation.Transport
                 float from = FunicularTunnels.TunnelFrom(type);
                 float bottomDepth = GroundAt(bottom) - bottom.y, topDepth = GroundAt(top) - top.y;
                 tunnels = LineTunnels.Plan(em, track.Route(5f), TunnelUse.Funicular, type.SpeedMs * 3.6f, from, FunicularTunnels.Bore(type),
-                    FunicularTunnels.Wides(type, track, bottomDepth, topDepth, from), track.X[0] == a.x && track.Z[0] == a.z ? wish : wish.Turned());
-                foreach (LineTunnelPiece p in tunnels.Pieces) inTunnel.Add((p.From, p.To));
+                    FunicularTunnels.Wides(type, track, bottomDepth, topDepth, from), track.X[0] == a.x && track.Z[0] == a.z ? wish : wish.Turned(),
+                    open: FunicularTunnels.InTheOpen(type, track, bottomDepth, topDepth, from));
+                // Where a tunnel stands out of the hillside, what is on the ground is in its way (#1763).
+                foreach (LineTunnelPiece p in tunnels.Pieces) inTunnel.Add((p.From + p.OutStart, p.To - p.OutEnd));
                 profile.TunnelM = tunnels.Length;
                 profile.TunnelDays = tunnels.Days;
                 profile.TunnelCents = tunnels.CostCents + FunicularTunnels.AccessCents(bottomDepth, TunnelRules.Current) + FunicularTunnels.AccessCents(topDepth, TunnelRules.Current);

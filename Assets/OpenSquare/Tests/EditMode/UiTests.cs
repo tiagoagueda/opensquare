@@ -802,7 +802,7 @@ namespace OpenSquare.Tests
             Assert.That(Hud.RoadRowShown("grid", Presentation.Tools.RoadTool.Mode.Grid, terrain, false), Is.True);
             Assert.That(Hud.RoadRowShown("dig", straight, terrain, false), Is.False, "the dig method in tunnel mode only");
             Assert.That(Hud.RoadRowShown("dig", straight, tunnel, false), Is.True);
-            foreach (string row in new[] { "tunnel-ramps", "tunnel-form", "tunnel-mooring", "tunnel-fittings", "tunnel-entrance" }) // #1679
+            foreach (string row in new[] { "tunnel-ramps", "tunnel-form", "tunnel-mooring", "tunnel-fittings", "tunnel-entrance", "tunnel-mouth" }) // #1679
             {
                 Assert.That(Hud.RoadRowShown(row, straight, terrain, false), Is.False, row + " in tunnel mode only");
                 Assert.That(Hud.RoadRowShown(row, straight, tunnel, false), Is.True, row);
@@ -822,7 +822,7 @@ namespace OpenSquare.Tests
         [Test]
         public void TheTunnelRowsGoWithTrackInHandToo()
         {
-            foreach (string row in new[] { "height", "dig", "bores", "tunnel-form", "tunnel-fittings", "tunnel-entrance", "tunnel-lines" })
+            foreach (string row in new[] { "height", "dig", "bores", "tunnel-form", "tunnel-fittings", "tunnel-entrance", "tunnel-lines", "tunnel-ramps", "tunnel-mouth" })
             {
                 Assert.That(Hud.GoesWithTrack("Roads", row, "Tracks"), Is.True, row);
                 Assert.That(Hud.GoesWithTrack("Roads", row, "Buses"), Is.False, row);

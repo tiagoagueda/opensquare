@@ -147,7 +147,7 @@ namespace OpenSquare.Simulation.Shipping
             var open = new List<float2>();
             for (int i = 0; i < route.Count; i++)
             {
-                if (!plan.Holds(along[i])) open.Add(new float2(route[i].X, route[i].Z));
+                if (!plan.Buried(along[i])) open.Add(new float2(route[i].X, route[i].Z));
             }
 
             foreach (Building b in buildings)

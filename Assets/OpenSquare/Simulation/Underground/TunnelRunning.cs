@@ -37,6 +37,9 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>Works that change it to the other kind at the start and at the end: the calendar time they are done; 0 for none.</summary>
         public long ApproachStartUntilMs, ApproachEndUntilMs;
 
+        /// <summary>What was paid for those works, cents: given back when they end without the change being made.</summary>
+        public long ApproachStartPaidCents, ApproachEndPaidCents;
+
         public readonly bool Empty => ExtraKw == 0f && !Hot && StartUntilMs == 0 && EndUntilMs == 0 && FittingsUntilMs == 0 && !HasMouths;
 
         /// <summary>Whether it says anything of the mouths' approaches.</summary>
@@ -52,8 +55,8 @@ namespace OpenSquare.Simulation.Underground
             b.ExtraKw = ExtraKw - a.ExtraKw;
             (a.EndUntilMs, a.EndKind, a.EndHood) = (0, TunnelPortalKind.Auto, 0f);
             (b.StartUntilMs, b.StartKind, b.StartHood) = (0, TunnelPortalKind.Auto, 0f);
-            (a.ApproachEnd, a.ApproachEndUntilMs) = (MouthApproach.Auto, 0);
-            (b.ApproachStart, b.ApproachStartUntilMs) = (MouthApproach.Auto, 0);
+            (a.ApproachEnd, a.ApproachEndUntilMs, a.ApproachEndPaidCents) = (MouthApproach.Auto, 0, 0);
+            (b.ApproachStart, b.ApproachStartUntilMs, b.ApproachStartPaidCents) = (MouthApproach.Auto, 0, 0);
             Put(em, left, a);
             Put(em, right, b);
         }

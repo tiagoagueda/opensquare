@@ -275,6 +275,32 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WorksThatCannotBeDoneAnyMoreArePaidBack()
+        {
+            OpenHillside();
+            Clock();
+            Build(RoadPresets.LocalStreet, MouthApproach.Cutting);
+            Entity e = AtMouth(out float cutting);
+            double spent = GameSession.RoadSpent;
+            var command = new SetTunnelMouthCommand(Em.GetComponentData<RoadSegment>(e).Curve.A, MouthApproach.Straight);
+            command.Apply(Em, 0);
+            Assert.That(command.Refusal, Is.Null);
+            Assert.That(GameSession.RoadSpent, Is.GreaterThan(spent), "paid at once");
+            TunnelRunning running = TunnelRunning.Of(Em, e);
+            Assert.That(running.ApproachStartPaidCents / 100.0, Is.EqualTo(GameSession.RoadSpent - spent).Within(0.01));
+
+            // The rules ask for a steeper hillside by the time the works end.
+            var steeper = new TunnelRules();
+            steeper.Mouths.Set("straight_from", 5.0);
+            steeper.Mouths.Set("straight_least", 5.0);
+            TunnelOperationsSystem.Step(Em, running.ApproachStartUntilMs, 1u, steeper, null);
+            Assert.That(AtMouth(out float after), Is.EqualTo(e));
+            Assert.That(after, Is.EqualTo(cutting), "as it was");
+            Assert.That(TunnelRunning.Of(Em, e).HasMouths, Is.False);
+            Assert.That(GameSession.RoadSpent, Is.EqualTo(spent).Within(0.01), "and paid back");
+        }
+
+        [Test]
         public void MouthsAreSavedAndOlderSavesKeepTheirs()
         {
             OpenHillside();

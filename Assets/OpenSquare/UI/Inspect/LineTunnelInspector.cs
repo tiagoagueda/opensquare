@@ -142,6 +142,31 @@ namespace OpenSquare.UI
             }
 
             if (row.childCount > 0) view.Add(row);
+            FillApproach(em, tunnel, atEnd, at, view, shown);
+        }
+
+        /// <summary>How the line comes to an entrance: what it is, and the other way with its price and days, or why the ground does not allow it; as on a road's card.</summary>
+        void FillApproach(EntityManager em, LineTunnels.Tunnel tunnel, bool atEnd, float3 at, InspectView view, InspectTarget shown)
+        {
+            MouthApproach now = LineTunnels.ApproachOf(em, tunnel, atEnd);
+            VisualElement row = ButtonRow();
+            foreach (MouthApproach each in new[] { MouthApproach.Cutting, MouthApproach.Straight })
+            {
+                MouthApproach approach = each;
+                Button b = GlyphButton(Hud.ApproachIcon(approach), () => Send(new SetLineTunnelMouthCommand(at, approach), shown));
+                string name = Translations.T(TunnelMouthPlacing.Name(approach));
+                LineMouthChange change = approach == now ? null : SetLineTunnelMouthCommand.Check(em, tunnel, atEnd, approach, GameSession.IsScenarioEditor);
+                b.SetSelected(approach == now);
+                b.SetEnabled(change != null && change.Problem == null);
+                b.tooltip = change == null ? name
+                    : change.Problem != null ? name + ". " + Translations.T(change.Problem)
+                    : Translations.T("{0}: {1}, {2} days.", name, Cents(change.Cents), change.Days);
+                // TRANSLATORS: Added to a tooltip on a tunnel's card, after a way for the line to come to the entrance: it is what the game would choose there
+                if (change != null && change.Problem == null && change.Pick == approach) b.tooltip += " " + Translations.T("The ground suggests this one.");
+                row.Add(b);
+            }
+
+            view.Add(row);
         }
 
         void FillLines(EntityManager em, LineTunnels.Tunnel tunnel, InspectView view, InspectTarget shown)
@@ -191,6 +216,7 @@ namespace OpenSquare.UI
             string refusal = SentCommands.Result(m_Sent) switch
             {
                 SetLineTunnelEntranceCommand c => c.Refusal,
+                SetLineTunnelMouthCommand c => c.Refusal,
                 SetLineTunnelLineCommand c => c.Refusal,
                 _ => null,
             };
