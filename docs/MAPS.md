@@ -31,8 +31,10 @@ game, refused when over budget. Each application moves a sample by at most 5 m.
 In play, the terraform tool (keys 4 to 8: raise, lower, flatten, smooth,
 restore; `[` and `]` for brush size) reshapes the ground through
 `TerraformCommand`, ten applications a second while the button is held. Its
-panel shows what each step moves and costs, the running total, and how fine a
-small brush works. The brush's radius runs from 16 to 400 m; a command
+panel shows what each step digs and fills, what it costs, what a second of
+holding the button costs, what the stroke has come to so far (`GroundStroke`,
+issue #1810), and how fine a small brush works. Before the button goes down,
+Flatten is priced for the height under the pointer, where the stroke would start. The brush's radius runs from 16 to 400 m; a command
 with a larger brush, a strength over 10 m, a detail spacing other than 0, 2,
 4 or 8 half-metres (0, 1, 2 or 4 m) or an operation the game does not name is refused on every machine
 (`TerraformCommand.Validate`, issue #1050).

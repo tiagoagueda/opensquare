@@ -58,6 +58,8 @@ namespace OpenSquare.Presentation.Tools
         bool m_HasHover;
         float3 m_Hover;
         float m_FlattenTarget;
+        bool m_Held;
+        readonly GroundStroke m_Stroke = new GroundStroke();
         float m_NextApplication;
         TerraformResult m_Estimate;
 
@@ -83,12 +85,14 @@ namespace OpenSquare.Presentation.Tools
         void OnEnable()
         {
             ToolCoordinator.Activated += OnToolActivated;
+            ApplyCommandsSystem.Applied += OnApplied;
             EscLadder.Join(this, EscRung.Tool, StepBack);   // Esc (#465)
         }
 
         void OnDisable()
         {
             ToolCoordinator.Activated -= OnToolActivated;
+            ApplyCommandsSystem.Applied -= OnApplied;
             EscLadder.Leave(this);
         }
         void OnDestroy() => Destroy(m_BrushMesh);
@@ -100,6 +104,21 @@ namespace OpenSquare.Presentation.Tools
                 Deactivate();
             }
         }
+
+        /// <summary>Counts what the player's own strokes really moved (issue #1810).</summary>
+        void OnApplied(ISimCommand command, int issuer, bool applied)
+        {
+            if (applied && m_Active && command is TerraformCommand { Result: { Applied: true } r } && issuer == Core.Politics.GovernanceSession.LocalPlayer)
+            {
+                m_Stroke.Add(r.Cut, r.Fill, r.Cost);
+            }
+        }
+
+        /// <summary>What the stroke has moved and cost so far; the last one's until the next begins.</summary>
+        public GroundStroke Stroke => m_Stroke;
+
+        /// <summary>What a second of the button held costs here, in currency units.</summary>
+        public double CostPerSecond => GroundStroke.PerSecond(m_Estimate.Cost, ApplicationsPerSecond);
 
         public bool IsActive => m_Active;
         public float Radius => m_Radius;
@@ -247,12 +266,14 @@ namespace OpenSquare.Presentation.Tools
                 return;
             }
 
-            TerraformBrush brush = Brush();
-            m_Estimate = Terraformer.Estimate(map, brush, GameSession.TerraformContext);
+            // Before the button goes down the price is for flattening to the ground under the pointer, as a click would (issue #1810).
+            m_Held = mouse.leftButton.isPressed && !mouse.leftButton.wasPressedThisFrame;
+            m_FlattenTarget = GroundStroke.FlattenTo(m_Held, m_FlattenTarget, m_Hover.y);
+            m_Estimate = Terraformer.Estimate(map, Brush(), GameSession.TerraformContext);
 
             if (mouse.leftButton.wasPressedThisFrame)
             {
-                m_FlattenTarget = m_Hover.y;
+                m_Stroke.Begin();
                 m_NextApplication = 0f;
             }
 

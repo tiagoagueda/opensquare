@@ -154,9 +154,10 @@ namespace OpenSquare.Core.Terrain
         static TerraformResult Restore(TerrainMap map, in TerraformBrush brush, TerraformContext context, double budget, bool apply)
         {
             TerraformResult coarse = RunLayer1(map, brush, context, double.PositiveInfinity, apply: false);
-            List<(int spacing, int sx, int sz, float residual)> fine = RestoreDetailChanges(map, brush, out double fineVolume);
+            List<(int spacing, int sx, int sz, float residual)> fine = RestoreDetailChanges(map, brush, out double fineVolume, out double fineFill);
             double volume = coarse.Volume + fineVolume;
-            var result = new TerraformResult { Volume = volume, Cost = Price(volume, context) };
+            double fill = coarse.Fill + fineFill;
+            var result = new TerraformResult { Volume = volume, Cost = Price(volume, context), Cut = volume - fill, Fill = fill };
             if (!apply || result.Cost > budget || volume <= 0.0)
             {
                 return result;
@@ -192,10 +193,10 @@ namespace OpenSquare.Core.Terrain
         /// share it; and the earth that moves. In a fixed order: block by
         /// block (<see cref="TerrainDetail.BlocksIn"/>), samples row by row.
         /// </summary>
-        static List<(int, int, int, float)> RestoreDetailChanges(TerrainMap map, in TerraformBrush brush, out double volume)
+        static List<(int, int, int, float)> RestoreDetailChanges(TerrainMap map, in TerraformBrush brush, out double volume, out double fill)
         {
             var changes = new List<(int, int, int, float)>();
-            volume = 0.0;
+            volume = fill = 0.0;
             TerrainDetail detail = map.Detail;
             if (detail.TileCount == 0)
             {
@@ -235,6 +236,7 @@ namespace OpenSquare.Core.Terrain
                         int write = TerrainDetail.GridOf(hx, hz);
                         changes.Add((write, hx / write, hz / write, next));
                         volume += math.abs(residual - next) * step * step;
+                        if (next > residual) fill += (next - residual) * step * step;
                     }
                 }
             }
