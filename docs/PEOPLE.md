@@ -522,8 +522,8 @@ household trips to the traffic on the player's roads (not a demo grid):
 - **Sampling.** Only the sampled trips are driven (one agent each, whatever
   its weight); outcomes carry the weight, so statistics scale as below. Tolls
   a sampled car paid are booked once by the traffic and `Weight - 1` more
-  times by `HouseholdTraffic` (`fee:tolls`), counted on the route the car
-  finished on.
+  times by `HouseholdTraffic` (`fee:tolls`, the city's own tolls only), counted
+  on the route the car finished on.
 - **Saved** in `people.trips-in-traffic` (after the traffic): every trip on
   the road with its agent and held bay, outcomes not yet handed over, the
   totals, and where every household car stands (version 2), and each car
