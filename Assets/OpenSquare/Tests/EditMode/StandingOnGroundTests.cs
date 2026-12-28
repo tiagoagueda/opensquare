@@ -177,16 +177,18 @@ namespace OpenSquare.Tests
                 float[] after = Heights();
                 for (int k = 0; k < before.Length; k++)
                 {
-                    Assert.That(moved.At(312f, 280f + 8f * k), Is.EqualTo(after[k] - before[k]).Within(0.05f), $"{op} at {spacing}, point {k}");
+                    Assert.That(moved.At(312f, HeightZ(k)), Is.EqualTo(after[k] - before[k]).Within(0.05f), $"{op} at {spacing}, point {k}");
                 }
             }
         }
 
-        // On the map's own samples (every 8 m from the corner at -1024).
+        // Between the map's own samples too (they lie every 8 m from the corner at -1024), and past the brush's rim.
+        static float HeightZ(int k) => 262f + 2.5f * k;
+
         float[] Heights()
         {
-            var h = new float[6];
-            for (int k = 0; k < h.Length; k++) h[k] = At(312f, 280f + 8f * k);
+            var h = new float[32];
+            for (int k = 0; k < h.Length; k++) h[k] = At(312f, HeightZ(k));
             return h;
         }
     }

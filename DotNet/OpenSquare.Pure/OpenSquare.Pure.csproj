@@ -307,6 +307,7 @@
     <Compile Include="$(OsDir)Core\Terrain\GroundStroke.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundStanding.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MovedGround.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\RestoreMoves.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WallPieces.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverFlow.cs" />
     <Compile Include="$(OsDir)Core\Terrain\RiverMap.cs" />

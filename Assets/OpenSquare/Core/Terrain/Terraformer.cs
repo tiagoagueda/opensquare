@@ -187,7 +187,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>A residual Restore brings this close to zero is cleared, so the tile can be dropped.</summary>
-        const float RestoreSnap = 0.01f;
+        const float RestoreSnap = RestoreMoves.SnapM;
 
         /// <summary>
         /// The detail samples in the brush with their faded residuals, each at

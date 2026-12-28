@@ -18,12 +18,12 @@ namespace OpenSquare.Core.Terrain
             bool restore = brush.Operation == TerraformOperation.Restore;
             bool fine = !restore && brush.DetailSpacing > 0 && map.Detail.Allows(brush.DetailSpacing);
             float step = fine ? TerrainDetail.Metres(brush.DetailSpacing) : cell;
+            float asked = brush.Radius;
             brush.Radius = math.max(brush.Radius, fine ? 2f * step : cell);
-            if (restore && map.Detail.TileCount > 0) step = math.clamp(brush.Radius / 32f, 1f, cell); // both layers go back at once
             float most = Terraformer.MostPerStep;
             TerraformBrush b = brush;
             float Ground(float2 p) => fine ? map.HeightAt(p) : map.CoarseHeightAt(p); // the layer it shapes
-            return Shaped(map, new float4(b.Centre - b.Radius, b.Centre + b.Radius), step, p =>
+            MovedGround moved = Shaped(map, new float4(b.Centre - b.Radius, b.Centre + b.Radius), step, p =>
             {
                 float distance = math.distance(p, b.Centre);
                 if (distance > b.Radius) return 0f;
@@ -38,12 +38,13 @@ namespace OpenSquare.Core.Terrain
                                          Ground(p + new float2(0f, step)) + Ground(p - new float2(0f, step))) * 0.25f;
                         return math.clamp((average - Ground(p)) * math.saturate(s), -most, most);
                     case TerraformOperation.Restore:
-                        float fineLayer = map.Detail.TileCount > 0 ? map.Detail.ResidualAt(p.x, p.y) : 0f;
-                        float coarse = map.CoarseHeightAt(p) - map.BaseHeightAt(p);
-                        return math.clamp(-coarse * math.saturate(s), -most, most) - fineLayer * math.saturate(s);
+                        return math.clamp((map.BaseHeightAt(p) - map.CoarseHeightAt(p)) * math.saturate(s), -most, most);
                     default: return 0f;
                 }
             });
+
+            // Restore puts the detail layer back at the same time, in the circle as that layer takes it.
+            return restore && map.Detail.TileCount > 0 ? RestoreMoves.Both(moved, map.Detail, b.Centre.x, b.Centre.y, math.max(asked, 1f), b.Strength) : moved;
         }
 
         /// <summary>An even slope between two points (<see cref="Terraformer.GradeSlope"/>).</summary>
