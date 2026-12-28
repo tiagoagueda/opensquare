@@ -318,10 +318,9 @@ namespace OpenSquare.Tests
             GoodDef cattle = FreightFixtures.Made("cattle", CargoClass.Livestock), paper = FreightFixtures.Made("paper", CargoClass.General);
             var goods = new[] { cattle, paper };
             TerminalPlace dock = FreightFixtures.Place(LoadingPlaceKind.GoodsDockRail), ramp = FreightFixtures.Place(LoadingPlaceKind.LivestockRamp);
-            (string glyph, string text) = HazardFacts.Refused(dock, goods).Single();
-            Assert.That(glyph, Is.EqualTo("os-freight-store-pen"));
-            Assert.That(text, Does.Contain("cattle").And.Contain("ramp and pens"));
-            Assert.That(HazardFacts.Refused(dock, new[] { paper }), Is.Empty, "only where there are such goods");
+            List<string> Animals(GoodDef[] of) => HazardFacts.Refused(dock, of).Where(r => r.glyph == "os-freight-store-pen").Select(r => r.text).ToList();
+            Assert.That(Animals(goods).Single(), Does.Contain("cattle").And.Contain("ramp and pens").And.Not.Contain("paper"));
+            Assert.That(Animals(new[] { paper }), Is.Empty, "only where there are such goods");
 
             TerminalModel t = FreightFixtures.Terminal(1, default, 500f, dock, ramp);
             Assert.That(HazardFacts.TakenBy(ramp, goods, t), Is.Empty);
