@@ -370,6 +370,7 @@ namespace OpenSquare.Core.Economy
             }
 
             m_InTransit.Clear();
+            m_Leaving.Clear();
             int moving = r.ReadInt32();
             for (int i = 0; i < moving; i++)
             {

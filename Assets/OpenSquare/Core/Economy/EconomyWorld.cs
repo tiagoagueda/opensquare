@@ -147,6 +147,9 @@ namespace OpenSquare.Core.Economy
         readonly List<ExternalRegion> m_Regions = new List<ExternalRegion>();
         readonly List<ExternalLink> m_Links = new List<ExternalLink>();
         readonly Dictionary<long, Shipment> m_InTransit = new Dictionary<long, Shipment>();
+
+        /// <summary>Goods sold beyond the map, until the carrier says they left it (#1358). For the goods lens only and never saved: a loaded game knows them again from its next sales.</summary>
+        readonly Dictionary<long, Shipment> m_Leaving = new Dictionary<long, Shipment>();
         readonly List<long> m_Delivered = new List<long>();
         readonly List<HouseholdView> m_Households = new List<HouseholdView>();
         readonly List<JobSeeker> m_Seekers = new List<JobSeeker>();
@@ -234,8 +237,8 @@ namespace OpenSquare.Core.Economy
         public IReadOnlyList<ExternalLink> Links => m_Links;
         public int ShipmentsInTransit => m_InTransit.Count;
 
-        /// <summary>Shipments to firms still on their way, by id (read only; for the cargo flow lens, #723).</summary>
-        public IEnumerable<Shipment> ShipmentsOnTheWay => m_InTransit.Values.OrderBy(s => s.Id);
+        /// <summary>Shipments still on their way, by id: to firms, and those leaving the map (read only; for the cargo flow lens, #723, #1358).</summary>
+        public IEnumerable<Shipment> ShipmentsOnTheWay => m_InTransit.Values.Concat(m_Leaving.Values).OrderBy(s => s.Id);
 
         /// <summary>A shipment to a firm still on its way, by id (what a delivery vehicle carries; read only).</summary>
         public bool TryGetShipment(long id, out Shipment shipment) => m_InTransit.TryGetValue(id, out shipment);
@@ -511,6 +514,7 @@ namespace OpenSquare.Core.Economy
                 ByAir = booking.ByAir,
             };
             if (toFirm >= 0) m_InTransit.Add(s.Id, s);
+            else m_Leaving.Add(s.Id, s);
             if (mode == TransportMode.Road && payer != null && ArrangeHaulage(s, payer, freightPaid, out long pickupMs) && WaitForVehicles(s, pickupMs)) return s.Id;
             Services.Freight.Dispatch(s);
             return s.Id;
@@ -553,6 +557,7 @@ namespace OpenSquare.Core.Economy
             Services.Freight.CollectDelivered(NowMs, m_Delivered);
             foreach (long id in m_Delivered)
             {
+                m_Leaving.Remove(id);
                 if (!m_InTransit.TryGetValue(id, out Shipment s)) continue;
                 m_InTransit.Remove(id);
                 Firm to = m_Firms[s.ToFirm];

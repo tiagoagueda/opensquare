@@ -5073,17 +5073,51 @@ reads. The map mode "Goods on their way" (`cargo-flows`, `CargoLensMap` in
 colours the ground within 150 m of where a load starts or ends a trip by the
 tonnes touching it; its legend gives the tonnes leaving and arriving where the
 camera looks, the tonnes by carrier and the heaviest flow. It is built at most
-every five seconds of real time. While the map mode is up the 30 heaviest flows
-are also drawn as straight lines between the centres of their two squares
-(`CargoLensMap.Lines`, `UI/Hud/FlowLinesOverlay.cs`; wave 12): coloured by
-carrier (orange lorries, blue freight trains, teal ships, purple planes, grey
-pipelines), as wide as their tonnes (by square root), with a head at the end the
-goods go to. Lines between a square and itself are left out. The legend has a
-row for each carrier on its way, in the carrier's colour with its tonnes: click
-it to hide or show that carrier's lines and colours; and a row that goes through
-the goods on their way, one at a time, then all again. The choice
-(`CargoFilter`) lasts the session and is never saved. Not yet: lines that follow
-the roads, rails and sea lanes instead of running straight.
+every five seconds of real time. The legend has a row for each carrier on its
+way, in the carrier's colour with its tonnes: click it to hide or show that
+carrier; and a row that goes through the goods on their way, one at a time, then
+all again. The choice (`CargoFilter`) lasts the session and is never saved.
+
+Goods sold beyond the map are on their way too, until their carrier says they
+left it (#1358). `EconomyWorld` keeps them in a list of their own for the map
+only: it is not saved, so a loaded game shows an export again from its next
+sales.
+
+**Routes of the goods (issue #1358).** While the map mode is up, the goods are
+drawn along the ways they take, as bands on the ground
+(`Presentation/Traffic/CargoRoutesView.cs`; the arithmetic is
+`Core/Transit/CargoRoutes.cs`):
+
+- **One band per road and carrier**, as wide as all the tonnes of that carrier
+  on that road, in both directions together (by square root of the heaviest
+  band's, 2 to 10 m). Orange lorries, blue freight trains, teal ships, grey
+  pipelines. Above 800 m the bands double in width each time the camera's height
+  doubles.
+- **Lorries** follow their own routes in the traffic, from where they set off to
+  where they stop, loading and unloading included. A lorry to or from a freight
+  yard, a port or an airport is a lorry like any other: its road is orange, and
+  its load counts in the road's tonnes as well as in the train's, ship's or
+  plane's, because each figure is what that carrier has to do.
+- **Trains** follow their service's track between the yard and the map edge
+  (`BusService.TryFreightWay`), with everything that still goes by that service or
+  came by it and is on a lorry from the yard now.
+- **Ships** follow the container feeder's way between the map edge and the quay
+  (`ShippingSession.CargoLane`), a straight line where the water does not join them.
+- **Pipelines**: the shortest way through the network's pipes (`PipelineWays`).
+- **Straight lines** are left for the rest (`UI/Hud/FlowLinesOverlay.cs`), at most
+  30 of each, the heaviest, between the centres of two 500 m squares: solid with a
+  head at the end the goods go to for planes; thin and dashed for goods whose way
+  is not known: waiting for a haulier, on a car shuttle or rolling road, or with
+  no road, track or pipe that joins the two ends. Goods merely being unloaded
+  have none.
+- **At the pointer** a label names the carrier and tonnes of the band or line under
+  it. Nothing is written on the map otherwise.
+
+The view reads the simulation and changes nothing. A new map's lorries are read
+100 a frame, and the mesh is made again, 150 bands a frame, only when a band
+appears, goes or changes width by a quarter of a metre, or the roads, the ground
+or the camera's height step change. With the map mode off it costs nothing.
+Not yet: which way the goods go along a band.
 
 The economy's rail shipments (imports and exports by a railway leaving the
 map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,

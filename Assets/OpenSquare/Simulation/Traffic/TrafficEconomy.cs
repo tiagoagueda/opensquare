@@ -531,6 +531,7 @@ namespace OpenSquare.Simulation.Traffic
                 {
                     // The piped part: one more part of the shipment, arriving at pipeline speed.
                     Stats.Estimated++;
+                    m_ByEstimate.Add(shipment.Id);
                     m_Remaining[shipment.Id] = (m_Remaining.TryGetValue(shipment.Id, out int parts) ? parts : 0) + 1;
                     m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(landLeg.From, landLeg.To, TransportMode.Pipeline) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
                 }
@@ -552,6 +553,7 @@ namespace OpenSquare.Simulation.Traffic
             if (shipment.Mode == TransportMode.Pipeline)
             {
                 Stats.Estimated++;
+                m_ByEstimate.Add(shipment.Id);
                 m_Remaining[shipment.Id] = 1;
                 m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(shipment.From, shipment.To, shipment.Mode) * SimConstants.TicksPerSecond), m_Sequence++, shipment.Id));
                 return;
@@ -643,6 +645,7 @@ namespace OpenSquare.Simulation.Traffic
         void Estimate(in Shipment shipment, DeliveryLoad load, CargoClass cargo, ulong now)
         {
             Stats.Estimated++;
+            m_ByEstimate.Add(shipment.Id);
             float seconds = EstimateSeconds(shipment.From, shipment.To, shipment.Mode);
             if (shipment.Mode == TransportMode.Road)
             {
@@ -738,6 +741,7 @@ namespace OpenSquare.Simulation.Traffic
             for (int i = sent; i < loads.Count; i++)
             {
                 Stats.Estimated++;
+                m_ByEstimate.Add(id);
                 float seconds = EstimateSeconds(from, to, TransportMode.Road)
                     + Core.Freight.TrailerLorries.HandlingSeconds(loads[i], cargo, BayKindOf(fromFirm, fromLink), fromFirm < 0, stock)
                     + Core.Freight.TrailerLorries.HandlingSeconds(loads[i], cargo, BayKindOf(toFirm, toLink), toFirm < 0, stock);
@@ -888,6 +892,7 @@ namespace OpenSquare.Simulation.Traffic
             if (!Core.Freight.RailDispatch.TryOnward(Rail, goods, good, firm, link, now, out Consignment onward))
             {
                 Stats.Estimated++;
+                m_ByEstimate.Add(goods.Shipment);
                 m_Arrivals.Add((now + (ulong)math.ceil(EstimateSeconds(firm, link, TransportMode.Rail) * SimConstants.TicksPerSecond), m_Sequence++, goods.Shipment));
                 return true;
             }
@@ -1032,6 +1037,7 @@ namespace OpenSquare.Simulation.Traffic
                 if (!m_Remaining.TryGetValue(id, out int left) || left <= 1)
                 {
                     m_Remaining.Remove(id);
+                    m_ByEstimate.Remove(id);
                     deliveredIds.Add(id);
                     Stats.Delivered++;
                 }
@@ -1473,6 +1479,7 @@ namespace OpenSquare.Simulation.Traffic
             m_InTransit.Clear();
             m_Remaining.Clear();
             m_Arrivals.Clear();
+            m_ByEstimate.Clear();
             Air.Clear(); // its own section comes later, and an older save has none (#1421)
             m_Bays.Clear();
             m_Zones.Clear();
