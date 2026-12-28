@@ -476,7 +476,7 @@ namespace OpenSquare.UI
                         string step = GroundHud.Step(terraform);
                         int spacing = terraform.DetailSpacing;
                         // TRANSLATORS: A text in the hud. {0} is a height
-                        return how + "\n" + (spacing > 0 ? step + " " + Translations.T("Fine detail: every {0}.", DisplayUnits.Height(spacing)) : step) + GroundHud.Stroke(terraform);
+                        return how + "\n" + (spacing > 0 ? step + " " + Translations.T("Fine detail: every {0}.", DisplayUnits.Height(spacing)) : step) + GroundHud.Stroke(terraform) + GroundHud.Refusal(terraform);
                     },
                 });
                 Ground("terrain.raise", "Raise the ground", IconKind.Raise, "4", TerraformOperation.Raise);

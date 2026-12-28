@@ -164,6 +164,7 @@ namespace OpenSquare.UI
                 CanalPlan plan = WaterworksSession.PlanReprofile(c.Id, widths, depths, Editor);
                 if (plan == null) return (Translations.T("No map is open."), null);
                 if (plan.Reason != null) return (Translations.T(plan.Reason), null);
+                if (StandingOnGround.Canal(em, MapSession.Current, plan).Verdict.Reason is string inTheWay) return (Translations.T(inTheWay), null);
                 // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a length; {2} is a height; {3} is an amount of money
                 return (Translations.T("Canal {0} {1} wide and {2} deep here, {3}.", c.Id, DisplayUnits.Length(s_CanalWidthM), DisplayUnits.Height(s_CanalDepthM),
                     Money(plan.CostCents)), new ReprofileCanalCommand(c.Id, widths, depths));
