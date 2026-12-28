@@ -19,6 +19,9 @@ namespace OpenSquare.Tests
     /// households and premises. Says what a town takes in, what its services
     /// cost and what the taxes really take, so <see cref="TaxBurden"/>'s
     /// typical household and firm stay close to the ones that pay.
+    /// Every household owns its home here and nobody comes or leaves: who bears the tax on a let home and how
+    /// taxes keep people and firms away are in <see cref="HomeTaxesTests"/>, <see cref="DevelopmentDemandTests"/> and
+    /// <see cref="HouseholdVotersTests"/>, and the figures at the highest rates are for a town that keeps its people.
     /// Roads, networks and staff housing are not in it: their costs depend on
     /// what the player draws. Each figure is printed.
     /// </summary>
@@ -159,6 +162,9 @@ namespace OpenSquare.Tests
         {
             public int People;
             public long Taxes, Fees, Transfers, HouseholdIncome, HomeValue, ProfitOfFirms, PremisesValue, Sales;
+
+            /// <summary>Of the households in which everybody who can work has a job.</summary>
+            public long IncomeOfWorking, HomesOfWorking;
             public readonly Dictionary<string, long> ByTax = new Dictionary<string, long>();
             public long Revenue => Taxes + Fees + Transfers;
         }
@@ -177,6 +183,7 @@ namespace OpenSquare.Tests
             var m = new Month { People = services.Households.Population };
             long now = Start;
             var households = new List<HouseholdView>();
+            var seekers = new List<JobSeeker>();
             for (int k = 0; k < months; k++)
             {
                 int closed = w.Budget.History.Count;
@@ -198,6 +205,16 @@ namespace OpenSquare.Tests
                 services.Households.GetHouseholds(households);
                 m.HouseholdIncome += households.Sum(h => h.MonthlyIncomeCents) / counted;
                 m.HomeValue += households.Sum(h => h.HomeAssessedValueCents) / counted;
+                seekers.Clear();
+                services.Households.GetJobSeekers(seekers);
+                var looking = new HashSet<int>(seekers.Select(s => s.HouseholdId));
+                foreach (HouseholdView h in households)
+                {
+                    if (h.Persons == h.Dependants || looking.Contains(h.Id)) continue;
+                    m.IncomeOfWorking += h.MonthlyIncomeCents;
+                    m.HomesOfWorking += h.HomeAssessedValueCents;
+                }
+
                 foreach (Firm f in w.Firms)
                 {
                     if (f.State != FirmState.Active) continue;
@@ -207,7 +224,7 @@ namespace OpenSquare.Tests
             }
 
             TestContext.WriteLine($"{m.People} people: {m.Revenue / 100:N0} a month = taxes {m.Taxes / 100:N0} ({string.Join(", ", m.ByTax.OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => $"{t.Key} {t.Value / 100:N0}"))}), fees {m.Fees / 100:N0}, transfers {m.Transfers / 100:N0}; "
-                + $"households' income {m.HouseholdIncome / 100:N0}, homes worth {m.HomeValue / (double)m.HouseholdIncome:N0} months of it; firms' profit {m.ProfitOfFirms / 100:N0}, premises worth {m.PremisesValue / (double)Math.Max(1, m.ProfitOfFirms):N0} months of it");
+                + $"households' income {m.HouseholdIncome / 100:N0}, homes worth {m.HomeValue / (double)m.HouseholdIncome:N0} months of it and {m.HomesOfWorking / (double)Math.Max(1, m.IncomeOfWorking):N0} where all who can work do; firms' profit {m.ProfitOfFirms / 100:N0}, premises worth {m.PremisesValue / (double)Math.Max(1, m.ProfitOfFirms):N0} months of it");
             return m;
         }
 
@@ -242,7 +259,9 @@ namespace OpenSquare.Tests
             Assert.That(normal.Revenue, Is.LessThan(everyday + health), "but not health and post too");
             Assert.That(most.Revenue, Is.GreaterThan(large ? everyday + health : everyday), "higher taxes pay for more of them");
 
-            // The typical firm of TaxBurden is like these; its typical home is the housing market's (RentMarket).
+            // The typical firm of TaxBurden is like these, and its typical household like those that live on wages:
+            // most people here find no job in the first year, and live on benefits in homes they could not pay for.
+            Assert.That(normal.HomesOfWorking / (double)normal.IncomeOfWorking, Is.InRange(TaxBurden.HomeValueMonths / 2.0, TaxBurden.HomeValueMonths * 2.0));
             Assert.That(normal.PremisesValue / (double)normal.ProfitOfFirms, Is.InRange(TaxBurden.PremisesValueMonths / 2.0, TaxBurden.PremisesValueMonths * 2.0));
         }
     }
