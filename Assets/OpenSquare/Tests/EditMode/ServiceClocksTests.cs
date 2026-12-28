@@ -250,5 +250,111 @@ namespace OpenSquare.Tests
             for (int i = 0; i < drawn; i++) month += PortBudget.CargoCallDues(MonthKg / drawn, 0, scale);
             Assert.That(month, Is.EqualTo(21_600 * PortBudget.CallDuesCents + MonthKg / 1_000 * PortBudget.DuesCentsPerTonne));
         }
+
+        // ------------------------------------------------------------ shared bikes and scooters
+
+        static BikeShareFleet Bikes(int scale, int docks = 100)
+        {
+            var f = new BikeShareFleet { TimeScale = scale };
+            f.SetStations(new[] { new BikeShareSite { Id = 1, X = 0, Z = 0, Docks = docks }, new BikeShareSite { Id = 2, X = 2_000, Z = 0, Docks = docks } });
+            return f;
+        }
+
+        [Test]
+        public void ABikesMonthCostsAndEarnsTheSameAtEveryPace([ValueSource(nameof(Paces))] int scale)
+        {
+            // 90 days: an hour of the movement clock at a quarter an hour. 21 600 rides come in them, each a trip of the calendar.
+            const int Days = 90, Rides = 21_600;
+            BikeShareFleet f = Bikes(scale);
+            f.Rules.RebalanceCentsPerVehicle = 0;
+            f.Update(0);
+            int vehicles = f.Total(ShareVehicleKind.Bike) + f.Total(ShareVehicleKind.Scooter);
+            ulong minutes = (ulong)(Days * 24 * 60 / scale);
+            long fare = 0;
+            int served = 0;
+            for (ulong m = 1; m <= minutes; m++)
+            {
+                int now = (int)(Rides * (long)m / (long)minutes - Rides * (long)(m - 1) / (long)minutes);
+                bool there = m % 2 == 0;
+                BikeShareQuote q = f.Quote(there ? 0 : 2_000, 0, there ? 2_000 : 0, 0, ShareVehicleKind.Bike);
+                Assert.That(q.Ok, Is.True);
+                fare = q.FareCents;
+                served += f.Take(q, now, m * 60 * Second);
+                f.Update(m * 60 * Second);
+            }
+
+            f.TakeMoney(out long income, out long cost);
+            Assert.That(served, Is.EqualTo(Rides), "bikes enough for all of them");
+            Assert.That(f.Stats.BikeRides, Is.EqualTo(Rides));
+            Assert.That(income, Is.EqualTo(Rides * fare));
+            Assert.That(cost, Is.EqualTo(vehicles * f.Rules.VehicleCentsPerDay * Days));
+        }
+
+        [Test]
+        public void ABikeIsTakenForAsManyRidersAsItStandsFor()
+        {
+            BikeShareFleet f = Bikes(24, docks: 10);
+            BikeShareQuote q = f.Quote(0, 0, 2_000, 0, ShareVehicleKind.Bike);
+            Assert.That(f.Take(q, 20, 0), Is.EqualTo(20));
+            Assert.That(f.Station(1).Bikes, Is.EqualTo(6), "not a bike's worth of riders yet");
+            Assert.That(f.RidingNow, Is.Zero);
+            Assert.That(f.Take(q, 20, 0), Is.EqualTo(20));
+            Assert.That(f.Station(1).Bikes, Is.EqualTo(5));
+
+            // Four docks at the far end, one now kept: three bikes more, and those no bike is left for choose again.
+            Assert.That(f.Take(q, 24 * 5, 0), Is.EqualTo(24 * 3));
+            Assert.That(f.Station(2).FreeDocks, Is.Zero);
+            Assert.That(f.Take(q, 24, 0), Is.Zero);
+        }
+
+        [Test]
+        public void AVansRoundIsAsManyAsTheCalendarHas()
+        {
+            BikeShareFleet f = Bikes(720, docks: 10);
+            f.Rules.VehicleCentsPerDay = 0;
+            f.Rules.ScootersPerStation = 0;
+            BikeShareQuote q = f.Quote(0, 0, 2_000, 0, ShareVehicleKind.Bike);
+            f.Take(q, 720 * 2, 0);
+            f.Update((ulong)Math.Ceiling(q.RideSeconds) * Second + 1);
+            Assert.That(f.Station(2).Bikes, Is.EqualTo(8));
+            f.Rebalance();
+            Assert.That(f.Station(2).Bikes, Is.LessThan(8));
+            f.TakeMoney(out _, out long cost);
+            Assert.That(cost, Is.EqualTo(f.Stats.Rebalanced * f.Rules.RebalanceCentsPerVehicle));
+            Assert.That(f.Stats.Rebalanced % 720, Is.Zero);
+            Assert.That(f.Stats.Rebalanced, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void ASaveKeepsWhatIsLeftOverAndAnOlderOneOpens()
+        {
+            BikeShareFleet a = Bikes(24);
+            a.Rules.VehicleCentsPerDay = 151;
+            a.Update(0);
+            a.Take(a.Quote(0, 0, 2_000, 0, ShareVehicleKind.Bike), 20, 0);
+            a.Update(7 * 60 * Second);
+            var stream = new MemoryStream();
+            a.Write(new BinaryWriter(stream));
+            byte[] bytes = stream.ToArray();
+
+            var b = new BikeShareFleet { TimeScale = 24, Rules = a.Rules };
+            b.Read(new BinaryReader(new MemoryStream(bytes)));
+            foreach (BikeShareFleet f in new[] { a, b })
+            {
+                f.Take(f.Quote(0, 0, 2_000, 0, ShareVehicleKind.Bike), 4, 8 * 60 * Second);
+                f.Update(20 * 60 * Second);
+            }
+
+            Assert.That(b.Station(1).Bikes, Is.EqualTo(a.Station(1).Bikes));
+            Assert.That(b.Station(1).Bikes, Is.EqualTo(59), "twenty riders before the save and four after make one bike");
+            Assert.That(b.Stats.CostCents, Is.EqualTo(a.Stats.CostCents));
+
+            // Version 1 had neither, and counted its costs by the hour of the movement clock.
+            var old = new BikeShareFleet { TimeScale = 24, Rules = a.Rules };
+            old.Read(new BinaryReader(new MemoryStream(bytes, 0, bytes.Length - 3 * sizeof(long))), 1);
+            long before = old.Stats.CostCents;
+            old.Update(30 * 24 * 3_600 * Second);
+            Assert.That(old.Stats.CostCents - before, Is.LessThanOrEqualTo(a.Rules.VehicleCentsPerDay * old.Total(ShareVehicleKind.Bike)), "nothing for the time before it was opened but a round of the vans");
+        }
     }
 }

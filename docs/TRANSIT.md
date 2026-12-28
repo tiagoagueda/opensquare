@@ -4056,11 +4056,14 @@ nothing places yet.
   each started minute), and the better of bike and scooter. It weighs the walk
   double, the ride as cycling (in the weather) and the fare at the value of
   time, with `shared_bias`.
-- A trip that chooses one **takes** as many vehicles as it stands for
-  (sampled trips), keeps a dock at the far end for each bike, and the vehicles
-  arrive there when the ride ends, so stations empty and fill with use.
-  When fewer vehicles or docks are left than the trip stands for (those
-  before took them), as many ride as there are, paying a fare each, and the
+- A trip that chooses one **takes** vehicles for the riders it stands for. Trips
+  are the calendar's and bikes ride on the movement clock, so a bike serves
+  as many riders as the calendar runs faster (24 at a day an hour, 720 at a month
+  an hour; `CarriedVehicles.Places`, those who make up no bike yet counted for
+  the next, #1782), each paying a fare. A dock at the far end is kept for each
+  bike, and it arrives there when the ride ends, so stations empty and fill with use.
+  When fewer vehicles or docks are left than the riders need (those
+  before took them), as many ride as they carry, and the
   rest choose again as a trip of their own with the stations as they are
   now (its trip id tagged `TripSampling.SplitBit`, so it counts in the
   statistics by its weight but the household's commute only once); with none left, the whole trip chooses again without a shared one
@@ -4072,7 +4075,9 @@ nothing places yet.
 - **Money**: a `municipal` operator (Lisbon's GIRA) puts the fares under
   transit fares and pays `vehicle_per_day` a vehicle and
   `rebalance_per_vehicle` a move under transit operations; any other operator
-  is private and keeps both (`BikeShareStats` still counts them).
+  is private and keeps both (`BikeShareStats` still counts them). Both costs are
+  in calendar time: €1.50 a vehicle a calendar day, and a vans' round of the movement
+  clock for as many of the calendar's (#1782).
 - A dock removed hands its bikes to the nearest station with room; rides
   heading to it end at the nearest with room.
 - **Routing hook** (issue #181): `BikeShareFleet.TryPickUp` and `TryDropOff`

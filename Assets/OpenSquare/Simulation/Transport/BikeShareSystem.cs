@@ -45,7 +45,9 @@ namespace OpenSquare.Simulation.Transport
 
         protected override void OnUpdate()
         {
-            ulong tick = SystemAPI.GetSingleton<SimClock>().Tick;
+            SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            ulong tick = clock.Tick;
+            Fleet.TimeScale = TransitSampling.Factor(clock.CalendarMsPerTick, 1); // #1782
             Fleet.Rules = TransitRules.Current.BikeShare;
             SyncStations();
             Fleet.Update(tick);
