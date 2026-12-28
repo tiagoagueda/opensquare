@@ -91,9 +91,9 @@ namespace OpenSquare.Commands
 
         /// <summary>
         /// Placed by a new game where it stands in reality (<see cref="EnqueueRealWorld"/>): when something below ground
-        /// is in its way the player is told that it was left out, and why (#1688).
+        /// is in its way the player is told that it was left out, and why (#1688). The rules' only.
         /// </summary>
-        public bool AsBuilt { get; set; }
+        [Net.RulesOnly] public bool AsBuilt { get; set; }
 
         /// <summary>What is below ground where its units would stand (#1688), as <see cref="Check"/> found it; null when it got no further or takes no room there.</summary>
         SitingVerdict m_Below;

@@ -77,9 +77,10 @@ namespace OpenSquare.Commands
 
         /// <summary>
         /// Placed by a new game where it stands in reality (<see cref="EnqueueRealWorld"/>): already built, so a unit of
-        /// a real landmark whose whole is not placed stands by itself and is not proposed for a price (#1665).
+        /// a real landmark whose whole is not placed stands by itself and is not proposed for a price (#1665). The rules'
+        /// only: a peer's copy asks and pays as any player's (#1688).
         /// </summary>
-        public bool AsBuilt { get; set; }
+        [Net.RulesOnly] public bool AsBuilt { get; set; }
 
         /// <summary>
         /// Each copy's size against its model's (issue #698): the forest brush
