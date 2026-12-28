@@ -66,7 +66,7 @@ namespace OpenSquare.Tests
             TownMonth workless = empty;
             workless.Unemployment = 0.2;
             Assert.That(growth.BlocksWanted(workless, ScenarioGrowth.SettleMonths), Is.GreaterThan(0));
-            Assert.That(growth.NextKind(workless), Is.AnyOf(TownBlock.Workshops, TownBlock.Shops));
+            Assert.That(growth.NextKind(workless), Is.EqualTo(TownBlock.Workshops).Or.EqualTo(TownBlock.Shops));
         }
 
         [Test]
