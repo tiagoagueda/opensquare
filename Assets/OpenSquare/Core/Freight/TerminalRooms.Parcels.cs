@@ -46,7 +46,7 @@ namespace OpenSquare.Core.Freight
 
         // Room for the goods whole at what was chosen for them: none when nothing takes them, no end at an old yard.
         long WholeRoomKg(in RouteCandidate c, bool taken, GoodDef good) =>
-            !taken ? 0 : c.Work == null ? long.MaxValue : Room(c.Work, ClassWithRoom(c.Work), good);
+            !taken ? 0 : c.Work == null ? long.MaxValue : Room(c.Work, ClassWithRoom(c), good);
 
         // The parcels of a load: its share, or more where the rest would not fit whole (overKg), never more than there is room for.
         long ParcelPartKg(int linkId, GoodDef good, MapPoint firm, long kg, long overKg, out RouteCandidate at)
@@ -66,7 +66,7 @@ namespace OpenSquare.Core.Freight
             parcelsKg = Math.Min(kg, ParcelPartKg(linkId, good, firm, kg, whole == long.MaxValue ? 0 : kg - whole, out RouteCandidate at));
             if (parcelsKg <= 0) return false;
             m_Stock.AddOnTheWay(at.Key, StockClass.Parcels, good.Id, parcelsKg);
-            into.Add(new TerminalBooking { Terminal = at.Key, Stock = StockClass.Parcels, Kg = parcelsKg, Days = DaysBy(at, firm) });
+            into.Add(new TerminalBooking { Terminal = at.Key, Stock = StockClass.Parcels, Kg = parcelsKg, Days = DaysBy(at, firm, linkId) });
             return true;
         }
     }

@@ -12,6 +12,9 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>Freight trains run on it (main-line and commuter track).</summary>
         public bool Freight;
+
+        /// <summary>Its length: how far apart two tracks of a yard lie (<see cref="YardTracks.Groups"/>).</summary>
+        public float Metres;
     }
 
     /// <summary>
@@ -19,7 +22,7 @@ namespace OpenSquare.Core.Freight
     /// into, which tracks each terminal has, and which of them trains can reach from the edge of the map. Answers depend
     /// on ids only, never on the order the pieces are given in.
     /// </summary>
-    public sealed class YardTracks
+    public sealed partial class YardTracks
     {
         readonly List<YardArc> m_Arcs;
         readonly Dictionary<long, int> m_IndexOf = new Dictionary<long, int>();

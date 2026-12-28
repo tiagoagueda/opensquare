@@ -104,6 +104,14 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>The tracks trains stand on at a drawn terminal (#1760); null: at the stop, as at every other place.</summary>
         public List<Core.Freight.StandTrack> Stands;
 
+        /// <summary>Which part of a wagonload's way a freight line runs (#1364); of a trip, the sorting yard is its second stop, with these tracks.</summary>
+        public Core.Freight.WagonloadLeg Leg;
+        public List<Core.Freight.StandTrack> FarStands;
+
+        /// <summary>The trains of such a line, and how long they are at most, metres.</summary>
+        public Core.Freight.WagonloadTrains Wagonload;
+        public float TrainMetres;
+
         /// <summary>The fleet vehicles in service on it, in run order (<see cref="Core.Transit.TransitFleet"/>); runs beyond them have none (0).</summary>
         public readonly List<int> Vehicles = new List<int>();
 
@@ -793,7 +801,8 @@ namespace OpenSquare.Simulation.Transport
                     Line line = Build(locator, input);
                     OpenOtherTracks(sim, input, line, locator); // drawn platforms whose own tracks do not join up (#1764): BusService.OtherTracks.cs
                     PlanDwellsByFare(line); // #1556: BusService.Fares.cs
-                    line.Stands = StandsOf(line, input.Stands); // #1760: BusService.Stands.cs
+                    line.Stands = StandsOf(line, input.Stands, 0); // #1760: BusService.Stands.cs
+                    line.FarStands = StandsOf(line, input.FarStands, 1); // #1364
                     line.Powered = input.Powered || !NeedsFeed(line.Type);
                     FindRunRoundLoops(line);
                     if (input.OutsideGone && input.Outside.HasValue && input.Stops.Count > 0)
@@ -915,16 +924,16 @@ namespace OpenSquare.Simulation.Transport
 
                                 Hold(run, ahead);
                                 HoldTail(run);
-                                if (line.Stands != null) KeepStandAhead(line, run); // #1760
+                                if (line.HasStands) KeepStandAhead(line, run); // #1760
                                 else run.Stand = null;
                             }
-                            else if (run.Agent < 0 && run.Lane >= 0 && !line.IsAway(run) && line.Stands != null && KeepStand(line, run))
+                            else if (run.Agent < 0 && run.Lane >= 0 && !line.IsAway(run) && line.HasStands && KeepStand(line, run))
                             {
                                 // On its own tracks at a terminal (#1760): BusService.Stands.cs.
                             }
                             else if (run.Agent < 0 && run.Lane >= 0 && !line.IsAway(run)) // away beyond the map it holds no track (#211)
                             {
-                                if (line.Stands == null) run.Stand = null;
+                                if (!line.HasStands) run.Stand = null;
                                 // A freight train in a yard's sidings (#208) holds no track while the yard is still there; otherwise its platform.
                                 run.InSiding = run.InSiding && !run.ShortLeg && YardHasSidings(line, run.At);
                                 if (!run.InSiding)
@@ -1405,6 +1414,9 @@ namespace OpenSquare.Simulation.Transport
                 HoldingOff = input.HoldingOff, // #718
                 EitherTrack = input.EitherTrack, // #1345
                 Service = input.Service, // #1363
+                Leg = input.Leg, // #1364: BusService.Wagonload.cs
+                Wagonload = input.Wagonload,
+                TrainMetres = input.TrainMetres,
             };
             TakeFare(line, input); // fare checks (#1549): BusService.Fares.cs
             MakeProfiles(line);
@@ -2575,6 +2587,8 @@ namespace OpenSquare.Simulation.Transport
                 Strand(Queues.GiveUp(tick, maxWait), tick);
             }
 
+            if (tick % (60UL * (ulong)SimConstants.TicksPerSecond) == 0) FreightBook?.KeepSorting(tick); // #1364: the yards' staff comes and goes
+
             foreach (Line line in m_Lines)
             {
                 if (line.Round.Count < 2)
@@ -2651,13 +2665,13 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
-            if (line.Stands != null && !run.ShortLeg && run.At < 0)
+            if (line.HasStands && !run.ShortLeg && run.At < 0)
             {
                 Appear(line, run, tick, hour); // on a track of its own, or beyond the map (#1760): BusService.Stands.cs
                 return;
             }
 
-            if (line.Stands != null && !run.ShortLeg && run.At == 0 && run.Stand == null && !Settle(line, run))
+            if (!run.ShortLeg && run.Stand == null && line.StandsAt(run.At) is LineStands tracks && !Settle(line, run, tracks))
             {
                 run.ReadyTick = tick + (ulong)BlockWaitTicks;
                 return;
@@ -2744,11 +2758,11 @@ namespace OpenSquare.Simulation.Transport
 
             m_GoingTo = null;
             bool leavesStand = run.Stand != null && OnItsStand(run);
-            if (line.Stands != null && toIndex == 0)
+            if (line.StandsAt(toIndex) is LineStands ahead)
             {
-                if (!FindStand(line, run, tick, out m_GoingTo))
+                if (!FindStand(line, run, ahead, tick, out m_GoingTo))
                 {
-                    // No track for it at its terminal (#1760): it waits where it is, and asks again in its turn.
+                    // No track for it at its terminal (#1760) or the sorting yard (#1364): it waits where it is, and asks again in its turn.
                     m_GoingTo = null;
                     if (run.WaitingSince == NotWaiting) run.WaitingSince = tick;
                     run.Wants.Clear();
@@ -3671,7 +3685,7 @@ namespace OpenSquare.Simulation.Transport
                     foreach (long held in line.Runs[i].Blocks) LetGo(held, line.Runs[i]);
                     line.Runs[i] = run;
                     // A freight train standing at its yard holding no track was in the yard's sidings when saved (#208).
-                    run.InSiding = line.Stands == null && run.Agent < 0 && !run.ShortLeg && run.Lane >= 0 && run.Blocks.Count == 0 && run.Onward.Count == 0 && YardHasSidings(line, run.At);
+                    run.InSiding = line.StandsAt(run.At) == null && run.Agent < 0 && !run.ShortLeg && run.Lane >= 0 && run.Blocks.Count == 0 && run.Onward.Count == 0 && YardHasSidings(line, run.At);
                 }
             }
 

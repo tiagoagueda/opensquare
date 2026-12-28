@@ -377,7 +377,7 @@ namespace OpenSquare.UI
             foreach (GoodRate r in industry.Outputs) Add(r.Good, FreightDirection.Export);
             if (its.Count == 0) return null;
             string List(GoodRefusal why) => string.Join(", ", its.Where(g => g.Value == why).Select(g => Numbered(goods[g.Key])));
-            string on = List(GoodRefusal.None), noPlace = List(GoodRefusal.NoPlace), noWagon = List(GoodRefusal.NoWagon), noStore = List(GoodRefusal.NoStore);
+            string on = List(GoodRefusal.None), noPlace = List(GoodRefusal.NoPlace), noWagon = List(GoodRefusal.NoWagon), tooLong = List(GoodRefusal.TooLong), noStore = List(GoodRefusal.NoStore);
             all = its.Values.All(why => why == GoodRefusal.None);
             var lines = new List<string>();
             // TRANSLATORS: On the card of a firm's own railway siding. {0} is a list of dangerous goods, such as "Fuel (UN 1203)".
@@ -386,6 +386,7 @@ namespace OpenSquare.UI
             if (noPlace.Length > 0) lines.Add(Translations.T("Dangerous goods by lorry, for no place here takes them: {0}", noPlace));
             // TRANSLATORS: On the card of a firm's own railway siding. {0} is a list of dangerous goods that a place there takes, but for which no wagon runs on this gauge of track.
             if (noWagon.Length > 0) lines.Add(Translations.T("Dangerous goods by lorry, for no wagon on this track carries them: {0}", noWagon));
+            if (tooLong.Length > 0) lines.Add(FreightTerminalFacts.TooLong(tooLong));
             // TRANSLATORS: On the card of a firm's own railway siding. {0} is a list of dangerous goods. The marks are the switches "Takes dangerous goods" and "Takes chilled goods".
             if (noStore.Length > 0) lines.Add(Translations.T("Dangerous goods by lorry, for the stores here do not have the marks they need: {0}", noStore));
             return string.Join("\n", lines);

@@ -55,6 +55,14 @@ namespace OpenSquare.Tests
         {
             Sent.Add(s);
             GoodDef good = Catalog.Goods[s.Good];
+            if (s.Mode == TransportMode.Rail && RailDispatch.TryBetween(Book, s, good, good.Cargo, Now, out Consignment between))
+            {
+                InKg += between.MassKg;
+                m_Remaining[s.Id] = 1;
+                Book.Consign(between);
+                return;
+            }
+
             if (s.Mode != TransportMode.Rail || !RailDispatch.TryRoute(Book, s, good, out FreightRoute route))
             {
                 Arrive(s.Id, Now + 150);
@@ -235,13 +243,15 @@ namespace OpenSquare.Tests
 
         /// <param name="terminals">Whether the economy asks the terminals at all.</param>
         /// <param name="saved">What <see cref="Write"/> wrote, to go on from.</param>
-        public FreightCity(IReadOnlyList<ExternalLinkView> links, IEnumerable<FreightRoute> routes, bool terminals = true, BinaryReader saved = null)
+        /// <param name="catalog">Other goods and firms, by the same two names; null: <see cref="Catalog"/>.</param>
+        public FreightCity(IReadOnlyList<ExternalLinkView> links, IEnumerable<FreightRoute> routes, bool terminals = true, BinaryReader saved = null, GoodsCatalog catalog = null)
         {
-            Carrier = new BookCarrier(links);
+            catalog ??= Catalog;
+            Carrier = new BookCarrier(links) { Catalog = catalog };
             Carrier.Book.SetRoutes(routes);
             m_Connections.Set(links);
             var sites = new VirtualSites();
-            World = new EconomyWorld(Catalog, new FixedFiscalRules(), new EconomyServices
+            World = new EconomyWorld(catalog, new FixedFiscalRules(), new EconomyServices
             {
                 Households = new SyntheticHouseholds(0, new MapPoint(0, 0), 1500, 3), Sites = sites, Connections = m_Connections, Freight = Carrier, Terminals = terminals ? Carrier.Rooms : null,
             }, 3, Start);
@@ -268,7 +278,7 @@ namespace OpenSquare.Tests
             Assert.That(sites.TryFindSite(landUse, 0, 100, null, new MapPoint(100, 0), out FirmSite site), Is.True);
             sites.Occupy(site.Id, 0);
             if (saved) return null;
-            Firm f = World.Found(Catalog.Industry(industry), site);
+            Firm f = World.Found(World.Catalog.Industry(industry), site);
             for (int i = 0; i < 2; i++) f.Employees.Add(new Employee { PersonId = -10 - 10 * f.Id - i, HouseholdId = -1, Skill = SkillLevel.Basic, RegionId = -1 });
             f.Cash = 10_000_000_00;
             return f;

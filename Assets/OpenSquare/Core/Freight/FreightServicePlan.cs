@@ -27,6 +27,9 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>Which part of a wagonload's way it is (#1364, <see cref="WagonloadPlan"/>); of a trip, <see cref="End"/> is the sorting yard's key.</summary>
         public WagonloadLeg Leg;
+
+        /// <summary>The longest its trains may be, metres, where the wagons say how long they are: of a trip or a sorting yard's line; 0 for every other.</summary>
+        public float TrainMetres;
     }
 
     /// <summary>
