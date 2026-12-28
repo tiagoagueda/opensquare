@@ -139,7 +139,7 @@ namespace OpenSquare.Simulation.Utilities
                 else exchanges.Add(new RiverExchange(reach, mlPerS / 1e6d));
             }
 
-            foreach (KeyValuePair<int, long> drained in drainage.DrainedMlPerS) RiverFlowSession.AddDrained(drained.Key, drained.Value, elapsedMs);
+            foreach (KeyValuePair<int, long> drained in drainage.Drained.MlPerS) RiverFlowSession.AddDrained(drained.Key, drained.Value, elapsedMs);
 
             // Canals (#571): what they take at their first point and give back at their last, storm water included.
             WaterworksSession.Current?.AddRiverExchanges((x, z) => flow.ReachAt(x, z, RiverIntakes.SiteReachM), exchanges);

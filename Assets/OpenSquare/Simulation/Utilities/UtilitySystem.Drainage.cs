@@ -238,17 +238,8 @@ namespace OpenSquare.Simulation.Utilities
             /// <summary>Storm outfalls that let into a pond behind a flood defence (#571), not a river.</summary>
             public readonly HashSet<Entity> OutfallsIntoPonds = new HashSet<Entity>();
 
-            /// <summary>Rain the drains and combined sewers took off the land of each river stretch (its index in the river flow), mL/s (#1814).</summary>
-            public readonly Dictionary<int, long> DrainedMlPerS = new Dictionary<int, long>();
-
-            /// <summary>Keeps rain a drain took at a point as taken off the land of the stretch it would have run to.</summary>
-            public void Drained(OpenSquare.Core.Terrain.RiverFlow rivers, float3 at, long mlPerS)
-            {
-                int reach = rivers == null || mlPerS <= 0 ? -1 : rivers.DrainsTo(at.x, at.z);
-                if (reach < 0) return;
-                DrainedMlPerS.TryGetValue(reach, out long had);
-                DrainedMlPerS[reach] = had + mlPerS;
-            }
+            /// <summary>Rain the drains and combined sewers took off the land of each river stretch (#1814).</summary>
+            public readonly DrainedLand Drained = new DrainedLand();
 
             /// <summary>Water standing in junctions (road nodes), micrometres, written by <see cref="StepStreetWater"/>; wet ones only.</summary>
             public readonly Dictionary<Entity, long> JunctionDepths = new Dictionary<Entity, long>();
@@ -590,7 +581,7 @@ namespace OpenSquare.Simulation.Utilities
                 long flow = (street.Kind == UtilityKind.Sewage ? sewer : storm).Graph.Inflows[street.Inflow].Flow;
                 long left = flow - r.InflowServed[street.Inflow];
                 outcome.StormBackedUp += left;
-                outcome.Drained(rivers, street.Middle, r.InflowServed[street.Inflow]);
+                outcome.Drained.Add(rivers, street.Middle.x, street.Middle.z, r.InflowServed[street.Inflow]);
                 if (left > 0 && flow > 0)
                 {
                     street.ExcessDeciMmPerHour = (int)(runoff * left / flow);
@@ -622,7 +613,7 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     DrainageResult r = Result(kind);
                     outcome.StormBackedUp += (kind == UtilityKind.Sewage ? sewer : storm).Graph.Inflows[index].Flow - r.InflowServed[index];
-                    outcome.Drained(rivers, consumers[i].Position, r.InflowServed[index]);
+                    outcome.Drained.Add(rivers, consumers[i].Position.x, consumers[i].Position.z, r.InflowServed[index]);
                 }
             }
 

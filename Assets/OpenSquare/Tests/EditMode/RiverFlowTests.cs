@@ -142,6 +142,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void DrainedRainIsAddedUpByTheStretchItsLandDrainsTo()
+        {
+            RiverFlow flow = Valley();
+            int north = flow.DrainsTo(2000f, 3000f), east = flow.DrainsTo(3500f, 2000f);
+            Assert.That(north, Is.GreaterThanOrEqualTo(0));
+            Assert.That(east, Is.GreaterThanOrEqualTo(0).And.Not.EqualTo(north));
+            var drained = new OpenSquare.Core.Utilities.DrainedLand();
+            drained.Add(flow, 2000f, 3000f, 300);
+            drained.Add(flow, 2000f, 3000f, 200);
+            drained.Add(flow, 3500f, 2000f, 40);
+            drained.Add(flow, 2000f, 3000f, 0);
+            drained.Add(flow, -9000f, 0f, 70);   // off the map
+            drained.Add(null, 2000f, 3000f, 70);
+            Assert.That(drained.MlPerS.Count, Is.EqualTo(2));
+            Assert.That(drained.MlPerS[north], Is.EqualTo(500));
+            Assert.That(drained.MlPerS[east], Is.EqualTo(40));
+        }
+
+        [Test]
         public void FlowsAddUpDownstream()
         {
             RiverFlow flow = Valley();
