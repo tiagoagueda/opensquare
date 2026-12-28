@@ -40,8 +40,9 @@ namespace OpenSquare.Core.Economy
         /// forecast, issue #667) follow the hauliers.
         /// 13: the treasury's daily balances and big movements (<see cref="Treasury"/>, issue #415) follow the closed rates.
         /// 14: the days each firm's orders are on the way (<see cref="Firm.DeliveryDays"/>, issue #1694) follow the treasury.
+        /// 16: what each firm had paid ahead for goods on the way at its last review (<see cref="Firm.AheadCents"/>, issue #1783) follows the days.
         /// </summary>
-        public const int SaveVersion = 14;
+        public const int SaveVersion = 16;
 
         public void Write(BinaryWriter w)
         {
@@ -207,6 +208,31 @@ namespace OpenSquare.Core.Economy
             Budget.WriteClosedRates(w);
             Treasury.Write(w);
             WriteDeliveryDays(w);
+            WriteAhead(w);
+        }
+
+        // Those that are not 0: how many, then the firm and the cents of each.
+        void WriteAhead(BinaryWriter w)
+        {
+            w.Write(m_Firms.Count(f => f.AheadCents != 0));
+            foreach (Firm f in m_Firms)
+            {
+                if (f.AheadCents == 0) continue;
+                w.Write(f.Id);
+                w.Write(f.AheadCents);
+            }
+        }
+
+        void ReadAhead(BinaryReader r)
+        {
+            int count = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 12, what: "what the firms paid ahead");
+            for (int i = 0; i < count; i++)
+            {
+                int firm = r.ReadInt32();
+                long cents = r.ReadInt64();
+                if (firm < 0 || firm >= m_Firms.Count) throw new InvalidDataException("The save is damaged (what a firm paid ahead).");
+                m_Firms[firm].AheadCents = cents;
+            }
         }
 
         // Those that are not 0: how many, then the firm, the good and the days of each.
@@ -541,6 +567,10 @@ namespace OpenSquare.Core.Economy
 
             // Saves from before orders ahead (version 13 and older): each firm's next order tells it how long the way is.
             if (version >= 14) ReadDeliveryDays(r, goodMap);
+
+            // Saves from before that was noted (version 15 and older): what is on the way now, so that the next review sees no jump.
+            if (version >= 16) ReadAhead(r);
+            else foreach (Firm f in m_Firms) f.AheadCents = f.State == FirmState.Active ? AheadCents(f) : 0;
 
             AssignLinkRegions();
 

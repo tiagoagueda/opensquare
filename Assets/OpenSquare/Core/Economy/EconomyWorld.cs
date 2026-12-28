@@ -1074,13 +1074,49 @@ namespace OpenSquare.Core.Economy
         // The longest any part of the order being made is on its way, in calendar days; -1: nothing was bought yet.
         int m_OrderDays;
 
-        /// <summary>What a firm keeps of its cash when it orders for the way (#1694): the month's wages, and the rent as it last was.</summary>
-        static long KeptCash(Firm f)
+        /// <summary>
+        /// What a firm keeps of its cash when it orders a good for the way (#1694): the month's wages, the rent as it last was, and
+        /// what its other goods lack of their usual stock (#1783), so that the first it orders does not take the money for the next.
+        /// </summary>
+        long KeptCash(Firm f, int good)
         {
             long cents = f.LastMonth.Rent;
             foreach (Employee e in f.Employees) cents += e.MonthlyWageCents;
+            if (f.Industry.Kind == IndustryKind.Retail)
+            {
+                foreach (int g in f.Industry.Sells) cents += g == good ? 0 : LackingCents(f, g, RetailDailyTarget(f, g) * Tuning.RetailStockDays);
+                return cents;
+            }
+
+            foreach (GoodRate r in f.Industry.Inputs)
+                cents += r.Good == good || Catalog.Goods[r.Good].IsService ? 0 : LackingCents(f, r.Good, r.MuPerWorkerDay * f.Workers * Tuning.InputStockDays);
             return cents;
         }
+
+        long LackingCents(Firm f, int good, long usual) =>
+            EconomyMath.Value(Math.Max(0, usual - f.Stock[good] - f.InTransit[good]), Catalog.Goods[good].WorldPriceCents);
+
+        /// <summary>
+        /// What a firm has paid for goods on the way that it ordered ahead (#1694), at about what they cost: for each good at most
+        /// the use of the days it reckons with. 0 for one whose goods all come within the day.
+        /// </summary>
+        long AheadCents(Firm f)
+        {
+            long cents = 0;
+            if (f.Industry.Kind == IndustryKind.Retail)
+            {
+                foreach (int g in f.Industry.Sells)
+                    if (f.DeliveryDays[g] > 0) cents += AheadCents(f, g, RetailDailyTarget(f, g), f.UnitCost[g] > 0 ? f.UnitCost[g] : Catalog.Goods[g].WorldPriceCents);
+                return cents;
+            }
+
+            foreach (GoodRate r in f.Industry.Inputs)
+                if (f.DeliveryDays[r.Good] > 0) cents += AheadCents(f, r.Good, r.MuPerWorkerDay * f.Workers, Catalog.Goods[r.Good].WorldPriceCents);
+            return cents;
+        }
+
+        long AheadCents(Firm f, int good, long daily, long price) =>
+            EconomyMath.Value(Math.Min(f.InTransit[good], daily * Math.Min(Tuning.MostDeliveryDays, f.DeliveryDays[good])), price);
 
         void Buy(Firm buyer, int good, long need) => Buy(buyer, good, need, need, need);
 
@@ -1182,7 +1218,7 @@ namespace OpenSquare.Core.Economy
                 if (qty > sure)
                 {
                     if (sure <= 0 && bestLink != null && !OrdersAhead(bestLink)) break;
-                    long spare = buyer.Cash - KeptCash(buyer), ahead = spare > 0 ? EconomyMath.Affordable(spare, bestCost) : 0;
+                    long spare = buyer.Cash - KeptCash(buyer, good), ahead = spare > 0 ? EconomyMath.Affordable(spare, bestCost) : 0;
                     if (bestFirm != null) ahead = Math.Min(ahead, usual);
                     qty = bestLink != null && !OrdersAhead(bestLink) ? sure : Math.Min(qty, Math.Max(sure, ahead));
                 }
@@ -2176,8 +2212,12 @@ namespace OpenSquare.Core.Economy
         void Review(Firm f)
         {
             FirmAccounts a = f.LastMonth;
-            long margin = a.Revenue <= 0 ? -10_000 : a.Profit * 10_000 / a.Revenue;
-            f.LossMonths = a.Profit < 0 ? f.LossMonths + 1 : 0;
+            // Goods are paid for when they are ordered: those on the way are not lost (#1783), so the month's rise in them counts as
+            // kept, and what has come in since and was not bought again as spent.
+            long ahead = AheadCents(f), profit = a.Profit + ahead - f.AheadCents;
+            f.AheadCents = ahead;
+            long margin = a.Revenue <= 0 ? -10_000 : profit * 10_000 / a.Revenue;
+            f.LossMonths = profit < 0 ? f.LossMonths + 1 : 0;
             f.IdleMonths = f.Workers == 0 || a.Revenue == 0 ? f.IdleMonths + 1 : 0;
 
             long monthlyWages = Math.Max(1, a.Wages);
