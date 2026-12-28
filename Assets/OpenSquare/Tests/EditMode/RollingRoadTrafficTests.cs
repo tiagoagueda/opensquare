@@ -164,6 +164,18 @@ namespace OpenSquare.Tests
                 });
             }
 
+            /// <summary>The switch on the terminal's card (#1695): the mark for dangerous goods goes off its ramp and its lorry park.</summary>
+            public void MarkOff()
+            {
+                TerminalPlace ramp = m_Work.Places[0];
+                ramp.Flags &= ~PlaceFlags.DangerousGoods;
+                m_Work.Places[0] = ramp;
+                TerminalStore park = m_Work.Stores[0];
+                park.Flags &= ~PlaceFlags.DangerousGoods;
+                m_Work.Stores[0] = park;
+                Build(true);
+            }
+
             public Shipment Send(long id, bool import, long kg = 50_000, int link = 5)
             {
                 var s = new Shipment
@@ -340,6 +352,21 @@ namespace OpenSquare.Tests
             site.Run(600);
             Assert.That(site.Delivered, Is.EqualTo(new[] { 1L }), "once");
             Assert.That(site.Line.Stranded, Is.Zero);
+        }
+
+        [Test]
+        public void LorriesWithDangerousGoodsOnTheirWayStillRideWhenTheMarkGoesOff([Values] bool import)
+        {
+            var site = new Site(m_Worlds, PlaceFlags.DangerousGoods) { Load = Good("fuel") };
+            site.Send(1, import);
+            Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(2));
+            site.MarkOff();
+            site.Send(2, import);
+            Assert.That(site.Shuttles.Journeys.CountOf(ShuttleRider.Lorry), Is.EqualTo(2), "the next ones drive");
+            site.RunUntil(() => site.Delivered.Contains(1L), 480, "those on the way rode");
+            Assert.That((site.Line.Boarded, site.Line.DrivenOff, site.Line.Stranded), Is.EqualTo((2L, 2L, 0L)));
+            site.Run(600);
+            Assert.That(site.Delivered.Count(d => d == 1L), Is.EqualTo(1), "once");
         }
 
         [Test]

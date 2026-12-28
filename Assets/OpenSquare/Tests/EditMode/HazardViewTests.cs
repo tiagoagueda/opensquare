@@ -209,7 +209,7 @@ namespace OpenSquare.Tests
             Assert.That(HazardFacts.TakenBy(bare, goods), Is.EqualTo(new[] { paper }));
             List<(string glyph, string text)> refused = HazardFacts.Refused(bare, goods);
             Assert.That(refused.Select(r => r.glyph), Is.EqualTo(new[] { "os-freight-dangerous", "os-freight-reefer" }));
-            Assert.That(refused[0].text, Does.Contain("without the mark").And.EndsWith("paint"));
+            Assert.That(refused[0].text, Does.Contain("does not have the mark").And.EndsWith("paint"));
             Assert.That(refused[1].text, Does.EndWith("fish"));
             Assert.That(HazardFacts.TakenBy(full, goods), Is.EqualTo(new[] { paint, fish, paper }));
             Assert.That(HazardFacts.Refused(full, goods), Is.Empty);
@@ -305,7 +305,7 @@ namespace OpenSquare.Tests
             Assert.That(t.Takes(paint, FreightDirection.Export), Is.False);
             Assert.That(HazardFacts.TakenBy(pad, goods, t), Is.EqualTo(new[] { paper }));
             Assert.That(HazardFacts.Takes(pad, goods, t), Does.Not.Contain("paint"));
-            Assert.That(HazardFacts.NoStore(pad, goods, t), Does.Contain("Not taken: paint").And.Contain("without the marks"));
+            Assert.That(HazardFacts.NoStore(pad, goods, t), Does.Contain("Not taken: paint").And.Contain("do not have the marks"));
             t.Stores.Add(FreightFixtures.Store(FreightStorageKind.ContainerStack, 100, PlaceFlags.DangerousGoods));
             Assert.That(HazardFacts.TakenBy(pad, goods, t), Is.EqualTo(goods));
             Assert.That(HazardFacts.NoStore(pad, goods, t), Is.Null);
@@ -328,7 +328,7 @@ namespace OpenSquare.Tests
             Assert.That(HazardFacts.RollingRoad(both), Does.Contain("explosives"));
             foreach ((TerminalModel t, string why, int lines) in new[]
             {
-                (Of(PlaceFlags.None, PlaceFlags.DangerousGoods), "ramp", 2), (Of(PlaceFlags.DangerousGoods, PlaceFlags.None), "waiting area was built", 2),
+                (Of(PlaceFlags.None, PlaceFlags.DangerousGoods), "ramp", 2), (Of(PlaceFlags.DangerousGoods, PlaceFlags.None), "waiting area does not have", 2),
                 (Of(PlaceFlags.DangerousGoods, null), "no lorry waiting area", 2), (Of(PlaceFlags.None, null), "ramp", 3),
             })
             {
