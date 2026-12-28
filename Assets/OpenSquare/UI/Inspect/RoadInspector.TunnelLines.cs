@@ -18,7 +18,7 @@ namespace OpenSquare.UI
     /// </summary>
     public sealed partial class RoadInspector
     {
-        void FillTunnelLines(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown)
+        void FillTunnelLines(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, string whose)
         {
             BoreLineSet carried = TunnelOperationsSystem.LinesOf(em, tunnel), laying = TunnelOperationsSystem.LinesBeingLaid(em, tunnel);
             bool editor = GameSession.IsScenarioEditor, asState = GovernanceSession.LocalMay(Permissions.StateGrid);
@@ -30,7 +30,7 @@ namespace OpenSquare.UI
                 BoreLine line = each;
                 bool has = carried.Has(line);
                 if (!has && !BoreLines.Offered(line)) continue;
-                string problem = SetTunnelLineCommand.Check(em, tunnel, line, !has, editor, asState, out long cents, out int days, out BoreLineWorks works);
+                string problem = SetTunnelLineCommand.Check(em, tunnel, line, !has, editor, asState, out long cents, out int days, out BoreLineWorks works) ?? whose;
                 Button b = GlyphButton(BoreLines.Icon(line), () => SendTunnel(shown, new SetTunnelLineCommand(at, line, !has) { AsState = asState }));
                 b.SetSelected(has);
                 b.SetEnabled(problem == null);

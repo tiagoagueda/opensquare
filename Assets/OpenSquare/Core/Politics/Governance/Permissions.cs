@@ -92,6 +92,10 @@ namespace OpenSquare.Core.Politics
         /// <summary>Decide what the ruleset leaves to the region (an approval <c>by = "region"</c>) and give the region's opinion (<c>region_opinion</c>).</summary>
         public const string RegionOpinion = "region.opinion";
 
+        // A company's own (issue #1414): held by its offices, never by the town's or the state's.
+        /// <summary>Order and pay works in the railway tunnels the company owns: renewal, entrances, ducts and cooling, lines, crossovers, rescue platforms, speed restrictions.</summary>
+        public const string CompanyTunnels = "company.tunnels";
+
         // The game itself (pace, weather): the host's, whatever office they hold.
         public const string GamePace = "game.pace";
         public const string GameWeather = "game.weather";
@@ -109,6 +113,7 @@ namespace OpenSquare.Core.Politics
             TeamAppoint, TeamDismiss, TeamDelegate,
             StateRoads, StateRail, StateGrid, StateTelecom, StateServices, StateTaxes, StateOversight,
             RegionFunding, RegionNetworks, RegionOpinion,
+            CompanyTunnels,
             GamePace, GameWeather, GameRoles,
         };
 
@@ -241,6 +246,9 @@ namespace OpenSquare.Core.Politics
             ("services.remove", Permissions.ServicesBuild),
             ("services.", Permissions.ServicesBuild),
         };
+
+        /// <summary>What a company's office may use a tool with instead, on what the company owns (issue #1414): rescue platforms in its tunnel; null for none.</summary>
+        public static string ForCompany(string toolId) => toolId == "transport.tunnel.rescue" ? Permissions.CompanyTunnels : null;
 
         // Tools added at run time (plugin tools, #366), by exact id; they win over the prefixes.
         static readonly Dictionary<string, string> s_Registered = new Dictionary<string, string>(StringComparer.Ordinal);

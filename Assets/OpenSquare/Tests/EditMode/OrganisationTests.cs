@@ -266,6 +266,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACompanysTunnelsAreItsOwnTeamsEvenWhileNobodyPlaysIt()
+        {
+            var s = new GovernanceState(GovernanceReader.Read(new DataTable(Root(BusCompany(
+                Office("ceo", ("playable", true), ("permissions", List("transport.lines", "company.tunnels"))))), "test"), "test"), VacancyPolicy.AppointerActs);
+            s.SyncElection(Me, true);
+            s.SetGodMode(Me);
+
+            // Its lines the town runs while nobody plays it; works in its tunnels are neither the town's nor the state's to order (#1414).
+            Assert.That(s.AllowsOn(Me, Permissions.TransportLines, GovernedPlace.CityWide, Concession), Is.True);
+            Assert.That(s.AllowsOn(Me, Permissions.CompanyTunnels, GovernedPlace.CityWide, Concession), Is.False);
+            s.TakeOffice(Friend, "ceo");
+            Assert.That(s.AllowsOn(Me, Permissions.CompanyTunnels, GovernedPlace.CityWide, new[] { Concession }, out OrganisationDefinition theirs), Is.False);
+            Assert.That(theirs?.Id, Is.EqualTo("buses"));
+            Assert.That(s.AllowsOn(Friend, Permissions.CompanyTunnels, GovernedPlace.CityWide, Concession), Is.True);
+            Assert.That(s.AllowsOn(Friend, Permissions.CompanyTunnels, GovernedPlace.CityWide, Municipal), Is.False, "not another company's");
+            Assert.That(ToolPermissions.ForCompany("transport.tunnel.rescue"), Is.EqualTo(Permissions.CompanyTunnels));
+            Assert.That(ToolPermissions.ForCompany("transport.tunnel.stop"), Is.Null, "a stop on the town's road");
+        }
+
+        [Test]
         public void ACompanyNobodyPlaysRunsAsBefore()
         {
             GovernanceState s = Started();

@@ -67,16 +67,17 @@ namespace OpenSquare.Tests
             Assert.That(d.Office("district_manager").Territorial, Is.True, "a sub_municipal office serves one district");
             Assert.That(d.Office("mayor").Territorial, Is.False);
 
-            // Alone, the mayor has every tool of the town and none of the state's or the region's.
+            // Alone, the mayor has every tool of the town and none of the state's, the region's or a company's.
             var s = new GovernanceState(d);
             s.SyncElection(Me, true);
-            foreach (string p in Permissions.Builtin.Where(p => !p.StartsWith("state.") && !p.StartsWith("region.")))
+            foreach (string p in Permissions.Builtin.Where(p => !p.StartsWith("state.") && !p.StartsWith("region.") && !p.StartsWith("company.")))
             {
                 Assert.That(s.Allows(Me, p), Is.True, p);
             }
 
             Assert.That(s.Allows(Me, Permissions.StateRoads), Is.False);
             Assert.That(s.Allows(Me, Permissions.RegionFunding), Is.False);
+            Assert.That(s.Allows(Me, Permissions.CompanyTunnels), Is.False);
 
             // The regional president can be played (issue #1408): co-funding, the regional networks, the region's opinion.
             OfficeDefinition president = d.Office("regional_president");

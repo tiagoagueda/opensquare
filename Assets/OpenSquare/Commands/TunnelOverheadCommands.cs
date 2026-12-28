@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
@@ -17,7 +18,7 @@ namespace OpenSquare.Commands
     /// at a time where it can be. A design that needs a taller bore than the tunnel was dug with is refused. The
     /// roads department's; the state's on its own.
     /// </summary>
-    public sealed class SetTunnelOverheadCommand : ISimCommand, IWorldGovernedCommand
+    public sealed class SetTunnelOverheadCommand : ISimCommand, IWorldGovernedCommand, IOwnedCommand, IIssuedCommand
     {
         public readonly float3 Point;
         public readonly TunnelOverhead Design;
@@ -27,13 +28,18 @@ namespace OpenSquare.Commands
         /// <summary>Why the command did nothing, in English for the UI to translate; null when applied.</summary>
         public string Refusal { get; private set; }
 
+        /// <summary>Who ordered it: only its company's team does in a company's tunnel (<see cref="TunnelOwner"/>).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public SetTunnelOverheadCommand(float3 point, TunnelOverhead design)
         {
             Point = point;
             Design = design;
         }
 
-        public string PermissionIn(EntityManager em) => RoadCharges.PermissionAt(em, Point, TunnelCommandRules.Radius, Permissions.RoadsBuild);
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => TunnelOwner.OwnersAt(em, Point);
+
+        public string PermissionIn(EntityManager em) => TunnelOwner.PermissionAt(em, Point, Permissions.RoadsBuild);
 
         public void Apply(EntityManager em, ulong tick)
         {
@@ -42,16 +48,15 @@ namespace OpenSquare.Commands
             Refusal = refusal;
             if (tunnel == null) return;
             tunnel = tunnel.Whole ?? tunnel;   // a railway's tunnel is fitted from end to end, not one stretch between crossovers
+            TunnelOwner owner = TunnelOwner.Of(em, tunnel);
+            Refusal = owner.Refusal(Issuer);
+            if (Refusal != null) return;
             Refusal = TunnelOperationsSystem.PriceOverhead(em, tunnel, Design, TunnelRules.Current, out long cents, out int days);
             if (Refusal != null) return;
-            TransportOwner owner = RoadCosts.OwnerOf(tunnel.Section);
-            if (!RoadCharges.CanAfford(owner, cents))
-            {
-                Refusal = Translations.Mark("The city cannot pay for that.");
-                return;
-            }
+            Refusal = owner.CannotPay(cents);
+            if (Refusal != null) return;
 
-            if (cents > 0) RoadCharges.Pay(owner, cents, tunnel.Section, RoadCharges.SiteAt(tunnel.At));
+            owner.Pay(em, cents, RoadCharges.SiteAt(tunnel.At));
             TunnelOperationsSystem.SetOverhead(em, tunnel, Design, days);
             RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(tunnel.Segments[0]).Start);
             Applied = true;

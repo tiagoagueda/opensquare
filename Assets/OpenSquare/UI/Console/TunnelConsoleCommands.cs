@@ -222,6 +222,7 @@ namespace OpenSquare.UI
             if (args.Length > 1 && args[1].ToLowerInvariant() == "build")
             {
                 if (!plan.Valid) return Translations.T(plan.Problem);
+                if (Whose(TunnelOwner.Of(em, plan.Segment)) is { } whose) return whose;
                 CommandQueue.Enqueue(new BuildTunnelCrossoverCommand(at));
                 // TRANSLATORS: Console output of "tunnel crossover build": switches between the two tracks of a railway tunnel
                 return Translations.T("Building a crossover where the camera looks.");
@@ -254,6 +255,9 @@ namespace OpenSquare.UI
             return TunnelOperationsSystem.FindTunnel(em, ViewCentre(), 60f);
         }
 
+        /// <summary>Why the local player orders no works in a tunnel: it is a company's (#1414); or null.</summary>
+        static string Whose(TunnelOwner owner) => owner.Refusal(Core.Politics.GovernanceSession.LocalPlayer);
+
         static string Money(long cents) => DisplayUnits.Money(cents / 100.0);
 
         /// <summary>The calendar time now; 0 before the clock runs.</summary>
@@ -279,6 +283,7 @@ namespace OpenSquare.UI
                     return Translations.T("Use: tunnel renew [now|<days>|cancel].");
                 }
 
+                if (Whose(TunnelOwner.Of(em, tunnel)) is { } whose) return whose;
                 CommandQueue.Enqueue(new PlanTunnelRenewalCommand(tunnel.At, days));
                 return days < 0 ? Translations.T("Cancelling the renewal.")
                     // TRANSLATORS: Console output. {0} is a number of days
@@ -363,6 +368,7 @@ namespace OpenSquare.UI
             }
 
             if (problem != null) return Translations.T(problem);
+            if (Whose(TunnelOwner.Of(em, e.Segment)) is { } whose) return whose;
             CommandQueue.Enqueue(new SetTunnelEntranceCommand(e.At, kind, hood));
             // TRANSLATORS: Console output. {0} is an amount of money; {1} is a number of days
             return Translations.T("Building the entrance for {0}, in {1} days.", Money(cents), days);
@@ -388,6 +394,7 @@ namespace OpenSquare.UI
             float3 at = ViewCentre();
             TunnelHallEditor.Site site = BuildTunnelPlatformsCommand.PlanAt(world.EntityManager, at, kind, length, null, Core.GameSession.TerraformContext);
             if (!site.Valid) return Translations.T(site.Problem);
+            if (build && rescue && Whose(TunnelOwner.Of(world.EntityManager, site.Segment)) is { } whose) return whose;
             if (build) CommandQueue.Enqueue(new BuildTunnelPlatformsCommand(at, kind, length));
             return build
                 // TRANSLATORS: Console output about platforms in a tunnel. {0} is a length; {1} is an amount of money; {2} is a number of days
@@ -410,6 +417,7 @@ namespace OpenSquare.UI
             if (tunnel == null) return Translations.T("Look at a tunnel first.");
             string problem = TunnelOperationsSystem.PriceFittings(em, tunnel, wanted, TunnelRules.Current, out long cents, out int days);
             if (problem != null) return Translations.T(problem);
+            if (Whose(TunnelOwner.Of(em, tunnel)) is { } whose) return whose;
             CommandQueue.Enqueue(new FitTunnelCommand(tunnel.At, wanted));
             // TRANSLATORS: Console output about ducts or cooling in a railway tunnel. {0} is an amount of money; {1} is a number of days
             return Translations.T("Fitting them for {0}, in {1} days.", Money(cents), days);
@@ -434,6 +442,7 @@ namespace OpenSquare.UI
             }
 
             if (problem != null) return Translations.T(problem);
+            if (Whose(TunnelOwner.Of(em, tunnel)) is { } whose) return whose;
             CommandQueue.Enqueue(new SetTunnelSidewalksCommand(tunnel.At, keep));
             return Translations.T("{0}: {1}, {2} days.", Translations.T(TunnelSidewalkRules.Name(keep)), Money(cents), days);
         }
@@ -488,6 +497,7 @@ namespace OpenSquare.UI
 
             string problem = TunnelOperationsSystem.PriceOverhead(em, tunnel, asked.Value, rules, out long cents, out int days);
             if (problem != null) return Translations.T(problem);
+            if (Whose(TunnelOwner.Of(em, tunnel)) is { } whose) return whose;
             CommandQueue.Enqueue(new SetTunnelOverheadCommand(tunnel.At, asked.Value));
             TunnelOverhead to = asked.Value == TunnelOverhead.Unchosen ? TunnelOverheads.Pick(line, rules) : asked.Value;
             return Translations.T("{0}: {1}, {2} days.", Translations.T(TunnelOverheads.Name(to)), Money(cents), days);
@@ -549,6 +559,7 @@ namespace OpenSquare.UI
                     : Translations.T("{0}: lay it through the tunnel for {1}, {2} days.", name, Money(cents), days)) + closed + where;
             }
 
+            if (Whose(TunnelOwner.Of(em, tunnel)) is { } whose) return whose;
             CommandQueue.Enqueue(new SetTunnelLineCommand(tunnel.At, line, on) { AsState = asState });
             if (days <= 0)
             {

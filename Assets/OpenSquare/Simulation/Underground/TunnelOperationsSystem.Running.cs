@@ -5,6 +5,7 @@ using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Saving;
@@ -13,8 +14,10 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
+using OpenSquare.Simulation.Economy;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Traffic;
+using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -643,13 +646,54 @@ namespace OpenSquare.Simulation.Underground
             return planned;
         }
 
-        /// <summary>Starts a planned renewal when its day has come and its owner can pay: closed one bore at a time where trains or cars can use the other. Whether it is closed now.</summary>
+        /// <summary>The company that owns a tunnel (issue #1414, <see cref="InfrastructureOwners"/>) and pays for what happens in it, or null.</summary>
+        static OrganisationDefinition CompanyOf(EntityManager em, Tunnel t) => CompanyBooks.OfOperator(InfrastructureOwners.OwnerOf(em, t.Segments));
+
+        /// <summary>
+        /// Pays for the repairs after an accident, whether or not its owner can afford it: a company out of its books, the
+        /// city out of its budget (none in a test), the state at its own expense (counted when <paramref name="states"/>).
+        /// </summary>
+        static void PayRepairs(EntityManager em, Tunnel t, long cents, long nowMs, MunicipalBudget budget, bool states)
+        {
+            if (cents <= 0) return;
+            if (CompanyOf(em, t) is { } company)
+            {
+                CompanyBooks.Book(company, CompanyBooks.MonthOf(nowMs), CompanyMoney.Repairs, cents);
+            }
+            else if (!t.Municipal)
+            {
+                if (states) GameSession.StateRoadSpent += cents / 100.0;
+            }
+            else if (budget != null)
+            {
+                budget.Pay(RepairsLine, cents);
+                TunnelOperationsSession.RepairsPaidCents += cents;
+            }
+        }
+
+        /// <summary>Starts a planned renewal when its day has come and its owner can pay (a company nobody plays plans its own when the equipment is worn out): closed one bore at a time where trains or cars can use the other. Whether it is closed now.</summary>
         static bool Renew(EntityManager em, Tunnel t, long nowMs, long day, TunnelRules rules, MunicipalBudget budget)
         {
             long planned = PlannedRenewal(em, t);
+            Equipment(em, t, rules, out long oldest, out long cents);
+            OrganisationDefinition company = CompanyOf(em, t);
+            int life = rules.For(t.Use).RenewalYears;
+            if (planned == 0 && company != null && !CompanyBooks.IsPlayed(company) && life > 0 && cents > 0 && oldest != 0 && TunnelRenewal.AgeYears(oldest, day) >= life)
+            {
+                planned = day; // nobody else may order it (#1414)
+            }
+
             if (planned == 0 || day < planned) return false;
-            Equipment(em, t, rules, out _, out long cents);
-            if (t.Municipal && budget != null && !budget.CanAfford(cents))
+            if (company != null && !CompanyBooks.CanAfford(company, cents))
+            {
+                PlanRenewal(em, t, Day(day + RenewalRetryDays));
+                NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Warning, Translations.T("Tunnel renewal put off"),
+                    // TRANSLATORS: A notice about renewing the equipment of a private company's tunnel. {0} is the company's name; {1} is an amount of money; {2} is a number of days
+                    Translations.T("{0} cannot pay the {1} now. It is tried again in {2} days.", company.Name, DisplayUnits.Money(cents / 100.0), RenewalRetryDays), t.At);
+                return false;
+            }
+
+            if (company == null && t.Municipal && budget != null && !budget.CanAfford(cents))
             {
                 PlanRenewal(em, t, Day(day + RenewalRetryDays));
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Warning, Translations.T("Tunnel renewal put off"),
@@ -658,7 +702,8 @@ namespace OpenSquare.Simulation.Underground
                 return false;
             }
 
-            if (!t.Municipal) GameSession.StateRoadSpent += cents / 100.0;
+            if (company != null) CompanyBooks.Book(company, CompanyBooks.MonthOf(nowMs), CompanyMoney.Works, cents);
+            else if (!t.Municipal) GameSession.StateRoadSpent += cents / 100.0;
             else if (cents > 0) budget?.Pay(RepairsLine, cents);
             bool half = HalfOpen(em, t);
             int days = TunnelRenewal.Days(rules, t.Length, half);
@@ -693,6 +738,7 @@ namespace OpenSquare.Simulation.Underground
             foreach (Tunnel t in units)
             {
                 if (t.UnderConstruction || PlannedRenewal(em, t) != 0) continue;
+                if (CompanyOf(em, t) is { } company && !CompanyBooks.IsPlayed(company)) continue; // it renews its own (#1414)
                 Equipment(em, t, rules, out long oldest, out long cost);
                 if (!TunnelRenewal.Tell(oldest, before, day, rules.For(t.Use))) continue;
                 if (due++ == 0) at = t.At;
@@ -807,14 +853,7 @@ namespace OpenSquare.Simulation.Underground
 
             double hours = TubeLeaks.ClosedHours(rules, t.Length);
             Shut(em, shut, TunnelFireKind.PressureLoss, nowMs, hours);
-            long cents = rules.Running.TubeRepairCents;
-            if (!t.Municipal) GameSession.StateRoadSpent += cents / 100.0;
-            else if (budget != null && cents > 0)
-            {
-                budget.Pay(RepairsLine, cents); // an emergency: paid whether or not the city can afford it
-                TunnelOperationsSession.RepairsPaidCents += cents;
-            }
-
+            PayRepairs(em, t, rules.Running.TubeRepairCents, nowMs, budget, states: true);
             NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Critical, Translations.T("Air leak in a vacuum tube"),
                 // TRANSLATORS: A notice about a tube in which pods run without air. {0} is a length; {1} is a number of hours
                 Translations.T("Its valves shut {0} of the tube and the pods in it stopped. Their people leave by the service bore. It opens again in {1} hours.",

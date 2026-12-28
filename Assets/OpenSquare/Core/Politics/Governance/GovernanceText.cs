@@ -65,6 +65,8 @@ namespace OpenSquare.Core.Politics
             { Permissions.RegionFunding, Translations.Mark("Answer requests for regional funding") },
             { Permissions.RegionNetworks, Translations.Mark("Build and run regional networks") },
             { Permissions.RegionOpinion, Translations.Mark("Give the region's opinion") },
+            // TRANSLATORS: What an office of a private railway company lets its holder do, in a list of such things. Short text: keep the translation short too
+            { Permissions.CompanyTunnels, Translations.Mark("Order works in the company's own tunnels") },
             { Permissions.GamePace, Translations.Mark("Change the calendar pace") },
             { Permissions.GameWeather, Translations.Mark("Change the weather") },
             { Permissions.GameRoles, Translations.Mark("Switch roles for testing") },

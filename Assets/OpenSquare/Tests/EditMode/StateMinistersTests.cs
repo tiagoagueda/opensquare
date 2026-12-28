@@ -151,8 +151,8 @@ namespace OpenSquare.Tests
             var s = new GovernanceState(d);
             s.SetGodMode(Me);
             s.SyncElection(Me, true);
-            // Every power but the region's (issue #1408), which are the regional president's: god mode does not hold that office.
-            foreach (string p in Permissions.Builtin.Where(p => !p.StartsWith("region.", System.StringComparison.Ordinal)))
+            // Every power but the region's (issue #1408), which are the regional president's, and a company's own (issue #1414): god mode holds neither office.
+            foreach (string p in Permissions.Builtin.Where(p => !p.StartsWith("region.", System.StringComparison.Ordinal) && !p.StartsWith("company.", System.StringComparison.Ordinal)))
             {
                 Assert.That(s.Allows(Me, p), Is.True, p);
             }

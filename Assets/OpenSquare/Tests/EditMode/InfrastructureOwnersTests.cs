@@ -13,6 +13,7 @@ using OpenSquare.Core.Saving;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
@@ -38,6 +39,7 @@ namespace OpenSquare.Tests
         World m_World;
         TransportSystem m_Transport;
         bool m_Editor;
+        double m_State;
         EntityManager Em => m_World.EntityManager;
 
         static IReadOnlyDictionary<string, object> Map(params (string key, object value)[] entries) => entries.ToDictionary(e => e.key, e => e.value);
@@ -45,7 +47,7 @@ namespace OpenSquare.Tests
         static IReadOnlyList<object> List(params object[] items) => items;
 
         static IReadOnlyDictionary<string, object> TunnelCo => Map(("id", "tunnel"), ("name", "Tunnel Co"), ("capital", 1_000_000.0), ("owns", List("transit_operator:" + Op)),
-            ("offices", List(Map(("id", "ceo"), ("playable", true), ("permissions", List("transport.lines", "transport.remove"))))));
+            ("offices", List(Map(("id", "ceo"), ("playable", true), ("permissions", List("transport.lines", "transport.remove", "company.tunnels"))))));
 
         /// <summary>The town's own transport company and a concessionaire, each with books.</summary>
         static readonly object[] s_Others =
@@ -69,6 +71,8 @@ namespace OpenSquare.Tests
         public void SetUp()
         {
             m_Editor = GameSession.IsScenarioEditor;
+            m_State = GameSession.StateRoadSpent;
+            TunnelOperationsSession.Reset();
             GameSession.IsScenarioEditor = false;
             m_World = new World("Infrastructure owners test world");
             Entity clock = Em.CreateEntity(typeof(SimClock));
@@ -84,6 +88,9 @@ namespace OpenSquare.Tests
         [TearDown]
         public void TearDown()
         {
+            MapSession.Close();
+            TunnelOperationsSession.Reset();
+            GameSession.StateRoadSpent = m_State;
             GovernanceSession.EndGame();
             CompanyAccounts.Reset();
             CompanyTerms.Reset();
@@ -218,6 +225,108 @@ namespace OpenSquare.Tests
             Assert.That(Apply(new SetInfrastructureOwnerCommand(float3.zero, true, Op)).Reason, Is.Not.Null, "no tunnel there");
             Assert.That(new SetInfrastructureOwnerCommand(float3.zero, false, new string('a', InfrastructureOwners.MaxIdLength + 1)).Validate(), Is.Not.Null);
             Assert.That(new SetInfrastructureOwnerCommand(float3.zero, false, null).Validate(), Is.Null);
+        }
+
+        sealed class Flat : IHeightSource
+        {
+            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
+            {
+                for (int i = 0; i < heights.Length; i++) heights[i] = 40f;
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        /// <summary>A finished fast railway's tunnel of 1,500 m on a map, Tunnel Co's, which has money for works.</summary>
+        Entity CompanysTunnel()
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(4096f, 4096f, 8f), new Flat()), "Flat");
+            CrossSection rail = RoadPresets.Get(RailPresets.DefaultId(RailKind.HighSpeed, 2, Electrification.Overhead, RailRules.Current));
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-750f, 40f, 0f), new float3(750f, 40f, 0f)), rail, RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor, out _, out _);
+            using EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
+            Assert.That(all.Length, Is.EqualTo(1));
+            Entity e = all[0];
+            RoadSegment s = Em.GetComponentData<RoadSegment>(e);
+            s.Vertical = RoadVerticalMode.ConstantSlopeTunnel;
+            Em.SetComponentData(e, s);
+            Em.AddComponentData(e, new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.TwinBore, Stretch = true });
+            TunnelOperationsSystem.Step(Em, Start, 1, TunnelRules.Current, null); // priced, its equipment new
+            Assert.That(Apply(new SetInfrastructureOwnerCommand(float3.zero, true, Op)).Changed, Is.EqualTo(1));
+            CompanyAccounts.Current.Book("tunnel", 0, April, CompanyMoney.Capital, 1_000_000_000_000);
+            return e;
+        }
+
+        [Test]
+        public void WorksInACompanysTunnelAreOrderedAndPaidByTheCompany()
+        {
+            Govern(played: true);
+            Entity e = CompanysTunnel();
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.UnitOf(Em, e);
+            Assert.That(TunnelOperationsSystem.PriceFittings(Em, tunnel, TunnelFittings.Cooling, TunnelRules.Current, out long price, out _), Is.Null);
+            Assert.That(price, Is.GreaterThan(0));
+            double state = GameSession.StateRoadSpent;
+
+            // The mayor, and the state with every power: told whose it is, whichever works.
+            var byMayor = new FitTunnelCommand(float3.zero, TunnelFittings.Cooling) { Issuer = 0 };
+            Assert.That(byMayor.PermissionIn(Em), Is.EqualTo(Permissions.CompanyTunnels));
+            Assert.That(byMayor.OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator(Op) }));
+            Assert.That(TunnelOwner.Whose(byMayor.OwnersIn(Em)), Does.Contain("Tunnel Co"));
+            Assert.That(Apply(byMayor).Applied, Is.False);
+            Assert.That(byMayor.Refusal, Does.Contain("Tunnel Co"));
+            Assert.That(Apply(new PlanTunnelRenewalCommand(float3.zero, 0)).Refusal, Does.Contain("Tunnel Co"));
+            float3 mouth = TunnelOperationsSystem.Entrances(Em, new List<TunnelOperationsSystem.Tunnel> { tunnel }, TunnelRules.Current, slowOnly: false)[0].At;
+            Assert.That(Apply(new SetTunnelEntranceCommand(mouth, TunnelPortalKind.Arch)).Refusal, Does.Contain("Tunnel Co"));
+            Assert.That(Apply(new SetTunnelOverheadCommand(float3.zero, TunnelOverhead.Catenary)).Refusal, Does.Contain("Tunnel Co"));
+            Assert.That(Apply(new SetTunnelLineCommand(float3.zero, BoreLine.Fibre, true) { AsState = true }).Refusal, Does.Contain("Tunnel Co"));
+            Assert.That(Apply(new BuildTunnelCrossoverCommand(float3.zero, TerraformContext.Game)).Reason, Does.Contain("Tunnel Co"));
+            Assert.That(Apply(new BuildTunnelPlatformsCommand(float3.zero, TunnelHallKind.Rescue, 0f, null, TerraformContext.Game)).Reason, Does.Contain("Tunnel Co"));
+            Assert.That(Apply(new SetTrackRestrictionCommand(float3.zero, 80)).Reason, Does.Contain("Tunnel Co"));
+            Assert.That(Booked("tunnel", CompanyMoney.Works), Is.Zero);
+
+            // The company: what was shown is what it pays, and nobody else does.
+            var byCompany = new FitTunnelCommand(float3.zero, TunnelFittings.Cooling) { Issuer = 1 };
+            Assert.That(Apply(byCompany).Refusal, Is.Null);
+            Assert.That(byCompany.Applied, Is.True);
+            Assert.That(Booked("tunnel", CompanyMoney.Works), Is.EqualTo(price));
+            Assert.That(GameSession.StateRoadSpent, Is.EqualTo(state));
+
+            // A crossover undone gives it back.
+            TunnelOwner owner = TunnelOwner.Of(Em, e);
+            owner.Pay(Em, 500);
+            owner.Pay(Em, -500);
+            Assert.That(Booked("tunnel", CompanyMoney.Works), Is.EqualTo(price));
+
+            // More than it has is refused.
+            Assert.That(owner.CannotPay(long.MaxValue / 4), Is.Not.Null);
+        }
+
+        [Test]
+        public void ACompanyPaysForItsTunnelsFireAndRenewsItWhileNobodyPlaysIt()
+        {
+            Govern(played: false);
+            Entity e = CompanysTunnel();
+            TunnelRules rules = TunnelRules.Current;
+            double state = GameSession.StateRoadSpent;
+            TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.UnitOf(Em, e);
+            Assert.That(TunnelOperationsSystem.Ignite(Em, tunnel, TunnelFireKind.Major, Start, rules, null), Is.True);
+            Assert.That(Booked("tunnel", CompanyMoney.Repairs), Is.GreaterThan(0));
+            Assert.That(GameSession.StateRoadSpent, Is.EqualTo(state));
+
+            // Its equipment is worn out: nobody else may order the renewal, so the company does.
+            if (Em.HasComponent<RoadWorks>(e)) Em.RemoveComponent<RoadWorks>(e);
+            RoadTunnel how = Em.GetComponentData<RoadTunnel>(e);
+            how.Fire = TunnelFireKind.None;
+            how.ClosedUntilMs = 0;
+            how.EquipmentDay = GameCalendar.DayNumber(Start) - (long)((rules.For(tunnel.Use).RenewalYears + 1) * TunnelRenewal.DaysPerYear);
+            Em.SetComponentData(e, how);
+            TunnelOperationsSystem.Equipment(Em, tunnel, rules, out _, out long cents);
+            Assert.That(cents, Is.GreaterThan(0));
+            TunnelOperationsSystem.Step(Em, Start + GameCalendar.MsPerDay, 1, rules, null, GameCalendar.DayNumber(Start));
+            Assert.That(Booked("tunnel", CompanyMoney.Works), Is.EqualTo(cents));
+            Assert.That(Em.GetComponentData<RoadTunnel>(e).EquipmentDay, Is.GreaterThan(GameCalendar.DayNumber(Start)));
         }
 
         [Test]

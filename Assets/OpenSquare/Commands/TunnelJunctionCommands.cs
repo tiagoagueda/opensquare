@@ -19,7 +19,7 @@ namespace OpenSquare.Commands
     /// bores: trains can then change tracks there, and one bore stays open while the other is closed between two
     /// crossovers. The line's owner pays. Addressed by position so replays do not depend on entity ids.
     /// </summary>
-    public sealed class BuildTunnelCrossoverCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class BuildTunnelCrossoverCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand, IOwnedCommand
     {
         public readonly float3 Point;
         [Net.RulesOnly(TerraformContext.Game)] public readonly TerraformContext Context;
@@ -48,25 +48,24 @@ namespace OpenSquare.Commands
 
         public string PermissionIn(EntityManager em)
         {
-            CrossSection section = RoadNetworkEditor.PlanTunnelCrossover(em, Point).Section;
-            return section != null && RoadCosts.IsState(section) ? RoadCosts.StatePermission(section) : Permissions.RoadsBuild;
+            TunnelCrossoverPlan plan = RoadNetworkEditor.PlanTunnelCrossover(em, Point);
+            return TunnelOwner.PermissionOn(em, plan.Segment, RoadCosts.PermissionFor(plan.Section, Permissions.RoadsBuild));
         }
 
-        public IEnumerable<float2> PlacesIn(EntityManager em)
-        {
-            yield return Point.xz;
-        }
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Infrastructure(em, RoadNetworkEditor.PlanTunnelCrossover(em, Point).Segment);
+
+        public IEnumerable<float2> PlacesIn(EntityManager em) => TunnelOwner.PlacesOn(em, RoadNetworkEditor.PlanTunnelCrossover(em, Point).Segment, Point);
 
         public void Apply(EntityManager em, ulong tick)
         {
             Plan = RoadNetworkEditor.PlanTunnelCrossover(em, Point);
-            Reason = Plan.Problem;
-            if (!Plan.Valid) return;
-            TransportOwner owner = RoadCosts.OwnerOf(Plan.Section);
+            TunnelOwner owner = TunnelOwner.Of(em, Plan.Segment);
+            Reason = (Context == TerraformContext.ScenarioEditor ? null : owner.Refusal(Issuer)) ?? Plan.Problem;
+            if (Reason != null || !Plan.Valid) return;
             long cents = Context == TerraformContext.ScenarioEditor ? 0 : Plan.TotalCents;
-            if (!RoadCharges.CanAfford(owner, cents))
+            if (owner.CannotPay(cents, Translations.Mark("The city cannot afford this crossover.")) is string poor)
             {
-                Reason = RoadCharges.Refuse(em, Issuer, Translations.Mark("The city cannot afford this crossover."));
+                Reason = RoadCharges.Refuse(em, Issuer, poor);
                 return;
             }
 
@@ -76,7 +75,7 @@ namespace OpenSquare.Commands
             if (!Built) return;
             CostCents = cents;
             RoadCharges.RecordPaid(em, plan.Segment, cents, add: true);
-            RoadCharges.Pay(owner, cents, plan.Section, RoadCharges.SiteAt(Point));
+            owner.Pay(em, cents, RoadCharges.SiteAt(Point));
         }
     }
 
@@ -180,7 +179,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Takes a crossover in a tunnel away again within the undo minute (#1679), giving back what it cost; the tunnel stays cut where it was. Proved as <see cref="UndoRoundaboutBelowCommand"/>.</summary>
-    public sealed class UndoTunnelCrossoverCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class UndoTunnelCrossoverCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand, IOwnedCommand
     {
         public readonly ulong BuiltTick;
         public readonly float3 At;
@@ -207,14 +206,13 @@ namespace OpenSquare.Commands
 
         public string PermissionIn(EntityManager em)
         {
-            CrossSection section = RoadNetworkEditor.PlanTunnelCrossover(em, At).Section;
-            return section != null && RoadCosts.IsState(section) ? RoadCosts.StatePermission(section) : Permissions.RoadsBuild;
+            TunnelCrossoverPlan plan = RoadNetworkEditor.PlanTunnelCrossover(em, At);
+            return TunnelOwner.PermissionOn(em, plan.Segment, RoadCosts.PermissionFor(plan.Section, Permissions.RoadsBuild));
         }
 
-        public IEnumerable<float2> PlacesIn(EntityManager em)
-        {
-            yield return At.xz;
-        }
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Infrastructure(em, RoadNetworkEditor.PlanTunnelCrossover(em, At).Segment);
+
+        public IEnumerable<float2> PlacesIn(EntityManager em) => TunnelOwner.PlacesOn(em, RoadNetworkEditor.PlanTunnelCrossover(em, At).Segment, At);
 
         public void Apply(EntityManager em, ulong tick)
         {
@@ -231,7 +229,7 @@ namespace OpenSquare.Commands
             Undone = true;
             long paid = RoadCharges.PaidCents(em, segment);
             if (paid >= 0) RoadCharges.RecordPaid(em, segment, math.max(0L, paid - PaidCents));
-            RoadCharges.Pay(RoadCosts.OwnerOf(SegmentCrossSection.Read(em, segment)), -PaidCents);
+            TunnelOwner.Of(em, segment).Pay(em, -PaidCents);
         }
     }
 }

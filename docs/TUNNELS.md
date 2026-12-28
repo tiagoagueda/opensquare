@@ -1367,6 +1367,29 @@ One bore stays open where a railway has twin bores on one line and `TunnelLine.K
 wrong-line running reaches. Tram, light rail, metro and monorail tunnels are closed, maintained and renewed by the stretch between
 junctions; the others whole. Railway tunnels from 1 km have a yearly maintenance closure of 0.2 days a kilometre.
 
+### Works in a company's tunnel
+
+A railway tunnel may belong to a transit operator's company (issue #1414, "Private railway companies" in [TRANSIT.md](TRANSIT.md)). There
+only the company orders works and only the company pays; the municipality and the state are refused, and told whose the tunnel is ("The
+tunnel belongs to {0}."). One rule says so for every command, `TunnelOwner` in `Commands/TunnelOwner.cs`:
+
+| Step | Call |
+|---|---|
+| Whose it is, before the command applies | `OwnersIn` gives `TunnelOwner.OwnersAt` (`CommandOwners.Infrastructure` for one known piece) |
+| Which permission | `TunnelOwner.PermissionAt` or `PermissionOn`: `company.tunnels` in a company's tunnel, else the road's or railway's as before |
+| Where it acts, for a placed command | `TunnelOwner.PlacesOn`: nowhere in particular in a company's tunnel, which is the company's under every town |
+| Who orders | `TunnelOwner.Of(...).Refusal(Issuer)`, before anything else is checked; the card, the tools and the console ask it too, and offer no button for what they would refuse |
+| Who pays | `CannotPay(cents)`, then `Pay(em, cents)`: the company's books (`CompanyMoney.Works`), else the municipality's budget or the state's total; negative for an undo |
+
+It holds for the renewal (planned and cancelled), entrances and hoods, ducts and cooling, the overhead line, sidewalks, utility lines, crossovers, rescue
+platforms and the undo of the last two, and for a speed restriction on one stretch. The state lays none of its own cables there. The scenario editor is
+free and refused nothing. A company's tunnel has no road in it, so closing for works, dangerous goods and night hours have no such case;
+rebuilding or pulling it down is refused to everyone (`InfrastructureOwners.ChangeRefusal`).
+
+What the tunnel spends by itself is the company's too: a renewal when its works start, put off 30 days while the company cannot
+pay; the repairs after a fire, paid whether or not it can (`CompanyMoney.Repairs`). While nobody plays the company, it plans the
+renewal itself on the day the equipment reaches its life, since nobody else may.
+
 ### Incidents
 
 | Kind | Where | What it does |

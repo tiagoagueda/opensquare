@@ -5,6 +5,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
@@ -101,6 +102,8 @@ namespace OpenSquare.UI
         void FillTunnelRunning(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown)
         {
             TunnelRules rules = TunnelRules.Current;
+            // In a company's tunnel (#1414) only its team orders works: the buttons say whose it is, and those who may see what the company pays.
+            string whose = TunnelOwner.Of(em, tunnel).Refusal(GovernanceSession.LocalPlayer);
             long today = GameCalendar.DayNumber(NowMs(em)), upkeep = 0;
             bool hot = false;
             foreach (Entity e in tunnel.Segments)
@@ -112,15 +115,15 @@ namespace OpenSquare.UI
             // TRANSLATORS: A row on a tunnel's card, beside the money icon. {0} is an amount of money
             if (upkeep > 0) view.Row(IconKind.Money, Translations.T("Upkeep {0} a year", Cents(upkeep)));
             if (hot) view.Row(IconKind.Temperature, Translations.T("Hot inside: it wears out faster. Cooling would help."), null, FactTone.Warning);
-            FillRenewal(em, tunnel, at, view, shown, rules, today);
-            FillSidewalks(em, tunnel, at, view, shown, rules);
-            FillOverhead(em, tunnel, at, view, shown, rules);
-            FillEntrances(em, tunnel, at, view, shown, rules);
-            FillAdditions(em, tunnel, at, view, shown, rules);
-            FillTunnelLines(em, tunnel, at, view, shown);   // what it carries besides its traffic (#1745)
+            FillRenewal(em, tunnel, at, view, shown, rules, today, whose);
+            FillSidewalks(em, tunnel, at, view, shown, rules, whose);
+            FillOverhead(em, tunnel, at, view, shown, rules, whose);
+            FillEntrances(em, tunnel, at, view, shown, rules, whose);
+            FillAdditions(em, tunnel, at, view, shown, rules, whose);
+            FillTunnelLines(em, tunnel, at, view, shown, whose);   // what it carries besides its traffic (#1745)
         }
 
-        void FillRenewal(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules, long today)
+        void FillRenewal(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules, long today, string whose)
         {
             int life = rules.For(tunnel.Use).RenewalYears;
             TunnelOperationsSystem.Equipment(em, tunnel, rules, out long oldest, out long cents);
@@ -140,9 +143,9 @@ namespace OpenSquare.UI
                 // TRANSLATORS: On a tunnel's card. {0} is a number of days
                 row.Add(Ui.Raw(Translations.T("Renewed in {0} days", Math.Max(0, planned - today))));
                 // TRANSLATORS: A button on a tunnel's card. Short text: keep the translation short too
-                row.Add(Ui.Button("Cancel the renewal", () => SendTunnel(shown, new PlanTunnelRenewalCommand(at, PlanTunnelRenewalCommand.Cancel))));
+                if (whose == null) row.Add(Ui.Button("Cancel the renewal", () => SendTunnel(shown, new PlanTunnelRenewalCommand(at, PlanTunnelRenewalCommand.Cancel))));
             }
-            else
+            else if (whose == null)
             {
                 // TRANSLATORS: A button on a tunnel's card. Short text: keep the translation short too
                 Button now = Ui.Button("Renew now", () => SendTunnel(shown, new PlanTunnelRenewalCommand(at, 0)));
@@ -159,11 +162,11 @@ namespace OpenSquare.UI
                 }
             }
 
-            view.Add(row);
+            if (row.childCount > 0) view.Add(row);
         }
 
         /// <summary>A road with sidewalks: whether its tunnel has them, and changing that at a price (#1744).</summary>
-        void FillSidewalks(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules)
+        void FillSidewalks(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules, string whose)
         {
             if (!TunnelOperationsSystem.HasSidewalks(em, tunnel)) return;
             bool kept = TunnelOperationsSystem.SidewalksKept(em, tunnel), half = TunnelOperationsSystem.HalfOpen(em, tunnel);
@@ -171,7 +174,7 @@ namespace OpenSquare.UI
             foreach (bool each in new[] { true, false })
             {
                 bool keep = each;
-                string problem = TunnelOperationsSystem.PriceSidewalks(em, tunnel, keep, rules, out long cents, out int days);
+                string problem = TunnelOperationsSystem.PriceSidewalks(em, tunnel, keep, rules, out long cents, out int days) ?? whose;
                 Button b = GlyphButton(Hud.SidewalksIcon(keep), () => SendTunnel(shown, new SetTunnelSidewalksCommand(at, keep)));
                 b.SetSelected(kept == keep);
                 b.SetEnabled(problem == null);
@@ -197,7 +200,7 @@ namespace OpenSquare.UI
         /// A railway with overhead wires: how they are fixed to the tunnel's roof, what that holds trains to, and fitting
         /// another design at a price (#1757). One that needs a taller bore than the tunnel has says so and cannot be chosen.
         /// </summary>
-        void FillOverhead(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules)
+        void FillOverhead(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules, string whose)
         {
             TunnelOperationsSystem.Tunnel whole = tunnel.Whole ?? tunnel;
             if (!TunnelOperationsSystem.OverheadOf(em, whole, out TunnelOverhead fitted, out TunnelOverhead drawn, out _, out OverheadLine line) || line.Street) return;
@@ -214,7 +217,7 @@ namespace OpenSquare.UI
                 TunnelOverhead design = each;
                 bool has = fitted == design || (fitted == TunnelOverhead.Unchosen && drawn == design);
                 if (!has && !TunnelOverheads.Allowed(design, line, rules)) continue; // not for this line
-                string problem = TunnelOperationsSystem.PriceOverhead(em, whole, design, rules, out long cents, out int days);
+                string problem = TunnelOperationsSystem.PriceOverhead(em, whole, design, rules, out long cents, out int days) ?? whose;
                 Button b = GlyphButton(Hud.OverheadIcon(design), () => SendTunnel(shown, new SetTunnelOverheadCommand(at, design)));
                 b.SetSelected(has);
                 b.SetEnabled(problem == null);
@@ -236,7 +239,7 @@ namespace OpenSquare.UI
             if (row.childCount > 0) view.Add(row);
         }
 
-        void FillEntrances(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules)
+        void FillEntrances(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules, string whose)
         {
             List<TunnelOperationsSystem.Entrance> entrances = TunnelOperationsSystem.Entrances(em, new List<TunnelOperationsSystem.Tunnel> { tunnel }, rules, slowOnly: false);
             entrances.Sort((a, b) => math.distancesq(a.At, at).CompareTo(math.distancesq(b.At, at)));
@@ -255,7 +258,7 @@ namespace OpenSquare.UI
                     TunnelPortalKind built = kind;
                     float hood = 0f;
                     bool present = e.Kind == kind || kind == TunnelPortalKind.Hood && e.Kind == TunnelPortalKind.VentedHood;
-                    string problem = TunnelOperationsSystem.PriceEntrance(em, e, rules, ref built, ref hood, out long cents, out int days);
+                    string problem = TunnelOperationsSystem.PriceEntrance(em, e, rules, ref built, ref hood, out long cents, out int days) ?? whose;
                     if (problem != null && !present) continue; // not for what runs here, or works are under way
                     TunnelPortalKind choice = kind;
                     float3 where = e.At;
@@ -272,7 +275,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>Ducts, cooling and a crossover, where they can still be added.</summary>
-        void FillAdditions(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules)
+        void FillAdditions(EntityManager em, TunnelOperationsSystem.Tunnel tunnel, float3 at, InspectView view, InspectTarget shown, TunnelRules rules, string whose)
         {
             if (!TunnelTraffic.Trains(tunnel.Use)) return;
             VisualElement row = ButtonRow();
@@ -280,7 +283,7 @@ namespace OpenSquare.UI
             {
                 TunnelFittings fitting = each;
                 bool fitted = (tunnel.Built.Fittings & fitting) != 0;
-                string problem = TunnelOperationsSystem.PriceFittings(em, tunnel, fitting, rules, out long cents, out int days);
+                string problem = TunnelOperationsSystem.PriceFittings(em, tunnel, fitting, rules, out long cents, out int days) ?? whose;
                 if (problem != null && !fitted) continue;
                 Button b = GlyphButton(Hud.FittingIcon(fitting), () => SendTunnel(shown, new FitTunnelCommand(at, fitting)));
                 b.SetSelected(fitted);
@@ -294,7 +297,7 @@ namespace OpenSquare.UI
             }
 
             TunnelCrossoverPlan plan = RoadNetworkEditor.PlanTunnelCrossover(em, at);
-            if (plan.Valid)
+            if (plan.Valid && whose == null)
             {
                 Button b = GlyphButton("os-track-gauntlet", () => SendTunnel(shown, new BuildTunnelCrossoverCommand(at)));
                 // TRANSLATORS: What can be built in a railway tunnel: switches between its two tracks. Short text: keep the translation short too

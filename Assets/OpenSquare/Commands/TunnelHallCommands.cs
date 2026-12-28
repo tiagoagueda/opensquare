@@ -19,7 +19,7 @@ namespace OpenSquare.Commands
     /// pays, or a pair of rescue platforms in a very long railway tunnel, which the line's owner does. Addressed by
     /// position so replays do not depend on entity ids.
     /// </summary>
-    public sealed class BuildTunnelPlatformsCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand, IValidatedCommand
+    public sealed class BuildTunnelPlatformsCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand, IValidatedCommand, IOwnedCommand
     {
         public readonly float3 Point;
         public readonly TunnelHallKind Kind;
@@ -67,12 +67,16 @@ namespace OpenSquare.Commands
             kind == TunnelHallKind.Rescue ? TunnelHallEditor.PlanRescue(em, point)
             : TunnelHallEditor.PlanStop(em, point, kind, length, string.IsNullOrEmpty(stopType) ? null : TransportCatalog.Type(stopType), context == TerraformContext.ScenarioEditor);
 
-        public string PermissionIn(EntityManager em) => Kind == TunnelHallKind.Rescue ? RoadCharges.PermissionAt(em, Point, TunnelHallEditor.Reach, Permissions.RoadsBuild) : Permissions.RoadsBuild;
+        public string PermissionIn(EntityManager em) => Kind == TunnelHallKind.Rescue
+            ? TunnelOwner.PermissionOn(em, RescuedIn(em), RoadCharges.PermissionAt(em, Point, TunnelHallEditor.Reach, Permissions.RoadsBuild))
+            : Permissions.RoadsBuild;
 
-        public IEnumerable<float2> PlacesIn(EntityManager em)
-        {
-            yield return Point.xz;
-        }
+        /// <summary>The company whose railway tunnel rescue platforms go in (<see cref="TunnelOwner"/>), if one's.</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Infrastructure(em, RescuedIn(em));
+
+        Entity RescuedIn(EntityManager em) => Kind == TunnelHallKind.Rescue ? TunnelHallEditor.PlanRescue(em, Point).Segment : Entity.Null;
+
+        public IEnumerable<float2> PlacesIn(EntityManager em) => TunnelOwner.PlacesOn(em, RescuedIn(em), Point);
 
         public void Apply(EntityManager em, ulong tick)
         {
@@ -80,13 +84,15 @@ namespace OpenSquare.Commands
             Reason = Validate();
             if (Reason != null) return;
             TunnelHallEditor.Site site = PlanAt(em, Point, Kind, Length, StopType, Context);
-            Reason = site.Problem;
-            if (!site.Valid) return;
-            TransportOwner owner = Kind == TunnelHallKind.Rescue ? RoadCosts.OwnerOf(site.Section) : TransportOwner.Municipal;
+            bool rescue = Kind == TunnelHallKind.Rescue;
+            TunnelOwner owner = TunnelOwner.Of(em, rescue ? site.Segment : Entity.Null);
+            Reason = (Context == TerraformContext.ScenarioEditor ? null : owner.Refusal(Issuer)) ?? site.Problem;
+            if (Reason != null || !site.Valid) return;
             long cents = Context == TerraformContext.ScenarioEditor ? 0 : site.TotalCents;
-            if (!RoadCharges.CanAfford(owner, cents))
+            string poor = rescue ? owner.CannotPay(cents) : RoadCharges.CanAfford(TransportOwner.Municipal, cents) ? null : Translations.Mark("The city cannot pay for that.");
+            if (poor != null)
             {
-                Reason = RoadCharges.Refuse(em, Issuer, Translations.Mark("The city cannot pay for that."));
+                Reason = RoadCharges.Refuse(em, Issuer, poor);
                 return;
             }
 
@@ -94,7 +100,8 @@ namespace OpenSquare.Commands
             if (!Built) return;
             Done = site;
             CostCents = cents;
-            RoadCharges.Pay(owner, cents, site.Section, RoadCharges.SiteAt(site.Middle));
+            if (rescue) owner.Pay(em, cents, RoadCharges.SiteAt(site.Middle));
+            else RoadCharges.Pay(TransportOwner.Municipal, cents, site.Section, RoadCharges.SiteAt(site.Middle));
         }
     }
 
@@ -102,7 +109,7 @@ namespace OpenSquare.Commands
     /// Fills in a stop or a pair of rescue platforms again within the undo minute (#1679), with its stops, its works and what it
     /// cost. Refused once a line calls there. Only for its builder, proved by the ledger (<see cref="UndoLedger"/>).
     /// </summary>
-    public sealed class UndoTunnelPlatformsCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
+    public sealed class UndoTunnelPlatformsCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand, IOwnedCommand
     {
         public readonly ulong BuiltTick;
 
@@ -145,12 +152,20 @@ namespace OpenSquare.Commands
             CommandLimits.Range("UpkeepPerYearCents", UpkeepPerYearCents, 0L, long.MaxValue),
             math.isfinite(LoadKw) && LoadKw >= 0f ? null : "LoadKw is out of range");
 
-        public string PermissionIn(EntityManager em) => Kind == TunnelHallKind.Rescue ? RoadCharges.PermissionAt(em, At, TunnelHallEditor.Reach, Permissions.RoadsBuild) : Permissions.RoadsBuild;
+        public string PermissionIn(EntityManager em) => Kind == TunnelHallKind.Rescue
+            ? TunnelOwner.PermissionOn(em, RescuedIn(em), RoadCharges.PermissionAt(em, At, TunnelHallEditor.Reach, Permissions.RoadsBuild))
+            : Permissions.RoadsBuild;
 
-        public IEnumerable<float2> PlacesIn(EntityManager em)
+        /// <summary>The company whose railway tunnel the rescue platforms are in, if one's.</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Infrastructure(em, RescuedIn(em));
+
+        Entity RescuedIn(EntityManager em)
         {
-            yield return At.xz;
+            Entity hall = Kind == TunnelHallKind.Rescue ? TunnelHallEditor.HallAt(em, At, Kind) : Entity.Null;
+            return hall == Entity.Null ? Entity.Null : TunnelHallEditor.SegmentOf(em, hall);
         }
+
+        public IEnumerable<float2> PlacesIn(EntityManager em) => TunnelOwner.PlacesOn(em, RescuedIn(em), At);
 
         public void Apply(EntityManager em, ulong tick)
         {
@@ -172,10 +187,10 @@ namespace OpenSquare.Commands
 
             Reason = TunnelJunctionUndo.Refusal(em, this, Issuer, BuiltTick, tick);
             if (Reason != null) return;
-            TransportOwner owner = Kind == TunnelHallKind.Rescue ? RoadCosts.OwnerOf(SegmentCrossSection.Read(em, segment)) : TransportOwner.Municipal;
             TunnelHallEditor.TakeBack(em, hall, segment, UpkeepPerYearCents, LoadKw, BuiltMs);
             Undone = true;
-            RoadCharges.Pay(owner, -PaidCents);
+            if (Kind == TunnelHallKind.Rescue) TunnelOwner.Of(em, segment).Pay(em, -PaidCents);
+            else RoadCharges.Pay(TransportOwner.Municipal, -PaidCents);
         }
     }
 }

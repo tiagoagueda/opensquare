@@ -37,7 +37,7 @@ namespace OpenSquare.Core.Politics
         TrackAccess,
         /// <summary>A utility concession's rent and penalties to the town.</summary>
         Rent,
-        /// <summary>Networks it built on its conceded layers.</summary>
+        /// <summary>Networks it built on its conceded layers, and works in a railway company's own tunnels (issue #1414).</summary>
         Works,
         /// <summary>Running and keeping up its networks (staff, energy, bulk supply, upkeep), and a railway company's terminals and tunnels (issue #1414).</summary>
         Upkeep,

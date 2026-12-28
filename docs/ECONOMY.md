@@ -1322,7 +1322,7 @@ same money.
 | Sales: vehicles sold | Vehicles bought, repairs after breakdowns |
 | Compensation: the town covering its own company's loss | Track access: `track_access_per_km` (€3 by default, [RULESETS.md](RULESETS.md)) per train-km on the main lines (commuter, intercity, high-speed), for every operator: the town's own company's is paid on the town's budget (`transit:operations`) |
 | Tunnel access: the track access other operators' trains pay in its own railway tunnels (issue #1414) | |
-| Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers, the upkeep and staff of its project concessions' facilities; a telecom operator's masts, cables, backbone charges and customer service (Upkeep); the upkeep of a railway company's own terminals and tunnels (Upkeep, issue #1414); its surplus handed to the town (the town's own company) |
+| Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built (a railway company's in its own tunnels too, Works, and their repairs after a fire, Repairs; issue #1414), running and keeping up its conceded layers, the upkeep and staff of its project concessions' facilities; a telecom operator's masts, cables, backbone charges and customer service (Upkeep); the upkeep of a railway company's own terminals and tunnels (Upkeep, issue #1414); its surplus handed to the town (the town's own company) |
 
 Track access outside companies' tunnels is paid to the railway's
 infrastructure manager, which keeps no books in the game. In a company's

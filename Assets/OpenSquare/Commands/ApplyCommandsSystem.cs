@@ -102,9 +102,10 @@ namespace OpenSquare.Commands
                     ISimCommand inner = wrapped?.Inner ?? command;
                     var needs = new System.Collections.Generic.List<string>(CommandPermissions.AllFor(inner, EntityManager));
                     OrganisationDefinition theirs = null;
+                    owners = CommandPermissions.OwnersOf(inner, EntityManager);
                     MunicipalRefusal why = needs.Count == 0
                         ? MunicipalRefusal.None
-                        : MunicipalChecks.Check(issuer, needs, CommandPermissions.MunicipalPlacesOf(inner, EntityManager), CommandPermissions.OwnersOf(inner, EntityManager),
+                        : MunicipalChecks.Check(issuer, needs, CommandPermissions.MunicipalPlacesOf(inner, EntityManager), owners,
                             out permission, out theirs, wrapped != null ? wrapped.Municipality : (byte)0, NeighbourCommands.WorksInNeighbour(inner));
                     if (why != MunicipalRefusal.None)
                     {
@@ -145,6 +146,8 @@ namespace OpenSquare.Commands
 
                 if (permission != null)
                 {
+                    // Works in a company's tunnel (issue #1414): whose it is, not which office may.
+                    if (permission == Permissions.CompanyTunnels) refusal = TunnelOwner.Whose(owners) ?? refusal;
                     if (issuer == GovernanceSession.LocalPlayer)
                     {
                         // Allowed somewhere, not here: a territorial office acting outside its district.

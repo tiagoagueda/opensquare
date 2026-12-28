@@ -46,6 +46,17 @@ namespace OpenSquare.Simulation.Transport
         public static string OwnerOf(EntityManager em, Entity thing) =>
             thing != Entity.Null && em.Exists(thing) && em.HasComponent<InfrastructureOwner>(thing) ? em.GetComponentData<InfrastructureOwner>(thing).Operator.ToString() : null;
 
+        /// <summary>The transit operator that owns the first of these a company owns (a tunnel's pieces), or null.</summary>
+        public static string OwnerOf(EntityManager em, IReadOnlyList<Entity> things)
+        {
+            foreach (Entity e in things)
+            {
+                if (OwnerOf(em, e) is string id) return id;
+            }
+
+            return null;
+        }
+
         /// <summary>The company that owns a facility or road segment, or null.</summary>
         public static OrganisationDefinition CompanyOf(EntityManager em, Entity thing) => CompanyBooks.OfOperator(OwnerOf(em, thing));
 
@@ -207,10 +218,13 @@ namespace OpenSquare.Simulation.Transport
         public static string ChangeRefusal(EntityManager em, Entity segment)
         {
             string id = OwnerOf(em, segment);
-            if (id == null) return null;
-            // TRANSLATORS: why a railway tunnel is not removed or rebuilt. {0} is the name of the company that owns it
-            return Translations.T("The tunnel belongs to {0}.", NameOf(id));
+            return id == null ? null : BelongsTo(id);
         }
+
+        /// <summary>Whose a company's tunnel is, for whoever may not touch it: no works in it, nor pulling it down.</summary>
+        public static string BelongsTo(string operatorId) =>
+            // TRANSLATORS: why a railway tunnel is not removed or rebuilt, or no works are ordered in it. {0} is the name of the company that owns it
+            Translations.T("The tunnel belongs to {0}.", NameOf(operatorId));
 
         /// <summary>What the owner of something is called: its company's name, else the operator's.</summary>
         public static string NameOf(string operatorId) =>

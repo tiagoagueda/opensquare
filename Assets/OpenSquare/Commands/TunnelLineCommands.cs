@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
@@ -24,9 +25,10 @@ namespace OpenSquare.Commands
     /// (<see cref="BoreLines.Works"/>). A line being laid carries nothing until they end, and one taken out stops
     /// carrying at once (<see cref="TunnelOperationsSystem.SetLine"/>). A line of a layer the ruleset gives the state (a cable of
     /// the national grid) is the state's work when <see cref="AsState"/>, with <c>state.grid</c>, at no cost to the city,
-    /// as under a road (<see cref="LayRoadUtilityCommand"/>).
+    /// as under a road (<see cref="LayRoadUtilityCommand"/>), but not in a company's tunnel, where only the company orders
+    /// works (<see cref="TunnelOwner"/>).
     /// </summary>
-    public sealed class SetTunnelLineCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand
+    public sealed class SetTunnelLineCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand, IOwnedCommand, IIssuedCommand
     {
         public readonly float3 Point;
         public readonly BoreLine Line;
@@ -50,6 +52,9 @@ namespace OpenSquare.Commands
         /// <summary>Why the command did nothing, in English for the UI to translate; null when applied.</summary>
         public string Refusal { get; private set; }
 
+        /// <summary>Who ordered it: only its company's team does in a company's tunnel (<see cref="TunnelOwner"/>).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public SetTunnelLineCommand(float3 point, BoreLine line, bool on)
         {
             Point = point;
@@ -68,11 +73,14 @@ namespace OpenSquare.Commands
             return UtilityCatalog.ForModule(kind, rating);
         }
 
-        /// <summary><c>state.grid</c> for the state's line asked of the state; else the permission of the road or railway in the tunnel.</summary>
-        public string PermissionIn(EntityManager em) =>
-            Transmission.IsStateWork(UtilityRules.Current, AsState, Editor, TypeOf(Line))
-                ? Permissions.StateGrid
-                : RoadCharges.PermissionAt(em, Point, TunnelCommandRules.Radius, Permissions.RoadsBuild);
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => TunnelOwner.OwnersAt(em, Point);
+
+        /// <summary>The company's own in its tunnel; <c>state.grid</c> for the state's line asked of the state; else the permission of the road or railway in the tunnel.</summary>
+        public string PermissionIn(EntityManager em)
+        {
+            string needed = TunnelOwner.PermissionAt(em, Point, Permissions.RoadsBuild);
+            return needed != Permissions.CompanyTunnels && Transmission.IsStateWork(UtilityRules.Current, AsState, Editor, TypeOf(Line)) ? Permissions.StateGrid : needed;
+        }
 
         /// <summary>
         /// What the command would answer for a tunnel, changing nothing: why it cannot be, in English for the UI to
@@ -90,6 +98,8 @@ namespace OpenSquare.Commands
 
             // Who may lay it is what holds under a road: unlocked in the scenario, and the municipality's to build or
             // asked of the state. Another level's line is not the municipality's to take out either.
+            // In a company's tunnel the state does no works of its own (#1414).
+            asState &= !TunnelOwner.Of(em, tunnel).IsCompanys;
             LineType type = TypeOf(line);
             if (type != null && (on || Transmission.StateOwns(UtilityRules.Current, type)) &&
                 UtilityEditor.ModuleTypeRefusal(em, type, editor, asState) is string notOurs)
@@ -115,14 +125,13 @@ namespace OpenSquare.Commands
             TunnelOperationsSystem.Tunnel tunnel = TunnelCommandRules.FindAny(em, Point, out string refusal);
             Refusal = refusal;
             if (tunnel == null) return;
+            TunnelOwner owner = TunnelOwner.Of(em, tunnel);
+            Refusal = Editor ? null : owner.Refusal(Issuer);
+            if (Refusal != null) return;
             Refusal = Check(em, tunnel, Line, On, Editor, AsState, out long cents, out int days, out BoreLineWorks works);
             if (Refusal != null) return;
-            TransportOwner owner = RoadCosts.OwnerOf(tunnel.Section);
-            if (!RoadCharges.CanAfford(owner, cents))
-            {
-                Refusal = Translations.Mark("The city cannot pay for that.");
-                return;
-            }
+            Refusal = owner.CannotPay(cents);
+            if (Refusal != null) return;
 
             if (!TunnelOperationsSystem.SetLine(em, tunnel, Line, On, days, Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game))
             {
@@ -131,7 +140,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            RoadCharges.Pay(owner, cents, tunnel.Section, RoadCharges.SiteAt(tunnel.At));
+            owner.Pay(em, cents, RoadCharges.SiteAt(tunnel.At));
             // The lanes close for the works.
             RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(tunnel.Segments[0]).Start);
             CostCents = cents;

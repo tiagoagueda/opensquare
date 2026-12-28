@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
@@ -16,7 +17,7 @@ namespace OpenSquare.Commands
     /// widens the bores. The tunnel is closed for the works, half at a time where it can be. The roads department's;
     /// the state's on its own.
     /// </summary>
-    public sealed class SetTunnelSidewalksCommand : ISimCommand, IWorldGovernedCommand
+    public sealed class SetTunnelSidewalksCommand : ISimCommand, IWorldGovernedCommand, IOwnedCommand, IIssuedCommand
     {
         public readonly float3 Point;
 
@@ -28,13 +29,18 @@ namespace OpenSquare.Commands
         /// <summary>Why the command did nothing, in English for the UI to translate; null when applied.</summary>
         public string Refusal { get; private set; }
 
+        /// <summary>Who ordered it: only its company's team does in a company's tunnel (<see cref="TunnelOwner"/>).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public SetTunnelSidewalksCommand(float3 point, bool keep)
         {
             Point = point;
             Keep = keep;
         }
 
-        public string PermissionIn(EntityManager em) => RoadCharges.PermissionAt(em, Point, TunnelCommandRules.Radius, Permissions.RoadsBuild);
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => TunnelOwner.OwnersAt(em, Point);
+
+        public string PermissionIn(EntityManager em) => TunnelOwner.PermissionAt(em, Point, Permissions.RoadsBuild);
 
         public void Apply(EntityManager em, ulong tick)
         {
@@ -42,16 +48,15 @@ namespace OpenSquare.Commands
             TunnelOperationsSystem.Tunnel tunnel = TunnelCommandRules.FindAny(em, Point, out string refusal);
             Refusal = refusal;
             if (tunnel == null) return;
+            TunnelOwner owner = TunnelOwner.Of(em, tunnel);
+            Refusal = owner.Refusal(Issuer);
+            if (Refusal != null) return;
             Refusal = TunnelOperationsSystem.PriceSidewalks(em, tunnel, Keep, TunnelRules.Current, out long cents, out int days);
             if (Refusal != null) return;
-            TransportOwner owner = RoadCosts.OwnerOf(tunnel.Section);
-            if (!RoadCharges.CanAfford(owner, cents))
-            {
-                Refusal = Translations.Mark("The city cannot pay for that.");
-                return;
-            }
+            Refusal = owner.CannotPay(cents);
+            if (Refusal != null) return;
 
-            RoadCharges.Pay(owner, cents, tunnel.Section, RoadCharges.SiteAt(tunnel.At));
+            owner.Pay(em, cents, RoadCharges.SiteAt(tunnel.At));
             TunnelOperationsSystem.SetSidewalks(em, tunnel, Keep, days);
             RoadNetworkEditor.Touch(em, em.GetComponentData<RoadSegment>(tunnel.Segments[0]).Start);
             Applied = true;

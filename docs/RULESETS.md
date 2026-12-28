@@ -1927,7 +1927,7 @@ return {
           owns = { "transit_operator:shuttle" }, capital = 5000000, debt_limit = 2000000,
           offices = {
             { id = "shuttle_director", name = "Chief executive", icon = "briefcase", playable = true,
-              permissions = { "transport.lines", "transport.remove" } },
+              permissions = { "transport.lines", "transport.remove", "company.tunnels" } },
           } },
       },
     },

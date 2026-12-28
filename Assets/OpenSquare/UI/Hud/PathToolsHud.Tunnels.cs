@@ -96,6 +96,8 @@ namespace OpenSquare.UI
             {
                 TunnelHallEditor.Site site = BuildTunnelPlatformsCommand.PlanAt(em, p, kind, 0f, null, OpenSquare.Core.GameSession.TerraformContext);
                 if (!site.Valid) return (site.Problem == null ? null : Translations.T(site.Problem), null);
+                // Rescue platforms in a company's railway tunnel are its team's to order (#1414).
+                if (kind == TunnelHallKind.Rescue && TunnelOwner.Of(em, site.Segment).Refusal(OpenSquare.Core.Politics.GovernanceSession.LocalPlayer) is { } whose) return (whose, null);
                 // TRANSLATORS: By the cursor over a tunnel that can be widened for platforms. {0} is their length; {1} and {3} are amounts of money, {3} a year; {2} is a number of days
                 return (Translations.T("Platforms {0} long: {1}, {2} days of works, {3} a year to keep.", DisplayUnits.Length(site.Plan.Shape.Length), Money(site.TotalCents),
                     site.Plan.Days, Money(site.Plan.UpkeepPerYearCents)), new BuildTunnelPlatformsCommand(p, kind));

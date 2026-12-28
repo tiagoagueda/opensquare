@@ -526,7 +526,7 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// A fire breaks out in a tunnel (rolled, or set off by a scenario or the console): a car's
         /// or a lorry's closes it for hours; a major fire closes it for repairs, paid by its owner
-        /// (the city on <see cref="RepairsLine"/>; the state's roads at the state's expense).
+        /// (the city on <see cref="RepairsLine"/>; a company out of its books; the state's roads at the state's expense).
         /// Returns whether anything changed; the caller commits the road network.
         /// </summary>
         public static bool Ignite(EntityManager em, Tunnel t, TunnelFireKind fire, long nowMs, TunnelRules rules, MunicipalBudget budget, uint seed = 0)
@@ -565,11 +565,7 @@ namespace OpenSquare.Simulation.Underground
                 rules.Running.RescueDamageShare, TunnelHallEditor.RescueCover(em, t, rules));
             int days = TunnelFires.RepairDays(rules, damaged);
             long cost = TunnelFires.RepairCostCents(rules, damaged);
-            if (t.Municipal && budget != null && cost > 0)
-            {
-                budget.Pay(RepairsLine, cost); // an emergency: paid whether or not the city can afford it
-                TunnelOperationsSession.RepairsPaidCents += cost;
-            }
+            PayRepairs(em, t, cost, nowMs, budget, states: false);
 
             bool phased = !road && HalfOpen(em, t); // trains go on in the other bore
             foreach (Entity e in t.Segments)

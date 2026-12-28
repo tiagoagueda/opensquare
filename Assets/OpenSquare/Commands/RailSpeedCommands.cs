@@ -25,12 +25,17 @@ namespace OpenSquare.Commands
     /// railways; a brush leaves the state's railways alone. Addressed by
     /// position so replays do not depend on entity ids.
     /// </summary>
-    public sealed class SetTrackRestrictionCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand, IOwnedCommand
+    public sealed class SetTrackRestrictionCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand, IOwnedCommand, IIssuedCommand
     {
         /// <summary>The company whose tunnel the one stretch is in (issue #1414), if one's; a brush leaves companies' tunnels alone.</summary>
         public IReadOnlyList<string> OwnersIn(EntityManager em) => Radius > 0f
             ? System.Array.Empty<string>()
-            : CommandOwners.Infrastructure(em, RoadNetworkEditor.FindSegment(em, Point, RoadSpec.SnapRadius, out _, TrackNetwork.Rail));
+            : CommandOwners.Infrastructure(em, StretchIn(em));
+
+        Entity StretchIn(EntityManager em) => RoadNetworkEditor.FindSegment(em, Point, RoadSpec.SnapRadius, out _, TrackNetwork.Rail);
+
+        /// <summary>Who signs it: in a company's tunnel only the company's team does (<see cref="TunnelOwner"/>).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
         public readonly float3 Point;
 
@@ -78,13 +83,18 @@ namespace OpenSquare.Commands
             CommandLimits.Range("Radius", Radius, 0f, SpeedZones.MaxRadius),
             CommandLimits.Range("Point.x", Point.x, -1e6f, 1e6f), CommandLimits.Range("Point.z", Point.z, -1e6f, 1e6f));
 
-        public string PermissionIn(EntityManager em) => RoadCharges.PermissionAt(em, Point, RoadSpec.SnapRadius, Permissions.RoadsTraffic);
+        public string PermissionIn(EntityManager em)
+        {
+            string needed = RoadCharges.PermissionAt(em, Point, RoadSpec.SnapRadius, Permissions.RoadsTraffic);
+            return Radius > 0f ? needed : TunnelOwner.PermissionOn(em, StretchIn(em), needed);
+        }
 
         public void Apply(EntityManager em, ulong tick)
         {
             Applied = -1f;
             Changed = 0;
-            Reason = null;
+            Reason = Radius > 0f ? null : TunnelOwner.Of(em, StretchIn(em)).Refusal(Issuer);
+            if (Reason != null) return;
             var changes = new List<(Entity segment, float kmh)>();
             Find(em, Point, Radius, AskedKmh, Units, changes, out int railways, out int kept, out int unrestricted);
             if (changes.Count == 0)
