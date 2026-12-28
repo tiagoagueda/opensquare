@@ -186,5 +186,91 @@ namespace OpenSquare.Tests
             Assert.That(balanceA + balanceB, Is.EqualTo(ev.OwnerAidCents - ev.OwnersPaidCents), "on their accounts, not only in the report");
             Assert.That(balanceA, Is.EqualTo(balanceB).Within(4L), "each for their own building");
         }
+
+        /// <summary>Portugal's rules: a fifth of what owners paid, from the ninetieth day.</summary>
+        static Ruleset Portugal(SimClock clock)
+        {
+            string packages = FreightFixtures.Packages;
+            List<FiscalProfile> profiles = EconomyContent.FiscalFromSource("core.economy",
+                File.ReadAllText(Path.Combine(packages, "core.economy", "economy", "fiscal.lua")), "economy/fiscal.lua", clock);
+            Ruleset rules = Ruleset.FromSource("core.rules-portugal",
+                File.ReadAllText(Path.Combine(packages, "core.rules-portugal", "rulesets", "portugal.lua")), "rulesets/portugal.lua", clock);
+            EconomySession.Prepare(FreightFixtures.Goods, new RulesetFiscalRules(rules, FiscalProfile.For(profiles, rules.FullId), clock));
+            return rules;
+        }
+
+        void Owned(Entity house, OwnerKind kind, int owner) => Em.SetComponentData(house, new BuildingOwner { Kind = kind, OwnerId = owner });
+
+        long Balance(Entity house) => Em.GetComponentData<BuildingOwner>(house).BalanceCents;
+
+        [Test]
+        public void TheStatesAidFollowsWhoPaidAfterASaleAndADemolition()
+        {
+            using Ruleset rules = Portugal(Clock(0));
+            Entity sold = House(0f, 0f), othersOfSeller = House(60f, 0f), gone = House(120f, 0f), othersOfBuilder = House(180f, 0f), kept = House(240f, 0f);
+            Owned(sold, OwnerKind.Landlord, 1);
+            Owned(othersOfSeller, OwnerKind.Landlord, 1);
+            Owned(gone, OwnerKind.Landlord, 2);
+            Owned(othersOfBuilder, OwnerKind.Landlord, 2);
+            Owned(kept, OwnerKind.Landlord, 3);
+            foreach (Entity e in new[] { sold, gone, kept }) DisasterDamage.Hit(Em, e, 900, DisasterHazard.Ground, 5);
+            DamageSystem system = m_World.GetOrCreateSystemManaged<DamageSystem>();
+            DamageEvent ev = DisasterDamage.City.Events.Single();
+            int day = 0;
+            for (; day <= 75; day += 15) system.Run(Em, Clock(day));
+            long bySeller = -Balance(sold), byBuilder = -Balance(gone);
+            Assert.That(bySeller, Is.GreaterThan(0L));
+            Assert.That(byBuilder, Is.GreaterThan(0L));
+            Assert.That(ev.OwnerAidCents, Is.Zero, "not yet");
+
+            Owned(sold, OwnerKind.Landlord, 9); // its new owner pays from now on
+            DisasterDamage.Going(Em, gone);
+            Em.DestroyEntity(gone);
+            for (; day <= 1500 && !ev.Over; day += 15) system.Run(Em, Clock(day));
+            Assert.That(ev.Over, Is.True);
+            Assert.That(Balance(othersOfSeller), Is.EqualTo(bySeller / 5).Within(2L), "the seller, for what the seller paid");
+            Assert.That(Balance(othersOfBuilder), Is.EqualTo(byBuilder / 5).Within(2L), "though the building is gone");
+            Assert.That(Balance(sold), Is.LessThan(0L));
+            Assert.That(ev.OwnerAidCents, Is.EqualTo(ev.OwnersPaidCents / 5).Within(6L));
+        }
+
+        [Test]
+        public void TheStatesAidFollowsAHouseholdAndEndsWithIt()
+        {
+            using Ruleset rules = Portugal(Clock(0));
+            Entity home = House(0f, 0f), next = House(60f, 0f);
+            Owned(home, OwnerKind.OwnerOccupiers, 0);
+            var households = new Entity[2];
+            for (int i = 0; i < 2; i++)
+            {
+                households[i] = Em.CreateEntity(typeof(Household));
+                Em.SetComponentData(households[i], new Household { Id = (uint)i + 1, HomeId = 1, HomeBuilding = home, Tenure = HomeTenure.Owner });
+                Em.AddBuffer<Person>(households[i]).Add(new Person { Id = (uint)i + 1, JobId = -1, BirthDay = -40 * 365 });
+            }
+
+            DisasterDamage.Hit(Em, home, 300, DisasterHazard.Ground, 5); // still lived in
+            for (int i = 0; i < 3; i++) DisasterDamage.Hit(Em, House(200f + 60f * i, 0f), 900, DisasterHazard.Ground, 5);
+            DamageSystem system = m_World.GetOrCreateSystemManaged<DamageSystem>();
+            DamageEvent ev = DisasterDamage.City.Events.Single();
+            int day = 0;
+            for (; day <= 60; day += 15) system.Run(Em, Clock(day));
+            long paid = -Balance(home);
+            Assert.That(paid, Is.GreaterThan(0L));
+            Assert.That(ev.OwnerAidCents, Is.Zero, "not yet");
+
+            // One moves away, the other leaves the city.
+            Household mover = Em.GetComponentData<Household>(households[0]);
+            mover.HomeBuilding = next;
+            mover.Tenure = HomeTenure.Tenant;
+            long cash = mover.CashCents;
+            Em.SetComponentData(households[0], mover);
+            Em.DestroyEntity(households[1]);
+            long left = Balance(home);
+            for (; day <= 1500 && !ev.Over; day += 15) system.Run(Em, Clock(day));
+            Assert.That(ev.Over, Is.True);
+            Assert.That(Em.GetComponentData<Household>(households[0]).CashCents - cash, Is.EqualTo(paid / 10).Within(3L), "a fifth of its half");
+            Assert.That(Balance(home), Is.LessThanOrEqualTo(left), "and nothing to the building it left");
+            Assert.That(ev.OwnerAidCents, Is.LessThan(ev.OwnersPaidCents / 5), "what the one that is gone paid is not counted as given");
+        }
     }
 }

@@ -28,16 +28,27 @@ namespace OpenSquare.Tests
                 return true;
             }
 
-            public void OwnersPay(DamageRecord record, long cents) => Owners += cents;
-            public void Refund(RecoveryRule rule, long cents) => Refunds += cents;
-            /// <summary>What each owner was given, in the order it was given, and the things gone, whose owners cannot be.</summary>
-            public readonly List<(DamageKey thing, long cents)> Aided = new List<(DamageKey, long)>();
-            public readonly HashSet<DamageKey> Gone = new HashSet<DamageKey>();
+            /// <summary>Who owns each thing, when not a landlord with its number; and who nobody pays for (the state's own housing).</summary>
+            public readonly Dictionary<ulong, DamagePayer> OwnerOf = new Dictionary<ulong, DamagePayer>();
+            public readonly HashSet<ulong> NoAccount = new HashSet<ulong>();
 
-            public bool AidOwner(RecoveryRule rule, DamageKey thing, long cents)
+            public void OwnersPay(DamageRecord record, long cents, List<(DamagePayer payer, long cents)> payers)
             {
-                if (Gone.Contains(thing)) return false;
-                Aided.Add((thing, cents));
+                Owners += cents;
+                if (NoAccount.Contains(record.Id)) return;
+                payers.Add((OwnerOf.TryGetValue(record.Id, out DamagePayer owner) ? owner : new DamagePayer(PayerKind.Landlord, (long)record.Id), cents));
+            }
+
+            public void Refund(RecoveryRule rule, long cents) => Refunds += cents;
+
+            /// <summary>Who was given what for which thing, in the order it was given, and those gone, who cannot be.</summary>
+            public readonly List<(DamageKey thing, DamagePayer payer, long cents)> Aided = new List<(DamageKey, DamagePayer, long)>();
+            public readonly HashSet<DamagePayer> Gone = new HashSet<DamagePayer>();
+
+            public bool AidOwner(RecoveryRule rule, DamageKey thing, DamagePayer payer, long cents)
+            {
+                if (Gone.Contains(payer)) return false;
+                Aided.Add((thing, payer, cents));
                 Aid += cents;
                 return true;
             }
@@ -381,7 +392,7 @@ namespace OpenSquare.Tests
             long To(ulong id)
             {
                 long sum = 0;
-                foreach ((DamageKey thing, long cents) in purse.Aided) if (thing.Id == id) sum += cents;
+                foreach ((DamageKey thing, DamagePayer _, long cents) in purse.Aided) if (thing.Id == id) sum += cents;
                 return sum;
             }
 
@@ -393,20 +404,95 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void NoAidIsCountedForABuildingThatIsGoneAndTheEventStillEnds()
+        public void WhoPaidIsAidedAfterASaleAndADemolition()
+        {
+            // Tiago's decision on #1817: the aid follows whoever paid, not the building.
+            var city = new CityDamage { Rule = s_Aid };
+            var purse = new Purse();
+            DamagePayer seller = new DamagePayer(PayerKind.Household, 41), buyer = new DamagePayer(PayerKind.Firm, 7), builder = new DamagePayer(PayerKind.Landlord, 3);
+            purse.OwnerOf[8] = seller;
+            city.Damage(House(8, 900), 0);
+            city.Damage(House(3, 300), 0);
+            long half = city.Record(DamageTarget.Building, 3).StartDay + 5;
+            for (long day = 0; day < half; day++) city.Step(day, purse);
+            long paidForThree = city.Record(DamageTarget.Building, 3).PaidCents;
+            Assert.That(paidForThree, Is.GreaterThan(0));
+            city.Forget(DamageTarget.Building, 3); // pulled down
+            long sale = city.Record(DamageTarget.Building, 8).StartDay + 40;
+            for (long day = half; day < sale; day++) city.Step(day, purse);
+            long bySeller = city.Record(DamageTarget.Building, 8).PaidCents;
+            Assert.That(bySeller, Is.GreaterThan(0));
+            purse.OwnerOf[8] = buyer; // sold
+            long end = RunOut(city, purse, sale);
+            for (long day = end + 1; day <= end + 10; day++) city.Step(day, purse);
+            DamageEvent ev = city.EventOfDisaster(1);
+            long To(DamagePayer who)
+            {
+                long sum = 0;
+                foreach ((DamageKey _, DamagePayer payer, long cents) in purse.Aided) if (payer.Equals(who)) sum += cents;
+                return sum;
+            }
+
+            Assert.That(To(builder), Is.EqualTo(paidForThree / 4).Within(1), "though nothing stands there now");
+            Assert.That(To(seller), Is.EqualTo(bySeller / 4).Within(1), "each for the days they paid");
+            Assert.That(To(buyer), Is.EqualTo((ev.OwnersPaidCents - paidForThree - bySeller) / 4).Within(1));
+            Assert.That(ev.OwnerAidCents, Is.EqualTo(purse.Aid));
+            Assert.That(ev.Over, Is.True);
+        }
+
+        [Test]
+        public void NoAidIsCountedForAPayerWhoIsGoneAndTheEventStillEnds()
         {
             var city = new CityDamage { Rule = s_Aid };
             var purse = new Purse();
+            var gone = new DamagePayer(PayerKind.Household, 41);
+            purse.OwnerOf[3] = gone;
+            purse.Gone.Add(gone);
             city.Damage(House(8, 900), 0);
             city.Damage(House(3, 300), 0);
-            for (long day = 0; day < 25; day++) city.Step(day, purse);
-            city.Forget(DamageTarget.Building, 3);
-            purse.Gone.Add(new DamageKey(DamageTarget.Building, 3));
-            long end = RunOut(city, purse, 25);
+            long end = RunOut(city, purse, 0);
             for (long day = end + 1; day <= end + 10; day++) city.Step(day, purse);
-            foreach ((DamageKey thing, long _) in purse.Aided) Assert.That(thing.Id, Is.EqualTo(8UL));
+            foreach ((DamageKey thing, DamagePayer _, long _) in purse.Aided) Assert.That(thing.Id, Is.EqualTo(8UL));
+            Assert.That(purse.Aid, Is.GreaterThan(0));
             Assert.That(city.EventOfDisaster(1).OwnerAidCents, Is.EqualTo(purse.Aid));
             Assert.That(city.EventOfDisaster(1).Over, Is.True);
+        }
+
+        [Test]
+        public void AFirmIsAidedInCashUntilItCloses()
+        {
+            var catalog = new GoodsCatalog();
+            catalog.Add(new GoodDef { Id = "bread", Cargo = CargoClass.General, WorldPriceCents = 3000_00, HouseholdMicroPerPersonDay = 1000, IncomeElasticityMilli = 300, Necessity = 5 });
+            var shop = new IndustryDef { Id = "shop", Kind = IndustryKind.Retail, LandUse = "commercial", SkillMixMilli = new[] { 1000, 0, 0, 0 }, SalesCentsPerWorkerDay = 600_00, StartWorkers = 3 };
+            shop.Sells.Add(0);
+            catalog.Add(shop);
+            var services = new EconomyServices { Households = new SyntheticHouseholds(400, new MapPoint(0, 0), 1500, 7), Sites = new VirtualSites() };
+            var economy = new EconomyWorld(catalog, new FixedFiscalRules(), services, 7, 0);
+            NeighbourFirms.Found(economy, p => true, new MapPoint(3_000, 0), 10, out int _);
+            Firm firm = economy.Firms[0];
+            long cash = firm.Cash;
+            Assert.That(economy.AidFirm(firm.Id, 500_00), Is.True);
+            Assert.That(firm.Cash, Is.EqualTo(cash + 500_00));
+            firm.State = FirmState.Closed;
+            Assert.That(economy.AidFirm(firm.Id, 500_00), Is.False);
+            Assert.That(firm.Cash, Is.EqualTo(cash + 500_00));
+            Assert.That(economy.AidFirm(1_000_000, 500_00), Is.False);
+        }
+
+        [Test]
+        public void NoAidIsCountedWhereNobodyPaid()
+        {
+            var city = new CityDamage { Rule = s_Aid };
+            var purse = new Purse();
+            purse.NoAccount.Add(3); // the state's own housing
+            city.Damage(House(3, 900), 0);
+            long end = RunOut(city, purse, 0);
+            for (long day = end + 1; day <= end + 10; day++) city.Step(day, purse);
+            DamageEvent ev = city.EventOfDisaster(1);
+            Assert.That(ev.OwnersPaidCents, Is.GreaterThan(0));
+            Assert.That(ev.OwnerAidCents, Is.Zero);
+            Assert.That(purse.Aided, Is.Empty);
+            Assert.That(ev.Over, Is.True);
         }
 
         [Test]
@@ -464,9 +550,9 @@ namespace OpenSquare.Tests
             using (var reader = new BinaryReader(new MemoryStream(saved))) loaded.Read(reader, CityDamage.SaveVersion);
             Assert.That(Save(loaded), Is.EqualTo(saved));
 
-            // Layout 3 ended with the priority: 4 bytes of count, then one event of 8 + 25 bytes fewer.
+            // Layout 3 ended with the priority: 4 bytes of count, then one event of 8 + 34 bytes fewer.
             var old = new CityDamage { Rule = s_Aid };
-            byte[] v3 = new byte[saved.Length - 4 - 8 - 25];
+            byte[] v3 = new byte[saved.Length - 4 - 8 - 34];
             Array.Copy(saved, v3, v3.Length);
             using (var reader = new BinaryReader(new MemoryStream(v3))) old.Read(reader, 3);
             var rest = new Purse();
@@ -536,9 +622,9 @@ namespace OpenSquare.Tests
                 return true;
             }
 
-            public void OwnersPay(DamageRecord record, long cents) { }
+            public void OwnersPay(DamageRecord record, long cents, List<(DamagePayer payer, long cents)> payers) { }
             public void Refund(RecoveryRule rule, long cents) { }
-            public bool AidOwner(RecoveryRule rule, DamageKey thing, long cents) => true;
+            public bool AidOwner(RecoveryRule rule, DamageKey thing, DamagePayer payer, long cents) => true;
         }
 
         [Test]

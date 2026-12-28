@@ -6,6 +6,7 @@ using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Core.People;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Services;
@@ -771,10 +772,37 @@ namespace OpenSquare.Simulation.Disasters
             EntityManager m_Em;
             Dictionary<DamageKey, Entity> m_ByKey;
 
+            /// <summary>The households by id, and those that own their home by building, in id order; read when first needed.</summary>
+            readonly Dictionary<uint, Entity> m_Households = new Dictionary<uint, Entity>();
+            readonly Dictionary<Entity, List<uint>> m_OwnersIn = new Dictionary<Entity, List<uint>>();
+            bool m_HouseholdsRead;
+
             public void Begin(EntityManager em, Dictionary<DamageKey, Entity> byKey)
             {
                 m_Em = em;
                 m_ByKey = byKey;
+                m_HouseholdsRead = false;
+            }
+
+            void ReadHouseholds()
+            {
+                if (m_HouseholdsRead) return;
+                m_HouseholdsRead = true;
+                m_Households.Clear();
+                m_OwnersIn.Clear();
+                using EntityQuery q = m_Em.CreateEntityQuery(ComponentType.ReadOnly<Household>());
+                using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
+                using NativeArray<Household> households = q.ToComponentDataArray<Household>(Allocator.Temp);
+                for (int i = 0; i < entities.Length; i++)
+                {
+                    Household h = households[i];
+                    m_Households[h.Id] = entities[i];
+                    if (h.HomeBuilding == Entity.Null || h.Tenure == HomeTenure.Tenant) continue;
+                    if (!m_OwnersIn.TryGetValue(h.HomeBuilding, out List<uint> owners)) m_OwnersIn[h.HomeBuilding] = owners = new List<uint>();
+                    owners.Add(h.Id);
+                }
+
+                foreach (List<uint> owners in m_OwnersIn.Values) owners.Sort();
             }
 
             public bool TryPay(DamageRecord record, long cents)
@@ -785,35 +813,104 @@ namespace OpenSquare.Simulation.Disasters
                 return ReliefFundSession.Current.TryPay(budget, DisasterDamage.LineOf(record.Target), cents);
             }
 
-            public void OwnersPay(DamageRecord record, long cents)
+            public void OwnersPay(DamageRecord record, long cents, List<(DamagePayer payer, long cents)> payers)
             {
                 if (m_ByKey == null || !m_ByKey.TryGetValue(record.Key, out Entity e) || !m_Em.Exists(e) || !m_Em.HasComponent<BuildingOwner>(e)) return;
                 BuildingOwner owner = m_Em.GetComponentData<BuildingOwner>(e);
                 if (!BuildingOwnership.KeepsAccount(owner.Kind)) return;
                 owner.BalanceCents -= cents;
                 m_Em.SetComponentData(e, owner);
+                if (owner.Kind != OwnerKind.OwnerOccupiers)
+                {
+                    payers.Add((new DamagePayer(owner.Kind == OwnerKind.Firm ? PayerKind.Firm : PayerKind.Landlord, owner.OwnerId), cents));
+                    return;
+                }
+
+                // The households that own their homes there, each an equal part of the common account's bill; the first the odd cents.
+                ReadHouseholds();
+                if (!m_OwnersIn.TryGetValue(e, out List<uint> owners))
+                {
+                    payers.Add((new DamagePayer(PayerKind.CommonAccount), cents));
+                    return;
+                }
+
+                long part = cents / owners.Count, odd = cents % owners.Count;
+                for (int i = 0; i < owners.Count; i++)
+                {
+                    long paid = part + (i == 0 ? odd : 0);
+                    if (paid > 0) payers.Add((new DamagePayer(PayerKind.Household, owners[i]), paid));
+                }
             }
 
             public void Refund(RecoveryRule rule, long cents) =>
                 EconomySession.Current?.Budget?.Receive(DisasterDamage.RefundLinePrefix + (rule.Id ?? "state"), cents);
 
-            /// <summary>The state pays the building's owner of today directly, outside the city's budget; the city's own share when it has bought the building since.</summary>
-            public bool AidOwner(RecoveryRule rule, DamageKey thing, long cents)
+            /// <summary>
+            /// The state pays who paid, outside the city's budget: into the building's account the repair was paid from while it
+            /// is still theirs, else to them wherever they are now (a landlord's next building, a firm's or a household's cash).
+            /// </summary>
+            public bool AidOwner(RecoveryRule rule, DamageKey thing, DamagePayer payer, long cents)
             {
-                if (m_ByKey == null || !m_ByKey.TryGetValue(thing, out Entity e) || !m_Em.Exists(e) || DisasterDamage.ComingDown(m_Em, e)) return false;
-                if (!m_Em.HasComponent<BuildingOwner>(e)) return true;
-                BuildingOwner owner = m_Em.GetComponentData<BuildingOwner>(e);
-                if (BuildingOwnership.KeepsAccount(owner.Kind))
+                bool stands = m_ByKey != null && m_ByKey.TryGetValue(thing, out Entity e) && HasAccount(e, out _);
+                e = stands ? m_ByKey[thing] : Entity.Null;
+                BuildingOwner owner = stands ? m_Em.GetComponentData<BuildingOwner>(e) : default;
+                switch (payer.Kind)
                 {
-                    owner.BalanceCents += cents;
-                    m_Em.SetComponentData(e, owner);
+                    case PayerKind.OwnerOfToday:
+                        return stands && Credit(e, cents);
+                    case PayerKind.Landlord:
+                        if (stands && owner.Kind == OwnerKind.Landlord && owner.OwnerId == payer.Id) return Credit(e, cents);
+                        return Credit(AnotherOf(payer.Id), cents);
+                    case PayerKind.Firm:
+                        // Premises whose firm had not moved in yet (-1) are the first firm's once it has.
+                        if (stands && owner.Kind == OwnerKind.Firm && (payer.Id < 0 || owner.OwnerId == payer.Id)) return Credit(e, cents);
+                        return payer.Id >= 0 && EconomySession.Current?.AidFirm((int)payer.Id, cents) == true;
+                    case PayerKind.Household:
+                        ReadHouseholds();
+                        if (!m_Households.TryGetValue((uint)payer.Id, out Entity home)) return false;
+                        Household h = m_Em.GetComponentData<Household>(home);
+                        if (stands && owner.Kind == OwnerKind.OwnerOccupiers && h.HomeBuilding == e && h.Tenure != HomeTenure.Tenant) return Credit(e, cents);
+                        h.CashCents += cents;
+                        m_Em.SetComponentData(home, h);
+                        return true;
+                    case PayerKind.CommonAccount:
+                        return stands && owner.Kind == OwnerKind.OwnerOccupiers && Credit(e, cents);
+                    default:
+                        return false;
                 }
-                else if (owner.Kind == OwnerKind.Municipality)
+            }
+
+            /// <summary>Whether a building stands and its owner keeps an account for it.</summary>
+            bool HasAccount(Entity e, out BuildingOwner owner)
+            {
+                owner = default;
+                if (e == Entity.Null || !m_Em.Exists(e) || DisasterDamage.ComingDown(m_Em, e) || !m_Em.HasComponent<BuildingOwner>(e)) return false;
+                owner = m_Em.GetComponentData<BuildingOwner>(e);
+                return BuildingOwnership.KeepsAccount(owner.Kind);
+            }
+
+            bool Credit(Entity e, long cents)
+            {
+                if (!HasAccount(e, out BuildingOwner owner)) return false;
+                owner.BalanceCents += cents;
+                m_Em.SetComponentData(e, owner);
+                return true;
+            }
+
+            /// <summary>Of a landlord's buildings the first by persistent id; none when it has no building left in the city, and so no account.</summary>
+            Entity AnotherOf(long landlord)
+            {
+                Entity best = Entity.Null;
+                ulong lowest = ulong.MaxValue;
+                foreach (KeyValuePair<DamageKey, Entity> b in m_ByKey)
                 {
-                    Refund(rule, cents);
+                    if (b.Key.Target != DamageTarget.Building || b.Key.Id >= lowest || !HasAccount(b.Value, out BuildingOwner owner)) continue;
+                    if (owner.Kind != OwnerKind.Landlord || owner.OwnerId != landlord) continue;
+                    best = b.Value;
+                    lowest = b.Key.Id;
                 }
 
-                return true;
+                return best;
             }
         }
 

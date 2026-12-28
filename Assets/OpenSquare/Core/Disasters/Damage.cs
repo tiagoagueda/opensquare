@@ -349,21 +349,78 @@ namespace OpenSquare.Core.Disasters
         public long RefundedCents { get; internal set; }
         public long OwnerAidCents { get; internal set; }
 
-        /// <summary>What each owner paid for the repairs of their thing, and the state's share of it settled so far (issue #1817), in key order: the aid is paid by it.</summary>
-        internal readonly SortedDictionary<DamageKey, OwnerClaim> Claims = new SortedDictionary<DamageKey, OwnerClaim>();
+        /// <summary>Who paid what for the repairs of which thing, and the state's share of it settled so far (issue #1817), in key order: the aid is paid by it.</summary>
+        internal readonly SortedDictionary<ClaimKey, OwnerClaim> Claims = new SortedDictionary<ClaimKey, OwnerClaim>();
 
         /// <summary>Everything repaired and settled.</summary>
         public bool Over { get; internal set; }
         public long OverDay { get; internal set; }
     }
 
-    /// <summary>One owner's repairs after an event (<see cref="DamageEvent.Claims"/>, issue #1817).</summary>
+    /// <summary>What kind of owner paid for a repair (<see cref="DamagePayer"/>). Saved: never reorder.</summary>
+    public enum PayerKind : byte
+    {
+        /// <summary>Not known (a save from before #1817): whoever owns the thing when the aid is paid.</summary>
+        OwnerOfToday = 0,
+
+        /// <summary>A landlord, by number.</summary>
+        Landlord = 1,
+
+        /// <summary>A firm that owned its premises, by id; -1 for one that had not moved in yet.</summary>
+        Firm = 2,
+
+        /// <summary>A household that owned its home there, by id.</summary>
+        Household = 3,
+
+        /// <summary>The owners' common account of a building whose owners live in it, while nobody did (it was out of use).</summary>
+        CommonAccount = 4,
+    }
+
+    /// <summary>Who paid for a repair, so that the state's aid reaches them even after a sale or a demolition (issue #1817).</summary>
+    public readonly struct DamagePayer : IEquatable<DamagePayer>, IComparable<DamagePayer>
+    {
+        public readonly PayerKind Kind;
+        public readonly long Id;
+
+        public DamagePayer(PayerKind kind, long id = 0)
+        {
+            Kind = kind;
+            Id = id;
+        }
+
+        public int CompareTo(DamagePayer o) => Kind != o.Kind ? Kind.CompareTo(o.Kind) : Id.CompareTo(o.Id);
+        public bool Equals(DamagePayer o) => Kind == o.Kind && Id == o.Id;
+        public override bool Equals(object obj) => obj is DamagePayer o && Equals(o);
+        public override int GetHashCode() => (int)Kind * 397 ^ Id.GetHashCode();
+        public override string ToString() => Kind + " " + Id;
+    }
+
+    /// <summary>One payer's repairs of one thing.</summary>
+    readonly struct ClaimKey : IComparable<ClaimKey>
+    {
+        public readonly DamageKey Thing;
+        public readonly DamagePayer Payer;
+
+        public ClaimKey(DamageKey thing, DamagePayer payer)
+        {
+            Thing = thing;
+            Payer = payer;
+        }
+
+        public int CompareTo(ClaimKey o)
+        {
+            int c = Thing.CompareTo(o.Thing);
+            return c != 0 ? c : Payer.CompareTo(o.Payer);
+        }
+    }
+
+    /// <summary>One payer's repairs after an event (<see cref="DamageEvent.Claims"/>, issue #1817).</summary>
     struct OwnerClaim
     {
-        /// <summary>Paid by the owner so far, cents.</summary>
+        /// <summary>Paid by them so far, cents.</summary>
         public long PaidCents;
 
-        /// <summary>The state's share of it dealt with so far, cents: paid, or given up because the thing is gone.</summary>
+        /// <summary>The state's share of it dealt with so far, cents: paid, or given up because they are gone.</summary>
         public long SettledCents;
     }
 
@@ -418,18 +475,20 @@ namespace OpenSquare.Core.Disasters
         /// <summary>The city pays a day of the repair of <paramref name="record"/>; false when it cannot (the work waits).</summary>
         bool TryPay(DamageRecord record, long cents);
 
-        /// <summary>Owners pay a day of the repair of their building (the work goes on either way).</summary>
-        void OwnersPay(DamageRecord record, long cents);
+        /// <summary>
+        /// Owners pay a day of the repair of their building (the work goes on either way). Adds to <paramref name="payers"/>
+        /// who paid, and how much: nobody when no account the game keeps did (the state's own housing).
+        /// </summary>
+        void OwnersPay(DamageRecord record, long cents, List<(DamagePayer payer, long cents)> payers);
 
         /// <summary>The state refunds the city part of its repairs.</summary>
         void Refund(RecoveryRule rule, long cents);
 
         /// <summary>
-        /// The state pays the owner of a thing part of its repairs (issue #1817): whoever owns it now, as the
-        /// repair went with it when it was sold. False when the thing is gone: nobody is left to pay, and the
-        /// money stays with the state.
+        /// The state pays whoever paid for a thing's repairs part of them back (issue #1817), also when it was sold or
+        /// pulled down since. False when that household or firm is gone, or no account took the money: it stays with the state.
         /// </summary>
-        bool AidOwner(RecoveryRule rule, DamageKey thing, long cents);
+        bool AidOwner(RecoveryRule rule, DamageKey thing, DamagePayer payer, long cents);
     }
 
     /// <summary>What a blow did (<see cref="CityDamage.Damage"/>).</summary>
@@ -721,6 +780,7 @@ namespace OpenSquare.Core.Disasters
         readonly SortedDictionary<DamageKey, DamageRecord> m_Records = new SortedDictionary<DamageKey, DamageRecord>();
         readonly SortedDictionary<int, DamageEvent> m_Events = new SortedDictionary<int, DamageEvent>();
         readonly DamageDay m_Day = new DamageDay();
+        readonly List<(DamagePayer payer, long cents)> m_Payers = new List<(DamagePayer payer, long cents)>();
         int m_NextEventId = 1;
 
         /// <summary>The recovery rule in force (from the ruleset); set by the simulation.</summary>
@@ -984,15 +1044,20 @@ namespace OpenSquare.Core.Disasters
             }
             else
             {
-                if (due > 0) purse?.OwnersPay(r, due);
+                m_Payers.Clear();
+                if (due > 0) purse?.OwnersPay(r, due, m_Payers);
                 d.OwnersPaidCents += due;
                 OwnersPaidTotalCents += due;
                 if (ev != null)
                 {
                     ev.OwnersPaidCents += due;
-                    ev.Claims.TryGetValue(r.Key, out OwnerClaim claim);
-                    claim.PaidCents += due;
-                    ev.Claims[r.Key] = claim;
+                    foreach ((DamagePayer payer, long cents) in m_Payers)
+                    {
+                        var key = new ClaimKey(r.Key, payer);
+                        ev.Claims.TryGetValue(key, out OwnerClaim claim);
+                        claim.PaidCents += cents;
+                        ev.Claims[key] = claim;
+                    }
                 }
             }
 
@@ -1086,17 +1151,17 @@ namespace OpenSquare.Core.Disasters
             return false;
         }
 
-        /// <summary>The state's aid to each owner, in key order (issue #1817); what it owes for a thing since gone is given up.</summary>
+        /// <summary>The state's aid to each who paid, in key order (issue #1817); what it owes to a household or firm since gone is given up.</summary>
         void AidOwners(DamageEvent ev, RecoveryRule rule, IDamagePurse purse, DamageDay d)
         {
-            foreach (DamageKey key in new List<DamageKey>(ev.Claims.Keys))
+            foreach (ClaimKey key in new List<ClaimKey>(ev.Claims.Keys))
             {
                 OwnerClaim c = ev.Claims[key];
                 long due = Share(c.PaidCents, rule.PrivateAidBp) - c.SettledCents;
                 if (due <= 0) continue;
                 c.SettledCents += due;
                 ev.Claims[key] = c;
-                if (purse != null && !purse.AidOwner(rule, key, due)) continue;
+                if (purse != null && !purse.AidOwner(rule, key.Thing, key.Payer, due)) continue;
                 ev.OwnerAidCents += due;
                 OwnerAidTotalCents += due;
                 d.OwnerAidCents += due;
@@ -1166,8 +1231,9 @@ namespace OpenSquare.Core.Disasters
         /// records in key order. The recovery rule is not saved: it comes from the ruleset.
         /// Layout 2 (issue #535) adds <see cref="WaitingNoticed"/> at the end; layout 1 reads as not noticed.
         /// Layout 3 (issue #767) adds <see cref="Priority"/> after it; older layouts read as none first.
-        /// Layout 4 (issue #1817) adds after it what each owner paid in the events that have owners' repairs, and
-        /// what of the state's aid was settled; older layouts take it from the records still open.
+        /// Layout 4 (issue #1817) adds after it who paid what for which thing in the events that have owners' repairs, and
+        /// what of the state's aid was settled; older layouts take it from the records still open, for the owners of the day
+        /// it is paid. Then (#1818) the stretches hit of each road and line damaged, in key order; older layouts charged all of it.
         /// </summary>
         public void Write(BinaryWriter o)
         {
@@ -1244,10 +1310,12 @@ namespace OpenSquare.Core.Disasters
                 if (e.Claims.Count == 0) continue;
                 o.Write(e.Id);
                 o.Write(e.Claims.Count);
-                foreach (KeyValuePair<DamageKey, OwnerClaim> c in e.Claims)
+                foreach (KeyValuePair<ClaimKey, OwnerClaim> c in e.Claims)
                 {
-                    o.Write((byte)c.Key.Target);
-                    o.Write(c.Key.Id);
+                    o.Write((byte)c.Key.Thing.Target);
+                    o.Write(c.Key.Thing.Id);
+                    o.Write((byte)c.Key.Payer.Kind);
+                    o.Write(c.Key.Payer.Id);
                     o.Write(c.Value.PaidCents);
                     o.Write(c.Value.SettledCents);
                 }
@@ -1266,8 +1334,10 @@ namespace OpenSquare.Core.Disasters
                 int claims = i.ReadInt32();
                 for (int n = 0; n < claims; n++)
                 {
-                    var key = new DamageKey((DamageTarget)i.ReadByte(), i.ReadUInt64());
-                    e.Claims[key] = new OwnerClaim { PaidCents = i.ReadInt64(), SettledCents = i.ReadInt64() };
+                    var thing = new DamageKey((DamageTarget)i.ReadByte(), i.ReadUInt64());
+                    byte kind = i.ReadByte();
+                    if (kind > (byte)PayerKind.CommonAccount) throw new InvalidDataException($"damage: unknown kind of owner {kind}");
+                    e.Claims[new ClaimKey(thing, new DamagePayer((PayerKind)kind, i.ReadInt64()))] = new OwnerClaim { PaidCents = i.ReadInt64(), SettledCents = i.ReadInt64() };
                 }
             }
         }
@@ -1283,7 +1353,7 @@ namespace OpenSquare.Core.Disasters
                 DamageEvent e = r.CityPays || r.PaidCents <= 0 ? null : Event(r.EventId);
                 if (e == null || e.Over || e.OwnersPaidCents <= 0) continue;
                 long paid = Math.Min(r.PaidCents, e.OwnersPaidCents);
-                e.Claims[r.Key] = new OwnerClaim { PaidCents = paid, SettledCents = (long)((double)e.OwnerAidCents * paid / e.OwnersPaidCents) };
+                e.Claims[new ClaimKey(r.Key, default)] = new OwnerClaim { PaidCents = paid, SettledCents = (long)((double)e.OwnerAidCents * paid / e.OwnersPaidCents) };
             }
         }
 

@@ -409,12 +409,23 @@ the city's repairs and the owners'. When they reach the ruleset's
 `DelayDays` have passed and every 30 days after, it refunds the city
 `PublicShareBp` of what it has spent on the event's repairs (budget
 income `recovery:<id>`), and pays owners `PrivateAidBp` of theirs. The
-event keeps what each owner paid (`DamageEvent.Claims`, #1817), and the
-aid goes to the account of whoever owns the thing on the day of the
-settlement (`IDamagePurse.AidOwner`; the city's own housing: the budget),
-in the order of the things' kinds and ids; for a building gone by then,
-or coming down, nothing is paid. The "Rebuilding done" notice says what
-owners were given. The last settlement comes once the last repair is done. The rule is the fiscal
+event keeps who paid what for which thing (`DamageEvent.Claims`,
+`DamagePayer`, #1817), and the aid goes to **whoever paid**, also when the
+building was sold or pulled down since (`IDamagePurse.AidOwner`), in the order
+of the things' kinds and ids, then of the payers:
+
+| Who paid | Where the aid goes |
+| --- | --- |
+| a landlord | the building's account while it is theirs, else that of their first other building |
+| a firm | its premises' account while it owns them, else its cash |
+| the households that own their homes there, an equal part each | the building's common account while they live there, else the household's cash |
+| the owners' common account, with nobody living there (emptied by the disaster) | the same account, while the building stands and is owner-occupied |
+
+Only a share whose payer no longer exists is not paid: a household that left the
+city, a firm that closed, a landlord without a building left (the game keeps no
+other account of theirs). Repairs nobody's account paid (the state's own housing)
+are given no aid. The "Rebuilding done" notice says what
+owners were really given. The last settlement comes once the last repair is done. The rule is the fiscal
 profile's `recovery` table (`core.economy/economy/fiscal.lua`):
 
 ```lua
@@ -522,8 +533,9 @@ near a building).
 totals, every event, every record by (kind, persistent id; kinds 4 to 7, the
 facilities, placed assets and transport facilities of #839 and the canal locks of #842, need no new
 layout), whether
-"Repairs on hold" was said (2), the repair priority (3) and the owners'
-claims of each event (4). The marks,
+"Repairs on hold" was said (2), the repair priority (3), and who paid what
+in each event with the stretches hit of each road and line (4; in an older
+save the owner of the day is aided, and roads and lines were hit whole). The marks,
 the cut lines and closed services are worked out again on reading. A
 save without it has no damage.
 
