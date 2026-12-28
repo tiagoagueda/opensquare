@@ -26,6 +26,9 @@ namespace OpenSquare.Core.Politics
         {
             public MunicipalBudget Budget;
             public byte[] PendingBudget;
+
+            /// <summary>Whether the saved budget has its fiscal standing after it (layout 3).</summary>
+            public bool PendingStanding;
             public PoliticsWorld Politics;
             public byte[] PendingPolitics;
             public int PendingPoliticsVersion;
@@ -122,6 +125,7 @@ namespace OpenSquare.Core.Politics
                             using (var reader = new Saving.BoundedBinaryReader(new MemoryStream(pending)))
                             {
                                 budget.Read(reader);
+                                if (w.PendingStanding) budget.ReadStanding(reader);
                             }
                         }
                         catch (Exception e) when (!(e is OutOfMemoryException))
@@ -302,7 +306,7 @@ namespace OpenSquare.Core.Politics
             PoliticsSession.Scoped = null;
         }
 
-        // ---- saving (municipalities layout 2) ----------------------------------------
+        // ---- saving (municipalities layout 3) ----------------------------------------
 
         static void WriteWorld(BinaryWriter o, byte municipality)
         {
@@ -310,14 +314,22 @@ namespace OpenSquare.Core.Politics
             o.Write(w?.ElectionPlayer ?? GovernanceActors.Ai);
 
             byte[] budget = w?.PendingBudget;
+            bool standing = w?.PendingStanding ?? false;
             if (w?.Budget != null)
             {
                 using var m = new MemoryStream();
-                using (var b = new BinaryWriter(m)) w.Budget.Write(b);
+                using (var b = new BinaryWriter(m))
+                {
+                    w.Budget.Write(b);
+                    w.Budget.WriteStanding(b); // insolvency, which sets its next loans' interest (issue #1796)
+                }
+
                 budget = m.ToArray();
+                standing = true;
             }
 
             WriteBlob(o, budget);
+            o.Write(standing);
 
             byte[] politics = w?.PendingPolitics;
             int version = w?.PendingPoliticsVersion ?? 0;
@@ -334,7 +346,7 @@ namespace OpenSquare.Core.Politics
             (w?.Census ?? new MunicipalCensus()).Write(o);
         }
 
-        static void ReadWorld(BinaryReader i, byte municipality)
+        static void ReadWorld(BinaryReader i, byte municipality, byte layout)
         {
             var w = new NeighbourWorld { ElectionPlayer = i.ReadInt32() };
             if (!GovernanceActors.IsHuman(w.ElectionPlayer) && w.ElectionPlayer != GovernanceActors.Ai)
@@ -343,6 +355,7 @@ namespace OpenSquare.Core.Politics
             }
 
             w.PendingBudget = ReadBlob(i);
+            w.PendingStanding = layout >= 3 && i.ReadBoolean(); // before: sound, counted from the next month end
             int version = i.ReadInt32();
             w.PendingPolitics = ReadBlob(i);
             if (w.PendingPolitics != null && (version < 1 || version > PoliticsWorld.SaveVersion))

@@ -192,6 +192,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnInsolventNeighbourIsStillInsolventAfterALoad()
+        {
+            GovernanceState home = StartWithNorth();
+            MunicipalBudget budget = GovernanceSession.BudgetOf(North);
+            budget.Pay("construction:roads", budget.BalanceCents + 100_000_000_000);
+            long now = Start;
+            for (int m = 0; m < MunicipalBudget.OverdrawnMonthsToInsolvency; m++) budget.CloseMonth(now += 31 * GameCalendar.MsPerDay, 0, _ => true);
+            Assert.That(budget.Insolvent, Is.True);
+            int rate = budget.OfferedRateBp(1_000_00);
+            byte[] saved = SaveSection(home);
+
+            GovernanceSession.EndGame();
+            GovernanceSession.PendingLoad = saved;
+            GovernanceState loaded = GovernanceSession.Start(Town(), VacancyPolicy.AppointerActs);
+            Assert.That(SaveSection(loaded), Is.EqualTo(saved), "kept as saved until the next tick makes them");
+            GovernanceSession.EnsureNeighbourWorlds(Start);
+            Assert.That(GovernanceSession.BudgetOf(North).Insolvent, Is.True);
+            Assert.That(GovernanceSession.BudgetOf(North).OfferedRateBp(1_000_00), Is.EqualTo(rate), "every machine borrows at the same rate");
+            Assert.That(SaveSection(loaded), Is.EqualTo(saved));
+        }
+
+        [Test]
         public void AHostileNeighbourBlockIsRefused()
         {
             GovernanceState home = StartWithNorth();
