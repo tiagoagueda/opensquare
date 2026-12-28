@@ -651,7 +651,7 @@ namespace OpenSquare.Simulation.Transport
         static TransitVehicleType RunType(Line line, string typeId)
         {
             TransitVehicleType type = typeId == null ? null : TransitVehicleCatalog.Type(typeId);
-            return type == null || type == line.Type || !TransportEditor.MixFits(line.Type, type) ? null : type;
+            return type == null || type == line.Type || !FleetFits.Mixes(line.Type, type) ? null : type;
         }
 
         /// <summary>A rider starts a journey: they wait at the stop of their first leg.</summary>
@@ -935,7 +935,7 @@ namespace OpenSquare.Simulation.Transport
                             }
 
                             // The single track it has claimed beyond its leg stays its own, where no other train has taken it.
-                            run.Onward.RemoveAll(b => BlockHeld(b, run));
+                            run.Onward.RemoveAll(b => BlockHeld(b, run) || line.IsAway(run));
                             Hold(run, run.Onward);
                         }
                         else if (RunsOnRailway(line))
@@ -2000,6 +2000,15 @@ namespace OpenSquare.Simulation.Transport
                 return ClaimStand(line, way, endLane, out onward);
             }
 
+            if (line.Travel == TravelMode.Train && line.OutsideIndex >= 0 && toIndex == line.OutsideIndex)
+            {
+                // Off the map, where it holds no track (#211). Its way back is not for it to claim: at a terminal that
+                // is a track another train stands on, and neither would ever leave (#1760).
+                onward = new List<long>();
+                reached = true;
+                return new List<long>(way);
+            }
+
             var beyond = new List<long>();
             if (line.Travel == TravelMode.Tram && !StopsOn(way, endLane))
             {
@@ -2878,6 +2887,7 @@ namespace OpenSquare.Simulation.Transport
                 {
                     // A train away beyond the map is not on the track at the edge: the next one may run in there (#211).
                     run.Tail.Clear();
+                    run.Onward.Clear();
                     Release(run);
                 }
             }
@@ -3638,6 +3648,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            LetGoAway();
             TakeSavedStands(); // #1760: BusService.Stands.cs
             foreach ((int number, int place, List<int> riders) in s.Queues)
             {

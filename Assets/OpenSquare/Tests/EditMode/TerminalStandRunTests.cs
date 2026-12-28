@@ -28,7 +28,7 @@ namespace OpenSquare.Tests
     public class TerminalStandRunTests
     {
         const long Yard = 900;
-        const float Points = 200f, MapEdge = 1_200f;
+        const float Points = 200f, MapEdge = 1_800f, RegionsTrain = 300f;
         static readonly long Night = GameCalendar.ToMilliseconds(2027, 4, 14, 3);
 
         [SetUp]
@@ -36,12 +36,17 @@ namespace OpenSquare.Tests
         {
             SignallingCosts.Current = null;
             FreightPlaceRules.Set(AllKinds());
+            // A terminal makes its trains as long as all its loading tracks together, up to the region's train: short enough here for one track.
+            FreightTrackRules rules = FreightTrackRules.Default();
+            rules.SetValue(RailKind.Heavy, Array.FindIndex(FreightTrackRules.Fields, f => f.Key == "train_length"), false, RegionsTrain);
+            FreightTrackRules.Set(rules);
         }
 
         [TearDown]
         public void TearDown()
         {
             SignallingCosts.Current = null;
+            FreightTrackRules.Set(null);
             ResetRules();
         }
 
@@ -64,7 +69,7 @@ namespace OpenSquare.Tests
         sealed class Site
         {
             readonly Track[] m_Tracks;
-            readonly bool m_Loop, m_InSeries;
+            readonly bool m_Loop, m_InSeries, m_Bypass;
             readonly YardConnection m_Connection;
             readonly int m_Goods, m_Lorries;
             public readonly RailFreightBook Book = new RailFreightBook();
@@ -77,13 +82,15 @@ namespace OpenSquare.Tests
 
             /// <param name="loop">The line has a passing loop on its way.</param>
             /// <param name="inSeries">The last track lies on the way to the others.</param>
-            public Site(Track[] tracks, int goods = 1, int lorries = 0, bool loop = false, bool inSeries = false, YardConnection connection = YardConnection.Signalled, bool stands = true)
+            /// <param name="bypass">The last track lies beside the way to the others, joined to it at both ends.</param>
+            public Site(Track[] tracks, int goods = 1, int lorries = 0, bool loop = false, bool inSeries = false, bool bypass = false, YardConnection connection = YardConnection.Signalled, bool stands = true)
             {
                 m_Tracks = tracks;
                 m_Goods = goods;
                 m_Lorries = lorries;
                 m_Loop = loop;
                 m_InSeries = inSeries;
+                m_Bypass = bypass;
                 m_Connection = connection;
                 Stands = stands;
                 Sim = new TrafficSim(Railway(out TerminalModel work));
@@ -133,9 +140,22 @@ namespace OpenSquare.Tests
                     Add(last, id, id, last.Metres, true, new float2(Points + last.Metres * 0.5f, 0f), default, points, lead);
                 }
 
+                if (m_Bypass)
+                {
+                    Track last = m_Tracks[--tracks];
+                    float end = Points + last.Metres + 100f;
+                    int from = Node(Points + 50f, 20f), to = Node(end - 50f, 20f);
+                    lead = Node(end, 0f);
+                    Join(points, lead);
+                    Join(points, from);
+                    long id = Join(from, to);
+                    Join(to, lead);
+                    Add(last, id, id, last.Metres, true, new float2((Points + end) * 0.5f, 20f), default, from + 1, to + 1);
+                }
+
                 if (m_Loop)
                 {
-                    int near = Node(500f, 0f), a = Node(600f, 20f), b = Node(900f, 20f), c = Node(600f, -20f), d = Node(900f, -20f), far = Node(1_000f, 0f);
+                    int near = Node(700f, 0f), a = Node(800f, 20f), b = Node(1_250f, 20f), c = Node(800f, -20f), d = Node(1_250f, -20f), far = Node(1_350f, 0f);
                     Join(lead, near);
                     Join(near, a);
                     Join(a, b);
@@ -235,7 +255,7 @@ namespace OpenSquare.Tests
                     if (i % 60 == 0) ExpectNoneInAnother();
                 }
 
-                Assert.That(done(), Is.True, what);
+                Assert.That(done(), Is.True, $"{what}\n{Report()}");
             }
 
             /// <summary>Points under a train every few metres, standing or running; none beyond the map.</summary>
@@ -275,7 +295,7 @@ namespace OpenSquare.Tests
                         {
                             foreach (float2 q in all[b].under)
                             {
-                                if (math.distancesq(p, q) < 4f) Assert.Fail($"tick {Tick}: {all[a].name} and {all[b].name} are both at {p}");
+                                if (math.distancesq(p, q) < 4f) Assert.Fail($"{all[a].name} and {all[b].name} are both at {p}\n{Report()}");
                             }
                         }
                     }
@@ -313,9 +333,32 @@ namespace OpenSquare.Tests
                 Build(work);
             }
 
-            /// <summary>What each train is doing, for a comparison.</summary>
+            /// <summary>Where every train is and what it holds, for a test that fails.</summary>
+            public string Report()
+            {
+                var text = new System.Text.StringBuilder($"tick {Tick} ({Tick / (ulong)SimConstants.TicksPerSecond} s), blocks held {Service.HeldBlocks}");
+                int i = 0;
+                foreach ((BusService.Line line, BusService.Run run) in Trains)
+                {
+                    TrafficAgent agent = run.Agent >= 0 ? Sim.Agents[run.Agent] : null;
+                    List<float2> under = Under(line, run);
+                    text.Append($"\n train {i++} ({line.Service}, {line.ProfileFor(run).Length:0} m): at {run.At}{(line.IsAway(run) ? " away" : "")}, ")
+                        .Append(agent == null ? "stands" : agent.Spawned ? "runs" : "not yet on the track")
+                        .Append(under.Count == 0 ? ", nowhere on the map" : $", front {under[0]}, back {under[under.Count - 1]}")
+                        .Append($", lane {run.Lane} at {run.Distance:0.0}, siding {run.InSiding}, short {run.ShortLeg}, ready {run.ReadyTick}, waits since {(run.WaitingSince == ulong.MaxValue ? "-" : run.WaitingSince.ToString())}, held until {run.HeldUntil}")
+                        .Append($", track {(run.Stand == null ? "none" : string.Join("+", run.Stand.Tracks.Select(t => t.Track.Id)) + (run.Stand.Waits ? " to wait" : ""))}")
+                        .Append($", holds {string.Join(",", run.Blocks)}, onward {string.Join(",", run.Onward)}, wants {string.Join(",", run.Wants)}");
+                }
+
+                return text.ToString();
+            }
+
+            /// <summary>The tracks the trains standing at the terminal have, each train's as one text.</summary>
+            public List<string> TracksTaken => Trains.Where(t => t.run.At == 0 && t.run.Agent < 0 && t.run.Stand != null).Select(t => string.Join("+", t.run.Stand.Tracks.Select(s => s.Track.Id))).ToList();
+
+            /// <summary>What each train is doing, for a comparison. One beyond the map is nowhere on it, so where on the edge's track it is put does not count.</summary>
             public string State() => string.Join("; ", Trains.Select(t =>
-                $"{t.run.At}/{t.run.Agent}/{t.run.InSiding}/{t.run.ShortLeg}/{t.run.HeldUntil}/{t.run.Distance:0.0}/{(t.run.Stand == null ? "-" : string.Join("+", t.run.Stand.Tracks.Select(s => s.Track.Id)) + (t.run.Stand.Waits ? "w" : ""))}" +
+                $"{t.run.At}/{t.run.Agent}/{t.run.InSiding}/{t.run.ShortLeg}/{t.run.HeldUntil}/{(t.line.IsAway(t.run) ? "away" : t.run.Distance.ToString("0.0"))}/{(t.run.Stand == null ? "-" : string.Join("+", t.run.Stand.Tracks.Select(s => s.Track.Id)) + (t.run.Stand.Waits ? "w" : ""))}" +
                 $"/{string.Join(",", t.run.Blocks.OrderBy(b => b))}"));
         }
 
@@ -323,10 +366,11 @@ namespace OpenSquare.Tests
         public void EveryTrainHasATrackOfItsOwn([Values] bool twoPieces)
         {
             var site = new Site(new[] { Loading(330f, twoPieces), Loading(330f, twoPieces) }, goods: 3);
-            site.StepUntil(() => site.There == 2, 5, "two stand there from the start");
-            Assert.That(site.Trains.Where(t => t.run.At == 0).Select(t => t.run.Stand.Tracks.Single().Track.Id).Distinct().Count(), Is.EqualTo(2));
-            Assert.That(site.Away, Is.EqualTo(1), "the third comes from beyond the map");
-            Assert.That(site.Service.TrainsInSidings(Yard), Is.EqualTo(2));
+            site.StepUntil(() => site.There == 2 && site.Away == 1, 5, "two stand there from the start and the third comes from beyond the map");
+            Assert.That(site.Length, Is.InRange(250f, 320f), "one track holds a whole train");
+            Assert.That(site.TracksTaken, Is.Unique, site.Report());
+            Assert.That(site.TracksTaken.All(t => !t.Contains('+')), Is.True, $"nobody is divided\n{site.Report()}");
+            Assert.That(site.Service.TrainsInSidings(Yard), Is.EqualTo(2), site.Report());
             var calls = new HashSet<BusService.Run>();
             for (int minute = 0; minute < 300 && calls.Count < 3; minute++)
             {
@@ -338,7 +382,7 @@ namespace OpenSquare.Tests
                 }
             }
 
-            Assert.That(calls.Count, Is.EqualTo(3), "each gets its turn");
+            Assert.That(calls.Count, Is.EqualTo(3), $"each gets its turn\n{site.Report()}");
         }
 
         [Test]
@@ -362,13 +406,14 @@ namespace OpenSquare.Tests
         [Test]
         public void ATrainWaitsOnAnArrivalTrackAndGoesOnToBeLoaded()
         {
-            var site = new Site(new[] { Loading(330f), Arrival(330f) }, goods: 2);
+            var site = new Site(new[] { Loading(330f), Arrival(330f) }, goods: 2, bypass: true);
             site.StepUntil(() => site.There == 1 && site.Away == 1, 5, "only a loading track is for new trains");
             BusService.Run first = site.Line.Runs.Single(r => r.At == 0), second = site.Line.Runs.Single(r => r != first);
             first.ReadyTick = ulong.MaxValue; // its loading takes for ever
             site.StepUntil(() => site.Waiting == 1, 180, "the other comes in and waits");
-            Assert.That((second.Stand.Waits, second.Lane >= 0, second.InSiding), Is.EqualTo((true, true, false)));
-            Assert.That(site.Under(site.Line.Runs.IndexOf(second)).All(p => p.x < Points), Is.True, "clear of the line");
+            Assert.That((second.Stand?.Waits, second.Lane >= 0, second.InSiding), Is.EqualTo(((bool?)true, true, false)), site.Report());
+            List<float2> under = site.Under(site.Line.Runs.IndexOf(second));
+            Assert.That(under.All(p => p.y > 19f && p.x > Points + 50f && p.x < Points + 380f), Is.True, $"the whole train is on the arrival track, clear of the line\n{site.Report()}");
             string before = site.State();
             site.SaveAndLoad();
             Assert.That(site.State(), Is.EqualTo(before));
@@ -379,7 +424,21 @@ namespace OpenSquare.Tests
             first.ReadyTick = site.Tick + 1;
             site.StepUntil(() => first.Agent >= 0, 60, "the first gets out past it");
             site.StepUntil(() => second.At == 0 && second.InSiding, 60, "then it is loaded there");
-            Assert.That(second.Stand.Waits, Is.False);
+            Assert.That(second.Stand.Waits, Is.False, site.Report());
+        }
+
+        [Test]
+        public void AnArrivalTrackThatLeadsNowhereIsNotWaitedOn()
+        {
+            // Beside the loading track, a dead end as it is: from there a train could only go back out over the points.
+            var site = new Site(new[] { Loading(330f), Arrival(330f) }, goods: 2);
+            site.StepUntil(() => site.There == 1 && site.Away == 1, 5, "one there");
+            BusService.Run first = site.Line.Runs.Single(r => r.At == 0);
+            first.ReadyTick = ulong.MaxValue;
+            for (int i = 0; i < 180 * 60 * SimConstants.TicksPerSecond; i++) site.Step();
+            Assert.That((site.Waiting, site.Away), Is.EqualTo((0, 1)), site.Report());
+            first.ReadyTick = site.Tick + 1;
+            site.StepUntil(() => site.Line.Runs.Any(r => r != first && r.At == 0 && r.InSiding), 240, "the other has the loading track next");
         }
 
         [Test]
@@ -390,7 +449,7 @@ namespace OpenSquare.Tests
             BusService.Run first = site.Line.Runs.Single(r => r.At == 0);
             first.ReadyTick = ulong.MaxValue;
             for (int i = 0; i < 180 * 60 * SimConstants.TicksPerSecond; i++) site.Step();
-            Assert.That((site.Waiting, site.Away), Is.EqualTo((0, 1)));
+            Assert.That((site.Waiting, site.Away), Is.EqualTo((0, 1)), site.Report());
             first.ReadyTick = site.Tick + 1;
             site.StepUntil(() => first.Agent >= 0, 60, "the first gets out");
         }
@@ -404,11 +463,11 @@ namespace OpenSquare.Tests
             {
                 site.StepUntil(() => site.There == 1 && site.Train(0).InSiding, 240, "it stands there");
                 BusService.Run train = site.Train(0);
-                Assert.That(train.Stand.Tracks.Count, Is.EqualTo(2));
+                Assert.That(train.Stand?.Tracks.Count, Is.EqualTo(2), site.Report());
                 List<float2> under = site.Under(0);
-                Assert.That(under.All(p => p.x < 0f && p.x > -150f), Is.True, "all of it on its tracks");
+                Assert.That(under.All(p => p.x < 0f && p.x > -150f), Is.True, $"all of it on its tracks\n{site.Report()}");
                 Assert.That(under.Any(p => p.y < 0f) && under.Any(p => p.y > 0f), Is.True, "on both");
-                Assert.That(site.Service.HeldBlocks, Is.EqualTo(2), "and nothing else");
+                Assert.That(site.Service.HeldBlocks, Is.EqualTo(2), $"and nothing else\n{site.Report()}");
                 string before = site.State();
                 site.SaveAndLoad();
                 Assert.That(site.State(), Is.EqualTo(before));
@@ -427,13 +486,13 @@ namespace OpenSquare.Tests
             site.StepUntil(() => site.There == 1, 5, "it is there");
             site.StepUntil(() => site.Train(0).At != 0 && site.Train(0).Agent >= 0, 180, "it leaves");
             site.StepUntil(() => site.Train(0).At == 0 && site.Train(0).Agent < 0, 240, "it comes back");
-            Assert.That((site.Train(0).InSiding, site.Train(0).HeldUntil > site.Tick), Is.EqualTo((false, true)), "its points are not locked yet");
-            Assert.That(site.Service.HeldBlocks, Is.GreaterThan(1), "nor is the line free");
+            Assert.That((site.Train(0).InSiding, site.Train(0).HeldUntil > site.Tick), Is.EqualTo((false, true)), $"its points are not locked yet\n{site.Report()}");
+            Assert.That(site.Service.HeldBlocks, Is.GreaterThan(1), $"nor is the line free\n{site.Report()}");
             string before = site.State();
             site.SaveAndLoad();
             Assert.That(site.State(), Is.EqualTo(before));
             site.StepUntil(() => site.Train(0).InSiding, 10, "then it is on its track");
-            Assert.That(site.Service.HeldBlocks, Is.EqualTo(1));
+            Assert.That(site.Service.HeldBlocks, Is.EqualTo(1), $"that track and nothing else\n{site.Report()}");
         }
 
         [Test]
@@ -470,12 +529,14 @@ namespace OpenSquare.Tests
         {
             var site = new Site(new[] { Loading(330f), Loading(330f) }, goods: 3, stands: false);
             for (int i = 0; i < 120 * 60 * SimConstants.TicksPerSecond && site.Trains.Count(t => t.run.InSiding) < 2; i++) site.Step();
-            Assert.That(site.Trains.Where(t => t.run.InSiding).Select(t => t.run.Lane).Distinct().Count(), Is.EqualTo(1), "one in another, as they were");
+            Assert.That(site.Trains.Count(t => t.run.InSiding), Is.GreaterThanOrEqualTo(2), site.Report());
+            Assert.That(site.Trains.Where(t => t.run.InSiding).Select(t => t.run.Lane).Distinct().Count(), Is.EqualTo(1), $"one in another, as they were\n{site.Report()}");
             site.Stands = true;
             site.SaveAndLoad();
             site.ExpectNoneInAnother();
-            Assert.That(site.Trains.Where(t => t.run.Stand != null && t.run.At == 0).Select(t => t.run.Stand.Tracks.Single().Track.Id).Distinct().Count(), Is.EqualTo(math.min(2, site.There)));
-            Assert.That(site.Trains.Where(t => t.run.At == 0 && t.run.Agent < 0 && t.run.Stand == null).All(t => t.run.Lane < 0), Is.True, "one more is not drawn");
+            Assert.That(site.TracksTaken.Count, Is.EqualTo(2), site.Report());
+            Assert.That(site.TracksTaken, Is.Unique, site.Report());
+            Assert.That(site.Trains.Where(t => t.run.At == 0 && t.run.Agent < 0 && t.run.Stand == null).All(t => t.run.Lane < 0), Is.True, $"one more is not drawn\n{site.Report()}");
             string before = site.State();
             site.SaveAndLoad();
             Assert.That(site.State(), Is.EqualTo(before), "and so it stays");
@@ -492,6 +553,64 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATrainCloseBehindAnotherWaitsInTheLoopWithATrackKeptForIt()
+        {
+            var site = new Site(new[] { Loading(330f), new Track { Role = FreightTrackRole.Loading, Metres = 330f, Ramp = true } }, goods: 1, lorries: 1, loop: true);
+            site.StepUntil(() => site.There == 2, 5, "both there");
+            foreach ((BusService.Line _, BusService.Run run) in site.Trains) run.ReadyTick = site.Tick + 1;
+            site.StepUntil(() => site.Away == 2, 60, "both beyond the map");
+            foreach ((BusService.Line _, BusService.Run run) in site.Trains) run.ReadyTick = site.Tick + 1;
+            bool waited = false;
+            site.StepUntil(() =>
+            {
+                foreach ((BusService.Line _, BusService.Run run) in site.Trains)
+                {
+                    if (run.Agent >= 0 || !run.ShortLeg) continue;
+                    waited = true;
+                    if (run.Stand == null || run.Stand.Waits) Assert.Fail($"it has no track to go on to\n{site.Report()}");
+                }
+
+                return site.There == 2;
+            }, 120, "both there again");
+            Assert.That(waited, Is.True, "the second waited on the way");
+        }
+
+        [Test]
+        public void TrainsKeepApartThroughSavesAndEdits()
+        {
+            var site = new Site(new[] { Loading(330f), Loading(330f, true), new Track { Role = FreightTrackRole.Loading, Metres = 340f, Ramp = true }, Arrival(330f) }, goods: 4, lorries: 2, bypass: true, loop: true);
+            var served = new Dictionary<(int line, int run), int>();
+            var there = new HashSet<(int, int)>();
+            for (int minute = 0; minute < 12 * 60; minute++)
+            {
+                for (int i = 0; i < 60 * SimConstants.TicksPerSecond; i++)
+                {
+                    site.Step();
+                    if (i % 90 == 0) site.ExpectNoneInAnother();
+                }
+
+                foreach (BusService.Line line in site.Service.Lines)
+                {
+                    for (int i = 0; i < line.Runs.Count; i++)
+                    {
+                        var key = (line.Number, i);
+                        if (line.Runs[i].At != 0 || !line.Runs[i].InSiding || line.Runs[i].Stand == null) there.Remove(key);
+                        else if (there.Add(key)) served[key] = served.TryGetValue(key, out int n) ? n + 1 : 1;
+                    }
+                }
+
+                string before = site.State();
+                if (minute % 7 == 3) site.SaveAndLoad();
+                else if (minute % 7 == 5) site.EditRoads();
+                if (site.State() != before) Assert.Fail($"{(minute % 7 == 3 ? "the save" : "the edit")} changed the trains\n{before}\n{site.State()}\n{site.Report()}");
+                site.ExpectNoneInAnother();
+            }
+
+            Assert.That(served.Count, Is.EqualTo(6), $"each has been there\n{site.Report()}");
+            Assert.That(served.Values.All(n => n >= 2), Is.True, $"again and again: {string.Join(", ", served)}\n{site.Report()}");
+        }
+
+        [Test]
         public void HeldTrainsWaitInAPassingLoopNotBeforeThePoints([Values] bool loop)
         {
             var site = new Site(new[] { Loading(330f), Loading(330f) }, goods: 3, loop: loop);
@@ -502,13 +621,13 @@ namespace OpenSquare.Tests
                 foreach ((BusService.Line _, BusService.Run run) in site.Trains)
                 {
                     if (run.Agent >= 0 || !run.ShortLeg) continue;
-                    Assert.That(loop, Is.True, "never on the line itself");
+                    if (!loop) Assert.Fail($"never on the line itself\n{site.Report()}");
                     Lane lane = site.Sim.Network.Lanes[run.Lane];
-                    Assert.That(math.abs(lane.Path.PointAt(run.Distance).z), Is.GreaterThan(5f), "on a track of the loop");
+                    if (math.abs(lane.Path.PointAt(run.Distance).z) <= 5f) Assert.Fail($"not on a track of the loop\n{site.Report()}");
                 }
             }
 
-            Assert.That(site.Line.DeparturesSoFar, Is.GreaterThan(1), "and the trains run");
+            Assert.That(site.Line.DeparturesSoFar, Is.GreaterThan(3), $"and the trains run\n{site.Report()}");
         }
     }
 }

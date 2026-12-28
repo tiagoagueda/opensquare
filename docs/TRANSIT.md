@@ -5454,17 +5454,23 @@ it is: a terminal holds as many trains as it has loading tracks that take one.
   fewest free tracks, the longest first. It stands there in rakes
   (`TrainRakes.Cuts`), is drawn so, and is whole again when it leaves. A track's
   room is its length less the buffer stop's clearance or the ramp, whichever is
-  more.
+  more. A terminal's own train is as long as all its loading tracks with places
+  together, up to the region's longest (`FreightTrackRules.TrainLength`): beside
+  one another, short tracks are filled by one train, not by one each.
 - **While all are taken** a train waits whole on a free arrival, holding or
   departure track, or a loading track without a place (`TerminalStands.Wait`), and
-  goes on to a loading track when one is free. It never waits on the only way out
+  goes on to a loading track when one is free. An arrival track is waited on only
+  where it leads on to a loading track with no turning back, so joined at both ends
+  or lying before the points: a dead end beside the loading tracks is no use for it.
+  A train never waits on the only way out
   of the others (`BusService.WayOutPast`). With nowhere to wait it stays beyond the
   map, where it holds no track, and never stops on the running line to wait. Trains
   are served in the order they asked, those already at the terminal first.
 - **Its track is held** (`BusService.KeepStand`) from when the train sets out for it
   until it has left, by the blocks saved in `transport.runs`. After an edit of the
   tracks each train keeps the track it is on where that still exists, else takes a
-  free one, else goes beyond the map with its goods.
+  free one, else goes beyond the map with its goods. A train that leaves the map
+  claims nothing for its way back until it has a track to come to.
 - **A loading place beside a through track** (`FreightQueries.KeepsLineWaiting`):
   where both ends of the track lead on and no other way joins them, the other trains
   wait while one is loaded there. The tool warns while such a place is drawn and the
