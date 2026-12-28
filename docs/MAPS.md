@@ -75,8 +75,10 @@ editor** opens a city in the editor (see "Scenario editor" in
 [UI.md](UI.md)); its Export scenario writes the map with layer 1 folded
 into layer 0 and the painted layers kept, as an ordinary map folder in a
 scenario package (`MapStorage.WriteEdited`; see "Exporting from the
-scenario editor" in [RULESETS.md](RULESETS.md)). F9 (or `-oseditor`) stays as a developer shortcut that
-switches between editor and game pricing in any city. Until the city budget
+scenario editor" in [RULESETS.md](RULESETS.md)). For developers, the start switch
+`-oseditor` turns editor pricing on, and F9 then switches between editor and
+game pricing; the key does nothing without the switch, and a city it was used
+in is marked, so its score does not count (#1809). Until the city budget
 exists, nothing is refused for lack of money.
 
 Roads grade the ground under them the same way. Each new segment gets a
@@ -2183,7 +2185,7 @@ rule, and protected areas still apply. In a **scenario** only planned land
 is zoned, so its author's plan decides.
 
 In play, L shows the plan over the terrain with a legend. In the scenario
-editor (start menu › Scenario editor, or F9) a class picked in the legend can be painted with the
+editor (start menu › Scenario editor) a class picked in the legend can be painted with the
 mouse; in a game each stroke is a proposal politics decides as the ruleset
 says (`land_use_plan_change`).
 

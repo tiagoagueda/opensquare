@@ -45,6 +45,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SwitchingEditorPricingMarksTheCityBothWays()
+        {
+            bool editor = Core.GameSession.IsScenarioEditor;
+            using var world = new World("Editor pricing test");
+            try
+            {
+                foreach (bool to in new[] { true, false })
+                {
+                    GameSetup.Current = new GameSetup();
+                    Core.GameSession.IsScenarioEditor = !to;
+                    new SwitchEditorPricingCommand(to).Apply(world.EntityManager, 0);
+                    Assert.That(Core.GameSession.IsScenarioEditor, Is.EqualTo(to));
+                    Assert.That(Scripting.ScoreSystem.Marked(GameSetup.Current), Is.True, "its score does not count (issue #1809)");
+                }
+
+                Assert.That(CommandPermissions.Ungoverned, Has.Member(nameof(SwitchEditorPricingCommand)));
+                Assert.That(CommandPermissions.ChangesRules.ContainsKey(nameof(SwitchEditorPricingCommand)), Is.True, "the host's to give");
+            }
+            finally
+            {
+                Core.GameSession.IsScenarioEditor = editor;
+            }
+        }
+
+        [Test]
         public void TheConsoleToolMarkIsSavedAndOlderSavesHaveNone()
         {
             using var world = new World("Console tools test");

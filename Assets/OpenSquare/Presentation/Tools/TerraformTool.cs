@@ -61,6 +61,9 @@ namespace OpenSquare.Presentation.Tools
         float m_NextApplication;
         TerraformResult m_Estimate;
 
+        /// <summary>The game was started with <c>-oseditor</c>: only then does F9 switch editor pricing (#1809). Not a player's key, so not in the key map.</summary>
+        bool m_EditorSwitch;
+
         Mesh m_BrushMesh;
         readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder();
         Material m_BrushMaterial;
@@ -71,7 +74,8 @@ namespace OpenSquare.Presentation.Tools
             m_BrushMesh.MarkDynamic();
             m_BrushMaterial = ViewColours.Unlit(ViewTone.Mark);
             // Only switches the editor on: the start menu's Scenario editor, or a loaded save, may already have.
-            if (DevCommandLineHas("-oseditor")) GameSession.IsScenarioEditor = true;
+            m_EditorSwitch = DevCommandLineHas("-oseditor");
+            if (m_EditorSwitch) GameSession.IsScenarioEditor = true;
         }
 
         static bool DevCommandLineHas(string flag) => Debugging.DevCommandLine.Has(flag);
@@ -204,7 +208,7 @@ namespace OpenSquare.Presentation.Tools
             if (KeyInput.Pressed(KeyIds.TerrainFlatten, keyboard)) Select(TerraformOperation.Flatten);
             if (KeyInput.Pressed(KeyIds.TerrainSmooth, keyboard)) Select(TerraformOperation.Smooth);
             if (KeyInput.Pressed(KeyIds.TerrainRestore, keyboard)) Select(TerraformOperation.Restore);
-            if (KeyInput.Pressed(KeyIds.ScenarioEditor, keyboard)) GameSession.IsScenarioEditor = !GameSession.IsScenarioEditor;
+            if (m_EditorSwitch && keyboard.f9Key.wasPressedThisFrame) CommandQueue.Enqueue(new SwitchEditorPricingCommand(!GameSession.IsScenarioEditor));
 
             m_HasHover = false;
             if (!m_Active || !MapSession.HasMap)
