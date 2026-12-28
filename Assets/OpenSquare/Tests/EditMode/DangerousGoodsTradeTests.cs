@@ -240,11 +240,11 @@ namespace OpenSquare.Tests
             // The same where the trains are gas trains.
             TerminalTrains gas = TerminalTrains.Of(m_Catalog, track, Racks(TankProduct.Gas), null, null, null);
             Assert.That(gas.Usual, Is.EqualTo(StockClass.Gas));
-            Assert.That(FreightTrains.CargoKindOf(gas.Train(StockClass.Livestock)), Is.EqualTo("container"));
+            Assert.That(FreightTrains.CargoKindOf(gas.Train(StockClass.Livestock)), Is.EqualTo("container").Or.EqualTo("livestock"), "boxed, or in a wagon of its own where one is loaded");
             // And what has no wagon of its own where the trains are milk trains.
             TerminalTrains milk = TerminalTrains.Of(m_Catalog, track, Racks(TankProduct.Food), null, null, null);
             Assert.That(milk.Usual, Is.EqualTo(StockClass.FoodLiquid));
-            Assert.That(FreightTrains.CargoKindOf(milk.Train(StockClass.Livestock)), Is.EqualTo("container"));
+            Assert.That(FreightTrains.CargoKindOf(milk.Train(StockClass.Livestock)), Is.EqualTo("container").Or.EqualTo("livestock"));
         }
 
         [Test]

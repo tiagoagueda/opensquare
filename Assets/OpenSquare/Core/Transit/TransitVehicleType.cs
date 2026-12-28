@@ -171,6 +171,13 @@ namespace OpenSquare.Core.Transit
         public string CargoKind = string.Empty;
         public long WagonKg;
 
+        /// <summary>
+        /// Freight trains with wagons of several classes (#1364, <see cref="FreightTrains.MakeMixed"/>): each class's wagons, from
+        /// behind the locomotive as the train leaves its yard; null for a train of one class. <see cref="MiddleAssetId"/> and
+        /// <see cref="CargoKind"/> are then the first group's, <see cref="WagonKg"/> the mean.
+        /// </summary>
+        public Freight.WagonGroup[] WagonGroups;
+
         /// <summary>Trains: the model of the cars between the end cars, when they differ (a high-speed train's coaches); null for all alike.</summary>
         public string MiddleAssetId;
 

@@ -3,7 +3,9 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Blueprints;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Assets;
+using OpenSquare.Simulation.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -29,7 +31,12 @@ namespace OpenSquare.Commands
     /// short of it, the refusal is the one the game's ways out answer (a loan, #882). Free in the scenario editor.
     /// A landmark that carries the state's roads or railways is the state's to build and to pay (<see cref="OwnerOf"/>):
     /// proposing it needs the state's permission, and a mayor asks the state for it (<see cref="LobbyForLandmarkCommand"/>).
-    /// By hand a real landmark goes only in the scenario editor and in god mode (<see cref="ByHandAllowed"/>).</para>
+    /// By hand a real landmark goes only in the scenario editor and in god mode (<see cref="ByHandAllowed"/>);
+    /// anywhere else the command itself refuses it (<see cref="NotByHand"/>).</para>
+    /// <para>What its units keep below ground may not cut into a tunnel, a station, a car park or a gallery that is there
+    /// (#1688), in a game, in god mode, in the scenario editor and in a new game alike; pipes and cables in the way are
+    /// moved at a price, on top of its build price (<see cref="LineCents"/>). A new game leaves such a landmark out and
+    /// says so (<see cref="AsBuilt"/>).</para>
     /// <para>A landmark that stands in for another (#1677: a package's own bridge with a railway, which names the
     /// shipped one under <c>stands_in_for</c>) takes its place from its own date. Where the other already stands, it
     /// is built over it as an upgrade (<see cref="Upgraded"/>): the standing one's units go and its own stand, in one
@@ -83,6 +90,18 @@ namespace OpenSquare.Commands
         /// <summary>Why nothing was placed (English marked for translation, or translated), or null.</summary>
         public string Reason { get; private set; }
 
+        /// <summary>
+        /// Placed by a new game where it stands in reality (<see cref="EnqueueRealWorld"/>): when something below ground
+        /// is in its way the player is told that it was left out, and why (#1688). The rules' only.
+        /// </summary>
+        [Net.RulesOnly] public bool AsBuilt { get; set; }
+
+        /// <summary>What is below ground where its units would stand (#1688), as <see cref="Check"/> found it; null when it got no further or takes no room there.</summary>
+        SitingVerdict m_Below;
+
+        /// <summary>What of <see cref="CostCents"/> is for moving the pipes and cables in its way, cents.</summary>
+        public long LineCents { get; private set; }
+
         /// <summary>Units of the landmark it stood in for that went as it was built over it, an upgrade (#1677); 0 when it was built new.</summary>
         public int Upgraded { get; private set; }
 
@@ -113,6 +132,15 @@ namespace OpenSquare.Commands
         /// </summary>
         public static bool ByHandAllowed =>
             Core.GameSession.IsScenarioEditor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true;
+
+        /// <summary>
+        /// What an ordinary game answers to a landmark put down by hand (English, marked for translation): that is free, so it
+        /// would be a landmark for nothing (#1688). <see cref="Check"/> asks on every machine as the command applies, so neither
+        /// a changed client nor the console gets past it. What the game itself places carries the scenario editor's
+        /// <see cref="Context"/>, which a peer's copy never has, and a proposal is paid for.
+        /// </summary>
+        // TRANSLATORS: Why a real landmark (a famous bridge, tower or church) was not placed for free in a normal game (#1688); "propose" is what the player does from the menu of landmarks, and the city then pays for it
+        public static readonly string NotByHand = Translations.Mark("A landmark can only be put down by hand in the scenario editor or in god mode. Propose it from the props menu.");
 
         /// <summary>
         /// Who owns what a landmark carries (decided 25 Dec 2026, #1665), and so who builds and pays it: the owner of
@@ -177,7 +205,10 @@ namespace OpenSquare.Commands
         /// <summary>The context its ground is moved in: free for a proposal, whose build price covers the ground.</summary>
         TerraformContext EarthContext => Proposed ? TerraformContext.ScenarioEditor : Context;
 
-        /// <summary>The limits a key keeps to, checked for a peer's copy too (issue #500).</summary>
+        /// <summary>
+        /// The limits a key keeps to, checked for a peer's copy too (issue #500). Of the command's own fields only: whether
+        /// it may be put down by hand depends on the game, which <see cref="Check"/> asks.
+        /// </summary>
         public string Validate() => CommandLimits.First(CommandLimits.Given("Key", Key), Key != null && !PlacedBlueprints.KeyFits(Key) ? "Key is empty or too long" : null);
 
         /// <summary>Where its units would stand: a territorial office places them only inside its district (issue #327).</summary>
@@ -232,7 +263,7 @@ namespace OpenSquare.Commands
                 }
 
                 // Its ground is free: it lies so in reality. The game's own doing, not the player's: nobody undoes it (#1661).
-                CommandQueue.EnqueueFromRules(new PlaceBlueprintCommand(s.Entry.Key, TerraformContext.ScenarioEditor));
+                CommandQueue.EnqueueFromRules(new PlaceBlueprintCommand(s.Entry.Key, TerraformContext.ScenarioEditor) { AsBuilt = true });
                 count++;
             }
 
@@ -249,11 +280,19 @@ namespace OpenSquare.Commands
             WhyNotProposed(entityManager, key, out cents, out _);
 
         /// <summary>As <see cref="WhyNotProposed(EntityManager, string, out long)"/>; <paramref name="upgrade"/> when it would be built over the landmark it stands in for (#1677).</summary>
-        public static string WhyNotProposed(EntityManager entityManager, string key, out long cents, out bool upgrade)
+        public static string WhyNotProposed(EntityManager entityManager, string key, out long cents, out bool upgrade) =>
+            WhyNotProposed(entityManager, key, out cents, out upgrade, out _);
+
+        /// <summary>
+        /// The same with what is below ground where it would stand (#1688): the things in its way and the price of moving
+        /// the lines, which is part of <paramref name="cents"/>. Null when it takes no room there or was refused before.
+        /// </summary>
+        public static string WhyNotProposed(EntityManager entityManager, string key, out long cents, out bool upgrade, out SitingVerdict below)
         {
             var proposal = new PlaceBlueprintCommand(key, true);
             string why = proposal.Check(entityManager, true, out _, out _, out cents, out _);
             upgrade = proposal.m_Over != null && proposal.m_Over.Count > 0;
+            below = proposal.m_Below;
             return why == null ? null : Translations.T(why);
         }
 
@@ -317,10 +356,12 @@ namespace OpenSquare.Commands
             cents = 0;
             ground = null;
             m_Over = null;
+            m_Below = null;
             units = Units(Key, out entry, out BlueprintRefusal refusal, out string about);
             if (entry?.Blueprint == null) return Translations.T("That blueprint is not in the loaded packages.");
             Blueprint blueprint = entry.Blueprint;
             if (units == null) return Refused(refusal, about);
+            if (!Proposed && Context == TerraformContext.Game && !ByHandAllowed) return NotByHand;
             bool paid = Proposed && Context == TerraformContext.Game;
             Payer = StatePays ? Core.Transport.TransportOwner.State : OwnerOf(entry, out _);
             if (paid && ThroughAPiece && Payer != Core.Transport.TransportOwner.Municipal)
@@ -404,6 +445,20 @@ namespace OpenSquare.Commands
             if (refused != null && !quiet) UnityEngine.Debug.LogWarning($"OpenSquare: {blueprint.Name}: its ground is left as it is: {refused}");
             if (refused == null) ground = earth;
 
+            // What its units keep below ground meets nothing that cannot be moved (#1688), whoever places it. The lines in
+            // the way are moved at a price in a game. Built over another, only the rooms that one does not have count.
+            var rooms = new List<UndergroundVolume>();
+            System.Func<double, double, double> surface = ground != null ? ground.HeightAfter : PlacingUnderground.Ground;
+            foreach (UnitPlace u in units)
+            {
+                (float2 p, float yaw, PlacementFrame frame) = PlaceOf(u);
+                PlacingUnderground.AddRooms(u.Asset.Definition, p, yaw, frame, 1f, surface, rooms);
+            }
+
+            m_Below = new PlacingUnderground(entityManager, going, upgrade: true).Check(rooms);
+            if (PlacingUnderground.Reason(entityManager, m_Below) is string below) return below;
+            if (Context == TerraformContext.Game && m_Below != null) cents += m_Below.RelocateCents;
+
             // Proposed, it is built for the price its file holds (#1665): a landmark without one cannot be proposed.
             if (paid && blueprint.Landmark?.BuildPriceEur == null && !(over.Count > 0 && blueprint.Landmark?.UpgradePriceEur != null))
             {
@@ -413,7 +468,7 @@ namespace OpenSquare.Commands
 
             // Short of money the city is refused with the sentence the ways out know (a loan: WaysOut, #882). The state pays its own.
             Core.Economy.MunicipalBudget budget = Core.Economy.EconomySession.Current?.Budget;
-            if (paid && Payer == Core.Transport.TransportOwner.Municipal && cents > 0 && budget != null && !budget.CanAfford(cents))
+            if (Context == TerraformContext.Game && Payer == Core.Transport.TransportOwner.Municipal && cents > 0 && budget != null && !budget.CanAfford(cents))
             {
                 return Translations.Mark("The city cannot afford it.");
             }
@@ -435,7 +490,11 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager entityManager, ulong tick)
         {
             Reason = Check(entityManager, false, out BlueprintEntry entry, out List<UnitPlace> units, out long cents, out BlueprintEarth ground);
-            if (Reason != null) return;
+            if (Reason != null)
+            {
+                if (AsBuilt && m_Below?.Blocked == true) LandmarksLeftOut.Post(entityManager, entry.Blueprint.Name, Reason, m_Below.Blocking[0].At);
+                return;
+            }
 
             // Built over what it stands in for (#1677): that one's units go first, with their decks. What was built up
             // to the decks' ends stays, and the new decks join it.
@@ -446,10 +505,7 @@ namespace OpenSquare.Commands
             foreach (UnitPlace u in units)
             {
                 // Kept as a located asset placed by itself is: the centimetre, the hundredth of a degree, the map's frame there (#951).
-                float2 p = PlacedAssets.Snap(new float2((float)u.X, (float)u.Z));
-                float yaw = PlacedAssets.SnapYaw((float)u.Heading);
-                PlacementFrame frame = RealFrame(u, yaw);
-                if (frame.IsIdentity || !frame.IsPlausible) frame = PlacementFrame.Identity;
+                (float2 p, float yaw, PlacementFrame frame) = PlaceOf(u);
                 int id = PlaceAssetsCommand.Stand(entityManager, u.Asset, p, yaw, frame, 1f, null);
                 record.Add((u.Id, id));
                 if (Placed == 0) FirstId = id;
@@ -458,6 +514,7 @@ namespace OpenSquare.Commands
 
             BlueprintId = PlacedBlueprints.Add(entityManager, Key, entry.PackageVersion, record);
             if (cents <= 0) return;
+            LineCents = m_Below?.RelocateCents ?? 0;
             if (Payer != Core.Transport.TransportOwner.Municipal)
             {
                 // The state's own (#1665): to its total, as its roads are (RoadBudget.Pay).
@@ -472,6 +529,15 @@ namespace OpenSquare.Commands
                 budget.Pay(BuildLine, cents);
                 CostCents = cents;
             }
+        }
+
+        /// <summary>Where a unit is kept: to the centimetre and the hundredth of a degree, through the map's frame there.</summary>
+        static (float2 At, float Yaw, PlacementFrame Frame) PlaceOf(UnitPlace u)
+        {
+            float yaw = PlacedAssets.SnapYaw((float)u.Heading);
+            PlacementFrame frame = RealFrame(u, yaw);
+            if (frame.IsIdentity || !frame.IsPlausible) frame = PlacementFrame.Identity;
+            return (PlacedAssets.Snap(new float2((float)u.X, (float)u.Z)), yaw, frame);
         }
 
         /// <summary>The frame of the open map at a unit's real place.</summary>

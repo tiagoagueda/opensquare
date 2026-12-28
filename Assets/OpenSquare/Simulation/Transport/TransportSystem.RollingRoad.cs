@@ -47,7 +47,7 @@ namespace OpenSquare.Simulation.Transport
                     Work = t, Train = train, At = at, Figures = RollingRoadLines.Figures(AssetCatalog.Current, t, train, TransitRules.Current.CarShuttles ?? ShuttleRules.Default),
                 };
                 FreightYard yard = info[kv.Key];
-                int held = t.Holds(rules, train.LengthMetres);
+                int held = t.Holds(rules, train.LengthMetres, true);
                 yard.TrainsHeld = FreightServicePlan.OpenForGoods(t) ? math.min(yard.TrainsHeld, held) : held;
                 info[kv.Key] = yard;
             }

@@ -241,8 +241,10 @@ namespace OpenSquare.UI
         {
             TerminalPlace at = place;
             List<GoodDef> lacking = terminal.Parcels ? new List<GoodDef>() : Of(goods, g => terminal.LacksStoreFor(at, g));
+            // TRANSLATORS: On the card of a railway goods terminal, for a ramp where animals are loaded. {0} is a list of goods.
+            if (place.Kind == LoadingPlaceKind.LivestockRamp && lacking.Count > 0) return Translations.T("Not taken: {0}. There are no pens here for them to wait in", Names(lacking));
             // TRANSLATORS: On the card of a railway goods terminal, for a place whose goods the terminal has nowhere to keep. {0} is a list of goods. The marks are the switches "Takes dangerous goods" and "Takes chilled goods".
-            return lacking.Count == 0 ? null : Translations.T("Not taken: {0}. The stores for them here were built without the marks they need", Names(lacking));
+            return lacking.Count == 0 ? null : Translations.T("Not taken: {0}. The stores for them here do not have the marks they need", Names(lacking));
         }
 
         /// <summary>
@@ -266,6 +268,13 @@ namespace OpenSquare.UI
             // One mark at a time, so that dangerous goods that are chilled are said once for each they lack.
             Lacks(PlaceFlags.DangerousGoods, FreightPlaceRules.Current.FlagsOf(place.Kind), flags, Of(goods, g => g.IsDangerous && rule.Takes(g, flags | PlaceFlags.DangerousGoods | PlaceFlags.Reefer, product)), list);
             Lacks(PlaceFlags.Reefer, FreightPlaceRules.Current.FlagsOf(place.Kind), flags, Of(goods, g => g.Cargo == CargoClass.Refrigerated && rule.Takes(g, flags | PlaceFlags.DangerousGoods | PlaceFlags.Reefer, product)), list);
+            if (place.Kind == LoadingPlaceKind.GoodsDockRail)
+            {
+                List<GoodDef> animals = Of(goods, g => g.Cargo == CargoClass.Livestock);
+                // TRANSLATORS: On the card of a railway goods terminal, for a dock where goods on pallets are loaded. {0} is a list of goods that are live animals.
+                if (animals.Count > 0) list.Add((FreightGlyphs.Of(FreightStorageKind.Pen), Translations.T("Not taken: {0}. Animals need a livestock ramp and pens", Names(animals))));
+            }
+
             return list;
         }
 
@@ -303,8 +312,8 @@ namespace OpenSquare.UI
             if (!can && goods.Count == 0) return;
             string text = dangerous
                 ? can
-                    // TRANSLATORS: On the card of a railway goods terminal, for a place or store built without the switch "Takes dangerous goods".
-                    ? Translations.T("No dangerous goods: it was built without the mark for them")
+                    // TRANSLATORS: On the card of a railway goods terminal, for a place or store without the mark that the switch "Takes dangerous goods" gives it, as it was built or since.
+                    ? Translations.T("No dangerous goods: it does not have the mark for them")
                     // TRANSLATORS: On the card of a railway goods terminal, for a kind of place or store that never takes dangerous goods.
                     : Translations.T("No dangerous goods: places like this never take them")
                 : can
@@ -339,11 +348,11 @@ namespace OpenSquare.UI
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains.
             string text = Translations.T("Lorries with dangerous goods go by road");
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains, under "Lorries with dangerous goods go by road": why. The mark is the switch "Takes dangerous goods".
-            if (!ramp) text += "\n" + Translations.T("Its lorry ramp was built without the mark for dangerous goods");
+            if (!ramp) text += "\n" + Translations.T("Its lorry ramp does not have the mark for dangerous goods");
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains, under "Lorries with dangerous goods go by road": why.
             if (!anyPark) text += "\n" + Translations.T("It has no lorry waiting area with the mark for dangerous goods");
             // TRANSLATORS: On the card of a railway terminal where lorries drive onto trains, under "Lorries with dangerous goods go by road": why. The mark is the switch "Takes dangerous goods".
-            else if (!park) text += "\n" + Translations.T("Its lorry waiting area was built without the mark for dangerous goods");
+            else if (!park) text += "\n" + Translations.T("Its lorry waiting area does not have the mark for dangerous goods");
             return text;
         }
 
@@ -378,7 +387,7 @@ namespace OpenSquare.UI
             // TRANSLATORS: On the card of a firm's own railway siding. {0} is a list of dangerous goods that a place there takes, but for which no wagon runs on this gauge of track.
             if (noWagon.Length > 0) lines.Add(Translations.T("Dangerous goods by lorry, for no wagon on this track carries them: {0}", noWagon));
             // TRANSLATORS: On the card of a firm's own railway siding. {0} is a list of dangerous goods. The marks are the switches "Takes dangerous goods" and "Takes chilled goods".
-            if (noStore.Length > 0) lines.Add(Translations.T("Dangerous goods by lorry, for the stores here were built without the marks they need: {0}", noStore));
+            if (noStore.Length > 0) lines.Add(Translations.T("Dangerous goods by lorry, for the stores here do not have the marks they need: {0}", noStore));
             return string.Join("\n", lines);
         }
 

@@ -855,7 +855,9 @@ picked. Everything is a picture, its name and figures on mouse-over:
   (`FreightTerminalInspector.Parcels.cs`);
 - a bar for each kind of goods, how full its room is, amber when more lies there
   than there is room for, the placards of the dangerous goods that lie there now,
-  and the kinds its places work that no wagon carries;
+  the kinds its places work that no wagon carries, and, faint, why live animals
+  go by road where there is a goods dock, a livestock ramp or pens but not both
+  of the last two (on a firm's siding only if the firm has animals);
 - its trains, the wagons of one, how often it is divided, the lorries served at
   once, the wagons its sorting tracks could sort (shown only: no trains of single
   wagons run yet), its staff and its upkeep;
@@ -866,7 +868,9 @@ picked. Everything is a picture, its name and figures on mouse-over:
   why no train runs, in amber. Where only lorries board, the rows of the goods
   train are left out. A click on one of its trains shows the lorries aboard;
 - its hours (three choices), its points to the line (both amber until one is
-  chosen, the price on mouse-over), and the train it sends, in the same rows as an
+  chosen, the price on mouse-over), whether it takes dangerous goods (a switch, lit
+  when any part does; amber, with the reason, when some stand too near something;
+  left out where no part can, #1695), and the train it sends, in the same rows as an
   old yard's (`FreightYardInspector.LocomotiveRow`, `WagonRow`);
 - a tile for each part, amber where something is said against it as it stands
   (`FreightQueries.WarningOf`, the drawing checks without the buildings and roads around it).
@@ -876,7 +880,8 @@ picked. Everything is a picture, its name and figures on mouse-over:
   and, for a store, which of them are at the terminal now; the placard of each UN
   class it takes, with its goods, their UN numbers and the classes it keeps far
   from; the distances to keep; and, faint, what it turns away and why: no mark for
-  dangerous goods, no sockets for chilled ones, or another sort than the tank's. A
+  dangerous goods, no sockets for chilled ones, another sort than the tank's, or
+  animals at a goods dock. A
   lorry dock lists the loose goods the terminal takes, for it needs no mark; in amber,
   a place says which goods every store for them turns away for want of a mark.
   The amber warning of a part covers the distances too, for stores as for places.
@@ -2436,6 +2441,10 @@ is paused: a minute is a minute. What undo covers:
 - zoning painted or laid over an area: the cells go back to what they were,
   except those zoned again since;
 - props and trees placed by hand;
+- a move of something placed by hand (#1688, `MoveUndo`): it goes back to where
+  it stood and heading, if nothing was built or dug there since, and what moving
+  pipes and cables cost comes back. Ground the move levelled stays level, and a
+  real landmark moved from its own place on a real map is not put back;
 - a public service building, with the city's share of its price;
 - a utility line (a power line, cable or main), with the poles and joints
   only it held, and a utility building (a plant, substation, pump or

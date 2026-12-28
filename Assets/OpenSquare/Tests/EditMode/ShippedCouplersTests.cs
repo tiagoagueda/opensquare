@@ -100,7 +100,7 @@ namespace OpenSquare.Tests
             foreach (CatalogAsset a in wagons)
             {
                 string gauge = a.Definition.Id.Substring(a.Definition.Id.LastIndexOf('-') + 1);
-                Assert.That(a.Definition.Spec.Coupler, Is.EqualTo(gauge == "1520" ? "sa-3" : gauge is "1676" or "1000" or "1067" ? "aar-knuckle" : "uic-screw"), a.FullId);
+                Assert.That(a.Definition.Spec.Coupler, Is.EqualTo(gauge == "1520" ? "sa-3" : gauge is "1676" or "1600" or "1000" or "1067" ? "aar-knuckle" : "uic-screw"), a.FullId);
             }
         }
 

@@ -252,8 +252,11 @@ namespace OpenSquare.Presentation.Transport
                 FreightPartModels.Pieces(p.Kind, length, p.Width, PositionsOf(p, length), p.Flags, fill, m_Pieces);
                 FreightPartPoses.Masts(p.Kind, length, p.Width, m_Pieces);
                 if (FreightPartModels.HasSign(p.Flags, p.Product)) FreightPartModels.Sign(length, p.Width, m_Pieces);
-                if (FreightPartPoses.IsRamp(p.Kind) && FreightPartPoses.RampLooksAway(track, p.From, p.To, p.Side)) FreightPartPoses.TurnRound(m_Pieces);
-                FreightPartPoses.Beside(track, p.From, p.To, p.Side, p.Width, m_Pieces, m_Placed);
+                // A rolling road's ramp lies on the last metres of the track, the train in line with it; the ground beside it is the lorries' way there.
+                bool inLine = p.Kind == LoadingPlaceKind.RollingRoadRamp;
+                if (inLine) FreightPartPoses.InLine(track, p.From, p.To, m_Pieces);
+                else if (FreightPartPoses.IsRamp(p.Kind) && FreightPartPoses.RampLooksAway(track, p.From, p.To, p.Side)) FreightPartPoses.TurnRound(m_Pieces);
+                FreightPartPoses.Beside(track, p.From, p.To, inLine ? 0 : p.Side, p.Width, m_Pieces, m_Placed);
                 FreightPartPoses.Raise(m_Placed, first, raised);
             }
             else if (em.HasComponent<FreightStorage>(e))

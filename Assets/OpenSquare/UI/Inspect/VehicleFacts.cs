@@ -153,6 +153,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             CargoClass.Timber => Translations.Mark("Timber"),
             // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
+            CargoClass.Livestock => Translations.Mark("Live animals"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             CargoClass.None => Translations.Mark("Nothing"),
             _ => Translations.Mark("Pallets and parcels"),
         };

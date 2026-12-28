@@ -28,6 +28,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Line line = Build(s_SteepLocator, input, type.OnAnySlope());
+            OpenAllTracks(input, line, s_SteepLocator);
             List<long> keys = line.Def.RoundStops();
             Point? Place(long key)
             {

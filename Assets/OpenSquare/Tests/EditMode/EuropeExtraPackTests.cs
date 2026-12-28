@@ -103,6 +103,43 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>
+        /// The livestock vehicles (#1365): Russia's double-deck and long wagons and Britain's four-wheeled one on their own gauge, and a
+        /// lorry with a 14 m trailer. Each shows its animals pen by pen; a wagon has a sliding door a side, the lorry a ramp.
+        /// </summary>
+        [TestCase("ru-livestock-wagon", 1520, 14.73f, 8, 4, "1975")]
+        [TestCase("ru-livestock-wagon-long", 1520, 24.73f, 6, 4, "1987")]
+        [TestCase("uk-cattle-wagon", 1435, 6.6f, 2, 2, "1949")]
+        [TestCase("livestock-artic-14m", 0, 16.5f, 10, 6, "1995")]
+        public void TheLivestockVehiclesShowTheirAnimalsPenByPen(string id, int gauge, float length, int pens, int axles, string from)
+        {
+            AssetDefinition a = Read(out ModPackage package)[id];
+            using (package)
+            {
+                GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+                Assert.That(a.Spec.CargoKind, Is.EqualTo("livestock"));
+                Assert.That(a.Role, Is.EqualTo(gauge > 0 ? "wagon" : "other"), "no ordinary goods in a livestock lorry");
+                if (gauge > 0) Assert.That(a.Spec.GaugeMm, Is.EqualTo(gauge));
+                Assert.That(a.DepthMetres, Is.EqualTo(length).Within(0.06), "as long as its text says");
+                Assert.That(a.Spec.EmptyMassTonnes + a.CargoTonnes, Is.LessThanOrEqualTo(a.Spec.GrossMassTonnes + 0.01), "loaded within its gross weight");
+                if (gauge == 0)
+                {
+                    Assert.That(a.WidthMetres, Is.LessThanOrEqualTo(2.56));
+                    Assert.That(a.HeightMetres, Is.LessThanOrEqualTo(4.0));
+                }
+
+                List<float> shares = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load).Select(ModelMotion.LoadShare).ToList();
+                Assert.That(shares.Count, Is.EqualTo(pens), "a pen at a time");
+                Assert.That(shares.Distinct().Count(), Is.EqualTo(pens));
+                Assert.That(shares.Count(s => ModelMotion.LoadShown(s, 0f)), Is.EqualTo(0), "empty");
+                Assert.That(shares.Count(s => ModelMotion.LoadShown(s, 1f)), Is.EqualTo(pens), "full");
+                Assert.That(a.Spec.Axles, Is.EqualTo(axles));
+                Assert.That(a.Available.ToString(), Is.EqualTo(from));
+                Assert.That(model.NodeNames.Count(n => ModelMotion.FromNodeName(n) == PartMotion.DoorPlusZ), Is.EqualTo(gauge > 0 ? 2 : 0), "a door a side");
+                Assert.That(model.NodeNames.Any(n => ModelMotion.FromNodeName(n) == PartMotion.HingeX), Is.EqualTo(gauge == 0), "a ramp at a lorry's back");
+            }
+        }
+
         [Test]
         public void TheTowersKeepTheirRealHeightAndOthersFitTheDefaultZones()
         {

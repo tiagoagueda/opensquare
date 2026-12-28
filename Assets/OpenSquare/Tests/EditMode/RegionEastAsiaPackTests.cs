@@ -65,7 +65,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
-            Assert.That(assets.Count, Is.EqualTo(132), "77 buildings, props and signs and 55 vehicles");
+            Assert.That(assets.Count, Is.EqualTo(136), "77 buildings, props and signs and 59 vehicles");
         }
 
         [Test]
@@ -80,7 +80,7 @@ namespace OpenSquare.Tests
             Assert.That(Count(BuildingType.Industrial), Is.EqualTo(4));
             Assert.That(Count(BuildingType.Agricultural), Is.EqualTo(2));
             Assert.That(Count(BuildingType.Service), Is.EqualTo(9));
-            Assert.That(Count(BuildingType.Vehicle), Is.EqualTo(55));
+            Assert.That(Count(BuildingType.Vehicle), Is.EqualTo(59));
 
             // Towers stand at their real height, for the high-rise zones (decisions.md item 5).
             foreach (string tower in new[] { "ea-podium-towers", "ea-tower-kr", "ea-tower-cn" })

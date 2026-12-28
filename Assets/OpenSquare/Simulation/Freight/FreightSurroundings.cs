@@ -52,7 +52,7 @@ namespace OpenSquare.Simulation.Freight
         AirportPlan m_OwnPlan;
         Airport m_Own;
 
-        /// <param name="now">Where the place stands already (a resize): what is too near to that is not asked about again.</param>
+        /// <param name="now">Where the place stands already (a resize): what is too near to that is not asked about again. Only where it has dangerous goods now: without them it kept no distance.</param>
         /// <param name="ownPlan">For an airport's fuel (#1728): its plan; its parts and the station in its terminal do not count.</param>
         /// <param name="own">That airport, where it stands.</param>
         /// <param name="platforms">Whether passenger platforms count too (#1728).</param>
@@ -74,7 +74,7 @@ namespace OpenSquare.Simulation.Freight
             if (platforms) s.AddPlatforms(em);
             if (now != null)
             {
-                now = now.ConvertAll(Dangerous);
+                now = now.FindAll(n => n.Classes != 0);
                 s.m_Buildings.RemoveAll(b => HazardZones.Building(b, now).IsRefused);
                 s.m_Roads.RemoveAll(r => HazardZones.Road(r.Curve, r.Curve.A.y, r.Curve.D.y, r.Separate, r.HalfWidth, now).IsRefused);
                 s.m_Platforms.RemoveAll(p => now.Exists(n => PlatformZone.Judge(p.Pieces, p.Separate, n).IsRefused));

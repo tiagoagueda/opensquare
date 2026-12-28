@@ -219,6 +219,10 @@ Rules for keeping it working:
   imported, built into lanes and routed in plain .NET
   (`DotNet/OpenSquare.Pure.Tests/JunctionFixtures`). Add to the shims only what
   a linked file needs, with the package's results outside Burst.
+- Lines and their vehicles run there too (#1760): `TrafficSim` and `BusService`
+  with `JobsShim.cs` (jobs run one after another, on arrays that behave as the
+  package's) and `SimulationShim.cs` (stand-ins for the few systems of the world
+  they name). `TerminalStandRunTests` runs whole days of trains in it.
 
 ## The runners
 
