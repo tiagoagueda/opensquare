@@ -97,6 +97,40 @@ namespace OpenSquare.Tests
             Assert.That(Directory.GetFiles(m_Folder), Is.Empty);
         }
 
+        const string OpenSea = "Copernicus_DSM_COG_10_N41_00_W011_00_DEM";
+
+        [Test]
+        public void AnOpenSeaSquareNeedsNoAnswerFromThe90MetreServer()
+        {
+            // The player's mirror answers, the 90 m server is blocked.
+            const string mirror = "https://dem.example.org/{0}/{0}.tif";
+            Func<string, string, bool> server = (url, path) => url.StartsWith("https://dem.example.org/", StringComparison.Ordinal) ? false : throw new IOException("blocked");
+            var said = new List<string>();
+            Assert.That(ElevationTiles.Get(m_Folder, OpenSea, mirror, Now, server, said.Add), Is.Null);
+            Assert.That(said[said.Count - 1], Does.Contain("blocked"));
+            Assert.That(Directory.GetFiles(m_Folder), Is.EqualTo(new[] { Path.Combine(m_Folder, OpenSea + ".tif.missing") }), "the 90 m tile is asked for again next time");
+            Assert.Throws<IOException>(() => ElevationTiles.Get(m_Folder, Tile, mirror, Now, server), "Yerevan is land and never becomes the sea");
+        }
+
+        [Test]
+        public void TwentyFiveSquaresAreKnownToBeLandWithOnlyA90MetreTile()
+        {
+            int count = 0;
+            for (int north = 0; north < 90; north++)
+            {
+                for (int east = 0; east < 180; east++)
+                {
+                    if (ElevationTiles.OnlyCoarse($"Copernicus_DSM_COG_10_N{north:00}_00_E{east:000}_00_DEM")) count++;
+                }
+            }
+
+            Assert.That(count, Is.EqualTo(25));
+            Assert.That(ElevationTiles.OnlyCoarse(Tile), Is.True, "Yerevan");
+            Assert.That(ElevationTiles.OnlyCoarse("Copernicus_DSM_COG_10_N40_00_W044_00_DEM"), Is.False);
+            Assert.That(ElevationTiles.OnlyCoarse("Copernicus_DSM_COG_10_N38_00_E047_00_DEM"), Is.False);
+            Assert.That(ElevationTiles.OnlyCoarse("other"), Is.False);
+        }
+
         // ---------------------------------------------------------------- the seam
 
         GeoTiff Open(string name, int pixels, double west, double north, bool point, Func<double, double, float> height)

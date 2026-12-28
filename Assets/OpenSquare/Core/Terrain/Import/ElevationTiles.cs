@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 
 namespace OpenSquare.Core.Terrain.Import
@@ -9,7 +10,9 @@ namespace OpenSquare.Core.Terrain.Import
     /// Azerbaijan and Georgia are public only at 90 m (Copernicus GLO-90): where the 30 m tile does not exist the
     /// 90 m one is asked for, and only a square with neither is open sea. What the server says does not exist is
     /// remembered for <see cref="DownloadChecks.MissingMarkerDays"/>, each size on its own, so a square marked as
-    /// missing before the 90 m tiles were known is asked for again at once. Unity-free; tested in .NET.
+    /// missing before the 90 m tiles were known is asked for again at once. Where the 90 m server cannot be reached,
+    /// only those 25 squares fail (<see cref="OnlyCoarse"/>); any other is taken for the sea, and asked for again the
+    /// next time. Unity-free; tested in .NET.
     /// </summary>
     public static class ElevationTiles
     {
@@ -31,6 +34,26 @@ namespace OpenSquare.Core.Terrain.Import
         public static bool IsCoarseFile(string path) => Path.GetFileName(path).Contains(CoarseMark);
 
         /// <summary>
+        /// Whether a square is one of the 25 known to have a 90 m tile and no 30 m one: land, never the sea. From the
+        /// <c>tileList.txt</c> of the two buckets, 28 December 2026. <paramref name="tile"/> is its 30 m tile's name.
+        /// </summary>
+        public static bool OnlyCoarse(string tile)
+        {
+            int at = tile.IndexOf(FineMark, StringComparison.Ordinal);
+            if (at < 0 || tile.Length < at + FineMark.Length + 14) return false;
+            string square = tile.Substring(at + FineMark.Length, 14); // N40_00_E044_00
+            if (square.Substring(3, 5) != "_00_E" || !int.TryParse(square.Substring(8, 3), NumberStyles.None, CultureInfo.InvariantCulture, out int east)) return false;
+            switch (square.Substring(0, 3))
+            {
+                case "N38": return east == 45 || east == 46 || east == 48 || east == 49;
+                case "N39": return east >= 44 && east <= 49;
+                case "N40": return east >= 43 && east <= 50;
+                case "N41": return east >= 43 && east <= 49;
+                default: return false;
+            }
+        }
+
+        /// <summary>
         /// The file with a square's heights, or null where there are none (open sea). <paramref name="download"/> fetches
         /// an address into a file and says whether it exists; it throws when that cannot be told.
         /// </summary>
@@ -48,7 +71,16 @@ namespace OpenSquare.Core.Terrain.Import
                 return null;
             }
 
-            return Have(coarse, string.Format(CoarseUrl, coarseTile), $"No 30 m elevation for {tile}; downloading the 90 m one") ? coarse : null;
+            try
+            {
+                return Have(coarse, string.Format(CoarseUrl, coarseTile), $"No 30 m elevation for {tile}; downloading the 90 m one") ? coarse : null;
+            }
+            catch (IOException e) when (!OnlyCoarse(tile))
+            {
+                // The elevation server said the square does not exist; not worth failing the map over the second one. Nothing is remembered.
+                status?.Invoke($"No 30 m elevation for {tile}, and the 90 m server was not reached ({e.GetBaseException().Message}): taken for the sea");
+                return null;
+            }
 
             bool Have(string path, string url, string says)
             {

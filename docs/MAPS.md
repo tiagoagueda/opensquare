@@ -796,7 +796,9 @@ N39 E044 to E049, N40 E043 to E050, N41 E043 to E049; the two buckets'
 `tileList.txt`, 28 December 2026) are public only at 90 m, Yerevan, Baku and
 Tbilisi among them. Where the 30 m tile does not exist the 90 m one of the same
 square (Copernicus GLO-90, 1,200 samples a side) is asked for, and only a
-square with neither is open sea (`ElevationTiles`, issue #1820). The two sizes
+square with neither is open sea (`ElevationTiles`, issue #1820). If the 90 m
+server cannot be reached, only a map with one of the 25 squares fails; any other
+square without a 30 m tile is taken for the sea, and asked for again next time. The two sizes
 measure the same slope differently by some metres, so a 90 m tile is bent to
 its finer neighbour over its last four samples and the seam is no step
 (`ElevationSeams`). The map's attribution then says that part of its heights are

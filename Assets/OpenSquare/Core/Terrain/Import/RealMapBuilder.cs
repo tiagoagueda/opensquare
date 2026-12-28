@@ -131,13 +131,27 @@ namespace OpenSquare.Core.Terrain.Import
             string demFolder = Path.Combine(CacheFolder, "copernicus");
             Directory.CreateDirectory(demFolder);
             var files = new List<string>();
+            IOException noCoarse = null; // the 90 m server was not reached: open-sea squares do not each wait for it again
             foreach (string tile in CopernicusTiles(bounds))
             {
                 cancel.ThrowIfCancellationRequested();
                 // The 30 m tile, else the 90 m one (#1820); -osoffline (#1239) stops the build here, it has no ground without them.
                 string path = ElevationTiles.Get(demFolder, tile, MapServices.Elevation, DateTime.UtcNow,
-                    (url, to) => Download(url, null, to, cancel, isMissing: DownloadChecks.IsS3Missing,
-                        check: p => DownloadChecks.IsTiffFile(p) ? null : "not a GeoTIFF"),
+                    (url, to) =>
+                    {
+                        bool coarse = ElevationTiles.IsCoarseFile(to);
+                        if (coarse && noCoarse != null && !ElevationTiles.OnlyCoarse(tile)) throw noCoarse;
+                        try
+                        {
+                            return Download(url, null, to, cancel, isMissing: DownloadChecks.IsS3Missing,
+                                check: p => DownloadChecks.IsTiffFile(p) ? null : "not a GeoTIFF");
+                        }
+                        catch (IOException e) when (coarse)
+                        {
+                            noCoarse = e;
+                            throw;
+                        }
+                    },
                     says => Status?.Invoke(says));
                 if (path != null) files.Add(path);
             }
