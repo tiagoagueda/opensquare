@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Underground
@@ -157,6 +158,22 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>Whether a tunnel's problem is its slope.</summary>
         public static bool IsGrade(string problem) => problem != null && (problem == TooSteepRoad || problem == TooSteep || problem == TooLongRamp);
+
+        /// <summary>
+        /// Why a tunnel cannot be built on along a road or track that stands (#1763), by its slope, or null: <paramref name="route"/>
+        /// is the line through the whole tunnel as it will be, new from its point <paramref name="first"/> on. A steep stretch counts as
+        /// long as it is with what the tunnel has of it already; one the new part has no share in stays as it is.
+        /// </summary>
+        public static string BuiltOnProblem(in GradeLimits limits, IReadOnlyList<System.Numerics.Vector3> route, int first, bool road)
+        {
+            if (!limits.Known || route.Count < 2) return null;
+            var inside = new bool[route.Count];
+            for (int i = 0; i < inside.Length; i++) inside[i] = true;
+            if (TunnelGrades.OnlyShortRampsSteeper(limits, route, inside, first, route.Count - 1)) return null;
+            var added = new List<System.Numerics.Vector3>();
+            for (int i = Math.Max(0, first); i < route.Count; i++) added.Add(route[i]);
+            return TunnelDesigner.SteepestGrade(added) <= limits.Short + TunnelGrades.Slack ? TooLongRamp : road ? TooSteepRoad : TooSteep;
+        }
 
         public static TunnelEquipment Equip(in TunnelBrief t, TunnelRules rules = null)
         {

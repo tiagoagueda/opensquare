@@ -303,7 +303,8 @@ namespace OpenSquare.Simulation.Roads
             change.Legs = straight ? inwards : outwards;
             metres = Snap(em, change.Legs, metres, straight, natural);
             change.Metres = change.Along = metres;
-            change.Problem = InTheWay(em, change, out change.Busy);
+            change.Problem = straight ? null : TooSteepBuiltOn(em, change, section, node, atEnd, route, along, mouth);
+            change.Problem ??= InTheWay(em, change, out change.Busy);
             if (change.Problem != null) return change;
             Vector3 there = LineTunnelPlanner.At(route, along, straight ? mouth - metres : mouth + metres);
             change.Reach = math.dot(new float2(there.X, there.Z) - origin, way);
@@ -336,6 +337,31 @@ namespace OpenSquare.Simulation.Roads
             // Works on a standing tunnel go at the game's construction speed, like building one.
             change.Days = ConstructionSpeeds.NowDays(TunnelMouthWorks.Days(rules, metres));
             return change;
+        }
+
+        /// <summary>
+        /// Why the road before a mouth is too steep to become part of its tunnel, or null: a road may be steeper in the open than in a tunnel.
+        /// Judged over the whole length then in the tunnel, by the limits of a new one.
+        /// </summary>
+        static string TooSteepBuiltOn(EntityManager em, TunnelMouthChange change, CrossSection section, Entity node, bool atEnd, List<Vector3> route, float[] along, float mouth)
+        {
+            if (change.Along < LeastMove) return null;
+            var line = new List<Vector3>();
+            List<MouthLeg> tunnel = Walk(em, node, change.Segment, section, atEnd, tunnel: true, float.MaxValue, out _);
+            for (int i = tunnel.Count - 1; i >= 0; i--) Append(em, line, tunnel[i], outward: false);
+            return SlopeBuiltOn(UndergroundTunnels.GradesOf(section), line, LineTunnelPlanner.Cut(route, along, mouth, mouth + change.Along), UndergroundTunnels.UseOf(section));
+        }
+
+        /// <summary>
+        /// Why a tunnel along <paramref name="line"/> cannot be built on along <paramref name="added"/>, by its slope (<see cref="TunnelSafety.BuiltOnProblem"/>), or null.
+        /// Not for a map's roads, what is put back as it stood, or with the design rules switched off.
+        /// </summary>
+        internal static string SlopeBuiltOn(in GradeLimits limits, List<Vector3> line, List<Vector3> added, TunnelUse use)
+        {
+            if (ImportsAsMapped || s_AsItStood || IgnoreDesignRules || line.Count == 0) return null;
+            int first = line.Count - 1;
+            for (int k = 1; k < added.Count; k++) line.Add(added[k]);
+            return TunnelSafety.BuiltOnProblem(limits, line, first, use == TunnelUse.Road);
         }
 
         /// <summary>The works a change needs, for the check of what they touch.</summary>

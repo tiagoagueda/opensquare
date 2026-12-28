@@ -1684,6 +1684,8 @@ traffic runs on over the old way until then. When the works end it is planned ag
 what cannot be any more is given up with a notice, and the owner gets back what was paid. Refused besides for the ground's reasons: a tunnel from
 before stretches were split (#224), one that shares its box with another line or has two decks, platforms or loading places in the way, a road or
 track that crosses over the works, and less than 12 m of tunnel left. The road before the mouth must be the same line: the same lanes, on its own slope.
+Nor may it be steeper than its tunnel may ("How steep"), over the whole length then in the tunnel: a street's ramp of 9 % stays in the open.
+That does not hold with the design rules off. A funicular, monorail or canal has one limit in the open and in tunnels, unless a ruleset gives its tunnels a `max_grade`.
 
 **What the works touch** (`RoadNetworkEditor.CheckMouthGround`, `Core/Underground/MouthEarth.cs`) is one check for roads, tracks, funiculars, monorails and
 canals, made when the works are quoted and again when they end. It follows the ground to the full reach of what is put back or dug away,
