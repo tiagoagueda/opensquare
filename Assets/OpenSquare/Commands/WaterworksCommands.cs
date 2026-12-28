@@ -153,10 +153,13 @@ namespace OpenSquare.Commands
             }
 
             if ((Reason = plan.Reason) != null) return;
+            StandingOnGround.Asked ground = StandingOnGround.Wall(entityManager, MapSession.Current, plan, rebuilt: Free); // issue #1808
+            if ((Reason = ground.Verdict.Reason) != null) return;
             bool state = WaterworksSession.StateOwned(Kind);
             if (!state && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor || Free)) != null) return;
             WaterWall wall = works.BuildWall(plan, WaterworksSession.Ground(MapSession.Current), WaterworksCommandRules.NowMs(entityManager), state);
             Built = wall.Id;
+            ground.Follow(entityManager, slopes: false);
             CostCents = state ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor || Free);
         }
     }
@@ -374,10 +377,13 @@ namespace OpenSquare.Commands
             }
 
             if ((Reason = plan.Reason) != null) return;
+            StandingOnGround.Asked ground = StandingOnGround.Canal(entityManager, MapSession.Current, plan, rebuilt: Free); // issue #1808
+            if ((Reason = ground.Verdict.Reason) != null) return;
             bool state = WaterworksSession.StateOwned(null);
             if (!state && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor || Free)) != null) return;
             WaterCanal canal = works.BuildCanal(plan, WaterworksSession.Ground(MapSession.Current), WaterworksCommandRules.NowMs(entityManager), state);
             Built = canal.Id;
+            ground.Follow(entityManager, slopes: false);
             CostCents = state ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor || Free);
 
             // Boats (#214) sail a navigable canal: it joins the water network, which saves it.
@@ -468,8 +474,11 @@ namespace OpenSquare.Commands
             }
 
             if ((Reason = plan.Reason) != null) return;
+            StandingOnGround.Asked ground = StandingOnGround.Canal(entityManager, MapSession.Current, plan); // issue #1808
+            if ((Reason = ground.Verdict.Reason) != null) return;
             if (!canal.StateOwned && (Reason = WaterworksCommandRules.CannotAfford(plan.CostCents, Editor)) != null) return;
             works.Reprofile(CanalId, plan, WaterworksSession.Ground(MapSession.Current));
+            ground.Follow(entityManager, slopes: false);
             CostCents = canal.StateOwned ? 0 : WaterworksCommandRules.Pay(plan.CostCents, Editor);
 
             // Boats sail its new narrowest width and shallowest depth.

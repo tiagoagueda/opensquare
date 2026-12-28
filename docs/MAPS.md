@@ -39,6 +39,35 @@ with a larger brush, a strength over 10 m, a detail spacing other than 0, 2,
 4 or 8 half-metres (0, 1, 2 or 4 m) or an operation the game does not name is refused on every machine
 (`TerraformCommand.Validate`, issue #1050).
 
+**What stands there** (issue #1808, decided 28 Dec 2026). Every tool that moves
+ground asks one check first (`GroundStanding`, filled from the city by
+`StandingOnGround.Near`): the brush, the slope tool, walls, levees, quays and
+canals; `WhyNotDig` answers point by point, for open pits. It holds for everybody: a game, god mode,
+the scenario editor and a new game.
+
+- **Under a building or structure** no ground moves, however little: grown and
+  service buildings, placed landmarks, plants and solar sites, stations, stops and
+  depots, goods yards, airports with their paving, dams, walls, levees and canals,
+  and the masts and stations of cable cars, lifts, funiculars and ferries. Trees and props
+  that were placed stand wherever the ground is.
+- **Below ground** tunnels, stations, cellars, car parks, galleries, foundations and what a
+  landmark keeps there hold 2 m of ground over them (`MinCoverM`, the
+  least cover of a road tunnel); where less than 1 m lies over them they reach the surface,
+  and the ground stays as it is. Filling over a deeper one is allowed. Pipes and
+  cables follow the ground.
+- **Under a road or track** it may move, with no fixed height, while the road
+  stays within the steepest slope of its type (a railway its own), along it and across its
+  width; one that is already too steep may be eased. A road that leads to a bridge,
+  into a tunnel or past a platform stays, and the ground under a bridge may be
+  lowered but not raised into it. A canal needs the road bridged first; a flood
+  wall or levee may cross it, where a gate goes, but not run along it.
+
+When it is allowed the roads, tracks and poles go along, at no cost: a road that
+follows the ground lies on it as before, one of even grade moves by its ends and the
+ground between is graded back to it, and the bed is levelled across. A step of more than
+1.5 m uproots the trees of the forest there. Refused works move nothing and cost nothing; the
+tool turns to the colour of what cannot be built, rings what is in the way and says why.
+
 Two more tools in the terraforming menu (issue #699, no keys):
 
 - **Even slope between two clicks.** Click one end, then the other (the right

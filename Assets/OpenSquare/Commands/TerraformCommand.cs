@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -84,6 +85,10 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // Not under what stands there, nor into what lies below; the same for the editor and god mode (issue #1808).
+            StandingOnGround.Asked ground = StandingOnGround.Brush(entityManager, MapSession.Current, Brush);
+            if ((Reason = ground.Verdict.Reason) != null) return;
+
             MunicipalBudget budget = Context == TerraformContext.Game ? EconomySession.Current?.Budget : null;
             if (budget != null)
             {
@@ -102,6 +107,7 @@ namespace OpenSquare.Commands
             if (Result.Applied)
             {
                 GameSession.TerraformSpent += Result.Cost;
+                ground.Follow(entityManager);
             }
         }
     }
