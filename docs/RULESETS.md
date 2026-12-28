@@ -1608,7 +1608,7 @@ name the game does not have is an error. Both take the same keys:
 | `deck_space` | What is under its deck, for the lines it carries: `open` (beams, trusses), `box` (a closed box) or `filled` (earth over an arch); left out: the design's own |
 | `auto` | Whether the game picks it by itself where it is the cheapest that fits; `false`: only when the player asks |
 | `pick_from`, `pick_until` | The years the game picks it in, for the player `first_year` counts; 0: no limit. One with a last year is not picked on a map without a year |
-| `pick_least_span`, `pick_most_span` | The spans the game picks it for, metres; 0: any it can have |
+| `pick_least_span`, `pick_most_span` | The spans the game picks it for, metres; 0: any it can have. The most must not be below the least, also where one of them is the game's own |
 | `pick_for` | As `carries`: the game picks it only for a road that carries nothing else; left out: as the game has it |
 | `pick_first` | It goes before designs that are only cheaper |
 | `bent_only` | It carries only a road that bows over its span, wholly beside the line between its ends (a tilting bridge) |

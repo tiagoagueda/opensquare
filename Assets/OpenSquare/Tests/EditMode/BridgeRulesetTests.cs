@@ -48,6 +48,9 @@ namespace OpenSquare.Tests
             Assert.That(r.Bridges.FormByKey("viaduct").Auto, Is.False);
             Assert.That(r.Bridges.FormByKey("concrete_slab").Pick.From, Is.EqualTo(1910), "what the ruleset leaves out");
             Assert.Throws<ScriptException>(() => Read("forms = { arch = { pick_from = 1950, pick_until = 1900 } }").Dispose());
+            Assert.Throws<ScriptException>(() => Read("forms = { arch = { pick_least_span = 90, pick_most_span = 40 } }").Dispose());
+            Assert.Throws<ScriptException>(() => Read("forms = { concrete_slab = { pick_least_span = 20 } }").Dispose(), "above the most the game has for it");
+            Assert.DoesNotThrow(() => Read("forms = { concrete_slab = { pick_least_span = 20, pick_most_span = 0 } }").Dispose(), "0 is no limit");
         }
 
         [Test]

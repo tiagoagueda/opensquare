@@ -48,7 +48,7 @@ namespace OpenSquare.Presentation.Roads
 
         readonly Dictionary<Entity, View> m_Segments = new Dictionary<Entity, View>();
         readonly Dictionary<Entity, View> m_Nodes = new Dictionary<Entity, View>();
-        readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder();
+        readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder { OnTide = new RoadMeshBuilder() };
         readonly List<RoadMeshBuilder.JunctionArm> m_Arms = new List<RoadMeshBuilder.JunctionArm>();
         readonly RoadForkLayout m_Forks = new RoadForkLayout();
 
@@ -201,8 +201,11 @@ namespace OpenSquare.Presentation.Roads
         void Awake()
         {
             m_Materials = CreateRoadMaterials();
+            MovableOpenings.Materials = m_Materials;   // the bridges under lines are drawn with them too, also where no span opens (#1765)
             m_ChunkRoot = new GameObject("Road Chunks").transform;
             m_ChunkRoot.SetParent(transform, false);
+            m_TideRoot = new GameObject("Afloat").transform;
+            m_TideRoot.SetParent(m_ChunkRoot, false);
         }
 
         TerrainMap m_DrapedOn;
@@ -232,6 +235,7 @@ namespace OpenSquare.Presentation.Roads
         void LateUpdate()
         {
             using var timing = DrawTimings.Measure(DrawTimings.Roads);
+            RideTide();
             // Roads drape on the ground: when it changes, rebuild those on the changed ground (issue #1028: not every
             // road of the city), all of them on a new map; while a city import's streets are still coming
             // (issue #1100) only those it builds, and those its ground work met once after its last batch.
@@ -571,7 +575,7 @@ namespace OpenSquare.Presentation.Roads
                     }
 
                     hung = bridges != null && bridges.Count > 0 ? RoadNetworkEditor.HungDeckOf(em, entities[i]) : null;
-                    if (hung != null) AddHungRoad(s, section, hung);
+                    if (hung != null) m_Builder.AddHungSegment(s.TrimmedCurve, s.StartT, s.EndT, section, hung);
                     else m_Builder.AddSegment(s.TrimmedCurve, trimmedLength, section, deck: elevated, piers: bridges == null || bridges.Count == 0);
                     if (m_StopLooks.TryGetValue(entities[i], out List<OpenSquare.Core.Transit.StreetStopLook> looks)) m_Builder.AddStreetStops(s.Curve, section, looks, elevated); // #1550
                 }
@@ -984,6 +988,7 @@ namespace OpenSquare.Presentation.Roads
         void Apply(View view)
         {
             m_Builder.ToPiece(view.Piece);
+            PlaceAfloat(view);
             if (view.Piece.Empty)
             {
                 m_Book.Remove(view);
@@ -1022,6 +1027,7 @@ namespace OpenSquare.Presentation.Roads
             foreach (Entity entity in s_Remove)
             {
                 m_Book.Remove(views[entity]);
+                TakeAfloat(views[entity]);
                 views.Remove(entity);
             }
         }
@@ -1063,6 +1069,7 @@ namespace OpenSquare.Presentation.Roads
         readonly List<Vector3> m_ChunkVertices = new List<Vector3>();
         readonly List<Vector3> m_ChunkNormals = new List<Vector3>();
         readonly List<Vector2> m_ChunkUvs = new List<Vector2>();
+        readonly List<(int Start, int End)> m_Drawn = new List<(int Start, int End)>();
         readonly Dictionary<int, List<int>> m_Parts = new Dictionary<int, List<int>>();
         readonly List<int> m_PartKeys = new List<int>();
 
@@ -1178,7 +1185,6 @@ namespace OpenSquare.Presentation.Roads
             for (int m = 0; m < members.Count; m++)
             {
                 RoadMeshPiece piece = members[m].Piece;
-                bool runs = piece.LodRuns.Length > 0;
                 for (int k = 0; k < piece.SubMeshes.Length; k++)
                 {
                     int surface = piece.SubMeshes[k];
@@ -1186,12 +1192,10 @@ namespace OpenSquare.Presentation.Roads
                     int partKey = surface * 16 + step;
                     if (!m_Parts.TryGetValue(partKey, out List<int> part)) m_Parts[partKey] = part = new List<int>();
                     int[] triangles = piece.Triangles[k];
-                    for (int t = 0; t < triangles.Length; t += 3)
+                    LevelOfDetailRuns.Drawn(piece.LodRuns, k, triangles.Length, far, m_Drawn);
+                    foreach ((int start, int end) in m_Drawn)
                     {
-                        if (runs && !piece.DrawnAt(k, t, far)) continue;
-                        part.Add(first + triangles[t]);
-                        part.Add(first + triangles[t + 1]);
-                        part.Add(first + triangles[t + 2]);
+                        for (int t = start; t < end; t++) part.Add(first + triangles[t]);
                     }
                 }
 
@@ -1247,6 +1251,8 @@ namespace OpenSquare.Presentation.Roads
 
             m_Chunks.Clear();
             m_Book.Clear();
+            foreach (Afloat afloat in m_Afloat.Values) afloat.Destroy();
+            m_Afloat.Clear();
             m_Segments.Clear();
             m_Nodes.Clear();
             m_Snowy.Clear();

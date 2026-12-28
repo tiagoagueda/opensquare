@@ -31,6 +31,9 @@ namespace OpenSquare.Presentation.Terrain
                 : 0.0;
         }
 
+        /// <summary>How far the sea stands over its mean level right now, metres: what floats on it and is drawn at mean water is moved by this (#1765).</summary>
+        public static float RiseNow(in MapDefinition map) => SeaLevelNow(map) - map.SeaLevel;
+
         public static float SeaLevelNow(in MapDefinition map)
         {
             // -ostide 1.5 pins the tide at +1.5 m, for screenshots and checks.

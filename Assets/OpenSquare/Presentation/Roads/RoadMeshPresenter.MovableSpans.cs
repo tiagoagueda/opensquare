@@ -17,7 +17,7 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Which spans of the segment <see cref="m_Gaps"/> are, by their place in its list.</summary>
         readonly List<int> m_GapSpans = new List<int>();
 
-        readonly RoadMeshBuilder m_LeafBuilder = new RoadMeshBuilder();
+        readonly RoadMeshBuilder m_LeafBuilder = new RoadMeshBuilder { OnTide = new RoadMeshBuilder() };
 
         /// <summary>
         /// The deck gaps of a segment (<see cref="m_Gaps"/>, along its trimmed curve): each of its
@@ -52,7 +52,6 @@ namespace OpenSquare.Presentation.Roads
         void BuildLeaves(EntityManager em, Entity segment, in RoadSegment s, CrossSection section, BridgePath path, IReadOnlyList<BridgeSpan> spans)
         {
             if (m_GapSpans.Count == 0) return;
-            MovableOpenings.Materials = m_Materials;
             ulong key = LaneNetworkSystem.SegmentKey(em, segment);
             foreach (int k in m_GapSpans)
             {
@@ -77,13 +76,6 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>A road on a stress ribbon bridge (#1765): piece by piece where its deck hangs, as thin as the band is.</summary>
-        void AddHungRoad(in RoadSegment s, CrossSection section, HungDeck hung)
-        {
-            m_Builder.DeckEdgeDepth = math.min(m_Builder.DeckEdgeDepth, BridgeRules.Current.FormOf(BridgeType.Girder, BridgeForm.StressRibbon).DepthLeast);
-            foreach (Bezier3 piece in hung.Lines(s.TrimmedCurve, s.StartT, s.EndT)) m_Builder.AddSegment(piece, math.max(0.1f, piece.Length()), section, deck: true, piers: false);
-        }
-
         readonly List<(float From, float To)> m_PieceEnds = new List<(float From, float To)>();
 
         /// <summary>The pieces of a span that opens in a way of its own (<see cref="MovableMotion"/>), those that stay where they are too.</summary>
@@ -104,20 +96,29 @@ namespace OpenSquare.Presentation.Roads
                 (leaf.Piece, leaf.Span, leaf.Frame) = (i, frame, world);
                 into.Add(leaf);
             }
+
+            bool tide = into.Exists(leaf => leaf.Hull != null);
+            foreach (MovableOpenings.Leaf leaf in into) leaf.OnTide = tide;
         }
 
         /// <summary>Gives a leaf the mesh that was built.</summary>
         MovableOpenings.Leaf Finish(MovableOpenings.Leaf leaf)
         {
+            leaf.Mesh = MeshOf(m_LeafBuilder, leaf.SubMeshes);
+            if (m_LeafBuilder.OnTide.Vertices.Count > 0) leaf.Hull = MeshOf(m_LeafBuilder.OnTide, leaf.HullSubMeshes);
+            return leaf;
+        }
+
+        static Mesh MeshOf(RoadMeshBuilder builder, List<int> used)
+        {
             var mesh = new Mesh { name = "Movable span" };
-            m_LeafBuilder.ToMesh(mesh);
-            leaf.Mesh = mesh;
+            builder.ToMesh(mesh);
             for (int m = 0; m < mesh.subMeshCount; m++)
             {
-                if (mesh.GetSubMesh(m).indexCount > 0) leaf.SubMeshes.Add(m);
+                if (mesh.GetSubMesh(m).indexCount > 0) used.Add(m);
             }
 
-            return leaf;
+            return mesh;
         }
 
         MovableOpenings.Leaf BuildLeaf(in RoadSegment s, CrossSection section, BridgePath path, in BridgeSpan span, float from, float to, float hinge, int end)

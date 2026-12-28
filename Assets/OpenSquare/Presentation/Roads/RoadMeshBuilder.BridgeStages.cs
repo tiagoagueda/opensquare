@@ -18,6 +18,19 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Whether the piers are built to their tops.</summary>
         bool PiersWhole => !(Stages is { } s) || s.Piers >= BridgeStages.PierSteps;
 
+        /// <summary><see cref="AddFrustum"/>, only as far up as is built: cut there, or nothing where it begins higher.</summary>
+        void AddFrustumUpTo(float built, int subMesh, float3 bottom, float2 bottomHalf, float3 top, float2 topHalf, float3 across, float3 along)
+        {
+            if (bottom.y >= built) return;
+            if (top.y > built)
+            {
+                float share = (built - bottom.y) / (top.y - bottom.y);
+                (top, topHalf) = (math.lerp(bottom, top, share), math.lerp(bottomHalf, topHalf, share));
+            }
+
+            AddFrustum(subMesh, bottom, bottomHalf, top, topHalf, across, along);
+        }
+
         /// <summary>A fallen span: its deck in slabs on the ground or the bed under it, each tipped by the ground it lies on.</summary>
         void AddFallen(BridgePath path, in BridgeSpan span, float halfWidth, int subMesh)
         {

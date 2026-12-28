@@ -338,7 +338,7 @@ namespace OpenSquare.Core.Roads.Bridges
             foreach (float pier in structure.Piers)
             {
                 if (structure.Placed.Exists(p => Math.Abs(p.Along - pier) < 0.05f) || !BridgePiers.SpansAt(structure.Spans, pier, out BridgeSpan span, out BridgeSpan other)) continue;
-                float reach = BridgePontoon.Floats(span, other, width, WaterDepthAt(stations, pier)) ? new BridgePontoon(width, Math.Min(span.Length, other.Length)).Along * 0.5f
+                float reach = BridgePontoon.Floats(span, other, width, stations[Nearest(stations, pier)].LowWaterDepth) ? new BridgePontoon(width, Math.Min(span.Length, other.Length)).Along * 0.5f
                     : AlongRoad(span, other, width * 0.5f, DeckAt(stations, pier) - GroundAt(stations, pier), rules, BridgePiers.TowerAt(structure.Spans, pier));
                 foreach (BridgeObstacle o in obstacles)
                 {
@@ -544,7 +544,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 }
 
                 // A pontoon floats: no pier under it, and no foundation in the water.
-                if (BridgePontoon.Floats(structure.Spans[i - 1], structure.Spans[i], width, WaterDepthAt(stations, pier))) continue;
+                if (BridgePontoon.Floats(structure.Spans[i - 1], structure.Spans[i], width, stations[Nearest(stations, pier)].LowWaterDepth)) continue;
                 structure.PierMetres += Math.Max(0f, DeckAt(stations, pier) - GroundAt(stations, pier));
                 if (WetAt(stations, pier))
                 {

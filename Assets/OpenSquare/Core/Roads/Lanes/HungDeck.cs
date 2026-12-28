@@ -26,11 +26,8 @@ namespace OpenSquare.Core.Roads.Lanes
             return 0f;
         }
 
-        /// <summary>
-        /// A line beside the road (a lane, or the road itself) between two of its curve's parameters, as pieces that hang with the
-        /// deck: one for each hanging span and one for each stretch between them.
-        /// </summary>
-        public Bezier3[] Lines(in Bezier3 line, float from, float to)
+        /// <summary>Where the pieces of <see cref="Lines"/> begin and end between two of the road's curve parameters: one more than there are pieces.</summary>
+        public float[] Stops(float from, float to)
         {
             var stops = new List<float> { from };
             foreach ((float t0, float t1, float _) in Spans)
@@ -40,8 +37,18 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             stops.Add(math.max(to, from));
+            return stops.ToArray();
+        }
+
+        /// <summary>
+        /// A line beside the road (a lane, or the road itself) between two of its curve's parameters, as pieces that hang with the
+        /// deck: one for each hanging span and one for each stretch between them.
+        /// </summary>
+        public Bezier3[] Lines(in Bezier3 line, float from, float to)
+        {
+            float[] stops = Stops(from, to);
             float range = math.max(1e-6f, to - from);
-            var pieces = new Bezier3[stops.Count - 1];
+            var pieces = new Bezier3[stops.Length - 1];
             for (int i = 0; i < pieces.Length; i++)
             {
                 float a = stops[i], b = stops[i + 1];

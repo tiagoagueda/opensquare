@@ -258,7 +258,7 @@ namespace OpenSquare.Core.Roads.Bridges
             void Add(float s, in BridgeStation near)
             {
                 Ground(stations, s, out float ground, out bool _);
-                piece.Add(new BridgeStation(s - c.From, HeightAt(c, stations, s), ground, near.Water, near.X, near.Z));
+                piece.Add(new BridgeStation(s - c.From, HeightAt(c, stations, s), ground, near.Water, near.X, near.Z, near.Fall));
             }
 
             BridgeStation Nearest(float s)

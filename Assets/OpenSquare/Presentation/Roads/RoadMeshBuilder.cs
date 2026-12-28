@@ -87,6 +87,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             ClearLevelsOfDetail();   // #1178
+            OnTide?.Clear();
         }
 
         /// <summary>The vertices built so far, laid on the ground (tests read the mesh without making a Unity mesh).</summary>

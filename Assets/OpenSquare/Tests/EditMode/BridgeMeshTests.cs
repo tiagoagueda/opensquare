@@ -542,6 +542,67 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhatIsNotThereOfAStressRibbonIsLeftOutOfThePieceItIsOnOnly()
+        {
+            // A road at 20 m whose middle third hangs and is not laid yet; its approaches are drawn whole.
+            const float height = 20f, length = 180f;
+            CrossSection section = RoadPresets.Get(RoadPresets.LocalStreet);
+            Bezier3 curve = Bezier3.Line(new float3(0f, height, 0f), new float3(0f, height, length));
+            var hung = new HungDeck();
+            hung.Spans.Add((1f / 3f, 2f / 3f, 1.2f));
+            Assert.That(hung.Stops(0f, 1f), Is.EqualTo(new[] { 0f, 1f / 3f, 2f / 3f, 1f }));
+            RoadMeshBuilder Road(params float2[] gaps)
+            {
+                var mesh = new RoadMeshBuilder();
+                mesh.DeckGaps.AddRange(gaps);
+                mesh.AddHungSegment(curve, 0f, 1f, section, hung);
+                Assert.That(mesh.DeckGaps, Is.EqualTo(gaps), "the caller's stay as they were");
+                return mesh;
+            }
+
+            int Count(RoadMeshBuilder mesh, float from, float to)
+            {
+                int n = 0;
+                for (int subMesh = 0; subMesh < 10; subMesh++) foreach ((Vector3, Vector3, Vector3) _ in Solid(mesh, from, to, subMesh)) n++;
+                return n;
+            }
+
+            RoadMeshBuilder whole = Road(), open = Road(new float2(1f / 3f, 2f / 3f));
+            Assert.That(Count(whole, 62f, 118f), Is.GreaterThan(0));
+            Assert.That(Count(open, 62f, 118f), Is.Zero, "nothing over the span that is not laid");
+            Assert.That(Count(open, 0f, 59f), Is.EqualTo(Count(whole, 0f, 59f)));
+            Assert.That(Count(open, 121f, length), Is.EqualTo(Count(whole, 121f, length)));
+        }
+
+        [TestCase(BridgeForm.Extradosed, 134f)]
+        [TestCase(BridgeForm.OnePylon, 200f)]
+        [TestCase(BridgeForm.SeveralPylons, 200f)]
+        [TestCase(BridgeForm.SuspensionFootbridge, 60f)]
+        [TestCase(BridgeForm.SelfAnchored, 219f)]
+        public void ATowerRisesWithTheWorks(BridgeForm form, float length)
+        {
+            const float height = 60f, side = 60f;
+            var spans = new[]
+            {
+                new BridgeSpan(0f, side, BridgeType.Viaduct), new BridgeSpan(side, side + length, Spec(form).Family, form: form),
+                new BridgeSpan(side + length, length + 2f * side, BridgeType.Viaduct),
+            };
+            float Top(BridgeStages stages)
+            {
+                var mesh = new RoadMeshBuilder { DeckEdgeDepth = RoadEngineering.DeckDepth, Stages = stages };
+                mesh.AddBridges(Straight(height, length + 2f * side), spans, Half);
+                float high = float.MinValue;
+                foreach (Vector3 p in Points(mesh, 0f, length + 2f * side)) high = math.max(high, p.y);
+                return high;
+            }
+
+            // The first half of the works raises the piers and towers, in tenths of their height over the ground at 0.
+            float whole = height + BridgeRules.Current.TowerHeight(Spec(form).Family, length, form);
+            Assert.That(Top(BridgeStages.Whole(3)), Is.EqualTo(whole).Within(0.6f));
+            foreach (int tenths in new[] { 2, 5, 9 }) Assert.That(Top(BridgeStages.Building(3, tenths / 20.0)), Is.EqualTo(whole * tenths / 10f).Within(0.6f), $"{tenths} tenths");
+        }
+
+        [Test]
         public void ADesignWithoutADrawingLooksAsItsFamilyDoes()
         {
             foreach (BridgeFormSpec form in BridgeRules.Current.Forms)

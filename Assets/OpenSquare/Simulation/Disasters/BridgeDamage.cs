@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
@@ -53,6 +54,39 @@ namespace OpenSquare.Simulation.Disasters
             }
 
             return worst;
+        }
+
+        static readonly List<(float x, float z)> s_Points = new List<(float x, float z)>();
+
+        /// <summary>Whether any of a bridge's spans (a road's or a canal's) may lie in a box on the ground: the box round them all meets it.</summary>
+        internal static bool Meets(EntityManager em, Entity bridge, float minX, float minZ, float maxX, float maxZ)
+        {
+            s_Points.Clear();
+            if (em.HasComponent<CanalBridge>(bridge))
+            {
+                DamageTargetKind.Owning(em, bridge)?.Footprint(em, bridge, s_Points);
+            }
+            else
+            {
+                RoadSegment s = em.GetComponentData<RoadSegment>(bridge);
+                foreach (RoadBridgeSpan span in em.GetBuffer<RoadBridgeSpan>(bridge, isReadOnly: true))
+                {
+                    for (int i = 0; i <= 4; i++)
+                    {
+                        float3 p = s.Curve.Position(math.lerp(span.T0, span.T1, i / 4f));
+                        s_Points.Add((p.x, p.z));
+                    }
+                }
+            }
+
+            float2 min = float.PositiveInfinity, max = float.NegativeInfinity;
+            foreach ((float x, float z) in s_Points)
+            {
+                min = math.min(min, new float2(x, z));
+                max = math.max(max, new float2(x, z));
+            }
+
+            return min.x <= maxX && max.x >= minX && min.y <= maxZ && max.y >= minZ;
         }
 
         /// <summary>

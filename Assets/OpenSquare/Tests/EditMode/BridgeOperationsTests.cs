@@ -3,6 +3,7 @@ using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
@@ -13,6 +14,7 @@ using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Scripting;
+using OpenSquare.Simulation.Disasters;
 using OpenSquare.Simulation.Roads;
 using Unity.Collections;
 using Unity.Entities;
@@ -70,6 +72,7 @@ namespace OpenSquare.Tests
         public void TearDown()
         {
             BridgeUpkeepSession.Reset();
+            DisasterDamage.Reset();
             MapSession.Close();
             RoadEngineering.Reset();
             BridgeRules.Current = null;
@@ -365,6 +368,24 @@ namespace OpenSquare.Tests
             Assert.That(Order(new BridgeOrder { Kind = BridgeOrderKind.Inspect, Way = BridgeWorksWay.Full }).Applied, Is.False);
             RoadWorksSystem.Run(Em, Start + 31 * GameCalendar.MsPerDay, true);
             Assert.That(Segments(), Is.Empty);
+        }
+
+        /// <summary>A slide at one end of a long bridge reaches it, though its middle is far from there; one beside it does not (#1765).</summary>
+        [Test]
+        public void ABlowAtItsEndReachesItsPiersThere()
+        {
+            Entity road = Viaduct();
+            float3 end = Em.GetComponentData<RoadSegment>(road).Curve.Position(Em.GetBuffer<RoadBridgeSpan>(road)[0].T0);
+            int Reaches(float x, float z)
+            {
+                const float r = 20f;
+                int At(float px, float pz) => math.abs(px - x) < r && math.abs(pz - z) < r ? 900 : 0;
+                return DisasterDamage.Where(Em, At, DisasterHazard.Ground, 1, DamageTargets.Roads, x - r, z - r, x + r, z + r, e => BridgeDamage.AtSupports(Em, e, At)).Roads;
+            }
+
+            Assert.That(math.abs(end.x), Is.GreaterThan(60f), "far from its middle");
+            Assert.That(Reaches(end.x, end.z + 300f), Is.Zero);
+            Assert.That(Reaches(end.x, end.z), Is.EqualTo(1));
         }
 
         [Test]

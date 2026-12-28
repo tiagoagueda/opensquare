@@ -197,15 +197,15 @@ namespace OpenSquare.Presentation.Roads
         void AddStoutTower(SpanFrame f, float along, float height, float depth, int subMesh)
         {
             float3 p = f.Path.PositionAt(along), dir = f.Path.DirectionAt(along), right = Bezier3.RightOf(dir);
-            float leg = StoutLegHalf(height), offset = f.HalfWidth + leg + 0.25f, ground = MapSession.GroundHeight(p.x, p.z), beam = 1f;
+            float leg = StoutLegHalf(height), offset = f.HalfWidth + leg + 0.25f, ground = MapSession.GroundHeight(p.x, p.z), beam = 1f, built = PierTop(ground, p.y + height);
             foreach (float side in new[] { -1f, 1f })
             {
                 float3 c = p + right * (side * offset);
-                AddSolid(subMesh, new float3(c.x, 0f, c.z), dir * leg * 1.9f, right * leg, ground - 0.5f, p.y + height);
+                AddSolid(subMesh, new float3(c.x, 0f, c.z), dir * leg * 1.9f, right * leg, ground - 0.5f, built);
             }
 
             float y = p.y - depth - beam;
-            if (y + beam < ground) return;
+            if (y + beam < ground || y + beam > built) return;
             float3 at = new float3(p.x, y, p.z);
             AddBar(subMesh, at - right * (offset - leg), at + right * (offset - leg), leg * 1.5f, beam);
         }
@@ -219,21 +219,21 @@ namespace OpenSquare.Presentation.Roads
             float3 p = f.Path.PositionAt(along), dir = f.Path.DirectionAt(along), right = Bezier3.RightOf(dir);
             float leg = TowerLegHalf(height), meets = MastMeets * height, beam = math.max(0.8f, leg * 0.8f), foot = -depth - 2f * beam;
             float offset = (f.HalfWidth + leg + 0.3f) * (meets - foot) / (meets - BracingClearance), apart = four ? 0.12f * height : 0f;
-            float ground = MapSession.GroundHeight(p.x, p.z);
+            float ground = MapSession.GroundHeight(p.x, p.z), built = PierTop(ground, p.y + height);
             foreach (float side in new[] { -1f, 1f })
             {
                 float3 shaft = p + right * (side * offset);
-                AddSolid(subMesh, new float3(shaft.x, 0f, shaft.z), dir * (apart + leg * 1.5f), right * leg * 1.2f, ground - 0.5f, p.y + foot + 0.2f);
+                AddSolid(subMesh, new float3(shaft.x, 0f, shaft.z), dir * (apart + leg * 1.5f), right * leg * 1.2f, ground - 0.5f, math.min(p.y + foot + 0.2f, built));
                 foreach (float way in four ? new[] { -1f, 1f } : new[] { 0f })
                 {
-                    AddFrustum(subMesh, shaft + dir * (way * apart) + Up(foot), new float2(leg, leg * (four ? 1f : 1.5f)),
+                    AddFrustumUpTo(built, subMesh, shaft + dir * (way * apart) + Up(foot), new float2(leg, leg * (four ? 1f : 1.5f)),
                         p + right * (side * leg * 0.6f) + dir * (way * leg * 0.7f) + Up(meets), new float2(leg * 0.6f, leg * (four ? 0.7f : 1.3f)), right, dir);
                 }
             }
 
-            AddFrustum(subMesh, p + Up(meets - 1.5f * leg), new float2(leg * 1.25f, leg * 1.5f), p + Up(height), new float2(leg * 0.8f, leg * 1.1f), right, dir);
+            AddFrustumUpTo(built, subMesh, p + Up(meets - 1.5f * leg), new float2(leg * 1.25f, leg * 1.5f), p + Up(height), new float2(leg * 0.8f, leg * 1.1f), right, dir);
             float3 under = p + Up(-depth - beam);
-            if (under.y + beam > ground) AddBar(subMesh, under - right * offset, under + right * offset, leg * 1.2f, beam);
+            if (under.y + beam > ground && under.y + beam <= built) AddBar(subMesh, under - right * offset, under + right * offset, leg * 1.2f, beam);
         }
 
         /// <summary>A tower of a light footbridge: two slim steel posts with a beam under the deck and one over the heads, on a plain pier where the ground is far below.</summary>
@@ -241,12 +241,13 @@ namespace OpenSquare.Presentation.Roads
         {
             float3 p = f.Path.PositionAt(along), dir = f.Path.DirectionAt(along), right = Bezier3.RightOf(dir);
             float leg = FootLegHalf(height), offset = f.HalfWidth + leg + 0.1f, ground = MapSession.GroundHeight(p.x, p.z), foot = p.y - depth - 0.6f;
-            if (foot - ground > 0.5f) AddSolid(f.Solid, new float3(p.x, 0f, p.z), dir * 0.7f, right * (offset + 0.35f), ground - 0.5f, foot);
+            float built = PierTop(ground, p.y + height);
+            if (foot - ground > 0.5f) AddSolid(f.Solid, new float3(p.x, 0f, p.z), dir * 0.7f, right * (offset + 0.35f), ground - 0.5f, math.min(foot, built));
             else foot = ground - 0.5f;
             foreach (float side in new[] { -1f, 1f })
             {
                 float3 c = p + right * (side * offset);
-                AddSolid(subMesh, new float3(c.x, 0f, c.z), dir * leg * 1.4f, right * leg, foot, p.y + height);
+                AddSolid(subMesh, new float3(c.x, 0f, c.z), dir * leg * 1.4f, right * leg, foot, built);
             }
 
             Beam(-depth - 0.25f, 0.22f);
@@ -255,7 +256,7 @@ namespace OpenSquare.Presentation.Roads
 
             void Beam(float up, float half)
             {
-                if (p.y + up > ground) AddBar(subMesh, p - right * offset + Up(up), p + right * offset + Up(up), leg, half);
+                if (p.y + up > ground && p.y + up + half <= built) AddBar(subMesh, p - right * offset + Up(up), p + right * offset + Up(up), leg, half);
             }
         }
 
@@ -392,6 +393,29 @@ namespace OpenSquare.Presentation.Roads
         // ------------------------------------------------------------------ on pontoons
 
         /// <summary>
+        /// Takes the hulls that float on the sea, with their lines and posts, drawn as they lie at mean water: the caller moves its mesh with
+        /// the tide (<c>TideClock.RiseNow</c>), while the deck and what stands on the shore stay (#1765). Cleared with this one. Null: they are
+        /// drawn with the rest, and lie still.
+        /// </summary>
+        public RoadMeshBuilder OnTide;
+
+        /// <summary>
+        /// Where a hull on water at this level is drawn: in <see cref="OnTide"/> where that is the sea, with how far the tide lifts and lowers it
+        /// (<paramref name="rise"/>, metres), else here.
+        /// </summary>
+        RoadMeshBuilder Floating(float water, out float rise)
+        {
+            rise = 0f;
+            if (OnTide == null || !MapSession.HasMap || !MapSession.Current.Definition.IsTidal(water)) return this;
+            rise = MapSession.Current.Definition.Tide.MaxRise;
+            OnTide.m_OnDeck = true;
+            OnTide.SurfaceBias = SurfaceBias;
+            OnTide.ForkWarps.Clear();
+            OnTide.ForkWarps.AddRange(ForkWarps);
+            return OnTide;
+        }
+
+        /// <summary>
         /// The pontoon under a joint of a floating road, where the water there is deep enough for it: a hull across the road with pointed ends, columns
         /// up to the deck, and the lines that hold it to the bed. False where it stands on an ordinary pier.
         /// </summary>
@@ -401,23 +425,26 @@ namespace OpenSquare.Presentation.Roads
             BridgeSpan other = joined ? f.Spans[f.Index + (end ? 1 : -1)] : f.Span;
             float3 p = f.Path.PositionAt(along);
             if (!MapSession.HasMap || !BridgePontoon.Of(f.Span) && !BridgePontoon.Of(other)) return false;
-            float deep = MapSession.Current.WaterDepthAt(p.xz);
+            float deep = MapSession.Current.LowWaterDepthAt(p.xz);
             if (!BridgePontoon.Floats(f.Span, other, f.HalfWidth * 2f, deep)) return false;
             var size = new BridgePontoon(f.HalfWidth * 2f, math.min(f.Length, other.Length));
-            float water = MapSession.Current.WaterSurfaceAt(p.xz), under = p.y - depth, top = math.min(water + size.Freeboard, under - 0.3f);
+            float water = MapSession.Current.WaterSurfaceAt(p.xz), under = p.y - depth;
+            RoadMeshBuilder sea = Floating(water, out float rise);
+            float top = size.TopAt(water, under, rise);
             float3 dir = f.Path.DirectionAt(along), right = Bezier3.RightOf(dir);
-            AddHull(f.Solid, p, right, dir, size.Across * 0.5f, size.Along * 0.5f, water - size.Draught, top);
+            sea.AddHull(f.Solid, p, right, dir, size.Across * 0.5f, size.Along * 0.5f, water - size.Draught, top);
             if (under - top > 0.05f)
             {
+                // They stand still with the deck, and reach down to the hull at the lowest tide too.
                 float half = math.clamp(0.09f * size.Along, 0.5f, 1.3f);
                 foreach (float side in new[] { -1f, 1f })
                 {
                     float3 c = p + right * (side * f.HalfWidth * 0.42f);
-                    AddSolid(f.Solid, new float3(c.x, 0f, c.z), dir * half, right * math.max(half, f.HalfWidth * 0.14f), top - 0.2f, under);
+                    AddSolid(f.Solid, new float3(c.x, 0f, c.z), dir * half, right * math.max(half, f.HalfWidth * 0.14f), top - 0.2f - rise, under);
                 }
             }
 
-            BeginLevelOfDetail(far: false);
+            sea.BeginLevelOfDetail(far: false);
             foreach (float side in new[] { -1f, 1f })
             {
                 foreach (float way in new[] { -1f, 1f })
@@ -426,11 +453,14 @@ namespace OpenSquare.Presentation.Roads
                     float3 to = from + right * (side * math.min(40f, deep)) + dir * (way * math.min(40f, deep));
                     from.y = water - 0.5f;
                     to.y = MapSession.GroundHeight(to.x, to.z);
-                    if (to.y < from.y) AddBeam(f.Cable, from, to, 0.06f);
+                    if (to.y >= from.y) continue;
+                    // They go up and down with the hull, so they go on into the bed as far as that is.
+                    to += (to - from) * (rise / (from.y - to.y));
+                    sea.AddBeam(f.Cable, from, to, 0.06f);
                 }
             }
 
-            EndLevelOfDetail();
+            sea.EndLevelOfDetail();
             return true;
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Rendering;
 using UnityEngine;
 
 namespace OpenSquare.Presentation.Roads
@@ -30,20 +31,9 @@ namespace OpenSquare.Presentation.Roads
         /// Runs of triangles drawn at one level of detail only (#1178): each the index into
         /// <see cref="SubMeshes"/>, the first and one past the last index into that one's
         /// <see cref="Triangles"/>, and whether the run is drawn only far off (else only near).
-        /// Empty for a piece drawn the same at every distance.
+        /// Empty for a piece drawn the same at every distance. Read with <see cref="LevelOfDetailRuns.Drawn"/>.
         /// </summary>
         public (int SubMesh, int Start, int End, bool Far)[] LodRuns = Array.Empty<(int, int, int, bool)>();
-
-        /// <summary>Whether a triangle index of a submesh (an index into <see cref="SubMeshes"/>) is drawn at the level asked (near or far).</summary>
-        public bool DrawnAt(int subMesh, int index, bool far)
-        {
-            foreach ((int s, int start, int end, bool runFar) in LodRuns)
-            {
-                if (s == subMesh && index >= start && index < end) return runFar == far;
-            }
-
-            return true;
-        }
     }
 
     public sealed partial class RoadMeshBuilder
@@ -134,16 +124,7 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>Whether triangle index <paramref name="index"/> of submesh <paramref name="subMesh"/> is drawn at the level asked.</summary>
-        bool BuiltDrawnAt(int subMesh, int index, bool far)
-        {
-            foreach ((int s, int start, int end, bool runFar) in m_LodRuns)
-            {
-                if (s == subMesh && index >= start && index < end) return runFar == far;
-            }
-
-            return true;
-        }
+        readonly List<(int Start, int End)> m_Drawn = new List<(int Start, int End)>();
 
         /// <summary>The triangles of a submesh drawn near (as <see cref="ToMesh"/> and a piece's near level draw them).</summary>
         List<int> NearTriangles(int subMesh)
@@ -151,9 +132,10 @@ namespace OpenSquare.Presentation.Roads
             if (m_LodRuns.Count == 0) return m_Triangles[subMesh];
             var near = new List<int>(m_Triangles[subMesh].Count);
             List<int> all = m_Triangles[subMesh];
-            for (int i = 0; i < all.Count; i++)
+            LevelOfDetailRuns.Drawn(m_LodRuns, subMesh, all.Count, far: false, m_Drawn);
+            foreach ((int start, int end) in m_Drawn)
             {
-                if (BuiltDrawnAt(subMesh, i, far: false)) near.Add(all[i]);
+                for (int i = start; i < end; i++) near.Add(all[i]);
             }
 
             return near;

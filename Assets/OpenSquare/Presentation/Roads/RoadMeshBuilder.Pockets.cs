@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Markings;
 using Unity.Mathematics;
@@ -63,6 +64,51 @@ namespace OpenSquare.Presentation.Roads
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// A road on a stress ribbon bridge (#1765) between two of its curve's parameters: piece by piece where its deck hangs, as
+        /// thin as the band is. <see cref="DeckGaps"/> and <see cref="TintSpans"/> are shares of the whole of it, so each piece
+        /// is given its own part of them.
+        /// </summary>
+        public void AddHungSegment(in Bezier3 trimmed, float from, float to, CrossSection section, HungDeck hung)
+        {
+            DeckEdgeDepth = math.min(DeckEdgeDepth, BridgeRules.Current.FormOf(BridgeType.Girder, BridgeForm.StressRibbon).DepthLeast);
+            float2[] gaps = DeckGaps.ToArray();
+            TintSpan[] tints = TintSpans.ToArray();
+            float[] stops = hung.Stops(from, to);
+            Bezier3[] pieces = hung.Lines(trimmed, from, to);
+            float range = math.max(1e-6f, to - from);
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                float a = (stops[i] - from) / range, b = (stops[i + 1] - from) / range;
+                DeckGaps.Clear();
+                TintSpans.Clear();
+                foreach (float2 gap in gaps)
+                {
+                    if (PartIn(gap, a, b, out float2 part)) DeckGaps.Add(part);
+                }
+
+                foreach (TintSpan tint in tints)
+                {
+                    if (PartIn(new float2(tint.From, tint.To), a, b, out float2 part)) TintSpans.Add(new TintSpan(tint.Strip, part.x, part.y, tint.Tint));
+                }
+
+                AddSegment(pieces[i], math.max(0.1f, pieces[i].Length()), section, deck: true, piers: false);
+            }
+
+            DeckGaps.Clear();
+            DeckGaps.AddRange(gaps);
+            TintSpans.Clear();
+            TintSpans.AddRange(tints);
+        }
+
+        /// <summary>What of a stretch lies on the piece from <paramref name="a"/> to <paramref name="b"/>, as shares of the piece; false where they only touch.</summary>
+        static bool PartIn(float2 stretch, float a, float b, out float2 part)
+        {
+            float2 on = math.clamp(stretch, a, b);
+            part = (on - a) / math.max(1e-6f, b - a);
+            return on.y - on.x > 1e-4f;
         }
 
         bool PocketOf(int strip, out PocketCut cut)

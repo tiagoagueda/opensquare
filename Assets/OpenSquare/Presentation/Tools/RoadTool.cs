@@ -581,8 +581,8 @@ namespace OpenSquare.Presentation.Tools
         float3 m_RoundaboutPlannedAt;
         uint m_RoundaboutPlannedVersion;
 
-        Mesh m_PreviewMesh;
-        readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder();
+        Mesh m_PreviewMesh, m_AfloatMesh;
+        readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder { OnTide = new RoadMeshBuilder() };
         Material m_ValidMaterial;
         Material m_InvalidMaterial;
         Material m_SnapMaterial;
@@ -606,6 +606,7 @@ namespace OpenSquare.Presentation.Tools
         void OnDestroy()
         {
             Destroy(m_PreviewMesh);
+            if (m_AfloatMesh != null) Destroy(m_AfloatMesh);
             if (m_DeckMesh != null) Destroy(m_DeckMesh);
             if (m_DeckEndMesh != null) Destroy(m_DeckEndMesh);
             if (m_GridBadMesh != null) Destroy(m_GridBadMesh);
@@ -1322,6 +1323,13 @@ namespace OpenSquare.Presentation.Tools
                     shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off,
                 };
                 Graphics.RenderMesh(deckParams, m_PreviewMesh, RoadMeshBuilder.MarkingSubMesh, Matrix4x4.identity);
+                if (m_Builder.OnTide.Vertices.Count > 0 && MapSession.HasMap)
+                {
+                    // A floating bridge's hulls, where the sea is now (#1765).
+                    if (m_AfloatMesh == null) m_AfloatMesh = new Mesh { name = "Road Tool Preview, afloat" };
+                    m_Builder.OnTide.ToMesh(m_AfloatMesh);
+                    Graphics.RenderMesh(deckParams, m_AfloatMesh, RoadMeshBuilder.MarkingSubMesh, Matrix4x4.Translate(new Vector3(0f, Terrain.TideClock.RiseNow(MapSession.Current.Definition), 0f)));
+                }
             }
         }
 

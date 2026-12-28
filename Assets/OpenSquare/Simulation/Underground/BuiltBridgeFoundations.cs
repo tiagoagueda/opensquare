@@ -163,7 +163,7 @@ namespace OpenSquare.Simulation.Underground
             for (int i = 0; i < s_Footings.Count; i++)
             {
                 BridgeFooting f = s_Footings[i];
-                if (map != null && BridgePontoon.Floats(s_Spans, f.Along, 2f * half, map.WaterDepthAt(path.PositionAt(f.Along).xz))) continue; // a pontoon floats there (#1765)
+                if (map != null && BridgePontoon.Floats(s_Spans, f.Along, 2f * half, map.LowWaterDepthAt(path.PositionAt(f.Along).xz))) continue; // a pontoon floats there (#1765)
                 if (f.Support == BridgeSupport.Pier)
                 {
                     // Pieces of one bridge that meet in the air share a pier, and one of them has it (#1765).
