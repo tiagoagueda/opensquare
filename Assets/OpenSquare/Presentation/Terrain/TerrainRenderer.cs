@@ -79,8 +79,9 @@ namespace OpenSquare.Presentation.Terrain
         readonly List<Vector3> m_Vertices = new List<Vector3>();
         readonly List<Vector3> m_Normals = new List<Vector3>();
         // Second UV channel of the ground: x is bare bank (issue #392), 0 to 1; y is the depth of water over
-        // the ground in metres, so the contour lines take the bed's colour under a lake or river (issue #413).
-        readonly List<Vector2> m_Bank = new List<Vector2>();
+        // the ground in metres, so the contour lines take the bed's colour under a lake or river (issue #413); z is how far
+        // the drawn water stands over the ground, under 0 on dry ground, for where a bed below the sea ends (issue #1820).
+        readonly List<Vector3> m_Bank = new List<Vector3>();
         readonly List<int> m_Indices = new List<int>();
         float[] m_Heights = new float[0];
         float[] m_Coarse = new float[0];
@@ -640,6 +641,8 @@ namespace OpenSquare.Presentation.Terrain
             m_Indices.Clear();
             m_Bank.Clear();
             bool banks = m_Map.PlayWater.Count > 0;
+            float sea = m_Map.Definition.SeaLevel;
+            bool anyWater = WaterSurface(level, i0, j0, cellsX, cellsZ, out float[] waterHeights, out bool[] isWet);
 
             for (int j = 0; j <= cellsZ; j++)
             {
@@ -649,8 +652,20 @@ namespace OpenSquare.Presentation.Terrain
                     float height = m_Heights[(j + 1) * w + i + 1];
                     m_Vertices.Add(new Vector3(p.x, height, p.y));
                     float surface = WaterAt(level, i0 + i, j0 + j);
+                    float over = WaterShoreLevels.OverGround(anyWater ? waterHeights[j * (cellsX + 1) + i] : float.NaN, height);
+                    if (level < 0 && float.IsNaN(surface) && height < sea)
+                    {
+                        // Between a dry sample and the sea the ground dips under it before the nearest sample is wet: a bed, not dry land (#1820).
+                        float round = m_Map.WaterSurfaceRound(LevelPosition(level, i0 + i, j0 + j));
+                        if (m_Map.Definition.IsTidal(round))
+                        {
+                            surface = round;
+                            over = round - height;
+                        }
+                    }
+
                     float waterDepth = float.IsNaN(surface) ? 0f : Mathf.Max(0f, surface - height);
-                    m_Bank.Add(new Vector2(banks ? BankAt(level, i0 + i, j0 + j) : 0f, waterDepth));
+                    m_Bank.Add(new Vector3(banks ? BankAt(level, i0 + i, j0 + j) : 0f, waterDepth, over));
 
                     float hx = m_Heights[(j + 1) * w + i + 2] - m_Heights[(j + 1) * w + i];
                     float hz = m_Heights[(j + 2) * w + i + 1] - m_Heights[j * w + i + 1];
@@ -671,7 +686,7 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             AddSkirts(cellsX, cellsZ, spacing, residual);
-            while (m_Bank.Count < m_Vertices.Count) m_Bank.Add(Vector2.zero);
+            while (m_Bank.Count < m_Vertices.Count) m_Bank.Add(Vector3.zero);
 
             var mesh = new Mesh { name = $"Terrain L{level} {key.X},{key.Z}" };
             mesh.SetVertices(m_Vertices);
@@ -680,7 +695,7 @@ namespace OpenSquare.Presentation.Terrain
             mesh.SetTriangles(m_Indices, 0, calculateBounds: true);
 
             Vector3 position = new Vector3(origin.x, 0f, origin.y);
-            Mesh water = BuildWater(level, i0, j0, cellsX, cellsZ, origin);
+            Mesh water = anyWater ? BuildWater(level, i0, j0, cellsX, cellsZ, origin, waterHeights, isWet) : null;
             return new Chunk { Mesh = mesh, Water = water, Matrix = Matrix4x4.Translate(position), Key = key };
         }
 
@@ -919,12 +934,15 @@ namespace OpenSquare.Presentation.Terrain
         }
 
         /// <summary>
-        /// The water surface over a chunk. Wet samples sit at their water level;
-        /// dry samples beside them borrow the highest neighbouring level so the
-        /// surface runs a little under the shore instead of stopping short of it.
+        /// The heights of the water surface over a chunk and which samples are wet; false with no water to draw. Wet
+        /// samples sit at their water level; dry samples beside them borrow the highest neighbouring level so the
+        /// surface runs a little under the shore instead of stopping short of it. Needs the chunk's ground in
+        /// <see cref="m_Heights"/>.
         /// </summary>
-        Mesh BuildWater(int level, int i0, int j0, int cellsX, int cellsZ, float2 origin)
+        bool WaterSurface(int level, int i0, int j0, int cellsX, int cellsZ, out float[] heights, out bool[] isWet)
         {
+            heights = null;
+            isWet = null;
             int w = cellsX + 3, h = cellsZ + 3;
             var wet = new float[w * h];
             bool any = false;
@@ -941,15 +959,21 @@ namespace OpenSquare.Presentation.Terrain
             if (any) any = MaskPonds(level, i0 - 1, j0 - 1, w, h, wet);
             if (!any)
             {
-                return null;
+                return false;
             }
 
-            int row = cellsX + 1;
-            var heights = new float[row * (cellsZ + 1)];
-            var isWet = new bool[heights.Length];
+            heights = new float[(cellsX + 1) * (cellsZ + 1)];
+            isWet = new bool[heights.Length];
             // m_Heights still holds this chunk's ground, in the same layout as wet (issue #1210: a dry sample's
             // borrowed level stays under its ground, so a coarse chunk draws no sheet of water over the road below).
             WaterShoreLevels.Fill(wet, m_Heights, cellsX, cellsZ, heights, isWet);
+            return true;
+        }
+
+        /// <summary>The water surface over a chunk, from <see cref="WaterSurface"/>'s heights.</summary>
+        Mesh BuildWater(int level, int i0, int j0, int cellsX, int cellsZ, float2 origin, float[] heights, bool[] isWet)
+        {
+            int w = cellsX + 3, row = cellsX + 1;
             float highWater = m_Map.Definition.SeaLevel + m_Map.Definition.Tide.MaxRise;
 
             m_Vertices.Clear();

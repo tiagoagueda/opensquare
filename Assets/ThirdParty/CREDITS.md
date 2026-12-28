@@ -72,7 +72,8 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
 
 ## Data downloaded when making a map (not shipped)
 
-- **Elevation**: Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 and (c) Airbus
+- **Elevation**: Copernicus DEM GLO-30, and GLO-90 for the squares with no
+  public 30 m tile (docs/MAPS.md "Real places", #1820), (c) DLR e.V. 2010-2014 and (c) Airbus
   Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European
   Union and ESA. Each imported map records this in its `map.json`.
 - **Sea floor** (docs/MAPS.md "The sea floor", #1266): NOAA National Centers

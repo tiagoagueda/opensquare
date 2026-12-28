@@ -581,6 +581,16 @@ namespace OpenSquare.Core.Terrain
             return float.IsNaN(surface) ? 0f : math.max(0f, surface - HeightAt(xz));
         }
 
+        /// <summary>
+        /// The highest effective water surface of the four level-0 samples round a world position, NaN when all are
+        /// dry: for ground below sea level, which is dry land or the edge of a bed (<see cref="DryLand"/>, issue #1820).
+        /// </summary>
+        public float WaterSurfaceRound(float2 xz)
+        {
+            int2 g = (int2)math.floor((Definition.Clamp(xz) - Definition.Min) / Definition.CellSize);
+            return DryLand.Highest(WaterSample(0, g.x, g.y), WaterSample(0, g.x + 1, g.y), WaterSample(0, g.x, g.y + 1), WaterSample(0, g.x + 1, g.y + 1));
+        }
+
         /// <summary>Whether there is water standing over the ground at a world position.</summary>
         public bool IsWater(float2 xz)
         {

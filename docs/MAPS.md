@@ -539,6 +539,15 @@ first seconds, of the bare ground that shows through the grass:
 - **salt** on salt flats, **lava** where it is young, **red earth** over
   laterite.
 
+**Ground below sea level** is painted as a sea bed only where water stands over
+it (`DryLand`, issue #1820): a polder, the Dead Sea shore and Death Valley have
+their grass, bare ground, woods and winter snow. The depth is measured from the
+mean sea level, so what the tide lays bare keeps the bed's colour. The bed ends
+where the ground comes out of the drawn water (`WaterShoreLevels.OverGround`),
+also in the coarse chunks seen from afar. **Low ground** is beach sand only
+within some 250 m of the sea (`SeaShore`, `_OsShoreTex`); further inland, on
+reclaimed land say, it has its own ground.
+
 **Lasting snow** lies above the height where the year's mean is under
 -4 °C, from the map's own climate rather than at a fixed 1,800 m: about
 3,000 m in Porto's, 1,000 m in Lapland's, 5,000 m in the tropics'. Winter's
@@ -782,7 +791,20 @@ lower than sea level elsewhere (a polder behind its dyke, the Dead Sea
 shore, Death Valley) stays land below sea level, and neither the sea nor
 the tide (`TidalMask` starts only from the sea) floods it. Longitudes are
 wrapped to [-180, 180) everywhere (`Longitudes`, issue #531), and a map
-across the antimeridian finds its tiles on both sides. Every imported map records the Copernicus attribution its licence
+across the antimeridian finds its tiles on both sides.
+
+25 squares of Armenia, Azerbaijan and Georgia (N38 E045, E046, E048 and E049,
+N39 E044 to E049, N40 E043 to E050, N41 E043 to E049; the two buckets'
+`tileList.txt`, 28 December 2026) are public only at 90 m, Yerevan, Baku and
+Tbilisi among them. Where the 30 m tile does not exist the 90 m one of the same
+square (Copernicus GLO-90, 1,200 samples a side) is asked for, and only a
+square with neither is open sea (`ElevationTiles`, issue #1820). If the 90 m
+server cannot be reached, only a map with one of the 25 squares fails; any other
+square without a 30 m tile is taken for the sea, and asked for again next time. The two sizes
+measure the same slope differently by some metres, so a 90 m tile is bent to
+its finer neighbour over its last four samples and the seam is no step
+(`ElevationSeams`). The map's attribution then says that part of its heights are
+90 m apart. Every imported map records the Copernicus attribution its licence
 requires in `map.json`.
 
 ```
@@ -801,8 +823,8 @@ Maps > Import Elevation Data.
 `RealMapBuilder` makes a map of any place from a centre and a size alone: it
 works out which GLO-30 tiles and which OSM water the rectangle needs,
 downloads whatever is not cached yet (under the game's data folder,
-`Cache/`), and imports. Tiles that do not exist (open sea) are skipped and
-remembered for 30 days; only S3's own answer (its `NoSuchKey` or
+`Cache/`), and imports. Squares with no tile at 30 or 90 m (open sea) are
+skipped; what does not exist is remembered for 30 days, each size on its own; only S3's own answer (its `NoSuchKey` or
 `AccessDenied` XML) counts, so a proxy's 403 or 404 fails the build rather
 than marking land as sea. Downloads use the system's curl, which ships with Windows 10 and
 later, macOS and Linux, because overpass-api.de now accepts only TLS 1.3 and
@@ -906,6 +928,7 @@ project is; it never names a person.
 | OpenStreetMap tiles, `tile.openstreetmap.org` | the place picker's map; tiles cached for 7 days, attribution shown | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) | `TileServer` |
 | Nominatim, `nominatim.openstreetmap.org` | place search; Enter or the button only, one search a second, answers cached for the session and on disk for 3 days (`Cache/place-search/`) | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) | `SearchServer` |
 | Copernicus GLO-30 on AWS, `copernicus-dem-30m.s3.amazonaws.com` | elevation tiles; cached, open sea remembered for 30 days | [Copernicus DEM licence](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) | `ElevationServer` (with `{0}` for the tile) |
+| Copernicus GLO-90 on AWS, `copernicus-dem-90m.s3.amazonaws.com` | elevation of the 25 squares with no public 30 m tile, and whether any other square without one is the sea (issue #1820); cached the same way | the same licence | none |
 | NOAA NCEI DEM global mosaic, `gis.ngdc.noaa.gov` | sea-floor depths everywhere: ETOPO 2022, NOAA's coastal models where finer; one GeoTIFF of the map's box, cached ("The sea floor" below) | public domain; NOAA asks for credit | `SeaFloorServer` (with `{west}`, `{south}`, `{east}`, `{north}`, optionally `{width}`, `{height}`) |
 | EMODnet Bathymetry WCS, `ows.emodnet-bathymetry.eu` | finer sea-floor depths over European seas, only where it covers the map; cached | [CC BY 4.0](https://emodnet.ec.europa.eu/en/bathymetry) | `EuropeanSeaFloorServer` (the same placeholders) |
 | Geofabrik, `download.geofabrik.de` | water, land use, boundaries, buildings, streets, rails, transit and plots from OpenStreetMap: one extract per region, downloaded once and cut on this computer ("OpenStreetMap from Geofabrik" below) | [Geofabrik downloads](https://download.geofabrik.de/) (data: ODbL) | `ExtractIndex` |
@@ -1447,7 +1470,23 @@ Invented maps get only the sea, wherever layer 0 is below sea level
 
 Levels come from the elevation: a line's surface follows the lowest ground
 near it and never rises in the direction it flows (OSM ways point
-downstream); a lake sits at the 20th percentile of the ground inside it, and a pond under 120 m across sits at its lowest rim, so it never stands above the slope below it. The
+downstream); a lake sits at the 20th percentile of the ground inside it, and a pond under 120 m across sits at its lowest rim, so it never stands above the slope below it.
+Only places with elevation data count, on the map or on a downloaded tile, so a
+lake far larger than the map (Lake Michigan by Chicago) keeps its level; with
+no ground inside, the lowest shore on the map is taken, then the lake's `ele`
+tag (`StillWaterSurvey`, issue #1820).
+
+**Water below sea level** keeps its own level where the sea does not reach it
+(`WaterLevels`, issue #1820): a polder's canals and ponds, the Dead Sea. Only
+the sea, land it floods at high water and the mouths of rivers that run into it
+are held at sea level or above. Water stored at exactly sea level is the tidal
+sea (`MapDefinition.IsTidal`), so inland water within 0.1 m of it is put 0.1 m
+under it. A canal that comes from more than 2 m below the sea to ground above it
+starts again from that ground: a pump or a lock lifts it there. One that runs on
+into the sea does so from any depth, and a river that comes from above the sea
+crosses a dip of up to 2 m at sea level.
+
+The
 ground is only ever lowered: a U-shaped bed under each line, a bank sloping
 up from it, and a bed 2 m under each lake. Lines at least two cells wide are
 wet samples in the water raster; narrower ones (most streams) are kept as
@@ -1504,6 +1543,15 @@ each way) sharpen the shore: within 40 m of a coastline, the sea side is kept
 just under high water and the land side just above it, so the shore lies
 where OSM draws it rather than on the elevation data's 30 m steps.
 
+That holds only for the sea. OpenStreetMap draws the Caspian's shore as a
+coastline too, 28 m below sea level. A piece of coastline whose sea side the sea
+does not reach and lies mostly more than 2 m below it is an inland sea's
+(`InlandSea`, issue #1820): it raises no bank, and the flat ground at the level
+found beside it, joined to it on a 32 m grid, becomes water at that level.
+Nor is a slope that passes 0 m at the map's edge the sea (`SeaRule.Flood`): what
+reaches only the edge must hold level water, or the tide would fill the whole
+basin from there.
+
 The sea level is not a constant. Each map has a `Tide`: on real maps the five
 main harmonic constituents (M2, S2, N2, K1, O1) of the nearest coast within
 150 km, from the table shipped in `Resources/Data/tides_eot20.bytes`; on
@@ -1515,8 +1563,8 @@ right date. Lisbon gets a spring range of about 2.7 m from the table.
 At import, a flood fill on a 32 m grid finds the low land the sea reaches at
 high water (`TidalMask`): marshes open to the sea flood, hollows behind
 ridges and dykes stay dry. That land and the sea are stored at mean sea level
-in the water layer and drawn at the current tide level; rivers below high
-water rise with the tide near their mouths. Land the sea covers at high
+in the water layer and drawn at the current tide level; rivers between the sea
+and high water rise with the tide near their mouths, water below the sea does not. Land the sea covers at high
 water is not buildable. `-ostide 1.5` pins the drawn tide for checks.
 
 The tide table is derived from EOT20 (Hart-Davis et al. 2021, DGFI-TUM,

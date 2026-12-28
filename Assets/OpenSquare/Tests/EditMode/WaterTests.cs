@@ -286,6 +286,123 @@ namespace OpenSquare.Tests
             Assert.That(east, Is.LessThan(1f), "sea side is below high water");
         }
 
+        // ---------------------------------------------------------------- water below sea level (issue #1820)
+
+        /// <summary>Ground that knows its sea and where it has data, from two functions.</summary>
+        sealed class Known : IElevation, ISeaMask
+        {
+            public Func<float2, float> Ground = p => 0f;
+            public Func<float2, bool> Sea = p => false;
+            public Func<float2, bool> Data = p => true;
+
+            public float HeightAt(in MapDefinition map, float2 p) => IsSea(map, p) ? -4f : Ground(p);
+            public bool IsSea(in MapDefinition map, float2 p) => !Data(p) || Sea(p);
+            public bool HasData(in MapDefinition map, float2 p) => Data(p);
+        }
+
+        static WaterFeatures LoadOn(MapDefinition d, IElevation ground, string osm)
+        {
+            string path = Path.Combine(Path.GetTempPath(), "os_water_" + Guid.NewGuid().ToString("N") + ".osm");
+            File.WriteAllText(path, osm);
+            try
+            {
+                WaterFeatures features = WaterFeatures.LoadOsm(path, d);
+                features.ComputeLevels(ground, d);
+                return features;
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        /// <summary>The ground and water a map imported from this gets at a point.</summary>
+        static (float ground, float surface) Imported(MapDefinition d, IElevation ground, WaterFeatures features, float2 at)
+        {
+            var terrain = new ImportedTerrain(ground, features);
+            terrain.PrepareTide(d);
+            int2 g = (int2)math.round((at - d.Min) / d.CellSize);
+            var key = new TileKey(0, g.x >> HeightTile.Shift, g.y >> HeightTile.Shift);
+            float[] heights = new float[HeightTile.Size * HeightTile.Size], surface = new float[heights.Length];
+            terrain.FillTile(d, key, heights);
+            terrain.FillTile(new TerrainMap(d, new FlatHeightSource(0f)), key, surface);
+            int k = ((g.y & HeightTile.Mask) << HeightTile.Shift) + (g.x & HeightTile.Mask);
+            return (heights[k], surface[k]);
+        }
+
+        [Test]
+        public void APoldersCanalStaysBelowTheSeaAndIsNotTidal()
+        {
+            MapDefinition d = Map();
+            d.Tide = Tide.WithRange(3f);
+            // The sea in the west, a dyke, a polder at -4 m.
+            var ground = new Known { Ground = p => p.x < -900f ? 6f : -4f, Sea = p => p.x < -1000f };
+            WaterFeatures features = LoadOn(d, ground, Osm(Way(d, "<tag k=\"waterway\" v=\"canal\"/><tag k=\"width\" v=\"30\"/>",
+                new float2(-500f, 0f), new float2(1500f, 0f))));
+
+            (float bed, float surface) = Imported(d, ground, features, float2.zero);
+            Assert.That(surface, Is.InRange(-6f, -4f), "under the polder's ground");
+            Assert.That(bed, Is.LessThan(surface - 1f), "a bed is cut");
+            Assert.That(d.IsTidal(surface), Is.False);
+            Assert.That(float.IsNaN(Imported(d, ground, features, new float2(0f, 200f)).surface), Is.True, "the polder is dry");
+            Assert.That(Imported(d, ground, features, new float2(-1500f, 0f)).surface, Is.EqualTo(0f), "the sea is the sea");
+        }
+
+        [Test]
+        public void TheDeadSeaStandsAtItsOwnLevel()
+        {
+            MapDefinition d = Map();
+            var ground = new Known { Ground = p => p.x > 0f ? -430f : -425f };
+            WaterFeatures features = LoadOn(d, ground, Osm(Way(d, "<tag k=\"natural\" v=\"water\"/>",
+                new float2(0f, -900f), new float2(1900f, -900f), new float2(1900f, 900f), new float2(0f, 900f), new float2(0f, -900f))));
+            Assert.That(Imported(d, ground, features, new float2(1000f, 0f)).surface, Is.EqualTo(-430f));
+        }
+
+        [Test]
+        public void AGreatLakePastTheTilesKeepsItsLevelAndIsNoPit()
+        {
+            MapDefinition d = Map();
+            // 4 km of map, ground known 5 km round it, 40 km of lake to the east.
+            var ground = new Known { Ground = p => p.x > 0f ? 176f : 180f, Data = p => math.all(math.abs(p) < 5000f) };
+            WaterFeatures features = LoadOn(d, ground, Osm(Way(d, "<tag k=\"natural\" v=\"water\"/>",
+                new float2(0f, -20000f), new float2(40000f, -20000f), new float2(40000f, 20000f), new float2(0f, 20000f), new float2(0f, -20000f))));
+            (float bed, float surface) = Imported(d, ground, features, new float2(1000f, 0f));
+            Assert.That(surface, Is.EqualTo(176f));
+            Assert.That(bed, Is.EqualTo(174f));
+        }
+
+        [Test]
+        public void TheCaspiansCoastlineRaisesNoBankAndItsWaterIsThere()
+        {
+            MapDefinition d = Map();
+            d.Tide = Tide.WithRange(0.5f);
+            // Running north along x = 0: land on the left (west), rising from the shore; the Caspian on the right.
+            var ground = new Known { Ground = p => p.x < 0f ? -27.5f - p.x * 0.02f : -28f };
+            WaterFeatures features = LoadOn(d, ground, Osm(Way(d, "<tag k=\"natural\" v=\"coastline\"/>",
+                new float2(0f, -1200f), new float2(0f, 1200f))));
+            Assert.That(features.InlandSea, Is.Not.Null);
+
+            (float shore, float dry) = Imported(d, ground, features, new float2(-24f, 0f));
+            Assert.That(shore, Is.EqualTo(-27.02f).Within(0.01f), "no bank up to high water");
+            Assert.That(float.IsNaN(dry), Is.True);
+            (float bed, float surface) = Imported(d, ground, features, new float2(1000f, 500f));
+            Assert.That(surface, Is.EqualTo(-28f));
+            Assert.That(bed, Is.EqualTo(-30f));
+        }
+
+        [Test]
+        public void TheOpenSeasCoastlineStillSetsTheShore()
+        {
+            MapDefinition d = Map();
+            d.Tide = Tide.WithRange(2f);
+            var ground = new Known { Ground = p => p.x < 0f ? 0.5f : 0f, Sea = p => p.x >= 0f };
+            WaterFeatures features = LoadOn(d, ground, Osm(Way(d, "<tag k=\"natural\" v=\"coastline\"/>",
+                new float2(0f, -1200f), new float2(0f, 1200f))));
+            Assert.That(features.Coastlines.Count, Is.EqualTo(1));
+            Assert.That(features.InlandSea, Is.Null);
+            Assert.That(Imported(d, ground, features, new float2(-24f, 0f)).ground, Is.GreaterThan(1f), "the land is above high water");
+        }
+
         [Test]
         public void InventedMapsHaveTheSeaWhereTheGroundIsBelowIt()
         {

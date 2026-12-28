@@ -99,7 +99,7 @@ namespace OpenSquare.Core.Terrain.Import
 
         /// <summary>
         /// Downloads what is missing and imports the map into outputFolder.
-        /// Elevation tiles that do not exist (open ocean) are skipped; the sea fills them.
+        /// Elevation squares with no tile at 30 or 90 m (open ocean) are skipped; the sea fills them.
         /// </summary>
         public string Build(string name, double latitude, double longitude, float width, float length,
             string outputFolder, float cellSize = GridSpacing.Default, bool includeWater = true, bool includeLandUse = true, Action<float> progress = null, float? tideRange = null,
@@ -131,35 +131,29 @@ namespace OpenSquare.Core.Terrain.Import
             string demFolder = Path.Combine(CacheFolder, "copernicus");
             Directory.CreateDirectory(demFolder);
             var files = new List<string>();
+            IOException noCoarse = null; // the 90 m server was not reached: open-sea squares do not each wait for it again
             foreach (string tile in CopernicusTiles(bounds))
             {
                 cancel.ThrowIfCancellationRequested();
-                string path = Path.Combine(demFolder, tile + ".tif");
-                string missing = path + ".missing";
-                if (File.Exists(path) && !DownloadChecks.IsTiffFile(path))
-                {
-                    // An error page cached as a tile by an older build (issue #527).
-                    File.Delete(path);
-                }
-
-                ExpireMissing(missing);
-                if (!File.Exists(path) && !File.Exists(missing))
-                {
-                    OfflineMode.ThrowIfOffline(string.Format(MapServices.Elevation, tile)); // -osoffline (#1239): the build stops, it has no ground without it
-                    Status?.Invoke($"Downloading elevation {tile}");
-                    if (!Download(string.Format(MapServices.Elevation, tile), null, path, cancel,
-                            isMissing: DownloadChecks.IsS3Missing,
-                            check: p => DownloadChecks.IsTiffFile(p) ? null : "not a GeoTIFF"))
+                // The 30 m tile, else the 90 m one (#1820); -osoffline (#1239) stops the build here, it has no ground without them.
+                string path = ElevationTiles.Get(demFolder, tile, MapServices.Elevation, DateTime.UtcNow,
+                    (url, to) =>
                     {
-                        // S3 itself says the tile does not exist: open sea. Remember that, for a while.
-                        File.WriteAllText(missing, "");
-                    }
-                }
-
-                if (File.Exists(path))
-                {
-                    files.Add(path);
-                }
+                        bool coarse = ElevationTiles.IsCoarseFile(to);
+                        if (coarse && noCoarse != null && !ElevationTiles.OnlyCoarse(tile)) throw noCoarse;
+                        try
+                        {
+                            return Download(url, null, to, cancel, isMissing: DownloadChecks.IsS3Missing,
+                                check: p => DownloadChecks.IsTiffFile(p) ? null : "not a GeoTIFF");
+                        }
+                        catch (IOException e) when (coarse)
+                        {
+                            noCoarse = e;
+                            throw;
+                        }
+                    },
+                    says => Status?.Invoke(says));
+                if (path != null) files.Add(path);
             }
 
             if (files.Count == 0)
@@ -602,9 +596,9 @@ namespace OpenSquare.Core.Terrain.Import
         }
 
         /// <summary>
-        /// Deletes a "no such file" marker (open sea, a grid that does not
-        /// cover the box) once it is old enough to ask again. The only place
-        /// the builder reads the clock: a cache's age, never the simulation.
+        /// Deletes a "no such file" marker (a grid that does not cover the
+        /// box) once it is old enough to ask again. The builder reads the clock
+        /// only for a cache's age (here and for <see cref="ElevationTiles"/>), never for the simulation.
         /// </summary>
         static void ExpireMissing(string missing)
         {
