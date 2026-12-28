@@ -58,7 +58,7 @@ namespace OpenSquare.Tests
         public void AConvertedYardStillTakesItsGoodsAndStoresTrains()
         {
             TerminalModel sidings = TerminalLayouts.Model(Yard(s_Yards[0]), default, 1);
-            foreach (string id in new[] { "grain", "milk", "fuel", "chemicals", "textiles", "livestock", "fish", "vehicles", "logs" })
+            foreach (string id in new[] { "grain", "milk", "fuel", "chemicals", "textiles", "fish", "vehicles", "logs" })
             {
                 GoodDef good = FreightFixtures.Good(id);
                 Assert.That(sidings.Takes(good, FreightDirection.Import) && sidings.Takes(good, FreightDirection.Export), Is.True, id);
@@ -67,6 +67,10 @@ namespace OpenSquare.Tests
                 long train = stock == StockClass.Vehicles ? CarTrainKg : RailFreight.TrainKg;
                 Assert.That(sidings.CapKg(stock, id), Is.GreaterThanOrEqualTo(tank ? RailFreight.TrainKg * 85 / 100 : 2 * train), id);
             }
+
+            // Old yards had no pens: animals go by road from there once it is converted (#1365), and the player is told before.
+            GoodDef animals = FreightFixtures.Good("livestock");
+            Assert.That(sidings.Takes(animals, FreightDirection.Import) || sidings.Takes(animals, FreightDirection.Export), Is.False);
 
             // New cars are light for their room: two trains of them, not thousands of cars.
             Assert.That(sidings.Stores.Single(s => s.Kind == FreightStorageKind.CarPark).CapKg, Is.EqualTo(2 * CarTrainKg), "beside what waits on the ramp itself");

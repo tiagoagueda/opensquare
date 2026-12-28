@@ -164,6 +164,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALorryRampLiesOnTheEndOfItsTrackWithItsHeadAtTheTrain()
+        {
+            PlatformTrack track = Straight();
+            var alone = new List<PlacedPiece>();
+            FreightPartPoses.Beside(track, 0f, 30f, 0, 10f, new[] { new PartPiece { ScaleX = 1f, ScaleY = 1f, ScaleZ = 1f } }, alone);
+            foreach (bool atStart in new[] { true, false })
+            {
+                track.StartDeadEnd = atStart;
+                track.EndDeadEnd = !atStart;
+                float from = atStart ? 0f : 370f;
+                var pieces = new List<PartPiece>();
+                FreightPartModels.Pieces(LoadingPlaceKind.RollingRoadRamp, 30f, 10f, 1, PlaceFlags.None, 0f, pieces);
+                Assert.That(pieces.Count, Is.EqualTo(1));
+                FreightPartPoses.InLine(track, from, from + 30f, pieces);
+                var placed = new List<PlacedPiece>();
+                FreightPartPoses.Beside(track, from, from + 30f, 0, 10f, pieces, placed);
+                Assert.That(placed[0].Position.z, Is.EqualTo(alone[0].Position.z).Within(1e-3), "on the track, not beside it");
+                Assert.That(placed[0].Position.x, Is.EqualTo(from + 15f).Within(0.1f));
+                Assert.That(Forward(placed[0]).x, Is.EqualTo(atStart ? 1f : -1f).Within(1e-3), $"start {atStart}: it rises towards the wagons");
+            }
+        }
+
+        [Test]
         public void OnlyAWideGantryHasMasts()
         {
             var into = new List<PartPiece>();

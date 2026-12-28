@@ -95,7 +95,7 @@ namespace OpenSquare.Core.Territory
             return false;
         }
 
-        /// <summary>Square metres to hectares, rounded to a tenth (at least a tenth), for proposals' titles.</summary>
-        public static double Hectares(long cells, double cellSizeM) => Math.Round(Math.Max(cells * cellSizeM * cellSizeM / 10_000.0, 0.1), 1);
+        /// <summary>The hectares of so many cells, for proposals' titles: exact, for a small area is shown in square metres (#1726).</summary>
+        public static double Hectares(long cells, double cellSizeM) => cells * cellSizeM * cellSizeM / 10_000.0;
     }
 }

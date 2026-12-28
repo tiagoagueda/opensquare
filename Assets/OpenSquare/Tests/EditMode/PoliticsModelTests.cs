@@ -282,7 +282,7 @@ namespace OpenSquare.Tests
 
             Proposal undo = w.Submit(PlayerRequests.LandUsePlanChange(w.PlayerPartyId, null, 0.01, new MapPoint(0, 0), 20, default, null, null, false, "undo"));
             Assert.AreEqual(Decisions.LandUsePlanChange, undo.Kind, "putting the plan back is a plan change too");
-            StringAssert.Contains("0.1", undo.Title.ToString().Replace(',', '.'), "a tiny area still reads as an area");
+            StringAssert.Contains("100 m²", undo.Title.ToString(), "a tiny area still reads as an area");
         }
 
         [Test]

@@ -1629,9 +1629,9 @@ no freighter stand or no control for the night.
 A dangerous goods room is a room, not a hazard site (`HazardZones`): its goods
 are packed, a day's worth, and leave by plane. Of an airport only its fuel farms
 and racks are sites. A cargo building placed near a goods terminal's tanks or
-racks keeps their distance as every airport building does; a lorry yard is open
-ground, which only may not lie over a terminal's part, nor the part over it or
-inside the airport's fence.
+racks keeps their distance as every airport building does; a lorry yard, like a car
+park of one level (#1695), is open ground, which only may not lie over a terminal's
+part, nor the part over it or inside the airport's fence.
 
 **Capacity** (`AirportCargo.CapacityOf`), kilograms a calendar day both ways:
 the least of four, and `Limit` names it.

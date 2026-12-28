@@ -274,10 +274,14 @@ namespace OpenSquare.Simulation.Stations
         /// The platform at a point on the map: the one whose outline holds it, else the nearest within
         /// <paramref name="radius"/>; null for none.
         /// </summary>
-        public static Entity PlatformAt(EntityManager em, float3 point, float radius)
+        public static Entity PlatformAt(EntityManager em, float3 point, float radius) => PlatformAt(em, point, radius, out _);
+
+        /// <summary>As above; <paramref name="away"/> is how far the point is from its outline, 0 inside it.</summary>
+        public static Entity PlatformAt(EntityManager em, float3 point, float radius, out float away)
         {
             Entity best = Entity.Null;
             float bestDistance = radius;
+            away = 0f;
             var at = new float4(point.xz, point.xz);
             foreach (Entity p in Platforms(em))
             {
@@ -295,6 +299,28 @@ namespace OpenSquare.Simulation.Stations
                     bestDistance = d;
                     best = p;
                 }
+            }
+
+            away = best == Entity.Null ? float.PositiveInfinity : bestDistance;
+            return best;
+        }
+
+        /// <summary>The platform whose track's middle (<see cref="PlatformExtent.Middle"/>) is within <paramref name="within"/> of a point on the map, the nearest in height; null for none.</summary>
+        public static Entity PlatformNamed(EntityManager em, float3 point, float within)
+        {
+            Entity best = Entity.Null;
+            float bestHeight = float.PositiveInfinity;
+            var at = new float4(point.xz, point.xz);
+            foreach (Entity p in Platforms(em))
+            {
+                Entity segment = em.GetComponentData<Platform>(p).Segment;
+                if (segment == Entity.Null || !em.Exists(segment)) continue;
+                if (em.HasComponent<RoadSegment>(segment) && PlatformGeometry.Gap(at, em.GetComponentData<RoadSegment>(segment).Curve.BoundsXZ()) > within) continue;
+                float3 middle = Extent(em, p).Middle;
+                float height = math.abs(middle.y - point.y);
+                if (math.distance(middle.xz, point.xz) > within || height >= bestHeight) continue;
+                bestHeight = height;
+                best = p;
             }
 
             return best;

@@ -1,0 +1,227 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using static OpenSquare.Tests.FreightCity;
+using static OpenSquare.Tests.FreightFixtures;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// Slow supply lines (#1694): goods by rail are days of the calendar on the way when it runs faster than the trains, so firms
+    /// order that much further ahead, terminals take that much more, and each lorry at a yard stands for several.
+    /// </summary>
+    public class SupplyOrderTests
+    {
+        const int Coal = 1;
+
+        /// <summary>A week and a month an hour (<see cref="TransitSampling.Factor"/>).</summary>
+        const int Week = 168, Month = 720;
+
+        [SetUp]
+        public void SetUp() => FreightPlaceRules.Set(AllKinds());
+
+        [TearDown]
+        public void TearDown() => ResetRules();
+
+        static FreightRoute Track(long tonnes = 1_000_000) => Route(1, NearEnd, Bulk(11, 200, tonnes));
+
+        static FreightCity City(int pace, FreightRoute route, params ExternalLinkView[] more)
+        {
+            var c = new FreightCity(new[] { Rail(1, NearEnd) }.Concat(more).ToList(), new[] { route });
+            c.Carrier.Rooms.Pace = pace;
+            return c;
+        }
+
+        /// <summary>What the mill burns a day, and the four days' it likes to keep.</summary>
+        static long Daily(FreightCity c) => 40_000L * c.Mill.Employees.Count;
+
+        static long Usual(FreightCity c) => Daily(c) * c.World.Tuning.InputStockDays;
+
+        static long Has(FreightCity c) => c.Mill.Stock[Coal] + c.Mill.InTransit[Coal];
+
+        [Test]
+        public void TheDaysOfAWayGoByThePace()
+        {
+            Assert.That(DeliveryTimes.Days(3_600, 1), Is.Zero);
+            Assert.That(DeliveryTimes.Days(3_600, 24), Is.EqualTo(1));
+            Assert.That(DeliveryTimes.Days(3_600, Week), Is.EqualTo(7));
+            Assert.That(DeliveryTimes.Days(3_600, Month), Is.EqualTo(30));
+            Assert.That(DeliveryTimes.Days(-5, 0), Is.Zero);
+            FreightRoute few = Track(), many = Track();
+            few.Trains = 1;
+            many.Trains = 4;
+            var firm = new MapPoint(300, 0);
+            Assert.That(DeliveryTimes.RailSeconds(few, firm), Is.GreaterThan(DeliveryTimes.RailSeconds(many, firm)), "a longer wait for a train");
+            Assert.That(DeliveryTimes.RailSeconds(many, new MapPoint(5_000, 0)), Is.GreaterThan(DeliveryTimes.RailSeconds(many, firm)), "a longer way by lorry");
+        }
+
+        [Test]
+        public void AFirmOrdersForTheDaysOnTheWay([Values(Week, Month)] int pace)
+        {
+            FreightRoute route = Track();
+            FreightCity c = City(pace, route);
+            c.Hours(72);
+            int days = DeliveryTimes.RailDays(route, c.Mill.Position, pace);
+            Assert.That(days, Is.GreaterThan(0));
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.EqualTo(days));
+            long target = Usual(c) + Daily(c) * System.Math.Min(days, c.World.Tuning.MostDeliveryDays);
+            Assert.That(Has(c), Is.LessThanOrEqualTo(target), "no more than that, however often it looks");
+            Assert.That(Has(c), Is.GreaterThanOrEqualTo(target - Usual(c) * 4 / 10));
+        }
+
+        [Test]
+        public void WithTheCalendarAsSlowAsTheTrainsItOrdersAsItAlwaysDid()
+        {
+            FreightCity c = City(1, Track());
+            c.Hours(72);
+            Assert.That(c.Mill.DeliveryDays.Max(), Is.Zero);
+            Assert.That(Has(c), Is.InRange(Usual(c) * 6 / 10, Usual(c)));
+        }
+
+        [Test]
+        public void ItOrdersNoFurtherAheadThanTheMost()
+        {
+            FreightCity c = City(Month, Track());
+            c.World.Tuning.MostDeliveryDays = 3;
+            c.Hours(72);
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.GreaterThan(3));
+            Assert.That(Has(c), Is.InRange(Usual(c) + 1, Usual(c) + 3 * Daily(c)));
+        }
+
+        static void PayAMonth(Firm firm, long cents)
+        {
+            for (int i = 0; i < firm.Employees.Count; i++)
+            {
+                Employee e = firm.Employees[i];
+                e.MonthlyWageCents = cents;
+                firm.Employees[i] = e;
+            }
+        }
+
+        [Test]
+        public void WhatIsForTheWayIsBoughtWithWhatItCanSpare()
+        {
+            FreightCity c = City(Month, Track());
+            PayAMonth(c.Mill, 4_000_000_00);
+            c.Hours(49);
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.GreaterThan(0));
+            Assert.That(c.Mill.Cash, Is.GreaterThan(0));
+            Assert.That(Has(c), Is.GreaterThan(Usual(c)), "ten million less eight are to spare");
+
+            FreightCity poor = City(Month, Track());
+            PayAMonth(poor.Mill, 6_000_000_00);
+            poor.Hours(49);
+            Assert.That(poor.Mill.DeliveryDays[Coal], Is.GreaterThan(0));
+            Assert.That(Has(poor), Is.InRange(Usual(poor) * 6 / 10, Usual(poor)), "the wages come first; the usual stock is bought as ever");
+        }
+
+        [Test]
+        public void ALinkThatIsThereWithinTheDayBringsOnlyTheUsual()
+        {
+            // The town's only terminal takes boxes: the coal comes by road.
+            FreightRoute boxes = Route(1, NearEnd, Terminal(11, new MapPoint(200, 0), 410f, Place(LoadingPlaceKind.ContainerPad)));
+            FreightCity c = City(Month, boxes, new ExternalLinkView { Id = 2, Mode = TransportMode.Road, Position = NearEnd });
+            c.Hours(2);
+            c.Mill.DeliveryDays[Coal] = 30;
+            c.Hours(72);
+            Assert.That(Has(c), Is.InRange(1, Usual(c)));
+            Assert.That(c.Mill.DeliveryDays[Coal], Is.LessThan(30), "each quick order halves what it reckons with");
+        }
+
+        [Test]
+        public void ATerminalHasRoomForTheDaysBetweenItsTrains()
+        {
+            FreightRoute route = Track(100);
+            var uses = new List<TerminalUse>();
+            FreightCity slow = City(1, route), fast = City(Month, route);
+            slow.Carrier.Rooms.Uses(route.Work, 0, uses);
+            long once = uses.Single(u => u.Stock == StockClass.Bulk).CapKg;
+            Assert.That(once, Is.EqualTo(100_000));
+            uses.Clear();
+            fast.Carrier.Rooms.Uses(route.Work, 0, uses);
+            long turns = 1 + DeliveryTimes.RailDays(route, route.Yard, Month);
+            Assert.That(uses.Single(u => u.Stock == StockClass.Bulk).CapKg, Is.EqualTo(once * turns));
+            slow.Hours(48);
+            fast.Hours(48);
+            Assert.That(slow.Mill.InTransit[Coal], Is.LessThanOrEqualTo(2 * once));
+            Assert.That(fast.Mill.InTransit[Coal], Is.GreaterThan(2 * once));
+        }
+
+        [Test]
+        public void TheDaysAreSavedAndAnOlderSaveHasNone()
+        {
+            FreightRoute route = Track();
+            FreightCity c = City(Month, route);
+            c.Hours(48);
+            int known = c.World.Firms.Sum(f => f.DeliveryDays.Count(d => d > 0));
+            Assert.That(known, Is.GreaterThan(0));
+            byte[] all = Bytes(c.World.Write);
+            EconomyWorld back = Load(all);
+            Assert.That(back.Firms[c.Mill.Id].DeliveryDays, Is.EqualTo(c.Mill.DeliveryDays));
+            Assert.That(Bytes(back.Write), Is.EqualTo(all));
+
+            // Version 13: the same bytes without the days at their end (how many, then firm, good and days of each).
+            byte[] old = all.Take(all.Length - 4 - 12 * known).ToArray();
+            System.BitConverter.GetBytes(13).CopyTo(old, 0);
+            EconomyWorld older = Load(old);
+            Assert.That(older.Firms[c.Mill.Id].DeliveryDays, Is.EqualTo(new int[Catalog.Goods.Count]));
+            Assert.That(older.Firms[c.Mill.Id].InTransit[Coal], Is.EqualTo(c.Mill.InTransit[Coal]));
+        }
+
+        static byte[] Bytes(System.Action<BinaryWriter> write)
+        {
+            var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) write(w);
+            return stream.ToArray();
+        }
+
+        static EconomyWorld Load(byte[] bytes)
+        {
+            var world = new EconomyWorld(Catalog, new FixedFiscalRules(), new EconomyServices(), 3, 0);
+            using (var r = new BinaryReader(new MemoryStream(bytes))) world.Read(r);
+            return world;
+        }
+
+        [Test]
+        public void ALorryTakesTheGoodsOfAsManyAsItStandsFor()
+        {
+            foreach (long kg in new[] { 0L, 50, 1_400, 5_000, 25_000, 55_000, 640_000 })
+            {
+                Assert.That(Deliveries.Split(kg, 1), Is.EqualTo(Deliveries.Split(kg)));
+                Assert.That(Deliveries.Split(kg, Month).Sum(l => l.MassKg), Is.EqualTo(System.Math.Max(1, kg)));
+                Assert.That(Deliveries.Split(kg, Month).Count, Is.EqualTo(1));
+            }
+
+            Assert.That(Deliveries.Split(5_000, Month).Single().Vehicle, Is.EqualTo(DeliveryVehicle.RigidLorry), "of the kind that would go");
+            DeliveryLoad one = Deliveries.Split(640_000, Month).Single();
+            Assert.That((one.Vehicle, one.StandsFor), Is.EqualTo((DeliveryVehicle.ArticulatedLorry, 26L)));
+            Assert.That(Deliveries.Split(640_000, 24).Select(l => (l.MassKg, l.StandsFor)), Is.EqualTo(new[] { (600_000L, 24L), (40_000L, 2L) }));
+            Assert.That(Deliveries.SplitInVans(14_000, 24).Single().StandsFor, Is.EqualTo(10));
+            Assert.That(Deliveries.Split(55_000).Select(l => l.StandsFor), Is.All.EqualTo(1));
+        }
+
+        [Test]
+        public void AGateHandlesTheSameTonnesADayAtEveryPace()
+        {
+            float alone = Deliveries.Split(500_000).Sum(l => Deliveries.HandlingSeconds(l, CargoClass.General, BayKind.Dock));
+            foreach (int pace in new[] { 1, 24, Week, Month })
+            {
+                float together = Deliveries.Split(500_000, pace).Sum(l => TrailerLorries.HandlingSeconds(l, CargoClass.General, BayKind.Dock, true, StockClass.Box, pace));
+                Assert.That(together * pace, Is.EqualTo(alone).Within(1f), "seconds of the calendar");
+            }
+
+            var trailers = new DeliveryLoad { Vehicle = DeliveryVehicle.ArticulatedLorry, MassKg = 100_000 };
+            Assert.That(TrailerLorries.HandlingSeconds(trailers, CargoClass.General, BayKind.Dock, true, StockClass.Trailer, Week) * Week, Is.EqualTo(4f * FreightPlaceRules.Current.TrailerDropSeconds).Within(0.1f));
+
+            // Sent at a month an hour, there when the player has slowed to a day an hour: no longer than one lorry stands.
+            DeliveryLoad many = Deliveries.Split(2_500_000, Month).Single();
+            Assert.That(Deliveries.HandlingSeconds(many, CargoClass.General, BayKind.Dock, 24),
+                Is.EqualTo(Deliveries.HandlingSeconds(new DeliveryLoad { Vehicle = many.Vehicle, MassKg = 25_000 }, CargoClass.General, BayKind.Dock)).Within(0.1f));
+        }
+    }
+}

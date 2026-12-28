@@ -892,6 +892,7 @@ return {
       preferred_ladder_spacing = 6.1, ladder_spacing = 4.5,        -- people walk between the trains there
       buffer_clearance = 10, respot_minutes = 10,                  -- each cut of a train longer than its loading track
       sorted_flat_per_track = 50, sorted_flat_most = 1500, sorted_hump_per_track = 75, sorted_hump_most = 3000,   -- wagons a day
+      wagonload_direct_share = 0.5, sorting_wait_hours = 24,       -- a direct train from half a train of one class on, or when the yard is a day behind
     },
     commuter = { inherits = "heavy" },
     regions = {

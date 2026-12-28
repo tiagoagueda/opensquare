@@ -44,6 +44,14 @@ namespace OpenSquare.Presentation.Traffic
             }, d, length, false);
         }
 
+        /// <summary>The cars of a train on its own tracks (<see cref="Simulation.Transport.BusService.StandingPose"/>) as they are drawn; null for null.</summary>
+        static Func<float, (float3 at, float3 dir)> Standing(Func<float, (float3 at, float3 dir, bool onSurface)> pose, bool tube) => pose == null ? null : back =>
+        {
+            (float3 p, float3 dir, bool onSurface) = pose(back);
+            float3 at = OnGround(p, onSurface);
+            return (tube ? Lifted(at) : at, dir);
+        };
+
         /// <summary><paramref name="track"/>, known for <paramref name="begins"/> metres behind the front, for the whole of a train; it is remembered while the train is whole on it and <paramref name="remember"/>.</summary>
         Func<float, (float3 at, float3 dir)> Whole(long key, Func<float, (float3 at, float3 dir)> track, float begins, float length, bool remember)
         {

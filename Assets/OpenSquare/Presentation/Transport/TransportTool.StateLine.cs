@@ -68,7 +68,7 @@ namespace OpenSquare.Presentation.Transport
         /// </summary>
         void StateLineHover(EntityManager em, Entity found, bool depot, bool editor)
         {
-            TransportFacilityType type = TransportCatalog.Type(em.GetComponentData<TransportFacility>(found).Type.ToString());
+            TransportFacilityType type = em.HasComponent<TransportFacility>(found) ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(found).Type.ToString()) : null; // none: a drawn station (#1764)
             if (depot)
             {
                 m_HoverStateDepot = false;
@@ -98,9 +98,9 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
-            if (!StateLineDrawn || TransportEditor.IsStateStation(type)) return;
+            if (!StateLineDrawn || TransportEditor.IsStateStation(em, found)) return;
             m_Valid = false;
-            m_Reason = type?.Kind == TransportFacilityKind.RailStation
+            m_Reason = type == null || type.Kind == TransportFacilityKind.RailStation
                 ? Translations.Mark("Every stop must be one of the state's stations.")
                 : Translations.Mark("Click a station of the state's.");
         }
