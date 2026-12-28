@@ -49,9 +49,11 @@ namespace OpenSquare.Core.Roads.Lanes
         /// branch with no room for its curve (#1154): the curve needs
         /// <paramref name="need"/> metres along each arm and the shorter arm
         /// allows only <paramref name="have"/>. A branch that leaves straight
-        /// from its switch (<see cref="RailBends.WithinSwitch"/>) needs none.
-        /// The tool refuses it before the click, where the lane network would
-        /// leave a branch out or join a bend slowly.
+        /// from its switch (<see cref="RailBends.WithinSwitch"/>) needs none,
+        /// and the arm it leaves alongside there is no way for a train
+        /// (<see cref="IsBesideItsSwitch"/>, #1414). The tool refuses it before
+        /// the click, where the lane network would leave a branch out or join a
+        /// bend slowly.
         /// </summary>
         public static bool NoRoom(IReadOnlyList<IntersectionGeometry.Arm> arms, int drawn, out float turn, out float need, out float have)
         {
@@ -65,7 +67,7 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 if (j == drawn || arms[j].TrackRadius <= 0f) continue;
                 float t = TurnDegrees(arms[drawn].Direction, arms[j].Direction);
-                if (t < RailBends.StraightDegrees || t > 179f || RailBends.WithinSwitch(t))
+                if (t < RailBends.StraightDegrees || t > 179f || RailBends.WithinSwitch(t) || IsBesideItsSwitch(arms, drawn, j))
                 {
                     continue;
                 }
@@ -78,6 +80,33 @@ namespace OpenSquare.Core.Roads.Lanes
                     turn = t;
                     need = n;
                     have = h;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Whether railway arm <paramref name="beside"/> only lies beside arm <paramref name="arm"/> in a
+        /// switch (#1414): the two leave the node within a switch's angle of each other, and
+        /// <paramref name="arm"/>'s trains run through the switch to a third railway arm. Read as a bend,
+        /// the two make a hairpin (a branch leaving at 9° one of 171°), which no train takes and which the
+        /// lane network leaves out as it does any sharp branch with no room, by the same limit
+        /// (<see cref="RailBends.WithinSwitch"/>). Never so where only two railway arms meet: their bend
+        /// is the only way through.
+        /// </summary>
+        public static bool IsBesideItsSwitch(IReadOnlyList<IntersectionGeometry.Arm> arms, int arm, int beside)
+        {
+            if (!RailBends.WithinSwitch(180f - TurnDegrees(arms[arm].Direction, arms[beside].Direction)))
+            {
+                return false;
+            }
+
+            for (int k = 0; k < arms.Count; k++)
+            {
+                if (k != arm && k != beside && arms[k].TrackRadius > 0f && RailBends.WithinSwitch(TurnDegrees(arms[arm].Direction, arms[k].Direction)))
+                {
                     return true;
                 }
             }
