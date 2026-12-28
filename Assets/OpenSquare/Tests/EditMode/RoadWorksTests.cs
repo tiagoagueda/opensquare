@@ -118,6 +118,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ChangingTheConstructionSpeedMovesTheAllDayPartOfNightWorksWithTheRebuild()
+        {
+            // A rebuild of ten days that night works of 21 nights joined: closed all day for the ten, at night only after.
+            Entity road = Street(TerraformContext.ScenarioEditor);
+            long day = GameCalendar.MsPerDay, hour = GameCalendar.MsPerHour;
+            Em.AddComponentData(road, new RoadWorks { Kind = RoadWorksKind.Rebuild, StartMs = Start, Days = 31, NightFrom = 22 * 60, NightTo = 5 * 60, DayUntilMs = Start + 10 * day });
+
+            // A fifth of the time: seven days in all, two of them all day. At noon of the third day the road is open.
+            new Commands.SetConstructionSpeedCommand(ConstructionSpeed.Brisk).Apply(Em, 0);
+            RoadWorks works = Em.GetComponentData<RoadWorks>(road);
+            Assert.That((works.StartMs, works.Days), Is.EqualTo((Start, 7)));
+            Assert.That(works.DayUntilMs, Is.EqualTo(Start + 2 * day), "it moves with the works");
+            Assert.That(works.OpenAt(Start + day + 4 * hour, true), Is.False, "noon of the second day: the rebuild");
+            Assert.That(works.OpenAt(Start + 2 * day + 4 * hour, true), Is.True, "noon of the third: night works");
+            Assert.That(works.OpenAt(Start + 2 * day + 15 * hour, true), Is.False, "eleven at night");
+
+            // And back: the rebuild's part is ten days again.
+            new Commands.SetConstructionSpeedCommand(ConstructionSpeed.Realistic).Apply(Em, 0);
+            works = Em.GetComponentData<RoadWorks>(road);
+            Assert.That(works.DayUntilMs, Is.EqualTo(Start + 10 * day));
+            Assert.That(works.DayUntilMs, Is.LessThan(works.EndMs));
+            Assert.That(works.OpenAt(Start + 9 * day + 4 * hour, true), Is.False, "the rebuild is still running");
+
+            // Works that close the road all day have no such time, and none is made up.
+            Em.SetComponentData(road, new RoadWorks { Kind = RoadWorksKind.Rebuild, StartMs = Start, Days = 10 });
+            new Commands.SetConstructionSpeedCommand(ConstructionSpeed.Brisk).Apply(Em, 0);
+            Assert.That(Em.GetComponentData<RoadWorks>(road).DayUntilMs, Is.EqualTo(0));
+        }
+
+        [Test]
         public void TheConstructionSpeedIsSavedAndOlderSavesAreRealistic()
         {
             GameSetup.Current = new GameSetup { ConstructionSpeed = ConstructionSpeed.Brisk };
@@ -229,6 +259,87 @@ namespace OpenSquare.Tests
             Assert.That(after[0].StartMs, Is.EqualTo(works.StartMs));
             Assert.That(after[0].Days, Is.EqualTo(works.Days));
             Assert.That(after[0].Phased, Is.EqualTo(works.Phased));
+        }
+
+        [Test]
+        public void NightWorksCloseARoadAtNightOnlyAndAreSaved()
+        {
+            Entity road = Street(TerraformContext.ScenarioEditor);
+            Assert.That(Em.HasComponent<RoadWorks>(road), Is.False, "built at once");
+            long hour = GameCalendar.MsPerHour, day = GameCalendar.MsPerDay;
+            int from = 22 * 60, to = 5 * 60;
+
+            // Started at eight in the morning: open until ten at night.
+            Assert.That(RoadWorksSystem.Start(Em, road, RoadWorksKind.Repair, 10, false, TerraformContext.Game, from, to), Is.True);
+            RoadWorks works = Em.GetComponentData<RoadWorks>(road);
+            Assert.That(works.Night, Is.True);
+            Assert.That(works.Open, Is.True);
+            Assert.That(works.Days, Is.EqualTo(10));
+            Assert.That(RoadWorksSystem.Closures(Em).ContainsKey(road), Is.False, "open by day");
+            Assert.That(Lanes(road, LaneType.Construction), Is.EqualTo(0));
+            RoadWorksSystem.Run(Em, Start + 14 * hour);
+            Assert.That(Em.GetComponentData<RoadWorks>(road).Open, Is.False);
+            Assert.That(RoadWorksSystem.Closures(Em).ContainsKey(road), Is.True, "closed at night");
+            Assert.That(Lanes(road, LaneType.Construction), Is.GreaterThan(0));
+            RoadWorksSystem.Run(Em, Start + 21 * hour);
+            Assert.That(RoadWorksSystem.Closures(Em).ContainsKey(road), Is.False, "five in the morning");
+            // Where the streets have no night they close nothing.
+            RoadWorksSystem.Run(Em, Start + 16 * hour, nights: false);
+            Assert.That(RoadWorksSystem.Closures(Em).ContainsKey(road), Is.False);
+
+            // Works that close it all day join them: closed all day for their two days, then at night only, to the later end.
+            Assert.That(RoadWorksSystem.Start(Em, road, RoadWorksKind.Repair, 2, false, TerraformContext.Game), Is.True);
+            works = Em.GetComponentData<RoadWorks>(road);
+            Assert.That(works.Night, Is.True);
+            Assert.That(works.DayUntilMs, Is.EqualTo(Start + 2 * day));
+            Assert.That(works.Days, Is.EqualTo(10));
+            Assert.That(works.Open, Is.False);
+            RoadWorksSystem.Run(Em, Start + day + 4 * hour);
+            Assert.That(RoadWorksSystem.Closures(Em).ContainsKey(road), Is.True, "noon, but the other works go on");
+            RoadWorksSystem.Run(Em, Start + 2 * day + 4 * hour);
+            Assert.That(RoadWorksSystem.Closures(Em).ContainsKey(road), Is.False, "noon, and they are over");
+
+            // Saved with the works.
+            works = Em.GetComponentData<RoadWorks>(road);
+            var sections = new SaveSection[] { new RoadSaveSection(), new RoadWorksSaveSection() };
+            using (var other = new World("Road Works Load World"))
+            {
+                WorldSaver.Restore(other.EntityManager, WorldSaver.Capture(Em, sections, new List<string>()), sections, new List<string>());
+                using EntityQuery loaded = other.EntityManager.CreateEntityQuery(typeof(RoadSegment), typeof(RoadWorks));
+                using NativeArray<RoadWorks> after = loaded.ToComponentDataArray<RoadWorks>(Allocator.Temp);
+                Assert.That(after.Length, Is.EqualTo(1));
+                Assert.That(after[0].NightFrom, Is.EqualTo(works.NightFrom));
+                Assert.That(after[0].NightTo, Is.EqualTo(works.NightTo));
+                Assert.That(after[0].DayUntilMs, Is.EqualTo(works.DayUntilMs));
+                Assert.That(after[0].Open, Is.EqualTo(works.Open));
+            }
+
+            // The works end like any other.
+            Assert.That(RoadWorksSystem.Run(Em, Start + 10 * day), Is.EqualTo(1));
+            Assert.That(Em.HasComponent<RoadWorks>(road), Is.False);
+        }
+
+        [Test]
+        public void NightWorksThatJoinWorksClosingARoadAllDayWaitForThemToEnd()
+        {
+            Entity road = Street(TerraformContext.ScenarioEditor);
+            long hour = GameCalendar.MsPerHour, day = GameCalendar.MsPerDay;
+            Assert.That(RoadWorksSystem.Start(Em, road, RoadWorksKind.Repair, 3, false, TerraformContext.Game), Is.True);
+            Assert.That(Em.GetComponentData<RoadWorks>(road).Night, Is.False);
+            Assert.That(RoadWorksSystem.Closures(Em).ContainsKey(road), Is.True);
+
+            Assert.That(RoadWorksSystem.Start(Em, road, RoadWorksKind.Repair, 8, false, TerraformContext.Game, 22 * 60, 5 * 60), Is.True);
+            RoadWorks works = Em.GetComponentData<RoadWorks>(road);
+            Assert.That(works.Night, Is.True);
+            Assert.That(works.DayUntilMs, Is.EqualTo(Start + 3 * day), "all day until the first works end");
+            Assert.That(works.Days, Is.EqualTo(8));
+            Assert.That(works.Open, Is.False);
+            RoadWorksSystem.Run(Em, Start + 2 * day + 4 * hour);
+            Assert.That(RoadWorksSystem.Closures(Em).ContainsKey(road), Is.True, "noon of the third day");
+            RoadWorksSystem.Run(Em, Start + 3 * day + 4 * hour);
+            Assert.That(RoadWorksSystem.Closures(Em).ContainsKey(road), Is.False, "noon of the fourth: night works only");
+            RoadWorksSystem.Run(Em, Start + 3 * day + 15 * hour);
+            Assert.That(RoadWorksSystem.Closures(Em).ContainsKey(road), Is.True, "eleven at night");
         }
 
         [Test]

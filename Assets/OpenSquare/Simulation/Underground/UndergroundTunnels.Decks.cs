@@ -86,7 +86,7 @@ namespace OpenSquare.Simulation.Underground
             if (!IsStretch(em, segment)) return false;
             RoadTunnel how = em.GetComponentData<RoadTunnel>(segment);
             if (how.Form != TunnelForm.DoubleDeck) return false;
-            bores = SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, 0f, DigClass.Soil, how.Form);
+            bores = SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, 0f, DigClass.Soil, how.Form, before: how.Dug.Pinned);   // as dug (#1744)
             return bores.Decks > 1;
         }
 

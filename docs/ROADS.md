@@ -208,7 +208,19 @@ and width. Click a strip to retype it, turn it round, narrow or widen it
 (0.25 m steps, from the type's minimum to three times its usual width), repave
 it, mark its turns, lay two-way tram track as a gauntlet (#1280), move it, add a strip like it beside it or remove it. What
 is offered for each type is `LaneStripChoices` (Core, plain .NET; roadworks
-and railway track are not offered). Every change goes through
+and railway track are not offered). On a separate path (a cross-section of
+class `Footway`: a cycle track, footpath, shared path, trail, pedestrian
+street or stairs) only strips for walking and cycling, trees and buffers are
+offered (#1759, `LaneStripChoices.PaletteFor`, `PathRefusal`), and a rebuild
+that would give a path a strip for vehicles, parking, turning, a median or a
+shoulder is refused for every caller ("A path is for walking and cycling. To
+make it a street, upgrade it with the road tool."); what a path has already
+(a tram track through a pedestrian street) it keeps, no more of it. The road
+tool's upgrade over a path makes it a street: it sends the street's whole
+cross-section, class included, so the price, upkeep, speed and priority are
+the street's. In a tunnel that stands, lanes that need wider bores are tunnel
+works, shown under the price (#1758, docs/TUNNELS.md "Lanes in a tunnel that
+stands"). Every change goes through
 `CrossSectionEdits`, is tidied, and is taken only when the road stays valid.
 Like the rest of the roads menu it edits the road the tool builds: new roads
 get it, and the upgrade tool (U) rebuilds a built road with it through
@@ -724,7 +736,12 @@ join an existing road stands `RoadTool.Elevation` metres above the ground
 ([ and ] in the road tool, Shift for 5 m; the height row of the
 roads menu; `road height`), 0 to 120 m. Elevated roads are drawn in pieces
 from node to node, so this is how a bridge starts high over flat ground or
-water. Where elevated roads meet in the air the junction is drawn as a deck.
+water. The start of a road being drawn keeps the height set when it was
+clicked (#1748): changing the height after the first click moves only the
+end, so click, raise, click gives a ramp up, and in tunnel mode click, lower,
+click gives a ramp down into a tunnel with its way in. The tool's hint then
+says both heights. A piece drawn on from the last one starts at that one's
+end. Where elevated roads meet in the air the junction is drawn as a deck.
 A junction where every road is on the ground lies on the ground, even where
 its node's height is off it now (another road's grading moved the ground,
 #1205); it used to stand in the air as a grey slab with walls round it.
@@ -3211,9 +3228,11 @@ says what stands where, and mirrors the signs on a road where traffic keeps left
 Nothing is drawn in tunnels or on railway track.
 
 Each segment under works has a `RoadWorks` component (kind, start, days,
-phased, the half being worked on), saved in `core.roadworks`.
+phased, the half being worked on, and for night works their hours), saved
+in `core.roadworks`.
 `RoadWorksSystem` checks the calendar every game second: it moves phased
-works on to their second half halfway through and ends works whose days
+works on to their second half halfway through, opens night works in the
+morning and closes them at night, and ends works whose days
 are up, rebuilding the lanes and posting "Road open" or "Roadworks
 finished". A segment split by a new junction or cut by a roundabout keeps
 its works on both pieces. `RoadWorksSystem.Closures` is the one set of
@@ -3232,6 +3251,17 @@ and `TunnelFireRepair`, see "Dangerous goods, fires and closures" in
 segments closed while out of use and half at a time while only damaged, see
 "Damage, rebuilding and recovery funds" in [design/DISASTERS.md](design/DISASTERS.md))
 and commit the network.
+Night works (#1745) are started with two more arguments, the minutes of the
+day they close the segment from and to (`Start(..., nightFrom, nightTo)`,
+over midnight when the second is earlier): the segment is closed in those
+hours only and open the rest of the day (`RoadWorks.Open`, which
+`Closures` leaves out). Only the works on a tunnel's utility lines use
+them so far ("Changing a tunnel that stands" in [TUNNELS.md](TUNNELS.md)).
+Where they meet works that close the segment all day it is closed all day
+for as long as those take and at night only after
+(`RoadWorks.DayUntilMs`). At the calendar paces whose day lasts a few
+minutes only they close nothing. `RoadWorksRules.NightWorksOpen` is the
+rule, tested without the game.
 Works already under way carry on to the later end. The scenario editor, the
 instant-construction cheat (which also finishes works under way when turned
 on) and worlds without a calendar build at once.

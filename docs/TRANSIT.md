@@ -2997,6 +2997,14 @@ station. For each call the line keeps the platform its trains stand at
   (`BusService.Platforms.cs`); not on the station's point. Stops without
   drawn platforms (bus and tram stops in the street, old stations not yet
   given platforms) are not touched, so their vehicles stand where they did.
+- **Trains at the end of a track** (#1749) set off with their whole length on
+  it. A leg starts at the train's front, half its length past the middle of
+  the stop; where that leaves its last wagons past the buffer stop, the train
+  appears that much further along its way (`BusService.StartAhead.cs`), beyond
+  the points if it stands across them, never on them. Its route still begins
+  at the stop, so it holds the track, points and level crossings under its
+  tail, and it waits until all of them are clear. At the map edge trains do come from beyond the end: nothing changes
+  there. Tested by `TrackEndTrainTests`.
 - **Boarding**: the platform's height (its own, or its kind's default; an
   old station's platform keeps today's answer, X18) and its screen doors'
   time (`psd_dwell`) go into each stop's `StopBoarding`, for the steps and the

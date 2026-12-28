@@ -425,7 +425,7 @@ own); their keys work either way:
 | Road tool in hand | Rows shown |
 |---|---|
 | none | presets |
-| road, curved road | presets, slope mode and walls; bridge types when the slope mode elevates; height of the ends unless it follows the terrain; dig method, bores and tunnel services in tunnel mode; bare streets and utilities, street supplements and lane editor, speed limit, parking, chargers |
+| road, curved road | presets, slope mode and walls; bridge types when the slope mode elevates; height of the ends unless it follows the terrain; dig method, bores, tunnel services and the lines a tunnel carries, one pictogram each (#1745), in tunnel mode, and with a road that has sidewalks whether its tunnel has them (footprints) or none (a ban sign, #1744); bare streets and utilities, street supplements and lane editor, speed limit, parking, chargers |
 | upgrade, street grid, a second deck | presets, bare streets and utilities, street supplements and lane editor, speed limit, parking, chargers; the grid's block size and ring with the grid |
 | roundabout | roundabout sizes |
 | speed zone | the speed zone's limit |

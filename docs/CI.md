@@ -29,7 +29,7 @@ tab.
 | `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check, the mirror README's check, the workflows' check, the release and index tools' tests, the report relay's tests (.NET 10 serves both) and the static checks, all through `Tools/ci/check.sh`. |
 | `Tools/ci/check_workflows.py` | Fails when a job on a host runner lacks the guard that keeps it to pushes here, or a workflow a pull request can start has one (issue #1042; tests in `test_check_workflows.py`). |
 | `Tools/report-relay/ReportRelay.slnx` | The report relay and its tests (`dotnet test`, .NET 10), run by `dotnet-tests.yml` on every push (issues #1005, #1032). |
-| `.forgejo/workflows/unity.yml` | Active: one job on pegasus or okeanos (label `unity`): edit-mode tests on every push, then the Windows player on `main` and on demand. |
+| `.forgejo/workflows/unity.yml` | Active: one job on pegasus, okeanos or frigg (label `unity`): edit-mode tests on every push, then the Windows player on `main` and on demand. |
 | `.forgejo/workflows/release.yml` | Active: on a `v*` tag, the Windows player with the tag's version, the release notes, and the GitHub and Forgejo releases (issue #846; [Releases](#releases)). |
 | `Tools/ci/release_notes.py`, `release_publish.py` | The release's version, checks and notes (tested by `Tools/ci/test_release_notes.py`, no network), and its publishing (tested by `test_release_publish.py` against a fake GitHub and Forgejo on the machine). Both run on every push, not only on a tag. |
 | `Tools/modding/build_index.py` | Builds a package repository's `index.json`; `test_build_index.py` feeds it hostile packages (issue #1072). |
@@ -256,8 +256,7 @@ Hub as the runner's user). The project pins the same 6000.3.29f1 (since
 
 **Another Windows runner: `frigg`** (since 5 December 2026, issue #873),
 registered for this repository only, in host mode, with the labels
-`windows` and `frigg`. No workflow asks for either, so it gets no jobs since it
-left the `unity` pool on 27 December 2026. frigg is a small laptop
+`unity`, `windows` and `frigg`. frigg is a small laptop
 (i5-4200U, 2 cores, 8 GB) at the bottom of what Unity 6 accepts. It has
 Unity 6000.3.29f1 with Windows and Linux (Mono) build support, Unity Hub,
 Node.js LTS and Visual Studio 2022 Build Tools (C++ x64). The runner is
@@ -266,24 +265,28 @@ publishes no Windows binary), and runs as the scheduled task `forgejo-runner`
 at startup as the runner's user, with its log in
 `C:\forgejo-runner\runner.log`. Unity Hub is signed in as that user.
 
-**Two `unity` runners:** pegasus and okeanos (since 17 December 2026, issue
-#1225; `C:\forgejo-runner` as on frigg) carry the `unity` label. frigg had it
-until 27 December 2026: it took several times longer than the others.
+**Three `unity` runners:** pegasus, okeanos (since 17 December 2026, issue
+#1225; `C:\forgejo-runner` as on frigg) and frigg carry the `unity` label. frigg
+was out of the pool for some hours on 27 December 2026 (issues #1742, #1754).
+To add or take off a label, edit `labels` in the runner's `.runner` file (it
+also holds the runner's token) and restart the runner while it has no job: it
+reads its labels only when it starts.
 Forgejo does not balance between runners: a queued job goes to the first idle
-runner with the label that asks for work. Pushes to two branches can run at
-once, one per machine, and when one machine is off the other takes
-everything. So that a run never splits across
+runner with the label that asks for work, so a job may land on frigg, which
+takes several times longer, just before a faster machine is free. Pushes to
+several branches can run at once, one per machine, and when one machine is off
+the others take everything. So that a run never splits across
 machines, the tests and the build are one job (`unity.yml`, since 255ed91d;
 the build steps run only on `main` and manual runs): the build needs the
 clone the tests just left, and each machine has its own clone and its own
 copies of results and players.
 
-**Graphics for the screenshots:** both runners render the HUD screenshots
+**Graphics for the screenshots:** the runners render the HUD screenshots
 offscreen with Direct3D 11 (#912, #913, 7 December 2026). Direct3D 12 crashed
 in session 0 (commit 887a0022), and a screen-size switch with no window hangs
 the player.
 
-**Slow tests:** frigg took about three times as long as pegasus (the
+**Slow tests:** frigg takes about three times as long as pegasus (the
 edit-mode run took 50 minutes there on 5 December 2026). Unity's test
 framework stops a test after 180 s unless the test method itself carries
 `[Timeout]`; on a class or the assembly the attribute is ignored. So any test
@@ -296,7 +299,7 @@ exceeded". The run's results list each test's duration.
 How the Unity jobs work, and why:
 
 - **Node.js** (LTS, installed with winget on 27 November 2026, on frigg on
-  5 December) is on both machines for the `upload-artifact` steps. The runner
+  5 December) is on every machine for the `upload-artifact` steps. The runner
   is a scheduled task (`forgejo-runner-unity` on pegasus, `forgejo-runner` on
   frigg); restart it after changing the machine's PATH.
 - **A clone that stays:** the checkout is done with git, not
@@ -504,7 +507,7 @@ and `secrets`.
 
 ## Pull requests and the Unity runner
 
-pegasus and okeanos run jobs in host mode, as the user who holds the Unity
+pegasus, okeanos and frigg run jobs in host mode, as the user who holds the Unity
 licence, in the clone that later `main` builds and the shipped player come
 from. A pull request's code (its own `Tools/ci/unity.ps1`, its editor scripts,
 anything it writes into the clone) would run there too, so `unity.yml` has no
@@ -515,7 +518,7 @@ which only people with write access can make, and on manual runs.
 Forgejo reads the workflows from the pull request's own head commit, so its
 author chooses the triggers and the `runs-on` of every workflow in it: one
 changed line in `dotnet-tests.yml` (`runs-on: unity`) would send a pull
-request's code to pegasus or okeanos. What stands in the way:
+request's code to pegasus, okeanos or frigg. What stands in the way:
 
 - **On the server (the lock):** a run from a fork or an AGit pull request
   waits until a maintainer approves it. **Approving a run is running its

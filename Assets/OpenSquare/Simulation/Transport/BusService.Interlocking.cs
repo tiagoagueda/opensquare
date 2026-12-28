@@ -196,35 +196,47 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
-        /// <summary>The first railway turn on a route, when it lies within asking distance of where the route starts (a train setting off from a stop); -1 when the first junction is farther, or there is none.</summary>
-        int FirstJunctionWithin(Route route)
+        /// <summary>
+        /// The railway turns a train needs as it sets off on a route: those it stands across where it starts further on
+        /// (BusService.StartAhead.cs), then the first one before it, when that lies within asking distance.
+        /// </summary>
+        IEnumerable<int> JunctionsAtStart(Route route, float startAhead)
         {
             TrafficNetwork network = m_Sim.Network;
-            float ahead = -route.StartOffset;
+            float ahead = -route.StartOffset - startAhead;
             foreach (RouteStep step in route.Steps)
             {
-                if (ahead > RouteScanMetres) return -1;
-                if (IsRailTurn(step.Traversable, out Turn turn)) return ahead <= AskDistance(turn, out _) ? turn.Id : -1;
+                if (ahead > RouteScanMetres) yield break;
+                if (IsRailTurn(step.Traversable, out Turn turn))
+                {
+                    if (ahead < 0f || ahead <= AskDistance(turn, out _)) yield return turn.Id;
+                    if (ahead >= 0f) yield break;
+                }
+
                 ahead += network.LengthOf(step.Traversable);
             }
-
-            return -1;
         }
 
-        /// <summary>Whether the first junction on a route, if it is near the stop the train sets off from, is clear for it now. The later ones are asked for on the way.</summary>
+        /// <summary>
+        /// Whether the junctions a train stands across as it sets off on a route, and the first one before it if it is near,
+        /// are clear for it now. The later ones are asked for on the way.
+        /// </summary>
         bool RouteClear(Route route, Run run)
         {
             if (route == null || m_Sim == null) return true;
-            int turn = FirstJunctionWithin(route);
-            return turn < 0 || m_RouteClaims.CanClaim(turn, run.Agent, RailFouls);
+            foreach (int turn in JunctionsAtStart(route, run.StartAhead))
+            {
+                if (!m_RouteClaims.CanClaim(turn, run.Agent, RailFouls)) return false;
+            }
+
+            return run.StartAhead <= 0f || !m_Sim.TakenWithin(route, run.StartAhead, run.CameBy);
         }
 
-        /// <summary>A train just set off takes the first junction's route at once if it is near, for the trains asking after it this tick.</summary>
-        void ClaimFirstJunction(Route route, int agent)
+        /// <summary>A train just set off takes those junctions' routes at once, for the trains asking after it this tick.</summary>
+        void ClaimFirstJunction(Route route, int agent, float startAhead)
         {
             if (m_Sim == null) return;
-            int turn = FirstJunctionWithin(route);
-            if (turn >= 0) m_RouteClaims.Add(turn, agent, m_Sim.Network.Turns[turn].FromLane);
+            foreach (int turn in JunctionsAtStart(route, startAhead)) m_RouteClaims.Add(turn, agent, m_Sim.Network.Turns[turn].FromLane);
         }
 
         /// <summary>The turn a train has been given from the end of a railway lane (its route there is locked until its tail has cleared it), -1 for none: what a home signal shows.</summary>

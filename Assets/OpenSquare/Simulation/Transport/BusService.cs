@@ -268,6 +268,9 @@ namespace OpenSquare.Simulation.Transport
             /// </summary>
             public readonly List<(long block, float metres)> Tail = new List<(long, float)>();
 
+            /// <summary>Trains: how far ahead on its route the leg it asks for starts (BusService.StartAhead.cs); worked out each time it asks.</summary>
+            public float StartAhead;
+
             /// <summary>Trams and trains: the trip that brought it where it stands (-1 for none), whose hold of a single-track section its next trip takes over (<see cref="TrafficSim.HandTramBlocks"/>).</summary>
             public int CameBy = -1;
 
@@ -880,7 +883,7 @@ namespace OpenSquare.Simulation.Transport
                             {
                                 TrafficAgent moving = sim.Agents[run.Agent];
                                 var ahead = new List<long>();
-                                for (int k = moving.Step; k < moving.Route.Steps.Count; k++)
+                                for (int k = moving.Spawned ? moving.Step : 0; k < moving.Route.Steps.Count; k++) // all of it while it waits to appear: its tail will be on the start
                                 {
                                     int t = moving.Route.Steps[k].Traversable;
                                     if (!sim.Network.IsTurnTraversable(t)) ahead.Add(BlockOf(sim.Network.Lanes[t]));
@@ -1710,8 +1713,8 @@ namespace OpenSquare.Simulation.Transport
                 h.AheadOnWay = AheadOn(route, agent);
                 h.StopsInBlock = holder.NextLane >= 0 && BlockOf(network.Lanes[holder.NextLane]) == block;
                 h.AskerStopsShort = h.StopsInBlock && endLane == holder.NextLane && endDistance + margin <= holder.NextDistance - length;
-                h.BehindAsker = !h.AheadOnWay && Behind(route, run, agent.Spawned ? agent.CurrentStep.Traversable : agent.Route.Steps[0].Traversable,
-                    agent.Spawned ? m_Sim.CurrentDistance(agent) : agent.Route.StartOffset) &&
+                h.BehindAsker = !h.AheadOnWay && Behind(route, run, agent.CurrentStep.Traversable,
+                    agent.Spawned ? m_Sim.CurrentDistance(agent) : TrafficSim.PendingAt(agent)) &&
                     (holder.NextLane != route.Steps[0].Traversable || holder.NextDistance <= route.StartOffset - run.TrainLength);
             }
             else if (holder.Lane >= 0)
@@ -1782,8 +1785,8 @@ namespace OpenSquare.Simulation.Transport
         bool AheadOn(Route route, TrafficAgent agent)
         {
             TrafficNetwork network = m_Sim.Network;
-            int step = agent.Spawned ? agent.Step : 0;
-            float along = agent.Spawned ? m_Sim.CurrentDistance(agent) : agent.Route.StartOffset;
+            int step = agent.Step;
+            float along = agent.Spawned ? m_Sim.CurrentDistance(agent) : TrafficSim.PendingAt(agent);
             while (step < agent.Route.Steps.Count && network.IsTurnTraversable(agent.Route.Steps[step].Traversable))
             {
                 step++;
@@ -2056,6 +2059,7 @@ namespace OpenSquare.Simulation.Transport
         {
             Route plain = Best(line.Travel, line.Profile, fromLane, fromDistance, to, out endLane, out endDistance);
             if (plain == null) return -1;
+            run.StartAhead = StartAheadOf(line, run, plain); // whichever way it goes: they all start here
             List<long> way = BlocksOn(line, plain, out _);
             List<long> claim = ClaimFor(line, way, endLane, endDistance, toIndex, line.Profile, out List<long> onward, out _);
             if (Free(claim, run, plain, endLane, endDistance) && !Yields(line, run, claim, tick))
@@ -2154,8 +2158,8 @@ namespace OpenSquare.Simulation.Transport
                 run.Battery.Run((int)math.round(RouteMetres(route)), wired: true);
             }
 
-            int agent = m_Sim.AddTrip(line.Travel, fromLane, fromDistance, endLane, endDistance, tick, profile);
-            if (agent >= 0) ClaimFirstJunction(route, agent);
+            int agent = m_Sim.AddTrip(line.Travel, fromLane, fromDistance, endLane, endDistance, tick, profile, run.StartAhead);
+            if (agent >= 0) ClaimFirstJunction(route, agent, run.StartAhead);
             return agent;
         }
 
@@ -2577,8 +2581,7 @@ namespace OpenSquare.Simulation.Transport
             }
             else if (run.At < 0)
             {
-                fromLane = line.Depot.Lane;
-                fromDistance = line.Depot.Distance;
+                (fromLane, fromDistance) = DepotStart(line, run); // BusService.StartAhead.cs
                 to = line.Round[0];
                 run.FromDepot = true;
                 run.Battery.Recharge();

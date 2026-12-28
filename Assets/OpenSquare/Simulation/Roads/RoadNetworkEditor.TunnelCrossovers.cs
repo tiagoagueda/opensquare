@@ -320,8 +320,12 @@ namespace OpenSquare.Simulation.Roads
 
             foreach (Entity arm in arms)
             {
-                // The works that were laying it stop.
-                if (em.HasComponent<RoadWorks>(arm) && em.GetComponentData<RoadWorks>(arm).Kind == RoadWorksKind.Rebuild) em.RemoveComponent<RoadWorks>(arm);
+                // The works that were laying it stop, unless works on the tunnel's utility lines joined them (#1745).
+                if (em.HasComponent<RoadWorks>(arm) && em.GetComponentData<RoadWorks>(arm).Kind == RoadWorksKind.Rebuild
+                    && !TunnelOperationsSystem.WorksOnLines(em, arm))
+                {
+                    em.RemoveComponent<RoadWorks>(arm);
+                }
             }
 
             if (UndergroundTunnels.IsInTunnel(em, arms[0])) AddEquipment(em, arms[0], -equipmentCents);

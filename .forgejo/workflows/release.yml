@@ -15,7 +15,7 @@
 # - plan (Linux): the version from the tag, the notes, and their unit tests;
 #   a publishing run stops unless the commit is on main with green Unity and
 #   .NET tests runs, and the tag matches GameVersion.Current (issue #1004).
-# - build (pegasus or okeanos, label unity): the player, as unity.yml builds it
+# - build (pegasus, okeanos or frigg, label unity): the player, as unity.yml builds it
 #   on main, in the same clone, with OPENSQUARE_VERSION and OPENSQUARE_RELEASE.
 # - build-linux (label unity): the Linux player, cross-built on the same
 #   machine in a clone of its own (forgejo-ci\opensquare-linux, so building
