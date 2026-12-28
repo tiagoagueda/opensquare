@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
@@ -185,10 +186,10 @@ namespace OpenSquare.Commands
             {
                 string project = ContestedProjects.OfService(type.Id);
                 if (!ContestedProjects.Consent(project, () => ContestedProjects.Request(CommandSponsor.Of(this), project, type.Name,
-                        type.BuildCostCents, Position.x, Position.y, 1_000, AsApproved()), out _))
+                        type.BuildCostCents, Position.x, Position.y, 1_000, AsApproved()), out Proposal contested))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: a contested project, it is built once it is approved.");
+                    Proposed = PoliticsSession.StandsProposed(contested, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: a contested project, it is built once it is approved.");
                     return;
                 }
             }
@@ -196,10 +197,10 @@ namespace OpenSquare.Commands
             // Public works over the mayor's own tier (issue #323): the ruleset's `works` approvals, by what the city pays.
             if (!Editor && !Approved && cost > 0 && !GameSetup.Current.Has(Cheats.GodModeGovernment) &&
                 !ContestedProjects.Listed(ContestedProjects.OfService(type.Id)) &&
-                !PublicWorks.Consent(cost, CommandSponsor.Of(this), () => PublicWorks.Request(CommandSponsor.Of(this), type.Name, cost, Position.x, Position.y, 300, AsApproved()), out _))
+                !PublicWorks.Consent(cost, CommandSponsor.Of(this), () => PublicWorks.Request(CommandSponsor.Of(this), type.Name, cost, Position.x, Position.y, 300, AsApproved()), out Proposal works))
             {
-                Proposed = true;
-                Reason = Translations.Mark("Proposed: public works above the mayor's limit, built once approved.");
+                Proposed = PoliticsSession.StandsProposed(works, out string why);
+                Reason = why ?? Translations.Mark("Proposed: public works above the mayor's limit, built once approved.");
                 return;
             }
 
@@ -473,9 +474,11 @@ namespace OpenSquare.Commands
                     return;
                 }
 
-                if (!PoliticalGate.ServiceLevel(this, category.Name, now))
+                if (!PoliticalGate.ServiceLevel(this, category.Name, now, out Proposal answer))
                 {
-                    Proposed = true;
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    if (why != null) Reason = why;
+                    PoliticalGate.TellTurnedDown(entityManager, Issuer, NotificationArea.Finance, "finance", why);
                     return;
                 }
             }

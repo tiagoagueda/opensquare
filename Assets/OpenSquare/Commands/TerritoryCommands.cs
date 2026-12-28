@@ -252,16 +252,23 @@ namespace OpenSquare.Commands
                 ProposalRequest request = PlayerRequests.Annexation(CommandSponsor.Of(this), change.Name, Neighbour,
                     BoundaryChanges.Hectares(cells.Count, layer.CellSize), residents, at, (int)math.ceil(Radius), AsApproved());
                 // The neighbour's own assembly has its say first (issue #576): on relations, and how much it would lose. It is not
-                // asked, which costs relations (issue #1789), for what the city's politics turns away for now.
-                if (!PoliticsSession.Waits(request) && !NeighbourAgrees(em, change, cells.Count, before, residents))
+                // asked, which costs relations (issue #1789), for what the city's politics turns away for now, nor again for
+                // what it has already agreed to and is still being decided.
+                if (!PoliticsSession.Waits(request) && !PoliticsSession.AlreadyAsked(request) && !NeighbourAgrees(em, change, cells.Count, before, residents))
                 {
                     // TRANSLATORS: A text in the annex territory command. {0} is the name text
                     Fail(change.NowMs, Translations.T("{0}'s assembly votes against giving up that land.", change.NameText));
                     return;
                 }
 
-                if (!PoliticsSession.Gate(request, out _))
+                if (!PoliticsSession.Gate(request, out Proposal answer))
                 {
+                    if (!PoliticsSession.StandsProposed(answer, out string why))
+                    {
+                        Fail(change.NowMs, why);
+                        return;
+                    }
+
                     CellsAnnexed = 0;
                     Proposed = true;
                     return;
@@ -388,15 +395,21 @@ namespace OpenSquare.Commands
             if (!Approved)
             {
                 ProposalRequest request = PlayerRequests.Merger(CommandSponsor.Of(this), change.Name, Neighbour, residents, AsApproved());
-                if (!PoliticsSession.Waits(request) && !AnnexTerritoryCommand.NeighbourAgrees(em, change, 1, 4, residents / 4)) // a union, not a loss: weighed as a quarter of its land and people
+                if (!PoliticsSession.Waits(request) && !PoliticsSession.AlreadyAsked(request) && !AnnexTerritoryCommand.NeighbourAgrees(em, change, 1, 4, residents / 4)) // a union, not a loss: weighed as a quarter of its land and people
                 {
                     // TRANSLATORS: A text in the merge neighbour command. {0} is the name text
                     Fail(change.NowMs, Translations.T("{0}'s assembly votes against merging.", change.NameText));
                     return;
                 }
 
-                if (!PoliticsSession.Gate(request, out _))
+                if (!PoliticsSession.Gate(request, out Proposal answer))
                 {
+                    if (!PoliticsSession.StandsProposed(answer, out string why))
+                    {
+                        Fail(change.NowMs, why);
+                        return;
+                    }
+
                     CellsMerged = 0;
                     Proposed = true;
                     return;

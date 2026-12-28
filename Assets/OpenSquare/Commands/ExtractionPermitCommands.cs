@@ -91,10 +91,10 @@ namespace OpenSquare.Commands
             if (!Editor && !Approved && !GameSetup.Current.Has(Cheats.GodModeGovernment))
             {
                 ProposalRequest request = ExtractionPermits.Request(CommandSponsor.Of(this), Resource, At, RadiusM, AsApproved());
-                if (!PoliticsSession.Gate(request, out _))
+                if (!PoliticsSession.Gate(request, out Proposal answer))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: the environmental permit is granted once it is approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: the environmental permit is granted once it is approved.");
                     return;
                 }
             }

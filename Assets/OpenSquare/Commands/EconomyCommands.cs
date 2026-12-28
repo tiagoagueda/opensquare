@@ -75,10 +75,10 @@ namespace OpenSquare.Commands
         protected override string Run(EconomyWorld world)
         {
             if (!Approved && PoliticsSession.Current != null && NeedsDeciding(world.Budget, out FeeRule fee)
-                && !PoliticalGate.Fee(this, fee.Name, world.Budget.FeeCents(FeeId)))
+                && !PoliticalGate.Fee(this, fee.Name, world.Budget.FeeCents(FeeId), out Proposal answer))
             {
-                Proposed = true;
-                return null;
+                Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                return why;
             }
 
             // Back to the fee in force: nothing left to ask (#1791).
@@ -177,10 +177,10 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = world.Budget;
             bool allowed = !MunicipalBudget.NoLoans && AmountCents > 0 && Years >= 1 && Years <= budget.Rules.Debt.MaxYears && (budget.DebtCents + AmountCents <= budget.DebtLimitCents || MunicipalBudget.NoDebtLimit)
                 && (!budget.UnderOversight || MunicipalBudget.NoDebtLimit);
-            if (!Approved && allowed && PoliticsSession.Current != null && !PoliticalGate.Loan(this, budget))
+            if (!Approved && allowed && PoliticsSession.Current != null && !PoliticalGate.Loan(this, out Proposal answer, budget))
             {
-                Proposed = true;
-                return null;
+                Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                return why;
             }
 
             return budget.TakeLoan(AmountCents, Years, world.NowMs);
@@ -368,10 +368,10 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = world.Budget;
             if (SharesBp != null && Departments.Check(SharesBp) is string error) return error;
             if (!Approved && PoliticsSession.Current != null && SharesBp != null && !Same(budget.Shares, SharesBp)
-                && !PoliticalGate.BudgetShares(this, budget.Shares))
+                && !PoliticalGate.BudgetShares(this, budget.Shares, out Proposal answer))
             {
-                Proposed = true;
-                return null;
+                Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                return why;
             }
 
             // Back to the shares in force, or no longer sharing out: nothing left to ask (#1791).

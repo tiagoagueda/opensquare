@@ -313,6 +313,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AskingAgainForAMergerStillBeingDecidedCostsNothing()
+        {
+            MapDefinition d = MapDefinition.Create(2048f, 2048f, 8f);
+            var map = new TerrainMap(d, new FlatHeightSource(5f)) { Territory = TerritorySet.Default(d.Width, d.Length) };
+            MapSession.Open(map, "merger");
+            try
+            {
+                const byte East = 3;
+                var book = new AgreementBook(7);
+                AgreementSession.Set(map, book);
+                var rules = new SimpleRules();
+                rules.Approvals[Decisions.Merger] = new ApprovalRule { By = Approver.Body, BodyId = "assembly" };
+                PoliticsWorld w = StartPolitics(rules);
+                Proposal open = w.Submit(PlayerRequests.Merger(w.PlayerPartyId, "East", East, 1_000, new MergeNeighbourCommand(East, approved: true)));
+                Assert.That(open.IsOpen, Is.True);
+                int before = book.Relations(East);
+                var again = new MergeNeighbourCommand(East);
+                Apply(again);
+                Assert.That(again.Proposed, Is.True);
+                Assert.That(book.Relations(East), Is.EqualTo(before));
+            }
+            finally
+            {
+                AgreementSession.Clear();
+                NeighbourSession.Clear();
+                MapSession.Close();
+            }
+        }
+
+        [Test]
         public void AskingANeighbourToMergeCostsRelationsUnlessTheCityWouldNotHearOfIt()
         {
             MapDefinition d = MapDefinition.Create(2048f, 2048f, 8f);
@@ -334,6 +364,10 @@ namespace OpenSquare.Tests
                 before = book.Relations(East);
                 Apply(new MergeNeighbourCommand(East));
                 Assert.That(book.Relations(East), Is.EqualTo(before), "the neighbour is not asked for what waits in the city");
+                var waiting = new MergeNeighbourCommand(East);
+                Apply(waiting);
+                Assert.That(waiting.Proposed, Is.False, "turned down: not on its way");
+                Assert.That(waiting.Error, Is.Not.Null);
             }
             finally
             {

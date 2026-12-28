@@ -289,10 +289,10 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            if (!Approved && !Editor && PoliticsSession.Current != null && !PoliticalGate.TransitLine(this))
+            if (!Approved && !Editor && PoliticsSession.Current != null && !PoliticalGate.TransitLine(this, out Proposal answer))
             {
-                Proposed = true;
-                Reason = Translations.Mark("Proposed: the line opens once it is approved.");
+                Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                Reason = why ?? Translations.Mark("Proposed: the line opens once it is approved.");
                 return;
             }
 

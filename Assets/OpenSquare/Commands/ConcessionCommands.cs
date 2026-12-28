@@ -48,6 +48,18 @@ namespace OpenSquare.Commands
             return ConcessionRequests.Name(c.Layer);
         }
 
+        /// <summary>
+        /// What became of a contract put to the vote: true, with <see cref="Proposed"/>, while its proposal is open;
+        /// false when it was turned down, with why, which whoever asked is told.
+        /// </summary>
+        public static bool Answered(EntityManager em, Proposal answer, int issuer, out string reason)
+        {
+            bool stands = PoliticsSession.StandsProposed(answer, out string why);
+            reason = why ?? Proposed;
+            if (!stands) Tell(em, issuer, why, true, false);
+            return stands;
+        }
+
         /// <summary>Tells the player who asked what became of it, on the utilities timeline; an approved copy's refusal everybody hears.</summary>
         public static void Tell(EntityManager em, int issuer, string reason, bool proposed, bool approved)
         {
@@ -216,10 +228,10 @@ namespace OpenSquare.Commands
 
                 var at = new MapPoint((int)math.round(Position.x), (int)math.round(Position.z));
                 if (!PoliticsSession.Gate(ConcessionRequests.Facility(CommandSponsor.Of(this), type.EnglishName, Bid.TotalCents(type.CostCents), TermYears, at,
-                        new ConcedeFacilityCommand(Type, Position, Yaw, Bid, Editor, approved: true)), out _))
+                        new ConcedeFacilityCommand(Type, Position, Yaw, Bid, Editor, approved: true)), out Proposal answer))
                 {
-                    Proposed = true;
-                    Reason = ConcessionVotes.Proposed;
+                    Proposed = ConcessionVotes.Answered(entityManager, answer, Issuer, out string said);
+                    Reason = said;
                     return;
                 }
             }
@@ -346,10 +358,10 @@ namespace OpenSquare.Commands
             }
 
             if (ConcessionVotes.Asks(Editor, Approved) && !PoliticsSession.Gate(ConcessionRequests.BuyBack(CommandSponsor.Of(this), ConcessionVotes.NameOf(entityManager, c), due,
-                    new BuyBackConcessionCommand(Layer, Facility, Editor, approved: true), Facility), out _))
+                    new BuyBackConcessionCommand(Layer, Facility, Editor, approved: true), Facility), out Proposal answer))
             {
-                Proposed = true;
-                Reason = ConcessionVotes.Proposed;
+                Proposed = ConcessionVotes.Answered(entityManager, answer, Issuer, out string said);
+                Reason = said;
                 return;
             }
 
@@ -476,10 +488,10 @@ namespace OpenSquare.Commands
             }
 
             if (Renew && !c.Renew && ConcessionVotes.Asks(false, Approved) && !PoliticsSession.Gate(ConcessionRequests.Renewal(CommandSponsor.Of(this), Layer, c.TermYears,
-                    new SetConcessionRenewalCommand(Layer, true, approved: true)), out _))
+                    new SetConcessionRenewalCommand(Layer, true, approved: true)), out Proposal answer))
             {
-                Proposed = true;
-                Reason = ConcessionVotes.Proposed;
+                Proposed = ConcessionVotes.Answered(entityManager, answer, Issuer, out string said);
+                Reason = said;
                 return;
             }
 

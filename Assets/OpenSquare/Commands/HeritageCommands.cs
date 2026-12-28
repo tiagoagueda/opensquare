@@ -76,10 +76,10 @@ namespace OpenSquare.Commands
                 ProposalRequest request = Listed
                     ? HeritageListing.ListRequest(CommandSponsor.Of(this), b.BuiltYear, at, AsApproved())
                     : HeritageListing.DelistRequest(CommandSponsor.Of(this), b.BuiltYear, at, AsApproved());
-                if (!PoliticsSession.Gate(request, out _))
+                if (!PoliticsSession.Gate(request, out Proposal answer))
                 {
-                    Proposed = true;
-                    Reason = Listed
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why != null ? why : Listed
                         ? Translations.Mark("Proposed: the building is listed once it is approved.")
                         : Translations.Mark("Proposed: the listing is lifted once it is approved.");
                     return;

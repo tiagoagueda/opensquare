@@ -119,7 +119,8 @@ namespace OpenSquare.UI
 
         /// <summary>
         /// What a click would ask, in words, for its tooltip: who decides and how they would vote today. Null when
-        /// it is done at once or no politics runs. Built when the tooltip shows (<see cref="Tooltips.SetExtra"/>).
+        /// it is done at once or no politics runs. What was turned down not long ago says first how long it waits
+        /// (issue #1789). Built when the tooltip shows (<see cref="Tooltips.SetExtra"/>).
         /// </summary>
         public static string Words(Func<PoliticsWorld, ProposalRequest> ask)
         {
@@ -127,12 +128,30 @@ namespace OpenSquare.UI
             PoliticsWorld w = PoliticsSession.Current;
             if (w == null || !w.Started) return null;
             ProposalRequest r = ask(w);
-            return r.Kind == null || w.DecidedAtOnce(r) ? null : Words(w.Preview(r, 0));
+            if (r.Kind == null || w.DecidedAtOnce(r)) return null;
+            VotePreview f = w.Preview(r, 0);
+            return f.RetryDay > w.Day ? PoliticsSession.WaitWords(f.RetryDay - w.Day) + "\n" + Words(f) : Words(f);
         }
 
         /// <summary>A forecast's row for something not yet asked, or null when it would be done at once.</summary>
-        public static VisualElement Row(PoliticsWorld w, in ProposalRequest r) =>
-            w == null || !w.Started || w.DecidedAtOnce(r) ? null : Row(w.Preview(r, 0), r.CostCents);
+        public static VisualElement Row(PoliticsWorld w, in ProposalRequest r)
+        {
+            if (w == null || !w.Started || w.DecidedAtOnce(r)) return null;
+            VotePreview f = w.Preview(r, 0);
+            VisualElement row = Row(f, r.CostCents);
+            if (f.RetryDay > w.Day)
+            {
+                long days = f.RetryDay - w.Day;
+                // TRANSLATORS: How long until a proposal's vote or decision. {0} is the count
+                Label wait = Ui.Raw(Translations.N(days, "{0} day", "{0} days"), "os-tiny", "os-forecast-fail");
+                wait.name = "forecast.wait";
+                wait.tooltip = PoliticsSession.WaitWords(days);
+                wait.pickingMode = PickingMode.Position;
+                row.Insert(0, wait);
+            }
+
+            return row;
+        }
 
         public static string Words(VotePreview f)
         {

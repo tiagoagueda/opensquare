@@ -606,7 +606,7 @@ namespace OpenSquare.Tests
 
                 // Through the gate: the proposal carries the defector's party.
                 Assert.That(w.Proposals.Any(p => p.Kind == Decisions.Loan), Is.False, "no loan proposed before");
-                PoliticalGate.Loan(new TakeLoanCommand(50_000_000_00, 20) { Issuer = Friend });
+                PoliticalGate.Loan(new TakeLoanCommand(50_000_000_00, 20) { Issuer = Friend }, out _);
                 Proposal loan = w.Proposals.SingleOrDefault(p => p.Kind == Decisions.Loan);
                 Assert.That(loan, Is.Not.Null, "the loan went to politics");
                 Assert.That(loan.SponsorParty, Is.EqualTo(2));

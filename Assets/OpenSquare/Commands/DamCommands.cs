@@ -136,10 +136,10 @@ namespace OpenSquare.Commands
             {
                 ProposalRequest request = DamApproval.Request(CommandSponsor.Of(this), plan.HeightM, plan.AreaM2, losses, total,
                     plan.BedX, plan.BedZ, (int)math.ceil(math.max(plan.ReachUpstreamM, plan.LengthM)), AsApproved());
-                if (!PoliticsSession.Gate(request, out _))
+                if (!PoliticsSession.Gate(request, out Proposal answer))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: a contested project, the dam is built once it is approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: a contested project, the dam is built once it is approved.");
                     return;
                 }
             }

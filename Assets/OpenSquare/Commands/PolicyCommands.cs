@@ -192,10 +192,11 @@ namespace OpenSquare.Commands
 
             if (Refusal == null && !Approved && PoliticsSession.Current != null)
             {
-                if (!PoliticsSession.Gate(Request(policy, book, PolicyMechanisms.PlaceOf(policy, District)), out _))
+                if (!PoliticsSession.Gate(Request(policy, book, PolicyMechanisms.PlaceOf(policy, District)), out Proposal answer))
                 {
-                    Proposed = true;
-                    return;
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    if (Proposed) return;
+                    Refusal = why; // told below, as any refusal
                 }
             }
 

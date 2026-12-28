@@ -98,10 +98,10 @@ namespace OpenSquare.Commands
                 }
 
                 var at = new MapPoint((int)math.round(b.Footprint.Centre.x), (int)math.round(b.Footprint.Centre.y));
-                if (!PoliticsSession.Gate(LandSale.Request(CommandSponsor.Of(this), b.Homes, price, at, AsApproved(id)), out _))
+                if (!PoliticsSession.Gate(LandSale.Request(CommandSponsor.Of(this), b.Homes, price, at, AsApproved(id)), out Proposal answer))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: the building is sold once it is approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: the building is sold once it is approved.");
                     return;
                 }
             }

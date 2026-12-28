@@ -125,10 +125,10 @@ namespace OpenSquare.Commands
 
                     int radius = (int)math.max(1_000f, type.Size * 10f);
                     if (!ContestedProjects.Consent(project, () => ContestedProjects.Request(CommandSponsor.Of(this), project, type.Name,
-                            type.CostCents, Position.x, Position.z, radius, AsApproved()), out _))
+                            type.CostCents, Position.x, Position.z, radius, AsApproved()), out Proposal contested))
                     {
-                        Proposed = true;
-                        Reason = Translations.Mark("Proposed: a contested project, it is built once it is approved.");
+                        Proposed = PoliticsSession.StandsProposed(contested, out string why);
+                        Reason = why ?? Translations.Mark("Proposed: a contested project, it is built once it is approved.");
                         return;
                     }
                 }
@@ -142,10 +142,10 @@ namespace OpenSquare.Commands
                     }
 
                     if (!PublicWorks.Consent(type.CostCents, CommandSponsor.Of(this), () => PublicWorks.Request(CommandSponsor.Of(this), type.Name, type.CostCents,
-                            Position.x, Position.z, (int)math.max(300f, type.Size * 3f), AsApproved()), out _))
+                            Position.x, Position.z, (int)math.max(300f, type.Size * 3f), AsApproved()), out Proposal works))
                     {
-                        Proposed = true;
-                        Reason = Translations.Mark("Proposed: public works above the mayor's limit, built once approved.");
+                        Proposed = PoliticsSession.StandsProposed(works, out string why);
+                        Reason = why ?? Translations.Mark("Proposed: public works above the mayor's limit, built once approved.");
                         return;
                     }
                 }
@@ -413,10 +413,10 @@ namespace OpenSquare.Commands
             {
                 long price = ConcessionContracts.BuyOutBeforeRemoval(entityManager, Point, Radius, false, out ConcessionContract c);
                 if (c.IsProject && !PoliticsSession.Gate(ConcessionRequests.BuyBack(CommandSponsor.Of(this), ConcessionVotes.NameOf(entityManager, c), price,
-                        new RemoveUtilityCommand(Point, Radius, c.Facility) { AsState = AsState }, c.Facility), out _))
+                        new RemoveUtilityCommand(Point, Radius, c.Facility) { AsState = AsState }, c.Facility), out Proposal answer))
                 {
-                    Proposed = true;
-                    Reason = ConcessionVotes.Proposed;
+                    Proposed = ConcessionVotes.Answered(entityManager, answer, Issuer, out string said);
+                    Reason = said;
                 }
             }
 
@@ -595,10 +595,10 @@ namespace OpenSquare.Commands
             int sponsor = CommandSponsor.Of(this);
             if (ConcessionVotes.Asks(Editor, Approved) && !PoliticsSession.Gate(Operator == UtilityOperator.Concession
                     ? ConcessionRequests.Network(sponsor, Layer, approved)
-                    : ConcessionRequests.BuyBack(sponsor, ConcessionRequests.Name(Layer), due, approved), out _))
+                    : ConcessionRequests.BuyBack(sponsor, ConcessionRequests.Name(Layer), due, approved), out Proposal answer))
             {
-                Proposed = true;
-                Reason = ConcessionVotes.Proposed;
+                Proposed = ConcessionVotes.Answered(entityManager, answer, Issuer, out string said);
+                Reason = said;
                 return;
             }
 

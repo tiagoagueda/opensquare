@@ -179,9 +179,13 @@ and side of an agreement, the person put forward for an office. A line is the
 same while three quarters of its stops are (within 200 m), and a budget while
 it moves at least three quarters of what the one turned down moved.
 `PoliticsWorld.RetryDay` gives the day, the vote's
-preview says it, and one submitted before it comes back refused with a
-message, never on the agenda. What the mayor decides alone, another value for
-a proposal that is still open ("Asking again" below) and motions of no
+preview and a button's tooltip say it, and one submitted before it comes back
+refused with a message, never on the agenda. That holds too for changing an
+open proposal into something that waits ("Asking again" below); the open one
+stays as it was. A command says "proposed" only while its proposal is open,
+and otherwise why not and for how many days
+(`PoliticsSession.StandsProposed`, which every command asks). What the mayor
+decides alone, asking again for just what is open and motions of no
 confidence do not wait; those have their own rule, one a year ("Scandals"). An AI mayor does something else that
 month. It is read from the settled proposals, whose matter is saved with them
 (version 19).
@@ -253,7 +257,8 @@ fee, the budget shares, the fares, a policy in a place (the payload's
 `IProposalSubject`, or its effect). Asking for the same value again returns
 that proposal; asking for another changes it in place: it keeps its number
 and the signatures against it, and its consultation, opinions and vote
-start again, since they were about another value. Asking for the value in
+start again, since they were about another value (unless that value waits:
+then the open one is left as it was). Asking for the value in
 force withdraws it, as does no longer sharing the budget out. One already approved and waiting out its challenge
 window is left alone, and another value is then a new proposal. Of the
 rest (a loan, a sale, works), only an exact repeat (the same command) is
@@ -500,7 +505,8 @@ every machine decides the same. The draw holds for a year (issue #1789):
 asking again next day gets the same answer, unless relations or the land
 asked for are others. Each time it is asked costs 3 points of relations
 (`AgreementBook.AskForLand`), whatever it answers; it is not asked while the
-city's own politics would turn the proposal away (above). A governed neighbour's players decide in politics
+city's own politics would turn the proposal away (above), nor again for the
+very request still being decided (`PoliticsSession.AlreadyAsked`). A governed neighbour's players decide in politics
 instead.
 
 **Neighbours propose too** (issue #576, `Commands/BoundaryCommands.cs`).
@@ -1203,7 +1209,8 @@ proposals:
 | `RequestExtractionPermitCommand` (an environmental permit for a quarry, clay pit, mine, oil and gas field or geothermal wells, issue #136, `ExtractionPermits.Request`; always contested, so a challenge window follows approval; see [GEOLOGY.md](GEOLOGY.md#environmental-permits)) | `environmental_permit` | assembly, 30 days' consultation | câmara, 30 days' consultation, the state's opinion | state, 30 days' consultation |
 
 Where the mayor decides alone the command is carried out at once. Otherwise
-it becomes a proposal (the command's `Proposed` is set) and its approved
+it becomes a proposal (the command's `Proposed` is set, unless it waits:
+"A proposal that was turned down") and its approved
 copy (`AsApproved()`) is carried out when enacted. A loan or fee the rules
 would refuse anyway (over the debt limit, outside the fee's range) is
 refused at once instead of being proposed; a loan is checked against the

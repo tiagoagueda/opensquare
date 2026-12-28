@@ -105,10 +105,10 @@ namespace OpenSquare.Commands
                 long nowSingle = FareState.Effective(entityManager, TransitRules.Current.Fares).SingleFor(0f);
                 long single = policy.Apply(TransitRules.Current.Fares).SingleFor(0f);
                 long pass = policy.Apply(TransitRules.Current.Fares).MonthlyPassCents;
-                if (!Approved && !Editor && PoliticsSession.Current != null && !PoliticalGate.TransitFares(this, nowSingle, single, pass, FareState.Effective(entityManager, TransitRules.Current.Fares).MonthlyPassCents))
+                if (!Approved && !Editor && PoliticsSession.Current != null && !PoliticalGate.TransitFares(this, nowSingle, single, pass, out Proposal answer, FareState.Effective(entityManager, TransitRules.Current.Fares).MonthlyPassCents))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: the new fares apply once they are approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: the new fares apply once they are approved.");
                     return;
                 }
 

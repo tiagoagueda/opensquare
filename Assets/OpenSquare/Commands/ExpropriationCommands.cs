@@ -146,10 +146,10 @@ namespace OpenSquare.Commands
                 var at = new MapPoint((int)math.round(b.Footprint.Centre.x), (int)math.round(b.Footprint.Centre.y));
                 ProposalRequest request = Expropriation.Request(CommandSponsor.Of(this), b.Homes, ExpropriationOps.HouseholdsIn(entityManager, building),
                     b.Jobs, compensation, at, Demolish, AsApproved(id));
-                if (!PoliticsSession.Gate(request, out _))
+                if (!PoliticsSession.Gate(request, out Proposal answer))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: the building is expropriated once it is approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: the building is expropriated once it is approved.");
                     return;
                 }
             }
@@ -332,10 +332,10 @@ namespace OpenSquare.Commands
 
                 var at = new MapPoint((int)math.round(b.Footprint.Centre.x), (int)math.round(b.Footprint.Centre.y));
                 ProposalRequest request = HeritageDemolition.Request(CommandSponsor.Of(command), b.BuiltYear, HouseholdsIn(em, building), cost + compensationCents, at, command.AsApproved(id));
-                if (!PoliticsSession.Gate(request, out _))
+                if (!PoliticsSession.Gate(request, out Proposal answer))
                 {
-                    proposed = true;
-                    reason = Translations.Mark("Proposed: the protected building comes down once it is approved.");
+                    proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    reason = why ?? Translations.Mark("Proposed: the protected building comes down once it is approved.");
                     return false;
                 }
             }

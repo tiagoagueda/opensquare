@@ -256,8 +256,10 @@ namespace OpenSquare.Commands
             }
 
             // The state decides its own rates: no municipal vote.
-            if (!Approved && !stateTax && PoliticsSession.Current != null && !PoliticalGate.TaxRate(em, this))
+            if (!Approved && !stateTax && PoliticsSession.Current != null && !PoliticalGate.TaxRate(em, this, out Proposal answer))
             {
+                PoliticsSession.StandsProposed(answer, out string why);
+                PoliticalGate.TellTurnedDown(em, Issuer, NotificationArea.Finance, "finance", why);
                 return;
             }
 

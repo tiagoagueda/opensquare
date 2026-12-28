@@ -74,7 +74,8 @@ namespace OpenSquare.Commands
             };
 
             // No vote needed after all (the ruleset leaves the kind to the mayor): do it now.
-            return PoliticsSession.Gate(request, out _) ? Act(state, true) : GovernanceResult.Done;
+            if (PoliticsSession.Gate(request, out Proposal answer)) return Act(state, true);
+            return PoliticsSession.StandsProposed(answer, out string why) ? GovernanceResult.Done : GovernanceResult.Refused(why);
         }
 
         public abstract string OfficeId { get; }

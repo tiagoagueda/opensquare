@@ -1,5 +1,6 @@
 using System.IO;
 using OpenSquare.Core;
+using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Sky;
 using OpenSquare.Simulation.Traffic;
@@ -42,11 +43,20 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            if (!Approved && Level != RoadSnowSession.Level && PoliticsSession.Current != null
-                && (PoliticalGate.ServiceLevelPending(PlayerRequests.WinterService) || !PoliticalGate.WinterService(this, RoadSnowSession.Level)))
+            if (!Approved && Level != RoadSnowSession.Level && PoliticsSession.Current != null)
             {
-                Proposed = true;
-                return;
+                if (PoliticalGate.ServiceLevelPending(PlayerRequests.WinterService))
+                {
+                    Proposed = true;
+                    return;
+                }
+
+                if (!PoliticalGate.WinterService(this, RoadSnowSession.Level, out Proposal answer))
+                {
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    PoliticalGate.TellTurnedDown(entityManager, Issuer, NotificationArea.Finance, "finance", why);
+                    return;
+                }
             }
 
             RoadSnowSession.Level = Level;

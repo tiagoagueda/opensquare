@@ -476,10 +476,10 @@ namespace OpenSquare.Commands
                         return;
                     }
 
-                    if (!PoliticalGate.LandUsePlanChange(map, Use, cells, AsApproved(), CommandSponsor.Of(this)))
+                    if (!PoliticalGate.LandUsePlanChange(map, Use, cells, AsApproved(), out Proposal answer, CommandSponsor.Of(this)))
                     {
-                        Proposed = true;
-                        Reason = Translations.Mark("Proposed: the plan changes once it is approved.");
+                        Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                        Reason = why ?? Translations.Mark("Proposed: the plan changes once it is approved.");
                         return;
                     }
 
@@ -570,10 +570,10 @@ namespace OpenSquare.Commands
                 {
                     authority = PlanAuthority.ScenarioEditor;
                 }
-                else if (!PoliticalGate.LandUsePlanChange(map, null, Cells, AsApproved(), CommandSponsor.Of(this)))
+                else if (!PoliticalGate.LandUsePlanChange(map, null, Cells, AsApproved(), out Proposal answer, CommandSponsor.Of(this)))
                 {
-                    Proposed = true;
-                    Reason = Translations.Mark("Proposed: the plan changes once it is approved.");
+                    Proposed = PoliticsSession.StandsProposed(answer, out string why);
+                    Reason = why ?? Translations.Mark("Proposed: the plan changes once it is approved.");
                     return;
                 }
                 else

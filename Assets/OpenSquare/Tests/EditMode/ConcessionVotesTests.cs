@@ -132,6 +132,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARefusedConcessionIsNotShownAsProposed([ValueSource(nameof(Shipped))] string rules)
+        {
+            Budget();
+            PoliticsWorld w = Politics(rules);
+            const UtilityLayer layer = UtilityLayer.WaterDistribution;
+            Apply(new SetUtilityOperatorCommand(layer, UtilityOperator.Concession, editor: false));
+            Proposal p = w.Proposals.Single(x => x.IsOpen && x.Kind == Decisions.Concession);
+            p.Stage = ProposalStage.Rejected;
+            p.SettledDay = w.Day;
+
+            var again = new SetUtilityOperatorCommand(layer, UtilityOperator.Concession, editor: false);
+            Apply(again);
+            Assert.That(again.Proposed, Is.False);
+            Assert.That(again.Reason, Is.Not.Null.And.Not.StartsWith("Proposed"));
+        }
+
+        [Test]
         public void AFacilityIsConcededAndBoughtBackByVote([ValueSource(nameof(Shipped))] string rules)
         {
             MunicipalBudget budget = Budget();
