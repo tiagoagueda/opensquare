@@ -261,6 +261,24 @@ namespace OpenSquare.Tests
             Assert.That(Notices("The flood has gone down"), Is.Zero);
         }
 
+        [Test]
+        public void ALoadRepeatsTheLastSolveWithTheSitesItHad()
+        {
+            Entity site = Substation(WetSite);
+            Minutes(10);
+            m_Water.Depth = 2f;
+            Minutes(10);   // this solve still ran with it, then the water stopped it
+            Assume.That(FloodDamageSession.IsStopped(site), Is.True);
+            Assume.That(UtilityStatus.Facilities.ContainsKey(site), Is.True);
+            using (World loaded = Load(out UtilitySystem system))
+            {
+                system.Update();
+                Entity there = Find(loaded.EntityManager, WetSite);
+                Assert.That(FloodDamageSession.IsStopped(there), Is.True);
+                Assert.That(UtilityStatus.Facilities.ContainsKey(there), Is.True, "as in the game that was saved, until the next solve");
+            }
+        }
+
         static int Condition(FarmFields fields) => fields.TryGetAt(0f, 0f, out FarmField f) ? f.ConditionPermille : -1;
 
         /// <summary>A field at each x, grown until both hold a crop.</summary>

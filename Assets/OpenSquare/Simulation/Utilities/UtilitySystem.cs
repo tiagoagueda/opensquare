@@ -574,12 +574,11 @@ namespace OpenSquare.Simulation.Utilities
 
             var telecomOperators = new List<string> { null }; // the private ones that own something (issue #1412); 0 is nobody
             var facilities = new List<FacilityRef>();
+            HashSet<Entity> leftOut = LeftOut(em, facilityEntities);
             for (int i = 0; i < facilityEntities.Length; i++)
             {
                 FacilityType type = UtilityCatalog.Facility(facilityData[i].Type.ToString());
-                // Out of use after a disaster (#839): it neither makes nor takes anything until repaired.
-                if (type != null && !OpenSquare.Simulation.Disasters.DisasterDamage.IsCut(facilityEntities[i]) &&
-                    !FloodDamageSession.IsStopped(facilityEntities[i]))   // under flood water, or drying out after it (#1815)
+                if (type != null && !leftOut.Contains(facilityEntities[i]))
                 {
                     facilities.Add(new FacilityRef { Entity = facilityEntities[i], Data = facilityData[i], Type = type });
                 }
@@ -1292,7 +1291,8 @@ namespace OpenSquare.Simulation.Utilities
             // What intakes took from the rivers and works and outfalls put in, for the rivers' next step (issue #393).
             // What the hydro plants gave and pumped becomes their dams' draws (issue #396), before the pumps' take from the rivers.
             KeepHydro(facilities, powerSource, pr, now, elapsedMs);
-            SetRiverExchanges(facilities, waterSource, wr.SourceOutput, drainage, elapsedMs);
+            // They are saved, so a repeat of the last solve (results only) leaves them as the saved game had them.
+            if (!m_ResultsOnly) SetRiverExchanges(facilities, waterSource, wr.SourceOutput, drainage, elapsedMs);
             // What reservoir intakes gave becomes their draw on the dams' water account (issue #397).
             SetReservoirDraws(facilities, waterSource, wr.SourceOutput);
 
