@@ -225,7 +225,7 @@ namespace OpenSquare.Simulation.Air
 
             foreach (Firm f in economy.Firms)
             {
-                if (f.State != FirmState.Active || f.Industry == null)
+                if (f.State != FirmState.Active || !f.HasPremises || f.Industry == null)
                 {
                     continue;
                 }

@@ -129,6 +129,8 @@ namespace OpenSquare.UI.Economy
             ClosureReason.NoStaff => Translations.T("No workers for four months"),
             ClosureReason.NoSales => Translations.T("No sales for four months"),
             ClosureReason.Losses => Translations.T("Losses, and the cash ran out"),
+            // TRANSLATORS: Why a firm closed, in the economy panel. Short text: keep the translation short too
+            ClosureReason.LostPremises => Translations.T("Lost its premises"),
             _ => Translations.T("Debts above three months of wages"),
         };
 
@@ -136,6 +138,8 @@ namespace OpenSquare.UI.Economy
         {
             ClosureReason.NoStaff => Translations.T("More homes within reach of work, or better ways to get there, bring workers."),
             ClosureReason.NoSales => Translations.T("There is no demand for what it sells: customers too far away, too few, or buying elsewhere."),
+            // TRANSLATORS: What helps when firms close because their building was pulled down, burnt or abandoned
+            ClosureReason.LostPremises => Translations.T("Its building has gone, and no empty premises suited it."),
             _ => Translations.T("Its costs were above its sales: business taxes, rents, wages, supplies and freight."),
         };
 

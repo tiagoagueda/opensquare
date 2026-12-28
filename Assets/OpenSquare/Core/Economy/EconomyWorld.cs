@@ -613,7 +613,7 @@ namespace OpenSquare.Core.Economy
 
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active || f.Id % Slices != slice) continue;
+                if (f.State != FirmState.Active || !f.HasPremises || f.Id % Slices != slice) continue;
                 Produce(f);
                 Restock(f);
                 Export(f);
@@ -646,7 +646,7 @@ namespace OpenSquare.Core.Economy
             for (int g = 0; g < m_Offering.Length; g++) m_Offering[g] = new List<Firm>();
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active) continue;
+                if (f.State != FirmState.Active || !f.HasPremises) continue;
                 foreach (int g in f.Industry.Offers()) m_Offering[g].Add(f);
             }
         }
@@ -664,6 +664,7 @@ namespace OpenSquare.Core.Economy
                 AdjustPrices(f);
             }
 
+            CheckPremises();
             CheckOutages();
 
             foreach (ExternalRegion r in m_Regions)
@@ -796,6 +797,12 @@ namespace OpenSquare.Core.Economy
             foreach (Firm f in m_Firms)
             {
                 if (f.State != FirmState.Active) continue;
+                if (!f.HasPremises)
+                {
+                    f.Hindered = "no premises"; // not an outage (LostPremises.cs)
+                    continue;
+                }
+
                 SiteServices s = Services.Utilities.TryGetServices(f.SiteId, out SiteServices found) ? found : SiteServices.All;
                 int before = f.WorkPermille;
                 f.WorkPermille = FirmOutages.WorkPermille(f.Industry, s);
@@ -1756,7 +1763,7 @@ namespace OpenSquare.Core.Economy
             for (int k = 0; k < count; k++)
             {
                 Firm f = m_Firms[(start + k) % count];
-                if (f.State != FirmState.Active || !due[f.Id % Slices]) continue;
+                if (f.State != FirmState.Active || !f.HasPremises || !due[f.Id % Slices]) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     var skill = (SkillLevel)s;
@@ -1786,7 +1793,7 @@ namespace OpenSquare.Core.Economy
         {
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active || !due[f.Id % Slices]) continue;
+                if (f.State != FirmState.Active || !f.HasPremises || !due[f.Id % Slices]) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     if (f.TargetAt((SkillLevel)s) > f.WorkersAt((SkillLevel)s)) return true;
@@ -1815,7 +1822,7 @@ namespace OpenSquare.Core.Economy
             var open = new int[GoodDef.SkillCount];
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active) continue;
+                if (f.State != FirmState.Active || !f.HasPremises) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++) open[s] += Math.Max(0, f.TargetAt((SkillLevel)s) - f.WorkersAt((SkillLevel)s));
             }
 
@@ -2149,6 +2156,12 @@ namespace OpenSquare.Core.Economy
         /// <summary>Grow, shrink, move or close, from last month's results.</summary>
         void Review(Firm f)
         {
+            if (!f.HasPremises)
+            {
+                ReviewWithoutPremises(f);
+                return;
+            }
+
             FirmAccounts a = f.LastMonth;
             long margin = a.Revenue <= 0 ? -10_000 : a.Profit * 10_000 / a.Revenue;
             f.LossMonths = a.Profit < 0 ? f.LossMonths + 1 : 0;
@@ -2230,7 +2243,16 @@ namespace OpenSquare.Core.Economy
                 return false;
             }
 
-            Services.Sites.Vacate(f.SiteId);
+            MoveInto(f, site);
+            // TRANSLATORS: A name or label in the economy world. {0} is a value
+            m_Events.Add(new EconomyEvent(0, Translations.Mark("{0} moves to bigger premises"), null, f.Position, f.Industry.Name));
+            return true;
+        }
+
+        /// <summary>The firm leaves the premises it has, if any, for these, pays for the move and tells its staff.</summary>
+        void MoveInto(Firm f, FirmSite site)
+        {
+            if (f.HasPremises) Services.Sites.Vacate(f.SiteId);
             Services.Sites.Occupy(site.Id, f.Id);
             Budget.Programmes.EndLease(f.Id); // it leaves the cheap land it was founded on (issue #312)
             long moving =(long)f.FloorAreaM2 * 50_00; // about 50 per square metre to move
@@ -2244,17 +2266,13 @@ namespace OpenSquare.Core.Economy
             {
                 if (e.HouseholdId >= 0) Employ(e.PersonId, f, e.MonthlyWageCents);
             }
-
-            // TRANSLATORS: A name or label in the economy world. {0} is a value
-            m_Events.Add(new EconomyEvent(0, Translations.Mark("{0} moves to bigger premises"), null, f.Position, f.Industry.Name));
-            return true;
         }
 
         void CloseFirm(Firm f, string why)
         {
             NoteClosure(f);
             LayOff(f, 0);
-            Services.Sites.Vacate(f.SiteId);
+            if (f.HasPremises) Services.Sites.Vacate(f.SiteId);
             f.State = FirmState.Closed;
             m_OfferingDirty = true;
             Closed++;

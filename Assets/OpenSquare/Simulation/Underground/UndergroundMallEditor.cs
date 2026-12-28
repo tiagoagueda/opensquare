@@ -565,6 +565,16 @@ namespace OpenSquare.Simulation.Underground
             return false;
         }
 
+        /// <summary>Adds the site id of every shop unit there is.</summary>
+        public static void AddUnitSites(EntityManager em, HashSet<int> into)
+        {
+            foreach ((Entity e, UndergroundMall _) in Malls(em))
+            {
+                if (!em.HasBuffer<MallUnit>(e)) continue;
+                foreach (MallUnit u in em.GetBuffer<MallUnit>(e, true)) into.Add(u.SiteId);
+            }
+        }
+
         /// <summary>Current figures of a shop unit, by site id; false when no mall has it.</summary>
         public static bool TryGetUnit(EntityManager em, int siteId, out FirmSite site)
         {

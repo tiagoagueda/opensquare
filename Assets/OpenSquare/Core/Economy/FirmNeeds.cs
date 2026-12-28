@@ -21,6 +21,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>A factory or works with less than a day of one of the goods it makes from (issue #753).</summary>
         Inputs,
+
+        /// <summary>Its building has gone and it has found no other (issue #1784).</summary>
+        Premises,
     }
 
     /// <summary>What would help a firm in need; the panel puts it in words.</summary>
@@ -43,6 +46,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Its supplier is out of reach or has none: a maker of the good, and roads, rail, a port or an airport between them.</summary>
         SupplierLinks,
+
+        /// <summary>Premises of its kind standing empty, or land zoned for them.</summary>
+        EmptyPremises,
     }
 
     /// <summary>One firm's need and what would help (issue #753).</summary>
@@ -101,6 +107,12 @@ namespace OpenSquare.Core.Economy
         public void AddNeeds(Firm f, List<FirmNeed> into)
         {
             if (f.State != FirmState.Active) return;
+            if (!f.HasPremises)
+            {
+                into.Add(new FirmNeed(f, FirmNeedKind.Premises, FirmHelp.EmptyPremises, SkillLevel.Basic, 0));
+                return; // nothing else helps before that
+            }
+
             if (f.Hindered != null) into.Add(new FirmNeed(f, FirmNeedKind.Utilities, FirmHelp.RestoreUtilities, SkillLevel.Basic, 0));
 
             // Inputs: a works that has workers but under a day of something it makes from stands idle part of the day.

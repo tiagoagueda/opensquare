@@ -338,7 +338,8 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   renovation makes it as new at once. Below 300 it is **derelict**. A
   derelict building with nobody in it, or any below 100, is **abandoned**:
   its homes leave the housing market (households living there are evicted
-  with notice, as in a demolition) and its firm premises go. An abandoned
+  with notice, as in a demolition) and its firm premises go (the firm looks
+  for others, ECONOMY.md, "Lost premises"). An abandoned
   building keeps rotting until it is redeveloped, demolished, or brought
   back where the space is in demand (at least 500) on good land (1 % a
   month at best), with new premises. Worn and derelict homes are less

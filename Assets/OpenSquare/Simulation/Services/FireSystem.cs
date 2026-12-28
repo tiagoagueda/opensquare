@@ -252,7 +252,7 @@ namespace OpenSquare.Simulation.Services
         /// The fire's damage to the building's condition; at the bottom (or lost)
         /// it is abandoned and emptied. True when it was emptied now.
         /// </summary>
-        static bool Damage(EntityManager em, Entity e, int damagePermille, int year)
+        internal static bool Damage(EntityManager em, Entity e, int damagePermille, int year)
         {
             BuildingCondition c;
             if (em.HasComponent<BuildingCondition>(e))

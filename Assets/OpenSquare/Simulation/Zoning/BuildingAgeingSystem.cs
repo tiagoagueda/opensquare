@@ -160,13 +160,13 @@ namespace OpenSquare.Simulation.Zoning
         }
 
         /// <summary>Empties a building: its firm premises go (the firm loses them, as in a demolition); its homes leave the market when it next recounts.</summary>
-        static void Abandon(EntityManager em, Entity e)
+        internal static void Abandon(EntityManager em, Entity e)
         {
             if (em.HasComponent<FirmSiteSlot>(e)) em.RemoveComponent<FirmSiteSlot>(e);
         }
 
         /// <summary>A building brought back: new premises for firms if it has the floor area for them, as a new building gets.</summary>
-        static void BringBack(EntityManager em, Entity e, in Building b)
+        internal static void BringBack(EntityManager em, Entity e, in Building b)
         {
             if (em.HasComponent<FirmSiteSlot>(e) || b.Zone == 0 || b.FloorArea - b.HousingArea < BuildingPlacement.MinFirmFloorArea) return;
             em.AddComponentData(e, new FirmSiteSlot { Id = BuildingPlacement.Bump(em, true), FirmId = -1 });
