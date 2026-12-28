@@ -17,7 +17,7 @@ namespace OpenSquare.Simulation.Utilities
     {
         public override string Id => "utilities.river-flow";
         // 2 (#581): each stretch's runoff scale, from the map's real means (inside RiverFlow's own format 2; format 1 still reads).
-        // 3 (#1814): the storm water let in and the rain drained off each stretch's land since the last step, litres.
+        // 3 (#1814): the storm water let in and the rain drained off each stretch's land since the last step, litres; and what the towns' intakes take from it, m³/s (#1813).
         public override int Version => 3;
 
         /// <summary>After the map, the utility networks and the groundwater.</summary>

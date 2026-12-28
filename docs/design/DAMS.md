@@ -557,7 +557,9 @@ Schemes are drawn on the map as light blue bands (`NetworkLinesView`), and
   dam's order of purposes (after drinking water and the minimum flow by
   default) down to the dead storage; the next day `TakeSupply` reads what
   the draw got (`SuppliedM3s`). A river intake takes up to half of what the
-  river carries above its minimum flow (`RiverTakePermille`), as a
+  river carries above its minimum flow (`RiverTakePermille`), never more than
+  the towns' intakes on that stretch leave of it, so together they keep the
+  minimum (#1813); schemes on one stretch share it by what they need. It is a
   `RiverExchange` from the utility solve (`IrrigationSession.AddRiverTakes`).
   Irrigation water is used up as far as the river goes: no return flow to
   the river yet. **The ground water** gets some back (issue #583,

@@ -134,6 +134,7 @@ namespace OpenSquare.Simulation.Utilities
             if (flow == null) return;
 
             var exchanges = new List<RiverExchange>();
+            var town = new double[flow.Count];
             foreach (FacilityRef f in facilities)
             {
                 long mlPerS = 0;
@@ -153,8 +154,14 @@ namespace OpenSquare.Simulation.Utilities
                 int reach = flow.ReachAt(f.Data.Position.x, f.Data.Position.z, RiverIntakes.SiteReachM + f.Type.Size * 0.5f);
                 if (reach < 0) continue;
                 if (mlPerS > 0) RiverFlowSession.AddPut(reach, mlPerS, elapsedMs);
-                else exchanges.Add(new RiverExchange(reach, mlPerS / 1e6d));
+                else
+                {
+                    exchanges.Add(new RiverExchange(reach, mlPerS / 1e6d));
+                    town[reach] -= mlPerS / 1e6d;
+                }
             }
+
+            RiverFlowSession.SetTownTakes(town);
 
             foreach (KeyValuePair<int, long> drained in drainage.Drained.MlPerS) RiverFlowSession.AddDrained(drained.Key, drained.Value, elapsedMs);
 
