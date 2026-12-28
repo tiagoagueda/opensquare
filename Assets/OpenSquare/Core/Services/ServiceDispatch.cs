@@ -79,6 +79,13 @@ namespace OpenSquare.Core.Services
         }
 
         /// <summary>
+        /// Whole calendar days that pass in <paramref name="seconds"/> of the movement clock at
+        /// a pace, given as its sampling rate (<c>TripSampling.SampleEvery</c> of the pace alone:
+        /// 1 is a day an hour): what a vehicle on its way must be allowed, for a delay counted in days.
+        /// </summary>
+        public static int DaysIn(int seconds, int paceRate) => (int)((long)Math.Max(0, seconds) * Math.Max(1, paceRate) / 3600);
+
+        /// <summary>
         /// How far a call of a weight reaches where an ordinary one reaches
         /// <paramref name="metres"/>: it covers that many times the ground, so the
         /// square root of it as far.
@@ -111,7 +118,7 @@ namespace OpenSquare.Core.Services
         /// <summary>The city has no building of the category with vehicles.</summary>
         NoFleet,
 
-        /// <summary>No vehicle was free within <see cref="ServiceCall.ExpiresAfterTicks"/>.</summary>
+        /// <summary>No vehicle was free, or none had a way there, within <see cref="ServiceCall.ExpiresAfterTicks"/>.</summary>
         Expired,
 
         /// <summary><see cref="ServiceDispatcher.Cancel"/>.</summary>
@@ -142,6 +149,9 @@ namespace OpenSquare.Core.Services
         /// Counted on the vehicle's load once the work is done.
         /// </summary>
         public int Loaded { get; internal set; }
+
+        /// <summary>Waiting because no free vehicle has a way to it: tried again from this tick; 0: whenever a vehicle is free.</summary>
+        public ulong RetryTick { get; internal set; }
     }
 
     /// <summary>
@@ -184,10 +194,19 @@ namespace OpenSquare.Core.Services
         /// <summary>
         /// Puts a vehicle on the road from one place to another, leaving at
         /// <paramref name="tick"/>. Returns the traffic agent that drives it
-        /// (report its end with <see cref="ServiceDispatcher.DriveEnded"/>), or -1
-        /// when traffic can't carry it: the dispatcher then times it by an estimate.
+        /// (report its end with <see cref="ServiceDispatcher.DriveEnded"/> or
+        /// <see cref="ServiceDispatcher.DriveLost"/>); <see cref="ServiceDispatcher.NoTraffic"/>
+        /// where the map has no traffic: the dispatcher then times it by an estimate; or
+        /// <see cref="ServiceDispatcher.NoRoute"/> when there is no way by road (issue #1867).
         /// </summary>
         int Drive(ServiceVehicles vehicles, bool emergency, float fromX, float fromZ, float toX, float toZ, ulong tick);
+    }
+
+    /// <summary>Roads that can also say how long a drive takes now, for choosing between a few buildings (issue #1867).</summary>
+    public interface IServiceTravelTimes
+    {
+        /// <summary>Seconds a vehicle takes from one place to another, as the traffic is now; false when there is no way.</summary>
+        bool TravelTime(ServiceVehicles vehicles, float fromX, float fromZ, float toX, float toZ, out float seconds);
     }
 
     /// <summary>Which leg of a run a vehicle is on.</summary>
@@ -229,6 +248,12 @@ namespace OpenSquare.Core.Services
         public float FromZ { get; internal set; }
         public ulong Departed { get; internal set; }
 
+        /// <summary>Traffic took it off the road at <see cref="FromX"/>, <see cref="FromZ"/> (stuck, or its street was rebuilt): it goes on from there at the next update.</summary>
+        public bool Lost { get; internal set; }
+
+        /// <summary>Times it went on from where traffic lost it on this leg (<see cref="ServiceDispatcher.MaxRestarts"/>).</summary>
+        public int Restarts { get; internal set; }
+
         /// <summary>What it carries from the calls done this run (<see cref="ServiceJob.Loaded"/> summed, each shared by the vehicles it stands for: <see cref="ServiceRounds.Share"/>).</summary>
         public int Load { get; internal set; }
 
@@ -249,8 +274,11 @@ namespace OpenSquare.Core.Services
         public int Expired;
         public int Cancelled;
 
-        /// <summary>Legs that went by estimate: no road, no route, or their agent was lost (a road edit, a loaded game).</summary>
+        /// <summary>Legs that went by estimate: a map without traffic, or a way home that is gone.</summary>
         public int Estimated;
+
+        /// <summary>Times a vehicle traffic lost (stuck, a road edit, a loaded game) drove on from where it was (issue #1867).</summary>
+        public int Resumed;
 
         /// <summary>Ticks from call to arrival, summed over arrivals; with <see cref="Arrivals"/>, the mean response time.</summary>
         public ulong ResponseTicks;
@@ -267,8 +295,8 @@ namespace OpenSquare.Core.Services
     /// The generic dispatch layer for service vehicles (issue #281; see
     /// docs/design/SERVICES.md, "Service vehicles"). Services make calls
     /// (<see cref="Call"/>); each update the waiting calls, emergencies first,
-    /// then oldest first, get the free vehicle nearest them (straight line from
-    /// its building, ties by building id) among the open buildings of the
+    /// then oldest first, get the free vehicle that is there first (the quickest
+    /// by road of the few nearest, ties by building id) among the open buildings of the
     /// call's category whose type has vehicles. The vehicle drives out through
     /// traffic (<see cref="IServiceRoads"/>), works its service time, and
     /// drives back; the call's handler hears each step. Pure and deterministic
@@ -281,6 +309,24 @@ namespace OpenSquare.Core.Services
 
         /// <summary>Estimated legs: straight line times this, at the vehicle's top speed.</summary>
         public const float DetourFactor = 1.3f;
+
+        /// <summary>What <see cref="IServiceRoads.Drive"/> answers where the map has no traffic: the leg is timed by an estimate.</summary>
+        public const int NoTraffic = -1;
+
+        /// <summary>What <see cref="IServiceRoads.Drive"/> answers when no road leads there: that vehicle cannot take the call.</summary>
+        public const int NoRoute = -2;
+
+        /// <summary>Buildings whose way to a call is looked up at once, nearest first in a straight line; more only while none of them has a way.</summary>
+        public const int NearestTimed = 3;
+
+        /// <summary>Most buildings (and next stops of a round) tried for one call, so a cut-off call costs little.</summary>
+        public const int MostTried = 6;
+
+        /// <summary>A call no free vehicle has a way to is tried again after this long, seconds.</summary>
+        public const int RetrySeconds = 30;
+
+        /// <summary>Times on one leg a vehicle goes on from where traffic lost it; then its call goes to another, and one on its way home is timed.</summary>
+        public const int MaxRestarts = 3;
 
         /// <summary>For vehicles whose type is gone: what they drive as on their way home.</summary>
         static readonly ServiceVehicles Fallback = new ServiceVehicles();
@@ -372,6 +418,23 @@ namespace OpenSquare.Core.Services
         /// <summary>Vehicles at a building, free to go.</summary>
         public int Free(int building) => Math.Max(0, Fleet(building) - Out(building));
 
+        /// <summary>Vehicles free in a category's buildings, less the calls already waiting for one: what new calls can count on.</summary>
+        public int FreeFor(string category)
+        {
+            int n = 0;
+            foreach (ServicePoint p in m_Buildings.Values)
+            {
+                if (m_Registry.Find(p.TypeKey)?.CategoryId == category) n += Free(p.Id);
+            }
+
+            foreach (ServiceJob j in m_Jobs.Values)
+            {
+                if (j.Status == ServiceJobStatus.Waiting && j.Call.Category == category) n--;
+            }
+
+            return Math.Max(0, n);
+        }
+
         public ServiceJob Job(long id) => m_Jobs.TryGetValue(id, out ServiceJob j) ? j : null;
 
         /// <summary>
@@ -454,7 +517,7 @@ namespace OpenSquare.Core.Services
             return true;
         }
 
-        /// <summary>Traffic reports that the agent driving a leg arrived, or was taken off for good: the leg ends at the next update.</summary>
+        /// <summary>Traffic reports that the agent driving a leg arrived: the leg ends at the next update.</summary>
         public void DriveEnded(int agent, ulong tick)
         {
             if (!m_ByAgent.TryGetValue(agent, out int id)) return;
@@ -465,10 +528,33 @@ namespace OpenSquare.Core.Services
         }
 
         /// <summary>
-        /// The traffic changed under the vehicles (a road edit it could not follow, a
-        /// loaded game): legs whose agent <paramref name="kept"/> says is gone end now.
+        /// Traffic reports that it took the agent driving a leg off the road before it
+        /// arrived (stuck, a jam broken up) at <paramref name="x"/>, <paramref name="z"/>:
+        /// the vehicle goes on from there at the next update (issue #1867).
         /// </summary>
-        public void LoseAgents(Predicate<int> kept, ulong tick)
+        public void DriveLost(int agent, float x, float z, ulong tick)
+        {
+            if (!m_ByAgent.TryGetValue(agent, out int id)) return;
+            ServiceVehicle v = m_Vehicles[id];
+            v.FromX = x;
+            v.FromZ = z;
+            Lose(agent, tick);
+        }
+
+        void Lose(int agent, ulong tick)
+        {
+            ServiceVehicle v = m_Vehicles[m_ByAgent[agent]];
+            v.Lost = true;
+            DriveEnded(agent, tick);
+        }
+
+        /// <summary>
+        /// The traffic changed under the vehicles (a road edit it could not follow, a
+        /// loaded game): those whose agent <paramref name="kept"/> says is gone go on at
+        /// the next update from <paramref name="where"/> they were, or from where the leg
+        /// started when that is not known.
+        /// </summary>
+        public void LoseAgents(Predicate<int> kept, ulong tick, Func<int, (float x, float z)?> where = null)
         {
             var lost = new List<int>();
             foreach (KeyValuePair<int, int> a in m_ByAgent)
@@ -479,8 +565,9 @@ namespace OpenSquare.Core.Services
             lost.Sort();
             foreach (int agent in lost)
             {
-                Stats.Estimated++;
-                DriveEnded(agent, tick);
+                (float x, float z)? at = where?.Invoke(agent);
+                if (at.HasValue) DriveLost(agent, at.Value.x, at.Value.z, tick);
+                else Lose(agent, tick);
             }
         }
 
@@ -520,6 +607,12 @@ namespace OpenSquare.Core.Services
         void Advance(ServiceVehicle v, ulong tick, IServiceRoads roads)
         {
             m_Jobs.TryGetValue(v.Job, out ServiceJob job);
+            if (v.Lost)
+            {
+                GoOn(v, job, tick, roads);
+                return;
+            }
+
             switch (v.Leg)
             {
                 case ServiceVehicleLeg.Outbound:
@@ -578,8 +671,47 @@ namespace OpenSquare.Core.Services
             }
         }
 
-        /// <summary>Sends a vehicle back to its building; a vehicle whose building has gone ends its run where it is.</summary>
-        void Return(ServiceVehicle v, ServiceJob job, ulong tick, IServiceRoads roads)
+        /// <summary>
+        /// A vehicle traffic lost goes on from where it was (issue #1867). One on its way
+        /// out that has no way on, or was lost too often, gives its call back to wait for
+        /// another vehicle and goes home; one on its way home always gets there.
+        /// </summary>
+        void GoOn(ServiceVehicle v, ServiceJob job, ulong tick, IServiceRoads roads)
+        {
+            v.Lost = false;
+            v.Restarts++;
+            bool again = v.Restarts <= MaxRestarts;
+            if (v.Leg == ServiceVehicleLeg.Returning)
+            {
+                if (again) Stats.Resumed++;
+                StartLeg(v, false, v.FromX, v.FromZ, v.ToX, v.ToZ, tick, again ? roads : null, home: true);
+                return;
+            }
+
+            if (job == null || job.Status != ServiceJobStatus.EnRoute)
+            {
+                Return(v, job, v.FromX, v.FromZ, tick, roads);
+                return;
+            }
+
+            if (again && StartLeg(v, job.Call.Emergency, v.FromX, v.FromZ, v.ToX, v.ToZ, tick, roads))
+            {
+                Stats.Resumed++;
+                return;
+            }
+
+            job.Status = ServiceJobStatus.Waiting;
+            job.Vehicle = 0;
+            job.Building = 0;
+            job.RetryTick = tick + (ulong)RetrySeconds * SimConstants.TicksPerSecond;
+            v.Job = 0;
+            Return(v, null, v.FromX, v.FromZ, tick, roads);
+        }
+
+        void Return(ServiceVehicle v, ServiceJob job, ulong tick, IServiceRoads roads) => Return(v, job, v.ToX, v.ToZ, tick, roads);
+
+        /// <summary>Sends a vehicle back to its building from where it is; a vehicle whose building has gone ends its run there.</summary>
+        void Return(ServiceVehicle v, ServiceJob job, float fromX, float fromZ, ulong tick, IServiceRoads roads)
         {
             if (!m_Buildings.TryGetValue(v.Building, out ServicePoint home))
             {
@@ -589,11 +721,11 @@ namespace OpenSquare.Core.Services
                 return;
             }
 
-            float fromX = v.ToX, fromZ = v.ToZ;
             v.Leg = ServiceVehicleLeg.Returning;
             v.HomeX = home.X;
             v.HomeZ = home.Z;
-            StartLeg(v, false, fromX, fromZ, home.X, home.Z, tick, roads);
+            v.Restarts = 0;
+            StartLeg(v, false, fromX, fromZ, home.X, home.Z, tick, roads, home: true);
         }
 
         /// <summary>
@@ -601,7 +733,8 @@ namespace OpenSquare.Core.Services
         /// just done to the nearest waiting call of the same category and handler
         /// (not an emergency) within <see cref="ServiceVehicles.RoundMetres"/> (farther for
         /// one that stands for several, <see cref="ServiceRounds.Reach"/>), ties
-        /// by job id, while it has stops and room left and its building stands.
+        /// by job id, while it has stops and room left and its building stands. A call
+        /// no road leads to from here is left waiting, and the next nearest tried.
         /// </summary>
         bool TryNextStop(ServiceVehicle v, ServiceJob done, ulong tick, IServiceRoads roads)
         {
@@ -610,11 +743,38 @@ namespace OpenSquare.Core.Services
             if (spec.Capacity > 0 && v.Load >= spec.Capacity) return false;
             if (!m_Buildings.ContainsKey(v.Building)) return false;
             string category = done.Call.Category, key = done.Call.HandlerKey;
+            for (int tried = 0; tried < NearestTimed; tried++)
+            {
+                ServiceJob next = NearestStop(v, spec, category, key, tick);
+                if (next == null) return false;
+                v.Leg = ServiceVehicleLeg.Outbound;
+                v.Restarts = 0;
+                if (!StartLeg(v, false, v.ToX, v.ToZ, next.Call.X, next.Call.Z, tick, roads))
+                {
+                    next.RetryTick = tick + (ulong)RetrySeconds * SimConstants.TicksPerSecond;
+                    continue;
+                }
+
+                v.Carried.Add(done.Id);
+                v.Job = next.Id;
+                next.Status = ServiceJobStatus.EnRoute;
+                next.Vehicle = v.Id;
+                next.Building = v.Building;
+                Stats.Dispatched++;
+                Stats.Chained++;
+                return true;
+            }
+
+            return false;
+        }
+
+        ServiceJob NearestStop(ServiceVehicle v, ServiceVehicles spec, string category, string key, ulong tick)
+        {
             ServiceJob next = null;
             float bestD = float.MaxValue;
             foreach (ServiceJob j in m_Jobs.Values) // by id: ties go to the older call
             {
-                if (j.Status != ServiceJobStatus.Waiting || j.Call.Emergency || j.Call.Category != category || j.Call.HandlerKey != key) continue;
+                if (j.Status != ServiceJobStatus.Waiting || tick < j.RetryTick || j.Call.Emergency || j.Call.Category != category || j.Call.HandlerKey != key) continue;
                 float dx = j.Call.X - v.ToX, dz = j.Call.Z - v.ToZ;
                 float d = dx * dx + dz * dz;
                 float range = ServiceRounds.Reach(spec.RoundMetres, j.Call.Stands);
@@ -623,47 +783,44 @@ namespace OpenSquare.Core.Services
                 bestD = d;
             }
 
-            if (next == null) return false;
-            v.Carried.Add(done.Id);
-            v.Job = next.Id;
-            v.Leg = ServiceVehicleLeg.Outbound;
-            next.Status = ServiceJobStatus.EnRoute;
-            next.Vehicle = v.Id;
-            next.Building = v.Building;
-            Stats.Dispatched++;
-            Stats.Chained++;
-            StartLeg(v, false, v.ToX, v.ToZ, next.Call.X, next.Call.Z, tick, roads);
-            return true;
+            return next;
         }
 
-        void StartLeg(ServiceVehicle v, bool emergency, float fromX, float fromZ, float toX, float toZ, ulong tick, IServiceRoads roads)
+        /// <summary>
+        /// Puts a vehicle on its next leg; false, with nothing changed, when no road leads
+        /// there. On a map without traffic the leg is timed by an estimate, and so is the
+        /// way <paramref name="home"/> when no road leads back: a run always ends.
+        /// </summary>
+        bool StartLeg(ServiceVehicle v, bool emergency, float fromX, float fromZ, float toX, float toZ, ulong tick, IServiceRoads roads, bool home = false)
         {
+            ServiceVehicles spec = SpecOf(v);
+            int agent = spec.Flies ? NoTraffic : roads?.Drive(spec, emergency, fromX, fromZ, toX, toZ, tick) ?? NoTraffic;
+            if (agent == NoRoute && !home) return false;
             v.ToX = toX;
             v.ToZ = toZ;
             v.FromX = fromX;
             v.FromZ = fromZ;
             v.Departed = tick;
-            ServiceVehicles spec = SpecOf(v);
             if (spec.Flies)
             {
                 // A helicopter: straight there over everything, never on the roads (issue #221).
                 Stats.Flights++;
                 v.Agent = -1;
                 v.Until = tick + FlightTicks(spec, fromX, fromZ, toX, toZ, v.Leg == ServiceVehicleLeg.Outbound);
-                return;
+                return true;
             }
 
-            int agent = roads?.Drive(spec, emergency, fromX, fromZ, toX, toZ, tick) ?? -1;
             if (agent >= 0 && !m_ByAgent.ContainsKey(agent))
             {
                 v.Agent = agent;
                 m_ByAgent[agent] = v.Id;
-                return;
+                return true;
             }
 
             Stats.Estimated++;
             v.Agent = -1;
             v.Until = tick + EstimateTicks(spec, fromX, fromZ, toX, toZ);
+            return true;
         }
 
         /// <summary>Ticks a leg takes when no traffic carries it: <see cref="DetourFactor"/> times the straight line at top speed.</summary>
@@ -712,11 +869,8 @@ namespace OpenSquare.Core.Services
                     continue;
                 }
 
-                if (assign && TryNearest(job, out ServicePoint from, out ServiceType type))
-                {
-                    Dispatch(job, from, type, tick, roads);
-                    continue;
-                }
+                // A call with no way to it asks again by itself; the others when a vehicle comes free.
+                if (tick >= job.RetryTick && (assign || job.RetryTick > 0) && TrySend(job, tick, roads)) continue;
 
                 if (job.Call.ExpiresAfterTicks > 0 && tick - job.CalledTick >= job.Call.ExpiresAfterTicks)
                 {
@@ -754,18 +908,17 @@ namespace OpenSquare.Core.Services
         }
 
         /// <summary>
-        /// The building that answers a call: the free ground vehicle nearest it
-        /// (straight line from its building, ties by building id); for an
-        /// emergency, a free helicopter instead when its flight
-        /// (<see cref="FlightTicks"/>, fastest first, ties by building id) gets
-        /// there before that vehicle's <see cref="EstimateTicks"/>, or when no
-        /// ground vehicle is free (issue #221).
+        /// Sends a free vehicle to a waiting call (issue #1867): of the few buildings
+        /// nearest it in a straight line, the one whose vehicle is there first by road
+        /// (<see cref="IServiceTravelTimes"/>; without it, the nearest), ties by distance then
+        /// building id; a building with no way there has no vehicle for it. For an emergency,
+        /// a free helicopter instead when its flight (<see cref="FlightTicks"/>, fastest first,
+        /// ties by building id) gets there before that vehicle, or when no ground vehicle
+        /// can come (issue #221). False when the call goes on waiting.
         /// </summary>
-        bool TryNearest(ServiceJob job, out ServicePoint best, out ServiceType bestType)
+        bool TrySend(ServiceJob job, ulong tick, IServiceRoads roads)
         {
-            best = default;
-            bestType = null;
-            float bestD = float.MaxValue;
+            var near = new List<(float d, ServicePoint p, ServiceType t)>();
             ServicePoint air = default;
             ServiceType airType = null;
             ulong airTicks = ulong.MaxValue;
@@ -789,29 +942,54 @@ namespace OpenSquare.Core.Services
                 }
 
                 float dx = p.X - job.Call.X, dz = p.Z - job.Call.Z;
-                float d = dx * dx + dz * dz;
-                if (d < bestD)
-                {
-                    bestD = d;
-                    best = p;
-                    bestType = t;
-                }
+                near.Add((dx * dx + dz * dz, p, t));
             }
 
-            if (airType != null && (bestType == null || airTicks < EstimateTicks(bestType.Vehicles, best.X, best.Z, job.Call.X, job.Call.Z)))
+            job.RetryTick = 0;
+            if (near.Count == 0 && airType == null) return false; // none free: when one is
+            near.Sort((a, b) => a.d != b.d ? a.d.CompareTo(b.d) : a.p.Id.CompareTo(b.p.Id));
+            var times = roads as IServiceTravelTimes;
+            int most = Math.Min(near.Count, MostTried);
+            for (int from = 0; from < most; from += NearestTimed)
             {
-                best = air;
-                bestType = airType;
+                // This batch's buildings with a way there, the quickest first.
+                var ways = new List<(ulong ticks, int at)>();
+                for (int k = from; k < Math.Min(most, from + NearestTimed); k++)
+                {
+                    (_, ServicePoint p, ServiceType t) = near[k];
+                    ulong ticks = EstimateTicks(t.Vehicles, p.X, p.Z, job.Call.X, job.Call.Z);
+                    // Alone, it is asked for the way only once, when it leaves.
+                    if (times != null && (near.Count > 1 || airType != null))
+                    {
+                        if (!times.TravelTime(t.Vehicles, p.X, p.Z, job.Call.X, job.Call.Z, out float seconds)) continue;
+                        ticks = (ulong)Math.Ceiling(Math.Max(0f, seconds) * SimConstants.TicksPerSecond);
+                    }
+
+                    ways.Add((ticks, k));
+                }
+
+                // Without travel times the nearest first, whatever their vehicles' speeds.
+                if (times != null) ways.Sort((a, b) => a.ticks != b.ticks ? a.ticks.CompareTo(b.ticks) : a.at.CompareTo(b.at));
+                foreach ((ulong ticks, int at) in ways)
+                {
+                    if (airTicks < ticks) break;
+                    if (Dispatch(job, near[at].p, near[at].t, tick, roads)) return true;
+                }
+
+                if (ways.Count > 0 && airType != null) break; // the helicopter is quicker, or no way after all
             }
 
-            return bestType != null;
+            if (airType != null && Dispatch(job, air, airType, tick, roads)) return true;
+            job.RetryTick = tick + (ulong)RetrySeconds * SimConstants.TicksPerSecond;
+            return false;
         }
 
-        void Dispatch(ServiceJob job, ServicePoint from, ServiceType type, ulong tick, IServiceRoads roads)
+        /// <summary>Sends a vehicle of a building to a call; false, with nothing changed, when no road leads there.</summary>
+        bool Dispatch(ServiceJob job, ServicePoint from, ServiceType type, ulong tick, IServiceRoads roads)
         {
             var v = new ServiceVehicle
             {
-                Id = m_NextVehicle++,
+                Id = m_NextVehicle,
                 Building = from.Id,
                 TypeId = type.Id,
                 Job = job.Id,
@@ -819,13 +997,15 @@ namespace OpenSquare.Core.Services
                 HomeX = from.X,
                 HomeZ = from.Z,
             };
+            if (!StartLeg(v, job.Call.Emergency, from.X, from.Z, job.Call.X, job.Call.Z, tick, roads)) return false;
+            m_NextVehicle++;
             m_Vehicles[v.Id] = v;
             m_Out[from.Id] = Out(from.Id) + 1;
             job.Status = ServiceJobStatus.EnRoute;
             job.Vehicle = v.Id;
             job.Building = from.Id;
             Stats.Dispatched++;
-            StartLeg(v, job.Call.Emergency, from.X, from.Z, job.Call.X, job.Call.Z, tick, roads);
+            return true;
         }
 
         void Remove(ServiceVehicle v)
@@ -848,7 +1028,8 @@ namespace OpenSquare.Core.Services
         /// Format of <see cref="Write"/>; 1 is the first, 2 adds rounds (loads, stops, carried jobs; issue #283),
         /// 3 the legs flown and where and when each vehicle's leg started (helicopters, issue #221),
         /// 4 the latest emergency calls and their response times (<see cref="Responses"/>, issue #741),
-        /// 5 how many calls each stands for (<see cref="ServiceCall.Weight"/>, issue #1862).
+        /// 5 how many calls each stands for (<see cref="ServiceCall.Weight"/>, issue #1862), calls no road leads to
+        /// (<see cref="ServiceJob.RetryTick"/>) and vehicles traffic lost (<see cref="ServiceVehicle.Lost"/>, issue #1867).
         /// </summary>
         public const int SaveVersion = 5;
 
@@ -868,6 +1049,7 @@ namespace OpenSquare.Core.Services
             w.Write(Stats.Arrivals);
             w.Write(Stats.Chained);
             w.Write(Stats.Flights);
+            w.Write(Stats.Resumed);
 
             w.Write(m_Jobs.Count);
             foreach (ServiceJob j in m_Jobs.Values)
@@ -890,6 +1072,7 @@ namespace OpenSquare.Core.Services
                 w.Write(c.ExpiresAfterTicks);
                 w.Write(j.Loaded);
                 w.Write(c.Stands);
+                w.Write(j.RetryTick);
             }
 
             w.Write(m_Vehicles.Count);
@@ -913,6 +1096,8 @@ namespace OpenSquare.Core.Services
                 w.Write(v.FromX);
                 w.Write(v.FromZ);
                 w.Write(v.Departed);
+                w.Write(v.Lost);
+                w.Write(v.Restarts);
             }
 
             Responses.Write(w);
@@ -942,6 +1127,7 @@ namespace OpenSquare.Core.Services
             };
             if (version >= 2) Stats.Chained = r.ReadInt32();
             if (version >= 3) Stats.Flights = r.ReadInt32();
+            if (version >= 5) Stats.Resumed = r.ReadInt32();
 
             int jobs = r.ReadInt32();
             for (int i = 0; i < jobs; i++)
@@ -969,6 +1155,7 @@ namespace OpenSquare.Core.Services
                 };
                 j.Loaded = version >= 2 ? r.ReadInt32() : (j.Status == ServiceJobStatus.Waiting ? 0 : call.Amount);
                 call.Weight = version >= 5 ? r.ReadInt32() : 1; // before: each call was one
+                if (version >= 5) j.RetryTick = r.ReadUInt64();
                 j.Call = call;
                 m_Jobs[j.Id] = j;
             }
@@ -1013,6 +1200,12 @@ namespace OpenSquare.Core.Services
                     // Older saves had no flying vehicles: only drawing reads these.
                     v.FromX = v.HomeX;
                     v.FromZ = v.HomeZ;
+                }
+
+                if (version >= 5)
+                {
+                    v.Lost = r.ReadBoolean();
+                    v.Restarts = r.ReadInt32();
                 }
 
                 m_Vehicles[v.Id] = v;

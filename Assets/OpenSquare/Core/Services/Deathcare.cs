@@ -77,6 +77,9 @@ namespace OpenSquare.Core.Services
         /// <summary>Days the deceased wait for the city's hearses; after that the family turns to the region's undertakers.</summary>
         public const int MaxWaitDays = 10;
 
+        /// <summary>A hearse called has this long, seconds of the movement clock, before the days that pass meanwhile count against the neighbours (at the fastest pace, 6 of them).</summary>
+        public const int HearseSeconds = 240;
+
         /// <summary>Within this of a home, the uncollected deceased count against it, metres.</summary>
         public const float NuisanceRadiusMetres = 300f;
 
@@ -88,6 +91,18 @@ namespace OpenSquare.Core.Services
 
         /// <summary>Share of the quality penalty taken off healthcare access as well (disease risk), per cent.</summary>
         public const int HealthSharePercent = 50;
+
+        /// <summary>What the city pays the region's undertakers a body, cents (EUR 1,200: collection, cremation, no ceremony), on <see cref="RegionLine"/>.</summary>
+        public const long RegionCentsPerBody = 120_000;
+
+        /// <summary>The budget line of the region's undertakers.</summary>
+        public const string RegionLine = "undertakers:region";
+
+        /// <summary>Quality of life points a city gains that laid all of last month's dead to rest itself.</summary>
+        public const int CareQuality = 3;
+
+        /// <summary>Quality of life points for a share of the dead laid to rest in the city, 0 to 100.</summary>
+        public static int QualityBonus(int careShare) => Math.Max(0, Math.Min(100, careShare)) * CareQuality / 100;
 
         /// <summary>Whether a type is a cemetery or a crematorium.</summary>
         public static bool IsDeathcare(ServiceType t) => t != null && (t.Demand == ServiceDemand.Graves || t.Demand == ServiceDemand.Cremations);
@@ -107,13 +122,16 @@ namespace OpenSquare.Core.Services
     /// The city's deathcare, deterministic and saved: the deceased not yet laid
     /// to rest, graves taken in each cemetery, cremations this month at each
     /// crematorium. Every day (<see cref="Day"/>) it calls a hearse for each of
-    /// the deceased at home while some cemetery or crematorium has room; the
+    /// the deceased at home (one call for several at the faster paces of the
+    /// calendar, issue #1862) while some cemetery or crematorium has room; the
     /// hearse (this is its <see cref="ServiceJobHandler"/>) collects them, and
     /// back at its building they are buried or cremated there, else at the
     /// nearest building with room, else kept in its cold room until one has.
     /// A city with no cemetery or crematorium at all leaves its dead to the
     /// region, at once, as before #291. Nobody waits more than
-    /// <see cref="Deathcare.MaxWaitDays"/>.
+    /// <see cref="Deathcare.MaxWaitDays"/>, a hearse called or not. The city pays the
+    /// region for those it takes (<see cref="Pay"/>), and gains a little quality of life
+    /// from laying its dead to rest itself (<see cref="CareShare"/>, issue #1867).
     /// </summary>
     public sealed class DeathcareLedger : ServiceJobHandler
     {
@@ -125,7 +143,19 @@ namespace OpenSquare.Core.Services
         long m_NextId = 1;
         int m_Today;
 
+        int m_LaidThisMonth;
+        int m_ElsewhereThisMonth;
+
         public DeathcareStats Stats { get; private set; } = new DeathcareStats();
+
+        /// <summary>Books what the region's undertakers cost on the budget (line, cents); null: free. Code, not state.</summary>
+        public Action<string, long> Pay { get; set; }
+
+        /// <summary>Calendar days that pass while a hearse called is on its way, at the pace now (<see cref="Deathcare.HearseSeconds"/>): no nuisance for them (issue #1862). Saved.</summary>
+        public int GraceDays { get; set; }
+
+        /// <summary>Of last month's dead (the last month that had any), the share laid to rest in the city, 0 to 100; 0 before the first.</summary>
+        public int CareShare { get; private set; }
 
         /// <summary>The deceased not yet laid to rest, by id.</summary>
         public IEnumerable<Deceased> Deceased => m_Deceased.Values;
@@ -245,7 +275,7 @@ namespace OpenSquare.Core.Services
             Stats.Deaths++;
             if (!RunsDeathcare)
             {
-                Stats.Elsewhere++;
+                ToTheRegion();
                 return 0;
             }
 
@@ -254,20 +284,31 @@ namespace OpenSquare.Core.Services
             return d.Id;
         }
 
-        /// <summary>A new month: every crematorium can cremate its month's capacity again.</summary>
-        public void NewMonth() => m_Cremations.Clear();
+        /// <summary>A new month: every crematorium can cremate its month's capacity again, and last month's <see cref="CareShare"/> is worked out.</summary>
+        public void NewMonth()
+        {
+            m_Cremations.Clear();
+            int dead = m_LaidThisMonth + m_ElsewhereThisMonth;
+            if (dead > 0) CareShare = (int)(m_LaidThisMonth * 100L / dead);
+            m_LaidThisMonth = 0;
+            m_ElsewhereThisMonth = 0;
+        }
 
         /// <summary>
         /// The day's round, in id order: the region takes those who waited too
-        /// long (or all, when the city has no deathcare any more); the kept
+        /// long, a hearse called or not (or all, when the city has no deathcare any more); the kept
         /// deceased go to a building with room; hearses are called for those
-        /// at home while there is room somewhere. With no hearses (no
+        /// at home while there is room somewhere. A call stands for <paramref name="weight"/>
+        /// hearses and collects as many: those at home join one with room, the hearse on
+        /// site first, then one on its way, then one waiting, before another is called. With no hearses (no
         /// dispatcher, or no deathcare type with vehicles) they go to the
         /// nearest building with room at once.
         /// </summary>
-        public void Day(int today, ServiceDispatcher dispatcher, ulong tick)
+        public void Day(int today, ServiceDispatcher dispatcher, ulong tick, int weight = 1)
         {
             m_Today = today;
+            int bodies = Math.Max(1, weight);
+            SortedDictionary<long, int> calls = null; // open calls with room for more, by job: how many
             bool runs = RunsDeathcare;
             var ids = new List<long>(m_Deceased.Keys);
             foreach (long id in ids)
@@ -289,17 +330,35 @@ namespace OpenSquare.Core.Services
                         }
                         else if (AnyRoom())
                         {
-                            d.State = DeceasedState.Called;
-                            d.Job = dispatcher.Call(new ServiceCall
+                            calls ??= CallsWithRoom(dispatcher);
+                            ServiceJob join = CallFor(d, calls, dispatcher);
+                            if (join == null)
                             {
-                                Category = Deathcare.Category, Kind = Deathcare.CallKind, X = d.X, Z = d.Z, Target = d.Id, Amount = 1,
-                            }, tick);
+                                d.State = DeceasedState.Called;
+                                d.Job = dispatcher.Call(new ServiceCall
+                                {
+                                    Category = Deathcare.Category, Kind = Deathcare.CallKind, X = d.X, Z = d.Z, Target = d.Id, Amount = bodies, Weight = bodies,
+                                }, tick);
+                                if (bodies > 1) calls[d.Job] = bodies - 1;
+                            }
+                            else
+                            {
+                                d.Job = join.Id;
+                                bool there = join.Status == ServiceJobStatus.OnSite;
+                                d.State = there ? DeceasedState.InHearse : DeceasedState.Called;
+                                if (there) d.Building = join.Building;
+                                if (--calls[join.Id] <= 0) calls.Remove(join.Id);
+                            }
                         }
 
                         break;
 
                     case DeceasedState.Called:
-                        if (dispatcher == null || dispatcher.Job(d.Job) == null)
+                        if (!runs || overdue)
+                        {
+                            Elsewhere(d, runs, dispatcher, tick);
+                        }
+                        else if (dispatcher == null || dispatcher.Job(d.Job) == null)
                         {
                             d.State = DeceasedState.AtHome; // the call was lost (a loaded game without it): call again tomorrow
                             d.Job = 0;
@@ -337,7 +396,50 @@ namespace OpenSquare.Core.Services
             foreach (int b in gone) m_Graves.Remove(b);
         }
 
-        /// <summary>Uncollected deceased within <see cref="Deathcare.NuisanceRadiusMetres"/> of a place, waiting since before today.</summary>
+        /// <summary>The open hearse calls that can still collect more, and how many: what each stands for less those it is for.</summary>
+        SortedDictionary<long, int> CallsWithRoom(ServiceDispatcher dispatcher)
+        {
+            var calls = new SortedDictionary<long, int>();
+            foreach (Deceased d in m_Deceased.Values)
+            {
+                if (d.Job == 0 || (d.State != DeceasedState.Called && d.State != DeceasedState.InHearse)) continue;
+                if (!calls.TryGetValue(d.Job, out int room))
+                {
+                    ServiceJob j = dispatcher.Job(d.Job);
+                    bool open = j != null && (j.Status == ServiceJobStatus.Waiting || j.Status == ServiceJobStatus.EnRoute || j.Status == ServiceJobStatus.OnSite);
+                    room = open ? j.Call.Stands : 0;
+                }
+
+                calls[d.Job] = room - 1;
+            }
+
+            foreach (long job in new List<long>(calls.Keys))
+            {
+                if (calls[job] <= 0) calls.Remove(job);
+            }
+
+            return calls;
+        }
+
+        /// <summary>The call one of the deceased joins: the furthest on, then the nearest, then the oldest; null: none has room.</summary>
+        static ServiceJob CallFor(Deceased d, SortedDictionary<long, int> calls, ServiceDispatcher dispatcher)
+        {
+            ServiceJob best = null;
+            float bestD = float.MaxValue;
+            foreach (long id in calls.Keys)
+            {
+                ServiceJob j = dispatcher.Job(id);
+                if (j == null || j.Status > ServiceJobStatus.OnSite) continue;
+                float dx = j.Call.X - d.X, dz = j.Call.Z - d.Z, far = dx * dx + dz * dz;
+                if (best != null && (j.Status < best.Status || (j.Status == best.Status && far >= bestD))) continue;
+                best = j;
+                bestD = far;
+            }
+
+            return best;
+        }
+
+        /// <summary>Uncollected deceased within <see cref="Deathcare.NuisanceRadiusMetres"/> of a place, waiting since before today (and <see cref="GraceDays"/> more).</summary>
         public int UncollectedNear(float x, float z)
         {
             if (m_Deceased.Count == 0) return 0;
@@ -345,7 +447,7 @@ namespace OpenSquare.Core.Services
             int n = 0;
             foreach (Deceased d in m_Deceased.Values)
             {
-                if (!d.Uncollected || d.DiedDay >= m_Today) continue;
+                if (!d.Uncollected || d.DiedDay >= m_Today - GraceDays) continue;
                 float dx = d.X - x, dz = d.Z - z;
                 if (dx * dx + dz * dz <= r2) n++;
             }
@@ -359,13 +461,22 @@ namespace OpenSquare.Core.Services
         void Elsewhere(Deceased d, bool overdue, ServiceDispatcher dispatcher, ulong tick)
         {
             m_Deceased.Remove(d.Id);
-            Stats.Elsewhere++;
+            ToTheRegion();
             if (overdue) Stats.Overdue++;
-            if (d.State == DeceasedState.Called && d.Job != 0) dispatcher?.Cancel(d.Job, tick);
+            // The hearse still comes for the others it was called for.
+            if (d.State == DeceasedState.Called && d.Job != 0 && On(d.Job).Count == 0) dispatcher?.Cancel(d.Job, tick);
+        }
+
+        void ToTheRegion()
+        {
+            Stats.Elsewhere++;
+            m_ElsewhereThisMonth++;
+            Pay?.Invoke(Deathcare.RegionLine, Deathcare.RegionCentsPerBody);
         }
 
         void LayToRest(Deceased d, int building)
         {
+            m_LaidThisMonth++;
             ServiceType t = m_Buildings.TryGetValue(building, out ServicePoint p) ? m_Registry.Find(p.TypeKey) : null;
             if (t != null && t.Demand == ServiceDemand.Graves)
             {
@@ -402,39 +513,51 @@ namespace OpenSquare.Core.Services
             d.Building = m_Buildings.ContainsKey(building) ? building : 0;
         }
 
-        Deceased Of(ServiceJob job) => job != null && m_Deceased.TryGetValue(job.Call.Target, out Deceased d) && d.Job == job.Id ? d : null;
+        /// <summary>The deceased a hearse call is for, by id.</summary>
+        List<Deceased> On(long job)
+        {
+            var on = new List<Deceased>();
+            foreach (Deceased d in m_Deceased.Values)
+            {
+                if (d.Job == job && (d.State == DeceasedState.Called || d.State == DeceasedState.InHearse)) on.Add(d);
+            }
+
+            return on;
+        }
 
         // ---------------------------------------------------------------- the hearses
 
         /// <summary>The hearse is there: they are collected.</summary>
         public override void Arrived(ServiceDispatcher dispatcher, ServiceJob job, ulong tick)
         {
-            Deceased d = Of(job);
-            if (d == null) return;
-            d.State = DeceasedState.InHearse;
-            d.Building = job.Building;
+            foreach (Deceased d in On(job.Id))
+            {
+                d.State = DeceasedState.InHearse;
+                d.Building = job.Building;
+            }
         }
 
         /// <summary>Back at its building: buried or cremated there, or at the nearest with room, or kept.</summary>
         public override void Returned(ServiceDispatcher dispatcher, ServiceJob job, ulong tick)
         {
-            Deceased d = Of(job);
-            if (d != null) Deliver(d, job.Building);
+            foreach (Deceased d in On(job.Id)) Deliver(d, job.Building);
         }
 
         /// <summary>No hearse came (none in the city, or cancelled): call again tomorrow.</summary>
         public override void Failed(ServiceDispatcher dispatcher, ServiceJob job, ServiceJobEnd why, ulong tick)
         {
-            Deceased d = Of(job);
-            if (d == null || d.State != DeceasedState.Called) return;
-            d.State = DeceasedState.AtHome;
-            d.Job = 0;
+            foreach (Deceased d in On(job.Id))
+            {
+                if (d.State != DeceasedState.Called) continue;
+                d.State = DeceasedState.AtHome;
+                d.Job = 0;
+            }
         }
 
         // ---------------------------------------------------------------- saved games
 
-        /// <summary>Format of <see cref="Write"/>; 1 is the first.</summary>
-        public const int SaveVersion = 1;
+        /// <summary>Format of <see cref="Write"/>; 1 is the first, 2 the month's laid to rest and taken by the region, last month's share and the days of grace (issues #1862 and #1867).</summary>
+        public const int SaveVersion = 2;
 
         /// <summary>Writes the totals, the graves, this month's cremations and the deceased, in id order. Not the buildings.</summary>
         public void Write(BinaryWriter w)
@@ -446,6 +569,10 @@ namespace OpenSquare.Core.Services
             w.Write(Stats.Cremated);
             w.Write(Stats.Elsewhere);
             w.Write(Stats.Overdue);
+            w.Write(m_LaidThisMonth);
+            w.Write(m_ElsewhereThisMonth);
+            w.Write(CareShare);
+            w.Write(GraceDays);
             WriteCounts(w, m_Graves);
             WriteCounts(w, m_Cremations);
             w.Write(m_Deceased.Count);
@@ -476,6 +603,20 @@ namespace OpenSquare.Core.Services
                 Elsewhere = r.ReadInt32(),
                 Overdue = r.ReadInt32(),
             };
+            if (version >= 2)
+            {
+                m_LaidThisMonth = r.ReadInt32();
+                m_ElsewhereThisMonth = r.ReadInt32();
+                CareShare = r.ReadInt32();
+                GraceDays = r.ReadInt32();
+            }
+            else
+            {
+                // Not counted by the month before: the share since the game started.
+                int laid = Stats.Buried + Stats.Cremated, dead = laid + Stats.Elsewhere;
+                CareShare = dead > 0 ? (int)(laid * 100L / dead) : 0;
+            }
+
             ReadCounts(r, m_Graves);
             ReadCounts(r, m_Cremations);
             int n = r.ReadInt32();
@@ -504,6 +645,10 @@ namespace OpenSquare.Core.Services
             m_Cremations.Clear();
             m_NextId = 1;
             m_Today = 0;
+            m_LaidThisMonth = 0;
+            m_ElsewhereThisMonth = 0;
+            CareShare = 0;
+            GraceDays = 0;
             Stats = new DeathcareStats();
         }
 

@@ -124,28 +124,68 @@ namespace OpenSquare.Tests
             };
             Assert.That(ledger.StartMonth(rounds, 6000, 0, 10_000), Is.Empty);
 
-            List<PostRound> day1 = ledger.ReleaseDay();
+            // Two vans free: a round each.
+            List<PostCall> day1 = ledger.ReleaseDay(1, o => 2, o => 2);
             Assert.That(day1.Count, Is.EqualTo(2));
-            ledger.Released(1, 501);
-            ledger.Released(2, 502);
+            Assert.That(day1[0].Items, Is.EqualTo(100));
+            Assert.That(day1[0].Round, Is.Not.EqualTo(day1[1].Round));
+            ledger.Released(day1[0], 501);
+            ledger.Released(day1[1], 502);
             Assert.That(ledger.Delivered(501), Is.True);
             Assert.That(ledger.Delivered(501), Is.False, "once");
+            Assert.That(ledger.DueThisMonth(7), Is.EqualTo(100), "counted when the van is done: the other is still out");
 
-            // Day 2: round 2's van is still out, so it is not sent again.
-            List<PostRound> day2 = ledger.ReleaseDay();
+            // Day 2: one van free, both rounds go with it.
+            List<PostCall> day2 = ledger.ReleaseDay(1, o => 2, o => 1);
             Assert.That(day2.Count, Is.EqualTo(1));
-            Assert.That(day2[0].Id, Is.EqualTo(1));
-            ledger.Released(1, 503);
+            Assert.That(day2[0].Rounds, Is.EqualTo(2));
+            ledger.Released(day2[0], 503);
             ledger.Failed(503);
             Assert.That(ledger.RoundsMissed, Is.EqualTo(2));
-            Assert.That(ledger.DueThisMonth(7), Is.EqualTo(400));
+            Assert.That(ledger.DueThisMonth(7), Is.EqualTo(300));
             Assert.That(ledger.DeliveredThisMonth(7), Is.EqualTo(100));
             Assert.That(ledger.ReliabilityBp(7), Is.EqualTo(10_000), "no month behind it yet");
 
-            List<long> late = ledger.StartMonth(new List<PostRound>(), 0, 0, 0);
-            Assert.That(late, Is.EqualTo(new long[] { 502 }), "the round still out is late");
-            Assert.That(ledger.ReliabilityBp(7), Is.EqualTo(2500));
-            Assert.That(ledger.Delivered(502), Is.False, "last month's call no longer counts");
+            List<long> late = ledger.StartMonth(rounds, 6000, 0, 10_000);
+            Assert.That(late, Is.Empty, "the van still out goes on");
+            Assert.That(ledger.ReliabilityBp(7), Is.EqualTo(3333));
+            Assert.That(ledger.Delivered(502), Is.True);
+            Assert.That(ledger.DeliveredThisMonth(7), Is.EqualTo(100), "and counts in the new month");
+
+            // A month no van came back in keeps the reliability.
+            ledger.StartMonth(rounds, 6000, 0, 10_000);
+            Assert.That(ledger.ReliabilityBp(7), Is.EqualTo(10_000));
+            ledger.StartMonth(rounds, 6000, 0, 10_000);
+            Assert.That(ledger.ReliabilityBp(7), Is.EqualTo(10_000));
+        }
+
+        [Test]
+        public void MailWaitsForAVanAtAFastPace()
+        {
+            var ledger = new PostalLedger();
+            var rounds = new List<PostRound>();
+            for (int i = 1; i <= 25; i++) rounds.Add(new PostRound { Id = i, Office = 7, DailyItems = 10, MonthlyItems = 300, Stops = 1 });
+            ledger.StartMonth(rounds, 7500, 0, 10_000);
+
+            // A call stands for seven vans, seventy rounds: two days are fifty, the third day sends a full one.
+            Assert.That(ledger.ReleaseDay(7, o => 1, o => 0), Is.Empty);
+            Assert.That(ledger.ReleaseDay(7, o => 1, o => 0), Is.Empty);
+            List<PostCall> third = ledger.ReleaseDay(7, o => 1, o => 0);
+            Assert.That(third.Count, Is.EqualTo(1));
+            Assert.That(third[0].Rounds, Is.EqualTo(70));
+            Assert.That(third[0].Items, Is.EqualTo(700));
+            Assert.That(ledger.RoundsWaiting(7), Is.EqualTo(5));
+
+            // A van comes back: it takes what there is. An office without vans calls at once.
+            Assert.That(ledger.ReleaseDay(7, o => 1, o => 1)[0].Rounds, Is.EqualTo(30));
+            Assert.That(ledger.ReleaseDay(7, o => 0, o => 0)[0].Rounds, Is.EqualTo(25));
+
+            // The office closes with mail waiting: it is late.
+            ledger.ReleaseDay(7, o => 1, o => 0);
+            ledger.StartMonth(new List<PostRound>(), 0, 0, 0);
+            Assert.That(ledger.ReleaseDay(7, o => 0, o => 0), Is.Empty);
+            Assert.That(ledger.RoundsMissed, Is.EqualTo(25));
+            Assert.That(ledger.RoundsWaiting(7), Is.Zero);
         }
 
         [Test]
@@ -157,9 +197,10 @@ namespace OpenSquare.Tests
                 new PostRound { Id = 1, Office = 7, X = 10.5f, Z = -3f, DailyItems = 100, MonthlyItems = 3000, Stops = 10, ServiceSeconds = 270 },
                 new PostRound { Id = 2, Office = 8, X = 1f, Z = 2f, DailyItems = 50, MonthlyItems = 1500, Stops = 4, ServiceSeconds = 180 },
             }, 4500, 200, 7000);
-            ledger.ReleaseDay();
-            ledger.Released(1, 11);
-            ledger.Released(2, 12);
+            List<PostCall> calls = ledger.ReleaseDay(1, o => 1, o => 1);
+            ledger.Released(calls[0], 11);
+            ledger.Released(calls[1], 12);
+            ledger.ReleaseDay(7, o => 1, o => 0); // held
             ledger.Delivered(11);
 
             var ms = new MemoryStream();
@@ -174,6 +215,8 @@ namespace OpenSquare.Tests
             Assert.That(back.UnservedThisMonth, Is.EqualTo(200));
             Assert.That(back.SortedShareBp, Is.EqualTo(7000));
             Assert.That(back.OpenJobs, Is.EqualTo(new long[] { 12 }));
+            Assert.That(back.OfficeOf(12), Is.EqualTo(8));
+            Assert.That(back.RoundsWaiting(7), Is.EqualTo(1));
             Assert.That(back.DueThisMonth(7), Is.EqualTo(100));
             Assert.That(back.DeliveredThisMonth(7), Is.EqualTo(100));
             Assert.That(back.TotalDelivered, Is.EqualTo(100));
@@ -209,19 +252,122 @@ namespace OpenSquare.Tests
             List<PostRound> rounds = PostalRules.Plan(new[] { Stop(200, 0, 300, 1), Stop(-200, 0, 300, 1) }, new[] { office }, 30, ref next);
             ledger.StartMonth(rounds, 600, 0, 10_000);
             ulong day = 3600 * SimConstants.TicksPerSecond;
-            foreach (PostRound r in ledger.ReleaseDay())
-            {
-                ledger.Released(r.Id, d.Call(new ServiceCall
-                {
-                    Category = PostalRules.Category, Kind = PostalRules.RoundKind, X = r.X, Z = r.Z,
-                    ServiceSeconds = r.ServiceSeconds, Target = r.Id, Amount = r.DailyItems, ExpiresAfterTicks = day,
-                }, 0));
-            }
+            Send(ledger, d, 1, 0);
 
             for (ulong t = 0; t <= day; t++) d.Update(t, null);
             Assert.That(ledger.DeliveredThisMonth(1), Is.EqualTo(ledger.DueThisMonth(1)), "one van, done well within the day");
             Assert.That(ledger.OpenJobs, Is.Empty);
             Assert.That(d.Stats.Completed, Is.EqualTo(rounds.Count));
+        }
+
+        static void Send(PostalLedger ledger, ServiceDispatcher d, int weight, ulong tick)
+        {
+            foreach (PostCall r in ledger.ReleaseDay(weight, d.Fleet, o => d.Free(o) - d.Waiting))
+            {
+                ledger.Released(r, d.Call(new ServiceCall
+                {
+                    Category = PostalRules.Category, Kind = PostalRules.RoundKind, X = r.X, Z = r.Z,
+                    ServiceSeconds = r.ServiceSeconds, Target = r.Round, Amount = r.Items, Weight = weight, ExpiresAfterTicks = PostalRules.CallExpiresTicks,
+                }, tick));
+            }
+        }
+
+        /// <summary>The post office of the content, four vans, with its 5 000 households in houses of their own: the most walking.</summary>
+        [TestCase(1, 3600)]
+        [TestCase(7, 514)]
+        [TestCase(30, 120)]
+        [TestCase(90, 40)]
+        public void AFullyStaffedPostOfficeServesItsHouseholdsAtEveryPace(int weight, int secondsPerDay)
+        {
+            PostalLedger ledger = RunOffice(day => (weight, secondsPerDay), System.Math.Max(61, 6 * 3600 / secondsPerDay + 1));
+            Assert.That(ledger.TotalDelivered, Is.GreaterThan(ledger.TotalDue * 95 / 100));
+            Assert.That(ledger.ReliabilityBp(1), Is.GreaterThan(9_500));
+        }
+
+        [Test]
+        public void ThePaceMayChangeWhileTheVansAreOut()
+        {
+            PostalLedger ledger = RunOffice(day => day % 20 < 10 ? (90, 40) : day % 20 < 12 ? (1, 3600) : (30, 120), 121);
+            Assert.That(ledger.TotalDelivered, Is.GreaterThan(ledger.TotalDue * 90 / 100));
+        }
+
+        static PostalLedger RunOffice(System.Func<int, (int weight, int seconds)> pace, int days)
+        {
+            var registry = new ServiceRegistry();
+            registry.Register(new ServiceCategory(PostalRules.Category, "Post"));
+            registry.Register(new ServiceType
+            {
+                Id = "post.office", CategoryId = PostalRules.Category, Demand = ServiceDemand.Households, Capacity = 5000, RangeMetres = 2000,
+                Vehicles = new ServiceVehicles { Count = 4, Kind = "van", SpeedKmh = 90f, ServiceSeconds = 600 },
+            });
+            var d = new ServiceDispatcher();
+            var ledger = new PostalLedger();
+            d.Handle(PostalRules.RoundKind, new Hear(ledger));
+            ServicePoint office = Office(1, 0, 0);
+            office.TypeKey = registry.Find("post.office").Key;
+            d.SetBuildings(new[] { office }, registry);
+            var stops = new List<MailStop>();
+            for (int i = 0; i < 5000; i++) stops.Add(Stop(35 * (i % 71) - 1225, 35 * (i / 71) - 1225, PostalRules.HouseholdItems(1), 1));
+            int next = 1;
+            ulong tick = 0;
+            long mail = 0;
+            for (int day = 0; day < days; day++)
+            {
+                if (day % 30 == 0) ledger.StartMonth(PostalRules.Plan(stops, new[] { office }, 30, ref next), 125_000, 0, 10_000);
+                foreach (PostRound r in ledger.Rounds) mail += r.DailyItems;
+                (int weight, int seconds) = pace(day);
+                Send(ledger, d, weight, tick);
+                for (ulong end = tick + (ulong)seconds * SimConstants.TicksPerSecond; tick < end; tick += SimConstants.TicksPerSecond) d.Update(tick, null);
+            }
+
+            long open = 0;
+            foreach (ServiceJob j in d.Jobs)
+            {
+                if (ledger.OfficeOf(j.Id) != 0) open += j.Call.Amount;
+            }
+
+            Assert.That(ledger.TotalDue + open, Is.LessThanOrEqualTo(mail), "nothing counted twice");
+            Assert.That(mail - ledger.TotalDue - open, Is.LessThan(mail / 5), "and only what waits for a van left");
+            return ledger;
+        }
+
+        [Test]
+        public void AnOldSavesRoundsAreCountedWhenTheirVansAreDone()
+        {
+            var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            w.Write(3); // next round
+            w.Write(6000L); // mail
+            w.Write(0L); // unserved
+            w.Write(10_000); // sorted
+            w.Write(500L); // due
+            w.Write(200L); // delivered
+            w.Write(1); // missed
+            w.Write(1); // rounds
+            w.Write(2);
+            w.Write(7);
+            w.Write(1f);
+            w.Write(2f);
+            w.Write(10);
+            w.Write(3000);
+            w.Write(100);
+            w.Write(270);
+            w.Write(1); // calls out
+            w.Write(55L);
+            w.Write(2);
+            w.Write(1); // months
+            w.Write(7);
+            w.Write(500L);
+            w.Write(200L);
+            w.Write(0); // reliability
+            ms.Position = 0;
+            PostalLedger ledger = PostalLedger.Read(new BinaryReader(ms), 1);
+            Assert.That(ms.Position, Is.EqualTo(ms.Length));
+            Assert.That(ledger.DueThisMonth(7), Is.EqualTo(400));
+            Assert.That(ledger.Delivered(55), Is.True);
+            Assert.That(ledger.DueThisMonth(7), Is.EqualTo(500));
+            Assert.That(ledger.DeliveredThisMonth(7), Is.EqualTo(300));
+            Assert.That(ledger.TotalDue, Is.EqualTo(500));
         }
 
         sealed class Hear : ServiceJobHandler

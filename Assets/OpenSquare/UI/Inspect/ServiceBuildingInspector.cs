@@ -165,7 +165,7 @@ namespace OpenSquare.UI
                         // TRANSLATORS: A row in a panel in the service building inspector, beside the clock icon. {0} is the rounds; {1} is a number; {2} is a number
                         view.Row(IconKind.Clock, Translations.T("{0} delivery rounds a day; {1} of {2} items delivered this month", rounds,
                                 DisplayUnits.Number(post.DeliveredThisMonth(id)), DisplayUnits.Number(post.DueThisMonth(id))),
-                            Translations.T("Each round is a van's day: it drives out, parks while the round is walked, and comes back. Rounds are planned at the start of each month."));
+                            Translations.T("A van takes out the people of several rounds, parks while they walk them, and comes back. Rounds are planned at the start of each month."));
                         // TRANSLATORS: A row in a panel in the service building inspector, beside the check icon. {0} is the reliability bp
                         view.Row(IconKind.Check, Translations.T("Delivered on the day last month: {0}%", post.ReliabilityBp(id) / 100),
                             Translations.T("Mail delivered on the day, of all that was due; mail sorted out of town is often late. It decides how much the post adds to the homes' quality of life."));

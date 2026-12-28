@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Saving;
 using OpenSquare.Core.Services;
@@ -18,7 +20,8 @@ namespace OpenSquare.Simulation.Services
     /// and each crematorium's cremations this month as its <see cref="ServiceBuilding.Load"/>.
     /// Before households take stock (<see cref="HouseholdMonthSystem"/>), so
     /// the uncollected weigh on that month's satisfaction and health
-    /// (<see cref="ServiceCityLife"/>). Saved by <see cref="DeathcareSaveSection"/>.
+    /// (<see cref="ServiceCityLife"/>). Those the region's undertakers take are
+    /// paid for (<see cref="Deathcare.RegionLine"/>). Saved by <see cref="DeathcareSaveSection"/>.
     /// </summary>
     [UpdateInGroup(typeof(PeopleSystemGroup))]
     [UpdateAfter(typeof(LifeCycleSystem))]
@@ -43,8 +46,11 @@ namespace OpenSquare.Simulation.Services
             HandleCalls(World.GetOrCreateSystemManaged<ServiceDispatchSystem>().Dispatcher);
         }
 
+        static void Pay(string line, long cents) => EconomySession.Current?.Budget.Pay(line, cents);
+
         void HandleCalls(ServiceDispatcher dispatcher)
         {
+            Ledger.Pay ??= Pay;
             if (dispatcher == null || dispatcher == m_Handled) return;
             dispatcher.Handle(Deathcare.CallKind, new Hearses(this));
             m_Handled = dispatcher;
@@ -55,8 +61,10 @@ namespace OpenSquare.Simulation.Services
             ServiceDispatcher dispatcher = ServiceDispatchSystem.Of(World);
             HandleCalls(dispatcher);
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            Ledger.GraceDays = ServiceRounds.DaysIn(Deathcare.HearseSeconds, TripSampling.SampleEvery(clock.Pace));
             if (!clock.StartedNewDay) return;
             CompleteDependency();
+            ServiceDispatchSystem.Sync(World);
             if (clock.StartedNewMonth) Ledger.NewMonth();
             Sync();
             LifeCycleSystem life = World.GetExistingSystemManaged<LifeCycleSystem>();
@@ -68,7 +76,7 @@ namespace OpenSquare.Simulation.Services
                 }
             }
 
-            Ledger.Day((int)clock.DayNumber, dispatcher, clock.Tick);
+            Ledger.Day((int)clock.DayNumber, dispatcher, clock.Tick, ServiceRounds.WeightOf(clock.TripSampleEvery));
             ShowLoads(EntityManager, Ledger);
         }
 

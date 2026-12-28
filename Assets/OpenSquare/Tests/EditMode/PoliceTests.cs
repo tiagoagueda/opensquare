@@ -210,6 +210,96 @@ namespace OpenSquare.Tests
             }
         }
 
+        [TestCase(1, 3600)]
+        [TestCase(7, 514)]
+        [TestCase(30, 120)]
+        [TestCase(90, 40)]
+        public void AtEveryPaceEveryIncidentIsCountedAndTheCarsKeepUp(int weight, int secondsPerDay)
+        {
+            ServiceRegistry r = Registry(cars: 6);
+            var d = new ServiceDispatcher();
+            var police = new PoliceDepartment { Seed = 4 };
+            police.Attach(d);
+            int taken = 0;
+            police.Arrested += a => taken += a.Weight;
+            d.SetBuildings(new[] { Station(r, 1, 1000f, 1000f) }, r);
+            NumberLayer crime = CrimeLayer(out _);
+            crime.Splat(1000f, 1000f, 900f, 40f, NumberFalloff.Flat, NumberCombine.Replace);
+            police.RollIncidents(d, crime, 0, 0, weight);
+            int drawn = 0, hours = System.Math.Max(240, 4 * 3600 * 24 / secondsPerDay);
+            for (int h = 1; h <= hours; h++)
+            {
+                ulong tick = (ulong)h * (ulong)secondsPerDay * Second / 24;
+                police.RollIncidents(d, crime, h, tick, weight);
+                drawn += PoliceDepartment.Draw(crime, 4, h).Count;
+                for (ulong t = tick; t < tick + (ulong)secondsPerDay * Second / 24; t += Second) d.Update(t, null);
+            }
+
+            Assert.That(police.Stats.Incidents, Is.InRange(drawn - weight + 1, drawn), "none lost, none twice");
+            Assert.That(d.Stats.Calls, Is.InRange(drawn / weight - 1, drawn / weight + 1), "one call for so many");
+            int over = police.Stats.Answered + police.Stats.Unanswered;
+            Assert.That(police.Stats.Unanswered, Is.LessThanOrEqualTo(over / 20));
+            Assert.That(police.Stats.Arrests, Is.InRange(police.Stats.Answered / 2, police.Stats.Answered * 4 / 5));
+            Assert.That(taken, Is.EqualTo(police.Stats.Arrests));
+        }
+
+        [Test]
+        public void APaceChangeKeepsTheIncidentsHeldAndOldSavesReadAsOneEach()
+        {
+            ServiceRegistry r = Registry();
+            var d = new ServiceDispatcher();
+            var police = new PoliceDepartment { Seed = 3 };
+            police.Attach(d);
+            d.SetBuildings(new[] { Station(r, 1, 1000f, 1000f) }, r);
+            NumberLayer crime = CrimeLayer(out _);
+            crime.Splat(1000f, 1000f, 1500f, 100f, NumberFalloff.Flat, NumberCombine.Replace);
+            police.RollIncidents(d, crime, 0, 0, 1000);
+            int drawn = 0;
+            for (int h = 1; h <= 20; h++)
+            {
+                police.RollIncidents(d, crime, h, 0, 1000);
+                drawn += PoliceDepartment.Draw(crime, 3, h).Count;
+            }
+
+            Assert.That(police.OpenCount, Is.Zero, "held for a call to come");
+            var ms = new MemoryStream();
+            police.Write(new BinaryWriter(ms));
+            ms.Position = 0;
+            var copy = new PoliceDepartment { Seed = 3 };
+            copy.Read(new BinaryReader(ms));
+            copy.Attach(d);
+            int hour = 20;
+            while (copy.OpenCount == 0)
+            {
+                copy.RollIncidents(d, crime, ++hour, 0, 1);
+                drawn += PoliceDepartment.Draw(crime, 3, hour).Count;
+            }
+
+            Assert.That(copy.Stats.Incidents, Is.EqualTo(drawn), "at the slow pace again the first call takes them all");
+
+            // Version 1: one open incident, no weights.
+            ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            w.Write(8L);
+            w.Write(99L);
+            for (int i = 1; i <= 5; i++) w.Write(i);
+            w.Write(600UL);
+            w.Write(1);
+            w.Write(7L);
+            w.Write(1f);
+            w.Write(2f);
+            w.Write((byte)IncidentSeverity.Serious);
+            w.Write(5L);
+            w.Write(44UL);
+            ms.Position = 0;
+            var old = new PoliceDepartment();
+            old.Read(new BinaryReader(ms), 1);
+            Assert.That(ms.Position, Is.EqualTo(ms.Length));
+            foreach (PoliceIncident i in old.Open) Assert.That(i.Weight, Is.EqualTo(1));
+            old.Reconcile(new ServiceDispatcher());
+            Assert.That(old.Stats.Unanswered, Is.EqualTo(5), "the four before, and the open one");
+        }
+
         [Test]
         public void SavedAndReadBack()
         {

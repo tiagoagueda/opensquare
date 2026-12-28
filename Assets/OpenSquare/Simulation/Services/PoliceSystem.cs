@@ -15,7 +15,8 @@ namespace OpenSquare.Simulation.Services
     /// (<see cref="ServiceDispatchSystem"/>):
     /// <list type="bullet">
     /// <item>each new game hour, draws the hour's incidents from the crime
-    /// layer (#287) and calls patrol cars to them as emergencies;</item>
+    /// layer (#287) and calls patrol cars to them as emergencies, to one in
+    /// <see cref="SimClock.TripSampleEvery"/> at the faster paces, for all of them (#1862);</item>
     /// <item>every <see cref="PoliceRules.PatrolRoundSeconds"/>, sends spare
     /// cars to patrol the worst streets near their stations;</item>
     /// <item>files the arrests made since the last update with the courts
@@ -37,7 +38,7 @@ namespace OpenSquare.Simulation.Services
         protected override void OnCreate()
         {
             RequireForUpdate<SimClock>();
-            Department.Arrested += _ => m_PendingArrests++;
+            Department.Arrested += a => m_PendingArrests += a.Weight;
             m_Dispatcher = World.GetOrCreateSystemManaged<ServiceDispatchSystem>().Dispatcher;
             Department.Attach(m_Dispatcher);
         }
@@ -66,11 +67,12 @@ namespace OpenSquare.Simulation.Services
                 }
 
                 NumberLayer crime = police ? layers?.Get(PoliceRules.CrimeLayer) : null;
-                if (newHour) Department.RollIncidents(dispatcher, crime, hour, clock.Tick);
+                if (newHour) Department.RollIncidents(dispatcher, crime, hour, clock.Tick, ServiceRounds.WeightOf(clock.TripSampleEvery));
                 if (police && patrolRound) Department.PlanPatrols(dispatcher, points, crime, (long)(clock.Tick / roundTicks), clock.Tick);
             }
 
-            if (clock.StartedNewDay) Department.FadePresence();
+            // As often by the movement clock at every pace: patrols go by it too.
+            if (clock.StartedNewDay && clock.DayNumber % TripSampling.SampleEvery(clock.Pace) == 0) Department.FadePresence();
         }
 
         /// <summary>

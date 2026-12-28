@@ -503,6 +503,7 @@ namespace OpenSquare.UI.Economy
                 "overdraft" => IconKind.Warning,
                 "flood" => IconKind.Rain,
                 "disposal" => IconKind.Bulldoze,
+                "undertakers" => IconKind.Died,
                 "events" => IconKind.Trophy,
                 _ => IconKind.Money,
             };

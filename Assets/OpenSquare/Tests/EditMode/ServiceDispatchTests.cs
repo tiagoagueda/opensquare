@@ -277,19 +277,199 @@ namespace OpenSquare.Tests
             Assert.That(loaded.Stats.Completed, Is.EqualTo(running.Stats.Completed));
         }
 
+        /// <summary>Roads with a way or none to each place, how long each takes from each building, and drives ended by hand.</summary>
+        sealed class RoadsWithWays : IServiceRoads, IServiceTravelTimes
+        {
+            /// <summary>Whether there is a way from one x to another.</summary>
+            public Func<float, float, bool> Way = (from, to) => true;
+            public Func<float, float, float> Seconds = (from, to) => Math.Abs(to - from) / 10f;
+            public readonly List<(float from, float to)> Drives = new List<(float, float)>();
+            public int Asked;
+
+            public int Drive(ServiceVehicles vehicles, bool emergency, float fromX, float fromZ, float toX, float toZ, ulong tick)
+            {
+                if (!Way(fromX, toX)) return ServiceDispatcher.NoRoute;
+                Drives.Add((fromX, toX));
+                return Drives.Count - 1;
+            }
+
+            public bool TravelTime(ServiceVehicles vehicles, float fromX, float fromZ, float toX, float toZ, out float seconds)
+            {
+                Asked++;
+                seconds = Seconds(fromX, toX);
+                return Way(fromX, toX);
+            }
+        }
+
         [Test]
-        public void LostAgentsEndTheirLegNow()
+        public void AVehicleTrafficLostGoesOnFromWhereItWas()
         {
             ServiceRegistry r = Registry();
             var d = new ServiceDispatcher();
-            var roads = new FakeRoads();
+            var roads = new RoadsWithWays();
             d.SetBuildings(new[] { Depot(r, 1, 0, 0) }, r);
-            long job = d.Call(Call(100, 0), 0);
+            long job = d.Call(Call(1000, 0), 0);
             d.Update(0, roads);
-            d.LoseAgents(a => false, 10);
+
+            // Stuck in a jam and taken off the road 400 m on.
+            d.DriveLost(0, 400, 0, 10);
             d.Update(10, roads);
+            Assert.That(d.Job(job).Status, Is.EqualTo(ServiceJobStatus.EnRoute), "it is not there yet");
+            Assert.That(roads.Drives[1], Is.EqualTo((400f, 1000f)));
+
+            // A road edit the traffic could not follow, its place known; then one with it unknown: the leg again.
+            d.LoseAgents(a => false, 20, a => (700f, 0f));
+            d.Update(20, roads);
+            Assert.That(roads.Drives[2], Is.EqualTo((700f, 1000f)));
+            d.LoseAgents(a => false, 30);
+            d.Update(30, roads);
+            Assert.That(roads.Drives[3], Is.EqualTo((700f, 1000f)));
+            Assert.That(d.Stats.Resumed, Is.EqualTo(3));
+            Assert.That(d.Stats.Estimated, Is.Zero, "nothing is timed by an estimate while there is traffic");
+            d.DriveEnded(3, 40);
+            d.Update(40, roads);
             Assert.That(d.Job(job).Status, Is.EqualTo(ServiceJobStatus.OnSite));
-            Assert.That(d.Stats.Estimated, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AVehicleLostTooOftenGivesItsCallToAnotherAndAlwaysGetsHome()
+        {
+            ServiceRegistry r = Registry(count: 1);
+            var d = new ServiceDispatcher();
+            var roads = new RoadsWithWays();
+            d.SetBuildings(new[] { Depot(r, 1, 0, 0), Depot(r, 2, 5000, 0) }, r);
+            long job = d.Call(Call(1000, 0), 0);
+            d.Update(0, roads);
+            Assert.That(d.Job(job).Building, Is.EqualTo(1));
+            ulong t = 0;
+            for (int k = 0; k <= ServiceDispatcher.MaxRestarts; k++)
+            {
+                d.DriveLost(roads.Drives.Count - 1, 500, 0, ++t);
+                d.Update(t, roads);
+            }
+
+            Assert.That(d.Job(job).Status, Is.EqualTo(ServiceJobStatus.Waiting));
+            Assert.That(d.Vehicle(1).Leg, Is.EqualTo(ServiceVehicleLeg.Returning));
+            Run(d, t + 1, t + ServiceDispatcher.RetrySeconds * Second, roads);
+            Assert.That(d.Job(job).Building, Is.EqualTo(2), "the other depot's vehicle");
+
+            // On its way home it is lost again and again: in the end it is timed, and gets there.
+            t += ServiceDispatcher.RetrySeconds * Second;
+            for (int k = 0; k <= ServiceDispatcher.MaxRestarts; k++)
+            {
+                d.DriveLost(d.Vehicle(1).Agent, 500, 0, ++t);
+                d.Update(t, roads);
+            }
+
+            Assert.That(d.Vehicle(1).Agent, Is.EqualTo(-1));
+            Run(d, t + 1, t + 100 * Second, roads);
+            Assert.That(d.Vehicle(1), Is.Null);
+            Assert.That(d.Free(1), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ABuildingWithNoWayToACallHasNoVehicleForIt()
+        {
+            ServiceRegistry r = Registry(count: 1);
+            var d = new ServiceDispatcher();
+            var log = new Log();
+            d.Handle("waste", log);
+            bool ferry = false;
+            var roads = new RoadsWithWays { Way = (from, to) => ferry || (from < 5000) == (to < 5000) };
+            d.SetBuildings(new[] { Depot(r, 1, 0, 0), Depot(r, 2, 12_000, 0) }, r);
+
+            // The nearer depot is over the water; the other is on its side.
+            long there = d.Call(Call(5500, 0), 0);
+            long here = d.Call(Call(4800, 0), 0);
+            d.Update(0, roads);
+            Assert.That(d.Job(there).Building, Is.EqualTo(2));
+            Assert.That(d.Job(here).Building, Is.EqualTo(1));
+
+            // Nobody can get there: it waits, and gives up in time, never served by an estimate.
+            d = new ServiceDispatcher();
+            d.Handle("waste", log);
+            d.SetBuildings(new[] { Depot(r, 1, 0, 0) }, r);
+            ServiceCall c = Call(6000, 0);
+            c.ExpiresAfterTicks = 100 * Second;
+            long lost = d.Call(c, 0);
+            Run(d, 0, 99 * Second, roads);
+            Assert.That(d.Job(lost).Status, Is.EqualTo(ServiceJobStatus.Waiting));
+            Assert.That(d.VehiclesOut, Is.Zero);
+            d.Update(100 * Second, roads);
+            Assert.That(log.Lines, Has.Member($"{100 * Second} failed {lost} Expired"));
+
+            // A way opens: the call goes out by itself, with nothing else happening.
+            c.ExpiresAfterTicks = 0;
+            long later = d.Call(c, 101 * Second);
+            Run(d, 101 * Second, 110 * Second, roads);
+            ferry = true;
+            Run(d, 111 * Second, 140 * Second, roads);
+            Assert.That(d.Job(later).Status, Is.EqualTo(ServiceJobStatus.EnRoute));
+            Assert.That(d.Stats.Estimated, Is.Zero);
+        }
+
+        [Test]
+        public void TheVehicleThatIsThereFirstByRoadIsSentOfTheFewNearest()
+        {
+            ServiceRegistry r = Registry(count: 1);
+            var d = new ServiceDispatcher();
+            // The nearest is across a river: half an hour round by the bridge.
+            var roads = new RoadsWithWays { Seconds = (from, to) => from == 900 ? 1800 : Math.Abs(to - from) / 10f };
+            var depots = new List<ServicePoint> { Depot(r, 1, 0, 0), Depot(r, 2, 900, 0), Depot(r, 3, 2500, 0) };
+            for (int i = 0; i < 40; i++) depots.Add(Depot(r, 10 + i, 20_000 + i, 0));
+            d.SetBuildings(depots, r);
+            long job = d.Call(Call(1000, 0), 0);
+            d.Update(0, roads);
+            Assert.That(d.Job(job).Building, Is.EqualTo(1), "1 km away, before 1.5 km and before the one behind the river");
+            Assert.That(roads.Asked, Is.EqualTo(ServiceDispatcher.NearestTimed), "the ways of the few nearest only");
+        }
+
+        [Test]
+        public void ARoundPassesOverAStopNoRoadLeadsTo()
+        {
+            var r = new ServiceRegistry();
+            r.Register(new ServiceCategory("waste", "Waste"));
+            r.Register(new ServiceType
+            {
+                Id = "waste.depot", CategoryId = "waste", Capacity = 1000, RangeMetres = 2000,
+                Vehicles = new ServiceVehicles { Count = 1, Kind = "refuse", SpeedKmh = 36f, ServiceSeconds = 1, Stops = 10, RoundMetres = 500f },
+            });
+            var d = new ServiceDispatcher();
+            var roads = new RoadsWithWays { Way = (from, to) => to != 210f };
+            d.SetBuildings(new[] { Depot(r, 1, 0, 0) }, r);
+            d.Call(Call(200, 0), 0);
+            long cutOff = d.Call(Call(210, 0), 0);
+            long next = d.Call(Call(300, 0), 0);
+            d.Update(0, roads);
+            d.DriveEnded(0, 1);
+            Run(d, 1, 1 + Second, roads);
+            Assert.That(d.Job(next).Status, Is.EqualTo(ServiceJobStatus.EnRoute));
+            Assert.That(d.Job(cutOff).Status, Is.EqualTo(ServiceJobStatus.Waiting));
+        }
+
+        [Test]
+        public void ASaveKeepsALostVehicleAndACallThatWaitsForAWay()
+        {
+            ServiceRegistry r = Registry(count: 1);
+            var d = new ServiceDispatcher();
+            var roads = new RoadsWithWays { Way = (from, to) => to < 5000 };
+            d.SetBuildings(new[] { Depot(r, 1, 0, 0) }, r);
+            long blocked = d.Call(Call(6000, 0), 0);
+            d.Update(0, roads);
+            long job = d.Call(Call(1000, 0), 1);
+            d.Update(1, roads);
+            d.DriveLost(0, 400, 0, 5);
+            var stream = new MemoryStream();
+            d.Write(new BinaryWriter(stream));
+            stream.Position = 0;
+            var loaded = new ServiceDispatcher();
+            loaded.Read(new BinaryReader(stream));
+            Assert.That(stream.Position, Is.EqualTo(stream.Length));
+            Assert.That(loaded.Job(blocked).RetryTick, Is.EqualTo(ServiceDispatcher.RetrySeconds * Second));
+            loaded.SetBuildings(new[] { Depot(r, 1, 0, 0) }, r);
+            loaded.Update(5, roads);
+            Assert.That(roads.Drives[roads.Drives.Count - 1], Is.EqualTo((400f, 1000f)));
+            Assert.That(loaded.Job(job).Status, Is.EqualTo(ServiceJobStatus.EnRoute));
         }
 
         // ---------------------------------------------------------------- calls that stand for several (#1862)

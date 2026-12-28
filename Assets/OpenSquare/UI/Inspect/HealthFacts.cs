@@ -75,9 +75,9 @@ namespace OpenSquare.UI
                 // TRANSLATORS: Row of a hospital's card. {0} is the number of beds taken, {1} the number of beds it has.
                 : Translations.Mark("{0} of {1} beds taken");
 
-        /// <summary>The month's share of emergencies reached within the target time, percent; -1 when no ambulance has answered yet.</summary>
+        /// <summary>The month's share of ambulance runs that got there within the target time, percent; -1 when none has yet.</summary>
         public static int OnTimePercent(HealthStats stats) =>
-            stats == null || stats.ByAmbulance <= 0 ? -1 : (int)((long)stats.OnTime * 100 / stats.ByAmbulance);
+            stats == null || stats.Timed <= 0 ? -1 : (int)((long)stats.OnTime * 100 / stats.Timed);
 
         /// <summary>This month's numbers, or last month's while this month has had no emergency yet.</summary>
         public static HealthStats Figures(HealthCare care) =>

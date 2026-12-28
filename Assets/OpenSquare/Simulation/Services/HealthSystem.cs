@@ -22,8 +22,8 @@ namespace OpenSquare.Simulation.Services
     /// heat or cold from the weather, issue #339) at times through the day;</item>
     /// <item>every tick, calls an ambulance (<see cref="ServiceDispatcher"/>,
     /// emergency) for each emergency that is due. At the faster paces one in
-    /// <see cref="Core.SimClock.TripSampleEvery"/> drives; the others take the
-    /// month's mean response time.</item>
+    /// <see cref="Core.SimClock.TripSampleEvery"/> drives; the others go as those
+    /// did (<see cref="HealthCare.ResolveUndriven"/>).</item>
     /// </list>
     /// Overcrowded hospitals give the homes they serve less healthcare
     /// (<see cref="ServiceCityLife.HealthcareAccess"/>). Saved by <see cref="HealthSaveSection"/>.
@@ -163,8 +163,7 @@ namespace OpenSquare.Simulation.Services
             {
                 if (dispatcher == null || !e.Dispatch)
                 {
-                    if (fleet && dispatcher != null) Care.Resolve(e, Care.EstimatedResponseSeconds, 0, true);
-                    else Care.Resolve(e, HealthRules.RegionalResponseSeconds, 0, false);
+                    Care.ResolveUndriven(e, fleet && dispatcher != null);
                     continue;
                 }
 

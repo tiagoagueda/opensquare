@@ -383,6 +383,7 @@ namespace OpenSquare.UI.Economy
                 "overdraft" => IconKind.Warning,
                 "flood" => IconKind.Rain,
                 "disposal" => IconKind.Bulldoze,
+                "undertakers" => IconKind.Died,
                 "events" => IconKind.Trophy,
                 _ => IconKind.Money,
             };
@@ -424,6 +425,8 @@ namespace OpenSquare.UI.Economy
                 case "upkeep": return Translations.T(world.Budget.RecurringCosts.FirstOrDefault(c => c.Id == id)?.Name ?? id);
                 case "construction": return Translations.T("Construction and terraforming");
                 case "disposal": return DisposalName(id);
+                // TRANSLATORS: A line of the city's budget: what it pays undertakers from outside the city to collect and bury or cremate its dead
+                case "undertakers": return Translations.T("The region's undertakers");
                 // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
                 case "sales": return id == "recycling" ? Translations.T("Recycled materials sold") : id == "composting" ? Translations.T("Compost sold") : line;
                 case "incentive": return Translations.T("Rent paid for new firms (incentive)");

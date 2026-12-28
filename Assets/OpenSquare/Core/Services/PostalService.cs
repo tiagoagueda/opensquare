@@ -26,9 +26,9 @@ namespace OpenSquare.Core.Services
     /// <summary>
     /// A delivery round (a postman's beat): a set of stops one van takes out
     /// every day from its post office. Planned at the start of each month
-    /// (<see cref="PostalRules.Plan"/>), released once a day as one service
-    /// call to <see cref="X"/>, <see cref="Z"/> (the stop nearest the round's
-    /// middle: the van parks and the round is walked from there).
+    /// (<see cref="PostalRules.Plan"/>), due once a day; a van takes the walkers of
+    /// several (<see cref="PostCall"/>) and parks at <see cref="X"/>, <see cref="Z"/> of
+    /// one of them (the stop nearest the round's middle).
     /// </summary>
     public sealed class PostRound
     {
@@ -44,6 +44,25 @@ namespace OpenSquare.Core.Services
 
         /// <summary>Time the van stands while the round is walked, movement-clock seconds.</summary>
         public int ServiceSeconds;
+    }
+
+    /// <summary>
+    /// One van's run (issue #1862): some rounds' days of mail, walked at the same time by
+    /// as many of the office's people. What <see cref="PostalLedger.ReleaseDay"/> sends out.
+    /// </summary>
+    public struct PostCall
+    {
+        public int Office;
+
+        /// <summary>The round it parks at, in the place of all of them.</summary>
+        public int Round;
+        public float X;
+        public float Z;
+        public int ServiceSeconds;
+
+        /// <summary>Rounds' days of mail it takes out, and their items.</summary>
+        public int Rounds;
+        public int Items;
     }
 
     /// <summary>The post's fixed numbers and its pure rules (docs/design/SERVICES.md, "Post").</summary>
@@ -73,6 +92,12 @@ namespace OpenSquare.Core.Services
         public const int BaseRoundSeconds = 120;
         public const int SecondsPerStop = 15;
         public const int MaxRoundSeconds = 1800;
+
+        /// <summary>Rounds' days of mail one van takes out with their walkers; a call that stands for several vans, that many times as many.</summary>
+        public const int RoundsPerVan = 10;
+
+        /// <summary>A van call gives up after this long on the movement clock: an hour at any pace, so that a day passing in seconds is no reason to give up.</summary>
+        public const ulong CallExpiresTicks = 3600UL * SimConstants.TicksPerSecond;
 
         /// <summary>Mail sorted outside the city (no sorting centre, or too little room) arrives on time this per cent of the time.</summary>
         public const int RegionalOnTimePercent = 60;
@@ -225,19 +250,40 @@ namespace OpenSquare.Core.Services
     }
 
     /// <summary>
-    /// The post's state (issue #296): this month's rounds and the call each has
-    /// out, mail due and delivered per post office, last month's reliability
+    /// The post's state (issue #296): this month's rounds, the mail waiting for a van and
+    /// the calls out, mail due and delivered per post office, last month's reliability
     /// per office, and the totals. Pure and saved (<see cref="Write"/>); the
     /// simulation (<c>Simulation/Services/PostalSystem.cs</c>) feeds it.
     /// </summary>
     public sealed class PostalLedger
     {
-        /// <summary>Format of <see cref="Write"/>; 1 is the first.</summary>
-        public const int SaveVersion = 1;
+        /// <summary>Format of <see cref="Write"/>; 1 is the first, 2 calls of several rounds and the mail waiting for a van (issue #1862).</summary>
+        public const int SaveVersion = 2;
+
+        /// <summary>A call out: the office, and the rounds' days of mail and items it carries.</summary>
+        struct Out
+        {
+            public int Office;
+            public int Rounds;
+            public int Items;
+        }
+
+        /// <summary>An office's mail not sent out yet.</summary>
+        sealed class Waiting
+        {
+            public int Rounds;
+            public long Items;
+
+            /// <summary>Days it has been held for a van to come free.</summary>
+            public int Days;
+
+            /// <summary>Id of the last round a call parked at: the next call takes the ones after it.</summary>
+            public int Last;
+        }
 
         readonly SortedDictionary<int, PostRound> m_Rounds = new SortedDictionary<int, PostRound>();
-        readonly SortedDictionary<long, int> m_JobRound = new SortedDictionary<long, int>();
-        readonly SortedDictionary<int, long> m_RoundJob = new SortedDictionary<int, long>();
+        readonly SortedDictionary<long, Out> m_Jobs = new SortedDictionary<long, Out>();
+        readonly SortedDictionary<int, Waiting> m_Waiting = new SortedDictionary<int, Waiting>();
         readonly SortedDictionary<int, long[]> m_Month = new SortedDictionary<int, long[]>(); // office: due, delivered
         readonly SortedDictionary<int, int> m_Reliability = new SortedDictionary<int, int>();
 
@@ -248,7 +294,7 @@ namespace OpenSquare.Core.Services
         public long UnservedThisMonth { get; private set; }
         public int SortedShareBp { get; private set; }
 
-        /// <summary>Totals since the game started: items due on rounds, delivered, and rounds that did not get out or back in time.</summary>
+        /// <summary>Totals since the game started: items due on rounds that ended, delivered, and rounds that did not get out in time.</summary>
         public long TotalDue { get; private set; }
         public long TotalDelivered { get; private set; }
         public int RoundsMissed { get; private set; }
@@ -257,90 +303,168 @@ namespace OpenSquare.Core.Services
         public int RoundCount => m_Rounds.Count;
 
         /// <summary>The calls out now (waiting, or a van on the round), in job order.</summary>
-        public IEnumerable<long> OpenJobs => m_JobRound.Keys;
+        public IEnumerable<long> OpenJobs => m_Jobs.Keys;
+
+        /// <summary>The office a call out carries mail for, or 0.</summary>
+        public int OfficeOf(long job) => m_Jobs.TryGetValue(job, out Out o) ? o.Office : 0;
 
         /// <summary>A post office's reliability over last month, basis points; full for an office with no month behind it.</summary>
         public int ReliabilityBp(int office) => m_Reliability.TryGetValue(office, out int bp) ? bp : EconomyMath.BasisPoints;
 
-        /// <summary>Items due and delivered so far this month at an office.</summary>
+        /// <summary>Rounds' days of mail at an office waiting for a van.</summary>
+        public int RoundsWaiting(int office) => m_Waiting.TryGetValue(office, out Waiting w) ? w.Rounds : 0;
+
+        /// <summary>
+        /// Items due and delivered so far this month at an office, counted when their van
+        /// is done or gives up: mail out at the end of a month counts in the next.
+        /// </summary>
         public long DueThisMonth(int office) => m_Month.TryGetValue(office, out long[] m) ? m[0] : 0;
         public long DeliveredThisMonth(int office) => m_Month.TryGetValue(office, out long[] m) ? m[1] : 0;
 
         /// <summary>
         /// Ends the month and starts the next: every office's reliability is
-        /// worked out from the month gone (with the sorting share it had), the
-        /// rounds are replaced, and the totals of the new month set. Returns the
-        /// calls still out, for the caller to cancel (their mail is late).
+        /// worked out from the month gone (with the sorting share it had; an office
+        /// none of whose vans came back keeps the one it had), the rounds are replaced, and
+        /// the totals of the new month set. Vans out go on (issue #1862: a month can be
+        /// shorter than a round): returns the calls to cancel, now none.
         /// </summary>
         public List<long> StartMonth(List<PostRound> rounds, long mail, long unserved, int sortedShareBp)
         {
-            m_Reliability.Clear();
             foreach (KeyValuePair<int, long[]> e in m_Month)
             {
                 m_Reliability[e.Key] = PostalRules.ReliabilityBp(e.Value[0], e.Value[1], SortedShareBp);
             }
 
-            var open = new List<long>(m_JobRound.Keys);
-            m_JobRound.Clear();
-            m_RoundJob.Clear();
-            m_Month.Clear();
+            var offices = new HashSet<int>();
             m_Rounds.Clear();
-            foreach (PostRound r in rounds ?? new List<PostRound>()) m_Rounds[r.Id] = r;
+            foreach (PostRound r in rounds ?? new List<PostRound>())
+            {
+                m_Rounds[r.Id] = r;
+                offices.Add(r.Office);
+            }
+
+            // Offices with no rounds and nothing done last month are closed: forgotten.
+            foreach (int office in new List<int>(m_Reliability.Keys))
+            {
+                if (!offices.Contains(office) && !m_Month.ContainsKey(office)) m_Reliability.Remove(office);
+            }
+
+            m_Month.Clear();
             MailThisMonth = Math.Max(0, mail);
             UnservedThisMonth = Math.Max(0, unserved);
             SortedShareBp = Math.Max(0, Math.Min(EconomyMath.BasisPoints, sortedShareBp));
-            return open;
+            return new List<long>();
         }
 
         /// <summary>
-        /// Today's rounds: each round's day of mail falls due; those whose call
-        /// from an earlier day is still out are not sent again (that day's mail is
-        /// late). Returns the rounds to call, by id.
+        /// Today's vans (issue #1862). Each round's day of mail is added to what waits at its
+        /// office; the vans free there (<paramref name="free"/>: by office id, less the calls
+        /// already waiting for one) share it, up to <see cref="PostalRules.RoundsPerVan"/> rounds
+        /// a van, times <paramref name="weight"/>, the vans each call stands for. With none free
+        /// the mail is held for them until there is a full call's worth or it is that many
+        /// days old, then called for. An office without vans (<paramref name="fleet"/>) calls at
+        /// once: another's may come. Returns the calls to make, by office, each to be noted with <see cref="Released"/>.
         /// </summary>
-        public List<PostRound> ReleaseDay()
+        public List<PostCall> ReleaseDay(int weight, Func<int, int> fleet, Func<int, int> free)
         {
-            var send = new List<PostRound>();
+            int w = Math.Max(1, weight);
+            int most = PostalRules.RoundsPerVan * w;
+            var byOffice = new SortedDictionary<int, List<PostRound>>();
             foreach (PostRound r in m_Rounds.Values)
             {
-                Month(r.Office)[0] += r.DailyItems;
-                TotalDue += r.DailyItems;
-                if (m_RoundJob.ContainsKey(r.Id)) RoundsMissed++;
-                else send.Add(r);
+                if (!byOffice.TryGetValue(r.Office, out List<PostRound> list)) byOffice[r.Office] = list = new List<PostRound>();
+                list.Add(r);
+                if (!m_Waiting.TryGetValue(r.Office, out Waiting wait)) m_Waiting[r.Office] = wait = new Waiting();
+                wait.Rounds++;
+                wait.Items += r.DailyItems;
+            }
+
+            var send = new List<PostCall>();
+            foreach (int office in new List<int>(m_Waiting.Keys))
+            {
+                Waiting wait = m_Waiting[office];
+                if (!byOffice.TryGetValue(office, out List<PostRound> rounds))
+                {
+                    // Closed, or nobody left to serve: what waited there is never delivered.
+                    Book(new Out { Office = office, Rounds = wait.Rounds, Items = (int)Math.Min(int.MaxValue, wait.Items) }, false);
+                    m_Waiting.Remove(office);
+                    continue;
+                }
+
+                wait.Days++;
+                int vans = Math.Max(0, free(office));
+                int full = (wait.Rounds + most - 1) / most;
+                int calls;
+                if (vans > 0) calls = Math.Max(full, Math.Min(vans, wait.Rounds));
+                else if (wait.Days >= w || fleet(office) <= 0) calls = full;
+                else calls = wait.Rounds / most;
+                for (int k = 0; k < calls && wait.Rounds > 0; k++)
+                {
+                    // An even share of what is left; full ones while the rest goes on being held.
+                    int take = calls < full ? most : (wait.Rounds + calls - k - 1) / (calls - k);
+                    long items = wait.Items * take / wait.Rounds;
+                    int at = rounds.FindIndex(r => r.Id > wait.Last);
+                    PostRound park = rounds[at < 0 ? 0 : at];
+                    int from = at < 0 ? 0 : at;
+                    wait.Last = rounds[(int)((from + (long)take - 1) % rounds.Count)].Id;
+                    wait.Rounds -= take;
+                    wait.Items -= items;
+                    send.Add(new PostCall
+                    {
+                        Office = office,
+                        Round = park.Id,
+                        X = park.X,
+                        Z = park.Z,
+                        ServiceSeconds = park.ServiceSeconds,
+                        Rounds = take,
+                        Items = (int)Math.Min(int.MaxValue, items),
+                    });
+                }
+
+                if (calls > 0) wait.Days = 0;
             }
 
             return send;
         }
 
-        /// <summary>A round's call was made: <paramref name="job"/> answers it.</summary>
-        public void Released(int round, long job)
-        {
-            m_RoundJob[round] = job;
-            m_JobRound[job] = round;
-        }
+        /// <summary>A van's call was made: <paramref name="job"/> answers it.</summary>
+        public void Released(in PostCall call, long job) => m_Jobs[job] = new Out { Office = call.Office, Rounds = call.Rounds, Items = call.Items };
 
-        /// <summary>A round's van finished it: the day's mail is delivered. False for a call this ledger does not know (last month's).</summary>
+        /// <summary>No van can be called at all: the mail of these calls is due and not delivered.</summary>
+        public void Missed(in PostCall call) => Book(new Out { Office = call.Office, Rounds = call.Rounds, Items = call.Items }, false);
+
+        /// <summary>A van finished its rounds: their mail is delivered. False for a call this ledger does not know.</summary>
         public bool Delivered(long job)
         {
-            if (!m_JobRound.TryGetValue(job, out int round)) return false;
-            Forget(job, round);
-            if (!m_Rounds.TryGetValue(round, out PostRound r)) return true;
-            Month(r.Office)[1] += r.DailyItems;
-            TotalDelivered += r.DailyItems;
+            if (!m_Jobs.TryGetValue(job, out Out o)) return false;
+            m_Jobs.Remove(job);
+            Book(o, true);
             return true;
         }
 
-        /// <summary>A round's call ended without the work (no van, expired, cancelled).</summary>
+        /// <summary>A van's call ended without the work (no van, expired, cancelled).</summary>
         public void Failed(long job)
         {
-            if (!m_JobRound.TryGetValue(job, out int round)) return;
-            Forget(job, round);
-            RoundsMissed++;
+            if (!m_Jobs.TryGetValue(job, out Out o)) return;
+            m_Jobs.Remove(job);
+            Book(o, false);
         }
 
-        void Forget(long job, int round)
+        void Book(in Out o, bool delivered)
         {
-            m_JobRound.Remove(job);
-            m_RoundJob.Remove(round);
+            if (o.Rounds <= 0 && o.Items <= 0) return;
+            long[] month = Month(o.Office);
+            month[0] += o.Items;
+            TotalDue += o.Items;
+            if (delivered)
+            {
+                month[1] += o.Items;
+                TotalDelivered += o.Items;
+            }
+            else
+            {
+                RoundsMissed += o.Rounds;
+            }
         }
 
         long[] Month(int office)
@@ -372,11 +496,23 @@ namespace OpenSquare.Core.Services
                 w.Write(r.ServiceSeconds);
             }
 
-            w.Write(m_JobRound.Count);
-            foreach (KeyValuePair<long, int> e in m_JobRound)
+            w.Write(m_Jobs.Count);
+            foreach (KeyValuePair<long, Out> e in m_Jobs)
             {
                 w.Write(e.Key);
-                w.Write(e.Value);
+                w.Write(e.Value.Office);
+                w.Write(e.Value.Rounds);
+                w.Write(e.Value.Items);
+            }
+
+            w.Write(m_Waiting.Count);
+            foreach (KeyValuePair<int, Waiting> e in m_Waiting)
+            {
+                w.Write(e.Key);
+                w.Write(e.Value.Rounds);
+                w.Write(e.Value.Items);
+                w.Write(e.Value.Days);
+                w.Write(e.Value.Last);
             }
 
             w.Write(m_Month.Count);
@@ -429,8 +565,21 @@ namespace OpenSquare.Core.Services
             for (int i = 0; i < jobs; i++)
             {
                 long job = r.ReadInt64();
-                int round = r.ReadInt32();
-                l.Released(round, job);
+                if (version < 2)
+                {
+                    // One round a call.
+                    if (l.m_Rounds.TryGetValue(r.ReadInt32(), out PostRound of)) l.m_Jobs[job] = new Out { Office = of.Office, Rounds = 1, Items = of.DailyItems };
+                    continue;
+                }
+
+                l.m_Jobs[job] = new Out { Office = r.ReadInt32(), Rounds = r.ReadInt32(), Items = r.ReadInt32() };
+            }
+
+            int waiting = version >= 2 ? r.ReadInt32() : 0;
+            for (int i = 0; i < waiting; i++)
+            {
+                int office = r.ReadInt32();
+                l.m_Waiting[office] = new Waiting { Rounds = r.ReadInt32(), Items = r.ReadInt64(), Days = r.ReadInt32(), Last = r.ReadInt32() };
             }
 
             int months = r.ReadInt32();
@@ -445,6 +594,17 @@ namespace OpenSquare.Core.Services
             {
                 int office = r.ReadInt32();
                 l.m_Reliability[office] = r.ReadInt32();
+            }
+
+            if (version < 2)
+            {
+                // The mail out was counted as due when it left; now it is when its van is done.
+                foreach (Out o in l.m_Jobs.Values)
+                {
+                    long[] month = l.Month(o.Office);
+                    month[0] = Math.Max(0, month[0] - o.Items);
+                    l.TotalDue = Math.Max(0, l.TotalDue - o.Items);
+                }
             }
 
             return l;
