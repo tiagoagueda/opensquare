@@ -628,6 +628,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\TransitLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoachLinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OutsideLineCostsTests.cs" />
+    <!-- A month of each service at every pace (#1782). -->
+    <Compile Include="$(OsDir)Tests\EditMode\ServiceClocksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RopewayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SpecialTransitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunRoundTests.cs" />

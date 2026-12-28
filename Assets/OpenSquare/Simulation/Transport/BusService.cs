@@ -2943,9 +2943,9 @@ namespace OpenSquare.Simulation.Transport
             {
                 if (OutsideLinks.IsOutsideRider(r))
                 {
-                    // Passengers to or from beyond the map (#211): they need no trip in town.
-                    if (index == line.OutsideIndex) Stats.OutsideOut += r.Count;
-                    else Stats.OutsideIn += r.Count;
+                    // Passengers to or from beyond the map (#211): they need no trip in town. Real people, as many vehicles as this one stands for (#1782).
+                    if (index == line.OutsideIndex) Stats.OutsideOut += TransitSampling.Real(r.Count, TimeScale);
+                    else Stats.OutsideIn += TransitSampling.Real(r.Count, TimeScale);
                 }
                 else if (r.OnLastLeg)
                 {
@@ -3012,12 +3012,14 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// After a stop is served: those to or from beyond the map who got on pay
         /// their ticket (<see cref="OutsideLinks.FareCents"/>); those left behind
-        /// because the vehicle was full do not wait for the next one.
+        /// because the vehicle was full do not wait for the next one. They come with
+        /// the vehicle, by its places, so they are on its clock: each stands for as
+        /// many people as it stands for vehicles, as its costs do (<see cref="Account"/>, #1782).
         /// </summary>
         void SettleOutsideRiders(Line line, int index)
         {
             long fare = OutsideLinks.FareCents(line.Type.Mode, line.OutsideKm);
-            long people = 0;
+            int people = 0;
             foreach (Rider r in m_Boarded)
             {
                 if (OutsideLinks.IsOutsideRider(r)) people += r.Count;
@@ -3025,10 +3027,10 @@ namespace OpenSquare.Simulation.Transport
 
             if (people > 0)
             {
-                ChargeFare(line.Number, people * fare);
+                ChargeFare(line.Number, CarriedVehicles.FareCents(fare, people, TimeScale));
             }
 
-            Stats.OutsideTurnedAway += Queues.RemoveWhere(line.Number, index, OutsideLinks.IsOutsideRider);
+            Stats.OutsideTurnedAway += TransitSampling.Real(Queues.RemoveWhere(line.Number, index, OutsideLinks.IsOutsideRider), TimeScale);
         }
 
         void RecordBoarding(Line line, int index, ulong tick, int hour, in StopCall call, List<Rider> boarded, bool late, Run run = null)
