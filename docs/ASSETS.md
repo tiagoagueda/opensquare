@@ -734,7 +734,7 @@ sections, and every tram has the table, the one-piece ones with one section.
 | `tram-train` | 3 | four bogies, the two middle ones shared under the joints |
 | Translohr STE3, STE4, STE5, STE6 | 7, 9, 11, 13 | one guided axle under each cab and each axle module, the passenger modules hung |
 | Articulated wagons (#1341): `trailer-wagon` and its `-1520`, `-1668` and `-1676`, `at-`, `de-`, `es-`, `fr-` and `pt-car-carrier`, `ct-car-carrier`, `ct-megafret` | 2 | three bogies, the middle one shared under the joint; the car carriers' gangway is their only bellows |
-| Twin freight locomotives (#1736): `ru-freight-electric-dc`, `-ac` and `-dual`, `cn-freight-electric`, `jp-freight-dual`; `ru-freight-diesel` | 2 | four bogies, two under each half; the diesel six, three under each; a pantograph on each half |
+| Twin freight locomotives (#1736): `ru-freight-electric-dc`, `-ac` and `-dual`, `cn-freight-electric`, `jp-freight-dual`; `ru-freight-diesel` | 3 | two bogies under each half; between the halves a short section hung from both, the drawbar with the gangway on it, so each half stays on its own bogies where a curve begins; a pantograph on each electric half |
 | the heritage tram, hill tram and streetcar, `pt-lisbon-two-axle-tram`, `hk-double-deck-tram`, `au-w-class-tram` | 1 | both axles or both bogies |
 
 The joints and bogies are where the drawing has them; where a real type's

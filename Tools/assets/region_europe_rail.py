@@ -51,7 +51,7 @@ freight_loco(EU, "ru-freight-electric-dual", "Dual-system freight locomotive, 15
 freight_loco(EU, "ru-freight-diesel", "Twin-section freight diesel, 1520 mm",
              "A twelve-axle diesel-electric locomotive of two permanently coupled sections for heavy freight where the wires end, 100 km/h.",
              box_loco(36.0, 3.1, 4.9, dict(body="livery_orange", band="paint_black", front="paint_grey"), RUSSIAN, COUPLER,
-                      trucks=(2, 2, 2, 2, 2, 2), twin=True, electric=False, r=0.55),
+                      trucks=(3, 3, 3, 3), twin=True, electric=False, r=0.55),
              speed=100, gauge=RUSSIAN, power=[], electric=False, kw=4400, mass=276.0, axles=12, per_km=13.0, train=(55, "ru-tank-wagon"),
              available="1971", price=4_000_000)
 freight_loco(EU, "ru-shunter", "Six-axle centre-cab diesel shunter, 1520 mm",

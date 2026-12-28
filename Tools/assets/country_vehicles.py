@@ -3404,7 +3404,7 @@ def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, 
 def box_loco(L, W, H, liv, gauge, coupling, trucks=(2, 2), electric=True, nose=0.0, twin=False, r=0.55, shoes=False):
     """A main-line freight locomotive with a cab at each end (a box or a raked nose), its bogies of two or
     three axles; `twin` two permanently coupled halves, each with one cab (an eight-axle heavy-haul locomotive),
-    each a body section on its half of the bogies, with a gangway between them that bends (#1736);
+    each a body section on its half of the bogies, with a drawbar and a gangway hung between them (#1736);
     `shoes` third-rail shoes on its outer bogies, for a locomotive that also runs on a third rail (#967)."""
     def build(m):
         hl = L / 2
@@ -3416,10 +3416,14 @@ def box_loco(L, W, H, liv, gauge, coupling, trucks=(2, 2), electric=True, nose=0
         n = len(trucks)
         bogies = [span - i * 2 * span / (n - 1) for i in range(n)]  # the middle of each, front first
         if twin:
-            # The ends at the joint stay square, as an articulated wagon's: the gap of 0.6 m is enough on a railway's curves.
-            front, rear = split(m, [0.0], [bogies[:n // 2], bogies[n // 2:]], cut=0)
+            # Each half runs on bogies of its own, so on a curve's start their ends stand apart sideways: a drawbar
+            # pivoted under both ends takes that up, and turns the gangway with it. The gap of 0.6 m is enough for square ends.
+            front, link, rear = split(m, [0.9, -0.9], [bogies[:n // 2], [], bogies[n // 2:]], cut=0)
             units = [(front, 0.3, hl - gear, 1), (rear, -hl + gear, -0.3, -1)]
-            bellows(m, 1, 0.0, 0.6, 0.6, floor + 0.1, floor + 2.1, rings=4)
+            link.box("paint_black", -0.12, 0.12, 0.92, 1.1, -0.9, 0.9)
+            link.box("paint_black", -0.55, 0.55, floor + 0.15, floor + 2.05, -0.45, 0.45)  # its ends inside the bodies
+            for z in (-0.2, 0.0, 0.2):
+                link.box("rubber", -0.6, 0.6, floor + 0.1, floor + 2.1, z - 0.05, z + 0.05)  # the gangway's folds
         else:
             units = [(m, -hl + gear, hl - gear, 0)]
         pans = []
