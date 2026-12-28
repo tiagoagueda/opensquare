@@ -95,7 +95,9 @@ namespace OpenSquare.UI
                 ? now.Where(m => m != id).ToArray()
                 : now.Length >= GoalModifiers.MaxModifiers ? now : now.Append(id).ToArray();
             m_ShowModifiers?.Invoke();
-            if (id == GoalModifiers.Island) m_GroundChanged?.Invoke(); // the preview shows the sea
+            if (id != GoalModifiers.Island) return;
+            m_Error.text = string.Empty; // a pasted map may have switched it off and said so
+            m_GroundChanged?.Invoke(); // the preview shows the sea
         }
 
         // ---------- A challenge code (issue #658) ----------

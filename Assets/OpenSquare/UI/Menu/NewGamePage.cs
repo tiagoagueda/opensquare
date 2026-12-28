@@ -484,6 +484,7 @@ namespace OpenSquare.UI
 
             void QueuePreview()
             {
+                HoldDice();
                 m_PreviewUpdate?.Pause();
                 m_PreviewUpdate = body.schedule.Execute(UpdatePreview).StartingIn(250);
             }

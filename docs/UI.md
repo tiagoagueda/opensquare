@@ -3388,7 +3388,7 @@ the highlighted button while there is no save to continue.
   climate makes them, rivers never thinner than a pixel and a half (dry
   beds in sand), and, a moment later, the main road out with a ring at its
   town end. A click enlarges it (`newgame.map-enlarged`), with a swatch for
-  each colour, named on mouse-over; a click closes it. Under it
+  each colour, named on mouse-over; a click or Escape closes it. Under it
   (`newgame.map-facts`), named on mouse-over: the dry land and the land
   level enough for every kind of building (15 %, the steepest a factory
   takes), as shares of the map, and whether a road leads out.
@@ -3398,9 +3398,11 @@ the highlighted button while there is no save to continue.
   middle, or when no road can lead out. Start stays open.
 - **The seed row**: the dice (`newgame.seed-roll`) pass over up to 20 such
   seeds without a word and keep the first good one, or the best of them; a
-  typed seed is kept. Beside them, the seed before (`newgame.seed-before`),
+  typed seed is kept. A choice changed during a roll starts it again on the
+  new ground. Beside them, the seed before (`newgame.seed-before`),
   the map's code to copy and paste (`newgame.map-copy`, `newgame.map-paste`;
-  [MAPS.md](MAPS.md) "The code of a map") and the usual size, climate and
+  [MAPS.md](MAPS.md) "The code of a map"; pasting a map that is no island
+  switches the Island rule off and says so beside Start) and the usual size, climate and
   ground again (`newgame.map-reset`). The size and climate are remembered
   with the ground (`UserSettings.LastGeneratedWidth`...).
 - **The generated map's ground** (issue #892): under the climate, the

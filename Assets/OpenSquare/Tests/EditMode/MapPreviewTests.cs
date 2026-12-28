@@ -126,5 +126,74 @@ namespace OpenSquare.Tests
             Assert.That(page.Root.Q("newgame.seed-before").enabledSelf, Is.True, "the seed before can be had again");
             foreach (string name in new[] { "newgame.seed-roll", "newgame.map-copy", "newgame.map-reset" }) Assert.That(page.Root.Q(name)?.tooltip, Is.Not.Empty, name);
         }
+
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void AChoiceChangedDuringARollStartsItAgainOnTheNewGround()
+        {
+            var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Generated);
+            uint before = page.GeneratedCode.Ground.Seed;
+            page.RollSeed();
+            Assert.That(page.Rolling, Is.True);
+            page.ChooseSide(MapSides.North, SideKind.Sea);
+            Assert.That(page.Rolling, Is.False, "the seed was looked for on the ground as it was");
+            Assert.That(page.Root.Q("newgame.seed-roll").enabledSelf, Is.False, "still rolling, for the player");
+            page.UpdatePreview(); // a quarter of a second later, on the page
+            Assert.That(page.Rolling, Is.True, "again, on the new ground");
+            for (int k = 0; page.Rolling && k < 6000; k++)
+            {
+                page.TakePreview();
+                Thread.Sleep(10);
+            }
+
+            Assert.That(page.GeneratedCode.Ground.Seed, Is.Not.EqualTo(before));
+            Assert.That(page.Root.Q("newgame.seed-roll").enabledSelf, Is.True);
+
+            // A pasted code ends the roll: its own seed is the one wanted.
+            page.RollSeed();
+            page.PasteMap(new MapCode { Width = 8000f, Length = 8000f, CellSize = 8f, Ground = ProceduralSettings.Fresh(4711), Climate = "temperate" }.ToString());
+            page.UpdatePreview();
+            Assert.That(page.Rolling, Is.False);
+            Assert.That(page.GeneratedCode.Ground.Seed, Is.EqualTo(4711u));
+        }
+
+        [Test]
+        public void APastedMapIsTheCopiedOneWithTheIslandRuleOnToo()
+        {
+            var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Generated);
+            page.ChooseSide(MapSides.North, SideKind.River);
+            page.ChooseSide(MapSides.East, SideKind.Mountains);
+            string code = page.GeneratedCode.ToString();
+            page.ToggleModifier(GoalModifiers.Island);
+            string island = page.GeneratedCode.ToString();
+            Assert.That(island, Is.Not.EqualTo(code));
+            page.PasteMap(island);
+            Assert.That(page.GeneratedCode.ToString(), Is.EqualTo(island), "an island keeps the rule");
+            Assert.That(page.Root.Q("newgame.modifier.island").ClassListContains("os-selected"), Is.True);
+            page.PasteMap(code);
+            Assert.That(page.GeneratedCode.ToString(), Is.EqualTo(code));
+            Assert.That(page.Root.Q("newgame.modifier.island").ClassListContains("os-selected"), Is.False, "the rule would have made another map");
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void TheEnlargedPictureClosesBeforeThePage()
+        {
+            var host = new VisualElement();
+            var page = new NewGamePage(() => host, NewGamePage.Source.Generated);
+            Assert.That(page.ClosePicture(), Is.False, "nothing open: Escape leaves the page");
+            for (int k = 0; page.Root.Q("newgame.map-facts").childCount == 0 && k < 6000; k++)
+            {
+                page.TakePreview();
+                Thread.Sleep(10);
+            }
+
+            page.EnlargePreview();
+            Assert.That(host.Q("newgame.map-enlarged"), Is.Not.Null);
+            Assert.That(page.ClosePicture(), Is.True);
+            Assert.That(host.Q("newgame.map-enlarged"), Is.Null);
+            page.EnlargePreview();
+            Assert.That(host.childCount, Is.EqualTo(1), "it can be opened again");
+        }
     }
 }

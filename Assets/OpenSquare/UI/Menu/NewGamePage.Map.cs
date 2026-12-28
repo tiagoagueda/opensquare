@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -23,6 +24,8 @@ namespace OpenSquare.UI
         VisualElement m_GeneratedBody, m_MapFacts;
         IntegerField m_SeedField;
         Button m_Dice, m_EarlierSeed;
+        bool m_RollAgain; // the choices changed during a roll: it starts again with the next picture
+        VisualElement m_EnlargedPanel; // over the page, while the picture is enlarged
         Image m_Enlarged;
         Label m_MapNote;
 
@@ -60,6 +63,7 @@ namespace OpenSquare.UI
         /// <summary>Rolls for another map, passing over those with no room for a town or no road out.</summary>
         public void RollSeed()
         {
+            m_RollAgain = false;
             uint first = (uint)UnityEngine.Random.Range(1, int.MaxValue);
             float width = m_GenWidth, length = m_GenLength;
             ProceduralSettings ground = GeneratedGround;
@@ -68,8 +72,20 @@ namespace OpenSquare.UI
             m_Dice.SetEnabled(false); // until it has one: a large map takes some seconds
         }
 
+        /// <summary>Whether the dice are still looking for a seed.</summary>
+        public bool Rolling => m_DiceJob.Pending;
+
+        // A choice changed: the seed being looked for was checked on the ground as it was, so the roll starts again.
+        void HoldDice()
+        {
+            if (!m_DiceJob.Pending) return;
+            m_DiceJob.Cancel();
+            m_RollAgain = true;
+        }
+
         void StopDice()
         {
+            m_RollAgain = false;
             m_DiceJob.Cancel();
             m_Dice?.SetEnabled(true);
         }
@@ -101,6 +117,15 @@ namespace OpenSquare.UI
             m_GenLength = code.Length;
             m_GenClimate = code.Climate;
             m_CellSize = code.CellSize;
+            StopDice(); // the code's seed is the one wanted
+            if (IslandChosen && !GoalModifiers.IsIsland(code.Ground))
+            {
+                // The rule would put the sea round the copied map, and it would be another map.
+                ToggleModifier(GoalModifiers.Island);
+                // TRANSLATORS: Beside Start on the new-game page, after a map's code was pasted. {0} is the name of a challenge rule, "Island without bridges".
+                m_Error.text = Translations.T("{0} is switched off: the copied map is no island.", Translations.T(GoalModifiers.All().Find(m => m.Id == GoalModifiers.Island).Name));
+            }
+
             BuildGeneratedAgain();
         }
 
@@ -118,15 +143,19 @@ namespace OpenSquare.UI
         void BuildGeneratedAgain()
         {
             if (m_Source != Source.Generated || m_GeneratedBody == null) return;
+            bool rolling = m_DiceJob.Pending || m_RollAgain;
+            StopDice();
             m_GeneratedBody.Clear();
             BuildGenerated(m_GeneratedBody);
+            if (rolling) RollSeed();
         }
 
         // ---------- The picture ----------
 
         /// <summary>Asks for the preview of the choices as they are, computed off the main thread (issue #815).</summary>
-        void UpdatePreview()
+        public void UpdatePreview()
         {
+            if (m_RollAgain) RollSeed();
             float width = m_GenWidth, length = m_GenLength;
             string climate = m_GenClimate;
             ProceduralSettings ground = GeneratedGround;
@@ -134,6 +163,9 @@ namespace OpenSquare.UI
             m_RoadJob.Cancel();
             m_PreviewJob.Run(cancel => MapPreview.Make(width, length, ground, climate, landforms, MapPreview.PageSide, cancel));
         }
+
+        /// <summary>Shows what the workers have ready: a rolled seed, the picture, the road.</summary>
+        public void TakePreview() => TakePreview(m_Preview);
 
         void TakePreview(Image preview)
         {
@@ -193,10 +225,10 @@ namespace OpenSquare.UI
         {
             m_PreviewJob.Cancel();
             m_RoadJob.Cancel();
-            m_DiceJob.Cancel();
+            StopDice();
             m_Shown = null;
+            ClosePicture();
             DestroyPreview();
-            if (m_Enlarged != null) m_Enlarged.image = null;
             ShowMapFacts();
         }
 
@@ -251,7 +283,7 @@ namespace OpenSquare.UI
 
         // ---------- The picture enlarged ----------
 
-        /// <summary>Shows the picture over the page, with what its colours mean on mouse-over; a click anywhere closes it.</summary>
+        /// <summary>Shows the picture over the page, with what its colours mean on mouse-over; a click anywhere or Escape closes it.</summary>
         public void EnlargePreview()
         {
             VisualElement host = m_ModalHost?.Invoke();
@@ -279,9 +311,20 @@ namespace OpenSquare.UI
             Swatch(MapPictureTones.DryRiver, Translations.T("Dry river beds"));
             Swatch(MapPictureTones.Road, Translations.T("The main road out of the map"));
             backdrop.Add(Ui.Box("os-panel", "os-map-panel").With(m_Enlarged, legend));
-            backdrop.RegisterCallback<ClickEvent>(_ => backdrop.RemoveFromHierarchy());
-            backdrop.RegisterCallback<DetachFromPanelEvent>(_ => m_Enlarged = null);
+            backdrop.RegisterCallback<ClickEvent>(_ => ClosePicture());
+            m_EnlargedPanel = backdrop;
             host.Add(backdrop);
+        }
+
+        /// <summary>Closes the enlarged picture; false when it was not open.</summary>
+        public bool ClosePicture()
+        {
+            if (m_EnlargedPanel == null) return false;
+            VisualElement panel = m_EnlargedPanel;
+            m_EnlargedPanel = null;
+            m_Enlarged = null;
+            panel.RemoveFromHierarchy();
+            return true;
         }
     }
 }
