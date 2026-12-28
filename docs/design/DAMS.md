@@ -375,9 +375,20 @@ southern-hemisphere rule curves.
   `power.small_hydro` or `power.pumped_storage` placed within 800 m of a
   dam's wall (`HydroPower.PowerhouseReachM`, plus half its size) works at
   that dam (`HydroSession.Link`, each solve); it joins the grid through its
-  transformer point as any plant. Away from every dam the plants keep their
-  stand-ins (large hydro a lake's season, small hydro the free river's
-  flow, pumped storage its type's 320 MWh), so older towns keep working.
+  transformer point as any plant.
+- **No dam, no station (#1813).** Large hydro and pumped storage
+  (`HydroPower.NeedsDam`) are refused where no dam, built or being built,
+  stands within that reach. One that has none (a game saved before the rule, or
+  its dam was taken away) gives nothing from the next solve, and a notice
+  names it and says why, once for each. Small hydro stands by a river and,
+  away from a dam, runs on the free river (see below). Without a map (tests)
+  the plants keep their stand-ins.
+- **Plants at one dam share its water (#1813)**, by the largest flow their
+  turbines take (`HydroSession.Share`): the stations on the reservoir share
+  what its account lets the turbines have (and pumped storage the volume it
+  holds), the run-of-river plants what the dam lets down the river. Water
+  that fell through a station's turbines is not counted again for the
+  run-of-river plants beside it.
 - **Head and flow.** Head = the reservoir's level less the tailwater: the
   dam's bed, or the powerhouse's own ground where it stands lower down the
   valley (a penstock gives more head). Power = 9 810 × flow × head ×
@@ -399,8 +410,13 @@ southern-hemisphere rule curves.
 - **Run-of-river (small hydro).** At a dam (a weir, or a storage dam's
   compensation flow) its share is what the dam let down the river, less
   seepage, up to its largest flow, across the head (`RunOfRiverPermille`);
-  it draws nothing of its own. While the dam is built the river runs free
-  and the plant reads it as before.
+  it draws nothing of its own. While the dam is being built the river runs
+  free and the plant reads it as one away from a dam.
+- **Small hydro on a free river (#1813).** Its head is the river's own fall
+  over the 1 km above it, along the river line (`RiverFall`, on the map's
+  water or ground before any work), and 2 m of its own weir (the low end of
+  ESHA's low-head range). The plants on a stretch share 70 % of its flow. So
+  2 MW takes about 22 m³/s falling 15 m, and over 90 m³/s on a flat river.
 - **Pumped storage.** At a dam `PowerStorage.EnergyRatingWh` is the live
   volume (full less dead storage) across the head at full level, generated
   back, and the energy it holds (`PowerStorage.StoredWhAt`) is the water
@@ -426,7 +442,7 @@ southern-hemisphere rule curves.
 
 Not yet: the powerhouse is not drawn as a part of the dam (it is the plant
 placed near the wall) nor tied to a particular dam when two walls are in
-reach (the nearest wins); `power.small_hydro` is not yet limited to weirs;
+reach (the nearest wins);
 pumped storage's lower reservoir is the river at the dam (not a second
 reservoir or dam), and its turbines are halved below the rule curve like
 any other (set its dam to manual to swing it freely); pumped storage is not

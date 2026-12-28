@@ -145,6 +145,87 @@ namespace OpenSquare.Tests
             Assert.That(m.ConcentrationNear(1500f, RiverZ + 500f), Is.EqualTo(0f), "no water within reach");
         }
 
+        // ---- rivers that follow their line (#1814): 12 km of level water, 100 m wide with a line of 20 m
+
+        const float Long = 12_000f, Bend = 6_000f;
+
+        static float BendZ(float x) => 1500f + (x > Bend ? (x - Bend) * 0.25f : 0f);
+
+        static float FlatRiver(float x, float z) => Math.Abs(z - BendZ(x)) <= 50f ? 3f : float.NaN;
+
+        static OpenSquare.Core.Terrain.RiverFlow FlatFlow(float endX = Long)
+        {
+            var xs = new System.Collections.Generic.List<float>();
+            var zs = new System.Collections.Generic.List<float>();
+            for (float x = 0f; x <= endX; x += 200f)
+            {
+                xs.Add(x);
+                zs.Add(BendZ(x));
+            }
+
+            var line = new OpenSquare.Core.Terrain.RiverLine(20f, xs.ToArray(), zs.ToArray());
+            return new OpenSquare.Core.Terrain.RiverFlow(new[] { line }, 0f, 0f, Long, Side, -100f, (x, z) => 3f);
+        }
+
+        static SurfaceWaterPollution FlatModel(Func<float, float, float> water = null, Func<float, float, bool> still = null, float endX = Long) =>
+            new SurfaceWaterPollution(SurfaceWaterPollution.LayerOf(new NumberLayerSet(0f, 0f, Long, Side, MapCell)), water ?? FlatRiver, new RiverCourse(FlatFlow(endX)), still);
+
+        // 50 L/s of raw sewage from the north bank at x = 3000 into a river of 5 m³/s: 1 %, 10 000 ppm.
+        static readonly WaterSpill FlatWorks = new WaterSpill(3000f, 1560f, 50_000, 5f);
+
+        [Test]
+        public void SewageGoesDownALevelRiverAndNeverUp()
+        {
+            SurfaceWaterPollution m = FlatModel();
+            Run(m, 24, FlatWorks);
+            foreach (float x in new[] { 2900f, 2700f, 2000f, 500f })
+            {
+                Assert.That(m.ConcentrationNear(x, 1500f), Is.LessThan(1f), "an intake " + (3000f - x) + " m above the outfall draws clean water");
+            }
+
+            Assert.That(m.ConcentrationNear(FlatWorks.X, FlatWorks.Z), Is.InRange(2_500f, 12_000f), "the outfall");
+            float near = m.ConcentrationNear(4000f, 1500f), middle = m.ConcentrationNear(8000f, BendZ(8000f)), far = m.ConcentrationNear(11_500f, BendZ(11_500f));
+            Assert.That(near, Is.GreaterThan(SurfaceWaterPollution.BathingLimitPpm));
+            Assert.That(middle, Is.GreaterThan(SurfaceWaterPollution.BathingLimitPpm), "the towns further down notice, past the bend too");
+            Assert.That(far, Is.GreaterThan(0f).And.LessThan(middle));
+        }
+
+        [Test]
+        public void ARiverCarriesItsDirtAtItsOwnSpeed()
+        {
+            SurfaceWaterPollution m = FlatModel();
+            Run(m, 1, FlatWorks);   // an hour at 1 m/s: 3.6 km
+            Assert.That(m.ConcentrationNear(5000f, 1500f), Is.GreaterThan(100f), "2 km down within the hour");
+            Assert.That(m.ConcentrationNear(9000f, BendZ(9000f)), Is.LessThan(100f), "not yet 6 km down");
+            Run(m, 12);
+            Assert.That(m.ConcentrationNear(5000f, 1500f), Is.LessThan(100f), "gone down the river, off the map");
+            Run(m, 24 * 4);
+            Assert.That(m.Layer.IsEmpty);
+        }
+
+        [Test]
+        public void ARiverIntoTheSeaSpreadsThere()
+        {
+            // The river ends at x = 8000 in the sea.
+            float Water(float x, float z) => x >= 8000f ? 3f : FlatRiver(x, z);
+            SurfaceWaterPollution m = FlatModel(Water, null, 8000f);
+            Run(m, 24, FlatWorks);
+            float river = m.ConcentrationNear(7800f, BendZ(7800f)), mouth = m.ConcentrationNear(8100f, BendZ(8000f)), sea = m.ConcentrationNear(10_000f, BendZ(8000f));
+            Assert.That(mouth, Is.GreaterThan(0f).And.LessThan(river * 2f), "it does not pile up at the mouth");
+            Assert.That(sea, Is.LessThan(mouth / 10f), "still water keeps it near the mouth");
+        }
+
+        [Test]
+        public void ALakeOverARiversLineStaysStill()
+        {
+            // A reservoir over the river from x = 2500 to 4500.
+            SurfaceWaterPollution m = FlatModel(null, (x, z) => x > 2500f && x < 4500f);
+            Run(m, 12, FlatWorks);
+            float below = m.ConcentrationNear(3200f, 1500f), above = m.ConcentrationNear(2800f, 1500f);
+            Assert.That(above, Is.GreaterThan(0f), "still water spreads both ways");
+            Assert.That(above, Is.EqualTo(below).Within(below * 0.5f));
+        }
+
         [Test]
         public void EffectsFollowTheThresholds()
         {

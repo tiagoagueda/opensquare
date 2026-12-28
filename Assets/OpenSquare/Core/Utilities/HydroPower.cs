@@ -73,7 +73,7 @@ namespace OpenSquare.Core.Utilities
     /// <item><b>Run-of-river</b> (<c>power.small_hydro</c>): what the dam lets
     /// down the river passes its turbines (<see cref="RunOfRiverPermille"/>);
     /// it draws nothing of its own. Away from any dam it reads the free river
-    /// as before (<see cref="RiverIntakes"/>).</item>
+    /// and its fall there (<see cref="RiverIntakes"/>, <see cref="RiverFall"/>).</item>
     /// <item><b>Pumped storage</b> (<c>power.pumped_storage</c>): the energy it
     /// holds is the water above the dam's dead storage
     /// (<see cref="StoredWh"/>), what it can hold the reservoir's live volume
@@ -82,6 +82,9 @@ namespace OpenSquare.Core.Utilities
     /// generating draws it like large hydro. Each way loses the square root of
     /// its round trip.</item>
     /// </list>
+    /// Large hydro and pumped storage need a dam (<see cref="NeedsDam"/>, issue
+    /// #1813): away from one they give nothing. Plants at one dam share its
+    /// water by the flow their turbines take (<see cref="ShareWeight"/>).
     /// Turbines by head (<see cref="TurbineFor"/>); the plant's rating at the
     /// design head sets the largest flow. Deterministic: the same dams and
     /// levels give the same figures.
@@ -107,6 +110,12 @@ namespace OpenSquare.Core.Utilities
         public static bool IsHydro(FacilityType type) =>
             type != null && type.Kind == Networks.UtilityKind.Power && type.Role == FacilityRole.Producer &&
             (type.Fuel == PlantFuel.Water || type.Output == OutputProfile.RiverFlow);
+
+        /// <summary>Whether a plant works only from a dam's reservoir (large hydro and pumped storage): no new one stands without a dam in reach, and one without gives nothing (issue #1813).</summary>
+        public static bool NeedsDam(FacilityType type) => IsHydro(type) && type.Output != OutputProfile.RiverFlow;
+
+        /// <summary>A plant's weight when the plants at one dam share its water: its largest flow in whole litres a second, at least 1.</summary>
+        public static long ShareWeight(in HydroSite s) => s.Valid ? Math.Max(1L, (long)Math.Round(s.MaxFlowM3s * 1000d)) : 0L;
 
         public static TurbineKind TurbineFor(double headM) => headM < 30 ? TurbineKind.Kaplan : headM < 300 ? TurbineKind.Francis : TurbineKind.Pelton;
 
@@ -185,29 +194,31 @@ namespace OpenSquare.Core.Utilities
             return water;
         }
 
-        /// <summary>The most the turbines can give now, watts: their largest flow or the water the account gives, across the head now.</summary>
-        public static long AvailableWatts(in HydroSite s, FacilityType type)
+        /// <summary>The most the turbines can give now, watts: their largest flow or their <paramref name="share"/> of the water the account gives, across the head now.</summary>
+        public static long AvailableWatts(in HydroSite s, FacilityType type, double share = 1d)
         {
             if (!s.Valid || type == null) return 0;
-            double flow = Math.Min(s.MaxFlowM3s, TurbineWaterM3s(s.Dam));
+            double flow = Math.Min(s.MaxFlowM3s, TurbineWaterM3s(s.Dam) * share);
             return Math.Min(type.Capacity, Watts(flow, s.HeadM, s.EfficiencyPermille));
         }
 
         /// <summary>A storage (large hydro) plant's share of its rating it can give now, thousandths: <see cref="PowerPlants.ReservoirWater"/> at a dam.</summary>
-        public static int ReservoirPermille(in HydroSite s, FacilityType type) =>
-            type == null || type.Capacity <= 0 ? 0 : (int)Math.Clamp(AvailableWatts(s, type) * 1000 / type.Capacity, 0, 1000);
+        public static int ReservoirPermille(in HydroSite s, FacilityType type, double share = 1d) =>
+            type == null || type.Capacity <= 0 ? 0 : (int)Math.Clamp(AvailableWatts(s, type, share) * 1000 / type.Capacity, 0, 1000);
 
         /// <summary>
         /// A run-of-river plant's share of its rating, thousandths: what the dam
-        /// lets down the river (less seepage, which goes round the turbines) up
-        /// to their largest flow, across the head now. -1 while the dam is being
+        /// lets down the river (less seepage, which goes round the turbines, and
+        /// what already fell through a storage plant's turbines at the same dam)
+        /// up to their largest flow, its <paramref name="share"/> of it among
+        /// the run-of-river plants there, across the head now. -1 while the dam is being
         /// built (the river runs free round the site).
         /// </summary>
-        public static int RunOfRiverPermille(in HydroSite s, FacilityType type)
+        public static int RunOfRiverPermille(in HydroSite s, FacilityType type, double share = 1d)
         {
             if (!s.Valid || type == null || type.Capacity <= 0) return 0;
             if (!s.Dam.Built) return -1;
-            double flow = Math.Min(s.MaxFlowM3s, Math.Max(0, s.Dam.ReleaseM3s - s.Dam.SeepageM3s));
+            double flow = Math.Min(s.MaxFlowM3s, Math.Max(0, s.Dam.ReleaseM3s - s.Dam.SeepageM3s - s.Dam.PowerM3s) * share);
             return (int)Math.Clamp(Watts(flow, s.HeadM, s.EfficiencyPermille) * 1000 / type.Capacity, 0, 1000);
         }
 
@@ -233,19 +244,19 @@ namespace OpenSquare.Core.Utilities
 
         // ---- pumped storage
 
-        /// <summary>What a pumped-storage plant can hold at a dam, watt-hours: the reservoir's live volume (full less dead storage) across the design head, generated back.</summary>
-        public static long EnergyRatingWh(in HydroSite s)
+        /// <summary>What a pumped-storage plant can hold at a dam, watt-hours: its <paramref name="share"/> of the reservoir's live volume (full less dead storage) across the design head, generated back.</summary>
+        public static long EnergyRatingWh(in HydroSite s, double share = 1d)
         {
             if (!s.Valid) return 0;
-            double live = Math.Max(0, s.Dam.FullVolumeM3 - s.Dam.DeadVolumeM3);
+            double live = Math.Max(0, s.Dam.FullVolumeM3 - s.Dam.DeadVolumeM3) * share;
             return (long)Math.Floor(live * WattsPerM3sMetre * s.DesignHeadM * s.EfficiencyPermille / 1000d / 3_600d);
         }
 
-        /// <summary>What it holds now, watt-hours: the water above the dead storage across the head now; none until the dam works.</summary>
-        public static long StoredWh(in HydroSite s)
+        /// <summary>What it holds now, watt-hours: its <paramref name="share"/> of the water above the dead storage across the head now; none until the dam works.</summary>
+        public static long StoredWh(in HydroSite s, double share = 1d)
         {
             if (!s.Valid || s.Dam.Stage != DamStage.Operating || s.HeadM < MinHeadM) return 0;
-            double live = Math.Max(0, Math.Min(s.Dam.VolumeM3, s.Dam.FullVolumeM3) - s.Dam.DeadVolumeM3);
+            double live = Math.Max(0, Math.Min(s.Dam.VolumeM3, s.Dam.FullVolumeM3) - s.Dam.DeadVolumeM3) * share;
             return (long)Math.Floor(live * WattsPerM3sMetre * s.HeadM * s.EfficiencyPermille / 1000d / 3_600d);
         }
 

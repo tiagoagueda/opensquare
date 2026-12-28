@@ -960,8 +960,14 @@ namespace OpenSquare.Core.Terrain
         /// beyond the map) and the exchanges, through the channel. Takes are
         /// cut to what there is. <paramref name="year"/> is the calendar year,
         /// for each stretch's yearly mean and lowest flow.
+        /// <paramref name="putLitres"/> (by stretch) is water works, storm
+        /// outfalls and basins let out over these hours. <paramref name="drainedLitres"/>
+        /// is the rain that storm drains and combined sewers took off each
+        /// stretch's own land over them (issue #1814): it does not run off a
+        /// second time, but comes back where and when the drains let it out.
         /// </summary>
-        public void Step(in RiverWeather weather, int edgePermille, IReadOnlyList<RiverExchange> exchanges, int year)
+        public void Step(in RiverWeather weather, int edgePermille, IReadOnlyList<RiverExchange> exchanges, int year,
+            long[] putLitres = null, long[] drainedLitres = null)
         {
             double hours = weather.Hours;
             if (hours <= 0d) return;
@@ -1006,11 +1012,15 @@ namespace OpenSquare.Core.Terrain
             double water = weather.WaterMm;
             double warmth = weather.DegreeHours;
             double seconds = hours * 3600d;
+            for (int r = 0; putLitres != null && r < n && r < putLitres.Length; r++) put[r] += putLitres[r] / 1000d / seconds;
             double edgeShare = Math.Max(0, edgePermille) / 1000d;
             foreach (int r in m_Order)
             {
                 RiverReach reach = m_Reaches[r];
-                double local = Land(reach, water, warmth, hours) * reach.CatchmentM2 / 1000d / seconds * reach.RunoffScale;
+                // A litre over a square metre is a millimetre.
+                double drained = drainedLitres != null && r < drainedLitres.Length && reach.CatchmentM2 > 0d
+                    ? drainedLitres[r] / reach.CatchmentM2 / reach.RunoffScale : 0d;
+                double local = Land(reach, water, warmth, hours, drained) * reach.CatchmentM2 / 1000d / seconds * reach.RunoffScale;
                 double inflow = local + fromAbove[r] + reach.EdgeMeanM3s * edgeShare;
                 double net = inflow + put[r];
                 reach.TakenM3s = put[r] < 0d ? Math.Min(-put[r], inflow) : 0d;
@@ -1043,8 +1053,8 @@ namespace OpenSquare.Core.Terrain
             Revision++;
         }
 
-        /// <summary>One stretch's land over a step: mm of water over all its land that reaches the river.</summary>
-        static double Land(RiverReach reach, double water, double warmth, double hours)
+        /// <summary>One stretch's land over a step: mm of water over all its land that reaches the river, without the <paramref name="drained"/> mm the drains took.</summary>
+        static double Land(RiverReach reach, double water, double warmth, double hours, double drained)
         {
             double sealedShare = reach.SealedShare, tree = reach.TreeShare;
             double quick = water * sealedShare * SealedRunoff;
@@ -1086,7 +1096,7 @@ namespace OpenSquare.Core.Terrain
             reach.GroundMm -= baseflow;
             if (reach.Dry) baseflow = 0d; // the water table lies far below a dry bed
 
-            reach.QuickMm += quick;
+            reach.QuickMm = Math.Max(0d, reach.QuickMm + quick - drained);
             double released = reach.QuickMm * (1d - Math.Exp(-hours / QuickHours(reach)));
             reach.QuickMm -= released;
             return released + baseflow;

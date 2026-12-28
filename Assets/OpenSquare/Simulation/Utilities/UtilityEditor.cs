@@ -484,7 +484,8 @@ namespace OpenSquare.Simulation.Utilities
         /// </summary>
         public static string TypeRefusal(EntityManager em, FacilityType type, bool editor, bool asState) =>
             OfferRefusal(em, type, editor || Transmission.IsStateWork(UtilityRules.Current, asState, editor, type))
-            ?? (MapSession.HasMap && !MapOffers(MapSession.Current, type.Site) ? NoWater(type.Site) : null);
+            ?? (MapSession.HasMap && !MapOffers(MapSession.Current, type.Site) ? NoWater(type.Site) : null)
+            ?? (MapSession.HasMap && HydroPower.NeedsDam(type) && !MapOffers(MapSession.Current, SiteRequirement.Reservoir) ? NoWater(SiteRequirement.Reservoir) : null);
 
         /// <summary>Why a line type cannot be built anywhere now (see <see cref="TypeRefusal(EntityManager, FacilityType, bool, bool)"/>).</summary>
         public static string TypeRefusal(EntityManager em, LineType type, bool editor, bool asState) =>
@@ -593,6 +594,12 @@ namespace OpenSquare.Simulation.Utilities
         public static string MapWaterRefusal(SiteRequirement site) =>
             MapSession.HasMap && !MapOffers(MapSession.Current, site) ? NoWater(site) : null;
 
+        /// <summary>Why a station that needs a dam cannot stand here: none on the map, or none near enough (English, marked for translation).</summary>
+        static string DamRefusal(float3 position) =>
+            DamSession.Current?.At(position.x, position.z, float.MaxValue) == null
+                ? NoWater(SiteRequirement.Reservoir)
+                : Translations.Mark("Too far from a dam: it runs on the water a dam holds back.");
+
         static string NoWater(SiteRequirement site) => site switch
         {
             SiteRequirement.Sea or SiteRequirement.OpenSea => Translations.Mark("This map has no sea."),
@@ -644,6 +651,12 @@ namespace OpenSquare.Simulation.Utilities
             if (type.Site == SiteRequirement.Reservoir && MapSession.HasMap && ReservoirWaterSession.DamAt(position.xz, type.Size * 0.5f + ReservoirIntakes.SiteReachM) == null)
             {
                 return Translations.Mark("Must stand at a dam's reservoir.");
+            }
+
+            // A hydroelectric or pumped-storage station (issue #1813) works from the water a dam holds back, built or being built.
+            if (HydroPower.NeedsDam(type) && MapSession.HasMap && DamSession.Current?.At(position.x, position.z, HydroPower.PowerhouseReachM + type.Size * 0.5f) == null)
+            {
+                return DamRefusal(position);
             }
 
             // A gas well (issue #256): where surveys show gas within reach, inside a permit for oil and gas.
@@ -889,12 +902,10 @@ namespace OpenSquare.Simulation.Utilities
         internal static bool HasWaterNearby(float3 centre, float reach, SiteRequirement site)
         {
             TerrainMap map = MapSession.Current;
-            bool sea = site == SiteRequirement.Sea;
-
             // Rivers are the map's water lines; still fresh water away from them is a lake.
             // A map without water lines cannot tell them apart and takes any fresh water as either.
-            bool fresh = site == SiteRequirement.River || site == SiteRequirement.Lake;
-            if (fresh && HasWetLine(map) && NearWaterLine(map, centre.xz, reach) != (site == SiteRequirement.River))
+            bool kind = site == SiteRequirement.River || site == SiteRequirement.Lake;
+            if (kind && HasWetLine(map) && NearWaterLine(map, centre.xz, reach) != (site == SiteRequirement.River))
             {
                 return false;
             }
@@ -907,8 +918,9 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     math.sincos(2f * math.PI * s / spokes, out float sin, out float cos);
                     float2 xz = centre.xz + new float2(cos, sin) * radius;
-                    if (map.IsWater(xz) && (!sea || map.Definition.IsTidal(map.WaterSurfaceAt(xz)))
-                        && (!fresh || !map.Definition.IsTidal(map.WaterSurfaceAt(xz))))
+                    if (!map.IsWater(xz)) continue;
+                    float surface = map.LastingSurfaceAt(xz);   // flood water is no source
+                    if (!float.IsNaN(surface) && WaterSites.Accepts(site, map.Definition.IsTidal(surface)))
                     {
                         return true;
                     }

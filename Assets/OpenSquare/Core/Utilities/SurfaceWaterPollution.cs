@@ -29,10 +29,13 @@ namespace OpenSquare.Core.Utilities
     /// Sewage in the rivers, lakes and sea of the map (issue #114): a saved
     /// number layer (<see cref="LayerName"/>) of parts per million of raw
     /// sewage in the water, in cells of <see cref="CellMetres"/>. Spills go
-    /// into the water cell nearest them; each step, flowing water (a cell
+    /// into the water cell nearest them. On the map's rivers (issue #1814) it
+    /// goes the way the river's line runs (<see cref="RiverCourse"/>), however
+    /// level the water, at the river's own speed, several cells a step, and
+    /// never back up. Elsewhere, each step, flowing water (a cell
     /// whose neighbour's surface is lower) carries half of what it holds one
     /// cell downstream and spreads a little to the sides, still water (lakes,
-    /// the sea, level reaches) spreads to its neighbours, cells on the map's
+    /// the sea) spreads to its neighbours, cells on the map's
     /// edge let some out of the map, and everything fades (bacteria die,
     /// sunlight, mixing into water the cells do not hold). Land cells hold
     /// nothing. A river's outfall cell settles near the spill over
@@ -86,6 +89,15 @@ namespace OpenSquare.Core.Utilities
         /// <summary>What a flowing cell keeps per iteration (half-life about 5 hours).</summary>
         public const float FlowingKeep = 0.989f;
 
+        /// <summary>Speed a river carries the dirt at, m/s: the river model's own.</summary>
+        public const float RiverSpeedMPerS = (float)Terrain.RiverFlow.ChannelSpeed;
+
+        /// <summary>What a river's water keeps per iteration, 300 m further down: half is left after about 5 km, so a plume reaches kilometres.</summary>
+        public const float RiverKeep = 0.96f;
+
+        /// <summary>Share of a river cell's load that crosses to each neighbour beside it with every hop downstream.</summary>
+        public const float RiverSpread = 0.01f;
+
         /// <summary>What a still cell keeps per iteration (half-life about 3 hours: sunlight, mixing with deeper water).</summary>
         public const float StillKeep = 0.98f;
 
@@ -124,6 +136,10 @@ namespace OpenSquare.Core.Utilities
         readonly Func<float, float, float> m_SurfaceAt;
         readonly Dictionary<int, float> m_Surface = new Dictionary<int, float>();
         readonly Dictionary<int, int> m_Down = new Dictionary<int, int>();
+        readonly RiverCourse m_Course;
+        readonly Func<float, float, bool> m_StillAt;
+        readonly Dictionary<int, LinePlace> m_Lines = new Dictionary<int, LinePlace>();
+        readonly Dictionary<int, RiverCell> m_Rivers = new Dictionary<int, RiverCell>();
 
         /// <summary>The cells: parts per million of raw sewage. Saved with the game (<c>core.number-layers</c>).</summary>
         public NumberLayer Layer { get; }
@@ -131,9 +147,14 @@ namespace OpenSquare.Core.Utilities
         /// <summary>
         /// The model over <paramref name="layer"/>, reading the water surface
         /// with <paramref name="waterSurfaceAt"/> (x, z to height; NaN where dry).
+        /// <paramref name="course"/> gives the way the rivers run (null: none
+        /// known), <paramref name="stillAt"/> where a lake or a reservoir
+        /// stands over one.
         /// </summary>
-        public SurfaceWaterPollution(NumberLayer layer, Func<float, float, float> waterSurfaceAt)
+        public SurfaceWaterPollution(NumberLayer layer, Func<float, float, float> waterSurfaceAt, RiverCourse course = null, Func<float, float, bool> stillAt = null)
         {
+            m_Course = course;
+            m_StillAt = stillAt;
             Layer = layer ?? throw new ArgumentNullException(nameof(layer));
             m_SurfaceAt = waterSurfaceAt ?? throw new ArgumentNullException(nameof(waterSurfaceAt));
         }
@@ -147,6 +168,7 @@ namespace OpenSquare.Core.Utilities
         {
             m_Surface.Clear();
             m_Down.Clear();
+            m_Rivers.Clear();
         }
 
         // ---- Where the water is ---------------------------------------------
@@ -206,6 +228,263 @@ namespace OpenSquare.Core.Utilities
 
             m_Down[key] = down;
             return down;
+        }
+
+        // ---- Rivers (issue #1814) ---------------------------------------------
+
+        /// <summary>Not a river cell; the water leaves the map from it.</summary>
+        const int NotRiver = -1, OffMap = -2;
+
+        /// <summary>Where a cell lies on the rivers' lines; it depends on the lines alone, so it is worked out once.</summary>
+        struct LinePlace
+        {
+            public bool On, Wide;
+            public float MetresLeft, X, Z, WayX, WayZ;
+        }
+
+        /// <summary>A river cell: the cell its water goes to (and a second, where the river runs aslant of the cells), the share that goes to each with each hop, and the neighbours beside it.</summary>
+        struct RiverCell
+        {
+            public int Down, Down2;
+            public bool IntoStill;
+            public float Share, Share2;
+            public int Sides, Side0, Side1, Side2;
+
+            public readonly int Side(int n) => n == 0 ? Side0 : n == 1 ? Side1 : Side2;
+        }
+
+        /// <summary>Hops in an iteration: enough that water going from corner to corner keeps up with the river.</summary>
+        int Hops => Math.Max(1, (int)Math.Ceiling(RiverSpeedMPerS * IterationSeconds / (Layer.CellSize * 0.7f)));
+
+        LinePlace LineOf(int i, int j)
+        {
+            int key = Index(i, j);
+            if (m_Lines.TryGetValue(key, out LinePlace line)) return line;
+            line.On = m_Course.TryAt(Layer.CellX(i), Layer.CellZ(j), out line.MetresLeft, out line.X, out line.Z, out line.WayX, out line.WayZ, out line.Wide);
+            m_Lines[key] = line;
+            return line;
+        }
+
+        /// <summary>Metres of river left below a cell, NaN where it is not a river's water: dry, a lake or reservoir, or no river's line in reach over open water.</summary>
+        float MetresLeft(int i, int j)
+        {
+            if (m_Course == null || !IsWater(i, j)) return float.NaN;
+            LinePlace line = LineOf(i, j);
+            if (!line.On) return float.NaN;
+            float x = Layer.CellX(i), z = Layer.CellZ(j);
+            if (m_StillAt != null && m_StillAt(x, z)) return float.NaN;
+            if (line.Wide)
+            {
+                float dx = line.X - x, dz = line.Z - z;
+                int steps = (int)Math.Ceiling(Math.Max(Math.Abs(dx), Math.Abs(dz)) / Layer.CellSize);
+                for (int s = 1; s < steps; s++)
+                {
+                    Layer.CellOf(x + dx * s / steps, z + dz * s / steps, out int ci, out int cj);
+                    if (!IsWater(ci, cj)) return float.NaN;
+                }
+            }
+
+            return line.MetresLeft;
+        }
+
+        /// <summary>
+        /// How a river cell passes its water on: to the neighbours ahead of it
+        /// along the river's line, east or west and north or south, as much to
+        /// each as the river goes that way, so the dirt keeps its place across
+        /// a river that runs aslant; where neither is water, to the one with
+        /// the least river left below it (past a gap of a cell where a bridge or a
+        /// narrow place breaks the water), at a river's end into the sea or
+        /// lake it runs into, or off the map. <see cref="RiverCell.Down"/> is
+        /// <see cref="NotRiver"/> for all other water.
+        /// </summary>
+        RiverCell RiverAt(int key)
+        {
+            if (m_Rivers.TryGetValue(key, out RiverCell cell)) return cell;
+            int i = key % Layer.CellsX, j = key / Layer.CellsX;
+            float size = Layer.CellSize, here = MetresLeft(i, j), share = 0f;
+            cell.Down = cell.Down2 = NotRiver;
+            float hop = RiverSpeedMPerS * IterationSeconds / Hops;
+            if (!float.IsNaN(here))
+            {
+                LinePlace line = LineOf(i, j);
+                int di0 = Math.Sign(line.WayX), dj0 = Math.Sign(line.WayZ);
+                float across = Math.Abs(line.WayX) * hop / size, along = Math.Abs(line.WayZ) * hop / size;
+                bool east = di0 != 0 && MetresLeft(i + di0, j) < here, north = dj0 != 0 && MetresLeft(i, j + dj0) < here;
+                if (east || north)
+                {
+                    cell.Down = east ? Index(i + di0, j) : Index(i, j + dj0);
+                    share = east && north ? across : across + along;
+                    if (east && north)
+                    {
+                        cell.Down2 = Index(i, j + dj0);
+                        cell.Share2 = along;
+                    }
+                }
+
+                float best = here - size * 0.1f, lowest = here - size * 4f;
+                for (int ring = 1; ring <= 2 && cell.Down < 0; ring++)
+                {
+                    for (int corners = 0; corners < 2 && cell.Down < 0; corners++)
+                    {
+                        for (int dj = -ring; dj <= ring; dj++)
+                        for (int di = -ring; di <= ring; di++)
+                        {
+                            if (Math.Max(Math.Abs(di), Math.Abs(dj)) != ring || (di != 0 && dj != 0) != (corners == 1)) continue;
+                            float there = MetresLeft(i + di, j + dj);
+                            if (!(there < best) || there < lowest) continue;
+                            best = there;
+                            cell.Down = Index(i + di, j + dj);
+                        }
+                    }
+                }
+
+                if (cell.Down >= 0)
+                {
+                    if (share <= 0f) share = hop / (here - best);
+                }
+                else if (here < size * 3f)
+                {
+                    // The river's end: the map's edge, or the water it runs into.
+                    share = hop / size;
+                    if (i <= 1 || j <= 1 || i >= Layer.CellsX - 2 || j >= Layer.CellsZ - 2) cell.Down = OffMap;
+                    for (int n = 0; n < 4 && cell.Down == NotRiver; n++)
+                    {
+                        int ni = i + s_Di[n], nj = j + s_Dj[n];
+                        if (!IsWater(ni, nj) || !float.IsNaN(MetresLeft(ni, nj))) continue;
+                        cell.Down = Index(ni, nj);
+                        cell.IntoStill = true;
+                    }
+                }
+            }
+
+            if (cell.Down != NotRiver)
+            {
+                cell.Share = Math.Min(share, 1f - 4f * RiverSpread - cell.Share2);
+                for (int n = 0; n < 4 && cell.Sides < 3; n++)
+                {
+                    int ni = i + s_Di[n], nj = j + s_Dj[n];
+                    if (!IsWater(ni, nj) || Index(ni, nj) == cell.Down || Index(ni, nj) == cell.Down2 || MetresLeft(ni, nj) > here + size * 0.5f) continue;
+                    int side = Index(ni, nj);
+                    if (cell.Sides == 0) cell.Side0 = side;
+                    else if (cell.Sides == 1) cell.Side1 = side;
+                    else cell.Side2 = side;
+                    cell.Sides++;
+                }
+            }
+
+            m_Rivers[key] = cell;
+            return cell;
+        }
+
+        bool IsRiver(int key) => m_Course != null && RiverAt(key).Down != NotRiver;
+
+        /// <summary>
+        /// Carries what the river cells hold down their rivers for one
+        /// iteration: <see cref="Hops"/> hops from cell to cell. Works on
+        /// <paramref name="next"/>, the cells after the other water moved.
+        /// What a spill puts in is what keeps its cell at the spill over the
+        /// river's flow, so the whole river below settles there and fades.
+        /// </summary>
+        void RunRivers(List<(int cell, float ppm)> spills, Dictionary<int, float> next, List<int> nextOrder)
+        {
+            var slots = new Dictionary<int, int>();
+            var cells = new List<int>();
+            var info = new List<RiverCell>();
+            var load = new List<float>();
+            var coming = new List<float>();
+            int Slot(int cell)
+            {
+                if (slots.TryGetValue(cell, out int slot)) return slot;
+                slot = cells.Count;
+                slots[cell] = slot;
+                cells.Add(cell);
+                info.Add(RiverAt(cell));
+                load.Add(0f);
+                coming.Add(0f);
+                return slot;
+            }
+
+            foreach (int key in nextOrder)
+            {
+                if (IsRiver(key)) load[Slot(key)] = next[key];
+            }
+
+            int hops = Hops;
+            float keep = 1f - (1f - RiverKeep) / hops;
+            var inject = new List<(int slot, float ppm)>();
+            foreach ((int cell, float ppm) in spills)
+            {
+                int slot = Slot(cell);
+                RiverCell c = info[slot];
+                inject.Add((slot, ppm * (1f - keep * (1f - c.Share - c.Share2 - c.Sides * RiverSpread))));
+            }
+
+            if (cells.Count == 0) return;
+            // The sea or a lake is far more water than a cell of river: it takes in what a slowly flowing cell would give it, not a whole river's worth.
+            float intoStill = MoveShare * Layer.CellSize / (RiverSpeedMPerS * IterationSeconds);
+            void Still(int cell, float amount)
+            {
+                amount *= intoStill;
+                if (next.TryGetValue(cell, out float had)) next[cell] = had + amount;
+                else
+                {
+                    next[cell] = amount;
+                    nextOrder.Add(cell);
+                }
+            }
+
+            const float least = NegligiblePpm * 0.1f;
+            for (int hop = 0; hop < hops; hop++)
+            {
+                int count = cells.Count;
+                for (int s = 0; s < count; s++)
+                {
+                    float v = load[s] * keep;
+                    load[s] = 0f;
+                    if (v <= least) continue;
+                    RiverCell c = info[s];
+                    float moved = v * c.Share, moved2 = v * c.Share2, stay = v - moved - moved2;
+                    if (c.IntoStill) Still(c.Down, moved);
+                    else if (c.Down >= 0)
+                    {
+                        int down = Slot(c.Down);
+                        coming[down] += moved;
+                    }
+
+                    if (c.Down2 >= 0)
+                    {
+                        int down = Slot(c.Down2);
+                        coming[down] += moved2;
+                    }
+
+                    float beside = v * RiverSpread;
+                    for (int n = 0; n < c.Sides; n++)
+                    {
+                        int side = c.Side(n);
+                        stay -= beside;
+                        if (IsRiver(side))
+                        {
+                            int slot = Slot(side);
+                            coming[slot] += beside;
+                        }
+                        else
+                        {
+                            Still(side, beside);
+                        }
+                    }
+
+                    coming[s] += stay;
+                }
+
+                foreach ((int slot, float ppm) in inject) coming[slot] += ppm;
+                (load, coming) = (coming, load);
+            }
+
+            for (int s = 0; s < cells.Count; s++)
+            {
+                if (!next.ContainsKey(cells[s])) nextOrder.Add(cells[s]);
+                next[cells[s]] = load[s];
+            }
         }
 
         /// <summary>
@@ -269,25 +548,27 @@ namespace OpenSquare.Core.Utilities
 
             // Each spill goes into its water cell, scaled so a river's outfall cell settles at the spill over the river's flow.
             var inject = new List<(int cell, float ppm)>();
+            var rivers = new List<(int cell, float ppm)>();
             if (spills != null)
             {
                 foreach (WaterSpill s in spills)
                 {
                     if (s.MlPerS <= 0 || !TryWaterCell(s.X, s.Z, ReachM, out int i, out int j)) continue;
-                    inject.Add((Index(i, j), s.MlPerS / DilutionFlow(s) * InjectScale));
+                    if (IsRiver(Index(i, j))) rivers.Add((Index(i, j), s.MlPerS / DilutionFlow(s)));
+                    else inject.Add((Index(i, j), s.MlPerS / DilutionFlow(s) * InjectScale));
                 }
             }
 
             for (int n = 0; n < iterations; n++)
             {
-                Iterate(inject);
+                Iterate(inject, rivers);
             }
 
             Layer.Compact();
             Layer.Flush();
         }
 
-        void Iterate(List<(int cell, float ppm)> inject)
+        void Iterate(List<(int cell, float ppm)> inject, List<(int cell, float ppm)> rivers)
         {
             int cellsX = Layer.CellsX, cellsZ = Layer.CellsZ;
             var order = new List<int>();
@@ -339,6 +620,12 @@ namespace OpenSquare.Core.Utilities
             {
                 int i = key % cellsX, j = key / cellsX;
                 if (!IsWater(i, j)) continue; // never on land
+                if (IsRiver(key))
+                {
+                    Put(key, current[key]); // carried on below
+                    continue;
+                }
+
                 int down = Downstream(i, j);
                 bool edge = i == 0 || j == 0 || i == cellsX - 1 || j == cellsZ - 1;
                 float v = current[key] * (down >= 0 ? FlowingKeep : StillKeep);
@@ -367,6 +654,7 @@ namespace OpenSquare.Core.Utilities
                 Put(key, stay);
             }
 
+            if (m_Course != null) RunRivers(rivers, next, nextOrder);
             foreach (int key in order)
             {
                 if (!next.ContainsKey(key)) Layer.Set(key % cellsX, key / cellsX, 0f);

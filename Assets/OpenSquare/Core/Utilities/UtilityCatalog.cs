@@ -610,7 +610,7 @@ namespace OpenSquare.Core.Utilities
                     Role = FacilityRole.Producer, Rating = 150, Capacity = 10_000_000, Size = 120, CostCents = 9_000_000_000,
                     WasteHeatPermille = 2_000 },   // about 22 % electric, two of heat for one of power as combined heat and power (issue #250)
                 new FacilityType { Id = "power.small_hydro", Name = Translations.Mark("Small hydro plant, 2 MW"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerGeneration,
-                    Role = FacilityRole.Producer, Rating = 150, Capacity = 2_000_000, Output = OutputProfile.RiverFlow, Site = SiteRequirement.FreshWater, Size = 30, CostCents = 600_000_000 },
+                    Role = FacilityRole.Producer, Rating = 150, Capacity = 2_000_000, Output = OutputProfile.RiverFlow, Site = SiteRequirement.River, Size = 30, CostCents = 600_000_000 },
                 // Dispatched plants (issue #247, PowerPlants): merit order, ramp rates, fuel and emissions. Sized for a
                 // town's 60 kV and 15 kV networks; coal and nuclear plants need cooling water, the others are air-cooled.
                 new FacilityType { Id = "power.gas_ccgt", Name = Translations.Mark("Combined-cycle gas plant, 50 MW"), Kind = UtilityKind.Power, Layer = UtilityLayer.PowerGeneration,

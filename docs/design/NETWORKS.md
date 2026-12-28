@@ -757,13 +757,21 @@ the steps in `UtilitySystem.cs` / `UtilitySystem.Drainage.cs` (`WaterSpills`,
   Each goes into the water cell nearest it within 96 m. A river's outfall cell
   settles near the spill over a 5 m³/s river: 50 L/s of raw sewage is about
   1 % (10 000 ppm).
-- **Carried downstream.** Every 5 game minutes, a cell whose neighbour's water
-  surface is at least 2 cm lower (a river) carries half of what it holds to the
+- **Down the rivers (#1814).** Water on a river's line (`RiverCourse`: within
+  its width, or open water up to 400 m from the line with no land between)
+  goes the way the line runs, however level it is: shared between the
+  neighbours ahead (east or west, north or south) as the line points, at
+  1 m/s as the river model's water, in 14 hops an iteration, never back up. It spreads 1 % a hop to the cells beside it and
+  keeps 96 % each 300 m, so half is left after about 5 km. At its end it goes
+  into the sea or lake (scaled to how slowly those move), or off the map. Lakes and reservoirs over a line stay
+  still water.
+- **Other water.** Every 5 game minutes, a cell whose neighbour's water
+  surface is at least 2 cm lower (a stream without a line) carries half of what it holds to the
   lowest such neighbour and spreads 4 % to each water neighbour; still water
-  (lakes, the sea, level reaches) spreads 20 % to each; still cells on the map's
+  (lakes, the sea) spreads 20 % to each; still cells on the map's
   edge let 10 % out of the map. Flowing water keeps 98.9 % per step, still
   water 98 % (bacteria die, sunlight, mixing into deeper water). So a plume
-  reaches kilometres down a river but a few hundred metres round a sea outfall,
+  reaches many kilometres down a river but a few hundred metres round a sea outfall,
   and clears in days once the spill stops. Deterministic: fixed steps, cells
   visited by tile then cell, no time or random input.
 - **Intakes.** River and lake intakes, river works and desalination read the
@@ -1059,7 +1067,7 @@ and `OutputProfile.Reservoir`). Sized for a town's 60 kV and 15 kV networks:
 | `power.nuclear` small modular reactor | 60 MW | 60 kV | uranium, 33 % | 50 %, 1 %/min | by water (cooling) |
 | `power.biomass` | 10 MW | 15 kV | wood chips, 28 % | 40 %, 3 %/min | anywhere |
 | `power.oil` steam plant (issue #428, drawn as `power-oil`) | 40 MW | 60 kV | fuel oil, 38 % | 30 %, 5 %/min | anywhere |
-| `power.large_hydro` powerhouse | 40 MW | 60 kV | reservoir water | 10 %, 50 %/min | fresh water |
+| `power.large_hydro` powerhouse | 40 MW | 60 kV | reservoir water | 10 %, 50 %/min | a dam within 800 m, fresh water |
 
 - **Merit order.** Every power source has a place in the order
   (`UtilitySource.Merit`, cents a MWh): sun, wind, rivers and waste at 0;
@@ -2038,6 +2046,31 @@ basin outlets in `UtilitySystem.Drainage.cs`; Unity tests in
   the building inspect panel's utilities say how deep the water got in and
   what it did, or how long the repairs still take; `flood` lists the flood
   under way (or the last), every flood since the game began and who paid.
+  The disaster relief fund pays the city's part first, as far as it goes
+  (#1642, `ReliefFund.Pay`).
+- **Power stations, substations and waterworks (#1815).** `FacilityFlood`,
+  `UtilitySystem.FloodSpares.cs`. The flood depth raster (or a dam break's
+  wave) 1.2 m or more over a site's ground stops it: the network solve leaves
+  it out (`FloodDamageSession.IsStopped`). Its damage goes through the shared
+  disaster damage (`DisasterDamage.Hit`, cause water, raised to the depth's
+  share and never added twice): 7 % at 1.2 m, 15 % at 3 m, straight on above,
+  the HAZUS substation figures quoted in arXiv 2504.20056 (2025), used for the
+  other works too. It runs again 3 days after the water has gone plus one for
+  each per cent ruined (a game figure); the rest of the repair is paid and
+  finished meanwhile. Not harmed: outfalls, basins, tanks and towers, pipes
+  from outside the map, wind turbines and hydropower stations. A tsunami's
+  blow is its own, and the worse of the two counts.
+- **Crops (#1815).** `CropFlood`, after the USDA's Economics Technical Note
+  200-ECN-7 (2023): fully under water (50 cm) a crop loses 75 % in four days
+  from 21 °C and half in four cooler days; waterlogged ground (from 5 cm)
+  takes a third of that. In the cold (under 5 °C) a quarter of the cool rate,
+  and grass and clover a third (game figures). The loss runs with the clock
+  while water stands (`FarmFields.Spoil`), so nothing is saved for it; bare
+  fields lose nothing.
+- Flood walls and raised ground keep sites and fields dry, as the raster is
+  the water over the ground where they stand. A notice says which sites
+  stopped and why, another when they run again; the flood's report adds the
+  sites stopped and the fields that lost crops.
 - **Basins drain somewhere.** A retention basin lets out what it holds
   through its throttle, up to 150 L/s (as much as would empty it within a
   solve): straight into the river, lake or sea when it stands within 80 m
