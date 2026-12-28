@@ -93,6 +93,7 @@ namespace OpenSquare.Commands
 
             Reason = FreightCharges.Refusal(offer.CostCents, Editor);
             if (Reason != null) return;
+            FreightEditor.FollowOldYards(entityManager);
             List<Entity> tracks = FreightEditor.LayYard(entityManager, offer, context, out string refused);
             if (tracks.Count == 0)
             {
@@ -106,6 +107,7 @@ namespace OpenSquare.Commands
 
             FreightCharges.ShareOver(entityManager, tracks, CostCents);
             UndoPoints = UndoCapture.PointsOn(entityManager, tracks);
+            FreightEditor.FollowYards(entityManager);
         }
     }
 
@@ -194,6 +196,7 @@ namespace OpenSquare.Commands
             if (Reason != null) return;
             // TRANSLATORS: What the equipment of tracks for sorting wagons is called in the city's list of projects.
             CostCents = FreightCharges.Pay(cost, Editor, Translations.Mark("Freight track equipment"), entityManager.GetComponentData<RoadSegment>(tracks[0]).Curve.Position(0.5f));
+            FreightEditor.FollowOldYards(entityManager);
             long now = Simulation.Stations.PlatformBuilds.CalendarMs(entityManager);
             for (int i = 0; i < tracks.Count; i++)
             {
@@ -202,6 +205,7 @@ namespace OpenSquare.Commands
             }
 
             UndoPoints = UndoCapture.PointsOn(entityManager, tracks);
+            FreightEditor.FollowYards(entityManager);
         }
     }
 

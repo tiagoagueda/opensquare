@@ -511,6 +511,12 @@ namespace OpenSquare.Simulation.Traffic
             Bind();
             ulong now = m_Tick();
             CargoClass cargo = CargoOf(shipment.Good);
+            if (shipment.Mode == TransportMode.Rail && Core.Freight.RailDispatch.InTown(shipment))
+            {
+                DispatchBetween(shipment, cargo, now);
+                return;
+            }
+
             if (shipment.Mode == TransportMode.Rail && Core.Freight.RailDispatch.TryRoute(Rail, shipment, GoodOf(shipment.Good), out FreightRoute route))
             {
                 DispatchByRail(shipment, route, cargo, now);
@@ -714,6 +720,22 @@ namespace OpenSquare.Simulation.Traffic
                 good?.Adr ?? Core.Underground.AdrTunnelCode.None, good, goods.Stock);
         }
 
+        /// <summary>From one firm's own siding to another's (#1364): no lorry drives, unless their trains no longer run.</summary>
+        void DispatchBetween(in Shipment shipment, CargoClass cargo, ulong now)
+        {
+            if (Core.Freight.RailDispatch.TryBetween(Rail, shipment, GoodOf(shipment.Good), cargo, now, out Consignment goods))
+            {
+                Rail.Stats.Shipments++;
+                m_Remaining[shipment.Id] = 1;
+                Rail.Consign(goods);
+                return;
+            }
+
+            Shipment byRoad = shipment;
+            byRoad.Mode = TransportMode.Road;
+            Dispatch(byRoad);
+        }
+
         /// <summary>
         /// Goods by van and lorry from <paramref name="from"/> (a firm's, or the link's
         /// yard when <paramref name="fromFirm"/> is -1) to <paramref name="to"/>: loaded
@@ -896,7 +918,8 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>
         /// Goods of a firm's own siding (#1363). Off a train there they are at the buyer's door, or go on by lorry to where it
         /// has moved. Released because the siding closed or went, they go by another terminal of the same railway end, with a
-        /// lorry as other goods do; with none there, an estimate brings them. False: nothing special, as any other goods.
+        /// lorry as other goods do; with none there, an estimate brings them. Those between two sidings (#1364) go by road from
+        /// the seller. False: nothing special, as any other goods.
         /// </summary>
         bool TakeOffSiding(in FreightUnloaded off, ulong now)
         {
@@ -922,6 +945,14 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             if (!Core.Freight.RailDispatch.TryEnds(economy, goods, out MapPoint firm, out MapPoint link)) return false;
+            if (goods.Between)
+            {
+                int seller = economy.TryGetShipment(goods.Shipment, out Shipment sold) ? sold.FromFirm : -1;
+                int byRoad = Drive(goods.Shipment, link, seller, -1, firm, goods.ToFirm, -1, goods.Cargo, goods.MassKg, now, null, adr, good, Core.Freight.StockClass.None);
+                m_Remaining[goods.Shipment] = left + byRoad - 1;
+                return true;
+            }
+
             if (!Core.Freight.RailDispatch.TryOnward(Rail, goods, good, firm, link, now, out Consignment onward))
             {
                 Stats.Estimated++;

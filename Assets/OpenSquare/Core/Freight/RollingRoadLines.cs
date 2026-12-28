@@ -26,8 +26,8 @@ namespace OpenSquare.Core.Freight
         /// <summary>Whether a terminal has a lorry ramp and nothing else that works trains, so that no goods trains are to be expected.</summary>
         public static bool OnlyRamp(TerminalModel terminal) => terminal != null && terminal.HasRamp && !terminal.HasGoodsPlaces;
 
-        /// <summary>What a terminal's goods trains still need; null too where only lorries are to board.</summary>
-        public static string GoodsMissing(TerminalModel terminal) => terminal == null || OnlyRamp(terminal) ? null : terminal.Missing;
+        /// <summary>What a terminal's goods trains still need, or a sorting yard's (#1364); null too where only lorries are to board.</summary>
+        public static string GoodsMissing(TerminalModel terminal) => terminal == null || OnlyRamp(terminal) ? null : terminal.IsYard ? terminal.SortingMissing : terminal.Missing;
 
         /// <summary>
         /// Where a ramp stands on a track drawn at <paramref name="along"/>: its least length at the nearer dead end, whatever

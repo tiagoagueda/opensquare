@@ -13,16 +13,23 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// Adds everything that still goes by one of the services, with its line (#1358, the goods lens): on a lorry to the yard,
-        /// waiting there or beyond the map, and aboard. Reads only.
+        /// waiting there or beyond the map, and aboard. Goods that change trains at a sorting yard (#1364) are there for both, so
+        /// that their way is whole on the map. Reads only.
         /// </summary>
         public void AddGoing(List<CargoByTrain> into)
         {
-            foreach (Consignment c in m_Lorries.Values) into.Add(new CargoByTrain(c.Line, c.Shipment, c.Good, c.MassKg));
-            foreach (Consignment c in m_Waiting) into.Add(new CargoByTrain(c.Line, c.Shipment, c.Good, c.MassKg));
+            foreach (Consignment c in m_Lorries.Values) AddGoing(into, c);
+            foreach (Consignment c in m_Waiting) AddGoing(into, c);
             foreach (List<Consignment> aboard in m_Aboard.Values)
             {
-                foreach (Consignment c in aboard) into.Add(new CargoByTrain(c.Line, c.Shipment, c.Good, c.MassKg));
+                foreach (Consignment c in aboard) AddGoing(into, c);
             }
+        }
+
+        void AddGoing(List<CargoByTrain> into, in Consignment c)
+        {
+            into.Add(new CargoByTrain(c.Line, c.Shipment, c.Good, c.MassKg));
+            if (TryOther(c, out FreightRoute other)) into.Add(new CargoByTrain(other.Line, c.Shipment, c.Good, c.MassKg));
         }
     }
 }

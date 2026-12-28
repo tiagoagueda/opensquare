@@ -200,7 +200,8 @@ namespace OpenSquare.Core.Modding
             }
             catch (TomlLite.ParseException e)
             {
-                throw new ModException($"signing key: {e.Message}");
+                // Not the parser's own words: they quote the value it could not read, which may be a private one.
+                throw new ModException($"signing key: line {e.Line} cannot be read");
             }
 
             if (!(toml.TryGetValue("format", out object format) && format is long f && f == 1))

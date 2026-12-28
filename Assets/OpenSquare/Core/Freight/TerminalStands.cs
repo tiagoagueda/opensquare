@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Freight
 {
@@ -16,6 +17,22 @@ namespace OpenSquare.Core.Freight
         /// <summary>The foot of the lorry ramp on it, likewise.</summary>
         public bool HasFoot;
         public float FootX, FootZ;
+    }
+
+    /// <summary>
+    /// Why no train waits on a track of a terminal for one it is worked on (#1760), as the trains themselves find it on the
+    /// railway (<c>BusService.WaitBars</c>). Never saved.
+    /// </summary>
+    public enum WaitBar : byte
+    {
+        /// <summary>Nobody has looked: trains are worked there, or none runs to the terminal yet. It counts as no bar.</summary>
+        Unknown,
+        /// <summary>The way there and on is open.</summary>
+        None,
+        /// <summary>From there no train goes on to a track it is worked on without turning back, or none gets there.</summary>
+        LeadsNowhere,
+        /// <summary>A train there would stand in the way out of those that are worked.</summary>
+        ShutsIn,
     }
 
     /// <summary>
@@ -49,6 +66,12 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>Whether a train may only wait there for another track: nothing is worked on it, for either service.</summary>
         public bool Waits => !Place && !Ramp;
+
+        /// <summary>Why no goods train waits there, and why no rolling road's.</summary>
+        public WaitBar Bar, LorryBar;
+
+        /// <summary>Whether the trains of a service never wait there.</summary>
+        public bool Barred(bool rolling) => (rolling ? LorryBar : Bar) > WaitBar.None;
     }
 
     /// <summary>
@@ -91,6 +114,59 @@ namespace OpenSquare.Core.Freight
             return tracks;
         }
 
+        /// <summary>
+        /// The tracks the trains to and from a sorting yard (#1364) stand on there: the arrival and departure tracks, where the
+        /// wagons change trains, and the holding tracks to wait on. Sorting tracks are full of wagons, and loading tracks are
+        /// for the trains of the terminal's own places.
+        /// </summary>
+        public static List<StandTrack> YardTracks(TerminalModel yard, FreightTrackRules rules)
+        {
+            List<StandTrack> tracks = Tracks(yard, rules);
+            tracks.RemoveAll(t => t.Role != FreightTrackRole.Arrival && t.Role != FreightTrackRole.Departure && t.Role != FreightTrackRole.Holding);
+            foreach (StandTrack t in tracks) t.Place = t.Role != FreightTrackRole.Holding;
+            return tracks;
+        }
+
+        /// <summary>The sorting tracks of a yard (#1364), where its wagons stand by where they go: no train stops on them.</summary>
+        public static List<StandTrack> BowlTracks(TerminalModel yard, FreightTrackRules rules)
+        {
+            var tracks = new List<StandTrack>();
+            if (yard == null) return tracks;
+            var of = new SortedDictionary<long, List<TerminalTrack>>();
+            foreach (TerminalTrack t in yard.Tracks)
+            {
+                if (t.Role != FreightTrackRole.Bowl) continue;
+                long track = t.Track != 0 ? t.Track : t.Segment;
+                if (!of.TryGetValue(track, out List<TerminalTrack> pieces)) of[track] = pieces = new List<TerminalTrack>();
+                pieces.Add(t);
+            }
+
+            foreach (List<TerminalTrack> pieces in of.Values) tracks.Add(Join(yard, pieces, rules ?? FreightTrackRules.Current));
+            return tracks;
+        }
+
+        /// <summary>
+        /// How long trains may be so that <paramref name="trains"/> of them stand there at once, metres: the shortest of so many of
+        /// the longest tracks, leaving out those less than half as long as the longest, and never longer than the longest
+        /// they are worked on. 0 where none is worked.
+        /// </summary>
+        public static float MetresFor(IReadOnlyList<StandTrack> tracks, int trains)
+        {
+            float worked = 0f;
+            var metres = new List<float>();
+            foreach (StandTrack t in tracks)
+            {
+                if (t.Works(false)) worked = Math.Max(worked, t.Metres);
+                if (t.Works(false) || (t.Waits && !t.Barred(false))) metres.Add(t.Metres); // as Count counts them
+            }
+
+            if (!(worked > 0f)) return 0f;
+            metres.Sort((a, b) => b.CompareTo(a));
+            float least = worked;
+            for (int i = 0; i < metres.Count && i < trains && metres[i] >= metres[0] * 0.5f; i++) least = Math.Min(least, metres[i]);
+            return least;
+        }
+
         static StandTrack Join(TerminalModel terminal, List<TerminalTrack> pieces, FreightTrackRules rules)
         {
             var track = new StandTrack { Id = long.MaxValue, Role = pieces[0].Role };
@@ -105,6 +181,8 @@ namespace OpenSquare.Core.Freight
                 metres += t.Length;
                 track.Ramp |= terminal.WorkedAt(t, true);
                 track.RampMetres = Math.Max(track.RampMetres, t.RampMetres);
+                if (t.Bar > track.Bar) track.Bar = t.Bar;
+                if (t.LorryBar > track.LorryBar) track.LorryBar = t.LorryBar;
             }
 
             track.Metres = Math.Max(0f, metres - Math.Max(rules.BufferClearance, track.RampMetres));
@@ -218,7 +296,18 @@ namespace OpenSquare.Core.Freight
         static int Turn(FreightTrackRole role) =>
             role == FreightTrackRole.Arrival ? 0 : role == FreightTrackRole.Holding ? 1 : role == FreightTrackRole.Departure ? 3 : 2;
 
-        /// <summary>Drawn trains of a length that stand there at once, worked or waiting; 0 where none is worked, or all the tracks together are too short for one.</summary>
+        // TRANSLATORS: warning on a railway goods terminal's card and while the player marks a track as an arrival track: a train that waited there could not drive on to where trains are loaded.
+        static readonly string LeadsNowhere = Translations.Mark("No train waits on this track: it does not lead on to a loading track");
+        // TRANSLATORS: warning on a railway goods terminal's card and while the player marks a track as an arrival track: a train that waited there would stand in the way of the others.
+        static readonly string ShutsIn = Translations.Mark("No train waits on this track: it would block the way out of the loading tracks");
+
+        /// <summary>What a bar says, English, translated when shown; null for none.</summary>
+        public static string Reason(WaitBar bar) => bar == WaitBar.LeadsNowhere ? LeadsNowhere : bar == WaitBar.ShutsIn ? ShutsIn : null;
+
+        /// <summary>
+        /// Drawn trains of a length that stand there at once, worked or waiting (never on a track that is <see cref="StandTrack.Barred"/>);
+        /// 0 where none is worked, or all the tracks together are too short for one.
+        /// </summary>
         public static int Count(IReadOnlyList<StandTrack> tracks, float train, bool rolling)
         {
             float worked = 0f;
@@ -233,7 +322,8 @@ namespace OpenSquare.Core.Freight
                 trains++;
             }
 
-            for (int on = trains > 0 ? Wait(tracks, train, Free) : -1; on >= 0; on = Wait(tracks, train, Free))
+            bool Open(int i) => Free(i) && !tracks[i].Barred(rolling);
+            for (int on = trains > 0 ? Wait(tracks, train, Open) : -1; on >= 0; on = Wait(tracks, train, Open))
             {
                 taken.Add(on);
                 trains++;
