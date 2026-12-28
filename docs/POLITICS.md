@@ -47,7 +47,9 @@ axes from its traits (income, home ownership, age, education, religion)
 and satisfaction on eight topics from its own life: commute, housing
 costs, services, pollution, noise, safety, jobs and taxes. Satisfaction
 moves an eighth of the way to what life is like each week, so opinion
-has memory. Approval of the mayor adds trust in the mayor's party, how
+has memory. Local taxes are judged by their share of the income: content
+at none, nothing left to like at a fifth, and above 5 % the topic itself
+weighs more, 10 points for each further 1 % (issue #1787). Approval of the mayor adds trust in the mayor's party, how
 close the household stands to it, the news it heard (local stories count
 double nearby) and projects near its home. `approval` is the share of
 electors above the line; it is also the ruleset statistic `approval`.
@@ -1033,7 +1035,7 @@ mod that set voters of its own keeps them. What each field is made from:
 | `PollutionBp` | 1 000, plus air pollution's health penalty at home (15 is 10 000), plus 300 a point of sewage, spills, floods and polluted water |
 | `NoiseBp`, `CrimeBp` | 1 000 (crime 500) plus the quality penalties of traffic noise and crime at home (25 is 10 000); a private security firm takes its share of crime away |
 | `Unemployed` | Members looking for work |
-| `LocalTaxCents` | Every municipal fee, and the municipality's share of the local income tax on each wage and of the property tax the household pays on its home (`LocalTaxBill`, from `EconomySession.Current`; nothing without an economy) |
+| `LocalTaxCents` | Every municipal fee, and the municipality's share of the local income tax on each wage, of sales taxes on 60 % of the income, and of the property tax the household pays on its home (`LocalTaxBill`, from `EconomySession.Current`; nothing without an economy) |
 
 All of these are the whole-number penalties the households' own month
 uses, read on the main thread in household id order, so every machine

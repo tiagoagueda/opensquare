@@ -132,6 +132,42 @@ namespace OpenSquare.Tests
             Assert.That(new LocalTaxBill(null).For(members), Is.EqualTo(0), "no economy, no local taxes");
         }
 
+        [Test]
+        public void SalesTaxesCountOnWhatAHouseholdUsuallySpends()
+        {
+            var bill = new LocalTaxBill(new MunicipalBudget(new FixedFiscalRules(), Start)); // 1 %, all the municipality's
+            Assert.That(bill.OnPurchases(200_000), Is.EqualTo(200_000 * TaxBurden.PurchasesPercent / 100 / 100));
+            Assert.That(new LocalTaxBill(null).OnPurchases(200_000), Is.Zero);
+        }
+
+        /// <summary>One household for the electorate to read.</summary>
+        sealed class OneHousehold : IVoterDirectory
+        {
+            public VoterHousehold Voter;
+            public void GetVoters(List<VoterHousehold> into) => into.Add(Voter);
+        }
+
+        /// <summary>Heavy local taxes cost votes (issue #1787): each further rise lowers the mood by more, well past twice the usual rate.</summary>
+        [Test]
+        public void EveryFurtherTaxRiseCostsMoreOfTheMood()
+        {
+            int Mood(int taxBp)
+            {
+                HouseholdLife life = Life();
+                life.LocalTaxCents = life.MonthlyIncomeCents * taxBp / 10_000;
+                var electorate = new Electorate(7);
+                electorate.Refresh(new OneHousehold { Voter = HouseholdVoters.Make(life, new[] { Adult(45), Adult(43) }) }, 1);
+                return electorate.Opinions[0].MoodBp;
+            }
+
+            int usual = Mood(500), twice = Mood(1_000), three = Mood(1_500), four = Mood(2_000), most = Mood(3_000);
+            Assert.That(usual, Is.GreaterThan(twice));
+            Assert.That(twice - three, Is.GreaterThan(usual - twice), "the topic weighs more as the bill grows");
+            Assert.That(three, Is.GreaterThan(four));
+            Assert.That(four, Is.GreaterThan(most));
+            Assert.That(usual - most, Is.GreaterThan(1_000), "a tenth of the scale: the highest rates cost an election");
+        }
+
         /// <summary>A people model in miniature: households of two adults and a child, the adults' ages varied.</summary>
         sealed class Households : IVoterDirectory
         {

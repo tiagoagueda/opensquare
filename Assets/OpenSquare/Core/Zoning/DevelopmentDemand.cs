@@ -39,31 +39,6 @@ namespace OpenSquare.Core.Zoning
     }
 
     /// <summary>
-    /// How heavy the taxes of one side, households or business, are against
-    /// the neutral rate (issue #828): the mean over the taxes of the rate in
-    /// force as a share of the ruleset's own rate, which is taken as neutral.
-    /// A tax with no neutral rate to compare with leaves it out.
-    /// </summary>
-    public struct TaxPressure
-    {
-        /// <summary>Most a single tax counts for: twice the neutral rate, per mille.</summary>
-        public const int MaxPermille = 2000;
-
-        long m_Sum;
-        int m_Count;
-
-        public void Add(int rateBp, int neutralBp)
-        {
-            if (neutralBp <= 0) return;
-            m_Sum += Math.Min(MaxPermille, Math.Max(0, rateBp) * 1000L / neutralBp);
-            m_Count++;
-        }
-
-        /// <summary>1000 is neutral, 1500 half as heavy again; 1000 too when no tax counts.</summary>
-        public readonly int Permille => m_Count == 0 ? 1000 : (int)(m_Sum / m_Count);
-    }
-
-    /// <summary>
     /// What one use's demand is made of on the day it was worked out (issue
     /// #664, <see cref="DevelopmentDemand.Parts"/>): what is asked for, what
     /// the taxes take off it, and what already stands empty or is being built.
@@ -127,9 +102,6 @@ namespace OpenSquare.Core.Zoning
         /// <summary>Below this attraction (0 to 100) nobody wants to move in.</summary>
         public const int MinAttraction = 30;
 
-        /// <summary>Most the taxes move demand: at twice the neutral rate (or none at all) this share of it goes (or comes), percent.</summary>
-        public const int TaxWeightPercent = 20;
-
         /// <summary>Taxes are named as the reason when they take away at least this share of what would be wanted, percent.</summary>
         public const int TaxReasonPercent = 10;
 
@@ -181,12 +153,12 @@ namespace OpenSquare.Core.Zoning
             public int ReferenceQualityOfLife;
 
             /// <summary>
-            /// How heavy the taxes on households and on business are against
-            /// the neutral rate, per mille (<see cref="TaxPressure"/>); 0, not
-            /// given, is neutral (1000).
+            /// What the taxes take of a typical household's income and of a
+            /// typical firm's profit over the ruleset's own rates, basis
+            /// points (<see cref="Economy.TaxBurden"/>); 0 is neutral.
             /// </summary>
-            public int ResidentTaxPermille;
-            public int BusinessTaxPermille;
+            public int ResidentTaxExcessBp;
+            public int BusinessTaxExcessBp;
 
             /// <summary>The game's difficulty (#645): arrivals and the business space wanted, in percent; 0 (not given) is the usual 100.</summary>
             public int DemandPercent;
@@ -230,18 +202,6 @@ namespace OpenSquare.Core.Zoning
             return d;
         }
 
-        /// <summary>
-        /// What share of the demand is left by taxes of this weight (per mille
-        /// against neutral, 0 for not given): 1000 at the neutral rate,
-        /// <see cref="TaxWeightPercent"/> less at twice it, as much more at none.
-        /// </summary>
-        public static int TaxFactorPermille(int taxPermille)
-        {
-            if (taxPermille <= 0) return 1000;
-            int excess = Math.Max(-1000, Math.Min(1000, taxPermille - 1000));
-            return 1000 - excess * TaxWeightPercent / 100;
-        }
-
         /// <summary>Households that would arrive in a month for a city of this size and attraction.</summary>
         public static int Arrivals(int households, int attraction)
         {
@@ -254,7 +214,7 @@ namespace OpenSquare.Core.Zoning
         {
             var d = new DevelopmentDemand();
             long untaxedArrivals = Setup.Difficulty.Scale(Arrivals(input.Households, input.Attraction), input.DemandPercent);
-            d.WouldBeArrivals = (int)(untaxedArrivals * TaxFactorPermille(input.ResidentTaxPermille) / 1000);
+            d.WouldBeArrivals = (int)(untaxedArrivals * Economy.TaxBurden.ArrivalsPermille(input.ResidentTaxExcessBp) / 1000);
             d.m_TaxLost[Housing] = untaxedArrivals - d.WouldBeArrivals;
             long targetVacancy = ((long)Math.Max(0, input.Homes) * TargetVacancyPercent + 99) / 100;
             d.m_Inputs = input;
@@ -278,7 +238,7 @@ namespace OpenSquare.Core.Zoning
             {
                 long premises = At(input.PremisesWantedM2, u), seekers = idle * SeekerShareMilli[u] / 1000;
                 long untaxed = Setup.Difficulty.Scale(premises + seekers, input.DemandPercent);
-                long wanted = untaxed * TaxFactorPermille(input.BusinessTaxPermille) / 1000;
+                long wanted = untaxed * Economy.TaxBurden.BusinessPermille(input.BusinessTaxExcessBp) / 1000;
                 d.m_TaxLost[u] = untaxed - wanted;
                 d.Set(u, wanted, At(input.PremisesVacantM2, u) + At(input.PremisesBuildingM2, u));
                 // The difficulty scales the two together: split what it gave in their shares.
@@ -303,7 +263,7 @@ namespace OpenSquare.Core.Zoning
         /// pulls it down more. Else the use in most demand (homes first on a
         /// tie, then the larger shortfall) and the larger part of what is
         /// wanted of it. Taxes over the neutral rate weigh on the arrivals and
-        /// on the space wanted (<see cref="TaxFactorPermille"/>), and are the
+        /// on the space wanted (<see cref="Economy.TaxBurden"/>), and are the
         /// reason when they took a tenth of what was wanted of that use and more
         /// than is still wanted.
         /// </summary>

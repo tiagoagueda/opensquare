@@ -521,7 +521,7 @@ namespace OpenSquare.Simulation.People
 
         /// <summary>
         /// How many households try to move in this month. Newcomers compare
-        /// jobs and quality of life here with outside; homes must be vacant.
+        /// jobs, quality of life and taxes here with outside; homes must be vacant.
         /// </summary>
         static int NewcomerHouseholds(EntityManager em, in PeopleSettings settings, int qualityOfLife)
         {
@@ -553,6 +553,9 @@ namespace OpenSquare.Simulation.People
             // The game's difficulty says how many want to come (#645).
             int wanted = (int)OpenSquare.Core.Setup.Difficulty.Scale((long)vacant * attraction / 100 / 4,
                 OpenSquare.Core.Setup.GameSetup.Current.DemandPercent);
+            // Taxes heavier than the region's own keep some away, lighter ones bring a few more (#1787).
+            wanted = (int)((long)wanted * OpenSquare.Core.Economy.TaxBurden.ArrivalsPermille(
+                OpenSquare.Core.Economy.TaxBurden.HouseholdsBp(OpenSquare.Core.Economy.EconomySession.Current?.Budget)) / 1000);
             monthlyShare = wanted;
             if (attraction >= 30)
             {

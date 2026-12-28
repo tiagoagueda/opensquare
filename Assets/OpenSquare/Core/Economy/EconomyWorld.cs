@@ -2357,6 +2357,7 @@ namespace OpenSquare.Core.Economy
         void FoundFirms(ref EconomyRandom rng)
         {
             int population = Services.Households.Population;
+            int taxesLeave = TaxBurden.BusinessPermille(TaxBurden.BusinessBp(Budget));
             int budget = Tuning.FoundingsBase + population / Math.Max(1, Tuning.ResidentsPerFounding);
             bool anyWorkers = m_Seekers.Count > 0 || OutsideJobs.Count > 0 || m_Regions.Any(r => r.CommutersAvailable.Any(c => c > 0)) && m_Links.Count > 0;
 
@@ -2387,6 +2388,7 @@ namespace OpenSquare.Core.Economy
                 Incentive incentive = Budget.IncentiveFor(i.Id);
                 if (incentive != null) chanceBp += EconomyMath.ApplyBp(chanceBp, incentive.TaxReliefBp + incentive.RentSubsidyBp);
                 chanceBp += EconomyMath.ApplyBp(chanceBp, Budget.Programmes.FoundingBoostBp(i.LandUse)); // cheap land (issue #312)
+                chanceBp = chanceBp * taxesLeave / 1000; // heavier business taxes than the region's own put founders off (#1787)
                 if (!rng.Chance(chanceBp)) continue;
 
                 MapPoint near = PlaceFor(i, ref rng);

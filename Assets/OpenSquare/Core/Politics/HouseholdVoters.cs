@@ -153,6 +153,7 @@ namespace OpenSquare.Core.Politics
     public sealed class LocalTaxBill
     {
         readonly List<TaxRate> m_IncomeTaxes = new List<TaxRate>();
+        readonly long m_SalesBp;
         readonly List<TaxRate> m_HomeTaxes = new List<TaxRate>();
         readonly ITaxZones m_Zones;
         readonly IFiscalRules m_Rules;
@@ -170,6 +171,7 @@ namespace OpenSquare.Core.Politics
             m_IncomeTaxes.AddRange(budget.TaxesOn(TaxBase.Income));
             m_HomeTaxes.AddRange(budget.TaxesOn(TaxBase.Property));
             HomeTaxes.KeepThoseOnHomes(m_HomeTaxes);
+            foreach (TaxRate t in budget.TaxesOn(TaxBase.Sales)) m_SalesBp += EconomyMath.ApplyBp(t.RateBp, t.MunicipalShareBp);
             foreach (FeeRule fee in m_Rules.Fees) FeesCents += Math.Max(0, budget.FeeCents(fee.Id));
         }
 
@@ -191,6 +193,14 @@ namespace OpenSquare.Core.Politics
 
             return cents;
         }
+
+        /// <summary>
+        /// The municipality's sales taxes on what a household with this income
+        /// usually spends, cents a month (issue #1787): <see cref="TaxBurden.PurchasesPercent"/>
+        /// of it. Kept apart from <see cref="For"/>: the shops collect it.
+        /// </summary>
+        public long OnPurchases(long monthlyIncomeCents) =>
+            Math.Max(0, monthlyIncomeCents) * TaxBurden.PurchasesPercent / 100 * m_SalesBp / EconomyMath.BasisPoints;
 
         /// <summary>
         /// The property tax the household itself pays a month on its home,
