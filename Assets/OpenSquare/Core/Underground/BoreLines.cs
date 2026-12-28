@@ -642,6 +642,21 @@ namespace OpenSquare.Core.Underground
             : Translations.Mark("It lies under the sidewalk.");
 
         /// <summary>
+        /// Whether laying a line through a tunnel, or taking it out, is the state's own work, which the state pays for
+        /// and the tunnel's owner does not: a line the state builds (a transmission cable where the ruleset gives that
+        /// layer to the state), asked of the state, outside the scenario editor (<see cref="Transmission.IsStateWork(UtilityRules, bool, bool, LineType)"/>).
+        /// The price shown for it is 0, and <see cref="StatePaysNote"/> says why.
+        /// </summary>
+        public static bool StatePays(BoreLine line, bool asState, bool editor, UtilityRules rules = null)
+        {
+            (UtilityKind kind, ushort rating) = Module(line);
+            return Transmission.IsStateWork(rules ?? UtilityRules.Current, asState, editor, UtilityCatalog.ForModule(kind, rating));
+        }
+
+        // TRANSLATORS: On a tunnel's card and in the console, after the price of laying a utility line through a tunnel or taking it out, when that price is 0 because the line is the state's own work (a transmission cable): the state pays, not the city
+        public static readonly string StatePaysNote = Translations.Mark("The state pays for it.");
+
+        /// <summary>
         /// How many times as often a lorry's fire in a road tunnel becomes a major one for the lines it carries: a
         /// little more while a gas main lies under a sidewalk (<see cref="BoreLineRules.SidewalkGasRisk"/>), else 1.
         /// </summary>

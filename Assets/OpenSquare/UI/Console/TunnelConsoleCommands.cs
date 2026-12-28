@@ -505,6 +505,12 @@ namespace OpenSquare.UI
                     // TRANSLATORS: Console output about a railway tunnel's height. {0} is the clear height of the tunnel above the rails; {1} the height its overhead line needs
                     text.Append(' ').Append(Translations.T("The bore is {0} high above the rails; this needs {1}.",
                         DisplayUnits.Height(TunnelOverheads.ClearHeight(bore, line, rules)), DisplayUnits.Height(TunnelOverheads.Need(drawn, line, rules))));
+                    if (TunnelOperationsSystem.WireOf(em, tunnel, out float wire, out float tallest, out bool tooLow))
+                    {
+                        // TRANSLATORS: Console output about a railway tunnel. {0} is how high the contact wire (the wire electric trains take power from) hangs above the rails, with its unit
+                        string hangs = Translations.T("The contact wire hangs at {0}.", DisplayUnits.Elevation(wire));
+                        text.Append(' ').Append(tooLow ? Translations.T(TunnelOverheads.WireTooLow, DisplayUnits.Elevation(wire), DisplayUnits.Elevation(tallest)) : hangs);
+                    }
                 }
 
                 foreach (TunnelOverhead each in TunnelOverheads.All)
@@ -571,6 +577,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: Console output about a utility line that cannot be laid through a tunnel or taken out of it. {0} is the line, such as "Water main"; {1} is the reason, a sentence
             if (problem != null) return state == null ? Translations.T("{0}. {1}", name, Translations.T(problem)) : Translations.T(problem);
             string where = TunnelOperationsSystem.LineUnderSidewalk(em, tunnel, line) ? " " + Translations.T(BoreLines.UnderSidewalkNote(line)) : string.Empty;
+            // Its price is 0 where it is the state's own work: said, so the 0 is not read as free for all.
+            if (BoreLines.StatePays(line, asState, Core.GameSession.IsScenarioEditor)) where = " " + Translations.T(BoreLines.StatePaysNote) + where;
             // Works that take no time (the scenario editor) are done at once and close nothing.
             string closed = days <= 0 ? string.Empty : " " + Translations.T(BoreLines.WorksNote(works, TunnelOperationsSystem.HalfOpen(em, tunnel.Whole ?? tunnel)));
             if (state == null)

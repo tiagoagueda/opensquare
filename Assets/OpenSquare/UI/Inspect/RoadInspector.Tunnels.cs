@@ -210,6 +210,12 @@ namespace OpenSquare.UI
                 view.Row(IconKind.Warning, Translations.T(TunnelOverheads.SlowsText, Translations.T(TunnelOverheads.Name(fitted)), DisplayUnits.Speed(slows)), null, FactTone.Warning);
             }
 
+            // A bore dug before the wire followed the line's tallest trains, with no room to hang it higher: it stays, and the card says so.
+            if (TunnelOperationsSystem.WireOf(em, whole, out float wire, out float tallest, out bool tooLow) && tooLow)
+            {
+                view.Row(IconKind.Warning, Translations.T(TunnelOverheads.WireTooLow, DisplayUnits.Elevation(wire), DisplayUnits.Elevation(tallest)), null, FactTone.Warning);
+            }
+
             VisualElement row = ButtonRow();
             foreach (TunnelOverhead each in TunnelOverheads.All)
             {

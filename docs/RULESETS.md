@@ -1373,9 +1373,10 @@ are estimates:
 | `rail_price`, `catenary_price`, `wire_price` | 500, 400, 200 | Fitting the design in a standing tunnel, euros a metre of track |
 | `metres_per_day` | 150 | Metres of a standing tunnel a day another design is fitted through, at realistic construction speed; the tunnel is closed for those days, one at least. 0: fitted at once, nothing closes |
 | `transition` | 30 | Metres before a mouth over which the open line's wires come down to the tunnel's height; the open line's last mast stands that far out |
+| `body_clearance_1` … `body_clearance_4` | 0.25, 0.25, 0.27, 0.27 | From the top of the tallest train the bores are for (the gauge's loading gauge, or car shuttles) up to the contact wire, for each voltage group, m. The wire hangs no lower than this over that train, however low the kind's own wire runs. From two real railways: Russia's rules under 3 kV in a structure (5.55 m over 5.3 m) and the Channel Tunnel at 25 kV (5.87 m over 5.6 m) |
 
 A bore is dug as tall as the kind's `clearance` or, under wires, the taller of its `overhead_clearance` less `overhead_reduction` and what the
-design needs: the kind's `contact_wire` less `overhead_reduction`, plus the room above. With the defaults the conductor rail and the
+design needs: the kind's `contact_wire` less `overhead_reduction`, or the tallest train and its `body_clearance` where that is higher, plus the room above. With the defaults the conductor rail and the
 single wire fit every railway's bore as it was dug before, and tunnel catenary digs a main line's bore 0.7 m taller at 25 kV.
 For example `overhead = { rail_speed_limit = 200, catenary_spacing = 30 }`.
 

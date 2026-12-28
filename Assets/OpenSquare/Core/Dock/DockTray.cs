@@ -138,6 +138,18 @@ namespace OpenSquare.Core.Dock
             row is "presets" or "assets" or "templates" or "rail-packages" or "blueprints"
             || (row != null && row.StartsWith("category.", StringComparison.Ordinal));
 
+        /// <summary>
+        /// Whether an option of the roads menu is left out of the card for its twin of the tracks menu, shown there
+        /// too (#1763). Track is drawn with the road tool, so while it is, the road tool can count as the one in hand
+        /// and bring the roads menu's options beside the open tab's own: the slopes were there twice, each setting the
+        /// same choice. The twin of <c>road.x</c> is <c>track.x</c>; an option without one (retaining walls) stays.
+        /// <paramref name="shown"/> holds the ids of every option the card would show.
+        /// </summary>
+        public static bool HasTrackTwin(string id, ICollection<string> shown) =>
+            id != null && shown != null && id.StartsWith(RoadsPrefix, StringComparison.Ordinal) && shown.Contains(TracksPrefix + id.Substring(RoadsPrefix.Length));
+
+        const string RoadsPrefix = "road.", TracksPrefix = "track.";
+
         /// <summary>How the card draws a row whose options are so.</summary>
         public static DockOptionKind KindOf(IReadOnlyList<DockOptionShape> row)
         {

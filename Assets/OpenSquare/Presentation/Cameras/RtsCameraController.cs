@@ -104,6 +104,9 @@ namespace OpenSquare.Presentation.Cameras
         float m_WithinBlend;
         float m_LastWithin;
 
+        /// <summary>In a tunnel's view: whether the camera's own place, as near as it came to where it wants to be, is in a bore.</summary>
+        bool m_EyeInBore;
+
         /// <summary>The camera's pitch in a tunnel before the player's own tilt, degrees: along the bore, not at its roof.</summary>
         const float TunnelPitch = 7f;
 
@@ -991,18 +994,21 @@ namespace OpenSquare.Presentation.Cameras
         {
             bool near = m_Distance <= (m_Target != null ? TunnelCamera.ChaseFrom : TunnelCamera.FreeFrom * 1.2f);
             bool inside = near && (m_Target != null || m_Bore != null) && TunnelBoreRegistry.All.Count > 0 && TunnelBoreRegistry.TryLocate(N(m_Focus), 0.2f, out _);
-            if (inside) m_LastWithin = Time.unscaledTime;
-            if (!inside && (!m_Within || !near || Time.unscaledTime - m_LastWithin > 4f))
+            // What it looks at has come out and the camera's own place is in the bore still (it stopped just outside a
+            // mouth, in a short cutting between two tunnels): it looks out of the mouth for as long as that lasts (#1757).
+            if (inside || m_EyeInBore) m_LastWithin = Time.unscaledTime;
+            if (!TunnelCamera.Stays(inside, m_EyeInBore, m_Within, near, Time.unscaledTime - m_LastWithin))
             {
                 m_Within = false;
                 m_WithinBlend = 0f;
+                m_EyeInBore = false;
                 return false;
             }
 
             m_WithinBlend = dt > 0f ? math.lerp(m_WithinBlend, inside ? 1f : 0f, RtsCameraMath.Damp(3f, dt)) : 1f;
             float pitch = math.clamp(math.lerp(RtsCameraMath.AutoPitch(m_Distance), TunnelPitch, m_WithinBlend) + m_Tilt, PhotoMode ? -20f : 1f, 89f);
             float3 wanted = RtsCameraMath.CameraPosition(m_Focus, m_Yaw, pitch, m_Distance);
-            float reach = TunnelCamera.Reach(N(m_Focus), N(wanted), s_Ground, out _) * m_Distance;
+            float reach = TunnelCamera.Reach(N(m_Focus), N(wanted), s_Ground, out m_EyeInBore) * m_Distance;
             // Nearer at once, back out gently.
             if (!m_Within) m_WithinDistance = reach;
             m_WithinDistance = reach <= m_WithinDistance ? reach : math.lerp(m_WithinDistance, reach, RtsCameraMath.Damp(3f, dt));
@@ -1018,7 +1024,7 @@ namespace OpenSquare.Presentation.Cameras
             transform.SetPositionAndRotation(position, RtsCameraMath.CameraRotation(m_Yaw, pitch));
             SetClipPlanes(0.1f, 12_000f);
             // Out, with room all the way back: the ordinary view takes over from the same place.
-            if (!inside && m_WithinDistance >= m_Distance * 0.98f && m_WithinBlend < 0.05f) m_Within = false;
+            if (!inside && m_WithinDistance >= m_Distance * 0.98f && m_WithinBlend < 0.05f) m_Within = m_EyeInBore = false;
             return true;
         }
 
