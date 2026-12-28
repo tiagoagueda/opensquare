@@ -34,7 +34,8 @@ namespace OpenSquare.Presentation.Transport
                 m_StationCheckAt = Time.unscaledTime;
             }
 
-            LineStopPick pick = TransportEditor.PickLineStop(em, m_Depot.Value, StateLineDrawn ? m_StateKind : LineKind, m_Stops.Count, ground, deck, m_StationCheck);
+            LineStopPick pick = TransportEditor.PickLineStop(em, m_Depot ?? m_Near.Value, m_Near.HasValue ? ThroughKind : StateLineDrawn ? m_StateKind : LineKind,
+                m_Near.HasValue ? m_Stops.Count + 1 : m_Stops.Count, ground, deck, m_StationCheck);
             Entity station = pick.Platform != Entity.Null ? pick.Stop : Entity.Null;
             if (station == m_OutlinedStation && station != Entity.Null) return pick;
             m_OutlinedStation = station;
@@ -50,7 +51,7 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>The station under the cursor, outlined platform by platform.</summary>
         void StationPreview(int bucket)
         {
-            if (!m_HasHover || !m_Depot.HasValue || WizardOn) return;
+            if (!m_HasHover || (!m_Near.HasValue && (!m_Depot.HasValue || WizardOn)) || m_OverEnd) return;
             foreach (List<float2> outline in m_StationOutlines)
             {
                 for (int i = 0; i < outline.Count; i++)

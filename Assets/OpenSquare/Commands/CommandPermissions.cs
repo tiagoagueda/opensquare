@@ -221,6 +221,7 @@ namespace OpenSquare.Commands
             { typeof(PlacePartCommand), Permissions.TransportFacilities }, // station parts (#1390)
             { typeof(RemovePartCommand), Permissions.TransportRemove },
             { typeof(AddBusLineCommand), Permissions.TransportLines },
+            { typeof(AddThroughLineCommand), Permissions.TransportLines }, // both ends beyond the map (#1414)
             { typeof(SetBusLineBusesCommand), Permissions.TransportLines },
             { typeof(RemoveBusLineCommand), Permissions.TransportLines },
             { typeof(SetBusLineServiceCommand), Permissions.TransportLines },

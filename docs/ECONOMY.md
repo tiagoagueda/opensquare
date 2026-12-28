@@ -1370,7 +1370,10 @@ own tunnel, whichever of its operators runs them.
 | The national operator | The state's ledger, as a running cost of the line | Nothing, on the state's own railways |
 | An operator no organisation owns | That operator, whose money the game does not follow | Nothing |
 
-Freight trains pay no track access. The run beyond the map is never in a tunnel.
+Freight trains to and from the map's terminals pay no track access. Goods
+trains that cross the map (issue #1414, "Lines through the map" in
+[TRANSIT.md](TRANSIT.md)) pay in a company's tunnel: their railway beyond the map does,
+whose money the game does not follow. The run beyond the map is never in a tunnel.
 If no organisation of the governance file owns the tunnel's operator, trains
 in it are charged as on any main line.
 

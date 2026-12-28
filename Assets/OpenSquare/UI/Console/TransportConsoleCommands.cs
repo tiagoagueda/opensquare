@@ -17,7 +17,7 @@ using UnityEngine;
 namespace OpenSquare.UI
 {
     /// <summary>The <c>parking</c> and <c>bus</c> console commands: car parks, depots, stops, lines and what they do (see docs/COMMANDS.md).</summary>
-    static class TransportConsoleCommands
+    static partial class TransportConsoleCommands
     {
         internal static void Register()
         {
@@ -32,7 +32,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "bus",
-                Usage = "[stats] | list | lines | place depot|stop|shelter|layby|interchange|tram-depot|rail-depot|station|main-station|hs-station|coach-terminal | line <depot #> <stop #> <stop #>... [buses <n>] | wizard <depot #>|nearest <x> <z> <x> <z> [kind <kind>] | suggest [open <n>] | buses <line> <n> | shape <line> loop|twoway | timetable <line> standard|every <min>|peak <min> offpeak <min>|preset urban|frequent|suburban|rural|weekday|saturday|sunday <hh:mm-hh:mm/min>... | vehicle <line> <type> | mix <line> <type> <n> [<type> <n>...]|off | vehicles <line> | stops <line> <stop #>... | platforms <line> | pin <line> <stop #> <platform #>|off [back] | operator <line> <operator> | close <line> | outside <line> <x> <z> [km]|off | fleet [line] | buy <type> [n] [operator] | sell <vehicle #>...|idle|old | remove",
+                Usage = "[stats] | list | lines | place depot|stop|shelter|layby|interchange|tram-depot|rail-depot|station|main-station|hs-station|coach-terminal | line <depot #> <stop #> <stop #>... [buses <n>] | wizard <depot #>|nearest <x> <z> <x> <z> [kind <kind>] | suggest [open <n>] | buses <line> <n> | shape <line> loop|twoway | timetable <line> standard|every <min>|peak <min> offpeak <min>|preset urban|frequent|suburban|rural|weekday|saturday|sunday <hh:mm-hh:mm/min>... | vehicle <line> <type> | mix <line> <type> <n> [<type> <n>...]|off | vehicles <line> | stops <line> <stop #>... | platforms <line> | pin <line> <stop #> <platform #>|off [back] | operator <line> <operator> | close <line> | outside <line> [near] <x> <z> [km]|off | through <x> <z> <x> <z> [stop #...] [kind <kind>|freight] [trains <n>] [km <near> <far>] [train <locomotive> <wagons>] | fleet [line] | buy <type> [n] [operator] | sell <vehicle #>...|idle|old | remove",
                 Help = "Buses: depots, stops and lines; place a depot or stop where the camera looks, open a line through numbered stops (see bus list), set its buses, shape, timetable (period by period), bus type (or a mix of types: bus mix), stops or operator, or close it; bus platforms lists the drawn platform a train line stands at at each stop and the longest train it takes, bus pin chooses another (or off: the game's choice again); bus vehicles compares what each vehicle would need and cost on a line; bus fleet lists the vehicles owned (age, distance, condition, breakdowns, value), bus buy and bus sell buy and sell them; bus lines shows supply and demand per line. The lines panel (B) does the same with pictograms.",
                 Run = Bus,
             });
@@ -103,6 +103,8 @@ namespace OpenSquare.UI
                 }
                 case "line":
                     return NewLine(args);
+                case "through":
+                    return NewThroughLine(args); // #1414: TransportConsoleCommands.ThroughLine.cs
                 case "wizard":
                     return LineWizardConsole.Wizard(World, args); // #715
                 case "suggest":
@@ -242,7 +244,15 @@ namespace OpenSquare.UI
         /// <summary>bus outside &lt;line&gt; &lt;x&gt; &lt;z&gt; [km] | off: a coach line out of the map by the road end nearest (x, z), to a town km beyond (#185).</summary>
         static string SetOutside(string[] args)
         {
-            string usage = Translations.T("Use: bus outside <line> <x> <z> [km] | bus outside <line> off");
+            string usage = Translations.T("Use: bus outside <line> [near] <x> <z> [km] | bus outside <line> off");
+            bool near = args.Length > 2 && args[2].ToLowerInvariant() == "near"; // the end a line through the map comes in by (#1414)
+            if (near)
+            {
+                var rest = new List<string>(args);
+                rest.RemoveAt(2);
+                args = rest.ToArray();
+            }
+
             if (args.Length < 3 || !int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int line))
             {
                 return usage;
@@ -267,7 +277,7 @@ namespace OpenSquare.UI
                 return usage;
             }
 
-            CommandQueue.Enqueue(new SetBusLineOutsideCommand(line, new float3(x, 0f, z), km));
+            CommandQueue.Enqueue(new SetBusLineOutsideCommand(line, new float3(x, 0f, z), km, near));
             // TRANSLATORS: Console output in the transport console commands. {0} is the line; {1} is a value; {2} is a value
             return Translations.T("Line {0} will leave the map by the road nearest ({1:0}, {2:0}).", line, x, z);
         }

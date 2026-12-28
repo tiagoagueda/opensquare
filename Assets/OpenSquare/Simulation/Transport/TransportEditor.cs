@@ -175,8 +175,10 @@ namespace OpenSquare.Simulation.Transport
         /// one must take the train, the line's kind (A6), its end (A7), airlocks and screen doors; <see cref="RailStations.Fits"/>
         /// is left only for stations without them. <paramref name="shape"/> says where the line ends (a line not made yet is
         /// checked as there and back, the stricter); <paramref name="line"/> is the line itself, whose own choices are kept.
+        /// <paramref name="ends"/> are the map edges of a line through the map that is not made yet (#1414).
         /// </summary>
-        static string PlatformsTooShort(EntityManager em, IReadOnlyList<Entity> stops, string vehicleTypeId, LineShape shape = LineShape.TwoWay, Entity line = default)
+        static string PlatformsTooShort(EntityManager em, IReadOnlyList<Entity> stops, string vehicleTypeId, LineShape shape = LineShape.TwoWay, Entity line = default,
+            (float2 near, float2 far)? ends = null)
         {
             TransitVehicleType type = TransitVehicleCatalog.Type(vehicleTypeId);
             if (type == null || TrainRoutes.KindOf(type.Mode) == null)
@@ -189,7 +191,7 @@ namespace OpenSquare.Simulation.Transport
                 return tooBig;
             }
 
-            if (Stations.LinePlatforms.Refusal(em, stops, new[] { type }, shape, line, out _) is string atPlatforms)
+            if (Stations.LinePlatforms.Refusal(em, stops, new[] { type }, shape, line, out _, ends: ends) is string atPlatforms)
             {
                 return atPlatforms;
             }
@@ -251,6 +253,26 @@ namespace OpenSquare.Simulation.Transport
                 input.OutsideKm = CoachLinks.DefaultDistanceKm;
             }
 
+            FillStops(em, input, stops, vehicleTypeId, shape);
+            if (BusService.Reachable(traffic.Sim, input, out long from, out long to))
+            {
+                return null;
+            }
+
+            at = CoachLinks.IsEdgeKey(from) || CoachLinks.IsEdgeKey(to) ? LineCut.NotItsWay : new LineCut((int)from, (int)to);
+            reached = from == 0 ? 0 : to == 0 ? stops.Count + 1 : CoachLinks.IsEdgeKey(from) ? stops.Count : (int)from;
+            // TRANSLATORS: "the depot": A text in the transport editor. Short text: keep the translation short too | "stop {0}": A text in the transport editor. {0} is the key
+            string Name(long key) => key == 0 ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", key);
+            if (SteepReason(em, traffic.Sim, input, from, to, VehiclesOf(em, depot), Name(from), Name(to)) is string steep) return steep; // #1339
+            // TRANSLATORS: A text in the transport editor. {0} is the vehicles of; {1} is the name; {2} is the name
+            string cut = Translations.T("The line's {0} cannot get from {1} to {2}.", VehiclesOf(em, depot), Name(from), Name(to));
+
+            return WithWorks(em, cut);
+        }
+
+        /// <summary>The stops of a line that is only checked, keyed by their place in it from 1.</summary>
+        static void FillStops(EntityManager em, BusLineInput input, IReadOnlyList<Entity> stops, string vehicleTypeId, LineShape shape, (float2 near, float2 far)? ends = null)
+        {
             for (int i = 0; i < stops.Count; i++)
             {
                 if (!em.HasComponent<TransportFacility>(stops[i]))
@@ -271,24 +293,16 @@ namespace OpenSquare.Simulation.Transport
             // Trains stand at the drawn platforms they would be given (#1392).
             if (TransitVehicleCatalog.Type(vehicleTypeId) is TransitVehicleType checkedType)
             {
-                Stations.LinePlatforms.AddPlatformStops(em, input, stops, Stations.LinePlatforms.ChosenFor(em, stops, new[] { checkedType }, shape, Entity.Null), i => i + 1);
+                Stations.LinePlatforms.AddPlatformStops(em, input, stops, Stations.LinePlatforms.ChosenFor(em, stops, new[] { checkedType }, shape, Entity.Null, ends), i => i + 1);
             }
+        }
 
-            if (BusService.Reachable(traffic.Sim, input, out long from, out long to))
-            {
-                return null;
-            }
-
-            at = CoachLinks.IsEdgeKey(from) || CoachLinks.IsEdgeKey(to) ? LineCut.NotItsWay : new LineCut((int)from, (int)to);
-            reached = from == 0 ? 0 : to == 0 ? stops.Count + 1 : CoachLinks.IsEdgeKey(from) ? stops.Count : (int)from;
-            // TRANSLATORS: "the depot": A text in the transport editor. Short text: keep the translation short too | "stop {0}": A text in the transport editor. {0} is the key
-            string Name(long key) => key == 0 ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", key);
-            if (SteepReason(em, traffic.Sim, input, from, to, VehiclesOf(em, depot), Name(from), Name(to)) is string steep) return steep; // #1339
-            // TRANSLATORS: A text in the transport editor. {0} is the vehicles of; {1} is the name; {2} is the name
-            string cut = Translations.T("The line's {0} cannot get from {1} to {2}.", VehiclesOf(em, depot), Name(from), Name(to));
-
-            // Roads under works are closed to traffic until done (RoadWorksSystem.Closures): a new street
-            // in a game without instant construction is one, and the likeliest reason a fresh line is cut (#619).
+        /// <summary>
+        /// Why a line is cut, with the likeliest reason a fresh one is (#619): roads under works are closed to traffic until
+        /// done (RoadWorksSystem.Closures), and a new street in a game without instant construction is one.
+        /// </summary>
+        static string WithWorks(EntityManager em, string cut)
+        {
             using EntityQuery works = em.CreateEntityQuery(ComponentType.ReadOnly<RoadWorks>());
             return works.IsEmpty ? cut : cut + " " + Translations.T("Roads still being built are closed until they are done.");
         }
@@ -1153,7 +1167,7 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
-                if (stops.Length < 2)
+                if (stops.Length < 2 && !line.IsThrough) // a line through the map runs on without stops (#1414)
                 {
                     em.DestroyEntity(lineEntity);
                     continue;
@@ -1460,6 +1474,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             BusLine line = em.GetComponentData<BusLine>(e);
+            if (line.IsThrough) return SetThroughTrains(em, e, line, buses); // #1414: TransportEditor.ThroughLines.cs
             if (buses < 1 || buses > FreeBays(em, line.Depot, e))
             {
                 return NoRoom(em, line.Depot);
@@ -1520,6 +1535,7 @@ namespace OpenSquare.Simulation.Transport
 
             BusLine line = em.GetComponentData<BusLine>(e);
             List<TransitVehicleType> builds = null;
+            if (ThroughServiceReason(line, shape, vehicleType, operatorId) is string through) return through; // #1414
             if (colour.HasValue)
             {
                 if (colour.Value < 0 || colour.Value > 0xFFFFFF)
@@ -1553,7 +1569,7 @@ namespace OpenSquare.Simulation.Transport
                 TransportFacilityKind? depotKind = em.Exists(line.Depot) && em.HasComponent<TransportFacility>(line.Depot)
                     ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(line.Depot).Type.ToString())?.Kind : null;
                 bool tramDepot = depotKind == TransportFacilityKind.TramDepot;
-                bool trainDepot = depotKind == TransportFacilityKind.RailDepot;
+                bool trainDepot = line.IsThrough || depotKind == TransportFacilityKind.RailDepot; // #1414: trains, though from no depot
                 if (tramDepot && !TransitSystems.Of(type.Mode).RunsFrom(TransportFacilityKind.TramDepot))
                 {
                     return Translations.Mark("A tram depot's lines run trams.");
@@ -1637,7 +1653,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 var current = new List<Entity>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) current.Add(s.Stop);
-                string Cut(string model) => PlatformsTooShort(em, current, model, (LineShape)line.Shape, e) ?? CannotReach(em, line.Depot, current, model, (LineShape)line.Shape, OutsidePoint(em, line));
+                string Cut(string model) => PlatformsTooShort(em, current, model, (LineShape)line.Shape, e) ?? LineCannotReach(em, line, current, model);
                 string cut = Cut(line.VehicleType.ToString());
                 for (int i = 1; cut != null && builds != null && i < builds.Count; i++)
                 {
@@ -1959,6 +1975,7 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("There is no such line.");
             }
 
+            if (em.GetComponentData<BusLine>(e).IsThrough) return SetThroughStops(em, e, em.GetComponentData<BusLine>(e), stopPoints, radius); // #1414
             bool rail = TrainRoutes.KindOf(TransitVehicleCatalog.Type(em.GetComponentData<BusLine>(e).VehicleType.ToString())?.Mode ?? TransitMode.Bus) != null;
             bool tram = TransitSystems.Of(em.GetComponentData<BusLine>(e).Mode).StreetTrack;
             var calledBefore = new HashSet<Entity>(); // the stops the line had stay (#1401)
@@ -2146,9 +2163,9 @@ namespace OpenSquare.Simulation.Transport
         /// to a town <paramref name="distanceKm"/> beyond (0 keeps the line's, or
         /// the default); null <paramref name="at"/> keeps it in town. The line
         /// then runs there and back: its stops, the edge, its stops back. Returns
-        /// null, or why not.
+        /// null, or why not. <paramref name="near"/> is the other end of a line with both ends beyond the map (#1414).
         /// </summary>
-        public static string SetLineOutside(EntityManager em, int number, float3? at, int distanceKm = 0)
+        public static string SetLineOutside(EntityManager em, int number, float3? at, int distanceKm = 0, bool near = false)
         {
             Entity e = FindLine(em, number);
             if (e == Entity.Null)
@@ -2157,6 +2174,8 @@ namespace OpenSquare.Simulation.Transport
             }
 
             BusLine line = em.GetComponentData<BusLine>(e);
+            if (line.IsThrough) return SetThroughEnd(em, e, line, near, at, distanceKm);
+            if (near) return Translations.Mark("Only a line through the map has two ends beyond it.");
             if (!at.HasValue)
             {
                 line.OutsideKm = 0;

@@ -58,9 +58,10 @@ namespace OpenSquare.Core.Transit
         /// <param name="sinceLastDeparture">At a terminus, seconds since a vehicle last left it; below 0 when none has.</param>
         /// <param name="outsideIndex">The place at the map edge of a line that leaves the map; -1 for others.</param>
         /// <param name="outsideSeconds">The time away beyond the map, its rest at the far town included: part of that place's <paramref name="legSeconds"/>, though a vehicle spends it before it leaves the edge.</param>
+        /// <param name="nearSeconds">The same at the first place of a line with both ends beyond the map (#1414); 0 for others.</param>
         public static List<BoardDeparture> Estimate(int line, IReadOnlyList<float> legSeconds, IReadOnlyList<int> termini, float layoverSeconds,
             int headwaySeconds, Func<int, float> sinceLastDeparture, IReadOnlyList<BoardVehicle> vehicles, IReadOnlyList<int> places, int perPlace,
-            int outsideIndex = -1, float outsideSeconds = 0f)
+            int outsideIndex = -1, float outsideSeconds = 0f, float nearSeconds = 0f)
         {
             var result = new List<BoardDeparture>();
             int n = legSeconds?.Count ?? 0;
@@ -83,9 +84,10 @@ namespace OpenSquare.Core.Transit
             var run = new float[n];
             for (int p = 0; p < n; p++)
             {
-                bool edge = p == outsideIndex;
-                rest[p] = edge ? outsideSeconds : terminus[p] ? layoverSeconds : 0f;
-                run[p] = edge ? Math.Max(0f, legSeconds[p] - outsideSeconds) : legSeconds[p];
+                bool near = p == 0 && nearSeconds > 0f, edge = near || p == outsideIndex;
+                float away = near ? nearSeconds : outsideSeconds;
+                rest[p] = edge ? away : terminus[p] ? layoverSeconds : 0f;
+                run[p] = edge ? Math.Max(0f, legSeconds[p] - away) : legSeconds[p];
             }
 
             var wanted = new int[n];

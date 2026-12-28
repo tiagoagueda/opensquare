@@ -36,6 +36,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>The stop key of a line's way out of the map: one per line, so it stays the same over saves and road edits.</summary>
         public static long EdgeKey(int lineNumber) => EdgeKeyBase - Math.Max(0, lineNumber);
 
+        /// <summary>The stop key of the near end of a line whose both ends are beyond the map (#1414, <see cref="ThroughLines"/>); <see cref="EdgeKey"/> is its far one.</summary>
+        public static long NearEdgeKey(int lineNumber) => 2 * EdgeKeyBase - Math.Max(0, lineNumber);
+
         /// <summary>Whether a stop key is a map edge rather than a stop or station.</summary>
         public static bool IsEdgeKey(long key) => key <= EdgeKeyBase;
 

@@ -162,6 +162,16 @@ namespace OpenSquare.UI
                 });
             }
 
+            // Goods trains that cross the map from edge to edge (#1414): no line of a depot's, so not among the kinds above.
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "transport.bus.line.kind.freight", Group = buses, Row = "line kinds", Order = kindOrder,
+                // TRANSLATORS: a kind of line in the transport menu: goods trains that come in at one edge of the map and go out at another
+                Name = Translations.Mark("Goods trains through the map"), Icon = TransitSystemIcons.Of(TransitMode.Freight), Feature = KindFeature(TransitMode.Freight),
+                IsSelected = () => tool.Is(TransportTool.Mode.Line) && tool.LineKind == TransitMode.Freight,
+                Select = () => tool.SelectLine(TransitMode.Freight),
+            });
+
             // How lines are drawn: the wizard, stop by stop, and suggestions (#715, #716).
             LineWizardCard.Register(tool, buses);
 

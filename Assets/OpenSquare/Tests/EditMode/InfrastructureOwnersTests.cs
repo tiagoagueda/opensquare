@@ -404,6 +404,48 @@ namespace OpenSquare.Tests
             return (state.Sum(s => s.runningCents), costs.Where(c => c.budgetLine == BusService.OperatingCostLine).Sum(c => c.cents));
         }
 
+        [Test]
+        public void GoodsTrainsThroughTheMapPayTheTunnelsOwner()
+        {
+            GovernanceSession.Start(Town(others: true), VacancyPolicy.AppointerActs, Start);
+            foreach (bool owned in new[] { false, true })
+            {
+                CompanyAccounts.Reset();
+                var tunnel = new Dictionary<long, string>();
+                for (int i = 0; owned && i < 8; i++)
+                {
+                    ulong key = LaneNetworkBuilder.LaneKey(2, i);
+                    tunnel[(long)key] = Op;
+                    tunnel[(long)(key ^ TrafficNetworkAdapter.ReverseKeyBit)] = Op;
+                }
+
+                var sim = new TrafficSim(Railway());
+                long near = CoachLinks.NearEdgeKey(1);
+                var line = new BusLineInput
+                {
+                    Number = 1, Shape = LineShape.TwoWay, Timetable = RailFreight.Timetable(600), VehicleType = RailFreight.TypeId, Operator = ThroughLines.FreightOperator, Buses = 2, Powered = true,
+                    Depot = (near, new float2(-995, 0)), Near = (near, new float2(-995, 0)), NearKm = 40, Outside = (CoachLinks.EdgeKey(1), new float2(995, 0)), OutsideKm = 40,
+                };
+                BusService trains = m_Transport.Buses;
+                trains.Clear();
+                trains.TunnelLanes = () => tunnel;
+                trains.Rebuild(sim, new[] { line }, 0);
+                ulong tick = 0;
+                for (int i = 0; i < 20 * 60 * SimConstants.TicksPerSecond; i++)
+                {
+                    sim.Step(++tick);
+                    trains.Update(tick, Start);
+                }
+
+                m_Transport.BookCompanyMoney();
+                Assert.That(Booked("tunnel", CompanyMoney.TunnelAccess), owned ? Is.GreaterThan(0) : Is.Zero, "their railway pays for the way in the tunnel, whose money the game does not follow");
+                Assert.That(Booked("buses", CompanyMoney.TrackAccess) + Booked("rival", CompanyMoney.TrackAccess), Is.Zero, "nobody here runs them");
+                var costs = new List<(string budgetLine, long cents)>();
+                trains.TakeMoney(new List<(string budgetLine, long cents)>(), costs);
+                Assert.That(costs.Sum(c => c.cents), Is.Zero, "nor does the town pay for them");
+            }
+        }
+
         static long Booked(string company, CompanyMoney money) => CompanyAccounts.Current.Of(company)?.Of(April)?[money] ?? 0;
 
         [Test]

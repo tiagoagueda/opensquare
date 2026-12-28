@@ -2151,10 +2151,67 @@ the screen").
 
 **Later.** In-commuters and visitors from outside as people of their own on
 the networks (#212), so the economy's in-commuters by rail are the riders on
-the trains; a line passing through the map (in by one edge, out by
-another); freight trains that run to the economy's summed capacity (they run on
+the trains; freight trains that run to the economy's summed capacity (they run on
 the track since #207, see "Freight trains", but to a fixed headway); outside demand scaled by the size of the city and the far
 town.
+
+## Lines through the map (issue #1414)
+
+A railway line may have both its ends beyond the map: its trains come in at
+one railway end at the map edge and go out at another, as the high-speed and
+the goods trains through the Channel Tunnel do. The rules are
+`Core/Transit/ThroughLines.cs` (pure, `ThroughLinesTests`), the running part
+`BusService.ThroughLines.cs` (`ThroughLineRunTests`, without Unity too), the
+edits `TransportEditor.ThroughLines.cs` (`ThroughLineEditTests`).
+
+**The round.** Near edge, the stations in order, far edge, the stations back.
+The far edge is the one every line beyond the map has
+(`Line.OutsideIndex`, `CoachLinks.EdgeKey`); the near one is the first place
+of the round (`BusLineInput.Near`, `CoachLinks.NearEdgeKey`), only on these
+lines. A line may call at stations on the map or at none. No call is an end of the
+line, so at a drawn station it has a platform for each way, though it calls only once.
+
+**Running.** The trains need no depot on the map. Half of them start beyond
+one end and half beyond the other (`ThroughLines.StartsAt`), and each is
+always at one place: on the track, or away beyond an end, where it holds no
+track. The time away is that of the table above, at each end for its own
+town, and the only rest the trains have. A train comes in on the timetable;
+while the track it needs is another's, it waits beyond the edge. A train taken
+off the track (gridlock, an edit) comes in again from beyond the map. With a
+railway end gone the line is suspended until one is there again.
+
+**Passenger trains** are commuter, intercity and high-speed ones (car shuttles
+have their own service, between two terminals). They are bought, kept and paid for
+as any line's, by the line's operator, the way beyond both ends included.
+Passengers from end to end fill the train between the shares above
+(`ThroughLines.Through`); on a line that calls on the map half as many, and
+the other places are for people between its stations and either end. Each pays by
+the kilometres beyond the ends the trip touches. People in town use such a line between two
+of its stations only.
+
+**Goods trains** (`freight`) call nowhere on the map and carry none of the town's
+goods; they are drawn full. They belong to a railway beyond the map, whose
+money the game does not follow: the town neither buys nor pays for them. It
+runs the container train, or a locomotive and wagons chosen when the line is opened
+that fit the track at both ends (the rules of a freight yard's train).
+
+**Track access.** In a company's own tunnel the operator of the train pays the
+tunnel's owner, as on every line; a goods train's railway does too
+([ECONOMY.md](ECONOMY.md)).
+
+**Opening one.** In the line tool, click a railway end at the edge of the map
+instead of a depot, then the stations, then the railway end where the
+trains leave: that opens the line. The ends are marked while a kind that may run through
+is chosen; "Goods trains through the map" is a kind of its own there. `[` and
+`]` set the trains (60 at most). In the console: `bus through`. Both send
+`AddThroughLineCommand` (permission `transport.lines`), which goes through
+politics as any new line does (`transit_line`). On the card the two globe rows
+set how far each town is (`SetBusLineOutsideCommand` with `near` for the first
+end), and stations may be added and taken off down to none; a goods line's card has its
+trains, timetable and ends. To give a goods line another train, open another line.
+
+Saved with the line (`BusLine.NearAt`, `BusLine.NearKm`;
+`transport.facilities` version 20).
 
 ## High-speed lines and stations (issue #209)
 

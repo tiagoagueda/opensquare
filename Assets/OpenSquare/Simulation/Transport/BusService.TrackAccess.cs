@@ -25,7 +25,8 @@ namespace OpenSquare.Simulation.Transport
         {
             SortedDictionary<string, double> shares = null;
             double onMap = 0;
-            if (type != null && TransitRules.PaysTrackAccess(type.Mode) && line.Operator != null)
+            string payer = line.IsThrough && line.Freight ? ThroughLines.FreightOperator : line.Operator?.Id;
+            if (type != null && (TransitRules.PaysTrackAccess(type.Mode) || (line.IsThrough && line.Freight)) && payer != null)
             {
                 if (m_TunnelLanesTick != tick)
                 {
@@ -40,7 +41,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            return TrackAccess.Of(km, onMap, shares, line.Operator?.Id, TransitRules.Current.TrackAccessPerKmCents, id => CompanyBooks.OfOperator(id)?.Id);
+            return TrackAccess.Of(km, onMap, shares, payer, TransitRules.Current.TrackAccessPerKmCents, id => CompanyBooks.OfOperator(id)?.Id);
         }
 
         /// <summary>How much of the way from a place of the round to the next is in each company's tunnel; a turn between two of its lanes counts with them.</summary>

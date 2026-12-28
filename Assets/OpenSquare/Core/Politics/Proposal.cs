@@ -338,6 +338,18 @@ namespace OpenSquare.Core.Politics
             };
         }
 
+        /// <summary>A railway line with both ends beyond the map (issue #1414), with stops on it or none: as <see cref="TransitLine"/>, but one that does not call here does nothing for how people get about.</summary>
+        public static ProposalRequest ThroughLine(int sponsor, int stops, MapPoint near, object payload)
+        {
+            ProposalRequest line = TransitLine(sponsor, stops, near, payload);
+            if (stops > 0) return line;
+            // TRANSLATORS: the title of a proposal to the town council: trains that cross the map from one edge to the other without calling at a station in it
+            line.Title = "Open a railway line through the area, without stops";
+            line.TitleArgs = null;
+            line.CityImpactBp = new int[Topics.Count];
+            return line;
+        }
+
         /// <summary>
         /// A change to the land-use plan over an area (decision kind
         /// <c>land_use_plan_change</c>; courts can hear a challenge). The new

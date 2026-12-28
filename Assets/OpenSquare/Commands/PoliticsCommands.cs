@@ -106,6 +106,13 @@ namespace OpenSquare.Commands
             return PoliticsSession.Gate(PlayerRequests.TransitLine(CommandSponsor.Of(command), command.Stops.Length, depot, command.AsApproved()), out _);
         }
 
+        /// <summary>The same for a line with both ends beyond the map (#1414).</summary>
+        public static bool ThroughLine(AddThroughLineCommand command)
+        {
+            var near = new Core.Economy.MapPoint((int)Math.Round(command.Near.x), (int)Math.Round(command.Near.z));
+            return PoliticsSession.Gate(PlayerRequests.ThroughLine(CommandSponsor.Of(command), command.Stops.Length, near, command.AsApproved()), out _);
+        }
+
         /// <summary>
         /// True when the land-use plan change may apply now; otherwise it is on its
         /// way as a proposal (kind <c>land_use_plan_change</c>) carrying

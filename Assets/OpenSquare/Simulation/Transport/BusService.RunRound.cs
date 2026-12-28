@@ -29,7 +29,7 @@ namespace OpenSquare.Simulation.Transport
             /// <summary>Seconds a run's train adds to its rest at this place of the round to get its locomotive round (<see cref="RunRound.AtTerminus"/>); 0 elsewhere and for trains that just reverse.</summary>
             public int RunRoundSecondsAt(int index, Run run)
             {
-                if (!Reverses || index == OutsideIndex || Termini == null || !Termini.Contains(index)) return 0;
+                if (!Reverses || IsEdge(index) || Termini == null || !Termini.Contains(index)) return 0;
                 return RunRound.AtTerminus(TypeOf(run), !TerminiWithoutLoop.Contains(index));
             }
 
@@ -79,7 +79,7 @@ namespace OpenSquare.Simulation.Transport
             var blocks = new List<long>();
             foreach (int t in line.Termini)
             {
-                if (t == line.OutsideIndex || t < 0 || t >= line.Round.Count) continue;
+                if (line.IsEdge(t) || t < 0 || t >= line.Round.Count) continue;
                 Point stop = line.Round[t];
                 blocks.Clear();
                 if (stop.Candidates != null)

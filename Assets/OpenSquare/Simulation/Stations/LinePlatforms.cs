@@ -287,6 +287,35 @@ namespace OpenSquare.Simulation.Stations
             return back ? -way : way;
         }
 
+        /// <summary>
+        /// Which way a line's trains come through its calls (<see cref="TravelAt"/>), and whether it ends at any: a line with both
+        /// ends beyond the map (#1414) comes from one edge and goes on to the other, so no call of its is an end, and one alone has a way too.
+        /// </summary>
+        readonly struct LineWay
+        {
+            readonly List<float3> m_At;
+
+            /// <summary>Whether both ends are beyond the map.</summary>
+            public readonly bool Through;
+
+            /// <param name="ends">The map edges of a line through the map that is not made yet; else the line's own say.</param>
+            public LineWay(EntityManager em, Entity line, IReadOnlyList<Entity> stops, (float2 near, float2 far)? ends = null)
+            {
+                if (!ends.HasValue && line != Entity.Null && em.Exists(line) && em.HasComponent<BusLine>(line) && em.GetComponentData<BusLine>(line) is { IsThrough: true } data)
+                {
+                    ends = (data.NearAt, data.OutsideAt);
+                }
+
+                Through = ends.HasValue;
+                m_At = new List<float3>(stops.Count + 2);
+                if (Through) m_At.Add(new float3(ends.Value.near.x, 0f, ends.Value.near.y));
+                foreach (Entity s in stops) m_At.Add(PositionOf(em, s));
+                if (Through) m_At.Add(new float3(ends.Value.far.x, 0f, ends.Value.far.y));
+            }
+
+            public float2? At(int call, bool back) => TravelAt(m_At, Through ? call + 1 : call, back);
+        }
+
         // ---- choosing and checking -------------------------------------------------------------------------
 
         /// <summary>The chosen platform of one call (null when none takes it, with the reason).</summary>
@@ -337,15 +366,14 @@ namespace OpenSquare.Simulation.Stations
         /// where that is set. A road line is never refused here.
         /// </summary>
         public static string Refusal(EntityManager em, IReadOnlyList<Entity> stops, IReadOnlyList<TransitVehicleType> types, LineShape shape, Entity line,
-            out LineTrainLimit limit, PlatformRules rules = null)
+            out LineTrainLimit limit, PlatformRules rules = null, (float2 near, float2 far)? ends = null)
         {
             limit = LineTrainLimit.Unlimited;
             TransitVehicleType own = types != null && types.Count > 0 ? types[0] : null;
             if (own == null || stops == null || LineCalls.KindOf(own.Mode) == null || !StationQueries.Any(em)) return null;
             int number = line != Entity.Null && em.Exists(line) && em.HasComponent<BusLine>(line) ? em.GetComponentData<BusLine>(line).Number : int.MaxValue;
             var uses = new Uses(em, line);
-            var at = new List<float3>(stops.Count);
-            foreach (Entity s in stops) at.Add(PositionOf(em, s));
+            var way = new LineWay(em, line, stops, ends);
             List<LineCall> calls = Calls(em, line, stops);
             var longest = new List<(float, long)>(stops.Count);
             string refused = null;
@@ -362,15 +390,15 @@ namespace OpenSquare.Simulation.Stations
                 // Lines call only at an open station (#1362, B3): every underground platform with a way to the street and two ways out.
                 if (refused == null && NotOpen(em, stops[i]) is string shut) refused = AtStop(i, shut);
 
-                bool terminus = LineCalls.IsTerminus(i, stops.Count, shape);
+                bool terminus = !way.Through && LineCalls.IsTerminus(i, stops.Count, shape);
                 CallNeeds needs = NeedsOf(types, terminus);
                 LineCall call = calls[i];
-                Choice there = Choose(em, stops[i], needs, TravelAt(at, i, false), call.Platform, call.Pinned ? call.Platform : Entity.Null, uses, number, rules);
+                Choice there = Choose(em, stops[i], needs, way.At(i, false), call.Platform, call.Pinned ? call.Platform : Entity.Null, uses, number, rules);
                 longest.Add((there.LongestMetres, there.Longest != Entity.Null ? (long)PersistentIds.Of(em, there.Longest) : 0));
                 refused ??= Said(there, i);
                 if (shape == LineShape.TwoWay && !terminus)
                 {
-                    Choice back = Choose(em, stops[i], needs, TravelAt(at, i, true), call.PlatformBack, call.PinnedBack ? call.PlatformBack : Entity.Null, uses, number, rules);
+                    Choice back = Choose(em, stops[i], needs, way.At(i, true), call.PlatformBack, call.PinnedBack ? call.PlatformBack : Entity.Null, uses, number, rules);
                     refused ??= Said(back, i);
                 }
             }
@@ -526,8 +554,7 @@ namespace OpenSquare.Simulation.Stations
             if (types.Count == 0 || LineCalls.KindOf(types[0].Mode) == null) return false;
             var shape = (LineShape)data.Shape;
             var uses = new Uses(em, line);
-            var at = new List<float3>(stops.Count);
-            foreach (Entity s in stops) at.Add(PositionOf(em, s));
+            var way = new LineWay(em, line, stops);
             List<LineCall> calls = Calls(em, line, stops);
             for (int i = 0; i < stops.Count; i++)
             {
@@ -544,9 +571,9 @@ namespace OpenSquare.Simulation.Stations
                     continue;
                 }
 
-                bool terminus = LineCalls.IsTerminus(i, stops.Count, shape);
+                bool terminus = !way.Through && LineCalls.IsTerminus(i, stops.Count, shape);
                 CallNeeds needs = NeedsOf(types, terminus);
-                if (!call.Pinned) call.Platform = Choose(em, stops[i], needs, TravelAt(at, i, false), call.Platform, Entity.Null, uses, data.Number).Platform;
+                if (!call.Pinned) call.Platform = Choose(em, stops[i], needs, way.At(i, false), call.Platform, Entity.Null, uses, data.Number).Platform;
                 if (shape != LineShape.TwoWay || terminus)
                 {
                     call.PlatformBack = Entity.Null;
@@ -554,7 +581,7 @@ namespace OpenSquare.Simulation.Stations
                 }
                 else if (!call.PinnedBack)
                 {
-                    Entity back = Choose(em, stops[i], needs, TravelAt(at, i, true), call.PlatformBack, Entity.Null, uses, data.Number).Platform;
+                    Entity back = Choose(em, stops[i], needs, way.At(i, true), call.PlatformBack, Entity.Null, uses, data.Number).Platform;
                     call.PlatformBack = back == call.Platform ? Entity.Null : back;
                 }
 
@@ -618,15 +645,14 @@ namespace OpenSquare.Simulation.Stations
             if (call < 0 || call >= stops.Count) return Translations.Mark("The line has no such stop.");
             BusLine data = em.GetComponentData<BusLine>(line);
             var shape = (LineShape)data.Shape;
-            bool terminus = LineCalls.IsTerminus(call, stops.Count, shape);
+            var way = new LineWay(em, line, stops);
+            bool terminus = !way.Through && LineCalls.IsTerminus(call, stops.Count, shape);
             if (back && (shape != LineShape.TwoWay || terminus)) return Translations.Mark("The line calls there only one way.");
             if (platform == Entity.Null) return null;
             if (!PlatformsAt(em, stops[call]).Contains(platform)) return Translations.Mark("That platform is not at this stop.");
-            var at = new List<float3>(stops.Count);
-            foreach (Entity s in stops) at.Add(PositionOf(em, s));
             CallNeeds needs = NeedsOf(TypesOf(em, line), terminus);
             var uses = new Uses(em, line);
-            float2? travel = TravelAt(at, call, back);
+            float2? travel = way.At(call, back);
             Choice c = Choose(em, stops[call], needs, travel, Entity.Null, platform, uses, data.Number);
             if (c.Why is CallVerdict why) return why.Judgement.Reason;
 
@@ -715,23 +741,22 @@ namespace OpenSquare.Simulation.Stations
         /// The platforms a line of <paramref name="types"/> would call at at <paramref name="stops"/>, chosen as for a new line
         /// (for the line tool's reach check): one per stop, empty where it has no drawn platforms or none takes the line.
         /// </summary>
-        public static List<LineCall> ChosenFor(EntityManager em, IReadOnlyList<Entity> stops, IReadOnlyList<TransitVehicleType> types, LineShape shape, Entity line)
+        public static List<LineCall> ChosenFor(EntityManager em, IReadOnlyList<Entity> stops, IReadOnlyList<TransitVehicleType> types, LineShape shape, Entity line, (float2 near, float2 far)? ends = null)
         {
             List<LineCall> calls = Calls(em, line, stops);
             if (!StationQueries.Any(em) || types == null || types.Count == 0 || LineCalls.KindOf(types[0].Mode) == null) return calls;
             int number = line != Entity.Null && em.Exists(line) && em.HasComponent<BusLine>(line) ? em.GetComponentData<BusLine>(line).Number : int.MaxValue;
             var uses = new Uses(em, line);
-            var at = new List<float3>(stops.Count);
-            foreach (Entity s in stops) at.Add(PositionOf(em, s));
+            var way = new LineWay(em, line, stops, ends);
             for (int i = 0; i < stops.Count; i++)
             {
                 if (!AtPlatforms(em, stops[i])) continue;
-                bool terminus = LineCalls.IsTerminus(i, stops.Count, shape);
+                bool terminus = !way.Through && LineCalls.IsTerminus(i, stops.Count, shape);
                 CallNeeds needs = NeedsOf(types, terminus);
                 LineCall c = calls[i];
-                c.Platform = Choose(em, stops[i], needs, TravelAt(at, i, false), c.Platform, c.Pinned ? c.Platform : Entity.Null, uses, number).Platform;
+                c.Platform = Choose(em, stops[i], needs, way.At(i, false), c.Platform, c.Pinned ? c.Platform : Entity.Null, uses, number).Platform;
                 c.PlatformBack = shape == LineShape.TwoWay && !terminus
-                    ? Choose(em, stops[i], needs, TravelAt(at, i, true), c.PlatformBack, c.PinnedBack ? c.PlatformBack : Entity.Null, uses, number).Platform
+                    ? Choose(em, stops[i], needs, way.At(i, true), c.PlatformBack, c.PinnedBack ? c.PlatformBack : Entity.Null, uses, number).Platform
                     : Entity.Null;
                 calls[i] = c;
             }

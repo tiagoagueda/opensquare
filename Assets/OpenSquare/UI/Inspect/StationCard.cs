@@ -328,7 +328,7 @@ namespace OpenSquare.UI
                 LineCall c = calls[i];
                 result.Add(new CallAt(i, false, c.Platform, c.Pinned));
                 // No platform of its own on the way back: it stands where it does on the way out.
-                if (shape == LineShape.TwoWay && !LineCalls.IsTerminus(i, stops.Count, shape))
+                if (shape == LineShape.TwoWay && (em.GetComponentData<BusLine>(line).IsThrough || !LineCalls.IsTerminus(i, stops.Count, shape))) // no end on the map (#1414)
                     result.Add(new CallAt(i, true, c.PlatformBack != Entity.Null ? c.PlatformBack : c.Platform, c.PinnedBack));
             }
 

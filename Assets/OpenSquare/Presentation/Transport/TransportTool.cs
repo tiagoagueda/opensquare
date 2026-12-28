@@ -148,7 +148,7 @@ namespace OpenSquare.Presentation.Transport
         Core.Transit.TransitMode DrawnKind(EntityManager em, float3 firstStop)
         {
             if (WizardOn && Plan?.Vehicle != null) return Plan.Mode;   // the wizard's proposal (#715)
-            if (LineKind.HasValue || !m_Depot.HasValue) return LineKind ?? Core.Transit.TransitMode.Bus;
+            if (LineKind.HasValue || !m_Depot.HasValue) return LineKind ?? (m_Near.HasValue ? ThroughKind : Core.Transit.TransitMode.Bus);
             Entity depot = TransportEditor.FindFacility(em, m_Depot.Value, 4f, t => t.IsDepot);
             TransportFacilityType type = depot == Entity.Null ? null : TransportCatalog.Type(em.GetComponentData<TransportFacility>(depot).Type.ToString());
             if (type?.Kind == TransportFacilityKind.RailDepot &&
@@ -173,7 +173,7 @@ namespace OpenSquare.Presentation.Transport
             m_CatchNext.Clear();
             m_CatchNextHeights.Clear();
             AddWizardStops();
-            if (CurrentMode == Mode.Line && m_Depot.HasValue && !WizardOn)
+            if (CurrentMode == Mode.Line && ((m_Depot.HasValue && !WizardOn) || m_Near.HasValue))
             {
                 foreach (float3 s in m_Stops)
                 {
@@ -335,6 +335,7 @@ namespace OpenSquare.Presentation.Transport
         public void SelectLine(Core.Transit.TransitMode? kind)
         {
             LineKind = kind;
+            ThroughKindChosen(); // #1414
             if (!Is(Mode.Line))
             {
                 Enter(Mode.Line);
@@ -349,7 +350,7 @@ namespace OpenSquare.Presentation.Transport
         {
             CurrentMode = Mode.None;
             TypeId = null;
-            m_Depot = null;
+            m_Depot = m_Near = null;
             m_Stops.Clear();
             ResetWizard();
         }
@@ -358,7 +359,7 @@ namespace OpenSquare.Presentation.Transport
         {
             CurrentMode = mode;
             TypeId = null;
-            m_Depot = null;
+            m_Depot = m_Near = null;
             m_Stops.Clear();
             m_ManualYaw = false;
             LastMessage = null;
@@ -374,7 +375,7 @@ namespace OpenSquare.Presentation.Transport
             if (CurrentMode == Mode.None) return false;
             if (WizardStepBack()) return true;
             if (CurrentMode == Mode.Line && m_Stops.Count > 0) m_Stops.RemoveAt(m_Stops.Count - 1);
-            else if (CurrentMode == Mode.Line && m_Depot.HasValue) m_Depot = null;
+            else if (CurrentMode == Mode.Line && (m_Depot.HasValue || m_Near.HasValue)) m_Depot = m_Near = null;
             else Leave();
             return true;
         }
@@ -513,6 +514,7 @@ namespace OpenSquare.Presentation.Transport
 
                 case Mode.Line:
                 {
+                    if (ThroughPointer(em, pointer, ground, mouse.leftButton.wasPressedThisFrame)) break; // from edge to edge (#1414)
                     if (WizardPointer(em, mouse, keyboard, pointer, ground) || SuggestionPointer(em, ground, mouse.leftButton.wasPressedThisFrame)) break;
                     bool depot = !m_Depot.HasValue;
                     float3 deck = StopCursor(em, pointer, ground, out bool onDeck);
@@ -664,6 +666,10 @@ namespace OpenSquare.Presentation.Transport
                     LastMessage = line.Reason != null ? Translations.T(line.Reason) : Translations.T("Line {0} is open.", line.Number);
                     m_Pending = null;
                     break;
+                case AddThroughLineCommand through when through.Line != Entity.Null || through.Reason != null:
+                    LastMessage = through.Reason != null ? Translations.T(through.Reason) : Translations.T("Line {0} is open.", through.Number);
+                    m_Pending = null;
+                    break;
             }
         }
 
@@ -741,10 +747,11 @@ namespace OpenSquare.Presentation.Transport
             if (CurrentMode == Mode.Line)
             {
                 StationPreview(bucket);
-                float3? previous = m_Depot;
-                if (m_Depot.HasValue)
+                ThroughPreview(bucket); // #1414
+                float3? previous = m_Depot ?? m_Near;
+                if (previous.HasValue)
                 {
-                    m_Builder.AddDisc(2, m_Depot.Value, 10f, 1f);
+                    m_Builder.AddDisc(2, previous.Value, 10f, 1f);
                 }
 
                 foreach (float3 stop in m_Stops)
@@ -758,7 +765,7 @@ namespace OpenSquare.Presentation.Transport
                     previous = stop;
                 }
 
-                if (m_Stops.Count >= 2)
+                if (m_Stops.Count >= 2 && !m_Near.HasValue)
                 {
                     m_Builder.AddRibbon(2, m_Stops[m_Stops.Count - 1], m_Stops[0], 0.6f, 1f);
                 }
@@ -877,6 +884,12 @@ namespace OpenSquare.Presentation.Transport
                         break;
                     }
 
+                    if (ThroughHint() is string through)
+                    {
+                        what = through;
+                        break;
+                    }
+
                     if (WizardHint() is string wizard)
                     {
                         what = wizard;
@@ -892,6 +905,8 @@ namespace OpenSquare.Presentation.Transport
                     if (!WizardOn) what += " " + Translations.N(Buses, "{0} bus ([ and ] change it).", "{0} buses ([ and ] change it).", Buses);
                     what += " " + (LineKind.HasValue ? Translations.T(Core.Transit.LineKinds.Name(LineKind.Value)) : Translations.T("Kind of line: automatic, from the depot and the track."));
                     if (LineKind.HasValue && Core.Transit.LineNeeds.Hint(LineKind.Value) is string lineNeeds) what += "\n" + lineNeeds; // issue #829
+                    // TRANSLATORS: part of the line tool's instruction, when a kind of train that may leave the map is chosen and no depot is clicked yet
+                    if (LineKind.HasValue && MayRunThrough) what += "\n" + Translations.T("Or click a railway end at the edge of the map, for trains that come from beyond it and go on beyond it.");
                     if (SuggestionsShown && m_Suggestions.Count > 0) what += "\n" + Translations.T("Or click a dashed line: many people commute that way and no line takes them."); // issue #716
                     string note = m_Depot.HasValue ? m_ChosenDepotNote : m_DepotNote;
                     if (!string.IsNullOrEmpty(note)) what += "\n" + note;

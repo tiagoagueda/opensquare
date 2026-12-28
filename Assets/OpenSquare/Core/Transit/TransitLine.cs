@@ -183,7 +183,8 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// The termini where the plan adds that rest: all of them, but not the map edge of a line that leaves the map,
-        /// whose vehicles rest at the far town in the time away, which the running seconds have (#1698).
+        /// whose vehicles rest at the far town in the time away, which the running seconds have (#1698): none on a line
+        /// with both ends beyond the map (#1414).
         /// </summary>
         public readonly int Rests;
 
@@ -203,12 +204,12 @@ namespace OpenSquare.Core.Transit
         {
         }
 
-        public ServicePlan(TransitMode mode, float runningSeconds, int termini, int runRoundSeconds, bool leavesMap = false, float stopSeconds = 0f)
+        public ServicePlan(TransitMode mode, float runningSeconds, int termini, int runRoundSeconds, bool leavesMap = false, float stopSeconds = 0f, bool bothEnds = false)
         {
             Mode = mode;
             RunningSeconds = Math.Max(0f, runningSeconds);
             Termini = Math.Max(1, termini);
-            Rests = leavesMap ? Math.Max(1, Termini - 1) : Termini;
+            Rests = bothEnds ? 0 : leavesMap ? Math.Max(1, Termini - 1) : Termini;
             int share = (int)(RunningSeconds * TransitModes.LayoverShareBp(mode) / 10_000f / Termini);
             LayoverSeconds = Math.Max(TransitModes.MinLayoverSeconds(mode), share);
             RunRoundSeconds = Math.Max(0, runRoundSeconds);
@@ -246,7 +247,7 @@ namespace OpenSquare.Core.Transit
 
             List<long> round = line.RoundStops();
             return new ServicePlan(line.Mode, total + round.Count * dwellSecondsPerStop, line.TerminusIndices().Count, runRoundSeconds, round.Exists(CoachLinks.IsEdgeKey),
-                dwellSecondsPerStop + terminusStopSeconds);
+                dwellSecondsPerStop + terminusStopSeconds, bothEnds: round.FindAll(CoachLinks.IsEdgeKey).Count > 1);
         }
     }
 }

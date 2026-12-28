@@ -2188,7 +2188,19 @@ namespace OpenSquare.Simulation.Traffic
                 OpenSquare.Core.Transit.TransitVehicleType type = OpenSquare.Core.Transit.TransitVehicleCatalog.Type(line.VehicleTypeId);
                 if (at.HasValue && type != null)
                 {
-                    lineEnds.Add((at.Value, OpenSquare.Simulation.Transport.TransportEditor.TimetableOf(em, e, line), type.Capacity));
+                    int places = type.Capacity;
+                    if (line.IsThrough)
+                    {
+                        // Half its passengers go through, and nobody in town uses one that does not call here (#1414).
+                        if (em.GetBuffer<OpenSquare.Simulation.Transport.BusLineStop>(e, true).Length == 0) continue;
+                        places /= 2;
+                        if (OpenSquare.Simulation.Transport.TransportEditor.NearPoint(em, line) is float2 near)
+                        {
+                            lineEnds.Add((near, OpenSquare.Simulation.Transport.TransportEditor.TimetableOf(em, e, line), places));
+                        }
+                    }
+
+                    lineEnds.Add((at.Value, OpenSquare.Simulation.Transport.TransportEditor.TimetableOf(em, e, line), places));
                 }
             }
 

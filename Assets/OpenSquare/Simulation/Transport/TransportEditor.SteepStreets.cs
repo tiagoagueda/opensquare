@@ -64,7 +64,7 @@ namespace OpenSquare.Simulation.Transport
             foreach (TransitVehicleType t in SteepStreets.Climbers(TransitVehicleCatalog.Type(line.VehicleTypeId), steep.GradePermille, OnSaleToday(em)))
             {
                 if (tried++ == ClimbersTried) break;
-                if (PlatformsTooShort(em, stops, t.Id) == null && CannotReach(em, line.Depot, stops, t.Id, (LineShape)line.Shape, OutsidePoint(em, line)) == null) return t;
+                if (PlatformsTooShort(em, stops, t.Id) == null && LineCannotReach(em, line, stops, t.Id) == null) return t;
             }
 
             return null;

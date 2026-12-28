@@ -56,7 +56,7 @@ namespace OpenSquare.Simulation.Transport
                     int rests = 0;
                     foreach (int t in Termini)
                     {
-                        if (t == OutsideIndex || t >= PlannedDwells.Count) continue;
+                        if (IsEdge(t) || t >= PlannedDwells.Count) continue;
                         sum += PlannedDwells[t];
                         rests++;
                     }

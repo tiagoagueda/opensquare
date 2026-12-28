@@ -44,13 +44,15 @@ namespace OpenSquare.Simulation.Transport
     /// version 18 the lines the player turned headway holding off for (<see cref="BusLine.HoldingOff"/>,
     /// issue #718; older lines hold, as they did);
     /// version 19 the platform each line calls at at each stop and which the player pinned (<see cref="LineCall"/>,
-    /// issue #1392; older lines have none chosen, and the game picks them when the lines are next built).
+    /// issue #1392; older lines have none chosen, and the game picks them when the lines are next built);
+    /// version 20 the near end of the lines with both ends beyond the map (<see cref="BusLine.NearAt"/>, issue #1414), and the
+    /// train of those that carry goods (<see cref="FreightYardTrain"/>, on the line); older lines have a depot and one end at most.
     /// </summary>
     [SaveSection]
     public sealed class TransportSaveSection : SaveSection
     {
         public override string Id => "transport.facilities";
-        public override int Version => 19;
+        public override int Version => 20;
 
         /// <summary>After the roads and utilities they stand beside.</summary>
         public override int Order => 160;
@@ -234,6 +236,26 @@ namespace OpenSquare.Simulation.Transport
                     w.WriteEntityOrGone(c.PlatformBack);
                     w.Out.Write((byte)c.Flags);
                 }
+            }
+
+            // Version 20: lines with both ends beyond the map (#1414), in line order.
+            var through = new List<Entity>();
+            foreach (Entity e in lines)
+            {
+                if (em.GetComponentData<BusLine>(e).IsThrough) through.Add(e);
+            }
+
+            w.Out.Write(through.Count);
+            foreach (Entity e in through)
+            {
+                BusLine line = em.GetComponentData<BusLine>(e);
+                FreightYardTrain train = em.HasComponent<FreightYardTrain>(e) ? em.GetComponentData<FreightYardTrain>(e) : default;
+                w.WriteEntity(e);
+                w.Out.Write(line.NearAt.x);
+                w.Out.Write(line.NearAt.y);
+                w.Out.Write(line.NearKm);
+                w.Out.Write(train.Locomotive.ToString());
+                w.Out.Write(train.Wagons.ToString());
             }
         }
 
@@ -442,6 +464,11 @@ namespace OpenSquare.Simulation.Transport
                 ReadLineCalls(r);
             }
 
+            if (r.Version >= 20)
+            {
+                ReadThroughLines(r);
+            }
+
             if (r.Version < 11)
             {
                 // The roads (and landmark decks) load before this section, so each stop's deck is there (#824).
@@ -486,6 +513,28 @@ namespace OpenSquare.Simulation.Transport
                 BusLine line = em.GetComponentData<BusLine>(e);
                 line.TopSpeedKmh = kmh < Core.Rail.RailSpeedLimits.MinKmh ? (ushort)0 : kmh;
                 em.SetComponentData(e, line);
+            }
+        }
+
+        /// <summary>The near ends of lines through the map (#1414) and their goods trains; an entry on what is no line that leaves the map is dropped.</summary>
+        static void ReadThroughLines(SaveReader r)
+        {
+            EntityManager em = r.EntityManager;
+            int count = r.ReadCount(20, what: "the lines through the map");
+            for (int i = 0; i < count; i++)
+            {
+                Entity e = r.ReadEntity();
+                var at = new Unity.Mathematics.float2(r.In.ReadSingle(), r.In.ReadSingle());
+                ushort km = r.In.ReadUInt16();
+                string locomotive = r.In.ReadString(), wagons = r.In.ReadString();
+                if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<BusLine>(e)) continue;
+                BusLine line = em.GetComponentData<BusLine>(e);
+                if (!line.LeavesMap) continue;
+                line.NearAt = at;
+                line.NearKm = (ushort)Core.Transit.OutsideLinks.ClampKm(line.Mode, km);
+                em.SetComponentData(e, line);
+                if (!Core.Transit.FreightTrains.ValidId(locomotive) || !Core.Transit.FreightTrains.ValidId(wagons)) continue;
+                em.AddComponentData(e, new FreightYardTrain { Locomotive = locomotive, Wagons = wagons });
             }
         }
 

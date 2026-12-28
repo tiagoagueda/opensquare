@@ -340,7 +340,9 @@ namespace OpenSquare.Commands
             command is AddBusLineCommand line && line.Line != Entity.Null && !line.Approved
                 ? new UndoEntry<UndoBuildCommand>(UndoKind.TransitLine, 1, now, line.CostCents,
                     UndoBuildCommand.ForTransitLine(builtMs, builtTick, line.Number, line.PlacedStops))
-                : null;
+                : command is AddThroughLineCommand through && through.Line != Entity.Null && !through.Approved // #1414: it brings no stops
+                    ? new UndoEntry<UndoBuildCommand>(UndoKind.TransitLine, 1, now, 0, UndoBuildCommand.ForTransitLine(builtMs, builtTick, through.Number, System.Array.Empty<float3>()))
+                    : null;
 
         public IEnumerable<string> PermissionsIn(UndoBuildCommand undo, EntityManager em)
         {

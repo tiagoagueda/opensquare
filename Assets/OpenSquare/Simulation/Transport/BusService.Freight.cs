@@ -208,7 +208,7 @@ namespace OpenSquare.Simulation.Transport
         /// a parcel train at its platform (#1363), where it would keep the passenger trains off the track, and any train worked on a
         /// running line (#1760). Its trains are spaced at the other end instead, beyond the map, where they hold no track.
         /// </summary>
-        static bool LeavesOnceWorked(Line line, Run run, int index) => index == 0 && line.OutsideIndex > 0 && (line.Service == TerminalServiceKind.Parcels || OnRunningLine(run));
+        static bool LeavesOnceWorked(Line line, Run run, int index) => index == 0 && line.OutsideIndex > 0 && !line.IsThrough && (line.Service == TerminalServiceKind.Parcels || OnRunningLine(run));
 
         /// <summary>
         /// A freight train that has pulled in at its yard runs into the sidings
@@ -246,7 +246,7 @@ namespace OpenSquare.Simulation.Transport
             var routes = new List<FreightRoute>();
             foreach (Line line in m_Lines)
             {
-                if (!line.Freight || IsRollingRoad(line) || line.Suspended || line.OutsideIndex <= 0 || line.Round.Count < 2)
+                if (!line.Freight || line.IsThrough || IsRollingRoad(line) || line.Suspended || line.OutsideIndex <= 0 || line.Round.Count < 2)
                 {
                     continue;
                 }
@@ -281,6 +281,10 @@ namespace OpenSquare.Simulation.Transport
             if (IsRollingRoad(line))
             {
                 seconds = ServeRollingRoad(line, run, index); // no goods: BusService.RollingRoad.cs
+            }
+            else if (line.IsThrough)
+            {
+                run.FreightCall = default; // its goods are not the town's (#1414): nothing is worked on the map
             }
             else if (book != null && IsDrawn(line) && (index == 0 || index == line.OutsideIndex))
             {
@@ -385,7 +389,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>A freight train leaving a terminus takes the goods handed in there since it was loaded, as far as it has room.</summary>
         void LoadLateFreight(Line line, Run run, ulong tick)
         {
-            if (FreightBook == null || IsRollingRoad(line) || run.At < 0 || run.At >= line.Round.Count)
+            if (FreightBook == null || line.IsThrough || IsRollingRoad(line) || run.At < 0 || run.At >= line.Round.Count)
             {
                 return;
             }

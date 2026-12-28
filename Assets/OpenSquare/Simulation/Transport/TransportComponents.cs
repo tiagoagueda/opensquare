@@ -131,6 +131,14 @@ namespace OpenSquare.Simulation.Transport
         public ushort OutsideKm;
 
         /// <summary>
+        /// The other end of a train line with both ends beyond the map (#1414, <see cref="Core.Transit.ThroughLines"/>):
+        /// where it comes in, and how many km beyond that the town there is. 0 km: every other line. Such a line has no
+        /// <see cref="Depot"/> (its trains are kept beyond the map) and may have no stops.
+        /// </summary>
+        public float2 NearAt;
+        public ushort NearKm;
+
+        /// <summary>
         /// Train lines: the top speed the player set for its trains, km/h (#1002,
         /// <see cref="Core.Rail.RailSpeedLimits.TopSpeed"/>), below what they can do;
         /// 0 for none, when they run as fast as they and the track allow.
@@ -150,6 +158,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Whether the line runs out of the map through an external connection.</summary>
         public readonly bool LeavesMap => OutsideKm > 0;
+
+        /// <summary>Whether both its ends are beyond the map (#1414).</summary>
+        public readonly bool IsThrough => LeavesMap && NearKm > 0;
 
         /// <summary>The line's colour on the map and in the lines panel, 0xRRGGBB.</summary>
         public readonly int ColourRgb => LineColours.Of(Colour, Number);

@@ -295,14 +295,15 @@ namespace OpenSquare.Simulation.Transport
             Dictionary<Entity, Entity> oldStations = null; // old stations by facility, for the fare checks (#1549)
             foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
             {
-                if (!em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot))
+                bool through = line.IsThrough; // no depot on the map (#1414): TransportSystem.ThroughLines.cs
+                if (!through && (!em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot)))
                 {
                     continue;
                 }
 
-                TransportFacility depot = em.GetComponentData<TransportFacility>(line.Depot);
-                TransportFacilityType depotType = TransportCatalog.Type(depot.Type.ToString());
-                if (depotType == null)
+                TransportFacility depot = through ? new TransportFacility { Position = new float3(line.NearAt.x, 0f, line.NearAt.y) } : em.GetComponentData<TransportFacility>(line.Depot);
+                TransportFacilityType depotType = through ? null : TransportCatalog.Type(depot.Type.ToString());
+                if (depotType == null && !through)
                 {
                     continue;
                 }
@@ -318,13 +319,13 @@ namespace OpenSquare.Simulation.Transport
 
                 var input = new BusLineInput
                 {
-                    Powered = DepotPowered(em, line.Depot),
+                    Powered = through || DepotPowered(em, line.Depot),
                     Number = line.Number,
                     Shape = (LineShape)line.Shape,
                     Timetable = TransportEditor.TimetableOf(em, e, line),
                     VehicleType = line.VehicleTypeId,
                     Operator = line.OperatorId,
-                    Depot = (keys.TryGetValue(line.Depot, out long dk) ? dk : 0, depot.Entrance(depotType)),
+                    Depot = through ? (CoachLinks.NearEdgeKey(line.Number), line.NearAt) : (keys.TryGetValue(line.Depot, out long dk) ? dk : 0, depot.Entrance(depotType)),
                     Buses = line.Buses,
                     Mix = em.HasBuffer<BusLineVehicleMix>(e) ? BusLineVehicleMix.ToShares(em.GetBuffer<BusLineVehicleMix>(e, true)) : null,
                     TopSpeedKmh = line.TopSpeedKmh, // #1002
@@ -377,6 +378,7 @@ namespace OpenSquare.Simulation.Transport
                     input.Outside = (CoachLinks.EdgeKey(line.Number), edge ?? line.OutsideAt);
                     input.OutsideKm = line.OutsideKm;
                     input.OutsideGone = !edge.HasValue;
+                    if (through) ComesInFromBeyond(em, e, line, input, ends);
                 }
 
                 input.OneStopEnds = LineHasBatteries(line.Number, TransitVehicleCatalog.Type(line.VehicleTypeId)); // chargers stand at the stops named
@@ -411,7 +413,7 @@ namespace OpenSquare.Simulation.Transport
             Stations.LinePlatforms.LayScreenDoors(em);
             m_FleetDirty = false;
             m_Demands.Clear();
-            foreach (BusLineInput input in lines) m_Demands.Add(new FleetDemand(input.Number, input.VehicleType, input.Operator, input.Buses, input.Mix));
+            foreach (BusLineInput input in lines) if (!IsThroughFreight(input)) m_Demands.Add(new FleetDemand(input.Number, input.VehicleType, input.Operator, input.Buses, input.Mix));
             Dictionary<int, List<int>> service = ReconcileFleet(Today());
             foreach (BusLineInput input in lines)
             {
@@ -803,7 +805,7 @@ namespace OpenSquare.Simulation.Transport
 
                 var stops = new List<long>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) stops.Add(keys.TryGetValue(s.Stop, out long k) ? k : 0);
-                long depotKey = keys.TryGetValue(line.Depot, out long dk) ? dk : 0;
+                long depotKey = line.IsThrough ? long.MinValue : keys.TryGetValue(line.Depot, out long dk) ? dk : 0;
                 // TRANSLATORS: "the depot": A text in the transport system. Short text: keep the translation short too | "stop {0}": A text in the transport system. {0} is the index of
                 string Name(long key) => key == depotKey ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", stops.IndexOf(key) + 1);
                 (long from, long to) = running.CutLeg.Value;
@@ -1613,6 +1615,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            if (depotType == null) return null; // a line through the map (#1414): its stops were checked as they were chosen
             return LineNeeds.Problem(line.Mode, depotType, stops);
         }
 

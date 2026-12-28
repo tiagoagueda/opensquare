@@ -1067,7 +1067,7 @@ proposals:
 | `SetTransitFaresCommand` (public transport fares and fare zones, [TRANSIT.md](TRANSIT.md); refused at once where another level runs the buses or out of range) | `fees` | mayor | assembleia | conseil municipal |
 | `SetBudgetSharesCommand` (budget shares per department, [ECONOMY.md](ECONOMY.md); stopping the shares is not put to a vote) | `budget` | assembly | assembleia | conseil municipal |
 | `TakeLoanCommand` | `loan` (by the amount borrowed) | mayor up to 1 000 000, then the assembly | assembleia | conseil municipal |
-| `AddBusLineCommand` (bus, tram and train lines) | `transit_line` | mayor | câmara | maire |
+| `AddBusLineCommand` (bus, tram and train lines), `AddThroughLineCommand` (railway lines through the map) | `transit_line` | mayor | câmara | maire |
 | `PlaceServiceBuildingCommand`, `PlaceUtilityFacilityCommand` (what the city pays; not contested projects, issue #323, `PublicWorks`) | `works` (by the cost) | mayor up to 5 000 000, then the assembly | presidente up to 149 639,37, then the câmara | maire up to 216 000, then the conseil municipal |
 | `AppointCommand`, `DismissCommand` (offices that need a vote, [GOVERNANCE.md](GOVERNANCE.md)) | `office_appointment`, `office_dismissal` | mayor | mayor | conseil municipal |
 | `NegotiateAgreementCommand` (an agreement the partner accepted, issue #336, "Agreements with the neighbours and the region" above) | `agreement` (by what it is worth over its term) | mayor up to 1 000 000, then the assembly | assembleia | conseil municipal |

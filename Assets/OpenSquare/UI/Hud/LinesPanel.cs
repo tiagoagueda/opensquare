@@ -317,7 +317,13 @@ namespace OpenSquare.UI
                 int n = info.Stops.Count;
                 bool loop = line.Shape == (byte)LineShape.Loop && !line.LeavesMap;
                 for (int i = 0; i + 1 < n; i++) metres += math.distance(info.Stops[i].xz, info.Stops[i + 1].xz);
-                if (line.LeavesMap && n > 0)
+                if (line.IsThrough)
+                {
+                    // From edge to edge, by its stops or straight (#1414).
+                    metres += n > 0 ? math.distance(line.NearAt, info.Stops[0].xz) + math.distance(info.Stops[n - 1].xz, line.OutsideAt) : math.distance(line.NearAt, line.OutsideAt);
+                    n += 2;
+                }
+                else if (line.LeavesMap && n > 0)
                 {
                     metres += math.distance(info.Stops[n - 1].xz, line.OutsideAt); // out to the map edge, its far terminus
                     n++;
@@ -325,7 +331,7 @@ namespace OpenSquare.UI
 
                 metres = loop && n > 1 ? metres + math.distance(info.Stops[n - 1].xz, info.Stops[0].xz) : metres * 2;
                 int calls = loop ? n : Math.Max(1, 2 * n - 2);
-                info.Geometry = LineGeometry.FromStraightLine(info.Mode, metres, calls, loop ? 1 : 2, BusService.RunningSpeed, BusService.StreetDetour, line.OutsideKm);
+                info.Geometry = LineGeometry.FromStraightLine(info.Mode, metres, calls, loop ? 1 : 2, BusService.RunningSpeed, BusService.StreetDetour, line.OutsideKm, line.NearKm);
             }
 
             info.Geometry.Fare = LineFares.Get(em, e); // its planned stops by its fare check (#1556)
@@ -455,15 +461,20 @@ namespace OpenSquare.UI
             swatch.Add(new Icon("paintbrush"));
             swatch.tooltip = Translations.T("Line colour on the map: click for the next one");
             head.Add(swatch);
-            head.Add(Toggle(IconKind.LineLoop, "Loop: round and round its stops", info.Line.Shape == (byte)LineShape.Loop,
-                () => CommandQueue.Enqueue(new SetBusLineServiceCommand(number, shape: LineShape.Loop))));
-            head.Add(Toggle(IconKind.LineTwoWay, "There and back: out through the stops, back the same way", info.Line.Shape == (byte)LineShape.TwoWay,
-                () => CommandQueue.Enqueue(new SetBusLineServiceCommand(number, shape: LineShape.TwoWay))));
+            bool goods = TransportEditor.IsThroughFreight(info.Line); // #1414: LinesPanel.ThroughLine.cs
+            if (!info.Line.IsThrough)
+            {
+                head.Add(Toggle(IconKind.LineLoop, "Loop: round and round its stops", info.Line.Shape == (byte)LineShape.Loop,
+                    () => CommandQueue.Enqueue(new SetBusLineServiceCommand(number, shape: LineShape.Loop))));
+                head.Add(Toggle(IconKind.LineTwoWay, "There and back: out through the stops, back the same way", info.Line.Shape == (byte)LineShape.TwoWay,
+                    () => CommandQueue.Enqueue(new SetBusLineServiceCommand(number, shape: LineShape.TwoWay))));
+            }
+
             head.Add(Ui.Box("os-lines-gap"));
             foreach (TransitOperator op in TransitRules.Current.Operators)
             {
                 // A company on its own account only where it may run this line (#1414).
-                if (op.Kind == OperatorKind.Authority ||
+                if (goods || op.Kind == OperatorKind.Authority ||
                     (op.Kind == OperatorKind.Commercial && info.Line.OperatorId != op.Id && TransportEditor.CommercialReason(op, info.Line.Mode) != null))
                 {
                     continue;
@@ -490,6 +501,11 @@ namespace OpenSquare.UI
             }
 
             AddStanding(info); // #1338, #1339
+            if (goods)
+            {
+                BuildGoodsLine(info);
+                return;
+            }
 
             // A hauled train's locomotive cannot run round at a terminus on single track (#592): it waits there longer.
             if (info.Running?.RunRoundWarning() is string noLoop)
@@ -591,8 +607,13 @@ namespace OpenSquare.UI
 
             // Stops.
             m_Detail.Add(SectionTitle(IconKind.BusStop, "Stops, in order"));
-            BuildStops(number, ColourOf(info.Line), info.Stops, info.Running);
-            if (OutsideLinks.CanLeaveMap(info.Mode))
+            BuildStops(number, ColourOf(info.Line), info.Stops, info.Running, info.Line.IsThrough ? 0 : 2);
+            if (info.Line.IsThrough)
+            {
+                if (info.Stops.Count == 0) BuildFirstStop(number);
+                BuildThroughEnds(number, info.Line, info.Mode);
+            }
+            else if (OutsideLinks.CanLeaveMap(info.Mode))
             {
                 BuildOutside(number, info.Line, info.Mode);
             }
@@ -1011,7 +1032,7 @@ namespace OpenSquare.UI
 
         // ---------- Stops ----------
 
-        void BuildStops(int number, Color colour, List<float3> stops, BusService.Line running)
+        void BuildStops(int number, Color colour, List<float3> stops, BusService.Line running, int least)
         {
             for (int i = 0; i < stops.Count; i++)
             {
@@ -1039,7 +1060,7 @@ namespace OpenSquare.UI
                 row.Add(Small(IconKind.MoveUp, "Call here earlier", () => SetStops(number, Moved(stops, index, -1))));
                 row.Add(Small(IconKind.MoveDown, "Call here later", () => SetStops(number, Moved(stops, index, 1))));
                 row.Add(Small(IconKind.Plus, "Call next at the bus stop nearest the middle of the screen", () => InsertNearestAfter(number, stops, index)));
-                if (stops.Count > 2)
+                if (stops.Count > least)
                 {
                     row.Add(Small(IconKind.Remove, "Stop calling here", () =>
                     {

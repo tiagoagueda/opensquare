@@ -135,6 +135,7 @@ namespace OpenSquare.Presentation.Traffic
             s_DoorsValid = s_CarKeysValid = false;
             if (buses?.FreightBook == null || line == null || !line.Freight || index < 0 || index >= line.Runs.Count || cars < 2) return null;
             BusService.Run run = line.Runs[index];
+            if (line.IsThrough) return ThroughLoads(cars);
             if (BusService.IsRollingRoad(line)) return LorryLoadsOf(line, run, index, cars, standing);
             long wagonKg = FreightTrains.WagonKg(line.TypeOf(run));
             long aboard = buses.FreightDrawnKg(line, run);
@@ -154,6 +155,14 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             s_DoorsValid = true;
+            return s_CarLoads;
+        }
+
+        /// <summary>The wagons of a goods train through the map (#1414), full both ways: its goods are not the town's, so nobody counts them.</summary>
+        static float[] ThroughLoads(int cars)
+        {
+            if (s_CarLoads.Length < cars) s_CarLoads = new float[cars];
+            for (int k = 0; k < cars; k++) s_CarLoads[k] = WagonLoads.WagonOf(k, cars, homeward: false) < 0 ? float.NaN : 1f;
             return s_CarLoads;
         }
 

@@ -804,6 +804,7 @@ namespace OpenSquare.Commands
     /// Sends a coach line out of the map by the road end at the map edge
     /// nearest <see cref="At"/>, to a town <see cref="DistanceKm"/> beyond (0:
     /// the line's, or the default); null <see cref="At"/> keeps it in town (#185).
+    /// <see cref="Near"/> is for the end a line through the map comes in by (#1414).
     /// </summary>
     public sealed class SetBusLineOutsideCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {
@@ -817,17 +818,21 @@ namespace OpenSquare.Commands
         public readonly float3? At;
         public readonly int DistanceKm;
 
+        /// <summary>The first of the two ends of a line through the map (#1414), not the far one.</summary>
+        public readonly bool Near;
+
         public string Reason { get; private set; }
 
-        public SetBusLineOutsideCommand(int number, float3? at, int distanceKm = 0)
+        public SetBusLineOutsideCommand(int number, float3? at, int distanceKm = 0, bool near = false)
         {
+            Near = near;
             Number = number;
             At = at;
             DistanceKm = distanceKm;
         }
 
         public void Apply(EntityManager entityManager, ulong tick) =>
-            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineOutside(entityManager, Number, At, DistanceKm); // #893
+            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineOutside(entityManager, Number, At, DistanceKm, Near); // #893
     }
 
     /// <summary>Closes a bus line; its buses finish the leg they are on and go no further.</summary>
