@@ -120,7 +120,7 @@ namespace OpenSquare.Core.Transit
         public int Count(ShareVehicleKind kind) => kind == ShareVehicleKind.Scooter ? Scooters : Bikes;
     }
 
-    /// <summary>A shared vehicle (or several, for a sampled trip that stands for several) on its way between stations.</summary>
+    /// <summary>A shared vehicle (or several, for trips that stand for many riders) on its way between stations.</summary>
     public struct BikeShareRide
     {
         public long Id;
@@ -179,7 +179,8 @@ namespace OpenSquare.Core.Transit
     public sealed class BikeShareFleet
     {
         /// <summary>Format of <see cref="Write"/>.</summary>
-        public const int SaveVersion = 1;
+        /// <remarks>2 (#1782): what is left over of the daily cost, and the rides of each kind that took no vehicle of their own yet.</remarks>
+        public const int SaveVersion = 2;
 
         /// <summary>The way ridden is this much longer than the straight line.</summary>
         public const float DetourFactor = 1.2f;
@@ -195,6 +196,16 @@ namespace OpenSquare.Core.Transit
         bool m_CostClockSet;
         long m_PendingIncome;
         long m_PendingCost;
+        long m_CostRemainder;
+        long m_BikePart;
+        long m_ScooterPart;
+
+        /// <summary>
+        /// Calendar time per movement time, set by whoever runs the fleet (not saved). Vehicles ride and vans drive on the movement
+        /// clock while trips, fares and the vehicles' upkeep are the calendar's (#1782): a vehicle stands for as many real
+        /// ones' rides as this (<see cref="CarriedVehicles"/>), and its days and the vans' moves cost that many times.
+        /// </summary>
+        public int TimeScale { get; set; } = 1;
 
         public BikeShareRules Rules { get; set; } = new BikeShareRules();
         public BikeShareStats Stats { get; private set; } = new BikeShareStats();
@@ -349,37 +360,50 @@ namespace OpenSquare.Core.Transit
             2.0 * q.WalkMetres / Math.Max(0.1f, walkSpeed) + q.RideSeconds + q.FareCents * 3600.0 / Math.Max(1L, centsPerHour);
 
         /// <summary>
-        /// Takes up to <paramref name="count"/> vehicles for a quoted ride leaving at <paramref name="tick"/>
-        /// (several when a sampled trip stands for several); returns how many were taken
-        /// (0 when the quote no longer holds). The fare is charged for each.
+        /// Serves up to <paramref name="count"/> real riders on a quoted ride leaving at <paramref name="tick"/>
+        /// (several when a sampled trip stands for several); returns how many were served
+        /// (0 when the quote no longer holds). The fare is charged for each. They take a vehicle for every
+        /// <see cref="TimeScale"/> of them, those who make up none yet counted for the next (<see cref="CarriedVehicles.Places"/>).
         /// </summary>
         public int Take(in BikeShareQuote q, int count, ulong tick)
         {
             if (!q.Ok || count <= 0) return 0;
             BikeShareStation from = Station(q.FromStation), to = Station(q.ToStation);
             if (from == null || to == null) return 0;
-            int n = Math.Min(count, from.Count(q.Kind));
-            if (q.Kind == ShareVehicleKind.Bike) n = Math.Min(n, to.FreeDocks);
-            if (n <= 0) return 0;
+            int free = from.Count(q.Kind);
+            if (q.Kind == ShareVehicleKind.Bike) free = Math.Min(free, to.FreeDocks);
+            if (free <= 0) return 0;
+            int n = q.Kind == ShareVehicleKind.Scooter
+                ? CarriedVehicles.Places(ref m_ScooterPart, count, TimeScale)
+                : CarriedVehicles.Places(ref m_BikePart, count, TimeScale);
+            int served = count;
+            if (n > free)
+            {
+                // Those the vehicles missing would have carried find none: at least one is served, as free is at least 1.
+                served = (int)(count - TransitSampling.Real(n - free, TimeScale));
+                n = free;
+            }
+
             if (q.Kind == ShareVehicleKind.Scooter)
             {
                 from.Scooters -= n;
-                Stats.ScooterRides += n;
+                Stats.ScooterRides += served;
             }
             else
             {
                 from.Bikes -= n;
                 to.Incoming += n;
-                Stats.BikeRides += n;
+                Stats.BikeRides += served;
             }
 
-            long fares = q.FareCents * n;
+            long fares = q.FareCents * served;
             Stats.FareCents += fares;
             if (Rules.Municipal) m_PendingIncome += fares;
+            if (n == 0) return served;
             ulong ticks = (ulong)Math.Max(1.0, Math.Ceiling(q.RideSeconds * SimConstants.TicksPerSecond));
             long id = m_NextRide++;
             m_Rides[id] = new BikeShareRide { Id = id, Kind = q.Kind, Count = n, From = from.Id, To = to.Id, EndTick = tick + ticks };
-            return n;
+            return served;
         }
 
         /// <summary>
@@ -452,7 +476,7 @@ namespace OpenSquare.Core.Transit
             }
         }
 
-        /// <summary>The vehicles' daily cost, for the ticks since the last update.</summary>
+        /// <summary>The vehicles' daily cost, for the calendar time of the ticks since the last update: by the minute of the movement clock, which is half a day at a month an hour.</summary>
         void AccrueCosts(ulong tick)
         {
             if (!m_CostClockSet || tick < m_LastCostTick)
@@ -462,13 +486,15 @@ namespace OpenSquare.Core.Transit
                 return;
             }
 
-            const ulong Hour = 3600UL * SimConstants.TicksPerSecond;
-            ulong hours = (tick - m_LastCostTick) / Hour;
-            if (hours == 0) return;
-            m_LastCostTick += hours * Hour;
+            const ulong Minute = 60UL * SimConstants.TicksPerSecond;
+            const long MinutesPerDay = 24 * 60;
+            ulong minutes = (tick - m_LastCostTick) / Minute;
+            if (minutes == 0) return;
+            m_LastCostTick += minutes * Minute;
             long vehicles = Total(ShareVehicleKind.Bike) + Total(ShareVehicleKind.Scooter);
-            long cost = vehicles * Rules.VehicleCentsPerDay * (long)hours / 24;
-            Charge(cost);
+            m_CostRemainder += TransitSampling.Real(vehicles * Rules.VehicleCentsPerDay * (long)minutes, TimeScale);
+            Charge(m_CostRemainder / MinutesPerDay);
+            m_CostRemainder %= MinutesPerDay;
         }
 
         void Charge(long cents)
@@ -509,8 +535,9 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
-            Stats.Rebalanced += moved;
-            Charge(moved * Rules.RebalanceCentsPerVehicle);
+            long real = TransitSampling.Real(moved, TimeScale);   // a round of the movement clock is as many of the calendar's (#1782)
+            Stats.Rebalanced += real;
+            Charge(real * Rules.RebalanceCentsPerVehicle);
         }
 
         int Target(BikeShareStation s, ShareVehicleKind kind) =>
@@ -574,6 +601,9 @@ namespace OpenSquare.Core.Transit
             m_CostClockSet = false;
             m_PendingIncome = 0;
             m_PendingCost = 0;
+            m_CostRemainder = 0;
+            m_BikePart = 0;
+            m_ScooterPart = 0;
             Stats = new BikeShareStats();
         }
 
@@ -614,6 +644,10 @@ namespace OpenSquare.Core.Transit
                 w.Write(r.To);
                 w.Write(r.EndTick);
             }
+
+            w.Write(m_CostRemainder);
+            w.Write(m_BikePart);
+            w.Write(m_ScooterPart);
         }
 
         public void Read(BinaryReader r, int version = SaveVersion)
@@ -662,6 +696,17 @@ namespace OpenSquare.Core.Transit
                 };
                 m_Rides[ride.Id] = ride;
             }
+
+            if (version < 2)
+            {
+                // Its costs were counted by the hour of the movement clock: they start from now, by the calendar.
+                m_CostClockSet = false;
+                return;
+            }
+
+            m_CostRemainder = r.ReadInt64();
+            m_BikePart = r.ReadInt64();
+            m_ScooterPart = r.ReadInt64();
         }
 
         /// <summary>

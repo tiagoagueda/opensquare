@@ -389,6 +389,13 @@ namespace OpenSquare.Core.Transit
         public Action<SeaService, long, long> Called;
 
         /// <summary>
+        /// How many real ships one of these stands for (#1782): they sail on the movement clock, so as many as the calendar runs
+        /// faster. The one place that says it; what a ship itself costs or pays (its dues for a call) goes by it, its goods do not.
+        /// Not saved: whoever sets <see cref="Called"/> sets it too.
+        /// </summary>
+        public int StandsFor = 1;
+
+        /// <summary>
         /// The ships as boats on the water (issue #955), or null for the
         /// fleet's own timing alone. Not saved: whoever runs the boats sets it
         /// before each advance (each ship's boat id is saved).

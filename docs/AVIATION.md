@@ -1214,13 +1214,72 @@ while stops no other works.
 - **Income.** Each landing at one of the city's airports
   (`AirTraffic.Landed`, `AirportCharges.Book`) pays the landing fee
   (`landing_fee_cents_per_seat`, 2.50 € a seat) and the passenger charge for
-  those leaving on it (`passenger_charge_cents`, 12 € each, at the 80 % load
-  factor): `tariff:airport_landing` and `tariff:airport_passengers` (or the
+  those leaving on it (`passenger_charge_cents`, 8 € each at a regional airport
+  and 18 € at an international one, at the 80 % load
+  factor), for the real flights the drawn plane stands for ("What an airport
+  earns" below): `tariff:airport_landing` and `tariff:airport_passengers` (or the
   concession's fee), and the fuel above. A plane's seats are those of the
   planning class nearest its length (`Airports.AircraftOfLength`). A freighter
   has none: it pays `cargo.freighter_landing_eur_t` for each tonne it can
   carry, and no passenger charge (issue #1421). The goods themselves pay
   `tariff:airport_cargo` ("Air cargo" below).
+
+### What an airport earns (issue #1782)
+
+**The flights a landing is booked for** (`AirportCharges.RealFlightsMilli`).
+Planes fly on the movement clock, while wages and upkeep are a calendar month's, so
+a drawn plane stands for as many flights as the calendar runs faster
+(`FlightCargo.StandsFor`: 24 at a day an hour, 720 at a month an hour). Everything a
+landing pays or costs goes by it: landing, passengers, shops, car parks, air
+navigation, handling, fuel and a concession's fee. Before that a month an hour
+brought a thirtieth of the income of a day an hour, with the same costs.
+
+- **Passenger planes**: what is drawn is a busy day, 16 busy hours (5 840 a
+  year). A year has fewer (3 300 at an old airport, 2 000 to 3 300 by size at one of
+  parts), so a landing counts for that part, and a year's charges are for the
+  passengers a year on the airport's card.
+- **Night waves**: every night, so all the flights the plane stands for.
+- **Freighters on freighter stands** come only for goods that are there, which are
+  the calendar's already: as many flights as the larger of what it brings and what
+  waits fills, at most those it stands for.
+- **Light aircraft**: the same as airliners, without the busy day.
+- **Fuel**: the money is for all the flights, but the stock gives one drawn plane's
+  litres. At a month an hour a plane stands for weeks of flights, more than a small
+  farm holds, so the tanks and their deliveries still follow the planes seen.
+
+**The figures** (28 December 2026: an airport should earn a realistic amount). With
+the income on the right clock the charges, staff and upkeep were set against
+Europe's airports:
+
+| For each passenger, arriving or leaving | Europe | Here, full |
+| --- | --- | --- |
+| Income | €23: aviation €14, the rest €9 (2023) | international €21, regional €14 |
+| Kept before depreciation and interest | €9.50 (Aena, 2024) | €6 to €10 |
+| Net profit | €4.50 (2025) | not counted: the city pays for the building at once |
+
+- The charge for a passenger leaving was €12 everywhere. It is €18 at an
+  international airport and €8 at a regional one, which has fewer to share its costs
+  and in Europe often loses money. For each passenger both ways that is €9 and €4, with a
+  landing fee of 2.50 / 0.8 / 2 = €1.56 beside it.
+- **An airport of parts** also sells handling, shops and parking. The `international`
+  preset, 3.2 million passengers: €69 M in, €13 M of staff (706 at about €18 500 a year)
+  and €25 M of upkeep, so €32 M a year for a price of €683 M: some 22 years to earn it
+  back. The `regional` one, a million passengers: €14 M in, €4 M and €4 M, so €6 M for
+  €106 M: 18 years.
+- **An old airport** earns its charges only. International, 3 000 m: 6.5 landings an hour
+  of 125 seats on average (the two airliners as often as each other) × 3 300 hours, 4.3
+  million passengers, €45 M; its staff went from 2 400 to 1 400, €26 M, and upkeep is €7 M:
+  about €12 M left, €2.90 a passenger. Regional, 1 800 m: 1.5 million passengers, €8 M, against €6 M of staff
+  and upkeep: €1.40 a passenger.
+- These are full airports. The planes come whatever the town's size, as before.
+
+Sources: ACI EUROPE, "Decoupling Financial Viability from Volume Growth" (synopsis;
+[revenue a passenger, 2023](https://aci-europe.org/downloads/resources/ACI%20EUROPE%20SYNOPSIS%20Decoupling%20Financial%20Viability%20from%20Volume%20Growth.pdf));
+ACI EUROPE, [net profit a passenger, 2025](https://www.aci-europe.org/media-room/605-europe-s-airports-grapple-with-new-reality-the-old-growth-driven-model-is-no-longer-reliable.html);
+Aena, [2024 results](https://www.aena.es/en/press/annual-results-2024--aena-obtains-a-record-net-profit-of-1934-million-in-2024.html)
+(€3 510 M before interest, tax and depreciation over 369.5 million passengers, a large and profitable operator's). Most European
+airports of under a million passengers lose money
+([ACI EUROPE](https://aci-europe.org/press-release/46-media-room-test.html)).
 
 ### Air traffic control (issue #1418)
 
@@ -2159,7 +2218,8 @@ their next landing.
 
 **Money and fuel.** Each landing pays `light.landing_fee_cents` and each
 touch-and-go `light.touch_fee_cents`, on the landing-fee line (a concession
-pays the city its share); no passenger charge and no air navigation fee. When
+pays the city its share), for the real landings a drawn one stands for (#1782);
+no passenger charge and no air navigation fee. When
 one parks it takes on what it burnt: avgas, bought at `avgas_cents_per_litre`
 and sold with the into-plane fee, at an airport of the city's with a refueller
 bay or a fuel farm. Avgas does not come out of the farm's jet fuel.

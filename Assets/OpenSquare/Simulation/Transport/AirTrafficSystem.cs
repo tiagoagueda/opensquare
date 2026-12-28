@@ -256,11 +256,11 @@ namespace OpenSquare.Simulation.Transport
             traffic.ArrivalShare = AirportNoiseSession.ArrivalShare;
             traffic.HourOfDay = AirportNoiseSession.HourOfDay;
 
-            // Landing fees and passenger charges, booked as each plane lands at one of the city's airports (#570).
+            // Landing fees and passenger charges, booked as each plane lands at one of the city's airports (#570), for the real flights it stands for (#1782).
             if (!ReferenceEquals(book, m_ChargedBook))
             {
                 m_ChargedBook = book;
-                m_Landed = book == null ? null : (Action<Aircraft>)(a => AirportCharges.Book(book, EconomySession.Current?.Budget, a));
+                m_Landed = book == null ? null : (Action<Aircraft>)(a => AirportCharges.Book(book, EconomySession.Current?.Budget, a, AirportCharges.RealFlightsMilli(book, a)));
             }
 
             traffic.Landed = ReferenceEquals(source, book) ? m_Landed : null;
