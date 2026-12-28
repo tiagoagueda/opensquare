@@ -81,6 +81,19 @@ namespace OpenSquare.Simulation.Transport
                 }), out _, out _);
             }
 
+            /// <summary>The classes whose wagons are too long for trips of a length to a yard, or for the yard's own trains (asked after <see cref="TrainsTo"/>).</summary>
+            public uint TooLong(long yard, float metres)
+            {
+                if (!m_At.TryGetValue(yard, out Place place)) return 0;
+                uint classes = place.Diesel.TooLong(metres);
+                foreach (KeyValuePair<(long yard, long end), WagonloadTrains> to in m_To)
+                {
+                    if (to.Key.yard == yard && to.Value != null) classes |= to.Value.TooLong(place.Metres);
+                }
+
+                return classes;
+            }
+
             /// <summary>
             /// Whether a terminal keeps the trains it has: the player chose what they are, or it is a siding for dangerous goods in a
             /// game with explosives, which no yard may sort. By the goods there are and not by what its firm needs now, so that a

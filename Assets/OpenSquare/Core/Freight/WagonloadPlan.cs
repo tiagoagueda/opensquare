@@ -100,8 +100,13 @@ namespace OpenSquare.Core.Freight
         /// <param name="reaches">Whether trains run between a yard or terminal and a railway end, by their keys.</param>
         /// <param name="trips">Whether trains run between a terminal and a sorting yard, by their keys.</param>
         /// <param name="staysDirect">Terminals whose lines stay as they are: the player chose their train, or their goods may not be sorted.</param>
+        /// <param name="tooLong">
+        /// The classes whose wagons are too long for trips of a length, metres, to a yard and for the yard's own trains, as bits, by
+        /// the yard's key (<see cref="WagonloadTrains.TooLong"/>). A siding that would lose one its places work keeps its direct
+        /// train. Null: none are.
+        /// </param>
         public static List<FreightLinePlan> Lines(IReadOnlyList<FreightPlace> yards, IReadOnlyList<FreightPlace> stations, IReadOnlyList<(long id, MapPoint at)> ends, HashSet<int> used,
-            Func<long, long, bool> reaches, Func<long, long, bool> lorriesReach, IReadOnlyList<SortingYard> sorting, Func<long, long, bool> trips, Func<TerminalModel, bool> staysDirect = null)
+            Func<long, long, bool> reaches, Func<long, long, bool> lorriesReach, IReadOnlyList<SortingYard> sorting, Func<long, long, bool> trips, Func<TerminalModel, bool> staysDirect = null, Func<long, float, uint> tooLong = null)
         {
             List<FreightLinePlan> lines = FreightServicePlan.Lines(yards, stations, ends, used, reaches, lorriesReach);
             var open = new List<SortingYard>();
@@ -135,8 +140,11 @@ namespace OpenSquare.Core.Freight
                 for (int i = 0; i < nearest.Count && i < FreightServicePlan.YardsTried; i++)
                 {
                     long yard = points[nearest[i]].key;
+                    SortingYard to = open.Find(y => y.Key == yard);
+                    // Its direct train stands divided on all its tracks (#1760), a trip on one of them: another yard may still do.
+                    if (t.Firm != 0 && lines.FindIndex(0, direct, l => l.Yard == t.Key && l.Service == TerminalServiceKind.Goods) >= 0 && Lost(t, to, 1, tooLong) != 0) continue;
                     if (!trips(t.Key, yard)) continue;
-                    AddTrip(lines, direct, t, open.Find(y => y.Key == yard), used);
+                    AddTrip(lines, direct, t, to, used, tooLong);
                     break;
                 }
             }
@@ -190,7 +198,11 @@ namespace OpenSquare.Core.Freight
             return there > 0f ? Math.Min(there, MetresOf(yard)) : MetresOf(yard);
         }
 
-        static void AddTrip(List<FreightLinePlan> lines, int direct, TerminalModel t, in SortingYard yard, HashSet<int> used)
+        // The classes its places work, and a wagon carries, that so many trips are too short for.
+        static uint Lost(TerminalModel t, in SortingYard yard, int trains, Func<long, float, uint> tooLong) =>
+            tooLong == null ? 0 : tooLong(yard.Key, TripMetres(t, yard, trains)) & t.Wagons & t.Worked;
+
+        static void AddTrip(List<FreightLinePlan> lines, int direct, TerminalModel t, in SortingYard yard, HashSet<int> used, Func<long, float, uint> tooLong)
         {
             var mine = new List<int>();
             for (int i = 0; i < direct; i++)
@@ -224,6 +236,13 @@ namespace OpenSquare.Core.Freight
             // a track the terminal's other trains hold while these wait for the yard's.
             if (mine.Count == 0) trains = siding ? 1 : FreightRouting.TrainsOf(t, TerminalServiceKind.Goods, FreightTrackRules.Current) - 1;
             trains = Math.Max(1, trains);
+            // Without a direct train nothing else takes what the trips are too short for: fewer of them, on its longest tracks.
+            if (mine.Count == 0)
+            {
+                uint least = Lost(t, yard, 1, tooLong);
+                while (trains > 1 && Lost(t, yard, trains, tooLong) != least) trains--;
+            }
+
             int number = siding ? FreightRouting.LineOf(t.Number, TerminalServiceKind.Goods) : TripLineOf(t.Number);
             while (!used.Add(number)) number--;
             lines.Add(new FreightLinePlan { Number = number, Yard = t.Key, End = yard.Key, Trains = trains, HeadwaySeconds = FreightRouting.HeadwaySeconds(trains, siding), Leg = WagonloadLeg.Trip, TrainMetres = TripMetres(t, yard, trains) });

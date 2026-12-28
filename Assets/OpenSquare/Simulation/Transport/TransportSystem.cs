@@ -583,7 +583,7 @@ namespace OpenSquare.Simulation.Transport
                 // A rolling road (#1363, TransportSystem.RollingRoad.cs): its own train, from its ramp.
                 (yard, end) => rolling.TryGetValue(yard, out RollingRoadTerminal t)
                     && BusService.Reachable(sim, AsRollingRoad(Input(RailFreight.LineNumberFor(end), yard, end, 1, RailFreight.HeadwaySeconds), t, RailFreight.HeadwaySeconds), out _, out _),
-                sorting.Sorted.ConvertAll(s => s.yard), (terminal, yard) => sorting.Trips(sim, terminals[terminal], at[terminal], yard), sorting.StaysDirect);
+                sorting.Sorted.ConvertAll(s => s.yard), (terminal, yard) => sorting.Trips(sim, terminals[terminal], at[terminal], yard), sorting.StaysDirect, sorting.TooLong);
             foreach (Core.Freight.FreightLinePlan p in plan)
             {
                 if (p.Leg != Core.Freight.WagonloadLeg.Direct)

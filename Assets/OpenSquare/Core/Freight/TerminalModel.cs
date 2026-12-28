@@ -175,6 +175,21 @@ namespace OpenSquare.Core.Freight
 
         public bool HasWagon(StockClass stock) => (Wagons & ~TooLong & (1u << (int)stock)) != 0;
 
+        /// <summary>The classes its places work, either way, as bits (1 &lt;&lt; class), whether or not a wagon carries them.</summary>
+        public uint Worked
+        {
+            get
+            {
+                uint classes = 0;
+                for (StockClass s = StockClass.Box; StockClasses.IsValid(s); s++)
+                {
+                    if (KgPerHour(s, true, 0) > 0 || KgPerHour(s, false, 0) > 0) classes |= 1u << (int)s;
+                }
+
+                return classes;
+            }
+        }
+
         /// <summary>Whether a wagon for a class exists, but its trains are too short for it.</summary>
         public bool IsTooLong(StockClass stock) => (Wagons & TooLong & (1u << (int)stock)) != 0;
 

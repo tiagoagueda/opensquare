@@ -6144,13 +6144,19 @@ lines, trains and times described above and nothing else (tested).
   yard its trains reach, one at least. A firm's siding sends its one train
   there under the same line number. Parcels, rolling roads, old yards,
   stations that stand in and terminals whose train the player chose keep
-  their lines. Without a yard switched on the lines are those of
-  `FreightServicePlan`, and nothing more is looked for.
+  their lines. So does a siding on several short tracks: its direct train
+  stands divided over all of them (#1760), a trip only on the longest, and where
+  that is too short for a wagon of a class its places work it would lose those
+  goods. A terminal no railway end reaches has only trips, and as few of them as
+  leave each long enough for all it works. Without a yard switched on the lines
+  are those of `FreightServicePlan`, and nothing more is looked for.
 - **Direct or by the yard** (`WagonloadChoice`): goods go direct when half a
   train of their class waits (`wagonload_direct_share`; half of every real train
-  the drawn one stands for, #1694), or when the yard is full or more than a day
-  behind (`sorting_wait_hours`). Explosives (all of
-  class 1) never go by a yard. Where the line to the yard is the only one, as
+  the drawn one stands for, #1694), when one order alone fills half of one real
+  train (`WholeOrder`: an order is of so many calendar days and does not grow with
+  the pace; all its lorry loads count as one, those on the road too), or when the
+  yard is full or more than a day behind (`sorting_wait_hours`). Explosives (all
+  of class 1) never go by a yard. Where the line to the yard is the only one, as
   at a siding, everything else waits for the yard. A siding with a place for
   dangerous goods keeps its direct train while the game has explosives, and so
   does a terminal whose train the player chose (`SortingWork.StaysDirect`).
