@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
@@ -773,7 +774,10 @@ namespace OpenSquare.Commands
     /// first goes to politics (<c>heritage_demolition</c>, issue #324) and
     /// costs <see cref="HeritageDemolition.CostCents"/> besides; its approved
     /// copy pulls it down once enacted. God mode skips the vote; the scenario
-    /// editor neither votes nor pays.
+    /// editor neither votes nor pays. A finished private building in use comes
+    /// down at once, but the city pays its owner its value
+    /// (<see cref="DemolitionCompensation"/>, issue #1792) and is refused when
+    /// it cannot, and the neighbours react (<see cref="DemolitionAnger"/>).
     /// </summary>
     public sealed class DemolishBuildingCommand : ISimCommand, IProposalPayload, IIssuedCommand
     {
@@ -800,6 +804,9 @@ namespace OpenSquare.Commands
         /// <summary>What pulling down a protected building cost, cents (0 for any other).</summary>
         public long CostCents { get; private set; }
 
+        /// <summary>What its owner was paid, cents (0 for a public, empty or ruined building, with god mode and in the editor).</summary>
+        public long CompensationCents { get; private set; }
+
         public DemolishBuildingCommand(float2 point) : this(point, GameSession.IsScenarioEditor)
         {
         }
@@ -814,7 +821,9 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            if (!ExpropriationOps.HeritageGate(entityManager, this, out long cost, out bool proposed, out string reason))
+            Entity building = HeritageProtection.BuildingAt(entityManager, Point);
+            long compensation = DemolitionCompensation.DueCents(entityManager, building, Editor);
+            if (!ExpropriationOps.HeritageGate(entityManager, this, compensation, out long cost, out bool proposed, out string reason))
             {
                 Proposed = proposed;
                 Reason = reason;
@@ -822,8 +831,28 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            Removed = BuildingPlacement.Demolish(entityManager, Point);
-            if (!Removed) Reason = Translations.Mark("There is no building to demolish there.");   // issue #632
+            if (building == Entity.Null || entityManager.HasComponent<UnderDemolition>(building))
+            {
+                Reason = Translations.Mark("There is no building to demolish there.");   // issue #632
+                return;
+            }
+
+            if (compensation > 0)
+            {
+                if (EconomySession.Current?.Budget is MunicipalBudget budget && !budget.CanAfford(cost + compensation))
+                {
+                    Reason = Translations.Mark("The city cannot afford it.");
+                    ExpropriationOps.Tell(entityManager, Reason);
+                    return;
+                }
+
+                // Nothing refuses it from here on: the owner is paid while the building, its account and its deeds are still there.
+                if (!Approved) DemolitionCompensation.React(entityManager, building);   // after a vote the neighbours have had their say
+                DemolitionCompensation.Pay(entityManager, building, compensation);
+                CompensationCents = compensation;
+            }
+
+            Removed = BuildingPlacement.Demolish(entityManager, building);
             if (Removed && cost > 0) CostCents = ExpropriationOps.PayHeritageDemolition(cost);
         }
 

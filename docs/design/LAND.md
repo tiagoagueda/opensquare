@@ -555,7 +555,9 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   enacted, paying besides the demolition the survey, recording and
   salvage, 300 € a m² of floor and at least 50 000 €
   (`HeritageDemolition.CostCents`, budget line
-  `property:heritage_demolition`). Other buildings come down as before.
+  `property:heritage_demolition`), and its private owner the building's
+  value as below. Other buildings come down at once, at the price in
+  "Demolition".
   God mode skips both votes; the scenario editor neither votes nor pays.
   What became of a proposal or a refusal is posted on the planning
   timeline. **Later:** a tool and inspector button for expropriation,
@@ -564,6 +566,25 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   court over the compensation, dams' and roads' land going through the
   same proposal, and "heavily altering" a protected building (a
   redevelopment the owner asks for) needing the same approval.
+- **Demolition** (issue #1792, decided 28 December 2026;
+  `Core/Zoning/DemolitionRules.cs`, `Commands/DemolitionCompensation.cs`).
+  In a game the city may pull down a finished private building without a
+  vote, but it pays the owner what the building and its plot are worth
+  (`LandSale.PriceCents`: expropriation's figures without the 5 000 € for
+  the procedure; budget line `property:demolition`). The owner really gets
+  it: owner-occupiers an equal share per home, each one's mortgage paid
+  off first (what the share does not cover is written off); the shares of
+  empty and let flats and a landlord's building go to the building's
+  account; a firm that owns its premises to the firm's cash. The city must
+  be able to afford it, and the price shows by the cursor before the click;
+  the area bulldozer adds up its buildings' and will not remove what the
+  city cannot pay for. **Free:** municipal and state buildings, empty ones
+  (no household and no firm), ruins, building sites, abandoned ones, god
+  mode and the scenario editor. The neighbours react
+  (`Core/Politics/DemolitionAnger.cs`): a local story against the mayor's
+  party within 300 m, heavier the more homes and jobs go, gone in 120
+  days; several on one day in one neighbourhood are one story. After a
+  vote (a protected building) there is no such story: the vote had its own.
 - **Home sales** (issue #275, `HomeSales`, `HomeSaleRules` and
   `PropertyTransferTax` in `Core/Zoning/BuildingOwnership.cs`,
   `HomeSalesOps` in `Simulation/Zoning/BuildingOwnershipSystem.cs`). The

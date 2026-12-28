@@ -289,8 +289,10 @@ namespace OpenSquare.Commands
         /// <paramref name="reason"/> says which. <paramref name="costCents"/>
         /// is what pulling it down costs besides the demolition, paid by the
         /// caller once it has started (<see cref="PayHeritageDemolition"/>).
+        /// <paramref name="compensationCents"/> is what its owner is owed besides
+        /// (issue #1792): part of the proposal's cost and of what the city must afford.
         /// </summary>
-        public static bool HeritageGate(EntityManager em, DemolishBuildingCommand command, out long costCents, out bool proposed, out string reason)
+        public static bool HeritageGate(EntityManager em, DemolishBuildingCommand command, long compensationCents, out long costCents, out bool proposed, out string reason)
         {
             costCents = 0;
             proposed = false;
@@ -313,7 +315,7 @@ namespace OpenSquare.Commands
             Building b = em.GetComponentData<Building>(building);
             long cost = HeritageDemolition.CostCents(b.FloorArea);
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (budget != null && !budget.CanAfford(cost))
+            if (budget != null && !budget.CanAfford(cost + compensationCents))
             {
                 reason = Translations.Mark("The city cannot afford it.");
                 return false;
@@ -329,7 +331,7 @@ namespace OpenSquare.Commands
                 }
 
                 var at = new MapPoint((int)math.round(b.Footprint.Centre.x), (int)math.round(b.Footprint.Centre.y));
-                ProposalRequest request = HeritageDemolition.Request(CommandSponsor.Of(command), b.BuiltYear, HouseholdsIn(em, building), cost, at, command.AsApproved(id));
+                ProposalRequest request = HeritageDemolition.Request(CommandSponsor.Of(command), b.BuiltYear, HouseholdsIn(em, building), cost + compensationCents, at, command.AsApproved(id));
                 if (!PoliticsSession.Gate(request, out _))
                 {
                     proposed = true;

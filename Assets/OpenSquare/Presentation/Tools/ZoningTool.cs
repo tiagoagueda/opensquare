@@ -367,10 +367,38 @@ namespace OpenSquare.Presentation.Tools
                         CommandQueue.Enqueue(new PlaceBuildingCommand(HoverPlot.Value.Area.Centre, ModelId));
                     break;
                 case Mode.Demolish:
+                    ShowDemolitionPrice(hit.xz);
                     if (mouse.leftButton.wasPressedThisFrame)
                         CommandQueue.Enqueue(new DemolishBuildingCommand(hit.xz));
                     break;
             }
+        }
+
+        /// <summary>The most often the building under the pointer is priced, seconds.</summary>
+        const float PriceSeconds = 0.1f;
+
+        float m_PricedAt = float.NegativeInfinity;
+        DemolitionQuote m_Demolition;
+
+        /// <summary>What pulling down the building under the pointer costs, on the card by the cursor before the click (issue #1792).</summary>
+        void ShowDemolitionPrice(float2 at)
+        {
+            if (Time.unscaledTime - m_PricedAt >= PriceSeconds)
+            {
+                World world = World.DefaultGameObjectInjectionWorld;
+                if (world == null || !world.IsCreated) return;
+                m_PricedAt = Time.unscaledTime;
+                m_Demolition = DemolitionCompensation.Quote(world.EntityManager, at, Core.GameSession.IsScenarioEditor);
+            }
+
+            if (!m_Demolition.Any || m_Demolition.TotalCents <= 0) return;
+            CostPreview.Show(new CostQuote
+            {
+                CostCents = m_Demolition.TotalCents,
+                Note = m_Demolition.NeedsApproval
+                    ? Translations.T("A protected building: it goes to a vote")
+                    : Translations.T("Its owner is paid what it is worth"),
+            }, Time.frameCount);
         }
 
         static PlotLayout Plots()

@@ -81,7 +81,7 @@ namespace OpenSquare.UI
 
                 summary.text = Summary(tool);
                 buttons.SetShown(tool.Waiting);
-                remove.SetEnabled(tool.Chosen.Count > 0);
+                remove.SetEnabled(tool.Chosen.Count > 0 && !tool.TooDear);
             }
 
             bool shown = false;
