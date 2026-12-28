@@ -122,6 +122,44 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void SmallRatesAddUpOverTheDays()
+        {
+            // Issue #1788: 0.00002 of a unit a worker a day is 1 milli-unit every ten days for five workers.
+            GoodRate r = GoodRate.FromMicro(0, 20);
+            Assert.That((r.MuPerWorkerDay, r.Mu(5), r.MuKept(5)), Is.EqualTo((0L, 0L, 1L)));
+            Assert.That(Enumerable.Range(20_000, 100).Sum(day => r.MuOn(5, day)), Is.EqualTo(10));
+            Assert.That(Enumerable.Range(20_000, 100).Sum(day => r.MuOn(5, day, 500)), Is.EqualTo(5), "half a day's work, half as much");
+            Assert.That(new GoodRate(0, 400).MuOn(3, 20_001), Is.EqualTo(1200), "whole milli-units: the same every day");
+            Assert.That(GoodRate.FromMicro(0, 500).ValuePerWorkerDay(1000_00), Is.EqualTo(50), "0.0005 at 1000 a unit");
+        }
+
+        [Test]
+        public void AFirmUsesAnInputOfLessThanAMilliUnitADay()
+        {
+            GoodsCatalog c = SmallCatalog();
+            c.Add(new GoodDef { Id = "scales", Cargo = CargoClass.General, WorldPriceCents = 500_00 });
+            int scales = c.Good("scales").Index;
+            c.Industry("bakery").Inputs.Add(GoodRate.FromMicro(scales, 50)); // for four workers 1 milli-unit in five days
+            EconomyWorld w = World(c);
+            w.Found(c.Industry("bakery"), new FirmSite { Id = 100_000, Position = new MapPoint(100, 0), FloorAreaM2 = 1000, LandUse = "industrial" });
+            RunHours(w, 24 * 90);
+            Assert.That(w.Firms.Any(f => f.Industry.Id == "bakery" && f.State == FirmState.Active && f.Stock[scales] + f.InTransit[scales] > 0), Is.True, "a bakery keeps some");
+            Assert.That(w.GoodsLastMonth[scales].ConsumedMu, Is.GreaterThan(0), "and uses it");
+        }
+
+        [Test]
+        public void TooSmallARateIsRefused()
+        {
+            var root = new Dictionary<string, object>
+            {
+                ["goods"] = new List<object> { new Dictionary<string, object> { ["id"] = "tools", ["price"] = 10.0 } },
+                ["industries"] = new List<object> { new Dictionary<string, object> { ["id"] = "x", ["outputs"] = new Dictionary<string, object> { ["tools"] = 0.0000001 } } },
+            };
+            var ex = Assert.Throws<GoodsContentReader.ContentException>(() => GoodsContentReader.Read(new GoodsCatalog(), root, "test"));
+            StringAssert.Contains("too small", ex.Message);
+        }
+
+        [Test]
         public void SameSeedSameEconomy()
         {
             string Run()

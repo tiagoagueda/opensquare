@@ -49,13 +49,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NoRateOfTheBaseGameRoundsToNothing()
+        {
+            // Issue #1788: medicines at clinics and livestock farms, electronics at offices, schools and security firms.
+            GoodsCatalog c = BaseCatalog();
+            foreach (IndustryDef i in c.Industries)
+            {
+                foreach (GoodRate r in i.Inputs.Concat(i.Outputs)) Assert.That(r.MicroPerWorkerDay, Is.GreaterThan(0), $"{i.Id}: {c.Goods[r.Good].Id}");
+            }
+
+            GoodRate computers = c.Industry("office").Inputs.Single(r => c.Goods[r.Good].Id == "electronics");
+            Assert.That(computers.MicroPerWorkerDay, Is.EqualTo(200));
+        }
+
+        [Test]
         public void EveryIndustryAddsRealisticValue()
         {
             GoodsCatalog c = BaseCatalog();
             foreach (IndustryDef i in c.Industries.Where(i => i.Kind != IndustryKind.Retail))
             {
-                long added = i.Outputs.Sum(r => EconomyMath.Value(r.MuPerWorkerDay, c.Goods[r.Good].WorldPriceCents))
-                             - i.Inputs.Sum(r => EconomyMath.Value(r.MuPerWorkerDay, c.Goods[r.Good].WorldPriceCents));
+                long added = i.Outputs.Sum(r => r.ValuePerWorkerDay(c.Goods[r.Good].WorldPriceCents))
+                             - i.Inputs.Sum(r => r.ValuePerWorkerDay(c.Goods[r.Good].WorldPriceCents));
                 Assert.That(added, Is.InRange(50_00, 1_000_00), $"{i.Id} adds {added / 100} a worker a day");
             }
         }

@@ -41,7 +41,7 @@ Everything is a whole number, so every machine computes the same city
 | Quantity | Unit |
 | --- | --- |
 | Money | cents (`long`) |
-| Goods | milli-units: 1 t = 1000 (a kilogram), 1 h of service = 1000 |
+| Goods | milli-units: 1 t = 1000 (a kilogram), 1 h of service = 1000. An industry's rates per worker and day are kept in millionths of a unit (`GoodRate`): what comes to less than a milli-unit a day falls on some days and not on others, so nothing rounds away; a rate under a millionth is refused |
 | Prices | cents per whole unit (per tonne, hour, item) |
 | Rates and shares | basis points (100 = 1 %) |
 | Positions | whole metres on the map |
@@ -1124,7 +1124,7 @@ profiles the same way):
 | `transfers` | From higher government by formula: `base_per_year` plus `per_resident_per_year` (Portugal: FEF and FSM) |
 | `grants` | `amount`, `co_funding` share, `deadline_months`, `requires` (a project tag), `min_population`, `again_after_years` (years from the day the city got it until it may apply again; 5 when left out, 0 for no wait) |
 | `bank` | `base_interest`, `risk_premium`, `max_years`, `overdraft_interest` |
-| `minimum_wage_month`, `starting_cash`, `state_income_tax` | A scenario's `start.money` replaces `starting_cash`. The shipped profiles start a town with 15 million (7.5 million on Hard, the same in every region; issue #882): enough for a first small neighbourhood before taxes come in (about 2 km of local street with its water main and 400 V cable, the sewer, a kiosk, the 15 kV and water feeders, and a reserve). The new-game **Start money** slider scales it |
+| `minimum_wage_month`, `starting_cash`, `state_income_tax` | A scenario's `start.money` replaces `starting_cash`. The shipped profiles start a town with 10 million (the same in every region; issue #882): enough for a first small neighbourhood before taxes come in (about 2 km of local street with its water main and 400 V cable, the sewer, a kiosk, the 15 kV and water feeders, and a reserve). The new-game **Start money** slider scales it |
 | `recovery` | The state's help after a disaster (issue #360): `min_loss` for a calamity, `public_share` of the city's repairs refunded (income `recovery:<id>`), `private_aid` to owners, `delay_days`. See "Recovery funds" in [design/DISASTERS.md](design/DISASTERS.md); disaster repairs are paid on `damage:buildings`, `damage:roads` and `damage:networks` |
 
 The economy gives rulesets and scenarios the statistics `money`, `debt`,

@@ -355,7 +355,10 @@ namespace OpenSquare.Core.Economy
             if (table == null) return;
             foreach (string key in table.Keys)
             {
-                into.Add(new GoodRate(catalog.GoodIndex(key, table.Where), table.Fixed(key, 1000, 0, 0, 1_000_000_000L)));
+                long micro = table.Fixed(key, 1_000_000, 0, 0, 1_000_000_000_000L);
+                if (micro == 0 && table.IsMoreThanZero(key))
+                    throw new ContentException($"{table.Where}: '{key}' is too small (at least 0.000001 a worker a day)");
+                into.Add(GoodRate.FromMicro(catalog.GoodIndex(key, table.Where), micro));
             }
 
             // Lua tables have no order; the simulation needs one.
@@ -412,6 +415,9 @@ namespace OpenSquare.Core.Economy
                     throw new ContentException($"{Where}: '{key}' must be from {min / (double)scale} to {max / (double)scale}");
                 return (long)scaled;
             }
+
+            /// <summary>Whether a number is there and over zero, however small.</summary>
+            public bool IsMoreThanZero(string key) => m_Data.TryGetValue(key, out object v) && v is double d && d > 0;
 
             public T Enum<T>(string key, T fallback) where T : struct
             {

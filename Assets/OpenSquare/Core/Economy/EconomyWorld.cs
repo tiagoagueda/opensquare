@@ -717,7 +717,7 @@ namespace OpenSquare.Core.Economy
         {
             foreach (GoodRate r in f.Industry.Outputs)
             {
-                if (r.Good == good) return r.MuPerWorkerDay * Math.Max(1, f.Workers);
+                if (r.Good == good) return r.Mu(Math.Max(1, f.Workers));
             }
 
             return 0;
@@ -882,12 +882,15 @@ namespace OpenSquare.Core.Economy
             int workers = f.Workers;
             if (workers == 0 || f.Industry.Kind == IndustryKind.Retail) return;
 
+            // The day's number, a different one for each firm: what is used in less than milli-units falls on different days (issue #1788).
+            long day = GameCalendar.DayNumber(NowMs) + f.Id;
+
             // Stored goods limit production; service inputs (business services) are overheads.
             long factor = 1000;
             foreach (GoodRate r in f.Industry.Inputs)
             {
                 if (Catalog.Goods[r.Good].IsService) continue;
-                long need = r.MuPerWorkerDay * workers;
+                long need = r.MuOn(workers, day);
                 if (need > 0) factor = Math.Min(factor, f.Stock[r.Good] * 1000 / need);
             }
 
@@ -910,7 +913,7 @@ namespace OpenSquare.Core.Economy
             bool roomForAny = false;
             foreach (GoodRate r in f.Industry.Outputs)
             {
-                if (Catalog.Goods[r.Good].IsService || f.Stock[r.Good] < r.MuPerWorkerDay * workers * Tuning.StorageDays) roomForAny = true;
+                if (Catalog.Goods[r.Good].IsService || f.Stock[r.Good] < r.MuKept(workers) * Tuning.StorageDays) roomForAny = true;
             }
 
             if (!roomForAny || factor <= 0) return;
@@ -927,7 +930,7 @@ namespace OpenSquare.Core.Economy
             foreach (GoodRate r in f.Industry.Inputs)
             {
                 if (Catalog.Goods[r.Good].IsService || f.Industry.InputsOnSale) continue;
-                long used = r.MuPerWorkerDay * workers * factor / 1000;
+                long used = Math.Min(f.Stock[r.Good], r.MuOn(workers, day, factor));
                 f.Stock[r.Good] -= used;
                 m_ThisMonth[r.Good].ConsumedMu += used;
             }
@@ -935,7 +938,7 @@ namespace OpenSquare.Core.Economy
             for (int k = 0; k < f.Industry.Outputs.Count; k++)
             {
                 GoodRate r = f.Industry.Outputs[k];
-                long made = extractedMu != null && extractedMu[k] >= 0 ? extractedMu[k] : r.MuPerWorkerDay * workers * factor / 1000;
+                long made = extractedMu != null && extractedMu[k] >= 0 ? extractedMu[k] : r.MuOn(workers, day) * factor / 1000;
                 // A service is today's capacity: what is not sold today is lost.
                 if (Catalog.Goods[r.Good].IsService) f.Stock[r.Good] = made;
                 else f.Stock[r.Good] += made;
@@ -967,7 +970,7 @@ namespace OpenSquare.Core.Economy
                     continue;
                 }
 
-                long wantedMu = r.MuPerWorkerDay * workers * factor / 1000;
+                long wantedMu = r.Mu(workers) * factor / 1000;
                 double tonnesPerMu = good.MassKgPerUnit / 1_000_000.0;
                 double wanted = wantedMu * tonnesPerMu;
                 if (wanted <= 0) continue;
@@ -1005,14 +1008,14 @@ namespace OpenSquare.Core.Economy
 
             foreach (GoodRate r in f.Industry.Inputs)
             {
-                long daily = r.MuPerWorkerDay * workers;
                 if (Catalog.Goods[r.Good].IsService)
                 {
                     // Bought fresh each day where it is offered; no shipment.
-                    Buy(f, r.Good, daily);
+                    Buy(f, r.Good, r.MuOn(workers, GameCalendar.DayNumber(NowMs) + f.Id));
                     continue;
                 }
 
+                long daily = r.MuKept(workers);
                 Order(f, r.Good, daily, daily * Tuning.InputStockDays);
             }
         }
@@ -1237,7 +1240,7 @@ namespace OpenSquare.Core.Economy
             {
                 GoodDef g = Catalog.Goods[r.Good];
                 if (g.IsService) continue;
-                long daily = r.MuPerWorkerDay * f.Workers;
+                long daily = r.Mu(f.Workers);
                 if (f.Stock[r.Good] <= daily * Tuning.ExportAboveStockDays) continue;
                 long surplus = f.Stock[r.Good] - daily * 3;
 
@@ -2276,7 +2279,7 @@ namespace OpenSquare.Core.Economy
         {
             if (i.Kind == IndustryKind.Retail) return i.SalesCentsPerWorkerDay * i.StartWorkers * 30;
             long perDay = 0;
-            foreach (GoodRate r in i.Outputs) perDay += EconomyMath.Value(r.MuPerWorkerDay, Catalog.Goods[r.Good].WorldPriceCents);
+            foreach (GoodRate r in i.Outputs) perDay += r.ValuePerWorkerDay(Catalog.Goods[r.Good].WorldPriceCents);
             return perDay * i.StartWorkers * 30;
         }
 
@@ -2285,8 +2288,8 @@ namespace OpenSquare.Core.Economy
         {
             if (i.Kind != IndustryKind.Producer) return false;
             long perDay = 0;
-            foreach (GoodRate r in i.Outputs) perDay += EconomyMath.Value(r.MuPerWorkerDay, Catalog.Goods[r.Good].WorldPriceCents);
-            foreach (GoodRate r in i.Inputs) perDay -= EconomyMath.Value(r.MuPerWorkerDay, Catalog.Goods[r.Good].WorldPriceCents);
+            foreach (GoodRate r in i.Outputs) perDay += r.ValuePerWorkerDay(Catalog.Goods[r.Good].WorldPriceCents);
+            foreach (GoodRate r in i.Inputs) perDay -= r.ValuePerWorkerDay(Catalog.Goods[r.Good].WorldPriceCents);
             long wage = 0;
             for (int s = 0; s < GoodDef.SkillCount; s++) wage += Labour[s].WageCents * i.SkillMixMilli[s] / 1000;
             return perDay * 30 > wage * 125 / 100;
