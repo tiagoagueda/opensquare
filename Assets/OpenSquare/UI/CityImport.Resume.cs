@@ -23,7 +23,8 @@ namespace OpenSquare.UI
     /// does, but sends only what the city does not hold yet
     /// (<see cref="ImportResume"/>: the buildings that do not stand, the people
     /// only if nobody lives there, the lines only if none is open; streets
-    /// already built are refused as "a road already there").
+    /// already built are refused as "a road already there"; the new game's
+    /// landmarks are looked at only as far as they were not, #1688).
     /// </summary>
     public sealed partial class CityImport
     {
@@ -46,11 +47,16 @@ namespace OpenSquare.UI
             if (world == null || !world.IsCreated) return false;
 
             ImportResume.Standing standing = ReadStanding(world.EntityManager);
+            (int[] landmarks, LandmarkLooks looks) = (InterruptedLandmarks, InterruptedLooks);
+            // Looked at since its streets were in, one that clashes now stands over what the player dug (#1688): it stays.
+            if (ImportResume.ClashesAreThePlayers(looks)) landmarks = LeaveOutClashingLandmarksCommand.Unclashing(world.EntityManager, landmarks);
             Stop();
             Last = new CityImportRecord { StartedAt = Time.realtimeSinceStartup };
             var host = new GameObject("City import (resumed)");
             DontDestroyOnLoad(host);
             s_Running = host.AddComponent<CityImport>();
+            s_Running.m_Landmarks = landmarks; // the new game's, to look at as far as the import had not (#1688)
+            s_Running.m_Looks = looks;
             s_Running.StartResume(stage, standing, MapSession.Folder, MapSession.Current.Definition, GameSetup.Current.TrafficSides.Road);
             return true;
         }

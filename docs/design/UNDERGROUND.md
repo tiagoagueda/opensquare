@@ -137,6 +137,7 @@ moved, and the length and price of the lines that can):
 | Building basement (growth) | ignored: the developer diverts it | ignored: plots keep neighbours apart | the building does not grow there |
 | Road tunnel | moved at a price | refused (deeper suggested) | refused (deeper suggested) |
 | Utility gallery | moved at a price | refused | refused; galleries joined end to end are one run |
+| Landmark, building or public service put down by hand (`SitingCheck`) | moved at a price | ignored: kept apart above ground | refused, in god mode, the scenario editor and a new game too |
 
 - **Lines.** `UtilityEditor.CheckLine` (the tool's preview and the build)
   lays the line where its ends will snap and checks it. Overhead lines pass.
@@ -169,14 +170,80 @@ moved, and the length and price of the lines that can):
   import, whose streets and lines are built as mapped under a landmark
   placed before them. Nothing built is taken away by the rule: it is
   asked of new works only, so a mapped metro line under a real landmark
-  stays, and placing a landmark over a tunnel is not refused by it.
+  stays. Placing a landmark over a tunnel is the other direction, below.
+- **Public service buildings (issue #1688, 28 December 2026).** A hospital, a
+  school, a shelter or any other service building keeps the same box under it
+  (`ServiceUnderground`, source `48 public services`), so whatever is dug later
+  is refused there as at a grown building's basement: "Runs into the basement
+  of a public building: Hospital, Main Street." (the street is the nearest one
+  within 40 m, left out when there is none). Nobody passes: not god mode, the
+  scenario editor, a new game or a real map's import either. What already runs
+  under one in an older city stays, and nothing is billed for it. The list of
+  buildings with rooms below ground is made again only when a service building
+  or the asset catalog changes, and the index asks for it only with the other
+  basements.
+- **Placing over what is below ground (issue #1688, 28 December 2026).** The
+  same boxes are checked the other way round when a landmark or a building is
+  put down by hand, pasted, proposed, built as an upgrade or moved, when a
+  public service building is put up (by the player, the state or the mayor's
+  office: `PlaceServiceBuildingCommand.Below`), and when a new game places its
+  real landmarks (`PlacingUnderground` asks, `SitingCheck` is the rule). A tunnel of any kind (road, railway, path, funicular, monorail,
+  canal, at its dug size), a station, a car park, a mall or a gallery that a
+  box cuts into refuses it, with no exceptions: in god mode and in the
+  scenario editor as well. A refusal costs nothing.
+  - *What and where.* The refusal names what is in the way ("A metro tunnel is
+    in the way below ground."). A widened stretch of a railway tunnel where a
+    burning train stops is called its rescue platforms, not a station. The tool shows it before the click: a red ring
+    on the ground over each place where they meet and, in the underground view,
+    the pieces in the way in red (`InTheWayMarks`): the props menu's tools, a
+    copy or a blueprint held, and the service tool with its rows. A landmark's
+    card has an eye button that goes there.
+  - *Landmarks in several units* are checked as one: a clash of any unit
+    refuses the whole. The ground is taken as the landmark will have made it,
+    by the tool as by the command.
+  - *Pipes and cables* are moved at a car park's price
+    (`ClashCheck.RelocatePerMetreCents`). The price is on the cursor's card and
+    in the landmark's price before it is built (a refused one's price leaves it
+    out), and whoever builds pays it, on `construction:landmarks`, for a public
+    service on `construction:services`: the city's share, as of the building.
+    Free in the scenario editor and in a new game. Undoing the building gives
+    it back (`refund:landmarks`, `refund:services`), and so does undoing a move
+    (`UndoMoveAssetCommand`): each machine keeps what
+    was paid for which building with the undo's proof (`UndoLedger`). Putting
+    back what an area bulldoze took does not charge it again, with the
+    player's proof of having taken it; without one it is paid as by hand.
+  - *Upgrades* answer only for the rooms the standing landmark does not have:
+    what runs through those stays and is not paid for again. A station box or a
+    car park is one volume however long, so it stays only over the places of
+    the old rooms it ran into (and `SitingCheck.SamePlace`, a metre, round
+    them): a new foundation elsewhere on it is refused. A moved building
+    is checked anew where it goes, and pays only for lines it did not stand on.
+  - *Bridges.* A tunnel whose mouth is at a foundation, or a gallery that ends
+    there, passes, as when it is built after the bridge.
+  - *New games.* A real landmark that clashes is left out and one message says
+    which and why (`LandmarksLeftOut`). With the existing city imported, the
+    landmarks stand before the mapped tunnels are dug, so the import looks
+    again (`LeaveOutClashingLandmarksCommand`, [MAPS.md](../MAPS.md)): before
+    the first street, one that carries a road or a railway goes when a mapped
+    tunnel is planned through a foundation of it, and its streets come in as
+    the map's own bridges; once the streets and the lines are in, any other
+    goes that what was dug cuts into. The plan is made before the approaches
+    stand, so one with decks may still show up only then: it stays, and a
+    message names it and the place. An interrupted import finished later does
+    the looks its save says were not done, at the landmarks the save lists
+    (`ImportResume`). A save made with transit lines already open and not yet
+    looked at says so, and lists only the landmarks that clash at that moment:
+    those are looked at when the import is finished, whatever is dug between.
+    Any other that clashes by then although the import had looked after its
+    streets stands over what the player dug since, and stays.
+  - *Older saves* load as they are: what stands is never asked.
 - **Bridges (issue #1686, 26 December 2026).** A bridge keeps the ground
   under its piers, towers, anchorages and abutments clear, and a tunnel may
   pass between two of them or below. New works that run into one are told
   "Runs into the foundations of a bridge." The rest is as for placed
-  landmarks: asked of new works below ground only, so a bridge is not
-  refused over a tunnel, widening one is not either, nothing built is taken
-  away, and the scenario editor, god mode and a real map's import may
+  landmarks: a bridge built with the road and rail tools is not refused over
+  a tunnel (a placed one is, #1688), widening one is not either, nothing built
+  is taken away, and the scenario editor, god mode and a real map's import may
   pierce it. In water a foundation starts at the bed. The underground view
   and `underground` show them.
   - *Placed bridges* list theirs in the file, one box each
@@ -201,7 +268,7 @@ moved, and the length and price of the lines that can):
 - **A general registry.** `UndergroundIndex` collects from registered
   sources, run in ordinal key order (`10 road modules`, `20 buried lines`,
   `30 car parks`, `40 foundations`, `45 placed assets`, `46 bridge foundations`,
-  `47 monorail foundations`, `50 road tunnels`, ...), each source's
+  `47 monorail foundations`, `48 public services`, `50 road tunnels`, ...), each source's
   works in persistent-id order, and every volume names its owner by that
   id (`UndergroundIndex.OwnerId`), never by entity index, so every machine
   and every load lists and judges them the same way (#1077). New kinds of
