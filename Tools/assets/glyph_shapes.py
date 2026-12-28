@@ -2347,6 +2347,122 @@ def g_bridge_vertical_lift(c):
     arrow(c, (0.0, -7.4), (0.0, 1.0), 2.0, 4.6)
 
 
+# Beams, trusses and trestles (#1765).
+def feet(c, xs, top, half=1.4):
+    for x in xs:
+        c.rect(x - half, -10.2, x + half, top)
+
+
+@glyph("os-bridge-concrete-slab")
+def g_bridge_concrete_slab(c):
+    # One plain slab on two thin walls.
+    c.rect(-11.0, 1.4, 11.0, 6.0, radius=0.6)
+    feet(c, (-7.0, 7.0), 2.0, 1.3)
+
+
+@glyph("os-bridge-rigid-frame")
+def g_bridge_rigid_frame(c):
+    # The slab and its legs in one, thicker at the corners.
+    c.poly([(-10.6, 7.6), (10.6, 7.6), (9.6, -10.2), (6.8, -10.2), (6.2, 0.2), (3.4, 3.4), (-3.4, 3.4), (-6.2, 0.2), (-6.8, -10.2), (-9.6, -10.2)])
+
+
+@glyph("os-bridge-integral-beam")
+def g_bridge_integral_beam(c):
+    # The beam let into the two banks, without a joint.
+    c.rect(-8.0, 1.4, 8.0, 7.0)
+    for s in (-1, 1):
+        c.poly([(s * 11.2, 7.0), (s * 6.6, 7.0), (s * 6.6, -10.2), (s * 11.2, -10.2)])
+    c.stroke([(-6.0, 3.0), (6.0, 3.0)], 0.9, RIM)
+
+
+@glyph("os-bridge-plate-girder")
+def g_bridge_plate_girder(c):
+    # A steel I along the road, its web stiffened.
+    c.rect(-11.0, 6.2, 11.0, 8.8, radius=0.5)
+    c.rect(-10.2, -1.8, 10.2, 0.4, radius=0.5)
+    for x in (-8.6, -4.3, 0.0, 4.3, 8.6):
+        c.stroke([(x, 6.4), (x, -0.6)], 1.7)
+    feet(c, (-8.0, 8.0), -2.4, 1.6)
+
+
+@glyph("os-bridge-half-through-girder")
+def g_bridge_half_through_girder(c):
+    # From the front: a train between two girders.
+    for s in (-1, 1):
+        c.stroke([(s * 9.2, -6.4), (s * 9.2, 1.6)], 1.8)
+        c.stroke([(s * 7.4, 1.8), (s * 11.0, 1.8)], 1.9)
+    c.rect(-11.0, -9.2, 11.0, -6.2, radius=0.5)
+    c.poly([(-4.8, -4.8), (4.8, -4.8), (4.8, 7.4), (2.8, 9.8), (-2.8, 9.8), (-4.8, 7.4)])
+    c.rect(-3.0, 3.0, 3.0, 6.8, RIM)
+
+
+@glyph("os-bridge-box-girder")
+def g_bridge_box_girder(c):
+    # Its cross-section: a hollow box under wide wings.
+    c.poly([(-11.2, 6.6), (11.2, 6.6), (11.2, 4.4), (6.4, 3.0), (4.4, -4.6), (-4.4, -4.6), (-6.4, 3.0), (-11.2, 4.4)])
+    c.poly([(-3.8, 2.8), (3.8, 2.8), (2.6, -2.2), (-2.6, -2.2)], RIM)
+    c.rect(-2.0, -10.2, 2.0, -5.6)
+
+
+@glyph("os-bridge-cantilever-box")
+def g_bridge_cantilever_box(c):
+    # Two arms reaching out from their piers, about to meet.
+    for s in (-1, 1):
+        c.poly([(s * 0.7, 7.0), (s * 11.2, 7.0), (s * 11.2, 2.6), (s * 7.6, -0.6), (s * 5.4, -0.6), (s * 0.7, 4.2)])
+        c.rect(min(s * 5.0, s * 8.0), -10.2, max(s * 5.0, s * 8.0), 0.0)
+
+
+@glyph("os-bridge-segmental-box")
+def g_bridge_segmental_box(c):
+    # A deck of pieces side by side.
+    for k in range(5):
+        x = -11.0 + 4.5 * k
+        c.rect(x, 1.2, x + 3.8, 7.0, radius=0.3)
+    feet(c, (-8.0, 8.0), 0.2, 1.6)
+
+
+@glyph("os-bridge-green-bridge")
+def g_bridge_green_bridge(c):
+    # Trees on a slab over the road.
+    c.rect(-11.0, -3.6, 11.0, 0.2, radius=0.6)
+    for x, r in ((-6.6, 3.2), (0.6, 3.8), (7.0, 2.8)):
+        c.rect(x - 0.8, 0.0, x + 0.8, 4.0)
+        c.disc(x, 3.2 + r, r)
+    feet(c, (-9.0, 9.0), -3.0, 1.4)
+
+
+@glyph("os-bridge-steel-trestle")
+def g_bridge_steel_trestle(c):
+    # One braced tower with leaning legs.
+    c.rect(-11.0, 6.2, 11.0, 9.4, radius=0.5)
+    for s in (-1, 1):
+        c.stroke([(s * 3.2, 6.4), (s * 7.4, -10.2)], 2.0)
+    c.stroke([(-5.2, -1.6), (5.2, -1.6)], 1.6)
+    c.stroke([(-3.4, 5.4), (5.2, -1.6), (-7.0, -9.4)], 1.4)
+    c.stroke([(3.4, 5.4), (-5.2, -1.6), (7.0, -9.4)], 1.4)
+
+
+@glyph("os-bridge-timber-trestle")
+def g_bridge_timber_trestle(c):
+    # Rows of posts close together, braced.
+    c.rect(-11.0, 5.4, 11.0, 8.6, radius=0.3)
+    for x in (-8.8, -4.4, 0.0, 4.4, 8.8):
+        c.stroke([(x, 5.6), (x, -10.2)], 1.8)
+    c.stroke([(-8.8, 4.4), (0.0, -8.4), (8.8, 4.4)], 1.3)
+
+
+@glyph("os-bridge-timber-beam")
+def g_bridge_timber_beam(c):
+    # A beam of glued boards under a railing.
+    c.rect(-11.0, -3.6, 11.0, 2.6, radius=0.4)
+    for y in (-1.6, 0.5):
+        c.stroke([(-10.0, y), (10.0, y)], 0.8, RIM)
+    c.stroke([(-10.0, 7.6), (10.0, 7.6)], 1.7)
+    for x in (-9.0, -3.0, 3.0, 9.0):
+        c.stroke([(x, 7.6), (x, 2.0)], 1.7)
+    feet(c, (-8.0, 8.0), -4.4, 1.6)
+
+
 @glyph("os-bridge-through-truss")
 def g_bridge_through_truss(c):
     # The road runs through: chords and diagonals over the deck, sloping ends.
@@ -2365,6 +2481,67 @@ def g_bridge_deck_truss(c):
     c.stroke([(-8.0, 6.6), (-4.0, -3.4), (0.0, 6.6), (4.0, -3.4), (8.0, 6.6)], 1.7)
     for s in (-1, 1):
         c.rect(min(s * 6.6, s * 9.4), -10.2, max(s * 6.6, s * 9.4), -3.0)
+
+
+@glyph("os-bridge-pony-truss")
+def g_bridge_pony_truss(c):
+    # A low truss beside the road, a car looking over it.
+    c.rect(-11.0, -5.6, 11.0, -3.0, radius=0.6)
+    c.stroke([(-10.0, -3.6), (-7.0, 1.8), (7.0, 1.8), (10.0, -3.6)], 2.0)
+    c.stroke([(-7.0, 1.8), (-3.5, -3.6), (0.0, 1.8), (3.5, -3.6), (7.0, 1.8)], 1.4)
+    c.poly([(-4.6, 3.6), (4.6, 3.6), (4.6, 5.8), (2.8, 6.2), (1.6, 8.6), (-2.6, 8.6), (-3.8, 6.2), (-4.6, 5.8)])
+    feet(c, (-9.2, 9.2), -5.0, 1.4)
+
+
+@glyph("os-bridge-double-deck-truss")
+def g_bridge_double_deck_truss(c):
+    # A road above, a road below, the truss between them.
+    c.rect(-11.0, 7.0, 11.0, 9.6, radius=0.5)
+    c.rect(-11.0, -5.0, 11.0, -2.4, radius=0.5)
+    c.stroke([(-9.6, 7.2), (-4.8, -2.8), (0.0, 7.2), (4.8, -2.8), (9.6, 7.2)], 1.9)
+    feet(c, (-7.6, 7.6), -4.6, 1.6)
+
+
+@glyph("os-bridge-cantilever-truss")
+def g_bridge_cantilever_truss(c):
+    # Tallest over its two piers, low between them.
+    c.stroke([(-11.0, -4.6), (11.0, -4.6)], 2.2)
+    c.stroke([(-11.0, -3.8), (-5.8, 8.8), (-2.2, 0.8), (2.2, 0.8), (5.8, 8.8), (11.0, -3.8)], 2.0)
+    for s in (-1, 1):
+        c.stroke([(s * 5.8, 8.4), (s * 5.8, -5.0)], 2.0)
+        c.stroke([(s * 8.6, 1.6), (s * 5.8, -4.2), (s * 3.0, 2.4), (s * 2.2, -4.2)], 1.2)
+        c.rect(min(s * 4.4, s * 7.2), -10.2, max(s * 4.4, s * 7.2), -5.0)
+
+
+@glyph("os-bridge-panel-bridge")
+def g_bridge_panel_bridge(c):
+    # Two panels pinned end to end, each with its diamonds.
+    for x in (-10.8, 0.4):
+        c.rect(x, 5.2, x + 10.4, 7.2)
+        c.rect(x, -3.8, x + 10.4, -1.8)
+        for e in (x + 0.8, x + 9.6):
+            c.stroke([(e, 6.4), (e, -3.0)], 1.5)
+        for k in (0, 1):
+            m = x + 3.0 + 4.4 * k
+            c.stroke([(m - 2.2, 1.7), (m, 5.4), (m + 2.2, 1.7), (m, -2.0), (m - 2.2, 1.7)], 1.2)
+    feet(c, (-9.0, 9.0), -4.6, 1.6)
+
+
+@glyph("os-bridge-covered-bridge")
+def g_bridge_covered_bridge(c):
+    # A roof and boarded sides, seen at its way in.
+    c.poly([(-11.2, 2.8), (0.0, 10.2), (11.2, 2.8), (10.2, 1.0), (0.0, 7.6), (-10.2, 1.0)])
+    c.poly([(-8.4, 1.6), (0.0, 7.0), (8.4, 1.6), (8.4, -7.0), (4.8, -7.0), (4.8, 0.2), (3.0, 1.8), (-3.0, 1.8), (-4.8, 0.2), (-4.8, -7.0), (-8.4, -7.0)])
+    c.rect(-10.2, -10.0, 10.2, -7.4, radius=0.4)
+
+
+@glyph("os-bridge-glulam-truss")
+def g_bridge_glulam_truss(c):
+    # Thick timbers under a curved upper chord.
+    c.rect(-11.0, -6.0, 11.0, -3.0, radius=0.4)
+    c.stroke([(-10.0, -4.0)] + arc_points(0, -5.4, 9.6, 13.0, 160, 20, 18) + [(10.0, -4.0)], 3.0)
+    c.stroke([(-6.4, 3.2), (-3.4, -4.0), (0.0, 7.0), (3.4, -4.0), (6.4, 3.2)], 2.1)
+    feet(c, (-9.2, 9.2), -5.6, 1.5)
 
 
 def pier_deck(c):

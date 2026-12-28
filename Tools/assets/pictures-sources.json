@@ -1402,13 +1402,61 @@
   "glyph/os-bridge-bascule": {
    "models": {}
   },
+  "glyph/os-bridge-box-girder": {
+   "models": {}
+  },
   "glyph/os-bridge-cable-stayed": {
+   "models": {}
+  },
+  "glyph/os-bridge-cantilever-box": {
+   "models": {}
+  },
+  "glyph/os-bridge-cantilever-truss": {
+   "models": {}
+  },
+  "glyph/os-bridge-concrete-slab": {
+   "models": {}
+  },
+  "glyph/os-bridge-covered-bridge": {
    "models": {}
   },
   "glyph/os-bridge-deck-truss": {
    "models": {}
   },
+  "glyph/os-bridge-double-deck-truss": {
+   "models": {}
+  },
   "glyph/os-bridge-girder": {
+   "models": {}
+  },
+  "glyph/os-bridge-glulam-truss": {
+   "models": {}
+  },
+  "glyph/os-bridge-green-bridge": {
+   "models": {}
+  },
+  "glyph/os-bridge-half-through-girder": {
+   "models": {}
+  },
+  "glyph/os-bridge-integral-beam": {
+   "models": {}
+  },
+  "glyph/os-bridge-panel-bridge": {
+   "models": {}
+  },
+  "glyph/os-bridge-plate-girder": {
+   "models": {}
+  },
+  "glyph/os-bridge-pony-truss": {
+   "models": {}
+  },
+  "glyph/os-bridge-rigid-frame": {
+   "models": {}
+  },
+  "glyph/os-bridge-segmental-box": {
+   "models": {}
+  },
+  "glyph/os-bridge-steel-trestle": {
    "models": {}
   },
   "glyph/os-bridge-suspension": {
@@ -1418,6 +1466,12 @@
    "models": {}
   },
   "glyph/os-bridge-through-truss": {
+   "models": {}
+  },
+  "glyph/os-bridge-timber-beam": {
+   "models": {}
+  },
+  "glyph/os-bridge-timber-trestle": {
    "models": {}
   },
   "glyph/os-bridge-vertical-lift": {
