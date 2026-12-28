@@ -752,8 +752,14 @@ namespace OpenSquare.Core.Transit
             goods = Classed(goods);
             goods.Sequence = m_Sequence++;
             Stats.Consigned++;
-            if (TakeIn(ref goods)) m_Waiting.Add(goods);
-            else Release(goods);
+            if (!TakeIn(ref goods))
+            {
+                Release(goods);
+                return;
+            }
+
+            m_Waiting.Add(goods);
+            if (goods.ByYard && m_Bound.TryGetValue(goods.AlightKey, out long bound)) m_Bound[goods.AlightKey] = bound + WagonsOf(goods.AlightKey, goods);
         }
 
         /// <summary>A lorry (traffic agent) taking goods to the yard for a train: they are handed in when it has unloaded (<see cref="TakeLorry"/>).</summary>
@@ -884,6 +890,7 @@ namespace OpenSquare.Core.Transit
         {
             if (!m_Aboard.TryGetValue((line, run), out List<Consignment> list)) return 0;
             long kg = 0;
+            m_Bound.Clear();
             List<Consignment> toSort = null;
             for (int i = 0; i < list.Count; i++)
             {
@@ -927,6 +934,7 @@ namespace OpenSquare.Core.Transit
 
         long Load(int line, int run, long stopKey, ulong now, long capacityKg, CargoClass? only, StockClass stock, int wagons, long wagonKg, int wagonAxles, float wagonMetres)
         {
+            m_Bound.Clear();
             if (wagonKg <= 0) wagonKg = RailFreight.KgPerWagon;
             if (wagons <= 0) wagons = (int)Math.Min(RailFreight.MaxWagons, Math.Max(1, capacityKg / wagonKg));
             List<(uint classes, long kg)> dangerous = null;
@@ -1023,6 +1031,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>Moves goods the services no longer carry to the one that does now, and releases the rest (see <see cref="SetRoutes"/>).</summary>
         void Reconcile(List<FreightRoute> before)
         {
+            m_Bound.Clear();
             for (int i = 0; i < m_Waiting.Count; i++)
             {
                 Consignment c = m_Waiting[i];
@@ -1093,6 +1102,7 @@ namespace OpenSquare.Core.Transit
 
         void ClearState()
         {
+            m_Bound.Clear();
             m_Waiting.Clear();
             m_Aboard.Clear();
             m_Unloaded.Clear();

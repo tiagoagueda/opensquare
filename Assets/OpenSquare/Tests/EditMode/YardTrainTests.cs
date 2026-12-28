@@ -308,6 +308,7 @@ namespace OpenSquare.Tests
         public void EverythingHandedInComesOutAtItsEnd([Values(1, 30)] int pace)
         {
             m_Book.Terms.Pace = () => pace;
+            Assert.That(m_Book.TryYard(Yard, out SortingYard yard), Is.True);
             List<Shuttle> shuttles = Shuttles();
             var random = new Random(1364);
             StockClass[] classes = { StockClass.Box, StockClass.General, StockClass.Bulk, StockClass.Oil };
@@ -339,6 +340,17 @@ namespace OpenSquare.Tests
                 Count();
                 long under = m_Book.Waiting.Sum(c => c.MassKg) + shuttles.Sum(s => m_Book.AboardKg(s.Line, s.Run));
                 Assert.That(came.Sum() + under, Is.EqualTo(sent.Sum()), $"nothing lost in hour {h}");
+
+                // The yard's room as the book has kept count of it, and as one that counts afresh finds it.
+                using var saved = new MemoryStream();
+                m_Book.Write(new BinaryWriter(saved), RailFreightBook.BookLayout);
+                saved.Position = 0;
+                var fresh = new RailFreightBook { Terms = m_Book.Terms };
+                fresh.SetYards(new[] { yard });
+                fresh.SetRoutes(m_Book.Routes);
+                fresh.Read(new BinaryReader(saved), RailFreightBook.BookLayout);
+                ulong now = ((ulong)h + 1) * hour;
+                Assert.That(m_Book.YardRoomKg(Yard, StockClass.Bulk, now), Is.EqualTo(fresh.YardRoomKg(Yard, StockClass.Bulk, now)), $"hour {h}");
             }
 
             Assert.That(came, Is.EqualTo(sent), "all there after the second day");

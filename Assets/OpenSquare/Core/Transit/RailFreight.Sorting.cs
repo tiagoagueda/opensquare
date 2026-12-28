@@ -31,8 +31,21 @@ namespace OpenSquare.Core.Transit
     {
         readonly SortedDictionary<long, SortingYard> m_Yards = new SortedDictionary<long, SortingYard>();
 
+        WagonloadTerms m_Terms = new WagonloadTerms();
+
+        // What WagonsBound counted, by yard, until goods move or the wagons are others: asked for each goods handed in and each pair of sidings.
+        readonly Dictionary<long, long> m_Bound = new Dictionary<long, long>();
+
         /// <summary>See <see cref="WagonloadTerms"/>.</summary>
-        public WagonloadTerms Terms { get; set; } = new WagonloadTerms();
+        public WagonloadTerms Terms
+        {
+            get => m_Terms;
+            set
+            {
+                m_Terms = value;
+                m_Bound.Clear();
+            }
+        }
 
         /// <summary>The sorting yards whose lines run, set before the services (<see cref="SetRoutes"/>); the queue of any other is forgotten.</summary>
         public void SetYards(IEnumerable<SortingYard> yards)
@@ -160,6 +173,7 @@ namespace OpenSquare.Core.Transit
             }
 
             if (waiting < question.DirectTrainKg * FreightTrackRules.Current.WagonloadDirectShare) return;
+            m_Bound.Clear();
             for (int i = 0; i < m_Waiting.Count; i++)
             {
                 Consignment w = m_Waiting[i];
@@ -294,7 +308,7 @@ namespace OpenSquare.Core.Transit
         // Wagons that stand at a yard or are bound for it.
         long WagonsBound(long yard)
         {
-            long wagons = 0;
+            if (m_Bound.TryGetValue(yard, out long wagons)) return wagons;
             foreach (Consignment c in m_Waiting)
             {
                 if (c.ByYard && (c.BoardKey == yard || c.AlightKey == yard)) wagons += WagonsOf(yard, c);
@@ -308,6 +322,7 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
+            m_Bound[yard] = wagons;
             return wagons;
         }
 
@@ -419,6 +434,7 @@ namespace OpenSquare.Core.Transit
 
             WagonTrain train = WagonBlocks.MakeUp(lots, next, now, wagonKg, wagonMm, maxWagons, maxMm);
             if (train.Taken.Count == 0) return train;
+            m_Bound.Clear();
             if (!m_Aboard.TryGetValue((line, run), out List<Consignment> aboard)) m_Aboard[(line, run)] = aboard = new List<Consignment>();
             var gone = new List<int>();
             foreach ((int lot, long kg) in train.Taken)
