@@ -78,7 +78,8 @@ scenario package (`MapStorage.WriteEdited`; see "Exporting from the
 scenario editor" in [RULESETS.md](RULESETS.md)). For developers, the start switch
 `-oseditor` turns editor pricing on, and F9 then switches between editor and
 game pricing; the key does nothing without the switch, and a city it was used
-in keeps a small mark by its score, which still counts (#1809). Until the city budget
+in keeps a small mark by its score, which still counts, and earns no
+achievements (#1809). Until the city budget
 exists, nothing is refused for lack of money.
 
 Roads grade the ground under them the same way. Each new segment gets a

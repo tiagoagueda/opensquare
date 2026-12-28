@@ -60,6 +60,8 @@ namespace OpenSquare.Tests
                     Assert.That(GameSetup.Current.UsedScenarioEditor, Is.True, "the city is marked (issue #1809)");
                     Assert.That(GameSetup.Current.UsedConsoleTools, Is.False, "but not as cheated");
                     Assert.That(Scripting.ScoreSystem.Marked(GameSetup.Current), Is.False, "so its score still counts");
+                    Assert.That(GameSetup.Current.TurnsOffAchievements, Is.True, "its achievements do not");
+                    Assert.That(Scripting.GameAchievements.Blocked & Core.Achievements.AchievementBlock.Console, Is.EqualTo(Core.Achievements.AchievementBlock.Console));
                 }
 
                 Assert.That(CommandPermissions.Ungoverned, Has.Member(nameof(SwitchEditorPricingCommand)));

@@ -23,8 +23,8 @@ namespace OpenSquare.Presentation.Tools
     ///
     /// Keys: 4 raise, 5 lower, 6 flatten (to the height where the stroke
     /// started), 7 smooth, 8 restore the original ground; [ and ] brush size;
-    /// F9 switches between scenario editor and game pricing (a stand-in for the
-    /// real editor and game modes).
+    /// in a game started with <c>-oseditor</c>, F9 switches between scenario
+    /// editor and game pricing (issue #1809).
     ///
     /// Two more from the toolbar's terraforming menu (issue #699): an even
     /// slope between two clicks (<see cref="TerraformSlopeCommand"/>; the brush

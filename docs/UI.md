@@ -3550,8 +3550,8 @@ switches it off and on (`SwitchEditorPricingCommand`). Without the switch the
 key does nothing, it is not in the player's key list, and the city keeps the
 mode it was opened or loaded in. A city the key was used in keeps a mark of its
 own (`GameSetup.UsedScenarioEditor`, saved): a small icon beside the score,
-explained on mouse-over. The score still counts, unlike after a console tool
-(#1809).
+explained on mouse-over. The score still counts; achievements do not, as
+after a console tool (#1809).
 
 ### Saved games, Continue and Content
 

@@ -234,8 +234,8 @@ namespace OpenSquare.Core.Saving
             // Version 9: a console tool was used (#894), which turns off achievements. Older games have not.
             s.UsedConsoleTools = r.Version >= 9 && i.ReadBoolean();
 
-            // Version 10: the scenario editor was used (#1809). An older game is marked only if it is still in the editor.
-            s.UsedScenarioEditor = r.Version >= 10 ? i.ReadBoolean() : GameSession.IsScenarioEditor;
+            // Version 10: the scenario editor was used (#1809). A game still in the editor is marked too, an older save's as well.
+            s.UsedScenarioEditor = r.Version >= 10 && i.ReadBoolean() || GameSession.IsScenarioEditor;
         }
 
         /// <summary>A save without a setup plays with the defaults, not with the setup and cheats of the game before it (issue #1676).</summary>

@@ -82,7 +82,7 @@ namespace OpenSquare.UI
                 built.name = "score.editor";
                 built.pickingMode = PickingMode.Position;
                 // TRANSLATORS: A tooltip on a small mark beside the city's score. The scenario editor is where building is free
-                built.tooltip = Translations.T("Partly built in the scenario editor. The score still counts.");
+                built.tooltip = Translations.T("Partly built in the scenario editor. The score still counts, achievements do not.");
                 top.Add(built);
             }
 

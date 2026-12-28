@@ -558,10 +558,13 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>
         /// The city was built in the scenario editor's pricing for a while and then played (issue #1809). Latched and
-        /// saved (version 10 of <c>core.game</c>). Shown as a small mark by the score, which still counts: apart from
-        /// <see cref="UsedConsoleTools"/>, whose rule it does not follow.
+        /// saved (version 10 of <c>core.game</c>). Shown as a small mark by the score, which still counts; achievements
+        /// do not, as after <see cref="UsedConsoleTools"/> (<see cref="TurnsOffAchievements"/>).
         /// </summary>
         public bool UsedScenarioEditor;
+
+        /// <summary>Whether what was done in this game turns off its achievements for good: a console tool (#894) or the scenario editor's pricing (#1809).</summary>
+        public bool TurnsOffAchievements => UsedConsoleTools || UsedScenarioEditor;
 
         /// <summary>
         /// The world regions whose content the game shows (#962, <c>Core.Regions.ActiveRegions</c>):
