@@ -263,6 +263,12 @@ namespace OpenSquare.Core.Disasters
 
         public DamageState State => DamageRules.StateOf(SeverityPermille);
 
+        /// <summary>
+        /// Whether it is out of use now. A road half open again and a line that carries again go by the damage left; what
+        /// stands on a site and was shut stays shut until its repair is done (#1816).
+        /// </summary>
+        public bool OutOfUse => State >= DamageState.Unusable || (Closed && DamageRules.IsStructure(Target));
+
         /// <summary>How far the repair has come, 0 to 100 (0 while it is assessed).</summary>
         public int RepairedPercent => WorkDays <= 0 ? 0 : (WorkDays - WorkDaysLeft) * 100 / WorkDays;
 
@@ -700,7 +706,7 @@ namespace OpenSquare.Core.Disasters
                 backlog.Things++;
                 backlog.CostLeftCents += r.CostLeftCents;
                 backlog.LongestDaysLeft = Math.Max(backlog.LongestDaysLeft, r.WorkDaysLeft);
-                if (r.State >= DamageState.Unusable) backlog.OutOfUse++;
+                if (r.OutOfUse) backlog.OutOfUse++;
             }
 
             return backlog;

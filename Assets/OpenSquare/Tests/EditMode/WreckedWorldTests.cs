@@ -243,6 +243,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AWreckedStopStaysShutUntilItsRepairIsDone()
+        {
+            City(farDepot: false, out _, out Entity[] stops);
+            TransportSystem transport = TransportSystem.Of(m_World);
+            long key = (long)PersistentIds.Of(Em, stops[1]);
+            DisasterDamage.Hit(Em, stops[1], 900, DisasterHazard.Shaking, 1);
+            DamageSystem system = m_World.GetOrCreateSystemManaged<DamageSystem>();
+            bool half = false;
+            for (int day = 0; day < 2_000 && DisasterDamage.City.Count > 0; day++)
+            {
+                Assert.That(transport.Buses.Wrecked, Is.EquivalentTo(new[] { key }), $"day {day}");
+                if (!half && DisasterDamage.City.Records.Single().State < DamageState.Unusable)
+                {
+                    // Half repaired: another game that loads now knows it shut as well.
+                    half = true;
+                    List<SaveChunk> chunks = WorldSaver.Capture(Em, SaveRegistry.Sections, new List<string>());
+                    using World loaded = NewWorld("Loaded");
+                    WorldSaver.Restore(loaded.EntityManager, chunks, SaveRegistry.Sections, new List<string>());
+                    Assert.That(TransportSystem.Of(loaded).Buses.Wrecked, Is.EquivalentTo(new[] { key }));
+                }
+
+                system.Run(Em, SimClock.Create(7, GameCalendar.ToMilliseconds(2027, 4, 14, 12) + day * GameCalendar.MsPerDay));
+            }
+
+            Assert.That(half, Is.True);
+            Assert.That(DisasterDamage.City.Count, Is.Zero);
+            Assert.That(transport.Buses.Wrecked, Is.Empty, "repaired: open");
+        }
+
+        [Test]
         public void AWreckedCarParkTakesNoCars()
         {
             City(farDepot: false, out _, out _);

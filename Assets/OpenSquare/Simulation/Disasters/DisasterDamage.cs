@@ -596,7 +596,7 @@ namespace OpenSquare.Simulation.Disasters
                 }
 
                 live.Add(e);
-                if (r.Target != DamageTarget.Building && r.Target != DamageTarget.Service && r.Target != DamageTarget.Road && r.State >= DamageState.Unusable) s_Cut.Add(e);
+                if (r.Target != DamageTarget.Building && r.Target != DamageTarget.Service && r.Target != DamageTarget.Road && r.OutOfUse) s_Cut.Add(e);
                 Mark(em, e, r);
             }
 

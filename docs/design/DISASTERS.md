@@ -331,8 +331,10 @@ Water, wind, shaking, ash, a meteor and a monster hit a deck as they hit a road.
 Utility facilities (power plants, solar farms, substations, waterworks),
 placed assets and transport facilities (#839) are damaged as buildings are
 (their vulnerability is a building's, and a disaster's toll counts them as
-buildings damaged or destroyed); out of use (`Unusable` and up) they are in
-`DisasterDamage.IsCut`, and the network solve leaves an out-of-use utility
+buildings damaged or destroyed). Once out of use (`Unusable` and up) they stay in
+`DisasterDamage.IsCut` until the repair is done, also when the damage left has
+fallen below 400 (`DamageRecord.OutOfUse`); a line carries again as soon as it
+has. The network solve leaves an out-of-use utility
 facility out. Until the repair is done (#1816) lines pass a wrecked stop by,
 a wrecked depot sends nothing out and a wrecked car park is closed
 ([TRANSIT.md](../TRANSIT.md), "Wrecked stops"); a wrecked placed asset draws no

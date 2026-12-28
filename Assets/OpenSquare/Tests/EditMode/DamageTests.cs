@@ -410,6 +410,48 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhatStandsOnASiteIsOutOfUseUntilItsRepairIsDone()
+        {
+            // #1816: a stop, a depot or an asset opened again half repaired, on the day its damage fell below 400.
+            foreach (DamageTarget target in new[] { DamageTarget.Transport, DamageTarget.Facility, DamageTarget.Asset })
+            {
+                var city = new CityDamage { Rule = RecoveryRule.None };
+                var purse = new Purse();
+                DamageHit hit = House(3, 900);
+                hit.Target = target;
+                hit.CityPays = true;
+                DamageRecord r = city.Damage(hit, 0).Record;
+                Assert.That(r.OutOfUse, Is.True, "at once");
+                r.Closed = true; // as the simulation marks what it shuts
+                bool half = false;
+                for (long day = 0; day < 2_000 && city.Count > 0; day++)
+                {
+                    Assert.That(r.OutOfUse, Is.True, $"{target}, day {day}, {r.SeverityPermille} left");
+                    if (!half && r.State < DamageState.Unusable)
+                    {
+                        half = true;
+                        var loaded = new CityDamage();
+                        using (var reader = new BinaryReader(new MemoryStream(Save(city)))) loaded.Read(reader, CityDamage.SaveVersion);
+                        Assert.That(loaded.Record(target, 3).OutOfUse, Is.True, "a load does not open it either");
+                    }
+
+                    city.Step(day, purse);
+                }
+
+                Assert.That(half, Is.True, "it was half repaired for a while");
+                Assert.That(city.Count, Is.Zero);
+            }
+
+            // A light blow shuts nothing, and a line carries again by the damage left.
+            Assert.That(new CityDamage().Damage(House(1, 300), 0).Record.OutOfUse, Is.False);
+            var lines = new CityDamage { Rule = RecoveryRule.None };
+            DamageRecord line = lines.Damage(Line(2, 900), 0).Record;
+            Assert.That(line.OutOfUse, Is.True);
+            for (long day = 0; day < 500 && line.State >= DamageState.Unusable; day++) lines.Step(day, new Purse());
+            Assert.That(line.OutOfUse, Is.False);
+        }
+
+        [Test]
         public void WhatOwnersPaidIsSavedAndAnOldSaveTakesItFromTheOpenRepairs()
         {
             var city = new CityDamage { Rule = s_Aid };

@@ -1041,7 +1041,8 @@ A stop takes as many buses at once as it has **bays** (`StopBerths`,
 
 What a disaster put out of use (`DamageState.Unusable` or worse) among stops,
 stations, depots and car parks (#1816, `BusService.Wrecked.cs`,
-`TransportSystem.Wrecked.cs`), until its repair is done:
+`TransportSystem.Wrecked.cs`), until its repair is done, not only until the
+damage left is small (`DamageRecord.OutOfUse`):
 
 - **A stop or station**: a line whose road or track is whole keeps running and
   passes it by, driving straight to the next stop in use. Those waiting there
