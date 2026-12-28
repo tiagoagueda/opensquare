@@ -1,0 +1,4 @@
+bin/
+obj/
+# The root ignores the project files Unity generates; this is not one of those.
+!*.csproj

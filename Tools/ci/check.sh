@@ -33,6 +33,7 @@ CHECKS=(
   "generated-extras|pictures, sounds, icon and demography tables match their sources|strict"
   "mirror-readme|the GitHub mirror's README is up to date|strict"
   "workflows|no pull request can reach a host-mode runner|strict"
+  "tuples|tests of the analyzer that finds tuples Unity's NUnit never takes as equal|strict"
   "ci-tools|release, health check, third-party list, package index and Weblate screenshot tools|strict"
   "bitcoin-qr|the Bitcoin QR code's SVGs match the code|strict"
   "website|the website builds|strict"
@@ -144,6 +145,10 @@ check_mirror_readme() { need "${py:-python3}" "Python 3.11 or later" || return $
 
 check_workflows() { need "${py:-python3}" "Python 3.11 or later" || return $?
   "$py" Tools/ci/test_check_workflows.py && "$py" Tools/ci/check_workflows.py; }
+
+# The analyzer itself runs in "build": OpenSquare.Pure.Tests is compiled with it. This tests it on a copy.
+check_tuples() { need "${py:-python3}" "Python 3.11 or later" || return $?; need dotnet "the .NET SDK (CONTRIBUTING.md)" || return $?
+  "$py" Tools/ci/test_tuple_equality.py; }
 
 check_ci_tools() { need "${py:-python3}" "Python 3.11 or later" || return $?
   "$py" Tools/ci/test_release_notes.py && "$py" Tools/ci/test_release_publish.py \
