@@ -305,6 +305,10 @@ namespace OpenSquare.Commands
 
         public IEnumerable<float2> PlacesIn(UndoBuildCommand undo, EntityManager em) => NetworkUndo.Places(undo);
 
+        /// <summary>The grant tags its building was booked with (none for a type no loaded package has).</summary>
+        internal static string[] TagsOf(in TransportFacility f) =>
+            Core.Transport.TransportCatalog.Type(f.Type.ToString()) is { } type ? ProjectTags.ForTransport(type.Kind) : System.Array.Empty<string>();
+
         public UndoOutcome Apply(UndoBuildCommand undo, EntityManager em)
         {
             Entity facility = Find(em, undo, out NetworkBuilt built);
@@ -318,12 +322,12 @@ namespace OpenSquare.Commands
                 return UndoOutcome.Refused(Translations.Mark("A line uses it now: remove the line first."));
             }
 
-            Core.Transport.TransportFacilityKind kind = em.GetComponentData<TransportFacility>(facility).Kind;
+            string[] tags = TagsOf(em.GetComponentData<TransportFacility>(facility));
             // No line uses it, so this is all the bulldozer would do (TransportEditor.Remove), for this very one.
             TransportEditor.UndoIslandAccess(em, facility); // a stop drawn since as an island: its new crossing too (#1402)
             em.DestroyEntity(facility);
             TransportEditor.Touch(em);
-            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport", ProjectTags.ForTransport(kind)));
+            return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport", tags));
         }
     }
 
@@ -370,7 +374,7 @@ namespace OpenSquare.Commands
                     if (TransportFacilityUndo.LinesUse(em, e)) break; // another line calls here since: the stop stays
                     em.DestroyEntity(e);
                     TransportEditor.Touch(em);
-                    refund += NetworkUndo.Refund(built, undo.Editor, "refund:transport", ProjectTags.ForTransport(f.Kind));
+                    refund += NetworkUndo.Refund(built, undo.Editor, "refund:transport", TransportFacilityUndo.TagsOf(f));
                     break;
                 }
             }
