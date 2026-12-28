@@ -142,9 +142,12 @@ namespace OpenSquare.Core.Terrain
                 int x1 = Math.Min(lastX, (int)Math.Floor((patch.MaxX - detail.MinX) / size) + 1);
                 int z1 = Math.Min(lastZ, (int)Math.Floor((patch.MaxZ - detail.MinZ) / size) + 1);
                 var centres = new List<(float x, float z)>();
-                for (int cz = z0; cz <= z1; cz++)
-                for (int cx = x0; cx <= x1; cx++)
+                // Only the cells near the line, not every one of its box: a long slanted line's box is most of a map (issue #1810).
+                foreach (LineCell near in WorksLine.CellsNear(lastX + 1, lastZ + 1, detail.MinX + .5f * size, detail.MinZ + .5f * size, size, xs, zs,
+                             reach + ground.CellSize * 2 + size))
                 {
+                    int cx = near.I, cz = near.J;
+                    if (cx < x0 || cx > x1 || cz < z0 || cz > z1) continue;
                     float x = detail.MinX + (cx + .5f) * size, z = detail.MinZ + (cz + .5f) * size;
                     WorksLine.Nearest(xs, zs, x, z, out float distance, out _, out _);
                     // Any width along a varying canal may put a bank in this cell.

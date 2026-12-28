@@ -43,10 +43,28 @@ namespace OpenSquare.Commands
             return cents;
         }
 
-        public static IEnumerable<float2> Points(float2[] line)
+        /// <summary>A command's line as the pure limits read it (<see cref="WorksLimits"/>); null stays null.</summary>
+        public static (float x, float z)[] Pairs(float2[] line)
         {
-            if (line == null) yield break;
-            foreach (float2 p in line) yield return p;
+            if (line == null) return null;
+            var pairs = new (float x, float z)[line.Length];
+            for (int k = 0; k < line.Length; k++) pairs[k] = (line[k].x, line[k].y);
+            return pairs;
+        }
+
+        /// <summary>The places works along a line touch, out to their edges either side (issue #1810).</summary>
+        public static IEnumerable<float2> Places(float2[] line, System.Func<float, float, float> left, System.Func<float, float, float> right)
+        {
+            foreach ((float x, float z) in WorksLimits.Places(Pairs(line), left, right)) yield return new float2(x, z);
+        }
+
+        /// <summary>A canal's widths or depths within their limits, as the plan takes them (a missing one stays missing).</summary>
+        public static float[] Clamped(float[] values, float min, float max)
+        {
+            if (values == null) return null;
+            var r = new float[values.Length];
+            for (int k = 0; k < r.Length; k++) r[k] = float.IsNaN(values[k]) ? min : math.clamp(values[k], min, max);
+            return r;
         }
     }
 
@@ -62,7 +80,7 @@ namespace OpenSquare.Commands
     /// <c>terrain.shape</c>; the others <c>utilities.build</c>, or
     /// <c>state.grid</c> where the ruleset gives them to the state.
     /// </summary>
-    public sealed class BuildWallCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand
+    public sealed class BuildWallCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IValidatedCommand
     {
         public readonly WallKind Kind;
         public readonly RetainingType? Type;
@@ -99,7 +117,29 @@ namespace OpenSquare.Commands
 
         public string PermissionIn(EntityManager em) => WaterworksCommandRules.BuildPermission(Kind, WaterworksSession.StateOwned(Kind));
 
-        public IEnumerable<float2> PlacesIn(EntityManager em) => WaterworksCommandRules.Points(Line);
+        /// <summary>The wall a tool can draw (issue #1810): a peer's copy is made without one, and a band as wide as the map would level all of it.</summary>
+        public string Validate() => CommandLimits.First(
+            Kind == WallKind.Retaining || Kind == WallKind.FloodWall || Kind == WallKind.Levee || Kind == WallKind.Quay ? null : $"Kind {(int)Kind} is not a kind of wall",
+            WorksLimits.Wall(WaterworksCommandRules.Pairs(Line), Top, Foot, BandM));
+
+        /// <summary>The line and the edges of the ground it moves: the levelled band, the berth, or the levee's slopes.</summary>
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            if (Validate() != null) return System.Array.Empty<float2>(); // refused before it is asked
+            if (Kind == WallKind.Levee)
+            {
+                TerrainMap map = MapSession.Current;
+                float top = Top;
+                float Slope(float x, float z) => WaterworksDesign.LeveeCrestWidthM * 0.5f + WaterworksDesign.LeveeSlope *
+                    math.clamp(map == null || float.IsNaN(top) ? 0f : top - map.HeightAt(new float2(x, z)), 0f, WaterworksDesign.MaxLeveeHeightM);
+                return WaterworksCommandRules.Places(Line, Slope, Slope);
+            }
+
+            if (Kind == WallKind.FloodWall) return WaterworksCommandRules.Places(Line, null, null);
+            float band = !float.IsNaN(BandM) ? BandM : Kind == WallKind.Quay ? WaterworksDesign.DefaultBerthWidthM : WaterworksDesign.DefaultBandM;
+            float high = band, low = Kind == WallKind.Retaining && float.IsNaN(Foot) ? 0f : band; // a low side left as it is asks nobody
+            return WaterworksCommandRules.Places(Line, (x, z) => HighSideLeft ? high : low, (x, z) => HighSideLeft ? low : high);
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -270,7 +310,7 @@ namespace OpenSquare.Commands
     /// scenario editor); <c>utilities.build</c>, or <c>state.grid</c> where the
     /// ruleset gives water sources to the state.
     /// </summary>
-    public sealed class DigCanalCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand
+    public sealed class DigCanalCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand, IValidatedCommand
     {
         public readonly float2[] Line;
         public readonly float[] Widths, Depths;
@@ -294,8 +334,8 @@ namespace OpenSquare.Commands
         public DigCanalCommand(float2[] line, float[] widths, float[] depths, CanalBank bank, CanalUse use, bool editor)
         {
             Line = line != null ? (float2[])line.Clone() : null;
-            Widths = widths != null ? (float[])widths.Clone() : null;
-            Depths = depths != null ? (float[])depths.Clone() : null;
+            Widths = WaterworksCommandRules.Clamped(widths, WaterworksDesign.MinCanalWidthM, WaterworksDesign.MaxCanalWidthM);
+            Depths = WaterworksCommandRules.Clamped(depths, WaterworksDesign.MinCanalDepthM, WaterworksDesign.MaxCanalDepthM);
             Bank = bank;
             Use = use;
             Editor = editor;
@@ -303,7 +343,24 @@ namespace OpenSquare.Commands
 
         public string PermissionIn(EntityManager em) => WaterworksCommandRules.BuildPermission(null, WaterworksSession.StateOwned(null));
 
-        public IEnumerable<float2> PlacesIn(EntityManager em) => WaterworksCommandRules.Points(Line);
+        /// <summary>The canal a tool can draw (issue #1810).</summary>
+        public string Validate() => CommandLimits.First(
+            Bank == CanalBank.Earth || Bank == CanalBank.Walled ? null : $"Bank {(int)Bank} is not a canal's bank",
+            WorksLimits.Canal(WaterworksCommandRules.Pairs(Line), Widths, Depths));
+
+        /// <summary>The line and both banks.</summary>
+        public IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            if (Validate() != null) return System.Array.Empty<float2>(); // refused before it is asked
+            float half = 5f; // the usual width's
+            if (Widths != null && Widths.Length > 0)
+            {
+                half = 0f;
+                foreach (float w in Widths) half = math.max(half, w * 0.5f);
+            }
+
+            return WaterworksCommandRules.Places(Line, (x, z) => half, (x, z) => half);
+        }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {

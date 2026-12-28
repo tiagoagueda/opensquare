@@ -112,6 +112,33 @@ namespace OpenSquare.Tests
             Assert.That(new TerraformCommand(b, TerraformContext.Game).Validate(), Is.Null, "a small brush on the detail layer");
         }
 
+        // ---- issue #1810: walls and canals ----
+
+        [Test]
+        public void AWallOrCanalNoToolDrawsIsRefused()
+        {
+            float2[] line = { new float2(100, 100), new float2(300, 100) };
+            BuildWallCommand Wall(float2[] at, float top, float band) =>
+                new BuildWallCommand(WallKind.Retaining, at, top, 1f, RetainingType.Cantilever, true, band);
+
+            BuildWallCommand wide = Wall(line, 4f, 1e9f);
+            Assert.That(wide.Validate(), Does.Contain("Band"));
+            Assert.That(wide.PlacesIn(default), Is.Empty);
+            AssertRefusedOnTheWire(wide, "a band that levels the map");
+            AssertRefusedOnTheWire(Wall(line, 1e30f, 16f), "a crest off any map");
+            AssertRefusedOnTheWire(Wall(new[] { new float2(0, 0), new float2(1e6f, 0) }, 4f, 16f), "a wall across a country");
+            AssertRefusedOnTheWire(new BuildWallCommand((WallKind)99, line, 4f), "a kind of wall the game does not name");
+            AssertRefusedOnTheWire(new DigCanalCommand(new[] { new float2(0, 0), new float2(1e6f, 0) }, new[] { 10f }, new[] { 2f }, CanalBank.Earth, CanalUse.Drainage),
+                "a canal across a country");
+
+            Assert.That(Wall(line, 4f, 16f).Validate(), Is.Null, "what the tool draws");
+            Assert.That(new BuildWallCommand(WallKind.Quay, line, float.NaN, 6f).Validate(), Is.Null, "a quay at its usual height");
+            var canal = new DigCanalCommand(line, new[] { 1e9f }, new[] { 2f }, CanalBank.Earth, CanalUse.Drainage);
+            Assert.That(canal.Validate(), Is.Null, "its constructor keeps the width to the limits");
+            Assert.That(canal.PlacesIn(default), Has.Member(new float2(100, 100 + WaterworksDesign.MaxCanalWidthM * 0.5f)), "the banks are asked about too");
+            Assert.That(Wall(line, 4f, 16f).PlacesIn(default), Has.Member(new float2(300, 84)), "and the band's edges");
+        }
+
         // ---- issue #1055: a bus line's timetable ----
 
         static readonly FieldInfo s_Periods = typeof(Timetable).GetField("m_Periods", BindingFlags.NonPublic | BindingFlags.Instance);

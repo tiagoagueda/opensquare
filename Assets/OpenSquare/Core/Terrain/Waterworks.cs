@@ -878,6 +878,15 @@ namespace OpenSquare.Core.Terrain
             }
 
             float cell = g.CellSize;
+            float reach = kind == WallKind.Levee ? WaterworksDesign.LeveeCrestWidthM * 0.5f + WaterworksDesign.LeveeSlope * WaterworksDesign.MaxLeveeHeightM
+                : kind == WallKind.FloodWall ? 0f
+                : !float.IsNaN(bandM) ? bandM : kind == WallKind.Quay ? WaterworksDesign.DefaultBerthWidthM : WaterworksDesign.DefaultBandM;
+            if (reach > WorksLimits.MaxBandM || !WorksLimits.FitsCells(plan.LengthM, reach, cell))
+            {
+                plan.Reason = Translations.Mark("That wall would move too much ground at once: build it in shorter pieces.");
+                return plan;
+            }
+
             switch (kind)
             {
                 case WallKind.Retaining:
@@ -1625,6 +1634,12 @@ namespace OpenSquare.Core.Terrain
             }
 
             float cell = g.CellSize;
+            if (!WorksLimits.FitsCells(plan.LengthM, Max(plan.Widths) * 0.5f, cell))
+            {
+                plan.Reason = Translations.Mark("That canal would move too much ground at once: dig it in shorter pieces.");
+                return plan;
+            }
+
             float[] along = WorksLine.Cumulative(xs, zs);
 
             // The level along the line: pounds, and locks or weirs between them.
@@ -3084,7 +3099,17 @@ namespace OpenSquare.Core.Terrain
                 for (int j = j0; j <= j1; j++)
                 {
                     float z = minZ + j * cell;
-                    for (int i = i0; i <= i1; i++)
+
+                    // Only the samples of this row the strip along the segment crosses, not its whole box (issue #1810).
+                    int from = i0, to = i1;
+                    if (Math.Abs(dz) > 1e-3f)
+                    {
+                        double middle = ax + (z - az) / (double)dz * dx, half = reach * len / Math.Abs((double)dz) + cell;
+                        from = (int)Math.Max(i0, Math.Floor((middle - half - minX) / cell));
+                        to = (int)Math.Min(i1, Math.Ceiling((middle + half - minX) / cell));
+                    }
+
+                    for (int i = from; i <= to; i++)
                     {
                         float x = minX + i * cell;
                         double t = len2 > 0 ? Math.Max(0, Math.Min(1, ((x - ax) * (double)dx + (z - az) * (double)dz) / len2)) : 0;
