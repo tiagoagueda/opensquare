@@ -194,7 +194,7 @@ namespace OpenSquare.Tests
             s.AddStock(1, StockClass.General, "textiles", 90_000);
             Assert.That((General(), Chilled()), Is.EqualTo((all - 110_000, cold - 20_000)), "the textiles lie in the shed without cold");
             s.AddStock(1, StockClass.General, "textiles", all - 120_000);
-            Assert.That((General(), Chilled()), Is.EqualTo((10_000, 10_000)), "the last ten tonnes, for whichever comes first");
+            Assert.That((General(), Chilled()), Is.EqualTo((10_000L, 10_000L)), "the last ten tonnes, for whichever comes first");
             s.AddStock(1, StockClass.General, "textiles", 10_000);
             Assert.That((General(), Chilled()), Is.EqualTo((0L, 0L)), "full: it takes neither");
             Assert.That(s.CapBesideKg(t, StockClass.Chilled), Is.EqualTo(20_000), "the fish that lies there is all there is room for");
@@ -202,7 +202,7 @@ namespace OpenSquare.Tests
             // What is on its way counts as before: never more than a cap over what lies there, for both together.
             s.Clear();
             s.AddOnTheWay(1, StockClass.General, "textiles", 2 * all - 5_000);
-            Assert.That((General(), Chilled()), Is.EqualTo((5_000, 5_000)));
+            Assert.That((General(), Chilled()), Is.EqualTo((5_000L, 5_000L)));
             Assert.That(s.RoomKg(t, StockClass.Box, textiles, Known), Is.EqualTo(s.RoomKg(t, StockClass.Box, "textiles")), "classes with stores of their own are left alone");
         }
 

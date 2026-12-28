@@ -748,14 +748,49 @@ namespace OpenSquare.Tests
             float4 b = GroundOf(park).Bounds();
             PutHouse(House(GroundOf(park).Centre.x, b.y - Hard + 1f - 8f));
             DangerousMarks marks = FreightQueries.MarksOf(Em, terminal);
-            Assert.That((marks.Able, marks.Marked, marks.Free, marks.Reason), Is.EqualTo((2, 0, 1, FreightPlaceRules.TooNearOthers)));
+            Assert.That((marks.Able, marks.Marked, marks.Free, marks.Reason), Is.EqualTo((2, 0, 1, FreightPlaceRules.TooNearOthers)),
+                "able, marked, free, why not: the ramp may have it, the park not, though it stood by the house without it");
             SetDangerousGoodsCommand on = SetMarks(terminal, true);
             Assert.That(on.Reason, Is.Null, "the ramp has it");
-            Assert.That((Marked(ramp), Marked(park)), Is.EqualTo((true, false)));
+            Assert.That((Marked(ramp), Marked(park)), Is.EqualTo((true, false)), "ramp and park");
 
             SetDangerousGoodsCommand again = SetMarks(terminal, true);
             Assert.That(again.Reason, Is.EqualTo(FreightPlaceRules.TooNearOthers), "why nothing changed");
             Assert.That(again.UndoPoints, Is.Empty);
+        }
+
+        [Test]
+        public void APartBesideAStreetOrAPlatformStaysWithoutTheMark([Values] bool platform)
+        {
+            RampAndPark(out _, out Entity park);
+            float4 b = GroundOf(park).Bounds();
+            Assert.That(FreightQueries.MarkRefusal(Em, park), Is.Null, "nothing near yet");
+            if (platform)
+            {
+                // On the park's side of a second track: its back is a metre or two inside the limit.
+                float z = b.y - Hard - 6f;
+                Build(Along(z, 100f, 800f), Rail());
+                var draw = new DrawPlatformCommand(new float3(560f, 0f, z), 400f, 520f, -1, 6f);
+                draw.Apply(Em, 0);
+                Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            }
+            else
+            {
+                Build(Along(b.y - Hard + 1f - Street.HalfWidth, 300f, 800f), Street);
+            }
+
+            Assert.That(FreightQueries.MarkRefusal(Em, park), Is.EqualTo(platform ? FreightPlaceRules.TooNearPlatform : FreightPlaceRules.TooNearOthers));
+        }
+
+        [Test]
+        public void AMarkedPartThatStandsByAHouseIsNotAskedAboutItAgain()
+        {
+            RampAndPark(out _, out Entity park);
+            FreightEditor.PutDangerousGoods(Em, park, true);
+            PutHouse(House(GroundOf(park).Centre.x, GroundOf(park).Bounds().y - Hard + 1f - 8f));   // as an older city has it
+            Assert.That(FreightQueries.MarkBackRefusal(Em, park), Is.Null, "it holds such goods there already");
+            FreightEditor.PutDangerousGoods(Em, park, false);
+            Assert.That(FreightQueries.MarkBackRefusal(Em, park), Is.EqualTo(FreightPlaceRules.TooNearOthers), "but it may not start again");
         }
 
         [Test]
@@ -769,8 +804,8 @@ namespace OpenSquare.Tests
             SetDangerousGoodsCommand off = SetMarks(terminal, false);
             PutHouse(House(GroundOf(park).Centre.x, GroundOf(park).Bounds().y - Hard + 1f - 8f));
             UndoBuildCommand undo = UndoMarks(off);
-            Assert.That((undo.Undone, undo.Reason), Is.EqualTo((1, FreightPlaceRules.TooNearOthers)));
-            Assert.That((Marked(ramp), Marked(park)), Is.EqualTo((true, false)));
+            Assert.That((undo.Undone, undo.Reason), Is.EqualTo((1, FreightPlaceRules.TooNearOthers)), "parts put back, why not the other: the ramp's mark is back, the park has a house by it now");
+            Assert.That((Marked(ramp), Marked(park)), Is.EqualTo((true, false)), "ramp and park");
         }
 
         [Test]

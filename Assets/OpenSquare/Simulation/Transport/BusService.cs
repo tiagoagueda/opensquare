@@ -228,6 +228,9 @@ namespace OpenSquare.Simulation.Transport
             /// <summary>Every lane within reach where the line calls from its own side only (#1321), for a vehicle that changes ends here; null where <see cref="Candidates"/> are all.</summary>
             public List<(int lane, float along)> All;
 
+            /// <summary>How many of <see cref="Candidates"/>, the first ones, are a drawn platform's own track, taken before the rest whenever there is a way (#1764, BusService.OtherTracks.cs); 0 where all are alike.</summary>
+            public int Own;
+
             public List<(int lane, float along)> ToLeaveFrom => All ?? Candidates;
 
             public bool Reachable => Lane >= 0;
@@ -785,6 +788,7 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     Line line = Build(locator, input);
+                    OpenOtherTracks(sim, input, line, locator); // drawn platforms whose own tracks do not join up (#1764): BusService.OtherTracks.cs
                     PlanDwellsByFare(line); // #1556: BusService.Fares.cs
                     line.Stands = StandsOf(line, input.Stands); // #1760: BusService.Stands.cs
                     line.Powered = input.Powered || !NeedsFeed(line.Type);
@@ -1027,8 +1031,23 @@ namespace OpenSquare.Simulation.Transport
                 return true;
             }
 
-            Line line = Build(new LaneLocator(sim.Network), input);
+            var locator = new LaneLocator(sim.Network);
+            Line line = Build(locator, input);
+            OpenOtherTracks(sim, input, line, locator);
+            if (LegsRun(sim, line, out int from, out int to) == AllLegs(line)) return true;
             List<long> keys = line.Def.RoundStops();
+            fromKey = from < 0 ? input.Depot.key : keys[from];
+            toKey = to < 0 ? input.Depot.key : keys[to];
+            return false;
+        }
+
+        /// <summary>The legs <see cref="LegsRun"/> tries: from the depot, twice round, and back to it.</summary>
+        static int AllLegs(Line line) => 2 * line.Round.Count + 2;
+
+        /// <summary>How many legs a line's vehicles run before the first that is cut (<see cref="Reachable"/>), whose ends are places of the round, -1 for the depot; <see cref="AllLegs"/> when none is.</summary>
+        static int LegsRun(TrafficSim sim, Line line, out int cutFrom, out int cutTo)
+        {
+            cutFrom = cutTo = -1;
             int n = line.Round.Count;
 
             bool Leg(Point from, IEnumerable<(int lane, float along)> starts, Point to, HashSet<(int, float)> arrivals)
@@ -1059,9 +1078,8 @@ namespace OpenSquare.Simulation.Transport
             for (int i = 0; i < n; i++) arrivals[i] = new HashSet<(int, float)>();
             if (!Leg(line.Depot, line.Depot.Candidates, line.Round[0], arrivals[0]))
             {
-                fromKey = input.Depot.key;
-                toKey = keys[0];
-                return false;
+                cutTo = 0;
+                return 0;
             }
 
             // Round the line twice, so arrivals that only come round the loop count too.
@@ -1072,9 +1090,9 @@ namespace OpenSquare.Simulation.Transport
                            (ReverseHere(line, i) && Leg(line.Round[i], StartsAt(line.Round[i], i, arrivals[i], true), line.Round[j], arrivals[j]));
                 if (!any)
                 {
-                    fromKey = keys[i];
-                    toKey = keys[j];
-                    return false;
+                    cutFrom = i;
+                    cutTo = j;
+                    return 1 + step;
                 }
             }
 
@@ -1083,12 +1101,11 @@ namespace OpenSquare.Simulation.Transport
             var home = new HashSet<(int, float)>();
             if (!Leg(last, arrivals[n - 1], line.Depot, home) && !(ReverseHere(line, n - 1) && Leg(last, last.ToLeaveFrom, line.Depot, home)))
             {
-                fromKey = keys[n - 1];
-                toKey = input.Depot.key;
-                return false;
+                cutFrom = n - 1;
+                return 1 + 2 * n;
             }
 
-            return true;
+            return AllLegs(line);
         }
 
         /// <summary>
@@ -1100,7 +1117,9 @@ namespace OpenSquare.Simulation.Transport
         public static OpenSquare.Core.Rail.PowerSystem BlockingPower(TrafficSim sim, BusLineInput input, long fromKey, long toKey)
         {
             if (sim == null) return default;
-            Line line = Build(new LaneLocator(sim.Network), input);
+            var locator = new LaneLocator(sim.Network);
+            Line line = Build(locator, input);
+            OpenAllTracks(input, line, locator);
             TransitVehicleType type = line.Type;
             if (type == null || TrainRoutes.KindOf(type.Mode) == null || type.PowerSystems.Length == 0) return default;
             line.Profile = TrainProfile(type, true);
@@ -1182,7 +1201,9 @@ namespace OpenSquare.Simulation.Transport
         public static float BlockingCorner(TrafficSim sim, BusLineInput input, long fromKey, long toKey)
         {
             if (sim == null) return 0f;
-            Line line = Build(new LaneLocator(sim.Network), input);
+            var locator = new LaneLocator(sim.Network);
+            Line line = Build(locator, input);
+            OpenAllTracks(input, line, locator);
             if (line.Travel != TravelMode.Tram || line.CurveNeed <= 0f || line.Profile == null) return 0f;
             List<long> keys = line.Def.RoundStops();
             Point? Place(long key)
@@ -2352,8 +2373,10 @@ namespace OpenSquare.Simulation.Transport
             endLane = -1;
             endDistance = 0f;
             Route best = null;
-            foreach ((int lane, float along) in to.Candidates)
+            for (int i = 0; i < to.Candidates.Count; i++)
             {
+                if (to.Own > 0 && i == to.Own && best != null) break; // the platform's own track, though another is quicker (#1764)
+                (int lane, float along) = to.Candidates[i];
                 Route route = m_Sim.Pathfinder.Find(travel, profile.MaxSpeed, fromLane, fromDistance, lane, along, profile.BannedTurns, profile.LaneFilter, VehicleClasses.None, profile.RoadClassCost);
                 if (route != null && (best == null || route.Seconds < best.Seconds))
                 {

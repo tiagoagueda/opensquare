@@ -66,6 +66,43 @@ namespace OpenSquare.Tests
             Assert.AreEqual(80f, why.Value.Judgement.Bound, 1e-3f, "the 80 m platform's refusal");
         }
 
+        static CallPlatform Against(CallPlatform p)
+        {
+            p.AgainstWay = true;
+            return p;
+        }
+
+        /// <summary>#1764: which way a platform's track runs decides which is picked, never whether the line opens.</summary>
+        [Test]
+        public void APlatformAgainstTheWayIsTakenOnlyWhereNoOtherTakesTheLine()
+        {
+            CallPlatform against = Against(P(1, 100f)), busy = P(2, 200f, others: 3), shorter = P(3, 60f);
+            Assert.IsNull(LineCalls.Refusal(against, Needs(90f), Rules), "it takes the line");
+            var platforms = new List<CallPlatform> { against, busy, shorter };
+            Assert.AreEqual(1, LineCalls.Choose(platforms, Needs(90f), 0, 0, out CallVerdict? why, Rules), "the one the line's way first, though busier and longer");
+            Assert.IsNull(why);
+
+            platforms.RemoveAt(1);
+            Assert.AreEqual(0, LineCalls.Choose(platforms, Needs(90f), 0, 0, out why, Rules), "the other is too short: the one against the way");
+            Assert.IsNull(why);
+            Assert.AreEqual(100f, LineCalls.LongestAt(platforms, Needs(90f), rules: Rules).metres, 1e-3f, "and it counts for the longest train");
+
+            platforms[0] = P(1, 100f, onRoute: false);
+            Assert.AreEqual(-1, LineCalls.Choose(platforms, Needs(90f), 0, 0, out why, Rules), "without a track beside it nothing stands there");
+            Assert.IsTrue(why.HasValue);
+        }
+
+        [Test]
+        public void APlatformAgainstTheWayIsKeptOnlyUntilABetterOneIsThere()
+        {
+            var platforms = new List<CallPlatform> { Against(P(1, 100f)), Against(P(2, 120f)) };
+            Assert.AreEqual(1, LineCalls.Choose(platforms, Needs(90f), kept: 2, pinned: 0, out _, Rules), "kept, of two alike");
+            platforms.Add(P(3, 150f, others: 2));
+            Assert.AreEqual(2, LineCalls.Choose(platforms, Needs(90f), kept: 2, pinned: 0, out _, Rules), "one the line's way was drawn since");
+            Assert.AreEqual(1, LineCalls.Choose(platforms, Needs(90f), kept: 3, pinned: 2, out CallVerdict? why, Rules), "the player's pin wins");
+            Assert.IsNull(why);
+        }
+
         [Test]
         public void ATrainWithinTheToleranceFits()
         {
