@@ -850,14 +850,18 @@ namespace OpenSquare.Simulation.Roads
                 bool[] dug = tunnel;
                 RoadGrading.BankToAbutments(ref bed, ref graded, ref dug); // #1765
                 float[] depths = graded != null && Bridged(mode) ? RoadGrading.StructureDepths(bed, SpansOf(plan.Bridges[plan.Bridges.Count - 1])) : null;
-                TerraformResult earth = RoadGrading.GradeOutsideTunnels(map, bed, graded, dug, section.HalfWidth, context, apply: false, walls: plan.Shape.Walls, depths: depths);
-
                 // Retaining walls instead of slopes (issue #571): priced with the road's structures.
                 if (plan.Shape.Walls)
                 {
                     plan.Structures += new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, bed, graded, dug, section.HalfWidth, context, 0, apply: false) / 100.0 };
                 }
 
+                if (mode != RoadVerticalMode.FollowTerrain)
+                {
+                    RoadGrading.StopAtBridges(ref bed, ref graded, ref dug, ref depths, plan.Shape.BridgeAtStart && i == 1, plan.Shape.BridgeAtEnd && i == stops.Count - 1);
+                }
+
+                TerraformResult earth = RoadGrading.GradeOutsideTunnels(map, bed, graded, dug, section.HalfWidth, context, apply: false, walls: plan.Shape.Walls, depths: depths);
                 plan.Earthworks.Volume += earth.Volume;
                 plan.Earthworks.Cost += earth.Cost;
                 plan.Earthworks.Cut += earth.Cut;
@@ -1580,7 +1584,8 @@ namespace OpenSquare.Simulation.Roads
 
                 ImportPhases.Stop("road: segments made", phase);
                 phase = ImportPhases.Start();
-                GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, WishOf(em, shape, section, context), newRoad: true, walls: shape.Walls);
+                GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, WishOf(em, shape, section, context), newRoad: true, walls: shape.Walls,
+                    atBridge: (shape.BridgeAtStart && i == 1, shape.BridgeAtEnd && i == stops.Count - 1));
                 ImportPhases.Stop("road: graded, bridges and tunnels designed (all of it)", phase);
 
                 touched.Add(n0);
@@ -1904,7 +1909,7 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         static void GradeSegment(EntityManager em, Entity segment, float halfWidth, float structureWidth, TerraformContext context,
             ref TerraformResult grading, ref RoadGrading.StructureResult structures, BridgeWish bridge = default, bool newRoad = false,
-            bool walls = false, bool apply = true)
+            bool walls = false, bool apply = true, (bool start, bool end) atBridge = default)
         {
             // Not applied (a rebuild's bill, issue #886): worked out on a copy, nothing built, graded or written.
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
@@ -1969,6 +1974,8 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 float[] depths = structure != null ? RoadGrading.StructureDepths(profile, spans) : null;
+                if (!newRoad) atBridge = (BridgeGoesOn(em, data.Start, segment), BridgeGoesOn(em, data.End, segment));
+                RoadGrading.StopAtBridges(ref profile, ref structure, ref tunnel, ref depths, atBridge.start, atBridge.end); // #1765
                 result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls, depths: depths);
             }
 
@@ -1977,6 +1984,23 @@ namespace OpenSquare.Simulation.Roads
             grading.Cut += result.Cut;
             grading.Fill += result.Fill;
             grading.Applied |= result.Applied;
+        }
+
+        /// <summary>Whether another road's bridge starts right at <paramref name="node"/>, where <paramref name="segment"/> ends (#1765).</summary>
+        static bool BridgeGoesOn(EntityManager em, Entity node, Entity segment)
+        {
+            if (node == Entity.Null || !em.HasBuffer<NodeSegment>(node)) return false;
+            foreach (NodeSegment arm in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
+            {
+                if (arm.Segment == segment || !em.Exists(arm.Segment) || !em.HasBuffer<RoadBridgeSpan>(arm.Segment)) continue;
+                bool starts = em.GetComponentData<RoadSegment>(arm.Segment).Start == node;
+                foreach (RoadBridgeSpan s in em.GetBuffer<RoadBridgeSpan>(arm.Segment, isReadOnly: true))
+                {
+                    if (starts ? s.T0 < 0.002f : s.T1 > 0.998f) return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Builds a road's retaining walls (issue #571, <see cref="RoadGrading.RoadWalls"/>) and prices them as its structures.</summary>

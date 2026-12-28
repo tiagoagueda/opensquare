@@ -164,6 +164,48 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>
+        /// Ends a road's bank at the bridge that starts where the road does (<paramref name="atStart"/>, <paramref name="atEnd"/>;
+        /// #1765): the ground past that end is under the bridge's deck, so it is only cut clear of it, never filled. Else the bank
+        /// would run out over what the bridge passes over. Nothing changes at an end already on a structure of the road's own.
+        /// </summary>
+        public static void StopAtBridges(ref float3[] profile, ref bool[] onStructure, ref bool[] inTunnel, ref float[] depths, bool atStart, bool atEnd)
+        {
+            int n = profile.Length;
+            if (n < 2) return;
+            atStart &= onStructure == null || !onStructure[0];
+            atEnd &= onStructure == null || !onStructure[n - 1];
+            if (!atStart && !atEnd) return;
+            float thin = Core.Roads.Bridges.BridgeRules.Current.ThinnestDeck();
+            var points = new List<float3>(n + 2);
+            var structure = new List<bool>(n + 2);
+            List<bool> tunnel = inTunnel != null ? new List<bool>(n + 2) : null;
+            List<float> deep = depths != null ? new List<float>(n + 2) : null;
+            void Past(float3 end, float3 inside)
+            {
+                float2 on = end.xz + math.normalizesafe(end.xz - inside.xz);
+                points.Add(new float3(on.x, end.y, on.y));
+                structure.Add(true);
+                tunnel?.Add(false);
+                deep?.Add(thin);
+            }
+
+            if (atStart) Past(profile[0], profile[1]);
+            for (int k = 0; k < n; k++)
+            {
+                points.Add(profile[k]);
+                structure.Add(onStructure != null && onStructure[k]);
+                tunnel?.Add(inTunnel[k]);
+                deep?.Add(depths[k]);
+            }
+
+            if (atEnd) Past(profile[n - 1], profile[n - 2]);
+            profile = points.ToArray();
+            onStructure = structure.ToArray();
+            if (tunnel != null) inTunnel = tunnel.ToArray();
+            if (deep != null) depths = deep.ToArray();
+        }
+
+        /// <summary>
         /// How deep the bridges of a road are under its surface at each point of a profile (#1765): each span's own depth
         /// (<see cref="Core.Roads.Bridges.OverheadClearance.DepthUnder(in Core.Roads.Bridges.BridgeSpan, float, Core.Roads.Bridges.BridgeRules)"/>),
         /// so the ground is cut clear of a deep girder; of an arch under the deck only its crown's, as it springs from the ground.

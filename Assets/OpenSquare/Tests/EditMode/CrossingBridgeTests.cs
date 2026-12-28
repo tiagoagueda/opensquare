@@ -10,6 +10,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Underground;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Transport;
 using Unity.Collections;
@@ -36,6 +37,7 @@ namespace OpenSquare.Tests
         World m_World;
         GameSetup m_Setup;
         MunicipalBudget m_Budget;
+        double m_Roads, m_Ground;
 
         EntityManager Em => m_World.EntityManager;
 
@@ -49,11 +51,16 @@ namespace OpenSquare.Tests
             EconomySession.Prepare(new GoodsCatalog(), new FixedFiscalRules());
             m_Budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
             m_Budget.Receive("grants:test", 100_000_000_00);
+            m_Roads = GameSession.RoadSpent;
+            m_Ground = GameSession.TerraformSpent;
         }
 
         [TearDown]
         public void TearDown()
         {
+            GameSession.RoadSpent = m_Roads;
+            GameSession.TerraformSpent = m_Ground;
+            UtilityRules.Current = null;
             EconomySession.Reset();
             MapSession.Close();
             m_World.Dispose();
@@ -107,6 +114,7 @@ namespace OpenSquare.Tests
             CrossingBridgePlan plan = RoadNetworkEditor.PlanCrossingBridge(Em, node, ends, default, TerraformContext.Game);
             Assert.That(plan.Reason, Is.Null);
             long shown = BuildCrossingBridgeCommand.BillCents(Em, plan, TerraformContext.Game), before = m_Budget.BalanceCents;
+            double earth = GameSession.TerraformSpent;
             Assert.That(shown, Is.GreaterThan(0));
 
             var command = new BuildCrossingBridgeCommand(float3.zero, ends, default, TerraformContext.Game);
@@ -114,8 +122,16 @@ namespace OpenSquare.Tests
             command.Apply(Em, 1);
             Assert.That(command.Reason, Is.Null);
             Assert.That(command.SegmentsCreated, Is.EqualTo(plan.Roads.Count));
-            Assert.That(before - m_Budget.BalanceCents, Is.EqualTo(shown).Within(shown / 50), "what was shown is what is paid");
+            long owed = (long)math.round((GameSession.TerraformSpent - earth) * 100.0); // the economy charges earthworks at its next step (EconomySystem)
+            Assert.That(owed, Is.GreaterThan(0));
+            Assert.That(before - m_Budget.BalanceCents + owed, Is.EqualTo(shown).Within(shown / 50), "what was shown is what is paid");
             Assert.That(Lifts(), Is.EqualTo(lifts));
+            for (float z = -6f; z <= 6f; z += 0.5f) Assert.That(MapSession.GroundHeight(0f, z), Is.EqualTo(20f).Within(0.1f), $"no bank on the street, {z} m from its middle");
+            using (EntityQuery stands = Em.CreateEntityQuery(typeof(StreetLift)))
+            using (NativeArray<StreetLift> feet = stands.ToComponentDataArray<StreetLift>(Allocator.Temp))
+            {
+                foreach (StreetLift lift in feet) Assert.That(MapSession.GroundHeight(lift.Bottom.x, lift.Bottom.z), Is.EqualTo(lift.Bottom.y).Within(0.1f), "its foot is not buried");
+            }
 
             node = RoadNetworkEditor.FindNode(Em, float3.zero, 5f);
             Assert.That(node == Entity.Null || !RoadNetworkEditor.IsPathCrossing(Em, node), Is.True, "nothing crosses on the level");
@@ -150,6 +166,7 @@ namespace OpenSquare.Tests
             over.Apply(Em, 1);
             Assert.That(over.PiecesRefused, Is.Zero, over.Reason);
             Assert.That(over.StructureCents, Is.GreaterThan(0));
+            for (float z = -6f; z <= 6f; z += 0.5f) Assert.That(MapSession.GroundHeight(0f, z), Is.EqualTo(20f).Within(0.1f), $"no bank on the street, {z} m from its middle");
             Entity node = RoadNetworkEditor.FindNode(Em, float3.zero, 5f);
             Assert.That(node == Entity.Null || !RoadNetworkEditor.IsPathCrossing(Em, node), Is.True);
         }
@@ -193,10 +210,11 @@ namespace OpenSquare.Tests
         [Test]
         public void ACableOfTheStateKeepsTheCrossing()
         {
+            UtilityRules.Current = UtilityRules.FromOwners((_, part) => part == "transmission" ? UtilityOwner.State : UtilityOwner.Municipal);
             BoreLineSet grid = BoreLineSet.None.With(BoreLine.Transmission);
             Entity node = Crossing(BoreLineSet.None, grid);
             string states = Simulation.Utilities.UtilityEditor.RoadRemovalRefusal(BoreLines.Apply(RoadPresets.Get(RoadPresets.Footpath), grid));
-            Assume.That(states, Is.Not.Null);
+            Assert.That(states, Is.Not.Null, "the state owns the cable under these rules");
             Assert.That(RoadNetworkEditor.PlanCrossingBridge(Em, node, CrossingEnds.Ramps, default, TerraformContext.Game).Reason, Is.EqualTo(Translations.T(states)));
         }
 

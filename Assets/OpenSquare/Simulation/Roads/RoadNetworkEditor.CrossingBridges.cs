@@ -159,10 +159,12 @@ namespace OpenSquare.Simulation.Roads
 
             using (AsIfGone(plan.Path))
             {
-                foreach (FreePathRoad road in PlanFreePath(em, pieces, section, ask, overAll: true, context, out plan.Reason, slope))
+                foreach (FreePathRoad planned in PlanFreePath(em, pieces, section, ask, overAll: true, context, out plan.Reason, slope))
                 {
+                    FreePathRoad road = planned;
                     if (road.Vertical == RoadVerticalMode.FollowTerrain) continue; // the path as it is
                     bool level = math.abs((road.Shape.StartLevel ?? 0f) - (road.Shape.EndLevel ?? 0f)) < 0.02f;
+                    road.Shape.Walls = !level && slope.IsStairs; // steps stand between walls: a bank as high would bury the foot of a lift beside them
                     plan.Roads.Add((road, level ? section : slope));
                 }
 

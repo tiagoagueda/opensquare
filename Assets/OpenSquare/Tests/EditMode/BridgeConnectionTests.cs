@@ -285,15 +285,16 @@ namespace OpenSquare.Tests
         [Test]
         public void ABridgeThatTurnsAlongTheWaterRaisesTheRiverForWhatIsBuilt()
         {
-            // A lake 340 m across. The first bridge crosses it off its middle, where it is a river for barges, and ends past their channel.
-            Open(44f, 30f);
+            // A lake 290 m across: a river for barges straight over it. The first bridge ends in the water past their channel. Turning
+            // down the lake there, the crossing is over 350 m long, and the wide channel of its ships lies over the first bridge too.
+            Open(44f, 17.2f);
             RoadShape level = Up(12f);
             level.StartLevel = level.EndLevel = 56f;
             RoadShape first = level;
-            first.EndElevation = 56f - MapSession.GroundHeight(60f, 95f); // it ends over the lake's bed, not over a bank
-            Assert.That(Build(Line(-400f, 95f, 60f, 95f), RoadVerticalMode.ConstantSlopeElevated, first), Is.EqualTo(1), RoadNetworkEditor.LastRefusal.ToString());
-            Assert.That(Plan(Line(60f, 95f, 400f, 95f), RoadVerticalMode.ConstantSlopeElevated, level).RiverRaised, Is.False, "straight on, as was reckoned with");
-            Assert.That(Plan(Line(60f, 95f, 60f, -400f), RoadVerticalMode.ConstantSlopeElevated, level).RiverRaised, Is.True, "down the lake it is a wider one, for higher ships");
+            first.EndElevation = 56f - MapSession.GroundHeight(60f, 40f); // it ends over the lake's bed, not over a bank
+            Assert.That(Build(Line(-400f, 40f, 60f, 40f), RoadVerticalMode.ConstantSlopeElevated, first), Is.EqualTo(1), RoadNetworkEditor.LastRefusal.ToString());
+            Assert.That(Plan(Line(60f, 40f, 400f, 40f), RoadVerticalMode.ConstantSlopeElevated, level).RiverRaised, Is.False, "straight on, as was reckoned with");
+            Assert.That(Plan(Line(60f, 40f, 60f, -400f), RoadVerticalMode.ConstantSlopeElevated, level).RiverRaised, Is.True, "down the lake it is a wider one, for higher ships");
         }
 
         [Test]

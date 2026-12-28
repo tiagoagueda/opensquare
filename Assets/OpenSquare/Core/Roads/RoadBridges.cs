@@ -120,6 +120,13 @@ namespace OpenSquare.Core.Roads
         /// </summary>
         public bool Crest;
 
+        /// <summary>
+        /// Its end is where a bridge built with it starts (#1765, a path's ramp up to its crossing): its bank stops at the
+        /// abutment there instead of running out under the deck. Set by what plans the pieces, never sent.
+        /// </summary>
+        [System.NonSerialized] public bool BridgeAtStart;
+        [System.NonSerialized] public bool BridgeAtEnd;
+
         /// <summary>What its tunnels are asked for besides their dig method and bores (#1679): form, mooring, equipment, entrances.</summary>
         public Underground.TunnelWish Tunnel;
 
@@ -150,6 +157,7 @@ namespace OpenSquare.Core.Roads
             Walls = walls;
             StartLevel = EndLevel = null;
             Crest = false;
+            BridgeAtStart = BridgeAtEnd = false;
             Tunnel = default;
         }
     }

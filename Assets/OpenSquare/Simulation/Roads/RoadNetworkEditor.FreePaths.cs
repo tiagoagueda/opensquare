@@ -45,8 +45,9 @@ namespace OpenSquare.Simulation.Roads
                 return roads;
             }
 
-            foreach (FreePathPiece piece in plan.Pieces)
+            for (int i = 0; i < plan.Pieces.Count; i++)
             {
+                FreePathPiece piece = plan.Pieces[i];
                 var road = new FreePathRoad { Curve = piece.Curve, Vertical = RoadVerticalMode.FollowTerrain };
                 if (piece.Raised)
                 {
@@ -54,6 +55,8 @@ namespace OpenSquare.Simulation.Roads
                     road.Shape = new RoadShape(ask.Style, Rise(piece.Curve.A, piece.StartHeight), Rise(piece.Curve.D, piece.EndHeight))
                     {
                         BridgeForm = ask.Form, Piers = ask.Pier, StartLevel = piece.StartHeight, EndLevel = piece.EndHeight,
+                        BridgeAtStart = !piece.Crossing && i > 0 && plan.Pieces[i - 1].Crossing,
+                        BridgeAtEnd = !piece.Crossing && i + 1 < plan.Pieces.Count && plan.Pieces[i + 1].Crossing,
                     };
                 }
 

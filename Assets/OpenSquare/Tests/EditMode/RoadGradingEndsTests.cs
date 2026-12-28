@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Roads;
 using Unity.Mathematics;
 
 namespace OpenSquare.Tests
@@ -37,6 +38,25 @@ namespace OpenSquare.Tests
             }
 
             return path;
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ABankStopsAtTheBridgeThatStartsAtItsEnd(bool atStart)
+        {
+            using var map = new TerrainMap(MapDefinition.Create(512f, 512f, 8f), new Level());
+            float2 node = map.Definition.Min + new float2(256f, 256f);
+            float3[] ramp = atStart ? Line(node, 105f, node + new float2(60f, 0f), 100f) : Line(node + new float2(60f, 0f), 100f, node, 105f);
+            bool[] structure = new bool[ramp.Length], tunnel = null;
+            var depths = new float[ramp.Length];
+            RoadGrading.StopAtBridges(ref ramp, ref structure, ref tunnel, ref depths, atStart, !atStart);
+            Assert.That((ramp.Length, structure.Length, depths.Length), Is.EqualTo((17, 17, 17)));
+            Terraformer.GradeRoadBed(map, ramp, structure, 1.5f, HalfWidth, TerraformContext.ScenarioEditor, depths: depths);
+            Assert.That(map.HeightAt(node + new float2(4f, 0f)), Is.EqualTo(105f - 5f * 4f / 60f).Within(0.05f), "its own bed");
+            for (float x = -2.5f; x >= -20f; x -= 0.5f)
+            {
+                for (float z = -12f; z <= 12f; z += 2f) Assert.That(map.HeightAt(node + new float2(x, z)), Is.EqualTo(100f).Within(0.02f), $"{-x} m under the bridge, {z} m aside");
+            }
         }
 
         [TestCase(0.08f)]

@@ -287,6 +287,8 @@ namespace OpenSquare.Tests
             FreePathPiece over = plan.Pieces.Single(p => p.Raised && p.Curve.A.x <= 190f && p.Curve.D.x >= 210f);
             Assert.That(over.StartHeight, Is.EqualTo(over.EndHeight).And.GreaterThan(5f));
             Assert.That(plan.RaisedLength, Is.LessThan(220f), "it leaves the ground late");
+            Assert.That(plan.Pieces.Count(p => p.Crossing), Is.EqualTo(1), "a bridge between two ramps");
+            Assert.That(over.Crossing, Is.True);
         }
 
         [Test]

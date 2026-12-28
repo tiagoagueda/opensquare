@@ -12,6 +12,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>It climbs, crosses or comes down: a constant slope between its ends, on a bridge where it stands high enough.</summary>
         public bool Raised;
 
+        /// <summary>It is the level piece over what is crossed: a bridge from end to end.</summary>
+        public bool Crossing;
+
         /// <summary>World heights of its ends, where <see cref="Raised"/>.</summary>
         public float StartHeight, EndHeight;
     }
@@ -380,6 +383,7 @@ namespace OpenSquare.Core.Roads.Bridges
                 {
                     if (middle < c.Leaves || middle > c.Lands) continue;
                     piece.Raised = true;
+                    piece.Crossing = middle > c.From && middle < c.To;
                     piece.StartHeight = HeightAt(c, stations, from);
                     piece.EndHeight = HeightAt(c, stations, to);
                     plan.RaisedLength += to - from;

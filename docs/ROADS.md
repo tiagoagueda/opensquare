@@ -136,7 +136,9 @@ than that it crosses from rim to rim instead of going down through them. With a
 design that opens for ships it stays low over their channel, with the headroom of
 a closed bridge. A motorway or expressway it
 could meet on the level is passed over too where there is room. The menu's first
-button takes it over every road and railway it crosses; footpaths it still meets. The
+button takes it over every road and railway it crosses; footpaths it still meets. A ramp's
+bank stops at the bridge's abutment (`RoadShape.BridgeAtStart`, `RoadGrading.StopAtBridges`), so
+none of it runs out over what is crossed. The
 bridge rows are those of the roads. Refused, with the metres missing, where there is no room for a
 ramp.
 
@@ -156,7 +158,10 @@ the crossing. The pipes and cables under the stretch that goes are laid along th
 stairs and the bridge (`CarryLines`, `BoreLines.Carrying`), and are in the price; as on any bridge no
 building beside it is supplied from them. Refused where the bridge cannot carry one,
 where one belongs to the state (as the bulldozer refuses it), or where one joins a line under
-what the path crosses, which it would be cut from. There is no undo; the bridge and the lifts are removed like any others.
+what the path crosses, which it would be cut from. Stairs stand between retaining walls, not on a
+bank, which would bury the foot of the lift beside them. The price shown is the paving, the bridge, walls,
+lifts and earthworks; as for any road the earthworks are charged with the city's other
+ones (`construction:ground`), a moment after the rest. There is no undo; the bridge and the lifts are removed like any others.
 
 **Presets** (`RoadPresets`) are written for right-hand traffic and mirrored for
 left-hand traffic (`CrossSection.Mirrored`, strip order reversed); which side
