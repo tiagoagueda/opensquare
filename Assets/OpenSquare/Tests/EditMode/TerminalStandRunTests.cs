@@ -610,7 +610,7 @@ namespace OpenSquare.Tests
         {
             Site site = ClosedOnItsWay(YardConnection.GroundFrame, true);
             BusService.Run train = site.Train(1);
-            Assert.That((train.Stand, train.Onward.Count > 0, train.Blocks.Count > 0), Is.EqualTo(((object)null, true, true)), site.Report());
+            Assert.That((train.Stand, train.Onward.Count > 0, train.Blocks.Count > 0), Is.EqualTo(((BusService.Stand)null, true, true)), site.Report());
             train.Lane = -1;
             train.InSiding = true;
             train.HeldUntil = 0;
@@ -638,7 +638,7 @@ namespace OpenSquare.Tests
             site.Stands = true;
             site.SaveAndLoad();
             Assert.That(site.Train(0).Stand?.Tracks.Single().Track.Id, Is.Not.EqualTo(site.Closed), site.Report());
-            Assert.That((site.Train(1).Agent >= 0, site.Train(1).Stand), Is.EqualTo((true, (object)null)), site.Report());
+            Assert.That((site.Train(1).Agent >= 0, site.Train(1).Stand), Is.EqualTo((true, (BusService.Stand)null)), site.Report());
             site.StepUntil(() => site.Train(1).At == 0 && site.Train(1).Agent < 0, 60, "it arrives");
             for (int i = 0; i < 120 * 60 * SimConstants.TicksPerSecond; i++) site.Step();
             ExpectTurns(site);
