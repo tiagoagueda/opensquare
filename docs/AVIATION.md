@@ -1214,8 +1214,8 @@ while stops no other works.
 - **Income.** Each landing at one of the city's airports
   (`AirTraffic.Landed`, `AirportCharges.Book`) pays the landing fee
   (`landing_fee_cents_per_seat`, 2.50 € a seat) and the passenger charge for
-  those leaving on it (`passenger_charge_cents`, 12 € each at a regional airport
-  and 24 € at an international one, at the 80 % load
+  those leaving on it (`passenger_charge_cents`, 8 € each at a regional airport
+  and 18 € at an international one, at the 80 % load
   factor), for the real flights the drawn plane stands for ("What an airport
   earns" below): `tariff:airport_landing` and `tariff:airport_passengers` (or the
   concession's fee), and the fuel above. A plane's seats are those of the
@@ -1251,28 +1251,33 @@ brought a thirtieth of the income of a day an hour, with the same costs.
 the income on the right clock the charges, staff and upkeep were set against
 Europe's airports:
 
-| A passenger, arriving or leaving | Europe | Here |
+| For each passenger, arriving or leaving | Europe | Here, full |
 | --- | --- | --- |
-| Aviation charges | €14 (2023) | regional about €7.60, international about €13.60 |
-| Shops, car parks, the rest | €9 (2023) | a terminal of parts only ("The terminal") |
-| Left after costs | €4.50 (2025) | about €3 to €4 at a full old airport (calculated below) |
+| Income | €23: aviation €14, the rest €9 (2023) | international €21, regional €14 |
+| Kept before depreciation and interest | €9.50 (Aena, 2024) | €6 to €10 |
+| Net profit | €4.50 (2025) | not counted: the city pays for the building at once |
 
-- An international airport's passenger charge went from €12 to €24 for each one
-  leaving (€12 a passenger both ways, plus the landing fee: 2.50 / 0.8 / 2 = €1.56),
-  and its staff from 2 400 to 1 800. At a 3 000 m runway: 6.5 landings an hour of
-  125 seats on average (the two airliners as often as each other) × 3 300 hours =
-  21 450 flights, 4.3 million passengers, €58 M; 1 800 staff at about €18 500 a year,
-  €33 M, and upkeep of 2.5 % of €283 M, €7 M: about €18 M left.
-- A regional airport keeps €12 and 260 staff. At 1 800 m: 4 landings × 3 300 = 13 200
-  flights of 56 passengers each way, 1.5 million passengers, €11 M, against €6 M of
-  staff and upkeep.
+- The charge for a passenger leaving was €12 everywhere. It is €18 at an
+  international airport and €8 at a regional one, which has fewer to share its costs
+  and in Europe often loses money. For each passenger both ways that is €9 and €4, with a
+  landing fee of 2.50 / 0.8 / 2 = €1.56 beside it.
+- **An airport of parts** also sells handling, shops and parking. The `international`
+  preset, 3.2 million passengers: €69 M in, €13 M of staff (706 at about €18 500 a year)
+  and €25 M of upkeep, so €32 M a year for a price of €683 M: some 22 years to earn it
+  back. The `regional` one, a million passengers: €14 M in, €4 M and €4 M, so €6 M for
+  €106 M: 18 years.
+- **An old airport** earns its charges only. International, 3 000 m: 6.5 landings an hour
+  of 125 seats on average (the two airliners as often as each other) × 3 300 hours, 4.3
+  million passengers, €45 M; its staff went from 2 400 to 1 400, €26 M, and upkeep is €7 M:
+  about €12 M left, €2.90 a passenger. Regional, 1 800 m: 1.5 million passengers, €8 M, against €6 M of staff
+  and upkeep: €1.40 a passenger.
 - These are full airports. The planes come whatever the town's size, as before.
 
 Sources: ACI EUROPE, "Decoupling Financial Viability from Volume Growth" (synopsis;
 [revenue a passenger, 2023](https://aci-europe.org/downloads/resources/ACI%20EUROPE%20SYNOPSIS%20Decoupling%20Financial%20Viability%20from%20Volume%20Growth.pdf));
 ACI EUROPE, [net profit a passenger, 2025](https://www.aci-europe.org/media-room/605-europe-s-airports-grapple-with-new-reality-the-old-growth-driven-model-is-no-longer-reliable.html);
 Aena, [2024 results](https://www.aena.es/en/press/annual-results-2024--aena-obtains-a-record-net-profit-of-1934-million-in-2024.html)
-(€9.50 a passenger before interest, tax and depreciation, a large and profitable operator's). Most European
+(€3 510 M before interest, tax and depreciation over 369.5 million passengers, a large and profitable operator's). Most European
 airports of under a million passengers lose money
 ([ACI EUROPE](https://aci-europe.org/press-release/46-media-room-test.html)).
 

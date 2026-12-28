@@ -132,14 +132,15 @@ namespace OpenSquare.Tests
             AirportCapacity c = a.Capacity;
             double length = 0;
             foreach (AircraftCategory k in Airports.Aircraft) if (k.Class == c.Aircraft) length = k.LengthM;
-            double expected = c.PassengersPerYear / 2.0 * a.Type.PassengerChargeCents;
+            // Whole movements an hour, so at a small terminal a few more passengers than its card shows.
+            double expected = c.MovementsPerHour * c.PassengersPerMovement * (double)Airports.BusyHoursPerYear / 2.0 * a.Type.PassengerChargeCents;
             foreach (int scale in Paces)
             {
                 MunicipalBudget budget = Budget();
                 Aircraft plane = Lands(a, length, scale);
                 AirportCharges.Book(book, budget, plane, AirportCharges.RealFlightsMilli(book, plane));
                 double year = Income(budget, AirportCharges.PassengerLine) * DrawnLandingsPerYear(a, scale);
-                Assert.That(year, Is.EqualTo(expected).Within(12).Percent, $"at {scale}: whole movements an hour, so a few more than the terminal's passengers");
+                Assert.That(year, Is.EqualTo(expected).Within(0.5).Percent, $"at {scale}");
                 Assert.That(year, Is.EqualTo(AnYear(book, a, length)).Within(0.2).Percent, "the same at every pace");
             }
         }
@@ -152,9 +153,9 @@ namespace OpenSquare.Tests
             return Income(budget, AirportCharges.PassengerLine) * DrawnLandingsPerYear(a, 24);
         }
 
-        /// <summary>Decided 28 December 2026: an airport earns a realistic amount. Europe's made €4.50 a passenger in 2025, and those under a million often lose (docs/AVIATION.md "What an airport earns").</summary>
+        /// <summary>Decided 28 December 2026: an airport earns a realistic amount (docs/AVIATION.md "What an airport earns"). An old one sells nothing but its charges, so it keeps less.</summary>
         [Test]
-        public void AFullAirportEarnsAFewEurosAPassenger([Values("airport.regional", "airport.international")] string type)
+        public void AFullOldAirportEarnsAFewEurosAPassenger([Values("airport.regional", "airport.international")] string type)
         {
             Airport a = Old(type, type == "airport.regional" ? 1_800 : 3_000);
             var book = new AirportBook();
@@ -177,12 +178,54 @@ namespace OpenSquare.Tests
 
             income /= kinds;
             passengers /= kinds;
-            int[] posts = AirportCharges.Split(a.Type.Jobs, Airports.StaffSkillsMilli);
-            long[] wages = new EconomyTuning().StartWages;
-            double cost = AirportCharges.UpkeepCentsPerYear(a);
-            for (int s = 0; s < posts.Length; s++) cost += 12.0 * posts[s] * wages[s];
+            double cost = AirportCharges.UpkeepCentsPerYear(a) + StaffCentsPerYear(a.Type.Jobs);
             TestContext.WriteLine($"{type}: {passengers:0} passengers, income {income / 100:0}, cost {cost / 100:0}, {(income - cost) / 100 / passengers:0.00} a passenger");
-            Assert.That((income - cost) / 100 / passengers, Is.InRange(1.0, 7.0), "euros a passenger");
+            Assert.That((income - cost) / 100 / passengers, Is.InRange(0.5, 5.0), "euros a passenger");
+        }
+
+        /// <summary>
+        /// An airport of parts, as players build them, with everything it sells: shops, car parks and handling too. What is left before
+        /// what it cost to build (the city paid that at once) is near what a large European operator keeps before depreciation, €9.50 a passenger.
+        /// </summary>
+        [Test]
+        public void AFullAirportOfPartsKeepsNoMoreThanARealOne([Values("regional", "low-cost", "international", "hub-starter", "pier-airport", "satellite-hub")] string id)
+        {
+            AirportPreset p = AirportPresets.Find(id);
+            var runway = new AirportRunway(0f, 0f, 90f, p.DefaultRunwayM, 45f, 20f, 20f);
+            var a = new Airport { TypeId = p.TypeId, Runway = runway, Side = 1, Plan = AirportPresets.Build(p, runway, 1) };
+            a.Plan.Ownership = AirportOwnership.City;
+            var book = new AirportBook();
+            book.Add(a);
+            AirportCapacity c = a.Capacity;
+            double kept = 0, passengers = 0;
+            int kinds = 0;
+            foreach (AircraftCategory k in Airports.Aircraft)
+            {
+                if (k.Class > c.Aircraft) continue;
+                kinds++;
+                MunicipalBudget budget = Budget();
+                Aircraft plane = Lands(a, k.LengthM, 720);
+                long flights = AirportCharges.RealFlightsMilli(book, plane);
+                AirportCharges.Book(book, budget, plane, flights);
+                double landings = DrawnLandingsPerYear(a, 720);
+                foreach (long cents in budget.Current.Income.Values) kept += cents * landings;
+                foreach (long cents in budget.Current.Expenses.Values) kept -= cents * landings;
+                passengers += 2.0 * k.Seats * Airports.LoadFactorPct / 100 * flights / AirportCharges.OneFlight * landings;
+            }
+
+            kept = kept / kinds - StaffCentsPerYear(AirportCharges.Jobs(a).city) - AirportCharges.UpkeepCentsPerYear(a);
+            passengers /= kinds;
+            TestContext.WriteLine($"{id}: {passengers:0} passengers, {kept / 100 / passengers:0.00} a passenger, built for {a.Plan.CostCents / 100}");
+            Assert.That(kept / 100 / passengers, Is.InRange(4.0, 10.5), "euros a passenger");
+        }
+
+        static double StaffCentsPerYear(int jobs)
+        {
+            int[] posts = AirportCharges.Split(jobs, Airports.StaffSkillsMilli);
+            long[] wages = new EconomyTuning().StartWages;
+            double cents = 0;
+            for (int s = 0; s < posts.Length; s++) cents += 12.0 * posts[s] * wages[s];
+            return cents;
         }
 
         [Test]
@@ -243,12 +286,12 @@ namespace OpenSquare.Tests
         [Test]
         public void AShipsDuesAreForTheCallsItStandsForAndItsGoodsPayOnce([ValueSource(nameof(Paces))] int scale)
         {
-            // A calendar month's goods, on the calls drawn in it: 21 600 real ones at any pace.
-            const long MonthKg = 90_000_000;
-            int drawn = 21_600 / scale;
+            // The same goods and the same 15 120 real calls at any pace (a number every pace divides).
+            const long MonthKg = 63_000_000;
+            int drawn = 15_120 / scale;
             long month = 0;
             for (int i = 0; i < drawn; i++) month += PortBudget.CargoCallDues(MonthKg / drawn, 0, scale);
-            Assert.That(month, Is.EqualTo(21_600 * PortBudget.CallDuesCents + MonthKg / 1_000 * PortBudget.DuesCentsPerTonne));
+            Assert.That(month, Is.EqualTo(15_120 * PortBudget.CallDuesCents + MonthKg / 1_000 * PortBudget.DuesCentsPerTonne));
         }
 
         // ------------------------------------------------------------ shared bikes and scooters
@@ -263,8 +306,8 @@ namespace OpenSquare.Tests
         [Test]
         public void ABikesMonthCostsAndEarnsTheSameAtEveryPace([ValueSource(nameof(Paces))] int scale)
         {
-            // 90 days: an hour of the movement clock at a quarter an hour. 21 600 rides come in them, each a trip of the calendar.
-            const int Days = 90, Rides = 21_600;
+            // 105 days, whole minutes of the movement clock at every pace. 21 600 rides come in them, each a trip of the calendar.
+            const int Days = 105, Rides = 21_600;
             BikeShareFleet f = Bikes(scale);
             f.Rules.RebalanceCentsPerVehicle = 0;
             f.Update(0);
