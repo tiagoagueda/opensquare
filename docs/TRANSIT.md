@@ -2951,24 +2951,42 @@ out; `StationPresetTests.ConvertedStationsOpen`).
 
 A line's call still names a station: a drawn station, or an old station's
 facility whose station has platforms (the legacy platforms, A4). Clicking a
-drawn platform with the line tool (or giving a command its point) takes its
-station. For each call the line keeps the platform its trains stand at
+drawn platform with the line tool takes its station (#1764): every platform of
+the station under the cursor is outlined first, green, or red with the reason
+in the hint when no vehicle of the line's kind can call there (too short,
+another kind's limits, not open). One look-up gives a stop for a point
+(`TransportEditor.FindLineStop`): the nearer of an old stop and a drawn
+platform. The line tool, the wizard's ends and added stops, the lines panel's
+stop list, lines asked of the state (a drawn station is the state's when its
+track is), `bus line` and `bus stops` all use it. For each call the line keeps the platform its trains stand at
 (`LineCall`, beside the line's stops and in their order,
 `Simulation/Stations/LinePlatforms.cs`; the Unity-free rules are
 `Core/Transit/Platforms/LineCalls.cs`):
 
-- **The game picks** (A1) a platform that takes the line's trains and lies on
-  their route (its track runs the way the trains come through the station:
-  a train going east does not stand at the westbound track's platform), the
-  freest first (fewest other lines), then the shortest that fits (longer
+- **The game picks** (A1) a platform that takes the line's trains: one whose
+  track runs the way the trains come through the station first (a train going
+  east stands at the eastbound track's platform where there is one), then the
+  freest (fewest other lines), then the shortest that fits (longer
   ones stay free for longer trains), then the first drawn. It **keeps** it
   while it still takes the line; one removed, or no longer taking the line
-  (longer trains, a new end), is chosen again when the lines are next built.
+  (longer trains, a new end), is chosen again when the lines are next built,
+  and so is one on a track against the line's way once a better one is drawn.
   A line there and back has a platform for each way at every stop but its
   ends.
+- **The track's direction never refuses a line** (#1764). The player need not
+  know which track runs which way, so a station with a platform beside the
+  other track only still serves the line. Trains stand at the platforms' own
+  tracks wherever there is a way (round a loop, over a crossover). At a stop
+  they cannot reach or leave so, the station's other tracks (the same kind of
+  track side by side with the platform's, within `StopReach`) serve too, as at
+  an old station: the train comes in on one, level with the platform, changes
+  ends and leaves on the other (`BusService.OtherTracks.cs`). Only the stops
+  that need it get this, found when the lines are built. A terminal's trains
+  keep to its own tracks (#1760). Tested by `OtherTrackServiceTests` (Unity).
 - **The player pins** another (`PinLinePlatformCommand`, `bus pin`): kept
   whatever happens to the others, until unpinned; a pin the platform refuses
-  is refused with its reason.
+  is refused with its reason, and so is one on a track against the line's way
+  where the station has a platform on the right one.
 - **What a platform must take** (`LineCalls.Judge`): trains no longer than
   it (with the 0.5 m allowance for buffers); a line of another kind than the
   platform's track judged by its own kind's limits too (A6: a high-speed line
@@ -5079,17 +5097,52 @@ reads. The map mode "Goods on their way" (`cargo-flows`, `CargoLensMap` in
 colours the ground within 150 m of where a load starts or ends a trip by the
 tonnes touching it; its legend gives the tonnes leaving and arriving where the
 camera looks, the tonnes by carrier and the heaviest flow. It is built at most
-every five seconds of real time. While the map mode is up the 30 heaviest flows
-are also drawn as straight lines between the centres of their two squares
-(`CargoLensMap.Lines`, `UI/Hud/FlowLinesOverlay.cs`; wave 12): coloured by
-carrier (orange lorries, blue freight trains, teal ships, purple planes, grey
-pipelines), as wide as their tonnes (by square root), with a head at the end the
-goods go to. Lines between a square and itself are left out. The legend has a
-row for each carrier on its way, in the carrier's colour with its tonnes: click
-it to hide or show that carrier's lines and colours; and a row that goes through
-the goods on their way, one at a time, then all again. The choice
-(`CargoFilter`) lasts the session and is never saved. Not yet: lines that follow
-the roads, rails and sea lanes instead of running straight.
+every five seconds of real time. The legend has a row for each carrier on its
+way, in the carrier's colour with its tonnes: click it to hide or show that
+carrier; and a row that goes through the goods on their way, one at a time, then
+all again. The choice (`CargoFilter`) lasts the session and is never saved.
+
+Goods sold beyond the map are on their way too, until their carrier says they
+left it (#1358). `EconomyWorld` keeps them in a list of their own for the map
+only: it is not saved, so a loaded game shows an export again from its next
+sales.
+
+**Routes of the goods (issue #1358).** While the map mode is up, the goods are
+drawn along the ways they take, as bands on the ground
+(`Presentation/Traffic/CargoRoutesView.cs`; the arithmetic is
+`Core/Transit/CargoRoutes.cs`):
+
+- **One band per road and carrier**, as wide as all the tonnes of that carrier
+  on that road, in both directions together (by square root of the heaviest
+  band's, 2 to 10 m). Orange lorries, blue freight trains, teal ships, grey
+  pipelines. Above 800 m the bands double in width each time the camera's height
+  doubles.
+- **Lorries** follow their own routes in the traffic, from where they set off to
+  where they stop, from the start of their loading until they are there. One being
+  unloaded has no band, at a bay or standing in its lane. A lorry to or from a freight
+  yard, a port or an airport is a lorry like any other: its road is orange, and
+  its load counts in the road's tonnes as well as in the train's, ship's or
+  plane's, because each figure is what that carrier has to do.
+- **Trains** follow their service's track between the yard and the map edge
+  (`BusService.TryFreightWay`), with everything that still goes by that service or
+  came by it and is on a lorry from the yard now.
+- **Ships** follow the container feeder's way between the map edge and the quay
+  (`ShippingSession.CargoLane`), a straight line where the water does not join them.
+- **Pipelines**: the shortest way through the network's pipes (`PipelineWays`).
+- **Straight lines** are left for the rest (`UI/Hud/FlowLinesOverlay.cs`), at most
+  30 of each, the heaviest, between the centres of two 500 m squares: solid with a
+  head at the end the goods go to for planes; thin and dashed for goods whose way
+  is not known: waiting for a haulier, on a car shuttle or rolling road, or with
+  no road, track or pipe that joins the two ends. Goods merely being unloaded
+  have none.
+- **At the pointer** a label names the carrier and tonnes of the band or line under
+  it. Nothing is written on the map otherwise.
+
+The view reads the simulation and changes nothing. A new map's lorries are read
+100 a frame, and the mesh is made again, 150 bands a frame, only when a band
+appears, goes or changes width by a quarter of a metre, or the roads, the ground
+or the camera's height step change. With the map mode off it costs nothing.
+Not yet: which way the goods go along a band.
 
 The economy's rail shipments (imports and exports by a railway leaving the
 map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
@@ -5140,6 +5193,27 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   next train in, comes off at the yard and goes on by lorry to the buyer
   (loaded at the yard's docks); an export goes by lorry to the yard and is
   handed in there as each lorry is unloaded, then out on the next train.
+- **Trains that stand for several** (issue #1694): where the calendar runs faster
+  than the trains, one drawn goods train is as many real ones as would come and go in
+  the calendar's time (`BusService.FreightPace`, `Run.RealTrains`; 24, 168 or 720 at
+  the three paces). It takes what they all would, each class of goods in as many trains
+  as it needs, the class it is drawn for first and then the longest waiting
+  (`TerminalVisits.Several.cs`), and the tonnes are worked as fast as the calendar
+  runs; the shunting takes as long as one train's. It is drawn as one of them: of the
+  class with the most goods, as full as each of those is (`TerminalVisits.DrawnKg`).
+  Its card has all the goods and how many trains it is drawn for. How many is set
+  when it is loaded empty and is saved with the train, so a change of pace leaves a loaded
+  one as it is. Trains of old yards do the same. Rolling roads and ships do not.
+- **Lorries that stand for several** (issue #1694): where the calendar runs faster
+  than the traffic, a lorry between a yard and a firm is drawn for up to as many
+  real ones (`TrafficFreightCarrier.Pace`; 720 at a month an hour) and carries what
+  they do (`Deliveries.Split`, `DeliveryLoad.StandsFor`). It is of the kind the
+  goods would go by, and stands at a bay as long as they all would one after the
+  other in calendar time (`Deliveries.HandlingSeconds` with the pace), so a gate
+  handles the same tonnes a calendar day at every pace. The goods one buyer has more of the
+  same off one train share its lorries and arrive with them (`TrafficEconomy.Supply.cs`,
+  saved in `freight.supply`). Lorries straight by road, to a port or to an airport
+  stand for themselves.
   Trains load first come first served up to what they carry (960 t for the
   container train, the wagons' payload for a yard's own); what does not fit is split
   and the rest waits for the next train (the shipment arrives in one more
@@ -5293,6 +5367,15 @@ tools"). What follows holds for the yards of older cities.
   that cannot reach the map edge (no wires on the way) leaves the service to
   the next yard, as for any yard out of reach. Its wagons are worked by
   their cargo kind and payload (see Handling above).
+- **Which wagons the game takes by itself** (`FreightTrains.ComesBefore`,
+  #1365), for a class of goods, a timber train or a rolling road: of those on
+  sale that fit the gauge and the goods, the ones made for the map's country
+  (their package's `country`, or a country they name) come first, then the
+  active regions' own (`ActiveRegions.IsOwn`, as for lorries; not where every
+  region is active), then any other package's, then the general ones of
+  `core.freight-parts`; by full id among equals. The locomotive is still one of
+  the wagon's own package where there is one, else chosen in the same order. A
+  train in a save keeps its own stock; the next one made up follows the rule.
 - **Its timber train** (#939): a yard sends a timber train instead of the
   player's when timber is the largest share by mass of the goods waiting
   there for the service, ready or not (`FreightTrains.SendsTimber`; a tie, or
@@ -5300,7 +5383,7 @@ tools"). What follows holds for the yards of older cities.
   (`FreightTrains.TimberTrain`, made when the services are rebuilt) is the
   stanchion wagon on the yard's gauge (`FreightTrains.WagonFor`) behind the
   player's locomotive when it fits the yard's track, else the first that fits
-  from the wagon's own package, else the first that fits; a yard has none
+  from the wagon's own package, else the first that fits in the order above; a yard has none
   when no stanchion wagon or no locomotive runs on its gauge, or when the
   player's wagons are stanchion wagons already. The choice is made each time
   a train is emptied at its yard, before it is loaded (`BusService.ServeFreight`):
@@ -5345,9 +5428,9 @@ tools"). What follows holds for the yards of older cities.
 - `transit freight` adds how many services run to a freight yard or a
   station, and the trains in sidings now.
 
-**Later**: the trains drawn on the sidings rather than on the running line
-beside them. Sidings of real track, yards for some cargo only and jobs at them
-are what a freight terminal of parts has, below.
+**Later**: the trains drawn on an old yard's sidings rather than on the running
+line beside them. Sidings of real track, each train on its own, yards for some
+cargo only and jobs at them are what a freight terminal of parts has, below.
 
 ## Freight terminals of parts
 
@@ -5378,6 +5461,42 @@ its last part.
   (`FreightGuard`). Where a track is split, the place is split with it: the
   two halves are together as long, work as many positions and are worth as much
   as the whole. Roads cross a terminal on a bridge or in a tunnel only.
+
+**Each train on a track of its own** (#1760; `Core/Freight/TerminalStands.cs`,
+`BusService.Stands.cs`). A track is all the pieces that run on in one line with
+nothing joined between them (`TrackOf`), and one train stands on it, however long
+it is: a terminal holds as many trains as it has loading tracks that take one.
+
+- **Which track** (`TerminalStands.Work`): the shortest free loading track that
+  holds the whole train, those with places for its goods first; a rolling road's
+  train needs a ramp. Only a train that fits no single track is divided, over the
+  fewest free tracks, the longest first. It stands there in rakes
+  (`TrainRakes.Cuts`), is drawn so, and is whole again when it leaves. A track's
+  room is its length less the buffer stop's clearance or the ramp, whichever is
+  more. A terminal's own train is as long as all its loading tracks with places
+  together, up to the region's longest (`FreightTrackRules.TrainLength`): beside
+  one another, short tracks are filled by one train, not by one each.
+- **While all are taken** a train waits whole on a free arrival, holding or
+  departure track, or a loading track without a place (`TerminalStands.Wait`), and
+  goes on to a loading track when one is free. An arrival track is waited on only
+  where it leads on to a loading track with no turning back, so joined at both ends
+  or lying before the points: a dead end beside the loading tracks is no use for it.
+  A train never waits on the only way out
+  of the others (`BusService.WayOutPast`). With nowhere to wait it stays beyond the
+  map, where it holds no track, and never stops on the running line to wait. Trains
+  are served in the order they asked, those already at the terminal first.
+- **Its track is held** (`BusService.KeepStand`) from when the train sets out for it
+  until it has left, by the blocks saved in `transport.runs`. After an edit of the
+  tracks each train keeps the track it is on where that still exists, else takes a
+  free one, else goes beyond the map with its goods. A train that leaves the map
+  claims nothing for its way back until it has a track to come to.
+- **A loading place beside a through track** (`FreightQueries.KeepsLineWaiting`):
+  where both ends of the track lead on and no other way joins them, the other trains
+  wait while one is loaded there. The tool warns while such a place is drawn and the
+  terminal's card says so. A train there is worked at any hour and leaves as soon as
+  it is worked.
+- Parcel trains stop at their platform, and a converted yard whose own tracks no
+  train reaches (`LegacyAccess`) works as the old yard did.
 
 **Parcels at a station platform.** A place of the kind `ParcelPlatform` is drawn
 along a platform of the player's own (`FreightQueries.CheckPlatform`): at least
@@ -5415,7 +5534,7 @@ their place. Their type's `parts` list says what they become: real tracks and
 places squeezed into the old ground, which drawn ones would not be allowed, so
 they are marked exempt. The yard's card says before what changes, from the same
 plan the conversion carries out (`YardConversion.Preview`): the goods the
-terminal would not take (gas at both; bulk and liquids too at the goods shed),
+terminal would not take (gas and live animals at both; bulk and liquids too at the goods shed),
 what it holds of each kind, its trains and wagons, its posts and its bill.
 
 - The yard keeps its key (its facility stays, without a building), its lorry
@@ -5494,11 +5613,20 @@ single position stays whole on the longer side.
 **Dangerous goods** (`HazardZones`, `Segregation`, `FreightZones`,
 `FreightQueries.HazardSites`). A tank or gas rack and a tank of oil, chemicals or
 gas have dangerous goods; the other kinds that can hold them only with the mark for
-it (`PlaceFlags.DangerousGoods`), given as they are drawn. It cannot be changed
-afterwards: remove the part and draw it again. What a part can hold decides, not
-what lies there, so a container pad with the mark has a zone only if some
-containerised good of the game is dangerous (none of the base game is), and a food
-rack never has one.
+it (`PlaceFlags.DangerousGoods`), given as they are drawn. For a terminal that
+stands, a switch on its card changes it (`SetDangerousGoodsCommand`, #1695): on, the
+mark goes on every loading place and store that can have it, is not too near others
+for it and has none yet (`FreightQueries.MarkRefusal`; one after another, places
+first, so the first of two that stand close has it); off, it comes off all. The
+others stay as they are, and the card says how many and why. It is free, as when
+drawn, and one undo takes it all back (`UndoKind.DangerousGoodsMark`); a mark put
+back asks what was built near since. Switched off, no goods vanish: none new are
+booked there, but what lies there is loaded or fetched as ever, and what is on its
+way by train or lorry, or on the rolling road, still comes in and goes on
+(`RailFreightBook` goes by the terminal, not by its marks). What a part can hold
+decides, not what lies there, so a container pad with the mark has a zone only if
+some containerised good of the game is dangerous (none of the base game is), and a
+food rack never has one.
 
 - **Around them** 7.6 m are kept clear and 15 m are better (`dangerous_zone`,
   `preferred_dangerous_zone` in `freight_places`), of buildings and of public roads
@@ -5533,7 +5661,11 @@ rack never has one.
   airports have only their own rules, and ports also towards buildings and roads.
 - **Airport fuel** (#1728). A fuel farm or fuel rack keeps the 7.6 m to the city's
   buildings and public roads as a terminal's tank does, whichever comes second
-  (`FreightZones.FuelRefusal`, `FreightQueries.AirportFuel`). Its own airport's
+  (`FreightZones.FuelRefusal`, `FreightQueries.AirportFuel`). An airport's ground
+  outside its fence (`AirportTerminals.HasLandsideGround`: car parks, hotels, truck
+  docks, lorry yards) and a terminal's parts do not lie over each other either,
+  whichever comes second (#1695): a car park of one level and a lorry yard are open
+  ground and keep no distance, the others are buildings. Its own airport's
   buildings and apron roads do not count, nor does the station in its terminal. An
   older city may have them nearer: they stay, and an undo, a road put back as it was
   and a city import are not asked about airport fuel at all.
@@ -5542,7 +5674,8 @@ rack never has one.
   house near them is pulled down for a bigger one only if that has room no nearer than
   the old one stood, or outside the limit (`RedevelopmentSystem.Room`, `BuildingRoom`;
   docs/design/LAND.md). A road no wider stays, and
-  a part resized is judged only against what it was not too near to already. An undo
+  a part resized is judged only against what it was not too near to already. A
+  converted yard's part given the mark is asked like any other. An undo
   asks only for the limit, and only of what is not a converted yard's, whether it
   puts back a part, a road or a building (`FreightZones.PuttingBack`).
 
@@ -5868,6 +6001,19 @@ with these differences. Old yards keep everything above.
   other goods never use each other's tank wagons, not even for what is left
   over when a wagon or a rack is gone: that goes in containers, as does
   whatever else is left over where only tank trains run.
+- **Live animals** (`CargoClass.Livestock`, #1365) go by rail only where the
+  terminal has a livestock ramp and a pen with room (`TerminalModel.HasPens`):
+  they are no goods for a dock, a container or a trailer. Without either the
+  terminal does not take them, the road carries them where a firm can trade by
+  it, and the card says which of the two is missing. A ramp loads and unloads
+  80 t an hour, a pen holds 375 kg a square metre (1.6 m² a head of 600 kg).
+  There is no limit of their own to how long they wait: no store has one, and
+  a class that has waited over a day goes first as always
+  (`TerminalTrains.OverdueSeconds`). They travel in wagons whose `cargo_kind`
+  is `livestock`. By road they go in a livestock lorry of the vehicle's size,
+  the region's and the traffic side's (`LorryLoads.LivestockAsset`), one of
+  several by shipment, or in a plain lorry while none is loaded; vans stay
+  vans. What an older save sent as general goods stays that until it arrives.
 - **Liquids and gas by rail** pass a rack of their product: oil and fuel,
   chemicals, food, or gas. A rack position works 78 m³ an hour, a gas rack's
   90, times the product's weight (`StockClasses.KgPerCubicMetre`); a tank
@@ -5896,10 +6042,14 @@ with these differences. Old yards keep everything above.
   there from the train until their lorry leaves, or from the lorry until
   their train is loaded. It is promised what still fits, and up to one more
   full load on its way, so trains keep coming while the last load is fetched.
-  Goods share a stockpile, a stack or a shed; a silo or tank holds one good
+  Goods share a stockpile, a stack or a shed, which holds its tonnes once: general and chilled goods in
+  one shed leave each other only the room that is over, and a full one takes neither, with both bars
+  full on the card (`TerminalStock.Shared.cs`, #1695); a silo or tank holds one good
   until it is empty, and the largest loads have them first. Old yards and
-  stations have no limit. Nothing of this is saved: it is counted each time
-  the economy turns, from the trains' goods and the lorries.
+  stations have no limit. When the calendar runs faster than the trains, all
+  this room counts once for each calendar day goods are on the way and once more
+  (`TerminalStock.SetTurns`, issue #1694). Nothing of this is saved: it is counted
+  each time the economy turns, from the trains' goods and the lorries.
 - **A full terminal** (`TerminalRooms`): a firm's goods go to its own siding,
   else the nearest gate that takes them and has room; with none at that
   railway end, by the firm's next best link or seller; and when none pays,
@@ -5912,8 +6062,8 @@ with these differences. Old yards keep everything above.
   market, 05:00 to 21:00 Monday to Friday unless set; a hump is worked day and
   night. Short of staff it works slower, a quarter of its speed at least.
 - **Outside its hours** trains stand in its tracks and are worked when it
-  opens. One that finds the tracks full is worked at once, or it would hold
-  the running line until morning.
+  opens. One on a through track is worked at once, or it would hold the running
+  line until morning.
 - **Cost**: the upkeep of its places, stores and gate by what they are worth,
   of its hump and bowl brakes, and its staff's wages, in the budget line
   `transport.freight-terminals`. A converted yard no longer pays its flat
@@ -5939,6 +6089,46 @@ with these differences. Old yards keep everything above.
     of the same railway end, with a lorry (`RailDispatch.TryOnward`); with
     none there, an estimate brings them. Goods for a firm that has moved go on
     from the siding by lorry.
+
+### Single wagons and sorting yards (in the making)
+
+Wagonload freight (#1364): a sorting yard takes trains with wagons for many
+places apart and makes up new ones. The rules below are written and tested,
+but nothing in the game uses them yet: no yard can be switched on, so every
+city has the lines and trains described above.
+
+- **Wagons are counted, not kept** (`WagonBlocks`): a sender's goods fill
+  whole wagons of their class, the last maybe part filled, and no two senders
+  share one. A block is the wagons of one class with the same next stop. A
+  train takes the goods that have been ready longest first, up to its wagons
+  and metres; what does not fit is parted between two wagons and waits. Its
+  wagons stand by class.
+- **The yard's queue** (`SortingQueue`): one wagon after another at the yard's
+  rate (`FreightTrackRules.WagonsSorted`, less when it is short of staff), by
+  the trains' clock. Two flat tracks sort 100 wagons a day, so 30 wagons take
+  7.2 hours.
+- **The lines** (`WagonloadPlan`): a yard switched on has a line to every
+  railway end it reaches, of the nearest six, with two to six trains by what
+  it holds. A terminal keeps one direct train; its others run to the nearest
+  yard its trains reach, one at least. A firm's siding sends its one train
+  there under the same line number. Parcels, rolling roads, old yards,
+  stations that stand in and terminals whose train the player chose keep
+  their lines. Without a yard switched on the lines are those of
+  `FreightServicePlan`, and nothing more is looked for.
+- **Direct or by the yard** (`WagonloadChoice`): goods go direct when half a
+  train of their class waits (`wagonload_direct_share`), or when the yard is
+  full or more than a day behind (`sorting_wait_hours`). Explosives (all of
+  class 1) never go by a yard. Where the line to the yard is the only one, as
+  at a siding, everything else waits for the yard.
+- **Mixed trains** (`FreightTrains.MakeMixed`, `WagonGroups`): a train may
+  have wagons of several classes, each class's together. It is as long, heavy
+  and roomy as its wagons, runs at the slowest one's speed, and each car is
+  drawn as its own wagon, as full as the goods of its class aboard make it.
+  At a call the classes are worked one after another, the last one unloaded
+  first and the first one loaded first, each its own way. The wagons are saved
+  with the train (`transport.runs` version 9), and beside them how many real
+  trains it stands for (`Run.RealTrains`, #1694), which is 1 for every train
+  so far.
 
 ## Cargo ships
 
@@ -7472,8 +7662,10 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
 - **Visitors' cars** never use it: `BeyondGates` and `TakeBeyond` pass over
   trains without places for cars.
 - **Drawn**: each wagon with the lorry on it, and lorries on the waiting area's
-  bays as the queue fills it. The ramp's model stands beside the end of its track
-  and rises towards it; lorries are not drawn driving over it.
+  bays as the queue fills it. The ramp lies on the last 30 m of its track, in
+  line with it, and the train stands with its last wagon at the ramp's foot
+  (#1695); there is no buffer stop. The strip beside the track is the lorries' way
+  to it; lorries are not drawn driving over it.
 - **Saves**: in the car shuttles' section and the trains' own, both unchanged.
 
 ## Car shuttles

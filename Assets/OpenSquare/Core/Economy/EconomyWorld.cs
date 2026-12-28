@@ -80,6 +80,9 @@ namespace OpenSquare.Core.Economy
         /// </summary>
         public int ExhaustedPermille = 50;
         public int RetailStockDays = 5;
+
+        /// <summary>Firms order for the days their goods are on the way too (#1694), up to this many: what they pay ahead stays within reason.</summary>
+        public int MostDeliveryDays = 60;
         public int StorageDays = 20;
         public int ExportAboveStockDays = 6;
         public long MaxShoppingDistanceM = 6_000;
@@ -147,6 +150,9 @@ namespace OpenSquare.Core.Economy
         readonly List<ExternalRegion> m_Regions = new List<ExternalRegion>();
         readonly List<ExternalLink> m_Links = new List<ExternalLink>();
         readonly Dictionary<long, Shipment> m_InTransit = new Dictionary<long, Shipment>();
+
+        /// <summary>Goods sold beyond the map, until the carrier says they left it (#1358). For the goods lens only and never saved: a loaded game knows them again from its next sales.</summary>
+        readonly Dictionary<long, Shipment> m_Leaving = new Dictionary<long, Shipment>();
         readonly List<long> m_Delivered = new List<long>();
         readonly List<HouseholdView> m_Households = new List<HouseholdView>();
         readonly List<JobSeeker> m_Seekers = new List<JobSeeker>();
@@ -234,8 +240,8 @@ namespace OpenSquare.Core.Economy
         public IReadOnlyList<ExternalLink> Links => m_Links;
         public int ShipmentsInTransit => m_InTransit.Count;
 
-        /// <summary>Shipments to firms still on their way, by id (read only; for the cargo flow lens, #723).</summary>
-        public IEnumerable<Shipment> ShipmentsOnTheWay => m_InTransit.Values.OrderBy(s => s.Id);
+        /// <summary>Shipments still on their way, by id: to firms, and those leaving the map (read only; for the cargo flow lens, #723, #1358).</summary>
+        public IEnumerable<Shipment> ShipmentsOnTheWay => m_InTransit.Values.Concat(m_Leaving.Values).OrderBy(s => s.Id);
 
         /// <summary>A shipment to a firm still on its way, by id (what a delivery vehicle carries; read only).</summary>
         public bool TryGetShipment(long id, out Shipment shipment) => m_InTransit.TryGetValue(id, out shipment);
@@ -511,6 +517,7 @@ namespace OpenSquare.Core.Economy
                 ByAir = booking.ByAir,
             };
             if (toFirm >= 0) m_InTransit.Add(s.Id, s);
+            else m_Leaving.Add(s.Id, s);
             if (mode == TransportMode.Road && payer != null && ArrangeHaulage(s, payer, freightPaid, out long pickupMs) && WaitForVehicles(s, pickupMs)) return s.Id;
             Services.Freight.Dispatch(s);
             return s.Id;
@@ -536,6 +543,7 @@ namespace OpenSquare.Core.Economy
                 Services.Terminals.Book(l.Id, g, firm.Position, firm.SiteId, direction, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit), m_Bookings, m_SharedOut.Contains(l.Id));
             if (ByAirport(l)) m_Bookings.Add(BookByAir(l, g, direction, EconomyMath.MulDiv(qty, g.MassKgPerUnit, EconomyMath.MilliPerUnit)));
             if (m_Bookings.Exists(b => b.Stock == Freight.StockClass.Parcels)) m_SharedOut.Add(l.Id);
+            foreach (Freight.TerminalBooking b in m_Bookings) m_OrderDays = Math.Max(m_OrderDays, b.Days);
             for (int i = 0; i + 1 < m_Bookings.Count; i++)
             {
                 long part = Math.Min(qty, EconomyMath.MulDiv(m_Bookings[i].Kg, EconomyMath.MilliPerUnit, Math.Max(1, g.MassKgPerUnit)));
@@ -553,6 +561,7 @@ namespace OpenSquare.Core.Economy
             Services.Freight.CollectDelivered(NowMs, m_Delivered);
             foreach (long id in m_Delivered)
             {
+                m_Leaving.Remove(id);
                 if (!m_InTransit.TryGetValue(id, out Shipment s)) continue;
                 m_InTransit.Remove(id);
                 Firm to = m_Firms[s.ToFirm];
@@ -987,9 +996,8 @@ namespace OpenSquare.Core.Economy
             {
                 foreach (int g in f.Industry.Sells)
                 {
-                    long target = RetailDailyTarget(f, g) * Tuning.RetailStockDays;
-                    long have = f.Stock[g] + f.InTransit[g];
-                    if (have * 10 < target * 6) Buy(f, g, target - have);
+                    long shelf = RetailDailyTarget(f, g);
+                    Order(f, g, shelf, shelf * Tuning.RetailStockDays);
                 }
 
                 return;
@@ -1005,14 +1013,46 @@ namespace OpenSquare.Core.Economy
                     continue;
                 }
 
-                long target = daily * Tuning.InputStockDays;
-                long have = f.Stock[r.Good] + f.InTransit[r.Good];
-                if (have * 10 < target * 6) Buy(f, r.Good, target - have);
+                Order(f, r.Good, daily, daily * Tuning.InputStockDays);
             }
         }
 
-        /// <summary>Buys up to <paramref name="need"/> of a good for a firm, cheapest delivered first.</summary>
-        void Buy(Firm buyer, int good, long need)
+        /// <summary>
+        /// Orders up to <paramref name="usual"/>, the stock a firm likes to keep, and as many days' use more as its last order
+        /// was on the way (#1694), whenever two fifths of the usual are gone. What it orders for the way comes after the usual.
+        /// A quicker order than the last halves the days it reckons with: one seller in town with some to spare is no reason to
+        /// let the stock for a slow railway run down.
+        /// </summary>
+        void Order(Firm f, int good, long daily, long usual)
+        {
+            long target = usual + daily * Math.Min(Tuning.MostDeliveryDays, f.DeliveryDays[good]);
+            long have = f.Stock[good] + f.InTransit[good];
+            if (have * 10 >= target * 10 - usual * 4) return;
+            m_OrderDays = -1;
+            Buy(f, good, target - have, usual, Math.Max(0, usual - have));
+            if (m_OrderDays >= 0) f.DeliveryDays[good] = Math.Max(m_OrderDays, f.DeliveryDays[good] / 2);
+        }
+
+        // The longest any part of the order being made is on its way, in calendar days; -1: nothing was bought yet.
+        int m_OrderDays;
+
+        /// <summary>What a firm keeps of its cash when it orders for the way (#1694): the month's wages, and the rent as it last was.</summary>
+        static long KeptCash(Firm f)
+        {
+            long cents = f.LastMonth.Rent;
+            foreach (Employee e in f.Employees) cents += e.MonthlyWageCents;
+            return cents;
+        }
+
+        void Buy(Firm buyer, int good, long need) => Buy(buyer, good, need, need, need);
+
+        /// <summary>
+        /// Buys up to <paramref name="need"/> of a good for a firm, cheapest delivered first. Of that <paramref name="sure"/> is
+        /// for its stock; the rest is for the days on the way (#1694): bought with what it can spare
+        /// (<see cref="KeptCash"/>), at most <paramref name="usual"/> of it at a time from a firm in town, whose other buyers
+        /// want some too, and by no other link that is there within the day. It waits rather for room on the slow one.
+        /// </summary>
+        void Buy(Firm buyer, int good, long need, long usual, long sure)
         {
             GoodDef g = Catalog.Goods[good];
             bool anyOffer = false;
@@ -1092,6 +1132,14 @@ namespace OpenSquare.Core.Economy
                 long qty = need;
                 long affordable = buyer.Cash > 0 ? EconomyMath.Affordable(buyer.Cash, bestCost) : 0;
                 qty = Math.Min(qty, affordable);
+                if (qty > sure)
+                {
+                    if (sure <= 0 && bestLink != null && !ByTerminal(bestLink)) break;
+                    long spare = buyer.Cash - KeptCash(buyer), ahead = spare > 0 ? EconomyMath.Affordable(spare, bestCost) : 0;
+                    if (bestFirm != null) ahead = Math.Min(ahead, usual);
+                    qty = bestLink != null && !ByTerminal(bestLink) ? sure : Math.Min(qty, Math.Max(sure, ahead));
+                }
+
                 if (bestFirm != null)
                 {
                     qty = Math.Min(qty, bestFirm.Stock[good]);
@@ -1161,7 +1209,9 @@ namespace OpenSquare.Core.Economy
                     ShipByLink(good, qty, buyer, bestLink, Freight.FreightDirection.Import, freightCost);
                 }
 
+                m_OrderDays = Math.Max(m_OrderDays, 0); // by a link that knows better, ShipByLink has said so
                 need -= qty;
+                sure = Math.Max(0, sure - qty);
                 if (buyer.Cash <= 0) break;
             }
 
@@ -2362,6 +2412,7 @@ namespace OpenSquare.Core.Economy
                 FoundedMs = NowMs,
                 Stock = new long[n],
                 InTransit = new long[n],
+                DeliveryDays = new int[n],
                 Price = new long[n],
                 UnitCost = new long[n],
                 SoldToday = new long[n],

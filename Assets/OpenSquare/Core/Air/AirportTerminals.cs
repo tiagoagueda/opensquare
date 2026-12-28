@@ -161,6 +161,12 @@ namespace OpenSquare.Core.Air
         public static bool IsLandside(AirportPartKind k) =>
             k == AirportPartKind.Kerb || k == AirportPartKind.CarPark || k == AirportPartKind.RailHub || k == AirportPartKind.Hotel || AirportCargo.IsLandside(k);
 
+        /// <summary>
+        /// Landside parts with ground of their own outside the fence, which nothing else may lie over (#1695): car parks, hotels,
+        /// truck docks and lorry yards. Not the kerb, a line along a road, nor the rail hub, a box under the ground.
+        /// </summary>
+        public static bool HasLandsideGround(AirportPartKind k) => IsLandside(k) && k != AirportPartKind.Kerb && k != AirportPartKind.RailHub;
+
         /// <summary>The terminal building the landside faces: the first terminal (the old single part) or processor hall, or null.</summary>
         public static AirportPart MainBuilding(AirportPlan plan)
         {

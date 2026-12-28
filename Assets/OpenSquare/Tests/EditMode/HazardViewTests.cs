@@ -209,7 +209,7 @@ namespace OpenSquare.Tests
             Assert.That(HazardFacts.TakenBy(bare, goods), Is.EqualTo(new[] { paper }));
             List<(string glyph, string text)> refused = HazardFacts.Refused(bare, goods);
             Assert.That(refused.Select(r => r.glyph), Is.EqualTo(new[] { "os-freight-dangerous", "os-freight-reefer" }));
-            Assert.That(refused[0].text, Does.Contain("without the mark").And.EndsWith("paint"));
+            Assert.That(refused[0].text, Does.Contain("does not have the mark").And.EndsWith("paint"));
             Assert.That(refused[1].text, Does.EndWith("fish"));
             Assert.That(HazardFacts.TakenBy(full, goods), Is.EqualTo(new[] { paint, fish, paper }));
             Assert.That(HazardFacts.Refused(full, goods), Is.Empty);
@@ -251,7 +251,8 @@ namespace OpenSquare.Tests
                     {
                         TerminalPlace place = FreightFixtures.Place(kind, 2, flags, product);
                         TerminalModel t = FreightFixtures.Terminal(1, default, 500f, place);
-                        List<GoodDef> said = HazardFacts.TakenBy(place, goods);
+                        if (kind == LoadingPlaceKind.LivestockRamp) t.Stores.Add(FreightFixtures.Store(FreightStorageKind.Pen, 100));
+                        List<GoodDef> said = HazardFacts.TakenBy(place, goods, t);
                         foreach (GoodDef g in goods)
                             Assert.That(said.Contains(g), Is.EqualTo(t.Takes(g, FreightDirection.Export) || t.Takes(g, FreightDirection.Import)), $"{kind} {product} {flags}: {g.Id}");
                     }
@@ -305,10 +306,28 @@ namespace OpenSquare.Tests
             Assert.That(t.Takes(paint, FreightDirection.Export), Is.False);
             Assert.That(HazardFacts.TakenBy(pad, goods, t), Is.EqualTo(new[] { paper }));
             Assert.That(HazardFacts.Takes(pad, goods, t), Does.Not.Contain("paint"));
-            Assert.That(HazardFacts.NoStore(pad, goods, t), Does.Contain("Not taken: paint").And.Contain("without the marks"));
+            Assert.That(HazardFacts.NoStore(pad, goods, t), Does.Contain("Not taken: paint").And.Contain("do not have the marks"));
             t.Stores.Add(FreightFixtures.Store(FreightStorageKind.ContainerStack, 100, PlaceFlags.DangerousGoods));
             Assert.That(HazardFacts.TakenBy(pad, goods, t), Is.EqualTo(goods));
             Assert.That(HazardFacts.NoStore(pad, goods, t), Is.Null);
+        }
+
+        [Test]
+        public void ADockTurnsAnimalsAwayAndARampWithoutPensSaysSo()
+        {
+            GoodDef cattle = FreightFixtures.Made("cattle", CargoClass.Livestock), paper = FreightFixtures.Made("paper", CargoClass.General);
+            var goods = new[] { cattle, paper };
+            TerminalPlace dock = FreightFixtures.Place(LoadingPlaceKind.GoodsDockRail), ramp = FreightFixtures.Place(LoadingPlaceKind.LivestockRamp);
+            List<string> Animals(GoodDef[] of) => HazardFacts.Refused(dock, of).Where(r => r.glyph == "os-freight-store-pen").Select(r => r.text).ToList();
+            Assert.That(Animals(goods).Single(), Does.Contain("cattle").And.Contain("ramp and pens").And.Not.Contain("paper"));
+            Assert.That(Animals(new[] { paper }), Is.Empty, "only where there are such goods");
+
+            TerminalModel t = FreightFixtures.Terminal(1, default, 500f, dock, ramp);
+            Assert.That(HazardFacts.TakenBy(ramp, goods, t), Is.Empty);
+            Assert.That(HazardFacts.NoStore(ramp, goods, t), Does.Contain("Not taken: cattle").And.Contain("no pens"));
+            t.Stores.Add(FreightFixtures.Store(FreightStorageKind.Pen, 100));
+            Assert.That(HazardFacts.TakenBy(ramp, goods, t), Is.EqualTo(new[] { cattle }));
+            Assert.That(HazardFacts.NoStore(ramp, goods, t), Is.Null);
         }
 
         // ---- the rolling road and sidings -----------------------------------------------
@@ -328,7 +347,7 @@ namespace OpenSquare.Tests
             Assert.That(HazardFacts.RollingRoad(both), Does.Contain("explosives"));
             foreach ((TerminalModel t, string why, int lines) in new[]
             {
-                (Of(PlaceFlags.None, PlaceFlags.DangerousGoods), "ramp", 2), (Of(PlaceFlags.DangerousGoods, PlaceFlags.None), "waiting area was built", 2),
+                (Of(PlaceFlags.None, PlaceFlags.DangerousGoods), "ramp", 2), (Of(PlaceFlags.DangerousGoods, PlaceFlags.None), "waiting area does not have", 2),
                 (Of(PlaceFlags.DangerousGoods, null), "no lorry waiting area", 2), (Of(PlaceFlags.None, null), "ramp", 3),
             })
             {

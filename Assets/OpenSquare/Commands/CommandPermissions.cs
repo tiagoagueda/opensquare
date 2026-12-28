@@ -255,6 +255,7 @@ namespace OpenSquare.Commands
             { typeof(PlaceFreightStorageCommand), Permissions.TransportFacilities },
             { typeof(PlaceTerminalPartCommand), Permissions.TransportFacilities },
             { typeof(SetTerminalConnectionCommand), Permissions.TransportFacilities },
+            { typeof(SetDangerousGoodsCommand), Permissions.TransportFacilities },
             { typeof(SetTerminalTrainCommand), Permissions.TransportFacilities },
             { typeof(RenameTerminalCommand), Permissions.TransportFacilities },
             { typeof(ConvertYardCommand), Permissions.TransportFacilities },

@@ -36,7 +36,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Whether <paramref name="run"/> has waited so long for a block that only the tail of the standing <paramref name="holder"/> is on that it goes (<see cref="TailWaitTicks"/>).</summary>
         bool PastTail(long block, Run run, Run holder) =>
             holder.Agent < 0 && run.WaitingSince != NotWaiting && m_Sim.Tick > run.WaitingSince + (ulong)TailWaitTicks &&
-            OnTail(holder, block) && !holder.Onward.Contains(block) && (holder.Lane < 0 || BlockOf(m_Sim.Network.Lanes[holder.Lane]) != block);
+            OnTail(holder, block) && !holder.Onward.Contains(block) && (holder.Stand == null || !holder.Stand.Has(block)) && (holder.Lane < 0 || BlockOf(m_Sim.Network.Lanes[holder.Lane]) != block);
 
         /// <summary>Metres a vehicle's front has run on its leg, to <paramref name="along"/> metres on step <paramref name="step"/>.</summary>
         float RanMetres(Route route, int step, float along)

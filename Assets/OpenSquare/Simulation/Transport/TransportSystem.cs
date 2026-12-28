@@ -108,6 +108,7 @@ namespace OpenSquare.Simulation.Transport
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             Parking.Update(tick);
             Buses.TimeScale = TransitSampling.Factor(clock.CalendarMsPerTick, 1);
+            Buses.FreightPace = math.min(Buses.TimeScale, Core.Freight.FreightRunRecord.MaxRealTrains);
             KeepTraction();
             KeepServiceLevel(clock.CalendarMs);
             Buses.TunnelLanes ??= () => InfrastructureOwners.TunnelLanes(EntityManager); // #1414
@@ -576,6 +577,8 @@ namespace OpenSquare.Simulation.Transport
                     OutsideKm = RailFreight.OutsideKm,
                 };
                 input.Stops.Add((yard, at[yard]));
+                // Each train of a terminal on a track of its own (#1760).
+                if (terminals.TryGetValue(yard, out Core.Freight.TerminalModel drawn)) input.Stands = Core.Freight.TerminalStands.Tracks(drawn, Core.Freight.FreightTrackRules.Current);
                 // A parcel train calls at its platform (#1363).
                 if (!parcelStops.TryGetValue(yard, out PlatformStop? calls)) parcelStops[yard] = calls = terminals.TryGetValue(yard, out Core.Freight.TerminalModel work) ? Freight.FreightQueries.ParcelStop(em, work) : null;
                 if (calls.HasValue) input.Platforms[yard] = (calls.Value, null);
