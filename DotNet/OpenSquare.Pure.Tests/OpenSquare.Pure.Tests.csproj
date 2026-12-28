@@ -470,6 +470,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\StormTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TornadoTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DisasterEffectsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\DisasterTollTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundReachTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WreckedStopsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HydroPowerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ReservoirIntakeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapDamTests.cs" />

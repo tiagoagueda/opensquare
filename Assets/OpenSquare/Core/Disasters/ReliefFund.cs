@@ -88,7 +88,10 @@ namespace OpenSquare.Core.Disasters
             return true;
         }
 
-        /// <summary>Pays a repair that cannot wait (flood damage, charged at once: issue #1642): from the fund as far as it goes, the rest from the treasury, into debt if need be.</summary>
+        /// <summary>
+        /// Pays a repair already done or that cannot wait (a flood's, a storm-felled line's, issues #1642 and #1817):
+        /// from the fund as far as it goes, the rest from the treasury even if that takes it below zero.
+        /// </summary>
         public void Pay(MunicipalBudget budget, string line, long cents)
         {
             if (budget == null || cents <= 0) return;

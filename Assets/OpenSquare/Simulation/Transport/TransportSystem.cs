@@ -82,6 +82,7 @@ namespace OpenSquare.Simulation.Transport
             TransitVehicleCatalog.Refresh(Core.Assets.AssetCatalog.Current);
             TrafficSim sim = TrafficSystem.Of(World);
             RecheckIslandStops();
+            JoinSplits(SystemAPI.GetSingleton<SimClock>()); // #1816
             uint version = TransportEditor.Version(EntityManager);
             TransportRules rules = TransportRules.Current;
             uint buildings = BuildingPlacement.Version(EntityManager);
@@ -114,6 +115,7 @@ namespace OpenSquare.Simulation.Transport
             Buses.Update(tick, clock.CalendarMs);
             KeepFleet(clock);
             NotifyCuts(clock.CalendarMs);
+            NotifyWrecks(clock.CalendarMs); // #1816
             NotifyPowerStops(clock.CalendarMs);
             NotifySteepStops(clock.CalendarMs); // #1339
             NotifyDeadWires(clock.CalendarMs); // #1338
@@ -503,6 +505,8 @@ namespace OpenSquare.Simulation.Transport
             // Stops in tunnels (#1679): reached by their stairs, and closed until their hall is dug.
             Underground.TunnelHallEditor.AddStops(em, keys, Buses.StopAccess, null, Buses.ClosedStops);
             Buses.FreightBook = freight?.Rail;
+            ReadWrecked(); // #1816
+            m_Splits.Clear();
             Buses.Rebuild(sim, lines, tick);
             DescribeCuts(keys, sim != null);
         }
@@ -931,6 +935,12 @@ namespace OpenSquare.Simulation.Transport
         {
             foreach ((int line, string reason) in m_NewlyCut)
             {
+                if (CutByDamage(line))
+                {
+                    NotifyCutByDamage(now, line, reason); // #1816: suspend it, or split it in two
+                    continue;
+                }
+
                 // TRANSLATORS: A text in the transport system. {0} is the line
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Line {0} suspended", line), reason);
             }

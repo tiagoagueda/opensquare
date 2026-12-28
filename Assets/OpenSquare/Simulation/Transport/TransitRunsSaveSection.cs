@@ -43,12 +43,13 @@ namespace OpenSquare.Simulation.Transport
     /// service's own and the class its goods' cargo says.
     /// Version 9 (#1364, #1694) adds, at the end of the lines' block, the wagons of each mixed freight train and how many
     /// real trains each stands for; older saves read with trains of one class that stand for themselves.
+    /// Version 10 (#1816) adds, last in the lines' block, the metres of each vehicle on its way past wrecked stops; older saves have none.
     /// </summary>
     [SaveSection]
     public sealed class TransitRunsSaveSection : SaveSection
     {
         public override string Id => "transport.runs";
-        public override int Version => 9;
+        public override int Version => 10;
 
         /// <summary>After the traffic (520).</summary>
         public override int Order => 530;

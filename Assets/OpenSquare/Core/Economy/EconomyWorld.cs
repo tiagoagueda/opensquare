@@ -840,6 +840,18 @@ namespace OpenSquare.Core.Economy
             return false;
         }
 
+        /// <summary>
+        /// The state pays a firm part of the repairs it paid after a disaster (issue #1817), in cash. False when the firm is
+        /// gone: nobody is left to pay.
+        /// </summary>
+        public bool AidFirm(int firmId, long cents)
+        {
+            Firm f = FirmById(firmId);
+            if (f == null || f.State != FirmState.Active) return false;
+            f.Cash += Math.Max(0L, cents);
+            return true;
+        }
+
         /// <summary>Whether firm <paramref name="firmId"/> is open for business at a calendar time (issue #272).</summary>
         public bool IsFirmOpen(int firmId, long calendarMs) =>
             firmId >= 0 && firmId < m_Firms.Count && m_Firms[firmId].IsOpenAt(calendarMs);

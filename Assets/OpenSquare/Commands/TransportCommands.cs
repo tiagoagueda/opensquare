@@ -814,6 +814,28 @@ namespace OpenSquare.Commands
             Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineOutside(entityManager, Number, At, DistanceKm); // #893
     }
 
+    /// <summary>
+    /// Splits a line whose way is cut in two, each part run from a depot that reaches it, until its way is whole again
+    /// (#1816, <see cref="TransportEditor.SplitLineInTwo"/>). Refused, with <see cref="Reason"/>, where no depots do.
+    /// </summary>
+    public sealed class SplitBusLineCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
+    {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
+        /// <summary>The line's operator (issue #1410), but a concession's route is the town's (issue #1412).</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Route(em, Number);
+
+        public readonly int Number;
+
+        public string Reason { get; private set; }
+
+        public SplitBusLineCommand(int number) => Number = number;
+
+        public void Apply(EntityManager entityManager, ulong tick) =>
+            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SplitLineInTwo(entityManager, Number);
+    }
+
     /// <summary>Closes a bus line; its buses finish the leg they are on and go no further.</summary>
     public sealed class RemoveBusLineCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {

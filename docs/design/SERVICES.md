@@ -1209,7 +1209,7 @@ evacuation and response. God mode: `disaster wildfire [severity] [x z]`.
 or (picked in the legend) the `wildfire` layer: burning cells, burnt
 ground fading as it grows back; the legend says today's danger.
 
-**Saved** in `services.wildfires` (docs/SAVES.md, version 1). The layers
+**Saved** in `services.wildfires` (docs/SAVES.md, version 2). The layers
 are derived. The disaster keeps its fire's id in its data block.
 
 **Not yet:** no flames or smoke drawn on the ground (the map mode shows

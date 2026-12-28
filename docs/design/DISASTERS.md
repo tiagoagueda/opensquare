@@ -299,6 +299,26 @@ ctx.Scheduler.Report(d, s2.Toll, ctx.NowMs);
   each blow, for the views (#391) and inspectors. Presentation sets
   `DamageView.Disasters = w => DisasterDamage.City`.
 
+### Roads, tracks and lines, along their length (#1818)
+
+A road, a track or a line is hit by the strongest blow along it, looked at
+every 20 m and at both ends (`LengthHit`, `AlongLength`), in every disaster:
+the area blows (`DisasterDamage.Where` and `At`), the earthquake's shaking,
+ash and lava on the roads. Its repair is charged, and takes its days, by the
+length damaged. The record keeps the stretches hit (`DamageRecord.Reached`,
+`LengthSpans`): a later blow on a stretch that was still whole adds its length,
+however ruined the rest is (lava that comes on along a street day after day),
+and one on a stretch already counted adds none. Ground that moved away charges
+the stretches that moved (`GroundReach.Broken`), of a bridge the spans at the
+supports that went. The whole
+segment is closed: a disaster does not split roads. Fallen trees go by the
+mean of the woods along it, since each metre has its chance.
+
+A bridge or a viaduct is not hit by what happens on the ground under it (slides,
+lava: the `Ground` hazard): whether its supports go, or the ground comes up to
+the deck, is decided once the ground has moved ("Ground that moves" below).
+Water, wind, shaking, ash, a meteor and a monster hit a deck as they hit a road.
+
 ### Damage states
 
 | State | Severity | Building | Service building | Road segment | Utility line |
@@ -311,9 +331,16 @@ ctx.Scheduler.Report(d, s2.Toll, ctx.NowMs);
 Utility facilities (power plants, solar farms, substations, waterworks),
 placed assets and transport facilities (#839) are damaged as buildings are
 (their vulnerability is a building's, and a disaster's toll counts them as
-buildings damaged or destroyed); out of use (`Unusable` and up) they are in
-`DisasterDamage.IsCut`, and the network solve leaves an out-of-use utility
-facility out. Their repairs are paid on the networks line (facilities), the
+buildings damaged or destroyed). Once out of use (`Unusable` and up) they stay in
+`DisasterDamage.IsCut` until the repair is done, also when the damage left has
+fallen below 400 (`DamageRecord.OutOfUse`); a line carries again as soon as it
+has. The network solve leaves an out-of-use utility
+facility out. Until the repair is done (#1816) lines pass a wrecked stop by,
+a wrecked depot sends nothing out and a wrecked car park is closed
+([TRANSIT.md](../TRANSIT.md), "Wrecked stops"); a wrecked placed asset draws no
+visitors, its shops are shut and pay no rent, and no new firm moves in
+(`WreckedAssets`; of a landmark placed as one blueprint, when the piece that
+stands for it is the one wrecked). Their repairs are paid on the networks line (facilities), the
 roads line (transport facilities) or the buildings line (placed assets).
 
 A building's condition (`BuildingCondition`, #269) falls to what the
@@ -381,9 +408,24 @@ the city's repairs and the owners'. When they reach the ruleset's
 `MinLossCents` the state declares a **calamity**; from then, once
 `DelayDays` have passed and every 30 days after, it refunds the city
 `PublicShareBp` of what it has spent on the event's repairs (budget
-income `recovery:<id>`), and pays owners `PrivateAidBp` of theirs
-(counted on the event; owners are outside the city's budget). The last
-settlement comes once the last repair is done. The rule is the fiscal
+income `recovery:<id>`), and pays owners `PrivateAidBp` of theirs. The
+event keeps who paid what for which thing (`DamageEvent.Claims`,
+`DamagePayer`, #1817), and the aid goes to **whoever paid**, also when the
+building was sold or pulled down since (`IDamagePurse.AidOwner`), in the order
+of the things' kinds and ids, then of the payers:
+
+| Who paid | Where the aid goes |
+| --- | --- |
+| a landlord | the building's account while it is theirs, else that of their first other building |
+| a firm | its premises' account while it owns them, else its cash |
+| the households that own their homes there, an equal part each | the building's common account while they live there, else the household's cash |
+| the owners' common account, with nobody living there (emptied by the disaster) | the same account, while the building stands and is owner-occupied |
+
+Only a share whose payer no longer exists is not paid: a household that left the
+city, a firm that closed, a landlord without a building left (the game keeps no
+other account of theirs). Repairs nobody's account paid (the state's own housing)
+are given no aid. The "Rebuilding done" notice says what
+owners were really given. The last settlement comes once the last repair is done. The rule is the fiscal
 profile's `recovery` table (`core.economy/economy/fiscal.lua`):
 
 ```lua
@@ -453,11 +495,32 @@ unevenly under it (`GroundMoveRules`):
 | Pole, pylon, joint (its lines brought down) | 1 cm | 2 m | 2 m | |
 | Tree (placed, or a forest stand: uprooted) | 1 cm | 1.5 m | 1.5 m | |
 
+A placed tree is no building (#1817, `AssetDamage.BlowTree`): a blow that
+would put a building out of use uproots it, a lesser one and any earthquake
+leave it, and it is never repaired, charged or counted. Lawns, hedges and
+planters are worth their planting, not a building's price a square metre.
+
+What the change does not reach is left alone (#1818, `Core/Disasters/GroundReach.cs`,
+`Simulation/Disasters/AlongLength.cs`):
+
+- **Tunnels** under 4 m of ground or more over their roof, once the surface
+  has changed (`GroundReach.ShallowCoverM`), keep their height and take no
+  damage from what happens at the surface. A crater's floor or a slide's scar
+  that comes closer wrecks them, and mouths and shallower tunnels go with the
+  ground as a road does. Water and shaking have their own rules.
+- **Underground stations** likewise, by the roof of their box; their stair
+  heads follow the ground and are what a slide or lava hurts.
+- **Buried pipes and cables** break where the ground is cut down to the bottom
+  of their trench, anywhere along them; what is laid over them does no harm.
+- **Bridges and viaducts** do not rise or sink with the ground. They are
+  wrecked when a support (a span's ends, a viaduct's piers) sinks by more than
+  a road takes, or the ground comes up to the deck.
+
 A meteor's crater (`MeteorSystem.Dig`) digs out to three radii: everything
-in the bowl, out to the rim, is removed (`GroundSettling.ClearBowl`:
+in the bowl and not too deep for it, out to the rim, is removed (`GroundSettling.ClearBowl`:
 buildings, service buildings, facilities, placed assets with their decks,
 transport facilities, lines with an end in it and its poles, road and rail
-with any end or its middle in it, the forest), counted as destroyed on the
+with any of it in it, the forest), counted as destroyed on the
 toll first; on the rim and the ejecta beyond, what stands is re-seated or
 wrecked as above. The views that drew from the ground's heights rebuild
 when the terrain changes (`TerrainMap.DeltaRevision`, or `TerrainMap.Changed`
@@ -466,11 +529,13 @@ near a building).
 ### Saving the damage
 
 `disasters.damage` save section (`DamageSaveSection`, order 610, version
-3, `CityDamage.Write`): the next event id, the last day stepped, the
+4, `CityDamage.Write`): the next event id, the last day stepped, the
 totals, every event, every record by (kind, persistent id; kinds 4 to 7, the
 facilities, placed assets and transport facilities of #839 and the canal locks of #842, need no new
 layout), whether
-"Repairs on hold" was said (2) and the repair priority (3). The marks,
+"Repairs on hold" was said (2), the repair priority (3), and who paid what
+in each event with the stretches hit of each road and line (4; in an older
+save the owner of the day is aided, and roads and lines were hit whole). The marks,
 the cut lines and closed services are worked out again on reading. A
 save without it has no damage.
 
@@ -503,8 +568,10 @@ The city may put a share of each month's taxes aside against disasters: 0 to
   `relief:payout`, and the bill is booked in full, so the state's refund is
   worked out on all of it. What the fund cannot cover, the treasury pays; when
   it cannot, the work waits as before.
-- It pays the city's part of flood damage (`flood:buildings`, `flood:roads`)
-  first too (#1642); that is charged at once, so it never waits.
+- It pays the city's part of flood damage (`flood:buildings`, `flood:roads`,
+  `UtilitySystem.FloodDamage.cs`), the utilities' included, first too (#1642);
+  that is charged at once, so it never waits. So are the lines a storm or a
+  tornado felled (#1817).
 - With unlimited money nothing goes in or out.
 - Saved as `disasters.relief`.
 
@@ -612,8 +679,26 @@ expected numbers. Code: `Core/Disasters/Casualties.cs` (pure:
   each station's largest wave stands, by the depth at home,
   `ITsunamiCasualties`), the meteor (its own tables) and the monster (what
   each pass treads on), and the river floods, coastal floods and dam breaks
-  ("Flood water and people" below). Landslides, storms and the rest still
-  have the response's hurt (#359), and no dead.
+  ("Flood water and people" below). Volcanoes, landslides, storms and
+  wildfires count theirs too (#1817, next). What is left (epidemics aside) has the
+  response's hurt (#359), which passes over the evacuated.
+- **Volcano, landslide, storm, wildfire** (#1817,
+  `Core/Disasters/NaturalCasualtyRates.cs`, `Simulation/Disasters/NaturalCasualties.cs`):
+  the deaths come from published records, the hurt, where a record does not
+  give them, are game values and marked so in the code.
+
+  | Blow | Rate | From |
+  | --- | --- | --- |
+  | Landslide debris | killed 1 - exp(-0.41 h^0.78), h the metres of debris; none under 0.8 m; upper floors a seventh | Pollock & Wartman 2020, *Human Vulnerability to Landslides*, GeoHealth |
+  | Lava over a building | 2 in 1,000 of those still there | Nyiragongo, January 2002: some 245 dead, 120,000 homeless |
+  | Roof brought down by ash | by the floors under it | Spence et al. 2005, NHESS 5, section 3.4 |
+  | Wildfire at a building | 113 dead in houses of 7,562 displaced; hurt 414 for 173 dead | Black Saturday, Victoria, 7 February 2009 |
+  | Storm, out of doors | 47 dead in the United Kingdom at gusts to 41 m/s, by the cube of the gust, fewer when warned | Burns' Day storm, 25 January 1990 (RMetS); the cube law: Klawa & Ulbrich 2003 |
+
+  A wildfire that is no disaster of its own (a forest fire that started by itself)
+  counts whom it took on the fire (`WildfireIncident.Deaths`, `Injured`), and the
+  "Wildfire out" notice says so.
+  Lava spares those out of doors, who see it come; the buildings a storm damages have the usual rates.
 - **Not yet:** people out inside somewhere else (a shop, a friend's) are
   not counted, and those out of doors stand round their home, not on the
   traffic's trips; patients in hospital and visitors from outside the city are not counted;
@@ -1155,7 +1240,8 @@ saved `soil-volcanic-ash` layer (at most 0.25), which the fertility now adds
 (`SoilFertility.Combine`), so the crops of the following seasons grow
 better; it falls by half in 30 years, a day at a time.
 
-**Lava on roads** (issue #580): a road the lava buries is destroyed through
+**Lava on roads** (issue #580): a road the lava buries (not one on a deck over
+it, #1818) is destroyed through
 the damage model and closed as road works of kind `DebrisClearance`
 (`RoadBlocks`) for `LavaRoadClosedDays` (60) from the burial, until the
 flow has set and cooled enough to be built over, whatever its repair says.
@@ -1499,7 +1585,7 @@ order with draws keyed by (world seed, stream, hour, id):
   33 m/s on pylons (60 kV and up), then 0.01 faults a km an hour (0.001 on
   pylons) times the cube of the gust over the onset in tens of m/s, up to
   four times as many through woods at full canopy (the forest stands'
-  canopy at the line's middle). A line down (`StormLines`) is left out of
+  mean canopy along the line). A line down (`StormLines`) is left out of
   the power network until mended; the network is solved again at once.
 - **Buildings** lose tiles, sheeting and facades: the gust at the roof
   (log law: taller ones feel more) from an onset of 22 m/s for light
@@ -1524,6 +1610,11 @@ The toll goes to the scheduler (`Report`: buildings damaged, the repairs
 and the lines' cost). Notices: the warning, the storm striking, and its
 toll when it passes.
 
+A felled line's repair is charged when it is mended (#1817), to the storm
+repairs (`repairs:storm-lines`, the relief fund first), and counted with the
+storm's or tornado's losses, so that the report, the budget and the state's
+refund agree. A line taken down meanwhile costs nothing.
+
 **The response.** Line crews mend the downed lines, the highest voltage
 first, then in the order they came down, once the gust is below 20 m/s:
 a pole line takes 6 to 12 crew-hours, a pylon line 72 (up to four crews
@@ -1540,14 +1631,14 @@ service; the damaged buildings are repaired by the damage model.
 **Saving.** Each storm's `StormRecord` (type, peak gust, hours, wind
 direction, warning, the last hour done, what it did, whether it set off a
 surge or a tornado, whether the sky was forced) is its disaster's data
-block. `disasters.storms` (order 167, version 1): the readiness, lines
+block. `disasters.storms` (order 167, format 2): the readiness, lines
 mended and extra crew-hours, each downed line (persistent id, voltage,
-the hour it came down, crew-hours left), and the last hour done. A save
+the hour it came down, crew-hours left, the disaster that felled it), and the last hour done. A save
 without it has no lines down.
 
 **Fallen trees on the roads** (issue #580): each hour, before the stands
 thin, each road segment on the ground through woods (the forest stands'
-canopy at its middle) by a draw of (world seed, stream, hour, its id)
+mean canopy along it, #1818) by a draw of (world seed, stream, hour, its id)
 against `StormRules.TreeOnRoadPerMillion` (0.05 trees a km an hour through
 full canopy at 10 m/s over the conifers' onset, as the cube of the gust
 over it): one a tree falls across is closed for a day
