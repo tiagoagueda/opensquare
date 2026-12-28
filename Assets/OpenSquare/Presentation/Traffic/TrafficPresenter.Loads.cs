@@ -209,6 +209,9 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>The freight carrier of this frame, whose delivery vehicles show their loads (#943); null before there is one.</summary>
         TrafficFreightCarrier m_RoadFreight;
 
+        /// <summary>Tells it which lorries have something to show while they are worked, so only those take a place beside the road (#1365).</summary>
+        static readonly System.Func<string, bool> s_ShowsWork = AssetModels.ShowsWork;
+
         /// <summary>What a delivery lorry or van without a model of its own carries, for the choice of one (<see cref="ModelsFor"/>); null for all other traffic, which costs no lookup.</summary>
         StockClass? LoadOf(TrafficAgent agent) =>
             agent.Profile.AssetKey == null && ((agent.Profile.Class & VehicleClasses.Lorry) != 0 || agent.Profile.Role == "van") ? m_RoadFreight?.StockOf(agent.Id) : null;
@@ -216,14 +219,14 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>
         /// A delivery lorry's pose with its load (#943, #944): the share of its payload it carries
         /// (<see cref="LorryLoads.Share"/>), for the <c>load-*</c> layers of a model that has them (the timber lorries'
-        /// logs); a model without load parts is drawn as ever. Only lorries are asked, so a car costs no lookup.
+        /// logs, the livestock lorries' animals, #1365); a model without load parts is drawn as ever. Only lorries are asked, so a car costs no lookup.
         /// </summary>
         ModelPose WithRoadLoad(in ModelPose pose, TrafficAgent agent)
         {
             if (m_RoadFreight == null || (agent.Profile.Class & VehicleClasses.Lorry) == 0) return pose;
             if (!m_RoadFreight.TryOnBoard(agent.Id, out TrafficFreightCarrier.OnBoard load)) return pose;
             float share = LorryLoads.Share(load.Load.Vehicle, load.Load.MassKg);
-            // Standing in its lane to unload at the kerb: its crane lifts the logs off, a layer at a time (#943).
+            // Standing in its lane to unload at the kerb: its crane lifts the logs off, a layer at a time (#943), or its ramp is down and the animals leave pen by pen (#1365).
             if (m_RoadFreight.TryUnloading(agent.Id, m_Tick, out float progress))
                 return pose.WithLoad(share * LorryLoads.Handled(progress, true)).WithDoors(LorryLoads.CraneWork(progress));
             return pose.WithLoad(share);
@@ -239,9 +242,10 @@ namespace OpenSquare.Presentation.Traffic
         readonly List<TrafficFreightCarrier.Unloading> m_Unloading = new();
 
         /// <summary>
-        /// The timber lorries at firms' own bays, which are not on the road: those being loaded (#943) stand beside it where
-        /// their route starts, the crane working and the logs rising layer by layer, until they set off; those being unloaded
-        /// (#1358) stand beside it at the buyer, the logs going the same way, until they are empty. Reads the simulation only.
+        /// The lorries at firms' own bays that show their work (<see cref="LorryLoads.ShowsWork"/>: timber lorries, livestock lorries),
+        /// which are not on the road: those being loaded (#943) stand beside it where
+        /// their route starts, the crane working and the logs rising layer by layer, or the ramp down and the animals aboard pen by pen (#1365), until they set off; those being unloaded
+        /// (#1358) stand beside it at the buyer, the load going the same way, until they are empty. Reads the simulation only.
         /// </summary>
         void DrawBayLorries(TrafficSim sim)
         {
@@ -267,13 +271,13 @@ namespace OpenSquare.Presentation.Traffic
         }
 
         /// <summary>
-        /// Draws a timber lorry being loaded or unloaded beside a lane, its front <paramref name="along"/> metres along it, on the
+        /// Draws a lorry being loaded or unloaded beside a lane, its front <paramref name="along"/> metres along it, on the
         /// side of the firm at <paramref name="firm"/> and clear of the lane: <paramref name="share"/> of a full load, as far on or
-        /// off as <paramref name="progress"/> says, and its crane at work.
+        /// off as <paramref name="progress"/> says, and its crane, ramp or doors at work. One whose model turned out, once loaded, to have nothing to show is left out.
         /// </summary>
         static void DrawBesideRoad(TrafficSim sim, string asset, int traversable, float along, MapPoint firm, float share, float progress, bool unloading)
         {
-            if (AssetCatalog.Current.Find(asset) is not CatalogAsset found) return;
+            if (AssetCatalog.Current.Find(asset) is not CatalogAsset found || !AssetModels.ShowsWork(asset)) return;
             Polyline path = sim.Network.PathOf(traversable);
             float at = math.clamp(along, 0f, path.Length);
             float3 heading = math.normalizesafe(path.DirectionAt(at), new float3(0f, 0f, 1f));

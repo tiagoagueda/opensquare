@@ -330,6 +330,20 @@ namespace OpenSquare.Tests
             Assert.That(-ramp - 90f, Is.InRange(1f, 20f), "the ramp's slope, degrees below level");
         }
 
+        /// <summary>The lorries that stand beside the road at a firm while they are worked are those whose models show it (#1365); a tank lorry would only stand.</summary>
+        [TestCase("timber-lorry", true)]
+        [TestCase("timber-lorry-artic", true)]
+        [TestCase("livestock-lorry", true)]
+        [TestCase("livestock-lorry-artic", true)]
+        [TestCase("tank-lorry", false)]
+        public void LorriesWithALoadOrARampShowThatTheyAreWorked(string id, bool shows)
+        {
+            using ModPackage package = ModPackage.Open(PackageFolder());
+            AssetDefinition a = ReadAssets(package).Single(x => x.Id == id);
+            GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+            Assert.That(model.NodeNames.Any(n => Core.Transport.LorryLoads.ShowsWork(ModelMotion.FromNodeName(n))), Is.EqualTo(shows));
+        }
+
         [Test]
         public void ServiceRoadAndAirVehiclesAreTheirKind()
         {

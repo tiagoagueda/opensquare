@@ -11,7 +11,7 @@ using OpenSquare.Simulation.Traffic;
 
 namespace OpenSquare.Tests
 {
-    /// <summary>Timber lorries seen at a firm's own bay (#1358): beside the road for as long as the bay is booked, a few at a time, and never saved.</summary>
+    /// <summary>Timber and livestock lorries seen at a firm's own bay (#1358, #1365): beside the road for as long as the bay is booked, a few at a time, and never saved.</summary>
     public class BayLorriesTests
     {
         const int Rigid = 6_000;
@@ -33,12 +33,13 @@ namespace OpenSquare.Tests
         [TearDown]
         public void TearDown() => EconomySession.Reset();
 
-        /// <summary>A running economy with a sawmill, firm 0, of so much floor (a dock each 2,000 m²); good 0 is logs, good 1 machine parts.</summary>
+        /// <summary>A running economy with a sawmill, firm 0, of so much floor (a dock each 2,000 m²); good 0 is logs, good 1 machine parts, good 2 cattle.</summary>
         static void Town(int floorM2)
         {
             var catalog = new GoodsCatalog();
             catalog.Add(new GoodDef { Id = "logs", Name = "Logs", Cargo = CargoClass.Timber, WorldPriceCents = 80_00 });
             catalog.Add(new GoodDef { Id = "parts", Name = "Machine parts", Cargo = CargoClass.General, WorldPriceCents = 100_00 });
+            catalog.Add(new GoodDef { Id = "cattle", Name = "Cattle", Cargo = CargoClass.Livestock, WorldPriceCents = 200_00 });
             var mill = new IndustryDef { Id = "mill", Name = "Sawmill" };
             mill.Outputs.Add(new GoodRate(1, 1_000));
             catalog.Add(mill);
@@ -110,6 +111,42 @@ namespace OpenSquare.Tests
             float seconds = Deliveries.HandlingSeconds(new DeliveryLoad { Vehicle = DeliveryVehicle.RigidLorry, MassKg = Rigid }, CargoClass.Timber, BayKind.Dock);
             Assert.That((m_Tick - start) / (double)SimConstants.TicksPerSecond, Is.EqualTo(seconds).Within(1.0), "as long as the dock is booked");
             Assert.That(Delivered(), Is.True);
+        }
+
+        /// <summary>Cattle for the mill's place, with a package that has a livestock lorry (#1365): it loads and unloads beside the road as the model it drives as.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ALivestockLorryStandsAtBothEndsWhereItsModelShowsTheWork(bool shows)
+        {
+            Core.Assets.AssetCatalog before = Core.Assets.AssetCatalog.Current;
+            var files = new Dictionary<string, string>
+            {
+                ["assets/cattle/asset.toml"] = "id = \"cattle\"\ntype = \"vehicle\"\nmodel = \"model.glb\"\nwidth_m = 2.55\ndepth_m = 10.0\nheight_m = 3.9\n[vehicle]\nmode = \"road\"\nrole = \"other\"\ncargo_kind = \"livestock\"\n",
+                ["assets/cattle/model.glb"] = "x",
+            };
+            using Core.Modding.ModPackage p = Core.Modding.ModPackage.FromMemory("id = \"test.cattle\"\nname = \"t\"\nversion = \"1.0.0\"\n", files);
+            try
+            {
+                Core.Assets.AssetCatalog.Use(Core.Assets.AssetCatalog.Build(new[] { p }, new List<string>()));
+                Town(2_000);
+                var asked = new List<string>();
+                m_Carrier.ShowsWork = id =>
+                {
+                    asked.Add(id);
+                    return shows;
+                };
+                m_Carrier.Dispatch(ToTheMill(1, 2, Rigid));
+                var loading = new List<TrafficFreightCarrier.Loading>();
+                m_Carrier.LoadingLorries(m_Tick, loading);
+                Assert.That(loading.Select(l => l.Asset), Is.EqualTo(shows ? new[] { "test.cattle/cattle" } : new string[0]));
+                Assert.That(RunUntilUnloading(), Is.EqualTo(shows));
+                if (shows) Assert.That(Unloading().Single().Asset, Is.EqualTo("test.cattle/cattle"));
+                Assert.That(asked.Distinct(), Is.EqualTo(new[] { "test.cattle/cattle" }), "by its model");
+            }
+            finally
+            {
+                Core.Assets.AssetCatalog.Use(before);
+            }
         }
 
         [Test]

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Traffic;
@@ -6,11 +7,12 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Traffic
 {
-    // Timber lorries seen at a firm's own bay (#943, #1358). A bay is a number of the firm's (Deliveries.BaysFor), not a place, so they
+    // Lorries seen at a firm's own bay while they are worked (#943, #1358, #1365): the timber lorries, the livestock lorries, and any
+    // other sent as a model of its own that has something to show for it. A bay is a number of the firm's (Deliveries.BaysFor), not a place, so they
     // are shown beside the road at the firm. Display only: nothing here is on the road, changes when goods arrive, or is saved.
     public sealed partial class TrafficFreightCarrier
     {
-        /// <summary>A timber lorry unloading at the buyer's own bay: its trip is over, so the traffic no longer has it.</summary>
+        /// <summary>A lorry unloading at the buyer's own bay: its trip is over, so the traffic no longer has it.</summary>
         sealed class BayLorry
         {
             public string Asset;
@@ -28,7 +30,17 @@ namespace OpenSquare.Simulation.Traffic
 
         readonly List<BayLorry> m_AtBays = new();
 
-        /// <summary>A timber lorry standing beside the road at a firm while it is unloaded there (#1358).</summary>
+        /// <summary>
+        /// Whether a model (its full id) shows a lorry being worked, by its load stages, doors, ramp or crane
+        /// (<see cref="LorryLoads.ShowsWork"/>); set by the view, which has the models. Null (no view): every lorry sent as a model
+        /// of its own does. It decides only what is shown.
+        /// </summary>
+        public Func<string, bool> ShowsWork { get; set; }
+
+        /// <summary>The model the lorry of <paramref name="profile"/> stands at a bay as: the one it drives as, when it has one of its own that shows the work; null when it is not shown there.</summary>
+        string StandsAs(AgentProfile profile) => profile.AssetKey != null && (ShowsWork == null || ShowsWork(profile.AssetKey)) ? profile.AssetKey : null;
+
+        /// <summary>A lorry standing beside the road at a firm while it is unloaded there (#1358).</summary>
         public readonly struct Unloading
         {
             /// <summary>The firm's place; the lane the lorry stands beside and how far along it its front is; how far through the unloading it is (0 to 1); its model and its share of a full load as it came.</summary>
@@ -51,7 +63,7 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>
-        /// The timber lorries being unloaded at firms' own bays at <paramref name="tick"/> (#1358), at most
+        /// The lorries being unloaded at firms' own bays at <paramref name="tick"/> (#1358), at most
         /// <see cref="LorryLoads.BaySlots"/> at a firm with those that load there. One that waits for a bay is not shown
         /// until it has it. Display only: a loaded game has none until its next arrivals.
         /// </summary>
@@ -64,20 +76,22 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
-        /// <summary>A lorry just sent: a timber lorry gets its place beside the road for its loading, from its start to the tick it leaves.</summary>
+        /// <summary>A lorry just sent: one that shows its work (<see cref="StandsAs"/>) gets its place beside the road for its loading, from its start to the tick it leaves.</summary>
         void StandToLoad(int agent, Vehicle v, int lane, float along)
         {
-            if (LorryLoads.TimberAsset(v.Load.Vehicle, v.Cargo) == null) return;
+            v.Asset = StandsAs(m_Bound.Agents[agent].Profile);
+            if (v.Asset == null) return;
             ulong leaves = m_Bound.Agents[agent].DepartTick;
             v.BaySlot = FreeSlot(v.Origin, v.LoadFrom, leaves, lane, along);
             v.Leaves = leaves;
         }
 
-        /// <summary>A lorry whose trip ended is unloaded from <paramref name="from"/> to <paramref name="to"/>: a timber lorry at a firm's own bay is shown meanwhile, where there is a place for it.</summary>
-        void StandToUnload(Vehicle v, ulong from, ulong to)
+        /// <summary>A lorry whose trip ended is unloaded from <paramref name="from"/> to <paramref name="to"/>: one that shows its work, at a firm's own bay, is shown meanwhile, as the model it drove as (<paramref name="profile"/>), where there is a place for it.</summary>
+        void StandToUnload(Vehicle v, AgentProfile profile, ulong from, ulong to)
         {
-            string asset = LorryLoads.TimberAsset(v.Load.Vehicle, v.Cargo);
-            if (asset == null || v.ToFirm < 0 || BayKindOf(v.ToFirm, v.LinkId) == BayKind.Kerbside) return;
+            if (v.ToFirm < 0 || BayKindOf(v.ToFirm, v.LinkId) == BayKind.Kerbside) return;
+            string asset = StandsAs(profile);
+            if (asset == null) return;
             ulong now = m_Bound.Tick;
             m_AtBays.RemoveAll(l => l.To <= now);
             var lorry = new BayLorry { Asset = asset, Share = LorryLoads.Share(v.Load.Vehicle, v.Load.MassKg), At = v.To, From = from, To = to };
