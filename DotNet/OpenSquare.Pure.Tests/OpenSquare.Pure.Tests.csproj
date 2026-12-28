@@ -1078,6 +1078,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OpenSquare.Pure\OpenSquare.Pure.csproj" />
+    <!-- Fails the build on tuples that pass here and never in Unity (docs/CI.md, "Tuples in tests"). -->
+    <ProjectReference Include="..\..\Tools\ci\tuple-equality\TupleEquality.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
