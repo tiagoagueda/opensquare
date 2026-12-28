@@ -180,6 +180,13 @@ vehicles, stops and roads are, all content, so no new switch (see #434).
 - **Busways**: the `core.brt-avenue` road preset, a busway down the middle on
   concrete, kerbed off from two traffic lanes each way (bus lanes are
   `LaneType.Bus`: buses cross the general lanes only at junctions).
+  Away from the avenues a **busway** is a road of its own (#1763):
+  `core.busway`, one 3.5 m concrete lane each way at 70 km/h and no
+  pavement, between stops; and `core.busway-passing`, with a platform each
+  side and a second lane each way, where buses stop and others pass them.
+  Both go through tunnels and over bridges like any road. As in any bus
+  lane, taxis and motorcycles may use them where the rules let them.
+  Not made: a guided busway (kerbs that steer the bus).
 
 Transit signal priority (#430, `TransitPriority`) serves bi-articulated
 buses on the busway like any bus on a bus lane (`LaneKind.Bus`), below

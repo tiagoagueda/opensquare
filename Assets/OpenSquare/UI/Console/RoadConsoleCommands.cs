@@ -457,7 +457,10 @@ namespace OpenSquare.UI
 
             wish.Form = form.Value;
             RoadTool.Tunnel = wish;
-            return Translations.T(Core.Underground.TunnelForms.Name(wish.Form));
+            // A form the road or track in hand cannot have is not built (#1763): say why.
+            return Simulation.Underground.UndergroundTunnels.FormRefusal(RoadTool.Section, wish.Form, RoadTool.Dig, RoadTool.Layout, wish) is string why
+                ? Translations.T(Core.Underground.TunnelForms.Name(wish.Form)) + ". " + Translations.T(why)
+                : Translations.T(Core.Underground.TunnelForms.Name(RoadTool.Tunnel.Form));
         }
 
         /// <summary>Shows or sets whether the road tool's tunnels have their road's sidewalks (#1744).</summary>
@@ -555,16 +558,18 @@ namespace OpenSquare.UI
                         case "none": break;
                         case "ducts": wish.Fittings |= Core.Underground.TunnelFittings.ReliefDucts; break;
                         case "cooling": wish.Fittings |= Core.Underground.TunnelFittings.Cooling; break;
+                        case "shuttles": wish.Fittings |= Core.Underground.TunnelFittings.WideShuttles; break;
                         default:
                             // TRANSLATORS: Console output: the words after the colon are typed as they are, do not translate them
-                            return Translations.T("Extra tunnel equipment: none, ducts, cooling.");
+                            return Translations.T("Extra tunnel equipment: none, ducts, cooling, shuttles.");
                     }
                 }
 
                 RoadTool.Tunnel = wish;
             }
 
-            return wish.Fittings.ToString();
+            // What the line in hand gets of it (#1763): ducts need twin bores, and shuttles a main line.
+            return RoadTool.Tunnel.Fittings.ToString();
         }
 
         /// <summary>Shows or sets the entrances of the road tool's tunnels, where the road starts and ends, each with a hood's length if wanted (#1679).</summary>

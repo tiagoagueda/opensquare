@@ -820,6 +820,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheTunnelRowsGoWithTrackInHandToo()
+        {
+            foreach (string row in new[] { "height", "dig", "bores", "tunnel-form", "tunnel-fittings", "tunnel-entrance", "tunnel-lines" })
+            {
+                Assert.That(Hud.GoesWithTrack("Roads", row, "Tracks"), Is.True, row);
+                Assert.That(Hud.GoesWithTrack("Roads", row, "Buses"), Is.False, row);
+            }
+
+            Assert.That(Hud.GoesWithTrack("Roads", "street", "Tracks"), Is.False, "a street's supplements are not a track's");
+            Assert.That(Hud.GoesWithTrack("Roads", "vertical", "Tracks"), Is.False, "the tracks menu has its own slopes");
+            Assert.That(Hud.GoesWithTrack("Buses", "dig", "Tracks"), Is.False);
+        }
+
+        [Test]
         public void EveryRoadPresetHasAPictogramOfItsOwn()
         {
             var icons = Core.Roads.Lanes.RoadPresets.BuiltIn().Select(Hud.RoadPresetIcon).ToList();

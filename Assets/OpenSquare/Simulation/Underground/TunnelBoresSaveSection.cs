@@ -16,13 +16,16 @@ namespace OpenSquare.Simulation.Underground
     /// a city without tunnels, which saves as it did before. So a save with tunnels and without this section was
     /// made before that rule: every tunnel in it is marked as dug by the rule of then
     /// (<see cref="UndergroundTunnels.PinAsDugBefore"/>), and keeps its bores, its upkeep and its room below ground.
-    /// A tunnel built since has no mark, in the save as in the game.</para>
+    /// A tunnel built since has no mark, in the save as in the game. A save with the section in its first version was
+    /// made before railway bores were sized for their loading gauge and all their tracks (#1763): its railway tunnels
+    /// get the mark as they are read.</para>
     /// </summary>
     [SaveSection]
     public sealed class TunnelBoresSaveSection : SaveSection
     {
         public override string Id => "core.tunnel-bores";
-        public override int Version => 1;
+        // v2: a railway's bores are sized for its loading gauge, all its tracks and the air of fast trains across as well as up (#1763).
+        public override int Version => 2;
         public override int Order => 591;
         public override bool LeftOutWhenEmpty => true;
 
@@ -59,6 +62,7 @@ namespace OpenSquare.Simulation.Underground
 
         public override void Read(SaveReader r)
         {
+            if (r.Version < 2) UndergroundTunnels.PinAsDugBefore(r.EntityManager, railwaysOnly: true);
             int count = r.In.ReadInt32();
             for (int i = 0; i < count; i++)
             {
@@ -82,6 +86,7 @@ namespace OpenSquare.Simulation.Underground
                 dug.Pinned = pinned;
                 if (segment == Entity.Null || !r.EntityManager.Exists(segment) || !r.EntityManager.HasComponent<RoadTunnel>(segment) || (!dug.Kept && !dug.Pinned)) continue;
                 RoadTunnel how = r.EntityManager.GetComponentData<RoadTunnel>(segment);
+                dug.Pinned |= how.Dug.Pinned;   // a railway's, from a first-version section
                 how.Dug = dug;
                 r.EntityManager.SetComponentData(segment, how);
             }

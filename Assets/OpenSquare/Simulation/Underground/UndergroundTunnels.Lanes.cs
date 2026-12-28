@@ -25,7 +25,8 @@ namespace OpenSquare.Simulation.Underground
             TunnelForm form = TunnelForms.Built(how.Form);
             RoadTunnelNeeds needs = NeedsOf(section, TunnelSidewalkRules.Sized(how.Sidewalks), before: before);
             needs.JetFans = HasFans(section, length);
-            return Bores(section, needs, TunnelForms.ShapeOf(how.Method, form), how.Layout, length, DigClass.Soil, form, how.OverheadBore, before);
+            return Bores(section, needs, TunnelForms.ShapeOf(how.Method, form), how.Layout, length, DigClass.Soil, form, how.OverheadBore, before,
+                WideOf(section, how.Fittings));
         }
 
         /// <summary>
@@ -39,20 +40,24 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// Marks every tunnel as dug by the rule of before every strip counted (#1744): for a city saved before that
         /// rule, whose tunnels stay as they were dug, with their upkeep and their room below ground, and are not
-        /// billed. Nothing else changes on them.
+        /// billed. Nothing else changes on them. With <paramref name="railwaysOnly"/> the railways' alone, for a city
+        /// saved between that rule and the one that sizes a railway's bores for its loading gauge (#1763).
         /// </summary>
-        public static int PinAsDugBefore(EntityManager em)
+        public static int PinAsDugBefore(EntityManager em, bool railwaysOnly = false)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadWrite<RoadTunnel>());
             using Unity.Collections.NativeArray<Entity> tunnels = query.ToEntityArray(Unity.Collections.Allocator.Temp);
+            int pinned = 0;
             foreach (Entity e in tunnels)
             {
+                if (railwaysOnly && !IsRailway(SegmentCrossSection.Read(em, e))) continue;
                 RoadTunnel how = em.GetComponentData<RoadTunnel>(e);
                 how.Dug.Pinned = true;
                 em.SetComponentData(e, how);
+                pinned++;
             }
 
-            return tunnels.Length;
+            return pinned;
         }
 
         /// <summary>
@@ -71,8 +76,8 @@ namespace OpenSquare.Simulation.Underground
             Rail = IsRailway(section),
             Use = UseOf(section),
             SpeedKmh = SpeedOf(section),
-            TwoWayBore = !section.IsOneWay && bores.Bores < 2 && bores.Decks < 2,
-            HardShoulder = HasShoulder(section),
+            TwoWayBore = !IsOneWay(section, how.Dug.Pinned) && bores.Bores < 2 && bores.Decks < 2,
+            HardShoulder = HasShoulder(section, how.Dug.Pinned),
             Fittings = how.Fittings,
         };
 

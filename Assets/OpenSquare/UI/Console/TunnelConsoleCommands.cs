@@ -25,7 +25,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "tunnel",
-                Usage = "[road <lanes> [oneway] [tbm|box|blast] [one|twin] | rail <kind> <1|2> [overhead|third|none] [gauge] [tbm|box|blast] [one|twin] | rules"
+                Usage = "[road <lanes> [oneway] [tbm|box|blast] [one|twin] | rail <kind> <1-4> [overhead|third|none] [gauge] [tbm|box|blast] [one|twin] | rules"
                     + " | adr [A-E|auto] | close <days> [half] | fire [car|lorry|major|train|leak|breakdown] | hours <from> <to>|always | crossover [build]"
                     + " | renew [now|<days>|cancel] | hoods | entrance [<kind> [metres]] | fit <ducts|cooling> | lines [<line> [on|off]]"
                     + " | sidewalks [road|none] | overhead [auto|rail|catenary|wire]"
@@ -66,7 +66,7 @@ namespace OpenSquare.UI
                 "lines" => Lines(args),
                 "stop" => Platforms(args, false),
                 "rescue" => Platforms(args, true),
-                _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1|2> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]], tunnel fit <ducts|cooling>, tunnel lines [<line> [on|off]], tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."),
+                _ => Translations.T("Use: tunnel, tunnel road <lanes> [oneway] [tbm|box|blast] [one|twin], tunnel rail <kind> <1-4> [overhead|third|none] [gauge], tunnel rules, tunnel adr [A-E|auto], tunnel close <days> [half], tunnel fire [car|lorry|major|train|leak|breakdown], tunnel hours <from> <to>|always, tunnel crossover [build], tunnel renew [now|<days>|cancel], tunnel hoods, tunnel entrance [<kind> [metres]], tunnel fit <ducts|cooling>, tunnel lines [<line> [on|off]], tunnel stop [lanes|bays] [metres] [build] or tunnel rescue [build]."),
             };
         }
 
@@ -632,9 +632,9 @@ namespace OpenSquare.UI
         static string Rail(string[] args)
         {
             if (args.Length < 3 || !RailKindExtensions.TryParse(args[1], out RailKind kind)
-                || !int.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out int tracks) || tracks < 1 || tracks > 2)
+                || !int.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out int tracks) || tracks < 1 || tracks > 4)
             {
-                return Translations.T("Give a kind of railway (light, metro, commuter, heavy, hs) and 1 or 2 tracks.");
+                return Translations.T("Give a kind of railway (light, metro, commuter, heavy, hs) and 1 to 4 tracks.");
             }
 
             Electrification e = kind == RailKind.Metro ? Electrification.ThirdRail : Electrification.Overhead;

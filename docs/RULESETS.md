@@ -1249,12 +1249,16 @@ tunnels = {
   single_bore_two_way_max_length = 10000,   -- longer two-way roads need twin bores
   single_bore_max_lanes_each_way = 1,       -- more lanes each way: twin bores
   rail_twin_bore_from = 15000,              -- double-track lines this long get a bore per track
+  rail_single_bore_max_tracks = 2,          -- lines with more tracks get twin bores, half the tracks in each
+  loading_gauge_room = 0.2,                 -- metres a rail bore leaves round its line's loading gauge
+  wide_shuttle_width = 4.1, wide_shuttle_height = 5.6,   -- the wagons a bore for car shuttles is dug for
+  rail_height_to_width = 1,                 -- a fast line's box or arch grows wider too beyond this
   lighting_from = 100,                      -- lit inside from this length
   mechanical_ventilation_from = 500, jet_fan_spacing = 120,
   ventilation_shaft_from = 4000, ventilation_shaft_spacing = 3000,
   emergency_exits_from = 500, emergency_exit_spacing = 500,
   emergency_station_spacing = 150,
-  lay_by_from = 1500, lay_by_spacing = 1000,   -- two-way bores without a hard shoulder
+  lay_by_from = 1500, lay_by_spacing = 1000,   -- two-way bores
   immersed_tube_cover = 1.5,                -- metres of backfill over an immersed tube
   subsea_rock_cover = 25,                   -- metres of rock over a tunnel blasted under water
   exit_shaft_max_depth = 30,                -- deeper single bores get an escape gallery, not stairs

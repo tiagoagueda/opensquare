@@ -164,8 +164,9 @@ namespace OpenSquare.Simulation.Underground
             RoadTunnel how = em.HasComponent<RoadTunnel>(segment)
                 ? em.GetComponentData<RoadTunnel>(segment)
                 : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
-            return SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, em.GetComponentData<RoadSegment>(segment).Length, DigClass.Soil,
-                overhead: how.OverheadBore, before: how.Dug.Pinned);
+            CrossSection section = SegmentCrossSection.Read(em, segment);
+            return SectionOf(section, how.Method, how.Layout, em.GetComponentData<RoadSegment>(segment).Length, DigClass.Soil,
+                overhead: how.OverheadBore, before: how.Dug.Pinned, wide: WideOf(section, how.Fittings));
         }
 
         /// <summary>A tunnel that joins a roundabout's ring may run into its cavern: its owner is left out of the clashes.</summary>

@@ -182,6 +182,9 @@ namespace OpenSquare.Core.Underground
                 else e.Problem ??= Translations.Mark("Relief ducts join the twin bores of a fast railway.");
             }
 
+            // Room, not equipment (#1763): the bores are already sized for it. Kept with the tunnel, so its bores stay as dug.
+            if ((t.Fittings & TunnelFittings.WideShuttles) != 0 && (use == TunnelUse.MainLine || use == TunnelUse.HighSpeed)) e.Fittings |= TunnelFittings.WideShuttles;
+
             if ((t.Fittings & TunnelFittings.Cooling) != 0)
             {
                 if (railway) e.Fittings |= TunnelFittings.Cooling;
