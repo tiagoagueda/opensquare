@@ -7,12 +7,12 @@ using OpenSquare.Core.Underground;
 namespace OpenSquare.Core.Terrain
 {
     /// <summary>One thing that works on the ground may not disturb: where to mark it, how big, and why (English, marked for translation).</summary>
-    public readonly struct InTheWay
+    public readonly struct StandingThing
     {
         public readonly float X, Z, RadiusM;
         public readonly string Reason;
 
-        public InTheWay(float x, float z, float radiusM, string reason)
+        public StandingThing(float x, float z, float radiusM, string reason)
         {
             X = x;
             Z = z;
@@ -24,17 +24,17 @@ namespace OpenSquare.Core.Terrain
     /// <summary>Whether works on the ground may go ahead, and what is in the way when not.</summary>
     public sealed class GroundVerdict
     {
-        readonly List<InTheWay> m_Things = new List<InTheWay>();
+        readonly List<StandingThing> m_Things = new List<StandingThing>();
 
         /// <summary>What is in the way, in the order it was found: buildings and structures, then what lies below, then roads.</summary>
-        public IReadOnlyList<InTheWay> Things => m_Things;
+        public IReadOnlyList<StandingThing> Things => m_Things;
 
         public bool Allowed => m_Things.Count == 0;
 
         /// <summary>Why the works are refused (the first thing's reason), or null.</summary>
         public string Reason => Allowed ? null : m_Things[0].Reason;
 
-        internal void Add(in InTheWay thing) => m_Things.Add(thing);
+        internal void Add(in StandingThing thing) => m_Things.Add(thing);
 
         /// <summary>Adds what another check of the same works found.</summary>
         public GroundVerdict With(GroundVerdict other)
@@ -297,7 +297,7 @@ namespace OpenSquare.Core.Terrain
 
                 // Square across, the line is in the road for its width; far longer, and it runs along it.
                 if (at < 0 || mayCross && most <= 2.5f * 2f * (r.HalfWidth + halfWidth)) continue;
-                verdict.Add(new InTheWay(r.Xs[at], r.Zs[at], r.HalfWidth + 2f, roadReason ?? (mayCross ? AlongRoad : BridgeFirst)));
+                verdict.Add(new StandingThing(r.Xs[at], r.Zs[at], r.HalfWidth + 2f, roadReason ?? (mayCross ? AlongRoad : BridgeFirst)));
             }
 
             return verdict;
@@ -361,7 +361,7 @@ namespace OpenSquare.Core.Terrain
 
         // ------------------------------------------------------------------ sites
 
-        static InTheWay Mark(Site s) => new InTheWay((s.MinX + s.MaxX) * 0.5f, (s.MinZ + s.MaxZ) * 0.5f,
+        static StandingThing Mark(Site s) => new StandingThing((s.MinX + s.MaxX) * 0.5f, (s.MinZ + s.MaxZ) * 0.5f,
             Math.Max(3f, 0.5f * (float)Math.Sqrt((s.MaxX - s.MinX) * (s.MaxX - s.MinX) + (s.MaxZ - s.MinZ) * (s.MaxZ - s.MinZ))), s.Reason);
 
         static bool Inside(Site s, float x, float z)
@@ -437,7 +437,7 @@ namespace OpenSquare.Core.Terrain
                 {
                     float across = v.HalfWidth * (2f * q / m - 1f), x = cx - uz * across, z = cz + ux * across;
                     if (x < minX || x > maxX || z < minZ || z > maxZ || !reached(x, z, y + v.RoofAt(across))) continue;
-                    verdict.Add(new InTheWay(x, z, Math.Max(4f, v.HalfWidth), reason));
+                    verdict.Add(new StandingThing(x, z, Math.Max(4f, v.HalfWidth), reason));
                     return;
                 }
             }
@@ -536,7 +536,7 @@ namespace OpenSquare.Core.Terrain
                             if (over.Beds[k] != RoadOnGround.Bed.Deck || x < p.MinX || x > p.MaxX || z < p.MinZ || z > p.MaxZ) continue;
                             float up = Move(x, z);
                             if (up <= MovesM || groundAt(x, z) + up <= over.Ys[k] - over.ClearM) continue;
-                            verdict.Add(new InTheWay(x, z, over.HalfWidth + 2f, BuriesBridge));
+                            verdict.Add(new StandingThing(x, z, over.HalfWidth + 2f, BuriesBridge));
                             break;
                         }
                     }
@@ -611,7 +611,7 @@ namespace OpenSquare.Core.Terrain
 
                 wasMoved = here;
                 if (why == null) continue;
-                verdict.Add(new InTheWay(x, z, r.HalfWidth + 2f, why));
+                verdict.Add(new StandingThing(x, z, r.HalfWidth + 2f, why));
                 return;
             }
         }

@@ -403,7 +403,7 @@ namespace OpenSquare.Presentation.Tools
             bool refused = m_Verdict != null && !m_Verdict.Allowed;
             if (refused)
             {
-                foreach (InTheWay thing in m_Verdict.Things) m_Builder.AddRing(new float3(thing.X, 0f, thing.Z), thing.RadiusM + 2f, 1.5f, 0.6f);
+                foreach (StandingThing thing in m_Verdict.Things) m_Builder.AddRing(new float3(thing.X, 0f, thing.Z), thing.RadiusM + 2f, 1.5f, 0.6f);
             }
 
             m_Builder.ToMesh(m_BrushMesh);

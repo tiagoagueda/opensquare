@@ -11,7 +11,7 @@ namespace OpenSquare.UI
     /// <summary>What stands in the way of a wall or canal being drawn (issue #1808): a ring round each thing, beside the reason.</summary>
     static partial class PathToolsHud
     {
-        static readonly List<InTheWay> s_InTheWay = new List<InTheWay>();
+        static readonly List<StandingThing> s_InTheWay = new List<StandingThing>();
 
         /// <summary>Keeps what is in the way to be drawn, and gives the reason; null (and nothing drawn) when nothing is.</summary>
         static string InTheWay(StandingOnGround.Asked asked)
@@ -55,7 +55,7 @@ namespace OpenSquare.UI
         {
             const int sides = 16;
             var lines = new List<(float2 a, float2 b)>(s_InTheWay.Count * sides);
-            foreach (InTheWay thing in s_InTheWay)
+            foreach (StandingThing thing in s_InTheWay)
             {
                 float2 At(int k)
                 {
