@@ -571,6 +571,31 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>The searching vehicle keeps to heavy-vehicle speed limits (<see cref="IsHeavy"/>).</summary>
         bool m_Heavy;
 
+        /// <summary>
+        /// Seconds a route takes to drive: its estimate (<see cref="Route.Seconds"/>) without what only weighs on the choice of
+        /// it, the tolls and the seconds set against cutting through access-only roads.
+        /// </summary>
+        public float DrivingSeconds(TravelMode mode, Route route, VehicleClasses vehicle = VehicleClasses.None)
+        {
+            if (mode == TravelMode.Walk) return route.Seconds;
+            VehicleClasses c = TrafficNetwork.ClassOf(mode, vehicle);
+            int previousLane = -1;
+            float weighed = 0f;
+            foreach (RouteStep step in route.Steps)
+            {
+                if (m_Network.IsTurnTraversable(step.Traversable))
+                {
+                    weighed += m_Network.Intersections[m_Network.Turns[m_Network.TurnOf(step.Traversable)].Intersection].TollCents * SecondsPerTollCent;
+                    continue;
+                }
+
+                if (previousLane >= 0) weighed += LorryBans.EntryPenalty((m_Network.Lanes[previousLane].AccessOnlyFor & c) != 0, (m_Network.Lanes[step.Traversable].AccessOnlyFor & c) != 0);
+                previousLane = step.Traversable;
+            }
+
+            return math.max(0f, route.Seconds - weighed / WeatherShareOf(mode));
+        }
+
         float DrySecondsAhead(TravelMode mode, float speed, Route route, int from, float travelled, VehicleClasses vehicle)
         {
             VehicleClasses c = TrafficNetwork.ClassOf(mode, vehicle);

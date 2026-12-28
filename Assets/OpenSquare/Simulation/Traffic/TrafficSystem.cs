@@ -150,6 +150,7 @@ namespace OpenSquare.Simulation.Traffic
                 // Delivery windows (issue #182): the district's, by the calendar of the clock.
                 WindowAt = DeliveryWindowAt,
                 Calendar = CalendarNow,
+                Detail = () => m_ClockQuery.IsEmptyIgnoreFilter ? Core.Calendar.SimulationDetail.Full : m_ClockQuery.GetSingleton<SimClock>().Detail,
             };
             // Lorries by car shuttle where one beats the road (#1197, CarShuttleSystem.TakeLorry).
             Freight.Shuttle = (shipment, vehicle, handling, from, to, tick) =>

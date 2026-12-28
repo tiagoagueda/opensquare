@@ -99,7 +99,21 @@ the buyer uses the goods. By rail, the economy reckons with that:
 - **A drawn train and a lorry at a yard stand for several** (docs/TRANSIT.md, "Freight trains").
 
 Exports need no more than the room: a firm sells what is over 6 days' output
-whenever a terminal has room for it. Goods by road, sea and pipeline are as they were.
+whenever a terminal has room for it. Goods by sea and pipeline are as they were.
+
+By road the lorry itself really drives, but the hour it would spend at bays is not
+to become a month:
+
+- **Bays work by the calendar** (`TrafficFreightCarrier.RoadPace`: the calendar days in
+  an hour of play, 1, 7, 30 or 90). Loading and unloading take that many times less, so
+  a bay handles as many tonnes in a calendar day at every pace. At a day an hour nothing
+  changes.
+- **Some loads are drawn, the others reckoned.** An hour of play at a month an hour has 30
+  days' loads, which no street carries in an hour. So one van or lorry in 30 is drawn and
+  stands for the others (docs/design/TRAFFIC.md, "A vehicle stands for several"). One that is
+  not drawn takes its turn at the same bays, keeps to the same delivery windows and bans, and
+  is on the way as long as its own route takes at the speeds of today
+  (`TrafficEconomy.Reckoned.cs`). Goods and money know no difference.
 
 ## Goods and industries
 

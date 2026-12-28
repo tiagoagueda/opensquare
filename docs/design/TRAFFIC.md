@@ -381,7 +381,23 @@ traffic, or a month's, in an hour. So one vehicle may be drawn for several real 
 
 **No source has been read for the shares yet.** The rulesets give a tenth for cars, a
 round guess, and all for lorries until wear, noise and tolls count what a vehicle
-stands for. Nothing sends a vehicle for several yet, and nothing reads the cars' share.
+stands for. Nothing reads the cars' share yet.
+
+**Vans and lorries straight by road** (issue #1694) are the first that stand for several
+(`RoadSampling`, `TrafficEconomy.Reckoned.cs`). Each kind of vehicle has a sum of real ones
+not drawn. When the next one makes the sum `BusyHour.RealPerDrawn`, it is drawn for all of
+them and the sum starts again, so what the drawn stand for is always the number there
+were. A load that is not drawn (`FreightStats.Reckoned`):
+
+- takes its loading bay when it is sent, as a drawn one does, and waits for the delivery window;
+- is on the way for the seconds of its own route (`TrafficSim.RouteSeconds`, the search
+  `AddTrip` makes, without the tolls and access-only seconds that only weigh on the choice);
+- takes its unloading bay when it gets there, in order of arrival with those drawn;
+- goes by the plain estimate where there is no road, as every load does.
+
+The goods map shows it as a line from seller to buyer, since no vehicle shows its way. Lorries
+of a freight yard are all drawn and stand for the full loads aboard. Those to a port
+or an airport are all drawn too, each for itself.
 
 ### Lorry bans (issue #167)
 

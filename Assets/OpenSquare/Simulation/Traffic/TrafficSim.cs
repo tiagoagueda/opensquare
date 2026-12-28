@@ -518,6 +518,18 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>
+        /// Seconds a trip as <see cref="AddTrip"/> takes would drive, for one that is not drawn: on the same route, with the same
+        /// bans, speeds and weather, without tolls and the like (<see cref="Pathfinder.DrivingSeconds"/>). -1 if there is no route.
+        /// </summary>
+        public float RouteSeconds(TravelMode mode, int startLane, float startDist, int endLane, float endDist, AgentProfile profile = null)
+        {
+            profile ??= AgentProfile.For(mode);
+            Route route = m_Pathfinder.Find(mode, profile.MaxSpeed, startLane, startDist, endLane, endDist, profile.BannedTurns, profile.LaneFilter,
+                profile.ClassFor(mode), profile.RoadClassCost);
+            return route == null ? -1f : m_Pathfinder.DrivingSeconds(mode, route, profile.ClassFor(mode));
+        }
+
+        /// <summary>
         /// Chooses where agents are moved every tick. Call it only from a command, so
         /// every run of the same game makes the same choice at the same tick.
         /// </summary>

@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using OpenSquare.Core;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Traffic;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Traffic
+{
+    // Loads straight by road when the calendar runs faster than the traffic (issues #1694, #1783 and #1949, docs/ECONOMY.md "The
+    // days on the way"). Bays work by the calendar. Only so many vans and lorries drive as a street carries in an hour, each for
+    // several; the others are reckoned: they take their turn at the same bays and as long as their own route takes, undrawn.
+    public sealed partial class TrafficFreightCarrier
+    {
+        /// <summary>How detailed the simulation is: a coarser one draws fewer vans and lorries, as it does car trips (#816). Null: in full.</summary>
+        public Func<SimulationDetail> Detail { get; set; }
+
+        /// <summary>How many times as fast as the traffic the calendar runs at a day an hour.</summary>
+        const int DayPace = 24;
+
+        /// <summary>
+        /// Calendar days in an hour of play, at least 1: how many times as fast bays by the road work as the vehicles drive. So a
+        /// bay handles as much in a calendar day at every pace as at a day an hour.
+        /// </summary>
+        public int RoadPace => math.max(1, Pace / DayPace);
+
+        /// <summary>One van or lorry straight by road is drawn for this many real ones.</summary>
+        int RealPerDrawn => BusyHour.RealPerDrawn(RoadPace, BusyHour.LorriesPermille, Detail?.Invoke() ?? SimulationDetail.Full);
+
+        /// <summary>The real vans and lorries that no drawn one stands for yet.</summary>
+        internal RoadSampling Sampling { get; } = new RoadSampling();
+
+        /// <summary>A load on its way that is not drawn: when it is there, and what is then unloaded where.</summary>
+        sealed class ReckonedLoad
+        {
+            public ulong Tick;
+            public long Sequence;
+            public long Shipment;
+            public DeliveryLoad Load;
+            public CargoClass Cargo;
+            public int ToFirm;
+            public int LinkId;
+            public MapPoint To;
+
+            /// <summary>What it hands in for a ship or a plane when it is unloaded; null when it is delivered.</summary>
+            public Consignment? Goods;
+        }
+
+        // By the tick they are there, then by sequence.
+        readonly List<ReckonedLoad> m_Reckoned = new();
+
+        /// <summary>Loads by road on their way that are not drawn.</summary>
+        public int ReckonedOnTheWay => m_Reckoned.Count;
+
+        void AddReckoned(ReckonedLoad load)
+        {
+            int at = m_Reckoned.Count;
+            while (at > 0 && (m_Reckoned[at - 1].Tick > load.Tick || (m_Reckoned[at - 1].Tick == load.Tick && m_Reckoned[at - 1].Sequence > load.Sequence))) at--;
+            m_Reckoned.Insert(at, load);
+        }
+
+        /// <summary>
+        /// Unloads the reckoned loads that are there by <paramref name="now"/>, each from the tick it came, in that order. Only
+        /// then do they take a bay: one booked as they set off would be shut for whoever comes before them.
+        /// </summary>
+        void SettleReckoned(ulong now)
+        {
+            int count = 0;
+            while (count < m_Reckoned.Count && m_Reckoned[count].Tick <= now)
+            {
+                ReckonedLoad r = m_Reckoned[count++];
+                ulong done = Handle(SiteOf(r.ToFirm, r.LinkId, r.To), r.To, r.Load, r.Cargo, InWindow(r.Load.Vehicle, r.To, r.Tick), out _, out _,
+                    r.Goods?.Stock ?? Core.Freight.StockClass.None, RoadPace);
+                Finish(r.Shipment, r.Goods, done);
+            }
+
+            if (count > 0) m_Reckoned.RemoveRange(0, count);
+        }
+
+        /// <summary>Writes the vehicles left out and the loads on their way that are not drawn (freight.supply version 2).</summary>
+        void WriteReckoned(BinaryWriter w)
+        {
+            Sampling.Write(w);
+            w.Write(Stats.Reckoned);
+            w.Write(m_Reckoned.Count);
+            foreach (ReckonedLoad r in m_Reckoned)
+            {
+                w.Write(r.Tick);
+                w.Write(r.Sequence);
+                w.Write(r.Shipment);
+                w.Write((byte)r.Load.Vehicle);
+                w.Write(r.Load.MassKg);
+                w.Write((byte)r.Cargo);
+                w.Write(r.ToFirm);
+                w.Write(r.LinkId);
+                w.Write(r.To.X);
+                w.Write(r.To.Z);
+                w.Write(r.Goods.HasValue);
+                if (r.Goods.HasValue) RailFreightBook.WriteLoose(w, r.Goods.Value);
+            }
+        }
+
+        /// <summary>Reads what <see cref="WriteReckoned"/> wrote.</summary>
+        void ReadReckoned(BinaryReader r)
+        {
+            Sampling.Read(r);
+            Stats.Reckoned = r.ReadInt32();
+            int count = BoundedRead.Count(r, 8 + 8 + 8 + 1 + 8 + 1 + 4 + 4 + 4 + 4 + 1, what: "the loads by road that are not drawn");
+            for (int i = 0; i < count; i++)
+            {
+                var load = new ReckonedLoad { Tick = r.ReadUInt64(), Sequence = r.ReadInt64(), Shipment = r.ReadInt64() };
+                byte vehicle = r.ReadByte();
+                if (vehicle > (byte)DeliveryVehicle.Motorcycle) throw new InvalidDataException("The save is damaged (a delivery vehicle).");
+                load.Load = new DeliveryLoad { Vehicle = (DeliveryVehicle)vehicle, MassKg = r.ReadInt64() };
+                load.Cargo = (CargoClass)r.ReadByte();
+                load.ToFirm = r.ReadInt32();
+                load.LinkId = r.ReadInt32();
+                int x = r.ReadInt32();
+                load.To = new MapPoint(x, r.ReadInt32());
+                if (r.ReadBoolean()) load.Goods = RailFreightBook.ReadLoose(r);
+                AddReckoned(load);
+            }
+        }
+    }
+}
