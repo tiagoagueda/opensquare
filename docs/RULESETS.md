@@ -1570,8 +1570,9 @@ railway at Maninagar, Ahmedabad, 34 m long on piers about 15 m high (DeshGujarat
 8 April 2026), which leaves 29 m between two legs of the 2.5 m the game draws.
 `track_beam_*` is the steel beam a straddle monorail runs on where its concrete beam is too short
 (#1765), as Osaka Monorail's: up to 48 m as single spans, 2.25 to 3.3 m deep, beams 0.85 m wide (Osaka
-Prefecture, pref.osaka.lg.jp, "track"; its continuous ones, up to 212 m, are not built in the game). It costs
-what `girder` does.
+Prefecture, pref.osaka.lg.jp, "track"; its continuous ones, up to 212 m, are not built in the game). No
+price for one was found, so it costs what `girder` does for a deck as wide as its two beams (weak: the
+game's own figure, not a source's).
 `portal_beam` is the straddle bent of Indianapolis' North Split, 9 ft deep for a span
 of about 93 ft (ASPIRE magazine, summer 2024).
 
