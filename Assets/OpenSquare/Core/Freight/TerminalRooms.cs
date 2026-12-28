@@ -80,7 +80,7 @@ namespace OpenSquare.Core.Freight
             m_Works.Clear();
             foreach (FreightRoute r in m_Book.Routes)
             {
-                if (r.Work != null) m_Works[r.YardKey] = r.Work;
+                if (r.Work != null && r.Leg != WagonloadLeg.Through) m_Works[r.YardKey] = r.Work;
             }
         }
 
@@ -91,7 +91,9 @@ namespace OpenSquare.Core.Freight
             into.Clear();
             foreach (FreightRoute r in m_Book.Routes)
             {
-                if (r.Work != null) into.SetTurns(r.YardKey, 1 + DeliveryTimes.RailDays(r, r.Yard, Pace));
+                if (r.Work == null || r.Leg == WagonloadLeg.Through) continue;
+                FreightRoute way = r.Leg == WagonloadLeg.Trip && m_Book.TryByYard(r.YardKey, null, out FreightRoute whole) ? whole : r;
+                into.SetTurns(r.YardKey, 1 + DeliveryTimes.RailDays(way, r.Yard, Pace));
             }
 
             Count(into, now);
@@ -196,7 +198,7 @@ namespace OpenSquare.Core.Freight
         {
             foreach (FreightRoute r in m_Book.Routes)
             {
-                if (r.Line == c.Line) return DeliveryTimes.RailDays(r, firm, Pace);
+                if (r.Line == c.Line) return DeliveryTimes.RailDays(c.ByYard && m_Book.TryByYard(c.Key, null, out FreightRoute whole) ? whole : r, firm, Pace);
             }
 
             return 0;

@@ -53,6 +53,15 @@ namespace OpenSquare.Core.Freight
         /// <summary>Forgets a yard that is gone or switched off.</summary>
         public void Forget(long yard) => m_Yards.Remove(yard);
 
+        /// <summary>Forgets every yard but those given.</summary>
+        public void KeepOnly(Predicate<long> yard)
+        {
+            foreach (long key in new List<long>(m_Yards.Keys))
+            {
+                if (!yard(key)) m_Yards.Remove(key);
+            }
+        }
+
         public void Clear() => m_Yards.Clear();
 
         /// <summary>The bytes of one yard: its key, the tick it is free and the wagons it has sorted.</summary>

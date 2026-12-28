@@ -15,6 +15,9 @@ namespace OpenSquare.Core.Freight
         public long Key;
         public MapPoint Gate;
         public TerminalModel Work;
+
+        /// <summary>It has no line there of its own and is reached by a sorting yard (#1364), where explosives never go.</summary>
+        public bool ByYard;
     }
 
     /// <summary>A line a terminal gets beside the one each railway end has.</summary>
@@ -54,6 +57,7 @@ namespace OpenSquare.Core.Freight
             for (int i = 0; atEnd != null && i < atEnd.Count; i++)
             {
                 RouteCandidate c = atEnd[i];
+                if (c.ByYard && good != null && !WagonloadChoice.MaySort(good.UnClasses)) continue;
                 bool own = false;
                 if (c.Work != null)
                 {

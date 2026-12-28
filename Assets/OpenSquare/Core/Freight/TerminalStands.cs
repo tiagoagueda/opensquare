@@ -91,6 +91,41 @@ namespace OpenSquare.Core.Freight
             return tracks;
         }
 
+        /// <summary>
+        /// The tracks the trains to and from a sorting yard (#1364) stand on there: the arrival and departure tracks, where the
+        /// wagons change trains, and the holding tracks to wait on. Sorting tracks are full of wagons, and loading tracks are
+        /// for the trains of the terminal's own places.
+        /// </summary>
+        public static List<StandTrack> YardTracks(TerminalModel yard, FreightTrackRules rules)
+        {
+            List<StandTrack> tracks = Tracks(yard, rules);
+            tracks.RemoveAll(t => t.Role != FreightTrackRole.Arrival && t.Role != FreightTrackRole.Departure && t.Role != FreightTrackRole.Holding);
+            foreach (StandTrack t in tracks) t.Place = t.Role != FreightTrackRole.Holding;
+            return tracks;
+        }
+
+        /// <summary>
+        /// How long trains may be so that <paramref name="trains"/> of them stand there at once, metres: the shortest of so many of
+        /// the longest tracks, leaving out those less than half as long as the longest, and never longer than the longest
+        /// they are worked on. 0 where none is worked.
+        /// </summary>
+        public static float MetresFor(IReadOnlyList<StandTrack> tracks, int trains)
+        {
+            float worked = 0f;
+            var metres = new List<float>();
+            foreach (StandTrack t in tracks)
+            {
+                if (t.Works(false)) worked = Math.Max(worked, t.Metres);
+                if (t.Works(false) || t.Waits) metres.Add(t.Metres);
+            }
+
+            if (!(worked > 0f)) return 0f;
+            metres.Sort((a, b) => b.CompareTo(a));
+            float least = worked;
+            for (int i = 0; i < metres.Count && i < trains && metres[i] >= metres[0] * 0.5f; i++) least = Math.Min(least, metres[i]);
+            return least;
+        }
+
         static StandTrack Join(TerminalModel terminal, List<TerminalTrack> pieces, FreightTrackRules rules)
         {
             var track = new StandTrack { Id = long.MaxValue, Role = pieces[0].Role };

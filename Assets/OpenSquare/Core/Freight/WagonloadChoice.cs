@@ -30,6 +30,9 @@ namespace OpenSquare.Core.Freight
     /// <summary>Direct train or wagonload (#1364): whole loads go direct, single wagons by the sorting yard. The two figures are the ruleset's (<c>freight_track</c>).</summary>
     public static class WagonloadChoice
     {
+        /// <summary>Whether goods of these UN classes may be sorted: explosives never are.</summary>
+        public static bool MaySort(uint unClasses) => (unClasses & UnClassSet.Class1) == 0;
+
         /// <summary>
         /// Whether goods go by the sorting yard: less waits than fills the share of a train from which one runs direct
         /// (<see cref="FreightTrackRules.WagonloadDirectShare"/>), and the yard has room and no long queue. Explosives and
@@ -38,7 +41,7 @@ namespace OpenSquare.Core.Freight
         /// </summary>
         public static bool ByYard(in WagonloadCase c, FreightTrackRules rules = null)
         {
-            if (!c.HasTrip || c.OwnTrain || c.Stock == StockClass.Parcels || (c.UnClasses & UnClassSet.Class1) != 0) return false;
+            if (!c.HasTrip || c.OwnTrain || c.Stock == StockClass.Parcels || !MaySort(c.UnClasses)) return false;
             if (c.DirectTrainKg <= 0) return true;
             rules ??= FreightTrackRules.Current;
             return c.YardHasRoom && c.QueueSeconds <= rules.SortingWaitSeconds && c.WaitingKg < c.DirectTrainKg * rules.WagonloadDirectShare;

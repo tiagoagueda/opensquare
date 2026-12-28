@@ -17,7 +17,7 @@ namespace OpenSquare.Core.Freight
             FreightDirection direction = DirectionOf(shipment);
             bool import = direction == FreightDirection.Import;
             MapPoint link = import ? shipment.From : shipment.To;
-            if (shipment.Terminal != 0 && book.TryRoute(link, shipment.Terminal, out route)) return true;
+            if (shipment.Terminal != 0 && book.TryRoute(link, shipment.Terminal, out route) && (route.Leg == WagonloadLeg.Direct || good == null || WagonloadChoice.MaySort(good.UnClasses))) return true;
             if (shipment.Stock == StockClass.Parcels && book.TryParcelRoute(link, good, import ? shipment.To : shipment.From, out route)) return true;
             return book.TryRoute(link, good, import ? shipment.To : shipment.From, direction, out route);
         }
