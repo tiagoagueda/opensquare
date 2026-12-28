@@ -584,8 +584,7 @@ def crane_flatbed(m):
     m.box("paint_grey", -W / 2, W / 2, 0.95, 1.05, -hl, hl - 2.6)
     for sx in (-1, 1):
         m.box("paint_silver", sx * W / 2 - 0.03, sx * W / 2 + 0.03, 1.05, 1.4, -hl, hl - 2.6)
-    for z in (-0.5, 1.0):
-        m.box("timber", -0.9, 0.9, 1.05, 1.35, z - 0.6, z + 0.6)  # a load of timber
+    cv.goods_on_deck(m, [[("timber", -0.9, 0.9, 1.05, 1.35, z - 0.6, z + 0.6)] for z in (1.0, -0.5)])  # a load of timber (#944)
     wheels(m, W, (-hl + 1.9, hl - 1.15), 0.45, 0.26)
 
 
@@ -604,7 +603,7 @@ def container_artic(m):
     tractor.box("paint_black", -0.6, 0.6, 1.0, 1.15, hl - 6.3, hl - 4.5)  # fifth wheel
     trailer.box("paint_black", -0.5, 0.5, 1.05, 1.3, -hl, hl - 3.3)       # the skeletal chassis
     trailer.box("paint_black", -W / 2, W / 2, 1.2, 1.32, -hl, -hl + 0.3)
-    node = trailer.child("load-50", (0.0, 0.0, 0.0))
+    node = trailer.child(cv.CONTAINER_LOAD, (0.0, 0.0, 0.0))
     node.box(cv.BOXES[1], -1.22, 1.22, 1.32, 1.32 + 2.59, -hl + 0.2, -hl + 0.2 + 12.19)
     for k in range(1, 12):
         z = -hl + 0.2 + k * 12.19 / 12
@@ -624,9 +623,8 @@ def dump_truck(m):
     hl = L / 2
     cab_over(m, W, hl, 2.0, 3.2, "livery_orange")
     m.box("paint_grey", -0.5, 0.5, 0.6, 1.0, -hl + 0.3, hl - 2.0)
-    m.taper("paint_grey", W - 0.04, W - 0.04, 1.15, 2.9, -hl + 0.1, hl - 2.2, -hl, hl - 2.2)  # the steel body
+    cv.tipping_body(m, "paint_grey", W - 0.04, -hl, hl - 2.2, 1.15, 2.9)                       # the steel body and its heap (#944)
     m.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 2.9, 3.05, hl - 2.6, hl - 2.2)            # its cab guard
-    m.box("paint_black", -W / 2 + 0.12, W / 2 - 0.12, 2.6, 2.66, -hl + 0.25, hl - 2.5)          # the tarpaulin's bows
     wheels(m, W, (hl - 1.3, hl - 3.0, -hl + 2.0, -hl + 0.7), 0.5, 0.3)
 
 

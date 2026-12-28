@@ -3106,6 +3106,34 @@ def heap(m, mat, x0, x1, z0, z1, y0, rise, crown=0.5, layers=HEAP_LAYERS):
                    cz - wz * f1 / 2, cz + wz * f1 / 2, cx=cx)
 
 
+def tipping_body(m, mat, W, z0, z1, y0, y1, load="load_stone", lean=0.1):
+    """A tipper lorry's open body (#944), its headboard at z1: a floor and four walls, the tailboard leaning by `lean`, and a
+    heap inside in layers, each a load node. `W` over all; the heap's crown stays below the walls' top."""
+    t, hw = 0.07, W / 2 - 0.02                    # the walls stand inside the ribs
+    m.box(mat, -hw, hw, y0, y0 + 0.12, z0 + lean, z1)
+    for sx in (-1, 1):
+        a, b = sorted((sx * hw, sx * (hw - t)))
+        m.box(mat, a, b, y0 + 0.12, y1, z0 + lean, z1)
+        for k in range(1, 5):                     # ribs down the sides, let into the wall
+            z = z0 + lean + (z1 - z0 - lean) * k / 5
+            m.box(mat, *sorted((sx * (hw + 0.02), sx * (hw - t))), y0 + 0.02, y1 - 0.05, z - 0.05, z + 0.05)
+    m.box(mat, -hw + t, hw - t, y0 + 0.12, y1, z1 - t, z1)
+    m.taper(mat, 2 * hw, 2 * hw, y0 + 0.12, y1, z0 + lean, z0 + lean + t, z0, z0 + t)
+    heap(m, load, -hw + t, hw - t, z0 + lean + t, z1 - t, y0 + 0.12, y1 - y0 - 0.2, crown=0.7)
+
+
+def goods_on_deck(m, slots):
+    """What an open lorry carries, a slot at a time (#944): each slot (a list of boxes, (material, x0, x1, y0, y1, z0, z1)) is a load
+    node that shows from the middle of its own part of a full load, the first slot first."""
+    for boxes, share in zip(slots, slot_shares(len(slots))):
+        node = m.child(f"load-{share}", (0.0, 0.0, 0.0))
+        for mat, *b in boxes:
+            node.box(mat, *b)
+
+
+# A container lorry's box rides with whatever is in it: on the lorry as soon as it carries anything at all (#944).
+CONTAINER_LOAD = "load-1"
+
 CAR_PAINTS = ["paint_white", "red_paint", "blue_paint", "paint_grey", "paint_black", "paint_silver", "livery_green", "livery_maroon"]
 
 

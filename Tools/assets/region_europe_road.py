@@ -162,7 +162,7 @@ def tipper(m):
     hl = L / 2
     cab(m, W, hl - 2.2, hl, 3.0, "livery_orange")
     m.box("paint_grey", -0.6, 0.6, 0.6, 1.0, -hl + 0.3, hl - 2.2)
-    m.taper("paint_grey", W, W - 0.1, 1.0, 2.7, -hl, hl - 2.5, -hl + 0.1, hl - 2.6)             # the tipping body
+    cv.tipping_body(m, "paint_grey", W, -hl, hl - 2.5, 1.0, 2.7)                                # the tipping body and its heap (#944)
     m.box("paint_grey", -W / 2 + 0.1, W / 2 - 0.1, 2.7, 2.78, hl - 2.9, hl - 2.5)               # headboard
     wheels(m, W, (-hl + 1.3, -hl + 2.6, hl - 1.5), 0.5, 0.3)
 
@@ -193,10 +193,11 @@ def container_artic(m):
     trailer.box("paint_black", -0.6, 0.6, 1.0, 1.35, -hl, hl - 3.0)
     for sx in (-1, 1):
         trailer.box("paint_black", sx * 1.1 - 0.06, sx * 1.1 + 0.06, 1.0, 1.35, -hl, hl - 3.0)
-    trailer.box("livery_maroon", -1.22, 1.22, 1.35, 3.94, -hl + 0.3, -hl + 12.5)                # a 40 ft box
+    node = trailer.child(cv.CONTAINER_LOAD, (0.0, 0.0, 0.0))
+    node.box("livery_maroon", -1.22, 1.22, 1.35, 3.94, -hl + 0.3, -hl + 12.5)                   # a 40 ft box
     for k in range(1, 20):
         z = -hl + 0.3 + k * 0.6
-        trailer.box("livery_maroon", -1.24, 1.24, 1.4, 3.9, z - 0.02, z + 0.02)
+        node.box("livery_maroon", -1.24, 1.24, 1.4, 3.9, z - 0.02, z + 0.02)
 
 
 def car_transporter(m):
@@ -207,11 +208,13 @@ def car_transporter(m):
     for sx in (-1, 1):
         for z in (-hl + 0.1, -hl + 6.0, hl - 3.1):
             trailer.box("paint_grey", sx * 1.2 - 0.05, sx * 1.2 + 0.05, 1.1, 4.4, z - 0.05, z + 0.05)
-    for y, paints in ((1.2, ("livery_red", "paint_white", "blue_paint")), (3.0, ("paint_silver", "livery_maroon", "paint_teal"))):
-        for i, paint in enumerate(paints):
+    shares = iter(cv.slot_shares(6))                                                           # a car at a time, the upper deck first (#944)
+    for y, paints in ((3.0, ("paint_silver", "livery_maroon", "paint_teal")), (1.2, ("livery_red", "paint_white", "blue_paint"))):
+        for i, paint in reversed(list(enumerate(paints))):
             z0 = -hl + 0.2 + i * 4.05
-            trailer.taper(paint, 1.8, 1.8, y + 0.2, y + 0.75, z0, z0 + 3.9, z0 + 0.1, z0 + 3.8)
-            trailer.taper("glass", 1.7, 1.5, y + 0.75, y + 1.25, z0 + 0.7, z0 + 3.0, z0 + 1.0, z0 + 2.6)
+            node = trailer.child(f"load-{next(shares)}", (0.0, 0.0, 0.0))
+            node.taper(paint, 1.8, 1.8, y + 0.2, y + 0.75, z0, z0 + 3.9, z0 + 0.1, z0 + 3.8)
+            node.taper("glass", 1.7, 1.5, y + 0.75, y + 1.25, z0 + 0.7, z0 + 3.0, z0 + 1.0, z0 + 2.6)
 
 
 def dump_truck(m):
@@ -221,7 +224,7 @@ def dump_truck(m):
     m.box("glass", -W / 2 + 0.1, W / 2 - 0.1, 2.0, 3.0, hl - 0.03, hl + 0.03)
     m.box("paint_black", -W / 2 + 0.05, W / 2 - 0.05, 0.7, 1.2, hl - 0.05, hl + 0.06)
     m.box("paint_grey", -0.6, 0.6, 0.6, 1.1, -hl + 0.3, hl - 2.2)
-    m.taper("livery_olive", W + 0.1, W, 1.1, 2.9, -hl, hl - 2.35, -hl + 0.1, hl - 2.45)
+    cv.tipping_body(m, "livery_olive", W, -hl, hl - 2.35, 1.1, 2.9)                             # with its heap (#944)
     m.box("livery_olive", -W / 2, W / 2, 2.9, 3.6, hl - 3.0, hl - 2.3)                          # the guard over the cab
     wheels(m, W, (-hl + 1.2, -hl + 2.7, hl - 1.3), 0.55, 0.32)
 

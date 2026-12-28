@@ -2615,6 +2615,14 @@ shut. Only the works flat has nothing to open. Every wagon that hides its load h
 (`CountryVehiclesPackTests.EveryWagonThatHidesItsLoadOpensWhileItLoads`), every other freight wagon
 shows its load in stages. The lorries that carry one in the open are below.
 
+**Open lorries of the region packs** (#944). A lorry that carries its load in the open shows it as it grows, and
+none of it when it drives empty: a tipper a heap in four layers inside its body (`tipping_body` in
+`country_vehicles.py`: `tipper`, `dump-truck`, `ea-dump-truck`, `me-tipper`), a flatbed its sacks, pallets or timber
+a slot at a time (`goods_on_deck`: `af-flatbed-lorry`, `ea-crane-flatbed`, `lat-flatbed`, `me-flatbed`, `oc-flatbed`,
+`sea-flatbed`), a car transporter its six cars, the upper deck first. A container lorry's box is on it as soon as it
+carries anything (`load-1`, `CONTAINER_LOAD`), for the box goes with whatever is in it. Pickups and vans still show
+theirs always: the game sets a load on lorries only (`TrafficPresenter.WithRoadLoad`).
+
 **Livestock vehicles** (#1365). Every livestock wagon, lorry and trailer is built from the same
 parts of `Tools/assets/europe_vehicles.py`: `slatted_body` (a body of one or more decks with a
 kicking board and bars, posts and gates between the pens), `livestock_load` (the animals, a
