@@ -385,6 +385,24 @@ namespace OpenSquare.Core.Roads
         }
 
         /// <summary>
+        /// Which half of a road stays closed, of the two its works take in turn, while some of its strips are closed too: the
+        /// one that holds most of those, the first where neither does. So half of a bridge that may carry no more stays closed
+        /// while a line is laid along its edge (#1765), and the other half open.
+        /// </summary>
+        public static bool[] HalfWith(bool[] first, bool[] second, bool[] closed)
+        {
+            int inFirst = 0, inSecond = 0;
+            for (int i = 0; i < closed.Length && i < first.Length; i++)
+            {
+                if (!closed[i]) continue;
+                if (first[i]) inFirst++;
+                if (second[i]) inSecond++;
+            }
+
+            return inSecond > inFirst ? second : first;
+        }
+
+        /// <summary>
         /// The strips closed by works at a bridge's edge (<see cref="RoadWorksKind.BridgeLines"/>): the outermost lane or
         /// track, on the right first and on the left for the second half of the works. Null where a road has only one lane:
         /// then it is closed as a whole.

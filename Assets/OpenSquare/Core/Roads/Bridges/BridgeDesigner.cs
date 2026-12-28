@@ -222,7 +222,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// (<see cref="BridgeRules.MovableClosedClearance"/>), not their class's.
         /// The water's own obstacle (surface plus freeboard) still gives the level.
         /// </summary>
-        static void OpenForBoats(List<BridgeObstacle> obstacles, BridgeRules rules)
+        internal static void OpenForBoats(List<BridgeObstacle> obstacles, BridgeRules rules)
         {
             for (int i = 0; i < obstacles.Count; i++)
             {

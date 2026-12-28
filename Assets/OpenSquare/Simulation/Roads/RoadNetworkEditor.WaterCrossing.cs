@@ -168,14 +168,18 @@ namespace OpenSquare.Simulation.Roads
                     RoadSegment other = em.GetComponentData<RoadSegment>(c.segment);
                     CrossSection below = SegmentCrossSection.Read(em, c.segment);
                     float along = straight.AlongAt(c.tOnRoad), sine = math.max(0.3f, Sine(curve.Direction(c.tOnRoad), other.Curve.Direction(c.tOnSegment)));
-                    float half = (below.HalfWidth + deckHalf * math.sqrt(math.max(0f, 1f - sine * sine))) / sine;
+                    float half = (KeptBridges.DeckHalf(em, c.segment, below.HalfWidth) + deckHalf * math.sqrt(math.max(0f, 1f - sine * sine))) / sine;
                     float top = RoadHeight(em, c.segment, other, c.tOnSegment) + math.max(ClearanceUnderNew(em, c.segment, below), StandsOver(em, c.segment, other, c.tOnSegment));
                     obstacles.Add(new BridgeObstacle(KindOf(below), along - half, along + half, top, noPiers: true));
                 }
 
                 if (WaterUnder(plan.Water, straight) is List<BridgeObstacle> water) obstacles.AddRange(water);
 
-                List<(float along, float height)> next = BridgeCrest.Plan(stations, obstacles, deckHalf * 2f, plan.BridgeWish, grade, least, BridgeRules.Current, joints);
+                // Over a channel by a fixed bridge first: one that opens for ships is the answer where it has no room to climb.
+                BridgeWish still = plan.BridgeWish;
+                still.MayOpen = false;
+                List<(float along, float height)> next = BridgeCrest.Plan(stations, obstacles, deckHalf * 2f, still, grade, least, BridgeRules.Current, joints);
+                if (next.Count == 0 && plan.BridgeWish.MayOpen) next = BridgeCrest.Plan(stations, obstacles, deckHalf * 2f, plan.BridgeWish, grade, least, BridgeRules.Current, joints);
                 bool same = next.Count == bends.Count;
                 for (int i = 0; same && i < next.Count; i++) same = math.abs(next[i].along - bends[i].along) < 0.05f && math.abs(next[i].height - bends[i].height) < 0.05f;
                 bends = next;

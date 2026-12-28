@@ -36,6 +36,7 @@ namespace OpenSquare.Commands
         {
             NetworkEditUndo.EntryFor, // network piece edits from their cards (#435)
             CanalLockUndo.EntryFor, // canal locks placed by hand (#842)
+            CanalBridgeUndo.EntryFor, // canal bridges (#1765)
             BlueprintUndo.EntryFor, // a copy or blueprint put down, as one (#688)
             StationPresetUndo.EntryFor, // a station preset put down, as one (#1381)
             ClearPlatformsUndo.EntryFor, // drawn platforms an area bulldoze took with their track (#1580)

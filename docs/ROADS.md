@@ -131,7 +131,10 @@ on the level, the path goes over it on a bridge (#1765, `FreePathOver`,
 `RoadNetworkEditor.PlanFreePath`): it leaves the ground as late as a path on a
 bridge may climb (`path_max_grade`; steps as steep as steps go), crosses on one
 level piece with the clearance of any bridge, and comes down as soon; crossings
-too close to come down between are passed over together. A motorway or expressway it
+too close to come down between are passed over together. Between banks higher
+than that it crosses from rim to rim instead of going down through them. With a
+design that opens for ships it stays low over their channel, with the headroom of
+a closed bridge. A motorway or expressway it
 could meet on the level is passed over too where there is room. The menu's first
 button takes it over every road and railway it crosses; footpaths it still meets. The
 bridge rows are those of the roads. Refused, with the metres missing, where there is no room for a
@@ -149,7 +152,11 @@ each side of the crossing as its grade asks, over a second crossing within 40 m
 too; the old path between is taken away for nothing, what it crossed is one road
 or track again, and people and cycles go over the bridge. Refused where a ramp has no
 room before the next junction, or the path turns more than 60 degrees at
-the crossing. There is no undo; the bridge and the lifts are removed like any others.
+the crossing. The pipes and cables under the stretch that goes are laid along the ramps or
+stairs and the bridge (`CarryLines`, `BoreLines.Carrying`), and are in the price; as on any bridge no
+building beside it is supplied from them. Refused where the bridge cannot carry one,
+where one belongs to the state (as the bulldozer refuses it), or where one joins a line under
+what the path crosses, which it would be cut from. There is no undo; the bridge and the lifts are removed like any others.
 
 **Presets** (`RoadPresets`) are written for right-hand traffic and mirrored for
 left-hand traffic (`CrossSection.Mirrored`, strip order reversed); which side
@@ -952,7 +959,8 @@ Elevated roads are carried on bridges designed from the road's profile by
    stroke. It leaves the straight line where its steepest grade must begin and comes back to
    it as soon; its bends are nodes of their own on supports outside the channel and off the
    roads below. Roads on its level are still joined there, and one well above it is
-   not climbed over. With no room to climb the refusal says by how much it is too low. The
+   not climbed over. It climbs over a ships' channel to a fixed bridge where there is
+   room for that; one that opens is the game's pick only where there is none. With no room to climb the refusal says by how much it is too low. The
    grade changes at a bend with no vertical curve. Not in tunnel mode, which dives instead.
 3. **Piers.** Zones no pier may stand in (with a 2 m margin) become single
    spans; the free stretches between them get evenly spaced piers, 30 m apart
@@ -1172,7 +1180,10 @@ section's width are on mouse-over. A design that may not carry the road or track
 is not built yet, or cannot span the longest gap of what is being drawn
 (`BridgeDesign.LongestGap`) is greyed and says why, in the words the build
 command refuses with (`BridgeChoice.Refusal`); a family is greyed when all of
-its designs are. Funiculars, monorails and freehand paths have the same rows
+its designs are. The gap is measured with the 2 m margin of an ordinary pier: how thick a
+design's own piers are is only known once its spans are laid, so one whose
+longest span is a few metres over the gap may be offered and then refused, with
+the metres it is short of. Funiculars, monorails and freehand paths have the same rows
 (`PathToolsHud.Bridges.cs`): their bridges come from the same designer, designs, clearances and
 prices (`LineBridgePlanner`; [TRANSIT.md](TRANSIT.md), "Funiculars" and "Monorails"). A
 maglev's or a tube's bridge is laid with the track tool: every design that may carry it is
@@ -1277,8 +1288,15 @@ cutting from the water to its first span at each end.
   bridge to the boats underneath.
 - **Price** as any bridge's by its design, with the digging of its cuttings and
   a stop gate at each end at a canal's own price for one; its **building time**
-  is a bridge's (`RoadWorksRules.StructureDays`), its **upkeep** its design's
-  by area and age, on the budget line "Canal bridges".
+  is a bridge's (`RoadWorksRules.StructureDays`) and follows a change of the
+  construction speed and the instant-construction cheat, its **upkeep** its
+  design's by area and age, on the budget line "Canal bridges".
+- **Undone or taken down.** Undo takes it back within the minute with all that
+  was paid (`CanalBridgeUndo`, `RemoveCanalBridgeCommand.ForUndo`). The "Take
+  down a canal bridge" tool and `canalbridge remove` follow the rule for a
+  road's bridge (`CanalBridgeLines.RemovalCents`): within the days of refund it
+  goes at once and its price comes back; later it is drained and taken down by
+  works of days, priced by its deck. What was dug on its approaches stays.
 - **Drawn** (`CanalBridgeView`) by the road bridges' own functions, its trough
   sized for its boats; its piers and spans rise as the works go on, its water
   comes in when they end, and a span lies in the valley when it is destroyed.
@@ -3782,7 +3800,8 @@ Once a calendar day, for every bridge that is open:
 failed: at 3 no lorries and at most 60 km/h, at 2 only half of the lanes too,
 at 1 or less closed, until it is repaired or replaced
 (`BridgeUpkeep.LimitAt`). Lorries are kept off through the lorry bans, the
-lanes through the road works' closures. The player can put a stricter limit on
+lanes through the road works' closures; while a line is laid in one lane of a bridge
+that may use only half of them, the half with that lane is the closed one. The player can put a stricter limit on
 any bridge, never a laxer one. Trains take the speed limit; buses still cross.
 
 **The card** (`RoadInspector.Bridges.cs`). A click on a deck, not only on the
@@ -3812,7 +3831,8 @@ Everything is ordered there, price and days on mouse-over, through
 What costs money is paid when it is ordered and begins the next day
 (`BridgeOperations.StartWaiting`). Until then the card shows it with a button
 that cancels it, and all that was paid comes back; so it does when the bridge
-changed meanwhile and the works cannot begin. A renewal planned for later is
+changed meanwhile and the works cannot begin. Where they have become cheaper by
+then, the difference comes back. A renewal planned for later is
 cancelled in its part's row, and is paid only when it starts. Works under way
 are not undone.
 

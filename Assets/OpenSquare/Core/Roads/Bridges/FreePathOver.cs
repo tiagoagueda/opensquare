@@ -37,8 +37,11 @@ namespace OpenSquare.Core.Roads.Bridges
     /// </summary>
     public static class FreePathOver
     {
-        /// <summary>Times the crossing is raised for the depth its spans turn out to need.</summary>
-        const int Rounds = 10;
+        /// <summary>Times the crossing is raised for the depth its spans turn out to need, and for the banks beside it.</summary>
+        const int Rounds = 20;
+
+        /// <summary>How deep a ramp may cut into the ground before the crossing is raised instead, metres.</summary>
+        const float Cutting = 0.5f;
 
         struct Crossing
         {
@@ -47,8 +50,13 @@ namespace OpenSquare.Core.Roads.Bridges
             /// <summary>The room between what is below and the walking surface: the deck's depth.</summary>
             public float Deck;
 
+            /// <summary>The least height it crosses at for the banks beside it: a path goes from rim to rim, not down through them.</summary>
+            public float Rim;
+
             /// <summary>Where the path leaves the ground and is back on it.</summary>
             public float Leaves, Lands;
+
+            public readonly float Height => math.max(Top + Deck, Rim);
         }
 
         /// <summary>The path's line at every metre or so.</summary>
@@ -101,7 +109,7 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>
         /// The path of <paramref name="pieces"/>, laid end to end, over every one of <paramref name="crossed"/> (metres along it;
-        /// their tops are what its underside must clear). <paramref name="stations"/> give the ground and water along it.
+        /// their tops are what its underside must clear; a design that opens for ships clears a channel only closed). <paramref name="stations"/> give the ground and water along it.
         /// Pieces of it are at least <paramref name="least"/> metres long. <see cref="FreePathPlan.Short"/> says how much
         /// path is missing where <paramref name="maxGrade"/> leaves no room for a ramp.
         /// </summary>
@@ -117,19 +125,30 @@ namespace OpenSquare.Core.Roads.Bridges
             }
 
             var line = new Line(pieces);
-            List<Crossing> crossings = Together(crossed, rules, least);
+            var heights = new List<BridgeObstacle>(crossed);
+            if (wish.Style.IsMovable()) BridgeDesigner.OpenForBoats(heights, rules); // it opens for the ships that do not fit under it
+            List<Crossing> crossings = Together(heights, rules, least);
             for (int round = 0; round < Rounds; round++)
             {
                 plan.Short = 0f;
+                bool buried = false;
                 for (int i = 0; i < crossings.Count; i++)
                 {
                     Crossing c = crossings[i];
-                    float height = c.Top + c.Deck;
+                    float height = c.Height;
                     float before = Foot(line, stations, c.From, height, -1, maxGrade, least, out c.Leaves), after = Foot(line, stations, c.To, height, 1, maxGrade, least, out c.Lands);
+                    float over = Buried(line, stations, c, before > 0f, after > 0f, maxGrade);
+                    if (over > Cutting)
+                    {
+                        c.Rim = height + over;
+                        buried = true;
+                    }
+
                     plan.Short = math.max(plan.Short, math.max(before, after));
                     crossings[i] = c;
                 }
 
+                if (buried && round < Rounds - 1) continue; // its ramps start elsewhere now
                 if (!plan.Ok) return plan;
                 if (Merge(crossings, least)) continue;
                 bool low = false;
@@ -138,7 +157,7 @@ namespace OpenSquare.Core.Roads.Bridges
                     Crossing c = crossings[i];
                     float more = Low(stations, crossed, c, width, wish, rules);
                     if (more <= OverheadClearance.Tolerance) continue;
-                    c.Deck += more + 0.02f;
+                    c.Deck = c.Height - c.Top + more + 0.02f;
                     crossings[i] = c;
                     low = true;
                 }
@@ -155,7 +174,7 @@ namespace OpenSquare.Core.Roads.Bridges
         {
             float clear = rules.PierMargin + 1f;
             var list = new List<Crossing>();
-            foreach (BridgeObstacle o in crossed) list.Add(new Crossing { From = o.From - clear, To = o.To + clear, Top = o.Top, Deck = 0.5f });
+            foreach (BridgeObstacle o in crossed) list.Add(new Crossing { From = o.From - clear, To = o.To + clear, Top = o.Top, Deck = 0.5f, Rim = float.NegativeInfinity });
             list.Sort((a, b) => a.From != b.From ? a.From.CompareTo(b.From) : a.To.CompareTo(b.To));
             for (int i = 0; i < list.Count; i++)
             {
@@ -196,6 +215,7 @@ namespace OpenSquare.Core.Roads.Bridges
             a.To = math.max(a.To, b.To);
             a.Top = math.max(a.Top, b.Top);
             a.Deck = math.max(a.Deck, b.Deck);
+            a.Rim = math.max(a.Rim, b.Rim);
             list[i - 1] = a;
             list.RemoveAt(i);
         }
@@ -232,6 +252,36 @@ namespace OpenSquare.Core.Roads.Bridges
             return math.max(1f, math.max(least, math.abs(height - last) / maxGrade) - (way < 0 ? from : length - from));
         }
 
+        /// <summary>
+        /// How far the ground stands over the crossing or its ramps at most, metres. Where a ramp finds no foot
+        /// (<paramref name="noFootBefore"/>, <paramref name="noFootAfter"/>) because the path starts or ends higher than it
+        /// crosses, as much as the crossing has to rise for the slope down to it.
+        /// </summary>
+        static float Buried(Line line, IReadOnlyList<BridgeStation> stations, in Crossing c, bool noFootBefore, bool noFootAfter, float maxGrade)
+        {
+            float most = 0f;
+            foreach (BridgeStation s in stations)
+            {
+                if (s.Along >= c.Leaves && s.Along <= c.Lands) most = math.max(most, s.Ground - HeightAt(c, stations, s.Along));
+            }
+
+            foreach (float edge in new[] { c.From, c.To })
+            {
+                Ground(stations, math.clamp(edge, 0f, line.Length), out float bank, out bool _);
+                most = math.max(most, bank - c.Height);
+            }
+
+            if (noFootBefore) most = math.max(most, Start(0f, c.From, c.Height));
+            if (noFootAfter) most = math.max(most, Start(line.Length, line.Length - c.To, c.Height));
+            return most;
+
+            float Start(float at, float room, float height)
+            {
+                Ground(stations, at, out float ground, out bool wet);
+                return wet ? 0f : ground - math.max(0f, room) * maxGrade - height;
+            }
+        }
+
         static void Ground(IReadOnlyList<BridgeStation> stations, float along, out float ground, out bool wet)
         {
             int k = 1;
@@ -244,7 +294,7 @@ namespace OpenSquare.Core.Roads.Bridges
 
         static float HeightAt(in Crossing c, IReadOnlyList<BridgeStation> stations, float along)
         {
-            float top = c.Top + c.Deck;
+            float top = c.Height;
             if (along >= c.From && along <= c.To) return top;
             float foot = along < c.From ? c.Leaves : c.Lands, edge = along < c.From ? c.From : c.To;
             Ground(stations, foot, out float ground, out bool _);

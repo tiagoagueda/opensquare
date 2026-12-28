@@ -110,6 +110,8 @@ namespace OpenSquare.UI
         {
             // TRANSLATORS: Console output after a canal bridge's line: its works are still under way
             if (b.UnderConstruction) return " " + Translations.T("Being built.");
+            // TRANSLATORS: Console output after a canal bridge's line: works are taking it down
+            if (b.ComingDown) return " " + Translations.T("Being taken down.");
             // TRANSLATORS: Console output after a canal bridge's line: a disaster broke it
             if (CanalBridgeLines.Broken(em, e)) return " " + Translations.T("Broken: its trough is dry.");
             // TRANSLATORS: Console output after a canal bridge's line: the player shut its gates

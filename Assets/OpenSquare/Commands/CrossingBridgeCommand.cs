@@ -34,7 +34,7 @@ namespace OpenSquare.Commands
         public readonly BridgePierForm BridgePiers;
         [Net.RulesOnly(TerraformContext.Game)] public readonly TerraformContext Context;
 
-        BridgeAsk Bridges => new BridgeAsk(BridgeStyle, BridgeForm, BridgePiers);
+        internal BridgeAsk Bridges => new BridgeAsk(BridgeStyle, BridgeForm, BridgePiers);
 
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 

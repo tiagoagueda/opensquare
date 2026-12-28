@@ -671,5 +671,71 @@ namespace OpenSquare.Tests
                 Assert.That(RoadNetworkEditor.CanOpen(Preset(RailPresets.DefaultId(kind, 2, Electrification.None, RailRules.Current))), Is.False, kind.ToString());
             }
         }
+
+        [Test]
+        public void ARoadClimbsToAFixedBridgeWhereOneThatOpensWouldFitToo()
+        {
+            // Banks 7 m over the sea: high enough for the game to pick a span that opens, too low for the ships.
+            var map = MapDefinition.Create(2048f, 2048f, 8f);
+            map.SeaLevel = 40f;
+            MapSession.Open(new TerrainMap(map, new Bump(47f, -33f)), "Strait");
+            Assume.That(MapSession.Current.IsWater(float2.zero), Is.True);
+            var across = Bezier3.Line(new float3(-900, 0, 0), new float3(900, 0, 0));
+            RoadShape shape = default;
+            shape.Crest = true;
+            RoadPlan crest = RoadNetworkEditor.Plan(Em, across, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.Game, shape: shape);
+            Assert.That(crest.Valid, Is.True, crest.Issue + " " + crest.BridgeIssue.Kind);
+            Assert.That(crest.Crest, Is.True, "it climbs over the channel");
+            Build(across, RoadVerticalMode.ConstantSlopeElevated, shape);
+            foreach ((Entity e, RoadSegment _) in Segments())
+            {
+                foreach (RoadBridgeSpan s in Spans(e)) Assert.That(s.Type.IsMovable(), Is.False);
+            }
+        }
+
+        [Test]
+        public void APierKeepsOffThePlantedDeckOfAGreenBridge()
+        {
+            Open(60f, -40f);
+            var green = new RoadShape(BridgeStyle.Viaduct) { BridgeForm = BridgeForm.GreenBridge };
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 0, -300), new float3(0, 0, 300)), Preset(RoadPresets.Footpath),
+                RoadVerticalMode.ConstantSlopeElevated, TerraformContext.ScenarioEditor, out _, out _, shape: green), Is.EqualTo(1));
+            Entity path = Segments()[0].entity;
+            float half = KeptBridges.DeckHalf(Em, path, SegmentCrossSection.HalfWidth(Em, path));
+            Assume.That(half, Is.GreaterThanOrEqualTo(10f));
+
+            Assert.That(Build(AcrossTheMiddle, RoadVerticalMode.ConstantSlopeElevated, Up(15f)), Is.EqualTo(1));
+            foreach ((Entity e, RoadSegment s) in Segments())
+            {
+                if (e == path) continue;
+                foreach (RoadBridgeSpan span in Spans(e))
+                {
+                    foreach (float t in new[] { span.T0, span.T1 }) Assert.That(math.abs(s.Curve.Position(t).x), Is.GreaterThan(half), "no pier through its deck");
+                }
+            }
+        }
+
+        [Test]
+        public void ALineOnABridgeWithOnePylonHasRoomByThatPylon()
+        {
+            BridgeRules.Current = null;
+            var spans = new List<LineBridgeSpan>
+            {
+                new LineBridgeSpan { From = 0f, To = 50f, Type = BridgeType.Viaduct },
+                new LineBridgeSpan { From = 50f, To = 250f, Type = BridgeType.CableStayed, Form = BridgeForm.OnePylon },
+                new LineBridgeSpan { From = 250f, To = 300f, Type = BridgeType.Viaduct },
+            };
+            float tower = BridgeTowers.HeightAt(BridgeRules.Current, spans[1].Span, false);
+            Assert.That(tower, Is.GreaterThan(20f));
+            float Over(float along)
+            {
+                Assert.That(LineBridges.RoomAt(spans, along, 0f, out _, out float over), Is.True);
+                return over;
+            }
+
+            Assert.That(Over(51f), Is.EqualTo(tower).Within(0.1f), "at the pylon");
+            Assert.That(Over(150f), Is.EqualTo(tower * 0.5f).Within(0.5f), "the stays fall over the whole span");
+            Assert.That(Over(249f), Is.LessThan(tower * 0.05f), "no pylon at the other end");
+        }
     }
 }

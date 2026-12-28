@@ -129,6 +129,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>The side traffic keeps to, painted over roads and tracks (issue #1729).</summary>
         DrivingSides = 90,
+
+        /// <summary>A canal carried on a bridge (issue #1765).</summary>
+        CanalBridge = 97,
     }
 
     /// <summary>
@@ -295,6 +298,8 @@ namespace OpenSquare.Core.Undo
                 // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.AreaClearCanals: return Translations.N(count, "{0} cleared canal", "{0} cleared canals");
                 case UndoKind.CanalLock: return Translations.T("the canal lock");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a bridge that carries a canal (#1765)
+                case UndoKind.CanalBridge: return Translations.T("the canal bridge");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#688). {0} is the count of pieces
                 case UndoKind.Blueprint: return Translations.N(count, "the blueprint ({0} piece)", "the blueprint ({0} pieces)");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1381). {0} is the count of platforms and parts
@@ -369,6 +374,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearWalls: return "brick-wall";
                 case UndoKind.AreaClearCanals: return "waves";
                 case UndoKind.CanalLock: return "ship";
+                case UndoKind.CanalBridge: return "ship";
                 case UndoKind.Blueprint: return "copy";
                 case UndoKind.StationPreset: return "train-front";
                 case UndoKind.StreetStop: return "bus";

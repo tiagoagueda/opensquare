@@ -38,6 +38,11 @@ namespace OpenSquare.Commands
                 if (found != Entity.Null) FreightQueries.LotPlaces(em, found, stretch);
             }
 
+            else if (command is BuildCrossingBridgeCommand crossing)
+            {
+                stretch = Crossing(crossing, em);
+            }
+
             IEnumerable<float2> named = Of(command);
             if (stretch == null) return named;
             stretch.AddRange(named);
@@ -71,6 +76,10 @@ namespace OpenSquare.Commands
                     return Corners(grid.Grid);
                 case BuildCrossingBridgeCommand crossing:
                     return CommandPermissions.Circle(crossing.Point.xz, BuildCrossingBridgeCommand.Radius); // #1765
+                case BuildCanalBridgeCommand canal when canal.Line != null && canal.Line.Length > 0: // its two ends in the water and the middle between them
+                    return new List<float2>(canal.Line) { (canal.Line[0] + canal.Line[canal.Line.Length - 1]) * 0.5f };
+                case SetBridgeLineCommand laid:
+                    return new[] { laid.Point.xz };
                 case BuildFreePathCommand path:
                     return Ends(path.Pieces); // #701
                 case PaintZoneCommand zone:
@@ -123,6 +132,20 @@ namespace OpenSquare.Commands
                 default:
                     return null;
             }
+        }
+
+        // The ramps, stairs and lifts that take a level crossing's place, up to 200 m each way; null where none can be built.
+        static List<float2> Crossing(BuildCrossingBridgeCommand crossing, EntityManager em)
+        {
+            // Asked before the command is checked.
+            if (crossing.Validate() != null || !Core.Terrain.MapSession.HasMap) return null;
+            Entity node = RoadNetworkEditor.FindNode(em, crossing.Point, BuildCrossingBridgeCommand.Radius);
+            CrossingBridgePlan plan = BuildCrossingBridgeCommand.Plan(em, node, crossing.Ends, crossing.Bridges, crossing.Context);
+            if (plan.Reason != null) return null;
+            var places = new List<float2>();
+            foreach ((FreePathRoad road, CrossSection _) in plan.Roads) places.AddRange(Curve(road.Curve));
+            foreach ((float3 foot, float3 _) in plan.Lifts) places.Add(foot.xz);
+            return places;
         }
 
         // Every track of a yard, not only the one dragged.

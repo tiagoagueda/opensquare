@@ -718,5 +718,26 @@ namespace OpenSquare.Tests
             site.Bores = TunnelProfiles.WithService(bores, DigClass.SoftRock);
             Assert.That(BoreLines.Refusal(Set(BoreLine.Transmission, BoreLine.MediumVoltage, BoreLine.Fibre), site), Is.Null, "with a service bore between its two");
         }
+
+        [Test]
+        public void AWayTakesOverTheLinesOfAnotherAtTheirOwnSizes()
+        {
+            // #1765: what lies under a path goes along the bridge that takes its place.
+            CrossSection path = RoadPresets.Get(RoadPresets.Footpath), bare = path.Clone();
+            path = BoreLines.With(BoreLines.With(BoreLines.With(path, BoreLine.Water, true), BoreLine.MediumVoltage, true), BoreLine.HighVoltage, true);
+            CrossSection carrying = BoreLines.Carrying(bare, path.Modules);
+            Assert.That(BoreLines.Of(carrying), Is.EqualTo(BoreLines.Of(path)));
+            Assert.That(carrying.Modules.Count, Is.EqualTo(3), "each voltage on its own");
+            Assert.That(bare.Modules, Is.Empty, "a copy");
+            Assert.That(BoreLines.Carrying(carrying, path.Modules).Modules.Count, Is.EqualTo(3), "nothing twice");
+
+            UndergroundModule water = path.Modules.Find(m => m.Kind == UtilityKind.Water);
+            var larger = new UndergroundModule(UtilityKind.Water, (ushort)(water.Rating * 2), water.Offset, water.Depth);
+            Assert.That(BoreLines.Joins(water, larger), Is.True, "mains of two sizes are one network");
+            Assert.That(BoreLines.Carrying(carrying, new[] { larger }).Modules.Find(m => m.Kind == UtilityKind.Water).Rating, Is.EqualTo(larger.Rating));
+            List<UndergroundModule> cables = path.Modules.FindAll(m => m.Kind == UtilityKind.Power);
+            Assert.That(BoreLines.Joins(cables[0], cables[1]), Is.False, "two voltages are not");
+            Assert.That(BoreLines.Joins(water, cables[0]), Is.False);
+        }
     }
 }

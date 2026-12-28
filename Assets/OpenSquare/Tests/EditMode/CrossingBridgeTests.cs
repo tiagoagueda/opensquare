@@ -6,6 +6,8 @@ using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Underground;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Roads;
@@ -63,6 +65,21 @@ namespace OpenSquare.Tests
             var road = new BuildRoadCommand(Bezier3.Line(new float3(a.x, 0f, a.y), new float3(b.x, 0f, b.y)), TerraformContext.Game, RoadPresets.Get(preset));
             road.Apply(Em, 1);
             Assert.That(road.SegmentsCreated, Is.GreaterThan(0), road.Reason);
+        }
+
+        void Build(float2 a, float2 b, CrossSection section) =>
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(a.x, 0f, a.y), new float3(b.x, 0f, b.y)), section, TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+
+        /// <summary>A street along x with <paramref name="under"/> below it, or nothing, and a footpath across it with <paramref name="lines"/>.</summary>
+        Entity Crossing(BoreLineSet under, BoreLineSet lines)
+        {
+            CrossSection street = RoadPresets.Get(RoadPresets.LocalStreet).Clone();
+            street.Modules.Clear();
+            Build(new float2(-300f, 0f), new float2(300f, 0f), BoreLines.Apply(street, under));
+            Build(new float2(0f, -200f), new float2(0f, 200f), BoreLines.Apply(RoadPresets.Get(RoadPresets.Footpath), lines));
+            Entity node = RoadNetworkEditor.FindNode(Em, float3.zero, 5f);
+            Assert.That(RoadNetworkEditor.IsPathCrossing(Em, node), Is.True);
+            return node;
         }
 
         /// <summary>A street along x with a footpath across it at the origin, <paramref name="reach"/> metres to each side.</summary>
@@ -135,6 +152,77 @@ namespace OpenSquare.Tests
             Assert.That(over.StructureCents, Is.GreaterThan(0));
             Entity node = RoadNetworkEditor.FindNode(Em, float3.zero, 5f);
             Assert.That(node == Entity.Null || !RoadNetworkEditor.IsPathCrossing(Em, node), Is.True);
+        }
+
+        [TestCase(CrossingEnds.Ramps)]
+        [TestCase(CrossingEnds.Stairs)]
+        [TestCase(CrossingEnds.Lifts)]
+        public void WhatLiesUnderThePathGoesOverWithIt(CrossingEnds ends)
+        {
+            BoreLineSet lines = BoreLineSet.None.With(BoreLine.Water).With(BoreLine.Fibre);
+            Entity node = Crossing(BoreLineSet.None, lines);
+            CrossingBridgePlan plan = RoadNetworkEditor.PlanCrossingBridge(Em, node, ends, default, TerraformContext.Game);
+            Assert.That(plan.Reason, Is.Null);
+            foreach ((FreePathRoad _, CrossSection section) in plan.Roads) Assert.That(BoreLines.Of(section), Is.EqualTo(lines));
+
+            var command = new BuildCrossingBridgeCommand(float3.zero, ends, default, TerraformContext.Game);
+            command.Apply(Em, 1);
+            Assert.That(command.Reason, Is.Null);
+            using EntityQuery query = Em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> roads = query.ToEntityArray(Allocator.Temp);
+            int paths = 0;
+            foreach (Entity road in roads)
+            {
+                CrossSection section = SegmentCrossSection.Read(Em, road);
+                if (section.Class != RoadClass.Footway) continue;
+                paths++;
+                Assert.That(BoreLines.Of(section), Is.EqualTo(lines), "the main is not cut");
+            }
+
+            Assert.That(paths, Is.GreaterThan(2));
+        }
+
+        [Test]
+        public void LinesThatCannotGoOverKeepTheCrossingAndSayWhy()
+        {
+            BoreLineSet water = BoreLineSet.None.With(BoreLine.Water);
+            Entity node = Crossing(water, water);
+            Assert.That(RoadNetworkEditor.PlanCrossingBridge(Em, node, CrossingEnds.Ramps, default, TerraformContext.Game).Reason, Is.Not.Null.And.Not.Empty, "joined under the street");
+        }
+
+        [Test]
+        public void ACableOfTheStateKeepsTheCrossing()
+        {
+            BoreLineSet grid = BoreLineSet.None.With(BoreLine.Transmission);
+            Entity node = Crossing(BoreLineSet.None, grid);
+            string states = Simulation.Utilities.UtilityEditor.RoadRemovalRefusal(BoreLines.Apply(RoadPresets.Get(RoadPresets.Footpath), grid));
+            Assume.That(states, Is.Not.Null);
+            Assert.That(RoadNetworkEditor.PlanCrossingBridge(Em, node, CrossingEnds.Ramps, default, TerraformContext.Game).Reason, Is.EqualTo(Translations.T(states)));
+        }
+
+        [Test]
+        public void TheLandItIsCheckedAgainstIsAllItBuildsOn()
+        {
+            Crossing(200f);
+            var command = new BuildCrossingBridgeCommand(float3.zero, CrossingEnds.Ramps, default, TerraformContext.Game);
+            float reach = 0f;
+            foreach (float2 p in LandPlaces.Of(command, Em)) reach = math.max(reach, math.abs(p.y));
+            command.Apply(Em, 1);
+            float built = 0f;
+            using EntityQuery query = Em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<RoadSegment> roads = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+            foreach (RoadSegment road in roads)
+            {
+                if (road.Vertical.Elevates()) built = math.max(built, math.max(math.abs(road.Curve.A.z), math.abs(road.Curve.D.z)));
+            }
+
+            Assert.That(built, Is.GreaterThan(BuildCrossingBridgeCommand.Radius + 10f), "its ramps reach out");
+            Assert.That(reach, Is.GreaterThanOrEqualTo(built - 1f));
+
+            var canal = new BuildCanalBridgeCommand(new[] { new float2(-100f, 0f), new float2(100f, 0f) }, 3, false, false, Core.Roads.Bridges.BridgeForm.Standard, false);
+            Assert.That(LandPlaces.Of(canal), Is.EquivalentTo(new[] { new float2(-100f, 0f), new float2(100f, 0f), float2.zero }));
+            Assert.That(LandPlaces.Of(new BuildCanalBridgeCommand(null, 3, false, false, Core.Roads.Bridges.BridgeForm.Standard, false)), Is.Null);
+            Assert.That(LandPlaces.Of(new SetBridgeLineCommand(new float3(5f, 20f, 7f), BoreLine.Water, true)), Is.EquivalentTo(new[] { new float2(5f, 7f) }));
         }
     }
 }

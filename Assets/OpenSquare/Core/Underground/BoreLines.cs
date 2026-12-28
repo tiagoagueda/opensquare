@@ -386,18 +386,52 @@ namespace OpenSquare.Core.Underground
 
             if (Of(section).Has(line)) return section.Clone();
             (UtilityKind kind, ushort rating) = Module(line);
-            if (kind != UtilityKind.Power || !section.Modules.Exists(m => m.Kind == UtilityKind.Power)) return section.WithModule(kind, true, rating);
+            return Lay(section, kind, rating);
+        }
+
+        /// <summary>
+        /// The cross-section with another's pipes and cables laid as well, at their own sizes (#1765): of two that join each
+        /// other (<see cref="Utilities.LineTypeChanges.JoinKey"/>) the larger; other voltages, and gas at another pressure, lie beside
+        /// each other. What the section has already stays where it is.
+        /// </summary>
+        public static CrossSection Carrying(CrossSection section, IEnumerable<UndergroundModule> modules)
+        {
+            CrossSection s = section.Clone();
+            foreach (UndergroundModule m in modules)
+            {
+                int same = s.Modules.FindIndex(o => Joins(o, m));
+                if (same < 0)
+                {
+                    s = Lay(s, m.Kind, m.Rating);
+                    continue;
+                }
+
+                UndergroundModule has = s.Modules[same];
+                if (has.Rating < m.Rating) s.Modules[same] = new UndergroundModule(has.Kind, m.Rating, has.Offset, has.Depth);
+            }
+
+            return s;
+        }
+
+        /// <summary>Whether two lines under roads that meet are one network there: of one utility, and at one voltage or gas pressure.</summary>
+        public static bool Joins(in UndergroundModule a, in UndergroundModule b) =>
+            a.Kind == b.Kind && Utilities.LineTypeChanges.JoinKey(UtilityCatalog.ForModule(a.Kind, a.Rating)) == Utilities.LineTypeChanges.JoinKey(UtilityCatalog.ForModule(b.Kind, b.Rating));
+
+        /// <summary>A line laid at its usual place, or beside those of its utility that lie there.</summary>
+        static CrossSection Lay(CrossSection section, UtilityKind kind, ushort rating)
+        {
+            if (!section.Modules.Exists(m => m.Kind == kind)) return section.WithModule(kind, true, rating);
 
             // Another voltage beside the cables there are: outwards from the outermost, or inwards where the edge is near.
             CrossSection copy = section.Clone();
-            UndergroundModule first = copy.Modules.Find(m => m.Kind == UtilityKind.Power);
+            UndergroundModule first = copy.Modules.Find(m => m.Kind == kind);
             float way = first.Offset >= 0f ? 0.5f : -0.5f, limit = Math.Max(0f, copy.HalfWidth - 0.2f), offset = first.Offset;
             for (int step = 1; step <= 16; step++)
             {
                 // Out, then in, further each time, until it lies clear of the other cables.
                 offset = Math.Clamp(first.Offset + way * ((step + 1) / 2) * (step % 2 == 1 ? 1f : -1f), -limit, limit);
                 float at = offset;
-                if (!copy.Modules.Exists(m => m.Kind == UtilityKind.Power && Math.Abs(m.Offset - at) < 0.1f)) break;
+                if (!copy.Modules.Exists(m => m.Kind == kind && Math.Abs(m.Offset - at) < 0.1f)) break;
             }
 
             copy.Modules.Add(new UndergroundModule(kind, rating, offset, first.Depth));

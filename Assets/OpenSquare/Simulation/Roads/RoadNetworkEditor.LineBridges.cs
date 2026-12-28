@@ -77,7 +77,7 @@ namespace OpenSquare.Simulation.Roads
                 CrossSection section = SegmentCrossSection.Read(em, other);
                 near.Add(new RoadNear
                 {
-                    Entity = other, Data = data, Section = section, Half = SegmentCrossSection.HalfWidth(em, other), Needs = ClearanceUnderNew(em, other, section), Bounds = data.Curve.BoundsXZ(),
+                    Entity = other, Data = data, Section = section, Half = KeptBridges.DeckHalf(em, other, SegmentCrossSection.HalfWidth(em, other)), Needs = ClearanceUnderNew(em, other, section), Bounds = data.Curve.BoundsXZ(),
                 });
             }
 

@@ -275,5 +275,32 @@ namespace OpenSquare.Tests
             system.SolveNow();
             Assert.That(Em.GetComponentData<UtilityService>(place.Placed).Water, Is.Not.EqualTo(WaterService.Ok), "the main is cut");
         }
+
+        [Test]
+        public void ABridgeThatMayCarryHalfStaysHalfClosedWhileALineIsLaid()
+        {
+            CrossSection avenue = RoadPresets.Get(RoadPresets.Avenue).Clone();
+            avenue.Modules.Clear();
+            Entity road = Bridge(section: avenue);
+            var limit = new OrderBridgeWorksCommand(Middle, new BridgeOrder { Kind = BridgeOrderKind.Limit, Limit = BridgeLimit.Half });
+            limit.Apply(Em, 1);
+            Assert.That(limit.Applied, Is.True);
+            SetBridgeLineCommand sent = Send(BoreLine.Water);
+            Assert.That(sent.Applied, Is.True, sent.Refusal);
+            CrossSection section = SegmentCrossSection.Read(Em, road);
+            bool[] worked = RoadWorksSystem.ClosedStrips(section, Em.GetComponentData<RoadWorks>(road));
+            var closures = new Dictionary<Entity, bool[]> { [road] = worked };
+            BridgeOperations.AddClosures(Em, closures);
+            int open = 0, all = 0;
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                if (section.Lanes[i].Type != LaneType.Driving) continue;
+                all++;
+                open += closures[road][i] ? 0 : 1;
+                Assert.That(!worked[i] || closures[road][i], Is.True, "the lane worked in is closed");
+            }
+
+            Assert.That(open, Is.EqualTo(all / 2));
+        }
     }
 }

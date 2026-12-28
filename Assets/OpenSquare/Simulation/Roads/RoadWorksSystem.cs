@@ -413,6 +413,9 @@ namespace OpenSquare.Simulation.Roads
             return RoadWorksRules.OneClosedLane(types, works.Phase);   // #1765
         }
 
+        /// <summary>The half of a cross-section, of the two that phased works close, that holds the strips closed already (<see cref="RoadWorksRules.HalfWith"/>).</summary>
+        public static bool[] HalfWith(CrossSection section, bool[] closed) => RoadWorksRules.HalfWith(ClosedStrips(section, 0), ClosedStrips(section, 1), closed);
+
         /// <summary>The half of a cross-section closed in a phase of works that leave the other half open.</summary>
         public static bool[] ClosedStrips(CrossSection section, int phase)
         {

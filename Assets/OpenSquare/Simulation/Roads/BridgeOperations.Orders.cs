@@ -270,7 +270,7 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Begins the orders given before today. One that can no longer be done, or whose bridge has grown dearer since, is
-        /// given back in full with a notice. The road network is committed.
+        /// given back in full with a notice; of one that has become cheaper, what is no longer needed comes back. The road network is committed.
         /// </summary>
         public static void StartWaiting(EntityManager em, long nowMs, MunicipalBudget budget)
         {
@@ -297,6 +297,8 @@ namespace OpenSquare.Simulation.Roads
                     continue;
                 }
 
+                var over = new Cents { City = Math.Max(0, w.Paid.City - quote.Cost.City), State = Math.Max(0, w.Paid.State - quote.Cost.State) };
+                if (over.Total > 0) GiveBack(over, budget);
                 RoadWorksSystem.Schedule(em, Core.Terrain.TerraformContext.Game, quote.Days, out _, out int takes);
                 Begin(em, b, w.Order, quote, takes, day, BridgeUpkeep.Current);
             }

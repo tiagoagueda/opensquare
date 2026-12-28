@@ -241,5 +241,23 @@ namespace OpenSquare.Tests
             Assert.That(rules.TrafficManagementCents(RoadWorksRules.OpenRoadCents(50_000_000, 1000, 400), true),
                 Is.LessThan(rules.TrafficManagementCents(50_000_000, true)));
         }
+
+        [Test]
+        public void HalfOfABridgeStaysClosedWhileALineIsLaidInOneLane()
+        {
+            LaneType[] types = { LaneType.Driving, LaneType.Driving, LaneType.Driving, LaneType.Driving };
+            LaneDirection[] dirs = { LaneDirection.Backward, LaneDirection.Backward, LaneDirection.Forward, LaneDirection.Forward };
+            bool[] a = RoadWorksRules.ClosedStrips(types, dirs, 0), b = RoadWorksRules.ClosedStrips(types, dirs, 1);
+            for (int lane = 0; lane < types.Length; lane++)
+            {
+                var worked = new bool[types.Length];
+                worked[lane] = true;
+                bool[] closed = RoadWorksRules.HalfWith(a, b, worked);
+                Assert.That(closed[lane], Is.True, "the lane worked in");
+                Assert.That(System.Array.FindAll(closed, c => c).Length, Is.EqualTo(2), "and half of the bridge, not one lane (#1765)");
+            }
+
+            Assert.That(RoadWorksRules.HalfWith(a, b, new bool[types.Length]), Is.EqualTo(a));
+        }
     }
 }

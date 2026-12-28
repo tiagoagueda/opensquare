@@ -328,5 +328,78 @@ namespace OpenSquare.Tests
                 Assert.That(plan.RaisedLength, Is.GreaterThan(20f), form.Key);
             }
         }
+
+        /// <summary>A path of 600 m straight over a river 20 m wide between banks <paramref name="rim"/> metres over its water, each <paramref name="slope"/> metres long.</summary>
+        static FreePathPlan Valley(float rim, float slope, float grade)
+        {
+            const float From = 290f, To = 310f;
+            var line = new List<BridgeStation>();
+            for (float x = 0f; x <= 600.01f; x += 2f)
+            {
+                bool wet = x > From && x < To;
+                float away = math.max(From - x, x - To), ground = wet ? -3f : rim * math.saturate(away / slope);
+                line.Add(new BridgeStation(x, ground, ground, wet ? 0f : float.NaN, x, 0f));
+            }
+
+            var water = new List<BridgeObstacle>();
+            BridgeDesigner.AddWater(line, Rules, water);
+            Assert.That(water, Is.Not.Empty);
+            return FreePathOver.Plan(Stroke(0f, 200f, 400f, 600f), line, water, 3f, default(BridgeAsk).Wish(BridgeLoads.Foot, 2020), grade, Least, Rules);
+        }
+
+        [TestCase(10f, 12f)]
+        [TestCase(30f, 20f)]
+        public void APathCrossesAValleyFromRimToRim(float rim, float slope)
+        {
+            FreePathPlan plan = Valley(rim, slope, PathGrade);
+            Assert.That(plan.Ok, Is.True, "nothing has to be climbed");
+            float Ground(float x) => rim * math.saturate(math.max(290f - x, x - 310f) / slope);
+            foreach (FreePathPiece piece in plan.Pieces.Where(p => p.Raised))
+            {
+                for (int k = 0; k <= 10; k++)
+                {
+                    float x = math.lerp(piece.Curve.A.x, piece.Curve.D.x, k / 10f), height = math.lerp(piece.StartHeight, piece.EndHeight, k / 10f);
+                    if (x > 290f && x < 310f) continue;
+                    Assert.That(height, Is.GreaterThan(Ground(x) - 1f), $"not through the bank at {x} m");
+                }
+            }
+
+            FreePathPiece over = plan.Pieces.Single(p => p.Raised && p.Curve.A.x <= 290f && p.Curve.D.x >= 310f);
+            Assert.That(over.StartHeight, Is.GreaterThan(rim - 3f).And.LessThan(rim + 2f));
+        }
+
+        [Test]
+        public void AGentleValleyIsStillCrossedLowAtTheWater()
+        {
+            FreePathPlan plan = Valley(10f, 250f, PathGrade);
+            Assert.That(plan.Ok, Is.True);
+            Assert.That(plan.Pieces.Where(p => p.Raised).Max(p => math.max(p.StartHeight, p.EndHeight)), Is.LessThan(6f));
+        }
+
+        [Test]
+        public void APathOnABridgeThatOpensStaysLowOverTheShipsChannel()
+        {
+            // A river 90 m wide and 12 m deep: its ships need far more than a footbridge's height.
+            var line = new List<BridgeStation>();
+            for (float x = 0f; x <= 1200.01f; x += 2f)
+            {
+                bool wet = x > 555f && x < 645f;
+                line.Add(new BridgeStation(x, 2f, wet ? -12f : 2f, wet ? 0f : float.NaN, x, 0f));
+            }
+
+            var water = new List<BridgeObstacle>();
+            BridgeDesigner.AddWater(line, Rules, water);
+            BridgeObstacle channel = water.Single(o => o.Kind == ObstacleKind.Channel);
+            float Height(BridgeAsk ask)
+            {
+                FreePathPlan plan = FreePathOver.Plan(Stroke(0f, 400f, 800f, 1200f), line, water, 3f, ask.Wish(BridgeLoads.Foot, 2020), PathGrade, Least, Rules);
+                Assert.That(plan.Ok, Is.True, ask.Form.ToString());
+                return plan.Pieces.Where(p => p.Raised).Max(p => math.max(p.StartHeight, p.EndHeight));
+            }
+
+            float still = Height(default);
+            Assert.That(still, Is.GreaterThan(channel.Top));
+            Assert.That(Height(new BridgeAsk(BridgeStyle.Bascule, BridgeForm.Folding)), Is.LessThan(still - 2f));
+        }
     }
 }

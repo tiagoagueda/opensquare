@@ -112,7 +112,7 @@ namespace OpenSquare.Simulation.Roads
                 // Itself, or another deck of its own structure (#34), is not in its way.
                 if (other == self || (self != Entity.Null && SameStructure(em, self, other))) continue;
                 CrossSection section = SegmentCrossSection.Read(em, other);
-                float halfBelow = SegmentCrossSection.HalfWidth(em, other), needs = ClearanceUnderNew(em, other, section);
+                float halfBelow = KeptBridges.DeckHalf(em, other, SegmentCrossSection.HalfWidth(em, other)), needs = ClearanceUnderNew(em, other, section);
                 if (whole)
                 {
                     near.Add(new RoadNear { Entity = other, Data = data, Section = section, Half = halfBelow, Needs = needs, Bounds = data.Curve.BoundsXZ() });
@@ -293,6 +293,7 @@ namespace OpenSquare.Simulation.Roads
                     m_Tops.Add((-off / k - road.Half / math.abs(k), -off / k + road.Half / math.abs(k), c.y + road.Needs));
                     m_Own.Clear();
                     PierRoom.Strips(road.Section, rules.PierMargin, m_Own);
+                    if (road.Half > road.Section.HalfWidth + 0.1f) m_Own.Add(new PierRoom.Strip(-road.Half - PlacedPier.HalfAcross, road.Half + PlacedPier.HalfAcross)); // the planted deck of a green bridge
                     float slant = PlacedPier.HalfAlong * math.sqrt(math.max(0f, 1f - k * k));
                     foreach (PierRoom.Strip s in m_Own)
                     {

@@ -91,6 +91,13 @@ namespace OpenSquare.UI
                 return;
             }
 
+            if (b.ComingDown)
+            {
+                long left = b.WorksStartMs / Core.Calendar.GameCalendar.MsPerDay + b.WorksDays - BridgeOperations.Today(em);
+                view.Row(IconKind.Construction, Translations.T("{0}: {1} days left", Translations.T(ProblemFacts.RoadWorks(RoadWorksKind.BridgeDemolition)), math.max(1L, left)), null, FactTone.Warning);
+                return;
+            }
+
             // TRANSLATORS: A row in the card of a bridge that carries a canal. {0} is an amount of money
             view.Row(IconKind.Money, Translations.T("Upkeep {0} a year", DisplayUnits.Money(CanalBridgeLines.YearCents(em, e, BridgeOperations.Today(em)) / 100.0)));
             if (CanalBridgeLines.Broken(em, e))

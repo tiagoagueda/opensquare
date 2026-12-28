@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -171,12 +173,18 @@ namespace OpenSquare.Simulation.Roads
                     return plan;
                 }
 
+                plan.From = plan.Roads[0].Road.Curve.A;
+                plan.To = plan.Roads[plan.Roads.Count - 1].Road.Curve.D;
+                plan.Reason = CarryLines(em, plan, pieces, before.Count, context);
+                if (plan.Reason != null) return plan;
                 foreach ((FreePathRoad road, CrossSection its) in plan.Roads)
                 {
                     RoadPlan piece = Plan(em, road.Curve, its, road.Vertical, context, shape: road.Shape);
                     if (!piece.Valid)
                     {
                         plan.Reason = RoadPlanText.Why(piece, its);
+                        // TRANSLATORS: After the reason why a footbridge that is to take the place of a level crossing cannot carry a pipe or cable that lies under the path
+                        if (piece.BridgeIssue.Kind == BridgeIssueKind.Lines) plan.Reason += " " + Translations.T("The lines under the path go with it: move them first.");
                         return plan;
                     }
 
@@ -192,10 +200,60 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            plan.From = plan.Roads[0].Road.Curve.A;
-            plan.To = plan.Roads[plan.Roads.Count - 1].Road.Curve.D;
             if (ends == CrossingEnds.Lifts) plan.Reason = PlanLifts(em, plan, math.max(section.HalfWidth, slope.HalfWidth), context);
             return plan;
+        }
+
+        /// <summary>
+        /// The pipes and cables under the stretch of path that goes, all of them laid along its ramps or steps and the bridge, so
+        /// that nothing is cut; or why that cannot be. A line of the state goes only as the bulldozer lets it, and one that joins
+        /// a line under what the path crosses would come loose from it up on the bridge. <paramref name="pieces"/> are the path
+        /// from end to end, the first <paramref name="before"/> of them the first arm's.
+        /// </summary>
+        static string CarryLines(EntityManager em, CrossingBridgePlan plan, List<Bezier3> pieces, int before, TerraformContext context)
+        {
+            float from = AlongOf(pieces, plan.From), to = AlongOf(pieces, plan.To), at = 0f;
+            var lines = new List<UndergroundModule>();
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                float start = at;
+                at += pieces[i].Length();
+                if (at <= from + 1f || start >= to - 1f) continue; // it stays as it is
+                CrossSection section = SegmentCrossSection.Read(em, plan.Path[i < before ? before - 1 - i : i]);
+                if (context != TerraformContext.ScenarioEditor && Utilities.UtilityEditor.RoadRemovalRefusal(section) is string states) return Translations.T(states);
+                lines.AddRange(section.Modules);
+            }
+
+            if (lines.Count == 0) return null;
+            foreach (Entity crossing in plan.Crossings)
+            {
+                foreach (NodeSegment arm in em.GetBuffer<NodeSegment>(crossing, isReadOnly: true))
+                {
+                    if (plan.Path.Contains(arm.Segment)) continue;
+                    foreach (UndergroundModule other in SegmentCrossSection.Read(em, arm.Segment).Modules)
+                    {
+                        // TRANSLATORS: why a footbridge cannot take the place of a level crossing: pipes or cables under the path are joined there with those under the road it crosses
+                        if (lines.Exists(m => BoreLines.Joins(m, other))) return Translations.T("Pipes or cables under the path join those of the road it crosses, and a bridge would cut them apart: move them first.");
+                    }
+                }
+            }
+
+            for (int i = 0; i < plan.Roads.Count; i++) plan.Roads[i] = (plan.Roads[i].Road, BoreLines.Carrying(plan.Roads[i].Section, lines));
+            return null;
+        }
+
+        /// <summary>How far along curves laid end to end a point on them lies, metres.</summary>
+        static float AlongOf(List<Bezier3> pieces, float3 p)
+        {
+            float at = 0f, best = float.PositiveInfinity, along = 0f;
+            foreach (Bezier3 piece in pieces)
+            {
+                float length = piece.Length(), t = piece.ClosestT(p), off = math.distance(piece.Position(t).xz, p.xz);
+                if (off < best) (best, along) = (off, at + t * length);
+                at += length;
+            }
+
+            return along;
         }
 
         /// <summary>The path away from the crossing along one arm, as curves from it outwards, to its next junction or far enough for a ramp; or why it cannot be raised.</summary>

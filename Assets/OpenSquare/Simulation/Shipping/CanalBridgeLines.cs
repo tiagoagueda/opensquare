@@ -48,6 +48,12 @@ namespace OpenSquare.Simulation.Shipping
         /// <summary>What building it costs, its approaches apart, cents: what its repairs are reckoned from, also where it was built free.</summary>
         public long ValueCents;
 
+        /// <summary>What the city paid for it, its approaches included, cents: what comes back when it is undone or soon taken down.</summary>
+        public long PaidCents;
+
+        /// <summary>When it was ordered, calendar ms; -1 where that is not known.</summary>
+        public long BuiltMs;
+
         /// <summary>Days building it takes at the ordinary pace.</summary>
         public int Days;
 
@@ -56,13 +62,19 @@ namespace OpenSquare.Simulation.Shipping
         /// <summary>Days its works take; 0 once it is built.</summary>
         public int WorksDays;
 
+        /// <summary>Its works take it down: it carries no water, and is gone when they end.</summary>
+        public bool ComingDown;
+
         /// <summary>The day it was finished.</summary>
         public long OpenedDay;
 
         /// <summary>The stop gates at its ends are shut and the trough is drained.</summary>
         public bool Shut;
 
-        public readonly bool UnderConstruction => WorksDays > 0;
+        public readonly bool UnderConstruction => WorksDays > 0 && !ComingDown;
+
+        /// <summary>When its works end, calendar ms.</summary>
+        public readonly long WorksEndMs => WorksStartMs + WorksDays * GameCalendar.MsPerDay;
     }
 
     [InternalBufferCapacity(0)]
@@ -347,7 +359,7 @@ namespace OpenSquare.Simulation.Shipping
             em.AddComponentData(e, new CanalBridge
             {
                 Number = number, Boat = (byte)boat, TwoWay = twoWay, Towpath = towpath, Form = plan.Form, Level = shape.Level, From = shape.From, To = shape.To,
-                ValueCents = plan.ValueCents, Days = plan.Days, WorksStartMs = start, WorksDays = days, OpenedDay = days > 0 ? 0 : BridgeOperations.Today(em),
+                ValueCents = plan.ValueCents, PaidCents = cents, BuiltMs = NowMs(em), Days = plan.Days, WorksStartMs = start, WorksDays = days, OpenedDay = days > 0 ? 0 : BridgeOperations.Today(em),
             });
             DynamicBuffer<CanalBridgePoint> line = em.AddBuffer<CanalBridgePoint>(e);
             foreach (float2 p in points) line.Add(new CanalBridgePoint { At = p });
@@ -358,7 +370,61 @@ namespace OpenSquare.Simulation.Shipping
             return e;
         }
 
-        /// <summary>Takes one down; what was dug on its approaches stays. Boats under way over it are sent another way by the network's change.</summary>
+        static long NowMs(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.CalculateEntityCount() == 1 ? q.GetSingleton<SimClock>().CalendarMs : -1;
+        }
+
+        /// <summary>
+        /// What taking one down does to the city's money, cents (more than nothing comes back, less is paid), and the days it
+        /// takes. As for a road's bridge: within the days of refund (<see cref="RoadCostRules.RefundDays"/>) it goes at once
+        /// and what was paid comes back; later it is works, priced and timed by its deck.
+        /// </summary>
+        public static long RemovalCents(EntityManager em, Entity e, out int days)
+        {
+            days = 0;
+            CanalBridge b = em.GetComponentData<CanalBridge>(e);
+            RoadCostRules money = RoadCostRules.Current;
+            long now = NowMs(em), age = now < 0 || b.BuiltMs < 0 ? -1 : now - b.BuiltMs, back = money.DemolitionCents(0, age, b.PaidCents);
+            if (age >= 0 && age < money.RefundDays * GameCalendar.MsPerDay || Shape(em, e) is not CanalBridgeShape s) return back;
+            double area = 0.0, wet = 0.0;
+            foreach (BridgeSpan span in s.Spans)
+            {
+                double deck = span.Length * 2.0 * s.HalfWidth;
+                int steps = math.clamp((int)math.ceil(span.Length / 10f), 2, 200), water = 0;
+                for (int i = 0; MapSession.HasMap && i <= steps; i++) water += MapSession.Current.IsWater(s.Path.PositionAt(math.lerp(span.From, span.To, i / (float)steps)).xz) ? 1 : 0;
+                area += deck;
+                wet += deck * water / (steps + 1);
+            }
+
+            BridgeUpkeep rules = BridgeUpkeep.Current;
+            days = ConstructionSpeeds.NowDays(rules.RemovalDays(area));
+            return back - rules.RemovalCents(area, wet);
+        }
+
+        /// <summary>Drains one and takes it down over <paramref name="days"/> (<see cref="Open"/> ends the works); at once when that takes no time. Whether works began.</summary>
+        public static bool TakeDown(EntityManager em, int number, int days)
+        {
+            Entity e = Find(em, number);
+            if (e == Entity.Null) return false;
+            RoadWorksSystem.Schedule(em, TerraformContext.Game, days, out long start, out int takes);
+            if (takes <= 0)
+            {
+                Remove(em, number);
+                return false;
+            }
+
+            CanalBridge b = em.GetComponentData<CanalBridge>(e);
+            b.WorksStartMs = start;
+            b.WorksDays = takes;
+            b.ComingDown = true;
+            em.SetComponentData(e, b);
+            Touch();
+            return true;
+        }
+
+        /// <summary>Takes one down at once; what was dug on its approaches stays. Boats under way over it are sent another way by the network's change.</summary>
         public static bool Remove(EntityManager em, int number)
         {
             Entity e = Find(em, number);
@@ -376,6 +442,7 @@ namespace OpenSquare.Simulation.Shipping
             Entity e = Find(em, number);
             if (e == Entity.Null) return false;
             CanalBridge b = em.GetComponentData<CanalBridge>(e);
+            if (b.ComingDown) return false;
             if (b.Shut == shut) return true;
             b.Shut = shut;
             em.SetComponentData(e, b);
@@ -388,8 +455,8 @@ namespace OpenSquare.Simulation.Shipping
         /// <summary>Whether the trough is broken: too damaged to hold its water.</summary>
         public static bool Broken(EntityManager em, Entity e) => DisasterDamage.IsCut(e) || DisasterDamage.RecordOf(em, e)?.State >= DamageState.Unusable;
 
-        /// <summary>Whether there is water in the trough: it is built, whole and its gates are open.</summary>
-        public static bool Holds(EntityManager em, Entity e, in CanalBridge b) => !b.UnderConstruction && !b.Shut && !Broken(em, e);
+        /// <summary>Whether there is water in the trough: it is built, whole, not being taken down and its gates are open.</summary>
+        public static bool Holds(EntityManager em, Entity e, in CanalBridge b) => !b.UnderConstruction && !b.ComingDown && !b.Shut && !Broken(em, e);
 
         /// <summary>
         /// Puts the bridges with water in them on the boats' network, and again where the water outside was dug anew, and takes
@@ -446,35 +513,43 @@ namespace OpenSquare.Simulation.Shipping
             return float.NaN;
         }
 
-        /// <summary>Opens the bridges whose works are done. Returns how many.</summary>
-        public static int Open(EntityManager em, long nowMs)
+        /// <summary>Opens the bridges whose works are done, and removes those whose works took them down; all of them when <paramref name="atOnce"/> (the instant-construction cheat). Returns how many.</summary>
+        public static int Open(EntityManager em, long nowMs, bool atOnce = false)
         {
             int opened = 0;
             foreach ((Entity e, CanalBridge found) in All(em))
             {
                 CanalBridge b = found;
-                if (!b.UnderConstruction || nowMs < b.WorksStartMs + b.WorksDays * GameCalendar.MsPerDay) continue;
+                if (b.WorksDays <= 0 || !atOnce && nowMs < b.WorksEndMs) continue;
+                float3? at = Shape(em, e) is CanalBridgeShape s ? s.Path.PositionAt((s.From + s.To) * 0.5f) : (float3?)null;
+                opened++;
+                if (b.ComingDown)
+                {
+                    Remove(em, b.Number);
+                    NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info, Translations.T("Bridge taken down"),
+                        Translations.T("The works are done and the bridge is gone."), at);
+                    continue;
+                }
+
                 b.WorksDays = 0;
                 b.OpenedDay = GameCalendar.DayNumber(nowMs);
                 em.SetComponentData(e, b);
-                float3? at = Shape(em, e) is CanalBridgeShape s ? s.Path.PositionAt((s.From + s.To) * 0.5f) : (float3?)null;
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info,
                     // TRANSLATORS: Title of a message: a bridge that carries a canal is finished.
                     Translations.T("Canal bridge finished"),
                     // TRANSLATORS: Message: a bridge that carries a canal is finished.
                     Translations.T("The water is let in, and boats can cross."), at);
-                opened++;
             }
 
             if (opened > 0) Touch();
             return opened;
         }
 
-        /// <summary>What one costs to keep a year, cents: nothing before it is built.</summary>
+        /// <summary>What one costs to keep a year, cents: nothing before it is built and once it is being taken down.</summary>
         public static long YearCents(EntityManager em, Entity e, long today)
         {
             CanalBridge b = em.GetComponentData<CanalBridge>(e);
-            CanalBridgeShape shape = b.UnderConstruction ? null : Shape(em, e);
+            CanalBridgeShape shape = b.UnderConstruction || b.ComingDown ? null : Shape(em, e);
             return shape == null ? 0 : CanalBridges.UpkeepCentsPerYear(shape.Spans, shape.HalfWidth, math.max(0L, today - b.OpenedDay) / (double)BridgeUpkeep.DaysPerYear);
         }
 
@@ -487,7 +562,7 @@ namespace OpenSquare.Simulation.Shipping
         }
     }
 
-    /// <summary>Opens the canal bridges when their works end, and keeps them on the boats' network and in the budget.</summary>
+    /// <summary>Opens the canal bridges when their works end (at once with the instant-construction cheat), takes the old ones away, and keeps them on the boats' network and in the budget.</summary>
     [UpdateInGroup(typeof(SimulationTickGroup))]
     [UpdateBefore(typeof(ShippingSystem))]
     public sealed partial class CanalBridgeSystem : SystemBase
@@ -503,7 +578,7 @@ namespace OpenSquare.Simulation.Shipping
             if (clock.StartedNewDay || clock.Tick % SimConstants.TicksPerSecond == 0)
             {
                 CompleteDependency();
-                CanalBridgeLines.Open(EntityManager, clock.CalendarMs);
+                CanalBridgeLines.Open(EntityManager, clock.CalendarMs, GameSetup.Current.Has(Cheats.InstantConstruction));
             }
 
             uint version = CanalBridgeLines.Version, revision = ShippingSession.HasNetwork ? ShippingSession.Network.Revision : 0u;
@@ -522,7 +597,7 @@ namespace OpenSquare.Simulation.Shipping
 
     /// <summary>
     /// Canal bridges (#1765): every one by persistent id with its number, class of boats, whether two pass, its towpath,
-    /// design, water level, where its water starts and ends, value, works, gates, line and spans as built. Its lane on the
+    /// design, water level, where its water starts and ends, value, what was paid and when, works, gates, line and spans as built. Its lane on the
     /// boats' network is saved with the boats, and made again when it is missing. A save without the section opens with none.
     /// </summary>
     [SaveSection]
@@ -559,6 +634,9 @@ namespace OpenSquare.Simulation.Shipping
                 w.Out.Write(b.WorksDays);
                 w.Out.Write(b.OpenedDay);
                 w.Out.Write(b.Shut);
+                w.Out.Write(b.PaidCents);
+                w.Out.Write(b.BuiltMs);
+                w.Out.Write(b.ComingDown);
                 DynamicBuffer<CanalBridgePoint> line = em.GetBuffer<CanalBridgePoint>(e, true);
                 w.Out.Write(line.Length);
                 foreach (CanalBridgePoint p in line) w.Write(p.At);
@@ -588,6 +666,7 @@ namespace OpenSquare.Simulation.Shipping
                     Number = r.In.ReadInt32(), Boat = r.In.ReadByte(), TwoWay = r.In.ReadBoolean(), Towpath = r.In.ReadBoolean(), Form = (BridgeForm)r.In.ReadByte(),
                     Level = r.In.ReadSingle(), From = r.In.ReadSingle(), To = r.In.ReadSingle(), ValueCents = r.In.ReadInt64(), Days = r.In.ReadInt32(),
                     WorksStartMs = r.In.ReadInt64(), WorksDays = r.In.ReadInt32(), OpenedDay = r.In.ReadInt64(), Shut = r.In.ReadBoolean(),
+                    PaidCents = r.In.ReadInt64(), BuiltMs = r.In.ReadInt64(), ComingDown = r.In.ReadBoolean(),
                 });
                 int points = r.In.ReadInt32();
                 DynamicBuffer<CanalBridgePoint> line = em.AddBuffer<CanalBridgePoint>(e);

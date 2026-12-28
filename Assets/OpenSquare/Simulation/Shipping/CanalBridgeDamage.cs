@@ -25,7 +25,7 @@ namespace OpenSquare.Simulation.Shipping
         public override bool Describe(EntityManager em, Entity e, ref DamageHit hit)
         {
             CanalBridge b = em.GetComponentData<CanalBridge>(e);
-            if (b.UnderConstruction || CanalBridgeLines.Shape(em, e) is not CanalBridgeShape s) return false;
+            if (b.UnderConstruction || b.ComingDown || CanalBridgeLines.Shape(em, e) is not CanalBridgeShape s) return false;
             float3 middle = s.Path.PositionAt((s.From + s.To) * 0.5f);
             hit.X = middle.x;
             hit.Z = middle.z;

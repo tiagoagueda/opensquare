@@ -207,14 +207,15 @@ namespace OpenSquare.Simulation.Transport
             {
                 if (p.TrackBeam) continue;
                 var line = new List<(float x, float z, float top)>();
-                foreach (BridgeSpan s in p.Spans)
+                for (int k = 0; k < p.Spans.Count; k++)
                 {
+                    BridgeSpan s = p.Spans[k];
                     int steps = math.max(1, (int)math.ceil(s.Length / Step));
                     for (int i = 0; i <= steps; i++)
                     {
                         float along = s.Length * i / steps;
                         float3 at = deck.PositionAt(s.From + along);
-                        line.Add((at.x, at.z, at.y + BridgeRules.Current.SuperstructureAt(s, along)));
+                        line.Add((at.x, at.z, at.y + BridgeTowers.SuperstructureAt(BridgeRules.Current, p.Spans, k, along)));
                     }
                 }
 
@@ -297,12 +298,13 @@ namespace OpenSquare.Simulation.Transport
         {
             BridgeRules rules = BridgeRules.Current;
             under = over = 0f;
-            foreach (LineBridgeSpan s in spans)
+            for (int i = 0; i < spans.Count; i++)
             {
+                LineBridgeSpan s = spans[i];
                 float length = s.To - s.From;
                 if (along < s.From || along > s.To || length <= 0f) continue;
                 under = s.TrackBeam ? rules.TrackBeamDepthAt(length) : beam + OverheadClearance.DepthUnder(s.Span, (along - s.From) / length, rules);
-                over = s.TrackBeam ? 0f : rules.SuperstructureAt(s.Span, along - s.From) - beam;
+                over = s.TrackBeam ? 0f : BridgeTowers.SuperstructureAt(rules, spans.ConvertAll(x => x.Span), i, along - s.From) - beam; // its pylons by the spans beside it
                 return true;
             }
 

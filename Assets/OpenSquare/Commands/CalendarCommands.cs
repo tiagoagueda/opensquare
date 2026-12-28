@@ -4,6 +4,7 @@ using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Shipping;
 using OpenSquare.Simulation.Transport;
 using OpenSquare.Simulation.Underground;
 using OpenSquare.Simulation.Utilities;
@@ -86,7 +87,7 @@ namespace OpenSquare.Commands
     /// #714) from the pause menu. What is being built takes the new speed too:
     /// the share done stays and what is left gets shorter or longer
     /// (permits and private sites, demolitions, new and rebuilt roads,
-    /// tunnels, dams, airports, and a bridge made wider, replaced, taken down
+    /// tunnels, dams, airports, canal bridges, and a bridge made wider, replaced, taken down
     /// or given lines; not repairs or maintenance). Only saved
     /// times change, by integer arithmetic, so every machine and every replay
     /// ends the same.
@@ -178,6 +179,18 @@ namespace OpenSquare.Commands
                     em.SetComponentData(e, t);
                 }
             }
+
+            bool canals = false;
+            foreach ((Entity e, CanalBridge found) in CanalBridgeLines.All(em)) // #1765
+            {
+                CanalBridge b = found;
+                if (b.WorksDays <= 0 || b.WorksEndMs <= now) continue;
+                ConstructionSpeeds.Rescale(ref b.WorksStartMs, ref b.WorksDays, now, from, to);
+                em.SetComponentData(e, b);
+                canals = true;
+            }
+
+            if (canals) CanalBridgeLines.Touch();
 
             DamWorks dams = DamSession.Current;
             if (dams != null)

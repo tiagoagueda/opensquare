@@ -6,6 +6,7 @@ using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Shipping;
 using OpenSquare.Core.Underground;
+using OpenSquare.Core.Undo;
 using OpenSquare.Simulation.Shipping;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -73,18 +74,106 @@ namespace OpenSquare.Commands
         }
     }
 
-    /// <summary>Takes down a canal bridge, by number. Permission <c>utilities.remove</c>.</summary>
-    public sealed class RemoveCanalBridgeCommand : ISimCommand, IGovernedCommand
+    /// <summary>
+    /// Takes down a canal bridge, by number: within the days of refund at once, with its price back, later by works that are
+    /// paid for (<see cref="CanalBridgeLines.RemovalCents"/>); free and at once in the scenario editor. As the undo of
+    /// building it (<see cref="ForUndo"/>, within <see cref="UndoBuildCommand.MaxTicks"/>) it gives back all that was paid,
+    /// and applies only with the proof the building left (<see cref="UndoLedger"/>). Permission <c>utilities.remove</c>.
+    /// </summary>
+    public sealed class RemoveCanalBridgeCommand : ISimCommand, IGovernedCommand, IIssuedCommand
     {
         public readonly int Number;
 
+        /// <summary>The tick and the calendar time it was ordered at, for an undo; 0 when the player takes it down. A bridge built later under the same number is another one.</summary>
+        public readonly ulong BuiltTick;
+        public readonly long BuiltMs;
+
+        [Net.RulesOnly] public readonly bool Editor;
+
+        /// <summary>Who sent it (set by <see cref="ApplyCommandsSystem"/>): an undo takes back only its sender's own bridge.</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
+        /// <summary>It is gone, or its works have begun (<see cref="WorksDays"/>).</summary>
         public bool Done { get; private set; }
+
+        /// <summary>What came back, cents; less than nothing: what the city paid.</summary>
+        public long RefundCents { get; private set; }
+
+        /// <summary>The days until it is gone; 0 where it went at once.</summary>
+        public int WorksDays { get; private set; }
+
+        public string Reason { get; private set; }
 
         public string Permission => Permissions.UtilitiesRemove;
 
-        public RemoveCanalBridgeCommand(int number) => Number = number;
+        public RemoveCanalBridgeCommand(int number) : this(number, 0, 0)
+        {
+        }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Done = CanalBridgeLines.Remove(entityManager, Number);
+        RemoveCanalBridgeCommand(int number, long builtMs, ulong builtTick)
+        {
+            Number = number;
+            BuiltMs = builtMs;
+            BuiltTick = builtTick;
+            Editor = GameSession.IsScenarioEditor;
+        }
+
+        /// <summary>The undo of the canal bridge ordered at a calendar time and tick.</summary>
+        public static RemoveCanalBridgeCommand ForUndo(int number, long builtMs, ulong builtTick) => new RemoveCanalBridgeCommand(number, builtMs, System.Math.Max(1UL, builtTick));
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            bool undo = BuiltTick > 0;
+            if (undo && (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks))
+            {
+                Reason = Translations.Mark("Too late to undo: it was built too long ago.");
+                return;
+            }
+
+            if (undo && !UndoLedger.Take(entityManager, Issuer, tick, this))
+            {
+                Reason = UndoLedger.NotYours;
+                return;
+            }
+
+            Entity e = CanalBridgeLines.Find(entityManager, Number);
+            CanalBridge b = e == Entity.Null ? default : entityManager.GetComponentData<CanalBridge>(e);
+            if (e == Entity.Null || undo && b.BuiltMs != BuiltMs)
+            {
+                if (undo) Reason = Translations.Mark("Nothing of it is left to undo.");
+                return;
+            }
+
+            if (b.ComingDown && !Editor)
+            {
+                Reason = Translations.Mark("This bridge is being taken down already.");
+                return;
+            }
+
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            int days = 0;
+            long back = undo ? b.PaidCents : Editor ? 0 : CanalBridgeLines.RemovalCents(entityManager, e, out days);
+            if (back < 0 && budget != null && !budget.CanAfford(-back))
+            {
+                Reason = Translations.Mark("The city cannot afford to take this bridge down.");
+                return;
+            }
+
+            if (CanalBridgeLines.TakeDown(entityManager, Number, days)) WorksDays = days;
+            Done = true;
+            RefundCents = back;
+            if (back < 0) budget?.Pay("construction:utilities", -back);
+            else if (back > 0 && budget != null && !budget.UnlimitedMoney) budget.Receive("refund:utilities", back); // with unlimited money it was never taken
+        }
+    }
+
+    /// <summary>The undo of a canal bridge (#1765): kept by <see cref="BuildUndo"/> for the minute.</summary>
+    public static class CanalBridgeUndo
+    {
+        public static UndoEntry<ISimCommand> EntryFor(ISimCommand command, long builtMs, ulong builtTick, double now) =>
+            command is BuildCanalBridgeCommand build && build.Built > 0
+                ? new UndoEntry<ISimCommand>(UndoKind.CanalBridge, 1, now, build.CostCents, RemoveCanalBridgeCommand.ForUndo(build.Built, builtMs, builtTick))
+                : null;
     }
 
     /// <summary>Shuts the stop gates at a canal bridge's ends and drains its trough, or opens them again. Permission <c>utilities.build</c>.</summary>

@@ -1,6 +1,11 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Undo;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core;
+using OpenSquare.Commands;
 using OpenSquare.Core.Disasters;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
@@ -55,11 +60,14 @@ namespace OpenSquare.Tests
         static readonly SaveSection[] Sections = { new CanalBridgeSaveSection() };
 
         World m_World;
+        GameSetup m_Setup;
         EntityManager Em => m_World.EntityManager;
 
         [SetUp]
         public void SetUp()
         {
+            m_Setup = GameSetup.Current;
+            GameSetup.Current = new GameSetup();
             m_World = new World("Canal bridge world");
             var valley = new Valley();
             MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), valley, valley), "Valley");
@@ -72,7 +80,9 @@ namespace OpenSquare.Tests
             MapSession.Close();
             BridgeRules.Current = null;
             DisasterDamage.Reset();
+            EconomySession.Reset();
             m_World.Dispose();
+            GameSetup.Current = m_Setup;
         }
 
         Entity Build(int boat = 3)
@@ -146,6 +156,9 @@ namespace OpenSquare.Tests
             b.WorksStartMs = GameCalendar.DefaultStartMs;
             b.WorksDays = 40;
             b.Shut = true;
+            b.PaidCents = 123_456_00;
+            b.BuiltMs = GameCalendar.DefaultStartMs + 5;
+            b.ComingDown = true;
             Em.SetComponentData(e, b);
             var warnings = new List<string>();
             List<SaveChunk> first = WorldSaver.Capture(Em, Sections, warnings);
@@ -157,6 +170,117 @@ namespace OpenSquare.Tests
             Assert.That(CanalBridgeLines.Shape(Em, again).Spans, Is.Not.Empty);
             List<SaveChunk> second = WorldSaver.Capture(Em, Sections, warnings);
             Assert.That(second.Find(c => c.Id == "water.canal-bridges").Data, Is.EqualTo(first.Find(c => c.Id == "water.canal-bridges").Data));
+        }
+
+        // ------------------------------------------------------------------ paid for, undone and taken down
+
+        const long Start = GameCalendar.DefaultStartMs;
+
+        Entity m_Clock;
+
+        /// <summary>A city with money and a calendar, and the bridge ordered at tick 1.</summary>
+        BuildCanalBridgeCommand Order(out MunicipalBudget budget)
+        {
+            m_Clock = Em.CreateEntity(typeof(SimClock));
+            Em.SetComponentData(m_Clock, SimClock.Create(1, Start));
+            EconomySession.Prepare(new GoodsCatalog(), new FixedFiscalRules());
+            budget = EconomySession.Start(42, Start, false).Budget;
+            budget.Receive("grants:test", 10_000_000_000_00);
+            var build = new BuildCanalBridgeCommand(Ends, 3, false, true, BridgeForm.Standard, false);
+            build.Apply(Em, Tick);
+            Assert.That(build.Reason, Is.Null);
+            Assert.That(build.CostCents, Is.GreaterThan(0));
+            return build;
+        }
+
+        ulong Tick => Em.GetComponentData<SimClock>(m_Clock).Tick;
+
+        CanalBridge State => Em.GetComponentData<CanalBridge>(CanalBridgeLines.Find(Em, 1));
+
+        void Later(long days)
+        {
+            SimClock clock = Em.GetComponentData<SimClock>(m_Clock);
+            clock.CalendarMs += days * GameCalendar.MsPerDay;
+            Em.SetComponentData(m_Clock, clock);
+        }
+
+        [Test]
+        public void UndoGivesBackAllThatWasPaidAndOnlyToItsBuilder()
+        {
+            BuildCanalBridgeCommand build = Order(out MunicipalBudget budget);
+            long after = budget.BalanceCents;
+            UndoEntry<ISimCommand> entry = CanalBridgeUndo.EntryFor(build, Start, Tick, 0.0);
+            Assert.That(entry.CostCents, Is.EqualTo(build.CostCents));
+            Assert.That(UndoLedger.NeedsProof(entry.Inverse), Is.True);
+            Assert.That(UndoLedger.NeedsProof(new RemoveCanalBridgeCommand(1)), Is.False);
+
+            var undo = (RemoveCanalBridgeCommand)entry.Inverse;
+            undo.Apply(Em, Tick + 1);
+            Assert.That(undo.Done, Is.False);
+            Assert.That(undo.Reason, Is.EqualTo(UndoLedger.NotYours), "nothing was noted");
+
+            UndoLedger.Note(Em, build, Core.Politics.GovernanceActors.LocalPlayer);
+            undo.Apply(Em, Tick + 1);
+            Assert.That(undo.Done, Is.True);
+            Assert.That(CanalBridgeLines.All(Em), Is.Empty);
+            Assert.That(budget.BalanceCents, Is.EqualTo(after + build.CostCents));
+        }
+
+        [Test]
+        public void OnTheDayItWasOrderedItGoesAtOnceAndItsPriceComesBack()
+        {
+            BuildCanalBridgeCommand build = Order(out MunicipalBudget budget);
+            long after = budget.BalanceCents;
+            var remove = new RemoveCanalBridgeCommand(1);
+            remove.Apply(Em, Tick);
+            Assert.That(remove.Done, Is.True, remove.Reason);
+            Assert.That(remove.WorksDays, Is.Zero);
+            Assert.That(remove.RefundCents, Is.EqualTo(RoadCostRules.Current.DemolitionCents(0, 0, build.CostCents)).And.GreaterThan(0));
+            Assert.That(budget.BalanceCents, Is.EqualTo(after + remove.RefundCents));
+            Assert.That(CanalBridgeLines.All(Em), Is.Empty);
+        }
+
+        [Test]
+        public void AnOldOneIsDrainedAndTakenDownByWorksThatArePaidFor()
+        {
+            Order(out MunicipalBudget budget);
+            Assert.That(CanalBridgeLines.Open(Em, Start, atOnce: true), Is.EqualTo(1));
+            Later(RoadCostRules.Current.RefundDays + 1);
+            Entity e = CanalBridgeLines.Find(Em, 1);
+            Assert.That(CanalBridgeLines.Holds(Em, e, State), Is.True);
+            long cost = -CanalBridgeLines.RemovalCents(Em, e, out int days), before = budget.BalanceCents;
+            Assert.That(cost, Is.GreaterThan(0));
+            Assert.That(days, Is.GreaterThan(0));
+
+            var remove = new RemoveCanalBridgeCommand(1);
+            remove.Apply(Em, Tick);
+            Assert.That(remove.Done, Is.True, remove.Reason);
+            Assert.That((remove.WorksDays, remove.RefundCents), Is.EqualTo((days, -cost)), "what was shown");
+            Assert.That(budget.BalanceCents, Is.EqualTo(before - cost));
+            Assert.That(State.ComingDown, Is.True);
+            Assert.That(State.UnderConstruction, Is.False);
+            Assert.That(CanalBridgeLines.Holds(Em, e, State), Is.False, "drained");
+            Assert.That(CanalBridgeLines.YearCents(Em, e, 0), Is.Zero);
+            Assert.That(CanalBridgeLines.SetGates(Em, 1, true), Is.False);
+
+            var again = new RemoveCanalBridgeCommand(1);
+            again.Apply(Em, Tick);
+            Assert.That(again.Done, Is.False);
+            Assert.That(again.Reason, Is.Not.Null);
+            Assert.That(CanalBridgeLines.Open(Em, State.WorksEndMs - 1), Is.Zero);
+            Assert.That(CanalBridgeLines.Open(Em, State.WorksEndMs), Is.EqualTo(1));
+            Assert.That(CanalBridgeLines.All(Em), Is.Empty);
+        }
+
+        [Test]
+        public void ItsWorksFollowTheConstructionSpeed()
+        {
+            Order(out MunicipalBudget _);
+            Assert.That(GameSetup.Current.ConstructionSpeed, Is.EqualTo(ConstructionSpeed.Realistic));
+            Assert.That(State.WorksDays, Is.EqualTo(State.Days).And.GreaterThan(5));
+            new SetConstructionSpeedCommand(ConstructionSpeed.Brisk).Apply(Em, Tick);
+            Assert.That(State.WorksDays, Is.EqualTo(ConstructionSpeeds.Days(State.Days, ConstructionSpeed.Brisk)));
+            Assert.That(CanalBridgeLines.Open(Em, State.WorksEndMs), Is.EqualTo(1));
         }
     }
 }

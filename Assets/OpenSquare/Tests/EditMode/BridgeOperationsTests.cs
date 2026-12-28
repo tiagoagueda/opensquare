@@ -437,5 +437,25 @@ namespace OpenSquare.Tests
             Assert.That(r.RoadWorks.PierDays, Is.EqualTo(9));
             Assert.That(r.RoadWorks.StructureSetupDays[(int)BridgeType.Arch], Is.EqualTo(77));
         }
+
+        [Test]
+        public void WhatABridgeNoLongerCostsComesBackWhenItsWorksBegin()
+        {
+            Entity road = Viaduct();
+            MunicipalBudget budget = new MunicipalBudget(new FixedFiscalRules(), Start);
+            budget.Receive("grants:test", 1_000_000_000_00);
+            BridgeOperations.Bridge bridge = BridgeOperations.BridgeOf(Em, road);
+            Assert.That(BridgeOperations.Place(Em, bridge, new BridgeOrder { Kind = BridgeOrderKind.Replace, Style = BridgeStyle.Arch }, budget, out BridgeQuote quote), Is.Null);
+            long left = budget.BalanceCents, paid = BridgeUpkeepSession.PaidCents;
+
+            // As if it had been dearer that day: a road under it is gone since.
+            WaitingBridgeOrder w = BridgeUpkeepSession.Waiting[0];
+            w.Paid.City += 5_000_00;
+            BridgeUpkeepSession.Waiting[0] = w;
+            BridgeOperations.StartWaiting(Em, Start + GameCalendar.MsPerDay, budget);
+            Assert.That(Em.GetComponentData<RoadWorks>(road).Kind, Is.EqualTo(RoadWorksKind.BridgeReplacement));
+            Assert.That(budget.BalanceCents, Is.EqualTo(left + 5_000_00));
+            Assert.That(BridgeUpkeepSession.PaidCents, Is.EqualTo(paid - 5_000_00));
+        }
     }
 }

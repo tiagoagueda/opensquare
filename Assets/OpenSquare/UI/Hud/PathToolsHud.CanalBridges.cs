@@ -85,10 +85,23 @@ namespace OpenSquare.UI
             (em, p) =>
             {
                 int number = CanalBridgeInspector.At(em, p.xz, 25f);
+                if (number == 0) return (null, null);
+                Entity e = CanalBridgeLines.Find(em, number);
+                if (em.GetComponentData<CanalBridge>(e).ComingDown) return (Translations.T("This bridge is being taken down already."), null);
+                int days = 0;
+                long back = Editor ? 0 : CanalBridgeLines.RemovalCents(em, e, out days);
                 // TRANSLATORS: A heading by the cursor. {0} is the canal bridge's number
-                return number == 0 ? (null, null) : (Translations.T("Take down canal bridge {0}.", number), new RemoveCanalBridgeCommand(number));
+                return (Translations.T("Take down canal bridge {0}.", number) + BackOrCost(back)
+                    + (days > 0 ? " " + Translations.T("Bridge taken down in {0} days, closed until then", DisplayUnits.Count(days)) : string.Empty), new RemoveCanalBridgeCommand(number));
             },
-            // TRANSLATORS: A message after a canal bridge is taken down. Short text: keep the translation short too
-            c => c is RemoveCanalBridgeCommand r && r.Done ? Translations.T("Taken down.") : null);
+            c => c is RemoveCanalBridgeCommand r && (r.Done || r.Reason != null)
+                ? r.Reason != null ? Translations.T(r.Reason)
+                    : (r.WorksDays > 0 ? Translations.T("Bridge taken down in {0} days, closed until then", DisplayUnits.Count(r.WorksDays))
+                        // TRANSLATORS: A message after a canal bridge is taken down. Short text: keep the translation short too
+                        : Translations.T("Taken down.")) + BackOrCost(r.RefundCents)
+                : null);
+
+        // TRANSLATORS: Added after a sentence about taking down a bridge that carries a canal. {0} is the money the city gets back
+        static string BackOrCost(long back) => back > 0 ? " " + Translations.T("{0} back", Money(back)) : Cost(-back);
     }
 }

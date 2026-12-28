@@ -345,8 +345,15 @@ namespace OpenSquare.Simulation.Roads
                     continue;
                 }
 
-                if (closures.ContainsKey(e)) continue; // works close it, or half of it, already
-                closures[e] = RoadWorksSystem.ClosedStrips(SegmentCrossSection.Read(em, e), 0);
+                if (!closures.TryGetValue(e, out bool[] works))
+                {
+                    closures[e] = RoadWorksSystem.ClosedStrips(SegmentCrossSection.Read(em, e), 0);
+                }
+                else if (works != null && em.HasComponent<RoadWorks>(e) && em.GetComponentData<RoadWorks>(e).Kind == RoadWorksKind.BridgeLines)
+                {
+                    // Works on its lines close one lane only: the half it lies in stays closed. All others close it, or half of it, already.
+                    closures[e] = RoadWorksSystem.HalfWith(SegmentCrossSection.Read(em, e), works);
+                }
             }
         }
 
