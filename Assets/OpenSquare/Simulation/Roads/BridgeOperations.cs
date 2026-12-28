@@ -354,7 +354,10 @@ namespace OpenSquare.Simulation.Roads
             return m;
         }
 
-        /// <summary>The piers of a piece's own that stand in water.</summary>
+        /// <summary>
+        /// The piers of a piece's own that stand in water, one under its end in the air among them where another piece goes
+        /// on from there or it stops (<see cref="BridgeSupports.OwnsEnd"/>: one of the pieces that meet has it).
+        /// </summary>
         public static int WetPiers(EntityManager em, Piece p)
         {
             if (p.Carried || !MapSession.HasMap) return 0;
@@ -365,7 +368,17 @@ namespace OpenSquare.Simulation.Roads
                 if (math.abs(p.Spans[k].T0 - p.Spans[k - 1].T1) < 1e-4f && MapSession.Current.IsWater(s.Curve.Position(p.Spans[k].T0).xz)) wet++;
             }
 
+            if (p.Spans.Count == 0) return 0;
+            if (EndInWater(p.Spans[0].T0, 0f)) wet++;
+            if (EndInWater(p.Spans[p.Spans.Count - 1].T1, 1f)) wet++;
             return wet;
+
+            bool EndInWater(float t, float end)
+            {
+                if (math.abs(t - end) > KeptBridges.Tolerance) return false;
+                float3 at = s.Curve.Position(end);
+                return MapSession.Current.IsWater(at.xz) && ViaductRamps.Aloft(at.y, MapSession.Current.HeightAt(at.xz), BridgeRules.Current) && BridgeSupports.OwnsEnd(em, p.Segment, atStart: end < 0.5f);
+            }
         }
 
         /// <summary>Whether a bridge stands in water, and guards keep ships off every pier of it there on <paramref name="day"/>.</summary>

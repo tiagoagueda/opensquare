@@ -239,7 +239,15 @@ namespace OpenSquare.Tests
             Assert.That(RoadNetworkEditor.NodeAt(Em, new float3(5f, 0f, 0f), 2f), Is.Not.EqualTo(Entity.Null));
             BridgeOperations.Bridge bridge = BridgeOperations.Bridges(Em)[0];
             Assume.That(bridge.Pieces.Count, Is.EqualTo(2));
-            foreach (BridgeOperations.Piece p in bridge.Pieces) Assume.That(BridgeOperations.WetPiers(Em, p), Is.GreaterThan(0));
+            int wet = 0, between = 0;
+            foreach (BridgeOperations.Piece p in bridge.Pieces)
+            {
+                Assume.That(BridgeOperations.WetPiers(Em, p), Is.GreaterThan(0));
+                wet += BridgeOperations.WetPiers(Em, p);
+                for (int k = 1; k < p.Spans.Count; k++) between += MapSession.Current.IsWater(Em.GetComponentData<RoadSegment>(p.Segment).Curve.Position(p.Spans[k].T0).xz) ? 1 : 0;
+            }
+
+            Assert.That(wet, Is.EqualTo(between + 1), "the pier the two pieces share is one of them, once");
             var guards = new BridgeOrder { Kind = BridgeOrderKind.Guards };
             long both = BridgeOperations.Quote(Em, bridge, guards).Cost.Total;
 

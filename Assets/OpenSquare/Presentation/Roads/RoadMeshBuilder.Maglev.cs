@@ -311,12 +311,16 @@ namespace OpenSquare.Presentation.Roads
                 top = underside - MaglevGuideway.CrossheadDepth;
                 float3 halfAcross = right * ((hi - lo) * 0.5f + MaglevGuideway.CrossheadReach + (trough ? MaglevGuideway.TroughOuterHalfWidth - MaglevGuideway.TopHalfWidth : 0f));
                 float3 halfAlong = along * MaglevGuideway.CrossheadHalfAlong;
-                AddBox(PavementSubMesh, new float3(mid.x, 0f, mid.z), halfAlong, halfAcross, math.max(ground, top), underside);
-                AddCapUnderside(mid, halfAlong, halfAcross, math.max(ground, top));
+                if (PiersWhole) // it comes last while the bridge is built (#1765)
+                {
+                    AddBox(PavementSubMesh, new float3(mid.x, 0f, mid.z), halfAlong, halfAcross, math.max(ground, top), underside);
+                    AddCapUnderside(mid, halfAlong, halfAcross, math.max(ground, top));
+                }
+
                 if (top <= ground) return;
             }
 
-            AddBox(PavementSubMesh, new float3(mid.x, 0f, mid.z), along * MaglevGuideway.ColumnHalfAlong, right * MaglevGuideway.ColumnHalfAcross, ground - 0.5f, top);
+            AddBox(PavementSubMesh, new float3(mid.x, 0f, mid.z), along * MaglevGuideway.ColumnHalfAlong, right * MaglevGuideway.ColumnHalfAcross, ground - 0.5f, PierTop(ground - 0.5f, top));
         }
 
         /// <summary>Whether a section is track drawn as a maglev guideway in the rules in force (#1178).</summary>

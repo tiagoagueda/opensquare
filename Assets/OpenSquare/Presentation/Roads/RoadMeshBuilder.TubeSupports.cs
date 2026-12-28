@@ -159,7 +159,7 @@ namespace OpenSquare.Presentation.Roads
                 {
                     float3 p = path.PositionAt(along), direction = path.DirectionAt(along);
                     if (!AddPlacedPier(path, along, -AsphaltY, section.HalfWidth, PavementSubMesh)) AddTubePylon(p, direction, reach, middles, radius, underside);
-                    else AddTubeSaddles(p, direction, middles, radius, underside); // on a pier placed for the street below (#1765)
+                    else if (PiersWhole) AddTubeSaddles(p, direction, middles, radius, underside); // on a pier placed for the street below (#1765)
                 }
             }
             finally
@@ -173,6 +173,7 @@ namespace OpenSquare.Presentation.Roads
         /// height): a cross-head under the tubes, a saddle under each, and a
         /// column (a portal under a wide pair) down to its footing in the ground.
         /// Nothing where the tube is too low for one (it lies on its plinth).
+        /// While it is built the columns rise as a bridge's piers do (<see cref="Stages"/>), and the head comes last.
         /// </summary>
         void AddTubePylon(float3 p, float3 direction, float2 reach, List<float> middles, float radius, float underside)
         {
@@ -184,11 +185,15 @@ namespace OpenSquare.Presentation.Roads
 
             TubePylon pylon = TubeLineParts.Pylon(formation, ground);
             float3 along = direction * PylonHalfAlong;
-            AddSolid(PavementSubMesh, c, along, right * ((reach.y - reach.x) * 0.5f), pylon.Top, formation);
-            AddTubeSaddles(p, direction, middles, radius, underside);
+            if (PiersWhole)
+            {
+                AddSolid(PavementSubMesh, c, along, right * ((reach.y - reach.x) * 0.5f), pylon.Top, formation);
+                AddTubeSaddles(p, direction, middles, radius, underside);
+            }
+
             if (reach.y - reach.x < PortalFrom)
             {
-                AddBox(PavementSubMesh, c, along * 0.85f, right * ColumnHalfAcross, pylon.Bottom, pylon.Top);
+                AddBox(PavementSubMesh, c, along * 0.85f, right * ColumnHalfAcross, pylon.Bottom, PierTop(pylon.Bottom, pylon.Top));
                 return;
             }
 
@@ -196,7 +201,7 @@ namespace OpenSquare.Presentation.Roads
             {
                 float3 q = p + right * x;
                 TubePylon leg = TubeLineParts.Pylon(formation, Ground(q));
-                if (leg.Stands) AddBox(PavementSubMesh, q, along * 0.85f, right * ColumnHalfAcross, leg.Bottom, leg.Top);
+                if (leg.Stands) AddBox(PavementSubMesh, q, along * 0.85f, right * ColumnHalfAcross, leg.Bottom, PierTop(leg.Bottom, leg.Top));
             }
         }
 
