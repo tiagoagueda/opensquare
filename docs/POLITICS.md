@@ -236,7 +236,10 @@ above it `PublicWorks.Consent` submits the proposal (the town's services
 gain, the taxes feel the bill, neighbours within a few hundred metres
 the building works) and the same approved copy and payloads as contested
 projects build it once enacted. A contested project is only ever asked as
-one. Roads and the transit and network lines are not put to a vote yet.
+one. An extension of a service building and a redrawn solar plant are judged
+by what the whole building has cost so far with the works added, not by the
+works alone (`ProposalRequest.JudgedCents`, issue #1786), so nothing big can
+be built in slices; the proposal still asks only for the works' own money. Roads and the transit and network lines are not put to a vote yet.
 
 **Local opposition.** A proposal with a place and a radius has effects
 per topic on neighbours and on the whole town. Households near a landfill
@@ -1127,8 +1130,8 @@ back by the static method marked `[ProposalPayloadReader("transport.line")]`
 theirs) or one registered with `ProposalPayloads.Register`. The player's
 commands are: `rules.tax_rate`, `economy.loan`, `economy.fee`,
 `transport.line`, `governance.appoint`, `governance.dismiss`,
-`governance.resign`, `governance.delegate`, `geology.extraction_permit` and `politics.agreement`. Any other payload is not
-saved, and one whose reader is gone (a mod was removed) loads as null with a
+`governance.resign`, `governance.delegate`, `geology.extraction_permit`, `politics.agreement`, `services.extension` and
+`utilities.solar_plant`. Any other payload is not saved, and one whose reader is gone (a mod was removed) loads as null with a
 warning (`PoliticsWorld.LoadWarnings`, posted to the timeline). When enacted,
 `PoliticsSystem` carries out the payload if there is one, and only
 otherwise the `Effect` (tax rates, loans, fees), never both. So a system

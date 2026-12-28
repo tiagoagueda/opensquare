@@ -870,6 +870,8 @@ type), closes it on the first corner or with Enter, and the game does the rest
 - **Redrawing.** Drawing a site that starts inside a plant redraws that
   plant's site: the panels are laid out again, the service building stays
   (the new outline must keep it), and the city pays for the panels added.
+  New and redrawn plants are public works, judged by the whole plant's cost
+  (#1786): above the mayor's tier they are proposed and built once approved.
 - **Seen.** The rows of panels drawn tilted on the ground in steps, with
   their frames and the fence (`SolarPlantView`); a click on the site opens
   its panel: panels, peak, now and what this sun and cloud allow, the tilt,
