@@ -464,7 +464,9 @@ warned about, not refused.
 Scores are compared by the players themselves. **A score proves nothing**: the
 game is offline and open, and anyone can change it. A game with any cheat or
 any console tool used has its score marked, on the page and in the final
-notice; that is a courtesy, not a guard. Two players' cities on the same code
+notice; that is a courtesy, not a guard. A city partly built in the scenario
+editor (`GameSetup.UsedScenarioEditor`, #1809) shows a small icon beside its
+score, and the score counts as any other. Two players' cities on the same code
 differ as soon as they play differently.
 
 ## Playing styles (#659)

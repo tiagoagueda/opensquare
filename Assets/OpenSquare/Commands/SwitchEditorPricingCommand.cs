@@ -6,9 +6,8 @@ namespace OpenSquare.Commands
 {
     /// <summary>
     /// The developer's switch between editor and game pricing in a running city (issue #1809): F9, and only in a
-    /// game started with <c>-oseditor</c>. A cheat like the console's tools: the host's to give, and the game stays
-    /// marked (<see cref="GameSetup.UsedConsoleTools"/>, saved), so neither its score nor its achievements count
-    /// again, also after switching back.
+    /// game started with <c>-oseditor</c>. The host's to give, like the console's tools, but not one of them: the
+    /// city gets a mark of its own (<see cref="GameSetup.UsedScenarioEditor"/>, saved) and its score still counts.
     /// </summary>
     public sealed class SwitchEditorPricingCommand : ISimCommand
     {
@@ -23,8 +22,7 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager em, ulong tick)
         {
             GameSession.IsScenarioEditor = Editor;
-            // Also when leaving the editor, which the console tools' own rule does not count: what stands there was free.
-            if (GameSetup.Current != null) GameSetup.Current.UsedConsoleTools = true;
+            if (GameSetup.Current != null) GameSetup.Current.UsedScenarioEditor = true; // both ways: leaving it, what stands there was free
         }
     }
 }

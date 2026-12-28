@@ -476,7 +476,7 @@ namespace OpenSquare.Commands
             "StartTrafficDemoCommand", "UnlockFeatureCommand", "PlayOnAfterScenarioCommand", "CareerMilestoneCommand",
             // A one-off sum into the budget (issue #894): the HUD's money grant and the console's; a cheat of the host.
             "AddMoneyCommand",
-            // The developer's switch between editor and game pricing (issue #1809): a cheat of the host, and it marks the game.
+            // The developer's switch between editor and game pricing (issue #1809): the host's, and it gives the city a small mark of its own.
             "SwitchEditorPricingCommand",
             // Asset date overrides come from policies once enacted (their proposal is what is governed) or the scenario.
             "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
@@ -571,6 +571,7 @@ namespace OpenSquare.Commands
             "PlayOnAfterScenarioCommand", "ObjectiveResultCommand", "CareerMilestoneCommand", "PostNotificationCommand", "BeginRulesCommand",
             "OfferChallengeCommand", "ChallengeResultCommand", "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "RecordScoreCommand", "GoalResultCommand",
+            "SwitchEditorPricingCommand", // a mark of its own: the score still counts (issue #1809)
             "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "UnlockFeatureCommand",
         };
 

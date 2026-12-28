@@ -3548,8 +3548,9 @@ that brings its own map ignores the map tabs: the card says "Own map" (or
 For developers, `-oseditor` starts with editor pricing on, and F9 then
 switches it off and on (`SwitchEditorPricingCommand`). Without the switch the
 key does nothing, it is not in the player's key list, and the city keeps the
-mode it was opened or loaded in. A city the key was used in is marked for good
-(`GameSetup.UsedConsoleTools`): its score and achievements do not count
+mode it was opened or loaded in. A city the key was used in keeps a mark of its
+own (`GameSetup.UsedScenarioEditor`, saved): a small icon beside the score,
+explained on mouse-over. The score still counts, unlike after a console tool
 (#1809).
 
 ### Saved games, Continue and Content

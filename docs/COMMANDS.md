@@ -441,7 +441,7 @@ rules (no two actions share a key while both can be listening).
 | Shift+1 to Shift+7 | Open the dock's category (roads, transport, zones, utilities, services, landscape, more), again to close it; Tab and Shift+Tab step through its tabs |
 | Shift (held, drawing a road, rail or path) | Snap the line's angle to the step set in Settings, Keys (5°, 15° or 45°), from the line before or, with none, from north |
 | Alt (held, drawing a road, rail or path) | Keep the line straight on from the line before |
-| F9 | Only in a game started with `-oseditor` (#1809): switch between scenario-editor and game pricing. Not a player's key: it is not in Settings, Keys. The city stays marked as cheated (saved), so its score and achievements do not count. Players open the editor from the start menu's Scenario editor |
+| F9 | Only in a game started with `-oseditor` (#1809): switch between scenario-editor and game pricing. Not a player's key: it is not in Settings, Keys. The city keeps a small mark by its score (saved); the score still counts. Players open the editor from the start menu's Scenario editor |
 | Ctrl+F3 | Shows or hides the developer overlay: frame time, tick, map and terrain streaming (hidden at start; console `debug`) |
 | U | Underground view: see through the ground, then cut it away to a depth, then back to normal (also the underground menu on the toolbar, and the overlays) |
 | I, K (underground view) | Cut the ground away less deep or deeper (0 to 100 m below the surface, in steps); hover anything below ground to see what it is, how deep and in what ground |
