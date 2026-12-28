@@ -5574,10 +5574,13 @@ for it and has none yet (`FreightQueries.MarkRefusal`; one after another, places
 first, so the first of two that stand close has it); off, it comes off all. The
 others stay as they are, and the card says how many and why. It is free, as when
 drawn, and one undo takes it all back (`UndoKind.DangerousGoodsMark`); a mark put
-back asks what was built near since. What a part can hold decides, not
-what lies there, so a container pad with the mark has a zone only if some
-containerised good of the game is dangerous (none of the base game is), and a food
-rack never has one.
+back asks what was built near since. Switched off, no goods vanish: none new are
+booked there, but what lies there is loaded or fetched as ever, and what is on its
+way by train or lorry, or on the rolling road, still comes in and goes on
+(`RailFreightBook` goes by the terminal, not by its marks). What a part can hold
+decides, not what lies there, so a container pad with the mark has a zone only if
+some containerised good of the game is dangerous (none of the base game is), and a
+food rack never has one.
 
 - **Around them** 7.6 m are kept clear and 15 m are better (`dangerous_zone`,
   `preferred_dangerous_zone` in `freight_places`), of buildings and of public roads
