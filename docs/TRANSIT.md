@@ -5487,8 +5487,9 @@ it is: a terminal holds as many trains as it has loading tracks that take one.
   number of trains it is given (`TerminalStands.Count`). Of arrival and holding
   tracks the player is told so: the card shows the track's sign in amber with the
   reason on mouse-over; with a freight tool in hand the track has an amber edge,
-  and the role tool says it while a track is painted or pointed at. New tracks of the yard tool are judged once they lie there, for
-  they are joined to the line only afterwards.
+  and the role tool says it while a track is painted or pointed at. New tracks of
+  the yard tool are judged once they lie there, for they are joined to the line
+  only afterwards.
 - **Its track is held** (`BusService.KeepStand`) from when the train sets out for it
   until it has left, by the blocks saved in `transport.runs`. After an edit of the
   tracks each train keeps the track it is on where that still exists, else takes a
