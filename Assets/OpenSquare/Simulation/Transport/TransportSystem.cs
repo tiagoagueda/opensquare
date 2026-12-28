@@ -575,6 +575,8 @@ namespace OpenSquare.Simulation.Transport
                     OutsideKm = RailFreight.OutsideKm,
                 };
                 input.Stops.Add((yard, at[yard]));
+                // Each train of a terminal on a track of its own (#1760).
+                if (terminals.TryGetValue(yard, out Core.Freight.TerminalModel drawn)) input.Stands = Core.Freight.TerminalStands.Tracks(drawn, Core.Freight.FreightTrackRules.Current);
                 // A parcel train calls at its platform (#1363).
                 if (!parcelStops.TryGetValue(yard, out PlatformStop? calls)) parcelStops[yard] = calls = terminals.TryGetValue(yard, out Core.Freight.TerminalModel work) ? Freight.FreightQueries.ParcelStop(em, work) : null;
                 if (calls.HasValue) input.Platforms[yard] = (calls.Value, null);

@@ -80,6 +80,91 @@ namespace OpenSquare.Core.Freight
             return tracks;
         }
 
+        /// <summary>
+        /// The whole track a segment is a piece of, by the lowest id of its pieces: those of its role that run on from it with
+        /// nothing else joined between them, so that a train standing on it stands on no points (#1760). 0: not known.
+        /// </summary>
+        public long TrackOf(long segment)
+        {
+            long lowest = 0;
+            foreach (int i in Whole(segment))
+            {
+                if (lowest == 0 || m_Arcs[i].Segment < lowest) lowest = m_Arcs[i].Segment;
+            }
+
+            return lowest;
+        }
+
+        /// <summary>
+        /// Whether the track a segment is a piece of is part of a running line with no way round it: both its ends lead to
+        /// places trains go to (<paramref name="places"/>, by node: the map's edge, platforms, other terminals), and nothing but
+        /// this track joins the two. A train standing on it keeps every other waiting.
+        /// </summary>
+        public bool CutsLine(long segment, ISet<long> places)
+        {
+            HashSet<int> own = Whole(segment);
+            if (own.Count == 0 || places == null) return false;
+            var ends = new List<long>();
+            foreach (int i in own)
+            {
+                if (IsEnd(m_Arcs[i].Start)) ends.Add(m_Arcs[i].Start);
+                if (IsEnd(m_Arcs[i].End)) ends.Add(m_Arcs[i].End);
+            }
+
+            return ends.Count == 2 && Leads(ends[0], ends[1]) && Leads(ends[1], ends[0]);
+
+            bool IsEnd(long node)
+            {
+                int pieces = 0;
+                foreach (int i in m_At[node]) pieces += own.Contains(i) ? 1 : 0;
+                return pieces == 1;
+            }
+
+            // Whether trains come to one of the places from one end, and never to the other end.
+            bool Leads(long from, long other)
+            {
+                var seen = new HashSet<long> { from };
+                var open = new Stack<long>();
+                open.Push(from);
+                bool any = false;
+                while (open.Count > 0)
+                {
+                    long node = open.Pop();
+                    if (node == other) return false;
+                    any |= places.Contains(node);
+                    foreach (int i in m_At[node])
+                    {
+                        if (own.Contains(i) || !m_Arcs[i].Freight) continue;
+                        if (seen.Add(m_Arcs[i].Start)) open.Push(m_Arcs[i].Start);
+                        if (seen.Add(m_Arcs[i].End)) open.Push(m_Arcs[i].End);
+                    }
+                }
+
+                return any;
+            }
+        }
+
+        // The pieces of the whole track a segment is of (TrackOf), itself among them; none when it is not known.
+        HashSet<int> Whole(long segment)
+        {
+            var own = new HashSet<int>();
+            if (!m_IndexOf.TryGetValue(segment, out int first)) return own;
+            own.Add(first);
+            foreach (long end in new[] { m_Arcs[first].Start, m_Arcs[first].End })
+            {
+                long node = end;
+                for (int at = first; m_At[node].Count == 2;)
+                {
+                    int next = m_At[node][0] == at ? m_At[node][1] : m_At[node][0];
+                    if (m_Arcs[next].Role != m_Arcs[first].Role || !own.Add(next)) break;
+                    node = m_Arcs[next].Start == node ? m_Arcs[next].End : m_Arcs[next].Start;
+                    at = next;
+                }
+            }
+
+            return own;
+        }
+
         // Pieces that pass, by yard: each joined to the others of its list through them. The lowest ids first.
         List<List<int>> Joined(Func<YardArc, bool> passes)
         {

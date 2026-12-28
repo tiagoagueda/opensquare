@@ -443,7 +443,9 @@ namespace OpenSquare.Presentation.Traffic
                     float carrierShare = PassengerShare(line, i);
                     float carrierStop = run.ShortLeg || run.WaitingForBay ? float.NaN : Core.Transit.CarrierLoads.StopProgress(sim.Tick, run.ArrivedTick, run.ReadyTick);
                     // The track under a train of several cars, whole where its lane begins under it (#1345): TrafficPresenter.TrainWays.cs.
-                    System.Func<float, (float3 at, float3 dir)> behind = profile.Cars > 1 ? TrainBehind(RunKey(line.Number, i), lanes[run.Lane], d, profile.Length, tube) : null;
+                    // A freight train on tracks of its own at a terminal, over all their pieces; a divided one's rakes each on its track (#1760).
+                    System.Func<float, (float3 at, float3 dir)> behind = Standing(buses.StandingPose(line, run), tube)
+                        ?? (profile.Cars > 1 ? TrainBehind(RunKey(line.Number, i), lanes[run.Lane], d, profile.Length, tube) : null);
                     // A hauled train's locomotive running round its coaches at a terminus (TrafficPresenter.RunRound.cs).
                     if (DrawRunningRound(line, run, behind, side, doors, sim.Tick, loads, carrierShare, carrierStop)) continue;
                     var pose = new ModelPose(0, doors, doorSide: side);
@@ -454,7 +456,8 @@ namespace OpenSquare.Presentation.Traffic
                     if (behind != null)
                     {
                         TrainMirrors mirrors = Mirrors(RunKey(line.Number, i), profile.Cars, front, behind(profile.Length).at, sim.Tick);
-                        DrawConsist(profile, RunKey(line.Number, i), behind, pose, pans, mirrors: mirrors, loads: loads, carrierShare: carrierShare, carrierStop: carrierStop);
+                        DrawConsist(profile, RunKey(line.Number, i), behind, pose, pans, mirrors: mirrors, loads: loads, carrierShare: carrierShare, carrierStop: carrierStop,
+                            divided: Simulation.Transport.BusService.Divided(run));
                         continue;
                     }
 
@@ -872,7 +875,7 @@ namespace OpenSquare.Presentation.Traffic
         /// <see cref="CarrierCarLoads"/>). False when the models are not loaded.
         /// </summary>
         bool DrawConsist(AgentProfile profile, long pushKey, System.Func<float, (float3 at, float3 dir)> behind, in ModelPose pose, TrainPantographs pans = null,
-            float speed = 0f, TrainTilt tilt = null, TrainMirrors mirrors = null, float[] loads = null, float carrierShare = float.NaN, float carrierStop = float.NaN)
+            float speed = 0f, TrainTilt tilt = null, TrainMirrors mirrors = null, float[] loads = null, float carrierShare = float.NaN, float carrierStop = float.NaN, bool divided = false)
         {
             if (profile.AssetKey == null || AssetCatalog.Current.Find(profile.AssetKey) is not CatalogAsset lead) return false;
             string middle = profile.MiddleAssetKey ?? profile.AssetKey;
@@ -945,8 +948,10 @@ namespace OpenSquare.Presentation.Traffic
                 bool reversed = s_ConsistReversed[k];
                 float length = (float)model.Definition.DepthMetres * scale;
                 // Each car drawn front at its own front; a turned-round car's front is the back of the train.
-                (float3 at, float3 dir) = behind(reversed ? along + length : along);
-                (float3 farAt, float3 farDir) = behind(reversed ? along : along + length);
+                // Where a divided train is parted, both ends of a car are on the car's own track (#1760).
+                System.Func<float, (float3 at, float3 dir)> under = divided ? Within(behind, along, along + length) : behind;
+                (float3 at, float3 dir) = under(reversed ? along + length : along);
+                (float3 farAt, float3 farDir) = under(reversed ? along : along + length);
                 float3 travel = dir;
                 if (reversed) dir = -dir;
                 float3 f = math.normalizesafe(new float3(dir.x, 0f, dir.z), new float3(0f, 0f, 1f));
@@ -989,12 +994,16 @@ namespace OpenSquare.Presentation.Traffic
                 carPose = carPose.WithMirrors(mirrorsPlusZ, mirrorsMinusZ);
                 carPose = WithCarLoad(carPose, loads, k);
                 // On the slope of the track under it (#1331), and bent on it if it has body sections (#1330): TrafficPresenter.Sections.cs.
-                DrawCar(model, behind, along, length, reversed, byEnds, c, f, carPose);
+                DrawCar(model, under, along, length, reversed, byEnds, c, f, carPose);
                 along += length;
             }
 
             return true;
         }
+
+        /// <summary>The way under one car of a train, from its front to its back, a hair inside both.</summary>
+        static System.Func<float, (float3 at, float3 dir)> Within(System.Func<float, (float3 at, float3 dir)> behind, float front, float back) =>
+            b => behind(math.clamp(b, front + 0.02f, back - 0.02f));
 
         /// <summary>The cars of the train being drawn (<see cref="DrawConsist"/>), reused from train to train.</summary>
         static CatalogAsset[] s_ConsistModels = System.Array.Empty<CatalogAsset>();

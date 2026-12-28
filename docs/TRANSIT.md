@@ -5373,9 +5373,9 @@ tools"). What follows holds for the yards of older cities.
 - `transit freight` adds how many services run to a freight yard or a
   station, and the trains in sidings now.
 
-**Later**: the trains drawn on the sidings rather than on the running line
-beside them. Sidings of real track, yards for some cargo only and jobs at them
-are what a freight terminal of parts has, below.
+**Later**: the trains drawn on an old yard's sidings rather than on the running
+line beside them. Sidings of real track, each train on its own, yards for some
+cargo only and jobs at them are what a freight terminal of parts has, below.
 
 ## Freight terminals of parts
 
@@ -5406,6 +5406,36 @@ its last part.
   (`FreightGuard`). Where a track is split, the place is split with it: the
   two halves are together as long, work as many positions and are worth as much
   as the whole. Roads cross a terminal on a bridge or in a tunnel only.
+
+**Each train on a track of its own** (#1760; `Core/Freight/TerminalStands.cs`,
+`BusService.Stands.cs`). A track is all the pieces that run on in one line with
+nothing joined between them (`TrackOf`), and one train stands on it, however long
+it is: a terminal holds as many trains as it has loading tracks that take one.
+
+- **Which track** (`TerminalStands.Work`): the shortest free loading track that
+  holds the whole train, those with places for its goods first; a rolling road's
+  train needs a ramp. Only a train that fits no single track is divided, over the
+  fewest free tracks, the longest first. It stands there in rakes
+  (`TrainRakes.Cuts`), is drawn so, and is whole again when it leaves. A track's
+  room is its length less the buffer stop's clearance or the ramp, whichever is
+  more.
+- **While all are taken** a train waits whole on a free arrival, holding or
+  departure track, or a loading track without a place (`TerminalStands.Wait`), and
+  goes on to a loading track when one is free. It never waits on the only way out
+  of the others (`BusService.WayOutPast`). With nowhere to wait it stays beyond the
+  map, where it holds no track, and never stops on the running line to wait. Trains
+  are served in the order they asked, those already at the terminal first.
+- **Its track is held** (`BusService.KeepStand`) from when the train sets out for it
+  until it has left, by the blocks saved in `transport.runs`. After an edit of the
+  tracks each train keeps the track it is on where that still exists, else takes a
+  free one, else goes beyond the map with its goods.
+- **A loading place beside a through track** (`FreightQueries.KeepsLineWaiting`):
+  where both ends of the track lead on and no other way joins them, the other trains
+  wait while one is loaded there. The tool warns while such a place is drawn and the
+  terminal's card says so. A train there is worked at any hour and leaves as soon as
+  it is worked.
+- Parcel trains stop at their platform, and a converted yard whose own tracks no
+  train reaches (`LegacyAccess`) works as the old yard did.
 
 **Parcels at a station platform.** A place of the kind `ParcelPlatform` is drawn
 along a platform of the player's own (`FreightQueries.CheckPlatform`): at least
@@ -5940,8 +5970,8 @@ with these differences. Old yards keep everything above.
   market, 05:00 to 21:00 Monday to Friday unless set; a hump is worked day and
   night. Short of staff it works slower, a quarter of its speed at least.
 - **Outside its hours** trains stand in its tracks and are worked when it
-  opens. One that finds the tracks full is worked at once, or it would hold
-  the running line until morning.
+  opens. One on a through track is worked at once, or it would hold the running
+  line until morning.
 - **Cost**: the upkeep of its places, stores and gate by what they are worth,
   of its hump and bowl brakes, and its staff's wages, in the budget line
   `transport.freight-terminals`. A converted yard no longer pays its flat
@@ -7500,8 +7530,10 @@ book. Code: `Core/Freight/RollingRoads.cs` (figures, the lorry's choice),
 - **Visitors' cars** never use it: `BeyondGates` and `TakeBeyond` pass over
   trains without places for cars.
 - **Drawn**: each wagon with the lorry on it, and lorries on the waiting area's
-  bays as the queue fills it. The ramp's model stands beside the end of its track
-  and rises towards it; lorries are not drawn driving over it.
+  bays as the queue fills it. The ramp lies on the last 30 m of its track, in
+  line with it, and the train stands with its last wagon at the ramp's foot
+  (#1695); there is no buffer stop. The strip beside the track is the lorries' way
+  to it; lorries are not drawn driving over it.
 - **Saves**: in the car shuttles' section and the trains' own, both unchanged.
 
 ## Car shuttles

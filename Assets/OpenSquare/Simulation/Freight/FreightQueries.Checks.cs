@@ -79,6 +79,7 @@ namespace OpenSquare.Simulation.Freight
             plan.FirmBuilding = (long)PersistentIds.Of(em, lot);
             SayAround(em, plan, track, self);
             if (!plan.Allowed) return plan;
+            if (KeepsLineWaiting(em, segment, r.Kind, terminal)) plan.Warn(LoadingPlaceChecks.OnRunningLine);
             string reason = offLot != null ? offLot
                 : PlatformBuilds.LevelOf(em, segment, r.From, r.To) != StationLevel.Surface ? OffGround
                 : Overlapping(em, segment, r.Side, r.From, r.To, self) != Entity.Null ? PlaceThere

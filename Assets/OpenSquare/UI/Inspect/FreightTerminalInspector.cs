@@ -255,6 +255,8 @@ namespace OpenSquare.UI
                 row.Add(Shown(null, IconKind.Split, Translations.N(cuts, "Its train is divided {0} time over the loading tracks, which takes time", "Its train is divided {0} times over the loading tracks, which takes time"), false));
             }
 
+            if (work.BlocksLine) row.Add(Shown(null, IconKind.Warning, Translations.T(LoadingPlaceChecks.OnRunningLine), true));
+
             // No lorry comes to a firm's own siding.
             if (work.Firm == 0)
             {

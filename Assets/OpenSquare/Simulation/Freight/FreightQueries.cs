@@ -454,6 +454,8 @@ namespace OpenSquare.Simulation.Freight
             }
 
             RampStops(em, stops, reached);   // the rolling road's: FreightQueries.RollingRoad.cs
+            Dictionary<(long, int), TrackPlaces> worked = PlacesByTrack(em);   // where trains stand: FreightQueries.Stands.cs
+            List<(int terminal, long node)> busy = BusyNodes(em, tracks, beside, ends);
 
             foreach ((Entity _, TerminalModel m) in models)
             {
@@ -464,7 +466,10 @@ namespace OpenSquare.Simulation.Freight
                     var track = new TerminalTrack
                     {
                         Segment = id, Role = arc.Role, Length = em.GetComponentData<RoadSegment>(segment).Length, HasPlace = placed.Contains((id, m.Number)), HasRamp = ramps.Contains((id, m.Number)),
+                        Track = tracks.TrackOf(id), Start = arc.Start, End = arc.End,
                     };
+                    if (worked.TryGetValue((id, m.Number), out TrackPlaces places)) places.Put(em, segment, ref track);
+                    track.OnLine = (track.HasPlace || track.HasRamp) && tracks.CutsLine(id, BusyFor(busy, m.Number));
                     m.Tracks.Add(track);
                     m.Connected |= track.HasPlace && reached.Contains(id);
                     m.RampConnected |= track.HasRamp && reached.Contains(id);
