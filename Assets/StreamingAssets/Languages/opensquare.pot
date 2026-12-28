@@ -1697,6 +1697,12 @@ msgstr ""
 msgid "A course may cost up to {0}."
 msgstr ""
 
+#. A text in the set training programme command. {0} is an amount of money
+#: Assets/OpenSquare/Commands/EconomyCommands.cs
+#, csharp-format
+msgid "A course costs at least {0}."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/EconomyCommands.cs
 msgid "The grant runs from 0 to 100 % of the cost."
 msgstr ""
@@ -3063,16 +3069,24 @@ msgstr ""
 msgid "There is no such on-demand service."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs
+#: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SolarPlantCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "Proposed: a contested project, it is built once it is approved."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs
+#: Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SolarPlantCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "Proposed: public works above the mayor's limit, built once approved."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
 msgid "There is no such building."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceCommands.cs
+msgid "An extension of it is already proposed."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/ServiceCommands.cs
+msgid "Proposed: with this the building is above the mayor's limit, it is built once approved."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/UI/Console/HousingConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Housing.cs
@@ -3513,6 +3527,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityTradeCommands.cs
 msgid "There is no trade contract with that number."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/UtilityTradeCommands.cs
+msgid "The city cannot afford to leave the contract."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ViewpointCommands.cs
@@ -7404,6 +7422,12 @@ msgstr ""
 msgid "{0}: an application is already open."
 msgstr ""
 
+#. Why the city cannot apply for a grant it already had. {0} is the grant's name; {1} is a year and month, such as 2031-05
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+#, csharp-format
+msgid "{0}: the city had it already and can apply again from {1}."
+msgstr ""
+
 #. A text in the municipal budget. {0} is the count; {1} is the t
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
@@ -7433,23 +7457,23 @@ msgstr ""
 #. A message to the player in the municipal budget. {0} is a value
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 #, csharp-format
-msgid "{0}: conditions met"
-msgstr ""
-
-#. A message to the player in the municipal budget. {0} is a value
-#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
-msgid "The grant is now ours to keep."
-msgstr ""
-
-#. A message to the player in the municipal budget. {0} is a value
-#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
-#, csharp-format
 msgid "{0} refused"
 msgstr ""
 
 #. A message to the player in the municipal budget. {0} is a value
 #: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
 msgid "The application was not successful this time."
+msgstr ""
+
+#. A message to the player in the municipal budget. {0} is a value
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+#, csharp-format
+msgid "{0}: conditions met"
+msgstr ""
+
+#. A message to the player in the municipal budget. {0} is a value
+#: Assets/OpenSquare/Core/Economy/MunicipalBudget.cs
+msgid "The grant is now ours to keep."
 msgstr ""
 
 #. A message to the player in the municipal budget. {0} is a value
@@ -7802,7 +7826,8 @@ msgid "Sales"
 msgstr ""
 
 #. A name or label in the why builders. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Explain/WhyBuilders.cs
+#. "Imports", "Exports": names of the bars of a chart in the statistics window. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Explain/WhyBuilders.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Exports"
 msgstr ""
 
@@ -25542,6 +25567,10 @@ msgid "It offers {0}. The offer stands for {1} months; see 'agreements'."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
+msgid "The company went insolvent and is out of business for some years."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Economy/CompanyBooks.cs
 msgid "The company cannot afford it."
 msgstr ""
 
@@ -26978,16 +27007,22 @@ msgstr ""
 msgid "{0} is back in credit."
 msgstr ""
 
-#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is an amount of money; {2} is a count of years
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
-msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and its owners start it again."
+msgid "{0} owes more than its limit of {1} and is insolvent: the town takes over its lines and networks, and it is out of business for {2} years."
 msgstr ""
 
-#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name)
+#. A notice about a company's accounts (issue #1411). {0} is the company's name (a proper name); {1} is a count of years
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
 #, csharp-format
-msgid "{0} is insolvent: the town takes over its lines and networks, and its owners start it again."
+msgid "{0} is insolvent: the town takes over its lines and networks, and it is out of business for {1} years."
+msgstr ""
+
+#. A notice about a company's accounts (issue #1786). {0} is the company's name (a proper name)
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.Companies.cs
+#, csharp-format
+msgid "{0} is back in business after its insolvency, and asks more for its contracts than before."
 msgstr ""
 
 #. A notice's title. {0} is a transit line's number
@@ -36754,13 +36789,13 @@ msgstr ""
 msgid "Trade balance"
 msgstr ""
 
-#. A text in the economy panels. {0} is an amount of money; {1} is the unit; {2} is an amount of money
+#. A text in the economy panels. {0} is how much of the good, a number; {1} is its unit; {2} is an amount of money
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 #, csharp-format
 msgid "Exported: {0} {1}, {2}"
 msgstr ""
 
-#. A text in the economy panels. {0} is an amount of money; {1} is the unit; {2} is an amount of money
+#. A text in the economy panels. {0} is how much of the good, a number; {1} is its unit; {2} is an amount of money
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 #, csharp-format
 msgid "Imported: {0} {1}, {2}"
@@ -36967,6 +37002,12 @@ msgstr[1] ""
 msgid "End this contract early"
 msgstr ""
 
+#. Tooltip of the button that ends a contract before its term. {0} is an amount of money
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
+#, csharp-format
+msgid "End this contract early, for {0}"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs
 msgid "Bought from the neighbours, a month at the last check"
 msgstr ""
@@ -37082,6 +37123,12 @@ msgstr ""
 msgid "{0} %"
 msgstr ""
 
+#. Tooltip of a tax rate or fee just changed. {0} and {1} are the old and the new rate or amount
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "This month is charged at {0}; {1} counts from next month"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Building permit fees"
 msgstr ""
@@ -37192,6 +37239,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Rents of the shops and restaurants in the city's landmarks"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "Electricity and water contracts ended early"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -37389,6 +37440,12 @@ msgstr ""
 msgid "A first small loan: no party opposes it on principle."
 msgstr ""
 
+#. A tooltip on a bank loan the city can take. {0} is an amount of money. The rules say up to what sum the mayor decides alone
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "Borrowed over the last year: {0}. It counts with this loan when the rules say who decides."
+msgstr ""
+
 #. "Grants": A text in the economy panels, beside the grant icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 msgid "Grants"
@@ -37402,6 +37459,11 @@ msgstr ""
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
 #, csharp-format
 msgid "Approved: {0} of {1} spent"
+msgstr ""
+
+#. A grant whose project is all spent. It is kept for good at the end of the next month, unless what was built is undone before
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+msgid "All spent: ours to keep once a month has closed on it"
 msgstr ""
 
 #. A text in the economy panels. Short text: keep the translation short too
@@ -37432,6 +37494,12 @@ msgid "Deadline: {0} month after approval"
 msgid_plural "Deadline: {0} months after approval"
 msgstr[0] ""
 msgstr[1] ""
+
+#. A tooltip on a grant the city already had. {0} is a date
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
+#, csharp-format
+msgid "The city can apply again from {0}"
+msgstr ""
 
 #. "Apply": A text in the economy panels, beside the plus icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.cs
@@ -44258,6 +44326,12 @@ msgstr ""
 msgid "There and back: out through the stops, back the same way"
 msgstr ""
 
+#. A line of a tooltip on an operator that went insolvent before. {0} is a percentage
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+#, csharp-format
+msgid "Asks {0} more since its insolvency"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Vehicle: what each needs and costs a year on this line's timetable"
 msgstr ""
@@ -49654,11 +49728,12 @@ msgstr ""
 msgid "Looking for work"
 msgstr ""
 
+#. A heading in the statistics window, beside the freight icon. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-msgid "Imports, by month"
+msgid "Imports and exports, by month"
 msgstr ""
 
-#. A text in the statistics window. Short text: keep the translation short too
+#. "Imports", "Exports": names of the bars of a chart in the statistics window. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
 msgid "Imports"
 msgstr ""
@@ -62162,6 +62237,12 @@ msgstr ""
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
 #, csharp-format
 msgid "Overdrawn: {0} months to get back in credit, and owing more than {1} at a month's end, it is insolvent at once"
+msgstr ""
+
+#. A tooltip in the companies tab (issue #1786), on a company that went insolvent. {0} is a date
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+#, csharp-format
+msgid "Out of business until {0}: it takes no lines and no concessions"
 msgstr ""
 
 #. A tooltip in the companies tab (issue #1411). {0} is a count
