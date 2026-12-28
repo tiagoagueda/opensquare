@@ -563,19 +563,7 @@ namespace OpenSquare.Simulation.Transport
             var parcelStops = new Dictionary<long, PlatformStop?>();
             BusLineInput Input(int number, long yard, long end, int count, int headway)
             {
-                var input = new BusLineInput
-                {
-                    Number = number,
-                    Shape = LineShape.TwoWay,
-                    Timetable = RailFreight.Timetable(headway),
-                    VehicleType = trains.TryGetValue(yard, out string train) ? train : RailFreight.TypeId,
-                    Operator = "freight",
-                    Depot = (yard, at[yard]),
-                    Buses = count,
-                    Outside = (CoachLinks.EdgeKey(number), edges[end]),
-                    OutsideKm = RailFreight.OutsideKm,
-                };
-                input.Stops.Add((yard, at[yard]));
+                BusLineInput input = FreightInput(number, yard, at[yard], trains.TryGetValue(yard, out string train) ? train : RailFreight.TypeId, edges[end], count, headway);
                 // Each train of a terminal on a track of its own (#1760).
                 if (terminals.TryGetValue(yard, out Core.Freight.TerminalModel drawn)) input.Stands = Core.Freight.TerminalStands.Tracks(drawn, Core.Freight.FreightTrackRules.Current);
                 // A parcel train calls at its platform (#1363).

@@ -258,6 +258,7 @@ namespace OpenSquare.UI
                 row.Add(Shown(null, IconKind.Split, Translations.N(cuts, "Its train is divided {0} time over the loading tracks, which takes time", "Its train is divided {0} times over the loading tracks, which takes time"), false));
             }
 
+            AddBarred(work, row);
             if (work.BlocksLine) row.Add(Shown(null, IconKind.Warning, Translations.T(LoadingPlaceChecks.OnRunningLine), true));
 
             // No lorry comes to a firm's own siding.
@@ -275,6 +276,18 @@ namespace OpenSquare.UI
             }
 
             view.Add(row);
+        }
+
+        /// <summary>The sign of each kind of track no train waits on though it is for that, with the reason on mouse-over (#1760).</summary>
+        internal static void AddBarred(TerminalModel work, VisualElement row)
+        {
+            var said = new HashSet<(FreightTrackRole, WaitBar)>();
+            foreach (TerminalTrack t in work.Tracks)
+            {
+                WaitBar bar = TerminalModel.BarOf(t);
+                if (TerminalStands.Reason(bar) is string why && said.Add((t.Role, bar)))
+                    row.Add(Shown(FreightGlyphs.Of(t.Role), IconKind.Train, Translations.T(FreightTrackRoles.Name(t.Role)) + "\n" + Translations.T(why), true));
+            }
         }
 
         void FillStaff(Entity terminal, InspectView view)

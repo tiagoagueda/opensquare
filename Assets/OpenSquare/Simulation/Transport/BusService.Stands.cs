@@ -442,26 +442,100 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         bool WayOutPast(Line line, Run run, StandLanes wait)
         {
-            var shut = new SortedSet<long>(wait.Blocks);
+            var waiting = new List<long>();
             foreach (Line other in m_Lines)
             {
                 if (other.Stands == null || other.Round[0].Key != line.Round[0].Key) continue;
                 foreach (Run w in other.Runs)
                 {
-                    if (w != run && w.Stand != null && w.Stand.Waits) shut.UnionWith(w.Stand.Blocks);
+                    if (w != run && w.Stand != null && w.Stand.Waits) waiting.AddRange(w.Stand.Blocks);
                 }
             }
 
+            return WayOutPast(line, line.Stands, waiting, wait);
+        }
+
+        /// <summary>The same with trains on the blocks <paramref name="waiting"/>.</summary>
+        bool WayOutPast(Line line, LineStands stands, IEnumerable<long> waiting, StandLanes wait)
+        {
+            var shut = new SortedSet<long>(wait.Blocks);
+            shut.UnionWith(waiting);
             string key = string.Join(",", shut);
-            if (line.Stands.WaysOut.TryGetValue(key, out bool open)) return open;
+            if (stands.WaysOut.TryGetValue(key, out bool open)) return open;
             AgentProfile past = Without(line, shut);
             open = true;
-            for (int i = 0; open && i < line.Stands.On.Count; i++)
+            for (int i = 0; open && i < stands.On.Count; i++)
             {
-                if (line.Stands.Tracks[i].Works(line.Stands.Rolling)) open = GetsOut(line, line.Stands.On[i], past);
+                if (stands.Tracks[i].Works(stands.Rolling)) open = GetsOut(line, stands.On[i], past);
             }
 
-            return line.Stands.WaysOut[key] = open;
+            return stands.WaysOut[key] = open;
+        }
+
+        // ---------------------------------------------------------------- what the player is told of it
+
+        /// <summary>
+        /// On which of a terminal's tracks for waiting the trains of a line would not wait, by the segments of the track. Asked
+        /// of what the trains go by themselves (<see cref="StandsOf"/>, <see cref="WayOutPast(Line, LineStands, IEnumerable{long}, StandLanes)"/>),
+        /// one train after another as they would come: so the terminal's card counts the trains there is room for. The line
+        /// need not run yet. Null when its trains do not reach the terminal's own tracks, or it has none to wait on.
+        /// </summary>
+        public static Dictionary<long, WaitBar> WaitBars(TrafficSim sim, BusLineInput input)
+        {
+            if (sim == null || input.Stands == null || !input.Stands.Exists(t => t.Waits)) return null;
+            var trains = new BusService { m_Sim = sim };
+            var locator = new LaneLocator(sim.Network);
+            Line line = Build(locator, input);
+            OpenOtherTracks(sim, input, line, locator);
+            return trains.BarsFor(line, input.Stands);
+        }
+
+        /// <summary>The same for the lines that run to a terminal, with its tracks as they would be: for the tool that gives them a role. Null when none runs.</summary>
+        public Dictionary<long, WaitBar> WaitBars(long yard, bool rolling, IReadOnlyList<StandTrack> tracks)
+        {
+            Line line = m_Sim == null ? null : m_Lines.Find(l => l.Freight && l.Round.Count > 0 && l.Round[0].Key == yard && IsRollingRoad(l) == rolling);
+            return line == null ? null : BarsFor(line, tracks);
+        }
+
+        /// <summary>On which tracks of the terminals no train waits, by segment, and why.</summary>
+        public void AddBarred(Dictionary<long, WaitBar> into)
+        {
+            foreach (KeyValuePair<long, FreightYard> yard in m_Yards)
+            {
+                if (yard.Value.Work == null) continue;
+                foreach (TerminalTrack t in yard.Value.Work.Tracks)
+                {
+                    WaitBar bar = TerminalModel.BarOf(t);
+                    if (bar > WaitBar.None) into[t.Segment] = bar;
+                }
+            }
+        }
+
+        Dictionary<long, WaitBar> BarsFor(Line line, IReadOnlyList<StandTrack> tracks)
+        {
+            LineStands stands = StandsOf(line, tracks);
+            if (stands == null) return null;
+            var waiting = new List<long>();
+            var taken = new HashSet<int>();
+            float train = line.Profile.Length;
+            int Next() => TerminalStands.Wait(stands.Tracks, train, i => !taken.Contains(i) && WayOutPast(line, stands, waiting, stands.On[i]));
+            for (int on = Next(); on >= 0; on = Next())
+            {
+                taken.Add(on);
+                waiting.AddRange(stands.On[on].Blocks);
+            }
+
+            var bars = new Dictionary<long, WaitBar>();
+            foreach (StandTrack t in tracks)
+            {
+                if (!t.Waits) continue;
+                int at = stands.Tracks.IndexOf(t);
+                // One that is only too short for the train is nothing the way there could mend.
+                WaitBar bar = at < 0 ? WaitBar.LeadsNowhere : taken.Contains(at) || t.Metres < train ? WaitBar.None : WaitBar.ShutsIn;
+                foreach (StandPiece piece in t.Pieces) bars[piece.Segment] = bar;
+            }
+
+            return bars;
         }
 
         static AgentProfile Without(Line line, ICollection<long> blocks)

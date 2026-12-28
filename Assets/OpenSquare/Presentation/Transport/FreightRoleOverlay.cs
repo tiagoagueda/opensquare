@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transit;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Transport;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -15,11 +17,15 @@ namespace OpenSquare.Presentation.Transport
 {
     /// <summary>
     /// Colours the tracks by their freight role while a freight tool is in hand (#1363): a strip between the rails, each role
-    /// in its colour of the palette in use. Without one in hand it does nothing.
+    /// in its colour of the palette in use, with an amber edge where no train waits though the track is for that (#1760).
+    /// Without one in hand it does nothing.
     /// </summary>
     public sealed class FreightRoleOverlay : MonoBehaviour
     {
-        const int Buckets = (int)FreightTrackRole.Depot + 1;
+        const int Barred = (int)FreightTrackRole.Depot + 1, Buckets = Barred + 1;
+
+        /// <summary>Half as wide as the strip and the amber under it, and how high they lie, metres.</summary>
+        const float Half = 0.6f, BarredHalf = 1.1f, High = 0.25f, BarredHigh = 0.2f;
 
         /// <summary>Tools that do not know of roles split and move tracks: looked at again this often, seconds.</summary>
         const float Again = 1f;
@@ -32,6 +38,7 @@ namespace OpenSquare.Presentation.Transport
         readonly PlatformSweep m_Sweep = new PlatformSweep(Buckets);
         readonly List<Vector3> m_Vertices = new List<Vector3>(), m_Normals = new List<Vector3>();
         readonly List<float3> m_Left = new List<float3>(), m_Right = new List<float3>();
+        readonly Dictionary<long, WaitBar> m_Barred = new Dictionary<long, WaitBar>();
         int m_Version;
         float m_Built = float.NegativeInfinity;
 
@@ -82,7 +89,7 @@ namespace OpenSquare.Presentation.Transport
             if (m_Version != FreightQueries.Version || Time.unscaledTime - m_Built > Again) Rebuild(world.EntityManager);
             for (int i = 0; i < Buckets; i++)
             {
-                if (m_Sweep.Triangles[i].Count > 0) Graphics.RenderMesh(new RenderParams(MaterialOf((FreightTrackRole)i)), m_Mesh, i, Matrix4x4.identity);
+                if (m_Sweep.Triangles[i].Count > 0) Graphics.RenderMesh(new RenderParams(i == Barred ? ViewColours.Unlit(ViewTone.Warn) : MaterialOf((FreightTrackRole)i)), m_Mesh, i, Matrix4x4.identity);
             }
         }
 
@@ -91,11 +98,18 @@ namespace OpenSquare.Presentation.Transport
             m_Version = FreightQueries.Version;
             m_Built = Time.unscaledTime;
             m_Sweep.Clear();
+            m_Barred.Clear();
+            TransportSystem.Of(em.World)?.Buses.AddBarred(m_Barred);
             using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<FreightTrack>(), ComponentType.ReadOnly<RoadSegment>()))
+            using (NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp))
             using (NativeArray<FreightTrack> tracks = query.ToComponentDataArray<FreightTrack>(Allocator.Temp))
             using (NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp))
             {
-                for (int i = 0; i < tracks.Length; i++) Add(segments[i].Curve, (int)tracks[i].Role);
+                for (int i = 0; i < tracks.Length; i++)
+                {
+                    if (m_Barred.ContainsKey((long)PersistentIds.Of(em, entities[i]))) Add(segments[i].Curve, Barred, BarredHalf, BarredHigh);
+                    Add(segments[i].Curve, (int)tracks[i].Role, Half, High);
+                }
             }
 
             if (m_Mesh == null)
@@ -107,7 +121,7 @@ namespace OpenSquare.Presentation.Transport
             FreightTool.Fill(m_Mesh, m_Sweep, m_Vertices, m_Normals);
         }
 
-        void Add(in Bezier3 curve, int role)
+        void Add(in Bezier3 curve, int bucket, float half, float high)
         {
             m_Left.Clear();
             m_Right.Clear();
@@ -115,12 +129,12 @@ namespace OpenSquare.Presentation.Transport
             for (int i = 0; i <= pieces; i++)
             {
                 float t = i / (float)pieces;
-                float3 p = curve.Position(t) + new float3(0f, 0.25f, 0f), right = curve.Right(t) * 0.6f;
+                float3 p = curve.Position(t) + new float3(0f, high, 0f), right = curve.Right(t) * half;
                 m_Left.Add(p - right);
                 m_Right.Add(p + right);
             }
 
-            m_Sweep.Add(m_Left, m_Right, 0.05f, _ => role);
+            m_Sweep.Add(m_Left, m_Right, 0.05f, _ => bucket);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

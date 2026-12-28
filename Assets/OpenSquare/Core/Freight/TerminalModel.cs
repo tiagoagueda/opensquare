@@ -36,6 +36,9 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>It is part of a running line with no way round it (<see cref="YardTracks.CutsLine"/>): a train that is worked there keeps the others waiting.</summary>
         public bool OnLine;
+
+        /// <summary>Why no goods train waits there for a loading track, and why no rolling road's (<see cref="TerminalModel.SetBars"/>).</summary>
+        public WaitBar Bar, LorryBar;
     }
 
     public struct TerminalPlace
@@ -348,6 +351,23 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>Trains of a length that find a place on its tracks at once, each on tracks of its own (<see cref="TerminalStands.Count"/>).</summary>
         public int Holds(FreightTrackRules rules, float trainMetres, bool rolling = false) => TerminalStands.Count(TerminalStands.Tracks(this, rules), trainMetres, rolling);
+
+        /// <summary>Notes on which tracks the trains of a service would not wait, by segment, as they found it on the railway; a track not in it is left as it is.</summary>
+        public void SetBars(bool rolling, IReadOnlyDictionary<long, WaitBar> bars)
+        {
+            for (int i = 0; bars != null && i < Tracks.Count; i++)
+            {
+                TerminalTrack t = Tracks[i];
+                if (!bars.TryGetValue(t.Segment, out WaitBar bar)) continue;
+                if (rolling) t.LorryBar = bar;
+                else t.Bar = bar;
+                Tracks[i] = t;
+            }
+        }
+
+        /// <summary>What the player is told of a track that is for waiting (<see cref="FreightTrackRoles.ForWaiting"/>): why no train at all does; nothing where those of one service do.</summary>
+        public static WaitBar BarOf(in TerminalTrack t) => !FreightTrackRoles.ForWaiting(t.Role) ? WaitBar.Unknown :
+            t.Bar == WaitBar.Unknown ? t.LorryBar : t.LorryBar == WaitBar.None ? WaitBar.None : t.Bar;
 
         /// <summary>Whether a train worked at one of its tracks keeps the trains of the line waiting (<see cref="TerminalTrack.OnLine"/>).</summary>
         public bool BlocksLine
