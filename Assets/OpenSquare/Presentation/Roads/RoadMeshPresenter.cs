@@ -578,6 +578,8 @@ namespace OpenSquare.Presentation.Roads
                         m_Builder.AddBridges(path, spans, section.HalfWidth);
                         m_Builder.Stages = null;
                     }
+
+                    if (m_Guarded.Contains(entities[i]) && !RoadNetworkEditor.IsCarriedDeck(em, entities[i], out _)) m_Builder.AddPierGuards(path, spans, section.HalfWidth); // #1765
                 }
 
                 m_Builder.Pockets.Clear();

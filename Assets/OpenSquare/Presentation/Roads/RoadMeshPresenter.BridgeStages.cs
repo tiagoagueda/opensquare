@@ -18,6 +18,24 @@ namespace OpenSquare.Presentation.Roads
         readonly Dictionary<Entity, BridgeStages> m_Stages = new Dictionary<Entity, BridgeStages>();
         int m_StagesStamp;
 
+        /// <summary>Bridges whose piers are guarded against ships (<see cref="BridgeGuards"/>), and what they were read at.</summary>
+        readonly HashSet<Entity> m_Guarded = new HashSet<Entity>();
+        (uint session, uint roads, long day) m_GuardedAt;
+
+        /// <summary>Reads again whose guards stand when something of the bridges, the roads or the day changed.</summary>
+        void ReadGuards(EntityManager em, long nowMs)
+        {
+            long day = nowMs / GameCalendar.MsPerDay;
+            var now = (BridgeUpkeepSession.Version, RoadNetworkEditor.GetVersion(em), day);
+            if (now == m_GuardedAt) return;
+            m_GuardedAt = now;
+            m_Guarded.Clear();
+            foreach (KeyValuePair<Entity, BridgeCell> kv in BridgeUpkeepSession.Cells)
+            {
+                if (kv.Value.Guarded(day)) m_Guarded.Add(kv.Key);
+            }
+        }
+
         /// <summary>What stands of a segment's bridge now; false for one that is whole, a second deck or a road on none.</summary>
         internal static bool StagesOf(EntityManager em, Entity segment, long nowMs, out BridgeStages stages)
         {
@@ -69,7 +87,9 @@ namespace OpenSquare.Presentation.Roads
                 if (clock.TryGetSingleton(out SimClock c)) now = c.CalendarMs;
             }
 
+            ReadGuards(em, now);
             int stamp = 17;
+            foreach (Entity e in m_Guarded) stamp = unchecked(stamp + e.Index * 486187739); // in any order
             using (EntityQuery query = em.CreateEntityQuery(new EntityQueryDesc
             {
                 All = new[] { ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadBridgeSpan>() },
@@ -90,10 +110,11 @@ namespace OpenSquare.Presentation.Roads
             return changed;
         }
 
-        /// <summary>Adds the spans that do not stand to the deck's gaps (<see cref="m_Gaps"/>), and gives a stamp of them, 0 for none.</summary>
+        /// <summary>Adds the spans that do not stand to the deck's gaps (<see cref="m_Gaps"/>), and gives a stamp of them and of the guards at its piers, 0 for none.</summary>
         int StageGaps(EntityManager em, Entity segment, in RoadSegment s)
         {
-            if (!m_Stages.TryGetValue(segment, out BridgeStages stages)) return 0;
+            int guards = m_Guarded.Contains(segment) ? 1_000_003 : 0;
+            if (!m_Stages.TryGetValue(segment, out BridgeStages stages)) return guards;
             float t0 = s.StartT, range = math.max(1e-4f, s.EndT - t0);
             DynamicBuffer<RoadBridgeSpan> spans = em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true);
             for (int i = 0; i < spans.Length; i++)
@@ -101,7 +122,7 @@ namespace OpenSquare.Presentation.Roads
                 if (!stages.Stands(i)) m_Gaps.Add(new float2(math.saturate((spans[i].T0 - t0) / range), math.saturate((spans[i].T1 - t0) / range)));
             }
 
-            return stages.Stamp;
+            return stages.Stamp + guards;
         }
     }
 }

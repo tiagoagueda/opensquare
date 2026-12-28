@@ -1585,7 +1585,7 @@ shares of the same source's new bridge, 435 $/ft², or 470 over water):
 | `limited_speed` | 60 km/h: the Leverkusen Rhine bridge while it had limits |
 | `wind_no_lorries`, `wind_closed` | 21 and 25 m/s of ten-minute mean wind: Øresund bridge ([oresundsbron.com](https://www.oresundsbron.com)); 25 also closes the Great Belt ([storebaelt.dk](https://storebaelt.dk)) and Akashi Kaikyo bridges |
 | `ship_strikes_per_year` | the risk AASHTO accepts for a typical bridge, 1 in 1,000 a year: [NTSB MIR-25-10](https://www.ntsb.gov); none at a guarded pier: Texas DOT 0-4650-1 |
-| `pier_guard_*` | four dolphins a pier at 93 million $ for eight and about three months each: Delaware Memorial Bridge ([drba.net](https://www.drba.net)) |
+| `pier_guard_*` | four dolphins a pier at 93 million $ for eight and about three months each: Delaware Memorial Bridge ([drba.net](https://drba.net/drba-proceeds-new-bridge-ship-collision-protection-system)). They are drawn 80 ft across, as there ([ENR](https://www.enr.com/articles/61112-delaware-memorial-bridge-receiving-vessel-collision-protection)), and smaller beside short spans; how far they stand out of the water is the drawing's own |
 
 Not rules but formulas, in `BridgeHazards`: the hole a flood digs at a pier is
 [HEC-18](https://rosap.ntl.bts.gov/view/dot/41204/dot_41204_DS1.pdf), equation 7.1; the chance it brings
