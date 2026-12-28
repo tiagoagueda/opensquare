@@ -208,13 +208,48 @@ namespace OpenSquare.Tests
         public void WhetherGoodsGoDirectIsTheSameAtEveryPace([Values(1, 24, 168, 720)] int pace)
         {
             // What waits is of so many calendar days, and the drawn train stands for as many real ones.
-            long third = RailFreight.TrainKg / 3 * pace;
-            RailFreightBook book = Book();
+            const long third = RailFreight.TrainKg / 3;
+            RailFreightBook book = Book(Sorts(held: 1_000));
             book.Terms.Pace = () => pace;
-            book.Consign(Export(1, third));
-            Assert.That(book.Waiting.Single().Line, Is.EqualTo(Trip), "a third of each train");
-            book.Consign(Export(2, third));
+            for (int i = 0; i < pace; i++) book.Consign(Export(1 + i, third));
+            Assert.That(book.Waiting.Select(w => w.Line), Is.All.EqualTo(Trip), "a third of each train");
+            for (int i = 0; i < pace; i++) book.Consign(Export(1 + pace + i, third));
             Assert.That(book.Waiting.Select(w => w.Line), Is.All.EqualTo(Direct), "two thirds");
+        }
+
+        [Test]
+        public void AnOrderOfAWholeTrainGoesDirectAtEveryPace([Values(1, 24, 168, 720)] int pace)
+        {
+            const long half = RailFreight.TrainKg / 2;
+            RailFreightBook book = Book(Sorts(held: 1_000));
+            book.Terms.Pace = () => pace;
+            book.Consign(Export(1, 1_000));
+            book.Consign(Export(2, half));
+            // At pace 1 there is enough for the train, and all of it goes along; else only the order has one of its own.
+            Assert.That(book.Waiting.Select(w => w.Line), Is.EqualTo(new[] { pace == 1 ? Direct : Trip, Direct }));
+        }
+
+        [Test]
+        public void AnOrderStaysTogetherThoughItComesByManyLorries([Values(1, 24, 168, 720)] int pace, [Values] bool onTheRoad)
+        {
+            const int lorries = 40;
+            const long load = RailFreight.TrainKg / 2 / lorries;
+            RailFreightBook book = Book(Sorts(held: 1_000));
+            book.Terms.Pace = () => pace;
+            if (pace > 1) book.Consign(Export(1, 1_000));
+            for (int i = 0; onTheRoad && i < lorries; i++) book.AddLorry(i, Export(2, load));
+            for (int i = 0; i < lorries; i++)
+            {
+                Consignment goods = Export(2, load);
+                if (onTheRoad) Assert.That(book.TakeLorry(i, out goods), Is.True);
+                book.Consign(goods);
+                if (onTheRoad) Assert.That(book.Waiting.Last().Line, Is.EqualTo(Direct), $"lorry {i}");
+                // The train takes what is there and leaves before the last ones come.
+                if (onTheRoad && i == lorries / 2) book.Load(Direct, 0, Pad, 1, RailFreight.TrainKg);
+            }
+
+            Assert.That(book.Waiting.Where(w => w.Shipment == 2).Select(w => w.Line), Is.All.EqualTo(Direct), "the last of them makes a train of all");
+            Assert.That(book.Waiting.Where(w => w.Shipment == 1).Select(w => w.Line), Is.All.EqualTo(Trip), "another's goods wait for the yard's");
         }
 
         [Test]

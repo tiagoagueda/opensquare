@@ -143,7 +143,7 @@ namespace OpenSquare.Core.Transit
         }
 
         // Direct or by the yard (WagonloadChoice), for goods on a direct line. Once enough wait for a train of their own, those
-        // that wait beside them for the yard's go with it.
+        // that wait beside them for the yard's go with it; once one order fills a train alone, the rest of that order does.
         void Choose(ref Consignment c)
         {
             if (m_Yards.Count == 0 || c.ByYard || !TryLine(c.Line, out FreightRoute direct) || direct.Work == null || direct.Service != TerminalServiceKind.Goods) return;
@@ -160,8 +160,9 @@ namespace OpenSquare.Core.Transit
                 Stock = c.Stock,
                 UnClasses = ClassesOf(c),
                 WaitingKg = waiting,
-                // What waits is of as many calendar days as real trains the drawn one stands for (#1694).
-                DirectTrainKg = Math.Max(1, Terms.DirectTrainKg(direct.YardKey, c.Stock)) * pace,
+                OrderKg = OrderKg(c, direct, through),
+                DirectTrainKg = Math.Max(1, Terms.DirectTrainKg(direct.YardKey, c.Stock)),
+                RealTrains = pace,
                 HasTrip = true,
                 YardHasRoom = m_Yards[yard].HasRoom((int)Math.Min(int.MaxValue, WagonsBound(yard) / pace), (WagonsOf(yard, c) + pace - 1) / pace),
                 QueueSeconds = Sorting.WaitSeconds(yard, c.ReadyTick),
@@ -172,17 +173,47 @@ namespace OpenSquare.Core.Transit
                 return;
             }
 
-            if (waiting < question.DirectTrainKg * FreightTrackRules.Current.WagonloadDirectShare) return;
+            bool all = WagonloadChoice.WholeTrain(question);
+            if (!all && !WagonloadChoice.WholeOrder(question)) return;
             m_Bound.Clear();
             for (int i = 0; i < m_Waiting.Count; i++)
             {
                 Consignment w = m_Waiting[i];
-                if (!w.ByYard || !Beside(w, c, direct, through)) continue;
+                if (!w.ByYard || !Beside(w, c, direct, through) || !(all || SameOrder(w, c))) continue;
                 AsWhole(ref w);
                 PutOn(ref w, direct);
                 m_Waiting[i] = w;
             }
         }
+
+        // All of the order these goods are of: an export comes by many lorries. With them what waits beside them, is still on the
+        // road or has left on the direct train before them.
+        long OrderKg(in Consignment c, in FreightRoute direct, in FreightRoute through)
+        {
+            long kg = c.MassKg;
+            foreach (Consignment w in m_Waiting)
+            {
+                if (SameOrder(w, c) && Beside(w, c, direct, through)) kg += w.MassKg;
+            }
+
+            foreach (Consignment w in m_Lorries.Values)
+            {
+                if (SameOrder(w, c)) kg += w.MassKg;
+            }
+
+            foreach (List<Consignment> aboard in m_Aboard.Values)
+            {
+                foreach (Consignment w in aboard)
+                {
+                    if (w.Line == direct.Line && SameOrder(w, c)) kg += w.MassKg;
+                }
+            }
+
+            return kg;
+        }
+
+        // Shipments count from 1.
+        static bool SameOrder(in Consignment a, in Consignment b) => a.Shipment != 0 && a.Shipment == b.Shipment && a.Stock == b.Stock;
 
         // Whether goods wait where others do, for the same way and of the same class: by either train, not sorted yet.
         static bool Beside(in Consignment w, in Consignment c, in FreightRoute direct, in FreightRoute through)
@@ -363,7 +394,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// Goods off a train at a yard are sorted one wagon after another and then wait for the train on. A cut of wagons for one
         /// place that fills the share of a train from which goods go direct needs no sorting: it is put behind the next locomotive
-        /// as it came, so whole loads for a siding whose trains all run to the yard do not wait for the single wagons.
+        /// as it came, so whole loads for a siding whose trains all run to the yard do not wait for the single wagons. Goods of
+        /// many orders must fill that share of every real train; one order alone is a train of its own when it fills it of one.
         /// </summary>
         /// <param name="real">How many real trains the one they came on stands for (#1694): each brings its share of the wagons.</param>
         void Sort(List<Consignment> off, long yard, ulong doneTick, int real)
@@ -371,12 +403,23 @@ namespace OpenSquare.Core.Transit
             int perDay = SortedPerDay(yard);
             m_Yards.TryGetValue(yard, out SortingYard y);
             var cuts = new Dictionary<long, long>();
-            foreach (Consignment c in off) cuts[c.LastKey] = (cuts.TryGetValue(c.LastKey, out long had) ? had : 0) + WagonsOf(yard, c);
-            double whole = y.TrainWagons * (double)FreightTrackRules.Current.WagonloadDirectShare * Math.Max(1, real);
+            var orders = new Dictionary<(long last, long shipment, StockClass stock), Consignment>();
+            foreach (Consignment c in off)
+            {
+                cuts[c.LastKey] = (cuts.TryGetValue(c.LastKey, out long had) ? had : 0) + WagonsOf(yard, c);
+                // All of an order there is on the train, by however many lorries it came.
+                Consignment all = c;
+                if (orders.TryGetValue((c.LastKey, c.Shipment, c.Stock), out Consignment before)) all.MassKg += before.MassKg;
+                orders[(c.LastKey, c.Shipment, c.Stock)] = all;
+            }
+
+            double oneTrain = y.TrainWagons * (double)FreightTrackRules.Current.WagonloadDirectShare;
+            bool Whole(in Consignment c) => y.TrainWagons > 0
+                && (cuts[c.LastKey] >= oneTrain * Math.Max(1, real) || WagonsOf(yard, c.Shipment == 0 ? c : orders[(c.LastKey, c.Shipment, c.Stock)]) >= oneTrain);
             foreach (Consignment of in off)
             {
                 Consignment c = of;
-                c.ReadyTick = perDay <= 0 || (y.TrainWagons > 0 && cuts[c.LastKey] >= whole) ? doneTick : Sorting.Sort(yard, WagonsOf(yard, c), perDay, doneTick);
+                c.ReadyTick = perDay <= 0 || Whole(c) ? doneTick : Sorting.Sort(yard, WagonsOf(yard, c), perDay, doneTick);
                 if (NextLeg(ref c, yard) || TryAnew(null, ref c)) WaitAgain(c);
                 else Release(c);
             }

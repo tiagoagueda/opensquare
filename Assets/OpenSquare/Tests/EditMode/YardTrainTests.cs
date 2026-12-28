@@ -59,13 +59,15 @@ namespace OpenSquare.Tests
             m_Germany?.Dispose();
         }
 
-        // Handed in at a terminal, or beyond the map for it.
-        void Wait(long terminal, bool import, StockClass stock, long kg, ulong ready = 0)
+        long m_Shipment;
+
+        // Handed in at a terminal, or beyond the map for it: an order of its own, or part of the one named.
+        void Wait(long terminal, bool import, StockClass stock, long kg, ulong ready = 0, long order = 0)
         {
             Assert.That(m_Book.TryRoute(Edge, terminal, out FreightRoute way), Is.True);
             m_Book.Consign(new Consignment
             {
-                Line = way.Line, BoardKey = import ? way.EdgeKey : way.YardKey, AlightKey = import ? way.YardKey : way.EdgeKey, Yard = way.Yard,
+                Shipment = order != 0 ? order : ++m_Shipment, Line = way.Line, BoardKey = import ? way.EdgeKey : way.YardKey, AlightKey = import ? way.YardKey : way.EdgeKey, Yard = way.Yard,
                 Stock = stock, Cargo = CargoClass.General, MassKg = kg, ToFirm = import ? 1 : -1, To = new MapPoint(9, 9), ReadyTick = ready,
             });
         }
@@ -250,13 +252,31 @@ namespace OpenSquare.Tests
             m_Book.Terms.Pace = () => pace;
             long coal = m_Trains.WagonKg(StockClass.Bulk);
             int half = (int)Math.Ceiling(m_Trains.UsualWagons(Metres) * (double)FreightTrackRules.Current.WagonloadDirectShare);
-            // On every real train a few wagons for the siding, and half a train of them for the other terminal.
-            Wait(Siding, true, StockClass.Bulk, 3L * pace * coal);
-            Wait(Pad, true, StockClass.Bulk, (long)half * pace * coal);
+            // On every real train a few wagons for the siding, and half a train of them for the other terminal, each of an order of its own.
+            for (int i = 0; i < 3 * pace; i++) Wait(Siding, true, StockClass.Bulk, coal);
+            for (int i = 0; i < half * pace; i++) Wait(Pad, true, StockClass.Bulk, coal);
             WagonloadVisit v = WagonloadVisits.Call(m_Book, m_Trains, null, Through, 0, End, 0, m_Trains.Usual(Metres), m_Trains.UsualStock, Metres, pace, pace);
             Assert.That(m_Book.AboardKg(Through, 0), Is.EqualTo((3L + half) * pace * coal));
             WagonloadVisits.Call(m_Book, m_Trains, null, Through, 0, Yard, 1_000, v.Train, v.Stock, Metres, v.RealTrains, pace);
             Assert.That(m_Book.Sorting.Sorted(Yard), Is.EqualTo(3L * pace), "the few are sorted, the half train is not");
+        }
+
+        [Test]
+        public void AnOrderOfManyLorryLoadsIsOneCut([Values(1, 24, 168, 720)] int pace, [Values] bool one)
+        {
+            m_Book.Terms.Pace = () => pace;
+            // Half a wagon a lorry, half a real train together.
+            long coal = m_Trains.WagonKg(StockClass.Bulk), box = m_Trains.WagonKg(StockClass.Box);
+            int half = (int)Math.Ceiling(m_Trains.UsualWagons(Metres) * (double)FreightTrackRules.Current.WagonloadDirectShare);
+            Assert.That(half, Is.GreaterThan(3));
+            for (int i = 0; i < 2 * half; i++) Wait(Pad, false, StockClass.Bulk, coal / 2, order: one ? 900 : 0);
+            Wait(Pad, false, StockClass.Box, box);
+            WagonloadVisit v = Call(Trip, m_Pad, Pad, 0, m_Trains.Usual(Metres), m_Trains.UsualStock, pace, pace);
+            int loads = m_Book.WagonsAboard(Trip, 0, StockClass.Bulk, coal);
+            Assert.That(loads, Is.GreaterThanOrEqualTo(half));
+            Call(Trip, null, Yard, 1_000, v.Train, v.Stock, v.RealTrains, pace);
+            // At pace 1 they fill half of the only train whoever sent them, and the box is for the same end.
+            Assert.That(m_Book.Sorting.Sorted(Yard), Is.EqualTo(pace == 1 ? 0 : one ? 1 : loads + 1));
         }
 
         // ---- a day of trains ------------------------------------------------------------------
@@ -359,13 +379,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ThePlantsWholeTrainsDoNotWaitForTheSingleWagons()
+        public void ThePlantsWholeTrainsDoNotWaitForTheSingleWagons([Values(1, 24, 168, 720)] int pace)
         {
-            // Its only train runs to the yard, which is busy with the wagons of a week.
-            m_Book.Sorting.Sort(Yard, 3_500, 500, 0);
+            // Its only train runs to the yard, which is busy with the wagons of a week of the trains' clock. The order is of one
+            // real train, however fast the calendar runs.
+            m_Book.Terms.Pace = () => pace;
+            m_Book.Sorting.Sort(Yard, 3_500 * pace, 500 * pace, 0);
             long train = m_Trains.UsualWagons(Metres) * m_Trains.WagonKg(StockClass.Bulk);
             Wait(Siding, true, StockClass.Bulk, train);
-            RunTrains(Shuttles(), 12 * 3_600 * (ulong)SimConstants.TicksPerSecond, 1);
+            RunTrains(Shuttles(), 12 * 3_600 * (ulong)SimConstants.TicksPerSecond, pace);
             var off = new List<FreightUnloaded>();
             m_Book.TakeUnloaded(off, null);
             Assert.That(off.Sum(u => u.Goods.MassKg), Is.GreaterThan(train * 9 / 10), "there the same day");

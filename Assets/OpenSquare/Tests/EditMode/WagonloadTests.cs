@@ -262,6 +262,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void OneOrderNeedsOnlyOneRealTrain([Values(0, 1, 24, 168, 720)] int real)
+        {
+            int trains = System.Math.Max(1, real);
+            WagonloadCase many = Case(480_000L * trains - 1), one = Case(480_000);
+            many.RealTrains = one.RealTrains = real;
+            many.OrderKg = 479_999;
+            Assert.That(WagonloadChoice.ByYard(many), Is.True, "just less than half of each");
+            many.WaitingKg++;
+            Assert.That((WagonloadChoice.ByYard(many), WagonloadChoice.WholeTrain(many), WagonloadChoice.WholeOrder(many)), Is.EqualTo((false, true, false)));
+            one.OrderKg = 480_000;
+            Assert.That((WagonloadChoice.ByYard(one), WagonloadChoice.WholeOrder(one)), Is.EqualTo((false, true)), "one order of half a train");
+        }
+
+        [Test]
         public void AFullOrBusyYardGetsNoMoreWhereADirectTrainRuns()
         {
             WagonloadCase c = Case();

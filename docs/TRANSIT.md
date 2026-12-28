@@ -6162,7 +6162,8 @@ lines, trains and times described above and nothing else (tested).
   power station whose siding has only trains to the yard does not wait for the
   single wagons. Where the drawn train stands for several real ones (#1694) the
   cut must fill half of each of them, so the same traffic is sorted alike at
-  every pace of the calendar. Goods booked by a yard keep to the railway end they
+  every pace of the calendar; one order that fills half of a single real train is
+  a cut of its own. Goods booked by a yard keep to the railway end they
   were booked for, on their lorry too, though a direct line goes to another. When a yard goes or is switched off, its goods take the direct
   train or are handed in again; none are lost. Delivery times count both trains
   and the sorting (`DeliveryTimes.ByYardSeconds`).
@@ -6182,8 +6183,9 @@ lines, trains and times described above and nothing else (tested).
   use the power its track has, or diesel where the wires do not reach. They are
   as long as the tracks at both ends allow (`TerminalStands.MetresFor`). Where
   the track is too short for the locomotive and one wagon of a class, the trips
-  are not offered for it (`WagonloadTrains.TooLong`): a siding then takes none of
-  it by rail and its card says so. What still waits for such a train goes all the
+  are not offered for it (`WagonloadTrains.TooLong`), and a good is booked by them
+  only as a class that fits. A terminal with nothing but trips then takes none of it
+  by rail and its card says so. What still waits for such a train goes all the
   same, a wagon at a time on a train too long for the track. At a
   yard they stand on the arrival and departure tracks and change wagons in the
   time of a shunt; at the terminal their goods are worked as any train's. The
