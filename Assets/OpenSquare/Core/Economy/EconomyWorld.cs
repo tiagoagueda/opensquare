@@ -22,6 +22,8 @@ namespace OpenSquare.Core.Economy
         public INaturalResources Resources;
         /// <summary>Null: property taxes are the town's rate everywhere (issue #319: districts' property tax policies set it).</summary>
         public ITaxZones TaxZones;
+        /// <summary>Null: nobody lets homes, so only households pay property tax on them (issue #1781; the simulation sets the buildings' owners).</summary>
+        public IHomeOwners HomeOwners;
         /// <summary>Null: no oil pipelines (issue #255; the simulation sets the city's <see cref="OilPipelines"/>).</summary>
         public IPipelines Pipelines;
         /// <summary>Null: rail links take every good without limit (#1363; the simulation sets the city's freight terminals).</summary>
@@ -155,6 +157,7 @@ namespace OpenSquare.Core.Economy
         readonly Dictionary<long, Shipment> m_Leaving = new Dictionary<long, Shipment>();
         readonly List<long> m_Delivered = new List<long>();
         readonly List<HouseholdView> m_Households = new List<HouseholdView>();
+        readonly List<LetHomes> m_LetHomes = new List<LetHomes>();
         readonly List<JobSeeker> m_Seekers = new List<JobSeeker>();
         readonly List<EconomyEvent> m_Events = new List<EconomyEvent>();
         readonly List<ExternalLinkView> m_LinkViews = new List<ExternalLinkView>();
@@ -2077,14 +2080,15 @@ namespace OpenSquare.Core.Economy
             m_Households.Clear();
             Services.Households.GetHouseholds(m_Households);
             List<TaxRate> homes = Budget.TaxesOn(TaxBase.Property);
-            homes.RemoveAll(t => t.Scope == PropertyScope.Business || t.Scope == PropertyScope.Rural);
+            HomeTaxes.KeepThoseOnHomes(homes);
+            ChargeHomeOwners(homes);
             foreach (HouseholdView h in m_Households)
             {
                 if (h.HomeAssessedValueCents > 0)
                 {
                     foreach (TaxRate t in homes)
                     {
-                        long due = Budget.Rules.TaxDue(t.Id, h.HomeAssessedValueCents / 12, InPlace(t, h.Home).RateBp);
+                        long due = HomeTaxes.HouseholdDue(Budget.Rules, InPlace(t, h.Home), h.HomeAssessedValueCents, h.OwnsHome, h.Dependants);
                         if (due <= 0) continue;
                         if (Services.Households.TryDebit(h.Id, due, MoneyReason.Tax)) ReceiveShare(t, due);
                         else Budget.NoteUncollected(EconomyMath.ApplyBp(due, t.MunicipalShareBp));
@@ -2102,6 +2106,27 @@ namespace OpenSquare.Core.Economy
                     if (Services.Households.TryDebit(h.Id, bill.TotalCents, MoneyReason.Utility)) ReceiveTariffs(bill);
                     else Budget.NoteUncollected(bill.CityCents);
                 }
+            }
+        }
+
+        /// <summary>Owners pay their part of the property tax on the homes they let or keep empty (issue #1781).</summary>
+        void ChargeHomeOwners(List<TaxRate> homeTaxes)
+        {
+            if (Services.HomeOwners == null || homeTaxes.Count == 0) return;
+            m_LetHomes.Clear();
+            Services.HomeOwners.GetLetHomes(m_LetHomes);
+            foreach (LetHomes let in m_LetHomes)
+            {
+                long owed = 0;
+                foreach (TaxRate t in homeTaxes)
+                {
+                    long due = HomeTaxes.OwnerDue(Budget.Rules, InPlace(t, let.Position), let);
+                    if (due <= 0) continue;
+                    owed += due;
+                    ReceiveShare(t, due);
+                }
+
+                if (owed > 0) Services.HomeOwners.Charge(let.Id, owed);
             }
         }
 

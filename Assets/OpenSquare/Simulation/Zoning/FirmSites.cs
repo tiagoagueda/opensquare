@@ -297,6 +297,9 @@ namespace OpenSquare.Simulation.Zoning
                 services.Sites = new FirmSites(EntityManager, services);
             }
 
+            // Who pays property tax on the homes that are let or empty (issue #1781).
+            services.HomeOwners ??= new HomeOwnersLedger(EntityManager);
+
             // The map's deposits, which extraction sites reach and empty (issue #134).
             // Quarries and clay pits lower the ground as they dig (issue #135).
             // And its forests, which forestry fells and replants (issue #311).

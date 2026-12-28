@@ -1090,7 +1090,7 @@ economy reads it every hour. How each tax's `base` is charged:
 
 | `base` | Charged on | When |
 | --- | --- | --- |
-| `assessed_value` | Homes (household pays) and business premises (firm pays), rate per year. The id decides which: `residential`/`home` homes only, `business`/`commercial`/`industrial` premises only, `rural` farmland and natural land, `urban` everything else, otherwise all | Monthly, a twelfth |
+| `assessed_value` | Homes (the household that owns its home; for a rented one its owner, the tenant or both, by the ruleset's `rented_home_payer`; an empty one its owner) and business premises (firm pays), rate per year. A home's value is the asking price of its building's homes; homes of the municipality or the state and the stand-in flats pay none (`HomeTaxes`, issue #1781). The id decides which: `residential`/`home` homes only, `business`/`commercial`/`industrial` premises only, `rural` farmland and natural land, `urban` everything else, otherwise all | Monthly, a twelfth |
 | `taxable_income` | Residents' wages; workers are paid net of it | Monthly |
 | `income_tax_collected` | The state's income tax on residents' wages (wages times the profile's `state_income_tax`); paid by the state, not the worker | Monthly |
 | `taxable_profit` | Firms' monthly profit, when positive | Monthly |
@@ -1102,7 +1102,8 @@ id, or Portugal's `imt`: France's droits de mutation, the default ruleset's
 property transfer tax) are charged when a household buys a home, on the
 price, paid by the buyer (issue #275; `TaxBase.PropertyTransfer`,
 `Core.Zoning.PropertyTransferTax`; the hook sees `details.use = "own_home"`,
-so IMT applies its own-home brackets). See [design/LAND.md](design/LAND.md),
+so IMT applies its own-home brackets, and `"home"` for a home bought to
+let, which no household does yet). See [design/LAND.md](design/LAND.md),
 "Owners". Whoever pays a tax pays all of it; only its
 `municipal_share` reaches the budget, the rest goes to the state. State-set
 taxes (`set_by = "state"`) are shown in the budget panel but cannot be

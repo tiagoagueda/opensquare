@@ -536,6 +536,21 @@ namespace OpenSquare.Tests
             Assert.That(pt.Debt.LimitCents(new long[] { 10_000, 20_000, 30_000, 99_999_999 }), Is.EqualTo(30_000), "1.5 x the average of the last three years");
         }
 
+        /// <summary>Who bears the property tax on a rented home is the region's rules' to say; the owner unless they do (issue #1781).</summary>
+        [Test]
+        public void TheRulesSayWhoPaysThePropertyTaxOfARentedHome()
+        {
+            foreach (string package in new[] { "core.rules", "core.rules-portugal", "core.rules-north-america" })
+            {
+                using Ruleset shipped = LoadShipped(package);
+                Assert.That(shipped.Taxes.All(t => t.RentedHomePayer == Core.Economy.HomeTaxPayer.Owner), package);
+            }
+
+            using Ruleset fr = LoadShipped("core.rules-france");
+            Assert.That(fr.Tax("tfpb").RentedHomePayer, Is.EqualTo(Core.Economy.HomeTaxPayer.Owner));
+            Assert.That(fr.Tax("teom").RentedHomePayer, Is.EqualTo(Core.Economy.HomeTaxPayer.Resident), "recovered from the tenant with the charges");
+        }
+
         [Test]
         public void PortugalGivesHealthPoliceAndTheHighVoltageGridToTheState()
         {
@@ -1001,6 +1016,8 @@ namespace OpenSquare.Tests
         [TestCase("return { id = 'x', services = { police = 'aliens' } }", "municipality, intermunicipal, state")]
         [TestCase("return { id = 'x', traffic = { road_classes = { { id = 'r', max_grade = 0.9 } } } }", "max_grade")]
         [TestCase("return { id = 'x', taxes = { { id = 't', min_rate = 0.2, max_rate = 0.1 } } }", "min_rate")]
+        [TestCase("return { id = 'x', taxes = { { id = 't', base = 'assessed_value', rented_home_payer = 'cat' } } }", "rented_home_payer")]
+        [TestCase("return { id = 'x', taxes = { { id = 't', base = 'sale_price', rented_home_payer = 'owner' } } }", "rented_home_payer")]
         [TestCase("return { id = 'x', rail = { monorail = { } } }", "unknown entry 'monorail'")]
         [TestCase("return { id = 'x', rail = { heavy = { overhead = { '25 bananas' } } } }", "power systems")]
         [TestCase("return { id = 'x', rail = { heavy = { gauge = 'lunar' } } }", "gauge name")]

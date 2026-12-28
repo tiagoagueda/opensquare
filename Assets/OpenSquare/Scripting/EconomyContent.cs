@@ -125,7 +125,7 @@ namespace OpenSquare.Scripting
     /// force, the rest from the fiscal profile for it, starting money from the
     /// scenario when it gives one.
     /// </summary>
-    public sealed class RulesetFiscalRules : IFiscalRules, IPropertyTransferRules, OpenSquare.Core.Disasters.IRecoveryRules
+    public sealed class RulesetFiscalRules : IFiscalRules, IPropertyTransferRules, IHomeTaxRules, OpenSquare.Core.Disasters.IRecoveryRules
     {
         readonly Ruleset m_Ruleset;
         readonly FiscalProfile m_Profile;
@@ -151,6 +151,7 @@ namespace OpenSquare.Scripting
                     MaxRateBp = t.MaxRateBp,
                     MunicipalShareBp = t.MunicipalShareBp,
                     SetByState = !t.MunicipalitySetsRate,
+                    RentedHomePayer = t.RentedHomePayer,
                 });
             }
         }
@@ -224,14 +225,39 @@ namespace OpenSquare.Scripting
             }
         }
 
+        /// <summary>What details.use says of a home: the ruleset files' own words.</summary>
+        static string UseOfHome(bool ownHome) => ownHome ? "own_home" : "home";
+
+        /// <summary>
+        /// A month's property tax on a home (issue #1781): the ruleset's tax_due
+        /// hook sees the whole year's value, details.use ("own_home", or "home"
+        /// for one that is let or empty), details.own_home and
+        /// details.dependents, so an allowance a year comes off once, and a
+        /// twelfth of what it returns is owed.
+        /// </summary>
+        public long HomeTaxDue(string taxId, long valueCents, int rateBp, bool ownHome, int dependants)
+        {
+            if (!m_Ruleset.HasTaxHook) return TaxDue(taxId, valueCents, rateBp) / 12;
+            var details = new Dictionary<string, object> { ["use"] = UseOfHome(ownHome), ["own_home"] = ownHome, ["dependents"] = dependants };
+            try
+            {
+                return m_Ruleset.TaxDue(taxId, valueCents, rateBp, m_Clock, details) / 12;
+            }
+            catch (ScriptException e)
+            {
+                UnityEngine.Debug.LogError(e.Message);
+                return Math.Max(0, EconomyMath.ApplyBp(valueCents, rateBp)) / 12;
+            }
+        }
+
         /// <summary>
         /// The property transfer tax on a sale (issue #275): the ruleset's
         /// tax_due hook sees the price and details.use ("own_home" for a home
-        /// bought to live in, else "other_urban") and details.own_home.
+        /// bought to live in, "home" for one bought to let) and details.own_home.
         /// </summary>
         public long TransferTaxDue(string taxId, long priceCents, int rateBp, bool ownHome)
         {
-            var details = new Dictionary<string, object> { ["use"] = ownHome ? "own_home" : "other_urban", ["own_home"] = ownHome };
+            var details = new Dictionary<string, object> { ["use"] = UseOfHome(ownHome), ["own_home"] = ownHome };
             try
             {
                 return m_Ruleset.TaxDue(taxId, priceCents, rateBp, m_Clock, details);
