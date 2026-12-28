@@ -230,8 +230,8 @@ namespace OpenSquare.Tests
 
             input = City(vacant: 100);
             input.PremisesWantedM2[Shops] = 100_000;
-            input.PremisesVacantM2[Shops] = 79_000;
-            input.BusinessTaxExcessBp = 2_000;
+            input.PremisesVacantM2[Shops] = 75_000;
+            input.BusinessTaxExcessBp = 800; // 24 % less: 76 000 m² wanted, a thousand short
             Assert.That(DevelopmentDemand.Compute(input).MainReason(out use), Is.EqualTo(DemandReason.TaxesOnBusiness));
             Assert.That(use, Is.EqualTo(Shops));
         }

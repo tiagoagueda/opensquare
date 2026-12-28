@@ -19,17 +19,20 @@ namespace OpenSquare.Core.Economy
         /// <summary>Of a household's income, percent: what it spends on taxed purchases.</summary>
         public const int PurchasesPercent = 60;
 
-        /// <summary>A typical home's value, months of the income of the household in it.</summary>
+        /// <summary>
+        /// A typical home's value, months of the income of the household in it: about 30 % of it
+        /// goes on rent, and a home sells for 200 months of rent (<see cref="RentMarket.PriceMonths"/>).
+        /// </summary>
         public const int HomeValueMonths = 60;
 
-        /// <summary>The value of a typical firm's premises, months of its profit.</summary>
-        public const int PremisesValueMonths = 240;
+        /// <summary>The value of a typical firm's premises, months of its profit: 17 to 29 in the towns of TownBalanceTests.</summary>
+        public const int PremisesValueMonths = 24;
 
         /// <summary>Of those who would move in, thousandths that stay away for each 1 % of income the taxes take over the neutral rates.</summary>
         public const int ArrivalsLostPerPercent = 40;
 
         /// <summary>Of new firms and the space firms look for, thousandths lost for each 1 % of profit the taxes take over the neutral rates.</summary>
-        public const int BusinessLostPerPercent = 12;
+        public const int BusinessLostPerPercent = 30;
 
         /// <summary>What the local taxes take of a typical household's income over the ruleset's own rates, basis points; below 0 when they take less.</summary>
         public static int HouseholdsBp(MunicipalBudget budget) => Excess(budget, WeightOnHouseholds);

@@ -121,7 +121,40 @@ namespace OpenSquare.Tests
             return buildings.Sum(b => upkeep[b.id] * b.count);
         }
 
-        /// <summary>One town's month, averaged over the last half year of a year and a half.</summary>
+        /// <summary>
+        /// The invented households in homes at the game's price: the housing market lets an ordinary
+        /// home of two bedrooms for 750 a month. The stand-in's own homes are worth half as much again.
+        /// </summary>
+        sealed class HouseholdsInOrdinaryHomes : IHouseholdDirectory, IEconomyMonthListener
+        {
+            readonly SyntheticHouseholds m_Of;
+            readonly List<HouseholdView> m_Views = new List<HouseholdView>();
+
+            public HouseholdsInOrdinaryHomes(SyntheticHouseholds of) => m_Of = of;
+
+            public int Population => m_Of.Population;
+
+            public void GetHouseholds(List<HouseholdView> into)
+            {
+                m_Views.Clear();
+                m_Of.GetHouseholds(m_Views);
+                foreach (HouseholdView view in m_Views)
+                {
+                    HouseholdView h = view;
+                    h.HomeAssessedValueCents = RentMarket.Price(RentMarket.Housing, 750_00);
+                    into.Add(h);
+                }
+            }
+
+            public void GetJobSeekers(List<JobSeeker> into) => m_Of.GetJobSeekers(into);
+            public void Credit(int householdId, long cents, MoneyReason reason) => m_Of.Credit(householdId, cents, reason);
+            public bool TryDebit(int householdId, long cents, MoneyReason reason) => m_Of.TryDebit(householdId, cents, reason);
+            public void TakeLeavers(List<JobLeaver> into) => m_Of.TakeLeavers(into);
+            public void SetEmployment(long personId, int firmId, MapPoint workplace, long monthlyWageCents) => m_Of.SetEmployment(personId, firmId, workplace, monthlyWageCents);
+            public void OnEconomyMonthClosed(long calendarMs) => ((IEconomyMonthListener)m_Of).OnEconomyMonthClosed(calendarMs);
+        }
+
+        /// <summary>One town's month, averaged over the last four months of its first year.</summary>
         sealed class Month
         {
             public int People;
@@ -132,8 +165,8 @@ namespace OpenSquare.Tests
 
         static Month Live(int people, Func<TaxRate, int> rate)
         {
-            const int months = 18, counted = 6;
-            var services = new EconomyServices { Households = new SyntheticHouseholds(people * 10 / 26, new MapPoint(0, 0), people >= 10_000 ? 3_000 : 1_200, 17), Sites = new VirtualSites() };
+            const int months = 12, counted = 4;
+            var services = new EconomyServices { Households = new HouseholdsInOrdinaryHomes(new SyntheticHouseholds(people * 10 / 26, new MapPoint(0, 0), people >= 10_000 ? 3_000 : 1_200, 17)), Sites = new VirtualSites() };
             var links = new FixedConnections();
             links.Set(new[] { new ExternalLinkView { Id = 1, Mode = TransportMode.Road, Position = new MapPoint(-6_000, 0), RegionId = 0 } });
             services.Connections = links;
@@ -183,20 +216,33 @@ namespace OpenSquare.Tests
             ? UpkeepCents(("education.primary", 4), ("education.secondary", 1), ("fire.station", 1), ("police.station", 1), ("garbage.depot", 1), ("garbage.landfill", 1), ("deathcare.cemetery", 2), ("parks.large", 2), ("parks.playground", 10))
             : UpkeepCents(("education.primary", 1), ("fire.volunteer", 1), ("police.post", 1), ("garbage.depot", 1), ("deathcare.cemetery", 1), ("parks.small", 1), ("parks.playground", 1));
 
-        /// <summary>What the state pays for in some regions and the city does by default: health centres, post offices, and a hospital in the larger town.</summary>
+        /// <summary>What the state pays for in some regions and the city does by default: health centres and post offices.</summary>
         static long HealthAndPost(bool large) => large
-            ? UpkeepCents(("health.centre", 2), ("post.office", 2), ("health.hospital", 1))
+            ? UpkeepCents(("health.centre", 2), ("post.office", 2))
             : UpkeepCents(("health.centre", 1), ("post.office", 1));
 
+        /// <summary>
+        /// The city pays for health and post by default, and the default rates leave it short of them: the reason
+        /// to raise taxes, which can close the gap (issue #1787). A district hospital is out of reach of
+        /// both towns at any rate; its cost is printed, not judged.
+        /// </summary>
         [TestCase(2_000)]
-        [TestCase(20_000)]
+        [TestCase(20_000, Category = TestCategories.Slow)]
         public void ATownsMoneyUnderTheDefaultRules(int people)
         {
             bool large = people >= 10_000;
             Month normal = Live(people, t => t.RateBp);
             Month most = Live(people, t => t.MaxRateBp);
             long everyday = EverydayServices(large), health = HealthAndPost(large);
-            TestContext.WriteLine($"everyday services {everyday / 100:N0}, health and post {health / 100:N0}");
+            TestContext.WriteLine($"everyday services {everyday / 100:N0}, health and post {health / 100:N0}, a district hospital {UpkeepCents(("health.hospital", 1)) / 100:N0}");
+
+            Assert.That(normal.ByTax["property_residential"], Is.GreaterThan(0), "homes pay property tax");
+            Assert.That(normal.Revenue, Is.GreaterThan(everyday * 2 / 5), "the default rates carry much of the everyday services");
+            Assert.That(normal.Revenue, Is.LessThan(everyday + health), "but not health and post too");
+            Assert.That(most.Revenue, Is.GreaterThan(everyday + health), "which higher taxes can pay for");
+
+            // The typical firm of TaxBurden is like these; its typical home is the housing market's (RentMarket).
+            Assert.That(normal.PremisesValue / (double)normal.ProfitOfFirms, Is.InRange(TaxBurden.PremisesValueMonths / 2.0, TaxBurden.PremisesValueMonths * 2.0));
         }
     }
 }

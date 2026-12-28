@@ -253,9 +253,9 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   tax counts for the part of a typical household's income (income tax all
   of it, sales taxes 60 %, home property tax a home worth 60 months of
   income) or of a typical firm's profit (profit tax all of it, business
-  property tax premises worth 240 months of profit) that it takes over the
+  property tax premises worth 24 months of profit) that it takes over the
   ruleset's own rate, which is neutral. For each 1 % of income more, 4 %
-  fewer households would move in; for each 1 % of profit more, 1.2 % less
+  fewer households would move in; for each 1 % of profit more, 3 % less
   floor area is looked for and as many fewer firms are founded; lighter
   taxes bring more, and there is no cap. The newcomers who really arrive
   each month follow the same share. Taxes are
