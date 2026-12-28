@@ -163,6 +163,24 @@ namespace OpenSquare.Tests
             Assert.That(GroundStanding.RoadMove(road, 25, end), Is.EqualTo(1f).Within(1e-4f), "half way between an end that rises and one that stays");
         }
 
+        /// <summary>A levee across x = 0: a crest three metres wide and sides of 1 in 3.</summary>
+        static MovedGround Levee(float high) =>
+            MovedGround.By(-60f, -60f, 60f, 60f, 1f, (x, z) => Math.Max(0f, high - Math.Max(0f, Math.Abs(x) - 1.5f) / 3f));
+
+        [Test]
+        public void ALeveeOverARoadIsHeldToTheRoadsSteepestSlope()
+        {
+            Assert.That(With(Road(0.08f)).Judge(Levee(5f), Flat, true).Reason, Is.EqualTo(GroundStanding.TooSteep), "1 in 3");
+            Assert.That(With(Road(0.4f)).Judge(Levee(5f), Flat, true).Allowed, Is.True, "a stair climbs it");
+            Assert.That(With(Road(0.08f, isFixed: true)).Judge(Levee(5f), Flat, true).Reason, Is.EqualTo(GroundStanding.RoadFixed));
+            Assert.That(With(Road(0.08f, curve: true)).Judge(Levee(5f), Flat, true).Reason, Is.EqualTo(GroundStanding.AlongRoad), "a road of even grade does not go over it");
+            Assert.That(With(Road(0.08f, z: 80f)).Judge(Levee(5f), Flat, true).Allowed, Is.True, "beside its end");
+            RoadOnGround bridge = Road(0.08f, isFixed: true, bed: x => 4f);
+            for (int k = 0; k < bridge.Beds.Length; k++) bridge.Beds[k] = RoadOnGround.Bed.Deck;
+            Assert.That(With(bridge).Judge(Levee(5f), Flat, true).Reason, Is.EqualTo(GroundStanding.BuriesBridge));
+            Assert.That(WithHouse(10f, 0f, 22f, 10f).Judge(Levee(5f), Flat, true).Reason, Is.EqualTo(House), "its foot reaches the house");
+        }
+
         [Test]
         public void TheGroundThatFollowsAnEvenRoadKeepsTheCoverOfWhatLiesBelow()
         {

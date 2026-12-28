@@ -48,6 +48,23 @@ namespace OpenSquare.Core.Terrain
             return moved;
         }
 
+        /// <summary>
+        /// A move worked out where it is asked for, within an area: ground shaped
+        /// finer than the map's samples, exactly as it will lie (<see cref="TrialGround"/>).
+        /// </summary>
+        /// <param name="cell">How fine the shape is, metres: how close together it is looked at.</param>
+        public static MovedGround By(float minX, float minZ, float maxX, float maxZ, float cell, Func<float, float, float> metres)
+        {
+            var moved = new MovedGround(minX, minZ, cell) { m_By = metres };
+            moved.m_MinI = 1;
+            moved.m_MinJ = 1;
+            moved.m_MaxI = Math.Max(1, (int)Math.Ceiling((maxX - minX) / moved.Cell) - 1);
+            moved.m_MaxJ = Math.Max(1, (int)Math.Ceiling((maxZ - minZ) / moved.Cell) - 1);
+            return moved;
+        }
+
+        Func<float, float, float> m_By;
+
         /// <summary>Sets how far sample (i, j) moves.</summary>
         public void Set(int i, int j, float metres)
         {
@@ -60,7 +77,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>Nothing moves.</summary>
-        public bool None => m_Moves.Count == 0;
+        public bool None => m_By == null && m_Moves.Count == 0;
 
         /// <summary>The area that moves: a sample beyond the last that does, each way. Nothing moves outside it.</summary>
         public float MinX => None ? OriginX : OriginX + (m_MinI - 1) * Cell;
@@ -72,6 +89,7 @@ namespace OpenSquare.Core.Terrain
         public float At(float x, float z)
         {
             if (None || !(x > MinX) || !(x < MaxX) || !(z > MinZ) || !(z < MaxZ)) return 0f;
+            if (m_By != null) return m_By(x, z);
             float fx = (x - OriginX) / Cell, fz = (z - OriginZ) / Cell;
             int i = (int)Math.Floor(fx), j = (int)Math.Floor(fz);
             float tx = fx - i, tz = fz - j;

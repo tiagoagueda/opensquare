@@ -185,7 +185,15 @@ namespace OpenSquare.Core.Terrain
         // ------------------------------------------------------------------ asking
 
         /// <summary>Whether the ground may move so. <paramref name="groundAt"/> is the ground as it is now.</summary>
-        public GroundVerdict Judge(MovedGround moved, Func<float, float, float> groundAt)
+        public GroundVerdict Judge(MovedGround moved, Func<float, float, float> groundAt) => Judge(moved, groundAt, false);
+
+        /// <param name="moved">How far the ground moves.</param>
+        /// <param name="groundAt">The ground as it is now.</param>
+        /// <param name="keepsShape">
+        /// The works need the ground as they make it (a levee, a canal's bank): it is not graded
+        /// back to a road of even grade, so there may be none on ground that moves otherwise than the road.
+        /// </param>
+        public GroundVerdict Judge(MovedGround moved, Func<float, float, float> groundAt, bool keepsShape)
         {
             var verdict = new GroundVerdict();
             if (moved == null || moved.None) return verdict;
@@ -212,7 +220,7 @@ namespace OpenSquare.Core.Terrain
             foreach (RoadOnGround r in m_Roads)
             {
                 if (verdict.Things.Count >= MostListed) return verdict;
-                RoadMoved(r, moved, groundAt, verdict);
+                RoadMoved(r, moved, groundAt, keepsShape, verdict);
             }
 
             Following(moved, groundAt, verdict);
@@ -553,7 +561,7 @@ namespace OpenSquare.Core.Terrain
             return a + (d - a) * r.Ts[k];
         }
 
-        static void RoadMoved(RoadOnGround r, MovedGround moved, Func<float, float, float> groundAt, GroundVerdict verdict)
+        static void RoadMoved(RoadOnGround r, MovedGround moved, Func<float, float, float> groundAt, bool keepsShape, GroundVerdict verdict)
         {
             float was = 0f, before = 0f;
             bool wasMoved = false, wasGround = false;
@@ -579,7 +587,8 @@ namespace OpenSquare.Core.Terrain
                 else
                 {
                     if (here && r.Fixed) why = RoadFixed;
-                    float now = r.Ys[k], after = now + RoadMove(r, k, moved);
+                    float own = RoadMove(r, k, moved), now = r.Ys[k], after = now + own;
+                    if (keepsShape && r.EvenGrade && Math.Max(Math.Abs(middle - own), Math.Max(Math.Abs(left - own), Math.Abs(right - own))) > RoadBed.UnevenM) why ??= AlongRoad;
                     if (Math.Abs(left - right) > r.MaxGrade * 2f * r.HalfWidth) why ??= TooSteep;
                     here |= Math.Abs(after - now) > MovesM;
                     if (wasGround && (here || wasMoved))

@@ -39,12 +39,12 @@ namespace OpenSquare.Simulation.Utilities
             // A road goes through a flood wall or a levee by a gate.
             bool gates = plan.Kind == WallKind.FloodWall || plan.Kind == WallKind.Levee;
             float half = plan.Kind == WallKind.Levee ? LeveeHalfWidth(plan.MaxHeightM) : 0.5f;
-            return Strip(em, map, MovedGround.Of(WaterworksSession.Ground(map), plan.Changes), plan.Xs, plan.Zs, half, plan.FoundationDepthM, gates, GroundStanding.AlongRoad, rebuilt);
+            return Strip(em, map, Waterworks.MovesOf(plan, WaterworksSession.Ground(map)), plan.Xs, plan.Zs, half, plan.FoundationDepthM, gates, GroundStanding.AlongRoad, rebuilt);
         }
 
-        /// <summary>A canal, new or reshaped: its channel, and the banks and bed it digs.</summary>
+        /// <summary>A new canal: its channel, and the banks and bed it digs.</summary>
         public static Asked Canal(EntityManager em, TerrainMap map, CanalPlan plan, bool rebuilt = false) =>
-            Strip(em, map, MovedGround.Of(WaterworksSession.Ground(map), plan.Changes), plan.Xs, plan.Zs, HalfWidth(plan.Widths, plan.MinWidthM), 0f, false, GroundStanding.BridgeFirst, rebuilt);
+            Strip(em, map, Waterworks.MovesOf(plan, WaterworksSession.Ground(map)), plan.Xs, plan.Zs, HalfWidth(plan.Widths, plan.MinWidthM), 0f, false, GroundStanding.BridgeFirst, rebuilt);
 
         static Asked Strip(EntityManager em, TerrainMap map, MovedGround moved, float[] xs, float[] zs, float half, float depthM, bool gates, string roadReason, bool rebuilt)
         {
@@ -57,7 +57,7 @@ namespace OpenSquare.Simulation.Utilities
 
             GroundStanding standing = Gathered(bounds, moved, area => Near(em, area, works: false, roads: !rebuilt));
             GroundVerdict verdict = standing.JudgeStrip(xs, zs, half, depthM, gates, HeightOf(map), roadReason);
-            if (verdict.Allowed) verdict = standing.Judge(moved, HeightOf(map));
+            if (verdict.Allowed) verdict = standing.Judge(moved, HeightOf(map), keepsShape: true);
             return new Asked { Moved = moved, Standing = standing, Verdict = verdict };
         }
 

@@ -300,6 +300,8 @@
     <Compile Include="$(OsDir)Core\Terrain\PlayWater.Ponds.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.Detail.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Waterworks.Trial.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\TrialGround.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.Locks.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.LockWater.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.HandLocks.cs" />
