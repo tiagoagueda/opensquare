@@ -237,7 +237,7 @@ namespace OpenSquare.Tests
             book.Add(a);
             Aircraft plane = Lands(a, 37.5, 720);
             MunicipalBudget one = Budget(), many = Budget();
-            AirportCharges.Book(book, one, plane);
+            AirportCharges.Book(book, one, plane, AirportCharges.OneFlight);
             AirportCharges.Book(book, many, plane, 407_500);
             Assert.That(one.Current.Income, Is.Not.Empty);
             Assert.That(many.Current.Income.Count, Is.EqualTo(one.Current.Income.Count));
@@ -271,7 +271,7 @@ namespace OpenSquare.Tests
             var book = new AirportBook();
             Airport a = book.Add(Old("airport.regional", 1_800));
             var light = new LightAircraft { AirfieldId = a.Number };
-            long one = LightCharges.BookLanding(book, null, light, false);
+            long one = LightCharges.BookLanding(book, null, light, false, 1);
             Assert.That(one, Is.GreaterThan(0));
             foreach (int scale in Paces)
             {
@@ -368,6 +368,67 @@ namespace OpenSquare.Tests
             Assert.That(f.Stats.Rebalanced, Is.GreaterThan(0));
         }
 
+        /// <summary>Two stations with their bikes out of place and one bike's riders under way, at 24 times.</summary>
+        static BikeShareFleet OutOfPlace()
+        {
+            BikeShareFleet f = Bikes(24, docks: 10);
+            f.Update(0);
+            BikeShareQuote q = f.Quote(0, 0, 2_000, 0, ShareVehicleKind.Bike);
+            Assert.That(f.Take(q, 24 * 2, 0), Is.EqualTo(48));
+            f.Update((ulong)Math.Ceiling(q.RideSeconds) * Second + 1);
+            Assert.That(f.Take(q, 24, 10 * 60 * Second), Is.EqualTo(24));
+            Assert.That((f.Station(1).Bikes, f.Station(2).Bikes, f.RidingNow), Is.EqualTo((3, 8, 1)));
+            f.TakeMoney(out _, out _);
+            return f;
+        }
+
+        static void AssertSettledFree(BikeShareFleet f, ulong tick)
+        {
+            long moved = f.Stats.Rebalanced, costs = f.Stats.CostCents;
+            f.Rules.VehicleCentsPerDay = 0;
+            f.Update(tick);
+            Assert.That((f.Station(1).Bikes, f.Station(2).Bikes, f.RidingNow), Is.EqualTo((6, 6, 0)), "at their targets, none lost");
+            Assert.That(f.Station(2).Incoming, Is.Zero);
+            f.Rebalance();
+            Assert.That(f.Stats.Rebalanced, Is.EqualTo(moved), "nothing left for the vans to charge at another pace");
+            Assert.That(f.Stats.CostCents, Is.EqualTo(costs));
+        }
+
+        [Test]
+        public void AChangeOfPaceBringsTheBikesBackOnceAndFree()
+        {
+            BikeShareFleet f = OutOfPlace();
+            f.TimeScale = 720;
+            AssertSettledFree(f, 10 * 60 * Second + 1);
+
+            // Only once: what moves at the new pace stays until the vans come.
+            BikeShareQuote q = f.Quote(0, 0, 2_000, 0, ShareVehicleKind.Bike);
+            f.Take(q, 720, 11 * 60 * Second);
+            f.Update(11 * 60 * Second + 1);
+            Assert.That((f.Station(1).Bikes, f.RidingNow), Is.EqualTo((5, 1)));
+        }
+
+        [Test]
+        public void ASaveKnowsThePaceItsBikesMovedAt()
+        {
+            BikeShareFleet f = OutOfPlace();
+            var stream = new MemoryStream();
+            f.Write(new BinaryWriter(stream));
+            byte[] bytes = stream.ToArray();
+
+            // Opened after a game at another pace: nothing moves until the pace is another than the save's.
+            var same = new BikeShareFleet { TimeScale = 720, Rules = f.Rules };
+            same.Read(new BinaryReader(new MemoryStream(bytes)));
+            Assert.That(same.TimeScale, Is.EqualTo(24));
+            same.Update(10 * 60 * Second + 1);
+            Assert.That((same.Station(1).Bikes, same.Station(2).Bikes, same.RidingNow), Is.EqualTo((3, 8, 1)));
+
+            // Version 1 took a bike for each rider: settled as it is opened, at whatever pace.
+            var old = new BikeShareFleet { TimeScale = 24, Rules = f.Rules };
+            old.Read(new BinaryReader(new MemoryStream(bytes, 0, bytes.Length - 3 * sizeof(long) - sizeof(int))), 1);
+            AssertSettledFree(old, 10 * 60 * Second + 1);
+        }
+
         [Test]
         public void ASaveKeepsWhatIsLeftOverAndAnOlderOneOpens()
         {
@@ -394,7 +455,7 @@ namespace OpenSquare.Tests
 
             // Version 1 had neither, and counted its costs by the hour of the movement clock.
             var old = new BikeShareFleet { TimeScale = 24, Rules = a.Rules };
-            old.Read(new BinaryReader(new MemoryStream(bytes, 0, bytes.Length - 3 * sizeof(long))), 1);
+            old.Read(new BinaryReader(new MemoryStream(bytes, 0, bytes.Length - 3 * sizeof(long) - sizeof(int))), 1);
             long before = old.Stats.CostCents;
             old.Update(30 * 24 * 3_600 * Second);
             Assert.That(old.Stats.CostCents - before, Is.LessThanOrEqualTo(a.Rules.VehicleCentsPerDay * old.Total(ShareVehicleKind.Bike)), "nothing for the time before it was opened but a round of the vans");
