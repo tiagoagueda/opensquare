@@ -191,9 +191,34 @@ namespace OpenSquare.Simulation.Disasters
             if (lines.Count > 0) ForgetDemolished(lines);
             long extraBefore = lines.ExtraCrewHours;
             callIn |= lines.Count > 0 && lines.Readiness.StandbyCrews && lines.Count > StormReadiness.BaseCrews;
-            lines.RepairHour(gustNow, callIn);
+            var mended = new List<DownedLine>();
+            lines.RepairHour(gustNow, callIn, mended);
+            foreach (DownedLine m in mended) PayMended(m);
             long extra = lines.ExtraCrewHours - extraBefore;
             if (extra > 0) EconomySession.Current?.Budget.Pay(BudgetLine, extra * StormReadiness.CrewCentsPerHour);
+        }
+
+        /// <summary>
+        /// The city pays for a line its crews have mended (issue #1817): the relief fund first, on the storm repairs'
+        /// budget line, and on the disaster's event, so that its report, the budget and the state's refund agree.
+        /// </summary>
+        static void PayMended(in DownedLine line)
+        {
+            long cents = StormRules.LineRepairCents(line.Rating);
+            ReliefFundSession.Current.Pay(EconomySession.Current?.Budget, BudgetLine, cents);
+            DisasterDamage.City.MendedOutside(line.DisasterId, cents);
+        }
+
+        /// <summary>
+        /// Brings an overhead line down for a storm or a tornado and enters its repair on the disaster's event
+        /// (issue #1817). The repair's cost, cents; 0 when it was down already.
+        /// </summary>
+        internal static long BringDown(EntityManager em, ulong id, ushort rating, long hour, Disaster d, float x, float z)
+        {
+            if (!StormSession.Lines.BringDown(id, rating, hour, d.Id)) return 0;
+            long cents = StormRules.LineRepairCents(rating);
+            DisasterDamage.City.LostOutside(d.Id, DisasterHazard.Wind, x, z, cents, DisasterDamage.Today(em));
+            return cents;
         }
 
         /// <summary>Downed lines that were demolished meanwhile need no crew.</summary>
@@ -206,7 +231,9 @@ namespace OpenSquare.Simulation.Disasters
             var gone = new List<ulong>();
             foreach (DownedLine d in lines.Down)
             {
-                if (!standing.Contains(d.Line)) gone.Add(d.Line);
+                if (standing.Contains(d.Line)) continue;
+                gone.Add(d.Line);
+                DisasterDamage.City.MendedOutside(d.DisasterId, 0);
             }
 
             foreach (ulong id in gone) lines.Forget(id);
@@ -256,9 +283,10 @@ namespace OpenSquare.Simulation.Disasters
 
                     int chance = StormRules.LineFaultPerMillion(gust, type.Rating, line.Length, canopy, lines.Readiness.TrimmedLines);
                     if (chance <= 0 || StormLines.Roll(seed, LineStream, hour, id) >= chance) continue;
-                    if (!lines.BringDown(id, type.Rating, hour)) continue;
+                    long repair = BringDown(em, id, type.Rating, hour, d, mid.x, mid.z);
+                    if (repair <= 0) continue;
                     linesDown++;
-                    toll.CostCents += StormRules.LineRepairCents(type.Rating);
+                    toll.CostCents += repair;
                 }
             }
 
@@ -268,6 +296,7 @@ namespace OpenSquare.Simulation.Disasters
             double mapArea = site != null ? Math.Max(0.0, (double)(site.MaxX - site.MinX) * (site.MaxZ - site.MinZ)) : 0.0;
             FireSystem fireSystem = World.GetExistingSystemManaged<FireSystem>();
             int year = GameCalendar.YearOf(clock.CalendarMs);
+            var hits = new BuildingHits(); // the buildings hurt this hour, for the people in them (#1817)
             using (EntityQuery q = em.CreateEntityQuery(new EntityQueryDesc
             {
                 All = new[] { ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<PersistentId>() },
@@ -292,9 +321,12 @@ namespace OpenSquare.Simulation.Disasters
                     {
                         // The shared damage model (#360) lowers the condition, keeps the record and pays the repair.
                         int permille = StormRules.BuildingDamagePermille(roof, c, StormLines.Roll(seed, DamageStream, hour, id) / 1_000_000.0);
+                        int before = DisasterDamage.RecordOf(em, e)?.SeverityPermille ?? 0;
                         DamageOutcome o = DisasterDamage.Hit(em, e, permille, DisasterHazard.Wind, d.Id);
                         if (o.Worse)
                         {
+                            hits.Add(e, b.Footprint.Centre.x, b.Footprint.Centre.y, math.cmax(b.Footprint.HalfSize),
+                                BuildingCasualties.Between(before, o.Record?.SeverityPermille ?? before));
                             damaged++;
                             DisasterToll t = o.Toll;
                             toll.Damaged += t.Damaged;
@@ -309,6 +341,9 @@ namespace OpenSquare.Simulation.Disasters
                     if (fire > 0 && StormLines.Roll(seed, LightningStream, hour, id) < fire && fireSystem.Ignite(e, clock.Tick)) fires++;
                 }
             }
+
+            // The people in them, and those out of doors under falling trees and tiles (#1817).
+            toll.Add(NaturalCasualties.StormHour(em, d.Id, hits, gust, d.Warned, hour).Toll);
 
             // Trees thrown across the roads through the woods (issue #580), before the stands thin: closed until the crews clear them.
             int blocked = BlockRoads(em, seed, hour, gust);
@@ -463,6 +498,7 @@ namespace OpenSquare.Simulation.Disasters
                         DisplayUnits.Count(StormSession.Lines.Count));
                     // TRANSLATORS: A text in the storm system. {0} is a number
                     if (r.RoadsBlocked > 0) body += " " + Translations.T("Fallen trees blocked {0} roads; the road crews are clearing them.", DisplayUnits.Count(r.RoadsBlocked));
+                    body += NaturalCasualties.Sentence(d.Toll.Deaths, d.Toll.Injured);
                     NotificationFeed.Post(e.NowMs, NotificationArea.Environment, Importance.Notable, Translations.T("The storm has passed"), body, source: DisasterIds.Storm);
                     break;
                 }

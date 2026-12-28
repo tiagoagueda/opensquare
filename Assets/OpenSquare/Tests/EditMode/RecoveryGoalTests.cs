@@ -13,7 +13,7 @@ namespace OpenSquare.Tests
             public bool TryPay(DamageRecord record, long cents) => true;
             public void OwnersPay(DamageRecord record, long cents) { }
             public void Refund(RecoveryRule rule, long cents) { }
-            public void AidOwners(RecoveryRule rule, long cents) { }
+            public bool AidOwner(RecoveryRule rule, DamageKey thing, long cents) => true;
         }
 
         // A city with a calamity: ten destroyed streets of its own, declared on the first step.

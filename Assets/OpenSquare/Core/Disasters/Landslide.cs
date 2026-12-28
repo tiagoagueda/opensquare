@@ -718,6 +718,9 @@ namespace OpenSquare.Core.Disasters
     {
         public override string Id => DisasterIds.Landslide;
 
+        /// <summary>Its dead and hurt come from where people are when it strikes (issue #1817, <c>NaturalCasualties</c>).</summary>
+        public override bool CountsOwnCasualties => true;
+
         // TRANSLATORS: A name or label in the landslide kind. Short text: keep the translation short too
         public override string Name => Translations.Mark("Landslide");
 

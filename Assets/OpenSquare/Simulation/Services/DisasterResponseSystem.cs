@@ -178,11 +178,13 @@ namespace OpenSquare.Simulation.Services
             EntityManager em = EntityManager;
             int today = (int)clock.DayNumber;
             int found = 0;
+            EvacuationLedger ledger = EvacuationSystem.Of(World);
             using NativeArray<Entity> households = HouseholdOps.SortedHouseholds(em, Allocator.Temp);
             foreach (Entity e in households)
             {
                 Household h = em.GetComponentData<Household>(e);
                 if (h.IsHomeless) continue;
+                if (ledger != null && ledger.IsAway(h.Id, clock.CalendarMs)) continue; // evacuated: safe elsewhere (#1817)
                 float x = h.HomePosition.x, z = h.HomePosition.z;
                 float intensity = IntensityAt(d, x, z, clock.CalendarMs);
                 if (intensity <= 0f) continue;

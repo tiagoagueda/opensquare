@@ -30,7 +30,17 @@ namespace OpenSquare.Tests
 
             public void OwnersPay(DamageRecord record, long cents) => Owners += cents;
             public void Refund(RecoveryRule rule, long cents) => Refunds += cents;
-            public void AidOwners(RecoveryRule rule, long cents) => Aid += cents;
+            /// <summary>What each owner was given, in the order it was given, and the things gone, whose owners cannot be.</summary>
+            public readonly List<(DamageKey thing, long cents)> Aided = new List<(DamageKey, long)>();
+            public readonly HashSet<DamageKey> Gone = new HashSet<DamageKey>();
+
+            public bool AidOwner(RecoveryRule rule, DamageKey thing, long cents)
+            {
+                if (Gone.Contains(thing)) return false;
+                Aided.Add((thing, cents));
+                Aid += cents;
+                return true;
+            }
         }
 
         static DamageHit Road(ulong id, int severity, int disaster = 1, DisasterHazard cause = DisasterHazard.Shaking) => new DamageHit
@@ -343,8 +353,8 @@ namespace OpenSquare.Tests
             Assert.That(loaded.WaitingNoticed, Is.True);
             Assert.That(Save(loaded), Is.EqualTo(saved));
 
-            // Layout 1 had no flag after the records (nor the repair priority after it): it reads as not said yet.
-            byte[] v1 = new byte[saved.Length - 2];
+            // Layout 1 had no flag after the records (nor the repair priority and the count of owners' claims after it): it reads as not said yet.
+            byte[] v1 = new byte[saved.Length - 6];
             Array.Copy(saved, v1, v1.Length);
             var old = new CityDamage();
             using (var reader = new BinaryReader(new MemoryStream(v1))) old.Read(reader, 1);
@@ -353,6 +363,75 @@ namespace OpenSquare.Tests
 
             loaded.Clear();
             Assert.That(loaded.WaitingNoticed, Is.False);
+        }
+
+        static readonly RecoveryRule s_Aid = new RecoveryRule { Id = "aid", Name = "Aid", MinLossCents = 1, PublicShareBp = 0, PrivateAidBp = 2_500, DelayDays = 30 };
+
+        [Test]
+        public void TheStateAidsEachOwnerByWhatTheyPaid()
+        {
+            // Issue #1817: it went to nobody.
+            var city = new CityDamage { Rule = s_Aid };
+            var purse = new Purse();
+            city.Damage(House(8, 900), 0);
+            city.Damage(House(3, 300), 0);
+            long big = city.Record(DamageTarget.Building, 8).CostLeftCents, small = city.Record(DamageTarget.Building, 3).CostLeftCents;
+            long end = RunOut(city, purse, 0);
+            for (long day = end + 1; day <= end + 10; day++) city.Step(day, purse);
+            long To(ulong id)
+            {
+                long sum = 0;
+                foreach ((DamageKey thing, long cents) in purse.Aided) if (thing.Id == id) sum += cents;
+                return sum;
+            }
+
+            Assert.That(To(8), Is.EqualTo(big / 4).Within(1));
+            Assert.That(To(3), Is.EqualTo(small / 4).Within(1));
+            Assert.That(purse.Aided[0].thing.Id, Is.EqualTo(3UL), "in key order");
+            Assert.That(city.EventOfDisaster(1).OwnerAidCents, Is.EqualTo(purse.Aid));
+            Assert.That(city.EventOfDisaster(1).Over, Is.True);
+        }
+
+        [Test]
+        public void NoAidIsCountedForABuildingThatIsGoneAndTheEventStillEnds()
+        {
+            var city = new CityDamage { Rule = s_Aid };
+            var purse = new Purse();
+            city.Damage(House(8, 900), 0);
+            city.Damage(House(3, 300), 0);
+            for (long day = 0; day < 25; day++) city.Step(day, purse);
+            city.Forget(DamageTarget.Building, 3);
+            purse.Gone.Add(new DamageKey(DamageTarget.Building, 3));
+            long end = RunOut(city, purse, 25);
+            for (long day = end + 1; day <= end + 10; day++) city.Step(day, purse);
+            foreach ((DamageKey thing, long _) in purse.Aided) Assert.That(thing.Id, Is.EqualTo(8UL));
+            Assert.That(city.EventOfDisaster(1).OwnerAidCents, Is.EqualTo(purse.Aid));
+            Assert.That(city.EventOfDisaster(1).Over, Is.True);
+        }
+
+        [Test]
+        public void WhatOwnersPaidIsSavedAndAnOldSaveTakesItFromTheOpenRepairs()
+        {
+            var city = new CityDamage { Rule = s_Aid };
+            var purse = new Purse();
+            city.Damage(House(8, 900), 0);
+            for (long day = 0; day < 100; day++) city.Step(day, purse);
+            Assert.That(purse.Aid, Is.GreaterThan(0));
+            byte[] saved = Save(city);
+            var loaded = new CityDamage { Rule = s_Aid };
+            using (var reader = new BinaryReader(new MemoryStream(saved))) loaded.Read(reader, CityDamage.SaveVersion);
+            Assert.That(Save(loaded), Is.EqualTo(saved));
+
+            // Layout 3 ended with the priority: 4 bytes of count, then one event of 8 + 25 bytes fewer.
+            var old = new CityDamage { Rule = s_Aid };
+            byte[] v3 = new byte[saved.Length - 4 - 8 - 25];
+            Array.Copy(saved, v3, v3.Length);
+            using (var reader = new BinaryReader(new MemoryStream(v3))) old.Read(reader, 3);
+            var rest = new Purse();
+            long end = RunOut(old, rest, 100);
+            for (long day = end + 1; day <= end + 10; day++) old.Step(day, rest);
+            DamageEvent ev = old.EventOfDisaster(1);
+            Assert.That(ev.OwnerAidCents, Is.EqualTo(ev.OwnersPaidCents / 4).Within(2));
         }
 
         static DamageHit Line(ulong id, int severity) => new DamageHit
@@ -417,7 +496,7 @@ namespace OpenSquare.Tests
 
             public void OwnersPay(DamageRecord record, long cents) { }
             public void Refund(RecoveryRule rule, long cents) { }
-            public void AidOwners(RecoveryRule rule, long cents) { }
+            public bool AidOwner(RecoveryRule rule, DamageKey thing, long cents) => true;
         }
 
         [Test]

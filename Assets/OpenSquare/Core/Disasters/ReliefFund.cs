@@ -84,6 +84,18 @@ namespace OpenSquare.Core.Disasters
             long covered = budget.UnlimitedMoney ? 0 : Math.Min(BalanceCents, cents);
             long rest = cents - covered;
             if (rest > 0 && !budget.CanAfford(rest)) return false;
+            Pay(budget, line, cents);
+            return true;
+        }
+
+        /// <summary>
+        /// Pays a repair already done or that cannot wait (a flood's, a storm-felled line's, issues #1642 and #1817):
+        /// from the fund as far as it goes, the rest from the treasury even if that takes it below zero.
+        /// </summary>
+        public void Pay(MunicipalBudget budget, string line, long cents)
+        {
+            if (budget == null || cents <= 0) return;
+            long covered = budget.UnlimitedMoney ? 0 : Math.Min(BalanceCents, cents);
             if (covered > 0)
             {
                 BalanceCents -= covered;
@@ -92,7 +104,6 @@ namespace OpenSquare.Core.Disasters
             }
 
             budget.Pay(line, cents);
-            return true;
         }
 
         public void Write(BinaryWriter o)

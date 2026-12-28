@@ -225,7 +225,7 @@ namespace OpenSquare.Core.Disasters
 
         /// <summary>
         /// Whether it takes its own dead and hurt from the households (issue
-        /// #580: the earthquake, tornado, tsunami, meteor, monster and floods): the
+        /// #580: the earthquake, tornado, tsunami, meteor, monster and floods; since #1817 the volcano, landslide, storm and wildfire too): the
         /// disaster response (#359) then draws no one hurt of its own for it,
         /// and answers the kind's toll.
         /// </summary>

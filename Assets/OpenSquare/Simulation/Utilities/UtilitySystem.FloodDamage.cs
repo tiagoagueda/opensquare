@@ -128,7 +128,7 @@ namespace OpenSquare.Simulation.Utilities
                 long cents = charge.TotalCents;
                 if (use == DamageUse.Public)
                 {
-                    budget?.Pay(FloodBuildingsLine, cents);
+                    Disasters.ReliefFundSession.Current.Pay(budget, FloodBuildingsLine, cents); // the relief fund first (#1642)
                     step.CityCents += cents;
                 }
                 else if (use == DamageUse.Homes && isBuilding)
@@ -193,7 +193,7 @@ namespace OpenSquare.Simulation.Utilities
                     changed = true;
                     where ??= street.Middle;
                     if (first) step.Streets++;
-                    budget?.Pay(FloodRoadsLine, charge.TotalCents);
+                    Disasters.ReliefFundSession.Current.Pay(budget, FloodRoadsLine, charge.TotalCents);
                     step.CityCents += charge.TotalCents;
                 }
             }

@@ -432,6 +432,9 @@ namespace OpenSquare.Simulation.Disasters
             int hit = summary.Buildings + summary.Services;
             e.BuildingsBuried += hit;
             e.UnreportedBuried += hit;
+            summary.Toll.Add(NaturalCasualties.Lava(em, d.Id, (x, z) => lava.CellOf(x, z, out int i, out int j) && buried.Contains(j * LavaField.Size + i),
+                new float4(lava.OriginX + minI * LavaField.CellM, lava.OriginZ + minJ * LavaField.CellM,
+                    lava.OriginX + (maxI + 1) * LavaField.CellM, lava.OriginZ + (maxJ + 1) * LavaField.CellM), FloorDiv(now, GameCalendar.MsPerHour)).Toll); // #1817
             if (!summary.Toll.IsZero) scheduler.Report(d, summary.Toll, now);
             BlockRoads(em, lava, buried);
         }
@@ -490,6 +493,7 @@ namespace OpenSquare.Simulation.Disasters
             deposit.Range(out _, out float deepest);
             if (deepest < VolcanicAsh.RoofDamageMm) return;
             int damaged = 0, collapsed = 0;
+            var levels = new Dictionary<(float x, float z), int>();
             DamageSummary summary = DisasterDamage.Where(em, (x, z) =>
             {
                 int level = VolcanicAsh.RoofDamage(deposit.Sample(x, z));
@@ -497,6 +501,7 @@ namespace OpenSquare.Simulation.Disasters
                 ulong key = ((ulong)math.asuint(x) << 32) | math.asuint(z);
                 if (e.AshHits.TryGetValue(key, out int had) && had >= level) return 0;
                 e.AshHits[key] = level;
+                levels[(x, z)] = level;
                 if (level >= 1000) collapsed++;
                 else damaged++;
                 return level;
@@ -504,6 +509,7 @@ namespace OpenSquare.Simulation.Disasters
             e.RoofsCollapsed += collapsed;
             e.RoofsDamaged += damaged;
             e.UnreportedRoofs += collapsed + damaged;
+            summary.Toll.Add(NaturalCasualties.Roofs(em, d.Id, levels, FloorDiv(now, GameCalendar.MsPerHour)).Toll); // #1817
             if (!summary.Toll.IsZero) scheduler.Report(d, summary.Toll, now);
         }
 
@@ -602,7 +608,7 @@ namespace OpenSquare.Simulation.Disasters
                     NotificationFeed.Post(ev.AtMs, NotificationArea.Environment, Importance.Info, Translations.T("Eruption over"),
                         // TRANSLATORS: A text in the volcano session. {0} is an area
                         Translations.T("The volcano has stopped erupting. Its lava covers {0} and will take weeks to cool; the ash is being cleared.",
-                            DisplayUnits.Area(e.Lava?.CoveredM2 ?? 0)), where);
+                            DisplayUnits.Area(e.Lava?.CoveredM2 ?? 0)) + NaturalCasualties.Sentence(d.Toll.Deaths, d.Toll.Injured), where);
                     break;
             }
         }

@@ -163,6 +163,7 @@ namespace OpenSquare.Simulation.Services
             Core.Forestry.ForestStands forest = ForestrySession.Current;
             float cellShare = (float)(FireRisk.CellMetres * FireRisk.CellMetres / (Core.Forestry.ForestStands.CellMetres * Core.Forestry.ForestStands.CellMetres));
             bool touched = false;
+            var caught = new SortedDictionary<int, List<Entity>>(); // the buildings each fire set alight this step
             foreach (WildfireEvent e in m_Events)
             {
                 switch (e.Kind)
@@ -179,7 +180,10 @@ namespace OpenSquare.Simulation.Services
                         if (forest != null && forest.BurnAt(e.X, e.Z, cellShare * e.BurntShare) > 0) m_ForestBurnt = true;
                         break;
                     case WildfireEventKind.BuildingCaught:
-                        if (buildingFires != null && byId.TryGetValue(e.Building, out Entity b)) buildingFires.Ignite(b, clock.Tick);
+                        if (buildingFires == null || !byId.TryGetValue(e.Building, out Entity b)) break;
+                        buildingFires.Ignite(b, clock.Tick);
+                        if (!caught.TryGetValue(e.Incident, out List<Entity> burning)) caught[e.Incident] = burning = new List<Entity>();
+                        burning.Add(b);
                         break;
                     case WildfireEventKind.ReachedCity:
                         Post(clock, Importance.Critical, Translations.T("Wildfire in the city"),
@@ -193,7 +197,19 @@ namespace OpenSquare.Simulation.Services
             }
 
             if (touched) display.Flush();
+            foreach (KeyValuePair<int, List<Entity>> c in caught) Hurt(clock, fires.Incident(c.Key), c.Value);
             foreach (WildfireIncident inc in fires.Incidents) Threat(clock, inc, sites);
+        }
+
+        /// <summary>The people still in the buildings a fire has just set alight (issue #1817), on the toll of its disaster when it has one.</summary>
+        void Hurt(in SimClock clock, WildfireIncident inc, List<Entity> caught)
+        {
+            if (inc == null) return;
+            DisasterToll toll = NaturalCasualties.Wildfire(EntityManager, inc.DisasterId, caught, clock.Tick).Toll;
+            if (toll.IsZero || inc.DisasterId == 0) return;
+            DisasterScheduler scheduler = DisasterSession.Scheduler;
+            Disaster d = scheduler?.Get(inc.DisasterId);
+            if (d != null) scheduler.Report(d, toll, clock.CalendarMs);
         }
 
         /// <summary>The fire comes near the city: a warning, and the disaster counts as warned.</summary>
@@ -244,10 +260,12 @@ namespace OpenSquare.Simulation.Services
             if (inc == null) return;
             m_Threatened.Remove(inc.Id);
             m_ForestBurnt |= inc.CellsBurnt > 0;
+            DisasterToll toll = (inc.DisasterId != 0 ? DisasterSession.Scheduler?.Get(inc.DisasterId)?.Toll : null) ?? default;
             // TRANSLATORS: A text in the wildfire system. Short text: keep the translation short too
             Post(clock, Importance.Notable, Translations.T("Wildfire out"),
                 // TRANSLATORS: A text in the wildfire system. {0} is an area; {1} is the count
-                Translations.T("The wildfire is out. It burnt {0} and set {1} buildings alight.", Core.Setup.DisplayUnits.Area(inc.Hectares * 10_000.0), inc.Buildings.Count), inc.X, inc.Z);
+                Translations.T("The wildfire is out. It burnt {0} and set {1} buildings alight.", Core.Setup.DisplayUnits.Area(inc.Hectares * 10_000.0), inc.Buildings.Count)
+                + NaturalCasualties.Sentence(toll.Deaths, toll.Injured), inc.X, inc.Z);
         }
 
         /// <summary>Works the tree cover out again from the burnt stands, at most once a calendar hour (or now, once every fire is out).</summary>

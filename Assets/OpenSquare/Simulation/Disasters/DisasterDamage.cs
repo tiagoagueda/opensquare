@@ -240,7 +240,7 @@ namespace OpenSquare.Simulation.Disasters
         }
 
         /// <summary>Whether this is a building coming down, which damage and repairs leave alone.</summary>
-        static bool ComingDown(EntityManager em, Entity e) => em.HasComponent<Building>(e) && em.HasComponent<UnderDemolition>(e);
+        internal static bool ComingDown(EntityManager em, Entity e) => em.HasComponent<Building>(e) && em.HasComponent<UnderDemolition>(e);
 
         /// <summary>Settles the records of buildings already coming down (a save made before <see cref="BuildingGoing"/> dropped them), before a day's repairs are paid.</summary>
         internal static void SettleComingDown(EntityManager em, Dictionary<DamageKey, Entity> byKey)
@@ -368,6 +368,13 @@ namespace OpenSquare.Simulation.Disasters
 
         static DamageOutcome Apply(EntityManager em, Entity e, DamageHit hit, bool raise)
         {
+            // A tree is no building (#1817): it stands or it is uprooted, with nothing to repair.
+            if (hit.Target == DamageTarget.Asset && AssetDamage.IsTree(em, e))
+            {
+                AssetDamage.BlowTree(em, e, hit.SeverityPermille, hit.Cause);
+                return default;
+            }
+
             hit.Id = PersistentIds.Assign(em, e);
             long day = Today(em);
             int conditionBefore = hit.Target == DamageTarget.Building ? ConditionOf(em, e) : -1;
@@ -732,11 +739,13 @@ namespace OpenSquare.Simulation.Disasters
             foreach (DamageEvent e in d.Ended)
             {
                 if (e.Damaged == 0) continue;
+                // TRANSLATORS: Ends the notice that everything a disaster damaged is repaired. {0} is an amount of money
+                string aid = e.OwnerAidCents > 0 ? " " + Translations.T("The state gave owners {0} towards theirs.", MunicipalBudget.Money(e.OwnerAidCents)) : string.Empty;
                 // TRANSLATORS: A text in the damage system. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Planning, Importance.Info, Translations.T("Rebuilding done"),
                     // TRANSLATORS: A text in the damage system. {0} is the damaged; {1} is the destroyed; {2} is an amount of money; {3} is an amount of money
                     Translations.T("Everything the disaster damaged is repaired: {0} things, {1} of them destroyed, for {2}; the state refunded {3}.",
-                        e.Damaged, e.Destroyed, MunicipalBudget.Money(e.CityPaidCents + e.OwnersPaidCents), MunicipalBudget.Money(e.RefundedCents)),
+                        e.Damaged, e.Destroyed, MunicipalBudget.Money(e.CityPaidCents + e.OwnersPaidCents), MunicipalBudget.Money(e.RefundedCents)) + aid,
                     new float3(e.X, 0f, e.Z));
             }
         }
@@ -773,9 +782,23 @@ namespace OpenSquare.Simulation.Disasters
             public void Refund(RecoveryRule rule, long cents) =>
                 EconomySession.Current?.Budget?.Receive(DisasterDamage.RefundLinePrefix + (rule.Id ?? "state"), cents);
 
-            public void AidOwners(RecoveryRule rule, long cents)
+            /// <summary>The state pays the building's owner of today directly, outside the city's budget; the city's own share when it has bought the building since.</summary>
+            public bool AidOwner(RecoveryRule rule, DamageKey thing, long cents)
             {
-                // The state pays owners directly: outside the city's budget, counted on the event.
+                if (m_ByKey == null || !m_ByKey.TryGetValue(thing, out Entity e) || !m_Em.Exists(e) || DisasterDamage.ComingDown(m_Em, e)) return false;
+                if (!m_Em.HasComponent<BuildingOwner>(e)) return true;
+                BuildingOwner owner = m_Em.GetComponentData<BuildingOwner>(e);
+                if (BuildingOwnership.KeepsAccount(owner.Kind))
+                {
+                    owner.BalanceCents += cents;
+                    m_Em.SetComponentData(e, owner);
+                }
+                else if (owner.Kind == OwnerKind.Municipality)
+                {
+                    Refund(rule, cents);
+                }
+
+                return true;
             }
         }
 
@@ -802,6 +825,7 @@ namespace OpenSquare.Simulation.Disasters
         {
             DisasterDamage.Reset();
             DisasterDamage.City.Read(r.In, r.Version);
+            AssetDamage.ForgetTrees(r.EntityManager);
             DisasterDamage.Sync(r.EntityManager, DisasterDamage.ByKey(r.EntityManager));
         }
 
