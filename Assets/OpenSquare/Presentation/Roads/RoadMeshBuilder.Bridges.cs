@@ -207,7 +207,7 @@ namespace OpenSquare.Presentation.Roads
 
             if (!joined && !ViaductRamps.Aloft(p.y, MapSession.GroundHeight(p.x, p.z), f.Rules))
             {
-                AddAbutment(f.Path, along, own, f.HalfWidth, f.Solid);
+                AddAbutment(f.Path, along, own, math.max(f.HalfWidth, BridgePiers.HeadShare * BridgePiers.Seat(f.Spec, f.HalfWidth)), f.Solid);
                 return;
             }
 
@@ -218,8 +218,18 @@ namespace OpenSquare.Presentation.Roads
 
             bool movable = span.Type.IsMovable() || (joined && other.Type.IsMovable());
             float half = movable ? math.max(MovablePierHalf, 0.03f * math.max(span.Type.IsMovable() ? span.Length : 0f, other.Type.IsMovable() ? other.Length : 0f)) : PierHalf(f.Rules);
-            AddPier(f.Path, along, math.max(own, beyond), f.HalfWidth, f.Solid, half, BridgePiers.Resolve(span.Pier, f.Spec, f.HalfWidth));
-            if (math.abs(before - after) > 0.05f) AddBearing(f, along, before, after, half);
+            BridgeFormSpec design = f.Spec, next = f.Rules.FormOf(other.Type, other.Form);
+            BridgePierForm form = BridgePiers.Resolve(span.Pier, next.Form == BridgeForm.RigidFrame ? next : design, design.HalfOf(f.HalfWidth));
+            if (!movable && (design.Form != BridgeForm.Standard || next.Form != BridgeForm.Standard)) half = math.max(half, math.min(4f, 0.01f * math.max(span.Length, other.Length)));
+
+            // A frame's legs are one with it; a trestle's tower stands on both ends of its short span.
+            bool leg = form == BridgePierForm.Wall && (design.Form == BridgeForm.RigidFrame || next.Form == BridgeForm.RigidFrame);
+            bool bent = form == BridgePierForm.SteelTower && (BridgeRules.IsTowerSpan(f.Spans, f.Index) || (joined && BridgeRules.IsTowerSpan(f.Spans, f.Index + (end ? 1 : -1))));
+            if (leg) half = math.max(0.3f, 0.5f * math.max(own, beyond));
+            AddPier(f.Path, along, math.max(own, beyond) - (leg ? 0.15f : 0f), leg ? f.HalfWidth - 0.4f : math.max(BridgePiers.Seat(design, f.HalfWidth), BridgePiers.Seat(next, f.HalfWidth)), f.Solid, half, form, leg, bent);
+            if (math.abs(before - after) <= 0.05f) return;
+            if (design.Form == BridgeForm.DoubleDeckTruss || next.Form == BridgeForm.DoubleDeckTruss) AddOpenBearing(f, along, before, after, half);
+            else AddBearing(f, along, before, after, half);
         }
 
         /// <summary>The submesh of the tower at one end of a span: the material of the span it belongs to, this one or the one beyond.</summary>
@@ -245,6 +255,16 @@ namespace OpenSquare.Presentation.Roads
             float3 p = f.Path.PositionAt(along), dir = f.Path.DirectionAt(along), right = Bezier3.RightOf(dir);
             float3 at = p + dir * (before < after ? -half * 0.5f : half * 0.5f);
             AddBox(f.Solid, new float3(at.x, 0f, at.z), dir * (half * 0.5f), right * (f.HalfWidth * 0.6f), p.y - math.max(before, after), p.y - math.min(before, after));
+        }
+
+        /// <summary>The same at an end of a double-deck truss: two posts beside the lower road and a beam over it, so that it may go on.</summary>
+        void AddOpenBearing(SpanFrame f, float along, float before, float after, float half)
+        {
+            float3 p = f.Path.PositionAt(along), dir = f.Path.DirectionAt(along), right = Bezier3.RightOf(dir);
+            float3 at = p + dir * (before < after ? -half * 0.5f : half * 0.5f);
+            float low = p.y - math.max(before, after), high = p.y - math.min(before, after), beam = math.min(0.5f, 0.5f * (high - low));
+            foreach (float side in new[] { -1f, 1f }) AddBox(f.Solid, new float3(at.x, 0f, at.z) + right * (side * (f.HalfWidth + 0.6f)), dir * (half * 0.5f), right * 0.5f, low, high);
+            AddSolid(f.Solid, new float3(at.x, 0f, at.z), dir * (half * 0.5f), right * (f.HalfWidth + 0.1f), high - beam, high);
         }
 
         /// <summary>A plain block from below the ground up to <paramref name="top"/>, where there is room for one.</summary>

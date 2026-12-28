@@ -348,6 +348,27 @@ namespace OpenSquare.Core.Roads.Bridges
         /// </summary>
         public float HeightRatio, HeightLeast;
 
+        /// <summary>The span divided by <see cref="HeightRatio"/> is the whole height of what stands beside the deck, from the deck's underside, not what is over the road.</summary>
+        public bool HeightFromUnder;
+
+        /// <summary>
+        /// For a row of girders on braced towers: the short span over each tower, metres, between two of the usual span
+        /// (<see cref="BridgeDesigner"/>); 0 for spans of one length.
+        /// </summary>
+        public float TowerSpan;
+
+        /// <summary>
+        /// The least width of its deck, metres, however narrow the way on it: a planted bridge for animals; 0: as wide as its
+        /// way. So far only the drawing asks (<see cref="HalfOf"/>).
+        /// </summary>
+        public float LeastWidth;
+
+        /// <summary>Half the width of its deck under a way of this half width.</summary>
+        public float HalfOf(float wayHalf) => Math.Max(wayHalf, LeastWidth * 0.5f);
+
+        /// <summary>How far a covered bridge's roof rises over its trusses, metres.</summary>
+        public const float RoofRise = 2.4f;
+
         /// <summary>Where an arch's ribs may be.</summary>
         public BridgeArchPlace Place;
 
@@ -411,8 +432,17 @@ namespace OpenSquare.Core.Roads.Bridges
 
         public float SagAt(float span) => SagRatio > 0f ? span / SagRatio : 0f;
 
-        /// <summary>How far trusses or girders beside the deck reach over the road, metres.</summary>
-        public float HeightAt(float span) => HeightRatio > 0f || HeightLeast > 0f ? Math.Max(HeightLeast, HeightRatio > 0f ? span / HeightRatio : 0f) : 0f;
+        /// <summary>
+        /// How far trusses or girders beside the deck reach over the road, metres: storeys of panels as high as
+        /// <see cref="HeightLeast"/> each, and a covered bridge with its roof.
+        /// </summary>
+        public float HeightAt(float span)
+        {
+            if (HeightRatio <= 0f && HeightLeast <= 0f) return 0f;
+            if (Form == BridgeForm.PanelBridge) return BridgePanels.Of(span).Storeys * HeightLeast - BridgePanels.Foot;
+            float over = HeightRatio > 0f ? span / HeightRatio - (HeightFromUnder ? DepthAt(span) : 0f) : 0f;
+            return Math.Max(HeightLeast, over) + (Form == BridgeForm.CoveredBridge ? RoofRise : 0f);
+        }
 
         /// <summary>How far apart its piers stand where they may stand anywhere and the deck is <paramref name="height"/> metres up.</summary>
         public float Spacing(BridgeRules rules, float height)

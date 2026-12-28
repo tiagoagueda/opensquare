@@ -19,8 +19,16 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>For a portal: half the width it leaves free between its columns; 0: as its deck needs.</summary>
         public readonly float Clear;
 
-        public PierBrief(float halfWidth, float height, float halfAlong, float clear = 0f)
+        /// <summary>For a wall: as wide as the whole deck, one with it (a rigid frame's leg).</summary>
+        public readonly bool Whole;
+
+        /// <summary>For a steel tower: only two legs and what joins them, half of a tower that a short span stands on (<see cref="BridgeRules.IsTowerSpan"/>).</summary>
+        public readonly bool Bent;
+
+        public PierBrief(float halfWidth, float height, float halfAlong, float clear = 0f, bool whole = false, bool bent = false)
         {
+            Whole = whole;
+            Bent = bent;
             HalfWidth = halfWidth;
             Height = height;
             HalfAlong = halfAlong;
@@ -128,6 +136,41 @@ namespace OpenSquare.Core.Roads.Bridges
             return halfWidth > WideHalf ? BridgePierForm.TwinColumn : BridgePierForm.Wall;
         }
 
+        /// <summary>Concrete boxes side by side under a deck: one under each 16 m of its width.</summary>
+        public static int Boxes(float halfWidth) => Math.Max(1, (int)Math.Ceiling(halfWidth / 8f - 1e-3f));
+
+        /// <summary>Half the width of a box's underside, as a share of half the deck it carries.</summary>
+        public const float BoxFoot = 0.45f;
+
+        /// <summary>
+        /// Half the width a pier's head is made for, as the half width of a deck (<see cref="PierBrief.HalfWidth"/>): the
+        /// deck's own, less under a concrete box, whose underside is narrower, and more under trusses or girders beside the deck.
+        /// </summary>
+        public static float Seat(BridgeFormSpec design, float halfWidth)
+        {
+            switch (design.Form)
+            {
+                case BridgeForm.BoxGirder:
+                case BridgeForm.CantileverBox:
+                case BridgeForm.SegmentalBox:
+                    int boxes = Boxes(halfWidth);
+                    return ((boxes - 1f + BoxFoot) * halfWidth / boxes + 0.3f) / HeadShare;
+                case BridgeForm.CantileverTruss:
+                    return (halfWidth + 2.2f) / HeadShare;
+                case BridgeForm.PanelBridge:
+                    return (halfWidth + 1.4f) / HeadShare;
+                case BridgeForm.PonyTruss:
+                case BridgeForm.ThroughTruss:
+                case BridgeForm.GlulamTruss:
+                case BridgeForm.CoveredBridge:
+                case BridgeForm.DoubleDeckTruss:
+                case BridgeForm.HalfThroughGirder:
+                    return (halfWidth + 1f) / HeadShare;
+                default:
+                    return design.HalfOf(halfWidth);
+            }
+        }
+
         /// <summary>The pieces of a pier, from the ground (0) to the deck's underside.</summary>
         public static void Shape(BridgePierForm form, in PierBrief b, PierShape into)
         {
@@ -203,6 +246,13 @@ namespace OpenSquare.Core.Roads.Bridges
 
         static void Wall(in PierBrief b, PierShape into)
         {
+            if (b.Whole)
+            {
+                // A frame's leg: as thick at the top as the frame's corner asks, thinner at its foot.
+                into.Parts.Add(new PierPart(Vector3.Zero, new Vector2(b.HalfWidth, 0.6f * b.HalfAlong), new Vector3(0f, b.Height, 0f), new Vector2(b.HalfWidth, b.HalfAlong)));
+                return;
+            }
+
             float shaft = 0.6f * b.HalfWidth, head = HeadShare * b.HalfWidth, under = b.Height - HeadDepth(b, Math.Max(0.8f, head - shaft));
             into.Parts.Add(PierPart.Block(0f, shaft, b.HalfAlong, 0f, under));
             into.Parts.Add(new PierPart(new Vector3(0f, under, 0f), new Vector2(shaft, b.HalfAlong), new Vector3(0f, b.Height, 0f), new Vector2(head, b.HalfAlong)));
@@ -265,6 +315,12 @@ namespace OpenSquare.Core.Roads.Bridges
                 return new Vector3(sx * (across + (outAcross - across) * down), y, sz * (along + (outAlong - along) * down));
             }
 
+            if (b.Bent)
+            {
+                Bent(b, into, leg, across, outAcross, under);
+                return;
+            }
+
             var corners = new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) };
             foreach ((float sx, float sz) in corners) into.Parts.Add(new PierPart(Corner(sx, sz, 0f), new Vector2(leg, leg), Corner(sx, sz, under), new Vector2(leg, leg)));
             into.Parts.Add(PierPart.Block(0f, HeadShare * b.HalfWidth, along + leg, under, b.Height));
@@ -280,6 +336,22 @@ namespace OpenSquare.Core.Roads.Bridges
                     into.Braces.Add(new PierBrace(Corner(ax, az, y0), Corner(bx, bz, y1), 0.45f * leg));
                     into.Braces.Add(new PierBrace(Corner(bx, bz, y0), Corner(ax, az, y1), 0.45f * leg));
                 }
+            }
+        }
+
+        /// <summary>One of a tower's two halves: two legs leaning in, a cap, struts and crossed braces between them.</summary>
+        static void Bent(in PierBrief b, PierShape into, float leg, float across, float outAcross, float under)
+        {
+            Vector3 Leg(float side, float y) => new Vector3(side * (outAcross + (across - outAcross) * y / Math.Max(0.01f, under)), y, 0f);
+            foreach (float side in new[] { -1f, 1f }) into.Parts.Add(new PierPart(Leg(side, 0f), new Vector2(leg, leg), Leg(side, under), new Vector2(leg, leg)));
+            into.Parts.Add(PierPart.Block(0f, HeadShare * b.HalfWidth, 1.5f * leg, under, b.Height));
+            int storeys = Math.Max(1, (int)Math.Round(under / 9f));
+            for (int k = 0; k < storeys; k++)
+            {
+                float y0 = under * k / storeys, y1 = under * (k + 1) / storeys;
+                if (k > 0) into.Braces.Add(new PierBrace(Leg(-1f, y0), Leg(1f, y0), 0.6f * leg));
+                into.Braces.Add(new PierBrace(Leg(-1f, y0), Leg(1f, y1), 0.45f * leg));
+                into.Braces.Add(new PierBrace(Leg(1f, y0), Leg(-1f, y1), 0.45f * leg));
             }
         }
 

@@ -118,6 +118,130 @@ namespace OpenSquare.Tests
             else Assert.That(high, Is.LessThanOrEqualTo(height));
         }
 
+        [TestCase("concrete_slab", 12f)]
+        [TestCase("concrete_slab", 18f)]
+        [TestCase("rigid_frame", 20f)]
+        [TestCase("integral_beam", 40f)]
+        [TestCase("plate_girder", 55f)]
+        [TestCase("plate_girder", 120f)]
+        [TestCase("half_through_girder", 20f)]
+        [TestCase("half_through_girder", 48f)]
+        [TestCase("box_girder", 53f)]
+        [TestCase("cantilever_box", 137f)]
+        [TestCase("segmental_box", 31f)]
+        [TestCase("timber_beam", 24f)]
+        [TestCase("timber_trestle", 6f)]
+        [TestCase("steel_trestle", 24f)]
+        [TestCase("pony_truss", 22f)]
+        [TestCase("glulam_truss", 49f)]
+        [TestCase("double_deck_truss", 137f)]
+        [TestCase("cantilever_truss", 120f)]
+        [TestCase("panel_bridge", 20f)]
+        [TestCase("panel_bridge", 55f)]
+        [TestCase("covered_bridge", 43f)]
+        public void ABeamDesignIsDrawnAsDeepAndAsHighAsItIsCheckedAndLeavesTheRoadFree(string key, float length)
+        {
+            const float height = 40f;
+            BridgeRules rules = BridgeRules.Current;
+            BridgeFormSpec form = rules.FormByKey(key);
+            foreach (float slab in new[] { RoadMeshBuilder.SlabDepth, RoadEngineering.DeckDepth })
+            {
+                var spans = new[] { new BridgeSpan(0f, length, form.Family, form: form.Form) };
+                RoadMeshBuilder mesh = Draw(slab, height, length, spans);
+                float deep = math.max(slab, math.max(form.DepthAt(length), form.DepthOverPier(length))), high = float.MinValue, low = float.MaxValue, over = 0f;
+                for (float x = 0f; x <= length; x += length / 32f) over = math.max(over, rules.SuperstructureAt(spans, 0, x));
+                float ends = form.Pier == BridgePierForm.SteelTower ? length * 0.35f : math.min(2f, length * 0.2f); // what stands on the ground is there
+                for (int subMesh = 0; subMesh <= RoadMeshBuilder.CableSubMesh; subMesh++)
+                {
+                    foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(mesh, ends, length - ends, subMesh))
+                    {
+                        high = math.max(high, math.max(a.y, math.max(b.y, c.y)));
+                        low = math.min(low, math.min(a.y, math.min(b.y, c.y)));
+                        foreach (Vector3 p in new[] { a, b, c, (a + b + c) / 3f })
+                        {
+                            Assert.That(math.abs(p.x) < Half - 0.01f && p.y > height + 0.01f && p.y < height + 5.7f, Is.False, $"{p} stands in the road");
+                        }
+                    }
+                }
+
+                if (low < float.MaxValue) Assert.That(low, Is.GreaterThanOrEqualTo(height - deep - 0.05f));
+                if (over > 0f) Assert.That(high, Is.EqualTo(height + over).Within(0.06f));
+                else if (low < float.MaxValue) Assert.That(high, Is.LessThanOrEqualTo(height + (form.Material == BridgeMaterial.Timber ? 0.4f : 0.01f)));
+                if (slab > 1f || deep <= slab + 0.1f) continue;
+                Assert.That(low, Is.LessThan(height - slab - 0.1f), "something holds the slab");
+                if (key != "panel_bridge" && form.PierDepthRatio <= 0f) Assert.That(low, Is.EqualTo(height - deep).Within(0.12f));
+            }
+        }
+
+        [Test]
+        public void ACantileverTrussesTowersStandWhereItsArmsMeet()
+        {
+            const float height = 40f;
+            var spans = new[]
+            {
+                new BridgeSpan(0f, 100f, BridgeType.Girder, form: BridgeForm.CantileverTruss), new BridgeSpan(100f, 400f, BridgeType.Girder, form: BridgeForm.CantileverTruss),
+                new BridgeSpan(400f, 500f, BridgeType.Girder, form: BridgeForm.CantileverTruss),
+            };
+            RoadMeshBuilder mesh = Draw(RoadMeshBuilder.SlabDepth, height, 500f, spans);
+            float Top(float from, float to)
+            {
+                float top = float.MinValue;
+                foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(mesh, from, to, RoadMeshBuilder.PaintedSteelSubMesh)) top = math.max(top, math.max(a.y, math.max(b.y, c.y)));
+                return top - height;
+            }
+
+            float tower = 300f / 5.1f;
+            Assert.That(Top(95f, 105f), Is.EqualTo(tower).Within(0.7f));
+            Assert.That(Top(395f, 405f), Is.EqualTo(tower).Within(0.7f));
+            Assert.That(Top(230f, 270f), Is.LessThan(12f));
+            Assert.That(Top(0f, 3f), Is.LessThan(8f));
+        }
+
+        [Test]
+        public void TheLowerRoadOfADoubleDeckGoesOnUnderTheBridgeBeyond()
+        {
+            const float height = 40f;
+            BridgeSpan truss = new BridgeSpan(30f, 167f, BridgeType.Girder, form: BridgeForm.DoubleDeckTruss);
+            RoadMeshBuilder mesh = Draw(RoadMeshBuilder.SlabDepth, height, 197f, new[] { new BridgeSpan(0f, 30f, BridgeType.Viaduct), truss, new BridgeSpan(167f, 197f, BridgeType.Viaduct) });
+            float road = height - SharedStructures.LowerRoad(new[] { truss }, BridgeRules.Current, 5.5f, RoadEngineering.DeckDepth);
+            Assert.That(road, Is.LessThan(height - 5.5f));
+            for (int subMesh = 0; subMesh <= RoadMeshBuilder.CableSubMesh; subMesh++)
+            {
+                foreach ((Vector3 a, Vector3 b, Vector3 c) in Solid(mesh, 20f, 40f, subMesh))
+                {
+                    bool beside = math.min(math.abs(a.x), math.min(math.abs(b.x), math.abs(c.x))) >= Half - 0.01f;
+                    bool over = math.min(a.y, math.min(b.y, c.y)) > road + 5.4f, under = math.max(a.y, math.max(b.y, c.y)) < road + 0.05f;
+                    Assert.That(beside || over || under, Is.True, $"{a} {b} {c}");
+                }
+            }
+        }
+
+        [Test]
+        public void ATrestlesTowerIsBracedUnderItsShortSpanOnly()
+        {
+            const float height = 40f;
+            BridgeSpan Span(float from, float to) => new BridgeSpan(from, to, BridgeType.Girder, form: BridgeForm.SteelTrestle);
+            RoadMeshBuilder mesh = Draw(RoadMeshBuilder.SlabDepth, height, 61f, new[] { Span(0f, 24.4f), Span(24.4f, 36.6f), Span(36.6f, 61f) });
+            Assert.That(Lowest(Solid(mesh, 28f, 33f)), Is.LessThan(5f));
+            Assert.That(Lowest(Solid(mesh, 5f, 19f)), Is.GreaterThan(height - 3f));
+        }
+
+        [Test]
+        public void TheStrutsOfATrussAreWhereItsWiresHang()
+        {
+            BridgeRules rules = BridgeRules.Current;
+            foreach ((BridgeForm form, float length) in new[] { (BridgeForm.ThroughTruss, 45f), (BridgeForm.ThroughTruss, 100f), (BridgeForm.GlulamTruss, 49f), (BridgeForm.CoveredBridge, 43f), (BridgeForm.CantileverTruss, 400f) })
+            {
+                var spans = new[] { new BridgeSpan(0f, length, BridgeType.Girder, form: form) };
+                float[] under = RoadMeshBuilder.StrutsOver(rules, spans, 0, 0f);
+                Assert.That(under, Is.Not.Null, form.ToString());
+                foreach (float u in under) Assert.That(u, Is.InRange(5.7f, rules.FormOf(BridgeType.Girder, form).HeightAt(length)), form.ToString());
+            }
+
+            Assert.That(RoadMeshBuilder.StrutsOver(rules, new[] { new BridgeSpan(0f, 22f, BridgeType.Girder, form: BridgeForm.PonyTruss) }, 0, 0f), Is.Null, "open above");
+            Assert.That(RoadMeshBuilder.StrutsOver(rules, new[] { new BridgeSpan(0f, 137f, BridgeType.Girder, form: BridgeForm.DoubleDeckTruss) }, 0, 10.9f)[3], Is.EqualTo(9.5f).Within(1e-3f));
+        }
+
         [Test]
         public void ADesignWithoutADrawingLooksAsItsFamilyDoes()
         {

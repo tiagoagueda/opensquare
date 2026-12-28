@@ -230,6 +230,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AssetEditorPlatformTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgeDesignTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgeFormTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BridgeBeamFormsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgePiersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MovableBridgeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UkLandmarksPackTests.cs" />

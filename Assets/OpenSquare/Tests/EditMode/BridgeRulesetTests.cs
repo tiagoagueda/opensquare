@@ -37,6 +37,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TowersWidthsAndHeightsFromUnderneathAreRead()
+        {
+            using Ruleset r = Read("forms = { steel_trestle = { tower_span = 10 }, green_bridge = { least_width = 40 }, pony_truss = { height_ratio = 10, height_least = 0.5, height_from_under = true } }");
+            BridgeFormSpec pony = r.Bridges.FormByKey("pony_truss");
+            Assert.That(r.Bridges.FormByKey("steel_trestle").TowerSpan, Is.EqualTo(10f));
+            Assert.That(r.Bridges.FormByKey("green_bridge").HalfOf(3f), Is.EqualTo(20f));
+            Assert.That(pony.HeightAt(30f), Is.EqualTo(System.Math.Max(0.5f, 3f - pony.DepthAt(30f))).Within(1e-3f));
+        }
+
+        [Test]
         public void AnUnknownDesignAndPierHeightsOutOfOrderAreErrors()
         {
             Assert.Throws<ScriptException>(() => Read("forms = { rope = { max_span = 20 } }").Dispose());

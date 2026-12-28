@@ -84,6 +84,13 @@ namespace OpenSquare.Simulation.Roads
 
                     // A support where each span starts, and where the last of a run of spans ends (an abutment).
                     supports.Add(Support(s.Curve, span.T0, half));
+                    if (RoadNetworkEditor.IsTowerSpan(spans, k, s.Length))
+                    {
+                        // The tower of a trestle stands under its whole short span (#1765).
+                        float3 from = s.Curve.Position(span.T0), to = s.Curve.Position(span.T1);
+                        supports.Add(PlanBox.Between(new Vector2(from.x, from.z), new Vector2(to.x, to.z), half));
+                    }
+
                     bool runEnds = k == spans.Length - 1 || math.abs(spans[k + 1].T0 - span.T1) > 1e-4f;
                     if (runEnds)
                     {

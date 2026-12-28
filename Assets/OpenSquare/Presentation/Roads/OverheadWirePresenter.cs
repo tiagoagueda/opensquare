@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Rendering;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
@@ -831,12 +832,13 @@ namespace OpenSquare.Presentation.Roads
             return kerbside;
         }
 
-        /// <summary>What the wires of a street hang from at one point (#34): masts on the ground, masts on a bridge's parapets, the roof of a tunnel.</summary>
+        /// <summary>What the wires of a street hang from at one point (#34): masts on the ground, masts on a bridge's parapets, the roof of a tunnel, the struts of the trusses a road runs through (#1765).</summary>
         enum Mount
         {
             Ground,
             Deck,
             Tunnel,
+            Truss,
         }
 
         /// <summary>How far in from a deck's edge its masts stand, on the parapet, metres.</summary>
@@ -903,7 +905,11 @@ namespace OpenSquare.Presentation.Roads
             var tunnelWires = new List<TunnelWires>();
             List<(float from, float to, float spacing)> tunnels = TunnelsAlong(em, path, line, entities, segments, sections, tunnelFrom, tunnelWires);
             List<float> open = path.AroundStops(path.Stations(rail ? RailSpacing(path) : MastSpacing, lowest, MaxAddedMasts), stops, MastSpacing);
-            List<float> stations = path.PullOffs(TunnelOverheads.Stations(open, tunnels, path.Length, path.Closed, TunnelRules.Current.Overhead.Transition), Contact(wires), Sweep(sections[first]));
+            var struts = new List<float[]>();
+            List<BridgeWires.Truss> trusses = TrussesAlong(em, path, line, entities, segments, struts);
+            List<float> supports = TunnelOverheads.Stations(open, tunnels, path.Length, path.Closed, TunnelRules.Current.Overhead.Transition);
+            if (trusses.Count > 0) supports = BridgeWires.Stations(supports, trusses, rail ? RailMastSpacing : MastSpacing, path.Length, path.Closed);
+            List<float> stations = path.PullOffs(supports, Contact(wires), Sweep(sections[first]));
             // At a level crossing the masts nearest the road stand just clear of it and its pavements, the wires spanning it (#1141).
             List<float> feet = rail && !line.Closed ? MastFeet(sections[first], line.Reversed[0]) : null;
             bool clearAtFirst = true, clearAtLast = true;
@@ -930,7 +936,8 @@ namespace OpenSquare.Presentation.Roads
                 float3 right = Flat(path.RightAt(along));
                 int tunnel = TunnelAt(tunnels, along);
                 Mount mount = tunnel >= 0 ? Mount.Tunnel : MountAt(segments[i], tunnelFrom[p], centre);
-                hangs[k] = mount != Mount.Tunnel ? mount
+                int truss = mount == Mount.Tunnel ? -1 : BridgeWires.TrussAt(trusses, along);
+                hangs[k] = truss >= 0 ? TrussHang(trusses[truss], struts[truss], along) : mount != Mount.Tunnel ? mount
                     : TunnelHang(tunnel >= 0 ? tunnelWires[tunnel] : TunnelWiresOf(em, entities[i], sections[i]), centre, right, wires);
                 if (path.InJunction(along))
                 {
@@ -1121,7 +1128,7 @@ namespace OpenSquare.Presentation.Roads
         static float3 WirePoint(ContactWireLine path, List<float> stations, int k, ContactWireLine.Wire wire, float height, in Hang hang) =>
             hang.Fixed
                 ? F(path.WireAt(stations[k], wire.Offset)) + new float3(0f, FixedHeight(height, hang), 0f)
-                : F(path.Registered(stations, k, wire, ContactWireLine.DrawnStagger)) + new float3(0f, hang.Mount == Mount.Tunnel ? TunnelHeight(height) : height, 0f);
+                : F(path.Registered(stations, k, wire, ContactWireLine.DrawnStagger)) + new float3(0f, hang.Mount == Mount.Tunnel ? TunnelHeight(height) : hang.Mount == Mount.Truss ? TrussHeight(height, hang) : height, 0f);
 
         /// <summary>Every wire's point at support <paramref name="k"/>.</summary>
         static List<float3> WirePoints(ContactWireLine path, List<float> stations, int k, List<(float offset, float height, float stagger)> wires, in Hang hang)
@@ -1260,6 +1267,12 @@ namespace OpenSquare.Presentation.Roads
             if (mount == Mount.Tunnel)
             {
                 AddRoofSupport(centre, across, lines, hang);
+                return;
+            }
+
+            if (mount == Mount.Truss)
+            {
+                AddTrussSupport(centre, across, lines, hang);
                 return;
             }
 

@@ -226,6 +226,28 @@ namespace OpenSquare.Simulation.Roads
 
             // The new deck's line, and the part of the host's curve it runs along (g0 to g1).
             float rise = SharedStructures.Rise(hostUse, guestUse, level, RoadEngineering.DeckDepth);
+            if (level == StructureLevel.Below)
+            {
+                // A double-deck truss has its own place for a lower road, between its trusses (#1765): nowhere else, and no wider than the upper one.
+                var over = new List<BridgeSpan>();
+                foreach (RoadBridgeSpan s in hostSpans)
+                {
+                    if (s.T1 > t0 + 1e-5f && s.T0 < t1 - 1e-5f) over.Add(s.Along(s.T0 * hostData.Length, s.T1 * hostData.Length));
+                }
+
+                if (over.Exists(s => s.Type == BridgeType.Girder && s.Form == BridgeForm.DoubleDeckTruss))
+                {
+                    float lower = SharedStructures.LowerRoad(over, BridgeRules.Current, guestUse.Clearance, RoadEngineering.DeckDepth);
+                    if (lower <= 0f || guestUse.Width > hostUse.Width + 1e-3f)
+                    {
+                        outcome.Problem = ShareProblem.CannotCarryDeck;
+                        return outcome;
+                    }
+
+                    rise = -lower;
+                }
+            }
+
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             float g0 = t0, g1 = t1;
             if (level == StructureLevel.Below && map != null)

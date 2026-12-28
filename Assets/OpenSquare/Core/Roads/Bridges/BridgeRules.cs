@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace OpenSquare.Core.Roads.Bridges
 {
@@ -276,6 +277,69 @@ namespace OpenSquare.Core.Roads.Bridges
                 default:
                     return FormOf(span.Type, span.Form).HeightAt(length); // trusses beside the deck
             }
+        }
+
+        /// <summary>
+        /// The same for a span among its neighbours (in order along the road), which decide how tall a cantilever truss is
+        /// at each of its ends (<see cref="TrussTop"/>, #1765).
+        /// </summary>
+        public float SuperstructureAt(IReadOnlyList<BridgeSpan> spans, int index, float along) =>
+            IsCantileverTruss(spans[index]) ? TrussTop(spans, index, along) : SuperstructureAt(spans[index], along);
+
+        /// <summary>The part of a cantilever bridge's main span that hangs between its arms (Quebec: 195 of 549 m, docs/RULESETS.md).</summary>
+        const float SuspendedShare = 0.355f;
+
+        static bool IsCantileverTruss(in BridgeSpan span) => span.Type == BridgeType.Girder && span.Form == BridgeForm.CantileverTruss;
+
+        /// <summary>
+        /// How far a cantilever truss reaches over the road at a point <paramref name="along"/> metres from its span's start.
+        /// Tallest over a pier where two of its spans meet, by the longer of them (<see cref="BridgeFormSpec.HeightAt"/>);
+        /// between two such piers it falls to the height of an ordinary truss as long as the hung part, and beyond the last
+        /// to the least height at the end that is held down. One that stands alone is as tall as an ordinary truss.
+        /// </summary>
+        public float TrussTop(IReadOnlyList<BridgeSpan> spans, int index, float along)
+        {
+            BridgeSpan span = spans[index];
+            BridgeFormSpec spec = FormOf(span.Type, span.Form), plain = FormOf(BridgeType.Girder, BridgeForm.ThroughTruss);
+            float length = Math.Max(0.01f, span.Length), d = Math.Max(0f, Math.Min(length, along));
+            float before = Tower(index - 1), after = Tower(index + 1);
+            if (before <= 0f && after <= 0f) return Math.Max(spec.HeightLeast, plain.HeightAt(length));
+            if (before > 0f && after > 0f)
+            {
+                bool near = d < length * 0.5f;
+                float arm = length * (1f - SuspendedShare) * 0.5f;
+                return Arm(near ? before : after, Math.Max(spec.HeightLeast, plain.HeightAt(length * SuspendedShare)), (near ? d : length - d) / arm);
+            }
+
+            return before > 0f ? Arm(before, spec.HeightLeast, d / length) : Arm(after, spec.HeightLeast, (length - d) / length);
+
+            float Tower(int other)
+            {
+                if (other < 0 || other >= spans.Count || !IsCantileverTruss(spans[other])) return 0f;
+                bool joined = Math.Abs(other < index ? spans[other].To - span.From : spans[other].From - span.To) < 0.01f;
+                return joined ? spec.HeightAt(Math.Max(length, spans[other].Length)) : 0f;
+            }
+
+            // The upper chord hangs a little between its high and its low end, as a cable would.
+            static float Arm(float high, float low, float u)
+            {
+                float left = 1f - Math.Min(1f, u);
+                return low + Math.Max(0f, high - low) * left * (float)Math.Sqrt(left);
+            }
+        }
+
+        /// <summary>
+        /// Whether a span of a steel trestle is one over a tower, its two supports braced together (#1765): of its design,
+        /// between two others of it that are much longer. Nothing may pass under it.
+        /// </summary>
+        public static bool IsTowerSpan(IReadOnlyList<BridgeSpan> spans, int index)
+        {
+            if (index <= 0 || index >= spans.Count - 1) return false;
+            BridgeSpan span = spans[index], before = spans[index - 1], after = spans[index + 1];
+            return IsTrestle(span) && IsTrestle(before) && IsTrestle(after) && Math.Abs(before.To - span.From) < 0.01f && Math.Abs(after.From - span.To) < 0.01f
+                && span.Length < 0.7f * Math.Min(before.Length, after.Length);
+
+            static bool IsTrestle(in BridgeSpan s) => s.Type == BridgeType.Girder && s.Form == BridgeForm.SteelTrestle;
         }
 
         /// <summary>
