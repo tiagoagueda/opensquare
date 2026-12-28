@@ -31,8 +31,10 @@ namespace OpenSquare.Tests
         static readonly long Night = GameCalendar.ToMilliseconds(2027, 4, 14, 3);
 
         ModPackage m_Germany;
+        AssetCatalog m_CatalogBefore;
         WagonloadTrains m_Trains;
         TerminalModel m_Work;
+        TerminalModel m_YardWork;
         List<StandTrack> m_YardTracks;
         TrafficSim m_Sim;
         BusService m_Service;
@@ -47,7 +49,9 @@ namespace OpenSquare.Tests
             FreightTrains.Clear();
             FreightPlaceRules.Set(AllKinds());
             m_Germany = ModPackage.Open(Path.Combine(Packages, "core.vehicles-germany"));
-            m_Trains = WagonloadTrains.Of(AssetCatalog.Build(new[] { m_Germany }, new List<string>()), new YardTrack(RailRules.StandardGaugeMm, false, false), null);
+            m_CatalogBefore = AssetCatalog.Current;
+            AssetCatalog.Current = AssetCatalog.Build(new[] { m_Germany }, new List<string>()); // loaded trains are made up again from it
+            m_Trains = WagonloadTrains.Of(AssetCatalog.Current, new YardTrack(RailRules.StandardGaugeMm, false, false), null);
             m_Tick = 0;
             m_Book = new RailFreightBook();
             m_Sim = new TrafficSim(Railway());
@@ -61,6 +65,7 @@ namespace OpenSquare.Tests
             SignallingCosts.Current = null;
             ResetRules();
             FreightTrains.Clear();
+            AssetCatalog.Current = m_CatalogBefore;
             m_Germany?.Dispose();
         }
 
@@ -103,6 +108,7 @@ namespace OpenSquare.Tests
                 Join(d, east);
             }
 
+            m_YardWork = yard;
             m_YardTracks = TerminalStands.YardTracks(yard, FreightTrackRules.Current);
             input.ShapeJunctions();
             return TrafficNetworkAdapter.Build(LaneNetworkBuilder.Build(input)).Network;
@@ -124,6 +130,7 @@ namespace OpenSquare.Tests
             m_Service.SetFreightYards(new Dictionary<long, FreightYard>
             {
                 [Pad] = new FreightYard { TrainsHeld = 2, SecondsPerWagon = RailFreight.SecondsPerWagon, LorryGates = 1, Cranes = 1, Gate = m_Work.Gate, Work = m_Work },
+                [Yard] = new FreightYard { TrainsHeld = 2, SecondsPerWagon = RailFreight.SecondsPerWagon, Gate = new MapPoint(900, 10), Work = m_YardWork },
             });
             m_Service.SetSortingYards(sorts ? new[]
             {
@@ -149,18 +156,24 @@ namespace OpenSquare.Tests
         BusService.Line Trip => m_Service.Lines.Single(l => l.Number == TripLine);
         BusService.Line Through => m_Service.Lines.Single(l => l.Number == ThroughLine);
 
+        string State() => string.Join("; ", m_Service.Lines.SelectMany(l => l.Runs.Select(r =>
+            $"{l.Number}/{r.At}/{r.Agent}/{r.InSiding}/{r.ShortLeg}/{r.Distance:0.0}/{l.TypeOf(r).Id}/{(r.Stand == null ? "-" : string.Join("+", r.Stand.Tracks.Select(t => t.Track.Id)))}/{string.Join(",", r.Blocks.OrderBy(b => b))}")));
+
         void StepUntil(Func<bool> done, int minutes, string what)
         {
+            var seen = new List<string>();
             for (int i = 0; i < minutes * 60 * SimConstants.TicksPerSecond && !done(); i++)
             {
                 m_Sim.Step(++m_Tick);
                 m_Service.Update(m_Tick, Night);
+                string now = string.Join("; ", m_Service.Lines.SelectMany(l => l.Runs.Select(r => $"{l.Number} at {r.At}, agent {r.Agent}, siding {r.InSiding}, short {r.ShortLeg}, stand {r.Stand != null}")));
+                if (seen.Count == 0 || !seen[seen.Count - 1].EndsWith(now)) seen.Add($"{m_Tick} (ready {string.Join(",", m_Service.Lines.SelectMany(l => l.Runs.Select(r => r.ReadyTick)))}): {now}");
                 if (i % 30 != 0) continue;
                 List<long> stood = m_Service.Lines.SelectMany(l => l.Runs).Where(r => r.Stand != null && r.InSiding).SelectMany(r => r.Stand.Tracks.Select(t => t.Track.Id)).ToList();
                 Assert.That(stood.Distinct().Count(), Is.EqualTo(stood.Count), "no two trains on one track");
             }
 
-            Assert.That(done(), Is.True, what);
+            Assert.That(done(), Is.True, what + "\n" + string.Join("\n", seen.Take(40)));
         }
 
         void Export(long kg)
@@ -184,6 +197,7 @@ namespace OpenSquare.Tests
             Assert.That(m_YardTracks.Select(t => t.Id), Does.Contain(Trip.Runs[0].Stand.Tracks.Single().Track.Id));
             Assert.That(m_Service.TrainsInSidings(Yard), Is.GreaterThanOrEqualTo(1));
             StepUntil(AtTerminal, 120, "and comes back");
+            StepUntil(() => Through.Runs[0].At == 0 && Through.Runs[0].InSiding, 24 * 60, "the yard's own train stands there too");
             Assert.That(Trip.Runs[0].Stand.Tracks.Single().Track.Metres, Is.LessThanOrEqualTo(300f), "to a loading track");
         }
 
@@ -204,8 +218,6 @@ namespace OpenSquare.Tests
         {
             Export(m_Trains.WagonKg(StockClass.Box) * 2);
             StepUntil(() => Trip.Runs[0].At == 1 && Trip.Runs[0].InSiding, 120, "it reaches the yard");
-            string State() => string.Join("; ", m_Service.Lines.SelectMany(l => l.Runs.Select(r =>
-                $"{l.Number}/{r.At}/{r.Agent}/{r.InSiding}/{r.ShortLeg}/{r.Distance:0.0}/{l.TypeOf(r).Id}/{(r.Stand == null ? "-" : string.Join("+", r.Stand.Tracks.Select(t => t.Track.Id)))}/{string.Join(",", r.Blocks.OrderBy(b => b))}")));
             string before = State();
             using var ms = new MemoryStream();
             using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true))

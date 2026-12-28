@@ -63,6 +63,8 @@ namespace OpenSquare.Core.Freight
             long onLead = !Any(on) || (work != null && Any(off)) ? 0 : Lead(work, leaves);
             if (!Any(off) && !Any(on)) shut = 0;
             visit.Seconds = Whole(shut + offLead + offWork + onLead + onWork);
+            // With no wagons to leave or take its locomotive still goes round to the other end.
+            if (work == null) visit.Seconds = Math.Max(visit.Seconds, Whole(Lead(null, leaves)));
             visit.Calls = Drawn(work, tick, came, WagonloadTrains.GroupsOf(leaves, visit.Stock), leaves.Id == train.Id, before, off, left, on, shut + offLead, offWork, onLead, onWork);
             return visit;
         }

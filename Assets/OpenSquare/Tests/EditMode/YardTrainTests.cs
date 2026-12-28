@@ -175,6 +175,14 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnEmptyTrainDoesNotTurnBackAtTheYardAtOnce()
+        {
+            TransitVehicleType usual = m_Trains.Usual(Metres);
+            Assert.That(Call(Trip, null, Yard, 0, usual, m_Trains.UsualStock).Seconds, Is.EqualTo(Shunt), "its locomotive goes round");
+            Assert.That(Call(Trip, m_Pad, Pad, 0, usual, m_Trains.UsualStock).Seconds, Is.Zero, "at the terminal it rests by the timetable");
+        }
+
+        [Test]
         public void AtTheYardItStandsForAsManyAsTheCalendarSaysThen()
         {
             long wagon = m_Trains.WagonKg(StockClass.Box), kg = 10L * m_Trains.UsualWagons(Metres) * wagon;
