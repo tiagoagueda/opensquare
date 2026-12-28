@@ -525,7 +525,7 @@ organisations = {
   (`MunicipalRefusal.OutsideOrganisation`).
   Owned so far: the line commands (`SetBusLineBusesCommand`,
   `SetBusLineServiceCommand`, `SetBusLineTimetableCommand`,
-  `SetBusLineMixCommand`, `SetBusLineStopsCommand`, `SetBusLineOutsideCommand`,
+  `SetBusLineMixCommand`, `SetBusLineStopsCommand`, `SplitBusLineCommand`, `SetBusLineOutsideCommand`,
   `SetLineHeadwayHoldingCommand`, `SetLineTopSpeedCommand`,
   `RemoveBusLineCommand`: the line's operator; but a concession's stops,
   shape, way out of the map and closing name no owner and are the town's,

@@ -86,6 +86,9 @@ namespace OpenSquare.Simulation.Disasters
         /// </summary>
         public static bool IsCut(Entity thing) => s_Cut.Count > 0 && s_Cut.Contains(thing);
 
+        /// <summary>Whether anything at all is out of use by damage.</summary>
+        public static bool AnyCut => s_Cut.Count > 0;
+
         /// <summary>The damage target kinds beyond the four built in (facilities, placed assets, transport facilities, and those other lanes add), by target.</summary>
         public static IReadOnlyList<DamageTargetKind> Kinds => DamageTargetKind.All;
 
@@ -839,12 +842,21 @@ namespace OpenSquare.Simulation.Disasters
             DisasterDamage.City.Read(r.In, r.Version);
             AssetDamage.ForgetTrees(r.EntityManager);
             DisasterDamage.Sync(r.EntityManager, DisasterDamage.ByKey(r.EntityManager));
+            Learned(r.EntityManager);
         }
 
         public override void ReadMissing(SaveReader r)
         {
             DisasterDamage.Reset();
             DisasterDamage.Sync(r.EntityManager, DisasterDamage.ByKey(r.EntityManager));
+            Learned(r.EntityManager);
+        }
+
+        /// <summary>The lines and the car parks, read before this section, learn what is out of use (#1816).</summary>
+        static void Learned(EntityManager em)
+        {
+            Transport.TransportSystem.KeepWrecked(em);
+            WreckedAssets.Changed();
         }
     }
 }

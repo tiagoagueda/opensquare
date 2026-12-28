@@ -310,6 +310,11 @@ namespace OpenSquare.Simulation.Disasters
         }
 
         public override void Changed(EntityManager em) => TransportEditor.Touch(em);
+
+        /// <summary>Its lines pass it by, a depot sends nothing out, a car park closes (#1816).</summary>
+        public override void OutOfUse(EntityManager em, Entity e) => TransportSystem.KeepWrecked(em, e, true);
+
+        public override void Restored(EntityManager em, Entity e) => TransportSystem.KeepWrecked(em, e, false);
     }
 
     /// <summary>
@@ -382,5 +387,10 @@ namespace OpenSquare.Simulation.Disasters
             PlacedAssets.Remove(em, new[] { em.GetComponentData<PlacedAsset>(e).Id });
             if (em.Exists(e)) em.DestroyEntity(e);
         }
+
+        /// <summary>No visitors, no trade and no rent until it is repaired (#1816).</summary>
+        public override void OutOfUse(EntityManager em, Entity e) => WreckedAssets.Changed();
+
+        public override void Restored(EntityManager em, Entity e) => WreckedAssets.Changed();
     }
 }

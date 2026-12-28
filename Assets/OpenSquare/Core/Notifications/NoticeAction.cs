@@ -11,6 +11,9 @@ namespace OpenSquare.Core.Notifications
 
         /// <summary>Opens the lines panel on the line whose number is the target.</summary>
         OpenLine,
+
+        /// <summary>Splits the line whose number is the target in two until its way is repaired (#1816).</summary>
+        SplitLine,
     }
 
     /// <summary>
@@ -42,6 +45,10 @@ namespace OpenSquare.Core.Notifications
         /// <summary>A button that opens the lines panel on one line.</summary>
         public static NoticeAction Line(int number, string englishLabel) =>
             new NoticeAction(NoticeActionKind.OpenLine, number.ToString(System.Globalization.CultureInfo.InvariantCulture), englishLabel);
+
+        /// <summary>A button that splits a line whose way is cut in two (#1816).</summary>
+        public static NoticeAction Split(int number, string englishLabel) =>
+            new NoticeAction(NoticeActionKind.SplitLine, number.ToString(System.Globalization.CultureInfo.InvariantCulture), englishLabel);
 
         public bool IsValid => Target.Length > 0;
     }

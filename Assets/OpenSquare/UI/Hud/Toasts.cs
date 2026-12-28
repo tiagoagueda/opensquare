@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenSquare.Commands;
 using OpenSquare.Core.Advisors;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
@@ -373,6 +374,12 @@ namespace OpenSquare.UI
             {
                 if (int.TryParse(action.Target, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int number)) LinesPanel.WantedLine = number;
                 action = NoticeAction.Panel("transport.lines.panel", action.Label);
+            }
+
+            if (action.Kind == NoticeActionKind.SplitLine) // #1816
+            {
+                if (int.TryParse(action.Target, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int line)) CommandQueue.Enqueue(new SplitBusLineCommand(line));
+                return;
             }
 
             if (action.Kind != NoticeActionKind.OpenPanel) return;

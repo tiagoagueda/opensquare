@@ -108,6 +108,7 @@ namespace OpenSquare.Simulation.Assets
             bool found = false;
             foreach ((Entity e, PlacedAsset a) in WithUnits(em))
             {
+                if (Disasters.DisasterDamage.IsCut(e)) continue; // out of use until repaired (#1816)
                 DynamicBuffer<CommerceUnit> units = em.GetBuffer<CommerceUnit>(e, true);
                 for (int i = 0; i < units.Length; i++)
                 {
@@ -149,7 +150,7 @@ namespace OpenSquare.Simulation.Assets
         public static bool TryGetUnit(EntityManager em, int siteId, out FirmSite site)
         {
             site = default;
-            if (!Find(em, siteId, out Entity e, out int index)) return false;
+            if (!Find(em, siteId, out Entity e, out int index) || Disasters.DisasterDamage.IsCut(e)) return false; // no rent for a wreck (#1816)
             site = View(em.GetComponentData<PlacedAsset>(e), em.GetBuffer<CommerceUnit>(e, true)[index]);
             return true;
         }

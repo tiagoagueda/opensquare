@@ -700,7 +700,8 @@ service and acts only through commands:
 
 Commands: `SetBusLineServiceCommand` (vehicle, shape, operator, colour),
 `SetBusLineBusesCommand`, `SetBusLineTimetableCommand`,
-`SetBusLineStopsCommand`, `RemoveBusLineCommand`, `SetTransitFaresCommand`,
+`SetBusLineStopsCommand`, `SplitBusLineCommand` (#1816),
+`RemoveBusLineCommand`, `SetTransitFaresCommand`,
 `SetTransitLineNameCommand` (issue #721; `transport.lines`); for the other
 lines `SetFerryTimetableCommand`, `SetFerryColourCommand`,
 `SetCableCarColourCommand`, `SetFunicularColourCommand`,
@@ -1035,6 +1036,55 @@ A stop takes as many buses at once as it has **bays** (`StopBerths`,
   lay-by itself (the paved bay) is not drawn, only the stop set back; buses
   are drawn in the traffic lane. Multimodal hubs (#195) build on the
   interchange.
+
+## Wrecked stops
+
+What a disaster put out of use (`DamageState.Unusable` or worse) among stops,
+stations, depots and car parks (#1816, `BusService.Wrecked.cs`,
+`TransportSystem.Wrecked.cs`), until its repair is done:
+
+- **A stop or station**: a line whose road or track is whole keeps running and
+  passes it by, driving straight to the next stop in use. Those waiting there
+  leave (their journeys fail), those aboard for it get off where the vehicle
+  leaves from, and the journey planner knows no stop there, so riders take
+  others. A terminus is not skipped: the vehicle drives there, nobody gets on
+  or off, and it turns round. A leg over passed stops costs its metres and is
+  not learnt from.
+- **A depot**: no vehicle leaves it; those on the road go on.
+- **A car park**: closed, as a flooded one (`ParkingTraffic.RefreshClosures`):
+  no car goes in, and those inside stay until it opens.
+
+One notice names the lines, and another says when they are back. Nothing of
+it is saved: the damage records are (`disasters.damage`), and the lines and
+car parks read it from them after a load and at every rebuild. Drawn stations
+and platforms (#1346), ferries and airports take no damage yet, so they are
+never wrecked (#1831).
+
+## A line whose way is cut
+
+A line whose vehicles cannot get from one stop to the next is suspended, and
+runs again by itself when the way is open. When roads or track are closed by
+a disaster's damage the notice says that it waits for the repair, and where it
+can, offers to **split it in two** (#1816; also a button on the line's card,
+and `bus split <line>`; `SplitBusLineCommand`):
+
+- `LineSplit.TryPlan` (pure) finds the longest first part from the first stop
+  and the longest second part to the last one that each have a depot whose
+  vehicles reach every stop and get back: the line's own depot first, then up
+  to eleven more of its kind the town may use, in use and with room, nearest
+  the line first. Each part has two stops or more; stops between two cuts are
+  left out for now. No depot for a part: no split, the line stays suspended.
+- The first part keeps the number; the second is a new line with the same
+  vehicles, operator, timetable, fares, name and colour, and the way out of
+  the map if the line had one. Both run there and back. The vehicles are shared
+  by the number of stops, at least one each; a concession's contract is
+  shared alike.
+- Each morning `TransportEditor.JoinSplitLines` looks whether the whole line's
+  way is open again and makes it one line again, as it was, with the vehicles
+  of both. If the player changed the stops of a part or closed one meanwhile,
+  the two stay lines of their own.
+- Saved in `transport.split-lines`. A state line is the national operator's
+  and is not split by the town.
 
 ## Where a bus stop may go
 

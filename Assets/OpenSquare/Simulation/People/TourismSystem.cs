@@ -167,10 +167,11 @@ namespace OpenSquare.Simulation.People
             List<PlacedAsset> placed = PlacedAssets.All(em);
             // A landmark placed as one blueprint is one attraction, not one for each of its pieces (#1623).
             Dictionary<int, AttractionSpec> wholes = WholeUnits(em, catalog, placed);
+            HashSet<int> wrecked = Disasters.WreckedAssets.Ids(em);
             foreach (PlacedAsset p in placed)
             {
                 if (wholes == null || !wholes.TryGetValue(p.Id, out AttractionSpec spec)) spec = LandmarkSpec(catalog, p.AssetKey);
-                if (spec == null) continue;
+                if (spec == null || (wrecked != null && wrecked.Contains(p.Id))) continue; // nobody visits a wreck (#1816)
 
                 // Role interactions (#418): a structure closed for works (its roads under works across it) closes its visits too.
                 AssetDefinition def = catalog?.Find(p.AssetKey)?.Definition;

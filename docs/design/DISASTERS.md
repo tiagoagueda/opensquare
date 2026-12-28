@@ -323,7 +323,12 @@ placed assets and transport facilities (#839) are damaged as buildings are
 (their vulnerability is a building's, and a disaster's toll counts them as
 buildings damaged or destroyed); out of use (`Unusable` and up) they are in
 `DisasterDamage.IsCut`, and the network solve leaves an out-of-use utility
-facility out. Their repairs are paid on the networks line (facilities), the
+facility out. Until the repair is done (#1816) lines pass a wrecked stop by,
+a wrecked depot sends nothing out and a wrecked car park is closed
+([TRANSIT.md](../TRANSIT.md), "Wrecked stops"); a wrecked placed asset draws no
+visitors, its shops are shut and pay no rent, and no new firm moves in
+(`WreckedAssets`; of a landmark placed as one blueprint, when the piece that
+stands for it is the one wrecked). Their repairs are paid on the networks line (facilities), the
 roads line (transport facilities) or the buildings line (placed assets).
 
 A building's condition (`BuildingCondition`, #269) falls to what the
