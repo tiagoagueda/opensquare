@@ -24,6 +24,26 @@ namespace OpenSquare.Core.Freight
         public Air.AirCargoLoad ByAir;
     }
 
+    /// <summary>A way by rail from one firm's own siding to another's (#1364): the two, by their keys, and what the economy needs to compare it with the road.</summary>
+    public struct SidingTrip
+    {
+        public long From;
+        public long To;
+        public StockClass Stock;
+
+        /// <summary>Kilograms both sidings and the sorting yard between them still take.</summary>
+        public long RoomKg;
+
+        /// <summary>Straight metres from the one to the yard and from there to the other.</summary>
+        public long Metres;
+
+        /// <summary>Calendar days until they are at the buyer's door (<see cref="DeliveryTimes"/>).</summary>
+        public int Days;
+
+        /// <summary>Handling saved, cents a tonne: they are handled at sidings alone, and paid for once.</summary>
+        public int RebateCents;
+    }
+
     /// <summary>
     /// The city's freight terminals as the economy asks them (#1363): whether a rail link takes a good for a firm and how
     /// much more, before any money moves. Every answer comes from one choice of terminal, so what is quoted is what is
@@ -47,5 +67,14 @@ namespace OpenSquare.Core.Freight
 
         /// <summary>Handling saved, cents a tonne: above 0 only while the firm's own siding is what would take the good.</summary>
         int HandlingRebateCents(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction);
+
+        /// <summary>
+        /// Whether goods go by rail between two firms in town, by their premises (<see cref="Firm.SiteId"/>): both have a siding of
+        /// their own that handles the good, with trains to one sorting yard, and there is room.
+        /// </summary>
+        bool TryBetween(GoodDef good, long seller, long buyer, out SidingTrip trip);
+
+        /// <summary>Books kilograms on such a way.</summary>
+        void BookBetween(GoodDef good, in SidingTrip trip, long kg);
     }
 }

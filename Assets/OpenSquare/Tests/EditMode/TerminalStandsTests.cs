@@ -136,6 +136,45 @@ namespace OpenSquare.Tests
             Assert.That(t.Holds(null, 100f), Is.Zero, "nobody waits where nothing is worked");
         }
 
+        [Test]
+        public void ATrackNoTrainWaitsOnIsNoRoomForOne()
+        {
+            var t = new TerminalModel { GateLanes = 1, Connected = true };
+            t.Tracks.Add(Track(1, 400f));
+            t.Tracks.Add(new TerminalTrack { Segment = 2, Track = 2, Role = Loading, Length = 440f, HasRamp = true, RampMetres = 30f });
+            foreach (long id in new long[] { 3, 4 }) t.Tracks.Add(new TerminalTrack { Segment = id, Track = 3, Role = FreightTrackRole.Arrival, Length = 300f });
+            TerminalTrack Arrival() => t.Tracks[2];
+            (int goods, int lorries) Held() => (t.Holds(null, 350f), t.Holds(null, 350f, true));
+            Assert.That(Held(), Is.EqualTo((2, 2)), "nobody has looked yet");
+            Assert.That(TerminalModel.BarOf(Arrival()), Is.EqualTo(WaitBar.Unknown));
+
+            t.SetBars(false, new Dictionary<long, WaitBar> { [3] = WaitBar.LeadsNowhere, [4] = WaitBar.LeadsNowhere });
+            Assert.That(Held(), Is.EqualTo((1, 2)), "it leads on to the ramp, not to the pad");
+            t.SetBars(true, new Dictionary<long, WaitBar> { [3] = WaitBar.None, [4] = WaitBar.None });
+            Assert.That(Held(), Is.EqualTo((1, 2)));
+            Assert.That(TerminalModel.BarOf(Arrival()), Is.EqualTo(WaitBar.None), "one of the two waits there: nothing to say");
+            t.SetBars(true, new Dictionary<long, WaitBar> { [3] = WaitBar.ShutsIn, [4] = WaitBar.ShutsIn });
+            Assert.That(Held(), Is.EqualTo((1, 1)));
+            Assert.That(TerminalStands.Reason(TerminalModel.BarOf(Arrival())), Does.Contain("does not lead on"));
+            t.SetBars(false, null);
+            Assert.That(Held(), Is.EqualTo((1, 1)), "nothing found leaves it as it was");
+            Assert.That(TerminalStands.Reason(WaitBar.None) ?? TerminalStands.Reason(WaitBar.Unknown), Is.Null);
+        }
+
+        [Test]
+        public void TrainsForSeveralTracksAreNoShorterForOneNobodyWaitsOn()
+        {
+            var t = new TerminalModel { GateLanes = 1, Connected = true };
+            t.Tracks.Add(Track(1, 600f));
+            t.Tracks.Add(new TerminalTrack { Segment = 2, Track = 2, Role = FreightTrackRole.Arrival, Length = 400f });
+            float one = TerminalStands.MetresFor(TerminalStands.Tracks(t, null), 1), two = TerminalStands.MetresFor(TerminalStands.Tracks(t, null), 2);
+            Assert.That(two, Is.LessThan(one).And.GreaterThan(300f), "both fit on the shorter");
+            Assert.That(t.Holds(null, two), Is.EqualTo(2));
+            t.SetBars(false, new Dictionary<long, WaitBar> { [2] = WaitBar.ShutsIn });
+            Assert.That(TerminalStands.MetresFor(TerminalStands.Tracks(t, null), 2), Is.EqualTo(one), "a trip's trains go by the same count");
+            Assert.That(t.Holds(null, one), Is.EqualTo(1));
+        }
+
         // ---- whole tracks -----------------------------------------------------------------
 
         static YardArc Arc(long id, long a, long b, FreightTrackRole role = Loading) => new YardArc { Segment = id, Start = a, End = b, Role = role, Freight = true };

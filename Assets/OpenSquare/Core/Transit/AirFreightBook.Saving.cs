@@ -13,6 +13,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>The layout <see cref="Write"/> writes: the version of the save section.</summary>
         public const int SaveVersion = 1;
 
+        /// <summary>The layout of the lorries' book in it (<see cref="RailFreightBook.BookLayout"/>), which stays as it is while <see cref="SaveVersion"/> does.</summary>
+        public const byte LandsideLayout = 2;
+
         // The least bytes each kind of entry takes: they bound the counts of a damaged save.
         const int DeskBytes = 76, GoodsBytes = 60;
 
@@ -89,7 +92,7 @@ namespace OpenSquare.Core.Transit
                 w.Write((byte)kv.Value.Whole);
             }
 
-            Landside.Write(w, RailFreightBook.BookLayout);
+            Landside.Write(w, LandsideLayout);
         }
 
         /// <summary>Reads what <see cref="Write"/> wrote, in place of what there was.</summary>
@@ -164,7 +167,7 @@ namespace OpenSquare.Core.Transit
             }
 
             Landside.SetRoutes(routes);
-            Landside.Read(r, RailFreightBook.BookLayout);
+            Landside.Read(r, LandsideLayout);
         }
 
         static void WriteList(BinaryWriter w, List<AirGoods> goods)

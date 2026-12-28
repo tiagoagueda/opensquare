@@ -37,6 +37,14 @@ namespace OpenSquare.Simulation.Freight
         public PlaceFlags Before;
     }
 
+    /// <summary>Whether a terminal sorted wagons before its switch was changed (#1364); kept as <see cref="FreightRoleChange"/> is. It costs nothing.</summary>
+    [InternalBufferCapacity(0)]
+    public struct FreightSortingChange : IBufferElementData
+    {
+        public long CalendarMs;
+        public byte Before;
+    }
+
     /// <summary>On ordinary track that a loading place made a loading track, and on every piece it is cut into: undoing the place undoes that too. Not saved.</summary>
     public struct FreightRoleFromPlace : IComponentData
     {
@@ -92,6 +100,20 @@ namespace OpenSquare.Simulation.Freight
 
             return -1;
         }
+
+        public static int SortingAt(EntityManager em, Entity terminal, long builtMs)
+        {
+            if (!em.HasBuffer<FreightSortingChange>(terminal)) return -1;
+            DynamicBuffer<FreightSortingChange> list = em.GetBuffer<FreightSortingChange>(terminal, true);
+            for (int i = list.Length - 1; i >= 0; i--)
+            {
+                if (BuildRecords.Undoable(list[i].CalendarMs, builtMs)) return i;
+            }
+
+            return -1;
+        }
+
+        public static void Note(EntityManager em, Entity terminal, in FreightSortingChange change) => Add(em, terminal, change);
 
         public static void Note(EntityManager em, Entity part, in FreightMarkChange change) => Add(em, part, change);
 

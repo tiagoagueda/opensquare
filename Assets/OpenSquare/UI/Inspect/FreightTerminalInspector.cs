@@ -22,8 +22,8 @@ using UnityEngine.UIElements;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The card of a freight terminal (#1363), opened by a click on any of its loading places, stores and gates: what it
-    /// still needs, how full each kind of goods' room is, its trains, docks and staff, its hours, its points to the line,
+    /// The card of a freight terminal (#1363), opened by a click on any of its loading places, stores and gates, or on a sorting yard's tracks (#1364): what it
+    /// still needs, how full each kind of goods' room is, its trains, docks and staff, whether it sorts wagons, its hours, its points to the line,
     /// the train it sends, and its parts, each with an amber mark where something is said against it. A click on a part
     /// picks it, and the bin takes that one away. Pictures; names, numbers and prices on mouse-over. The rows that are
     /// clicked are kept across refreshes and made again only when what they offer changes, so a click is never lost.
@@ -37,6 +37,9 @@ namespace OpenSquare.UI
 
         /// <summary>The height of the boxes picked, metres.</summary>
         const float PickHeight = 8f;
+
+        /// <summary>How near a click must be to a sorting yard's track, metres.</summary>
+        const float YardReach = 3f;
 
         readonly VisualElement m_Page = new VisualElement();
         readonly List<TerminalUse> m_Uses = new List<TerminalUse>();
@@ -70,7 +73,18 @@ namespace OpenSquare.UI
             Nearest<LoadingPlace>(em, ray, ground, ref best, ref distance);
             Nearest<FreightStorage>(em, ray, ground, ref best, ref distance);
             Nearest<TerminalPart>(em, ray, ground, ref best, ref distance);
-            if (best == Entity.Null) return false;
+            if (best == Entity.Null)
+            {
+                // A sorting yard is only track (#1364); a little before the road's own card, which has it at 0.5.
+                if (ground == float.MaxValue) return false;
+                Vector3 at = ray.GetPoint(ground);
+                Entity yard = FreightQueries.YardUnder(em, new float3(at.x, at.y, at.z), YardReach);
+                if (yard == Entity.Null) return false;
+                target = new InspectTarget(yard);
+                distance = ground + 0.4f;
+                return true;
+            }
+
             target = new InspectTarget(FreightQueries.TerminalOf(em, best), (long)PersistentIds.Of(em, best));
             return true;
         }
@@ -116,7 +130,7 @@ namespace OpenSquare.UI
             view.Role(FreightHud.PlaceId);
             if (m_Model == null) return;
             PartOf picked = m_Parts.Find(p => p.Id == m_Picked);
-            view.GoTo(FreightQueries.Middle(em, picked.Id != 0 ? picked.Entity : m_Parts.Count > 0 ? m_Parts[0].Entity : terminal));
+            view.GoTo(picked.Id == 0 && m_Parts.Count == 0 ? FreightQueries.GateOf(em, terminal) : FreightQueries.Middle(em, picked.Id != 0 ? picked.Entity : m_Parts[0].Entity));
 
             BusService buses = TransportSystem.Of(em.World)?.Buses;
             // The terminal as its trains know it has its staff and the wagons there are; just after an edit the one read here.
@@ -131,7 +145,9 @@ namespace OpenSquare.UI
             FirmSidingCard.Fill(em, terminal, work, view);
             if (m_Model.Parcels) FillParcels(em, terminal, view);
             FillUses(em, work, view);
-            if (!RollingRoadLines.OnlyRamp(work)) FillTrains(em, work, runs, yard, trains, view);
+            FillStanding(em, buses, work, view);
+            if (work.IsYard) FillYard(work, view);
+            else if (!RollingRoadLines.OnlyRamp(work)) FillTrains(em, work, runs, yard, trains, view);
             RollingRoadCard.Fill(em.World, work, view);
             FillStaff(terminal, view);
 
@@ -217,7 +233,7 @@ namespace OpenSquare.UI
             string animals = work.Firm == 0 ? FreightTerminalFacts.NoLivestock(work) : null;
             if (without.Count == 0 && animals == null) return;
             var tiles = Ui.Box("os-dock-option-row");
-            foreach (StockClass s in without) tiles.Add(Shown(FreightTerminalFacts.GlyphOf(s), IconKind.Box, FreightTerminalFacts.NoWagon(s), true));
+            foreach (StockClass s in without) tiles.Add(Shown(FreightTerminalFacts.GlyphOf(s), IconKind.Box, FreightTerminalFacts.NoWagon(work, s), true));
             if (animals != null) tiles.Add(TurnedAway(FreightTerminalFacts.GlyphOf(StockClass.Livestock), animals));
             view.Add(tiles);
         }
@@ -258,6 +274,7 @@ namespace OpenSquare.UI
                 row.Add(Shown(null, IconKind.Split, Translations.N(cuts, "Its train is divided {0} time over the loading tracks, which takes time", "Its train is divided {0} times over the loading tracks, which takes time"), false));
             }
 
+            AddBarred(work, row);
             if (work.BlocksLine) row.Add(Shown(null, IconKind.Warning, Translations.T(LoadingPlaceChecks.OnRunningLine), true));
 
             // No lorry comes to a firm's own siding.
@@ -267,14 +284,20 @@ namespace OpenSquare.UI
                 row.Add(Shown(FreightGlyphs.Of(LoadingPlaceKind.GoodsDockRoad), IconKind.Freight, Translations.N(work.LorryDocks, "{0} lorry served at once", "{0} lorries served at once"), false));
             }
 
-            if (figures.WagonsSortedPerDay > 0)
-            {
-                // TRANSLATORS: On a railway goods terminal's card with sorting tracks. {0} is how many wagons a day its sorting tracks could put into new trains. No trains of single wagons run in the game yet.
-                row.Add(Shown(FreightGlyphs.Of(FreightTrackRole.Bowl), IconKind.Freight, Translations.N(figures.WagonsSortedPerDay,
-                    "Its tracks could sort {0} wagon a day. No trains of single wagons run yet.", "Its tracks could sort {0} wagons a day. No trains of single wagons run yet."), false));
-            }
-
+            if (SortedTile(work) is VisualElement sorted) row.Add(sorted);
             view.Add(row);
+        }
+
+        /// <summary>The sign of each kind of track no train waits on though it is for that, with the reason on mouse-over (#1760).</summary>
+        internal static void AddBarred(TerminalModel work, VisualElement row)
+        {
+            var said = new HashSet<(FreightTrackRole, WaitBar)>();
+            foreach (TerminalTrack t in work.Tracks)
+            {
+                WaitBar bar = TerminalModel.BarOf(t);
+                if (TerminalStands.Reason(bar) is string why && said.Add((t.Role, bar)))
+                    row.Add(Shown(FreightGlyphs.Of(t.Role), IconKind.Train, Translations.T(FreightTrackRoles.Name(t.Role)) + "\n" + Translations.T(why), true));
+            }
         }
 
         void FillStaff(Entity terminal, InspectView view)
@@ -340,6 +363,7 @@ namespace OpenSquare.UI
                 m_Page.Add(old);
             }
 
+            if (SortingRow(m_Model) is VisualElement sorting) m_Page.Add(sorting);
             if (DangerousRow(em, terminal, t.Number) is VisualElement dangerous) m_Page.Add(dangerous);
             YardTrack track = FreightQueries.TrackOf(em, terminal);
             long? today = FreightYardInspector.Today(em);
@@ -347,12 +371,12 @@ namespace OpenSquare.UI
             TransitVehicleType standard = (loco.Length == 0 ? trains?.Default : null) ?? FreightTrains.DefaultTrain(AssetCatalog.Current, track, today) ?? RailFreight.Train;
             // The train goes with the hours in one command: the ones it has stay.
             void Send(string l, string w) => CommandQueue.Enqueue(new SetTerminalTrainCommand(t.Number, l, w, hours.OpenMinute, hours.CloseMinute, hours.Days));
-            // Where only lorries board there is no goods train to choose.
-            bool goods = !RollingRoadLines.OnlyRamp(m_Model);
+            // Where only lorries board, or wagons are only sorted, there is no goods train to choose.
+            bool goods = !RollingRoadLines.OnlyRamp(m_Model) && !m_Model.IsYard;
             if (goods) m_Page.Add(FreightYardInspector.LocomotiveRow(standard, locos, loco, wagon, wagons, Send));
             if (goods && loco.Length > 0) m_Page.Add(FreightYardInspector.WagonRow(wagons, loco, wagon, Send));
 
-            m_Page.Add(PartsRow(em, terminal, t, trains));
+            if (m_Parts.Count > 0) m_Page.Add(PartsRow(em, terminal, t, trains));
             PartOf picked = m_Parts.Find(p => p.Id == m_Picked);
             if (picked.Id != 0) m_Page.Add(PickedRow(em, picked));
         }

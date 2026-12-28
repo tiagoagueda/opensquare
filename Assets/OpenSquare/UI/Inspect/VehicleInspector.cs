@@ -485,7 +485,13 @@ namespace OpenSquare.UI
                 view.Section(IconKind.Freight, Translations.T("Freight train"));
                 // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is a mass; {1} is a mass
                 view.Row(IconKind.Box, Translations.T("{0} of goods on board, room for {1}", DisplayUnits.Mass(kg / 1000.0), DisplayUnits.Mass(FreightTrains.CargoKg(train) * (long)real / 1000.0)),
-                    train == null || RailFreight.Find(train.Id) != null
+                    line.Leg == Core.Freight.WagonloadLeg.Trip
+                        // TRANSLATORS: On mouse-over of a freight train's load. {0} is its number of wagons. A sorting yard is where wagons are taken out of trains and put into others.
+                        ? Translations.T("{0} wagons behind its locomotive; it runs between a freight terminal and a sorting yard", System.Math.Max(0, train.Cars - train.EndCars))
+                    : line.Leg == Core.Freight.WagonloadLeg.Through
+                        // TRANSLATORS: On mouse-over of a freight train's load. {0} is its number of wagons. A sorting yard is where wagons are taken out of trains and put into others.
+                        ? Translations.T("{0} wagons behind its locomotive; it runs between a sorting yard and the railway out of the map", System.Math.Max(0, train.Cars - train.EndCars))
+                    : train == null || RailFreight.Find(train.Id) != null
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the wagons
                         ? Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", train == null ? RailFreight.Wagons : train.Cars - train.EndCars)
                         // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the max
@@ -496,10 +502,20 @@ namespace OpenSquare.UI
                     // TRANSLATORS: A row in the vehicle inspector, for a freight train: at a fast game pace one train is drawn for many. {0} is how many real ones it is drawn for, with their goods together.
                     view.Row(IconKind.Freight, Translations.N(real, "Drawn for {0} train", "Drawn for {0} trains", DisplayUnits.Number(real)),
                         // TRANSLATORS: On mouse-over of how many real freight trains the one drawn stands for. The goods come in kinds (such as "Bulk goods"), each in wagons of its own.
-                        Translations.T("The calendar runs faster than the trains; each kind of goods has trains of its own"));
+                        line.Wagonload != null ? null : Translations.T("The calendar runs faster than the trains; each kind of goods has trains of its own"));
                 }
 
-                if (run.Stock != Core.Freight.StockClass.None)
+                if (train?.WagonGroups != null)
+                {
+                    // Single wagons (#1364): a row for each kind of goods.
+                    foreach (Core.Freight.WagonGroup g in train.WagonGroups)
+                    {
+                        view.Row(IconKind.Freight, Translations.T(Core.Freight.StockClasses.Name(g.Stock)),
+                            // TRANSLATORS: On mouse-over of a kind of goods (such as "Bulk goods") a freight train carries. {0} is how many of its wagons are for them.
+                            Translations.N(g.Wagons, "{0} wagon", "{0} wagons", g.Wagons));
+                    }
+                }
+                else if (run.Stock != Core.Freight.StockClass.None)
                 {
                     // Made up at a drawn terminal for one kind of goods (#1363).
                     view.Row(IconKind.Freight, Translations.T(Core.Freight.StockClasses.Name(run.Stock)),

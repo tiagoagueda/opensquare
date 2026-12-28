@@ -94,6 +94,9 @@ namespace OpenSquare.Core.Undo
         /// <summary>The mark for dangerous goods put on the parts of a freight terminal, or taken off them (#1695).</summary>
         DangerousGoodsMark = 38,
 
+        /// <summary>The switch of a freight terminal that says whether wagons are sorted there (#1364).</summary>
+        WagonSorting = 39,
+
         /// <summary>A phone mast a private telecom operator put up (issue #1412).</summary>
         TelecomMast = 45,
 
@@ -320,6 +323,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearFreight: return Translations.N(count, "{0} cleared part of a freight terminal", "{0} cleared parts of freight terminals");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, whether parts of a railway goods terminal (loading places, stores) take dangerous goods (#1695). {0} is the count of parts
                 case UndoKind.DangerousGoodsMark: return Translations.N(count, "the dangerous goods mark of {0} part", "the dangerous goods mark of {0} parts");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, whether single railway wagons are sorted into new trains at a yard (#1364). Short text: keep the translation short too
+                case UndoKind.WagonSorting: return Translations.T("the sorting of wagons");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a part of an airport's cargo: a shed, a cold room, truck docks, a stand for cargo planes (#1421). Short text: keep the translation short too
                 case UndoKind.AirportCargoPart: return Translations.T("the air cargo part");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
@@ -386,6 +391,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearFreight: return "warehouse";
                 case UndoKind.AirportCargoPart: return "package";
                 case UndoKind.DangerousGoodsMark: return "container";
+                case UndoKind.WagonSorting: return "arrow-left-right";
                 case UndoKind.TelecomMast: return "radio-tower";
                 case UndoKind.TelecomCable: return "cable";
                 case UndoKind.AreaClearPlatforms: return "rows-3";

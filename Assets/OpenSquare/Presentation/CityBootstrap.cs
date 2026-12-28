@@ -111,6 +111,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<StreetStopValidatorsView>(city); // their ticket validators (#1557)
             AddIfMissing<FreightTool>(city);   // freight terminals: tracks, loading places, stores (#1363)
             AddIfMissing<FreightPlaceView>(city);
+            AddIfMissing<SortingYardView>(city);   // the wagons on the tracks of the sorting yards (#1364)
             AddIfMissing<FreightRoleOverlay>(city);
             AddIfMissing<FreightZoneOverlay>(city);   // lines round dangerous goods while something is built (#1363)
             AddIfMissing<RopewayView>(city);
