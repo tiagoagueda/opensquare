@@ -372,7 +372,8 @@ layer another level owns, such as the national grid's cable outside god
 mode) is greyed with the reason and left out of what is built. `road lines`
 shows the lines chosen, `road lines water on`, `road lines gas off` and
 `road lines none` change them. The tool's hint lists what the tunnel being
-drawn will carry.
+drawn will carry. Bridges carry the same lines, chosen in the same way
+([ROADS.md](ROADS.md), "Utility lines on bridges").
 
 The five bundles of before are shortcuts for sets of lines
 (`TunnelServicePresets`): the first row of the menu and `road services`

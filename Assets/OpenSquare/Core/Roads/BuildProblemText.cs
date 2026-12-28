@@ -315,6 +315,7 @@ namespace OpenSquare.Core.Roads
             BridgeIssueKind.TooLongInAll => Translations.T("A {0} bridge cannot be this long from end to end: {1} too long.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
             // TRANSLATORS: why a road or railway is refused: the arch would stand under the deck and there is no room for it; {0} is a bridge design in lower case (stone arch).
             BridgeIssueKind.NoRoomUnder => Translations.T("There is no room under the deck for a {0} bridge: go higher.", BridgeFormName(issue.Type, issue.Form).ToLowerInvariant()),
+            BridgeIssueKind.Lines => BridgeLines.Why(issue.Lines),
             // TRANSLATORS: A text in the build problem text. {0} is a length
             _ => Translations.T("No bridge spans this gap: {0} too long.", DisplayUnits.Length(issue.Short)),
         };

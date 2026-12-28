@@ -144,6 +144,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 CompleteDependency();
                 BridgeOperations.Reopen(EntityManager, nowMs);
+                BridgeOperations.FinishLines(EntityManager);
             }
 
             long day = nowMs / GameCalendar.MsPerDay;

@@ -55,6 +55,9 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>A bridge closed for works by the player (#1765).</summary>
         BridgeClosure,
+
+        /// <summary>Hanging pipes or cables under a bridge, or taking them out (#1765): one lane closed.</summary>
+        BridgeLines,
     }
 
     /// <summary>
@@ -353,6 +356,27 @@ namespace OpenSquare.Core.Roads
                 for (int j = 0; j < running.Count; j++) closed[running[j]] = running.Count > 1 && (j < (running.Count + 1) / 2) == first;
             }
 
+            return closed;
+        }
+
+        /// <summary>
+        /// The strips closed by works at a bridge's edge (<see cref="RoadWorksKind.BridgeLines"/>): the outermost lane or
+        /// track, on the right first and on the left for the second half of the works. Null where a road has only one lane:
+        /// then it is closed as a whole.
+        /// </summary>
+        public static bool[] OneClosedLane(IReadOnlyList<LaneType> types, int phase)
+        {
+            int n = types?.Count ?? 0, first = -1, last = -1;
+            for (int i = 0; i < n; i++)
+            {
+                if (!RunningLane(types[i])) continue;
+                if (first < 0) first = i;
+                last = i;
+            }
+
+            if (first == last) return null;
+            var closed = new bool[n];
+            closed[phase == 0 ? last : first] = true;
             return closed;
         }
 

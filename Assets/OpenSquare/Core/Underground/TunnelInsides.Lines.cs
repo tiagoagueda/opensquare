@@ -37,7 +37,7 @@ namespace OpenSquare.Core.Underground
         };
 
         /// <summary>How many run side by side: district heating's flow and return, the three cables of the grid's link.</summary>
-        static int Runs(BoreLine line) => line == BoreLine.Heating ? 2 : line == BoreLine.Transmission ? 3 : 1;
+        public static int Runs(BoreLine line) => line == BoreLine.Heating ? 2 : line == BoreLine.Transmission ? 3 : 1;
 
         /// <summary>The colour such a line has in a real tunnel: blue water pipes, yellow gas, red medium voltage, orange fibre ducts.</summary>
         static Vector4 LineColour(BoreLine line) => line switch

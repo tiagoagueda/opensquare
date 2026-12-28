@@ -70,6 +70,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            if (BridgeOperations.LinesRefusal(em, segment, from, to) is string lines) return lines;
             float3[] profile = RoadGrading.CurveProfile(data.Curve);
             if (!IgnoreDesignRules)
             {

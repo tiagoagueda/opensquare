@@ -44,6 +44,7 @@ namespace OpenSquare.Simulation.Roads
             BridgeEnds ends, bool[] inTunnel = null)
         {
             BridgeDesign design = DesignBridges(em, map, piece, profile, section.HalfWidth, plan.BridgeWish, Entity.Null, out BridgePath path, inTunnel, ends);
+            design.RoadLength = path.Length;
             plan.Bridges.Add(design);
             if (!design.Valid && plan.Valid)
             {

@@ -12,7 +12,7 @@ namespace OpenSquare.Presentation.Roads
     /// <summary>The parapets and railings of bridges (#1765): on which edges of which segments they stand.</summary>
     public sealed partial class RoadMeshPresenter
     {
-        /// <summary>The segments with another deck beside theirs, by which side it is on: 1 left, 2 right.</summary>
+        /// <summary>The segments with another deck beside theirs, by which side it is on: 1 left, 2 right; 4 over or under it, with trusses along both edges.</summary>
         readonly Dictionary<Entity, int> m_GuestSides = new Dictionary<Entity, int>();
 
         void CollectGuestDecks(EntityManager em)
@@ -22,8 +22,14 @@ namespace OpenSquare.Presentation.Roads
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             foreach (Entity e in entities)
             {
-                if (!RoadNetworkEditor.IsCarriedDeck(em, e, out SharedStructure share) || share.Level != StructureLevel.Beside) continue;
+                if (!RoadNetworkEditor.IsCarriedDeck(em, e, out SharedStructure share)) continue;
                 m_GuestSides.TryGetValue(share.Host, out int host);
+                if (share.Level != StructureLevel.Beside)
+                {
+                    (m_GuestSides[share.Host], m_GuestSides[e]) = (host | 4, 4);
+                    continue;
+                }
+
                 m_GuestSides[share.Host] = host | (share.Offset < 0f ? 1 : 2);
                 // The structure's own deck lies on the other side of the guest, which has a barrier of its own there (AddSharedDeck).
                 m_GuestSides.TryGetValue(e, out int own);
@@ -31,7 +37,7 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>The edges of a segment where something else stands: 1 its left, 2 its right.</summary>
+        /// <summary>The edges of a segment where something else stands: 1 its left, 2 its right, 4 the trusses to another deck over or under it.</summary>
         int EdgesStamp(EntityManager em, Entity segment)
         {
             m_GuestSides.TryGetValue(segment, out int taken);

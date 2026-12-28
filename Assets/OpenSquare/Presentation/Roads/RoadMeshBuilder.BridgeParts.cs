@@ -67,7 +67,7 @@ namespace OpenSquare.Presentation.Roads
             AddDeckBox(f.Path, span.From, span.To, span.From, span.To, depth, depth, reach, f.Deck, f.Slab);
             EndLevelOfDetail();
             BeginLevelOfDetail(far: false);
-            int beams = math.max(2, (int)math.round(2f * (reach - BeamHalf) / BeamSpacing) + 1), steps = math.max(1, (int)math.ceil(span.Length / 10f));
+            int beams = BridgeLineLayout.BeamCount(reach, BeamHalf, BeamSpacing), steps = math.max(1, (int)math.ceil(span.Length / 10f));
             for (int n = 0; n < beams; n++)
             {
                 float across = math.lerp(-1f, 1f, n / (float)(beams - 1)) * (reach - BeamHalf);

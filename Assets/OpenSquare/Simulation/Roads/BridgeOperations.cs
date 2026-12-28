@@ -206,7 +206,10 @@ namespace OpenSquare.Simulation.Roads
         /// The bridge with a span nearest <paramref name="point"/> on the map within <paramref name="radius"/>, or null; of
         /// decks as near as each other, the one nearest the point's height.
         /// </summary>
-        public static Bridge Find(EntityManager em, float3 point, float radius)
+        public static Bridge Find(EntityManager em, float3 point, float radius) => Find(em, point, radius, out _);
+
+        /// <summary>The same, and the deck it was found by.</summary>
+        public static Bridge Find(EntityManager em, float3 point, float radius, out Entity deck)
         {
             Piece best = null;
             float bestAway = radius, bestOver = 0f;
@@ -225,6 +228,7 @@ namespace OpenSquare.Simulation.Roads
                 (best, bestAway, bestOver) = (p, away, over);
             }
 
+            deck = best?.Segment ?? Entity.Null;
             return best == null ? null : BridgeOf(em, best.Segment);
         }
 

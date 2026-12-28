@@ -272,24 +272,25 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <summary>
         /// For each of a road's <see cref="Pieces"/>, whether it runs in a tunnel
-        /// (judged at its middle, by the ground over it); null for a road that
-        /// never tunnels or with no map loaded.
+        /// (judged at its middle, by the ground over it) or on a bridge (#1765); null for a road that
+        /// has neither.
         /// </summary>
         static List<bool> EnclosedPieces(EntityManager em, Entity segment, in RoadSegment seg)
         {
-            if (!seg.Vertical.Tunnels() || !MapSession.HasMap)
+            bool tunnels = seg.Vertical.Tunnels() && MapSession.HasMap;
+            if (!tunnels && !BridgeOperations.IsBridged(em, segment))
             {
                 return null;
             }
 
-            float tunnelFrom = UndergroundTunnels.TunnelFrom(em, segment);
+            float tunnelFrom = tunnels ? UndergroundTunnels.TunnelFrom(em, segment) : 0f;
             var enclosed = new List<bool>();
             bool any = false;
             foreach (var (_, _, ta, tb) in Pieces(seg.Curve, seg.Length))
             {
                 float t = (ta + tb) * 0.5f;
                 float3 p = seg.Curve.Position(t);
-                bool inside = seg.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), tunnelFrom);
+                bool inside = (tunnels && seg.InTunnelAt(t, MapSession.GroundHeight(p.x, p.z), tunnelFrom)) || BridgeOperations.OnSpan(em, segment, t);
                 enclosed.Add(inside);
                 any |= inside;
             }
@@ -646,7 +647,7 @@ namespace OpenSquare.Simulation.Utilities
             for (int i = 0; i < segmentEntities.Length; i++)
             {
                 RoadSegment seg = segments[i];
-                if (!em.Exists(seg.Start) || !em.Exists(seg.End) || OpenSquare.Simulation.Disasters.DisasterDamage.IsCut(segmentEntities[i])) // a bridge that is down takes its lines with it (#1765)
+                if (!em.Exists(seg.Start) || !em.Exists(seg.End) || BridgeOperations.LinesCut(em, segmentEntities[i])) // a bridge that is down, or not there yet, takes its lines with it (#1765)
                 {
                     continue;
                 }

@@ -201,6 +201,8 @@ namespace OpenSquare.UI
             RoadWorksKind.BridgeReplacement => Translations.Mark("New bridge being built"),
             // TRANSLATORS: Works on a bridge. Short text: keep the translation short too
             RoadWorksKind.BridgeDemolition => Translations.Mark("Bridge being taken down"),
+            // TRANSLATORS: Works that hang a pipe or cable under a bridge, or take one out, with one lane closed. Short text: keep the translation short too
+            RoadWorksKind.BridgeLines => Translations.Mark("Works on a bridge's pipes and cables"),
             // TRANSLATORS: Works on a bridge that the city closed itself. Short text: keep the translation short too
             RoadWorksKind.BridgeClosure => Translations.Mark("Bridge closed for works"),
             // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too

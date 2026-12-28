@@ -87,6 +87,8 @@ namespace OpenSquare.UI
                 });
             }
 
+            RegisterBridgeLines(group, prefix, order + 3, () => Shown("bridge-lines"));
+
             // Height of new ends above the ground (constant slopes): [ and ] while drawing.
             HudRegistry.Register(new HudMenuOption
             {

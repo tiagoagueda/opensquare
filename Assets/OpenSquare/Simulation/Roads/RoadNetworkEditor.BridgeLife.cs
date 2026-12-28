@@ -248,6 +248,9 @@ namespace OpenSquare.Simulation.Roads
                 plan.Removal.Add(upkeep.RemovalCents(p.DeckArea, BridgeOperations.OverWater(em, p)), p.Municipal);
             }
 
+            plan.Refusal = BridgeOperations.LinesRefusal(em, bridge, plan);
+            if (plan.Refusal != null) return plan;
+
             // One site: its pieces are not bridges apart.
             quantities.Count = 1;
             plan.RemovalDays = upkeep.RemovalDays(bridge.DeckArea);

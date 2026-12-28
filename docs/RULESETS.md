@@ -1539,6 +1539,10 @@ bridges = {
     stone_arch = { price_ratio = 0.2 },                     -- where labour is cheap and the stone is at hand
   },
   straight_within = 0.5,     -- metres a road may bow over a span and still be straight
+  lines = {                  -- the pipes and cables a bridge carries (#1765)
+    transmission_length = 100, transmission_span = 40,       -- metres: the 220 kV cable needs a bridge as long as the one, or a span as long as the other
+    gas_under_closed_decks = false,                          -- whether a gas main may go under a deck with a closed box or fill
+  },
   navigation = {             -- by width of water crossed: headroom and a channel free of piers
     { width = 25, clearance = 5.0, channel_share = 0.6, max_channel = 40 },
     { width = 80, clearance = 9.1, channel_share = 0.5, max_channel = 80 },
@@ -1588,10 +1592,22 @@ name the game does not have is an error. Both take the same keys:
 | `first_year` | The first year it can be built in; 0: always |
 | `carries` | A list of `foot`, `road`, `tram`, `rail`, `high_speed`, `maglev`, `tube`, `canal`, `ground` (the first five) or `all` (all but `canal`) |
 | `straight_only` | It carries only a road that is straight over its span |
+| `deck_space` | What is under its deck, for the lines it carries: `open` (beams, trusses), `box` (a closed box) or `filled` (earth over an arch); left out: the design's own |
 | `auto` | Whether the game picks it by itself where it is the cheapest that fits |
 
 `navigation` replaces the whole list when given. How bridges use them is in
 [ROADS.md](ROADS.md), "Bridges".
+
+`lines` has only what a bridge has of its own ([ROADS.md](ROADS.md), "Utility lines on bridges"); the widths, prices and
+days of the lines are the tunnels' (`tunnels.lines`). A large bridge, for the transmission cable, is that
+of the Chinese general code for highway bridges ([JTG D60-2004](https://codeofchina.com/standard/JTGD60-2004.html),
+table 1.0.11): 100 m or more in all, or a span of 40 m or more. No code says over which bridges a 220 kV cable may go; built
+examples are all far longer (Auckland Harbour Bridge, [Jicable 2015](https://jicable.org/TOUT_JICABLE_FIRST_PAGE/2015/2015-D3-1_page1.pdf)).
+That gas goes only under open decks is the game's own rule: real rules differ by country (Hawaii allows
+a pipe of up to 6 inches inside a box girder, Haw. Code R. 19-105-13), so `gas_under_closed_decks` turns it off.
+Lines at a span that opens lie under the channel, as
+[submarine cables at movable bridges](https://heavymovablestructures.org/wp-content/uploads/2017/12/11SubCableHMS2.pdf) do;
+no source was found for what that adds to the price, so it adds nothing.
 
 #### Where the figures of the bridges are from
 

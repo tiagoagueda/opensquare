@@ -7,6 +7,7 @@ using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Underground;
 using OpenSquare.Simulation.Roads;
 using Unity.Entities;
 
@@ -27,10 +28,11 @@ namespace OpenSquare.UI
         public static void Register() => ConsoleCommands.Register(new ConsoleCommand
         {
             Name = "bridges",
-            Usage = "[list | here | inspect|repair [half|nights] | renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights] | close <days> [half|nights] | open | limit <none|lorries|half|closed> | guards | replace <design> [<piers>]]",
+            Usage = "[list | here | inspect|repair [half|nights] | renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights] | close <days> [half|nights] | open | limit <none|lorries|half|closed> | guards | replace <design> [<piers>] | lines [<line> [on|off]]]",
             Help = "Shows the bridges and viaducts: their deck, upkeep, condition, and the inspections and repairs under way or waiting for money. "
                 + "list names them from the worst condition. The rest act on the bridge where the camera looks: here shows it; inspect, repair, renew, close and replace order works, half of it or the nights only where asked for; "
-                + "open ends a closure; limit keeps lorries, half of the lanes or all traffic off it; guards keep ships off its piers in water; replace takes the designs of road bridge and the piers of road piers.",
+                + "open ends a closure; limit keeps lorries, half of the lanes or all traffic off it; guards keep ships off its piers in water; replace takes the designs of road bridge and the piers of road piers; "
+                + "lines names the pipes and cables under its deck, with a line what it costs to lay or take out, and with on or off does it.",
             Run = Run,
         });
 
@@ -46,9 +48,10 @@ namespace OpenSquare.UI
             EntityManager em = world.EntityManager;
             string word = args[0].ToLowerInvariant();
             if (word == "list") return List(em);
+            if (word == "lines") return Lines(em, args);
             if (!TryOrder(args, out BridgeOrder order) && word != "here")
             {
-                return Translations.T("Use: bridges, bridges list, bridges here, bridges inspect|repair [half|nights], bridges renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights], bridges close <days> [half|nights], bridges open, bridges limit <none|lorries|half|closed>, bridges guards or bridges replace <design> [<piers>].");
+                return Translations.T("Use: bridges, bridges list, bridges here, bridges inspect|repair [half|nights], bridges renew <deck|joints|machinery|all> [now|<days>|cancel] [half|nights], bridges close <days> [half|nights], bridges open, bridges limit <none|lorries|half|closed>, bridges guards, bridges replace <design> [<piers>] or bridges lines [<line> [on|off]].");
             }
 
             BridgeOperations.Bridge bridge = BridgeOperations.Find(em, TunnelConsoleCommands.ViewCentre(), Reach);
@@ -61,6 +64,59 @@ namespace OpenSquare.UI
             SentCommands.Send(new OrderBridgeWorksCommand(em.GetComponentData<RoadSegment>(first.Segment).Curve.Position((span.T0 + span.T1) * 0.5f), order));
             // TRANSLATORS: Console output about works asked for on a bridge. {0} is an amount of money; {1} is a number of days
             return Translations.T("Asked for: {0}, {1} days.", DisplayUnits.Money(quote.Cost.Total / 100.0), quote.Days);
+        }
+
+        /// <summary>What the bridge where the camera looks carries under its deck; lays a utility line over it or takes one out.</summary>
+        static string Lines(EntityManager em, string[] args)
+        {
+            Unity.Mathematics.float3 look = TunnelConsoleCommands.ViewCentre();
+            BridgeOperations.Bridge bridge = BridgeOperations.Find(em, look, Reach, out Entity on);
+            if (bridge == null) return Translations.T("Look at a bridge first.");
+            List<BridgeOperations.Piece> deck = BridgeOperations.DeckOf(em, bridge, on);
+            if (args.Length == 1)
+            {
+                string carried = Names(BridgeOperations.LinesOf(deck)), laying = Names(BridgeOperations.LinesBeingLaid(deck));
+                string text = carried.Length == 0
+                    // TRANSLATORS: Console output about the bridge where the camera looks: no water main, cable or other utility line hangs under it
+                    ? Translations.T("The bridge carries no utility lines.")
+                    // TRANSLATORS: Console output about the bridge where the camera looks. {0} is a list of utility lines, such as "Water main, Fibre"
+                    : Translations.T("The bridge carries: {0}.", carried);
+                using EntityQuery time = em.CreateEntityQuery(ComponentType.ReadOnly<Core.SimClock>());
+                long nowMs = time.TryGetSingleton(out Core.SimClock clock) ? clock.CalendarMs : 0L;
+                // TRANSLATORS: Console output about the bridge where the camera looks, after what it carries. {0} is a list of utility lines that works are laying now, such as "Water main, Fibre"; {1} is a number of days
+                if (laying.Length > 0) text += " " + Translations.T("Being laid: {0}, {1} days left.", laying, BridgeOperations.LineDaysLeft(em, deck, nowMs));
+                if (bridge.MovableSpans > 0) text += " " + Translations.T(BridgeLines.UnderChannel);
+                return text;
+            }
+
+            string state = args.Length > 2 ? args[2].ToLowerInvariant() : null;
+            if (!BoreLines.TryParse(args[1], out BoreLine line) || (state != null && state != "on" && state != "off"))
+            {
+                // TRANSLATORS: Console output: how to use "bridges lines". The words in the list are typed as they are: do not translate them
+                return Translations.T("Use: bridges lines [<line> [on|off]]. Lines: water, sewer, storm, lv, mv, hv, transmission, gas, heating, fibre, telephone, cable-tv.");
+            }
+
+            // Without on or off: what changing it would cost, changing nothing.
+            bool has = BridgeOperations.LinesOf(deck).Has(line), lay = state == null ? !has : state == "on", asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
+            string name = Translations.T(BoreLines.Name(line));
+            string problem = SetBridgeLineCommand.Check(em, bridge, deck, line, lay, Core.GameSession.IsScenarioEditor, asState, out long cents, out int days);
+            if (problem != null) return Translations.T("{0}. {1}", name, Translations.T(problem));
+            if (state != null)
+            {
+                BridgeOperations.Piece at = deck.Find(p => p.Segment == on) ?? deck[0];
+                RoadBridgeSpan span = at.Spans[0];
+                SentCommands.Send(new SetBridgeLineCommand(em.GetComponentData<RoadSegment>(at.Segment).Curve.Position((span.T0 + span.T1) * 0.5f), line, lay) { AsState = asState });
+                return Translations.T("Asked for: {0}, {1} days.", DisplayUnits.Money(cents / 100.0), days);
+            }
+
+            return RoadInspector.BridgeLineOffer(has, name, DisplayUnits.Money(cents / 100.0), days, BridgeOperations.ClosesOneLane(deck));
+
+            static string Names(BoreLineSet lines)
+            {
+                var names = new List<string>();
+                foreach (BoreLine each in BoreLines.In(lines)) names.Add(Translations.T(BoreLines.Name(each)));
+                return string.Join(", ", names);
+            }
         }
 
         /// <summary>The order the words ask for.</summary>

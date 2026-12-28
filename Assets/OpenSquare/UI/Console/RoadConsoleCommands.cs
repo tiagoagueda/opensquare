@@ -707,7 +707,7 @@ namespace OpenSquare.UI
             return LinesNow();
         }
 
-        /// <summary>The lines the road tool's tunnels carry besides the road's own, in a sentence.</summary>
+        /// <summary>The lines the road tool's tunnels and bridges carry besides the road's own, in a sentence.</summary>
         static string LinesNow()
         {
             var names = new System.Collections.Generic.List<string>();
@@ -719,7 +719,7 @@ namespace OpenSquare.UI
             return names.Count == 0
                 ? TunnelServicePresets.Name(TunnelServices.AsTheRoad) + "."
                 // TRANSLATORS: Console output of "road lines" and "road services". {0} is a list of utility lines, such as "Water main, Fibre"
-                : Translations.T("Tunnels carry: {0}.", string.Join(", ", names));
+                : Translations.T("Tunnels and bridges carry: {0}.", string.Join(", ", names));
         }
 
         static ushort DefaultRating(UtilityKind kind) => kind switch

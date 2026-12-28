@@ -14,12 +14,13 @@ namespace OpenSquare.Simulation.Roads
     /// it is loaded. Version 2 (#1765) adds the days its parts were renewed, the
     /// renewal planned, the limits on it, hours it is shut for, the width it was built,
     /// pier guards, scour, and whether it is of a save from before upkeep; a bridge of version 1 has parts as old as itself and none of the rest.
+    /// Version 3 adds the utility lines being laid over it; before it there were none.
     /// </summary>
     [SaveSection]
     public sealed class BridgeUpkeepSaveSection : SaveSection
     {
         public override string Id => "roads.bridges";
-        public override int Version => 2;
+        public override int Version => 3;
 
         /// <summary>After the roads and their wear.</summary>
         public override int Order => 159;
@@ -64,6 +65,7 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(c.GuardsDay);
                 w.Out.Write(c.Scour);
                 w.Out.Write(c.Frozen);
+                w.Out.Write((ushort)c.LinesPending);
             }
         }
 
@@ -103,6 +105,8 @@ namespace OpenSquare.Simulation.Roads
                     c.Scour = r.In.ReadSingle();
                     c.Frozen = r.In.ReadBoolean();
                 }
+
+                if (r.Version >= 3) c.LinesPending = BridgeOperations.Known((Core.Underground.BoreLineSet)r.In.ReadUInt16());
 
                 if (e != Entity.Null)
                 {

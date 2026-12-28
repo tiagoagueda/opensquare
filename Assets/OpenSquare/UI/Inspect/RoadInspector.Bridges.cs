@@ -125,6 +125,7 @@ namespace OpenSquare.UI
             if (state.Works != BridgeWorksKind.Demolition)
             {
                 FillBridgeOrders(em, bridge, state, day, at, view, shown, rules, measures);
+                FillBridgeLines(em, bridge, segment, nowMs, at, view, shown);
                 FillBridgeDesigns(em, bridge, day, at, view, shown);
             }
 

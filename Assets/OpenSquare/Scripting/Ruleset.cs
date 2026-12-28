@@ -2167,6 +2167,7 @@ namespace OpenSquare.Scripting
             rules.Freeboard = Metres(t, "freeboard", rules.Freeboard, 0f, 20f);
             rules.PerMetreHigh = t.Integer("per_metre_high", (long)rules.PerMetreHigh, 0, 100_000);
             rules.StraightWithin = Metres(t, "straight_within", rules.StraightWithin, 0f, 20f);
+            ReadBridgeLines(t.Table("lines"), rules);
             rules.RailFactor = t.Fixed("rail_factor", 100, (long)Math.Round(rules.RailFactor * 100.0), 1, 10_000) / 100.0;
             rules.FootFactor = t.Fixed("foot_factor", 100, (long)Math.Round(rules.FootFactor * 100.0), 1, 10_000) / 100.0;
             rules.WaterPierCost = t.Integer("water_pier", (long)rules.WaterPierCost, 0, 1_000_000_000);
@@ -2254,6 +2255,7 @@ namespace OpenSquare.Scripting
             form.FirstYear = (int)t.Integer("first_year", form.FirstYear, 0, 3_000);
             form.StraightOnly = t.Bool("straight_only", form.StraightOnly);
             form.Auto = t.Bool("auto", form.Auto);
+            if (t.Has("deck_space")) form.Space = t.Enum<Core.Roads.Bridges.BridgeDeckSpace>("deck_space");
             if (form.DepthMost < form.DepthLeast) throw t.Error("'depth_most' must be at least 'depth_least'");
             if (!t.Has("carries")) return;
             var carries = Core.Roads.Bridges.BridgeLoads.None;

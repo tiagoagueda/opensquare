@@ -114,6 +114,15 @@ namespace OpenSquare.Scripting
             RoadWorks = w;
         }
 
+        /// <summary>The <c>bridges.lines</c> table: which bridges may carry which utility lines (<see cref="BridgeLines"/>). Their sizes, prices and works are <c>tunnels.lines</c>'.</summary>
+        static void ReadBridgeLines(LuaTableReader t, BridgeRules rules)
+        {
+            if (t == null) return;
+            rules.TransmissionLength = (float)Real(t, "transmission_length", rules.TransmissionLength, 0, 100_000);
+            rules.TransmissionSpan = (float)Real(t, "transmission_span", rules.TransmissionSpan, 0, 10_000);
+            rules.GasUnderClosedDecks = t.Bool("gas_under_closed_decks", rules.GasUnderClosedDecks);
+        }
+
         /// <summary>A number with four decimals.</summary>
         static double Real(LuaTableReader t, string key, double fallback, double min, double max) =>
             t.Has(key) ? t.Fixed(key, 10_000, 0, (long)Math.Round(min * 10_000), (long)Math.Round(max * 10_000)) / 10_000.0 : fallback;

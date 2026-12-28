@@ -118,6 +118,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>Closed for works of the player's (#1765): nothing of it changes when they end.</summary>
         Closure,
+
+        /// <summary>Utility lines hung under it or taken out (#1765): one lane closed.</summary>
+        Lines,
     }
 
     /// <summary>What wears out on a bridge and is renewed as a whole (#1765). Saved as a byte: flags, append only.</summary>
@@ -219,6 +222,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// </summary>
         public bool Frozen;
 
+        /// <summary>The utility lines being laid over it: paid for, carrying nothing until their works end. Version 3 of the save.</summary>
+        public Underground.BoreLineSet LinesPending;
+
         /// <summary>Whether works of a kind bring a bridge of such a save into the upkeep: those that look after its structure.</summary>
         public static bool Takes(BridgeWorksKind done) =>
             done == BridgeWorksKind.Inspection || done == BridgeWorksKind.Repair || done == BridgeWorksKind.Renewal || done == BridgeWorksKind.Replacement;
@@ -264,6 +270,7 @@ namespace OpenSquare.Core.Roads.Bridges
             c.GuardsDay = a.GuardsDay == 0 ? b.GuardsDay : b.GuardsDay == 0 ? a.GuardsDay : Math.Max(a.GuardsDay, b.GuardsDay);
             c.Scour = Math.Max(a.Scour, b.Scour);
             c.Frozen = a.Frozen && b.Frozen;
+            c.LinesPending = a.LinesPending | b.LinesPending;
             return c;
         }
 

@@ -1093,6 +1093,72 @@ slab (`AddMaglevBridges`), as they do a vacuum tube's (`AddTubeBridges`).
 
 Rulesets can change all of it in a `bridges` table (see [RULESETS.md](RULESETS.md)).
 
+### Utility lines on bridges
+
+A bridge carries the same twelve lines as a tunnel (#1765, `BridgeLines`,
+`BridgeOperations.Lines.cs`): water, sewer, storm drain, 400 V, 15 kV, 60 kV,
+the grid's 220 kV cable, gas, district heating, fibre, telephone and cable
+television, over a road, railway, tram track, busway, maglev or path. They
+are the tunnels' lines ([TUNNELS.md](TUNNELS.md), "Services"): the same
+modules of the cross-section, prices, days, widths and sizes (`BoreLines`), so
+they join their networks at the bridge's ends and are saved with the road.
+What a bridge has of its own:
+
+| Line | Not over | Because |
+| --- | --- | --- |
+| Gas main | a design with a closed box or fill under its deck (`BridgeFormSpec.Space`: box girders, cable-stayed and suspension decks, pontoons, canal troughs, stone and brick arches, green bridges), or a maglev's | leaking gas would stay in it |
+| Transmission cable | a bridge under 100 m long whose spans are all under 40 m | it is laid only over large bridges |
+| Any | a vacuum tube's bridge | it stands on pylons and has no deck |
+| Any | a deck narrower than the lines side by side (`BoreLineRules.Width`) | there is no room |
+
+A bridge is judged from abutment to abutment, over the junctions on it; one
+drawn on from a standing bridge is as long as both for the transmission cable.
+`BridgeLines.Problem` is asked by the road tool, the build command, the card,
+the console and a replacement alike, so what is offered is what is accepted.
+
+**Where they hang** (`BridgeLineLayout`, `RoadMeshBuilder.AddBridgeLines`):
+under the slab, between and beside the beams, under the wings of a box, outside a
+deck truss, on brackets at the feet of a maglev's beams, and, where nothing else
+stands there, beside the deck's edge. Never lower than the deck's underside the span is checked
+with, so the clear height below stays. A line that finds no place there still carries, and is
+not drawn. Each in its colour, seen near only.
+
+**A span that opens** has none. The lines go down the piers on both sides of
+it and lie under the channel, as cables at real movable bridges mostly do, so
+they keep carrying while it is open. The way down is drawn; the price is the
+same, for lack of a source for the crossing's own.
+
+**A new bridge**: while drawing in the air, the roads and tracks menus have a
+row with one pictogram for each line (`Hud.BridgeLines.cs`), the same choice as in tunnel mode; name and price
+of a kilometre on mouse-over. What the design in hand can never carry is
+greyed with the reason; what hangs on the bridge drawn, its length and its
+room, the hint says before the click. A road's own lines count too.
+
+**A standing bridge**: its card has the same pictograms, lit for those that run
+over it, for the deck of the road or track clicked on (a second deck has lines
+of its own). A click lays a line over the whole deck or takes it out
+(`SetBridgeLineCommand`; the console's `bridges lines`), price and days on
+mouse-over. That is works with one lane or track closed
+(`RoadWorksKind.BridgeLines`, `RoadWorksRules.OneClosedLane`): the outermost
+on the right for the first half of the days, on the left for the second; a deck with one lane closes. Lines
+ordered one after another follow in the same closure. A line carries nothing
+until the works end (`BridgeCell.LinesPending`, `FinishLines`), and one taken
+out stops at once. Not during other works, and not while the bridge is being built or
+taken down. The utility tools and a rebuild of the road leave a bridge's lines
+as they are and point to the card. As with a tunnel's lines there is no undo of
+the works; taking the line out again is works too.
+
+**Carrying.** Nothing flows over a bridge that is down, being built,
+replaced or taken down (`BridgeOperations.LinesCut`); a closure to traffic, or
+an open span, stops nothing. No building taps the lines on a span, and no house
+drains into them; the deck's own rain still runs into a storm drain it carries.
+
+**Changes.** A piece split off or joined keeps its lines, also those being
+laid. Widening keeps them. A design that may not carry them is refused as a
+replacement, with the reason, until the line is taken out; a narrower
+road, if they no longer fit. Bridges that stand, and old saves, keep what
+they carry, unbilled and not judged: only what is added is.
+
 ### Movable bridges
 
 **Drawn and set** (#564): while a road-built movable span is not shut
@@ -3482,7 +3548,8 @@ Everything is ordered there, price and days on mouse-over, through
   piers): a new bridge on the same line at full price, the old one taken down first,
   closed for the days of both. One that may not carry this road, or cannot span
   what lies below, is greyed and says why;
-- guards against ships at the piers in water.
+- guards against ships at the piers in water;
+- pipes and cables under its deck, laid or taken out with one lane closed ("Utility lines on bridges").
 
 Inspections and repairs the department starts keep their time; what the player
 orders follows the game's construction speed.

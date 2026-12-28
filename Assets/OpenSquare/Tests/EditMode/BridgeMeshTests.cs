@@ -62,6 +62,27 @@ namespace OpenSquare.Tests
             return low;
         }
 
+        [TestCase(BridgeType.Viaduct, BridgeForm.Standard, 40f, true)]
+        [TestCase(BridgeType.Girder, BridgeForm.Standard, 80f, true)]
+        [TestCase(BridgeType.Girder, BridgeForm.DeckTruss, 60f, true)]
+        [TestCase(BridgeType.Girder, BridgeForm.ThroughTruss, 60f, true)]
+        [TestCase(BridgeType.Arch, BridgeForm.Standard, 100f, true)]
+        [TestCase(BridgeType.CableStayed, BridgeForm.Standard, 300f, true)]
+        [TestCase(BridgeType.Suspension, BridgeForm.Standard, 600f, true)]
+        [TestCase(BridgeType.Bascule, BridgeForm.Standard, 60f, false)]
+        public void TheLinesOfABridgeHangOverItsUndersideAndNoneAtASpanThatOpens(BridgeType type, BridgeForm form, float length, bool hang)
+        {
+            const float height = 60f;
+            CrossSection street = Core.Underground.BoreLines.With(RoadPresets.Get(RoadPresets.Default), Core.Underground.BoreLine.Water, true);
+            var mesh = new RoadMeshBuilder { DeckEdgeDepth = RoadMeshBuilder.SlabDepth };
+            mesh.AddBridgeLines(Straight(height, length + 60f), new[] { new BridgeSpan(0f, 30f, BridgeType.Viaduct), new BridgeSpan(30f, 30f + length, type, false, form),
+                new BridgeSpan(30f + length, length + 60f, BridgeType.Viaduct) }, street);
+            var under = new List<(Vector3 A, Vector3 B, Vector3 C)>(Solid(mesh, 31f, 29f + length, RoadMeshBuilder.BlueLaneSubMesh));
+            Assert.That(under.Count > 0, Is.EqualTo(hang));
+            if (hang) Assert.That(Lowest(under), Is.GreaterThanOrEqualTo(height - BridgeRules.Current.DepthAt(type, type == BridgeType.Viaduct ? 0f : length, form) - 1e-3f), "in the clear height below");
+            else Assert.That(Lowest(Solid(mesh, 20f, 30f, RoadMeshBuilder.BlueLaneSubMesh)), Is.LessThan(0f), "down the pier and under the channel");
+        }
+
         [TestCase(BridgeType.CableStayed, 300f)]
         [TestCase(BridgeType.Suspension, 600f)]
         [TestCase(BridgeType.Bascule, 80f)]

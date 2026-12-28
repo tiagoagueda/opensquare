@@ -325,6 +325,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>The design is an arch under the deck, and there is no room for it there.</summary>
         NoRoomUnder,
+
+        /// <summary>It cannot carry the utility lines chosen for it: <see cref="BridgeIssue.Lines"/> says why.</summary>
+        Lines,
     }
 
     /// <summary>Why a bridge cannot be built as drawn, and by how much.</summary>
@@ -347,6 +350,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>TooEarly: the first year the design is built in.</summary>
         public int Year;
+
+        /// <summary>Lines: why it cannot carry them.</summary>
+        public BridgeLineProblem Lines;
     }
 
     /// <summary>Every bridge along a road, what they cost and anything wrong with them.</summary>
@@ -358,6 +364,9 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>The longest stretch no pier may stand in, metres (0: piers may stand anywhere), and whether the road is straight there: what a design must span, whatever is chosen (#1765).</summary>
         public float LongestGap;
         public bool GapStraight = true;
+
+        /// <summary>Metres of the whole piece of road the bridges are along, as their <see cref="BridgeStructure.From"/> counts them.</summary>
+        public float RoadLength;
 
         public bool Valid => Issues.Count == 0;
 
