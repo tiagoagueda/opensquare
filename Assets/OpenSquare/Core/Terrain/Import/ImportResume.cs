@@ -17,7 +17,14 @@ namespace OpenSquare.Core.Terrain.Import
         /// <summary>Once the streets are in: what they really dug counts.</summary>
         AfterStreets = 2,
 
-        All = BeforeStreets | AfterStreets,
+        /// <summary>
+        /// Saved with some of the map's public transport lines open and what they dug not looked at yet. The landmarks saved
+        /// with it are those that something was in the way of then: they alone are looked at once the import is finished, so
+        /// what the player digs after the save is not held against any.
+        /// </summary>
+        LinesOpened = 4,
+
+        All = BeforeStreets | AfterStreets | LinesOpened,
     }
 
     /// <summary>
@@ -42,7 +49,8 @@ namespace OpenSquare.Core.Terrain.Import
     /// city with some lines open is left as it is (a stage 4 save then still
     /// says some are missing, which is true).</item>
     /// <item><b>The landmarks</b> (#1688) are looked at only as far as they were not
-    /// (<see cref="LandmarkLooks"/>), and after the streets again when more of them are built.</item>
+    /// (<see cref="LandmarkLooks"/>): after the streets again when more of them are built, and
+    /// when some lines were open whose tunnels nothing had looked at yet.</item>
     /// </list>
     /// </summary>
     public static class ImportResume
@@ -61,11 +69,19 @@ namespace OpenSquare.Core.Terrain.Import
 
         /// <summary>
         /// Whether they are looked at once the streets are in: when this import built any, and when one being finished
-        /// (<paramref name="stage"/> not 0) had built them and was saved before it looked. Not a second time over the same
+        /// (<paramref name="stage"/> not 0) had built them and was saved before it looked at them, or at the lines it had opened
+        /// (<see cref="LandmarkLooks.LinesOpened"/>: they are not opened again, so no later look comes). Not a second time over the same
         /// streets: what is below ground since then is the player's own (#1688).
         /// </summary>
         public static bool LooksAfterStreets(byte stage, LandmarkLooks done, int streetsBuilt) =>
-            streetsBuilt > 0 || stage != 0 && (done & LandmarkLooks.AfterStreets) == 0;
+            streetsBuilt > 0 || stage != 0 && ((done & LandmarkLooks.AfterStreets) == 0 || (done & LandmarkLooks.LinesOpened) != 0);
+
+        /// <summary>
+        /// Whether, of the landmarks a save lists, those that clash as it is finished are left alone: once the import has looked
+        /// at its streets they stand over what the player dug since. Not when lines were open that nothing had looked at: the
+        /// save then lists only what clashed as it was made.
+        /// </summary>
+        public static bool ClashesAreThePlayers(LandmarkLooks done) => (done & LandmarkLooks.AfterStreets) != 0 && (done & LandmarkLooks.LinesOpened) == 0;
 
         /// <summary>What the city already holds, found by the caller from the loaded world.</summary>
         public sealed class Standing

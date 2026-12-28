@@ -164,14 +164,24 @@ moved, and the length and price of the lines that can):
   building stands over its own tracks and its own station below ground),
   and a structure that carries a road or a railway and does not list its
   foundations (a bridge's outline is its whole deck; only its piers reach
-  the ground). Public service buildings are checked where they are put up
-  (below), but later works do not see them yet. Two may still pass:
+  the ground). Two may still pass:
   the scenario editor and god mode (the underground view and the
   `underground` console command show the volume all the same), and a real map's
   import, whose streets and lines are built as mapped under a landmark
   placed before them. Nothing built is taken away by the rule: it is
   asked of new works only, so a mapped metro line under a real landmark
   stays. Placing a landmark over a tunnel is the other direction, below.
+- **Public service buildings (issue #1688, 28 December 2026).** A hospital, a
+  school, a shelter or any other service building keeps the same box under it
+  (`ServiceUnderground`, source `48 public services`), so whatever is dug later
+  is refused there as at a grown building's basement: "Runs into the basement
+  of a public building: Hospital, Main Street." (the street is the nearest one
+  within 40 m, left out when there is none). Nobody passes: not god mode, the
+  scenario editor, a new game or a real map's import either. What already runs
+  under one in an older city stays, and nothing is billed for it. The list of
+  buildings with rooms below ground is made again only when a service building
+  or the asset catalog changes, and the index asks for it only with the other
+  basements.
 - **Placing over what is below ground (issue #1688, 28 December 2026).** The
   same boxes are checked the other way round when a landmark or a building is
   put down by hand, pasted, proposed, built as an upgrade or moved, when a
@@ -197,7 +207,8 @@ moved, and the length and price of the lines that can):
     out), and whoever builds pays it, on `construction:landmarks`, for a public
     service on `construction:services`: the city's share, as of the building.
     Free in the scenario editor and in a new game. Undoing the building gives
-    it back (`refund:landmarks`, `refund:services`): each machine keeps what
+    it back (`refund:landmarks`, `refund:services`), and so does undoing a move
+    (`UndoMoveAssetCommand`): each machine keeps what
     was paid for which building with the undo's proof (`UndoLedger`). Putting
     back what an area bulldoze took does not charge it again, with the
     player's proof of having taken it; without one it is paid as by hand.
@@ -220,8 +231,11 @@ moved, and the length and price of the lines that can):
     stand, so one with decks may still show up only then: it stays, and a
     message names it and the place. An interrupted import finished later does
     the looks its save says were not done, at the landmarks the save lists
-    (`ImportResume`). One that clashes by then although the import had looked
-    after its streets stands over what the player dug since, and stays.
+    (`ImportResume`). A save made with transit lines already open and not yet
+    looked at says so, and lists only the landmarks that clash at that moment:
+    those are looked at when the import is finished, whatever is dug between.
+    Any other that clashes by then although the import had looked after its
+    streets stands over what the player dug since, and stays.
   - *Older saves* load as they are: what stands is never asked.
 - **Bridges (issue #1686, 26 December 2026).** A bridge keeps the ground
   under its piers, towers, anchorages and abutments clear, and a tunnel may
@@ -254,7 +268,7 @@ moved, and the length and price of the lines that can):
 - **A general registry.** `UndergroundIndex` collects from registered
   sources, run in ordinal key order (`10 road modules`, `20 buried lines`,
   `30 car parks`, `40 foundations`, `45 placed assets`, `46 bridge foundations`,
-  `47 monorail foundations`, `50 road tunnels`, ...), each source's
+  `47 monorail foundations`, `48 public services`, `50 road tunnels`, ...), each source's
   works in persistent-id order, and every volume names its owner by that
   id (`UndergroundIndex.OwnerId`), never by entity index, so every machine
   and every load lists and judges them the same way (#1077). New kinds of

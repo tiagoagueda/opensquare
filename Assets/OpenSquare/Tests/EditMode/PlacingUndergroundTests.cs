@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Commands;
+using OpenSquare.Commands.Net;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Blueprints;
@@ -441,6 +442,170 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
         }
 
         [Test]
+        public void UndoingAMoveGivesBackWhatMovingTheLinesCostOnceAndOnlyToItsPlayer()
+        {
+            float2 from = new float2(200f, 200f), to = new float2(300f, -200f);
+            Pipe(901, from);
+            Pipe(902, to);
+            MunicipalBudget budget = City(10_000_000_00);
+            int id = ByHand("cellar", from).FirstId;
+            long before = 10_000_000_00 - PipeCents;
+            Assert.That(budget.BalanceCents, Is.EqualTo(before));
+
+            MovePlacedAssetCommand Move(float2 at, ulong tick)
+            {
+                var move = new MovePlacedAssetCommand(id, at, 90f);
+                move.Apply(Em, tick);
+                Assert.That(move.Moved, Is.True, move.Reason);
+                UndoLedger.Note(Em, move, Me);
+                return move;
+            }
+
+            UndoMoveAssetCommand Undo(MovePlacedAssetCommand move, ulong tick, int issuer, out UndoEntry<ISimCommand> entry)
+            {
+                UndoOf(move, out entry);
+                // As a peer has it.
+                var undo = (UndoMoveAssetCommand)CommandCodec.Decode(CommandCodec.Encode(entry.Inverse));
+                Assert.That(undo.Validate(), Is.Null);
+                undo.Issuer = issuer;
+                undo.Apply(Em, tick);
+                return undo;
+            }
+
+            MovePlacedAssetCommand moved = Move(to, 2);
+            Assert.That(moved.LineCents, Is.EqualTo(PipeCents));
+            Assert.That(budget.BalanceCents, Is.EqualTo(before - PipeCents));
+
+            // Another player's undo of it does nothing.
+            UndoMoveAssetCommand theirs = Undo(moved, 3, Other, out _);
+            Assert.That(theirs.Undone, Is.Zero);
+            Assert.That(theirs.Reason, Is.EqualTo(UndoLedger.NotYours));
+            Assert.That(math.distance(PlacedAssets.All(Em).Single().Position, to), Is.LessThan(0.01f));
+
+            UndoMoveAssetCommand undo = Undo(moved, 4, Me, out UndoEntry<ISimCommand> entry);
+            Assert.That(entry.Kind, Is.EqualTo(UndoKind.Move));
+            Assert.That(entry.CostCents, Is.EqualTo(PipeCents), "as the button says");
+            Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
+            Assert.That(undo.RefundCents, Is.EqualTo(PipeCents));
+            Assert.That(budget.BalanceCents, Is.EqualTo(before), "the pipe it stood on was moved for it before and is not paid again");
+            PlacedAsset back = PlacedAssets.All(Em).Single();
+            Assert.That(math.distance(back.Position, from), Is.LessThan(0.01f));
+            Assert.That(back.Yaw, Is.Zero);
+
+            // Sent again it does nothing more.
+            Assert.That(Undo(moved, 5, Me, out _).Undone, Is.Zero);
+            Assert.That(budget.BalanceCents, Is.EqualTo(before));
+
+            // Moved on since, it stays where it is and nothing comes back.
+            moved = Move(to, 6);
+            Move(to + new float2(0f, 3f), 7);
+            UndoMoveAssetCommand late = Undo(moved, 8, Me, out _);
+            Assert.That(late.Undone, Is.Zero);
+            Assert.That(late.Reason, Is.Not.Null);
+            Assert.That(budget.BalanceCents, Is.EqualTo(before - PipeCents));
+
+            // A tunnel dug since where it stood refuses it: it stays, and what it paid stays paid.
+            moved = Move(new float2(-300f, 200f), 9);
+            Lies(UndergroundKind.Tunnel, 900, to, 5f);
+            UndoMoveAssetCommand refused = Undo(moved, 10, Me, out _);
+            Assert.That(refused.Undone, Is.Zero);
+            Assert.That(refused.Reason, Is.EqualTo("A tunnel is in the way below ground."));
+            Assert.That(budget.BalanceCents, Is.EqualTo(before - PipeCents));
+        }
+
+        [Test]
+        public void AnUndoOfAMoveNeedsAProofAndTheOfficeOfTheMove()
+        {
+            City(10_000_000_00);
+            int id = ByHand("cellar", new float2(200f, 200f)).FirstId;
+            var forged = new UndoMoveAssetCommand(0, id, new float2(-300f, 200f), 0f, new float2(200f, 200f), 0f);
+            forged.Apply(Em, 2);
+            Assert.That(forged.Undone, Is.Zero);
+            Assert.That(forged.Reason, Is.EqualTo(UndoLedger.NotYours));
+            Assert.That(CommandPermissions.AllFor(forged, Em).ToArray(), Is.EqualTo(new[] { Core.Politics.Permissions.PropsPlace }));
+            Assert.That(forged.PlacesIn(Em), Is.EquivalentTo(new[] { new float2(-300f, 200f), new float2(200f, 200f) }), "where it stands and where it goes");
+
+            // One that did not move leaves nothing to undo.
+            var off = new MovePlacedAssetCommand(id, new float2(9000f, 0f), 0f);
+            off.Apply(Em, 3);
+            Assert.That(off.Moved, Is.False);
+            Assert.That(MoveUndo.EntryFor(off, 0, 3, 0.0), Is.Null);
+        }
+
+        [Test]
+        public void ATunnelMayNotBeDugThroughAPublicBuildingsBasement()
+        {
+            ServiceRegistry.Current.Register(new ServiceType { Id = "test.hospital", Name = "Hospital", CategoryId = "education", BuildCostCents = SchoolCents, AssetIds = { "test.below/hall" } });
+            RoadPlan Plan(float z) => RoadNetworkEditor.Plan(Em, Bezier3.Line(new float3(-400, 0, z), new float3(400, 0, z)), null, RoadVerticalMode.ConstantSlopeTunnel, TerraformContext.Game);
+            int Roads()
+            {
+                using EntityQuery roads = Em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
+                return roads.CalculateEntityCount();
+            }
+
+            // As in an older save: the tunnel is there and the hospital stands over it. Both stay.
+            Tunnel();
+            int before = Roads();
+            MunicipalBudget budget = City(10_000_000_00);
+            int hospital = ServiceBuildings.Place(Em, ServiceRegistry.Current.Find("test.hospital"), AssetCatalog.KeyOf("test.below/hall"), float2.zero, 0f, 0);
+            UndergroundVolume room = UndergroundIndex.Collect(Em).Single(v => AssetUnderground.IsService(v.Owner));
+            Assert.That(room.Owner.Id, Is.EqualTo(hospital));
+            Assert.That(room.Bottom, Is.LessThan(60f - 55f));
+
+            void Refused(string who)
+            {
+                RoadPlan plan = Plan(18f);
+                Assert.That(plan.Valid, Is.False, who);
+                Assert.That(plan.Tunnel.Problem, Is.EqualTo("Runs into the basement of a public building: Hospital."), who);
+            }
+
+            Refused("in a game");
+            GameSetup.Current = new GameSetup { Cheats = Cheats.GodModeGovernment };
+            Refused("in god mode");
+            GameSetup.Current = new GameSetup();
+            GameSession.IsScenarioEditor = true;
+            Refused("in the scenario editor");
+            GameSession.IsScenarioEditor = false;
+            using (PlacedUnderground.AsMapped()) Refused("in a real map's import");
+
+            Assert.That(Roads(), Is.EqualTo(before), "what clashed already stays");
+            Assert.That(budget.BalanceCents, Is.EqualTo(10_000_000_00), "and nobody pays for it");
+
+            // Gone, it is in nobody's way.
+            Assert.That(ServiceBuildings.Remove(Em, hospital), Is.True);
+            Assert.That(UndergroundIndex.Collect(Em).Exists(v => AssetUnderground.IsService(v.Owner)), Is.False);
+        }
+
+        [Test]
+        public void ARefusalNamesThePublicBuildingAndItsStreet()
+        {
+            var at = new float2(300f, -200f);
+            var built = new PlaceServiceBuildingCommand("test.school", at, 0f, true);
+            built.Apply(Em, 1);
+            Assert.That(built.Placed, Is.GreaterThan(0), built.Reason);
+            string Judged(UndergroundKind works)
+            {
+                UndergroundVolume[] box = { UndergroundVolume.Box(new UndergroundOwner(works, -1), at.x, at.y, new Vector2(1f, 0f), 20f, 20f, Ground(at), Ground(at) - 6f) };
+                ClashVerdict verdict = UndergroundIndex.Judge(Em, box, works);
+                Assert.That(verdict.Blocked, Is.True, works.ToString());
+                return UndergroundIndex.BlockedText(verdict.BlockedBy);
+            }
+
+            foreach (UndergroundKind works in new[] { UndergroundKind.CarPark, UndergroundKind.Station, UndergroundKind.Tunnel, UndergroundKind.Gallery, UndergroundKind.UtilityLine })
+            {
+                Assert.That(Judged(works), Is.EqualTo("Runs into the basement of a public building: School."), works.ToString());
+            }
+
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(200f, 0f, at.y - 32f), new float3(400f, 0f, at.y - 32f)), TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            Entity street = RoadNetworkEditor.FindSegment(Em, new float3(at.x, 0f, at.y - 32f), 5f, out _);
+            Assert.That(StreetNameEditor.Set(Em, street, "Rua Direita"), Is.True);
+            Assert.That(Judged(UndergroundKind.CarPark), Is.EqualTo("Runs into the basement of a public building: School, Rua Direita."));
+
+            // Basements are kept apart above ground, as ever.
+            Assert.That(ByHand("cellar", at + new float2(0f, 60f)).Placed, Is.EqualTo(1));
+        }
+
+        [Test]
         public void PuttingABulldozedBuildingBackIsFreeOfItsLinesOnlyWithItsPlayersProof()
         {
             var at = new float2(200f, 200f);
@@ -783,6 +948,11 @@ line = [[0.0, 20.0, -15.0], [0.0, 20.0, 15.0]]
             Assert.That(PlacedAssets.All(Em).Exists(a => a.Id == crypt), Is.True, "what stands stays");
             Assert.That(NotificationFeed.Items, Is.Empty);
             Assert.That(LeaveOutClashingLandmarksCommand.Unclashing(Em, null), Is.Empty);
+
+            // Saved while the import's own lines were opening, it is the other way round: what clashed then is looked at.
+            Assert.That(LeaveOutClashingLandmarksCommand.Clashing(Em, landmarks), Is.EqualTo(new[] { crypt }));
+            Assert.That(LeaveOutClashingLandmarksCommand.Clashing(Em, new[] { bridge }), Is.Empty);
+            Assert.That(LeaveOutClashingLandmarksCommand.Clashing(Em, null), Is.Empty);
         }
 
         static OsmStreetProfile Way(params string[] tags)

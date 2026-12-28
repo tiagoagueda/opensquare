@@ -123,6 +123,7 @@ namespace OpenSquare.Tests
             Assert.That(back.ImportStage, Is.EqualTo(1));
             Assert.That(back.ImportLandmarks, Is.EqualTo(new[] { 3, 7, 12 }));
             Assert.That(back.ImportLooks, Is.EqualTo(LandmarkLooks.BeforeStreets), "and which looks over them were done");
+            Assert.That(HeaderOf(new SaveHeader { ImportStage = 4, ImportLooks = LandmarkLooks.All }).ImportLooks & LandmarkLooks.LinesOpened, Is.EqualTo(LandmarkLooks.LinesOpened), "and that lines were open that nothing had looked at");
             Assert.That(HeaderOf(new SaveHeader { ImportStage = 1, ImportLooks = (LandmarkLooks)0xFF }).ImportLooks, Is.EqualTo(LandmarkLooks.All), "what no build writes is dropped");
             Assert.That(HeaderOf(new SaveHeader { ImportLooks = LandmarkLooks.All }).ImportLooks, Is.EqualTo(LandmarkLooks.None), "no import is open");
             Assert.That(HeaderOf(new SaveHeader { ImportLandmarks = new[] { 3 } }).ImportLandmarks, Is.Empty, "no import is open");

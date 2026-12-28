@@ -43,6 +43,7 @@ namespace OpenSquare.Commands
             UndoTunnelPlatformsCommand.EntryFor, // stops and rescue platforms dug at tunnels (#1679)
             AreaReplaceUndo.EntryFor, // props, trees and woodland swapped over an area (#692)
             DrivingSideUndo.EntryFor, // a dab of the driving-side brush (#1729)
+            MoveUndo.EntryFor, // a placed building or prop moved (#1688)
         };
         static readonly System.Diagnostics.Stopwatch s_Clock = System.Diagnostics.Stopwatch.StartNew();
 

@@ -662,9 +662,22 @@ namespace OpenSquare.Commands
         /// <summary>What moving the pipes and cables in the way below ground cost the city, cents (#1688); 0 for none, and in the scenario editor.</summary>
         public long LineCents { get; private set; }
 
+        /// <summary>
+        /// It goes back to where it stood a moment ago, proved (<see cref="UndoMoveAssetCommand"/>): the lines there were moved
+        /// for it already and are not paid again. Never sent, so a peer cannot claim it.
+        /// </summary>
+        [Net.NotSent] public bool LinesMoved { get; set; }
+
         /// <summary>Whether it moved; why not (marked for translation) when it did not.</summary>
         public bool Moved { get; private set; }
         public string Reason { get; private set; }
+
+        /// <summary>Once moved, where it stood before and its heading there, for the undo (<see cref="MoveUndo"/>).</summary>
+        [Net.NotSent] public float2 From { get; private set; }
+        [Net.NotSent] public float FromYaw { get; private set; }
+
+        /// <summary>It stood where a real map placed it, through the map's own projection, which a move gives up: that is not undone, as a real landmark is not (#1661).</summary>
+        [Net.NotSent] public bool FromItsRealPlace { get; private set; }
 
         public MovePlacedAssetCommand(int id, float2 position, float yaw)
         {
@@ -796,7 +809,7 @@ namespace OpenSquare.Commands
                 PlacingUnderground.AddRooms(asset.Definition, Position, Yaw, PlacementFrame.Identity, found.Value.SizeFactor, earth != null ? earth.HeightAfter : PlacingUnderground.Ground, rooms);
                 SitingVerdict below = new PlacingUnderground(entityManager, new[] { Id }).Check(rooms);
                 if ((Reason = PlacingUnderground.Reason(entityManager, below)) != null) return;
-                lines = budget == null ? 0 : below?.RelocateCents ?? 0;
+                lines = budget == null || LinesMoved ? 0 : below?.RelocateCents ?? 0;
                 if (lines > 0 && !PlaceAssetsCommand.CanPay(entityManager, budget, lines, earth, context))
                 {
                     Reason = Core.Localization.Translations.Mark("The city cannot afford it.");
@@ -806,6 +819,7 @@ namespace OpenSquare.Commands
 
             earth?.Move(context);
             Moved = PlacedAssets.Move(entityManager, Id, Position, Yaw, out PlacedAsset moved);
+            (From, FromYaw, FromItsRealPlace) = (found.Value.Position, found.Value.Yaw, math.any(found.Value.Frame != float4.zero));
             if (Moved && lines > 0)
             {
                 budget.Pay(PlaceBlueprintCommand.BuildLine, lines);

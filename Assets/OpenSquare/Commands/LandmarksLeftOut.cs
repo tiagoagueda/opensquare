@@ -113,7 +113,15 @@ namespace OpenSquare.Commands
         /// import goes on looking at once it has looked at its streets (UI/CityImport.Resume.cs). One that clashes by then
         /// stands over what the player dug since, or was told of, and stays.
         /// </summary>
-        public static int[] Unclashing(EntityManager em, int[] ids)
+        public static int[] Unclashing(EntityManager em, int[] ids) => Sift(em, ids, clashing: false);
+
+        /// <summary>
+        /// The others: those something below ground is in the way of now, for a save made while the import's lines open
+        /// (UI/CityImport.cs, <see cref="Core.Terrain.Import.LandmarkLooks.LinesOpened"/>).
+        /// </summary>
+        public static int[] Clashing(EntityManager em, int[] ids) => Sift(em, ids, clashing: true);
+
+        static int[] Sift(EntityManager em, int[] ids, bool clashing)
         {
             if (ids == null || ids.Length == 0) return System.Array.Empty<int>();
             var clash = new HashSet<int>(); // looked up, never walked
@@ -123,7 +131,7 @@ namespace OpenSquare.Commands
                 if (below.CheckStanding(whole.Rooms, whole.Units)?.Blocked == true) clash.UnionWith(whole.Units);
             }
 
-            return clash.Count == 0 ? ids : System.Array.FindAll(ids, id => !clash.Contains(id));
+            return System.Array.FindAll(ids, id => clash.Contains(id) == clashing);
         }
 
         /// <summary>The look before the first street: with the tunnels among the map's pieces that come near a landmark with decks; null when none does.</summary>

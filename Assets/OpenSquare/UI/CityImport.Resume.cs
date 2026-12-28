@@ -49,7 +49,7 @@ namespace OpenSquare.UI
             ImportResume.Standing standing = ReadStanding(world.EntityManager);
             (int[] landmarks, LandmarkLooks looks) = (InterruptedLandmarks, InterruptedLooks);
             // Looked at since its streets were in, one that clashes now stands over what the player dug (#1688): it stays.
-            if ((looks & LandmarkLooks.AfterStreets) != 0) landmarks = LeaveOutClashingLandmarksCommand.Unclashing(world.EntityManager, landmarks);
+            if (ImportResume.ClashesAreThePlayers(looks)) landmarks = LeaveOutClashingLandmarksCommand.Unclashing(world.EntityManager, landmarks);
             Stop();
             Last = new CityImportRecord { StartedAt = Time.realtimeSinceStartup };
             var host = new GameObject("City import (resumed)");

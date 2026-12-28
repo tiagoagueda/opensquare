@@ -31,7 +31,8 @@ namespace OpenSquare.Commands
     /// short of it, the refusal is the one the game's ways out answer (a loan, #882). Free in the scenario editor.
     /// A landmark that carries the state's roads or railways is the state's to build and to pay (<see cref="OwnerOf"/>):
     /// proposing it needs the state's permission, and a mayor asks the state for it (<see cref="LobbyForLandmarkCommand"/>).
-    /// By hand a real landmark goes only in the scenario editor and in god mode (<see cref="ByHandAllowed"/>).</para>
+    /// By hand a real landmark goes only in the scenario editor and in god mode (<see cref="ByHandAllowed"/>);
+    /// anywhere else the command itself refuses it (<see cref="NotByHand"/>).</para>
     /// <para>What its units keep below ground may not cut into a tunnel, a station, a car park or a gallery that is there
     /// (#1688), in a game, in god mode, in the scenario editor and in a new game alike; pipes and cables in the way are
     /// moved at a price, on top of its build price (<see cref="LineCents"/>). A new game leaves such a landmark out and
@@ -133,6 +134,15 @@ namespace OpenSquare.Commands
             Core.GameSession.IsScenarioEditor || Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.GodModeGovernment) == true;
 
         /// <summary>
+        /// What an ordinary game answers to a landmark put down by hand (English, marked for translation): that is free, so it
+        /// would be a landmark for nothing (#1688). <see cref="Check"/> asks on every machine as the command applies, so neither
+        /// a changed client nor the console gets past it. What the game itself places carries the scenario editor's
+        /// <see cref="Context"/>, which a peer's copy never has, and a proposal is paid for.
+        /// </summary>
+        // TRANSLATORS: Why a real landmark (a famous bridge, tower or church) was not placed for free in a normal game (#1688); "propose" is what the player does from the menu of landmarks, and the city then pays for it
+        public static readonly string NotByHand = Translations.Mark("A landmark can only be put down by hand in the scenario editor or in god mode. Propose it from the props menu.");
+
+        /// <summary>
         /// Who owns what a landmark carries (decided 25 Dec 2026, #1665), and so who builds and pays it: the owner of
         /// the greatest length of its units' decks, by the rules of roads and railways
         /// (<see cref="Core.Roads.RoadCosts.OwnerOf"/>). A bridge on a state motorway is the state's; a landmark that
@@ -195,7 +205,10 @@ namespace OpenSquare.Commands
         /// <summary>The context its ground is moved in: free for a proposal, whose build price covers the ground.</summary>
         TerraformContext EarthContext => Proposed ? TerraformContext.ScenarioEditor : Context;
 
-        /// <summary>The limits a key keeps to, checked for a peer's copy too (issue #500).</summary>
+        /// <summary>
+        /// The limits a key keeps to, checked for a peer's copy too (issue #500). Of the command's own fields only: whether
+        /// it may be put down by hand depends on the game, which <see cref="Check"/> asks.
+        /// </summary>
         public string Validate() => CommandLimits.First(CommandLimits.Given("Key", Key), Key != null && !PlacedBlueprints.KeyFits(Key) ? "Key is empty or too long" : null);
 
         /// <summary>Where its units would stand: a territorial office places them only inside its district (issue #327).</summary>
@@ -348,6 +361,7 @@ namespace OpenSquare.Commands
             if (entry?.Blueprint == null) return Translations.T("That blueprint is not in the loaded packages.");
             Blueprint blueprint = entry.Blueprint;
             if (units == null) return Refused(refusal, about);
+            if (!Proposed && Context == TerraformContext.Game && !ByHandAllowed) return NotByHand;
             bool paid = Proposed && Context == TerraformContext.Game;
             Payer = StatePays ? Core.Transport.TransportOwner.State : OwnerOf(entry, out _);
             if (paid && ThroughAPiece && Payer != Core.Transport.TransportOwner.Municipal)

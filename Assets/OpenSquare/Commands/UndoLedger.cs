@@ -34,7 +34,7 @@ namespace OpenSquare.Commands
     /// of the undo command the player's own machine keeps (<see cref="BuildUndo"/>),
     /// with the player and the tick. The undo that has no road or network
     /// stamp to go by (a public service building, zoning, a network piece
-    /// edit, a canal lock placed by hand, an old street stop drawn again, an area bulldoze's stops, walls, canals and freight parts) applies only when
+    /// edit, a canal lock placed by hand, a moved building, an old street stop drawn again, an area bulldoze's stops, walls, canals and freight parts) applies only when
     /// it matches a proof of its sender's (the undo of placed buildings applies without one, but gives back what moving
     /// lines cost only with it, #1688), no older than
     /// <see cref="UndoBuildCommand.MaxTicks"/>, and uses it up. So a peer
@@ -105,6 +105,7 @@ namespace OpenSquare.Commands
             {
                 PlaceAssetsCommand props => WriteCents(props.LinesPaid),
                 PlaceServiceBuildingCommand service when service.LineCents > 0 => WriteCents(new[] { (service.Placed, service.LineCents) }),
+                MovePlacedAssetCommand move when move.LineCents > 0 => WriteCents(new[] { (move.Id, move.LineCents) }),
                 _ => null,
             };
             if (entry != null && (paid != null || NeedsProof(entry.Inverse))) Keep(em, issuer, clock.Tick, entry.Inverse, paid);
@@ -149,6 +150,7 @@ namespace OpenSquare.Commands
             || undo is UndoPresetCommand // a station preset (#1381): no stamp on its platforms and parts
             || undo is RestorePlatformsCommand // cleared platforms (#1580): what they were is only in the undo
             || undo is UndoReplacedAssetsCommand || undo is UndoWoodlandSwapCommand // #692
+            || undo is UndoMoveAssetCommand // #1688: where it stood is only in the undo
             || undo is RemoveCanalLockCommand lockUndo && lockUndo.BuiltTick > 0
             || undo is UndoBuildCommand build && (build.Kind == Core.Undo.UndoKind.ServiceBuilding || build.Kind == Core.Undo.UndoKind.Zoning
                 || build.Kind == Core.Undo.UndoKind.StreetStop && build.Points != null && build.Points.Length == 3 // an old stop drawn again (#1401): where it stood is only in the undo

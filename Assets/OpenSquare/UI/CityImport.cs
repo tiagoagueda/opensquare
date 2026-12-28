@@ -92,13 +92,13 @@ namespace OpenSquare.UI
         public static int[] InterruptedLandmarks { get; set; } = Array.Empty<int>();
 
         /// <summary>What a save made now records of them: the running import's, else the loaded save's.</summary>
-        public static int[] SavedLandmarks => (Active ? s_Running.LandmarksNow() : InterruptedLandmarks) ?? Array.Empty<int>();
+        public static int[] SavedLandmarks => (Active ? s_Running.LandmarksToSave() : InterruptedLandmarks) ?? Array.Empty<int>();
 
         /// <summary>Which looks over them the loaded save's import had done (<see cref="Core.Saving.SaveHeader.ImportLooks"/>), carried with them.</summary>
         public static LandmarkLooks InterruptedLooks { get; set; }
 
         /// <summary>What a save made now records of those.</summary>
-        public static LandmarkLooks SavedLooks => Active ? s_Running.m_Looks : InterruptedLooks;
+        public static LandmarkLooks SavedLooks => Active ? s_Running.m_Looks | (s_Running.LinesToLookAt ? LandmarkLooks.LinesOpened : LandmarkLooks.None) : InterruptedLooks;
 
         static byte StageOf(Phase phase) => phase switch
         {
@@ -351,7 +351,8 @@ namespace OpenSquare.UI
                     m_LinesLeftOut.AddRange(lines.LeftOut);   // named in the closing notice (#1327)
                     break;
                 case LeaveOutClashingLandmarksCommand look:
-                    m_Looks |= look.ToCome != null ? LandmarkLooks.BeforeStreets : LandmarkLooks.AfterStreets;
+                    // What was dug by then is looked at, the lines an interrupted import had opened with it.
+                    m_Looks = look.ToCome != null ? m_Looks | LandmarkLooks.BeforeStreets : (m_Looks | LandmarkLooks.AfterStreets) & ~LandmarkLooks.LinesOpened;
                     if (m_Landmarks != null && look.KeptIds.Count > 0) m_Landmarks = Array.FindAll(m_Landmarks, id => !look.KeptIds.Contains(id)); // told once
                     break;
                 case SettleCensusCommand census:
@@ -392,6 +393,23 @@ namespace OpenSquare.UI
             if (m_Landmarks != null || m_ResumeStage != 0) return m_Landmarks;
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
             return world != null && world.IsCreated ? LeaveOutClashingLandmarksCommand.Standing(world.EntityManager) : null;
+        }
+
+        /// <summary>
+        /// Whether the import has opened lines whose tunnels nothing has looked at yet: finished from a save made now, it opens no
+        /// more of them (<see cref="ImportResume"/>), so the save has to say so. The last batch counts once it is applied.
+        /// </summary>
+        bool LinesToLookAt => m_Phase == Phase.Lines && m_LinesOpened + ((m_InFlight as ImportTransitLinesCommand)?.Opened ?? 0) > 0;
+
+        /// <summary>The landmarks a save made now lists: with lines to look at, only those something is in the way of already, less those the player was just told of.</summary>
+        int[] LandmarksToSave()
+        {
+            int[] ids = LandmarksNow();
+            if (!LinesToLookAt || ids == null || ids.Length == 0) return ids;
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return ids;
+            if (m_InFlight is LeaveOutClashingLandmarksCommand look && look.KeptIds.Count > 0) ids = Array.FindAll(ids, id => !look.KeptIds.Contains(id));
+            return LeaveOutClashingLandmarksCommand.Clashing(world.EntityManager, ids);
         }
 
         /// <summary>

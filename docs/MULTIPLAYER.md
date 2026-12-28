@@ -994,7 +994,10 @@ take back by where it is and when it was built, never by entity ids:
 - network piece edits (#435, `UndoNetworkEditCommand`) by each piece's
   middle, with what it was and what it became: a piece changed again since
   stays. What comes back is what was paid, capped at what the change costs
-  now, so a forged copy cannot ask for more.
+  now, so a forged copy cannot ask for more;
+- a move of something placed by hand (#1688, `UndoMoveAssetCommand`) by its id,
+  with where it stood and where the move put it: moved again or removed since,
+  it stays.
 
 The minute to undo in is real time, which differs between machines, so it
 is checked by the player's own machine only, before it sends the command.
@@ -1034,7 +1037,8 @@ proof (issue #1070). Every undo is proved from state every machine has:
   (#1688) is kept with such a proof, by building. Placed buildings are undone
   without one, but that money comes back only with it, and only for those still
   standing. An area bulldoze's undo puts a building back without paying for its
-  lines again only with the sender's proof of having taken it there;
+  lines again only with the sender's proof of having taken it there. A move's
+  undo needs a proof itself, and what its lines cost is kept with it;
 - a zoning undo, proof or not, puts back only the cells the zoning tools
   would zone now (issue #1094): a zone the rules know, the land-use plan and
   protected areas allowing it, inside the city's boundary; and every cell,

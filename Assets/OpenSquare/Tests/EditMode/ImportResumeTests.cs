@@ -85,7 +85,7 @@ namespace OpenSquare.Tests.EditMode
         [Test]
         public void TheLandmarksAreLookedAtOnlyAsFarAsTheyWereNot()
         {
-            const LandmarkLooks before = LandmarkLooks.BeforeStreets, all = LandmarkLooks.All, none = LandmarkLooks.None;
+            const LandmarkLooks before = LandmarkLooks.BeforeStreets, all = LandmarkLooks.BeforeStreets | LandmarkLooks.AfterStreets, none = LandmarkLooks.None;
             // A new game's import looks before its first street, and after them when any was built.
             Assert.That(ImportResume.LooksBeforeStreets(0, none), Is.True);
             Assert.That(ImportResume.LooksAfterStreets(0, before, 12), Is.True);
@@ -106,6 +106,23 @@ namespace OpenSquare.Tests.EditMode
             }
 
             Assert.That(ImportResume.LooksAfterStreets(1, all, 3), Is.True, "more were built");
+        }
+
+        [Test]
+        public void WhatTheLinesOpenedBeforeTheSaveDugIsLookedAt()
+        {
+            const LandmarkLooks streets = LandmarkLooks.BeforeStreets | LandmarkLooks.AfterStreets, lines = streets | LandmarkLooks.LinesOpened;
+            // Some lines are open, so the import opens none when it is finished and no look comes after them: this one is theirs.
+            var standing = new ImportResume.Standing { Households = 3, Lines = 2 };
+            Assert.That(ImportResume.PlanFor(4, Buildings(2), standing).Any, Is.False);
+            Assert.That(ImportResume.LooksAfterStreets(4, lines, 0), Is.True);
+            Assert.That(ImportResume.LooksBeforeStreets(4, lines), Is.False);
+            Assert.That(ImportResume.ClashesAreThePlayers(lines), Is.False, "the save lists those that clashed as it was made");
+
+            // With none open yet, they are opened and looked at then; what clashes now is over the player's own.
+            Assert.That(ImportResume.LooksAfterStreets(4, streets, 0), Is.False);
+            Assert.That(ImportResume.ClashesAreThePlayers(streets), Is.True);
+            Assert.That(ImportResume.ClashesAreThePlayers(LandmarkLooks.BeforeStreets), Is.False, "the import had not looked");
         }
 
         [Test]

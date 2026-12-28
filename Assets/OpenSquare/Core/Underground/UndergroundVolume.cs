@@ -132,6 +132,9 @@ namespace OpenSquare.Core.Underground
         public UndergroundVolume Raised(float metres) =>
             new UndergroundVolume(Owner, A + new Vector3(0f, metres, 0f), B + new Vector3(0f, metres, 0f), HalfWidth, HalfHeight, CrownRise);
 
+        /// <summary>The same envelope belonging to someone else.</summary>
+        public UndergroundVolume OwnedBy(UndergroundOwner owner) => new UndergroundVolume(owner, A, B, HalfWidth, HalfHeight, CrownRise);
+
         public override string ToString() => $"{Owner} {A}->{B} ±{HalfWidth:0.##}x{HalfHeight:0.##}";
     }
 }

@@ -195,7 +195,9 @@ the map, protected areas, height limits, what is below ground and the money, so
 scripts and the console may place anywhere else. Below ground nobody is let
 through, the scenario editor and god mode neither. The pipes and cables its
 basements meet are moved at a price, which is part of its cost, on the card and
-for the mayor's limit alike, and which undoing the building gives back.
+for the mayor's limit alike, and which undoing the building gives back. Once it
+stands, its basements are in the way of whatever is dug later
+(`ServiceUnderground`).
 
 Click a service building with no tool in hand to **inspect** it
 (`UI/Inspect/ServiceBuildingInspector.cs`, texts in `ServiceFacts.cs`):

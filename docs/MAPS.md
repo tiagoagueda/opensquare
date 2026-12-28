@@ -1368,8 +1368,11 @@ one before the first street when it was not (a game saved while paused may have
 had it waiting still), and the one after the streets when it was not or more
 streets are built. Once the import has looked after its streets, a landmark that
 clashes when it is finished stands over something the player dug since: it is
-not looked at again, and stays. Of an import stopped among its streets that
-cannot be told. A save from before does not know the landmarks, and they are
+not looked at again, and stays. The exception is a save made with some of the
+transit lines open and what they dug not yet looked at: the header says so
+(`LandmarkLooks.LinesOpened`) and keeps only the landmarks that clash as the
+game is saved, and finishing looks at those. Of an import stopped among its
+streets what the player dug cannot be told. A save from before does not know the landmarks, and they are
 left alone.
 
 ### Plots

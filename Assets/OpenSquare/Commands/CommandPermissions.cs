@@ -169,6 +169,7 @@ namespace OpenSquare.Commands
             { typeof(PlaceAssetsCommand), Permissions.PropsPlace },
             { typeof(RemovePlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(MovePlacedAssetCommand), Permissions.PropsPlace }, // issue #591
+            { typeof(UndoMoveAssetCommand), Permissions.PropsPlace }, // #1688
             { typeof(ClearPlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(ThinPlacedTreesCommand), Permissions.PropsPlace }, // the forest brush (#698)
             // A landmark put down or removed as one blueprint (#1623): the same office as its pieces, until the keeper of section 9.
