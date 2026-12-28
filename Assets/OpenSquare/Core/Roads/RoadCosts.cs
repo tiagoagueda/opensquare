@@ -49,6 +49,14 @@ namespace OpenSquare.Core.Roads
 
             foreach (UndergroundModule m in section.Modules)
             {
+                // A cable of 60 kV or more is no street's: priced as the utility catalogue prices that cable (#1745).
+                if (m.Kind == UtilityKind.Power && m.Rating >= Utilities.Transmission.HighVoltage &&
+                    Utilities.UtilityCatalog.ForModule(m.Kind, m.Rating) is Utilities.LineType cable)
+                {
+                    q.CatalogueLineCents += cable.CostCentsPerKm * metres / 1000.0;
+                    continue;
+                }
+
                 q.AddLine(m.Kind, m.Kind == UtilityKind.Power && m.Rating >= 10, metres);
             }
 

@@ -147,13 +147,11 @@ namespace OpenSquare.Core.Freight
         public static bool IsValid(LoadingPlaceKind kind) => (int)kind < Count;
 
         /// <summary>
-        /// Whether it can be drawn in this version of the game. Livestock
-        /// waits for #1365; airports report their own kinds.
+        /// Whether it can be drawn in this version of the game: all but the kinds airports report.
         /// </summary>
         public static bool Enabled(LoadingPlaceKind kind) => kind switch
         {
             LoadingPlaceKind.None => false,
-            LoadingPlaceKind.LivestockRamp => false,
             LoadingPlaceKind.CargoStand => false,
             LoadingPlaceKind.UldHall => false,
             _ => IsValid(kind),

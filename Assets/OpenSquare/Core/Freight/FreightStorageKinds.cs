@@ -40,13 +40,8 @@ namespace OpenSquare.Core.Freight
 
         public static bool IsValid(FreightStorageKind kind) => (int)kind < Count;
 
-        /// <summary>Whether it can be drawn in this version: pens wait for #1365.</summary>
-        public static bool Enabled(FreightStorageKind kind) => kind switch
-        {
-            FreightStorageKind.None => false,
-            FreightStorageKind.Pen => false,
-            _ => IsValid(kind),
-        };
+        /// <summary>Whether it can be drawn in this version: all of them.</summary>
+        public static bool Enabled(FreightStorageKind kind) => kind != FreightStorageKind.None && IsValid(kind);
 
         /// <summary>Built in fixed sizes (<see cref="StorageRule.Steps"/>), not drawn to a size.</summary>
         public static bool IsStepped(FreightStorageKind kind) =>

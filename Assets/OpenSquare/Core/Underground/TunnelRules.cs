@@ -165,7 +165,7 @@ namespace OpenSquare.Core.Underground
         /// <summary>Hard strip each side of the carriageway in a road tunnel.</summary>
         public float RoadEdgeStrip = 0.5f;
 
-        /// <summary>Contact wire may run this much lower in a tunnel than in the open (rigid overhead conductor rail).</summary>
+        /// <summary>A railway's contact wire runs this much lower in a tunnel than in the open. The ruleset's <c>tunnels.overhead_reduction</c>.</summary>
         public float OverheadReductionInTunnel = 0.4f;
 
         /// <summary>Depth of the track slab or road deck below the running surface.</summary>
@@ -200,6 +200,12 @@ namespace OpenSquare.Core.Underground
 
         /// <summary>What happens in tunnels over the years: train fires, leaks, breakdowns, heat, drag, works (#1679).</summary>
         public TunnelRunningRules Running = new TunnelRunningRules();
+
+        /// <summary>The utility lines a tunnel can carry (#1745): the room of a bore, what may share it and what a later change costs. The ruleset's <c>tunnels.lines</c>.</summary>
+        public BoreLineRules Lines = new BoreLineRules();
+
+        /// <summary>The overhead line fixed to the roof (#1757): the room each design needs, its supports, its speed limit and what fitting it costs. The ruleset's <c>tunnels.overhead</c>.</summary>
+        public TunnelOverheadRules Overhead = new TunnelOverheadRules();
 
         /// <summary>
         /// Relief ducts between twin railway bores, a metre of tunnel (not of bore): an estimate. The Channel Tunnel
@@ -425,6 +431,8 @@ namespace OpenSquare.Core.Underground
             copy.RailFreeArea = (float[,])RailFreeArea.Clone();
             copy.Uses = Array.ConvertAll(Uses, u => u.Clone());
             copy.Running = Running.Clone();
+            copy.Lines = Lines.Clone();
+            copy.Overhead = Overhead.Clone();
             return copy;
         }
     }

@@ -202,26 +202,39 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
-        static readonly Dictionary<(string, Core.Underground.AdrTunnelCode), AgentProfile> s_FoodTanks = new Dictionary<(string, Core.Underground.AdrTunnelCode), AgentProfile>();
+        /// <summary>Profiles drawn as one model of the loaded packages, by model, vehicle and code (built once each, so every run shares them).</summary>
+        static readonly Dictionary<(string, DeliveryVehicle, Core.Underground.AdrTunnelCode), AgentProfile> s_DrawnAs = new Dictionary<(string, DeliveryVehicle, Core.Underground.AdrTunnelCode), AgentProfile>();
 
         /// <summary>
         /// The profile of a vehicle with a known good (#1363): food liquids go in a food-grade tank lorry
         /// (<see cref="LorryLoads.FoodTankAsset"/>), or while no such model is loaded in a plain one, never in the fuel tanker;
-        /// everything else as <see cref="ProfileOf(DeliveryVehicle, Core.Underground.AdrTunnelCode, CargoClass)"/> says.
+        /// live animals (#1365) in a livestock lorry (<see cref="LorryLoads.LivestockAsset"/>, one of several by <paramref name="seed"/>),
+        /// or while none is loaded in a plain one; everything else as <see cref="ProfileOf(DeliveryVehicle, Core.Underground.AdrTunnelCode, CargoClass)"/> says.
         /// </summary>
-        static AgentProfile ProfileWith(GoodDef good, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo, bool packed = false)
+        static AgentProfile ProfileWith(GoodDef good, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo, bool packed = false, long seed = 0)
         {
             if (packed) return ProfileOf(v, adr, cargo, true);
+            if (cargo == CargoClass.Livestock)
+            {
+                string animals = LorryLoads.LivestockAsset(Core.Assets.AssetCatalog.Current, v, Core.Setup.GameSetup.Current?.TrafficSides.Road ?? Core.Setup.TrafficSide.Right, seed);
+                return animals == null ? ProfileOf(v, adr, cargo) : DrawnAs(animals, v, adr, cargo);
+            }
+
             if (good == null || !good.FoodGrade || !InTank(v, Core.Underground.AdrTunnelCode.None, cargo)) return ProfileOf(v, adr, cargo);
             string tank = LorryLoads.FoodTankAsset(Core.Assets.AssetCatalog.Current);
             if (tank == null) return adr == Core.Underground.AdrTunnelCode.None ? ProfileOf(v) : ProfileOf(v, adr, cargo);
-            lock (s_FoodTanks)
+            return DrawnAs(tank, v, adr, cargo);
+        }
+
+        static AgentProfile DrawnAs(string asset, DeliveryVehicle v, Core.Underground.AdrTunnelCode adr, CargoClass cargo)
+        {
+            lock (s_DrawnAs)
             {
-                if (!s_FoodTanks.TryGetValue((tank, adr), out AgentProfile p))
+                if (!s_DrawnAs.TryGetValue((asset, v, adr), out AgentProfile p))
                 {
                     p = ProfileOf(v, adr, cargo).Clone();
-                    p.AssetKey = tank;
-                    s_FoodTanks[(tank, adr)] = p;
+                    p.AssetKey = asset;
+                    s_DrawnAs[(asset, v, adr)] = p;
                 }
 
                 return p;
@@ -612,7 +625,7 @@ namespace OpenSquare.Simulation.Traffic
                             out Booked booked);
                         ulong handling = m_LastHandling;
                         int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, DepartFor(load.Vehicle, shipment.From, shipment.To, loaded, out ulong windowWait),
-                            ProfileWith(GoodOf(shipment.Good), load.Vehicle, AdrOf(shipment.Good), cargo));
+                            ProfileWith(GoodOf(shipment.Good), load.Vehicle, AdrOf(shipment.Good), cargo, seed: shipment.Id));
                         if (agent < 0)
                         {
                             Unbook(booked); // it does not set off: its bay is free for the next one (#541)
@@ -728,7 +741,7 @@ namespace OpenSquare.Simulation.Traffic
                     ulong loaded = Handle(SiteOf(fromFirm, fromLink, from), from, load, cargo, InWindow(load.Vehicle, from, start), out _, out Booked booked, stock);
                     ulong handling = m_LastHandling;
                     int agent = m_Bound.AddTrip(TravelMode.Car, fromLane, fromAlong, toLane, toAlong, DepartFor(load.Vehicle, from, to, loaded, out ulong windowWait),
-                        ProfileWith(good, load.Vehicle, adr, cargo, packed));
+                        ProfileWith(good, load.Vehicle, adr, cargo, packed, id));
                     if (agent < 0)
                     {
                         Unbook(booked); // it does not set off: its bay is free for the next one (#541)

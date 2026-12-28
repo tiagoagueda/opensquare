@@ -51,7 +51,7 @@ freight_loco(EU, "ru-freight-electric-dual", "Dual-system freight locomotive, 15
 freight_loco(EU, "ru-freight-diesel", "Twin-section freight diesel, 1520 mm",
              "A twelve-axle diesel-electric locomotive of two permanently coupled sections for heavy freight where the wires end, 100 km/h.",
              box_loco(36.0, 3.1, 4.9, dict(body="livery_orange", band="paint_black", front="paint_grey"), RUSSIAN, COUPLER,
-                      trucks=(2, 2, 2, 2, 2, 2), twin=True, electric=False, r=0.55),
+                      trucks=(3, 3, 3, 3), twin=True, electric=False, r=0.55),
              speed=100, gauge=RUSSIAN, power=[], electric=False, kw=4400, mass=276.0, axles=12, per_km=13.0, train=(55, "ru-tank-wagon"),
              available="1971", price=4_000_000)
 freight_loco(EU, "ru-shunter", "Six-axle centre-cab diesel shunter, 1520 mm",
@@ -134,6 +134,9 @@ def tank_wagon_8(L, W, deck, R, gauge, coupling, liv):
         for z in (z0 + 2.5, z1 - 2.5):
             m.box("paint_black", -R * 0.75, R * 0.75, deck, cy - R * 0.55, z - 0.25, z + 0.25)
         m.frustum(liv.get("dome", "paint_grey"), 0, 0, 0.45, 0.42, cy + R - 0.15, cy + R + 0.22, seg=8)
+        m.frustum("paint_black", 0, 0, 0.33, 0.33, cy + R + 0.22, cy + R + 0.23, seg=8)  # the manway
+        lid = m.child("hinge-x-100", (0.0, cy + R + 0.22, -0.43))  # the dome's lid lifts while the wagon loads (#944)
+        lid.frustum(liv.get("dome", "paint_grey"), 0, 0.43, 0.42, 0.42, 0.0, 0.06, seg=8)
         m.box("paint_grey", -0.45, 0.45, cy + R - 0.05, cy + R + 0.03, z0 + 0.6, -0.5)
     return build
 

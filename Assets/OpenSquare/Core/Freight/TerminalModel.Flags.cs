@@ -43,7 +43,7 @@ namespace OpenSquare.Core.Freight
         NoPlace = 1,
         /// <summary>A place there takes it, but no wagon carries it on this gauge.</summary>
         NoWagon = 2,
-        /// <summary>A place takes it and a wagon carries it, but its stores lack the flags it needs.</summary>
+        /// <summary>A place takes it and a wagon carries it, but its stores lack the flags it needs, or it has no pens for animals.</summary>
         NoStore = 3,
     }
 
@@ -51,10 +51,12 @@ namespace OpenSquare.Core.Freight
     {
         /// <summary>
         /// Whether its stores allow a good to be taken as a class: always but for dangerous goods, which need the flag at a store
-        /// of the class too. With no such store at all, what stands beside the place itself is enough.
+        /// of the class too. With no such store at all, what stands beside the place itself is enough. Animals (#1365) always
+        /// need pens: none wait on the ramp.
         /// </summary>
         public bool StoresTake(GoodDef good, StockClass stock)
         {
+            if (stock == StockClass.Livestock) return HasPens;
             PlaceFlags needs = FlaggedGoods.NeedsOf(good, stock);
             if ((needs & PlaceFlags.DangerousGoods) == 0) return true;
             bool any = false;
@@ -66,6 +68,20 @@ namespace OpenSquare.Core.Freight
             }
 
             return !any;
+        }
+
+        /// <summary>Whether animals can wait there for their train or lorry (#1365).</summary>
+        public bool HasPens
+        {
+            get
+            {
+                foreach (TerminalStore s in Stores)
+                {
+                    if (s.CapKg > 0 && FreightStorageKinds.Keeps(s.Kind, s.Product, StockClass.Livestock, Parcels)) return true;
+                }
+
+                return false;
+            }
         }
 
         /// <summary>Whether it takes a good whole as this very class, one way.</summary>

@@ -79,15 +79,17 @@ namespace OpenSquare.UI
             foreach (UnClass c in HazardFacts.In(classes)) row.Add(Shown(FreightGlyphs.Of(c), IconKind.Warning, HazardFacts.Placard(c, taken.Count > 0 ? taken : Goods), false));
             if (classes != 0) row.Add(Shown(null, IconKind.Ruler, HazardFacts.Distances(), false));
             if (noStore != null) row.Add(Shown(null, IconKind.Warning, noStore, true));
-            foreach ((string glyph, string text) in refused)
-            {
-                VisualElement tile = Shown(string.IsNullOrEmpty(glyph) ? null : glyph, IconKind.Ban, text, false);
-                if (!string.IsNullOrEmpty(glyph)) tile.Add(new Icon(IconKind.Ban).Classes("os-lead-sm"));
-                tile.style.opacity = FaintOpacity;
-                row.Add(tile);
-            }
-
+            foreach ((string glyph, string text) in refused) row.Add(TurnedAway(glyph, text));
             view.Add(row);
+        }
+
+        /// <summary>A faint tile with the forbidding sign: what is not taken there, and why on mouse-over.</summary>
+        internal static VisualElement TurnedAway(string glyph, string text)
+        {
+            VisualElement tile = Shown(string.IsNullOrEmpty(glyph) ? null : glyph, IconKind.Ban, text, false);
+            if (!string.IsNullOrEmpty(glyph)) tile.Add(new Icon(IconKind.Ban).Classes("os-lead-sm"));
+            tile.style.opacity = FaintOpacity;
+            return tile;
         }
     }
 }

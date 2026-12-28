@@ -5327,6 +5327,15 @@ tools"). What follows holds for the yards of older cities.
   that cannot reach the map edge (no wires on the way) leaves the service to
   the next yard, as for any yard out of reach. Its wagons are worked by
   their cargo kind and payload (see Handling above).
+- **Which wagons the game takes by itself** (`FreightTrains.ComesBefore`,
+  #1365), for a class of goods, a timber train or a rolling road: of those on
+  sale that fit the gauge and the goods, the ones made for the map's country
+  (their package's `country`, or a country they name) come first, then the
+  active regions' own (`ActiveRegions.IsOwn`, as for lorries; not where every
+  region is active), then any other package's, then the general ones of
+  `core.freight-parts`; by full id among equals. The locomotive is still one of
+  the wagon's own package where there is one, else chosen in the same order. A
+  train in a save keeps its own stock; the next one made up follows the rule.
 - **Its timber train** (#939): a yard sends a timber train instead of the
   player's when timber is the largest share by mass of the goods waiting
   there for the service, ready or not (`FreightTrains.SendsTimber`; a tie, or
@@ -5334,7 +5343,7 @@ tools"). What follows holds for the yards of older cities.
   (`FreightTrains.TimberTrain`, made when the services are rebuilt) is the
   stanchion wagon on the yard's gauge (`FreightTrains.WagonFor`) behind the
   player's locomotive when it fits the yard's track, else the first that fits
-  from the wagon's own package, else the first that fits; a yard has none
+  from the wagon's own package, else the first that fits in the order above; a yard has none
   when no stanchion wagon or no locomotive runs on its gauge, or when the
   player's wagons are stanchion wagons already. The choice is made each time
   a train is emptied at its yard, before it is loaded (`BusService.ServeFreight`):
@@ -5480,7 +5489,7 @@ their place. Their type's `parts` list says what they become: real tracks and
 places squeezed into the old ground, which drawn ones would not be allowed, so
 they are marked exempt. The yard's card says before what changes, from the same
 plan the conversion carries out (`YardConversion.Preview`): the goods the
-terminal would not take (gas at both; bulk and liquids too at the goods shed),
+terminal would not take (gas and live animals at both; bulk and liquids too at the goods shed),
 what it holds of each kind, its trains and wagons, its posts and its bill.
 
 - The yard keeps its key (its facility stays, without a building), its lorry
@@ -5566,10 +5575,13 @@ for it and has none yet (`FreightQueries.MarkRefusal`; one after another, places
 first, so the first of two that stand close has it); off, it comes off all. The
 others stay as they are, and the card says how many and why. It is free, as when
 drawn, and one undo takes it all back (`UndoKind.DangerousGoodsMark`); a mark put
-back asks what was built near since. What a part can hold decides, not
-what lies there, so a container pad with the mark has a zone only if some
-containerised good of the game is dangerous (none of the base game is), and a food
-rack never has one.
+back asks what was built near since. Switched off, no goods vanish: none new are
+booked there, but what lies there is loaded or fetched as ever, and what is on its
+way by train or lorry, or on the rolling road, still comes in and goes on
+(`RailFreightBook` goes by the terminal, not by its marks). What a part can hold
+decides, not what lies there, so a container pad with the mark has a zone only if
+some containerised good of the game is dangerous (none of the base game is), and a
+food rack never has one.
 
 - **Around them** 7.6 m are kept clear and 15 m are better (`dangerous_zone`,
   `preferred_dangerous_zone` in `freight_places`), of buildings and of public roads
@@ -5944,6 +5956,19 @@ with these differences. Old yards keep everything above.
   other goods never use each other's tank wagons, not even for what is left
   over when a wagon or a rack is gone: that goes in containers, as does
   whatever else is left over where only tank trains run.
+- **Live animals** (`CargoClass.Livestock`, #1365) go by rail only where the
+  terminal has a livestock ramp and a pen with room (`TerminalModel.HasPens`):
+  they are no goods for a dock, a container or a trailer. Without either the
+  terminal does not take them, the road carries them where a firm can trade by
+  it, and the card says which of the two is missing. A ramp loads and unloads
+  80 t an hour, a pen holds 375 kg a square metre (1.6 m² a head of 600 kg).
+  There is no limit of their own to how long they wait: no store has one, and
+  a class that has waited over a day goes first as always
+  (`TerminalTrains.OverdueSeconds`). They travel in wagons whose `cargo_kind`
+  is `livestock`. By road they go in a livestock lorry of the vehicle's size,
+  the region's and the traffic side's (`LorryLoads.LivestockAsset`), one of
+  several by shipment, or in a plain lorry while none is loaded; vans stay
+  vans. What an older save sent as general goods stays that until it arrives.
 - **Liquids and gas by rail** pass a rack of their product: oil and fuel,
   chemicals, food, or gas. A rack position works 78 m³ an hour, a gas rack's
   90, times the product's weight (`StockClasses.KgPerCubicMetre`); a tank

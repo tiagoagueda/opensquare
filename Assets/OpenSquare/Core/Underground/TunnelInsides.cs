@@ -61,7 +61,7 @@ namespace OpenSquare.Core.Underground
     }
 
     /// <summary>The inside of bores, section by section, so only those near the camera are ever built (#1679). Unity-free.</summary>
-    public static class TunnelInsides
+    public static partial class TunnelInsides
     {
         /// <summary>Length of a section, metres.</summary>
         public const float SectionLength = 120f;
@@ -230,6 +230,8 @@ namespace OpenSquare.Core.Underground
                 Quad(bore, a, b, new Vector2(edge, bore.WalkwayHeight), new Vector2(wall, bore.WalkwayHeight), Vector2.UnitY, s_Walk, into);
                 Quad(bore, a, b, new Vector2(edge, floorA), new Vector2(edge, bore.WalkwayHeight), new Vector2(-side, 0f), s_Walk, into);
             }
+
+            Lines(bore, a, b, into);   // the cables and pipes it carries, along its walls (#1745)
         }
 
         /// <summary>From this slope the walkway is stairs, their steps this high, metres.</summary>

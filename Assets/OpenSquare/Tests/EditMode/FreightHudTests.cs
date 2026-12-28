@@ -25,7 +25,7 @@ namespace OpenSquare.Tests
         [Test]
         public void EveryKindOfGoodsHasAPictureOfItsOwn()
         {
-            List<StockClass> shown = Classes().Where(s => s != StockClass.Livestock).ToList();
+            List<StockClass> shown = Classes().ToList();
             Assert.That(shown.Select(FreightTerminalFacts.GlyphOf), Has.None.Empty);
             Assert.That(shown.Select(FreightTerminalFacts.GlyphOf), Is.Unique);
         }
@@ -135,6 +135,36 @@ namespace OpenSquare.Tests
             string both = FreightTerminalFacts.SharedTrack(new[] { 3, 7 });
             Assert.That(both, Does.StartWith("Lines "));
             Assert.That(both, Does.Contain("3").And.Contain("7"));
+        }
+
+        [Test]
+        public void TheCardSaysWhyAnimalsGoByRoad()
+        {
+            TerminalPlace dock = FreightFixtures.Place(LoadingPlaceKind.GoodsDockRail), ramp = FreightFixtures.Place(LoadingPlaceKind.LivestockRamp);
+            TerminalModel Of(bool pens, params TerminalPlace[] places)
+            {
+                TerminalModel t = FreightFixtures.Terminal(1, default, 400f, places);
+                if (pens) t.Stores.Add(FreightFixtures.Store(FreightStorageKind.Pen, 100));
+                return t;
+            }
+
+            Assert.That(FreightTerminalFacts.NoLivestock(Of(false, dock)), Does.Contain("by road").And.Contain("ramp and pens"));
+            Assert.That(FreightTerminalFacts.NoLivestock(Of(false, dock, ramp)), Does.Contain("no pens"));
+            Assert.That(FreightTerminalFacts.NoLivestock(Of(true, dock)), Does.Contain("no livestock ramp"));
+            Assert.That(FreightTerminalFacts.NoLivestock(Of(true, dock, ramp)), Is.Null, "they go by train");
+            Assert.That(FreightTerminalFacts.NoLivestock(Of(false, FreightFixtures.Place(LoadingPlaceKind.BulkPit))), Is.Null, "nobody expects them at a coal pit");
+            Assert.That(FreightTerminalFacts.NoLivestock(null), Is.Null);
+        }
+
+        [Test]
+        public void OnlyAFirmWithAnimalsIsToldAboutThem()
+        {
+            Core.Economy.GoodsCatalog goods = FreightFixtures.Goods;
+            List<string> with = goods.Industries.Where(i => FreightTerminalFacts.TradesLivestock(i, goods.Goods)).Select(i => i.Id).ToList();
+            Assert.That(with, Is.Not.Empty.And.Count.LessThan(goods.Industries.Count));
+            int animals = goods.GoodIndex("livestock", "test");
+            Assert.That(with, Is.SupersetOf(goods.Industries.Where(i => i.Outputs.Any(r => r.Good == animals)).Select(i => i.Id)));
+            Assert.That(FreightTerminalFacts.TradesLivestock(null, goods.Goods), Is.False);
         }
 
         [Test]

@@ -54,16 +54,20 @@ namespace OpenSquare.Simulation.Underground
             foreach (Entity s in ring.Segments) owner = math.min(owner, UndergroundIndex.OwnerId(em, s));
             float3 centre = ring.Centre;
             centre.y = em.GetComponentData<RoadNode>(node).Position.y;
-            bool box = em.GetComponentData<RoadTunnel>(first).Method == DigMethod.CutAndCover;
-            chamber = RoundaboutCaverns.Shape(RingBriefOf(ring.Size, ring.Section, centre), box ? ChamberKind.Box : ChamberKind.Cavern);
+            RoadTunnel how = em.GetComponentData<RoadTunnel>(first);
+            bool box = how.Method == DigMethod.CutAndCover;
+            chamber = RoundaboutCaverns.Shape(RingBriefOf(ring.Size, ring.Section, centre, how.Dug.Pinned), box ? ChamberKind.Box : ChamberKind.Cavern);
             return true;
         }
 
-        /// <summary>What a roundabout's cavern is planned from, but for the tunnels round it.</summary>
-        public static RingBrief RingBriefOf(RoundaboutSize size, CrossSection section, float3 centre)
+        /// <summary>
+        /// What a roundabout's cavern is planned from, but for the tunnels round it. <paramref name="before"/>: one that
+        /// stands from before every strip counted (#1744), as it was dug.
+        /// </summary>
+        public static RingBrief RingBriefOf(RoundaboutSize size, CrossSection section, float3 centre, bool before = false)
         {
             RoundaboutSpec spec = RoundaboutDesign.Spec(size);
-            RoadTunnelNeeds needs = NeedsOf(section);
+            RoadTunnelNeeds needs = NeedsOf(section, before: before);
             needs.JetFans = true;   // room for them always, so it does not grow with the tunnels round it
             TunnelSection box = TunnelProfiles.Road(needs, TunnelShape.Box, TunnelLayout.SingleBore, 0f, DigClass.Soil);
             return new RingBrief
@@ -154,13 +158,19 @@ namespace OpenSquare.Simulation.Underground
             return TunnelCrossovers.Chamber(new Vector3(at.x, at.y, at.z), shapes[0].Direction, half * 2f, BoresAt(em, keyed[0].e), shapes[0].FromSurface || shapes[1].FromSurface, room);
         }
 
-        /// <summary>The bores of a tunnel stretch, sized as the underground index sizes them.</summary>
+        /// <summary>
+        /// The bores of a tunnel stretch, sized as the underground index sizes them: the ones that stand where they
+        /// were dug for more than its lanes or tracks need now (<see cref="RoadTunnel.Dug"/>, #1758), so that a
+        /// crossover's cavern is planned, priced and drawn round the bores it joins.
+        /// </summary>
         public static TunnelSection BoresAt(EntityManager em, Entity segment)
         {
             RoadTunnel how = em.HasComponent<RoadTunnel>(segment)
                 ? em.GetComponentData<RoadTunnel>(segment)
                 : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
-            return SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, em.GetComponentData<RoadSegment>(segment).Length, DigClass.Soil);
+            TunnelSection needed = SectionOf(SegmentCrossSection.Read(em, segment), how.Method, how.Layout, em.GetComponentData<RoadSegment>(segment).Length, DigClass.Soil,
+                overhead: how.OverheadBore, before: how.Dug.Pinned);
+            return TunnelLaneChanges.Cover(how.Dug, needed);
         }
 
         /// <summary>A tunnel that joins a roundabout's ring may run into its cavern: its owner is left out of the clashes.</summary>

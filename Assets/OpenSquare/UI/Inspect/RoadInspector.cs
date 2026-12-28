@@ -642,19 +642,28 @@ namespace OpenSquare.UI
             {
                 long nowMs = q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
                 int daysLeft = 0;
-                bool fire = false, phased = false;
+                bool fire = false, phased = false, night = false;
                 foreach (Entity e in tunnel.Segments)
                 {
                     fire |= em.GetComponentData<RoadTunnel>(e).ClosedByFire;
                     if (!em.HasComponent<RoadWorks>(e)) continue;
                     RoadWorks works = em.GetComponentData<RoadWorks>(e);
-                    if (works.Kind != RoadWorksKind.TunnelMaintenance && works.Kind != RoadWorksKind.TunnelFireRepair && works.Kind != RoadWorksKind.TunnelRenewal) continue;
+                    if (works.Kind != RoadWorksKind.TunnelMaintenance && works.Kind != RoadWorksKind.TunnelFireRepair && works.Kind != RoadWorksKind.TunnelRenewal && works.Kind != RoadWorksKind.TunnelWidening) continue;
                     daysLeft = math.max(daysLeft, works.DaysLeft(nowMs));
                     phased |= works.Phased;
+                    night |= works.Night && nowMs >= works.DayUntilMs;
                 }
 
                 if (fire) view.Row(IconKind.Warning, tunnel.Built.Fire == TunnelFireKind.Breakdown ? Translations.T("Closed: its equipment failed.") : Translations.T("Closed after a fire."), null, FactTone.Bad);
-                if (daysLeft > 0)
+                if (daysLeft > 0 && night)
+                {
+                    view.Row(IconKind.Construction, phased
+                        // TRANSLATORS: A row on a road tunnel's card, beside the construction icon: works done at night, when half the tunnel's lanes are closed; by day it is open. {0} is the days left
+                        ? Translations.T("Night works, half its lanes closed at night: {0} days left.", daysLeft)
+                        // TRANSLATORS: A row on a road tunnel's card, beside the construction icon: works done at night, when the tunnel is closed; by day it is open. {0} is the days left
+                        : Translations.T("Night works, closed at night: {0} days left.", daysLeft), null, FactTone.Warning);
+                }
+                else if (daysLeft > 0)
                 {
                     view.Row(IconKind.Construction, phased
                         // TRANSLATORS: A row in a panel in the road inspector, beside the construction icon. {0} is the days left

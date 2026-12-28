@@ -425,7 +425,7 @@ own); their keys work either way:
 | Road tool in hand | Rows shown |
 |---|---|
 | none | presets |
-| road, curved road | presets, slope mode and walls; bridge types when the slope mode elevates; height of the ends unless it follows the terrain; dig method, bores and tunnel services in tunnel mode; bare streets and utilities, street supplements and lane editor, speed limit, parking, chargers |
+| road, curved road | presets, slope mode and walls; bridge types when the slope mode elevates; height of the ends unless it follows the terrain; dig method, bores, tunnel services and the lines a tunnel carries, one pictogram each (#1745), in tunnel mode, and with a road that has sidewalks whether its tunnel has them (footprints) or none (a ban sign, #1744); bare streets and utilities, street supplements and lane editor, speed limit, parking, chargers |
 | upgrade, street grid, a second deck | presets, bare streets and utilities, street supplements and lane editor, speed limit, parking, chargers; the grid's block size and ring with the grid |
 | roundabout | roundabout sizes |
 | speed zone | the speed zone's limit |
@@ -845,7 +845,9 @@ picked. A sorting yard (#1364) has none of them: a click on one of its tracks op
   (`FreightTerminalInspector.Parcels.cs`);
 - a bar for each kind of goods, how full its room is, amber when more lies there
   than there is room for, the placards of the dangerous goods that lie there now,
-  and the kinds its places work that no wagon carries;
+  the kinds its places work that no wagon carries, and, faint, why live animals
+  go by road where there is a goods dock, a livestock ramp or pens but not both
+  of the last two (on a firm's siding only if the firm has animals);
 - its trains, the wagons of one, how often it is divided, the lorries served at
   once, its staff and its upkeep. The wagons it sorts a day and the switch for it
   (`FreightTerminalInspector.Yard.cs`) are held back until trains bring single
@@ -869,7 +871,8 @@ picked. A sorting yard (#1364) has none of them: a click on one of its tracks op
   and, for a store, which of them are at the terminal now; the placard of each UN
   class it takes, with its goods, their UN numbers and the classes it keeps far
   from; the distances to keep; and, faint, what it turns away and why: no mark for
-  dangerous goods, no sockets for chilled ones, or another sort than the tank's. A
+  dangerous goods, no sockets for chilled ones, another sort than the tank's, or
+  animals at a goods dock. A
   lorry dock lists the loose goods the terminal takes, for it needs no mark; in amber,
   a place says which goods every store for them turns away for want of a mark.
   The amber warning of a part covers the distances too, for stores as for places.

@@ -1736,9 +1736,8 @@ def flatbed(m):
     m.box("sea_teak", -W / 2, W / 2, 0.95, 1.1, -hl, hl - 2.2)  # the timber deck
     for sx in (-1, 1):
         m.box("paint_grey", sx * (W / 2 - 0.03) - 0.03, sx * (W / 2 - 0.03) + 0.03, 1.1, 1.6, -hl, hl - 2.2)
-    for z in (-2.2, -0.8, 0.6):  # sacks of rice, strapped
-        m.box("paint_white", -0.9, 0.9, 1.1, 2.0, z - 0.4, z + 0.4)
-    m.box("paint_white", -0.9, 0.9, 2.0, 2.2, -2.6, 1.0)
+    cv.goods_on_deck(m, [[("paint_white", -0.9, 0.9, 1.1, 2.0, z - 0.4, z + 0.4)] for z in (0.6, -0.8, -2.2)]  # sacks of rice, strapped (#944)
+                     + [[("paint_white", -0.9, 0.9, 2.0, 2.2, -2.6, 1.0)]])
     m.box("sea_vehicle_orange", -W / 2, W / 2, 0.6, 0.8, hl - 2.15, hl - 2.05)
     ev.wheels(m, W, (-hl + 1.4, -hl + 2.7, hl - 1.2), 0.46, 0.28)
 
@@ -1751,9 +1750,10 @@ def container_artic(m):
     tractor.taper("sea_vehicle_orange", W - 0.2, W - 0.4, 3.4, 3.65, hl - 2.3, hl - 0.6, hl - 2.2, hl - 0.9)
     tractor.box("paint_grey", -0.5, 0.5, 0.6, 0.98, hl - 6.3, hl - 2.3)
     trailer.box("paint_black", -W / 2 + 0.1, W / 2 - 0.1, 1.2, 1.4, -hl, hl - 3.0)
-    trailer.box("blue_paint", -W / 2, W / 2, 1.4, 4.0, -hl + 0.3, -hl + 12.5)  # a 40 ft container
+    node = trailer.child(cv.CONTAINER_LOAD, (0.0, 0.0, 0.0))
+    node.box("blue_paint", -W / 2, W / 2, 1.4, 4.0, -hl + 0.3, -hl + 12.5)  # a 40 ft container
     for k in range(10):
-        trailer.box("paint_navy", -W / 2 - 0.02, W / 2 + 0.02, 1.4, 4.0, -hl + 0.5 + k * 1.2, -hl + 0.6 + k * 1.2)
+        node.box("paint_navy", -W / 2 - 0.02, W / 2 + 0.02, 1.4, 4.0, -hl + 0.5 + k * 1.2, -hl + 0.6 + k * 1.2)
     ev.wheels(tractor, W, ev.TRACTOR_AXLES(hl), 0.5, 0.3)
     ev.wheels(trailer, W, ev.TRAILER_AXLES(hl), 0.5, 0.3)
 

@@ -93,8 +93,11 @@ namespace OpenSquare.Core.Underground
             float length = Vector3.Distance(focus, wanted);
             int steps = Math.Max(1, (int)Math.Ceiling(length / 0.35f));
             TunnelBore bore = null;
-            bool Free(Vector3 p) => p.Y >= ground(p.X, p.Z) + OutsideClearance;
             inside = Holds(focus, 0.05f, ref bore, out BoreSpot last);
+            // What is looked at outside may lie on the ground itself (the free camera's, just out of a mouth): the
+            // way back from it starts as low as it is, or the camera would stay in it.
+            float low = inside ? 0f : Math.Clamp(ground(focus.X, focus.Z) + OutsideClearance - focus.Y, 0f, OutsideClearance);
+            bool Free(Vector3 p) => p.Y >= ground(p.X, p.Z) + OutsideClearance - low;
             float reached = 0f;
             for (int i = 1; i <= steps; i++)
             {
