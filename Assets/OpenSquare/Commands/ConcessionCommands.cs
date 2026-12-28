@@ -84,7 +84,8 @@ namespace OpenSquare.Commands
     /// checks of the site are the facility's own (<see cref="UtilityEditor.CheckFacility"/>).
     /// Two or three concessionaires bid, each with its own term and margin
     /// (<see cref="ConcessionContracts.Offers"/>, drawn from the world's seed); the command
-    /// carries the bid the mayor took, and is refused when that bid was not one of the offers.
+    /// carries the bid the mayor took, and is refused when that bid was not one of the offers (a played company's
+    /// is held to what was approved: <see cref="ConcessionContracts.ApprovedBidRefusal"/>).
     /// It is the ruleset's <c>concession</c> decision, by all the fees together (issue #1792):
     /// where that wants a vote, its approved copy builds it once enacted.
     /// </summary>
@@ -206,7 +207,15 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            if (!ConcessionBids.Offered(ConcessionContracts.Offers(entityManager, Type, Position), Bid))
+            if (Approved && Bidder == ConcessionBids.CompanyBidder)
+            {
+                // The company's own bid was one of the offers when it was put to the vote; its terms may have changed since.
+                if ((Reason = ConcessionContracts.ApprovedBidRefusal(type)) != null)
+                {
+                    return;
+                }
+            }
+            else if (!ConcessionBids.Offered(ConcessionContracts.Offers(entityManager, Type, Position), Bid))
             {
                 Reason = Translations.Mark("No concessionaire made that offer.");
                 return;
