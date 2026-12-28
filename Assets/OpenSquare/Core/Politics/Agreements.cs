@@ -189,6 +189,26 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>By neighbour and construction tag, the cents of works that serve that neighbour.</summary>
         public Func<byte, string, long> Serving;
+
+        /// <summary>
+        /// The cents of a closed month's <paramref name="tag"/> construction a neighbour shares in, beyond the
+        /// grants: the works where <paramref name="serves"/> says so, and those of unknown place, for which
+        /// nobody can tell (reported without one, or only paid for).
+        /// </summary>
+        public static long ServingCents(BudgetMonth closed, IReadOnlyList<MonthWork> works, string tag, Func<float, float, bool> serves)
+        {
+            long cents = 0, reported = 0;
+            foreach (MonthWork w in works)
+            {
+                if (w.Tag != tag) continue;
+                reported += w.Cents;
+                if (float.IsNaN(w.X) || float.IsNaN(w.Z) || serves(w.X, w.Z)) cents += w.Cents - w.GrantedCents;
+            }
+
+            closed.Expenses.TryGetValue("construction:" + tag, out long built);
+            closed.Income.TryGetValue("refund:" + tag, out long back);
+            return cents + Math.Max(0, built - back - reported);
+        }
     }
 
     /// <summary>Talks under way with one partner about one kind of agreement.</summary>

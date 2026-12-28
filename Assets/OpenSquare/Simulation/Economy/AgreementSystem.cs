@@ -60,7 +60,7 @@ namespace OpenSquare.Simulation.Economy
             }
 
             MunicipalBudget regionBudget = GovernanceSession.Region?.Budget;
-            var works = new FundedWorks { NotTheCitys = tag => NotTheCitys(budget, closed, tag), Serving = (partner, tag) => ServingCents(map, budget, partner, tag) };
+            var works = new FundedWorks { NotTheCitys = tag => NotTheCitys(budget, closed, tag), Serving = (partner, tag) => ServingCents(map, budget, closed, partner, tag) };
             foreach (AgreementPayment p in book.Settle(month, closed.Expenses, partner => ServedPermille(map, partner), works))
             {
                 if (p.Cents > 0) budget.Receive(p.Line, p.Cents);
@@ -202,20 +202,14 @@ namespace OpenSquare.Simulation.Economy
 
         /// <summary>
         /// What the closed month's works of <paramref name="tag"/> that serve <paramref name="partner"/> cost beyond
-        /// their grants (#1786), as <see cref="ServedPermille"/> for transit: all of them for a partner the territory draws no shape for.
+        /// their grants (#1786), as <see cref="ServedPermille"/> for transit: all of them for a partner the territory draws no shape for. Works of unknown place count
+        /// for every neighbour (<see cref="FundedWorks.ServingCents"/>).
         /// </summary>
-        static long ServingCents(TerrainMap map, MunicipalBudget budget, byte partner, string tag)
+        static long ServingCents(TerrainMap map, MunicipalBudget budget, BudgetMonth closed, byte partner, string tag)
         {
             Municipality land = map?.Territory?.Find(partner);
             if (land == null || !land.HasShape) return long.MaxValue;
-            long cents = 0;
-            foreach (MonthWork w in budget.ClosedWorks)
-            {
-                if (w.Tag != tag || float.IsNaN(w.X) || float.IsNaN(w.Z)) continue;
-                if (land.Contains(w.X, w.Z) || land.DistanceTo(w.X, w.Z) <= WorksServeWithinMetres) cents += w.Cents - w.GrantedCents;
-            }
-
-            return cents;
+            return FundedWorks.ServingCents(closed, budget.ClosedWorks, tag, (x, z) => land.Contains(x, z) || land.DistanceTo(x, z) <= WorksServeWithinMetres);
         }
 
         static string PartnerName(NeighbourSet neighbours, byte number)

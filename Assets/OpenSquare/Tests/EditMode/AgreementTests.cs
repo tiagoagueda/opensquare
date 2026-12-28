@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Territory;
 
@@ -239,6 +240,31 @@ namespace OpenSquare.Tests
             Assert.AreEqual(24_000, book.FundPaidCents(AgreementBook.Region, 1));
             Assert.AreEqual(-4_000, paid.Find(p => p.AgreementId == town.Id).Cents, "no more than it paid");
             Assert.AreEqual(0, town.PaidCents);
+        }
+
+        /// <summary>Issue #1786: what was built without saying where counts for every neighbour, as all of it did before places were kept.</summary>
+        [Test]
+        public void WorksOfUnknownPlaceCountForANeighbour()
+        {
+            var works = new List<MonthWork>
+            {
+                new MonthWork { Tag = "utilities", X = 100, Z = 0, Cents = 50_000, GrantedCents = 10_000 },
+                new MonthWork { Tag = "utilities", X = 9_000, Z = 0, Cents = 30_000 },
+                new MonthWork { Tag = "utilities", X = float.NaN, Z = float.NaN, Cents = 7_000 },
+                new MonthWork { Tag = "roads", X = 100, Z = 0, Cents = 1_000 },
+            };
+            var month = new BudgetMonth();
+            month.Expenses["construction:utilities"] = 87_000;
+            long Serving(string tag) => FundedWorks.ServingCents(month, works, tag, (x, z) => x < 2_000);
+            Assert.AreEqual(47_000, Serving("utilities"), "near it, and of unknown place; not the far one");
+
+            // A ferry stage and a ropeway only paid for, never reported; part of it undone since.
+            month.Expenses["construction:transport"] = 40_000;
+            Assert.AreEqual(40_000, Serving("transport"));
+            month.Income["refund:transport"] = 15_000;
+            Assert.AreEqual(25_000, Serving("transport"));
+            month.Income["refund:utilities"] = 90_000;
+            Assert.AreEqual(47_000, Serving("utilities"), "an older work given back takes nothing off these: the settlement does");
         }
 
         [Test]

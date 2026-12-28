@@ -432,7 +432,7 @@ namespace OpenSquare.Commands
             Changed = UtilityEditor.SetRoadModule(entityManager, Point, Kind, Rating, Add, GameSession.TerraformContext, out long cost);
             if (Changed)
             {
-                CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, type.Layer, cost, free);
+                CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, type.Layer, cost, free, RoadCharges.SiteAt(Point));
             }
         }
     }

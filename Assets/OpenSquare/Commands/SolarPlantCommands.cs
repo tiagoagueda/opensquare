@@ -161,7 +161,7 @@ namespace OpenSquare.Commands
             if (Built != Entity.Null)
             {
                 Panels = plan.Layout.Panels;
-                CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, layer, cost, Editor);
+                CostCents = PlaceUtilityFacilityCommand.Charge(entityManager, layer, cost, Editor, RoadCharges.SiteAt(plan.Service));
             }
         }
     }
