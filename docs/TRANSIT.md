@@ -5533,7 +5533,11 @@ rack never has one.
   airports have only their own rules, and ports also towards buildings and roads.
 - **Airport fuel** (#1728). A fuel farm or fuel rack keeps the 7.6 m to the city's
   buildings and public roads as a terminal's tank does, whichever comes second
-  (`FreightZones.FuelRefusal`, `FreightQueries.AirportFuel`). Its own airport's
+  (`FreightZones.FuelRefusal`, `FreightQueries.AirportFuel`). An airport's ground
+  outside its fence (`AirportTerminals.HasLandsideGround`: car parks, hotels, truck
+  docks, lorry yards) and a terminal's parts do not lie over each other either,
+  whichever comes second (#1695): a car park of one level and a lorry yard are open
+  ground and keep no distance, the others are buildings. Its own airport's
   buildings and apron roads do not count, nor does the station in its terminal. An
   older city may have them nearer: they stay, and an undo, a road put back as it was
   and a city import are not asked about airport fuel at all.

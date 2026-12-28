@@ -831,6 +831,32 @@ namespace OpenSquare.Tests
             Assert.That(FreightZones.AirportRefusal(Em, AirportAt(-4_000f, at + new float2(0f, 200f)).WholeLayout, null), Is.Null, "and keeps no distance: it is no building");
         }
 
+        // That airport with a car park of some levels beside its lorry yard, which is well away.
+        static Airport AirportWithCarPark(float2 at, int levels)
+        {
+            Airport a = AirportAt(-4_000f, new float2(0f, -3_000f));
+            a.Plan.Add(new AirportPart { Kind = AirportPartKind.CarPark, Count = 100, Value = levels, Points = { (at.x, at.y) } });
+            return a;
+        }
+
+        [Test]
+        public void AnAirportsCarParkDoesNotLieOverATerminalsPart()
+        {
+            float2 at = GroundOf(Rack()).Centre;
+            const string there = "A part of a goods terminal stands there";
+            Assert.That(FreightZones.AirportRefusal(Em, AirportWithCarPark(at, 1).WholeLayout, null), Is.EqualTo(there), "one level: open ground (#1695)");
+            Assert.That(FreightZones.AirportRefusal(Em, AirportWithCarPark(at, 3).WholeLayout, null), Is.EqualTo(there), "a building");
+            Assert.That(FreightZones.AirportRefusal(Em, AirportWithCarPark(at + new float2(0f, 200f), 1).WholeLayout, null), Is.Null, "away from it");
+        }
+
+        [Test]
+        public void ATerminalsPartDoesNotLieOnAnAirportsCarPark()
+        {
+            Airports().Add(AirportWithCarPark(new float2(320f, 12f), 1));
+            Assert.That(CheckRack(300f).Allowed, Is.False);
+            Assert.That(CheckRack(420f).Allowed, Is.True, "beside it");
+        }
+
         [Test]
         public void AnAirportThatStandsIsAskedOnlyAboutTheGroundOfItsNewParts()
         {
