@@ -226,6 +226,40 @@ namespace OpenSquare.Tests
             Assert.That(above, Is.EqualTo(below).Within(below * 0.5f));
         }
 
+        static float Most(SurfaceWaterPollution m, float fromX, float toX)
+        {
+            float most = 0f;
+            foreach ((float x, float _, float ppm) in m.CellsAbove(0.001f))
+            {
+                if (x >= fromX && x <= toX) most = Math.Max(most, ppm);
+            }
+
+            return most;
+        }
+
+        [Test]
+        public void DirtDoesNotPileUpWhereARiverRunsIntoAReservoir()
+        {
+            // The line runs on under a reservoir from x = 5000 to 7000, with kilometres of river below it.
+            SurfaceWaterPollution m = FlatModel(null, (x, z) => x > 5000f && x < 7000f);
+            Run(m, 48, FlatWorks);
+            float outfall = Most(m, 2900f, 3300f), head = Most(m, 4800f, 5400f);
+            Assert.That(head, Is.GreaterThan(SurfaceWaterPollution.BathingLimitPpm), "it reaches the reservoir");
+            Assert.That(head, Is.LessThan(outfall), "and is nowhere dirtier than at the outfall");
+        }
+
+        [TestCase(150f)]
+        [TestCase(300f)]
+        public void ARiverCarriesOnPastAGapInItsWater(float gap)
+        {
+            // Dry ground over the line, as a culvert or a wide bridge leaves it on the water grid.
+            SurfaceWaterPollution m = FlatModel((x, z) => x > 5000f && x < 5000f + gap ? float.NaN : FlatRiver(x, z));
+            Run(m, 48, FlatWorks);
+            float outfall = Most(m, 2900f, 3300f), above = Most(m, 4600f, 5010f), below = Most(m, 5000f + gap, 6000f);
+            Assert.That(above, Is.LessThan(outfall * 1.5f), "it does not pile up at the gap");
+            Assert.That(below, Is.GreaterThan(outfall * 0.3f), "and goes on below it");
+        }
+
         [Test]
         public void EffectsFollowTheThresholds()
         {

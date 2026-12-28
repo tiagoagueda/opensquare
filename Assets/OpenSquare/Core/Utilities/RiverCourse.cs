@@ -49,11 +49,13 @@ namespace OpenSquare.Core.Utilities
         /// <paramref name="wayZ"/>, a unit vector). <paramref name="wide"/>: it lies beyond the river's nominal
         /// width, so it belongs only if the water between is unbroken. Points
         /// past a river's last end (the sea it runs into) belong to none.
+        /// <paramref name="stretch"/>: its number in the river flow.
         /// </summary>
-        public bool TryAt(float x, float z, out float metresLeft, out float lineX, out float lineZ, out float wayX, out float wayZ, out bool wide)
+        public bool TryAt(float x, float z, out int stretch, out float metresLeft, out float lineX, out float lineZ, out float wayX, out float wayZ, out bool wide)
         {
             double best = double.MaxValue;
             float width = 0f;
+            stretch = -1;
             metresLeft = lineX = lineZ = float.NaN;
             wayX = wayZ = 0f;
             wide = false;
@@ -66,6 +68,7 @@ namespace OpenSquare.Core.Utilities
                 if (d > WideM || d > best || (d == best && r.Width <= width)) continue;
                 best = d;
                 width = r.Width;
+                stretch = r.Index;
                 metresLeft = (float)(m_Below[r.Index] + left);
                 lineX = (float)atX;
                 lineZ = (float)atZ;
@@ -75,6 +78,46 @@ namespace OpenSquare.Core.Utilities
             }
 
             return metresLeft > 0f;
+        }
+
+        /// <summary>
+        /// The point of the rivers' lines <paramref name="further"/> metres
+        /// below one with <paramref name="metresLeft"/> left on a stretch, on
+        /// into the stretches below; false past the river's end.
+        /// </summary>
+        public bool TryBelow(int stretch, float metresLeft, float further, out float x, out float z)
+        {
+            x = z = float.NaN;
+            double left = (double)metresLeft - further;
+            while (left >= 0d && stretch >= 0)
+            {
+                RiverReach r = m_Flow.Reach(stretch);
+                double here = left - m_Below[stretch];
+                if (here < 0d)
+                {
+                    stretch = r.Down;
+                    continue;
+                }
+
+                for (int k = r.Xs.Length - 1; k >= 1; k--)
+                {
+                    double dx = r.Xs[k - 1] - (double)r.Xs[k], dz = r.Zs[k - 1] - (double)r.Zs[k], len = Math.Sqrt(dx * dx + dz * dz);
+                    if (here > len && k > 1)
+                    {
+                        here -= len;
+                        continue;
+                    }
+
+                    double t = len > 0d ? Math.Min(1d, here / len) : 0d;
+                    x = (float)(r.Xs[k] + dx * t);
+                    z = (float)(r.Zs[k] + dz * t);
+                    return true;
+                }
+
+                return false;
+            }
+
+            return false;
         }
 
         /// <summary>How far a point is from a stretch's line, and how much of the stretch is left below the nearest point of it, and the way it runs there.</summary>

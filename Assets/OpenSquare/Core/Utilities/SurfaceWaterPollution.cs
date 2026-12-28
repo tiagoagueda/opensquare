@@ -104,6 +104,9 @@ namespace OpenSquare.Core.Utilities
         /// <summary>A neighbour's surface must be this much lower for the water to flow to it, metres.</summary>
         public const float MinDropM = 0.02f;
 
+        /// <summary>Longest dry stretch of a river's line that its water still crosses, metres: a dam, a culvert, a wide bridge.</summary>
+        public const float GapM = 400f;
+
         /// <summary>How far from a spill or an intake the water is looked for, metres.</summary>
         public const float ReachM = 96f;
 
@@ -140,6 +143,7 @@ namespace OpenSquare.Core.Utilities
         readonly Func<float, float, bool> m_StillAt;
         readonly Dictionary<int, LinePlace> m_Lines = new Dictionary<int, LinePlace>();
         readonly Dictionary<int, RiverCell> m_Rivers = new Dictionary<int, RiverCell>();
+        readonly Dictionary<int, bool> m_Still = new Dictionary<int, bool>();
 
         /// <summary>The cells: parts per million of raw sewage. Saved with the game (<c>core.number-layers</c>).</summary>
         public NumberLayer Layer { get; }
@@ -169,6 +173,7 @@ namespace OpenSquare.Core.Utilities
             m_Surface.Clear();
             m_Down.Clear();
             m_Rivers.Clear();
+            m_Still.Clear();
         }
 
         // ---- Where the water is ---------------------------------------------
@@ -239,6 +244,7 @@ namespace OpenSquare.Core.Utilities
         struct LinePlace
         {
             public bool On, Wide;
+            public int Stretch;
             public float MetresLeft, X, Z, WayX, WayZ;
         }
 
@@ -260,9 +266,18 @@ namespace OpenSquare.Core.Utilities
         {
             int key = Index(i, j);
             if (m_Lines.TryGetValue(key, out LinePlace line)) return line;
-            line.On = m_Course.TryAt(Layer.CellX(i), Layer.CellZ(j), out line.MetresLeft, out line.X, out line.Z, out line.WayX, out line.WayZ, out line.Wide);
+            line.On = m_Course.TryAt(Layer.CellX(i), Layer.CellZ(j), out line.Stretch, out line.MetresLeft, out line.X, out line.Z, out line.WayX, out line.WayZ, out line.Wide);
             m_Lines[key] = line;
             return line;
+        }
+
+        /// <summary>Whether a cell is water of a lake or a reservoir.</summary>
+        bool StillWater(int i, int j)
+        {
+            if (m_StillAt == null || !IsWater(i, j)) return false;
+            int key = Index(i, j);
+            if (!m_Still.TryGetValue(key, out bool still)) m_Still[key] = still = m_StillAt(Layer.CellX(i), Layer.CellZ(j));
+            return still;
         }
 
         /// <summary>Metres of river left below a cell, NaN where it is not a river's water: dry, a lake or reservoir, or no river's line in reach over open water.</summary>
@@ -270,9 +285,8 @@ namespace OpenSquare.Core.Utilities
         {
             if (m_Course == null || !IsWater(i, j)) return float.NaN;
             LinePlace line = LineOf(i, j);
-            if (!line.On) return float.NaN;
+            if (!line.On || StillWater(i, j)) return float.NaN;
             float x = Layer.CellX(i), z = Layer.CellZ(j);
-            if (m_StillAt != null && m_StillAt(x, z)) return float.NaN;
             if (line.Wide)
             {
                 float dx = line.X - x, dz = line.Z - z;
@@ -291,10 +305,12 @@ namespace OpenSquare.Core.Utilities
         /// How a river cell passes its water on: to the neighbours ahead of it
         /// along the river's line, east or west and north or south, as much to
         /// each as the river goes that way, so the dirt keeps its place across
-        /// a river that runs aslant; where neither is water, to the one with
+        /// a river that runs aslant; into the lake or reservoir ahead, however
+        /// far the line runs on under it; where neither is water, to the one with
         /// the least river left below it (past a gap of a cell where a bridge or a
-        /// narrow place breaks the water), at a river's end into the sea or
-        /// lake it runs into, or off the map. <see cref="RiverCell.Down"/> is
+        /// narrow place breaks the water), else on along the line to the next
+        /// water (<see cref="GapM"/>), at a river's end into the sea it runs
+        /// into, or off the map. <see cref="RiverCell.Down"/> is
         /// <see cref="NotRiver"/> for all other water.
         /// </summary>
         RiverCell RiverAt(int key)
@@ -320,6 +336,12 @@ namespace OpenSquare.Core.Utilities
                         cell.Share2 = along;
                     }
                 }
+                else if (across >= along ? StillWater(i + di0, j) : StillWater(i, j + dj0))
+                {
+                    cell.Down = across >= along ? Index(i + di0, j) : Index(i, j + dj0);
+                    cell.IntoStill = true;
+                    share = across + along;
+                }
 
                 float best = here - size * 0.1f, lowest = here - size * 4f;
                 for (int ring = 1; ring <= 2 && cell.Down < 0; ring++)
@@ -340,7 +362,14 @@ namespace OpenSquare.Core.Utilities
 
                 if (cell.Down >= 0)
                 {
-                    if (share <= 0f) share = hop / (here - best);
+                    // Over a gap as fast as elsewhere: slower, the dirt would pile up before it.
+                    if (share <= 0f) share = hop / Math.Min(size, here - best);
+                }
+                else if (TryNextWater(line, here, i, j, out int next))
+                {
+                    cell.Down = next;
+                    cell.IntoStill = StillWater(next % Layer.CellsX, next / Layer.CellsX);
+                    share = hop / size;
                 }
                 else if (here < size * 3f)
                 {
@@ -374,6 +403,23 @@ namespace OpenSquare.Core.Utilities
 
             m_Rivers[key] = cell;
             return cell;
+        }
+
+        /// <summary>The next water down the line from a river cell that has none beside it: more of the river, or a lake or reservoir.</summary>
+        bool TryNextWater(in LinePlace line, float here, int i, int j, out int next)
+        {
+            float size = Layer.CellSize;
+            for (float gap = size; gap <= GapM; gap += size * 0.5f)
+            {
+                if (!m_Course.TryBelow(line.Stretch, here, gap, out float x, out float z)) break;
+                Layer.CellOf(x, z, out int ni, out int nj);
+                if ((ni == i && nj == j) || (!StillWater(ni, nj) && !(MetresLeft(ni, nj) < here))) continue;
+                next = Index(ni, nj);
+                return true;
+            }
+
+            next = NotRiver;
+            return false;
         }
 
         bool IsRiver(int key) => m_Course != null && RiverAt(key).Down != NotRiver;
@@ -433,6 +479,13 @@ namespace OpenSquare.Core.Utilities
                 }
             }
 
+            // A cell whose water finds no way on is no river's: it takes in what still water does, so nothing piles up in it.
+            void Carry(int cell, float amount)
+            {
+                if (IsRiver(cell)) coming[Slot(cell)] += amount;
+                else Still(cell, amount);
+            }
+
             const float least = NegligiblePpm * 0.1f;
             for (int hop = 0; hop < hops; hop++)
             {
@@ -445,32 +498,14 @@ namespace OpenSquare.Core.Utilities
                     RiverCell c = info[s];
                     float moved = v * c.Share, moved2 = v * c.Share2, stay = v - moved - moved2;
                     if (c.IntoStill) Still(c.Down, moved);
-                    else if (c.Down >= 0)
-                    {
-                        int down = Slot(c.Down);
-                        coming[down] += moved;
-                    }
-
-                    if (c.Down2 >= 0)
-                    {
-                        int down = Slot(c.Down2);
-                        coming[down] += moved2;
-                    }
+                    else if (c.Down >= 0) Carry(c.Down, moved);
+                    if (c.Down2 >= 0) Carry(c.Down2, moved2);
 
                     float beside = v * RiverSpread;
                     for (int n = 0; n < c.Sides; n++)
                     {
-                        int side = c.Side(n);
                         stay -= beside;
-                        if (IsRiver(side))
-                        {
-                            int slot = Slot(side);
-                            coming[slot] += beside;
-                        }
-                        else
-                        {
-                            Still(side, beside);
-                        }
+                        Carry(c.Side(n), beside);
                     }
 
                     coming[s] += stay;
