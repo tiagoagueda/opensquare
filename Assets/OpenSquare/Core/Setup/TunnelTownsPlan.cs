@@ -239,6 +239,7 @@ namespace OpenSquare.Core.Setup
                     {
                         Id = ChannelTunnelId, MapName = "Channel Tunnel", RulesetId = "core.rules-uk/district", Seed = 1_414_101,
                         Residents = 8000, Columns = 11, Rows = 10, DenseShare = 0.9, MoneyCents = 400_000_000,
+                        BuildYear = 1997, BuildMonth = 12, SaveYear = 1998, SaveMonth = 1,
                     },
                     Name = "Folkestone and Hythe", X = -23250f, Z = 8200f, Municipality = 1,
                     TransformerAt = new float2(-23868f, 8739f), PowerAt = new float2(-23897f, 8739f), WaterAt = new float2(-22632f, 8761f),
@@ -250,6 +251,7 @@ namespace OpenSquare.Core.Setup
                     {
                         Id = "coquelles", MapName = "Coquelles", RulesetId = "core.rules-uk/district", Seed = 1_414_102,
                         Residents = 3000, Columns = 8, Rows = 5, DenseShare = 0.9,
+                        BuildYear = 1997, BuildMonth = 12, SaveYear = 1998, SaveMonth = 1,
                     },
                     Name = "Coquelles", X = 22420f, Z = -8720f, Municipality = 16,
                     TransformerAt = new float2(21967f, -9006f), PowerAt = new float2(21938f, -9006f), WaterAt = new float2(22873f, -9006f),
@@ -266,9 +268,10 @@ namespace OpenSquare.Core.Setup
             },
             Shuttles = new[]
             {
-                // Five of the depot's six places: a car train an hour and a lorry train every half hour each way.
+                // Five of the depot's six places: a car train an hour and a lorry train every half hour each way. The trains
+                // of 1994, which the tunnel opened with: the later lorry shuttles are not on sale yet.
                 new TunnelShuttle("ct-pax-shuttle", 2, 60),
-                new TunnelShuttle("ct-hgv-shuttle-wbn", 3, 30),
+                new TunnelShuttle("ct-hgv-shuttle-breda", 3, 30),
             },
             Routes = Layout(),
         };

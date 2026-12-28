@@ -2112,6 +2112,17 @@ one motorway and one railway a side from the map's edge, and the tunnel.
 All of it is laid by the script; the map gives only the ground, the sea bed
 and the municipalities.
 
+- It is built in December 1997 and saved for 1 January 1998. A test
+  (`EverythingThePlanNamesExistsOnTheDayItIsBuilt`) checks the trains, their
+  cars and the buildings the plan names against the dates in their packages:
+  the lorry trains are the first ones (`ct-hgv-shuttle-breda`, 1994).
+- Elections follow the rulesets' own years, counted back: the English
+  district votes in May 1999, as it did, and the county in May 2001 (really
+  that June). Two
+  dates are not the real ones, and no key of a scenario sets them: Coquelles
+  votes in March 2002 (really 2001; France put its vote of 2007 off by a
+  year), and the state's first election falls on a day drawn from the game's
+  seed, 200 days to four years after the start.
 - The builder reads the map folder `Channel Tunnel depths`
   (`-osscenariotownmap` names another) and refuses one of another size. It
   does not copy the map: put it into the package as `maps/channel-tunnel`.

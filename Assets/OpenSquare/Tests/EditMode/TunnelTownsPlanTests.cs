@@ -1,11 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Modding;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
 using Unity.Mathematics;
 
@@ -425,6 +430,72 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(crossings, Is.EqualTo(new[] { "tunnel x fr-motorway" }));
+        }
+
+        [Test]
+        public void TheCityIsBuiltInDecember1997ForAStartInJanuary1998()
+        {
+            foreach (TunnelTown town in Plan.Towns)
+            {
+                Assert.That((town.Town.BuildYear, town.Town.BuildMonth, town.Town.SaveYear, town.Town.SaveMonth), Is.EqualTo((1997, 12, 1998, 1)), town.Name);
+            }
+        }
+
+        [Test]
+        public void EverythingThePlanNamesExistsOnTheDayItIsBuilt()
+        {
+            // By the dates in the packages: the trains and each of their cars, and the terminals, depot and stations and their models.
+            var assets = new Dictionary<string, AssetDefinition>();
+            foreach (string pack in new[] { "core.vehicles-channel-tunnel", "core.europe-railways", "core.europe-transit" })
+            {
+                using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), pack));
+                var errors = new List<string>();
+                foreach (AssetDefinition a in AssetDefinition.ReadAll(package, errors)) assets[AssetDefinition.FullId(pack, a.Id)] = a;
+                Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            }
+
+            ScenarioTownPlan main = Plan.Main;
+            var built = new CalendarDate(main.BuildYear, main.BuildMonth, 1);
+            void Exists(string id, string whose)
+            {
+                Assert.That(assets.TryGetValue(id, out AssetDefinition a), Is.True, $"{whose}: no {id}");
+                Assert.That(AssetAvailability.ByDates(a, built), Is.True, $"{whose}: {id} is of {a.Available} to {a.Discontinued}");
+            }
+
+            foreach (TunnelShuttle shuttle in Plan.Shuttles)
+            {
+                string pack = "core.vehicles-channel-tunnel/";
+                Exists(pack + shuttle.Train, shuttle.Train);
+                string[] cars = assets[pack + shuttle.Train].Spec.Formation;
+                Assert.That(cars, Is.Not.Empty, shuttle.Train);
+                foreach (string car in cars.Distinct()) Exists(pack + car, shuttle.Train);
+            }
+
+            var facilities = new List<string>();
+            TransportContent content = TransportContent.LoadBase(facilities);
+            Assert.That(facilities, Is.Empty, string.Join("\n", facilities));
+            foreach (string id in Plan.Facilities.Select(f => f.Type).Distinct())
+            {
+                TransportFacilityType type = content.Facilities.Find(id);
+                Assert.That(type, Is.Not.Null, id);
+                Assert.That(TransportEra.Open(type.FirstYear, main.BuildYear), Is.True, $"{id} is of {type.FirstYear}");
+                Exists(type.AssetId, id);
+            }
+        }
+
+        static string PackagesFolder()
+        {
+            foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
+            {
+                for (string d = Path.GetFullPath(start); d != null; d = Path.GetDirectoryName(d))
+                {
+                    string candidate = Path.Combine(d, "Assets", "StreamingAssets", "Packages");
+                    if (Directory.Exists(candidate)) return candidate;
+                }
+            }
+
+            Assert.Fail("the packages folder was not found");
+            return null;
         }
 
         [Test]

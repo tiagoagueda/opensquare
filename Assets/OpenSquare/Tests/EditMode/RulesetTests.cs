@@ -405,6 +405,11 @@ namespace OpenSquare.Tests
             Assert.That((uk.Elections.TermYears, uk.Elections.CycleYear, uk.Elections.Weekday), Is.EqualTo((4, 2023, (DayOfWeek?)DayOfWeek.Thursday)));
             Assert.That(uk.Elections.ElectionDay(2027), Is.EqualTo(new CalendarDate(2027, 5, 6)), "the first Thursday in May");
 
+            // A game that starts in 1998 meets the elections of the time: the whole council in May 1999, the county's in 2001.
+            Assert.That(uk.Elections.NextElection(new CalendarDate(1998, 1, 1), 1997), Is.EqualTo(new CalendarDate(1999, 5, 6)));
+            Core.Calendar.GameCalendar.CivilFromDays(uk.RegionElections.First(Core.Calendar.GameCalendar.DaysFromCivil(1998, 1, 1)), out int county, out _, out _);
+            Assert.That(county, Is.EqualTo(2001));
+
             TaxRule own = uk.Tax("council_tax_homes"), others = uk.Tax("council_tax_precepts_homes"), firms = uk.Tax("business_rates");
             Assert.That(own.MunicipalitySetsRate && own.MunicipalShareBp == 10_000, Is.True, "the district sets its part and keeps it");
             Assert.That(!others.MunicipalitySetsRate && others.MunicipalShareBp == 0, Is.True, "county, police and fire");
