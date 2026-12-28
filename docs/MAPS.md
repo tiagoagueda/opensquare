@@ -1420,7 +1420,21 @@ Invented maps get only the sea, wherever layer 0 is below sea level
 
 Levels come from the elevation: a line's surface follows the lowest ground
 near it and never rises in the direction it flows (OSM ways point
-downstream); a lake sits at the 20th percentile of the ground inside it, and a pond under 120 m across sits at its lowest rim, so it never stands above the slope below it. The
+downstream); a lake sits at the 20th percentile of the ground inside it, and a pond under 120 m across sits at its lowest rim, so it never stands above the slope below it.
+Only places with elevation data count, on the map or on a downloaded tile, so a
+lake far larger than the map (Lake Michigan by Chicago) keeps its level; with
+no ground inside, the lowest shore on the map is taken, then the lake's `ele`
+tag (`StillWaterSurvey`, issue #1820).
+
+**Water below sea level** keeps its own level where the sea does not reach it
+(`WaterLevels`, issue #1820): a polder's canals and ponds, the Dead Sea. Only
+the sea, land it floods at high water and the mouths of rivers that run into it
+are held at sea level or above. Water stored at exactly sea level is the tidal
+sea (`MapDefinition.IsTidal`), so inland water within 0.1 m of it is put 0.1 m
+under it. A canal that comes from more than 2 m below the sea to ground above it
+starts again from that ground: a pump or a lock lifts it there.
+
+The
 ground is only ever lowered: a U-shaped bed under each line, a bank sloping
 up from it, and a bed 2 m under each lake. Lines at least two cells wide are
 wet samples in the water raster; narrower ones (most streams) are kept as
@@ -1481,12 +1495,21 @@ right date. Lisbon gets a spring range of about 2.7 m from the table.
 At import, a flood fill on a 32 m grid finds the low land the sea reaches at
 high water (`TidalMask`): marshes open to the sea flood, hollows behind
 ridges and dykes stay dry. That land and the sea are stored at mean sea level
-in the water layer and drawn at the current tide level; rivers below high
-water rise with the tide near their mouths. Land the sea covers at high
+in the water layer and drawn at the current tide level; rivers between the sea
+and high water rise with the tide near their mouths, water below the sea does not. Land the sea covers at high
 water is not buildable. `-ostide 1.5` pins the drawn tide for checks.
 
 The tide table is derived from EOT20 (Hart-Davis et al. 2021, DGFI-TUM,
 doi:10.17882/79489, CC BY 4.0) by `Tools/tides/build_tide_table.py`: ocean
+That holds only for the sea. OpenStreetMap draws the Caspian's shore as a
+coastline too, 28 m below sea level. A piece of coastline whose sea side the sea
+does not reach and lies mostly more than 2 m below it is an inland sea's
+(`InlandSea`, issue #1820): it raises no bank, and the flat ground at the level
+found beside it, joined to it on a 32 m grid, becomes water at that level.
+Nor is a slope that passes 0 m at the map's edge the sea (`SeaRule.Flood`): what
+reaches only the edge must hold level water, or the tide would fill the whole
+basin from there.
+
 points next to land every 0.25 degrees, 31,777 points, 0.6 MB. See
 `Assets/ThirdParty/CREDITS.md`.
 

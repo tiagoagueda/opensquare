@@ -241,7 +241,7 @@ namespace OpenSquare.Presentation.Terrain
                     normals.Add(Vector3.up);
                     normals.Add(Vector3.up);
                     // Near the mouth the river rises with the tide.
-                    var flag = new Vector2(run.Line.Surface[k] < highWater ? 2f : 0f, 0f);
+                    var flag = new Vector2(WaterShoreLevels.StreamRisesWithTide(run.Line.Surface[k], m_Map.Definition.SeaLevel, highWater) ? 2f : 0f, 0f);
                     tidal.Add(flag);
                     tidal.Add(flag);
                 }

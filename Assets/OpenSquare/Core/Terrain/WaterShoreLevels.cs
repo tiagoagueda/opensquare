@@ -79,6 +79,14 @@ namespace OpenSquare.Core.Terrain
             tidalLevel && (wet || float.IsNaN(ground) || ground >= highWater);
 
         /// <summary>
+        /// Whether a stream drawn as a ribbon rises with the tide: near its mouth, where its surface lies between the
+        /// sea and high water. Water below the sea is inland, behind a dyke or in a basin (issue #1820), and the tide
+        /// would lift it over the land.
+        /// </summary>
+        public static bool StreamRisesWithTide(float surface, float seaLevel, float highWater) =>
+            surface > seaLevel - 0.06f && surface < highWater;
+
+        /// <summary>
         /// The drawn surface at (u, v) cells from the first sample of the block, as the chunk's triangles give
         /// it (each cell split from its (1, 0) corner to its (0, 1) corner); NaN where no water is drawn (a cell
         /// with a corner that has no level, or with no wet corner).
